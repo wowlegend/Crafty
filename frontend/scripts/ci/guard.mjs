@@ -22,7 +22,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { asks, isSwitch, met, playable, setLive } from './live.mjs';
-import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
+import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, setStatus, tryGit, waitForCi } from './_gh.mjs';
 
 export const GREEN = 'refs/full/green';
 const log = (s) => console.log(`[guard] ${s}`);
@@ -68,7 +68,7 @@ export function history(file, before) {
   for (const { sha, ran, verdict } of before) {
     if (!ran.has(file)) continue;
     if (ran.get(file) || named(verdict, 'unsteady: ').includes(name)) return { since: sha };
-    const cut = verdict?.description.length >= 138; // by setStatus: it may have named it
+    const cut = verdict?.description.length >= 138 && !verdict.description.includes('not reverted yet'); // by setStatus: it may have named it
     if (verdict?.state === 'failure' && (cut || named(verdict, 'broke the game \\(|broke |cannot be played: |still failing: ').includes(name))) return { old: true };
   }
   return { since: null };
@@ -233,7 +233,8 @@ export function spare(unit, files, main, fails) {
   return null;
 }
 
-/** Undo one landing on main: { sha } of the revert, or { why } it stays. The train waits while the branch exists. */
+/** Undo one landing on main: { sha } of the revert, or { why } it stays, `again` when that is no fault of the revert. The train waits
+ *  while the branch exists. */
 async function revert(unit, files) {
   if (git('diff', '--name-only', unit.before, unit.after, '--', ':/.github/workflows')) return { why: 'it edits a workflow, which no workflow may undo' };
   git('fetch', '--quiet', 'origin', 'main');
@@ -259,7 +260,7 @@ async function revert(unit, files) {
       git('push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`);
       dispatch('ci.yml', branch);
       const word = await waitForCi(sha, { minutes: 20, restart: () => dispatch('ci.yml', branch) });
-      if (word === 'failure') return { why: `the revert is red: ${failedJobs(sha)}` };
+      if (word === 'failure') return { why: `the revert is red: ${failedJobs(sha)}`, again: !ownRed(sha) };
       late = !word; // no machine was free: once more, on main as it is by then
       if (late) continue;
       if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) {
@@ -267,9 +268,9 @@ async function revert(unit, files) {
         return { sha };
       }
     }
-    return { why: late ? 'its check did not end in an hour' : 'main kept moving' };
+    return { why: late ? 'its check did not end in an hour' : 'main kept moving', again: true };
   } catch (e) {
-    return { why: String(e.stderr || e.message).trim().split('\n').pop() };
+    return { why: String(e.stderr || e.message).trim().split('\n').pop(), again: true };
   } finally {
     tryGit('push', '--quiet', 'origin', '--delete', branch);
   }
@@ -343,16 +344,19 @@ async function main(dir) {
     let undo = null;
     const worst = mine.filter((b) => unplayable(b.errors));
     if (worst.length) {
-      const { why, sha } = await revert(unit, worst.map((b) => b.file));
+      const { why, again, sha } = await revert(unit, worst.map((b) => b.file));
       undo = sha;
       undone ||= !why;
-      text = why ? `${who} broke the game (${names(mine)}), not reverted: ${why}` : `${who} broke the game (${names(mine)}): reverted`;
+      // "Not reverted yet" is no old break to history(), so the next guard tries again.
+      if (!why) text = `${who} broke the game (${names(mine)}): reverted`;
+      else text = again ? `${who} broke the game, not reverted yet (${names(mine)}): ${why}` : `${who} broke the game (${names(mine)}), not reverted: ${why}`;
     }
     said.push(text);
     if (!unit.pr) continue;
-    // The comment is what wakes the session that watches the PR. Once per PR: a break still open is found again next run.
+    // The comment is what wakes the session that watches the PR. Once per PR, and when it is taken back: a break still open is
+    // found again next run.
     const known = api(`repos/${REPO}/issues/${unit.pr}/labels`).some((l) => l.name === 'broke-main');
-    if (known) continue;
+    if (known && !undo) continue;
     api(`repos/${REPO}/issues/${unit.pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
     api(`repos/${REPO}/issues/${unit.pr}/comments`, '-X', 'POST', '-f', `body=${report(text, mine, unit, undo)}`);
   }
