@@ -1,0 +1,24 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 977,
+ "reached": 0,
+ "of": 20,
+ "legs": [
+  {
+   "name": "title",
+   "ok": false,
+   "error": "this leg ran out of real time | {\"at\":[0,53,0],\"health\":\"170/170\",\"alive\":true,\"level\":1,\"coins\":0,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 8.712,
+   "real": 60.070899999999966,
+   "did": {
+    "steps": 263,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/phone/title-phone.jpg"
+  }
+ ],
+ "turned": []
+}
