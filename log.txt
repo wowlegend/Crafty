@@ -1,0 +1,6 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (28 s played in 31 s) {"weapon":"Militia Sword","dug":0} {"steps":859,"swings":23,"casts":7,"dodges":5,"roars":1,"jumps":1,"metres":146}
+ok   death (3 s played in 2 s) {"fellAt":[25,6],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":96,"falls":1,"metres":3}
+       109s fell: {"at":[25.1,55.3,6.3],"health":"0/210","alive":false,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 662): 3 of 3 legs, 1 min of play in 0.6 min
