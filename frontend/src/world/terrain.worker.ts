@@ -234,7 +234,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
   // Cells a friend changed (net/worldSync.ts), wherever they are: every one is kept for when its chunk loads, and only a
   // chunk drawn now is written and meshed again.
   else if (type === 'friend_edits') {
-    const drawn = new Map<string, At>(), seams = new Map<string, At>();
+    const drawn = new Map<string, At>(), seams = new Map<string, At>(), built: BrokenBlock[] = [];
     // Null puts a cell back as it was made, which only making its chunk again can tell. A chunk beside it drew its edge
     // round what the cell held, so it is meshed again too.
     const remade = new Set<string>();
@@ -251,6 +251,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
         const was = blocks[index];
         const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType);
         if (blockType === 0 && was !== 0) tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
+        else if (blockType !== 0 && blockType !== was) built.push(brokenBlock(cx, cz, lx, y, lz, blockType));
         drawn.set(key, [cx, cz]);
         if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) drawn.set(`${ncx}_${ncz}`, [ncx, ncz]);
       } else {
@@ -265,6 +266,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       forgetSent(key);
       drawn.set(key, [cx, cz]);
     }
+    if (built.length) tell({ type: 'friend_built', payload: built });
     settleGrown('friend');
     for (const [key, at] of seams) if (!drawn.has(key)) drawn.set(key, at);
     for (const [key, [cx, cz]] of drawn) if (smoothGround ? loadedKeys.has(key) : chunks.has(key) || remade.has(key)) postChunkMesh(cx, cz, key);

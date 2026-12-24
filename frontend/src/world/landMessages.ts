@@ -74,6 +74,8 @@ export interface LightIs { bright: number; out: Cell | null }
 export type FromLand =
   | { type: 'init_done' | 'load_modifications_done'; payload?: undefined }
   | { type: 'block_broken'; payload: BrokenBlock }
+  /** Blocks that friends set in the ground drawn here. */
+  | { type: 'friend_built'; payload: BrokenBlock[] }
   /** `applied`: which of the batch's cells changed, by index. */
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   | { type: 'tree_felled'; payload: FelledTree }
