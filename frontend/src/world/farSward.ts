@@ -1,6 +1,7 @@
 import { Fn, If, cameraPosition, clamp, dot, exp2, float, floor, int, log2, max, min, mix, mod, normalize, pow, select, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three';
 import type { Node } from 'three/webgpu';
+import { SMALL } from '../render/sward/swardShaders.ts';
 import { TUFT_SIDE } from './farTextures.ts';
 import { TOPS, cloths } from './farLandMaps.ts';
 import { skyFrameRef } from '../render/mood.ts';
@@ -42,7 +43,7 @@ const tufts = (xz: Vec2, dx: Vec2, dy: Vec2, far: Float): Vec4 => {
 };
 
 /** How tall a tuft stands for its breadth, how many times the look into the grass stops on its way down, and the furthest it goes along the ground, in tufts. */
-const STANDS = 0.62, STOPS = 4, DEEP = 2.6;
+const STANDS = 0.62, STOPS = SMALL ? 3 : 4, DEEP = 2.6;
 
 /**
  * What grass from afar does to a point: `tint` over its colour, and `bend` to add to its normal. `grown` 0 to 1 is how much of
