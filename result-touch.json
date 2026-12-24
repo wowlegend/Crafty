@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 709,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.5260999999999914,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 29.37,
+   "real": 12.84009999999999,
+   "did": {
+    "steps": 890,
+    "swings": 16,
+    "casts": 11,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 121
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": 373,
+    "buttons": 30,
+    "panels": "Powers Inventory Settings",
+    "falls": 1
+   },
+   "game": 247.863,
+   "real": 52.80210000000001,
+   "did": {
+    "steps": 7511,
+    "falls": 1,
+    "metres": 1318
+   },
+   "said": [
+    "299s fell: {\"at\":[-54.2,43.2,29.4],\"health\":\"0/260\",\"alive\":false,\"level\":4,\"coins\":90,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.2 m\",\"zombie 2.9 m\",\"zombie 3.4 m\",\"skeleton 11.1 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.66,
+   "real": 8.53,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
