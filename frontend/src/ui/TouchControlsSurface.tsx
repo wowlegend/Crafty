@@ -93,7 +93,7 @@ export default function TouchControlsSurface() {
       {/* data-touch-zone: the place the drawn stick sends the thumb, so no control may sit on it. The knob's position is
           TouchControls' to write, never a prop's. On an upright phone two lines of what Talk would do fit under it. */}
       <div data-touch-zone="joystick" className="stick"
-        style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), var(--stick-in, 7%))', bottom: mode === 'phone' ? 'max(13%, 120px, calc(env(safe-area-inset-bottom,0px) + 112px))' : 'var(--stick-up, 13%)', width: 'var(--stick, 148px)', height: 'var(--stick, 148px)' }}>
+        style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), var(--stick-in, 7%))', bottom: mode === 'phone' ? 'max(11% + 42px, 120px, env(safe-area-inset-bottom,0px) + 112px)' : 'var(--stick-up, 13%)', width: 'var(--stick, 148px)', height: 'var(--stick, 148px)' }}>
         <div data-touch-knob className="stick-knob" style={{ transform: 'translate(-50%, -50%)' }} />
       </div>
       <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={gun ? 'cannon' : open ? 'finisher' : 'sword'} size={50} kind={open ? 'fp-main fp-finish' : 'fp-main'}>
