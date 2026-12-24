@@ -1,72 +1,8 @@
-"""What two-legged characters share: a skeleton, hands, feet, eyes and the way a body carries its weight."""
+"""How a body on two legs stands, reaches and walks."""
 import numpy as np
 
-from rig import Pose, Rig, ease, ease_in, ease_out, keys, rot, step, wave
-from sdf import Prim, V, ball, box, cone, curve, ell
-
-
-def folk_rig(hips=0.80, chest=1.10, neck=1.30, head=1.38, shoulder=0.19, hip=0.095, elbow=(0.335, 1.03), wrist=(0.455, 0.82),
-             knee=0.44, ankle=0.085, toe=0.12, lean=0.0):
-    r = Rig()
-    r.joint('root', None, (0, 0, 0))
-    r.joint('hips', 'root', (0, hips, 0))
-    r.joint('spine', 'hips', (0, hips + (chest - hips) * 0.42, 0))
-    r.joint('chest', 'spine', (0, chest, lean))
-    r.joint('neck', 'chest', (0, neck, lean * 1.6))
-    r.joint('head', 'neck', (0, head, lean * 2 + 0.01))
-    r.joint('arm_L', 'chest', (shoulder, neck - 0.045, lean), sym=True)
-    r.joint('fore_L', 'arm_L', (*elbow, lean - 0.005), sym=True)
-    r.joint('hand_L', 'fore_L', (*wrist, lean + 0.02), sym=True)
-    r.joint('thigh_L', 'hips', (hip, hips - 0.03, 0), sym=True)
-    r.joint('shin_L', 'thigh_L', (hip + 0.012, knee, 0.012), sym=True)
-    r.joint('foot_L', 'shin_L', (hip + 0.02, ankle, -0.01), sym=True)
-    r.toe = toe
-    return r
-
-
-def hand(sh, rig, colour, size=1.0, claw=None, curl=0.35, side='_L', k=0.018, spread=1.0, sym=True, thick=1.0):
-    """A palm, four fingers and a thumb on hand{side}, pointing on from the forearm and curling inward."""
-    w, e = rig.at('hand' + side), rig.at('fore' + side)
-    d = (w - e) / np.linalg.norm(w - e)
-    out = V(0, 0, 1)                             # knuckles run front to back when the arm hangs
-    inn = np.cross(out, d) * (1 if side == '_L' else -1)
-    inn = inn if inn[0] * (1 if side == '_L' else -1) < 0 else -inn  # the palm faces the thigh
-    s, bone = size, 'hand' + side
-    sh.add(cone(w - d * 0.02 * s, w + d * 0.05 * s, 0.032 * s * thick, 0.043 * s * thick, flat=(inn, 0.72)), colour, bone, k, sym)
-    tips = []
-    for i, (o, ln, r) in enumerate(((0.036, 0.88, 0.0155), (0.013, 1.0, 0.0165), (-0.011, 0.95, 0.016), (-0.034, 0.78, 0.014))):
-        base = w + d * 0.074 * s + out * o * s * spread
-        m = base + (d * (1 - curl * 0.35) + inn * curl * 0.55) * 0.040 * ln * s
-        t = m + (d * (1 - curl * 1.1) + inn * curl * 1.25) * 0.036 * ln * s
-        sh.add(cone(base, m, r * s * 1.12 * thick, r * s * thick), colour, bone, k * 0.45, sym)
-        sh.add(cone(m, t, r * s * thick, r * s * 0.85 * thick), colour, bone, k * 0.3, sym)
-        tips.append((t, t - m))
-    b = w + d * 0.022 * s + out * 0.034 * s
-    m = b + (d * 0.55 + out * 0.62 + inn * 0.25) * 0.046 * s
-    t = m + (d * 0.85 + out * 0.12 + inn * 0.35) * 0.032 * s
-    sh.add(cone(b, m, 0.020 * s * thick, 0.0175 * s * thick), colour, bone, k * 0.7, sym)
-    sh.add(cone(m, t, 0.0175 * s * thick, 0.0145 * s * thick), colour, bone, k * 0.3, sym)
-    tips.append((t, t - m))
-    if claw:
-        for t, u in tips:
-            u = u / np.linalg.norm(u)
-            sh.add(cone(t, t + u * 0.034 * s, 0.0125 * s, 0.003 * s), claw, bone, 0.004, sym)
-    return tips
-
-
-def ragged(y, depth, teeth, seed=0, axis=1, below=False):
-    """The half space above a torn hem: `teeth` uneven tongues round the body, `depth` metres long, at height y."""
-    rng = np.random.default_rng(seed)
-    a = rng.uniform(0.35, 1.0, teeth)
-
-    def f(p):
-        th = (np.arctan2(p[:, 0], p[:, 2]) / (2 * np.pi) + 0.5) * teeth
-        i = np.floor(th).astype(int) % teeth
-        u = np.abs(th - np.floor(th) - 0.5) * 2
-        edge = y - depth * a[i] * (1 - u) ** 0.8
-        d = (edge - p[:, 1]) * 0.55
-        return -d if below else d
-    return Prim(f, (0, y, 0), 5)
+from rig import Pose, ease, ease_in, ease_out, keys, rot, step, wave
+from sdf import Prim, V, box, ell
 
 
 def stand(rig, pose, spread=0.0, toe_out=8, knee=0.03):

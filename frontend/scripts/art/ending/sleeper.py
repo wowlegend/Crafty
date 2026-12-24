@@ -6,7 +6,7 @@ import gzip, json, math, os, struct
 import numpy as np
 import bpy
 from mathutils import Matrix
-from lib import N, attr, bump, lk, link, math_, mix, nodes, noise, principled, put, ramp
+from lib import N, attr, lk, link, math_, mix, nodes, noise, principled, ramp
 from mend import gold_on, vor_edge
 import scan
 

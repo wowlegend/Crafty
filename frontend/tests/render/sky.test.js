@@ -40,7 +40,13 @@ describe('the one directional light', () => {
     let swaps = 0, was = at(0);
     for (let i = 1; i <= STEPS; i++) {
       const f = i / STEPS, m = at(f), sun = sunArcDirection(NOON_SUNS[0], f);
-      if (m.keyIntensity > 1e-3) expect(m.keyDir[1], `from below at ${f}`).toBeGreaterThan(0);
+      const body = m.keyIsMoon ? m.moonDir : m.sunDir;
+      if (m.keyIntensity > 1e-3) {
+        expect(m.keyDir[1], `it rakes lower than eleven degrees at ${f}`).toBeGreaterThan(0.19);
+        expect(m.keyDir[1], `lower than the body that throws it at ${f}`).toBeGreaterThanOrEqual(body[1] - 1e-9);
+        expect(Math.sin(Math.atan2(m.keyDir[0], m.keyDir[2]) - Math.atan2(body[0], body[2])), `from another side than its body at ${f}`).toBeCloseTo(0, 6);
+        if (body[1] > 0.4) expect(m.keyDir[1], `lifted at ${f}`).toBeCloseTo(body[1], 9);
+      }
       if (Math.abs(height(f)) >= 0.1) expect(m.keyIntensity, `no light at ${f}`).toBeGreaterThanOrEqual(0.05);
       if (m.keyIsMoon !== was.keyIsMoon) { swaps++; expect(Math.max(m.keyIntensity, was.keyIntensity), `a swap in the light at ${f}`).toBeLessThan(1e-2); }
       const [a, b] = [m, was].map((x) => x.keyColor.clone().multiplyScalar(x.keyIntensity)), bright = Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);

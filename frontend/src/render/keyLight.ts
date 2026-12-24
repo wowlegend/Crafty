@@ -13,8 +13,20 @@ export const MOON_NOON: Readonly<Dir> = [0.284, 0.53, -0.799];
  */
 const BLOOD_MOON_DEG = 17;
 /** The key fades to 0 within this much `s` of the horizon, on both sides. */
-export const HORIZON_FADE = 0.06;
+export const HORIZON_FADE = 0.105;
 const _phase = { s: 0, rising: true, f: 0 };
+/**
+ * The light never rakes lower than this (the sine of about 11 degrees), though the disc in the sky goes all the way down: at a
+ * true sunset every rise in the ground shades the next, and a golden hour is a dull green field under a bright sky.
+ */
+const KEY_LOW = 0.2;
+/** Lift a direction's height smoothly to KEY_LOW as it nears the ground, and leave it alone from twice that up. */
+function lift(d: Dir) {
+  const y = d[1];
+  if (y >= 2 * KEY_LOW) return;
+  const up = KEY_LOW + (Math.max(y, 0) ** 2) / (4 * KEY_LOW), k = Math.sqrt((1 - up * up) / Math.max(1e-6, 1 - y * y));
+  d[0] *= k; d[1] = up; d[2] *= k;
+}
 
 const DEG = Math.PI / 180;
 const FLAT = Math.hypot(MOON_NOON[0], MOON_NOON[2]);
@@ -62,5 +74,6 @@ export function resolveKeyLight(noonSunPos: Readonly<Dir>, f: unknown, frame: Pi
     out.keyColor.copy(frame.moon.color);
     out.keyIntensity = frame.moon.intensity * fade;
   }
+  lift(out.keyDir);
   return out;
 }

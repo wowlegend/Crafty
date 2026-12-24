@@ -45,7 +45,7 @@ const airAlong = (dir: Vec3) => {
   return { glow, air: mix(mix(u.color, u.leeward, smoothstep(-0.7, 0.35, side).oneMinus()), u.sunward, glow) };
 };
 /** `rgb` as it reaches the eye at `eye` from `point` through the hour's air. */
-const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
+export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   const to = point.sub(eye).toVar();
   const d = to.length().toVar();
   // Up to where the mist starts all of this comes to nothing, and half of a meadow's points are nearer.

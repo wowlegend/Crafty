@@ -3,7 +3,7 @@ means the wave it leaves the ground and lands with all its weight."""
 from _monster import falls, reactions
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'mob-siltwarden', 'mob-siltwarden', None, 0.4
+BODY, PACK, BLADE = 'mob-siltwarden', 'mob-siltwarden', 0.4
 TALL = 26      # degrees of the brute's stoop it does without: its face is a doorway, and has to be seen
 CUTS = [
     Cut('idle', 'Mutant_Breathing_Idle', [(0, 0), (6000, 121)], loop=True, fps=30, upright=TALL),
