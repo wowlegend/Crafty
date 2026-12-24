@@ -10,6 +10,7 @@ import { clasps, type Clip, type Motion } from './pack.ts';
 const UPPER: Readonly<Record<string, number>> = {
   spine: 0.55, chest: 1, neck: 1, head: 1, jaw: 1, clav_L: 1, clav_R: 1, arm_L: 1, arm_R: 1, fore_L: 1, fore_R: 1, hand_L: 1, hand_R: 1,
 };
+const GOES = /^(spine|chest|clav|arm|fore|hand)/;
 /** How much of a jolt each joint of the back gives. */
 const GIVE: Readonly<Record<string, number>> = { spine: 0.5, chest: 0.85, neck: 0.5, head: 0.9 };
 const GAITS = ['trot', 'stroll', 'sprint', 'walk', 'walkF', 'walkB', 'walkL', 'walkR', 'run', 'runF', 'runB', 'runL', 'runR'] as const;
@@ -82,9 +83,9 @@ export class BodyMotion {
     this.last = new Float32Array(J * 4 + 3);
     this.off = new Float32Array(J * 3 + 3);
     this.offV = new Float32Array(J * 3 + 3);
-    // What goes on four legs has two of them on its chest, so only its neck and head are free of its gait.
-    const four = !motion.joints.includes('arm_L');
-    this.mask = Float32Array.from(motion.joints, (n) => (four && (n === 'spine' || n === 'chest') ? 0 : UPPER[n] ?? 0));
+    // What goes on four legs, and has hocks, has two of them on its chest, where a person's arms are: only its neck and head are free of its gait.
+    const four = motion.joints.includes('hock_L');
+    this.mask = Float32Array.from(motion.joints, (n) => (four && GOES.test(n) ? 0 : UPPER[n] ?? 0));
     this.give = Float32Array.from(motion.joints, (n) => GIVE[n] ?? 0);
     for (const g of GAITS) { const clip = motion.clips.get(g); if (clip) this.loops.push({ clip, weight: 0, want: 0 }); }
     this.sides = this.loops.some((l) => l.clip.name === 'walkL' || l.clip.name === 'runL');
