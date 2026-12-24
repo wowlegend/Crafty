@@ -1,0 +1,33 @@
+ok   foes-bind (4 s in 22) a weak Husk is bound by holding Bind on it, follows and fights
+       9s fell: {"at":[10.5,53,10.5],"health":"314/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   foes-bind-says-full (10 s in 27) Bind with a full squad says so, and there is a way to let one go {"said":[": Your squad is full, 2 of 2. Press again to let one go","notice.achievementUnlocked: New feat: Apprentice"]}
+       14s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 6.1 m"],"panel":[]}
+BAD  foes-skill-slagrunner (12 s in 62) slagrunner in the squad goes at who is near with its own skill
+::error title=foes-skill-slagrunner (keys)::it never came
+BAD  foes-skill-jackalumen (12 s in 52) jackalumen in the squad goes at who is near with its own skill
+::error title=foes-skill-jackalumen (keys)::it never came
+ok   foes-creature-at-home (2 s in 17) a wild creature struck near the fire by day fights back and does not walk off to be cut down
+       29s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-pup-howl (1 s in 7) a grown pup howls lightning down on those round it
+       30s fell: {"at":[2.4,52.9,4],"health":"404/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["frostkit 0.9 m"],"panel":[]}
+ok   foes-lair-early (11 s in 26) the lair says something to who comes there too early {"said":["notice.dragonSleeps: The dragon is fast asleep. Come back at level 5, and it will wake!"]}
+       31s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.1 m","zombie 5.3 m","zombie 5.3 m","zombie 5.9 m"],"panel":[]}
+ok   foes-dragon-great-rune (8 s in 15) the great rune the hero wears comes against the dragon alone as well
+       42s fell: {"at":[711,42.2,711],"health":"250/250","alive":false,"level":4,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+BAD  foes-relight (5 s in 34) the fire is lit again by a press beside it, also with a Husk about
+::error title=foes-relight (keys)::the prompt "GLight the Hearth", the answer : Not in a fight! Get clear of it, then light the Hearth, and the fire is out
+BAD  foes-captain-by-ally (12 s in 56) the night's captain, struck by the hero and felled by the hero's own creature, pays its XP and its relic, and the sun rises
+::error title=foes-captain-by-ally (keys)::the squad never came
+ok   foes-first-day-waits (20 s in 47) the first day waits for a player who takes their time: no night falls on a Hearth never lit, and once it burns the day goes on
+ok   foes-dusk-at-the-dragon (24 s in 41) night falls on a fight with the dragon: it fights on with the wounds it has, and the night's monsters come as on any night {"came":7}
+       37s fell: {"at":[3.5,51.4,11.5],"health":"190/190","alive":false,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 5.4 m","zombie 8.7 m","zombie 14.4 m","emberhusk 17.1 m"],"panel":[]}
+ok   foes-night-at-sea (18 s in 27) a night out at sea holds its breath: nobody is put on the sea bed under the ship, and its monsters come once the hero is ashore
+       61s fell: {"at":[676.8,41.7,696.9],"health":"380/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 2 m","skitterling 2.2 m","skitterling 2.7 m","zombie 2.9 m"],"panel":[]}
+ok   foes-hold-at-night (50 s in 78) a shrine held in the middle of a night, with the night's own monsters in the ring as well, lights at the end, and its own waves go {"both":4}
+       79s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["zombie 19.2 m"],"panel":[]}
+ODD  foes-lantern-lures (36 s in 85) a lantern holds those who go for the fire for some twenty seconds, and then they go on to it: it buys the Hearth time and no more
+::warning title=foes-lantern-lures (keys)::in the first two waves nobody goes for the fire
+ok   foes-legend-walks (42 s in 52) whoever waits out in an element's lands by night, as the Guide says, sees its legendary come by, calm, and is told {"it":"thunderstilt","said":["notice.legend: Thunderstilt walks near. Follow the paw on your compass"]}
+       47s fell: {"at":[-57.5,53.9,-3.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+
+corners of foes (keys): 11 of 16 as they should be, 4 bad, 0 known, 1 wrong once, in 18.2 min
