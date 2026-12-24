@@ -35,7 +35,7 @@ function sight(state) {
 export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const k = SKILLS[skill];
   const rng = rngFrom(seed);
-  const tally = { steps: 0, swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, kills: 0, falls: 0, metres: 0 };
+  const tally = { steps: 0, swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, kills: 0, falls: 0, films: 0, metres: 0 };
   const said = [];
   const log = (text) => { said.push(`${(performance.now() / 1000).toFixed(0)}s ${text}`); };
   const fail = (what) => { hands.rest(); throw new Stuck(`${what} | ${JSON.stringify(state())}`); };
@@ -71,9 +71,32 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     if (freedAt.length > 3) fail(`the game took the hero out of rock ${freedAt.length} times in 6 s: they are held`);
   }
 
+  /** What stands under the thumb, by where: nothing on a keyboard. */
+  const thumbs = () => ['pause', 'bag', 'jump', 'dodge', 'action', 'power'].map((n) => byId(`touch-${n}`)).filter(Boolean);
+  /** A filmed moment has the screen (missions/shot.ts): nobody walks, and no button is there to press. It is watched to its end, or ended by a tap as
+   *  soon as one may, just where a button lies unseen: that tap is the film's alone. Then every button is back under the thumb. */
+  let filming = false, alone = true; // whoever plays by hand sees to a film themselves
+  async function film() {
+    hands.rest(); tally.films += 1;
+    const shotAt = S().missionShot.at, cut = rng() < 0.6, at = thumbs()[Math.floor(rng() * 6)]?.getBoundingClientRect(), since = performance.now(), open = openPanel().length;
+    const x = at ? at.left + at.width / 2 : innerWidth / 2, y = at ? at.top + at.height / 2 : innerHeight / 2;
+    while (S().missionShot && !(cut && performance.now() - since > 900)) {
+      if (performance.now() - since > 60_000) fail('a film has gone on for a minute');
+      await step();
+    }
+    if (S().missionShot) {
+      hands.at(x, y, true); await step(2); hands.at(x, y, false); await step(2);
+      if (S().missionShot?.at === shotAt) fail(`a tap at ${Math.round(x)}, ${Math.round(y)} did not end the film`);
+      if (openPanel().length > open) fail(`the tap that ended a film, at ${Math.round(x)}, ${Math.round(y)}, opened ${openPanel()}`);
+    }
+    const away = () => (openPanel().length || !S().isAlive || S().missionShot ? [] : thumbs().filter((b) => !hands.free(b)).map((b) => b.dataset.testid));
+    for (let i = 0; i < 30 && away().length; i++) await step();
+    if (away().length) fail(`a film is over, and ${away()} cannot be pressed`);
+  }
   async function step(n = 1) {
     for (let i = 0; i < n; i++) {
       await clock.step(STEP_MS);
+      if (S().missionShot && alone && !filming) { filming = true; try { await film(); } finally { filming = false; } }
       tally.steps += 1;
       if (tally.steps % 15 === 0) walled();
       if (tally.steps % 3 === 0) unheld();
@@ -394,6 +417,6 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   return {
     turn, away, picture,
     hands, tally, said, log, fail, known, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, press, talkTo, play, close, show, tap, still,
-    limit: (ms) => { stopAt = clock.realNow() + ms; },
+    limit: (ms) => { stopAt = clock.realNow() + ms; }, byHand: () => { alone = false; },
   };
 }
