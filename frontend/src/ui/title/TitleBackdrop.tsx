@@ -1,5 +1,6 @@
 // The picture the title stands on, and what a player waits on when they start before their world is drawn: the meadow by
-// day, with the frost wolf and the mended giant. One picture for a wide screen and one for a tall, each framed for where the
+// day, with the three heroes and the storm pup before the broken mountain, taken in the game itself (scripts/art/title/title.tsx).
+// One picture for a wide screen and one for a tall, each framed for where the
 // wordmark and the list stand (firelight.css turns at the same shape). index.html asks for the one that fits before any
 // script runs; until it is here a picture of a few dots, carried in this file, holds its colours.
 // On the title it comes alive once it stands there and all behind it is built (living.ts, utils/turns.ts atRest), so it takes nothing from it, and holds still from the press on Start: a phone set it up as
