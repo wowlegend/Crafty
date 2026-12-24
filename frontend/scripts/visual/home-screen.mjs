@@ -22,6 +22,7 @@ import { delay, reason, run, serve, shrink } from './safari.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const PORT = probePort(import.meta.url), OUT = resolve(arg('out', join(tmpdir(), 'icon-out')));
 const HERE = new URL('./icon/', import.meta.url).pathname;
+const ICON = readFileSync(new URL('../../public/apple-touch-icon.png', import.meta.url));
 
 /** A new iPhone, booted; `close` throws it away. */
 async function phone(say) {
@@ -48,13 +49,13 @@ function xcodebuild(action, udid, env, say, minutes) {
     child.on('close', (code) => { clearTimeout(timer); done({ code, tail }); });
   });
 }
-/** The finger's part, a case at a time: [name, what the icon is called, address, buttons of the page's to press first]. A phone too
+/** The finger's part, a case at a time: [name, what the icon is called, address, buttons of the page's to press first, what it says once it may be added]. A phone too
  *  busy to answer ends a case, so each has three tries. How many went through. */
 async function finger(udid, cases, say, env, minutes) {
   let went = 0;
-  for (const [name, icon, address, before] of cases) {
+  for (const [name, icon, address, before, ready = ''] of cases) {
     for (let time = 1; time <= 3; time++) {
-      const r = await xcodebuild('test-without-building', udid, { TEST_RUNNER_OUT: OUT, TEST_RUNNER_CASES: [name, icon, address, before.join(';')].join('|'), ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) }, say, minutes);
+      const r = await xcodebuild('test-without-building', udid, { TEST_RUNNER_OUT: OUT, TEST_RUNNER_CASES: [name, icon, address, before.join(';'), ready].join('|'), ...Object.fromEntries(Object.entries(env).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) }, say, minutes);
       say(`${name}, try ${time}: ${r.code === 0 ? 'done' : 'not done'}`);
       await pictures(); // now, since a job that runs out of time keeps only what is in its log
       if (r.code === 0) { went++; break; }
@@ -76,7 +77,7 @@ async function pictures() {
 
 const HEAD = '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes">';
 /** The page that is asked: it leaves its word in every store Safari has, and the one from the icon says which it can read. */
-const probePage = (name) => `<!doctype html><html><head><title>${name}</title>${HEAD}</head><body style="font:20px system-ui"><h1>${name}</h1>
+const probePage = (name, picture) => `<!doctype html><html><head><title>${name}</title>${HEAD}<link rel="apple-touch-icon" sizes="180x180" href="${picture}"></head><body style="font:20px system-ui"><h1>${name}</h1>
 <button aria-label="Pack it" style="font-size:30px;padding:20px" onclick="pack()">Pack it</button><pre id="o" style="white-space:pre-wrap"></pre><script>
 const icon = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, say = (o) => { document.getElementById('o').textContent += JSON.stringify(o) + '\\n'; return fetch('/said', { method: 'POST', body: JSON.stringify({ page: '${name}', icon, ...o }) }); };
 const size = Number(new URLSearchParams(location.search).get('size') || 0);
@@ -93,15 +94,19 @@ const t0 = Date.now(), say = (text) => console.log(`[icon ${Math.round((Date.now
 
 async function probe(it) {
   const heard = [];
-  // A big world's code, and more. With no manifest the icon kept 24,000 characters whole on 2026-12-24; with one it opened the
-  // manifest's address, also when the page had taken it off before the icon was made.
-  const cases = [['Long', 90000], ['Longer', 200000], ['Longest', 600000]];
+  // Its picture by address, and in the page itself. With no manifest an icon kept 24,000, 150,000 and 600,000 characters whole on
+  // 2026-12-24; with one it opened the manifest's address, also when the page had taken it off before the icon was made.
+  const cases = [['Long', 90000, '/apple-touch-icon.png'], ['Data', 24000, `data:image/png;base64,${ICON.toString('base64')}`]];
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === '/said') { let text = ''; for await (const d of req) text += d; heard.push(JSON.parse(text)); say(`page: ${text.slice(0, 500)}`); res.writeHead(204).end(); return; }
     const made = cases.find(([name]) => pathname === `/${name}`);
-    if (!made) { res.writeHead(404).end(); return; }
-    res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(probePage(made[0]));
+    if (!made) {
+      say(`asked for: ${pathname} by ${(req.headers['user-agent'] ?? '').slice(-60)}`);
+      if (pathname === '/apple-touch-icon.png') res.writeHead(200, { 'content-type': 'image/png' }).end(ICON); else res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(probePage(made[0], made[2]));
   });
   await new Promise((ok) => { server.listen(PORT, '127.0.0.1', ok); });
   try {
@@ -129,7 +134,7 @@ const standing = () => ({
 
 async function game(it) {
   const save = { ...JSON.parse(readFileSync(new URL('../../tests/saves/2026-12-23-pup-and-glider.json', import.meta.url), 'utf8')), name: 'Greenhollow' };
-  const page = await serve(`(${comingBack})(${JSON.stringify(save)})`), heard = [];
+  const page = await serve(`(${comingBack})(${JSON.stringify(save)})`, (path, req) => { if (/touch-icon/.test(path)) say(`asked for: ${path} by ${(req.headers['user-agent'] ?? '').slice(-60)}`); }), heard = [];
   let asking = true;
   const watch = (async () => {
     for (let was = ''; asking; await delay(2000)) {
@@ -138,7 +143,7 @@ async function game(it) {
     }
   })();
   try {
-    await finger(it.udid, [['Game', 'Crafty', page.url, ['Show me how']]], say, { SETTLE: '30', OPENED: '45' }, 6);
+    await finger(it.udid, [['Game', 'Crafty', page.url, ['Show me how'], 'Your worlds are in it. They stay here too.']], say, { SETTLE: '30', OPENED: '45' }, 6);
   } finally { asking = false; await watch; page.close(); }
   const there = heard.filter((h) => h.icon), first = heard.find((h) => !h.icon && h.worlds.length);
   const came = there.some((h) => h.worlds.length === 1 && h.worlds[0][1] === first?.worlds[0][1] && h.says.includes('title-continue'));

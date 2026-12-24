@@ -37,8 +37,9 @@ final class IconTests: XCTestCase {
     XCTFail(step)
   }
 
-  /// Adds the page at `address` to the home screen as it stands and opens its icon. `before` are the page's own buttons to press first.
-  func addAndOpen(_ address: String, icon: String, before: [String], name: String) {
+  /// Adds the page at `address` to the home screen as it stands and opens its icon. `before` are the page's own buttons to press first,
+  /// `ready` is what the page says once it may be added.
+  func addAndOpen(_ address: String, icon: String, before: [String], ready: String, name: String) {
     // Safari's first start loses an address handed to it meanwhile, so a page that does not come is asked for again.
     for time in 1...3 {
       XCUIDevice.shared.system.open(URL(string: address)!)
@@ -49,6 +50,7 @@ final class IconTests: XCTestCase {
     }
     shot("\(name)-1-page")
     for button in before { if !press(safari, [button], 30) { return lost("page-\(button)", safari) }; sleep(2); shot("\(name)-2-\(button.prefix(12))") }
+    if !ready.isEmpty && find(safari, [ready], 90) == nil { return lost("ready", safari) }
     if !press(safari, ["ShareButton", "Share"], 4) {
       if !press(safari, ["MoreMenuButton", "More", "PageMenuButton", "PageFormatMenuButton", "Page Menu"], 4) { return lost("menu", safari) }
       sleep(1); shot("\(name)-3-menu")
@@ -78,15 +80,20 @@ final class IconTests: XCTestCase {
     found.tap()
     sleep(UInt32(env["OPENED"] ?? "8")!)
     shot("\(name)-7-opened")
+    XCUIDevice.shared.orientation = .landscapeLeft
+    sleep(8)
+    shot("\(name)-8-sideways")
+    XCUIDevice.shared.orientation = .portrait
+    sleep(2)
     say("OPENED \(name)")
   }
 
   func testIcons() {
     continueAfterFailure = true
-    // name|icon|address|button;button
+    // name|icon|address|button;button|ready
     for line in (env["CASES"] ?? "").split(separator: "\n") {
       let part = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-      addAndOpen(part[2], icon: part[1], before: part[3].isEmpty ? [] : part[3].split(separator: ";").map(String.init), name: part[0])
+      addAndOpen(part[2], icon: part[1], before: part[3].isEmpty ? [] : part[3].split(separator: ";").map(String.init), ready: part[4], name: part[0])
       XCUIDevice.shared.press(.home)
       sleep(1)
     }
