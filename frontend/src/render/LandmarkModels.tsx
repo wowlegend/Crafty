@@ -23,6 +23,7 @@ import { modelCollider, inStone } from '../world/structureColliders.ts';
 import { me } from '../net/players.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { lairStands } from './lair/Lair.ts';
+import { isRuin, leavesFromAfar, ruinShape, ruinsHere, type RuinHere } from './trees/ruinsHere.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
@@ -35,10 +36,29 @@ const GUIDE_CHUNKS = 16;
 const SOLID_M = 60;
 /** How long the gold takes to rise through a shrine as it wakes. */
 const MENDS_MS = 4200;
+/** Those whose walls are laid in courses (placeNodeMaterial.ts `laid` and `axis`; the numbers are scripts/art/build-landmark.py's). */
+const COURSES: Partial<Record<LandmarkKind, { laid: readonly number[]; axis?: readonly number[] }>> = {
+  beacon: { laid: [15, 18] }, spire: { laid: [18, -20], axis: [0, -13.5, 9.5, -4] }, bridge: { laid: [-1, -20] },
+};
 /** Past this a landmark's shadow falls nowhere the sun's maps cover. */
 const SHADOW_M = 170;
+/** Within this what grows on one is real trees and ivy (trees/ruins.ts), and past it the simple leaves it was made with. */
+const GREEN_M = 1000;
 
-interface Parts { near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
+interface Parts { near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry; /** The simple one without its leaves, where real ones grow in their stead (the near one is made without). */ bare?: THREE.BufferGeometry }
+const WOOD = 0, NO_PICTURE = 15;
+/** A simple model without what grows on it: its leaves, which wear no photograph and move in the wind, and the trunk and roots they stood on. */
+function bareStone(g: THREE.BufferGeometry) {
+  const fx = g.getAttribute('fx').array, from = g.index!.array, kept: number[] = [], out = new THREE.BufferGeometry();
+  for (let i = 0; i < from.length; i += 3) {
+    const layer = fx[from[i] * 4] % 16;
+    if (layer !== WOOD && !(layer === NO_PICTURE && fx[from[i] * 4 + 2] > 0)) kept.push(from[i], from[i + 1], from[i + 2]);
+  }
+  for (const [name, a] of Object.entries(g.attributes)) out.setAttribute(name, a);
+  out.setIndex(kept);
+  out.boundingSphere = g.boundingSphere;
+  return out;
+}
 /** Each kind's geometries, asked for once: null while they load or if they failed. */
 function createLibrary(onLoad: () => void) {
   const kinds = new Map<LandmarkKind, { parts: Parts | null }>();
@@ -53,7 +73,7 @@ function createLibrary(onLoad: () => void) {
         (file ? loadPlace(file) : Promise.reject(new Error('no model file')))
           .then(({ near, far, solid }) => {
             if (!near || !far || !solid) throw new Error('a mesh of it is missing');
-            made.parts = { near, far, solid };
+            made.parts = { near, far, solid, ...(isRuin(kind) ? { bare: bareStone(far) } : {}) };
             onLoad();
           })
           .catch((err) => console.warn(`[landmarks] ${kind} did not load`, err));
@@ -61,7 +81,7 @@ function createLibrary(onLoad: () => void) {
       return k.parts;
     },
     dispose() {
-      for (const { parts } of kinds.values()) if (parts) { parts.near.dispose(); parts.far.dispose(); parts.solid.dispose(); }
+      for (const { parts } of kinds.values()) if (parts) for (const g of [parts.near, parts.far, parts.solid, parts.bare]) g?.dispose();
       kinds.clear();
     },
   };
@@ -106,7 +126,7 @@ export default function LandmarkModels() {
       solid: createPlaceNodeMaterial({ opens: true }), drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
       /** A shrine being mended before the player's eyes, and when it began. */
       mending: new Map<THREE.Mesh, number>(),
-      key: '', lit: null as GameState['litShrines'] | null, stale: true, stars: createStars(), library: createLibrary(() => { s.stale = true; }),
+      key: '', lit: null as GameState['litShrines'] | null, stale: true, green: 0, stars: createStars(), library: createLibrary(() => { s.stale = true; }),
     };
     return s;
   }, []);
@@ -128,10 +148,11 @@ export default function LandmarkModels() {
       if (k === 1) state.mending.delete(mesh);
     }
     const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${getClimateSeed()},${placedLandmarksVersion()}`;
-    if (!state.stale && state.key === key && state.lit === litShrines) return;
+    if (!state.stale && state.key === key && state.lit === litShrines && state.green === ruinsHere.drawn.size) return;
     if (!greatOnesFound(p.x, p.z, 3)) return; // those found before stand meanwhile
-    state.key = key; state.lit = litShrines; state.stale = false;
+    state.key = key; state.lit = litShrines; state.stale = false; state.green = ruinsHere.drawn.size;
     const seen = new Set<string>();
+    const green: RuinHere[] = [];
     let casters = false;
     let stars = 0;
     // The next shrine still dark is what the player is led to: it stands on the skyline however far, its light awake by day.
@@ -154,15 +175,21 @@ export default function LandmarkModels() {
         mesh.position.set(m.x, m.y, m.z);
         mesh.rotation.y = m.yaw;
         mesh.receiveShadow = true;
-        Object.assign(mesh.userData, { moss: wear.moss, mossAmount: wear.amount, snow: wear.snow, sand: wear.sand });
+        Object.assign(mesh.userData, COURSES[m.kind], { moss: wear.moss, mossAmount: wear.amount, snow: wear.snow, sand: wear.sand, leaves: leavesFromAfar(m.kind, m.biome), grown: isRuin(m.kind) ? 1 : 0 });
         mesh.updateMatrixWorld();
         mesh.matrixAutoUpdate = false;
         state.drawn.set(m.key, mesh);
         g.add(mesh);
       }
-      mesh.geometry = dist < design.near ? parts.near : parts.far;
-      if (m.kind === 'lair') mesh.visible = !lairStands(g, mesh, dist, design.near, () => { state.stale = true; });
       const size = m.fade * (2 - m.fade);
+      let { far } = parts;
+      if (parts.bare && dist < GREEN_M && isRuin(m.kind)) {
+        const shape = ruinShape(m.kind, m.biome);
+        green.push({ shape, kind: m.kind, leaf: leavesFromAfar(m.kind, m.biome), x: m.x, y: m.y, z: m.z, yaw: m.yaw, size });
+        if (ruinsHere.drawn.has(shape)) far = parts.bare;
+      }
+      mesh.geometry = dist < design.near ? parts.near : far;
+      if (m.kind === 'lair') mesh.visible = !lairStands(g, mesh, dist, design.near, () => { state.stale = true; });
       if (mesh.scale.x !== size) { mesh.scale.setScalar(size); mesh.updateMatrix(); mesh.updateMatrixWorld(true); }
       mesh.userData.lit = m.lit ? 1 : 0;
       // A sleeping shrine is cracked; woken, its stones are mended in gold (mendedGold.ts), before the eyes of who woke it.
@@ -194,6 +221,7 @@ export default function LandmarkModels() {
       if (wall && world.getCollider(wall.handle)) world.removeCollider(wall, false);
       state.walls.delete(k);
     }
+    ruinsHere.tell(green);
     if (state.stars) {
       state.stars.geometry.instanceCount = stars;
       for (const name of ['aBase', 'aPuff']) state.stars.geometry.getAttribute(name).needsUpdate = true;
