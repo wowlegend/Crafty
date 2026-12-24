@@ -38,10 +38,7 @@ function hear(p: Arrow, what: 'whistle' | 'stuck') {
   else playSpatialSound?.('blockPlace:wood', at, 1.7, 6);
 }
 
-/**
- * `blocked(a, b)` says whether solid ground lies between two points; without it (a scene with no physics world) arrows
- * fly through everything, as a test of the flight alone wants.
- */
+/** `blocked(a, b)`: whether solid ground lies between. Without it, in a test of the flight alone, arrows fly through everything. */
 export const EnemyProjectileSystem = ({ blocked = null }: { blocked?: Blocked | null }) => {
   const live = useRef<Arrow[]>([]);
   const nextId = useRef(0);

@@ -9,7 +9,7 @@ export const PositionTracker = React.memo(function PositionTrackerRender() {
   const lastUpdate = useRef(0);
   useFrame(() => {
     const now = performance.now();
-    if (camera && now - lastUpdate.current > 200) {
+    if (now - lastUpdate.current > 200) {
       lastUpdate.current = now;
       // The body's eye (game/playerPoint.js), not the camera, which a beast form holds behind the body.
       const p = playerPoint(camera.position);

@@ -57,11 +57,8 @@ export const takePress = (key: Intent) => _pressed.delete(key);
 const TAPPED: readonly Intent[] = ['jump', 'dodge', 'roar', 'snare'];
 const _frame = { ..._state };
 
-/**
- * The intents as the player's frame reads them: each as it is held now, and a tap that began and ended since the last
- * frame as held for this one. A hitch longer than a tap lost it otherwise, and a fight is where the hitches are. Called
- * once a frame, live or not, so that a tap made in a panel is spent there. The same object every time.
- */
+/** The intents as the player's frame reads them: as held now, and a tap that began and ended since the last frame as held for this one,
+ *  or a hitch would lose it. Once a frame, live or not, so that a tap made in a panel is spent there. The same object every time. */
 export function frameIntents(): Readonly<Input> {
   _frame.active = _state.active; _frame.stick = _state.stick;
   for (const k of INTENT_KEYS) _frame[k] = _state[k];
@@ -92,10 +89,7 @@ export function resetInput() {
   setActive(false);
 }
 
-/**
- * Drop every held intent and leave `active` alone. For a window that lost focus: the browser gives a held key's release to
- * whoever has focus now, so without this the player walks on after an alt-tab.
- */
+/** Drop every held intent: a window that lost focus never hears a key's release, and the player would walk on after an alt-tab. */
 export function clearHeldIntents() {
   for (const k of INTENT_KEYS) _state[k] = false;
   _state.stick = null;

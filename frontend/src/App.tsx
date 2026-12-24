@@ -1,6 +1,5 @@
 import { loadTouchStrings } from './i18n/i18n.ts';
 import React, { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
-import './App.css';
 import { SoundProvider, useSounds, useGameSounds } from './audio/SoundManager.tsx';
 import { HeroUpkeep } from './systems/SimpleExperienceSystem.tsx';
 import { useGameStore } from './store/useGameStore.tsx';

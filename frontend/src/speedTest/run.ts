@@ -22,8 +22,6 @@ const LEAD = 2.5, TIMED = 12;
 /** Right after Start a page gets ready what it draws for the first time. That is timed too, and told apart from steady play. */
 const OPENING = 15;
 
-export class Left extends Error {}
-
 /** The game's own root: the one whose camera the player looks through. */
 function stage() {
   const cam = store().gameCamera;

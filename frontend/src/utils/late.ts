@@ -7,10 +7,7 @@
 import { spare, turn, type Rank } from './turns.ts';
 import { lazy, createElement, Component, Suspense, useEffect, useState, type ComponentProps, type ComponentType, type FunctionComponent, type LazyExoticComponent, type ReactNode } from 'react';
 
-/**
- * `load`, run at most once while it is pending or has succeeded; a REJECTED load is forgotten, so the next call
- * tries again (offline, a CDN hiccup) instead of every panel failing for the rest of the session.
- */
+/** `load`, run once while it is on its way or has come; one that failed is forgotten, so the next call tries again. */
 export function onceRetrying<M>(load: () => Promise<M>): () => Promise<M> {
   let pending: Promise<M> | null = null;
   return () => {
@@ -30,11 +27,8 @@ export function surely<M>(load: () => Promise<M>, wait = 4000): () => Promise<un
   return () => ask(wait);
 }
 
-/**
- * A part whose download failed stays the only thing that failed: a rejected React.lazy throws at every render, and the next boundary up is the
- * whole game's. Nothing is drawn in its place, `onFail` drops the failed lazy so that the next open asks afresh, `onChunkFail` tells the player,
- * and `onClose` clears the flag that opened it, or they would sit in a panel with nothing on the screen.
- */
+/** A part whose download failed must stay the only thing that failed: the next boundary up is the whole game's. `onFail` drops the
+ *  failed lazy so that the next open asks afresh, `onChunkFail` tells the player, and `onClose` clears the flag that opened it. */
 interface BoundaryProps { onFail?: () => void; onChunkFail?: (() => void) | undefined; onClose?: (() => void) | undefined; children?: ReactNode }
 
 export class PanelBoundary extends Component<BoundaryProps, { failed: boolean }> {
@@ -52,14 +46,9 @@ export class PanelBoundary extends Component<BoundaryProps, { failed: boolean }>
 export const SLOT_RETRIES = 4;
 export const SLOT_RETRY_MS = 4000;
 
-/**
- * A piece of the world or the HUD that loads as its own chunk: `load` answers { default: Component }. While it loads, and
- * after it failed, `fallback` stands in its place. One failed fetch at boot (flaky Wi-Fi) drops the piece for some seconds
- * and never the game; the retries are bounded, so a tab left open across a deploy, whose hashed chunk now 404s, stops
- * asking. The count is the piece's and not each mounted copy's: the meadow mounts one a chunk, and a player who walked on in
- * such a tab asked five times more for every chunk they came to. After the last try only a copy mounted later asks again, at
- * most once a wait. A React.lazy keeps its rejection for good, so each try mounts a fresh one.
- */
+/** A piece of the world or the HUD in a chunk of its own: `load` answers { default: Component }, and `fallback` stands in while it is
+ *  not there. A lost fetch drops the piece for some seconds and never the game. The tries are counted for the piece, not for each
+ *  mounted copy, and end, so that a tab left open across a new version stops asking; after that only a copy mounted later asks again. */
 export function lazySlot<C extends ComponentType<any>>(load: () => Promise<{ default: C }>, fallback: ReactNode = null, rank?: Rank): FunctionComponent<ComponentProps<C>> {
   const loadOnce = onceRetrying(async () => { const part = await load(); await turn(rank); return part; });
   let Lazy: LazyExoticComponent<C> | null = null, lost = 0, due = 0; // the tries lost in a row, and when the next may be made

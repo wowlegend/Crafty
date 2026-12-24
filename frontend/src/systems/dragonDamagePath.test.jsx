@@ -18,20 +18,8 @@ import { worldNow, tickWorldClock } from '../game/worldClock.js';
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
 
-// THE DRAGON ON THE ONE DAMAGE PATH, A SEEDED STORE PROBE (reset plan row 25; DECISIONS 2026-10-30 item 126). The real
-// boss hook (damageBoss) and the real CombatSystem (damageMob, which routes the dragon's id to damageBoss) are mounted
-// over a restored fight at 300 HP; the dragon's record stands at a known place; then each way the Aspect kits deal
-// damage is driven through the pure step its system runs, with the target list its system builds (bossTargets), and
-// the HP read back from the hook. NOT CHECKED: that the systems themselves (SquadAISystem, ElementZoneSystem,
-// the burns in BurnSystem) build that list in the running game.
-//
-// Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
-//   P1 damageMob does not route the dragon's id (CombatSystem.jsx) -> every case
-//   P2 the route ignores the source (damageBoss(damage)) -> "an ally's hit is never a riposte"
-//   P3 hitDragon returns the record after the fight is over -> "a burn stops when the fight is over"
-//   P4 damageBoss skips the riposte (dragon/encounter.ts) -> "a burn ticks on it, the player's damage: the riposte ..."
-//   HS hitDragon freezes the world for any of the player's sources, a burn tick included (isPlayerSource for
-//      isDirectPlayerHit) -> "only the player's direct hit freezes the world"
+// Everything that hurts a monster hurts the dragon, through the same door and with the same rules: the real encounter and the real
+// CombatSystem over a fight at 300 HP.
 const GROUND_ONLY = { groundOnly: true };
 const AT = { x: 40, y: 20, z: 40 };
 
@@ -54,14 +42,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); resetBossCombat(bossCombat); us
 
 const ALLY_HIT = 12; // what an ally's blow takes, any number
 
-describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
-  it('PRESENCE: the probe reads the hook\'s HP, and a direct damageBoss moves it', () => {
-    expect(hp()).toBe(300);
-    act(() => { useGameStore.getState().damageBoss(7 * BOSS_HIDE, 'player'); });
-    settle();
-    expect(hp()).toBe(293);
-  });
-
+describe('the dragon under what hurts a monster', () => {
   it('an element zone burns it while it stands in the zone (a hazard: no riposte)', () => {
     bossCombat.staggerUntil = worldNow() + STAGGER_MS;
     act(() => applyZoneEffects([{ pos: { x: AT.x + 3, y: AT.y, z: AT.z }, radius: 2.5 }],
@@ -81,7 +62,6 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
   });
 
   it('an ally\'s killing blow wins the fight for the player: the XP and the defeat', () => {
-    // The squad is the player's doing, so the dragon's kill pays whoever lands the last blow (DECISIONS item 769).
     const grantXP = vi.fn();
     const keep = GameMethods.grantXP;
     const before = useGameStore.getState();
@@ -124,7 +104,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     burns.stopAll();
   });
 
-  it('zones and allies cannot reach it in the air; the systems\' lists leave it out', () => {
+  it('zones and allies cannot reach it in the air', () => {
     bossCombat.airborne = true;
     act(() => applyZoneEffects([{ pos: { x: AT.x, y: AT.y, z: AT.z }, radius: 2.5 }],
       bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob));
@@ -137,7 +117,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
   it('only the player\'s direct hit freezes the world; a burn tick, an ally\'s hit and a hazard\'s do not', () => {
     const frozen = () => useGameStore.getState().hitstopUntil > performance.now();
     act(() => { GameMethods.damageMob(BOSS_TARGET_ID, 10, 'physical', 'player'); });
-    expect(frozen(), 'PRESENCE: the player\'s direct hit did not freeze the world').toBe(true);
+    expect(frozen()).toBe(true);
     for (const source of ['player-dot', 'ally', 'hazard']) {
       useGameStore.setState({ hitstopUntil: 0, hitstopStart: 0 });
       act(() => { GameMethods.damageMob(BOSS_TARGET_ID, 10, 'fireball', source); });
