@@ -142,9 +142,9 @@ describe.each(SEEDS)('seed %i: a player standing anywhere inside a shore column 
     expect(floatStep, 'positions where sampling the float steps on another block than the worker put there').toBeGreaterThan(0);
   });
 
-  it('the wind bed sounds underwater at every position inside a column exactly where the worker put water on top of it', () => {
+  it('the wind bed is the sea\'s at every position inside a column exactly where the worker put water on top of it', () => {
     const wrong = positions()
-      .filter((p) => (ambienceAt(p.px, p.pz).label === 'underwater') !== p.workerWater)
+      .filter((p) => (ambienceAt(p.px, p.pz).label === 'sea') !== p.workerWater)
       .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: worker water ${p.workerWater}, wind bed ${ambienceAt(p.px, p.pz).label}`);
     expect(wrong.length, `${wrong.length} of ${positions().length} positions: ${wrong.slice(0, 3).join('; ')}`).toBe(0);
   });

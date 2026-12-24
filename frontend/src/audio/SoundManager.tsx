@@ -9,7 +9,10 @@ import { weaponMoves } from '../game/weapons.ts';
 import { setAudioBridge } from './audioBridge.ts';
 import { audioGain } from '../game/audioSettings.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { ambienceAt } from './biomeAmbience.ts';
+import { ambienceAt, gustAt } from './biomeAmbience.ts';
+import { shelter } from './shelter.ts';
+import { playerPoint } from '../game/playerPoint.ts';
+import { skyWeather } from '../render/skyWeather.ts';
 import { subscribeEventSounds } from './soundEvents.ts';
 import { canSound, installAudioRecovery, wakeContext } from './audioRecovery.ts';
 import { pickVoice, breakVoice, placeVoice, roomFor, type Bank } from './voicePick.ts';
@@ -85,8 +88,8 @@ export const useSounds = () => {
 // for the title (openAfterMs). A press comes sooner: Safari opens sound only inside one.
 const GESTURES = ['pointerdown', 'keydown'];
 
-/** The wind's share of its noise: a murmur under the music. */
-const WIND_LEVEL = 0.06;
+/** Between two looks at the air about the player, ms, and how long it takes to become what is seen, seconds. */
+const WIND_EVERY_MS = 1000, WIND_GLIDES_S = 1.4;
 
 /** `openAfterMs`: how long the sound device waits; 0 opens it as this mounts. */
 export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactNode; openAfterMs?: number }) => {
@@ -152,15 +155,16 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
       source.connect(filter); filter.connect(gain); gain.connect(getMasterBus() || ctx.destination);
       source.start(now);
       const timer = window.setInterval(() => {
-        // The camera, as the footsteps read it: the store's playerPosition is rounded to whole metres
-        // (systems/PositionTracker.jsx), which is the next column over once the player is past a block's middle.
-        const { gameCamera, playerPosition } = useGameStore.getState();
-        const pp = gameCamera?.position || playerPosition || { x: 0, z: 0 };
-        const amb = ambienceAt(pp.x, pp.z);
-        const t = ctx.currentTime;
-        glide(filter.frequency, amb.cutoff, t, 2);
-        glide(gain.gain, amb.gain * WIND_LEVEL * volumeRef.current, t, 2);
-      }, 8000);
+        // The player's own eye: the store's playerPosition is rounded to whole metres (systems/PositionTracker.jsx), which is the
+        // next column over once the player is past a block's middle.
+        const { gameCamera, submerged } = useGameStore.getState();
+        const pp = playerPoint(gameCamera?.position);
+        if (!pp) return;
+        const amb = ambienceAt(pp.x, pp.z, submerged, shelter), t = ctx.currentTime;
+        const blows = amb.label === 'underwater' || amb.label === 'cave' ? 1 : gustAt(t, Math.max(skyWeather.storm, skyWeather.dust, skyWeather.snow));
+        glide(filter.frequency, amb.cutoff, t, WIND_GLIDES_S);
+        glide(gain.gain, amb.gain * blows * volumeRef.current, t, WIND_GLIDES_S);
+      }, WIND_EVERY_MS);
       wind.current = { source, filter, gain, timer };
     } catch (e) {
       console.warn('Error starting the wind:', e);
