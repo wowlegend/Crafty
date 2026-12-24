@@ -1,9 +1,29 @@
+import { AudioListener } from 'three';
+
+/** Seconds until something is to be so: never back, and always a number. A time before the sound's own now throws where it is said, in the middle of a frame. */
+const ahead = (seconds: number) => (seconds > 0 ? seconds : 0);
+
 /**
  * Move an AudioParam from where it is now to `value` over `seconds`. A bare linearRampToValueAtTime draws its line from the
  * param's LAST event, not from now: ramp a gain set a minute ago and it is most of the way there at the first sample.
  */
 export function glide(param: AudioParam, value: number, now: number, seconds: number) {
+  const from = param.value;
   param.cancelScheduledValues(now);
-  param.setValueAtTime(param.value, now);
-  param.linearRampToValueAtTime(value, now + seconds);
+  param.setValueAtTime(from, now);
+  // oxlint-disable-next-line crafty/never -- this is the place
+  param.linearRampToValueAtTime(value, now + ahead(seconds));
+}
+
+const STEP_S = 0.1;
+/**
+ * The game's ears. three glides them, and whatever sounds in the world, to where they stand, over as long as the page's last step was: back in time where
+ * that clock is set by hand (scripts/visual/media.mjs), and minutes long after another tab, at whose end the ears are for a blink where they were before it.
+ */
+export function makeEar() {
+  // oxlint-disable-next-line crafty/never -- and this
+  const ear = new AudioListener();
+  let step = 0;
+  Object.defineProperty(ear, 'timeDelta', { get: () => step, set: (s: number) => { step = Math.min(STEP_S, ahead(s)); } });
+  return ear;
 }

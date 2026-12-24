@@ -4,6 +4,7 @@ import type { GameState } from '../store/gameState.ts';
 import { useShallow } from 'zustand/react/shallow';
 import { useSounds } from '../audio/SoundManager.jsx';
 import { onPageAway, onUserGesture, pageHidden } from '../audio/audioRecovery.ts';
+import { glide } from '../audio/glide.ts';
 import { MUSIC, musicScene, type Track } from '../audio/musicScene.ts';
 
 // The background music: audio/musicScene.js says which track and how loud, and this crossfades between them.
@@ -127,11 +128,8 @@ export default function MusicPlayer() {
     let longest = 0;
     for (const [k, t] of Object.entries(tracks)) {
       t.target = k === key ? VOL * musicVolume * level : 0;
-      const from = t.gain.gain.value;
-      const secs = Math.abs(t.target - from) / FADE_PER_SEC;
-      t.gain.gain.cancelScheduledValues(now);
-      t.gain.gain.setValueAtTime(from, now);
-      t.gain.gain.linearRampToValueAtTime(t.target, now + secs);
+      const secs = Math.abs(t.target - t.gain.gain.value) / FADE_PER_SEC;
+      glide(t.gain.gain, t.target, now, secs);
       longest = Math.max(longest, secs);
     }
     // Waited for by frames, not a timer: under a 10x CPU throttle a 600 ms timer fired after about 5 s while frames kept
