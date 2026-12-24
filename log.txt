@@ -1,0 +1,7 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+ok   first fight (37 s played in 12 s) {"weapon":"Gravecleaver"} {"steps":1107,"swings":13,"casts":15,"dodges":6,"roars":1,"jumps":3,"metres":201}
+ok   first errand (63 s played in 1 s) {"level":4,"coins":84,"at":"9","left":18} {"steps":89,"metres":7}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Gravecleaver"} {"steps":304,"metres":54}
+  ... works, 45 s: 3318 steps, {"at":[22.5,54.6,-7.9],"health":"265/265","alive":true,"level":4,"coins":84,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 56 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":704,"jumps":1,"metres":33}
