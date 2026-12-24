@@ -77,7 +77,7 @@ const SCENES = {
     return <>{types.map((type, i) => { const p = at(i); p.y += 1; return <group key={type} name={`the ${type}`}><MobModel entity={mobEntity(type, i + 1, p, 0.4)} /></group>; })}</>;
   },
   dragon: async (s) => {
-    const { Body, gltf } = await (await import('/src/render/dragonModel.ts')).loadDragonModel();
+    const { Body, gltf } = await (await import('/src/dragon/model.ts')).loadDragonModel();
     s.day();
     s.camera.position.set(9, 5, 14); s.camera.lookAt(0, 2, 0);
     return <group name="the dragon"><Body gltf={gltf} edgeColor="#b05cff" bossPhase={1} glowIntensity={1} headMatRef={{ current: null }} holdRamp={{ current: 0 }} /></group>;

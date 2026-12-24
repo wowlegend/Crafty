@@ -1,9 +1,9 @@
-// What the Shadow Dragon's body shows, read from the fight's record (render/dragonPose.js): the loop by how it moves,
+// What the Shadow Dragon's body shows, read from the fight's record (dragon/pose.ts): the loop by how it moves,
 // and the held clip by the fight's own timers.
 import { describe, it, expect } from 'vitest';
 import {
   dragonPose, makeDragonMemory, makeDragonPose, DRAGON_CLIP_S, ROAR_PEAK_S, DRAGON_HIT_MS,
-} from '../../src/render/dragonPose.js';
+} from '../../src/dragon/pose.ts';
 import { createBossCombat } from '../../src/game/bossCombat.js';
 import { DRAGON_MOVES, windUp } from '../../src/game/dragonMoves.js';
 

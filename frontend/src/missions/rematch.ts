@@ -30,7 +30,7 @@ const dragonStone = ({ getState, setState }: MissionDeps<GameState>): Rematch =>
     return y == null ? null : { x, y, z };
   },
   live: () => getState().bossActive || getState().dragonCalled || getState().dragonDying,
-  // The dragon's own watch at the lair wakes it (world/bossSystem.js), at the strength its falls have earned it.
+  // The dragon's own watch at the lair wakes it (dragon/encounter.ts), at the strength its falls have earned it.
   start: () => setState({ dragonCalled: true }),
 });
 

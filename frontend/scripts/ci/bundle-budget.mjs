@@ -205,16 +205,16 @@ if (panelChunks.size > 1) {
 }
 
 // THE LAZY DRAGON (DECISIONS 2026-10-30 item 121): the Shadow Dragon's code is its own chunk, downloaded when a fight
-// is due. Its outer group's name is an inline, unexported literal in render/BossEntity.jsx: ABSENT from the boot chunk
+// is due. Its outer group's name is an inline, unexported literal in dragon/Dragon.tsx: ABSENT from the boot chunk
 // proves no static import pulled the dragon back in; PRESENT in exactly one other chunk proves the split happened
-// rather than the dragon having been deleted. Unexported on purpose: render/dragonLoader.js hands the whole module
+// rather than the dragon having been deleted. Unexported on purpose: dragon/loader.ts hands the whole module
 // namespace on, so Rollup keeps every export of the lazy module, and an exported constant would keep the string in the
 // chunk after its one use was gone.
 const DRAGON_MARKERS = ['crafty:dragon-chunk'];
 for (const marker of DRAGON_MARKERS) {
   const holders = quotedHoldersOf(marker);
   if (inBoot(holders).length) {
-    console.error(`✘ dragon: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — render/BossEntity.jsx is statically imported again`);
+    console.error(`✘ dragon: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — dragon/Dragon.tsx is statically imported again`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ dragon: "${marker}" found in ${holders.length} chunk(s) — expected exactly one lazy dragon chunk`);

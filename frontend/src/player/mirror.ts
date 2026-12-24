@@ -40,6 +40,6 @@ export function mirror(p: Self, f: Frame) {
 
   const store = useGameStore.getState();
   setReticle(isInputLive(store, getInput().active)
-    ? reticleState(aimContext({ camera: p.camera, body: f.body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace, fighting: (floor) => playerFight.fights(floor) }).ctx)
+    ? reticleState(aimContext({ camera: p.camera, body: f.body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace, fighting: (floor) => playerFight.foes.fights(floor) }).ctx)
     : 'none');
 }

@@ -50,7 +50,7 @@ export function startDodge(p: Self, { live, input, at, asBeast, state }: Frame) 
   const st = useGameStore.getState();
   if (!playerFight.ready) st.triggerHitstop?.(PERFECT_HITSTOP_MS);
   for (const m of perfect) {
-    if (playerFight.ready) { playerFight.slipped(m); continue; }
+    if (playerFight.ready) { playerFight.theirs.slipped(m); continue; }
     st.triggerGPUSparks?.(new THREE.Vector3(m.position.x, m.position.y + 0.8, m.position.z), '#d8f4ff', 22, 'lightning');
   }
   st.playSpatialSound?.('parry', at, 1.2, 20);

@@ -171,7 +171,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
   if (behind || k > 0) {
     // Whether the hero's head is under the water that the lens would hang in, and how much of the way back leaves it on the same side.
     const face = room.face({ x: p.x + s * cp * now.back, y: p.y, z: p.z + c * cp * now.back }), dives = face !== null && p.y < face;
-    const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
+    const foe = playerFight.foes.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
     const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight;
     lately = fighting ? 0 : playerFight.ending ? Math.min(lately, 0.2) : lately + dt;
     const watches = !fighting && lately < WATCHES && !fallen && !doing, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending > 0 && playerFight.ending < 1.12 ? pick(END, END_TALL, camera.aspect) : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : afoot(fighting || watches ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
@@ -206,7 +206,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
 
     // Someone who stands between the eye and the hero, or in the eye's own place: it rises over them and looks down.
     let block = 0;
-    for (const f of playerFight.others(faced ? foe : null)) {
+    for (const f of playerFight.foes.others(faced ? foe : null)) {
       const x = f.x - p.x, z = f.z - p.z, back = x * s + z * c, side = x * c - z * s - now.side * 0.6;
       if (back > 0.2 && back < now.back + 1.1) block = Math.max(block, (1 - Math.max(0, Math.abs(side) - 0.35 - f.shape[1].r * 0.5) / 0.8) * Math.max(1, Math.min(1.9, (f.shape[1].b[1] + f.shape[1].r) / 1.8)));
     }
@@ -255,7 +255,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     toeY += (-Math.atan2(Math.min(nowUp + lift, over_), boom + d) * toe - toeY) * ease2;
     yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.95 - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
     let wantTilt = 0, crowded = -1, wantPan = 0;
-    const down = watches && (playerFight.falls?.dyingUntil ?? 0) > performance.now() ? playerFight.falls : null; // not one who fell long ago
+    const down = watches && (playerFight.ours.falls?.dyingUntil ?? 0) > performance.now() ? playerFight.ours.falls : null; // not one who fell long ago
     if (down?.felled) {
       // They fly out of a picture that stands still: it turns after them as far as the hero stays in it, and draws back.
       const x = p.x + c * right - s * ahead, z = p.z - s * right - c * ahead, half = Math.atan(Math.tan(((camera.fov + now.fov) * Math.PI) / 360) * camera.aspect) * 0.76;

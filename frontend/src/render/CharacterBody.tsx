@@ -19,7 +19,7 @@ import { isFrozen } from '../game/frost.ts';
 import { feetOf } from '../combat/blowPath.ts';
 import { heldByIce } from '../game/freeze.ts';
 import { groundAt } from '../motion/ground.ts';
-import { bendIf } from '../fight/playerFight.ts';
+import { bendIf } from '../fight/bend.ts';
 import { eyeOf } from './playerEye.ts';
 import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
