@@ -21,6 +21,8 @@ import { ROOT, STONES, WALL_H, curtain, drift, islandGreen, islandTop, islandUnd
 import { clothes } from '../../world/landMesh.ts';
 import { turn } from '../../utils/turns.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
+import cracks from './pictures/cracks.webp?url';
+import tear from './pictures/tear.webp?url';
 
 interface RunProps { run: RiftRun }
 type Light = { intensity: number };
@@ -30,11 +32,12 @@ const CLIFF = { color: '#C6C1B6', tile: 7, shaded: true, rough: 0.85 };
 const STONE = { color: '#C6C1B6', tile: 3.4, shaded: true, rough: 0.85 };
 const GOLD = '#FFB23E';
 
+const FILES = { cracks, tear };
 const loader = new THREE.TextureLoader();
 const pictures = new Map<string, THREE.Texture>();
-function picture(name: string) {
+function picture(name: keyof typeof FILES) {
   let p = pictures.get(name);
-  if (!p) { p = loader.load(`/rift/${name}.webp`); p.colorSpace = THREE.SRGBColorSpace; p.anisotropy = 4; pictures.set(name, p); }
+  if (!p) { p = loader.load(FILES[name]); p.colorSpace = THREE.SRGBColorSpace; p.anisotropy = 4; pictures.set(name, p); }
   return p;
 }
 /** Light laid over what is there: no fog, no shade, and as bright as `color` says. */

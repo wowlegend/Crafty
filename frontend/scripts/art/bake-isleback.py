@@ -3,7 +3,7 @@ the broken land on its back, with a wood, a pond and somebody's house on it.
 
   python3 scripts/art/bake-isleback.py          half a minute; needs numpy, numba and a Pillow that writes AVIF
 
-It is one solid, `sd`, made of a body, two wings, flukes and the land laid over them. `public/range/isleback-body.bin` is its skin as triangles, with
+It is one solid, `sd`, made of a body, two wings, flukes and the land laid over them. `src/world/range/isleback-body.bin` is its skin as triangles, with
 the trees, the ruin and the house, packed by gzip; `skin.avif` its colour and `lie.avif` which way each point of it faces, each looked at from three sides: from
 over it, from under it (one half, the other is its mirror) and from the side. It swims along -z; metres.
 """
@@ -15,7 +15,7 @@ import numba as nb
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'range'
+OUT = Path(__file__).resolve().parents[2] / 'src' / 'world' / 'range'
 HEAD, LONG, SPAN = -62., 140., 78.
 N = 1024; PX = 160. / N        # the picture's points along the beast, and metres to one
 LOW, TALL = -16., 40.          # what the side's picture shows, in height

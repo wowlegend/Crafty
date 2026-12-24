@@ -1,4 +1,4 @@
-// surface.ts — real surfaces for things built in code: photographed stone, metal and wood (public/surfaces, baked by
+// surface.ts — real surfaces for things built in code: photographed stone, metal and wood (render/surfaces, baked by
 // scripts/art/bake-surfaces.py) laid over any mesh from three sides, so it needs no texture map of its own. Sizes are
 // metres: a mesh scaled up shows more stone, not bigger stone.
 import * as THREE from 'three';
@@ -46,6 +46,7 @@ export interface SurfaceLook {
 /** What a material is made of: the two pictures and the numbers. */
 interface SurfaceRecipe { map: TextureNode; relief: TextureNode; tile: number; bump: number; rough: number; square: boolean; gold: boolean; params: THREE.MeshStandardMaterialParameters }
 
+const FILES = import.meta.glob<string>('./surfaces/*.avif', { query: '?url', import: 'default', eager: true });
 const loader = new THREE.TextureLoader();
 const pictures = new Map<string, { node: TextureNode; here: Promise<unknown> }>();
 /** One texel that leaves a stuff its own colour, as flat and as rough as it is told to be. */
@@ -66,7 +67,7 @@ export function photograph(name: string, colour: boolean): TextureNode {
   let p = pictures.get(name);
   if (!p) {
     const node = uniformTexture(plain(colour)) as TextureNode, come = async () => {
-      node.value = await packPhoto(worn(await loader.loadAsync(`/surfaces/${name}.avif`) as THREE.Texture<unknown>, colour) as THREE.Texture<ImageBitmap>);
+      node.value = await packPhoto(worn(await loader.loadAsync(FILES[`./surfaces/${name}.avif`]!) as THREE.Texture<unknown>, colour) as THREE.Texture<ImageBitmap>);
     };
     pictures.set(name, p = { node, here: come().catch((error) => { console.warn(`[surfaces] ${name} did not load`, error); void untilItComes(come); }) });
   }

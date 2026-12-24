@@ -10,6 +10,11 @@ import { clockStep, gameTimeForTimeOfDay, HALF_CYCLE_UNITS, isDayAtUnit } from '
 import { tickWorldClock } from '../game/worldClock.ts';
 import { relightHearth, RELIT_NOTICE } from '../night/hearthFlame.ts';
 import { toldBlow } from '../night/might.ts';
+import { isHostile } from '../combat/targeting.ts';
+import { mobsQuery } from '../ecs/world.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { retireMob } from '../game/retireMob.ts';
+import type { Flat } from '../types/place.ts';
 import { startSiegeDirector } from '../night/siegeRun.ts';
 import { worldPart } from '../net/guestSave.ts';
 import { makeLink, type Link, type Pipe } from '../net/link.ts';
@@ -64,6 +69,9 @@ const NIGHTS = 12;
 /** The keeper's third blow at one block that somebody built, within so many ms, takes all that hand built this near to it, metres. The two before are refused as
  *  anybody's are: a pick that slips ruins no house. */
 const KEEPER_M = 4, KEEPER_MS = 10_000;
+/** At dawn the hostile ones this near to somebody run, metres, for so long, ms; one farther than that from everybody is gone. */
+const ROUT_M = 45, ROUT_MS = 9000, OUT_OF_REACH_M = 40;
+const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
 /** What a stranger's page may say here. A friend's may do more: walk a monster, throw one about in the hand, answer for one. */
 const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'blows', 'bound', 'fx', 'act', 'about']);
 
@@ -97,6 +105,25 @@ export function openWorld(kept: Kept | null, seed: number) {
   let day = S().isDay;
   const thrice = (h: Here, k: string) => { const now = performance.now(), at = h.struck?.k === k ? h.struck.at.filter((t) => now - t < KEEPER_MS) : []; h.struck = { k, at: [...at, now] }; return at.length >= 2; };
   const wild = runWild(land);
+  /** Day breaks: what is left of the night runs from whoever is near it, and is gone once it is out of their sight. */
+  const flees = new Map<Mob, Flat>();
+  let fleesTill = 0;
+  function rout(now: number) {
+    const people = [...play.friends].filter((f) => f.seen && f.alive);
+    for (const e of mobsQuery.entities) {
+      const [p] = [...people, HEARTH_BRAZIER].sort((a, b) => flat(a, e.position) - flat(b, e.position)), d = flat(p, e.position);
+      if (e.health > 0 && !e.dyingUntil && isHostile(e) && d < ROUT_M && (land.top(e.position.x, e.position.z) ?? 0) - e.position.y < 4) flees.set(e, { x: e.position.x + (d > 0.1 ? (e.position.x - p.x) / d : 1) * ROUT_M, z: e.position.z + (d > 0.1 ? (e.position.z - p.z) / d : 0) * ROUT_M });
+    }
+    fleesTill = now + ROUT_MS;
+  }
+  /** Each tick, for the siege's end and the Hearth's calm have a word on where they go too. */
+  function flee(now: number) {
+    const over = now > fleesTill;
+    for (const [e, to] of flees) {
+      if (!(e.health > 0) || e.dyingUntil) { flees.delete(e); continue; }
+      if (over || flat(e.position, to) < 3 || !play.friends.some((f) => f.seen && flat(f, e.position) < OUT_OF_REACH_M)) { flees.delete(e); retireMob(e, now); } else Object.assign(e, { routed: true, isAggro: false, marchX: to.x, marchZ: to.z });
+    }
+  }
   const stopSiege = startSiegeDirector(true), shows = makeShows();
   onAct('night.relight', (_, by) => { if (Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < 12 && relightHearth(store)) net.tell?.(RELIT_NOTICE, 'success'); });
 
@@ -188,7 +215,8 @@ export function openWorld(kept: Kept | null, seed: number) {
       at = now;
       tickWorldClock(now);
       if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); if (S().nightCount >= NIGHTS && S().isDay && S().gameTime % HALF_CYCLE_UNITS > HALF_CYCLE_UNITS / 2) store.setState({ nightCount: 0 }); }
-      if (S().isDay !== day) { day = S().isDay; if (day) store.setState({ nightsHeld: S().hearthFlame > 0 ? S().nightsHeld + 1 : 0 }); }
+      if (S().isDay !== day) { day = S().isDay; if (day) { store.setState({ nightsHeld: S().hearthFlame > 0 ? S().nightsHeld + 1 : 0 }); rout(now); } }
+      if (flees.size) flee(now);
       wild.step(dt, now);
       searches = 1;
       const bodies = [...here.values()].filter((h) => h.body);

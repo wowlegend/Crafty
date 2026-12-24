@@ -1,4 +1,4 @@
-import { Fn, If, cameraPosition, clamp, dot, exp2, float, floor, int, log2, max, min, mix, mod, normalize, pow, select, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Break, Fn, If, Loop, cameraPosition, clamp, dot, exp2, float, floor, int, log2, max, min, mix, mod, normalize, pow, select, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three';
 import type { Node } from 'three/webgpu';
 import { SMALL } from '../render/small.ts';
@@ -69,14 +69,15 @@ export function farSward({ p, n, dx, dy, far, grown, land }: { p: Vec3; n: Vec3;
       const across = max(far.mul(SEEN), LEAST), steep = max(dot(view, n).negate(), 0.05), along = view.xz.div(steep).mul(STANDS).toVar(), long = along.length();
       along.mulAssign(min(float(1), float(DEEP).div(max(long, 0.01))).mul(across).div(STOPS));
       const at = p.xz.toVar(), stopped = float(0).toVar();
-      for (let k = 0; k < STOPS; k++) {
-        const s = tufts(at.add(along.mul(k)) as Vec2, dx.xz, dy.xz, far).toVar(), high = 0.86 - (0.86 * k) / (STOPS - 1);
-        const meets = k === STOPS - 1 ? float(1) : smoothstep(high - 0.1, high + 0.04, s.z), new_ = meets.mul(stopped.oneMinus()).toVar();
+      v.assign(vec4(0));
+      Loop(STOPS, ({ i }: { i: Node<'int'> }) => {
+        const k = float(i), s = tufts(at.add(along.mul(k)) as Vec2, dx.xz, dy.xz, far).toVar(), high = float(0.86).sub(k.mul(0.86 / (STOPS - 1))).toVar();
+        const meets = select(i.equal(STOPS - 1), float(1), smoothstep(high.sub(0.1), high.add(0.04), s.z)), new_ = meets.mul(stopped.oneMinus()).toVar();
         // z: how light it is there, for how high the look stopped and how high the tuft itself stands
-        const found = vec4(s.xy, s.z.mul(0.45).add(high * 0.55), s.w).mul(new_);
-        if (k) v.addAssign(found); else v.assign(found);
+        v.addAssign(vec4(s.xy, s.z.mul(0.45).add(high.mul(0.55)), s.w).mul(new_));
         stopped.addAssign(new_);
-      }
+        If(stopped.greaterThan(0.999), () => { Break(); }); // no light comes from under a tuft that hides all
+      });
     });
     return v;
   })().toVar('tuft');

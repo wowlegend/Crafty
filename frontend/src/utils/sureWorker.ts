@@ -12,7 +12,7 @@ export function sureWorker(make: () => Worker, tell = true): Worker {
   const start = () => {
     worker = make();
     worker.onmessage = ({ data }) => {
-      silent = false;
+      if (silent) { silent = false; said.length = 0; } // the land's is told every block of the save
       const e = new MessageEvent('message', { data });
       out.onmessage?.(e);
       out.dispatchEvent(e);
