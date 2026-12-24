@@ -7,15 +7,16 @@
 
 /** A page that draws no frames (another tab is in front) still gets ready, a piece at a time. */
 const UNDRAWN_MS = 250;
-/** A frame longer than this was carrying something already, so the next piece leaves one free after it. */
-const LONG_MS = 25;
+/** A frame longer than this, and longer than this many of the machine's own, was carrying something already, so the next piece leaves one free
+ *  after it. Of a slow machine's frames every one is long: resting after each, its people took twice as long to come. */
+const LONG_MS = 25, LONG = 1.5;
 /** The longest a `turn` waits for the first picture. */
 const HELD_MS = 5000;
 /** Between two pieces that can wait. One a frame, the missions' shapes slowed the first half minute of a walk by a third on a weak machine. */
 const REST_MS = 120;
 
 /** Null where no game was begun (a test, a tool): then nobody waits for anything. */
-let seen: boolean | null = null, going = false, before = 0; // the last frame looked at
+let seen: boolean | null = null, going = false, before = 0, usual = LONG_MS / LONG; // the last frame looked at, and how long one takes here
 let held: ReturnType<typeof setTimeout> | undefined; // set while Start is pressed and the world not drawn
 let served = 0, rest: ReturnType<typeof setTimeout> | undefined;
 const wanted: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [];
@@ -35,8 +36,9 @@ function next() {
   };
   const undrawn = setTimeout(serve, UNDRAWN_MS);
   const look = (at: number) => {
-    const long = at - before > LONG_MS;
+    const took = at - before, long = took > usual * LONG;
     before = at;
+    usual = Math.max(LONG_MS / LONG, Math.min(took, usual * 1.1)); // it takes to a slower frame a little at a time
     if (!long || rested) { clearTimeout(undrawn); setTimeout(serve, 0); return; } // past this frame's drawing
     rested = true;
     frame = requestAnimationFrame(look);

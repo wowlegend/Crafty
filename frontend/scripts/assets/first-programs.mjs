@@ -20,7 +20,7 @@ const TIERS = { low: 0.1, med: 5, high: 1000 }, PATIENCE = 60_000;
 /** How long the game runs on after its first picture, ms: until nothing new was asked for in `quiet`, `most` at most. */
 const ON = { quiet: 5000, most: process.env.GITHUB_WORKFLOW === 'CI' ? 0 : 25_000 }; // a landing does not wait for the second list
 /** What a player misses most once the world shows, first to last; the rest follow. */
-const MISSED = [/^surface-/, /^far land/, /^place/, /^crowd|^MeshStandard/, /^Glow/, /^grass|^sward|^trees|^cover/];
+const MISSED = [/picture$/, /^surface-/, /^crowd/, /^far land/, /^place/, /^Glow/, /^MeshStandard/, /^grass|^sward|^trees|^cover/];
 /** src/render/askAhead.ts CANVAS. */
 const CANVAS = 'the canvas';
 /** An iPhone held sideways: what is asked is the same on any screen. */
