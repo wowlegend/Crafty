@@ -68,14 +68,14 @@ function Dock() {
   });
   return (
     <>
-      <mesh geometry={made.wood} material={made.woodLook} castShadow receiveShadow dispose={null} />
-      <mesh geometry={made.rope} material={made.ropeLook} castShadow receiveShadow dispose={null} />
-      <mesh geometry={made.iron} material={made.ironLook} castShadow dispose={null} />
+      <mesh geometry={made.wood} material={made.woodLook} castShadow receiveShadow />
+      <mesh geometry={made.rope} material={made.ropeLook} castShadow receiveShadow />
+      <mesh geometry={made.iron} material={made.ironLook} castShadow />
       <group ref={bell} position={[BELL.x, BELL.y, BELL.z]}>
-        <mesh geometry={made.brass} material={made.ironLook} castShadow dispose={null} />
-        <mesh geometry={made.cord} material={made.ropeLook} dispose={null} />
+        <mesh geometry={made.brass} material={made.ironLook} castShadow />
+        <mesh geometry={made.cord} material={made.ropeLook} />
       </group>
-      {LAMPS.map((p) => <mesh key={p.z} geometry={made.bulb} material={made.glass} position={[p.x, p.y, p.z]} dispose={null} />)}
+      {LAMPS.map((p) => <mesh key={p.z} geometry={made.bulb} material={made.glass} position={[p.x, p.y, p.z]} />)}
       {LAMPS[0] && <PooledLight ref={lamp} position={[LAMPS[0].x - Math.sign(LAMPS[0].x) * 0.4, LAMPS[0].y, LAMPS[0].z]} color="#ffb258" intensity={0} distance={16} decay={1.7} />}
       <RigidBody type="fixed" colliders={false}>
         {dockSolids.map((s, i) => <CuboidCollider key={i} args={[...s.half]} position={[...s.at]} />)}
