@@ -1,0 +1,9 @@
+ok   title (16 s played in 22 s) {} {"steps":479,"films":1}
+ok   first fight (30 s played in 20 s) {"weapon":"Tidepiercer","dug":0} {"steps":894,"swings":19,"casts":12,"dodges":7,"roars":1,"jumps":2,"metres":196}
+  ... anything goes, 45 s: 4134 steps, {"at":[144.7,55,66.3],"health":"240/240","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[9.3,24.1,-5.7],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 7797 steps, {"at":[169.2,55.4,58.8],"health":"260/260","alive":true,"level":4,"coins":66,"day":false,"night":1,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[1.8,24.5,-30.2],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (240 s played in 104 s) {"where":"bell","acts":350,"buttons":27,"panels":"Inventory BuildingTools FieldGuide","falls":0} {"steps":7287,"metres":1399}
+       93s presses anything at bell
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+
+robot (touch, dice 976): 4 of 4 legs, 5 min of play in 2.7 min
