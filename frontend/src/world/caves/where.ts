@@ -307,6 +307,10 @@ export function cavesNear(noise2D: Noise, x: number, z: number, m: number, all =
   return out;
 }
 
+/** Whether a cave took the rock of a cell away (carve.ts). No edit says so. */
+export const caveTook = (noise2D: Noise, x: number, y: number, z: number) =>
+  cavesNear(noise2D, x + 0.5, z + 0.5, 0).some((c) => insideOf(c, x + 0.5, y + 0.5, z + 0.5) >= 0);
+
 /** How far from the cut that leads into a cave no tree stands, metres. */
 const MOUTH_CLEAR = 3, CLEAR_OUT = 22;
 /** Whether a column lies at a cave's mouth, where no tree stands: in the way in, or in front of it where it is seen from. */

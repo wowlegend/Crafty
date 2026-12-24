@@ -8,8 +8,9 @@
 // behind the hit is still the air above it; where it meets a lower one, half a cell in front can still be the ground.
 // The column's natural top (climate.ts, the worker's own column) settles those: the air cell just over the top steps down
 // to it, and the top steps up to the air over it, unless the player's own edits (store.worldBlocks: a placed block, or 0
-// where one was mined) say the cell is not what generation left.
-import { surfaceBlockAt } from './climate.ts';
+// where one was mined) say the cell is not what generation left, or a cave's way in took the top away.
+import { caveTook } from './caves/where.ts';
+import { climateNoise, surfaceBlockAt } from './climate.ts';
 import { groundMode, GROUND_SMOOTH } from './groundMode.ts';
 import type { Point } from '../types/place.ts';
 
@@ -48,8 +49,9 @@ export function smoothHitCell(hitPoint: Point, normal: Point | null | undefined,
   let y = Math.floor(hitPoint.y + normal.y * k);
   const top = surfaceBlockAt(x, z).surfaceY;
   const edit = (cy: number) => worldBlocks?.get(`${x}_${cy}_${z}`);
-  if (side < 0 && y === top + 1 && !((edit(y) ?? 0) > 0) && edit(top) !== 0) y = top;
-  else if (side > 0 && y === top && edit(top) !== 0 && !((edit(top + 1) ?? 0) > 0)) y = top + 1;
+  const topStands = () => (edit(top) ?? (caveTook(climateNoise(), x, top, z) ? 0 : 1)) !== 0;
+  if (side < 0 && y === top + 1 && !((edit(y) ?? 0) > 0) && topStands()) y = top;
+  else if (side > 0 && y === top && !((edit(top + 1) ?? 0) > 0) && topStands()) y = top + 1;
   return { x, y, z };
 }
 
