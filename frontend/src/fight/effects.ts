@@ -17,6 +17,7 @@ import { Dust } from './dust.ts';
 import { Gather, type Easel, type Held, type RGB } from './gather.ts';
 import { BLADE, CLOD, DISC, GLOW, LEAF, LENS, Quads, RING, SHRED, STAR, STRAW, lights, things } from './quads.ts';
 import { Scars } from './scars.ts';
+import { groundAt } from '../motion/ground.ts';
 import { coverMap } from '../render/coverMap.ts';
 import { makeWarmUp } from '../render/warmUp.ts';
 import { blow } from '../render/wind.ts';
@@ -55,6 +56,9 @@ const SHED: Partial<Record<Art, Sheds>> = {
   gust: { rate: 90, cell: GLOW, colours: [[1, 1.9, 1.7]], size: 0.03, life: 0.4, fall: -0.2, drag: 1 },
   execute: { rate: 80, cell: GLOW, colours: [[3, 0.35, 0.25], [2.2, 0.2, 0.14]], size: 0.03, life: 0.4, fall: 1, drag: 3 },
 };
+
+/** An axe's tear in the ground goes on by steps this long, m, and no further than where one of them rises or falls by more than that. */
+const TEARS_M = 0.45, STEEP_M = 0.5;
 
 /** How much light there is for what gives none of its own: dust at night is dark. */
 export interface Lit { level: number }
@@ -384,10 +388,11 @@ export class Effects {
     }
   }
   /** What a cut that flies on does to the ground it goes over: it shears a lane through the grass, and throws up what lies there to either side. */
-  private readonly shears: Shears = (from, to, way, wide) => {
+  private readonly shears: Shears = (from, to, soles, way, wide) => {
     const R = this.random, far = Math.hypot(to.x - from.x, to.z - from.z), n = Math.max(1, Math.round(far / 0.5));
     for (let i = 1; i <= n; i++) {
-      const x = from.x + ((to.x - from.x) * i) / n + way.x * 0.9, z = from.z + ((to.z - from.z) * i) / n + way.z * 0.9, y = this.lies.floor(x, z, this.ground + 0.4), earth = this.lies.earth(x, z);
+      const x = from.x + ((to.x - from.x) * i) / n + way.x * 0.9, z = from.z + ((to.z - from.z) * i) / n + way.z * 0.9, y = groundAt(x, z, soles + 0.8), earth = this.lies.earth(x, z);
+      if (y === null || Math.abs(y - soles) > 1.2) continue; // past the rail or over a drop there is nothing under it to throw up
       if (Math.abs(coverMap.ground(x, z) - y) < 1.2) {
         coverMap.tipAt(x, z, _c);
         if (coverMap.mow(x, z, 0.8, 0.12)) for (let k = 0; k < 7; k++) { const v = (R() - 0.5) * 2; this.ground = y; this.clipping(x + way.z * v * 0.6, y + 0.2 + R() * 0.3, z - way.x * v * 0.6, way.x * (3 + R() * 4) + way.z * v * 2.4, 1.6 + R() * 2.6, way.z * (3 + R() * 4) - way.x * v * 2.4); }
@@ -408,26 +413,36 @@ export class Effects {
     const far = 1.6 + held * 1.5, y = f.y + 1.1, way = new THREE.Vector3(x, 0, z);
     for (let i = 0; i < 2; i++) this.flashes.push({ x: f.x + x * (1.5 + far * 0.5), y, z: f.z + z * (1.5 + far * 0.5), a: way, cell: LENS, age: 0, life: 0.2 + held * 0.06, size: far * (i ? 0.5 : 0.56), wide: i ? 0.022 : 0.07, r: (i ? core : glow)[0] * 1.9, g: (i ? core : glow)[1] * 1.9, b: (i ? core : glow)[2] * 1.9, face: false });
     for (let i = 0; i < held + 1; i++) this.flashes.push({ x: f.x + x * (1.7 + i * 1.5), y, z: f.z + z * (1.7 + i * 1.5), a: way, cell: RING, age: -i * 0.045, life: 0.34, size: 0.62 + i * 0.26, wide: 1, r: glow[0] * 2, g: glow[1] * 2, b: glow[2] * 2, face: true });
-    this.shears({ x: f.x + x, z: f.z + z }, { x: f.x + x * (2.5 + held * 1.4), z: f.z + z * (2.5 + held * 1.4) }, { x, z }, 1);
+    this.shears({ x: f.x + x, z: f.z + z }, { x: f.x + x * (2.5 + held * 1.4), z: f.z + z * (2.5 + held * 1.4) }, f.y, { x, z }, 1);
   }
-  /** The ground tears open under an axe that was held for, as it flies: slabs and dust jump along it as it goes. */
-  private readonly splits: { x: number; y: number; z: number; way: { x: number; z: number }; far: number; gone: number; held: 2 | 3 }[] = [];
+  /** The ground tears open under an axe that was held for, as it flies: slabs and dust jump along it as it goes. `lay`: how high the land lies at each step of it. */
+  private readonly splits: { x: number; z: number; way: { x: number; z: number }; lay: readonly number[]; gone: number; held: 2 | 3 }[] = [];
   private tears(f: Fighter, held: 2 | 3, glow: RGB) {
-    const x = Math.sin(f.yaw), z = Math.cos(f.yaw), far = SPLITS[held], mid = 1.1 + far * 0.5;
-    this.splits.push({ x: f.x + x * 1.1, y: f.y, z: f.z + z * 1.1, way: { x, z }, far, gone: 0, held });
-    this.flashes.push({ x: f.x + x * mid, y: this.lies.floor(f.x + x * mid, f.z + z * mid, f.y + 0.5) + 0.25, z: f.z + z * mid, a: new THREE.Vector3(x, 0, z), cell: LENS, age: 0, life: 0.42, size: far * 0.6, wide: 0.035, r: glow[0] * 1.8, g: glow[1] * 1.8, b: glow[2] * 1.8, face: false });
+    const way = { x: Math.sin(f.yaw), z: Math.cos(f.yaw) }, far = SPLITS[held], x = f.x + way.x * 1.1, z = f.z + way.z * 1.1, steps = Math.round(far / TEARS_M), lay: number[] = [];
+    // It follows the land from the hero's soles on, and ends where that does: at a drop, a wall, or before it began, on a deck or in the air.
+    for (let i = 0, y = f.y; i <= steps; i++) {
+      const g = groundAt(x + way.x * i * TEARS_M, z + way.z * i * TEARS_M, y + 0.8);
+      if (g === null || Math.abs(g - y) > (i ? STEEP_M : 1.2)) break;
+      lay.push(y = g);
+    }
+    if (lay.length > 2) this.splits.push({ x, z, way, lay, gone: 0, held });
+    const whole = lay.length > steps, from = whole ? lay[0] : f.y, to = whole ? lay[steps] : f.y;
+    this.flashes.push({ x: x + way.x * far * 0.5, y: (from + to) / 2 + 0.25, z: z + way.z * far * 0.5, a: new THREE.Vector3(way.x * far, to - from, way.z * far).normalize(), cell: LENS, age: 0, life: 0.42, size: far * 0.6, wide: 0.035, r: glow[0] * 1.8, g: glow[1] * 1.8, b: glow[2] * 1.8, face: false });
   }
   private stepSplits(dt: number) {
     const R = this.random;
     for (let i = this.splits.length - 1; i >= 0; i--) {
-      const s = this.splits[i], { way } = s, was = s.gone;
+      const s = this.splits[i], { way, lay } = s, was = s.gone, last = lay.length - 1, far = last * TEARS_M;
       if (!was) {
-        const half = s.far * 0.56, turn = Math.atan2(-way.x, way.z);
-        this.scars.add(s.x + way.x * s.far * 0.5, s.z + way.z * s.far * 0.5, half, (x, z) => this.lies.floor(x, z, s.y + 0.5), this.lies.earth(s.x, s.z), false, turn, 1 / half);
+        const half = far * 0.56, turn = Math.atan2(-way.x, way.z);
+        this.scars.add(s.x + way.x * far * 0.5, s.z + way.z * far * 0.5, half, (x, z) => {
+          const y = lay[Math.max(0, Math.min(last, Math.round(((x - s.x) * way.x + (z - s.z) * way.z) / TEARS_M)))], g = groundAt(x, z, y + 0.8);
+          return g !== null && Math.abs(g - y) < 1.2 ? g : y;
+        }, this.lies.earth(s.x, s.z), false, turn, 1 / half);
       }
-      s.gone = Math.min(s.far, was + FLIES * dt);
-      for (let on = Math.floor(was / 0.45) + 1; on * 0.45 <= s.gone; on++) {
-        const d = on * 0.45, x = s.x + way.x * d, z = s.z + way.z * d, y = this.lies.floor(x, z, s.y + 0.5), earth = this.lies.earth(x, z), big = (0.5 + 0.17 * s.held) * (1 - 0.35 * (d / s.far));
+      s.gone = Math.min(far, was + FLIES * dt);
+      for (let on = Math.floor(was / TEARS_M) + 1; on * TEARS_M <= s.gone; on++) {
+        const d = on * TEARS_M, x = s.x + way.x * d, z = s.z + way.z * d, y = lay[on], earth = this.lies.earth(x, z), big = (0.5 + 0.17 * s.held) * (1 - 0.35 * (d / SPLITS[s.held]));
         this.ground = y;
         if (Math.abs(coverMap.ground(x, z) - y) < 1.2) { coverMap.tipAt(x, z, _c); if (coverMap.mow(x, z, 1.15, 0.05)) for (let k = 0; k < 9; k++) this.clipping(x, y + 0.15, z, (R() - 0.5) * 4, 2 + R() * 3, (R() - 0.5) * 4); }
         for (const side of [-1, 1]) this.puff(x, y + 0.05, z, way.z * side * (1.6 + R() * 1.6), 1.6 + R() * 2.6 * big, -way.x * side * (1.6 + R() * 1.6), 0.62 * big + R() * 0.5, earth.dust, 0.8, 1, true);
@@ -437,7 +452,7 @@ export class Effects {
           this.bits.push({ floor: y, x: x + way.z * v * 0.25, y: y + 0.08, z: z - way.x * v * 0.25, vx: way.z * v * 2 + way.x * 1.4, vy: (2.8 + R() * 4) * big, vz: -way.x * v * 2 + way.z * 1.4, age: 0, life: 0.7 + R() * 0.5, size: (0.05 + R() * R() * 0.2) * big, cell: CLOD + (k & 1), r: _c.r * tone, g: _c.g * tone, b: _c.b * tone, a: 1, drag: 0.5, fall: 9.8, spin: (R() - 0.5) * 16, turn: R() * 6, tilt: 0, kind: 'bit' });
         }
       }
-      if (s.gone >= s.far) this.splits.splice(i, 1);
+      if (s.gone >= far) this.splits.splice(i, 1);
     }
   }
   /** The edge of a blow that was held for comes live: the air goes with it. */

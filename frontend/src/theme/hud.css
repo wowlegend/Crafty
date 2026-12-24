@@ -234,10 +234,11 @@
 @keyframes act-up { from { opacity: 0; transform: translateY(8px); } }
 button.act { bottom: calc(var(--b) + 128px); z-index: 43; pointer-events: auto; padding: 9px 20px 10px 14px; font-size: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent;
   --edge: rgb(var(--ui-accent)); --fill: radial-gradient(120% 120% at 50% 120%, rgb(var(--ui-ember) / 0.6), transparent 72%), rgb(var(--ui-ink) / 0.72); }
-.hud[data-hud='short'] button.act { left: auto; right: calc(var(--r) + 206px); bottom: calc(var(--b) + 84px); transform: none; animation-name: act-up; font-size: 18px; padding-block: 7px 8px; }
-
+/* On a phone, clear of the elements that stay up after a power is thrown: ui/touch/fightPad.ts ACT_AT says where. */
+.hud:is([data-hud='phone'], [data-hud='short']) button.act { left: auto; transform: none; animation-name: act-up; font-size: 18px; padding-block: 7px 8px; white-space: normal; text-wrap: balance; text-align: left; }
 /* Under the hero and foe, between the stick and the belt. */
-.hud[data-hud='phone'] button.act { left: 10px; bottom: calc(var(--b) + 54px); max-width: calc(100vw - 212px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; white-space: normal; text-wrap: balance; text-align: left; }
+.hud[data-hud='phone'] button.act { left: 10px; max-width: calc(100vw - 212px); gap: 7px; padding-block: 9px 10px; padding-inline: 11px 15px; }
+@media (max-width: 380px) { .hud[data-hud='phone'] button.act { font-size: 16px; } } /* two lines, under the stick */
 button.act.cut { position: absolute; }
 .act[data-away], button.act[data-away] { opacity: 0.86; }
 /* at her wheel the ship herself is behind it: it goes down to the belt, small */
@@ -294,6 +295,9 @@ button.sea-map.cut { position: absolute; }
 }
 @media (max-height: 372px) and (max-width: 900px) and (orientation: landscape) {
   .hud[data-hud='short'] .way { width: 176px; } .hud[data-hud='short'] .belt { transform: translateX(calc(-50% - 12px)) scale(0.68); }
+}
+@media (max-width: 700px) and (orientation: landscape) { /* the smallest: what Talk would do needs its room beside the stick */
+  :root { --stick: 122px; --stick-in: 26px; } .hud[data-hud='short'] button.act { gap: 7px; padding-inline: 11px 15px; }
 }
 @media (max-height: 372px) and (max-width: 780px) and (orientation: landscape) {
   :root { --stick-in: 26px; }
@@ -358,6 +362,7 @@ button.sea-map.cut { position: absolute; }
 .levelup-n { font: 700 clamp(46px, 7vw, 76px)/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 2px rgb(var(--ui-ink)), 0 2px 10px rgb(var(--ui-ink) / 0.9), 0 0 46px rgb(var(--ui-ember)); }
 .levelup-rule { width: min(420px, 66vw); height: 5px; margin: 12px auto 0; background: linear-gradient(rgb(var(--ui-accent-raise)), rgb(var(--ui-accent-raise))) 50% 50% / 5px 5px no-repeat, linear-gradient(90deg, transparent, rgb(var(--ui-accent)) 46%, transparent 46% 54%, rgb(var(--ui-accent)) 54%, transparent) 50% 50% / 100% 1.5px no-repeat; }
 .gain { position: absolute; left: 50%; bottom: calc(var(--b) + 92px); font: 600 19px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); }
+.hud[data-hud='short'] .gain { bottom: calc(var(--b) + 64px); } /* under what Talk would do */
 
 /* ── The end of a run, and the end of the story ── */
 .over { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; padding: 24px; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body');
