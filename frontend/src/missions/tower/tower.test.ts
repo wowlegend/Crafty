@@ -68,8 +68,9 @@ describe('the tower\'s two copies', () => {
 describe('the tower with friends in it', () => {
   // One tower a page, on the game's own store.
   const mobs: ReturnType<typeof mobEntity>[] = [];
+  let clock = 5000;
   const run = makeTower({
-    getState: useGameStore.getState, setState: useGameStore.setState, now: () => 5000, mobs: () => mobs, remove: (e: object) => mobs.splice(mobs.indexOf(e as never), 1),
+    getState: useGameStore.getState, setState: useGameStore.setState, now: () => clock, mobs: () => mobs, remove: (e: object) => mobs.splice(mobs.indexOf(e as never), 1),
     sites: () => ({ tower: { x: 500, z: 0, y: 60, floor: 58, turn: 0 } }),
   } as never);
   const spawnMob = (x: number, z: number, type: string, y: number, how: { tag: object }) => { mobs.push(Object.assign(mobEntity(type, mobs.length + 1, new Vector3(x, y + 0.5, z)), how.tag)); return mobs.length; };
@@ -146,6 +147,20 @@ describe('the tower with friends in it', () => {
       return [...camera.position.toArray(), ...camera.getWorldDirection(new Vector3()).toArray()].map((v) => +v.toFixed(4) + 0);
     });
     expect(seen[1]).toEqual(seen[0]);
+  });
+
+  it('the wave of its landing meets whoever stands in its way, however few frames are drawn', () => {
+    for (let far = 3; far <= 7; far += 0.5) {
+      inHall({ works: true, hall: true });
+      const e = mobs[0] as never as Mob, eye = run.world({ x: 0, h: 1.62 - 52, z: far - 4 });
+      let hits = 0;
+      useGameStore.setState({ playerPosition: eye, isAlive: true, playerRigidBodyRef: { current: null }, damagePlayer: () => { hits++; } } as never);
+      Object.assign(e.position, run.world({ x: 0, h: 0.5 - 52, z: -4 }));
+      Object.assign(e, { crusted: true, waveX: e.position.x, waveZ: e.position.z });
+      for (let ms = 50; ms < 2000; ms += 200) { e.waveAt = 5000; clock = 5000 + ms; run.frame(); }
+      clock = 5000;
+      expect(hits, `${far} m from it`).toBe(1);
+    }
   });
 
   it('whoever falls in the tower rises before its door, with none of it over their head', () => {

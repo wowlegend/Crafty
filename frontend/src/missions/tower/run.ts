@@ -82,7 +82,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   let turnedAt = -Infinity, ledAt = -Infinity, dimAt: number | null = null, pushedAt = -Infinity, stoneFrom: Own | null = null;
   let roll: { at: number; side: number } | null = null; // the view on its way back upright
   let struck = { id: '', at: -Infinity }, shovedAt = 0;
-  let thornAt = -Infinity, landed = true, waveHit: number | null = null;
+  let thornAt = -Infinity, landed = true, waveHit: number | null = null, waveRan = { t: 0, r: 0 }; // `waveRan`: how far the wave had come when it was last looked at
   let overUntil = 0, stompAt = 0, hurt = Infinity, pressAt: number | null = null;
   let films: { at: number; roll: () => void }[] = [], slept = false, skySeen = false, called = 0; // `called`: which time the tortoise that is up was called back
   let show: ((copy: Copy) => void) | null = null; // the scene's: which copy its one tower stands in
@@ -568,10 +568,11 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
         }
       }
       if (room === 'hall') shove(copy);
-      const w = wave();
+      const w = wave(), ranFrom = w && w.t === waveRan.t ? waveRan.r : 0;
+      if (w) waveRan = { t: w.t, r: w.r };
       if (w && room === 'hall' && w.copy === copy && waveHit !== w.t) {
         const m = me(), far = Math.hypot(m.x - w.x, m.z - w.z), over_ = m.y - EYE_HEIGHT_M - 0.9 - w.y;
-        if (Math.abs(far - w.r) < 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(Math.round(SLABBACK.waveDamage * strength(w.again).damage), 'The Slabback', w, 'slabback-wave'); }
+        if (far > ranFrom - 0.45 && far < w.r + 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(Math.round(SLABBACK.waveDamage * strength(w.again).damage), 'The Slabback', w, 'slabback-wave'); }
       }
     },
 
