@@ -1,6 +1,7 @@
 // A world open to whoever comes (src/open/leader.ts), and what a page that somebody has changed can do there to the others. The pages are
 // played by the test: what each says, and all it is sent.
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { ecs, mobsQuery } from '../../src/ecs/world.ts';
 import { decodeState, encodeState, P } from '../../src/net/codec.ts';
 import { makeLink, openWorld } from '../../src/open/leader.ts';
 import { NOTE } from '../../src/powers/notes.ts';
@@ -123,6 +124,14 @@ it('lanterns put up and taken away without end are no flicker to the others, and
   expect(heard.length, 'one at once, and one a second').toBeLessThanOrEqual(4);
   run(1100, [ann, dan]);
   expect(ann.of('cells').flatMap((m) => m.c).filter(([k, v]) => useGameStore.getState().worldBlocks.get(k) !== v)).toEqual([]);
+});
+
+it('a lantern keeps monsters from a house, and does not empty the land for everybody', () => {
+  const { spawnMob, worldBlocks, setWorldBlocks } = useGameStore.getState();
+  setWorldBlocks(new Map([...worldBlocks, ['150_60_60', 16]]));
+  const comes = (x) => { run(1000); const id = spawnMob(x, 60, 'zombie', null, { source: 'ambient' }); for (const e of [...mobsQuery.entities]) ecs.remove(e); return id !== null; };
+  expect([comes(145), comes(139), comes(161)]).toEqual([false, true, true]);
+  setWorldBlocks(worldBlocks);
 });
 
 it('words that change nothing go to nobody else, and what somebody wears is told twice a second, the last of it for certain', () => {

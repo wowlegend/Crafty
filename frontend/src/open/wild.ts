@@ -13,6 +13,7 @@ import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 import { spellSlowFactor } from '../game/freeze.ts';
 import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
 import { think } from '../game/mobBrain.ts';
+import { sharedLights } from '../game/lights.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { DECOY, LOW, type Prey } from '../game/mobPrey.ts';
@@ -65,11 +66,12 @@ export function runWild(land: Land) {
     liveTypes: () => mobsQuery.entities.map((e) => e.type),
     player: () => focus,
     rng: simStream('spawn-roll'),
+    lights: sharedLights,
   });
   store.setState({
     getMobFloor: land.floor, getMobGroundLevel: land.top, getGroundRev: land.rev, isSpawnChunkLoaded: true,
     spawnMob: door.spawnMob,
-    ambientGroups: makeGroupPlacer({ getState: S, spawn: door.spawnMob, mobs: () => mobsQuery.entities, rng: simStream('groups') }),
+    ambientGroups: makeGroupPlacer({ getState: S, spawn: door.spawnMob, mobs: () => mobsQuery.entities, rng: simStream('groups'), lights: sharedLights }),
   });
 
   /* ---------- what is done to them ---------- */
