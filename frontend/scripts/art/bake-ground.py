@@ -2,10 +2,10 @@
 
   python3 scripts/art/bake-ground.py <folder of <name>.color.webp, .normal.webp, .orh.webp>
 
-`public/ground/colour.webp`: each photo over its own mean, so a mean texel is linear 0.25 and the land's palette decides the
+`public/ground/colour.avif`: each photo over its own mean, so a mean texel is linear 0.25 and the land's palette decides the
 colour; broad light and dark patches are taken out, since they are what gives a repeated tile away, and its creases are
-darkened. `public/ground/detail.webp` is grey, five tiles across: the slope in x and y, height, roughness, occlusion (grey,
-because WebP halves the resolution of colour). A layer's place is its number in groundLook.ts LAYER.
+darkened. `public/ground/detail.avif` is grey, five tiles across: the slope in x and y, height, roughness, occlusion (grey,
+because a colour picture halves the resolution of its colour). A layer's place is its number in groundLook.ts LAYER.
 """
 import sys
 from pathlib import Path
@@ -80,8 +80,8 @@ def bake(src, name, hue, contrast, hollow, grain):
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     baked = [bake(Path(sys.argv[1]), *row) for row in LAYERS]
-    for name, at, quality in (('colour', 0, 80), ('detail', 1, 72)):
+    for name, at, quality in (('colour', 0, 57), ('detail', 1, 54)):
         sheet = (np.vstack([b[at] for b in baked]) * 255).round().astype(np.uint8)
-        out = OUT / f'{name}.webp'
-        Image.fromarray(sheet).save(out, quality=quality, method=6)
+        out = OUT / f'{name}.avif'
+        Image.fromarray(sheet).save(out, quality=quality, speed=6, **({} if name == 'detail' else {'subsampling': '4:4:4'}))
         print(name, sheet.shape, out.stat().st_size // 1024, 'KB')
