@@ -19,7 +19,7 @@ import { opensItself, noteFlown } from './lookout.ts';
 import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.ts';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, foldTravel, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
+import { stepTravel, foldTravel, leftBehind, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
 import { HOOK, AIM_RINGS, type Anchor } from './hook.ts';
 import { anyHolds, holdAt } from './climb.ts';
 import { dirFromBody, dirToBody, fromBody, movesAbout, toBody, type V3 } from '../game/movingGround.ts';
@@ -217,6 +217,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   const press = noteKite(tr, input.kite, takePress('kite'));
   const thrown = noteHook(tr, input.hook, takePress('hook'));
   if (!now.live) tr.pressed = tr.hookPressed = false; // pressed in a panel, meant for the panel
+  leftBehind(tr);
   if (tr.mode && isWorldFrozen()) return HELD; // a pause or a hitstop holds the player where they hang
   const s = useGameStore.getState();
   const own = !s.beastFormActive && !s.beastCharging && !riding() && !reshaped();
