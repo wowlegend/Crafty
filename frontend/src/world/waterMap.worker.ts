@@ -18,5 +18,5 @@ self.onmessage = ({ data }: MessageEvent<Ask>) => {
   }
   if (!noise || data.seed !== seed) { seed = data.seed; noise = makeWorldNoise(seed).noise2D; }
   const map = buildWaterMap(noise, data.originX, data.originZ, data.step);
-  self.postMessage({ level: data.level, seed, ...map }, { transfer: [map.shape.buffer, map.kind.buffer] });
+  self.postMessage({ level: data.level, seed, ...map }, { transfer: [map.shape.buffer, map.kind.buffer, map.tops.buffer] });
 };

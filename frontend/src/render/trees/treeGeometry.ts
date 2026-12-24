@@ -5,6 +5,9 @@ import { LAYERS, type LeafLevel } from './leafLayers.ts';
 /** The arrays of one grown tree. */
 export type Grown = Pick<ReturnType<typeof growTree>, 'place' | 'look' | 'index'>;
 
+/** A shape has three levels, near to far, and from this one on its near two again without their leaves: those come together, with the twigs they grow on (render/sward). */
+export const LEAFLESS = 3;
+
 /** One of the two arrays (leafLayers.ts) as a texture, its own mips and all. */
 export function leafTexture(levels: LeafLevel[], anisotropy = 4, format: number = THREE.RGBAFormat) {
   // CompressedArrayTexture is the one array texture three uploads with caller-made mips; RGBAFormat goes up as it is.

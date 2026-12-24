@@ -248,9 +248,10 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
-      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/WaterSurface', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/audio/SoundManager', '/src/world/climate', '/src/render/WeatherSystem', '/src/render/quality'];
-      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { WaterSurface }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }, { TIERS }] = await Promise.all(at.map(load));
-      const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
+      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/WaterSurface', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/audio/SoundManager', '/src/world/climate', '/src/render/WeatherSystem', '/src/render/quality', '/src/render/heldLook', '/src/render/mood'];
+      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { WaterSurface }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }, { TIERS }, { paintHeldSky }, { skyFrameRef }] = await Promise.all(at.map(load));
+      const [{ createElement: h, Suspense }, { Physics }, { useFrame }] = await Promise.all([import('react'), import('@react-three/rapier'), import('@react-three/fiber')]);
+      const Mirrored = () => { useFrame(() => { paintHeldSky(skyFrameRef.current); }); return null; }; // the hands paint it in the game (render/ViewmodelLayer.tsx)
       (await load('/src/world/groundLook')).fetchGround();
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
       useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
@@ -261,7 +262,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       camera.lookAt(...look);
       return h(Suspense, { fallback: null },
         h(Atmosphere, { cascadeSplits: CASCADE_SPLITS[tier] ?? null, shadowConfig: { mapSize: [2048, 2048], extent, camera: { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: 400 } } }),
-        h(PointLightPool), h(WeatherSystem), h(WaterSurface), h(FarFieldSlot, { renderDistance: TIERS[tier].renderDistance }),
+        h(PointLightPool), h(Mirrored), h(WeatherSystem), h(WaterSurface), h(FarFieldSlot, { renderDistance: TIERS[tier].renderDistance }),
         h(SoundProvider, null, h(Physics, { paused: true }, h(MinecraftWorld))));
     };
 

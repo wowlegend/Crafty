@@ -18,7 +18,7 @@ export function CrateModel() {
 
 function Shut({ gltf }: { gltf: NonNullable<ReturnType<typeof useHeldModel>>['gltf'] }) {
   const crate = useMemo(() => {
-    const { parts, at } = heldParts(gltf, { sky: heldSky().texture });
+    const { parts, at } = heldParts(gltf, { sky: heldSky() });
     const shut = parts.filter((p) => p.kind !== 'veil'); // the light over an open one
     for (const p of shut) if (p.kind === 'glow') p.material.color.copy(LIGHT);
     return { parts, shut, at: at as Record<string, [number, number, number]> };

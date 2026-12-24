@@ -8,6 +8,7 @@ import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, crowdNumbers } from '
 import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
 import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
 import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
+import { crowdBody } from './shadowCasters.ts';
 
 /** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its
  *  far copy: a grown man at some twenty metres on a small screen. */
@@ -132,6 +133,7 @@ export class Crowd {
       for (const p of placed) {
         const { mesh } = p.m, material = mesh.material as MeshStandardMaterial, rim = material.userData.rim as RimUniforms, o = slot * BODY * 4, before = this.sent && p.frame === now - 1 ? was + p.at * 3 : at + bone * 3;
         lay(data, (at + bone * 3) * 4, p.m);
+        crowdBody(p, mesh.skeleton, data, (at + bone * 3) * 4, p.sphere.center);
         data[o] = at + bone * 3; data[o + 1] = before; data[o + 2] = rim.uFlash.value; data[o + 3] = 0;
         const edge = rim.uRimColor.value, { color, emissive, emissiveIntensity: k } = material;
         data[o + 4] = edge.r; data[o + 5] = edge.g; data[o + 6] = edge.b; data[o + 7] = rim.uRimStrength.value;

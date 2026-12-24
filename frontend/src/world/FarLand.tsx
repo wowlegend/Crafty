@@ -26,6 +26,7 @@ import { onGraphicsBack } from '../render/graphicsBack.ts';
 import { FarBuilds } from './FarBuildsView.tsx';
 import { FarTrees } from './FarTreesView.tsx';
 import { createFarRange } from './farRange.ts';
+import { IslebackView } from './IslebackView.tsx';
 import { realDelta } from '../game/worldClock.ts';
 
 type Tier = 'low' | 'med' | 'high';
@@ -236,6 +237,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
   return (
     <>
       <primitive object={range.mesh} />
+      <IslebackView />
       <primitive object={draws.open.mesh} />
       <primitive object={draws.edge.mesh} />
       <FarTrees source={source} reach={trees} cut={cut} />

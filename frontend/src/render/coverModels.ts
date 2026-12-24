@@ -9,6 +9,7 @@
 // so a node test can weigh them.
 
 import type { CoverName } from '../world/coverKinds.ts';
+import { turn } from '../utils/turns.ts';
 import { LAYER } from './trees/leafLayers.ts';
 import { CARD } from './trees/growTree.ts';
 import { twigWords } from './sward/twigs.ts';
@@ -837,7 +838,7 @@ const reeds = () => both((m, near) => {
     const a = k * 2.2, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13, h = r.in(1.25, 1.7), lean = [r.in(-0.12, 0.12), r.in(-0.12, 0.12)];
     stem(m, x, z, h, lean, { near, r: 0.009, colour: lin('#9DAE66') });
     const at = (t: number) => [x + lean[0] * t * t, h * t, z + lean[1] * t * t];
-    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t: number) => (near && (t < 0.1 || t > 0.9) ? 0.01 : 0.022), () => lin('#8A5A36'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
+    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t: number) => (near && (t < 0.1 || t > 0.9) ? 0.01 : 0.022), () => lin('#6E5542'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
   }
 });
 
@@ -863,6 +864,16 @@ const BUILDERS: Record<CoverName, () => CoverModel> = {
 export type CoverModel = ReturnType<typeof both>;
 /** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */
 export const coverModel = (name: CoverName) => BUILDERS[name]();
+/** Those of all `names`, each in a turn of its own: together they are a third of a second on a slow machine, half of it the stones. Null once nobody is `here` for them. */
+export async function coverModels(names: readonly CoverName[], here: () => boolean): Promise<CoverModel[] | null> {
+  const made: CoverModel[] = [];
+  for (const name of names) {
+    await turn();
+    if (!here()) return null;
+    made.push(coverModel(name));
+  }
+  return made;
+}
 /** The kinds that are leafy mounds. */
 export const LEAFY_KINDS: readonly CoverName[] = ['bush', 'rosebush', 'sapling'];
 /** One's near model with its leafy twigs told apart (sward/twigs.ts). */

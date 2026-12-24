@@ -10,14 +10,14 @@ import { FireLeft, RoadLine, useRoadLine } from './RoadLine.tsx';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
 /** What to do now, one thing: in a run of the Rift or a new player's first fight, theirs; on the ground of a place that leads
- *  (game/road.ts ground), or by the Rift's light, its next step (missions/hud.tsx); else the road's (ui/hud/RoadLine.tsx); and with
- *  the story told, whatever the player stands at, or the lead bounty and its count. */
+ *  (game/road.ts ground), by the Rift's light, or in a place that is done and has to be got out of, its next step (missions/hud.tsx); else
+ *  the road's (ui/hud/RoadLine.tsx); and with the story told, whatever the player stands at, or the lead bounty and its count. */
 export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] }) => {
   const t = useT();
   const locale = useGameStore((s) => s.locale) || 'en';
   const road = useRoadLine();
   const told = useGameStore((s) => goalOf(s) === 'free');
-  const Step = useGameStore((s) => ((told || s.missionHere === 'rift' || ground(s)) && s.missionViews?.open(s) ? s.missionViews.Objective : null));
+  const Step = useGameStore((s) => ((told || s.missionHere === 'rift' || ground(s) || s.missionViews?.leaving(s)) && s.missionViews?.open(s) ? s.missionViews.Objective : null));
   const lead = told ? leadQuest(quests) : null;
   // A run of the Ember Rift says its own (missions/rift/hud.tsx).
   const Rift = useGameStore((s) => (s.riftPowers ? s.missionViews?.Rift : null));

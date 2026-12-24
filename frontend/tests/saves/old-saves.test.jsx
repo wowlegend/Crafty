@@ -33,6 +33,8 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 const { S, onDisk, boot, leave, play } = await import('./_page.jsx');
 const { sitesHere, takenByMission, wardHere } = await import('../../src/missions/ward.ts');
 const { missionRuns } = await import('../../src/missions/live.ts');
+const { toWorld } = await import('../../src/missions/sites.ts');
+const { BEAM } = await import('../../src/missions/rift/site.ts');
 const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
 const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.js');
 const { idForBlock } = await import('../../src/world/blockIds.js');
@@ -40,6 +42,7 @@ const { deriveMaxStats } = await import('../../src/game/progression.js');
 const { litLights } = await import('../../src/game/lights.js');
 const { fromOld, newBook } = await import('../../src/powers/book.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
+const { savedSeed } = await import('../../src/world/worldMint.ts');
 
 const SAVES = Object.entries(import.meta.glob('./*.json', { eager: true, import: 'default' })).map(([path, save]) => [path.slice(2, -5), save]);
 
@@ -60,7 +63,7 @@ function asItWas(save) {
   // The current format carries what this version no longer reads, for the version before to find; an older one leaves it.
   const over = (now, was = {}) => ({ ...now, ...Object.fromEntries(Object.entries(was).filter(([k]) => k in now || save.version === SAVE_VERSION)) });
   const { blocks, tools, magic } = save.player_data.inventory;
-  const game = over(fresh.game, save.game_state);
+  const game = { ...over(fresh.game, save.game_state), ...savedSeed(save.game_state, save.world_data.blocks, save.player_data.position) };
   return {
     blocks: save.world_data.blocks, chests: save.chests ?? [], bag: { blocks, tools, magic }, health: save.player_data.health, mana: save.player_data.mana,
     quests: save.questState ?? null, progression: over(fresh.progression, save.progression), game: { ...game, bossState: { ...game.bossState, active: false } }, // however they left the fight, the dragon waits at its lair
@@ -131,7 +134,7 @@ const DAYS_LATER = {
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 7900, isDay: false, siege: liveSiege({ night: 7, wave: 2, felled: [0, 3] }, { isDay: false, nightCount: 7, worldSeed: 1 }), hearthLit: false, gameWon: true,
   reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
-  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'],
+  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'], landKept: true,
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
   cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 },
 };
@@ -248,11 +251,12 @@ describe.each(SAVES)('%s', (name, save) => {
       const wall = wallOf(sitesHere()[run.id]);
       if (wall) { walled.push(run.id); p.pick(wall); }
       expect(S().worldBlocks, `${run.id}: a pick took its stone`).toBe(before);
-      p.goTo(run.middle());
-      // The giant's island is the pirates' till their map has been followed to it, and the Rift speaks only under its beam.
+      // The giant's island is the pirates' till their map has been followed to it, and the Rift speaks only under its beam: beside that, whoever is
+      // bringing the pup home is on their way home.
+      p.goTo(run.id === 'rift' ? toWorld(sitesHere().rift, BEAM.x, BEAM.z) : run.middle());
       const has = run.id === 'giant' ? missionRuns().maps : run;
       expect(S().missionHere).toBe(has.id);
-      if (run.id !== 'rift') expect(has.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${has.id}\\.`));
+      expect(has.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${has.id}\\.`));
     }
     expect(walled).toEqual(expect.arrayContaining(['bell', 'mirror']));
   });
