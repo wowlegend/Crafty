@@ -3,7 +3,10 @@
 import type { Point } from '../types/place.ts';
 import type { Cast } from './line.ts';
 
-interface FishPose {
+/** A caught fish turns in front of the player this long, seconds. */
+export const SHOWN_S = 3.6;
+
+export interface FishPose {
   rod: number;
   swing: number;
   bend: number;

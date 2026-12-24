@@ -2,7 +2,7 @@
 // clock, pays for the catch and keeps the book. The game's door to it is GameMethods.fishing.
 //
 // Anyone may fish any sea or river from its bank; the deep, where the great ones are, takes a ship. What a friend catches is
-// theirs: nothing here is shared (.claude/rules/coop.md rule 3).
+// theirs (.claude/rules/coop.md rule 3); that they fish, and what comes up, is seen by all (rodTold.ts, FriendRod.tsx).
 import { Vector3 } from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -27,7 +27,9 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { takeBait, type Catch, type Water } from './fish.ts';
 import { writeCatch } from './book.ts';
 import { cast as castLine, pressLine, stepLine, type Cast, type LineWord } from './line.ts';
-import { fishPose } from './fishPose.ts';
+import { fishPose, SHOWN_S } from './fishPose.ts';
+import { tellsWay } from '../net/ways.ts';
+import { tellCast, tellCatch } from './rodTold.ts';
 import { castSpot, type Spot } from './castSpot.ts';
 import { FISHING_STRINGS, type FishingLine } from './strings.ts';
 import { FISHING_VOICES } from './voices.ts';
@@ -54,6 +56,8 @@ let at: (Point & { dx: number; dz: number }) | null = null; // where it was made
 /** The same on her deck, in the ship's own space, for a cast made aboard: the line goes where she goes, and trolls behind her. */
 let deck: { place: Vector3; turn: number } | null = null;
 let held = false, keyHeld = false, looked = 0;
+/** What friends see held up, and until when. */
+let raised: { of: Catch; until: number } | null = null;
 let spot: Spot | null = null;
 /** Line come in since the reel last clicked, metres. */
 let wound = 0;
@@ -107,6 +111,7 @@ function stop() {
 
 function pay(caught: Catch) {
   const s = state();
+  raised = caught.monster ? null : { of: caught, until: worldNow() + SHOWN_S * 1000 }; // the Tidewyrm never comes to the hand
   const { book, first, record } = writeCatch(s.fishBook, caught);
   // The find is what pays: the twentieth of a kind is supper, or a beach would out-earn the nights.
   const news = first || record || caught.monster;
@@ -177,6 +182,7 @@ function step(dt: number) {
 export function installFishing() {
   mergeStrings(FISHING_STRINGS);
   registerVoices(FISHING_VOICES);
+  tellsWay('rod', () => (line && at ? tellCast(line, at) : raised && worldNow() < raised.until ? tellCatch(raised.of) : null));
   GameMethods.fishing = {
     press: () => press(),
     release: () => { held = false; },

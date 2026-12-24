@@ -3,6 +3,7 @@ import { FISH, livesHere, shares, takeBait } from './fish.js';
 import { writeCatch, liveBook } from './book.js';
 import { castSpot } from './castSpot.js';
 import { cast, pressLine, stepLine, CAST } from './line.js';
+import { makeTheirRod, runRod, tellCast, tellCatch } from './rodTold.ts';
 
 const dice = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
 const SHORE = { depth: 2, fresh: false, night: false, storm: false };
@@ -117,5 +118,38 @@ describe('where a cast lands', () => {
     expect(castSpot(eye, down(20), () => null)).toBeNull();
     expect(castSpot({ ...eye, y: 60 }, down(70), sea(2))).toBeNull();
     expect(castSpot(eye, down(25), sea(2), () => false)).toBeNull();
+  });
+});
+
+describe('a friend at the water', () => {
+  /** One cast on its own page, told ten times a second, and as a friend's page has it. */
+  it('has the same float, fish and serpent on it here as there, from the cast to the catch', () => {
+    const roll = dice(12), prey = { id: 'sunscale', cm: 64, fish: FISH.find((f) => f.id === 'sunscale') }, from = { x: 100, z: 50, dx: 0.6, dz: -0.8 };
+    const c = cast(11, prey, roll), r = makeTheirRod(), phases = [], off = [];
+    let told = null, last = '';
+    for (let i = 0; i < 60 * 60 && c.phase !== 'done'; i++) {
+      if (c.phase === 'bite' && c.t > 0.3) pressLine(c, roll);
+      stepLine(c, c.phase === 'fight' && !c.running && c.tension < 0.6, 1 / 60, roll);
+      if (c.phase === 'done') break;
+      if (i % 6 === 0) { const w = tellCast(c, from); if (String(w) !== last) { last = String(w); told = JSON.parse(JSON.stringify(w)); } }
+      runRod(r, told, from, 1 / 60);
+      if (r.cast.phase !== phases.at(-1)) phases.push(r.cast.phase);
+      if (r.cast.phase === c.phase) off.push(Math.abs(r.cast.dist - c.dist));
+    }
+    expect(c.end).toBe('caught');
+    expect(phases).toEqual(expect.arrayContaining(['out', 'wait', 'bite', 'fight', 'land']));
+    expect(Math.max(...off), 'metres the float is out by').toBeLessThan(1);
+    expect(r.cast.prey).toMatchObject({ id: 'sunscale', cm: 64 });
+    runRod(r, tellCatch(prey), from, 1 / 60);
+    expect([r.cast, r.card]).toEqual([null, { id: 'sunscale', cm: 64 }]);
+    runRod(r, null, from, 1 / 60);
+    expect(r.card).toBe(null);
+  });
+  it('draws no line to the other end of the world, and a catch it does not know is none', () => {
+    const r = makeTheirRod(), from = { x: 100, z: 50, dx: 1, dz: 0 };
+    runRod(r, tellCast(cast(9, { id: 'rosefin', cm: 30, fish: FISH[6] }, dice(2)), from), { x: 0, z: 0 }, 0.1);
+    expect(r.cast).toBe(null);
+    runRod(r, [5, 99, 30], from, 0.1);
+    expect(r.card).toBe(null);
   });
 });
