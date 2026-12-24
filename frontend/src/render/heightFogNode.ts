@@ -79,11 +79,13 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
  *  behind a storm, a fog or a boss's sky it is gone. */
 export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Float]) => {
   const thick = pow(float(FAIR).div(u.clear), 1.5).toVar();
-  const through = pow(vec3(clean), vec3(...AIR_BETA).mul(thick.add(0.7).add(low.mul(3)))).toVar();
+  // A fair dawn or night veils it by half as much as it does the land, or the great mountain is gone at the hour a new world opens in.
+  const veiled = thick.sub(max(thick.sub(1), 0).mul(0.55).mul(u.open));
+  const through = pow(vec3(clean), vec3(...AIR_BETA).mul(veiled.add(0.7).add(low.mul(3)))).toVar();
   const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open));
   // Rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper.
   const out = smoothstep(5, 14, thick).oneMinus();
-  return vec4(rgb.mul(through).add(air.mul(vec3(1).sub(through))), smoothstep(0.004, 0.05, pow(clean, thick)).mul(out));
+  return vec4(rgb.mul(through).add(air.mul(vec3(1).sub(through))), smoothstep(0.004, 0.05, pow(clean, veiled)).mul(out));
 });
 
 /** The scene's fog node. The scene's own FogExp2 turns fog on in each material; this is what it draws. */
