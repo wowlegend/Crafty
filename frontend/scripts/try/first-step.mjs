@@ -12,14 +12,7 @@ const watch = (mode) => {
   const D = GPUDevice.prototype;
   const wrap = (o, name, how) => { const real = o[name]; o[name] = function w(...a) { return how.call(this, real, a); }; };
   const descs = new WeakMap(), made = new WeakMap();
-  if (mode === 'lazy') {
-    const kept = new WeakSet(), sky = window.__sky = new WeakSet();
-    wrap(GPUTexture.prototype, 'createView', function (real, a) { const v = real.apply(this, a); if (this.label.startsWith('PMREM')) kept.add(v); return v; });
-    wrap(GPUCommandEncoder.prototype, 'beginRenderPass', function (real, a) { const pass = real.apply(this, a); if (kept.has([...a[0].colorAttachments][0]?.view)) sky.add(pass); return pass; });
-    wrap(D, 'createRenderPipeline', function (real, [d]) { t.pipes++; const s = { label: d.label, getBindGroupLayout() { throw new Error('asked'); } }; descs.set(s, () => real.call(this, d)); return s; });
-    wrap(D, 'createRenderPipelineAsync', async function (_, [d]) { return this.createRenderPipeline(d); });
-    for (const P of [GPURenderPassEncoder, GPURenderBundleEncoder]) wrap(P.prototype, 'setPipeline', function (real, [p]) { if (!descs.has(p)) return real.call(this, p); if (!window.__sky.has(this)) return; if (!made.has(p)) made.set(p, descs.get(p)()); real.call(this, made.get(p)); });
-  } else {
+  {
     wrap(D, 'createRenderPipelineAsync', async function (real, [d]) { const a = now(), p = await real.call(this, d), ms = now() - a; t.pipes++; t.pipeMs += ms; t.slow.push([Math.round(ms), d.label]); return p; });
     wrap(D, 'createRenderPipeline', function (real, a) { t.pipes++; const s = now(), p = real.apply(this, a); t.slow.push([Math.round(now() - s), `${a[0].label} at once`]); return p; });
   }
