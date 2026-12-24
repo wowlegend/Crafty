@@ -283,7 +283,11 @@ const specModules = () => ({
 // way with React's production build, plus the test bridge and the names, which specs read. A page loads its few files
 // at once where the dev server sends it several hundred modules.
 export default defineConfig(({ command, mode, isPreview }) => ({
-    ...(mode === 'e2e' && command === 'build' ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } } : {}),
+    define: {
+        // The title has a door to the open worlds where the site has them: its own server says so (wrangler.jsonc), and Vercel's has none.
+        'import.meta.env.VITE_OPEN_WORLDS': JSON.stringify(!process.env.VERCEL && /"OPEN_WORLDS":\s*"yes"/.test(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')) ? 'yes' : 'no'),
+        ...(mode === 'e2e' && command === 'build' ? { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } : {}),
+    },
     plugins: [
         threeCore(),
         pointsStayPlain(),

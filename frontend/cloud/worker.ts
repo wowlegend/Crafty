@@ -63,19 +63,20 @@ let closed = { until: 0, at: 0 };
 /** Into a world open to strangers: the hall says which, and its own object takes the socket. Without a socket it says whether there are any. */
 async function world(request: Request, env: Env): Promise<Response> {
   const now = Date.now(), none = (status: number, more = {}) => new Response(null, { status, headers: { 'cache-control': 'no-store', ...more } });
-  const spent = (until: number) => none(429, { 'retry-after': String(Math.ceil((until - now) / 1000)) });
+  /** `part`: not the day is over but this household's share of it. */
+  const spent = (until: number, part = false) => none(429, { 'retry-after': String(Math.ceil((until - now) / 1000)), ...(part && { 'x-part': 'yes' }) });
   if (env.OPEN_WORLDS !== 'yes') return none(404);
   const url = new URL(request.url), hall = env.HALLS.get(env.HALLS.idFromName('open')), over = now - closed.at < 30_000 && closed.until > now;
   if (request.headers.get('upgrade') !== 'websocket') {
     if (over) return spent(closed.until);
     if (!url.searchParams.has('why') || !limit(callerOf(request), 2)) return none(426);
-    const { payer } = await houseOf(env, callerOf(request)), ok = !isShut('worlds', payer) && await pay(env, 'worlds', 2 * PRICE.asks, payer), why = ok ? await hall.why(payer) : { until: fullAgain(undefined, now) };
-    return why ? spent(why.until) : none(426);
+    const { payer } = await houseOf(env, callerOf(request)), ok = !isShut('worlds', payer) && await pay(env, 'worlds', 2 * PRICE.asks, payer), why = ok ? await hall.why(payer) : { until: fullAgain(undefined, now), part: isShut('worlds', payer) };
+    return why ? spent(why.until, why.part) : none(426);
   }
   if (!sameOrigin(new Request(request, { method: 'POST' })) || !limit(callerOf(request), env.CROWD === 'yes' ? 0 : 5)) return none(403);
   if (over) return spent(closed.until);
   const crowd = env.CROWD === 'yes', { house, payer } = await houseOf(env, callerOf(request)), wants = /^open-\d{1,4}$/.exec(url.searchParams.get('world') ?? '')?.[0], not = (url.searchParams.get('not') ?? '').split(',').filter((name) => /^open-\d{1,4}$/.test(name)).slice(0, 3);
-  if (isShut('worlds', payer)) return spent(fullAgain(undefined, now)); // its part of the day is, as the hall said a moment ago
+  if (isShut('worlds', payer)) return spent(fullAgain(undefined, now), true); // its part of the day is, as the hall said a moment ago
   const place = await hall.place({ ...(!crowd && { house, payer }), wants, not });
   if ('none' in place) { // they play alone
     if (place.none === 'full') return none(503);

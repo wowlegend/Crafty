@@ -188,3 +188,11 @@ it('the nights go round, and a night here pays no newcomer more than an early on
   const xp = ann.store.getState().grantDawnReward(12, true), again = ann.store.getState().grantDawnReward(12, true), first = ann.store.getState().grantDawnReward(1, true);
   expect([xp.xp, again, first.xp]).toEqual([250, null, 50]);
 });
+
+it('who is new here is spared at night, told what to do and pointed to the fire', async () => {
+  const { ann } = w, company = await ann.page.load('/src/game/newcomer.ts'), { roadLine } = await ann.page.load('/src/world/roadLine.ts'), { followed } = await ann.page.load('/src/ui/following.ts');
+  expect([1, 8, 30].map(company.spares)).toEqual([0.3, 1, 1]);
+  expect(company.safeMs()).toBeGreaterThan(10_000);
+  const night = { ...ann.S(), isDay: false, hearthLit: true, hearthFlame: 1, coach: null, questSpine: { index: 0 } };
+  expect([roadLine(night), followed(night, { x: 50, z: 50 }, {})?.kind]).toEqual(['road.night.dark', 'home']);
+});
