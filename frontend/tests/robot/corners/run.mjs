@@ -6,6 +6,7 @@
  * came of what was played before it (ODD).
  *
  *   npm run build && node tests/robot/corners/run.mjs --area powers --hands keys      all of one area by keys and a mouse; touch, phone (a low screen) or pad
+ *   --check: only whether the scenes make a script a page can run, with no browser
  *   --area all   --only powers-storm-step,arms-lodestone   --part 2/3 (every third scene)   --out robot-out/corners-powers-keys   --build-dir build
  *
  * Exit 0 all as it should be, 1 something was BAD, 2 it could not start.
@@ -28,7 +29,11 @@ const CI = !!process.env.GITHUB_ACTIONS;
 const line = (kind, title, text) => (CI ? `::${kind} title=${title.replaceAll('%', '%25').replaceAll(',', '%2C').replaceAll(':', '%3A')}::${text.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${text}`);
 
 mkdirSync(out, { recursive: true });
-const code = await bundleRobot('page/corners.js'), server = await serve(resolve(ROOT, arg('build-dir', 'build')));
+const code = await bundleRobot('page/corners.js');
+// It would stop before the first scene, in a page that has no `process`.
+if (code.includes('process.env')) { console.error('a scene, or something it imports of the game, brings React or the store with it: take the plain module under that one'); process.exit(2); }
+if (process.argv.includes('--check')) { console.log(`the robot's script is whole, ${Math.round(code.length / 1024)} KB`); process.exit(0); }
+const server = await serve(resolve(ROOT, arg('build-dir', 'build')));
 const soft = softCard(eyes()), errors = [], results = [];
 let browser, page, first = null;
 
