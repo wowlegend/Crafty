@@ -1,6 +1,5 @@
 // body.ts: the player as a thing in the world: their body and their eye, what they look at, and the three doors every press goes through.
 import { shallow } from 'zustand/shallow';
-import type { EliteRank } from '../game/eliteRank.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { Point } from '../types/place.ts';
 import type { RefObject } from 'react';
@@ -15,7 +14,7 @@ export interface BodyFields {
   performVerb: Published<(button: 0 | 2, by?: PressSource | 'use') => Pressed | undefined>;
   pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
-  targetEntity: { id: number; type: string; npcName?: string; nameKey?: Line; role?: string; health: number; maxHealth: number; isAlly: boolean; elite: EliteRank | null } | null;
+  targetEntity: { id: number; type: string; npcName?: string; nameKey?: Line; role?: string; health: number; maxHealth: number; isAlly: boolean; /** The snare would take it now. */ binds: boolean } | null;
 }
 export interface BodyTakes {
   setPlayerPosition: [at: Point];
