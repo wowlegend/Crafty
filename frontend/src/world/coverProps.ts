@@ -42,8 +42,8 @@ const RULES = ([
   [K.lupin, { in: { meadow: 0.36, taiga: 0.4, plains: 0.2, forest: 0.12 }, graze: [0.6, 0.5], drift: [40, 0.42], size: [0.8, 1.35], tint: tints('#9A6BF0', '#7E79F5', '#E07BC8', '#F4B6DC') }],
   [K.crocus, { in: { snow: 0.3, taiga: 0.25 }, graze: [0.35, 0.24], drift: [24, 0.42], size: [0.8, 1.2], tint: tints('#B79CFF', '#D9CBFF', '#8FB2FF') }],
   [K.moonbell, { in: { forest: 0.05, swamp: 0.09, jungle: 0.05, meadow: 0.022, taiga: 0.03 }, graze: [0.7, 0.35], drift: [30, 0.4], size: [0.8, 1.3], tint: tints('#7FE8FF', '#9FD0FF') }],
-  [K.fern, { in: { forest: 0.2, jungle: 0.26, taiga: 0.12, swamp: 0.12 }, frost: true, graze: [0.7, 0.34], drift: [15, 0.0], size: [0.7, 1.35], tint: tints('#FFFFFF', '#E4FFD0', '#D8F4D8'), lean: 0.5 }],
-  [K.broadleaf, { in: { jungle: 0.12, swamp: 0.02 }, graze: [0.7, 0.4], drift: [18, 0.05], size: [0.7, 1.4], tint: tints('#FFFFFF', '#E2FFC8') }],
+  [K.fern, { in: { forest: 0.2, jungle: 0.32, taiga: 0.12, swamp: 0.12 }, frost: true, graze: [0.7, 0.34], drift: [15, 0.0], size: [0.7, 1.35], tint: tints('#FFFFFF', '#E4FFD0', '#D8F4D8'), lean: 0.5 }],
+  [K.broadleaf, { in: { jungle: 0.2, swamp: 0.02 }, graze: [0.9, 0.3], drift: [18, -0.1], size: [0.75, 1.5], tint: tints('#FFFFFF', '#E2FFC8', '#D2F0D0') }],
   [K.bush, { in: { forest: 0.011, jungle: 0.012, plains: 0.0045, meadow: 0.004, taiga: 0.007, swamp: 0.008, savanna: 0.006, snow: 0.004 }, graze: [0.7, 0.3], size: [0.7, 1.5], tint: tints('#FFFFFF', '#E6F5C0', '#CFEBC8'), frost: true, sink: 0.08 }],
   [K.rosebush, { in: { meadow: 0.005, plains: 0.0022, forest: 0.0022, jungle: 0.004 }, graze: [0.7, 0.3], size: [0.7, 1.3], tint: tints('#FF9EC4', '#FFFFFF', '#FFC46B', '#FF7D8E'), sink: 0.08 }],
   [K.sapling, { in: { forest: 0.005, plains: 0.0012, meadow: 0.0015, taiga: 0.0015, jungle: 0.003 }, frost: true, graze: [0.4, 0.4], size: [0.7, 1.3], tint: tints('#FFFFFF', '#F2FFC0') }],
@@ -64,6 +64,9 @@ const RULES = ([
   // Seed heads stand over the tall grass, so nothing is grazed for them.
   [K.plume, { in: { meadow: 1.1, plains: 1.1, savanna: 0.9, taiga: 0.25, swamp: 0.35 }, drift: [31, 0.2], size: [0.8, 1.2], tint: tints('#FFFFFF', '#FFF7E6', '#F6E9DC') }],
   [K.campion, { in: { meadow: 0.9, plains: 0.6, forest: 0.35 }, graze: [0.45, 0.3], drift: [23, 0.32], size: [0.85, 1.25], tint: tints('#F0509E', '#FF7CC0', '#D63F92') }],
+  // The jungle's: what stands over a player's head there, under the trees.
+  [K.banana, { in: { jungle: 0.034 }, graze: [1.1, 0.25], drift: [21, 0.02], size: [0.85, 1.45], tint: tints('#FFFFFF', '#F2FFD0', '#DDF5C8') }],
+  [K.treefern, { in: { jungle: 0.014, swamp: 0.002 }, graze: [1, 0.3], drift: [33, -0.2], size: [0.8, 1.5], tint: tints('#FFFFFF', '#E4FFD0') }],
 ] as [number, Rule][]).map(([k, r]) => ({ k, size: [1, 1] as [number, number], tint: tints('#FFFFFF') as Tint[], lean: 0, sink: 0, cap: 0, flat: 0.72, rocky: 0, ...r, in: BIOME_NAMES.map((n) => r.in[n] ?? 0) }));
 
 const STONE_OF: Partial<Record<BiomeName, string>> = { desert: '#E2BE8C', mesa: '#D08A5C', savanna: '#CDB08A', snow: '#B4BCC8', taiga: '#C6C9C4' };

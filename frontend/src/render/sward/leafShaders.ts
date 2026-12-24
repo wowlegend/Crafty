@@ -14,6 +14,7 @@ const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 
 const SORTS: readonly (readonly [long: number, wide: number, many: number, fold: number, outline: readonly number[]])[] = [ // twigs.ts LEAFY's order
   [0.107, 0.68, 96, 0.3, OAK], [0.096, 0.6, 96, 0.35, OVAL], [0.076, 0.86, 126, 0.25, DELTA], [0.124, 1.05, 82, 0.3, LOBED], [0.114, 1.05, 86, 0.3, LOBED], [0.19, 0.46, 86, 0.4, LONG], [0.125, 0.44, 96, 0.2, LONG], [0.21, 0.2, 96, 0.3, SHOOT], [0.24, 0.05, 96, 0.1, NEEDLE],
   [0.21, 0.2, 96, 0.3, SHOOT], // and a fir's in the snow (LADEN)
+  [0.19, 0.8, 11, 0.3, DELTA], [0.25, 0.17, 20, 0.3, LONG], // a vine's and a willow's (STRANDS)
 ];
 const SORT_TABLE = `const SORT = array<vec4f, ${SORTS.length}>(${SORTS.map((q) => `vec4f(${q.slice(0, 4).join(', ')})`).join(', ')});`;
 const outlineAt = (o: readonly number[], t: number) => { const f = t * 6, i = Math.min(5, Math.floor(f)); return o[i] + (o[i + 1] - o[i]) * (f - i); };
@@ -65,13 +66,14 @@ fn swayed(w: vec3f, t: f32, phase: f32, limb: f32, sway: vec2f) -> vec3f { let b
 `;
 
 /** How much longer a cut leaf is, by its sort, so that it covers what the uncut one a level further off does: a crown stays as full as you walk up to it. */
-const WHOLE = [1.13, 1.03, 1.01, 1.24, 1.24, 1, 0.96, 1.2, 1, 1.2];
+const WHOLE = [1.13, 1.03, 1.01, 1.24, 1.24, 1, 0.96, 1.2, 1, 1.2, 1.01, 1];
 /** A leaf near enough to be seen as one (the first two levels): the strip it is drawn on is cut to its own outline, and it has ribs and veins.
  *  `at` is across and along it, in its lengths. Answers how light its green is there, and nought where it ends. */
 const SHAPED = /* wgsl */ `
 var<private> inner: f32; // of a fir's spray, how far in from its edge
 fn arm(p: vec2f, turn: f32, long: f32, wide: f32) -> vec2f { let d = vec2f(sin(turn), cos(turn)); let y = dot(p, d); return vec2f(wide * pow(max(1. - y / long, 0.), .8) * smoothstep(-.02, .16, y) - abs(p.x * d.y - p.y * d.x), abs(p.x * d.y - p.y * d.x)); }
-fn shaped(sort: u32, at: vec2f, point: f32) -> f32 {
+fn shaped(which: u32, at: vec2f, point: f32) -> f32 {
+  let sort = select(which, select(5u, 2u, which == ${LADEN + 1}u), which > ${LADEN}u);
   let t = at.y; let x = abs(at.x); let clear = 1. - smoothstep(.02, .07, point); var edge = 0.; var rib = x; var vein = 1.;
   if (sort == 3u || sort == 4u) { // a maple's hand: five fingers from the foot of the leaf
     let p = vec2f(x, t - .26); let a = arm(p, 0., .74, .29); let b = arm(p, .98, .6, .25); let c = arm(p, 1.95, .36, .18); let teeth = .022 * abs(fract(length(p) * 9.) - .5);

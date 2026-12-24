@@ -3,8 +3,10 @@ import {
   Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, positionPrevious, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
 } from 'three/tsl';
 import { COVER_KINDS } from '../world/coverKinds.ts';
-import { leafPaint } from './trees/treeNodeMaterial.ts';
+import { barkPaint, leafPaint } from './trees/treeNodeMaterial.ts';
+import { FIRST_BARK } from './trees/leafLayers.ts';
 import { photograph } from './surface.ts';
+import { cutLeaf } from './cutLeaf.ts';
 import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
 import { gone, sight } from './seeThroughNode.ts';
@@ -80,6 +82,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   const texel = texture(leaves.detail, leaf.xy).depth(int(max(leaf.z, 0).add(0.5)));
   // and it is a photographed rock, laid on from three sides (surface.ts), its hollows in its own relief.
   const { world, fx, normal } = coverVaryings;
+  const cut = cutLeaf(leaf), barked = leaf.z.greaterThan(FIRST_BARK - 0.5);
   const up = normalize(normal), stony = fx.y.lessThan(-0.01), sharp = pow(abs(up), vec3(5)), facing = sharp.div(dot(sharp, vec3(1)));
   const sides = [world.zy, world.xz.add(0.37), world.xy.add(0.71)].map((q) => q.div(1.7));
   const [photo, relief] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q).rgb); });
@@ -94,7 +97,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   });
   const paint = Fn(([albedo]: [Vec3]) => {
     gone(true, 0, 0.62).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
-    const c = select(worn, leafPaint(albedo, texel), albedo).toVar();
+    const c = select(barked, barkPaint(albedo.mul(1.5), texel), select(worn, leafPaint(albedo, texel), mix(albedo.mul(cut.y), albedo.mul(1.25).add(vec3(0.05, 0.07, 0.02)), cut.z))).toVar();
     If(stony, () => {
       const broad = mx_noise_float(world.mul(2.1));
       const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));
@@ -109,7 +112,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
 
   const material = new CoverNodeMaterial('cover props', place, paint, true);
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(facet(), 0)).xyz);
-  material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
+  material.maskNode = select(worn, texel.a.greaterThan(0.5).or(barked), cut.x.greaterThan(0));
   material.userData = { eye, kinds, leafy: true };
   return material;
 }

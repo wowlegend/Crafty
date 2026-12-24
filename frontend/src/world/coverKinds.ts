@@ -16,7 +16,7 @@ export const COVER_KINDS = Object.freeze([
   kind('crocus', 6, 40, { share: true }),
   kind('moonbell', 16, 76),
   kind('fern', 9, 56, { share: true }),
-  kind('broadleaf', 12, 66),
+  kind('broadleaf', 14, 70, { casts: true }),
   kind('bush', 12, 80, { casts: true }),
   kind('rosebush', 12, 80, { casts: true }),
   kind('sapling', 12, 80, { casts: true }),
@@ -41,6 +41,8 @@ export const COVER_KINDS = Object.freeze([
   kind('lilypads', 12, 60),
   kind('plume', 12, 74, { share: true }),
   kind('campion', 10, 50, { share: true }),
+  kind('banana', 18, 90, { casts: true }),
+  kind('treefern', 20, 96, { casts: true }),
 ]);
 export type CoverName = (typeof COVER_KINDS)[number]['name'];
 export const COVER_KIND = Object.freeze(Object.fromEntries(COVER_KINDS.map((k, i) => [k.name, i]))) as Readonly<Record<CoverName, number>>;
