@@ -2,7 +2,7 @@ import { NodeMaterial, LightingModel, type Node, type NodeBuilder } from 'three/
 import {
   Fn, attribute, varying, uniform, texture, uv, vec3, vec4, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
   normalize, length, sqrt, positionGeometry, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
-  cameraViewMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise,
+  cameraViewMatrix, modelWorldMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise,
 } from 'three/tsl';
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
@@ -143,7 +143,8 @@ export class TreeNodeMaterial extends NodeMaterial {
     const through = varying(skin.z, 'vThrough');
     const paint = varying(tint, 'vPaint');
     const share = varying(look.w, 'vShare').setInterpolation('flat');
-    const worldN = varying(turned(facing), 'vWorldN');
+    // The field's own meshes stand unturned; a tree on its way down is a mesh of its own, turned about its cut (felling.ts).
+    const worldN = varying(modelWorldMatrix.mul(vec4(turned(facing), 0)).xyz, 'vWorldN');
     const texel = texture(layers.detail, uv()).depth(int(layer.add(0.5)));
     const eye = length(positionView);
 

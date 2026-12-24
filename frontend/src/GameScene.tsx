@@ -29,6 +29,7 @@ import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
+import { DiaryKeeper } from './render/DiaryKeeper.tsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
 import { lazySlot } from './utils/late.ts';
 import { WeatherSystem } from './render/WeatherSystem.tsx';
@@ -384,6 +385,7 @@ export const GameScene = React.memo(function GameSceneRender({
             dpr is the pixel budget's (render/pixelBudget.js), stepped by the tier. */}
         {WEBGPU && <ChainDrawsAlone />}
         {import.meta.env.DEV && <FrameStall />}
+        <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
         <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud />
 
