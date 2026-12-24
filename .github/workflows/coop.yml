@@ -15,6 +15,8 @@ on:
       - 'frontend/scripts/dev/coop-relay.mjs'
       - '.github/workflows/coop.yml'
   workflow_dispatch:
+    inputs:
+      what: { description: 'The live site, by the relay alone or from two networks', type: choice, options: [relay, live], default: relay }
 
 permissions:
   contents: write # the pictures, outside refs/heads
@@ -27,7 +29,7 @@ jobs:
   # The live site, from two machines on two networks: by hand, or at a push to a pull request with the label `live`.
   live:
     name: live site · ${{ matrix.side }}
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live')
+    if: inputs.what == 'live' || contains(github.event.pull_request.labels.*.name, 'live')
     strategy:
       fail-fast: false
       matrix: { side: [host, join] }
@@ -51,9 +53,10 @@ jobs:
           if-no-files-found: ignore
 
   # Every straight way shut, so that only the relay (api/_coop/relay.js) can carry them: this branch's build, and the live site
-  # too, past the life of one server, by hand or at a push to a pull request with the label `relay`.
+  # too, by hand or at a push to a pull request with the label `relay`.
   relay:
     name: two players · by the relay alone
+    if: inputs.what != 'live'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -67,7 +70,7 @@ jobs:
         run: npx playwright test tests/e2e/coop-relay.spec.js --retries=0
       - name: The live site
         if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'relay')
-        run: node scripts/dev/coop-relay.mjs --for=6 --play
+        run: node scripts/dev/coop-relay.mjs --play
 
   together:
     name: two players · real GPU

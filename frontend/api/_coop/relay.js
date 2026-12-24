@@ -12,7 +12,9 @@ import { WebSocketServer } from 'ws';
 import { ENDS } from './relayEnds.js';
 import { callerAt, createLimiter, sameOrigin, SHARE_BYTES, SHARE_MS } from './rooms.js';
 
-const HELLO_MS = 3000;
+const HELLO_MS = 6000; // a page that builds its world comes to things late
+const HERE_MS = 2000; // how often both hear from the server itself
+const DEAD_MS = 7000; // a browser answers a ping even while its page is busy; one that has not in this long is gone
 const WAIT_MS = 2000;
 const CLOSE_MS = 1000; // for the other end to answer a close
 const LOOSE_BYTES = 4096; // from a socket in no pair: its first word, and its answer to a close
@@ -75,6 +77,7 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
         over = true;
         purse.pairs.delete(pair);
         for (const t of timers) clearTimeout(t);
+        clearInterval(here);
         for (const ws of sides) {
           let after = 0; // it may have been in the middle of a word, and that is counted too
           ws.count = (size) => { spend(purse, size); after += size; if (after > MAX_WORD) ws.terminate(); };
@@ -86,6 +89,8 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
       const other = sides[1 - i];
       ws.count = (size) => spend(purse, size);
       ws.on('close', (code) => pair.end(code === ENDS.over ? ENDS.over : ENDS.again, ws));
+      ws.answeredAt = Date.now();
+      ws.on('pong', () => { ws.answeredAt = Date.now(); });
       ws.on('message', (data, binary) => {
         if (over) return;
         if (!open || (binary && data.length > MAX_STATE)) { pair.end(ENDS.no); return; }
@@ -95,6 +100,16 @@ export function createRelay({ rooms, lives = SHARE_MS }) {
         spend(purse, data.length + FRAME);
       });
     });
+    // Who hears nothing from the server dials again (src/net/relay.ts); who only hears nothing from a busy friend waits for them.
+    const here = setInterval(() => {
+      for (const ws of sides) {
+        if (Date.now() - ws.answeredAt > DEAD_MS) { ws.terminate(); pair.end(ENDS.again, ws); return; }
+        if (ws.readyState !== 1) continue;
+        ws.ping();
+        if (open) ws.send('!here');
+        spend(purse, FRAME);
+      }
+    }, HERE_MS);
     const begin = async () => {
       if (purse.left <= 0 && !purse.last) await fill(purse);
       if (over) return;

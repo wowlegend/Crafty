@@ -16,9 +16,9 @@ const BROKEN_MS = 20_000;
 const TRY_MS = 300;
 /** The socket moved away from is still heard for this long. */
 const LAST_WORDS_MS = 3000;
-/** Each side beats once a second (net/link.ts). After this long without a word the socket may be dead with nobody told, as when
- *  a phone leaves the Wi-Fi: another is opened beside it. */
-const SILENT_MS = 5000;
+/** The server says that it is there every two seconds, however busy the friend's page is. After this long without a word the
+ *  socket may be dead with nobody told, as when a phone leaves the Wi-Fi: another is opened beside it. */
+const SILENT_MS = 6000;
 /** A socket that has not found the other side in this long will not. */
 const LATE_MS = 8000;
 /** Half as many states as a straight link takes: each costs the relay's day (rooms.js) twice, in and out. */
@@ -32,7 +32,9 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
   let live: WebSocket | null = null, coming: WebSocket | null = null;
   let over = false, met = false, spent = false;
   let wanted = true, silent = false; // a socket, or another one, and whether only for want of a word on this one
-  let brokeAt = Date.now(), heardAt = 0;
+  // How long there has been no socket, how long this one is silent and the next one on its way, in time that this page was awake:
+  // one that builds its world stands still for seconds, and finds what came meanwhile only after its timers.
+  let broken = 0, quiet = 0, dialling = 0;
   let retry: ReturnType<typeof setTimeout> | undefined;
   // The words: ours not yet heard of, the last of theirs in order, and theirs that overtook it on a newer socket.
   let said = 0, heard = 0;
@@ -76,23 +78,23 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
     if (over || coming) return;
     const ws = coming = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/relay`);
     ws.binaryType = 'arraybuffer';
-    const late = setTimeout(() => { gone(ws, ENDS.again); ws.close(); }, LATE_MS);
+    dialling = 0;
     ws.onopen = () => ws.send(JSON.stringify({ code, id, side }));
-    ws.onclose = ({ code: why }) => { clearTimeout(late); gone(ws, why); };
+    ws.onclose = ({ code: why }) => gone(ws, why);
     ws.onmessage = ({ data }) => {
       if (over) return;
-      if (ws === live) { heardAt = Date.now(); if (silent) wanted = silent = false; }
+      if (ws === live) { quiet = 0; if (silent) wanted = silent = false; }
       if (typeof data !== 'string') { fast.onmessage?.(new MessageEvent('message', { data })); return; }
       if (data === '!turn') { if (ws === live) { wanted = true; silent = false; open(); } return; }
+      if (data === '!here') return;
       if (data !== '!ready') { hearWord(data); return; }
       if (ws !== coming) return;
-      clearTimeout(late);
       clearTimeout(retry);
       const old = live;
       live = ws;
       coming = null;
       wanted = silent = false;
-      heardAt = Date.now();
+      quiet = 0;
       if (old) setTimeout(() => old.close(ENDS.again), LAST_WORDS_MS);
       for (const [n, text] of kept) write(n, text);
       if (met) return;
@@ -104,23 +106,26 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
   /** `ws` is closed, or as good as closed. */
   function gone(ws: WebSocket, why: number) {
     if (over || (ws !== live && ws !== coming)) return; // moved away from
-    if (ws === live) { live = null; wanted = true; silent = false; brokeAt = Date.now(); } else coming = null;
+    if (ws === live) { live = null; wanted = true; silent = false; broken = 0; } else coming = null;
     if (why === ENDS.over) { finish(why); return; } // the other side's goodbye
     if (why === ENDS.spent) spent = true; // what is left of the last share carries on
     if (spent) { if (!live) finish(ENDS.spent); return; }
     // A knock the server knows nothing of. Once the two have met it knew, and has had a bad moment.
     if (why === ENDS.no && !met) { finish(why); return; }
-    if (!live && Date.now() - brokeAt > (met ? BROKEN_MS : MEET_MS)) { finish(why); return; }
+    if (!live && broken > (met ? BROKEN_MS : MEET_MS)) { finish(why); return; }
     clearTimeout(retry);
     if (wanted) retry = setTimeout(open, TRY_MS * (1 + Math.random()));
   }
 
   let lookedAt = Date.now();
   const watch = setInterval(() => {
-    const now = Date.now();
-    if (now - lookedAt > 2500) heardAt = now; // this page stood still itself, and what came meanwhile is still to be read
+    const now = Date.now(), awake = Math.min(now - lookedAt, 1500);
     lookedAt = now;
-    if (!live || now - heardAt < SILENT_MS || wanted || spent) return;
+    if (!live) broken += awake;
+    quiet += awake;
+    dialling += awake;
+    if (coming && dialling > LATE_MS) { const ws = coming; gone(ws, ENDS.again); ws.close(); }
+    if (!live || quiet < SILENT_MS || wanted || spent) return;
     wanted = silent = true;
     open();
   }, 1000);
