@@ -39,7 +39,6 @@
     "plant": "node scripts/dev/plant.mjs",
     "draw": "node scripts/dev/draw.mjs",
     "land": "node scripts/dev/land.mjs",
-    "test:look": "node scripts/visual/look-e2e.mjs",
     "test:e2e": "playwright test",
     "robot": "node tests/robot/run.mjs"
   },

@@ -33,4 +33,5 @@ Mobs keep swinging when the player's input is dead, so a player left with no inp
 - **A finger is granted no lock,** so a way back on touch raises `active` itself: `leavePanel` and `enterPlay` in
   `MenuSystem.tsx` do, and Respawn (`ways-back.test.jsx`).
 - **A new key needs a `KEY_MAP` row** (`game/keyMap.ts`), or no player is told it exists. Nothing checks that.
-- After changing mouse look, run `npm run test:look`: CI does not. Exit 2 means the lock was faked, not granted.
+- Mouse look: `render/PointerLook.test.jsx`, and the robots turn by the same mouse moves after every landing (`tests/robot/page/hands.js`). Only a person's
+  own browser grants a real lock.

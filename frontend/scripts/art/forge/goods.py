@@ -1,6 +1,5 @@
-"""Everything in the bag that is not a weapon, forged to be photographed (README.md): only the
-picture ships. Sizes are a hand's (about 0.3 m) whatever the thing, so one density of paint serves all. `view` is how it is turned to the
-camera, in degrees: yaw, pitch, roll."""
+"""Everything in the bag that is not a weapon, forged to be photographed (README.md): only the picture ships. Sizes are a
+hand's (about 0.3 m) whatever the thing, so one density of paint serves all. `view` is how it is turned to the camera, in degrees: yaw, pitch, roll."""
 import numpy as np
 
 from kit import Arm
@@ -916,7 +915,6 @@ def wooden_shield():
         x0, x1 = edges[i] + 0.0012, edges[i + 1] - 0.0012
         xs = np.linspace(x0, x1, 5)
         h = lambda x: np.sqrt(max(R * R - x * x, 1e-6)) - 0.002
-        o = [(x, -h(x)) for x in xs] + [(x, h(x)) for x in xs[::-1]]
         m = shell(lambda u, v, xs=xs: ((lambda x: (x, -h(x) + 2 * h(x) * v, 0.0))(xs[0] + (xs[-1] - xs[0]) * u)), 5, 13, 0.013)
         tone = (('#D9924A', '#8A5222'), ('#C67F3A', '#74421A'), ('#E3A35C', '#96602C'))[i % 3]
         a.add(m.warp(bow), wood(*tone, seed=i * 3, size=2.2), sharp=40, bevel=0.0022)
