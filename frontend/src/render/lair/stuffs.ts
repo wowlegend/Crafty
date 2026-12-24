@@ -1,7 +1,7 @@
 // stuffs.ts — what the lair is made of: black glass with fire in its cracks, and a floor of cooled lava that has split over what still burns.
 import type * as THREE from 'three';
 import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { Discard, Fn, abs, attribute, clamp, cos, dFdx, dFdy, dot, exp, float, fract, fwidth, max, mix, mx_noise_float, normalLocal, normalView, normalize, positionGeometry, positionViewDirection, pow, reflectVector, select, sin, smoothstep, texture, time, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
+import { Discard, Fn, abs, attribute, clamp, cos, dFdx, dFdy, dot, exp, float, fract, fwidth, max, mix, normalLocal, normalView, normalize, positionGeometry, positionViewDirection, pow, reflectVector, select, sin, smoothstep, texture, time, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { photograph } from '../surface.ts';
 import { skyGradientNode } from '../skyDomeNodeMaterial.ts';
 import { ANY, FLOOR_M, HOT, RIM, VEIN_FROM, VEIN_H, VEIN_SPAN } from './fields.ts';
@@ -9,7 +9,7 @@ import { ANY, FLOOR_M, HOT, RIM, VEIN_FROM, VEIN_H, VEIN_SPAN } from './fields.t
 /** The fire in a crack, `into` 0 at its lip to 1 in its middle: dark red, then orange, and nearly white where it is hottest. */
 const fire = (into: Node<'float'>, heat: Node<'float'>) => mix(vec3(0.55, 0.022, 0.006), vec3(3.6, 0.72, 0.14), into.mul(into)).mul(smoothstep(0, 0.12, into)).add(vec3(1.6, 1.05, 0.42).mul(smoothstep(0.75, 1, into)).mul(heat)).mul(heat);
 /** It breathes: slow, and never the whole place at once. */
-const breath = (at: Node<'vec2'>) => mx_noise_float(vec3(at.x, at.y, time.mul(0.35))).mul(0.45).add(1);
+const breath = (at: Node<'vec2'>) => sin(at.x.mul(1.9).add(sin(at.y.mul(1.3).add(time.mul(0.4))).mul(1.7))).mul(sin(at.y.mul(2.3).sub(at.x.mul(0.8)).sub(time.mul(0.55)))).mul(0.3).add(1);
 /** The sky as something smooth throws it back: the hour's own, in streaks as its cloud lies, and the dark ground under it. `rough` 0 to 1 takes it away. */
 const mirrored = (rough: Node<'float'>) => {
   const r = reflectVector.toVar(), f = pow(clamp(float(1).sub(dot(normalView, positionViewDirection)), 0, 1), 5).mul(0.9).add(0.055);
@@ -30,7 +30,8 @@ export function glass(veins: THREE.Texture, flakes: THREE.Texture) {
   const lean = chip.xy.mul(2).sub(1).mul(0.11).add(grain.xy.mul(2).sub(1).mul(mix(float(0.1), 0.8, ash))).toVar();
   const bent = select(up, vec3(lean.x.add(n.x), n.y, lean.y.add(n.z)), select(east, vec3(n.x, lean.y.add(n.y), lean.x.add(n.z)), vec3(lean.x.add(n.x), lean.y.add(n.y), n.z)));
   // The edge of a face has a thin bevel, chipped here and there, and it is what draws a blade of glass.
-  const thin = max(fwidth(facet.x).mul(1.2), 0.035), bevel = smoothstep(thin.mul(chip.w.mul(1.4).add(0.5)), 0, facet.x).toVar();
+  // From afar it is narrower than a point, and pays in light for being drawn as wide as one.
+  const point = fwidth(facet.x), thin = max(point.mul(1.2), 0.035), bevel = smoothstep(thin.mul(chip.w.mul(1.4).add(0.5)), 0, facet.x).mul(clamp(float(0.022).div(point), 0.12, 1)).toVar();
   const crack = texture(veins, vec2(v.x.mul(0.5).add(0.5), v.y.div(VEIN_H))), one = select(v.w.lessThan(0.5), crack.x, select(v.w.lessThan(1.5), crack.y, select(v.w.lessThan(2.5), crack.z, crack.w)));
   const off = one.mul(VEIN_SPAN).sub(VEIN_FROM).add(grain.x.sub(0.5).mul(0.018)).toVar(), shown = v.z, wane = smoothstep(VEIN_H * 0.8, 0.5, v.y).mul(shown).toVar();
   const heat = breath(vec2(v.x, v.y.sub(time.mul(0.12)))).mul(wane).toVar();

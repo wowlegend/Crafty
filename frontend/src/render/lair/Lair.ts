@@ -63,7 +63,7 @@ async function build() {
   return { group, away, seen: false };
 }
 
-let made: ReturnType<typeof build> | null = null, stands: Awaited<ReturnType<typeof build>> | null = null;
+let made: ReturnType<typeof build> | null = null, asked = false, stands: Awaited<ReturnType<typeof build>> | null = null;
 /** It, made the first time anyone asks. */
 export const lair = () => (made ??= build());
 /** How long the old model stays while the card builds what the new one is drawn with, ms. */
@@ -71,8 +71,8 @@ const SETTLES_MS = 1500;
 /** Puts the lair where its landmark is while somebody is within `near` metres, and lets go of it once they are far. True once it is
  *  there to be seen in the landmark's stead; `changed` is called when that may have become so. */
 export function lairStands(into: THREE.Group, landmark: THREE.Object3D, dist: number, near: number, changed: () => void) {
-  if (dist > near * 2 && stands) { stands.away(); stands = made = null; }
-  if (dist < near && !made) void lair().then(async (l) => {
+  if (dist > near * 2 && stands) { stands.away(); stands = made = null; asked = false; }
+  if (dist < near && !asked) void ((asked = true), lair()).then(async (l) => {
     stands = l;
     changed();
     await new Promise((done) => { setTimeout(done, SETTLES_MS); });
