@@ -101,10 +101,12 @@ const step = (page, o) => page.evaluate(async ({ pose, cycle, at, t, ms, take })
 }, o);
 
 /** Draw again. The clouds marched while nothing was drawn are not in the sky's picture, so it starts over; on a card in small parts, since every tree
- *  and rock goes to it in the same frame, and a card held too long may drop its work with all that was sent for it. */
+ *  and rock goes to it in the same frame, and a card held too long may drop its work with all that was sent for it. In play what is new joins a few frames late, when its
+ *  program is made (render/stagedDraws.ts): a film's steps are few for the time they take, and it would go on without the hero, so each frame is whole. */
 const see = (page) => page.evaluate(async ([columns, bare]) => {
-  const f = window.__film, { cloudMap } = await f.tools.use('/src/render/cloudMapNode.ts');
+  const f = window.__film, { gl } = f.L.three(), [{ cloudMap }, { stageDraws }] = await Promise.all(['/src/render/cloudMapNode.ts', '/src/render/stagedDraws.ts'].map(f.tools.use));
   f.see();
+  stageDraws(gl, []).play = () => { stageDraws(gl, []); };
   cloudMap.fresh = true;
   Object.defineProperty(cloudMap, 'marching', bare ? { configurable: true, get: () => true, set() {} } : { configurable: true, writable: true, value: false });
   Object.defineProperty(cloudMap, 'slice', { configurable: true, get: () => columns, set() {} });
