@@ -180,7 +180,9 @@ export function installLords(): NightLord {
     for (const turn of [0.35, -0.35, 1, -1, 1.8, -1.8, 2.7, -2.7]) {
       const place = (o: Point, out: number, a: number, up: number) => { o.x = p.x + Math.sin(a) * out; o.z = p.z + Math.cos(a) * out; o.y = Math.max(p.y + up, floor(o.x, o.z) + 0.55); };
       place(from, 5.2 + 2.2 * k, toward + turn, 0.35); place(to, 3.4 + 2 * k, toward + turn * 0.6, 0.5 + 0.35 * k);
-      const sees = (o: Point) => (GameMethods.wallBetween?.(o, { x: p.x, y: p.y + 0.6 * k, z: p.z }) ?? null) === null && [0.25, 0.5, 0.75].every((u) => floor(o.x + (p.x - o.x) * u, o.z + (p.z - o.z) * u) < o.y + (p.y + 0.4 * k - o.y) * u);
+      // Nor through the Hearth's own flames.
+      const past = (o: Point) => { const dx = p.x - o.x, dz = p.z - o.z, u = Math.min(1, Math.max(0, ((HEARTH_BRAZIER.x - o.x) * dx + (HEARTH_BRAZIER.z - o.z) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(o.x + dx * u - HEARTH_BRAZIER.x, o.z + dz * u - HEARTH_BRAZIER.z) > 2.8; };
+      const sees = (o: Point) => past(o) && (GameMethods.wallBetween?.(o, { x: p.x, y: p.y + 0.6 * k, z: p.z }) ?? null) === null && [0.25, 0.5, 0.75].every((u) => floor(o.x + (p.x - o.x) * u, o.z + (p.z - o.z) * u) < o.y + (p.y + 0.4 * k - o.y) * u);
       if (from.y < p.y + 3 && to.y < p.y + 3 && sees(from) && sees(to)) break;
     }
     film([{ from, to, look, lookTo, ms: 2700, title: 'mission.lord' }]);

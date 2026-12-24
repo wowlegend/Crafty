@@ -224,7 +224,7 @@ function prize(): Worn {
 
 /** Its second life: two hoops of light that turn about it, one across the other, and fly wide as it is spent; and the shaft it gets up in. */
 function spare(): Worn {
-  const light = new THREE.MeshBasicMaterial({ color: new THREE.Color(SIGNS.twice.colour).multiplyScalar(1.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), hoop = new THREE.TorusGeometry(1, 0.022, 6, 56), root = new THREE.Group();
+  const light = new THREE.MeshBasicMaterial({ color: new THREE.Color('#FFC65A').multiplyScalar(0.95), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), hoop = new THREE.TorusGeometry(1, 0.022, 6, 56), root = new THREE.Group();
   const hoops = [0, 1].map(() => new THREE.Mesh(hoop, light)), shaft = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), tetherLight(SIGNS.twice.colour));
   for (const o of [...hoops, shaft]) { o.renderOrder = 5; root.add(o); }
   let rises = 0, left = 1;
