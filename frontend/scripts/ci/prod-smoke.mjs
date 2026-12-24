@@ -13,22 +13,22 @@
  * bundle can be byte-perfect and still fail to boot — a DEV-only import tree-shaken to nothing, a
  * `import.meta.env` branch that only existed in dev, a minifier mangling a name something reflects on.
  *
- * DELIBERATELY A SMOKE TEST, NOT A VISUAL GATE. It asks questions the build cannot answer:
- * does it boot, does it render, does it log an error, is the GL context alive, does the block texture's
- * mip chain reach the GPU (mipVerdict), and does every shader program link (programVerdict). No baselines, so it cannot
- * rot and never needs re-approval. How the build looks is read by a person on the eye-level lookbook
- * (scripts/visual/lookbook.mjs), not here.
+ * DELIBERATELY A SMOKE TEST, NOT A VISUAL GATE. It asks questions the build cannot answer: does it boot, does it log an error, does the card take
+ * every shader the game gives it at the spawn and at the sea (cardVerdict), is the world in the picture, does a setting last, and does the page
+ * open with no server. How the build looks is read by a person on the eye-level lookbook (scripts/visual/lookbook.mjs), not here. The card is made
+ * of the processor (tests/_support/softCard.js), so nothing is drawn but the one picture.
  *
  *   node scripts/ci/prod-smoke.mjs        (expects `npm run build` to have run first)
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serveVite } from '../visual/_serve.mjs';
 import { LOOKBOOK_PLACES } from '../visual/_lookbook.mjs';
 import { BLANK, worldSpread } from '../visual/_worldShot.mjs';
-import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.ts';
+import { noPicture } from '../../tests/_support/noPicture.js';
+import { softCard, takeSoftCard } from '../../tests/_support/softCard.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // A dedicated port outside _serve.mjs's probe table: e2e=4179, this=4180. Never an ad-hoc port: the one time a probe
@@ -36,248 +36,39 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PORT = 4180;
 
 /**
- * THE GL ERROR LEDGER. `gl.getError()` drains a queue on the context itself, so it counts GL errors where the console
- * cannot: Chrome stops reporting them after "too many errors", and then hides every later one. Drained once per frame,
- * against a recorded ceiling that may fall and never rise. SwiftShader validates less than a real driver, so 0 here means
- * "this rasteriser raised nothing", not that no player's GPU does.
- */
-export const GL_LEDGER_PATH = resolve(ROOT, 'tests/gates/.gl-error-ledger.json');
-
-/** PURE: the verdict on a GL error count against the ledger, separated from I/O so a test can drive it. */
-export function glVerdict(count, frames, ledger) {
-  // R3a — zero frames means the poll never ran, and "0 errors over 0 frames" is the reading a dead
-  // instrument gives. That is a control failure, not good news.
-  if (!frames) {
-    return { ok: false, control: true, line: 'GL errors: COULD NOT CHECK — polled over 0 frames; the instrument did not run.' };
-  }
-  const cap = ledger?.count;
-  if (cap === undefined || cap === null) {
-    return { ok: true, seed: true, line: `GL errors: ${count} over ${frames} frames — NO LEDGER YET, recording this as the ceiling. Re-freeze with --write-gl.` };
-  }
-  if (count > cap) {
-    return {
-      ok: false,
-      line:
-        `GL errors ROSE: ${count} over ${frames} frames, ceiling is ${cap}.\n` +
-        '  A per-frame GL error is a real cost and it MUTES the console channel this gate watches for\n' +
-        '  everything else. Find it before raising the ceiling; the ratchet may fall, never rise.',
-    };
-  }
-  return { ok: true, line: `GL errors: ${count} over ${frames} frames (ceiling ${cap}${count < cap ? ' — FELL, re-freeze with --write-gl' : ''})` };
-}
-
-/**
- * THE BLOCK TEXTURE'S MIP CHAIN, READ BACK FROM THE GPU (DECISIONS 2026-10-28 item 20).
- *
- * Every unit gate on the chain (tests/world/proceduralTextures.test.js, tests/gates/texture-mipmap-gates.test.js)
- * reads the JS object. Whether three uploads levels 1..5 is a property of three's upload path: r172 allocates
- * `texture.mipmaps.length` levels and fills each with one texSubImage3D only on the CompressedArrayTexture +
- * RGBAFormat branch (WebGLTextures.js getMipLevels and uploadTexture). A three upgrade that allocates the levels and
- * leaves them unfilled draws distant terrain from zeros with every unit gate green, so this reads the GPU.
- *
- * installArrayTextureRecorder runs before the page's own scripts and remembers each TEXTURE_2D_ARRAY that
- * texStorage3D allocates, with the texture bound at that moment; readBlockTextureArray finds the one with the block
- * stack's dimensions and reads back every layer of every level through a framebuffer, restoring the bindings it
- * touched, because three caches them. Both are serialized into the page (Playwright's addInitScript and evaluate), so
- * neither may reference anything outside its own body.
- */
-export function installArrayTextureRecorder(proto = globalThis.WebGL2RenderingContext?.prototype, sink = globalThis) {
-  if (!proto || typeof proto.texStorage3D !== 'function') return;
-  const seen = (sink.__craftySmokeArrays = sink.__craftySmokeArrays || []);
-  const texStorage3D = proto.texStorage3D;
-  proto.texStorage3D = function recordTexStorage3D(target, levels, internalformat, width, height, depth) {
-    if (target === this.TEXTURE_2D_ARRAY) {
-      seen.push({ gl: this, texture: this.getParameter(this.TEXTURE_BINDING_2D_ARRAY), levels, width, height, depth });
-    }
-    return texStorage3D.call(this, target, levels, internalformat, width, height, depth);
-  };
-}
-
-export function readBlockTextureArray({ size, layers }, seen = globalThis.__craftySmokeArrays || []) {
-  const allocations = seen.map((r) => `${r.width}x${r.height}x${r.depth} (${r.levels} levels)`);
-  // One three has let go of is not what it draws with: fitted to a software rasteriser after its first frame
-  // (world/proceduralTextures.js fitFilteringToRenderer), the block array is allocated a second time.
-  const hits = seen.filter((r) => r.width === size && r.height === size && r.depth === layers && r.gl.isTexture?.(r.texture) !== false);
-  if (hits.length !== 1) return { found: hits.length, allocations };
-  const { gl, texture } = hits[0];
-  const boundTexture = gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY);
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-  const immutableLevels = gl.getTexParameter(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_IMMUTABLE_LEVELS);
-  const minFilter = gl.getTexParameter(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER);
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, boundTexture);
-  const boundRead = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
-  const fb = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
-  const levels = [];
-  const unreadable = [];
-  for (let level = 0; level < immutableLevels; level++) {
-    const n = Math.max(1, size >> level);
-    const bytes = new Uint8Array(n * n * 4 * layers);
-    for (let layer = 0; layer < layers; layer++) {
-      gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, texture, level, layer);
-      const status = gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER);
-      if (status !== gl.FRAMEBUFFER_COMPLETE) { unreadable.push(`level ${level} layer ${layer}: status 0x${status.toString(16)}`); continue; }
-      gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, bytes, layer * n * n * 4);
-    }
-    levels.push(Array.from(bytes));
-  }
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, boundRead);
-  gl.deleteFramebuffer(fb);
-  return { found: 1, allocations, immutableLevels, minFilter, levels, unreadable };
-}
-
-/** GL minify filters that sample a mip chain (WebGL 2 enums); any other filter reads level 0 alone. */
-const MIPMAP_MIN_FILTERS = new Map([
-  [0x2700, 'NEAREST_MIPMAP_NEAREST'], [0x2701, 'LINEAR_MIPMAP_NEAREST'],
-  [0x2702, 'NEAREST_MIPMAP_LINEAR'], [0x2703, 'LINEAR_MIPMAP_LINEAR'],
-]);
-
-/**
- * PURE: the verdict on a readBlockTextureArray reading. Fails unless the GPU holds a full chain (log2 of the tile size
- * plus one levels, derived from the tile size so a chain cut short in the source fails too), samples it through a mipmap
- * minify filter, has every level filled in every layer whose level 0 is drawn, and holds exactly the bytes the
- * source builds. `expected` is { size, layers, chain }, the chain being createProceduralVoxelTextures().mipmaps.
- */
-export function mipVerdict(reading, { size, layers, chain }) {
-  const full = Math.log2(size) + 1;
-  const dims = `${size}x${size}x${layers}`;
-  const fail = (why, control = false) => ({ ok: false, control, line: `block texture mips: ${why}` });
-  if (!reading || reading.found === 0) {
-    const seen = reading?.allocations?.length ? reading.allocations.join(', ') : 'none';
-    return fail(
-      `COULD NOT CHECK — no ${dims} TEXTURE_2D_ARRAY was allocated by texStorage3D (arrays seen: ${seen}; spawn chunk loaded: ${reading?.worldBuilt ?? 'unknown'})`,
-      true,
-    );
-  }
-  if (reading.found > 1) return fail(`${reading.found} ${dims} arrays were allocated; cannot tell which is the block texture`, true);
-  if (reading.immutableLevels !== full) return fail(`${reading.immutableLevels} level(s) on the GPU; a full chain for ${size} px tiles is ${full}`);
-  if (!MIPMAP_MIN_FILTERS.has(reading.minFilter)) return fail(`the minify filter is 0x${Number(reading.minFilter).toString(16)}, which samples level 0 alone`);
-  if (reading.unreadable?.length) return fail(`COULD NOT CHECK — ${reading.unreadable.length} level/layer images were unreadable (${reading.unreadable[0]})`, true);
-
-  const layerOf = (bytes, n, layer) => bytes.slice(layer * n * n * 4, (layer + 1) * n * n * 4);
-  const drawn = [];
-  for (let layer = 0; layer < layers; layer++) if (layerOf(reading.levels[0], size, layer).some((b) => b !== 0)) drawn.push(layer);
-  if (drawn.length === 0) return fail('COULD NOT CHECK — level 0 read back all zero, so an empty level would read the same', true);
-
-  let bytes = 0;
-  for (let level = 0; level < full; level++) {
-    const n = Math.max(1, size >> level);
-    const got = reading.levels[level];
-    const want = chain[level]?.data;
-    if (!got || got.length !== n * n * 4 * layers) return fail(`level ${level} read back ${got?.length ?? 0} bytes, expected ${n * n * 4 * layers}`);
-    const empty = drawn.filter((layer) => !layerOf(got, n, layer).some((b) => b !== 0));
-    if (empty.length) return fail(`level ${level} is EMPTY on the GPU in ${empty.length} of the ${drawn.length} drawn layers (${empty.join(', ')})`);
-    let differ = 0;
-    for (let i = 0; i < got.length; i++) if (!want || got[i] !== want[i]) differ++;
-    if (differ) {
-      return fail(`level ${level}: ${differ} of ${got.length} bytes on the GPU differ from the chain the source builds (a build/ older than the source reads this way: run npm run build)`);
-    }
-    bytes += got.length;
-  }
-  const filter = MIPMAP_MIN_FILTERS.get(reading.minFilter);
-  return { ok: true, line: `block texture mips: ${full} levels on the GPU (${filter}), every level filled in all ${drawn.length} drawn layers, all ${bytes.toLocaleString('en-US')} bytes equal the chain the source builds` };
-}
-
-/**
- * EVERY SHADER PROGRAM LINKS. three reports a failed link with console.error, and the production build drops every
- * console call (the build minifier's `drop` in vite.config.js), so the bundle Vercel ships can lose its sea with this file's console channel
- * silent. The context is asked instead: installProgramRecorder remembers every program linkProgram sees, and
- * readProgramLinks asks each one for LINK_STATUS. A program three deletes before the read is asked as it is deleted,
- * because a deleted program has no status. Both are serialized into the page, so neither may reference anything
- * outside its own body.
- *
- * These are the shaders three writes from the game's nodes for its WebGL 2 backend, which draws where there is no graphics card, as here.
- * A card's own are read on a Mac (full.yml, look.yml). The sea is drawn only where it is within reach of the camera, and the spawn is
- * inland, so the camera is posed at the lookbook's coast before the read.
+ * EVERY SHADER THE GAME BUILDS IS ONE THE CARD TAKES. three reports one that is not through the console, and the production build drops every
+ * console call (the build minifier's `drop` in vite.config.js), so the bundle Vercel ships could lose its sea with this file's console channel
+ * silent. The card is asked instead. IN THE PAGE, before its scripts: it counts what is built and keeps what is refused, and every fault the device
+ * finds with no one asking. The sea is drawn only where it is within reach of the camera, and the spawn is inland, so the camera is posed at the
+ * lookbook's coast before the read.
  */
 export const OCEAN_STAGE = LOOKBOOK_PLACES.find((p) => p.id === 'coast');
 
-export function installProgramRecorder(proto = globalThis.WebGL2RenderingContext?.prototype, sink = globalThis) {
-  if (!proto || typeof proto.linkProgram !== 'function') return;
-  const programs = (sink.__craftySmokePrograms = sink.__craftySmokePrograms || []);
-  const shaderLogs = (sink.__craftySmokeShaderLogs = sink.__craftySmokeShaderLogs || new WeakMap());
-  const discarded = (sink.__craftySmokeDiscarded = sink.__craftySmokeDiscarded || []);
-  const shadersOf = new WeakMap();
-  const entryOf = new WeakMap();
-  const { attachShader, linkProgram, useProgram, deleteShader, deleteProgram, getExtension } = proto;
-  if (typeof getExtension === 'function') {
-    proto.getExtension = function recordGetExtension(name) {
-      const ext = getExtension.call(this, name);
-      if (ext && String(name).toLowerCase() === 'webgl_lose_context' && !ext.__craftySmokeWrapped) {
-        const gl = this;
-        const loseContext = ext.loseContext;
-        ext.loseContext = function recordLoseContext() {
-          if (!discarded.includes(gl)) discarded.push(gl);
-          return loseContext.call(this);
-        };
-        ext.__craftySmokeWrapped = true;
-      }
-      return ext;
+export function watchTheCard(sink = globalThis) {
+  const seen = (sink.__smokeCard = { asked: 0, built: 0, refused: [] });
+  const refuse = (what) => { if (seen.refused.length < 20) seen.refused.push(String(what).replace(/\s+/g, ' ').slice(0, 400)); };
+  const D = sink.GPUDevice?.prototype, A = sink.GPUAdapter?.prototype;
+  for (const kind of ['createRenderPipelineAsync', 'createComputePipelineAsync', 'createRenderPipeline', 'createComputePipeline']) {
+    const real = D?.[kind];
+    if (!real) continue;
+    D[kind] = function watched(d) {
+      seen.asked += 1;
+      const made = real.call(this, d);
+      if (made?.then) made.then(() => { seen.built += 1; }, (e) => refuse(`${d.label || kind}: ${e.message}`)); else seen.built += 1; // one that is not right is a fault of the device's
+      return made;
     };
   }
-  proto.attachShader = function recordAttachShader(program, shader) {
-    shadersOf.set(program, [...(shadersOf.get(program) || []), shader]);
-    return attachShader.call(this, program, shader);
-  };
-  proto.linkProgram = function recordLinkProgram(program) {
-    const entry = { gl: this, program, shaders: shadersOf.get(program) || [], used: false, deleted: null };
-    programs.push(entry);
-    entryOf.set(program, entry);
-    return linkProgram.call(this, program);
-  };
-  proto.useProgram = function recordUseProgram(program) {
-    const entry = program && entryOf.get(program);
-    if (entry && !entry.used) {
-      entry.used = true;
-      entry.atUse = this.getProgramParameter(program, this.LINK_STATUS);
-    }
-    return useProgram.call(this, program);
-  };
-  // three deletes both shaders on a program's first use (WebGLProgram.js onFirstUse), and a deleted shader has no log.
-  proto.deleteShader = function recordDeleteShader(shader) {
-    if (shader && !shaderLogs.has(shader)) shaderLogs.set(shader, String(this.getShaderInfoLog(shader) || ''));
-    return deleteShader.call(this, shader);
-  };
-  proto.deleteProgram = function recordDeleteProgram(program) {
-    const entry = program && entryOf.get(program);
-    if (entry && !entry.deleted) {
-      entry.deleted = { linked: this.getProgramParameter(program, this.LINK_STATUS), log: String(this.getProgramInfoLog(program) || '') };
-    }
-    return deleteProgram.call(this, program);
-  };
+  const open = A?.requestDevice;
+  if (open) A.requestDevice = async function watched(...a) { const device = await open.apply(this, a); device.addEventListener('uncapturederror', (e) => refuse(e.error?.message)); return device; };
 }
 
-export function readProgramLinks(sink = globalThis) {
-  const logs = sink.__craftySmokeShaderLogs;
-  const discarded = sink.__craftySmokeDiscarded || [];
-  const known = (s) => s === true || s === false;
-  return (sink.__craftySmokePrograms || []).map((e) => {
-    const { gl } = e;
-    const live = e.deleted ? e.deleted.linked : gl.getProgramParameter(e.program, gl.LINK_STATUS);
-    const retired = !known(live) && discarded.includes(gl);
-    const status = known(live) ? live : retired && known(e.atUse) ? e.atUse : null;
-    const out = { used: e.used, deleted: !!e.deleted, retired, linked: status };
-    if (out.linked === false) {
-      const shaderLog = e.shaders.map((s) => (logs && logs.has(s) ? logs.get(s) : gl.isShader(s) ? String(gl.getShaderInfoLog(s) || '') : ''));
-      const programLog = e.deleted ? e.deleted.log : String(gl.getProgramInfoLog(e.program) || '');
-      out.log = [...shaderLog, programLog].filter(Boolean).join(' | ').replace(/\s+/g, ' ').trim().slice(0, 400);
-    }
-    return out;
-  });
-}
-
-/** PURE: the verdict on a readProgramLinks reading. */
-export function programVerdict(readings) {
-  const fail = (why, control = false) => ({ ok: false, control, line: `shader programs: ${why}` });
-  if (!Array.isArray(readings) || readings.length === 0) return fail('COULD NOT CHECK — the recorder saw no program linked', true);
-  const n = readings.length;
-  const failed = readings.filter((r) => r.linked === false);
-  if (failed.length) return fail(`${failed.length} of ${n} FAILED to link: ${failed[0].log || 'no info log'}`);
-  const unread = readings.filter((r) => r.linked !== true && !r.retired).length;
-  if (unread) return fail(`COULD NOT CHECK — ${unread} of ${n} gave no LINK_STATUS (a context lost without the page asking reads this way)`, true);
-  const drawn = readings.filter((r) => r.used && !r.deleted && !r.retired).length;
-  if (!drawn) return fail(`COULD NOT CHECK — ${n} program(s) linked, none drawn in a live context`, true);
-  return { ok: true, line: `shader programs: all ${n} linked, ${drawn} drawn` };
+/** PURE: the verdict on what `watchTheCard` saw. */
+export function cardVerdict(seen) {
+  const fail = (why, control = false) => ({ ok: false, control, line: `shaders: ${why}` });
+  if (!seen?.asked) return fail('COULD NOT CHECK: the page built none', true);
+  if (seen.refused.length) return fail(`the card refused ${seen.refused.length} thing(s): ${seen.refused[0]}`);
+  if (seen.built < seen.asked) return fail(`${seen.asked - seen.built} of ${seen.asked} were never finished`);
+  return { ok: true, line: `shaders: all ${seen.asked} built, and the card found no fault` };
 }
 
 /**
@@ -330,18 +121,15 @@ if (import.meta.main) {
 
   try {
     await waitReady();
-    // `channel: 'chromium'` is Chromium's new headless mode, the full browser; plain `headless: true` would run the
-    // separate chromium-headless-shell build (playwright-core 1.64.1 getExecutableName). Playwright adds --no-sandbox
-    // and --enable-unsafe-swiftshader itself; SwiftShader is asked for so the reading is the same CPU rasteriser on a
-    // laptop and on a runner with no GPU.
-    browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--use-angle=swiftshader'] });
-    const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+    browser = await chromium.launch({ headless: true, ...softCard() });
+    const page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage();
     page.on('pageerror', (e) => errors.push(`pageerror: ${e && e.message ? e.message : e}`));
     page.on('console', (m) => {
       if (m.type() === 'error' && isFatalMessage(m.text())) errors.push(`console.error: ${m.text()}`);
     });
-    await page.addInitScript(installArrayTextureRecorder);
-    await page.addInitScript(installProgramRecorder);
+    await page.addInitScript(takeSoftCard);
+    await page.addInitScript(watchTheCard);
+    await page.addInitScript({ content: `window.__draw = (${noPicture})('the world alone');` });
 
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
@@ -350,8 +138,7 @@ if (import.meta.main) {
     //    question; Playwright's default state would add a visibility test the render check below already answers.
     await page.waitForSelector('canvas, [data-testid="title-screen"]', { state: 'attached', timeout: 45000 });
 
-    // 2. DOES THE PAGE GO ON? One frame of its own in four seconds: a software rasteriser on a busy machine gives one to three a second,
-    // and none in 1.5 s now and then. Whether the world is in the picture is asked at the coast, below.
+    // 2. DOES THE PAGE GO ON, and is there a card to draw with? One frame of its own in four seconds: a busy machine gives a few.
     const frames = await page.evaluate(
       () => new Promise((res) => {
         let n = 0;
@@ -362,66 +149,8 @@ if (import.meta.main) {
       })
     );
     if (frames === 0) errors.push('the page of the production bundle gave no frame in 4 s: it boots and hangs');
-
-    // 3. IS THE GL CONTEXT ALIVE? A lost context draws nothing while the DOM looks perfectly healthy.
-    const lost = await page.evaluate(() =>
-      [...document.querySelectorAll('canvas')].filter((c) => {
-        const gl = c.getContext('webgl2') || c.getContext('webgl');
-        return gl && gl.isContextLost();
-      }).length
-    );
-    if (lost > 0) errors.push(`${lost} canvas/canvases have a LOST WebGL context`);
-
-    console.log(`prod-smoke: booted, the page gave ${frames} frames in 4s, ${lost} lost context(s)`);
-
-    // GL ERROR POLL — see the GL_LEDGER docblock above for why this, and not the console handler.
-    const gl = await page.evaluate(
-      () => new Promise((res) => {
-        const c = document.querySelector('canvas');
-        const ctx = c && (c.getContext('webgl2') || c.getContext('webgl'));
-        if (!ctx) return res({ count: 0, frames: 0, codes: [] });
-        let count = 0, n = 0;
-        const codes = new Set();
-        const stop = Date.now() + 3000;
-        const tick = () => {
-          n++;
-          let e;
-          // Drain EVERY error this frame: getError pops one per call, so a single read per frame would
-          // undercount a storm by exactly the factor that makes a storm a storm.
-          while ((e = ctx.getError()) !== ctx.NO_ERROR) { count++; codes.add(e); }
-          if (Date.now() < stop) requestAnimationFrame(tick);
-          else res({ count, frames: n, codes: [...codes] });
-        };
-        requestAnimationFrame(tick);
-        setTimeout(() => res({ count, frames: n, codes: [...codes] }), 4000); // always resolves
-      })
-    );
-    let glLedger = null;
-    try { glLedger = JSON.parse(readFileSync(GL_LEDGER_PATH, 'utf8')); } catch { /* absent -> seed */ }
-    const gv = glVerdict(gl.count, gl.frames, glLedger);
-    console.log(`prod-smoke: ${gv.line}${gl.codes.length ? `  codes=[${gl.codes.join(',')}]` : ''}`);
-    if (!gv.ok) errors.push(gv.line.split('\n')[0]);
-    if (process.argv.includes('--write-gl')) {
-      writeFileSync(GL_LEDGER_PATH, `${JSON.stringify({ count: gl.count, frames: gl.frames, at: new Date().toISOString() }, null, 2)}\n`);
-      console.log(`prod-smoke: froze the GL ceiling at ${gl.count}`);
-    }
-
-    // THE BLOCK TEXTURE'S MIP CHAIN — see mipVerdict. After the GL poll, so the readback cannot add to its count. The
-    // texture is uploaded when the first terrain chunk draws, which waits on the world build; the wait's timeout is
-    // not a verdict, the reading below is, and it names whether the spawn chunk ever loaded.
-    const blockTexture = createProceduralVoxelTextures();
-    const expectedMips = { size: blockTexture.image.width, layers: blockTexture.image.depth, chain: blockTexture.mipmaps };
-    const dims = { size: expectedMips.size, layers: expectedMips.layers };
-    await page.waitForFunction(
-      ({ size, layers }) => (globalThis.__craftySmokeArrays || []).some((r) => r.width === size && r.height === size && r.depth === layers),
-      dims,
-      { polling: 500, timeout: 90000 },
-    ).catch(() => {});
-    const mipReading = await page.evaluate(readBlockTextureArray, dims);
-    mipReading.worldBuilt = await page.evaluate(() => window.useGameStore?.getState?.().isSpawnChunkLoaded === true);
-    const mv = mipVerdict(mipReading, expectedMips);
-    console.log(`prod-smoke: ${mv.line}`);
-    if (!mv.ok) errors.push(mv.line);
+    if (await page.getByTestId('no-card').count()) errors.push('the page says that it has no card to draw with');
+    console.log(`prod-smoke: booted, the page gave ${frames} frames in 4s`);
 
     // SETTINGS PERSISTENCE — a PRODUCTION-ONLY defect, which is why it belongs here and nowhere else.
     // `initSettingsPersistence` used to be the last statement of the DEV-only test-bridge effect, behind
@@ -458,31 +187,32 @@ if (import.meta.main) {
 
     // The coast is posed through the lookbook's seam, which installs on this parameter only (render/lookbookSeam.js).
     await page.goto(`${url}/?lookbook=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    // EVERY SHADER PROGRAM LINKS — see programVerdict.
     const worldBuilt = await page.waitForFunction(() => window.__craftyLookbook?.info?.().worldBuilt === true, null, { polling: 1000, timeout: 90000 })
       .then(() => true, () => false);
     const staged = await page.evaluate((at) => {
       const s = window.__craftyLookbook;
       if (!s) return 'no lookbook seam';
-      try { s.play(); s.pose(at); s.setCycle(0.25); return 'posed at the coast'; } catch (e) { return `pose threw: ${String((e && e.message) || e)}`; }
+      try { s.pinTier('low'); s.play(); s.pose(at); s.setCycle(0.25); return 'posed at the coast'; } catch (e) { return `pose threw: ${String((e && e.message) || e)}`; }
     }, { position: OCEAN_STAGE.position, lookAt: OCEAN_STAGE.lookAt });
     // What the coast needs is built a few at a time: read once nothing new has come for five looks.
-    let links = [];
+    let seen = null;
     for (let i = 0, still = 0, had = -1; i < 40 && still < 5; i += 1) {
       await new Promise((r) => setTimeout(r, 2000));
-      links = await page.evaluate(readProgramLinks);
-      still = links.length === had ? still + 1 : 0;
-      had = links.length;
+      seen = await page.evaluate(() => window.__smokeCard);
+      still = seen.built === had && seen.built + seen.refused.length >= seen.asked ? still + 1 : 0;
+      had = seen.built;
     }
     const eye = await page.evaluate(() => window.__craftyLookbook?.info?.().eye ?? null);
-    const pv = programVerdict(links);
-    console.log(`prod-smoke: ${pv.line}`);
-    if (!pv.ok) errors.push(pv.control ? `${pv.line} (world built: ${worldBuilt}; ${staged}; eye ${JSON.stringify(eye)})` : pv.line);
-    // THE WORLD IS IN THE PICTURE: programs that link and are used can still draw black. It holds no landing before some of GitHub's machines
-    // have said what a good build gives here; the full suite's smoke spec asks the same on a real card, and there the guard acts on it.
-    const spread = await worldSpread(page, { timeout: 30000 }).catch((e) => String(e.message).split('\n')[0]);
+    const cv = cardVerdict(seen);
+    console.log(`prod-smoke: ${cv.line}`);
+    if (!cv.ok) errors.push(cv.control ? `${cv.line} (world built: ${worldBuilt}; ${staged}; eye ${JSON.stringify(eye)})` : cv.line);
+    // THE WORLD IS IN THE PICTURE: shaders that build can still draw black. It holds no landing before some of GitHub's machines have said what a good
+    // build gives here; the full suite's smoke spec asks the same on a real card, and there the guard acts on it.
+    await page.evaluate(() => new Promise((done) => { window.__draw(false); let n = 0; const next = () => { if (++n > 3) done(); else requestAnimationFrame(next); }; requestAnimationFrame(next); setTimeout(done, 40000); }));
+    const spread = await worldSpread(page, { timeout: 60000 }).catch((e) => String(e.message).split('\n')[0]);
     console.log(`prod-smoke: the coast's lightest and darkest: ${spread} (of 255 apart)`);
     if (!(spread > BLANK)) console.log(`::warning title=The production build may draw nothing::the coast's picture: ${spread}, and one of a drawn world is over ${BLANK}`);
+    await page.evaluate(() => window.__draw('the world alone'));
 
     // THE OFFLINE COPY — see offlineVerdict. The server is stopped here, so this stays last.
     const header = readFileSync(resolve(dist, 'sw.js'), 'utf8').split('\n')[0];

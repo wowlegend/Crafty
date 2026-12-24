@@ -3,8 +3,8 @@ import { PNG } from 'pngjs';
 import { UNPLAYABLE, bootDev, startPlayActive } from './_boot.js';
 
 // THE CARD TAKES ITS GRAPHICS BACK, as phones and tablets do under memory pressure, and the player goes on in the same world. The world is
-// drawn; the graphics are lost and come back by themselves where there is a card (game/contextRecovery.ts onDeviceLost); lost again at
-// once, or where three draws without a card, the panel comes up, and a tap on it opens the page again on the same world: its progress,
+// drawn; the graphics are lost and come back by themselves (game/contextRecovery.ts onDeviceLost); lost again at
+// once, the panel comes up, and a tap on it opens the page again on the same world: its progress,
 // the blocks its player placed, the quest log, the dragon, and where the player stood.
 //
 // tests/gates/context-loss-gates renders the panel against the store with an injected reload. What only a browser shows is that a real loss
@@ -70,17 +70,14 @@ test('lost graphics come back by themselves, and lost again a tap opens the same
   expect(shaders, `a shader failed to compile:\n${shaders.join('\n')}`).toEqual([]);
 
   const lose = () => page.evaluate(() => window.__craftyTest.call('loseGraphics'));
-  const card = !/WebGL 2/.test(drawnBy);
-  if (card) {
-    expect(await lose(), 'SETUP: the hook that loses the graphics is not there').toBe(true);
-    await expect(page.getByTestId('graphics-returning'), 'nothing said the picture was on its way back').toBeVisible({ timeout: 15000 });
-    await page.waitForFunction(() => !window.useGameStore.getState().isWebGLContextLost, null, { timeout: 60000 });
-    await expect(panel, 'the game came back and the panel is up').toHaveCount(0);
-    const back = await liveness();
-    console.log(`graphics-lost: canvas liveness lit ${JSON.stringify(lit)} · back ${JSON.stringify(back)}`);
-    expect(back.moved, `the canvas did not draw once the graphics were back: ${JSON.stringify({ lit, back })}`).toBeGreaterThan(LIVE);
-    expect(back.range, `the canvas reads blank once the graphics were back: ${JSON.stringify({ lit, back })}`).toBeGreaterThan(20);
-  }
+  expect(await lose(), 'SETUP: the hook that loses the graphics is not there').toBe(true);
+  await expect(page.getByTestId('graphics-returning'), 'nothing said the picture was on its way back').toBeVisible({ timeout: 15000 });
+  await page.waitForFunction(() => !window.useGameStore.getState().graphicsLost, null, { timeout: 60000 });
+  await expect(panel, 'the game came back and the panel is up').toHaveCount(0);
+  const back = await liveness();
+  console.log(`graphics-lost: canvas liveness lit ${JSON.stringify(lit)} · back ${JSON.stringify(back)}`);
+  expect(back.moved, `the canvas did not draw once the graphics were back: ${JSON.stringify({ lit, back })}`).toBeGreaterThan(LIVE);
+  expect(back.range, `the canvas reads blank once the graphics were back: ${JSON.stringify({ lit, back })}`).toBeGreaterThan(20);
 
   // Lost again at once, the way back is the panel's: the world must be the one that was being played — its progress, the blocks its
   // player placed, and where the player stood (review 2026-10-27 HIGH 2: coins alone came back; the edits and the
@@ -185,7 +182,7 @@ test('lost graphics come back by themselves, and lost again a tap opens the same
     coins: window.useGameStore.getState().coins,
     world: window.useGameStore.getState()._sessionWorldId,
     crumb: window.sessionStorage.getItem('crafty.boot'),
-    lost: window.useGameStore.getState().isWebGLContextLost,
+    lost: window.useGameStore.getState().graphicsLost,
   }));
   console.log(`graphics-lost: after the recovery reload ${JSON.stringify(after)}`);
   expect(after.world, `the reload did not resume the world (no session world): ${JSON.stringify(after)}`).toBeTruthy();

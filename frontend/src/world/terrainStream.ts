@@ -2,6 +2,7 @@
 // needs neither the renderer nor Rapier, so it starts with the title (index.tsx), while their megabytes are still on the
 // line: the chunks round the player wait here for world/Terrain.jsx to mount, which cannot happen before all of that has
 // arrived. Nothing here imports three.
+import { eyeLight } from './caves/eyeLight.ts';
 import TerrainWorker from './terrain.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -83,7 +84,8 @@ function start() {
       const st = state();
       streamer.arrived(payload, { hold: !view || landing || (st.isSpawnChunkLoaded && !st.titleCovering && document.visibilityState === 'visible') });
       markSpawnReady();
-    } else if (type === 'load_modifications_done') {
+    } else if (type === 'light_is') eyeLight.told = payload.bright;
+    else if (type === 'load_modifications_done') {
       // Wipe the live world so the worker can re-stream it with the save's block edits applied.
       if (view) view.wiped();
       else wiped = true;

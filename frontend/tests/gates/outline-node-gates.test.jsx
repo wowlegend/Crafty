@@ -8,22 +8,20 @@ const { mountR3F } = await import('./_r3f.jsx');
 const { Outlines, createOutlineNodeMaterial } = await import('../../src/render/Outlines.tsx');
 const { buildNodeMesh, referenceValue } = await import('./_nodeBuild.js');
 
-/** THE INK OUTLINE (render/Outlines.tsx): drei's hull with a material of its own. Built by three's own two builders and read, and mounted through R3F's own reconciler. */
+/** THE INK OUTLINE (render/Outlines.tsx): drei's hull with a material of its own. Built by three's own builder and read, and mounted through R3F's own reconciler. */
 
 const VALUES = { thickness: ['float', 2.5], size: ['vec2', new W.Vector2(1280, 800)], color: ['color', new W.Color('#1A1A1F')], opacity: ['float', 1] };
 
 const built = {};
 const mats = [];
 beforeAll(async () => {
-  for (const [name, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
-    for (const instanced of [false, true]) {
-      const material = createOutlineNodeMaterial();
-      mats.push(material);
-      const mesh = instanced ? new W.InstancedMesh(new W.BoxGeometry(), material, 4) : new W.Mesh(new W.BoxGeometry(), material);
-      const scene = new W.Scene();
-      scene.add(mesh);
-      built[`${name}${instanced ? '-instanced' : ''}`] = await buildNodeMesh(Builder, mesh, scene);
-    }
+  for (const instanced of [false, true]) {
+    const material = createOutlineNodeMaterial();
+    mats.push(material);
+    const mesh = instanced ? new W.InstancedMesh(new W.BoxGeometry(), material, 4) : new W.Mesh(new W.BoxGeometry(), material);
+    const scene = new W.Scene();
+    scene.add(mesh);
+    built[instanced ? 'instanced' : 'one'] = await buildNodeMesh(mesh, scene);
   }
 });
 
@@ -36,7 +34,7 @@ describe('the outline node material', () => {
     expect(m.uniforms.color.value.isColor && m.uniforms.size.value.isVector2).toBe(true);
   });
 
-  for (const key of ['glsl', 'glsl-instanced', 'wgsl', 'wgsl-instanced']) {
+  for (const key of ['one', 'instanced']) {
     it(`${key}: builds with nothing logged, and every outline reads its own thickness, buffer size, colour and opacity`, () => {
       expect(built[key].logged, built[key].logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       // Every outline shares the one program: what it draws must be the drawn outline's values, not the first one's.

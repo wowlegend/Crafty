@@ -33,9 +33,13 @@ const EN = {
     'ui.awake': 'The world is awake',
     'ui.awake_hint': 'Click to step into it.',
     'ui.play': 'Play',
-    // A lost WebGL context (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
+    // Lost graphics (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
     'ui.graphicsReturning': 'Your device reset the graphics. Bringing the picture back…',
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
+    // No graphics card to draw the world with (ui/NoCard.tsx).
+    'noCard.title': 'Crafty needs a newer browser',
+    'noCard.text': 'It is drawn with WebGPU, and this browser offers none here. The newest Chrome, Edge, Safari or Firefox has it, on phones, tablets and computers of the last few years.',
+    'noCard.again': 'Try again',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
     // The dragon's own chunk (render/dragonLoader.js): retried, then the fight is suspended with its HP kept.
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',
@@ -279,13 +283,14 @@ const EN = {
     'overlay.night': '{n} night survived', 'overlay.nights': '{n} nights survived',
     'a11y.bag': 'Bag and menu',
     'quest.do.kill': 'Defeat {count} monsters',
-    'quest.do.block_break': 'Break {count} blocks',
+    'quest.do.cave_won': 'Beat the giant that guards a cave',
     'quest.do.spell_hit': 'Land {count} spells on enemies',
     'quest.do.reach_shrine': 'Reach a frontier shrine',
     'quest.do.chest_open': 'Open {count} treasure chests',
     'quest.do.survive_nights': 'Survive {count} nights',
     'quest.hunter.title': 'Hunter',
     'quest.miner.title': 'Miner',
+    'quest.ore_heart.title': 'A Heart of Ore',
     'quest.spellcaster.title': 'Spellcaster',
     'quest.pilgrim.title': 'Pilgrimage',
     'quest.collector.title': 'Collector',

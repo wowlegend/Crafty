@@ -42,17 +42,15 @@ const sceneWith = (mesh) => {
 };
 
 let material;
-const built = {};
+let built;
 let cloudShadeApplied = 0;
 beforeAll(async () => {
   material = createTerrainNodeMaterial();
   // The cloud shade rides on the sun's shadow: count the times three hands the shadow to it while building.
   const received = material.receivedShadowNode;
   if (received) material.receivedShadowNode = (shadow) => { cloudShadeApplied++; return received(shadow); };
-  for (const [name, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
-    const mesh = chunkMesh(material);
-    built[name] = await buildNodeMesh(Builder, mesh, sceneWith(mesh));
-  }
+  const mesh = chunkMesh(material);
+  built = await buildNodeMesh(mesh, sceneWith(mesh));
 });
 
 describe('the terrain node material', () => {
@@ -66,36 +64,34 @@ describe('the terrain node material', () => {
     expect(u.skyHorizon.value.isColor && u.uAoFloor.value.isColor && u.uSunDir.value.isVector3).toBe(true);
   });
 
-  for (const name of ['glsl', 'wgsl']) {
-    it(`builds to ${name.toUpperCase()} with nothing logged`, () => {
-      expect(built[name].logged, built[name].logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      expect(built[name].fragment.length).toBeGreaterThan(0);
-    });
+  it(`builds with nothing logged`, () => {
+    expect(built.logged, built.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+    expect(built.fragment.length).toBeGreaterThan(0);
+  });
 
-    it(`${name.toUpperCase()}: reads the half-float tile coordinates as floats`, () => {
-      expect(built[name].vertex).toMatch(name === 'wgsl' ? /@location\(\s*\d+\s*\) uv : vec2<f32>/ : /\bin vec2 uv;/);
-    });
+  it(`reads the half-float tile coordinates as floats`, () => {
+    expect(built.vertex).toMatch(/@location\(\s*\d+\s*\) uv : vec2<f32>/);
+  });
 
-    it(`${name.toUpperCase()}: the fragment samples the shared block texture array and the ore glow array`, () => {
-      const textures = boundTextures(built[name], 'fragment');
-      const { voxelTextures, oreGlowTex } = terrainTextures();
-      expect(textures, 'the block texture array is not bound to the fragment program').toContain(voxelTextures);
-      expect(textures, 'the ore glow array is not bound to the fragment program').toContain(oreGlowTex);
-    });
+  it(`the fragment samples the shared block texture array and the ore glow array`, () => {
+    const textures = boundTextures(built, 'fragment');
+    const { voxelTextures, oreGlowTex } = terrainTextures();
+    expect(textures, 'the block texture array is not bound to the fragment program').toContain(voxelTextures);
+    expect(textures, 'the ore glow array is not bound to the fragment program').toContain(oreGlowTex);
+  });
 
-    it(`${name.toUpperCase()}: the vertex program reads the mesher's AO and colour attributes`, () => {
-      const names = built[name].builder.getAttributesArray().map((a) => a.name);
-      expect(names).toEqual(expect.arrayContaining(['aAO', 'color', 'uv', 'normal', 'position']));
-    });
-  }
+  it(`the vertex program reads the mesher's AO and colour attributes`, () => {
+    const names = built.builder.getAttributesArray().map((a) => a.name);
+    expect(names).toEqual(expect.arrayContaining(['aAO', 'color', 'uv', 'normal', 'position']));
+  });
 
-  it('the cloud shade is applied to the shadow-casting sun in both builds', () => {
-    expect(cloudShadeApplied, 'three never handed the sun\'s shadow to the material\'s receivedShadowNode').toBeGreaterThanOrEqual(2);
+  it('the cloud shade is applied to the shadow-casting sun', () => {
+    expect(cloudShadeApplied, 'three never handed the sun\'s shadow to the material\'s receivedShadowNode').toBeGreaterThanOrEqual(1);
   });
 
   it('a write to userData.shader.uniforms reaches the uniform the program binds', () => {
     const { mood } = material.userData.shader.uniforms;
-    const bound = built.glsl.builder.getBindings().flatMap((g) => g.bindings).flatMap((b) => b.uniforms ?? []).map((u) => u.nodeUniform?.node);
+    const bound = built.builder.getBindings().flatMap((g) => g.bindings).flatMap((b) => b.uniforms ?? []).map((u) => u.nodeUniform?.node);
     expect(bound, 'the program does not bind the node userData.shader.uniforms.mood names').toContain(mood);
     mood.value = 1.5;
     expect(mood.value).toBe(1.5);
@@ -108,7 +104,7 @@ describe('the terrain node material', () => {
     const gold = BLOCK_ID.gold;
     expect(table[gold], 'gold has no glow in the table').toBeGreaterThan(0);
     // The nodes three refreshes at each render: a uniform array is one, which is how the table reaches the GPU.
-    const nodes = built.glsl.builder.updateNodes.filter((n) => n.isArrayBufferNode);
+    const nodes = built.builder.updateNodes.filter((n) => n.isArrayBufferNode);
     const bound = nodes.find((n) => n.array === table);
     expect(bound, 'no uniform array the program refreshes reads the uOreGlow table').toBeTruthy();
     const shipped = Float32Array.from(table);

@@ -7,6 +7,7 @@ import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
+import { emit, EVENTS } from '../../src/game/eventBus.ts';
 import { questRewards } from '../../src/game/questRewards.js';
 
 // QUESTS CLAIM THEMSELVES ON COMPLETION (the HUD lane, DECISIONS 2026-10-29 item 96): the claim key (Q) and the
@@ -59,14 +60,14 @@ describe('automatic claim', () => {
 
   it('a kill that lands between a finished quest and its claim counts', async () => {
     const quest = (o) => ({ xpReward: 10, tier: 1, progress: 0, completed: false, claimed: false, ...o });
-    useGameStore.setState({ questState: { quests: [quest({ id: 'hunter', title: 'Hunter', type: 'kill', target: 5, progress: 4 }), quest({ id: 'miner', title: 'Miner', type: 'block_break', target: 30, progress: 29 })], completedQuestIds: [], stats: { ...STATS }, unlockedAchievements: ['first_step'] } });
+    useGameStore.setState({ questState: { quests: [quest({ id: 'hunter', title: 'Hunter', type: 'kill', target: 5, progress: 4 }), quest({ id: 'ore_heart', title: 'A Heart of Ore', type: 'cave_won', target: 1 })], completedQuestIds: [], stats: { ...STATS }, unlockedAchievements: ['first_step'] } });
     let landed = false, mounted;
     const up = new Promise((done) => { mounted = done; });
-    const claimed = new Promise((done) => { useGameStore.subscribe(({ questState: { completedQuestIds: ids } }) => { if (ids.includes('miner') && ids.includes('hunter')) done(true); }); });
+    const claimed = new Promise((done) => { useGameStore.subscribe(({ questState: { completedQuestIds: ids } }) => { if (ids.includes('ore_heart') && ids.includes('hunter')) done(true); }); });
     const App = () => {
       const { quests } = useQuestSystem(), did = useRef(false);
       // The frame a loop draws once React has committed the finished quest and before it runs the claim.
-      useLayoutEffect(() => { if (!did.current && quests.some((q) => q.id === 'miner' && q.completed && !q.claimed)) { did.current = landed = true; emitMobKill('zombie', [0, 0, 0], 'player'); } });
+      useLayoutEffect(() => { if (!did.current && quests.some((q) => q.id === 'ore_heart' && q.completed && !q.claimed)) { did.current = landed = true; emitMobKill('zombie', [0, 0, 0], 'player'); } });
       useEffect(() => { mounted(); }, []);
       return null;
     };
@@ -75,7 +76,7 @@ describe('automatic claim', () => {
     try {
       root.render(<App />);
       await up;
-      useGameStore.getState().onBlockBreak();
+      emit(EVENTS.caveWon);
       await claimed;
       expect(landed, 'SETUP: no kill landed in the gap').toBe(true);
     } finally { root.unmount(); globalThis.IS_REACT_ACT_ENVIRONMENT = true; }

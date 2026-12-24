@@ -11,7 +11,7 @@ import { net } from '../net/company.ts';
 import { choicesNow, liveBook as liveRunes } from '../powers/book.ts';
 import type { Point } from '../types/place.ts';
 import { seedClimate } from '../world/climate.ts';
-import { standRing } from '../world/ringSpot.ts';
+import { settleLand } from '../world/settleLand.ts';
 import { mintWorldSeed } from '../world/worldMint.ts';
 import { resolveWorldSeed } from '../world/worldSeed.ts';
 import type { StoreApi } from 'zustand';
@@ -82,8 +82,8 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     seedClimate(worldSeed);
     set((state) => {
       const loaded = fromSave(saveData, owed, state, worldSeed);
-      standRing(loaded.ringAt);
-      if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(loaded.worldBlocks, worldSeed, loaded.ringAt));
+      settleLand(loaded.ringAt, loaded.cavesShut);
+      if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(loaded.worldBlocks, worldSeed, loaded.ringAt, loaded.cavesShut));
       return loaded;
     });
 

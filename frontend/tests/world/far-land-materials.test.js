@@ -28,7 +28,7 @@ async function build(geometry, names, material) {
   for (const name of names) geometry.setAttribute(name, new W.InstancedBufferAttribute(new Float32Array(PATCH_STRIDE * 2), PATCH_STRIDE));
   const mesh = new W.Mesh(geometry, material);
   mesh.receiveShadow = true;
-  return buildNodeMesh(W.WGSLNodeBuilder, mesh, scene(), undefined, { fogNode: createHeightFogNode() });
+  return buildNodeMesh(mesh, scene(), undefined, { fogNode: createHeightFogNode() });
 }
 const textures = (wgsl) => (wgsl.match(/var\s+\w+\s*:\s*texture_/g) ?? []).length;
 

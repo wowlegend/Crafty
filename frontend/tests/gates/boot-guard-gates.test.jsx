@@ -57,6 +57,7 @@ import { BootSettle } from '../../src/systems/BootSettle.jsx';
 // The 3D world, stood in: it breaks as it mounts when it holds the world `__crashWorld` names (the throw reaches the real
 // ErrorBoundary, as R3F's Canvas rethrows a scene error to its parent, @react-three/fiber 9.5 Canvas), and otherwise it
 // runs, which takes back the boot's attempt as the real world's first frame does (systems/BootSettle.jsx).
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({
   GameScene: () => {
     const s = globalThis.__pageStore?.getState();
@@ -191,7 +192,7 @@ describe('a save that throws while it loads leaves no part of itself in the page
   it('the notices a failed load raised are dropped; a load that succeeds keeps its own for the quest system', () => {
     const make = (fails) => {
       const store = create(() => ({
-        addNotification: null, _bootNotices: [], continueWorld: null, bootHeld: null, level: 3, ringAt: [0, 52.05, -17],
+        addNotification: null, _bootNotices: [], continueWorld: null, bootHeld: null, level: 3, ringAt: [0, 52.05, -17], cavesShut: [],
         loadWorldData() {
           store.getState().addNotification('notice.fromTheLoad', 'reward');
           if (fails) throw new Error('a save this build cannot read');

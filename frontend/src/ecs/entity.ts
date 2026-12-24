@@ -209,6 +209,8 @@ interface Body extends Marks {
   missionLit?: boolean;
   /** How far a mission's big creature strikes, where that is past its kind's own reach (m). */
   missionReach?: number;
+  /** When somebody last struck what it sleeps by, world (missions/caves/caves.ts). */
+  missionRung?: number;
   /** The height of the ground it never steps down from of its own will (game/localPath.ts floorsFor). */
   missionFloor?: number;
   warden?: boolean;

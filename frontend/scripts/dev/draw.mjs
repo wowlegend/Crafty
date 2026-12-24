@@ -203,7 +203,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       return img;
     };
     const { createWebGPURenderer } = await load('/src/render/webgpuRenderer');
-    const renderer = await createWebGPURenderer({ canvas, antialias: !finish, depth: !finish }, { forceWebGL: false }); // the processor's own WebGPU is no card to the game
+    const renderer = await createWebGPURenderer({ canvas, antialias: !finish, depth: !finish });
     // The models' pictures stay plain unless asked: a processor takes seconds to pack one model's, and the picture is the same.
     (await load('/src/render/packer')).packWith(packed ? renderer : {});
     renderer.setSize(width, height, false);
@@ -274,11 +274,13 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       const [{ createRoot, extend }, React] = await Promise.all([import('@react-three/fiber'), import('react')]);
       const Finish = finish ? (await load('/src/render/nodePostFx')).NodePostFX : null;
       (await load('/src/store/useGameStore')).useGameStore.setState({ gameStarted: true, worldDrawn: true }); // no title to build behind
+      const { TIERS: ROWS } = await load('/src/render/quality'), { useGameStore: S } = await load('/src/store/useGameStore');
+      const Finishing = () => { const tier = S((s) => s.qualityTier); return React.createElement(Finish, { withAmbient: ROWS[tier].ambient }); };
       extend(THREE);
       const root = createRoot(canvas);
       await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });
       renderer.toneMapping = THREE.NeutralToneMapping;
-      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finish, { withAmbient: true })));
+      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finishing)));
       step = shoot = (t) => store.getState().advance(t);
     }
     await settle();

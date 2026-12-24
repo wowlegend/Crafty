@@ -32,6 +32,9 @@ import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
 import { joinCrowd } from './crowdMembers.ts';
+import { WARDEN_MODEL_URL } from './characterModels.ts';
+import { heartOfUrl } from './heartUrl.ts';
+import { heartMoves, oreheartOf } from './oreheart.ts';
 
 // An authored character body (render/characterModels.ts), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh
@@ -102,6 +105,8 @@ function glowGain(mesh: Skinned, margin = 1.25) {
 
 // The sky's share of a realistic body's light at noon, beside the world's own hemisphere and ambient light.
 const SKY = 0.42;
+/** How bright a heart of ore glows while it sleeps. */
+const ASLEEP = 0.16;
 // What a blood monster's glow is lifted by: its map is painted in ember colours, whose red is about 0.6 of full.
 const BLOOD_LIFT = 1.7;
 
@@ -114,7 +119,7 @@ interface Props { gltf: GLTF; motion?: Motion | null; outline?: boolean; eyes?: 
 
 export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null }: Props) => {
   const inst = useMemo(() => {
-    const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; box: THREE.Box3; far?: boolean; unseen: number }; // finished below
+    const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; box: THREE.Box3; far?: boolean; unseen: number; shine?: THREE.Color }; // finished below
     // Only bones are left in it, and the renderer walks what is visible in every pass: some 700 joints on a full night.
     i.root.visible = false;
     i.unseen = 0;
@@ -130,7 +135,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       m.drawn = () => { i.unseen = 0; drawAs(geometry, i.far ? 'far' : 'near'); };
       m.shaded = () => { i.unseen = 0; drawAs(geometry, 'far'); };
       if (m.real) m.lift = Math.min(6, (BLOOM_THRESHOLD * 1.25) / Math.max(0.05, gltf.scene.userData.glow || 1));
-      if (m.part === 'glow') m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
+      if (m.part === 'glow') i.shine = m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
     i.body = i.meshes.find((m) => m.part === 'body')!.mesh;
     if (!i.body.geometry.boundingBox) i.body.geometry.computeBoundingBox();
@@ -140,7 +145,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   }, [gltf, motion, entity]);
   const rootRef = useRef<THREE.Group>(null);
   const crustRef = useRef<THREE.SkinnedMesh>(null);
-  const realRef = useRef<(Skinned | null)[]>([]);
+  const realRef = useRef<(Skinned | null)[]>([]), glowRef = useRef<THREE.MeshBasicMaterial>(null), lit = useRef(entity?.missionSleeps ? ASLEEP : 1);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
   const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
   // The player's own: a hound has no id, being no creature. They never leave the hero's side, so they thin out where they would hide them.
@@ -213,6 +218,12 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       crustRef.current.visible = on;
     }
     for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
+    if (entity?.missionOre && glowRef.current && inst.shine) {
+      // A heart of ore is an ember while it sleeps, flares as it wakes, and goes out with it.
+      const want = entity.missionSleeps ? ASLEEP : entity.dyingUntil ? 0 : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1;
+      lit.current += (want - lit.current) * (1 - Math.exp(-dt * 3.5));
+      glowRef.current.color.copy(inst.shine).multiplyScalar(lit.current);
+    }
     let pose = null, dying = false;
     const bend = bendIf(entity);
     if (entity && inst.felled?.step(entity, dt, bend, inst.bones)) {
@@ -255,7 +266,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
             boundingSphere={sphere}
             onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
           >
-            <meshBasicMaterial alphaHash={own} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
+            <meshBasicMaterial ref={glowRef} alphaHash={own} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
           </skinnedMesh>
         )
       ) : (
@@ -285,6 +296,11 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
 
 /** Load the model at `url`: the glTF, its recorded moves where it has them (motion/recordings.ts), and this component to draw it (render/characterModels.js caches the pair). */
 export async function loadCharacter(url: string) {
+  const ore = heartOfUrl(url);
+  if (ore) {
+    const [gltf, motion] = await Promise.all([loadModel(url), recordingOf(WARDEN_MODEL_URL)]);
+    return { gltf: foldFar(oreheartOf(gltf, ore)), motion: motion && heartMoves(motion), crawls: false, Body: CharacterBody };
+  }
   const [gltf, motion] = await Promise.all([loadModel(url), recordingOf(url)]);
   return { gltf: foldFar(gltf), motion, crawls: canCrawl(gltf.scene), Body: CharacterBody };
 }

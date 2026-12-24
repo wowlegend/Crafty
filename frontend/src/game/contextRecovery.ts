@@ -33,10 +33,10 @@ const SETTLE_FRAMES = 14, SETTLE_MS = 2500;
  * the panel offers the way back.
  */
 export async function onDeviceLost({ gl, reopen, getState, doc = document, now = () => performance.now(), raf }: {
-  gl: Renderer; reopen: () => Promise<boolean>; getState: () => Pick<GameState, 'setGraphicsReturning' | 'setIsWebGLContextLost' | 'setQualityTier' | 'qualityTier'>;
+  gl: Renderer; reopen: () => Promise<boolean>; getState: () => Pick<GameState, 'setGraphicsReturning' | 'setGraphicsLost' | 'setQualityTier' | 'qualityTier'>;
   doc?: Pick<Document, 'pointerLockElement' | 'exitPointerLock'>; now?: () => number; raf?: NextFrame;
 }): Promise<boolean> {
-  const { setGraphicsReturning, setIsWebGLContextLost: setLost, setQualityTier, qualityTier } = getState();
+  const { setGraphicsReturning, setGraphicsLost: setLost, setQualityTier, qualityTier } = getState();
   setLost(true);
   const mine = ++losses;
   const again = opening || now() - backAt < AGAIN_MS;

@@ -26,7 +26,7 @@ const memoryStorage = () => {
 beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
-  useGameStore.setState({ isWebGLContextLost: false });
+  useGameStore.setState({ graphicsLost: false });
 });
 afterEach(cleanup);
 
@@ -34,7 +34,7 @@ describe('the panel is derived from the store flag', () => {
   it('hidden while the context is fine; shown, with the localised copy, once it is lost', () => {
     render(<ContextLossPanel reload={() => {}} />);
     expect(screen.queryByTestId('context-loss-panel'), 'the panel showed with a healthy context').toBeNull();
-    useGameStore.setState({ isWebGLContextLost: true });
+    useGameStore.setState({ graphicsLost: true });
     cleanup();
     render(<ContextLossPanel reload={() => {}} />);
     const panel = screen.getByTestId('context-loss-panel');
@@ -47,7 +47,7 @@ describe('the panel is derived from the store flag', () => {
     const order = [];
     const save = vi.fn(() => { order.push('save'); useGameStore.setState({ _sessionWorldId: 'local_abc' }); });
     useGameStore.setState({
-      isWebGLContextLost: true,
+      graphicsLost: true,
       gameStarted: true,
       _sessionWorldId: null,
       saveActiveWorld: save,
@@ -149,7 +149,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
     expect(useGameStore.getState().terrainWorker).toBe(worker);
     expect(worker.postMessage, 'the published worker was never sent the edits loaded before it existed').toHaveBeenCalledTimes(1);
     // The save holds no seed, so the world it loads is seed 12345 (world/worldSeed.js).
-    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345, ring: useGameStore.getInitialState().ringAt } });
+    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345, ring: useGameStore.getInitialState().ringAt, shut: [] } });
     // A remount publishes again: the worker already holds these edits, so nothing is resent.
     const again = { postMessage: vi.fn() };
     useGameStore.getState().setTerrainWorker(null);
@@ -162,7 +162,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
     useGameStore.getState().setTerrainWorker(worker);
     expect(worker.postMessage, 'a publish with nothing pending sent something').not.toHaveBeenCalled();
     useGameStore.getState().loadWorldData(editedSave());
-    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345, ring: useGameStore.getInitialState().ringAt } }]);
+    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: 12345, ring: useGameStore.getInitialState().ringAt, shut: [] } }]);
     const next = { postMessage: vi.fn() };
     useGameStore.getState().setTerrainWorker(next);
     expect(next.postMessage).not.toHaveBeenCalled();
@@ -222,16 +222,16 @@ describe('a lost WebGPU device comes back without a press', () => {
     const { gl, raf } = drawing(), d = doc();
     let seen;
     const back = await onDeviceLost({ gl, raf, doc: d, now: () => 1e6, getState, reopen: async () => {
-      const { isWebGLContextLost, graphicsReturning } = getState();
-      seen = { isWebGLContextLost, graphicsReturning };
+      const { graphicsLost, graphicsReturning } = getState();
+      seen = { graphicsLost, graphicsReturning };
       cleanup();
       render(<ContextLossPanel reload={() => {}} />);
       expect(screen.getByTestId('graphics-returning').querySelector('button'), 'a wait that asks for a press').toBeNull();
       return true;
     } });
     expect(back).toBe(true);
-    expect(seen).toEqual({ isWebGLContextLost: true, graphicsReturning: true });
-    expect(getState()).toMatchObject({ isWebGLContextLost: false, graphicsReturning: false, qualityTier: 'med' });
+    expect(seen).toEqual({ graphicsLost: true, graphicsReturning: true });
+    expect(getState()).toMatchObject({ graphicsLost: false, graphicsReturning: false, qualityTier: 'med' });
     expect(gl.info.render.calls, 'the world showed before it was drawn').toBeGreaterThan(10);
     expect(d.exitPointerLock).not.toHaveBeenCalled();
   });
@@ -241,9 +241,9 @@ describe('a lost WebGPU device comes back without a press', () => {
     expect(await onDeviceLost({ gl, raf, doc: d, now: () => 1e6 + 5000, getState, reopen })).toBe(false);
     expect(reopen, 'a device lost seconds ago was opened again').not.toHaveBeenCalled();
     expect(d.exitPointerLock).toHaveBeenCalled();
-    getState().setIsWebGLContextLost(false);
+    getState().setGraphicsLost(false);
     expect(await onDeviceLost({ gl, raf, doc: doc(), now: () => 9e6, getState, reopen: async () => false })).toBe(false);
-    expect(getState()).toMatchObject({ isWebGLContextLost: true, graphicsReturning: false });
+    expect(getState()).toMatchObject({ graphicsLost: true, graphicsReturning: false });
   });
 
   it('offers the panel when the new device goes before the world is drawn again', async () => {
@@ -256,6 +256,6 @@ describe('a lost WebGPU device comes back without a press', () => {
     await Promise.resolve();
     expect(getState().graphicsReturning).toBe(true);
     expect(await onDeviceLost({ gl, raf: () => {}, doc: doc(), now: () => 20e6 + 900, getState, reopen: vi.fn() })).toBe(false);
-    expect(getState(), 'the panel waits for good, with nothing to press').toMatchObject({ isWebGLContextLost: true, graphicsReturning: false });
+    expect(getState(), 'the panel waits for good, with nothing to press').toMatchObject({ graphicsLost: true, graphicsReturning: false });
   });
 });
