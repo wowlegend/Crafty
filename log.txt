@@ -1,0 +1,9 @@
+ok   title (8 s played in 24 s) {} {"steps":246,"films":1}
+ok   first fight (43 s played in 23 s) {"weapon":"Gravecleaver","dug":0} {"steps":1297,"swings":51,"casts":10,"dodges":4,"heavies":2,"roars":1,"jumps":9,"metres":73}
+  ... anything goes, 45 s: 9224 steps, {"at":[-8.7,59.5,0.6],"health":"260/260","alive":true,"level":4,"coins":71,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (251 s played in 47 s) {"where":"home","acts":372,"buttons":27,"panels":"Inventory QuestLog Achievements Powers","falls":1} {"steps":7610,"falls":1,"metres":458}
+       74s presses anything at home
+       312s fell: {"at":[184.1,49.1,-35.2],"health":"0/260","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-92.2,18.2,-45.1],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["emberhusk 0.5 m","skeleton 1.5 m","zombie 3.4 m","zombie 3.7 m"],"panel":[]}
+ok   save and reload (20 s played in 26 s) {"moved":0.1} {}
+
+robot (touch, dice 1315): 4 of 4 legs, 5 min of play in 2.0 min
