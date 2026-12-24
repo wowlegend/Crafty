@@ -1,0 +1,20 @@
+ok   title (0 s played in 1 s) {} {"steps":15}
+ok   first fight (28 s played in 8 s) {"weapon":"Galewing Knives"} {"steps":847,"swings":17,"casts":6,"dodges":4,"roars":1,"metres":141}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: covered: "Good. You can hold a line. Mara has steel fo" (spine-card) by "I" (crosshair)
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (80 s played in 18 s) {"level":3,"coins":67,"at":"13","left":16} {"steps":593,"metres":55}
+       125s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (14 s played in 9 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Galewing Knives"} {"steps":429,"metres":58}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 45 s: 9538 steps, {"at":[-1.6,52.9,0.2],"health":"120/285","alive":true,"level":5,"coins":170,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.6 m","zombie 3.7 m","emberhusk 4.7 m","emberhusk 4.9 m"],"panel":[]}
+ok   powers (1420 s played in 46 s) {"casts":21,"lit":9,"blows":1,"grown":2,"greats":0,"burst":0,"felled":8} {"steps":6665,"casts":21,"jumps":1,"metres":117}
+       1533s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 300 files, and 37 never came: /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /fonts/puhuiti-core.woff2, /fonts/puhuiti-rest.woff2, /surfaces/rock.color.webp, /surfaces/rock.normal.webp, /surfaces/bark.color.webp, /surfaces/bark.normal.webp, /fonts/alegreya-sans-700.woff2, /rift/cracks.webp, /rift/tear.webp, /assets/clay.worker-BeCypZyf.js, /surfaces/worn.color.webp, /surfaces/worn.normal.webp, /surfaces/metal.color.webp, /surfaces/metal.normal.webp, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /assets/sword-diamond-C0BCa0JQ.webp, /assets/leather-helmet-i3HUATFi.webp, /assets/leather-CusFZLRH.webp, /assets/leather-chestplate-DzANQ1OZ.webp, /assets/leather-boots-DWMMWSIb.webp, /assets/iron-shield-D3srxS8h.webp, /assets/creature-spindyn-ClmKFfnn.glb, /assets/creature-nimbell-Dth1eIvt.glb
+STOP the game never asked again for /assets/creature-spindyn-ClmKFfnn.glb, /assets/creature-nimbell-Dth1eIvt.glb
+
+robot (phone): 5 of 5 legs, 26 min of play in 1.4 min
