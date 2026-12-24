@@ -426,7 +426,8 @@ export class PlayerFight {
   private swing(kit: Kit, act: Act) {
     const { me, clock } = this, n = lightsOf(kit.style);
     let name: string, who = this.best();
-    if (this.airborne > 0.12 && kit.moves.fall) { name = 'fall'; this.step_ = 0; this.from_ = me.y; } else if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (act === 'early') { name = kit.moves.heavy ? 'heavy' : `light${n}`; this.step_ = 0; } else if (this.open && this.opening) {
+    // Held up there by a power, one fights as on the ground.
+    if (this.airborne > 0.12 && kit.moves.fall && !GameMethods.powers?.floats()) { name = 'fall'; this.step_ = 0; this.from_ = me.y; } else if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (act === 'early') { name = kit.moves.heavy ? 'heavy' : `light${n}`; this.step_ = 0; } else if (this.open && this.opening) {
       name = this.open.move; who = this.open.who; this.step_ = 0;
     } else {
       this.step_ = clock < this.stringUntil ? (this.step_ % n) + 1 : 1;
@@ -640,9 +641,9 @@ export class PlayerFight {
       const dx = foe.x - by.x, dz = foe.z - by.z, d = Math.hypot(dx, dz) || 1;
       e.felled = { dir: { ...l.blow.dir }, away: { x: dx / d, y: 0, z: dz / d }, at: { ...l.blow.at }, force: l.blow.force };
     }
-    // What was thrown at them before the blade was there goes with it now, where it is the greater. One that hangs is thrown by nothing.
+    // What was thrown at them before the blade was there goes with it now, where it is the greater.
     const t = bladeMet(e);
-    if (t && !e.gripped && Math.hypot(t.x, t.z) > Math.hypot(foe.slide.x, foe.slide.z)) { foe.slide.x = t.x; foe.slide.z = t.z; toss = Math.max(toss, t.toss); }
+    if (t && Math.hypot(t.x, t.z) > Math.hypot(foe.slide.x, foe.slide.z)) { foe.slide.x = t.x; foe.slide.z = t.z; toss = Math.max(toss, t.toss); }
     // The great ones take whoever they meet off their feet.
     this.spend(e, foe, Math.max(toss, l.blow.force >= 5 ? 0.75 : move.blow.least === 'knockdown' ? 0.55 : 0), true);
     this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? Math.min(5, l.blow.force + 1) : l.answer === 'immune' ? 1 : l.blow.force);
@@ -694,6 +695,7 @@ export class PlayerFight {
     const { x, z } = f.slide, far = Math.hypot(x, z);
     if (far < 0.02) return;
     f.slide.x = f.slide.z = 0;
+    if (e.gripped) return; // it hangs or flies: powers/bodies.ts moves it
     if (e.remote && !blow) return; // its owner moves it
     slideMob(e, x, z, far, worldNow(), toss);
     if (e.slide && far > 0.9) e.slide.hard = true;

@@ -202,7 +202,7 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
   if (staggerMs && e.health > 0) stagger(e, staggerMs);
   const dx = e.position.x - from.x;
   const dz = e.position.z - from.z;
-  slideMob(e, dx, dz, shove * SHOVE_M, worldNow(), toss);
+  if (!e.gripped) slideMob(e, dx, dz, shove * SHOVE_M, worldNow(), toss); // one that hangs or flies is powers/bodies.ts's to move
 }
 
 /** What a blow covers: a cone ahead, a straight line, or a ring round a point. */
