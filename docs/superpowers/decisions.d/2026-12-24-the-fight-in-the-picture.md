@@ -16,3 +16,5 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
 - A blade that meets a raised guard or a shell springs back the way it came (`Fighter.back`): its own clock runs backwards for a quarter of a second,
   so every move of every weapon has its own rebound and none had to be drawn. A blade that meets a tree, a boulder or a wall (`fight/scrape.ts`) goes on,
   and throws chips or sparks: a wall that stopped it would make a corridor a worse place to fight, not a better one.
+- After a last blow the eye stays where it is for a second, draws back and turns after the one who flies (`watches`, `pan` in `fight/fightView.ts`): it
+  used to swing behind the hero at once, whose cape then hid the best of the fight. No body fades in the air: it lies on the ground first.

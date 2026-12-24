@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { loadedCover } from '../world/loadedCover.ts';
 import { COVER_KIND, PROP_STRIDE, type CoverName } from '../world/coverKinds.ts';
 import { coverModel } from './coverModels.ts';
+import { seeThrough } from './seeThrough.ts';
 
 // The WebGL fallback's stones, logs, bushes and cacti: the light models, plain lit, standing still. A cactus and a
 // boulder stop a body, so they must be seen under either renderer; the small things are left out.
@@ -15,7 +16,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 export function PlainProps() {
   const { meshes, material } = useMemo(() => {
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const material = seeThrough(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), true);
     const meshes = KINDS.map((name) => {
       const { far } = coverModel(name);
       const rgb = new Float32Array((far.color.length / 4) * 3);

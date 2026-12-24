@@ -306,7 +306,7 @@ describe('a blade', () => {
   });
   it('is told once a swing what of the world its blade met, and goes on', () => {
     const { f, run } = fighter(), met: string[] = [];
-    f.feel = (from, to) => (to.z > from.z ? { at: to, out: { x: 0, y: 0, z: -1 }, of: 'stone' } : null);
+    f.feel = (e) => (e[5] > e[2] ? { at: { x: e[3], y: e[4], z: e[5] }, out: { x: 0, y: 0, z: -1 }, of: 'stone' } : null);
     f.grazed = (s, m) => { met.push(`${s.of} ${m.id}`); };
     f.press('light'); run(0.6); f.press('light'); run(1);
     begin(f.me, f.kit!.moves.dodgeF ?? f.kit!.moves.parry!, null); run(0.6); // what has no edge meets nothing
@@ -327,6 +327,18 @@ describe('a blade', () => {
     expect(f.me.move).toBeNull();
     off(); delete GameMethods.damageMob;
     expect([told, e.slide]).toEqual([['immune'], undefined]);
+  });
+  it('a cut asked for as the blade meets a crust comes once it has sprung back', () => {
+    husk(1.4, { crusted: true });
+    const { f, run } = fighter(), told: string[] = [];
+    f.books = damageBy({ current: null }, () => 0);
+    GameMethods.damageMob = () => null;
+    const off = onBlow((l) => { told.push(`${l.blow.move} ${l.answer}`); });
+    f.press('light'); run(1 / 60);
+    while (f.me.ms < f.me.move!.live[0][0] - 40) run(1 / 60);
+    f.press('light'); run(1);
+    off(); delete GameMethods.damageMob;
+    expect(told).toEqual(['sword.light1 immune', 'sword.light2 immune']);
   });
   it('is not for one in the cave below or behind the wall, and nor are the hero\'s eyes, until there is a way to them', () => {
     const e = husk(2.4), { f, run } = fighter();
