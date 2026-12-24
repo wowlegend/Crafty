@@ -1,0 +1,20 @@
+ok   title (15 s played in 20 s) {} {"steps":456,"films":1}
+ok   first fight (41 s played in 20 s) {"weapon":"Galewing Knives","dug":0} {"steps":1230,"swings":31,"casts":14,"dodges":6,"roars":2,"metres":292}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (83 s played in 33 s) {"level":4,"coins":77,"at":"13","left":16} {"steps":688,"jumps":1,"metres":87}
+       167s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (11 s played in 18 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":328,"metres":32}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 45 s: 7925 steps, {"at":[0.1,53,2.5],"health":"199/265","alive":true,"level":4,"coins":85,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.3 m","zombie 2.7 m","zombie 3.1 m","zombie 15.7 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1343 s played in 54 s) {"casts":3,"lit":1,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":4346,"casts":3,"metres":29}
+       1553s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 313 files, and 29 never came: /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/clay.worker-DHVPYsxw.js, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/wood.color.avif, /surfaces/wood.normal.avif, /fonts/alegreya-sans-700.woff2
+::warning title=A known fault (line)::25 pictures that the line cut were never asked for again: /surfaces/rock.color.avif, /surfaces/rock.normal.avif, /surfaces/bark.color.avif, /surfaces/bark.normal.avif, /surfaces/worn.color.avif, /surfaces/worn.normal.avif, /surfaces/metal.color.avif, /surfaces/metal.normal.avif, /rift/cracks.webp, /rift/tear.webp, /assets/temple-stone.color-DgQepi4o.webp, /assets/temple-stone.normal-DDMIqxos.webp, /assets/roof-slate.normal-C6mp58y5.webp, /assets/planks-dark.color-DnL0H3U6.webp, /assets/stone-wall-warm.color-BEo0qqDm.webp, /assets/stone-wall-warm.normal-C-ffpj7c.webp, /assets/temple-tiles.color-BHdEfi7Y.webp, /assets/grass.color-DSTj8SFd.webp, /assets/grass.normal-xaNYrzFi.webp, /assets/dirt-pebbles.color-D2dx2HSp.webp, /assets/dirt-pebbles.normal-Boxd8LjZ.webp, /assets/rock-cliff.color-pWTiX524.webp, /assets/rock-cliff.normal-CNxEgsGE.webp, /surfaces/wood.color.avif, /surfaces/wood.normal.avif
+
+robot (phone, dice 979): 5 of 5 legs, 25 min of play in 2.4 min
