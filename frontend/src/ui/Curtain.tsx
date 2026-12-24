@@ -1,13 +1,14 @@
 // Curtain.tsx: what a new player sees between pressing Start and the opening film (night/opening.ts): the great ring drawing itself
 // in light, over the film's first line, so that nobody's first sight of the world is a land with half its houses, or a black screen
-// that might have stopped. It goes up when the film begins, or when it cannot.
+// that might have stopped. It goes up when the film begins, or when it has been waited for long enough, and then none comes.
 import { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { useT } from '../i18n/i18n.ts';
 import { curtainDown } from '../input/inputLive.ts';
+import { worldNow } from '../game/worldClock.ts';
 import { ARCS } from './hud/RoadLine.tsx';
 
-/** With no film by then the game begins without one, ms. */
+/** With no film by then the game begins without one, ms of play: somebody who paused, or answered a message, has not waited. */
 const LONGEST_MS = 24000;
 
 export function Curtain() {
@@ -15,8 +16,8 @@ export function Curtain() {
   const down = useGameStore(curtainDown);
   useEffect(() => {
     if (!down) return undefined;
-    const id = setTimeout(() => useGameStore.setState({ opened: true }), LONGEST_MS);
-    return () => clearTimeout(id);
+    const from = worldNow(), id = setInterval(() => { if (worldNow() - from >= LONGEST_MS) useGameStore.setState({ opened: true }); }, 250);
+    return () => clearInterval(id);
   }, [down]);
   return down ? (
     <div className="curtain" role="status" data-testid="curtain">
