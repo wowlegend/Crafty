@@ -1,0 +1,5 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (27 s played in 15 s) {"weapon":"Watchman's Pike","dug":0} {"steps":832,"swings":15,"casts":7,"dodges":4,"roars":1,"metres":144}
+ok   first errand (63 s played in 2 s) {"level":3,"coins":62,"at":"10","left":16} {"steps":94,"metres":16}
+       114s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 5 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":331,"metres":54}
