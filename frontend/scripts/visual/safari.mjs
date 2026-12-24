@@ -67,12 +67,13 @@ const running = (name) => run('pgrep', ['-x', name]).then(() => true, () => fals
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 
 /** The build, and the door to the page that has it open. `script` runs in it before the game's own; `/other` is a page of another tab. */
-export async function serve(script = '') {
+export async function serve(script = '', heard = () => {}) {
   const index = readFileSync(join(BUILD, 'index.html'), 'utf8').replace('<head>', () => `<head><script>(${inPage.agent})()</script>${script && '<script src="/__safari/script.js"></script>'}`);
   let jobs = [], waiting = null, open = new Map(), pages = [], next = 0;
   const hand = () => { if (waiting && jobs.length) { waiting.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(jobs.shift())); waiting = null; } };
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
+    heard(pathname, req);
     if (pathname === '/__safari/script.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(script); return; }
     if (pathname === '/other') { res.writeHead(200, { 'content-type': 'text/html' }).end('<title>Another page</title><p>Another page'); return; }
     if (pathname.startsWith('/__safari/')) {

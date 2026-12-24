@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
-import type { CoverTile } from '../world/coverTile.ts';
+import { GRASS_MAX, type CoverTile } from '../world/coverTile.ts';
 import type { Cover, loadedCover } from '../world/loadedCover.ts';
 
 // The loaded chunks' cover tiles (world/coverTile.ts) side by side in a few textures a metre a texel, wrapped: world
@@ -110,6 +110,28 @@ export function createCoverMap() {
       }
       if (changed) for (const t of Object.values(textures)) t.needsUpdate = true;
       return changed;
+    },
+    /** How tall the grass stands at world (x, z), metres; 0 where there is none. */
+    tall(x: number, z: number) {
+      const o = (wrap(Math.floor(z)) * COVER_SIZE + wrap(Math.floor(x))) * 4;
+      return data.shape[o + 3] ? (data.shape[o + 2] / 255) * GRASS_MAX : 0;
+    },
+    /** The colour of its tips there, into `out`. */
+    tipAt(x: number, z: number, out: THREE.Color) {
+      const o = (wrap(Math.floor(z)) * COVER_SIZE + wrap(Math.floor(x))) * 4;
+      return out.setRGB(data.tip[o] / 255, data.tip[o + 1] / 255, data.tip[o + 2] / 255, THREE.SRGBColorSpace);
+    },
+    /** What stands within `r` metres of (x, z) is cut down to `to` metres, and stays so until its chunk is written again. True when any was taller. */
+    mow(x: number, z: number, r: number, to: number) {
+      const cap = Math.round((to / GRASS_MAX) * 255);
+      let cut = false;
+      for (let j = Math.floor(z - r); j <= Math.floor(z + r); j++) for (let i = Math.floor(x - r); i <= Math.floor(x + r); i++) {
+        const o = (wrap(j) * COVER_SIZE + wrap(i)) * 4;
+        if (Math.hypot(i + 0.5 - x, j + 0.5 - z) > r || !data.shape[o + 3] || data.shape[o + 2] <= cap + 3) continue;
+        data.shape[o + 2] = cap; cut = true;
+      }
+      if (cut) textures.shape.needsUpdate = true;
+      return cut;
     },
     dispose() { for (const t of Object.values(textures)) t.dispose(); },
   };
