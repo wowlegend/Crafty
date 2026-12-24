@@ -110,7 +110,7 @@ const comingBack = (save) => {
 const standing = () => ({
   icon: navigator.standalone === true, hash: location.hash.length, size: [innerWidth, innerHeight], full: document.fullscreenEnabled === true,
   worlds: JSON.parse(localStorage.getItem('crafty_world_saves') || '[]').map((w) => [w.name, (localStorage.getItem(`crafty_world_save_${w.id}`) || '').length]),
-  says: ['title-start', 'title-continue', 'home-offer', 'home-screen-panel', 'title-notice', 'full-screen'].filter((id) => document.querySelector(`[data-testid="${id}"]`)),
+  says: ['title-start', 'title-continue', 'home-offer', 'home-screen-panel', 'title-notice', 'title-bring', 'full-screen'].filter((id) => document.querySelector(`[data-testid="${id}"]`)),
 });
 
 async function game(it) {
