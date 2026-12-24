@@ -1,0 +1,5 @@
+ok   title (16 s played in 30 s) {} {"steps":478}
+ok   first fight (37 s played in 17 s) {"weapon":"Mason's Maul","dug":0} {"steps":1125,"swings":27,"casts":13,"dodges":6,"heavies":1,"roars":1,"jumps":3,"metres":174}
+ok   first errand (74 s played in 5 s) {"level":3,"coins":66,"at":"12","left":16} {"steps":410,"jumps":6,"metres":47}
+       136s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":190,"metres":32}
