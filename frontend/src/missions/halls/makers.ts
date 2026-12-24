@@ -8,6 +8,7 @@ import { bake, type Hall } from './bake.ts';
 import type { Light } from './mason.ts';
 import { outlook, type Outlook } from './sight.ts';
 import { riftShapes } from '../rift/rock.ts';
+import { LOADS } from '../shapes.ts';
 import { giantSheet } from '../giant/giantSheet.ts';
 
 /** What hangs free and turns: no light is laid on it beforehand. */
@@ -34,4 +35,4 @@ export const SIGHTS = {
 } satisfies Record<string, () => Outlook>;
 export type HallName = keyof typeof HALLS;
 export type SightName = keyof typeof SIGHTS;
-export const WORKS = { ...HALLS, ...SIGHTS, rift: riftShapes, giantSheet };
+export const WORKS = { ...HALLS, ...SIGHTS, rift: riftShapes, giantSheet, ...LOADS };
