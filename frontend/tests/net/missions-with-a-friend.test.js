@@ -84,6 +84,32 @@ describe('the kneeling knight, with the host at home', () => {
   });
 });
 
+describe('a cave, with the host at home', () => {
+  it('has one sleeper for both, who wakes at a friend\'s feet, and pays whoever was there', async () => {
+    const { cavesNear } = await import('../../src/world/caves/where.ts'), { GUARD, WON, postOf, prizeOf } = await import('../../src/missions/caves/caves.ts'), { climateNoise } = await import('../../src/world/climate.ts');
+    const c = cavesNear(climateNoise(), 0, 0, 400).find((k) => k.id === 'home0'), post = postOf(c), way = c.nodes[c.hall - 2], ore = c.veins.find((v) => v.heart).ore;
+    g.guest.stand(way.x, way.y + 1.6, way.z);
+    g.run(2000);
+    expect(g.host.living('caves')).toHaveLength(1);
+    const [e] = g.guest.living('caves');
+    expect(e).toMatchObject({ type: 'oreheart', missionSleeps: true, passive: true, nameKey: `mission.cave.${ore}` });
+    expect(Math.hypot(e.position.x - post.x, e.position.z - post.z)).toBeLessThan(0.6);
+    g.guest.stand(post.x + 3.5, post.y + 1.6, post.z);
+    g.run(1000);
+    expect(e).toMatchObject({ missionSleeps: false, passive: false });
+    expect(e.staggerUntil - g.guest.now(), 'it strikes before it stands').toBeGreaterThan(GUARD.wakeMs - 1600);
+    expect(g.host.living('caves')[0].missionSleeps).toBe(false);
+    g.guest.GameMethods.damageMob(e.id, 50000, 'physical', 'player');
+    g.run(1500);
+    for (const b of [g.host, g.guest]) expect(b.store.getState().missions.caves[c.id]).toBe(WON);
+    const prize = prizeOf(c.tier, ore);
+    expect(g.guest.got.coins).toBe(prize.coins);
+    expect(g.host.got.coins ?? 0, 'the host was at home').toBe(0);
+    g.run(4000);
+    expect(g.guest.living('caves'), 'another came in its place').toHaveLength(0);
+  });
+});
+
 describe('the stands at home, with the host away', () => {
   it('bring a statue home for a friend who is there, once, for both', async () => {
     const { statuesNear } = await import('../../src/missions/secrets/statues.ts'), { HOME_RING } = await import('../../src/world/hubLayout.ts');

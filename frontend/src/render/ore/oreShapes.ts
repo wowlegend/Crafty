@@ -105,20 +105,20 @@ const MAKES: Record<number, () => OreShape> = {
     }
     return b.done();
   },
-  // Iron: broad copper-red blades, stacked and broken off at a slant.
+  // Iron: red-hot looking shards round one that stands over them, each cut to a long point.
   11() {
     const b = new Builder(), R = rolls(417);
-    foot(b, R, 0.5, '#4a3a34', '#6b5147');
-    for (const { at, way, off } of round(12, R, 0.36, 0.95)) {
-      const tall = (0.95 - off * 0.42) * (0.78 + R() * 0.4);
-      b.add(spear(0.09 + R() * 0.06, tall, R, 4, 0.8), at, way, tall, { from: paint('#8a2f1c'), to: paint('#ffb08c'), glow: [0.9, 0.42], metal: 0.45 });
+    foot(b, R, 0.44, '#7a5644', '#a07a60', 0.6);
+    for (const { at, way, off } of round(9, R, 0.38, 0.72)) {
+      const tall = (1.2 - off * 0.85) * (0.8 + R() * 0.4);
+      b.add(spear(0.1 + R() * 0.045, tall, R, 5, 0.42), at, way, tall, { from: paint('#6e1d0f'), to: paint('#ff9258'), glow: [0.5, 0.95], metal: 0.3 });
     }
     return b.done();
   },
   // Gold: nuggets of brass caught in spears of milk-white quartz.
   12() {
     const b = new Builder(), R = rolls(1213);
-    foot(b, R, 0.5, '#57504a', '#7a7067');
+    foot(b, R, 0.44, '#7d6f60', '#a39480', 0.6);
     for (const { at, way, off } of round(6, R, 0.36, 0.7)) {
       const tall = (0.95 - off * 0.45) * (0.85 + R() * 0.3);
       b.add(spear(0.12 + R() * 0.04, tall, R), at, way, tall, { from: paint('#d9c7a4'), to: paint('#fff6e4'), glow: [0.62, 0.3], metal: 0 });
@@ -132,7 +132,7 @@ const MAKES: Record<number, () => OreShape> = {
   // Diamond: a fan of long clear spears.
   13() {
     const b = new Builder(), R = rolls(2741);
-    foot(b, R, 0.46, '#3c4650', '#5b6b78');
+    foot(b, R, 0.42, '#5f6b75', '#8796a2', 0.6);
     for (const { at, way, off } of round(9, R, 0.36, 0.95)) {
       const tall = (1.15 - off * 0.6) * (0.8 + R() * 0.35);
       b.add(spear(0.1 + R() * 0.055, tall, R), at, way, tall, { from: paint('#1e8fc4'), to: paint('#dffaff'), glow: [1.0, 0.45], metal: 0 });
