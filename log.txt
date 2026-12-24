@@ -1,0 +1,15 @@
+ok   title (1 s played in 2 s) {} {"steps":23}
+ok   first fight (34 s played in 15 s) {"weapon":"Reaver"} {"steps":1024,"swings":34,"casts":9,"dodges":6,"roars":1,"metres":199}
+ok   first errand (77 s played in 4 s) {"level":4,"coins":75,"at":"10","left":16} {"steps":515,"jumps":7,"metres":55}
+       118s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":296,"metres":54}
+  ... works, 45 s: 3612 steps, {"at":[22.4,54.5,-7.7],"health":"245/245","alive":true,"level":4,"coins":78,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP works (23 s played in 72 s) {} {"steps":712,"metres":32}
+::warning title=The robot stopped at "works" the first time (keys)::3 blocks set and 1 of them broken again | {"at":[22.5,54.6,-7.5],"health":"245/245","alive":true,"level":4,"coins":78,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 708 steps, {"at":[18.7,53.6,-2.7],"health":"245/245","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (27 s played in 63 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":804,"jumps":1,"metres":36}
+ok   watchtower (11 s played in 3 s) {"metres":29,"steps":62,"health":245} {"steps":332,"jumps":3,"metres":76}
+ok   powers (1323 s played in 28 s) {"casts":8,"lit":4,"blows":1,"grown":1,"greats":0,"burst":3,"felled":2} {"steps":3716,"casts":8,"jumps":1,"metres":53}
+       1367s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys): 7 of 7 legs, 25 min of play in 1.9 min, "works" at the second try
