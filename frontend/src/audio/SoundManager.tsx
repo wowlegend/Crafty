@@ -430,7 +430,7 @@ export const useGameSounds = () => {
       else if (fightLine.hear) fightLine.hear.swing(moves.style, heavy ? 'charged' : 'light', null, landsIn || null);
       else playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14);
     },
-    playHit: () => playSound('hit:flesh', 0.93 + Math.random() * 0.14),
+    playHit: () => { if (!fightLine.hear) playSound('hit:flesh', 0.93 + Math.random() * 0.14); }, // the fight's own voices tell a wound from a blow (fightAudio.ts)
     playDefeat: () => playSound('defeat'),
     // UI foley (panel open/close) — subtle menu chrome responsiveness
     playUIOpen: () => playSound('uiOpen'),

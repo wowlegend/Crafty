@@ -35,3 +35,11 @@ it('a beast strikes with its own claws and weight, and no steel of the bag\'s ri
   const heavier = (form) => { useGameStore.setState({ activeBeastForm: form }); sounds.playSwing(false); return hear.swing.mock.lastCall[0]; };
   expect(heavier('arcane')).not.toBe(heavier('fire'));
 });
+
+it('a wound is heard once: the old voice of a blow is only for as long as the fight has none', () => {
+  sounds.playHit();
+  expect(old).toEqual(['hit:flesh']);
+  fightLine.hear = hear;
+  sounds.playHit();
+  expect(old).toEqual(['hit:flesh']);
+});
