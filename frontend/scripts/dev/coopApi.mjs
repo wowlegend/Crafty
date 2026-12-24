@@ -26,7 +26,7 @@ export function coopApi() {
       limit: () => true,
     });
     const upgrade = onUpgrade({ rooms, limit: () => true });
-    server.httpServer?.on('upgrade', (req, socket, head) => { if (req.url === '/api/relay') upgrade(req, socket, head); });
+    server.httpServer?.on('upgrade', (req, socket, head) => { if (/^\/api\/relay(\?|$)/.test(req.url)) upgrade(req, socket, head); });
     server.middlewares.use('/api/coop', async (req, res, next) => {
       try {
         const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
