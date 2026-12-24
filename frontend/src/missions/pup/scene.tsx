@@ -10,6 +10,7 @@ import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { TIERS } from '../../render/quality.js';
 import { lightningFlashRef } from '../../render/mood.js';
+import { TIMBER } from '../../world/structureColliders.ts';
 import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
 import { riding } from '../../pets/ride.ts';
 import { Post, Rock, Worn, type Look } from '../pieces.tsx';
@@ -190,7 +191,7 @@ function HollowLog({ at, yaw }: { at: At; yaw: number }) {
       <Worn geometry={MOUTH} position={[0, 0.85, -0.215]} rotation={[0, Math.PI, 0]} look={CUT} />
       <Post r={0.1} r1={0.2} h={0.9} sides={12} position={[1.12, 1.35, 1.1]} rotation={[0.3, 0, -0.9]} look={BARK_LOOK} />
       <Rock seed={2} position={[0, 1.78, 1.6]} scale={[0.95, 0.26, 2]} look={SNOW} />
-      <RigidBody type="fixed" colliders={false}>
+      <RigidBody type="fixed" colliders={false} userData={TIMBER}>
         {[-1.05, 1.05].map((x) => <CuboidCollider key={x} args={[0.15, 0.9, 1.8]} position={[x, 0.9, 1.6]} />)}
         <CuboidCollider args={[1.1, 0.12, 1.8]} position={[0, 1.95, 1.6]} />
         <CuboidCollider args={[1.1, 0.9, 0.15]} position={[0, 0.9, 3.4]} />

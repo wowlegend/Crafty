@@ -66,12 +66,14 @@ fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f 
   let uv = xz / ${COVER_SIZE}.; let shape = textureSampleLevel(shapes, smooth_, uv, 0.); let tip = textureSampleLevel(tips, smooth_, uv, 0.); let root = textureSampleLevel(roots, smooth_, uv, 0.);
   // where the ground is dry or cold whole tufts are missing
   if (shape.w * 1.15 < mix(d.z * .9, d.z, root.w) + .02) { return; } var tall = shape.z * 1.38 * mix(.72, 1.22, e.x); tall = tall / pow(1. + pow(tall / .85, 3.), 1. / 3.); if (g.z == 1u) { tall = min(tall * .45, .1); } if (tall < .025) { return; }
+  // which tuft stands here goes by what it grows to: sunk, it is the same one lower
+  let grows = tall;
   // and round a lens that stands behind the player: a blade before it is a third of the picture
   tall *= mix(1., smoothstep(.7, 2.2, length(vec3f(xz.x, groundAt(xz) + tall * .5, xz.y) - F.eye.xyz)), F.size.w); if (tall < .03) { return; }
   // the field sinks at its end into the plainer grass beyond
-  tall *= 1. - smoothstep(select(.72, .6, far), 1., (away + e.y * 1.5) / end); if (far) { tall *= smoothstep(.68, .92, (away + e.y * 1.5) / F.how.y); if (tall < .02) { return; } }
-  var kind = u32(e.z * 3.999); if (tall > .42) { kind = 8u + u32(e.z * 2.999); } else if (tall > .13) { kind = 4u + u32(e.z * 3.999); } if (tip.w > .55 && tall > .2 && e.w < .5) { kind = 11u + u32(e.z * 2.999); }
-  let own = bitcast<f32>(tufts[kind * 4u + 2u]); let up = clamp(tall / own, .35, 2.2); let wide = clamp(mix(up, 1.25, .55), .8, 1.7) * select(1., 2.5, far); let y = groundAt(xz); let at = vec3f(xz.x, y, xz.y); let reach = .4 * wide + tall;
+  tall *= 1. - smoothstep(select(.72, .6, far), 1., (away + e.y * 1.5) / end); if (far) { tall *= smoothstep(.68, .92, (away + e.y * 1.5) / F.how.y); } if (tall < .02) { return; }
+  var kind = u32(e.z * 3.999); if (grows > .42) { kind = 8u + u32(e.z * 2.999); } else if (grows > .13) { kind = 4u + u32(e.z * 3.999); } if (tip.w > .55 && grows > .2 && e.w < .5) { kind = 11u + u32(e.z * 2.999); }
+  let own = bitcast<f32>(tufts[kind * 4u + 2u]); let full = clamp(grows / own, .35, 2.2); let up = full * tall / grows; let wide = clamp(mix(full, 1.25, .55), .8, 1.7) * select(1., 2.5, far); let y = groundAt(xz); let at = vec3f(xz.x, y, xz.y); let reach = .4 * wide + tall;
   for (var i = 0; i < 4; i++) { if (dot(F.planes[i].xyz, at + vec3f(0., tall * .5, 0.)) + F.planes[i].w < -reach) { return; } }
   let dist = max(length(at - F.eye.xyz) - .3, .3); let px = tall * F.eye.w / dist; let count = f32(tufts[kind * 4u + 1u]); let keep = min(1., .0047 * wide * F.eye.w / dist / F.how.x); let many = max(6., count * keep);
   let lod = select(select(select(select(4u, 3u, px > 10.), 2u, px > 34.), 1u, px > 100.), 0u, dist < 1.6); let n2 = shape.xy * 2. - 1.;

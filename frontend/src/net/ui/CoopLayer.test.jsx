@@ -99,6 +99,19 @@ it('a controller goes over the greetings, takes one or puts them away, and says 
   delete document.elementFromPoint;
 });
 
+it('with the greetings up, a controller still casts by its left trigger', async () => {
+  const reader = new PadReader();
+  let clock = 0;
+  const hold = (...down) => act(async () => { reader.read({ id: 'Xbox', axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: down.includes(i), value: 0 })) }, clock += 16, 0.016, useGameStore.getState()); });
+  await mount();
+  await hold(B.left); await hold();
+  await hold(B.l2); await hold(B.l2, B.south); await hold();
+  expect([!!at('coop-emotes'), useGameStore.getState().activeSpell]).toEqual([true, 'fireball']);
+  setPadHeld(null);
+  await press('Digit3'); // and the numbers are the greetings' again
+  expect([at('coop-emotes'), useGameStore.getState().activeSpell]).toEqual([null, 'fireball']);
+});
+
 it('one whose line dropped can knock again; one whose friend closed the world can only go home', async () => {
   useCoop.setState({ status: 'ended', problem: 'lost' });
   await mount();
