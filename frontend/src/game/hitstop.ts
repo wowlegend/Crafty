@@ -19,7 +19,7 @@ export function worldTimeScale(now: number, hitstopUntil: number): 0 | 1 {
 
 /** One more hit of `ms` on top of the freeze in force, `cur`. It never shortens it. */
 export function stackHitstop(cur: { until: number; start: number }, now: number, ms: number): { until: number; start: number } {
-  if (ms <= 0) return cur;
+  if (!(ms > 0)) return cur;
   if (now >= cur.until) return { until: now + ms, start: now };
   return { until: Math.max(cur.until, Math.min(now + ms, cur.start + Math.max(HITSTOP_BURST_CAP_MS, ms))), start: cur.start };
 }

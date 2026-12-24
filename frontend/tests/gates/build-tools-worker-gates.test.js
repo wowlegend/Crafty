@@ -26,7 +26,7 @@ import { GameMethods } from '../../src/GameMethods.ts';
 //  - what the worker holds afterwards is read back cell by cell (update_block, which is not the path under test).
 //
 // WHAT THIS DOES NOT CHECK: the footprint's shape (tests/gates/build-footprint-gates.test.js), the build ray and the
-// player's body (tests/integration/place-clear-of-player-rapier.test.jsx, the chaos-play files), the panel
+// player's body (tests/integration/place-clear-of-player-rapier.test.jsx), the panel
 // (tests/gates/build-tools-table-gates.test.jsx), sounds and notices (tests/gates/place-executor-gates.test.jsx).
 //
 // Mutation-Proof: see the commit trailer.

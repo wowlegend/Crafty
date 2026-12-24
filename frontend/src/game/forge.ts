@@ -104,7 +104,7 @@ const holdsBlade = (state: Buyer, blade: Blade) => holds(state, 'weapon', blade)
 // A chest is the player's own store, so an item kept there is owned; with friends in the world it may be anyone's.
 const stores = (state: Buyer, item: ItemName) => {
   if (!state.chests || inSession()) return false;
-  for (const c of state.chests.values()) if (count(c.inventory?.[item]) > 0) return true;
+  for (const c of state.chests.values()) if (count(c?.inventory?.[item]) > 0) return true;
   return false;
 };
 const owns = (state: Buyer, slot: ArmourSlot | 'weapon', item: ItemName) => holds(state, slot, item) || stores(state, item);

@@ -16,7 +16,7 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
  * autosave, the real quest hook and the real death (store damagePlayer). The HUD, whose Respawn button calls the two
  * writers this test calls, the 3D scene and the title's vista are stood in for.
  * BLIND SPOT: where the origin spawn then stands the player (the Player loop's spawn branch with resumeSpawn null, the
- * same branch Respawn's teleport enters) is the e2e's and the chaos gate's, not this.
+ * same branch Respawn's teleport enters) is tests/gates/player-placement-gates.test.jsx's, not this.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
  *   D1 the save written while dead keeps the spot where the player fell      -> RED expected
