@@ -1,0 +1,144 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.092,
+   "real": 11.727,
+   "did": {
+    "steps": 124,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 29.106,
+   "real": 32.26829999999999,
+   "did": {
+    "steps": 882,
+    "swings": 16,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 151
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 59,
+    "at": "7",
+    "left": 16
+   },
+   "game": 67.821,
+   "real": 4.327,
+   "did": {
+    "steps": 237,
+    "metres": 53
+   },
+   "said": [
+    "108s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Militia Sword"
+   },
+   "game": 6.699,
+   "real": 2.7647000000000115,
+   "did": {
+    "steps": 203,
+    "metres": 37
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 4,
+    "broken": 4
+   },
+   "game": 21.846,
+   "real": 8.108,
+   "did": {
+    "steps": 662,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 30,
+    "steps": 61,
+    "health": 215
+   },
+   "game": 12.507,
+   "real": 4.819299999999989,
+   "did": {
+    "steps": 379,
+    "jumps": 3,
+    "metres": 82
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 8,
+    "lit": 3,
+    "blows": 0,
+    "grown": 3,
+    "greats": 1,
+    "burst": 3,
+    "felled": 1
+   },
+   "game": 1355.628,
+   "real": 48.727699999999984,
+   "did": {
+    "steps": 4716,
+    "casts": 8,
+    "jumps": 1,
+    "falls": 1,
+    "metres": 62
+   },
+   "said": [
+    "1521s put away for 20 minutes in a fight, and all stood as it was left",
+    "1537s fell: {\"at\":[5.2,52.9,-1.4],\"health\":\"0/215\",\"alive\":false,\"level\":3,\"coins\":69,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 1 m\",\"zombie 2.6 m\",\"zombie 5.4 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
