@@ -1,0 +1,70 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1199,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.59,
+   "real": 17.079,
+   "did": {
+    "steps": 230,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 31.713,
+   "real": 25.53679999999999,
+   "did": {
+    "steps": 961,
+    "swings": 17,
+    "casts": 7,
+    "dodges": 3,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 187
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     0,
+     -3
+    ],
+    "roseAt": [
+     3,
+     3
+    ],
+    "coinsLost": 0,
+    "mobs": 17
+   },
+   "game": 3.3,
+   "real": 0.9733999999999942,
+   "did": {
+    "steps": 100,
+    "falls": 1,
+    "metres": 7
+   },
+   "said": [
+    "61s fell: {\"at\":[-0.1,53.5,-2.6],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":52,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
