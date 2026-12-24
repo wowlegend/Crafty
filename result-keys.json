@@ -1,0 +1,97 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 41.71270000000018,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 38.445,
+   "real": 48.52789999999991,
+   "did": {
+    "steps": 1165,
+    "swings": 28,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 220
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 72,
+    "at": "11",
+    "left": 16
+   },
+   "game": 63.63,
+   "real": 2.4041999999999533,
+   "did": {
+    "steps": 110,
+    "jumps": 1,
+    "metres": 16
+   },
+   "said": [
+    "135s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Emberbrand"
+   },
+   "game": 11.253,
+   "real": 6.344800000000046,
+   "did": {
+    "steps": 341,
+    "metres": 56
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 55.289,
+   "did": {},
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}

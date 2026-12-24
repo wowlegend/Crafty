@@ -1,0 +1,12 @@
+brave 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":4,"storage":"2048 MB","worker":true,"sound":48000,"clock":0.1,"canvas":"made up a little","agent":"Chrome/159.0.0.0 Safari/537.36"}
+ok   title (0 s played in 42 s) {} {"steps":15}
+  ... first fight, 45 s: 1059 steps, {"at":[-5.8,51.4,20.3],"health":"210/210","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (38 s played in 49 s) {"weapon":"Emberbrand","dug":0} {"steps":1165,"swings":28,"casts":9,"dodges":4,"roars":1,"jumps":1,"metres":220}
+ok   first errand (64 s played in 2 s) {"level":4,"coins":72,"at":"11","left":16} {"steps":110,"jumps":1,"metres":16}
+       135s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 6 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Emberbrand"} {"steps":341,"metres":56}
+  ... save and reload, 51 s: 0 steps, {"at":[11.3,53,-5.1],"health":"265/265","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (20 s played in 55 s) {"moved":0} {}
+  drawn by WebGPU
+
+robot (keys, dice 1): 5 of 5 legs, 2 min of play in 2.6 min
