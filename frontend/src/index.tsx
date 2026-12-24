@@ -70,6 +70,7 @@ import { robotEyes } from './robotEyes.ts';
 import { surely } from './utils/late.ts';
 import { keepPageAtTop } from './utils/pageTop.ts';
 import { isTextEntry } from './input/textEntry.ts';
+import { spare, worldSeen } from './utils/turns.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.ts';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
@@ -98,7 +99,12 @@ function boot(installSeam: (() => void) | null) {
   // while the title draws: only the world's scene waits for it (ui/lazyScene.js).
   startGame(ReactDOM.createRoot(document.getElementById('root')!));
   startTerrain(); // the ground of that world, built while the scene's code is still arriving
-  // The First Night's chunk, fetched once that world is built (night/nightLoader.js).
+  // From here on what gets the game ready takes turns once there is a picture to hold up (utils/turns.ts).
+  const seen = ({ isSpawnChunkLoaded, worldDrawn }: ReturnType<typeof useGameStore.getState>) => isSpawnChunkLoaded && worldDrawn;
+  worldSeen(seen(useGameStore.getState()));
+  useGameStore.subscribe((s, was) => { if (seen(s) !== seen(was)) worldSeen(seen(s)); });
+  // The First Night's chunk, fetched once that world is built (night/nightLoader.js). It and the missions wait for nobody: a
+  // game may be saved at dusk, or behind a mission's shut door.
   loadNightWhenBuilt();
   // The creature roster's chunk, fetched the same way (creatures/creatureLoader.js).
   loadNightWhenBuilt(useGameStore, surely(loadCreatures));
@@ -107,7 +113,7 @@ function boot(installSeam: (() => void) | null) {
   // The ship's, the same way (ship/loader.ts).
   loadNightWhenBuilt(useGameStore, loadShipSurely);
   // Fishing's (fishing/fishingLoader.js).
-  loadNightWhenBuilt(useGameStore, loadFishingSurely);
+  loadNightWhenBuilt(useGameStore, () => spare().then(loadFishingSurely));
 }
 
 // A `?lookbook=1` page boots when the seam's chunk arrives; if that fetch fails the page stops with the error, and only

@@ -1,0 +1,26 @@
+// readModel.ts: a model's file, fetched, then unpacked in a frame of its own (utils/turns.ts). three's GLTFLoader rides here, so only lazily loaded
+// modules import this one.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './modelDecoder.ts';
+import { turn } from '../utils/turns.ts';
+
+/** Unpacks a file that has come in a frame of its own. */
+class Reader extends GLTFLoader {
+  override parse(...file: Parameters<GLTFLoader['parse']>) { turn().then(() => super.parse(...file)).catch((error) => file[3]?.(error)); }
+}
+/** What reads the game's models: they are packed with EXT_meshopt_compression. */
+export const modelReader = () => new Reader().setMeshoptDecoder(MeshoptDecoder);
+export const readModel = (url: string) => modelReader().loadAsync(url);
+
+/** `size` numbers a vertex out of `a`, as it means them: a byte that stands for a fraction is that fraction. A village has a hundred thousand
+ *  corners, and three's getComponent takes seven times as long over them. */
+export function numbersOf(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size = a.itemSize): Float32Array<ArrayBuffer> {
+  const laced = 'data' in a, from = laced ? a.data.array : a.array, stride = laced ? a.data.stride : a.itemSize, first = laced ? a.offset : 0;
+  const signed = from instanceof Int8Array || from instanceof Int16Array;
+  const by = a.normalized ? 1 / (2 ** (from.BYTES_PER_ELEMENT * 8 - (signed ? 1 : 0)) - 1) : 1;
+  const out = new Float32Array(a.count * size);
+  for (let i = 0, o = 0; i < a.count; i++) for (let k = 0, at = first + i * stride; k < size; k++, o++, at++) out[o] = from[at] * by;
+  if (a.normalized && signed) for (let o = 0; o < out.length; o++) if (out[o] < -1) out[o] = -1;
+  return out;
+}
