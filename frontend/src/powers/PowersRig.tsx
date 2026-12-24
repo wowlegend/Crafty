@@ -41,6 +41,7 @@ import { fooled, stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
 import { callOff, carryStep, clearSpells, held, hooks, playerBody, press, release, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
+import { unleashed } from './unleashed.ts';
 import { forget, shows, tellAgain, tells, type Told } from './mirror.ts';
 import type { PlayerId } from '../net/messages.ts';
 import { makeStructureProbe } from '../world/structureColliders.ts';
@@ -61,6 +62,8 @@ export interface PowersDoor {
   met(e: Mob, way: Way, b?: Blow): void;
   done(landed: boolean, b?: Blow): void;
   dodging(on: boolean): void;
+  /** The player's blow that was held for, `held` stages long, has gone as far as its blade does, from the soles at `at` going `way` (unleashed.ts). */
+  unleashed(held: number, at: Point, way: Flat): void;
   awaken(): boolean;
   /** A blow of `by` was parried, or dodged at the last moment; `from` where it came from, when nobody's hand was on it. */
   parried(by: Mob | null, from?: Flat | null): void;
@@ -122,7 +125,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { if (n === undefined) held = CAST.indexOf(inHand()); press(CAST[n ?? held!]); },
       release(n) { if (n !== undefined) release(CAST[n]); else if (held !== null) { release(CAST[held]); held = null; } },
-      releaseAll: callOff, down, meets, met, done, dodging, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, tells, tellAgain, shows, forget,
+      releaseAll: callOff, down, meets, met, done, dodging, unleashed, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, tells, tellAgain, shows, forget,
       rest() { awake.until = Math.min(awake.until, worldNow()); },
       body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },

@@ -13,6 +13,8 @@
 /* the binding on its way back, and how far a great blow has charged */
 .fp-sweep { position: absolute; inset: 0; border-radius: 50%; opacity: 0; }
 .fp-charge { position: absolute; inset: -4px; border-radius: 50%; opacity: 0; -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask-image: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+/* the great blow is as full as it gets */
+.fp-charge[data-full='true'] { inset: -8px; background: #fff !important; animation: fp-full 220ms ease-out; }
 /* the hand, dark while there is nothing to put or open */
 .fp-use { transition: opacity 160ms; } .fp-use[data-lit='false'] { opacity: 0.45; }
 /* The elements to choose from, up while the thumb is on the button and a while after: dark enough to read over anything, the one in hand filled with its
@@ -29,5 +31,6 @@
 @keyframes fp-open { from { opacity: 0; transform: scale(0.5); } }
 @keyframes fp-in { from { opacity: 0; transform: scale(0.2); } }
 @keyframes fp-burn { 50% { box-shadow: inset 0 0 0 2px #FFD9AE, 0 0 50px rgb(var(--ui-ember)); } }
+@keyframes fp-full { from { transform: scale(1.35); } }
 @keyframes fp-call { to { transform: scale(1.07); } }
-@media (prefers-reduced-motion: reduce) { .fp, .fp-petal, .fp-took { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .fp, .fp-charge, .fp-petal, .fp-took { animation: none !important; } }
