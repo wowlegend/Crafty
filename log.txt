@@ -1,0 +1,8 @@
+ok   title (1 s played in 6 s) {} {"steps":16}
+  ... anything goes, 45 s: 545 steps, {"at":[247.3,89.3,-118.3],"health":"325/325","alive":true,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-7.3,2.4,20.7],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4551 steps, {"at":[157.3,55.3,-75.1],"health":"270/310","alive":true,"level":7,"coins":1472,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (201 s played in 106 s) {"where":"mirror","acts":378,"buttons":101,"panels":"Powers Controls Settings WorldManager BuildingTools Achievements Inventory FieldGuide QuestLog Credits","falls":0} {"steps":6097,"jumps":1,"metres":754}
+       7s presses anything at mirror
+ok   save and reload (20 s played in 18 s) {"moved":0} {}
+
+robot (keys, dice 1188): 3 of 3 legs, 4 min of play in 2.1 min

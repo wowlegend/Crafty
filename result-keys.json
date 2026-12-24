@@ -1,0 +1,55 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1188,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 5.581,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 378,
+    "buttons": 101,
+    "panels": "Powers Controls Settings WorldManager BuildingTools Achievements Inventory FieldGuide QuestLog Credits",
+    "falls": 0
+   },
+   "game": 201.201,
+   "real": 105.7833,
+   "did": {
+    "steps": 6097,
+    "jumps": 1,
+    "metres": 754
+   },
+   "said": [
+    "7s presses anything at mirror"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 17.631,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
