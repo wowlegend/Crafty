@@ -24,6 +24,7 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 - **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. One file a theme, one boot a file: a new check
   joins its theme's file as a `test.step`, and another size is a `setViewportSize`, not another boot. One that reads no pixel
   says `test.use({ lean: 'blind' })`: it draws nothing, and any of twenty Linux machines plays it. What draws waits for a Mac.
+  A spec that sees that nobody could play says it with `UNPLAYABLE` (`_boot.js`): the guard takes a landing back for that and for what throws, and only names the rest.
   `full.yml` runs them all on main. A landing waits only for the robot's title, first fight and reload, by keys and by fingers
   (`ci.yml`), half a minute of play: add nothing to it.
 

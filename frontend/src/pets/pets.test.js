@@ -17,7 +17,7 @@ describe('a name for the pup', () => {
   it('takes the names people give, and the ones a blunt search would refuse', () => {
     for (const n of ['Rex', 'Cassie', 'Dickens', 'Assam', 'Shitake', 'Bass', 'Cassandra', 'Hello', 'Titan', 'Classy', 'Grape', 'Skipper', 'Peacock', 'Hancock', 'Essex', 'Hellen', 'Scoop', 'Mr Whiskers', 'Jean-Luc', "D'Artagnan", 'Zoë', 'Łukasz', 'Kiki', 'Bobo',
       'Max 2', 'Coco', 'Poppy', 'Pippin', 'Nico', 'Snigger', '小草', '草莓', '阿黄', '旺财', '大宝', '妈妈的宝', '马克', '雪球', '黑鸡蛋', 'ポチ', '몽이', 'Barsik', 'Шарик',
-      'Shitou', 'Xiaoshitou', 'Fuku', 'Fukuda', 'Fukushima', 'Kinoshita', 'Ashitaka', 'Ishita', 'Harshit', 'Shital', 'Nazir', 'Nazia', 'Ignazio', 'Swanky', 'Push It', 'Rabbit Chow', 'Phuket', 'Pussycat', 'Kunta', '尼玛扎西', '扎西尼玛', '你妈妈', '滚滚', '大便当', '曹操', '小A', ...NAME_IDEAS.en, ...NAME_IDEAS['zh-CN']]) {
+      'Shitou', 'Xiaoshitou', 'Fuku', 'Fukuda', 'Fukushima', 'Kinoshita', 'Ashitaka', 'Ishita', 'Harshit', 'Shital', 'Nazir', 'Nazia', 'Ignazio', 'Swanky', 'Push It', 'Rabbit Chow', 'Phuket', 'Pussycat', 'Kunta', '尼玛扎西', '扎西尼玛', '你妈妈', '滚滚', '大便当', '曹操', '袅袅', '小袅', '小A', ...NAME_IDEAS.en, ...NAME_IDEAS['zh-CN']]) {
       expect(checkName(n), n).toEqual({ ok: true, name: n });
     }
   });

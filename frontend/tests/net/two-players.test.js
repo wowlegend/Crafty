@@ -1104,6 +1104,79 @@ const state = ({ S, mobs }) => {
   return JSON.parse(JSON.stringify({ blocks: [...s.worldBlocks], chests: [...s.chests], missions: s.missions, siege: s.siege, lit: s.litShrines, hearth: s.hearthLit, boss: [s.bossActive, s.bossHealth, s.gameWon], night: s.nightCount, bag: s.inventory, health: s.playerHealth, level: s.level, coins: s.coins, mobs: mobs().map((e) => [e.id, e.health, e.type]) }));
 };
 
+describe('when the line of two who play by the relay breaks', () => {
+  /** As net/relay.ts goes through a break: the states are gone, and every word comes at once when the line is whole again. */
+  function breakLine({ host, friend }) {
+    const ends = [host.game.session.currentPlay().link(friend.at().id), friend.game.session.currentPlay().link(0)], kept = [];
+    const was = ends.map((l) => [l.onMessage, l.onFast]);
+    ends.forEach((l, i) => { l.mends = l.mending = true; l.onMessage = (m) => kept.push(() => was[i][0](m)); l.onFast = () => {}; });
+    return () => { ends.forEach((l, i) => { l.mending = false; [l.onMessage, l.onFast] = was[i]; }); for (const word of kept) word(); return kept.length; };
+  }
+
+  it('what the friend put away, dug, built and struck meanwhile, and far from where they stood, is done once it is whole; both are shown the break', async () => {
+    const { host, friend } = w, ids = Array.from({ length: 12 }, (_, i) => host.spawn('zombie', 8 + (i % 4), Math.floor(i / 4)));
+    await chests(w, CHEST);
+    friend.give('Diamond', 3);
+    for (const id of ids) Object.assign(host.mob(id), { maxHealth: 5000, health: 5000 });
+    await w.seconds(1);
+    const was = census(w), mend = breakLine(w), life = () => ids.reduce((sum, id) => sum + host.mob(id).health, 0), whole = life();
+    for (let i = 0; i < 100; i++) { for (const id of ids) if (friend.mob(id)) friend.game.methods.GameMethods.damageMob(id, 3, 'fireball', 'player-dot'); await w.seconds(0.1); }
+    friend.put(CHEST, 'Diamond', 3);
+    friend.go({ x: 150, z: 0 });
+    const y = Math.floor(friend.at().y), cells = Array.from({ length: 900 }, (_, i) => [`${135 + (i % 30)}_${y}_${Math.floor(i / 30) - 15}`, 3]);
+    for (let i = 0; i < 900; i += 300) friend.S().setWorldBlocks(new Map([...friend.S().worldBlocks, ...cells.slice(i, i + 300)]));
+    await w.seconds(0.5);
+    expect([host.coop().mending, friend.coop().mending]).toEqual([[friend.at().id], [0]]);
+    expect(mend(), 'more words than a second is allowed').toBeGreaterThan(1000);
+    await w.seconds(1);
+    expect(wrong(w, was), 'made or lost').toEqual([]);
+    expect(host.chest(CHEST).Diamond).toBe(3);
+    for (const p of w.both) expect(cells.filter(([k, v]) => p.S().worldBlocks.get(k) !== v), p.name).toEqual([]);
+    expect(whole - life(), 'twelve monsters burned for ten seconds').toBeGreaterThan(0.95 * 12 * 100 * 3);
+    expect([host.coop().mending, friend.coop().mending]).toEqual([[], []]);
+  });
+
+  it.each([['the line is given up', 'lost', 'lost'], ['the relay\'s day is used up', 'relay', 'spent'], ['the friend goes home', 'left', null]])('and when %s instead, what was on its way is back in their bag, and the host is told how they went', async (_, why, news) => {
+    const { host, friend } = w;
+    await chests(w, CHEST);
+    friend.give('Diamond', 3);
+    await w.seconds(0.5);
+    const was = census(w), ends = [host.game.session.currentPlay().link(friend.at().id), friend.game.session.currentPlay().link(0)];
+    breakLine(w);
+    friend.put(CHEST, 'Diamond', 3);
+    await w.seconds(0.5);
+    if (why === 'left') friend.game.session.leaveWorld();
+    else for (const l of ends) { l.spent = why === 'relay'; l.close(); }
+    await w.seconds(0.5);
+    expect(friend.coop().problem).toBe(why);
+    expect(wrong(w, was).filter((line) => line.includes(' became ')), 'made or lost').toEqual([]);
+    if (news) expect(host.coop().news.kind).toBe(news);
+  });
+
+  it('nothing is there twice when it is whole again just after the friend went home', async () => {
+    const { host, friend } = w;
+    await chests(w, CHEST);
+    friend.give('Diamond', 3);
+    await w.seconds(0.5);
+    const was = census(w), mend = breakLine(w);
+    friend.put(CHEST, 'Diamond', 3);
+    await w.seconds(3);
+    friend.game.session.leaveWorld();
+    await w.seconds(0.1);
+    mend();
+    await w.seconds(0.5);
+    expect(host.coop().friends).toEqual([]);
+    expect(wrong(w, was).filter((line) => line.includes(' became ')), 'made or lost').toEqual([]);
+  });
+
+  it('and a flood is a flood by the relay too', async () => {
+    const { host, friend } = w, link = friend.game.session.currentPlay().link(0);
+    host.game.session.currentPlay().link(friend.at().id).mends = true;
+    for (let i = 0; i < 10000; i++) link.send({ t: 'emote', k: 'wave' });
+    expect(await w.until(() => !host.coop().friends.length)).toBe(true);
+  });
+});
+
 describe('a friend\'s browser that says anything', () => {
   it('changes nothing with words that are not words of the game\'s', async () => {
     const { host, friend } = w;

@@ -94,7 +94,7 @@ export function traceBeam(source: { at: P; dir: P }, { mirrors = [], eyes = [], 
     for (const e of eyes) { const hit = passes(o, d, e.at, e.r ?? TOUCH); if (hit) nearer({ t: hit.t - EYE_DEPTH }, () => { out.lit.add(e.id); return false; }); }
     if (holder && holder !== skip) nearer(passes(o, d, holder.at, holder.r ?? BODY_M), () => { out.held = true; skip = holder; o = { ...holder.at }; d = holder.look; return true; });
     const to = { x: o.x + d.x * end, h: o.h + d.h * end, z: o.z + d.z * end };
-    for (const b of bodies) { const hit = passes(o, d, b.at, b.r ?? BODY_M); if (hit && hit.t < end + 0.5) { out.bodies.add(b.id); if (skip === holder) out.thrown.add(b.id); } }
+    for (const b of bodies) { const hit = passes(o, d, b.at, b.r ?? BODY_M); if (hit && hit.t < end + 0.5) { out.bodies.add(b.id); if (holder && skip === holder) out.thrown.add(b.id); } }
     out.segments.push({ from: o, to });
     left -= end;
     if (!(met as (() => boolean) | null)?.()) break;

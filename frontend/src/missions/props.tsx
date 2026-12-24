@@ -42,13 +42,14 @@ const PRIZE_MS = 5200;
 const RAYS = [0, 1, 2, 3, 4, 5, 6];
 /** What was in the chest, held up in its own light for everyone to see: it climbs out turning, hangs, and is taken. */
 function Prize({ glow, children }: { glow: string; children: ReactNode }) {
-  const all = useRef<THREE.Group>(null), item = useRef<THREE.Group>(null), rays = useRef<THREE.Group>(null), from = useRef(worldNow());
+  const all = useRef<THREE.Group>(null), item = useRef<THREE.Group>(null), rays = useRef<THREE.Group>(null), light = useRef<{ intensity: number }>(null), from = useRef(worldNow());
   useFrame(() => {
     const k = (worldNow() - from.current) / PRIZE_MS;
-    if (!all.current || !item.current || !rays.current) return;
+    if (!all.current || !item.current || !rays.current || !light.current) return;
     all.current.visible = k < 1;
+    const up = 1 - (1 - Math.min(1, k / 0.3)) ** 3, out = Math.min(1, Math.max(0, (k - 0.86) / 0.14));
+    light.current.intensity = 9 * (1 - out); // a lamp of the pool is lent by its brightness, hidden or not
     if (k >= 1) return;
-    const up = 1 - (1 - Math.min(1, k / 0.3)) ** 3, out = Math.max(0, (k - 0.86) / 0.14);
     item.current.position.y = 0.5 + 1.5 * up + 0.05 * Math.sin(k * 20);
     item.current.rotation.y = k * 9;
     item.current.scale.setScalar(Math.max(0.001, up * (1 - out)));
@@ -62,7 +63,7 @@ function Prize({ glow, children }: { glow: string; children: ReactNode }) {
       <group ref={rays}>
         {RAYS.map((i) => <mesh key={i} rotation={[0, 0, (i / RAYS.length) * Math.PI * 2]} material={shaft(glow)} geometry={SHAFT} />)}
       </group>
-      <PooledLight position={[0, 2, 0]} intensity={9} distance={12} color={glow} />
+      <PooledLight ref={light} position={[0, 2, 0]} intensity={9} distance={12} color={glow} />
     </group>
   );
 }
