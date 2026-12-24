@@ -14,6 +14,7 @@ import { subscribeEventSounds } from './soundEvents.ts';
 import { canSound, installAudioRecovery, wakeContext } from './audioRecovery.ts';
 import { pickVoice, breakVoice, placeVoice, roomFor, type Bank } from './voicePick.ts';
 import type { PlaySpatial, VoiceName } from './voiceNames.ts';
+import { shown } from '../utils/turns.ts';
 
 type Place = Parameters<PlaySpatial>[1];
 type Make = Parameters<typeof holdVoice>[2];
@@ -310,13 +311,13 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   };
   const wantsRecorded = () => !/[?&]sfx=synth(?:&|$)/.test(window.location.search);
 
-  // The recorded bank comes with the first gesture, so boot and the title carry none of its half megabyte. `?sfx=synth`
+  // The recorded bank comes after the first gesture and the world's first picture: its megabyte would share the line with that. `?sfx=synth`
   // keeps the synth voices, to hear one against the other. Without it no creature cries out, so it is asked for until it comes.
   const primeRecordedVoices = (wait = 5000) => {
     const ctx = audioContext.current;
     if (!ctx || recordedFor.current === ctx || !wantsRecorded()) return;
     recordedFor.current = ctx;
-    import('./recordedVoices.ts')
+    shown().then(() => import('./recordedVoices.ts'))
       .then((m) => m.loadRecordedVoices(ctx, sounds.current))
       .catch(() => 0)
       .then((takes) => {
@@ -333,7 +334,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     if (!masterBusRef.current) return;
     const { input, world, music } = masterBusRef.current;
     fightFor.current = ctx;
-    import('./fightAudio.ts')
+    shown().then(() => import('./fightAudio.ts'))
       .then((m) => m.openFightAudio({ ctx, out: input, music: music.gain, world: world.gain }, {
         ear: () => useGameStore.getState().gameCamera?.position.toArray() ?? null,
         health: () => useGameStore.getState().maxHealth,
