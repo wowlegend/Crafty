@@ -15,7 +15,7 @@ import { join, resolve } from 'node:path';
 import { cardOf, delay, launch, serveBuild } from '../../scripts/perf/_page.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
-const OUT = resolve(arg('out', 'phone-out')), MEASURE = process.argv.includes('--measure'), TRACE = process.argv.includes('--trace'); // who was busy, thread by thread, until the world showed
+const OUT = resolve(arg('out', 'phone-out')), MEASURE = process.argv.includes('--measure');
 /** An ordinary mobile line. */
 const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThroughput: (5 * 1e6) / 8, latency: 60 };
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
@@ -94,7 +94,7 @@ function whoWasBusy(trace, zero, pressed, until) {
   return rows.sort((a, b) => b[0] - a[0]).slice(0, 14).map(([, r]) => `    ${r}`).join('\n');
 }
 
-async function visit(url, waits, shoot) {
+async function visit(url, waits, shoot = async () => {}, traced = false) {
   console.log(`the programs this Mac has built: ${forgetPrograms()}`);
   // A browser of its own: the last one's card remembers what it built.
   const browser = await launch({ free: false });
@@ -111,7 +111,7 @@ async function visit(url, waits, shoot) {
     cdp.on('Network.requestWillBeSent', (e) => { zero ||= e.timestamp; open.set(e.requestId, { name: e.request.url.split('/').slice(3).join('/').slice(0, 60), from: (e.timestamp - zero) * 1000 }); });
     cdp.on('Network.loadingFinished', (e) => { const r = open.get(e.requestId); if (r) reqs.push({ ...r, done: (e.timestamp - zero) * 1000, bytes: e.encodedDataLength }); });
     const now = () => page.evaluate(() => performance.now());
-    if (TRACE) await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline', 'v8', 'gpu', 'gpu.dawn', 'viz', 'cc', 'loading', 'disabled-by-default-gpu.dawn', 'blink', 'media', 'audio', 'ipc', 'blink.user_timing'] });
+    if (traced) await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline', 'v8', 'gpu', 'gpu.dawn', 'viz', 'cc', 'loading', 'disabled-by-default-gpu.dawn', 'blink', 'media', 'audio', 'ipc', 'blink.user_timing'] });
     await page.goto(url, { waitUntil: 'commit' });
     await page.waitForFunction(() => {
       const b = document.querySelector('[data-testid="title-start"]'), r = b?.getBoundingClientRect();
@@ -123,10 +123,10 @@ async function visit(url, waits, shoot) {
     await page.touchscreen.tap(...await page.evaluate(() => { const r = document.querySelector('[data-testid="title-start"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
     await page.waitForFunction(() => document.querySelector('canvas') && !document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]'), null, { timeout: 90000 });
     const world = await now();
-    if (TRACE) {
+    if (traced) {
       const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
       const mark = trace.find((e) => e.name === 'crafty:pressed'), from = mark.ts - pressed * 1000;
-      console.log(whoWasBusy(trace, from, pressed, world));
+      return whoWasBusy(trace, from, pressed, world);
     }
     await shoot(page, 'world');
     // A thumb on the stick, ahead, as anyone's is.
@@ -162,5 +162,7 @@ try {
     for (const what of over) { console.log(process.env.GITHUB_ACTIONS && !MEASURE ? `::error title=A first visit, Start pressed ${who}::${what}` : `OVER ${what}`); bad += 1; }
   }
   writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify(results, null, 1));
+  // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile.
+  console.log(`Start pressed at once, looked at thread by thread until the world showed:\n${await visit(server.url, 0, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
 } finally { server.close(); }
 process.exit(bad && !MEASURE ? 1 : 0);
