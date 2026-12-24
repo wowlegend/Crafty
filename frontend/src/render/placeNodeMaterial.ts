@@ -1,6 +1,6 @@
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
-  Fn, If, attribute, varying, mat3, uniform, uniformArray, texture, vec2, vec3, vec4, float, int, sin, atan, fract, floor, dot, length, mix, max, min, clamp, smoothstep, abs,
+  Fn, If, attribute, varying, mat3, uniform, uniformArray, texture, vec2, vec3, vec4, float, int, sin, atan, fract, dot, length, mix, max, min, clamp, smoothstep, abs,
   cross, normalize, sign, select, positionGeometry, positionLocal, positionView, normalGeometry, normalLocal, normalViewGeometry, modelWorldMatrix,
   cameraPosition, dFdx, dFdy, time, step,
 } from 'three/tsl';
@@ -12,6 +12,7 @@ import { hearthGlowRef } from './hearthGlow.ts';
 import { opens } from './seeThroughNode.ts';
 import { wearGold } from './mendedGoldNode.ts';
 import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
+import { cloths } from '../world/farLandMaps.ts';
 import type { Node } from 'three/webgpu';
 import type { Float, Tint, Vec3, Vec4 } from '../types/nodes.ts';
 
@@ -32,14 +33,11 @@ const COURSE = 1.3;
 const IRON = 6, MOSS = 7, ROCK = 2, CLIFF = 3, BARK = 4;
 
 const hash3 = (p: Vec3) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
-const noise3 = Fn(([p]: [Vec3]) => {
-  const i = floor(p);
-  const f = fract(p);
-  const w = f.mul(f).mul(f.mul(-2).add(3));
-  const x0 = mix(mix(hash3(i), hash3(i.add(vec3(1, 0, 0))), w.x), mix(hash3(i.add(vec3(0, 1, 0))), hash3(i.add(vec3(1, 1, 0))), w.x), w.y);
-  const x1 = mix(mix(hash3(i.add(vec3(0, 0, 1))), hash3(i.add(vec3(1, 0, 1))), w.x), mix(hash3(i.add(vec3(0, 1, 1))), hash3(i.add(vec3(1, 1, 1))), w.x), w.y);
-  return mix(x0, x1, w.z).mul(2).sub(1);
-});
+/** Weather on a wall: blotches some three metres wide in x, flecks of half a metre in y, about -1 to 1 each. The painter's cloth (world/farTextures.ts)
+ *  read aslant, so that no wall looks along its threads. */
+const blotches = (p: Vec3) => { const c = texture(cloths.cloth, vec2(p.x.sub(p.y.mul(0.71)), p.z.sub(p.y.mul(0.83))).div(13.5)); return vec2(c.r, c.b).sub(0.5).mul(vec2(2.4, 2.2)); };
+/** Where rain runs down it, the same. */
+const runs = (p: Vec3) => texture(cloths.cloth, vec2(p.x.add(p.z.mul(0.83)).div(21), p.y.div(190).add(p.z.sub(p.x).div(97)))).b.sub(0.5).mul(2.2);
 
 const COLD = new THREE.Color('#A9C4E4');
 const SNOW = new THREE.Color('#E9EFF7');
@@ -176,16 +174,19 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
         bend.assign(before.add(bend.mul(close)));
       });
       // WALLS LAID IN COURSES, each stone of its own tone, its edges worn round and the joint between two dark.
-      const up58 = max(p.y.add(9).div(67), 0), mid = axis.xy.add(axis.zw.mul(up58.pow(1.15))), out = p.xz.sub(mid).toVar(), round = laidUp.x.greaterThan(0);
-      const v = p.y.add(sin(p.y.mul(0.9)).mul(0.22)).div(COURSE).toVar(), row = v.floor().toVar();
-      const flat = abs(dot(facetUp, vec3(1, 0, 0))).greaterThan(abs(facetUp.z)), run = select(round, atan(out.y, out.x).div(Math.PI * 2).mul(laidUp.x), select(flat, p.z, p.x).div(2.1)).add(row.mul(0.5)).add(hash3(vec3(row, 3, 7)).mul(0.34)).toVar();
-      const stoneNo = run.floor().toVar(), wide = select(round, length(out).mul(Math.PI * 2).div(max(laidUp.x, 1)), float(2.1));
-      const inU = float(0.5).sub(abs(run.sub(stoneNo).sub(0.5))).mul(wide), inV = float(0.5).sub(abs(v.sub(row).sub(0.5))).mul(COURSE);
-      const wall = select(laidUp.x.equal(0), float(0), smoothstep(laidUp.y, laidUp.y.add(0.4), p.y)).mul(select(layer.equal(CLIFF), float(1), float(0))).mul(smoothstep(0.85, 0.6, abs(facetUp.y))).toVar();
-      const gap = smoothstep(0.15, 0.015, min(inU, inV).add(colour.y.sub(1).mul(0.06))).mul(wall).mul(float(1).sub(smoothstep(70, 190, far))).toVar();
+      const gap = float(0).toVar();
+      If(laidUp.x.notEqual(0).and(layer.equal(CLIFF)).and(p.y.greaterThan(laidUp.y)).and(abs(facetUp.y).lessThan(0.85)).and(far.lessThan(700)), () => {
+        const up58 = max(p.y.add(9).div(67), 0), mid = axis.xy.add(axis.zw.mul(up58.pow(1.15))), out = p.xz.sub(mid).toVar(), round = laidUp.x.greaterThan(0);
+        const v = p.y.add(sin(p.y.mul(0.9)).mul(0.22)).div(COURSE).toVar(), row = v.floor().toVar();
+        const flat = abs(facetUp.x).greaterThan(abs(facetUp.z)), run = select(round, atan(out.y, out.x).div(Math.PI * 2).mul(laidUp.x), select(flat, p.z, p.x).div(2.1)).add(row.mul(0.5)).add(hash3(vec3(row, 3, 7)).mul(0.34)).toVar();
+        const stoneNo = run.floor().toVar(), wide = select(round, length(out).mul(Math.PI * 2).div(max(laidUp.x, 1)), float(2.1));
+        const inU = float(0.5).sub(abs(run.sub(stoneNo).sub(0.5))).mul(wide), inV = float(0.5).sub(abs(v.sub(row).sub(0.5))).mul(COURSE);
+        const wall = smoothstep(laidUp.y, laidUp.y.add(0.4), p.y).mul(smoothstep(0.85, 0.6, abs(facetUp.y))).toVar();
+        gap.assign(smoothstep(0.15, 0.015, min(inU, inV).add(colour.y.sub(1).mul(0.06))).mul(wall).mul(float(1).sub(smoothstep(70, 190, far))));
+        const no = hash3(vec3(select(round, stoneNo.add(laidUp.x.mul(4)).mod(max(laidUp.x, 1)), stoneNo), row, 1));
+        colour.mulAssign(mix(vec3(1), mix(vec3(0.8, 0.81, 0.86), vec3(1.16, 1.12, 1.03), no), wall.mul(float(1).sub(smoothstep(300, 700, far)))).mul(gap.mul(gap).mul(0.62).oneMinus()));
+      });
       bend.addAssign(along(dFdx(gap), dFdy(gap)).mul(0.07));
-      const no = hash3(vec3(select(round, stoneNo.add(laidUp.x.mul(4)).mod(max(laidUp.x, 1)), stoneNo), row, 1)).toVar();
-      colour.mulAssign(mix(vec3(1), mix(vec3(0.8, 0.81, 0.86), vec3(1.16, 1.12, 1.03), no), wall.mul(float(1).sub(smoothstep(300, 700, far)))).mul(gap.mul(gap).mul(0.62).oneMinus()));
     }
     return mat3(colour, normalize(n.add(bend)), vec3(glint, 0, 0));
   })();
@@ -195,8 +196,7 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
     const near = float(1).sub(smoothstep(24, 70, far)).toVar();
     const mid = float(1).sub(smoothstep(160, 420, far)).toVar();
     const glow = fx.y;
-    const broad = noise3(p.mul(0.33)).toVar();
-    const brush = noise3(p.mul(vec3(1.5, 0.9, 1.5)).add(broad.mul(1.5))).mul(mid).toVar();
+    const weather = blotches(p).toVar(), broad = weather.x, brush = weather.y.mul(mid).toVar();
     // The baked shade is half taken back: the sky's own light and the ambient pass find the corners too.
     const col = paint.rgb.mul(paint.rgb).mul(mix(vec3(1.55, 1.5, 1.32), vec3(1), paint.a)).mul(look.element(0)).toVar();
     // What grows on a landmark takes its land's colour, light where it was painted light.
@@ -205,7 +205,7 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: o
     col.mulAssign(broad.mul(0.1).add(brush.mul(0.05)).add(1));
     col.mulAssign(mix(vec3(1), vec3(1.05, 1.0, 0.92), clamp(broad, 0, 1)));
     col.mulAssign(mix(vec3(1), vec3(0.94, 0.99, 1.05), clamp(broad.negate(), 0, 1)));
-    const run = noise3(vec3(p.x.mul(1.1), p.y.mul(0.12), p.z.mul(1.1)).add(7)).mul(mid);
+    const run = runs(p).mul(mid);
     col.mulAssign(float(1).sub(smoothstep(0.1, 0.7, run).mul(0.25).mul(stone).mul(float(1).sub(abs(up)))));
     // MOSS on what faces up and in the damp near the ground, thickest in the stone's own hollows.
     const lum = dot(look.element(0), vec3(0.33));
