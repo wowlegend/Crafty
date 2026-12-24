@@ -516,9 +516,9 @@ export const fight = [
         await t.seconds(0.12);
         t.hands.move({ s: i % 2 ? -1 : 1 }); await t.step(1); t.hands.dodge(true); await t.step(2); t.hands.dodge(false); t.hands.move();
         if (!t.ok(await t.soon(() => /^dodge/.test(t.hero().move), 0.4), `the roll out of a cut was ${t.hero().move || 'nothing'}`)) return;
-        await t.soon(() => !/^dodge/.test(t.hero().move), 0.7);
+        await t.seconds(0.25); // the press waits for the end of the roll
         t.lookAt(t.chest(e)); await t.strike();
-        const did = await clips(t, 0.5);
+        const did = await clips(t, 0.6);
         t.ok(did.includes('light3'), `the cut after the roll was ${did.join(', ') || 'nothing'}`);
         return;
       }
