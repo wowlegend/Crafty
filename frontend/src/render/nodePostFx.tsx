@@ -37,26 +37,30 @@ import { crisp } from './crisp.ts';
 import { GlowNode } from './glow.ts';
 import { lean, scattered } from './leanColour.ts';
 
-// The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
-// 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
-// the same chain on three's node RenderPipeline, in its order: the hands drawn over the world, a light grade, bloom
+// The post chain, on three's node RenderPipeline, in its order: the hands drawn over the world, a light grade, bloom
 // taken from the ungraded frame and added, SMAA, the tone curve (render/toneCurve.ts), the vignette, then sRGB, with the
-// sun's shafts screened onto the frame before the grade once a tier has asked for them. Only the WebGPU path imports this module (render/webgpuRenderer.js), so three's node
-// build stays out of the boot bundle.
+// sun's shafts screened onto the frame before the grade once a tier has asked for them.
+
+/** Mounted with the Canvas: nothing but the chain draws to it. Where no frame callback has taken the frame, R3F draws the scene itself: dark, since
+ *  only the chain maps its colours to a screen's, and every shader built at once for a picture nobody sees. */
+export function ChainDrawsAlone() {
+  useFrame(() => {}, 1);
+  return null;
+}
 
 type Viewmodel = ReturnType<typeof getViewmodel>;
 type TierRow = (typeof TIERS)[Tier];
 /** A number that opens and shuts a pass: above 0 it draws. */
 type Gate = UniformNode<'float', number>;
 
-/** VignetteEffect's default technique. Its smoothstep runs from 0.8 down to offset * 0.799, written the way WGSL
+/** Dark corners. Its smoothstep runs from 0.8 down to offset * 0.799, written the way WGSL
  *  defines smoothstep (edges rising): one minus the rising one. */
 export function vignetteNode(color: Vec3, offset: Float, darkness: Float) {
   const d = distance(uv(), vec2(0.5)).mul(darkness.add(offset));
   return color.mul(float(1).sub(smoothstep(offset.mul(0.799), float(0.8), d)));
 }
 
-/** The world drawn, then the hands over it in the same target and without a clear, as ViewmodelPass does: the hands'
+/** The world drawn, then the hands over it in the same target and without a clear: the hands'
  *  camera squashes them into the front of the depth range, so they cover the world and write the depth. */
 export class WorldAndHandsPassNode extends PassNode {
   declare scene: THREE.Scene;
@@ -241,17 +245,14 @@ export function transparentTargets() {
  *  every opaque surface (and the hands) clears to. */
 const velocityTarget = () => vec4(velocity, float(0), float(0));
 
-// GodRaysEffect's resolution scale: the sun, its blur and the shafts are drawn at half the frame's size.
+// The sun, its blur and the shafts are drawn at half the frame's size.
 const SHAFT_SCALE = 0.5;
-// GodRays' blur (postprocessing 6.39.6) is a KawaseBlurPass at KernelSize.SMALL, kernels {0, 1, 1}, drawn at the shafts'
-// size with taps (k + 0.5) texels of the FULL frame out, since GodRaysEffect.setSize hands it the frame's size. It
-// spreads the sun by 2.5 frame texels. three r187's gaussian spreads by (3 + 2 sigma) / 3 texels of its own target, and
-// its resolutionScale is of its input, so it runs at the light's size (scale 1) and this sigma lands within 2% of the
-// Kawase pass. node-sun-shafts-gates measures both chains.
+// three's gaussian spreads by (3 + 2 sigma) / 3 texels of its own target, and its resolutionScale is of its input, so it runs at the light's size
+// (scale 1); this sigma spreads the sun by 2.5 of the frame's texels.
 const SHAFT_BLUR_SIGMA = 0.5;
 
 interface Draws { updateBefore(frame: NodeFrame): boolean | undefined }
-/** A node whose render work runs only while `gate` is above 0, as GatedGodRaysEffect skips its passes at night. */
+/** A node whose render work runs only while `gate` is above 0: no shafts at night. */
 const gated = <B extends new (...args: any[]) => Draws>(Base: B) => class extends Base {
   gate!: Gate;
   override updateBefore(frame: NodeFrame): boolean | undefined {
@@ -264,7 +265,7 @@ const GatedBlur = gated(GaussianBlurNode);
 const _clear = new THREE.Color(), _size = new THREE.Vector2();
 
 /** The sun alone, drawn from the world's camera onto black, with its own depth, which the light tests against the
- *  world's: GodRaysEffect's light pass. It draws a stand-in that shares the sun's geometry and material, placed where
+ *  world's: the shafts' light. It draws a stand-in that shares the sun's geometry and material, placed where
  *  the sun stands this frame, so the sun itself never leaves the world's scene. */
 export class SunPassNode extends PassNode {
   sun: THREE.Mesh;
@@ -300,7 +301,7 @@ export class SunPassNode extends PassNode {
   }
 }
 
-/** postprocessing's SCREEN blend at `opacity`: dst + src - min(dst * src, 1), mixed over dst. */
+/** A screen blend at `opacity`: dst + src - min(dst * src, 1), mixed over dst. */
 export function screenBlendNode(dst: Vec3, src: Vec3, opacity: Float) {
   return mix(dst, dst.add(src).sub(min(dst.mul(src), vec3(1))), opacity);
 }
@@ -321,7 +322,7 @@ export function sunShaftsNode(map: TextureNode, sunUv: Vec2, samples: UniformNod
   })();
 }
 
-/** GodRaysEffect as nodes: the sun where nothing nearer stands, blurred, cast toward the viewer. `on` is its gate. */
+/** The sun's shafts: the sun where nothing nearer stands, blurred, cast toward the viewer. `on` is its gate. */
 export function buildSunShafts(world: WorldAndHandsPassNode, sun: THREE.Mesh, camera: THREE.Camera) {
   const u = {
     on: uniform(0).setName('shaftsOn'),
@@ -343,7 +344,7 @@ const _sunAt = new THREE.Vector3();
 const clampUv = (v: number) => Math.min(Math.max(v, -1), 2);
 
 /** Where the sun stands on screen, in the chain's uvs (y runs down, as three lays out its quad: getScreenPosition),
- *  clamped to [-1, 2] as GodRaysEffect clamps it. */
+ *  clamped to [-1, 2]. */
 export function sunScreenUv(sun: THREE.Mesh, camera: THREE.Camera, out: THREE.Vector2) {
   sun.updateWorldMatrix(true, false);
   _sunAt.setFromMatrixPosition(sun.matrixWorld).project(camera);
@@ -368,7 +369,7 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
   ambient.pass.follow(camera as THREE.PerspectiveCamera);
 }
 
-/** The chain's live values: what GameScene's PostFX drivers write onto pmndrs' effects. */
+/** The chain's live values. */
 export function makeNodePostUniforms() {
   return {
     saturation: uniform(0.3).setName('saturation'),
@@ -430,7 +431,7 @@ export function buildNodePostChain(
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
   const lit = shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear;
   const graded = gradeNode(lit, u.saturation, u.contrast);
-  // pmndrs' Bloom reads the pass's input, the frame before the grade, and its composite adds onto the graded colour.
+  // The bloom reads the world as it was drawn, the frame before the grade, and its composite adds onto the graded colour.
   const glow = new GlowNode(frame, BLOOM_BASE, BLOOM_THRESHOLD);
   const composed = vec4(graded.add((glow as unknown as Vec4).rgb.mul(glow.shown)), 1);
   const mapped = toneCurveNode((resolved ? composed : smaa(composed) as Node as Vec4).rgb.mul(toneMappingExposure as Node as Float));
@@ -464,32 +465,23 @@ export function driveNodePost(chain: Pick<PostChain, 'uniforms' | 'bloom'>, grad
   s.value = bloomIntensity(s.value);
 }
 
-/** How many chains this page has built, and how many with the sun's shafts: render/postFx.jsx postFxBuilds' counterpart,
- *  read by the post-fx e2e as its bloom and godRays constructions. */
+/** How many chains this page has built, and how many with the sun's shafts: for the play tests. */
 export const nodePostBuilds = { bloom: 0, godRays: 0 };
 
-/**
- * PURE. render/postFx.jsx readPostFx's read, from the node chain: what the chain has and the WebGL chain's read names
- * alike, and null where the node chain has no such thing. It has no pass list (the hands are drawn inside the world's
- * pass, and `handDraws` counts those draws) and no tier toggle on the bloom's mip blur, so `passes` and `bloomMipmap`
- * are null. Programs and textures are
- * three's own counts, which the WebGPU renderer keeps under info.memory.
- */
+/** PURE. What the play tests read of the chain, beside three's own counts. The hands are drawn inside the world's pass, and `handDraws` counts those draws. */
 export function readNodePostFx(chain: PostChain | null, gl: { info: { memory: { textures: number; programs?: number } } }, builds = nodePostBuilds) {
   const mem = gl?.info?.memory;
   return {
     builds: { ...builds },
     godRays: chain?.shafts ? chain.shafts.uniforms.on.value > 0 : null,
-    bloomMipmap: null,
     bloomThreshold: chain ? chain.bloom.threshold.value : null,
-    passes: null,
     handDraws: chain?.world ? chain.world.handDraws : null,
     textures: mem ? mem.textures : null,
     programs: mem && Number.isFinite(mem.programs) ? mem.programs : null,
   };
 }
 
-/** PURE. render/postFx.jsx readComposerSize's read, from the node chain: its input is the world pass's target, which three
+/** PURE. The sizes it draws at: its input is the world pass's target, which three
  *  sizes to the renderer's drawing buffer before each draw (PassNode.updateBefore). */
 export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.WebGLRenderer, 'domElement' | 'getPixelRatio'>, win: Pick<Window, 'innerWidth' | 'innerHeight' | 'devicePixelRatio'>) {
   const rt = chain?.world?.renderTarget;
@@ -510,7 +502,7 @@ export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, 
   pipeline.dispose();
 }
 
-/** GameScene mounts this in place of PostFX under the WebGPU renderer, with PostFX's props: the sun mesh, and whether a
+/** GameScene mounts this once, with the sun mesh and whether a
  *  tier has yet asked for its shafts, or for the ambient light. The chain is built again, once each, when a tier first
  *  does: on that step the tier's lights rebuild the world's shaders anyway. */
 export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = false, budgetDpr = null }: { sunMesh?: THREE.Mesh | null; withGodRays?: boolean; withAmbient?: boolean; budgetDpr?: number | null }) {
@@ -590,10 +582,8 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
   const whole = useRef(-Infinity);
   const [chain] = useState(() => {
     const { gl: canvas, scene, camera } = get();
-    // This chain mounts only where R3F's canvas holds three's WebGPURenderer.
     const gl = canvas as unknown as WebGPURenderer;
-    // Temporal AA only where WebGPU itself draws: on three's WebGL 2 backend (the `?renderer=webgpu` flag on a browser
-    // with no adapter, and CI's software GL at a frame a second) the history would trail whole seconds behind the view.
+    // Temporal AA only where WebGPU itself draws: on three's WebGL 2 stand-in (a browser with no card for it, and CI's software one at a frame a second) the history would trail whole seconds behind the view.
     // The ambient pass writes its bounce to an 11-11-10 float target, which an adapter has to offer as renderable.
     const temporal = (gl.backend as { isWebGPUBackend?: boolean } | undefined)?.isWebGPUBackend === true;
     const c = buildNodePostChain(scene, camera as THREE.PerspectiveCamera, getViewmodel(), sun, {

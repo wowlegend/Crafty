@@ -10,12 +10,9 @@ import { modelsFromDisk } from './_modelsFromDisk.js';
 // thirds of a metre over the sculpted husk's, so a crest hung in the air above it. The real models are read here, mounted
 // through the real CharacterBody, and the pieces are measured in the world.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('@react-three/drei', async () => ({ Outlines: (await import('@react-three/drei/core/Outlines.js')).Outlines }));
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { buildNodeMesh } = await import('../gates/_nodeBuild.js');
-const { setMoteMaterialFactory } = await import('../../src/render/moteMaterial.ts');
-const { createMistNodeMaterial, createMoteNodeMaterial } = await import('../../src/render/moteNodeMaterial.ts');
 const { LordMist } = await import('../../src/render/LordMist.tsx');
 const { CharacterBody, loadCharacter } = await import('../../src/render/CharacterBody.jsx');
 const { wearDims } = await import('../../src/render/RankWear.tsx');
@@ -131,8 +128,7 @@ describe('a rank on an authored body', () => {
 
 // The fireflies' material hangs each light over the map of the ground at its own place in the world. The mist's places are the lord's own, so in
 // that material it hung as a knot of lights twenty metres over the lord's head.
-it("under WebGPU a blood lord's mist lies where its seeds say, and asks no map of the ground", async () => {
-  setMoteMaterialFactory(createMoteNodeMaterial, createMistNodeMaterial);
+it("a blood lord's mist lies where its seeds say, and asks no map of the ground", async () => {
   const h = await mountR3F(<LordMist entity={{ dyingUntil: null } as never} />);
   await h.step(1);
   const mist = h.three().scene.children.find((o) => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh;

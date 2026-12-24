@@ -21,7 +21,8 @@ import type { Triple } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
 import { modelCollider, inStone } from '../world/structureColliders.ts';
 import { me } from '../net/players.ts';
-import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.ts';
+import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
+import { hearthFireNodes } from './hearthFireNode.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 
@@ -38,7 +39,7 @@ const SHADOW_M = 170;
 
 interface Parts { near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
 /** Each kind's geometries, asked for once: null while they load or if they failed. */
-function createLibrary(prepare: (g: THREE.BufferGeometry) => void, onLoad: () => void) {
+function createLibrary(onLoad: () => void) {
   const kinds = new Map<LandmarkKind, { parts: Parts | null }>();
   return {
     get(kind: LandmarkKind) {
@@ -51,7 +52,6 @@ function createLibrary(prepare: (g: THREE.BufferGeometry) => void, onLoad: () =>
         (file ? loadPlace(file) : Promise.reject(new Error('no model file')))
           .then(({ near, far, solid }) => {
             if (!near || !far || !solid) throw new Error('a mesh of it is missing');
-            prepare(near); prepare(far);
             made.parts = { near, far, solid };
             onLoad();
           })
@@ -68,10 +68,8 @@ function createLibrary(prepare: (g: THREE.BufferGeometry) => void, onLoad: () =>
 
 const STARS = 64;
 const COLD = [0.55, 0.78, 1.0], EMBER = [1.0, 0.62, 0.22], VIOLET = [0.72, 0.25, 1.0];
-/** The far lights' quads: one instanced draw, its instances written when the list is remade. Null under WebGL. */
+/** The far lights' quads: one instanced draw, its instances written when the list is remade. */
 function createStars() {
-  const kit = hearthFireMaterials();
-  if (!kit) return null;
   const quad = new THREE.PlaneGeometry(1, 1);
   const g = new THREE.InstancedBufferGeometry();
   g.index = quad.index;
@@ -79,13 +77,13 @@ function createStars() {
   g.setAttribute('aBase', new THREE.InstancedBufferAttribute(new Float32Array(STARS * 3), 3));
   g.setAttribute('aPuff', new THREE.InstancedBufferAttribute(new Float32Array(STARS * 4), 4));
   g.instanceCount = 0;
-  const mesh = new THREE.Mesh(g, kit.star());
+  const mesh = new THREE.Mesh(g, hearthFireNodes.star());
   mesh.name = 'landmark-lights';
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
   return mesh;
 }
-type Stars = NonNullable<ReturnType<typeof createStars>>;
+type Stars = ReturnType<typeof createStars>;
 /** A landmark that is a light of the First Kindlers sleeps cold until it is relit; a ruin's marks are ember; the lair's
  *  is its own, and shows by day too. */
 function writeStar(stars: Stars, n: number, m: Mark, at: THREE.Vector3) {
@@ -103,12 +101,11 @@ export default function LandmarkModels() {
   const group = useRef<THREE.Group>(null);
   const { world, rapier } = useRapier();
   const state = useMemo(() => {
-    const solid = makePlaceMaterial({ opens: true });
     const s = {
-      solid: solid.material, drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
+      solid: createPlaceNodeMaterial({ opens: true }), drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
       /** A shrine being mended before the player's eyes, and when it began. */
       mending: new Map<THREE.Mesh, number>(),
-      key: '', lit: null as GameState['litShrines'] | null, stale: true, stars: createStars(), library: createLibrary(solid.prepare, () => { s.stale = true; }),
+      key: '', lit: null as GameState['litShrines'] | null, stale: true, stars: createStars(), library: createLibrary(() => { s.stale = true; }),
     };
     return s;
   }, []);
@@ -117,8 +114,8 @@ export default function LandmarkModels() {
     state.walls.clear();
     state.library.dispose();
     state.solid.dispose();
-    state.stars?.geometry.dispose();
-    state.stars?.material.dispose();
+    state.stars.geometry.dispose();
+    state.stars.material.dispose();
   }, [state, world]);
 
   useFrame(() => {

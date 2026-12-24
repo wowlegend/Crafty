@@ -1,44 +1,10 @@
 import { WebGPURenderer } from 'three/webgpu';
+import { cardFound } from './rendererBackend.ts';
 import type { Texture } from 'three';
-import { setActiveTerrainMaterial, terrainTextures } from '../world/terrainMaterial.ts';
-import { createTerrainNodeMaterial } from '../world/terrainNodeMaterial.ts';
-import { setFarLandComponent } from '../world/FarFieldView.tsx';
-import { FarLand } from '../world/FarLand.tsx';
-import { setWaterSurface } from './Ocean.tsx';
-import { WaterSurface } from './WaterSurface.tsx';
-import { setCoverMaterials } from './GroundCover.tsx';
-import { createGrassNodeMaterial } from './grassNodeMaterial.ts';
-import { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
-import { setSkyDomeMaterialFactory } from './skyDome.ts';
-import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
+import { terrainTextures } from '../world/terrainTextures.ts';
 import { shown } from '../utils/turns.ts';
 import { buildAhead } from './buildAhead.ts';
 import { skyLight } from './skyLight.ts';
-import { setSkyLife } from './skyLifeSlot.ts';
-import { SkyLife, createSunNodeMaterial } from './SkyLife.tsx';
-import { setMobToonMaterialClass } from './MobToonMaterial.tsx';
-import { setMobRealMaterialClass } from './MobRealMaterial.tsx';
-import { GreatBodyNodeMaterial, GreatGlowNodeMaterial, MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.ts';
-import { setRibbonMaterialFactory } from './ribbonMaterial.ts';
-import { createRibbonNodeMaterial } from './ribbonNodeMaterial.ts';
-import { setMoteMaterialFactory } from './moteMaterial.ts';
-import { createMistNodeMaterial, createMoteNodeMaterial } from './moteNodeMaterial.ts';
-import { setHazardMarkMaterialFactory } from './hazardMarkMaterial.ts';
-import { createHazardMarkNodeMaterial } from './hazardMarkNodeMaterial.ts';
-import { setHazardPuffMaterialFactory } from './hazardPuffMaterial.ts';
-import { createHazardPuffNodeMaterial } from './hazardPuffNodeMaterial.ts';
-import { setDustMaterialFactory } from './dustMaterial.ts';
-import { createDustNodeMaterial } from './dustNodeMaterial.ts';
-import { setValueFloorInstaller } from './valueFloor.ts';
-import { installValueFloorNode } from './valueFloorNode.ts';
-import { setOutlinesComponent } from './Outlines.tsx';
-import { NodeOutlines } from './outlineNode.tsx';
-import { setTreeMaterials } from './trees/treePainter.ts';
-import { TreeNodeMaterial, TreeShadowNodeMaterial } from './trees/treeNodeMaterial.ts';
-import { setNodePostFx } from './postFxSlot.tsx';
-import { NodePostFX } from './nodePostFx.tsx';
-import { setHeightFogNodeFactory } from './heightFog.ts';
-import { createHeightFogNode } from './heightFogNode.ts';
 import { installUniformArena } from './uniformArena.ts';
 import { installQuickDraws } from './quickDraws.ts';
 import { installSharpTextures } from './sharpTextures.ts';
@@ -48,32 +14,21 @@ import { restage, type StagedRenderer } from './stagedDraws.ts';
 import { installLetGo } from './letGo.ts';
 import { installHandOver } from './handOver.ts';
 import { installPictureLoader } from './pictureLoader.ts';
-import { makeSunCascades } from './sunCascadesNode.ts';
-import { setPlaceMaterialFactory, setHearthFireFactory } from './placeMaterial.ts';
-import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
-import { hearthFireNodes } from './hearthFireNode.ts';
-import { setSunCascadeFactory, setShadowSoftener } from './sunCascades.ts';
-import { softenSunShadow, fitShadowBias } from './sunShadowFilter.ts';
-import { setSkyLightInstaller } from './skyLightSlot.ts';
-import { installSkyLight, shareSkyLight } from './skyLightNode.ts';
-import { setSurfaceFactory } from './surface.ts';
-import { surfaceNodeMaterial } from './surfaceNode.ts';
+import { shareSkyLight } from './skyLightNode.ts';
 import { installSamePrograms } from './samePrograms.ts';
 
 /**
- * R3F's async `gl` factory where WebGPU draws (render/rendererBackend.ts). GameScene imports this module dynamically, so
- * it and three's WebGPU build are fetched only there (vite.config.js keeps the build out of the boot `three` chunk). R3F
- * 9.8 configures and renders the renderer as soon as the promise settles, so init() is awaited first. The node materials this renderer needs in place of the classic ones' shader
- * patches are installed before it is returned, and so before the Canvas mounts a chunk.
+ * R3F's async `gl` factory. R3F 9.8 configures and renders the renderer as soon as the promise settles, so init() is awaited first. Where the browser
+ * has no graphics card for WebGPU it draws through three's own WebGL 2 stand-in.
  */
 export async function createWebGPURenderer(defaults: object, options: object) {
-  // Only the chain's last picture is drawn to the canvas itself (postFxSlot.tsx ChainDrawsAlone), and that needs no depth.
+  // Only the chain's last picture is drawn to the canvas itself (nodePostFx.tsx ChainDrawsAlone), and that needs no depth.
   // The device the page itself asked for (index.html), once: the next one is asked for by three.
-  const asked = window.__device;
+  const asked = window.__device, card = await cardFound;
   terrainTextures(); // built while the browser opens it, not after
   const device = await asked;
   delete window.__device;
-  const renderer = new WebGPURenderer({ ...defaults, ...options, ...(device && { device }), depth: (defaults as { depth?: boolean }).depth ?? false });
+  const renderer = new WebGPURenderer({ ...defaults, ...(card ? device && { device } : { forceWebGL: true }), ...options, depth: (defaults as { depth?: boolean }).depth ?? false });
   await renderer.init();
   installSamePrograms(renderer);
   const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean; parameters: { device?: GPUDevice } };
@@ -83,32 +38,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
     drawInOnePass(renderer as unknown as Parameters<typeof drawInOnePass>[0]);
     installPictureLoader();
   }
-  setActiveTerrainMaterial(createTerrainNodeMaterial());
-  setFarLandComponent(FarLand);
-  setWaterSurface(WaterSurface);
-  setCoverMaterials({ grass: createGrassNodeMaterial, props: createCoverPropNodeMaterial });
-  setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
-  setSkyLife(SkyLife, createSunNodeMaterial);
-  setMobToonMaterialClass(MobToonNodeMaterial);
-  setMobRealMaterialClass(MobRealNodeMaterial, GreatBodyNodeMaterial, GreatGlowNodeMaterial);
-  setRibbonMaterialFactory(createRibbonNodeMaterial);
-  setMoteMaterialFactory(createMoteNodeMaterial, createMistNodeMaterial);
-  setHazardMarkMaterialFactory(createHazardMarkNodeMaterial);
-  setHazardPuffMaterialFactory(createHazardPuffNodeMaterial);
-  setDustMaterialFactory(createDustNodeMaterial);
-  setValueFloorInstaller(installValueFloorNode);
-  setOutlinesComponent(NodeOutlines);
-  setTreeMaterials((layers) => ({ body: new TreeNodeMaterial(layers), shadow: new TreeShadowNodeMaterial(layers) }));
-  setNodePostFx(NodePostFX);
-  setHeightFogNodeFactory(createHeightFogNode);
-  setSunCascadeFactory(makeSunCascades);
-  setPlaceMaterialFactory(createPlaceNodeMaterial);
-  setHearthFireFactory(hearthFireNodes);
-  // The soft edge reads the map's own depth, which three's WebGL 2 backend cannot do beside a compared read.
-  setShadowSoftener(backend.isWebGPUBackend ? softenSunShadow : fitShadowBias);
-  setSkyLightInstaller(installSkyLight);
   shareSkyLight(renderer);
-  setSurfaceFactory(surfaceNodeMaterial);
   if (backend?.isWebGPUBackend) void shown().then(() => readyMirrors(renderer));
   return renderer;
 }

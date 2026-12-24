@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
-import { layerMeanLinear } from '../../src/world/farField.ts';
 
 /**
  * Distant terrain stops sparkling, without changing its colour.
@@ -8,14 +7,10 @@ import { layerMeanLinear } from '../../src/world/farField.ts';
  * Without a mip chain every distant face samples one texel of a tile per screen pixel, so leaves and stone
  * sparkle and crawl in motion. Two ways to build the chain look alike in a still frame and differ in tone:
  *   - the GPU's generateMipmap averages the STORED sRGB bytes, which darkens every high-contrast tile at distance
- *     (at the 1x1 level the snow side and coal by about 16%, gold ore 15%, cobblestone 10%, leaves 3%), and leaves
- *     a tone step where the near terrain meets the far field, which averages in linear light;
+ *     (at the 1x1 level the snow side and coal by about 16%, gold ore 15%, cobblestone 10%, leaves 3%),
  *   - averaging in the linear light the shader decodes into (pow 2.2) keeps a distant face the same colour, on
- *     average, as the same face up close and as the far field.
+ *     average, as the same face up close.
  * These gates pin the second.
- *
- * BLIND SPOT: nothing here renders. Whether three uploads every level is checked on the GPU of the production build
- * by scripts/ci/prod-smoke.mjs (mipVerdict), in CI only.
  */
 const tex = createProceduralVoxelTextures();
 const SIZE = tex.image.width;
@@ -71,15 +66,4 @@ describe('the block texture mip chain is the linear-light mean of the tiles', ()
     expect(misses.slice(0, 5), `${misses.length} mip texels are not the linear-light mean of their block`).toEqual([]);
   });
 
-  it('the 1x1 level of every layer is the colour the far field paints that block (no tone step where they meet)', () => {
-    const top = tex.mipmaps[tex.mipmaps.length - 1];
-    expect(top.width).toBe(1);
-    const means = layerMeanLinear(tex);
-    expect(means.length).toBe(LAYERS);
-    for (let layer = 1; layer < LAYERS; layer++) {
-      for (let k = 0; k < 3; k++) {
-        expect(Math.abs(top.data[layer * 4 + k] - encode(means[layer][k])), `layer ${layer} channel ${k}`).toBeLessThanOrEqual(1);
-      }
-    }
-  });
 });

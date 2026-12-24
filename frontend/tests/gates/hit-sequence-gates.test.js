@@ -2,24 +2,13 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
   hitSequence, squashAmp, mobLook, applyMobLook, FLASH_MS, MIN_SQUASH_FRAMES, SQUASH_MS, CONTACT, FLASH_SHARE } from '../../src/render/feedbackGrammar.js';
-import { installRim, FLASH_GLSL, OUTLINE } from '../../src/render/characterStyle.js';
+import { rimUniforms, OUTLINE } from '../../src/render/characterStyle.js';
 
 // CONTACT (feedback-grammar plan M2; W3-A PR A F2). A blow that lands used to white out the whole mob for 300 ms
 // (colour and emissive), hiding its shape exactly when the player looks at it. Now the side facing the key light goes
 // white for about 70 ms, its ink outline goes white, and it squashes for about 50 ms; reduced motion keeps the outline
 // only. The phases run on the wall clock AND on rendered frames, so a 5 fps device still renders one flash frame and a
-// 120 Hz display does not halve the squash. The shader term is generated here (FLASH_GLSL) and spliced into the one
-// rim program every mob, the beast and the props share; that it whitens the lit band in the running game is the e2e's
-// pixel check (tests/e2e/feedback-grammar.spec.js), because no node test can run GLSL.
-//
-// Mutation-Proof: via scripts/dev/mutate.sh against these 11 tests, each observed RED, an identity mutant SURVIVED:
-//   K3a FLASH_MS 300 -> "FLASH lasts FLASH_MS ... at 60 fps"
-//   K3b MIN_FLASH_FRAMES dropped (0) -> "holds FLASH for one rendered frame"
-//   K3d the squash ignores juice -> "reduced motion keeps the white outline"
-//   K3e plausible-wrong: SQUASH counted as 3 frames -> "SQUASH lasts SQUASH_MS ... at 120 and 30 fps"
-//   K3f applyMobLook writes the flash into material.color -> "the flash never writes material.color"
-//   K3g the GLSL mix without the key-light band -> "the generated GLSL"
-//   K3h a second stamp ignored mid-sequence -> "a second stamp during SQUASH restarts FLASH"
+// 120 Hz display does not halve the squash. The flash itself is the bodies' shader's (render/mobNodeMaterials.ts).
 
 const run = (dt, until = 1300) => {
   const seq = {}; const trace = [];
@@ -97,7 +86,8 @@ describe('mobLook: contact is the lit band and a white edge', () => {
 
 describe('applyMobLook: what a frame writes into a mob\'s materials', () => {
   it('the flash never writes material.color or emissive; the rim takes uFlash, the hull the edge colour', () => {
-    const toon = installRim(new THREE.MeshToonMaterial({ color: '#228b22' }));
+    const toon = new THREE.MeshToonMaterial({ color: '#228b22' });
+    toon.userData.rim = rimUniforms();
     toon.emissive.set('#331100'); // an authored emissive (an elite's crest) must survive
     const hull = { uniforms: { thickness: { value: 5 }, color: { value: new THREE.Color(OUTLINE.color) } } };
     const eye = new THREE.MeshBasicMaterial({ color: '#ff0000' });
@@ -123,22 +113,4 @@ describe('applyMobLook: what a frame writes into a mob\'s materials', () => {
     expect(hull.uniforms.color.value.getHexString()).toBe(new THREE.Color(OUTLINE.color).getHexString());
   });
 
-  it('the generated GLSL: one flash mix gated by the key-light band, spliced into the one rim program', () => {
-    expect(FLASH_GLSL.decl).toBe('uniform float uFlash;');
-    expect(FLASH_GLSL.apply.match(/mix\(gl_FragColor\.rgb, vec3\(1\.0\), uFlash \* fgLit\)/g)).toHaveLength(1);
-    expect(FLASH_GLSL.apply).toMatch(/fgLit = step\(0\.0, dot\(normal, directionalLights\[0\]\.direction\)\)/);
-    const a = installRim(new THREE.MeshToonMaterial());
-    const b = installRim(new THREE.MeshToonMaterial());
-    expect([a.customProgramCacheKey(), b.customProgramCacheKey()]).toEqual(['mobToonRim', 'mobToonRim']);
-    const shader = { uniforms: {}, fragmentShader: THREE.ShaderLib.toon.fragmentShader };
-    a.onBeforeCompile(shader);
-    expect(shader.uniforms.uFlash.value).toBe(0);
-    const f = shader.fragmentShader;
-    const rimAt = f.indexOf('gl_FragColor.rgb += uRimColor');
-    const flashAt = f.indexOf(FLASH_GLSL.apply);
-    expect(rimAt).toBeGreaterThan(0);
-    expect(flashAt, 'after the rim, before dithering').toBeGreaterThan(rimAt);
-    expect(f.indexOf('#include <dithering_fragment>')).toBeGreaterThan(flashAt);
-    expect(f.indexOf(FLASH_GLSL.decl)).toBeGreaterThan(0);
-  });
 });

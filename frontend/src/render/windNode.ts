@@ -4,7 +4,7 @@ import type { NodeBuilder } from 'three/webgpu';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { WIND_DIR, wind, windBefore } from './wind.ts';
 
-// render/wind.js as nodes. WebGPU path only (three/tsl stays out of the boot bundle).
+// render/wind.ts as nodes.
 export const windTime = uniform(0).onFrameUpdate(() => wind.time);
 export const windStrength = uniform(wind.strength).onFrameUpdate(() => wind.strength);
 /** Whether the picture being built is one of several that make one over time, and asks where each point was a frame ago (`positionPrevious`). */

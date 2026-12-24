@@ -49,7 +49,7 @@ export default defineConfig({
       // software WebGL so it renders deterministically headless without a GPU.
       // --expose-gc lets the perf-probe force a full GC around its sampling window so the heap
       // delta is a RETAINED-growth (leak) signal rather than allocation-since-last-scavenge noise.
-      args: ['--no-sandbox', '--disable-setuid-sandbox', ...(GPU ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--js-flags=--expose-gc',
+      args: ['--no-sandbox', '--disable-setuid-sandbox', ...(GPU ? ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--js-flags=--expose-gc',
         // GitHub's Macs answer no mDNS name, which is all two browsers there would otherwise know of each other (coop.yml).
         ...(GPU ? ['--disable-features=WebRtcHideLocalIpsWithMdns'] : [])],
     },

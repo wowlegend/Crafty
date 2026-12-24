@@ -5,7 +5,6 @@ import { act, cleanup, render } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // The land can be ready before the player presses Start. The real App, with only the 3D scene stubbed.
-vi.mock('../../src/render/postChain.jsx', () => ({}));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 
 const asks = vi.fn();

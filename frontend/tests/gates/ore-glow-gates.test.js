@@ -1,27 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
-import { ORE_GLOW, BLOCK_GLOW, oreGlowTable, nuggetMask, nightFactor, oreGlowGlsl, oreGlowTexture, GLOW_LAYERS } from '../../src/world/oreGlow.js';
+import { ORE_GLOW, BLOCK_GLOW, oreGlowTable, nuggetMask, oreGlowTexture, GLOW_LAYERS } from '../../src/world/oreGlow.js';
 
 /**
  * EMISSIVE ORES (plan 2026-09-23-crafty-emissive-ores, Task 1; EXTERNAL-BASELINE-R2 #3).
  *
  * At night an ore's NUGGETS glow in their own colour; the stone between them, every other block, and every day
  * frame stay exactly as they are. The terrain shader's term is `linear(glow map) x table[layer] x night`, and every
- * factor is built here: the table and the night curve as plain numbers, and the glow map baked from the REAL tile
+ * factor but the night's is built here: the table as plain numbers, and the glow map baked from the REAL tile
  * bytes the terrain samples (linear colour x nugget mask, from level 0) — not from colours typed into this file.
  *
  * THE GLOW MAP IS MIPPED ON ITS OWN. With block mipmaps on, a mask taken from the SAMPLED tile reads a mip texel, the
  * mean of nugget and stone, so at distance the glow moves with each ore's speckle. The case below measures both paths
  * on the real chain: the baked map holds its level-0 mean at every level, and the per-texel path, computed on the same
  * levels, still moves (the instrument sees the defect it guards).
- *
- * Each factor's definition is checked, and so is the output line: a factor defined and left out of the product is
- * caught there.
- *
- * BLIND SPOT: nothing here renders. That the terrain program carrying the glow map links and draws in the shipped
- * bundle is prod-smoke's (scripts/ci/prod-smoke.mjs WATCHED_PROGRAMS); how the glow looks at a distance is a live night
- * frame's.
  */
 const tex = sharedVoxelTextures();
 const SIZE = tex.image.width;
@@ -36,22 +29,6 @@ const texels = (layer) => {
   return out;
 };
 const isMatrix = ([r, g, b]) => r === g && b - r >= 0 && b - r <= 3; // the ore tiles' stone: c, c, c + 3
-// The factors of the ONE `totalEmissiveRadiance += a * b * ...;` line in the generated GLSL, split at top-level `*`.
-const emissiveFactors = (glsl) => {
-  const lines = glsl.split('\n').filter((l) => /totalEmissiveRadiance\s*\+=/.test(l));
-  expect(lines.length, 'the term must add into totalEmissiveRadiance exactly once').toBe(1);
-  const rhs = lines[0].match(/totalEmissiveRadiance\s*\+=\s*(.+);\s*$/)[1];
-  const out = [];
-  let depth = 0, cur = '';
-  for (const ch of rhs) {
-    if (ch === '(') depth += 1;
-    if (ch === ')') depth -= 1;
-    if (ch === '*' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
-  }
-  out.push(cur.trim());
-  return out;
-};
-
 describe('the glow table: iron, gold and diamond in rising order, and the lantern', () => {
   const t = oreGlowTable(LAYERS);
   it('is sized from the texture array and zero off the glowing layers — coal included', () => {
@@ -101,23 +78,6 @@ describe('the nugget mask, over the REAL tile bytes', () => {
   });
 });
 
-describe('the night curve', () => {
-  it('0 while the sun is up, 1 once it is down, monotonic through dusk', () => {
-    expect(nightFactor(0.8)).toBe(0);
-    expect(nightFactor(0.1)).toBe(0);
-    expect(nightFactor(-0.15)).toBe(1);
-    expect(nightFactor(-0.9)).toBe(1);
-    let prev = 0;
-    for (let y = 0.1; y >= -0.15; y -= 0.01) {
-      const f = nightFactor(y);
-      expect(f).toBeGreaterThanOrEqual(prev);
-      prev = f;
-    }
-    expect(nightFactor(-0.02)).toBeGreaterThan(0);
-    expect(nightFactor(-0.02)).toBeLessThan(1);
-  });
-});
-
 describe('the glow map: baked from level 0, mipped on its own', () => {
   const glow = oreGlowTexture(tex);
   const dec = (v) => Math.pow(v / 255, 2.2);
@@ -141,8 +101,6 @@ describe('the glow map: baked from level 0, mipped on its own', () => {
     expect(GLOW_LAYERS.first + GLOW_LAYERS.count - 1).toBe(Math.max(...glowing));
     expect(glowing, 'SETUP: the lantern is not in the run').toContain(BLOCK_ID.lantern);
     expect([glow.image.width, glow.image.height, glow.image.depth]).toEqual([SIZE, SIZE, GLOW_LAYERS.count]);
-    // prod-smoke finds the block array on the GPU as the one TEXTURE_2D_ARRAY of its dimensions.
-    expect(glow.image.depth, 'the glow map has the block array\'s dimensions: prod-smoke could not tell them apart').not.toBe(LAYERS);
     expect(glow.mipmaps.length).toBe(tex.mipmaps.length);
     expect(glow.mipmaps[0].data, 'the uploaded level 0 is not the map checked below').toBe(glow.image.data);
     expect(glow.mipmaps.length).toBeGreaterThanOrEqual(6);
@@ -191,46 +149,3 @@ describe('the glow map: baked from level 0, mipped on its own', () => {
   });
 });
 
-describe('the GLSL cannot drift from the JS', () => {
-  it('sized from the layers, samples the glow map, adds into totalEmissiveRadiance, reads the sun', () => {
-    const g = oreGlowGlsl(LAYERS);
-    expect(g.decl).toMatch(new RegExp(`uniform float uOreGlow\\[${LAYERS}\\];`));
-    expect(oreGlowGlsl().decl, 'the default table is not sized to the texture array').toBe(g.decl);
-    expect(g.decl).toMatch(/uniform sampler2DArray uOreGlowTex;/);
-    expect(g.apply).toMatch(/totalEmissiveRadiance \+=/);
-    expect(g.apply).toMatch(/uSunDir\.y/);
-  });
-
-  it('the output line multiplies every factor — the glow-map texel, the table and the night curve', () => {
-    // A factor DEFINED above is not APPLIED unless it is in this product: dropping `* oreNight` passed every other
-    // case here. The expected set is written here, not read from oreGlow.js.
-    const g = oreGlowGlsl(LAYERS).apply;
-    const factors = emissiveFactors(g);
-    expect([...factors].sort(), `the output line multiplies every factor: ${factors.join(' * ')}`).toEqual(
-      ['oreGlowK', 'oreNight', 'pow(oreGlowTexel, vec3(2.2))'],
-    );
-    expect(g, 'the table factor does not read this layer').toMatch(
-      new RegExp(`float oreGlowK = uOreGlow\\[int\\(clamp\\(layerIndex, 0\\.0, ${LAYERS - 1}\\.0\\)\\)\\];`),
-    );
-  });
-
-  it('the glow texel is the glow map at this block\'s texel and layer, read outside the branch', () => {
-    const g = oreGlowGlsl(LAYERS).apply;
-    const at = `clamp(layerIndex - ${GLOW_LAYERS.first}.0, 0.0, ${GLOW_LAYERS.count - 1}.0)`;
-    const read = g.indexOf(`vec3 oreGlowTexel = texture(uOreGlowTex, vec3(vUv.x, vUv.y, ${at})).rgb;`);
-    expect(read, 'the glow texel is not the glow map at (vUv, layerIndex)').toBeGreaterThanOrEqual(0);
-    expect(read, 'the glow map is sampled inside the non-uniform branch').toBeLessThan(g.indexOf('if (oreGlowK > 0.0)'));
-  });
-
-  it('the GENERATED night curve computes what its JS twin computes (the GLSL cannot drift from the tested maths)', () => {
-    // Read the smoothstep back out of the generated GLSL and evaluate it: a text match on one constant cannot see the
-    // other edge move (a drifted night edge survived exactly that check).
-    const g = oreGlowGlsl(LAYERS).apply;
-    const glslSmooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const night = g.match(/oreNight = 1\.0 - smoothstep\((-?[\d.]+), (-?[\d.]+), uSunDir\.y\)/);
-    expect(night, 'the night curve is not in the generated GLSL').not.toBeNull();
-    for (let y = -0.4; y <= 0.4; y += 0.01) {
-      expect(1 - glslSmooth(+night[1], +night[2], y), `night at sunY ${y.toFixed(2)}`).toBeCloseTo(nightFactor(y), 2);
-    }
-  });
-});

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { makeWorldNoise } from '../world/worldNoise.js';
 import { computeHeight, landBeforeMissions, LAIR_SITE, LAIR_CALM_INNER } from '../world/heightAt.js';
 import { columnSurface } from '../world/columnSurface.js';
-import { surfaceBlockAt, seedClimate, farSurfaceAt } from '../world/climate.js';
+import { surfaceBlockAt, seedClimate } from '../world/climate.js';
 import { landmarkAt } from '../world/shrines.js';
 import { missionSites, missionPlan, MISSION_SITES } from '../missions/sites.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
@@ -246,7 +246,6 @@ describe('what the rest of the game is told', () => {
         const x = isle.x + d, z = isle.z - d;
         const mine = columnSurface(w.noise2D, x, z), main = surfaceBlockAt(x, z);
         expect([main.surfaceY, main.surfaceBlock, main.biome]).toEqual([mine.surfaceY, mine.surfaceBlock, mine.biome.name]);
-        expect(farSurfaceAt(x, z).isWater, 'the rings leave the islands to their own meshes').toBe(true);
       }
     } finally { seedClimate(12345); }
   });

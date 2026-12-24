@@ -24,7 +24,6 @@ import { skyFrameRef } from './mood.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
 import { drawsPieces } from './quickDraws.ts';
 import { crowns, thickOn } from './sward/crowns.ts';
-import { useWebGPUCanvas } from './webgpuCanvas.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS } from '../utils/late.ts';
 
 /** How far off a great tree is drawn, metres, and how far the player walks before they are looked for again. */
@@ -79,7 +78,7 @@ const around: Around = {
 };
 
 /** The forest, its shapes and its meshes, driven once a frame. `grow(message)` asks the worker; `told` hears it. */
-export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'add' | 'remove'>; webgpu: boolean; grow: (ask: TreeAsk) => void }) {
+export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'remove'>; grow: (ask: TreeAsk) => void }) {
   const forest = createForest();
   const shapes = new Map<string, Grown[] | null>(); // shape -> its three grown levels, null while the worker grows it
   const meshes = new Map<string, Mesh>(); // draw key -> mesh
@@ -143,14 +142,14 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
     },
     told(message: TreeNews) {
       if (message.type === 'layers') {
-        painter = treePainter(message.layers, webgpu, (l) => foliageTextures(l, useGameStore.getState().qualityTier));
+        painter = treePainter(message.layers, (l) => foliageTextures(l, useGameStore.getState().qualityTier));
         if (painter.casts === 'apart') group.add(...painter.meshes);
       }
       else { shapes.set(message.shape, message.grown); if (message.twigs) crowns.shape(message.shape, message.twigs); }
     },
     frame({ camera, loaded, tier, key, now, time, dt = 0 }: StageFrame) {
       clock = now;
-      leafy = webgpu && drawsPieces && crowns.due && thickOn(tier);
+      leafy = drawsPieces && crowns.due && thickOn(tier);
       if (leafy && plainly.size > 0) { // the tier went up, or it is time for them: they stand as they are until their twigs are here
         const waiting = [...plainly];
         plainly.clear();
@@ -194,7 +193,6 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
 
 export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded }) {
   const group = useRef<Group>(null);
-  const webgpu = useWebGPUCanvas();
   const invalidate = useThree((s) => s.invalidate);
   const stage = useRef<ReturnType<typeof createTreeStage>>(null);
   const worker = useMemo<{ current: Worker | null }>(() => ({ current: null }), []);
@@ -217,13 +215,13 @@ export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded })
       };
     };
     start();
-    const s = (stage.current = createTreeStage({ group: group.current, webgpu, grow: (m) => {
+    const s = (stage.current = createTreeStage({ group: group.current, grow: (m) => {
       if (m.type === 'layers') foliageLayers().then((layers) => hear({ type: 'layers', layers })); else worker.current?.postMessage(m);
     } }));
     const door = { strike: s.strike, fell: s.felling.fell };
     GameMethods.trees = door;
     return () => { if (GameMethods.trees === door) delete GameMethods.trees; stage.current = null; clearTimeout(timer); worker.current?.terminate(); s.dispose(); };
-  }, [worker, webgpu, invalidate]);
+  }, [worker, invalidate]);
   useFrame(({ camera, clock }, delta) => {
     stage.current?.frame({
       camera, loaded, tier: useGameStore.getState().qualityTier, key: skyFrameRef.current.keyDir,

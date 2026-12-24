@@ -13,8 +13,7 @@
 // go dark. The light count changes only on a tier step. Always-mounted lights (Atmosphere's fill, the Hearth brazier) never changed the count and stay as they are. The first-person hands request
 // none: they draw in the viewmodel scene (render/viewmodel.js), whose ember cores the bloom carries.
 //
-// COST, stated: under WebGL a pool light at intensity 0 still costs every lit fragment (the shader loops NUM_POINT_LIGHTS); under
-// WebGPU only the lit ones do (lampsNode.ts). At high the
+// COST, stated: only the lit ones cost a fragment anything (lampsNode.ts). At high the
 // pool's 6 is one more than today's 5-beacon steady state; at low (2) and med (4) it is fewer. The point is the constant.
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';

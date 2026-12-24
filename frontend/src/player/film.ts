@@ -56,7 +56,7 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
     // Under water is where the picture is taken, which may be over a diver's head.
     if (stepped && !away && fightLook.out) p.under = !deck && eye.position.y < (face(eye.position) ?? -Infinity);
   }
-  // Whether the view drawn is under open water: the sea's look and the mix's (render/Ocean.tsx, SoundManager.tsx) go by
+  // Whether the view drawn is under open water: the sea's look and the mix's (render/WaterSurface.tsx, SoundManager.tsx) go by
   // it. The title's and a film's are not, wherever the player's own eye is.
   const { submerged, missionShot, beastFormActive } = useGameStore.getState(), staged = !!missionShot || titleViewOn();
   if (submerged !== (p.under && !staged)) useGameStore.setState({ submerged: !submerged });

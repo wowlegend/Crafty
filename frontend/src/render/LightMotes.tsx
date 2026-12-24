@@ -57,8 +57,6 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
     return [s, p];
   }, [count]);
 
-  // The classic ShaderMaterial, or its node twin under the WebGPU renderer (render/moteMaterial.ts); either keeps its
-  // uniforms as `material.uniforms` under the same names, so the frame loop below writes both alike.
   const material = useMemo(() => makeMoteMaterial(), []);
   useEffect(() => () => material.dispose(), [material]);
   const { uniforms } = material;

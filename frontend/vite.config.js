@@ -99,11 +99,8 @@ export function bakeBlockTexels() {
 
 // The world's scene is a lazy chunk (src/ui/lazyScene.js), so the browser would learn of it, of three, Rapier and the rest
 // it imports, only once the entry had arrived and run. These tags ask for them beside the entry, at low priority, so they
-// fill the line behind the title's own files. The renderer's own chunks are asked for by a line of script, since a tag cannot
-// ask whether the page has WebGPU: three's node build where it has, pmndrs' post chain where it has not.
-const SCENE_MODULE = '/src/GameScene.tsx';
-const WEBGPU_MODULE = '/src/render/webgpuRenderer.ts';
-const WEBGL_MODULE = '/src/render/postChain.tsx';
+// fill the line behind the title's own files.
+const SCENE_MODULES = ['/src/GameScene.tsx', '/src/render/webgpuRenderer.ts'];
 export function preloadScene() {
     let base = '/';
     return {
@@ -126,18 +123,14 @@ export function preloadScene() {
                     return seen;
                 };
                 const inPage = (f) => html.includes(f);
-                const scene = [...closure(chunkOf(SCENE_MODULE))].filter((f) => !inPage(f));
-                const only = (module) => JSON.stringify([...closure(chunkOf(module))].filter((f) => !inPage(f) && !scene.includes(f)).map((f) => `${base}${f}`));
+                const seen = new Set();
+                for (const module of SCENE_MODULES) closure(chunkOf(module), seen);
+                const scene = [...seen].filter((f) => !inPage(f));
                 const wasm = Object.keys(bundle).find((f) => f.endsWith('.wasm'));
                 if (!wasm) throw new Error('crafty:preload-scene: the build holds no .wasm, so Rapier has nothing to stream');
                 return [
                     { tag: 'link', attrs: { rel: 'preload', as: 'fetch', type: 'application/wasm', crossorigin: true, fetchpriority: 'low', href: `${base}${wasm}` }, injectTo: 'head' },
                     ...scene.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, fetchpriority: 'low', href: `${base}${f}` }, injectTo: 'head' })),
-                    {
-                        tag: 'script',
-                        children: `for(const f of navigator.gpu&&!/[?&]renderer=webgl(&|$)/.test(location.search)?${only(WEBGPU_MODULE)}:${only(WEBGL_MODULE)})document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',crossOrigin:'',fetchPriority:'low',href:f}))`,
-                        injectTo: 'head',
-                    },
                 ];
             },
         },
@@ -185,8 +178,25 @@ const iconInPage = () => ({
 const PUBLIC = new URL('./public', import.meta.url);
 // A model, or the recorded moves of one (src/motion/packs): the hero's own moves are needed from the first step.
 const MET = /\.glb$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$/;
-// three's WebGPU build (three/webgpu) and the TSL module it imports, fetched where WebGPU draws (render/rendererBackend.js):
-// kept out of the `three` vendor chunk below, which every page loads.
+// `three` in the build is its core, which three/webgpu stands on too. Its front door also brings WebGLRenderer, 350 KB that nothing here draws with and that
+// React Three Fiber, which holds on to all of `three`, would keep. three-stdlib (the physics takes one function of it) names more, and is shaken out.
+const THREE_CORE = fileURLToPath(new URL('./node_modules/three/build/three.core.js', import.meta.url));
+const threeCore = () => ({
+    name: 'three-core', apply: 'build', enforce: 'pre',
+    resolveId: { filter: { id: /^three$/ }, handler: (_, from) => (from && !/three-stdlib/.test(from) ? THREE_CORE : null) },
+});
+/** three writes what its shader functions take as `{ x: 'float', y: 'float', return: 'float' }`. V8 keeps one layout for all objects made with the same
+ *  names in the same order, and an x that was ever a string costs every later `{ x, y, z }` its bare numbers: each write to one, a place, a speed or an
+ *  aim, then makes a new number on the heap, for the collector to sweep up. With `return` in front the names lead somewhere of their own. */
+export const NODE_LAYOUTS = /three[\\/]build[\\/]three\.nodes\.js$/;
+export function plainPoints(code) {
+    let n = 0;
+    const kept = code.replace(/\{\s*((?:\w+: '\w+',\s*)+)return: ('\w+')\s*\}/g, (_, takes, gives) => { n += 1; return `{ return: ${gives}, ${takes.trim().replace(/,$/, '')} }`; });
+    if (/\{\s*[xyz]: '/.test(kept) || !n) throw new Error('crafty:plain-points: three writes its shader functions another way now: see what `{ x, y, z }` costs with tests/gates/plain-points-gates.test.js');
+    return kept;
+}
+const pointsStayPlain = () => ({ name: 'crafty:plain-points', apply: 'build', transform: { filter: { id: NODE_LAYOUTS }, handler: (code) => ({ code: plainPoints(code), map: null }) } });
+// three's WebGPU build (three/webgpu) and the TSL module it imports: kept out of the `three` vendor chunk below, which the title loads.
 const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl|nodes)\.js$/;
 // An addon that imports three/webgpu or three/tsl goes with them: Rolldown pulls a grouped module's imports into its
 // group, so one such addon in the `three` group would carry the whole WebGPU build into the boot chunk.
@@ -275,6 +285,8 @@ const specModules = () => ({
 export default defineConfig(({ command, mode, isPreview }) => ({
     ...(mode === 'e2e' && command === 'build' ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } } : {}),
     plugins: [
+        threeCore(),
+        pointsStayPlain(),
         react(),
         streamRapier(),
         bakeBlockTexels(),
@@ -301,12 +313,8 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
         chunkSizeWarningLimit: 4000,
         rolldownOptions: {
-            // n8ao 2.x (a dependency of @react-three/postprocessing 3.2, which the game never mounts: DECISIONS
-            // 2026-10-28 item 29) declares no `sideEffects` and parses a 44 KB JSON of network weights at module top
-            // level, so without this rule the whole package ships in the r3f chunk unused. Nothing imports it but
-            // that package's N8AO component.
             // annotations: devtest/testBridge.js marks its hooks as droppable for the players' build; the e2e build needs them.
-            treeshake: { annotations: mode !== 'e2e', moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
+            treeshake: { annotations: mode !== 'e2e' },
             output: {
                 minify: buildMinify(command, mode),
                 // Peel the big STABLE leaf libs out of the app entry chunk. They still load upfront (no dynamic
@@ -321,10 +329,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
                         { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]|vite\/preload-helper/, priority: 40 },
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
                         { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !isNodeAddon(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
-                        { name: 'r3f', test: /node_modules[\\/]@react-three[\\/](?!postprocessing)/, priority: 10 },
-                        // WebGL's post chain, which a WebGPU page never runs (render/postChain.jsx). Under r3f, or it would take
-                        // React Three Fiber, which it imports, with it.
-                        { name: 'postprocessing', test: /node_modules[\\/](@react-three[\\/]postprocessing|postprocessing)[\\/]/, priority: 5 },
+                        { name: 'r3f', test: /node_modules[\\/]@react-three[\\/]/, priority: 10 },
                     ],
                 },
             },

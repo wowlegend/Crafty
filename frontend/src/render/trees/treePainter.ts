@@ -1,6 +1,6 @@
-// What draws a level of a shape. Under WebGPU it is one instanced geometry in the tree material (treeNodeMaterial.ts,
-// installed by render/webgpuRenderer.js). The WebGL fallback gets these trees plain: the same shapes in three's own
-// lambert, a leaf cut out of the first painted layer, no wind and no cross-fade.
+// What draws a level of a shape: one instanced geometry in the tree material (treeNodeMaterial.ts). Where the browser has no graphics card for the
+// game to draw with (quickDraws.ts drawsPieces is false) the trees are plain: the same shapes in three's own lambert, a leaf cut out of the first
+// painted layer, no wind and no cross-fade.
 import * as THREE from 'three';
 import type { Draw, Tree } from './forest.ts';
 import type { FoliageLayers, FoliageTextures } from './foliage.ts';
@@ -8,12 +8,11 @@ import { PiecePool, drawPiece, type PiecedMesh, type Shape } from '../pieces.ts'
 import { drawsPieces } from '../quickDraws.ts';
 import { INSTANCE_FLOATS, type Grown } from './treeGeometry.ts';
 import type { LeafLevel } from './leafLayers.ts';
+import { TreeNodeMaterial, TreeShadowNodeMaterial } from './treeNodeMaterial.ts';
 
 type Clocks = Record<'time' | 'tick', { value: number }>;
 type MakeMaterials = (layers: FoliageTextures) => { body: THREE.Material & { uniforms: Clocks }; shadow: THREE.Material };
-let makeNodeMaterials: MakeMaterials | null = null;
-/** render/webgpuRenderer.js installs it. */
-export function setTreeMaterials(make: MakeMaterials) { makeNodeMaterials = make; }
+const makeMaterials: MakeMaterials = (layers) => ({ body: new TreeNodeMaterial(layers), shadow: new TreeShadowNodeMaterial(layers) });
 
 /** Room a draw starts with; it doubles when full. */
 const ROOM = 16;
@@ -42,12 +41,12 @@ export interface PlainPainter {
   dispose(): void;
 }
 
-/** `textures(layers)` puts the layers on the card for the node material (foliage.ts). */
-export function treePainter(layers: FoliageLayers, webgpu: boolean, textures: (layers: FoliageLayers) => FoliageTextures): PoolPainter | PlainPainter {
-  return webgpu && makeNodeMaterials && drawsPieces ? poolPainter(textures(layers), makeNodeMaterials) : plainPainter(layers.detail);
+/** `textures(layers)` puts the layers on the card for the tree material (foliage.ts). */
+export function treePainter(layers: FoliageLayers, textures: (layers: FoliageLayers) => FoliageTextures): PoolPainter | PlainPainter {
+  return drawsPieces ? poolPainter(textures(layers)) : plainPainter(layers.detail);
 }
 
-export function poolPainter(layers: FoliageTextures, make: MakeMaterials): PoolPainter {
+export function poolPainter(layers: FoliageTextures, make: MakeMaterials = makeMaterials): PoolPainter {
   const { body, shadow } = make(layers);
   const pool = new PiecePool(
     [{ of: Float32Array, stride: 5, parts: [['position', 3, 0], ['uv', 2, 3]] }, { of: Uint8Array, stride: 16, parts: ['facing', 'tint', 'sway', 'skin'].map((name, i) => [name, 4, i * 4] as [string, number, number]) }],

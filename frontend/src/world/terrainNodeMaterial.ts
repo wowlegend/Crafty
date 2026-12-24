@@ -8,7 +8,7 @@ import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { BIOME_TINT, AO_FLOOR } from './biomeTable.ts';
 import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { biomeTintMask } from './terrainTint.ts';
-import { terrainTextures } from './terrainMaterial.ts';
+import { terrainTextures } from './terrainTextures.ts';
 import { sunDirRef, cloudCoverRef } from '../render/mood.ts';
 import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.ts';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.ts';
@@ -24,17 +24,20 @@ import { turfDrift, rockBed } from './farGround.ts';
 import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
-// The land's material for three's WebGPURenderer: smooth ground and the plain blocks wear photographed earth, rock, sand
+// The land's material: smooth ground and the plain blocks wear photographed earth, rock, sand
 // and snow (world/groundLook.ts); what is made (planks, ore, glass, lanterns) keeps its painted tile from the block
-// texture array. The WebGL fallback draws world/terrainMaterial.ts instead, plainer. Only the WebGPU path imports this
-// module (render/webgpuRenderer.ts), so three's node build stays out of the boot bundle.
+// texture array.
 //
 // What changes over metres (what the ground is made of, its colours, the hills' shadow) is read in the vertex stage, whose
 // vertices stand a metre apart, and carried to the pixels.
 
 const LEAF = float(LEAF_LAYER);
 
-/** A new terrain node material. Its uniforms are `userData.shader.uniforms`, under the classic material's names. */
+let land: ReturnType<typeof createTerrainNodeMaterial> | null = null;
+/** The one every chunk wears. */
+export const landMaterial = () => land ??= createTerrainNodeMaterial();
+
+/** A new one. Its uniforms are `userData.shader.uniforms`, which Terrain.tsx writes each frame. */
 export function createTerrainNodeMaterial() {
   const { voxelTextures, oreGlowTex } = terrainTextures();
   const u = {
@@ -49,7 +52,7 @@ export function createTerrainNodeMaterial() {
   const biomeCount = BIOME_TINT.length / 3;
   const biomeTint = array(Array.from({ length: biomeCount }, (_, i: number) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
   const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
-  // A Float32Array, as the classic material's uOreGlow is: the node copies it into its buffer at every render, so a write
+  // A Float32Array: the node copies it into its buffer at every render, so a write
   // into it in place reaches the next frame.
   const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT) as unknown as number[], 'float').setGroup(renderGroup);
   const faceLayer = array(Array.from(faceLayerTable, (v) => float(v)));
@@ -158,7 +161,7 @@ export function createTerrainNodeMaterial() {
         const tint = biomeTint.element(int(clamp(biome, 0, biomeCount - 1)));
         found.albedo.mulAssign(mix(vec3(1), tint, tintMask.element(int(clamp(texLayer, 0, TEXTURE_LAYER_COUNT - 1)))));
       });
-      // De-tile (world/detile.ts tileValueOffset's twin): a bounded per-cell value jitter.
+      // De-tile: a bounded per-cell value jitter.
       const dh = sin(floor(worldPos.x).mul(12.989).add(floor(worldPos.y).mul(78.233)).add(floor(worldPos.z).mul(37.719))).mul(43758.5453);
       const dressed = abs(blockType.sub(3)).lessThan(0.5);
       found.albedo.mulAssign(fract(dh).sub(0.5).mul(select(dressed, float(0.03), float(0.14))).add(1));
@@ -198,6 +201,6 @@ export function createTerrainNodeMaterial() {
   const shade = cloudShadeNode(worldPos, u.uSunDir, u.uTime, u.uCloudCover);
   material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y)) as unknown as () => Node; // called with the shadow
   material.userData.shader = { uniforms: { ...u, uOreGlow: { value: oreGlowK.array } } };
-  material.name = 'terrain (node)';
+  material.name = 'terrain';
   return material;
 }

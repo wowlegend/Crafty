@@ -285,14 +285,14 @@ export function dragonYaw(rec: BossCombat, toPlayerX: number, toPlayerZ: number,
 /** A fireball in flight: where it is, its direction, the metres left to its burst, and its mark. */
 export interface Flight extends Point { dx: number; dy: number; dz: number; left: number; at: Point }
 /** A fireball from `from` to FIREBALL_BURST_UP over `at`, its mark, written into `out`. */
-export function launchFireball(from: Point, at: Point, out: Partial<Flight> = {}): Flight {
+export function launchFireball(from: Point, at: Point, out: Flight = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0, left: 0, at }): Flight {
   const dx = at.x - from.x, dy = at.y + FIREBALL_BURST_UP - from.y, dz = at.z - from.z;
   const len = Math.hypot(dx, dy, dz);
   out.x = from.x; out.y = from.y; out.z = from.z;
   out.dx = len > 0 ? dx / len : 0; out.dy = len > 0 ? dy / len : 0; out.dz = len > 0 ? dz / len : 0;
   out.left = len;
   out.at = at;
-  return out as Flight; // every field of it is written above
+  return out;
 }
 
 /** How far back along its flight a burst fireball's hit is shown from, so the glow points the way it came. */

@@ -43,7 +43,7 @@ const { GameMethods } = await import('../../src/GameMethods.js');
 const { travelPose } = await import('../../src/travel/travel.js');
 const { SEA_LEVEL } = await import('../../src/world/oceanProfile.js');
 const { FLOAT_DEPTH } = await import('../../src/game/swim.js');
-const { sea, seaFaceAt, rideSwell } = await import('../../src/world/seaFace.ts');
+const { sea, seaFaceAt } = await import('../../src/world/seaFace.ts');
 const { freezeSea, stepIce, resetIce, ICE_TOP } = await import('../../src/arms/iceWalk.ts');
 const { mount, dismount } = await import('../../src/pets/ride.ts');
 const { surfaceBlockUnderfoot } = await import('../../src/world/climate.js');
@@ -247,7 +247,6 @@ it('a rider who looks down is not taken under', () => {
 });
 
 it("a storm's waves wash over a pier and lift nobody off it", () => {
-  rideSwell(true);
   waving = true;
   sea.storm = 1;
   const pier = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
@@ -255,7 +254,6 @@ it("a storm's waves wash over a pier and lift nobody off it", () => {
   dropIn(SEA);
   let wave = 0, high = 0;
   for (let i = 0; i < 40 * 60; i++) { frame(); wave = Math.max(wave, depth()); high = Math.max(high, feet() - SEA_LEVEL); }
-  rideSwell(false);
   sea.storm = 0;
   expect(wave, 'SETUP: no wave would float a swimmer').toBeGreaterThan(1);
   expect(high).toBeLessThan(0.1);

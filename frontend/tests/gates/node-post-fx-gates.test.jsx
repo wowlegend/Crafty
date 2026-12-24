@@ -3,7 +3,6 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import React from 'react';
 import * as W from 'three/webgpu';
 import { mrt, output as colourOutput, velocity, uniform, vec3, vec4 } from 'three/tsl';
-import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // The component's pipeline records what it is given and asked to do: drawing needs a GPU.
@@ -22,8 +21,8 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, disposeChain, brightnessContrastNode, driveNodePost, WorldAndHandsPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
-  DepthWriterNode, applyRenderScale,
+  buildNodePostChain, disposeChain, driveNodePost, WorldAndHandsPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
+  DepthWriterNode, applyRenderScale, ChainDrawsAlone,
 } = await import('../../src/render/nodePostFx.jsx');
 const { AmbientLightNode } = await import('../../src/render/ambientLight.ts');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
@@ -32,18 +31,11 @@ const { useGameStore } = await import('../../src/store/useGameStore');
 const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { mountR3F } = await import('./_r3f.jsx');
-const { ChainDrawsAlone, NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
-const { skyFrameRef, MOOD_GRADE } = await import('../../src/render/mood');
-const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.ts');
-const { EffectComposerContext } = await import('@react-three/postprocessing');
+const { skyFrameRef } = await import('../../src/render/mood');
 
 /**
- * THE POST CHAIN UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 3).
- * GameScene's PostFX is pmndrs postprocessing, WebGL only: under the flag the frame had no grade, no bloom, no SMAA, no
- * vignette, and no hands, which ViewmodelPass draws inside that composer. render/nodePostFx.jsx is the chain on three's
- * node RenderPipeline. No GPU here: the chain's two programs (the composed frame before SMAA, and the output after it)
- * are built by three's GLSL (WebGL 2 backend) and WGSL (WebGPU) node builders and read, and the world pass draws into
- * a renderer that records what it was asked to draw.
+ * THE POST CHAIN (render/nodePostFx.tsx). No GPU here: the chain's two programs, the composed frame before SMAA and the output after it, are built by three's
+ * own two builders and read, and the world pass draws into a renderer that records what it was asked to draw.
  */
 
 const viewmodel = () => ({ hands: new W.Group(), scene: new W.Scene(), camera: new W.PerspectiveCamera() });
@@ -88,35 +80,6 @@ describe('the composed frame (before SMAA)', () => {
       expect(b.fragment).toMatch(new RegExp(U('contrast')));
     });
   }
-
-  // The glow of a fire is added to the graded frame, so a dark pixel the grade makes not-a-number stays black inside it.
-  it('gives the bloom a number to add to, however dark the grade and the pixel, under WebGL', async () => {
-    const grade = MOOD_GRADE.obsidian;
-    // Each channel is graded alone here, so the programs run as arithmetic on plain numbers.
-    const glsl = {
-      vec3: Number, vec4: (v) => v, pow: Math.pow, max: Math.max, min: Math.min,
-      mix: (a, b, t) => a * (1 - t) + b * t, lessThanEqual: (a, b) => a <= b,
-    };
-    const run = (body, scope) => new Function(...Object.keys(scope), body)(...Object.values(scope));
-
-    // What postprocessing's EffectPass does with the live effect: encode, its mainImage, decode (integrateEffect).
-    const hue = new HueSaturationEffect(), bc = new BrightnessContrastEffect();
-    const composer = { passes: [{ effects: [hue, bc] }] };
-    const r = await mountR3F(<EffectComposerContext.Provider value={{ composer }}><MoodGradeDriver /></EffectComposerContext.Provider>);
-    await r.step(2);
-    await r.unmount();
-    const encode = (c) => glsl.mix(c ** 0.41666 * 1.055 - 0.055, c * 12.92, c <= 0.0031308);
-    const decode = (c) => glsl.mix((c * 0.9478672986 + 0.0521327014) ** 2.4, c * 0.0773993808, c <= 0.04045);
-    const effect = bc.getFragmentShader().replace(/uniform float \w+;/g, '').replace(/void mainImage\([^)]*\)\{/, '').replace(/\}\s*$/, '')
-      .replace('vec3 color', 'let color').replace(/\.(rgb|a)\b/g, '');
-    const webgl = (grey, g) => decode(run(`let outputColor;${effect};return outputColor;`, { ...glsl, inputColor: encode(grey), ...g }));
-
-    for (const [name, graded] of Object.entries({ webgl })) {
-      const bright = [0.05, 0.2, 0.6].map((c) => graded(c, grade));
-      expect(bright.every((v, i) => v > 0 && (i === 0 || v > bright[i - 1])), `SETUP: ${name} does not grade a lit pixel: ${bright}`).toBe(true);
-      for (let c = 0; c <= 0.02; c += 0.001) expect(graded(c, grade), `${name}: a pixel of ${c.toFixed(3)}`).toBeGreaterThanOrEqual(0);
-    }
-  });
 
   it('bloom is taken from the ungraded world, at the composer\'s threshold, smoothing and base intensity', () => {
     const [bloom] = nodesOf(chain.composed, (n) => n.constructor.name === 'GlowNode');
@@ -450,7 +413,7 @@ describe('the world and the hands', () => {
 });
 
 describe('the drivers', () => {
-  it('a frame takes the published grade and steps the bloom from last frame\'s, as GameScene\'s drivers write pmndrs\' effects', () => {
+  it('a frame takes the published grade and steps the bloom from last frame\'s', () => {
     const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel());
     const seen = [];
     driveNodePost(c, { saturation: 0.12, brightness: -0.03, contrast: 0.2 }, (last) => { seen.push(last); return 2.4; });
@@ -475,26 +438,6 @@ describe('the drivers', () => {
       expect(bloomIntensityNow(BLOOM_BASE)).toBeGreaterThan(BLOOM_BASE);
     } finally {
       useGameStore.setState({ bloomSpikeUntil: before });
-    }
-  });
-});
-
-describe('the slot', () => {
-  it('GameScene\'s slot mounts nothing until the WebGPU renderer installs the chain', async () => {
-    const before = nodePostFx();
-    const Chain = () => <group name="node-post" />;
-    const mount = async () => {
-      const h = await mountR3F(<NodePostFxSlot />);
-      const found = !!h.three().scene.getObjectByName('node-post');
-      await h.unmount();
-      return found;
-    };
-    expect(await mount()).toBe(false);
-    setNodePostFx(Chain);
-    try {
-      expect(await mount()).toBe(true);
-    } finally {
-      setNodePostFx(before);
     }
   });
 });
@@ -567,14 +510,11 @@ describe('the component', () => {
   });
 });
 
-// The post-fx e2e (post-fx-once, light-pool) reads readPostFx; under the WebGPU renderer pmndrs' composer is not mounted,
-// so the node chain answers it, with three's counts from where the WebGPU renderer keeps them.
 describe('the e2e read', () => {
   it('reports the chain\'s builds, its shafts\' gate, its bloom threshold and three\'s counts, and null for what it has not', () => {
     const gl = { info: { memory: { textures: 7, programs: 3 } } };
     expect(readNodePostFx(chain, gl, { bloom: 2, godRays: 0 })).toEqual({
-      builds: { bloom: 2, godRays: 0 }, godRays: null, bloomMipmap: null, bloomThreshold: BLOOM_THRESHOLD, passes: null,
-      handDraws: chain.world.handDraws, textures: 7, programs: 3,
+      builds: { bloom: 2, godRays: 0 }, godRays: null, bloomThreshold: BLOOM_THRESHOLD, handDraws: chain.world.handDraws, textures: 7, programs: 3,
     });
     const lit = { ...chain, shafts: { uniforms: { on: { value: 1 } } } };
     expect(readNodePostFx(lit, gl).godRays).toBe(true);
@@ -583,7 +523,7 @@ describe('the e2e read', () => {
     expect(readNodePostFx(chain, { info: { memory: { textures: 1 } } }).programs, 'a renderer with no program count reads as null, not as a number').toBe(null);
   });
 
-  it('reads the world pass\'s target as the composer\'s input, beside the canvas and the ratio, as composer-dpr reads them', () => {
+  it('reads the world pass\'s target as the composer\'s input, beside the canvas and the ratio', () => {
     const gl = { domElement: { width: 1280, height: 800 }, getPixelRatio: () => 1.25 };
     const win = { innerWidth: 1024, innerHeight: 640, devicePixelRatio: 2 };
     const world = { renderTarget: { width: 1280, height: 800 } };
