@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import React from 'react';
 import { modelsFromDisk } from './_modelsFromDisk.js';
 import { fakeDevice } from '../_support/fakeCard.js';
+import { shaderFaults } from '../e2e/_boot.js';
 
 // WHAT GOES OUT OF SIGHT LEAVES THE CARD. WebGPURenderer keeps a record of each thing it has drawn, with its buffers and all the
 // thing itself holds, until the thing, or its material, says it is disposed. A material here is shared for the whole visit, so
@@ -54,6 +55,17 @@ async function passes(one, n = 3) {
   expect(most, 'it was drawn').toBeGreaterThan(0);
   return (kept().length - before) / n;
 }
+
+// The specs that look for a shader no card takes once looked for words that only the renderer before this one wrote, and passed any.
+it('a shader that the card refuses is said in words that the play specs look for', async () => {
+  const said = vi.spyOn(console, 'error').mockImplementation(() => {}), { device } = renderer.backend, answer = device.popErrorScope;
+  device.popErrorScope = async () => ({ message: 'no' });
+  try {
+    renderer.render(new THREE.Scene().add(new THREE.Mesh(new THREE.BoxGeometry(), new MeshStandardNodeMaterial({ name: 'the sea' }))), camera);
+    await new Promise((r) => setTimeout(r));
+    expect(shaderFaults(said.mock.calls.map((a) => a.join(' '))).join()).toMatch(/the sea/);
+  } finally { device.popErrorScope = answer; said.mockRestore(); }
+});
 
 describe('what the card keeps of a thing that is gone', () => {
   it('a broken stone walked past', async () => {

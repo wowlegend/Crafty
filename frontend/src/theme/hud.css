@@ -308,8 +308,9 @@ button.sea-map.cut { position: absolute; }
 .travel-hint { position: absolute; left: 50%; top: calc(50% + 72px); max-width: 88vw; transform: translateX(-50%); font: 600 20px/1.25 theme('fontFamily.display'); text-align: center; text-wrap: balance; }
 
 .hud[data-hud='keys'] .ship-keys { top: auto; bottom: calc(var(--b) + 116px); }
-/* the thumbs hold her wheel and the button that lets go of it is under the sight, so there her keys are told above it */
-.hud:not([data-hud='keys']) .ship-keys { top: calc(var(--t) + 80px); width: min(420px, 50vw); font-size: 17px; }
+/* the thumbs hold her wheel and the button that lets go of it is under the sight, so there her keys are told above it; on a phone on its side what Talk
+   would do is under it too, and the kite's words go with them */
+.hud:not([data-hud='keys']) .ship-keys, .hud[data-hud='short']:not(.coop) .travel-hint { top: calc(var(--t) + 80px); width: min(420px, 50vw); font-size: 17px; }
 .hud[data-hud='tall'] .ship-keys { top: calc(var(--t) + 116px); }
 .hud[data-hud='phone'] .ship-keys { top: calc(var(--t) + 200px); width: 76vw; }
 

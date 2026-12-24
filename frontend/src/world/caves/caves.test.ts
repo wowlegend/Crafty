@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeWorldNoise } from '../worldNoise.ts';
 import { computeHeight } from '../heightAt.ts';
 import { cavesNear, clearOf, homeCaves, liveShut, shutCaves, type Cave } from './where.ts';
@@ -34,6 +34,15 @@ describe('the caves of a world', () => {
   it('are the same for whoever asks', () => {
     const [a, b] = [homeCaves(world(77)), homeCaves(world(77))];
     expect(a.map(({ id, mouth }) => ({ id, mouth }))).toEqual(b.map(({ id, mouth }) => ({ id, mouth })));
+  });
+
+  it('keep nothing of the thousands of heights they were looked for among, or an hour of running fills a phone', () => {
+    const set = Map.prototype.set, kept = new Set<Map<unknown, unknown>>();
+    let asked = 0;
+    const spy = vi.spyOn(Map.prototype, 'set').mockImplementation(function (this: Map<unknown, unknown>, k: unknown, v: unknown) { if (typeof v === 'number') { asked++; kept.add(this); } return set.call(this, k, v); });
+    try { const noise = world(12345); for (let x = 0; x < 2000; x += 250) cavesNear(noise, x, 0, 100); } finally { spy.mockRestore(); }
+    expect(asked, 'SETUP: none were asked for').toBeGreaterThan(5000);
+    expect([...kept].reduce((n, m) => n + m.size, 0)).toBeLessThan(1000);
   });
 
   it('no two pieces of ore in a vein touch', () => {

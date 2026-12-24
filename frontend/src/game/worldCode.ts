@@ -12,7 +12,7 @@ const HEAD = 'CRAFTY1.';
 /** More than any browser lets a page keep: a code that opens into more than this is not one of ours. */
 const MOST = 60e6;
 /** What a player has set and been taught, which a new home has not: never over an answer already given there. */
-const HABITS = [SETTINGS_KEY, 'crafty.hero', 'crafty-view', 'crafty.friendCard', 'crafty_onboarded', 'crafty_controls_seen', 'crafty_controls_card_done', 'crafty_helm_taught', 'crafty_kite_told_glider', 'crafty_kite_told_hook', 'crafty_swim_told'];
+const HABITS = [SETTINGS_KEY, 'crafty.hero', 'crafty-view', 'crafty.friendCard', 'crafty_onboarded', 'crafty_controls_seen', 'crafty_controls_card_done', 'crafty_helm_taught', 'crafty_kite_told_glider', 'crafty_kite_told_hook', 'crafty_swim_told', 'crafty_cave_told'];
 
 /** The longest link every browser opens: Firefox stops at a megabyte. */
 export const LINK_HOLDS = 1_000_000;
