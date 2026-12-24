@@ -1,2 +1,4 @@
-// invited.js — the code of the friend's world this page was opened to join (`?join=CODE`), or null.
-export const invitedTo = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('join');
+// invited.ts: whose world this page was opened to join: a friend's, by its code (`?join=CODE`), or one open to all (`?open`).
+const asked = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+export const invitedTo = asked.get('join');
+export const toOpenWorld = invitedTo === null && asked.has('open');

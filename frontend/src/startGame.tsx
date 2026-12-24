@@ -5,7 +5,7 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.ts';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
-import { invitedTo } from './net/invited.ts';
+import { invitedTo, toOpenWorld } from './net/invited.ts';
 
 /**
  * The page's start: load the world this tab plays into the store, then render (game/worldBoot.js says why the load comes
@@ -19,12 +19,12 @@ export function startGame(root: { render(el: ReactElement): void }) {
     </ErrorBoundary>
   );
   const own = () => {
-    if (invitedTo !== null) history.replaceState(null, '', location.pathname); // a refresh stays with it
+    if (invitedTo !== null || toOpenWorld) history.replaceState(null, '', location.pathname); // a refresh stays with it
     loadOwn();
     play();
   };
   const code = invitedTo;
-  if (code !== null && !bootNoteWaits(sessionStore())) {
+  if ((code !== null || toOpenWorld) && !bootNoteWaits(sessionStore())) {
     import('./net/boot.tsx').then(({ joinFromInvite }) => joinFromInvite(root, code, { play, home: own }), own);
   } else own();
 }

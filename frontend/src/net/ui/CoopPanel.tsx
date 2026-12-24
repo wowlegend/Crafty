@@ -59,7 +59,7 @@ const Problem = ({ problem }: { problem: Why | null }) => {
 /** The friends page: open the world, see who knocks and who is here; for a guest, the way home. */
 export function CoopPanel({ onClose }: { onClose: () => void }) {
   const t = useT();
-  const { role, status, problem, code, link, requests, friends } = useCoop();
+  const { role, status, problem, code, link, requests, friends, open } = useCoop();
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
   const solo = role === 'solo';
@@ -79,7 +79,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
         {role === 'guest' && (
           <>
             {host && <Gem colour={host.colour} className="me-gem" />}
-            <div className="me-name">{t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
+            <div className="me-name">{open ? t('coop.world.in') : t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
             <Button variant="secondary" size="lg" onClick={goHome} data-testid="coop-leave">{t('coop.leave')}</Button>
           </>
         )}
