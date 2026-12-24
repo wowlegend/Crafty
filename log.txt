@@ -1,0 +1,196 @@
+the card: {"webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","webgpu":"apple "}
+the programs this Mac has built: 48 stores emptied
+Start pressed at once: it could be pressed after 1650 ms, the world showed 10455 ms after the press; the picture stood still for 2091 ms at the longest and 13111 ms in all
+    2091 ms 0.2 s after Start; 1390 ms 2.9 s after Start; 1260 ms 10.6 s after Start; 1071 ms 4.9 s after Start; 786 ms 6.0 s after Start
+    the canvas 0.2 s, the land stands 4.9 s, the world is drawn 10.5 s
+    Shader: 46 before the world shows (3 ms added up, 4.4 to 10.3 s), 99 after; RenderAsync: 27 before the world shows (71564 ms added up, 4.4 to 12.0 s), 49 after; Render: 4 before the world shows (0 ms added up, 4.8 to 9.8 s), 4 after; ComputeAsync: 0 before the world shows (0 ms added up, Infinity to -1.7 s), 2 after
+    the slowest: renderPipeline_terrain (node)_24 4171 ms at 5.5, renderPipeline_water (low)_27 4087 ms at 5.6, renderPipeline_surface-bark_34 3897 ms at 5.8, renderPipeline_surface-rock_33 3886 ms at 5.8, renderPipeline_MeshLambertMaterial_87 3859 ms at 6.7, renderPipeline_NodeMaterial_83 3648 ms at 6.1, renderPipeline_NodeMaterial_82 3627 ms at 6.0, renderPipeline_MeshBasicNodeMaterial_74 3621 ms at 6.1, renderPipeline_MeshStandardMaterial_84 3401 ms at 6.3, renderPipeline_MeshStandardMaterial_85 3321 ms at 6.4, renderPipeline_MeshStandardMaterial_86 3217 ms at 6.5, renderPipeline_Glow.across 1_44 3099 ms at 4.8
+    built while the card waited: renderPipeline_TAAU.seed_39 at 4.8, mipmap-rgba8unorm-2d-array at 5.5, mipmap-rgba8unorm-srgb-2d-array at 5.5, mipmap-rgba16float-2d-array at 9.8, renderPipeline_MeshBasicNodeMaterial_405 at 19.6, renderPipeline_MeshBasicNodeMaterial_407 at 19.6, renderPipeline_MeshBasicNodeMaterial_406 at 19.6, renderPipeline_MeshBasicNodeMaterial_408 at 19.6
+    the line carried 5.3 MB until the world showed, 24.5 MB in all
+        -1.6 to  -1.2 s   170 KB assets/meadow-wide-BzGCiUMJ.avif
+        -1.6 to  -1.3 s    98 KB assets/index-tpa93k8c.js
+        -1.6 to  -1.3 s    63 KB assets/react-0uK6-kxN.js
+        -1.6 to  -0.5 s   492 KB assets/rapier_wasm3d_bg-Dl0GQskJ.wasm
+        -1.6 to  -0.9 s    62 KB assets/GameScene-hKkQDx6o.js
+        -1.6 to  -0.9 s    62 KB assets/r3f-ByMpiyCI.js
+        -1.6 to  -0.7 s   173 KB assets/three-CXeR3Kvi.js
+        -1.3 to  -0.8 s   105 KB assets/webgpuRenderer-B6DuahRh.js
+        -1.3 to  -0.7 s   105 KB assets/three.webgpu-DcVi1jor.js
+        -1.3 to  -0.8 s    75 KB assets/three.nodes-BUuBzbJ5.js
+        -0.8 to  -0.6 s    86 KB assets/block-texels-BHengDrc.bin
+         1.3 to   1.7 s   626 KB music/day.mp3
+         4.6 to   4.8 s   244 KB assets/missions-DSABwaTc.js
+         6.3 to   7.3 s   469 KB assets/hand-warden-right-CpCr_yqg.glb
+         6.3 to   7.3 s   467 KB assets/hand-warden-left-DOoYUbLT.glb
+         6.3 to   6.8 s   190 KB assets/sword-stone-Bz0R_wq-.glb
+         7.5 to   8.0 s   338 KB surfaces/places.color.avif
+         7.5 to   8.1 s   360 KB surfaces/places.relief.avif
+        10.6 to  11.3 s  1163 KB assets/bank-CK0ch88Q.bin
+        12.0 to  13.0 s   195 KB assets/building-cabin-c3Qu93iA.glb
+        12.0 to  12.9 s   178 KB assets/building-farmhouse-CEtH7Y2f.glb
+        12.0 to  13.0 s   194 KB assets/building-forge-BD2NFqjU.glb
+        12.0 to  13.0 s   193 KB assets/building-house-CGnYWTCA.glb
+        12.0 to  13.3 s   336 KB assets/building-lodge-Cq_x2exR.glb
+        12.0 to  12.5 s    63 KB assets/building-plaza-Cho6RoMz.glb
+        12.0 to  13.0 s   215 KB assets/building-props-BFyvXX87.glb
+        12.0 to  12.6 s    91 KB assets/building-stall-CnWGp_bk.glb
+        12.0 to  12.9 s   160 KB assets/building-watchtower-C7-IwLod.glb
+        12.0 to  14.4 s   627 KB assets/ship-Cacnc2Wh.glb
+        12.0 to  12.7 s   107 KB assets/ship-color-Cof_qZmJ.webp
+        12.0 to  12.6 s    74 KB assets/ship-normal-B8kJVkd3.webp
+        12.0 to  18.9 s  1264 KB assets/fight-Cp2WHjCR.bin
+        13.5 to  19.6 s  1626 KB assets/hero-warden-iqKp0WGh.glb
+        13.5 to  19.0 s   794 KB assets/mob-boar-CuwngAdA.glb
+        13.5 to  16.5 s   339 KB assets/creature-nimbell-Dvx-CKO2.glb
+        13.5 to  18.5 s   666 KB assets/mob-spider-B7UbWrte.glb
+        13.5 to  19.2 s   857 KB assets/mob-bonepicker-BmHI-JdG.glb
+        13.5 to  14.1 s    66 KB assets/mob-bonepicker-CmxvlmN3.bin
+        13.5 to  19.1 s   798 KB assets/mob-emberhusk-p-moLoVB.glb
+        13.5 to  14.2 s    68 KB assets/mob-emberhusk-Cn7zwIPa.bin
+        13.5 to  18.7 s   685 KB assets/mob-settler-b-DVSqFZGd.glb
+        13.5 to  19.0 s   747 KB assets/hub-merchant-CmHrWIQh.glb
+        13.5 to  18.6 s   674 KB assets/hub-smith-DW_TnUu0.glb
+        13.5 to  18.9 s   732 KB assets/hub-guide-CWM8wnIc.glb
+        13.5 to  18.9 s   727 KB assets/hub-healer-Bg89RTh6.glb
+        14.1 to  14.9 s    92 KB assets/landmark-circle-DvwIzeW5.glb
+        14.1 to  16.6 s   270 KB assets/landmark-bridge-D_oZKg--.glb
+        14.1 to  17.2 s   292 KB assets/landmark-temple-DJGqXzRV.glb
+        14.1 to  17.1 s   270 KB assets/landmark-eldertree-CSwtGnTi.glb
+        14.1 to  15.8 s    98 KB assets/landmark-spire-BwnE-vgK.glb
+        14.1 to  15.9 s   116 KB assets/landmark-guardian-lZbd7Y_T.glb
+        14.1 to  15.9 s   115 KB assets/landmark-beacon-BhGSK548.glb
+        14.1 to  15.7 s    87 KB assets/landmark-shrine-CAvj9_na.glb
+        14.1 to  15.6 s    83 KB assets/landmark-king-B2OBZpqg.glb
+        14.1 to  15.6 s    82 KB assets/landmark-gate-CoBOVn18.glb
+        14.1 to  16.6 s   202 KB assets/landmark-lair-DWsQ-E8_.glb
+        14.3 to  18.2 s   454 KB assets/crate-gMOYXXAq.glb
+        14.8 to  19.4 s   871 KB assets/mob-husk-R0j_3kMX.glb
+        15.3 to  18.8 s   497 KB music/fight.ogg
+        16.5 to  19.4 s   647 KB assets/drops-BzDAk3SM.glb
+        25.7 to  25.9 s    91 KB assets/landmark-head-KHqaI6Cf.glb
+        33.8 to  34.0 s    87 KB assets/landmark-spirit-x7xNV-dI.glb
+        35.1 to  35.3 s    71 KB assets/hero-life-DWph8ooo.bin
+    still: 362 at -1.6, 380 at -1.2, 620 at -0.7, 2091 at 0.2, 1390 at 2.9, 312 at 4.6, 1071 at 4.9, 786 at 6.0, 485 at 6.8, 285 at 7.3, 321 at 7.6, 474 at 8.1, 604 at 8.5, 405 at 9.1, 547 at 9.7, 288 at 10.2, 1260 at 10.6, 263 at 12.1, 271 at 13.0, 297 at 13.3, 291 at 13.6, 259 at 14.1, 712 at 14.6, 293 at 16.5, 468 at 19.7
+    still to win: world 10455 to 4000 ms, stop 2091 to 500 ms, lost 13111 to 3000 ms
+the programs this Mac has built: 4 stores emptied
+Start pressed after ten seconds: it could be pressed after 2169 ms, the world showed 5172 ms after the press; the picture stood still for 2857 ms at the longest and 14903 ms in all
+    2857 ms 0.7 s after Start; 1251 ms on the title; 968 ms 12.9 s after Start; 876 ms 4.0 s after Start; 782 ms on the title
+    the canvas -9.4 s, the land stands -8.3 s, the world is drawn -3.8 s
+    Shader: 74 before the world shows (3 ms added up, -8.5 to 5.0 s), 73 after; RenderAsync: 40 before the world shows (77250 ms added up, -8.5 to 5.8 s), 37 after; Render: 4 before the world shows (0 ms added up, -8.3 to -4.6 s), 4 after; ComputeAsync: 2 before the world shows (5150 ms added up, -3.6 to -1.0 s), 0 after
+    the slowest: renderPipeline_terrain (node)_24 3461 ms at -8.1, renderPipeline_water (low)_27 3384 ms at -8.0, renderPipeline_MeshBasicNodeMaterial_75 3255 ms at -7.5, renderPipeline_ShadowMaterial_67 3199 ms at -8.1, renderPipeline_MeshStandardNodeMaterial_159 2861 ms at -3.5, renderPipeline_MeshToonMaterial_166 2860 ms at -3.9, renderPipeline_MeshBasicNodeMaterial_74 2841 ms at -7.5, renderPipeline_light motes (node)_30 2781 ms at -7.7, renderPipeline_grass_160 2774 ms at -3.8, renderPipeline_ShadowMaterial_67 2621 ms at -3.7, renderPipeline_NodeMaterial_81 2617 ms at -7.6, pack a picture 2602 ms at -3.6
+    built while the card waited: renderPipeline_TAAU.seed_39 at -8.3, mipmap-rgba8unorm-2d-array at -8.1, mipmap-rgba8unorm-srgb-2d-array at -8.1, mipmap-rgba16float-2d-array at -4.6, renderPipeline_MeshBasicNodeMaterial_361 at 11.8, renderPipeline_MeshBasicNodeMaterial_363 at 11.8, renderPipeline_MeshBasicNodeMaterial_362 at 11.8, renderPipeline_MeshBasicNodeMaterial_364 at 11.8
+    the line carried 20.5 MB until the world showed, 25.8 MB in all
+       -12.2 to -11.5 s   170 KB assets/meadow-wide-BzGCiUMJ.avif
+       -12.2 to -11.7 s    98 KB assets/index-tpa93k8c.js
+       -12.2 to -12.0 s    63 KB assets/react-0uK6-kxN.js
+       -12.2 to -11.2 s   492 KB assets/rapier_wasm3d_bg-Dl0GQskJ.wasm
+       -12.2 to -11.6 s    62 KB assets/GameScene-hKkQDx6o.js
+       -12.2 to -11.6 s    62 KB assets/r3f-ByMpiyCI.js
+       -12.2 to -11.4 s   173 KB assets/three-CXeR3Kvi.js
+       -12.0 to -11.4 s   105 KB assets/webgpuRenderer-B6DuahRh.js
+       -12.0 to -11.4 s   105 KB assets/three.webgpu-DcVi1jor.js
+       -12.0 to -11.6 s    75 KB assets/three.nodes-BUuBzbJ5.js
+       -11.6 to -11.4 s    86 KB assets/block-texels-BHengDrc.bin
+        -9.5 to  -9.0 s   626 KB music/day.mp3
+        -8.5 to  -8.1 s   244 KB assets/missions-DSABwaTc.js
+        -5.8 to  -5.0 s   469 KB assets/hand-warden-right-CpCr_yqg.glb
+        -5.6 to  -4.9 s   467 KB assets/hand-warden-left-DOoYUbLT.glb
+        -5.6 to  -5.2 s   190 KB assets/sword-stone-Bz0R_wq-.glb
+        -4.0 to  -3.6 s   338 KB surfaces/places.color.avif
+        -4.0 to  -3.6 s   360 KB surfaces/places.relief.avif
+        -3.6 to  -2.2 s   195 KB assets/building-cabin-c3Qu93iA.glb
+        -3.6 to  -2.3 s   178 KB assets/building-farmhouse-CEtH7Y2f.glb
+        -3.6 to  -2.2 s   194 KB assets/building-forge-BD2NFqjU.glb
+        -3.6 to  -2.2 s   193 KB assets/building-house-CGnYWTCA.glb
+        -3.6 to  -1.6 s   336 KB assets/building-lodge-Cq_x2exR.glb
+        -3.6 to  -3.0 s    63 KB assets/building-plaza-Cho6RoMz.glb
+        -3.6 to  -2.1 s   215 KB assets/building-props-BFyvXX87.glb
+        -3.6 to  -2.8 s    91 KB assets/building-stall-CnWGp_bk.glb
+        -3.6 to  -2.4 s   160 KB assets/building-watchtower-C7-IwLod.glb
+        -3.5 to   1.3 s   794 KB assets/mob-boar-CuwngAdA.glb
+        -3.5 to   1.0 s   747 KB assets/hub-merchant-CmHrWIQh.glb
+        -3.5 to   0.3 s   674 KB assets/hub-smith-DW_TnUu0.glb
+        -3.5 to   0.7 s   732 KB assets/hub-guide-CWM8wnIc.glb
+        -3.5 to   0.8 s   727 KB assets/hub-healer-Bg89RTh6.glb
+        -3.5 to   0.2 s   663 KB assets/creature-dynamollusk-DYB0r3gW.glb
+        -3.5 to  -0.5 s   538 KB assets/mob-skitterling-CUEORKQW.glb
+        -3.5 to   2.8 s  1626 KB assets/hero-warden-iqKp0WGh.glb
+        -2.6 to   2.2 s   915 KB assets/mob-ox-DByY_XOX.glb
+        -1.5 to   0.6 s   332 KB assets/creature-coilet-DzP5PkQG.glb
+        -1.5 to   2.0 s   584 KB assets/creature-tempestine-BuegisFP.glb
+        -1.5 to   2.5 s   857 KB assets/mob-bonepicker-BmHI-JdG.glb
+        -1.5 to  -1.0 s    66 KB assets/mob-bonepicker-CmxvlmN3.bin
+        -0.7 to   0.4 s   170 KB assets/meadow-wide-BzGCiUMJ.avif
+        -0.7 to   0.1 s   107 KB assets/meadow-wide-map-OPxFdXxp.webp
+         0.3 to   1.3 s    92 KB assets/landmark-circle-DvwIzeW5.glb
+         0.3 to   2.0 s   270 KB assets/landmark-bridge-D_oZKg--.glb
+         0.3 to   2.1 s   292 KB assets/landmark-temple-DJGqXzRV.glb
+         0.3 to   2.0 s   270 KB assets/landmark-eldertree-CSwtGnTi.glb
+         0.4 to   1.3 s    98 KB assets/landmark-spire-BwnE-vgK.glb
+         0.4 to   1.4 s   116 KB assets/landmark-guardian-lZbd7Y_T.glb
+         0.4 to   1.4 s   115 KB assets/landmark-beacon-BhGSK548.glb
+         0.4 to   1.3 s    87 KB assets/landmark-shrine-CAvj9_na.glb
+         0.4 to   1.3 s    83 KB assets/landmark-king-B2OBZpqg.glb
+         0.4 to   1.1 s    82 KB assets/landmark-gate-CoBOVn18.glb
+         0.4 to   1.8 s   202 KB assets/landmark-lair-DWsQ-E8_.glb
+         0.8 to   2.9 s  1163 KB assets/bank-CK0ch88Q.bin
+         4.7 to   4.9 s   454 KB assets/crate-gMOYXXAq.glb
+         5.2 to   5.9 s  1264 KB assets/fight-Cp2WHjCR.bin
+         5.8 to   6.3 s   647 KB assets/drops-BzDAk3SM.glb
+         5.9 to   6.8 s   871 KB assets/mob-husk-R0j_3kMX.glb
+         6.1 to   6.8 s   497 KB music/fight.ogg
+         6.9 to   7.3 s   649 KB music/night.ogg
+        17.5 to  17.7 s    91 KB assets/landmark-head-KHqaI6Cf.glb
+        21.2 to  21.7 s   627 KB assets/ship-Cacnc2Wh.glb
+        21.2 to  21.5 s   107 KB assets/ship-color-Cof_qZmJ.webp
+        21.2 to  21.4 s    74 KB assets/ship-normal-B8kJVkd3.webp
+        24.5 to  24.8 s    71 KB assets/hero-life-DWph8ooo.bin
+    still: 341 at -12.2, 914 at -11.5, 428 at -10.6, 1251 at -10.2, 293 at -8.4, 310 at -8.1, 372 at -7.6, 455 at -7.2, 311 at -6.6, 466 at -6.3, 360 at -5.6, 271 at -5.3, 373 at -4.8, 297 at -4.4, 782 at -3.7, 539 at -2.5, 353 at -1.7, 278 at -0.9, 305 at 0.0, 2857 at 0.7, 326 at 3.7, 876 at 4.0, 261 at 6.6, 416 at 6.9, 747 at 9.6, 542 at 11.9, 968 at 12.9, 276 at 16.6
+    still to win: world 5172 to 4000 ms, stop 2857 to 500 ms, lost 14903 to 3000 ms
+::error title=A first visit, Start pressed after ten seconds::the world showed, after the press, in 5172 ms, and 3800 is as long as it may
+::error title=A first visit, Start pressed after ten seconds::the picture stood still for 2857 ms, and 2500 is as long as it may
+the programs this Mac has built: 4 stores emptied
+Start pressed at once, looked at thread by thread until the world showed:
+    Renderer CrRendererMain: 8231 ms; by second from two before Start 158 40 106 91 88 90 90 99 0 %
+        FunctionCall 3441, ProxyMain::Stop 1528, ThreadControllerImpl::RunTask 853, v8.callFunction 329, AudioOutputDevice::GetOutputDeviceInfo 292, BlinkScheduler_PerformMicrotaskCheckpoint 287, CommandBufferProxyImpl::Flush 259, CommandBufferProxyImpl::Initialize 238, Receive mojo message 199, v8.evaluateModule 191, ResourceFetcher::requestResource 103, AsyncTask Run 64, V8.GC_SCAVENGER_SCAVENGE_PARALLEL 60, V8.GC_MC_INCREMENTAL_START 40
+    GPU Process ThreadPoolForegroundWorker: 7713 ms; by second from two before Start 84 74 95 96 110 88 56 76 %
+        MTLDevice::newLibraryWithSource 5299, CreatePipelineAsyncEvent::InitializeImpl 2332, Receive mojo message 160, tint::msl::writer::Generate 59, DawnPlatformImpl::RunWorkerTask 1, ThreadPool_RunTask 0, SimpleWatcher::OnHandleReady 0, metal::ShaderModule::CreateFunction -139
+    GPU Process CrGpuMain: 7597 ms; by second from two before Start 104 105 106 69 101 83 6 66 %
+        RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 4330, DeviceBase::APICreateShaderModule 616, MTLDevice::newLibraryWithSource 601, CALayerTreeCoordinator::ApplyBackpressure::Metal 516, DeviceBase::APICreateRenderPipeline 436, CommandBufferService:PutChanged 336, Queue::Submit 212, WebGPUDecoderImpl::HandleDawnCommands 207, SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 170, SkiaOutputDevice->ScheduleOverlays() 104, Scheduler::RunTask 86, CommitPresentedFrameToCA 64, DeviceBase::APICreateRenderPipelineAsync 32, DawnServiceSerializer::Flush 31
+    GPU Process ThreadPoolForegroundWorker: 6569 ms; by second from two before Start 75 25 102 41 108 103 92 76 %
+        MTLDevice::newLibraryWithSource 5368, CreatePipelineAsyncEvent::InitializeImpl 1120, tint::msl::writer::Generate 73, metal::ShaderModule::CreateFunction 7, DawnPlatformImpl::RunWorkerTask 0, ThreadPool_RunTask 0, MTLLibrary::newFunctionWithName 0
+    GPU Process ThreadPoolForegroundWorker: 5792 ms; by second from two before Start 47 0 62 70 92 160 43 64 %
+        MTLDevice::newLibraryWithSource 4452, CreatePipelineAsyncEvent::InitializeImpl 1049, tint::msl::writer::Generate 286, metal::ShaderModule::CreateFunction 5, DawnPlatformImpl::RunWorkerTask 0, ThreadPool_RunTask 0, MTLLibrary::newFunctionWithName 0
+    Renderer ThreadPoolForegroundWorker: 3807 ms; by second from two before Start 18 24 73 24 31 115 16 19 %
+        ThreadPool_RunTask 1758, ImageDecoder::DecodeFrameBufferAtIndex 1240, v8.parseOnBackgroundWaiting 395, V8.GC_BACKGROUND_SAFEPOINT 188, V8.GC_BACKGROUND_UNPARK 53, v8.parseOnBackgroundParsing 49, ThrottlingURLLoader::StartNow 42, ImageFrameGenerator::decodeToYUV 28, V8.GC_MC_BACKGROUND_MARKING 12, v8.parseOnBackground 9, V8.GC_MC_BACKGROUND_SWEEPING 8, V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL 7, GpuImageDecodeCache::DecodeImage 6, DecodingImageGenerator::GetYUVAPlanes 3
+    Renderer DedicatedWorker thread: 3165 ms; by second from two before Start 0 0 0 97 219 %
+        FunctionCall 3006, V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE 84, MinorGC 25, V8.GC_SCAVENGER_SCAVENGE_ROOTS 16, V8.GC_SCAVENGER_SCAVENGE 12, V8.GCScavenger 7, V8.GC_SCAVENGER 4, v8.compile 1, V8.GC_SCAVENGER_FREE_REMEMBERED_SET 1, V8.GC_TIME_TO_SAFEPOINT 1, ThreadControllerImpl::RunTask 1, v8.run 1, V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY 1, V8.GC_SCAVENGER_SCAVENGE_FINALIZE 1
+    Renderer ThreadPoolForegroundWorker: 2062 ms; by second from two before Start 16 21 19 22 33 7 16 9 %
+        ThreadPool_RunTask 1192, v8.parseOnBackgroundWaiting 500, V8.GC_BACKGROUND_SAFEPOINT 73, V8.GC_MC_BACKGROUND_MARKING 69, V8.GC_BACKGROUND_UNPARK 59, ImageDecoder::DecodeFrameBufferAtIndex 46, ImageFrameGenerator::decodeToYUV 34, ThrottlingURLLoader::StartNow 28, v8.parseOnBackgroundParsing 19, V8.GC_MC_BACKGROUND_SWEEPING 13, V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL 12, v8.parseOnBackground 12, DecodingImageGenerator::GetYUVAPlanes 3, GpuImageDecodeCache::DecodeImage 1
+    Renderer Compositor: 1685 ms; by second from two before Start 132 23 1 0 0 0 1 1 %
+        CommandBufferProxyImpl::WaitForGetOffset 1526, CommandBufferProxyImpl::Initialize 70, GpuChannelHost::VerifyFlush 29, Graphics.Pipeline 15, AnimationHost::TickAnimations 6, TileTaskManagerImpl::CheckForCompletedTasks 5, ThreadControllerImpl::RunTask 5, TileManager::ScheduleTasks 4, Scheduler::BeginImplFrame 4, SimpleWatcher::OnHandleReady 3, LayerTreeHostImpl::PrepareToDraw 2, LayerTreeHostImpl::CommitComplete 2, ProxyImpl::ReadyToCommit 2, MainFrame.Draw 1
+    Renderer ThreadPoolForegroundWorker: 1449 ms; by second from two before Start 9 18 25 16 18 0 10 9 0 %
+        ThreadPool_RunTask 793, v8.parseOnBackgroundWaiting 425, V8.GC_BACKGROUND_UNPARK 71, RasterImplementation::RasterCHROMIUM 35, v8.parseOnBackgroundParsing 29, ImageDecoder::DecodeFrameBufferAtIndex 29, V8.GC_MC_BACKGROUND_MARKING 21, ThrottlingURLLoader::StartNow 17, V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL 16, V8.GC_BACKGROUND_SAFEPOINT 6, v8.parseOnBackground 3, GpuImageDecodeCache::DecodeImage 1, V8.GC_MC_BACKGROUND_SWEEPING 1, BackgroundJSStreamManager::TryStartStreamingTask 1
+    Renderer DedicatedWorker thread: 1232 ms; by second from two before Start 0 0 0 0 0 0 123 %
+        FunctionCall 1204, v8.run 6, V8.GCScavenger 6, ThreadControllerImpl::RunTask 4, MinorGC 3, v8.compile 3, V8.GC_SCAVENGER_SCAVENGE 1, V8PerIsolateData::Initialize 1, V8.GC_SCAVENGER 1, V8.GC_SCAVENGER_SCAVENGE_PARALLEL 0, V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY 0, V8.GC_TIME_TO_SAFEPOINT 0, V8.DeserializeIsolate 0, SimpleWatcher::OnHandleReady 0
+    Renderer DedicatedWorker thread: 854 ms; by second from two before Start 8 13 29 %
+        FunctionCall 781, ThreadControllerImpl::RunTask 23, V8.GC_TIME_TO_SAFEPOINT 18, V8.GCScavenger 6, V8.GC_SCAVENGER_SCAVENGE 6, MinorGC 5, v8.run 4, v8.compile 3, V8.GC_SCAVENGER_COMPLETE_SWEEP_ARRAY_BUFFERS 2, V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE 2, V8.GC_SCAVENGER 1, SerializedScriptValueFactory::create 1, V8.GC_SCAVENGER_SCAVENGE_PARALLEL 0, V8PerIsolateData::Initialize 0
+    Browser ThreadPoolBackgroundWorker: 782 ms; by second from two before Start 69 9 0 0 %
+        ThreadPool_RunTask 782
+    Renderer ThreadPoolForegroundWorker: 645 ms; by second from two before Start 3 19 9 2 0 1 0 0 %
+        v8.parseOnBackgroundWaiting 349, ThreadPool_RunTask 215, V8.GC_BACKGROUND_SAFEPOINT 64, v8.parseOnBackgroundParsing 12, v8.parseOnBackground 5, SimpleWatcher::OnHandleReady 0, Receive mojo message 0, BackgroundJSStreamManager::RunScriptStreamingTask 0
+[5s] starting iPhone 17 Pro Max, iOS 26.5
+[189s] iPhone 17 Pro Max simulator, iOS 26.5
+[224s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[394s] no picture of title-upright: xcrun simctl io 1A601EC9-67C1-4C09-965D-5ECBCE91F0CC took over 120 s
+[457s] in the world
+[458s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[583s] no picture of play-upright: xcrun simctl io 1A601EC9-67C1-4C09-965D-5ECBCE91F0CC took over 120 s
+[746s] play-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[888s] no picture of play-sideways: xcrun simctl io 1A601EC9-67C1-4C09-965D-5ECBCE91F0CC took over 120 s
+[900s] bag-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[940s] another app is in front for 45 s
+[995s] back-again: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[1029s] play-upright-again: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+
+nothing wrong in an iPhone's Safari
