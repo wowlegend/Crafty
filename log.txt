@@ -1,0 +1,8 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   death (3 s played in 4 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       6s fell: {"at":[272.5,95,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3,"held":true},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8.1,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 18 s) {"metres":28,"level":7} {"steps":1660,"swings":6,"casts":5,"dodges":1,"roars":1,"jumps":1,"metres":174}
+  ... bell, 45 s: 5770 steps, {"at":[168.5,30.9,58.8],"health":"345/345","alive":true,"level":8,"coins":1489,"day":true,"night":3,"story":{"index":3,"held":true},"missionHere":"bell","goal":"mission.bell.go.treasure","local":[1.8,0,-29.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":true,"done":false},"foes":[],"panel":[]}
+ok   bell (1325 s played in 53 s) {"walked":182,"level":8,"picks":3,"falls":1} {"steps":3800,"swings":4,"casts":2,"jumps":11,"films":4,"metres":444}
+       103s walked 182 m to the bell
+       1341s put away for 20 minutes in the Sunken Bell, and all stood as it was left
