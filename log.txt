@@ -1,0 +1,30 @@
+https://crafty.neondrop.gg/
+mac [9s] macOS 26.7.3, Safari 27.2
+mac [38s] nothing drawn to show: 
+mac [38s] nothing drawn to show: 
+mac [38s] WRONG javascript error: A JavaScript exception occured: null is not an object (evaluating 'document.querySelector('[data-testid="title-start"], [data-testid="title-continue"]').getBoundingClientRect')
+[iphone 14s] starting iPhone 17 Pro Max, iOS 26.5
+[iphone 265s] iPhone 17 Pro Max simulator, iOS 26.5; no driver: session not created: Could not create a session: The session timed out while connecting to a Safari instance. The following asynchronous operation timed out: Finding or launching a compatible remote Safari and waiting for its RWIApplication to appear.
+[iphone 288s] open: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1
+[iphone 338s] no picture of title: xcrun simctl io 2E21594A-736C-41DD-836B-4552A95E3971 took over 40 s
+[iphone 338s] the title is up
+[iphone 349s] in the world (Start pressed by: script)
+[iphone 374s] touch controls: pause, action, power, use, jump, dodge, bag, view
+[iphone 383s] drawn by WebGL (Apple GPU)
+[iphone 394s] walked: {"by":"script","metres":1.7}
+[iphone 400s] turned: null
+[iphone 446s] no picture of play: xcrun simctl io 2E21594A-736C-41DD-836B-4552A95E3971 took over 40 s
+SAFARI {"name":"iphone","browser":{"agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1","page":[956,376],"dpr":3,"fingers":5,"secure":true,"webgpu":true,"asks":[{"got":"none","ms":18}],"devices":0,"pointerLock":false},"title":true,"start":"script","inWorld":true,"touch":{"page":[440,796],"shown":["pause","action","power","use","jump","dodge","bag","view"],"blocked":[]},"renderer":"WebGL (Apple GPU)","walked":{"by":"script","metres":1.7},"turned":null,"tier":"low","canvas":[550,995],"alive":false,"lostCard":false,"played":false,"stoppedAt":"the player did not turn","sideways":"not tried: waited 15 s for the screen to turn","errors":[],"system":"iPhone 17 Pro Max simulator, iOS 26.5","simulator":true,"noDriver":"session not created: Could not create a session: The session timed out while connecting to a Safari instance. The following asynchronous operation timed out: Finding or launching a compatible remote Safari and waiting for its RWIApplication to appear."}
+
+iphone (iPhone 17 Pro Max simulator, iOS 26.5): STOPPED: the player did not turn
+  the title came, and Start (a script's press) put the player in the world
+  drawn by WebGL (Apple GPU)
+  this browser has WebGPU, and asked for a card it answered: none in 18 ms
+  that is the simulator's answer: what a real iPhone or iPad draws with is not known from it
+  8 touch controls, all in reach
+  walked 1.7 m by a script's press
+  on its side: not tried: waited 15 s for the screen to turn
+  pressed only by script, since there was no driver: session not created: Could not create a session: The session timed out while connecting to a Safari instance. The following asynchronous operation timed out: Finding or launching a compatible remote Safari and waiting for its RWIApplication to appear.
+  nothing went wrong in the page
+A simulator draws with this Mac's own card: nothing here says how fast the game runs on a phone or a tablet.
+This build writes nothing to the console (CRAFTY_SAYS=1 npm run build keeps it), so an error the game caught is not in this list.

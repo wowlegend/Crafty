@@ -1,0 +1,63 @@
+{
+ "iphone": {
+  "browser": {
+   "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1",
+   "page": [
+    956,
+    376
+   ],
+   "dpr": 3,
+   "fingers": 5,
+   "secure": true,
+   "webgpu": true,
+   "asks": [
+    {
+     "got": "none",
+     "ms": 18
+    }
+   ],
+   "devices": 0,
+   "pointerLock": false
+  },
+  "title": true,
+  "start": "script",
+  "inWorld": true,
+  "touch": {
+   "page": [
+    440,
+    796
+   ],
+   "shown": [
+    "pause",
+    "action",
+    "power",
+    "use",
+    "jump",
+    "dodge",
+    "bag",
+    "view"
+   ],
+   "blocked": []
+  },
+  "renderer": "WebGL (Apple GPU)",
+  "walked": {
+   "by": "script",
+   "metres": 1.7
+  },
+  "turned": null,
+  "tier": "low",
+  "canvas": [
+   550,
+   995
+  ],
+  "alive": false,
+  "lostCard": false,
+  "played": false,
+  "stoppedAt": "the player did not turn",
+  "sideways": "not tried: waited 15 s for the screen to turn",
+  "errors": [],
+  "system": "iPhone 17 Pro Max simulator, iOS 26.5",
+  "simulator": true,
+  "noDriver": "session not created: Could not create a session: The session timed out while connecting to a Safari instance. The following asynchronous operation timed out: Finding or launching a compatible remote Safari and waiting for its RWIApplication to appear."
+ }
+}
