@@ -202,8 +202,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const roaming = far(prey, HOME) > ROAM.away;
     const hunts = member.hunts || roaming;
     const centre = hunts && far(prey, HOME) > ROAM.out ? prey : HOME;
-    const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite, ...(hunts ? { hunts: true } : null), ...(member.role === 'captain' && lord?.who(night) ? lord.tag() : null) };
-    const own = sectors[member.side], up = member.role === 'captain' && lord?.who(night) ? lord.where?.(prey) : null, risen = up ? spawn(up.x, up.z, member.type, tag) : null;
+    const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite, ...(hunts ? { hunts: true } : null), ...(member.role === 'captain' && lord?.who(asks.night) ? lord.tag() : null) };
+    const own = sectors[member.side], up = member.role === 'captain' && lord?.who(asks.night) ? lord.where?.(prey) : null, risen = up ? spawn(up.x, up.z, member.type, tag) : null;
     const other = sectors[(member.side + 1) % sectors.length];
     const got = (up && risen ? { mob: risen, angle: Math.atan2(up.x - centre.x, centre.z - up.z) } : null)
       || (group.angle !== null && standIn(centre, group.angle, GROUP_SPREAD, member, tag, list))
@@ -219,7 +219,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     mob.damage = Math.round(stats.damage * fierceness(asks.night, hold) * press);
     // From the second night on a few have an answer of their own (game/traits.ts); who leads is as it always was.
     if (member.role === 'wave') dress(mob, rollTrait(member.type, asks.night - 1, dice(), dice()), null);
-    if (member.role === 'captain' && mob.missionLord) lord?.stand(mob, night, { hit, hold });
+    if (member.role === 'captain' && mob.missionLord) lord?.stand(mob, asks.night, { hit, hold });
     tracks.set(mob.id, null);
     return mob;
   };
