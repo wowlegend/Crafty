@@ -5,7 +5,7 @@ import type { Style } from '../game/weapons.ts';
 import { sweep, type Stand } from './contact.ts';
 import { begin, makeFighter, type Fighter } from './fighter.ts';
 import type { Kit } from './heroKit.ts';
-import { HERO_SHAPES, armShapes } from './moves/shapes.ts';
+import { ARM_STYLES, HERO_SHAPES, armShapes } from './moves/shapes.ts';
 import { playerFight } from './playerFight.ts';
 import type { Landed } from './strike.ts';
 import type { Move, Vec3 } from './types.ts';
@@ -21,6 +21,8 @@ export function movesFor(style: Style): readonly string[] {
   if (!l) lists.set(style, l = Object.keys({ ...HERO_SHAPES, ...armShapes(style) }).sort());
   return l;
 }
+/** All of those, as one text: two pages where it differs would show each other's moves as other ones. */
+export const movesTold = () => ARM_STYLES.map((s) => movesFor(s).join()).join(';');
 
 const own: Acting & { of: Move | null } = { act: 0, acts: 0, actMs: 0, of: null };
 /** This player's own, now. */

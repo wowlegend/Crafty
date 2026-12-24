@@ -9,6 +9,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { useFrame, type ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
+import { titleViewOn } from '../../render/titleView.ts';
 import { useShadersBuilt } from '../../render/useShadersBuilt.js';
 import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift, isBeast, type Element } from '../../render/beastForms.ts';
 import { BeastBody, type BeastRead } from '../../render/BeastBody.tsx';
@@ -612,7 +613,8 @@ function Friend({ f }: { f: Known }) {
     const top = feet + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
     const size = max(1, dist / 7.5);
-    tag.current.visible = near > 0.01;
+    const named = !titleViewOn() && !useGameStore.getState().missionShot; // as every other name (render/Nametags.tsx)
+    tag.current.visible = named && near > 0.01;
     if (tag.current.visible) {
       const locale = useGameStore.getState().locale || 'en';
       const level = num(f.level) | 0;
@@ -652,7 +654,7 @@ function Friend({ f }: { f: Known }) {
 
     // Past the tag's reach, a mark of constant size in their colour.
     const mk = marker.current;
-    mk.visible = near < 0.99 || ghost > 0.01;
+    mk.visible = named && (near < 0.99 || ghost > 0.01);
     if (mk.visible && near > 0.5) { // the place a downed friend rises from
       mk.position.set(x, feet + 0.62 + 0.05 * sin(now * 0.0016), z);
       mk.quaternion.copy(_q);

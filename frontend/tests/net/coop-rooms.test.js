@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CODE_SHAPE, LOANS_A_DAY, LOAN_TTL, STUN_SERVERS, cloudflareTurn, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
+import { CODE_SHAPE, LOANS_A_DAY, LOANS_EACH, LOAN_TTL, STUN_SERVERS, cloudflareTurn, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
 
 const OFFER = 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\n';
 const ANSWER = 'v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\ns=-\r\n';
@@ -286,12 +286,18 @@ describe('the relay', () => {
     expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({ ttl: LOAN_TTL });
   });
 
-  it('is lent so often a day and no more, on every instance, and again the next day', async () => {
+  const from = (ip) => ({ headers: { 'x-real-ip': ip } });
+  it('is lent so often a day and no more, on every instance, to all who ask at once, and again the next day', async () => {
     const fetchFn = vi.fn(async () => Response.json(lent, { status: 201 }));
     const store = laggingStore();
     const one = service({ store, mintTurn: cloudflareTurn(env, fetchFn) }), two = service({ store, mintTurn: cloudflareTurn(env, fetchFn) });
-    const ask = async ({ send }) => { const { code, id } = await letIn(send); return (await send({ op: 'ice', code, id })).relay; };
-    for (let i = 0; i < LOANS_A_DAY; i++) expect(await ask(i % 2 ? one : two)).toBe('lent');
+    let homes = 0;
+    const comes = async ({ send }) => { const { code, id } = await letIn(send), ip = `192.0.2.${homes += 1}`; return async () => (await send({ op: 'ice', code, id }, from(ip))).relay; };
+    const ask = async (server) => (await comes(server))();
+    const crowd = [];
+    for (let i = 0; i < LOANS_A_DAY - 5; i++) crowd.push(await comes(i % 2 ? one : two));
+    await Promise.all(crowd.map((asks) => asks()));
+    for (let i = 0; i < 6; i++) await ask(i % 2 ? one : two);
     expect([await ask(one), await ask(two)]).toEqual(['spent', 'spent']);
     expect(fetchFn).toHaveBeenCalledTimes(LOANS_A_DAY);
     vi.setSystemTime(Date.now() + 86400_000);
@@ -299,6 +305,20 @@ describe('the relay', () => {
     // The free month, with room to spare: all the game can send to both, for as long as every loan lasts.
     const gigabytes = (31 * LOANS_A_DAY * LOAN_TTL * 2 * 30_000) / 1e9;
     expect(gigabytes).toBeLessThan(610);
+  });
+
+  it('is lent to one address a few times a day, however many it says it is, and who comes back has theirs again', async () => {
+    const fetchFn = vi.fn(async () => Response.json(lent, { status: 201 }));
+    const { send } = service({ mintTurn: cloudflareTurn(env, fetchFn) });
+    const crowd = [];
+    for (let i = 0; i < 8; i++) crowd.push(await letIn(send));
+    await Promise.all(crowd.map(({ code, id }, i) => send({ op: 'ice', code, id }, from(`2001:db8:0:7::${i}`))));
+    expect(fetchFn).toHaveBeenCalledTimes(LOANS_EACH);
+    const ask = async (ip) => { const { code, id } = await letIn(send); return (await send({ op: 'ice', code, id }, from(ip))).relay; };
+    expect(await ask('2001:db8::7:0:0:0:1')).toBe('lent');
+    expect(fetchFn, 'the one it had').toHaveBeenCalledTimes(LOANS_EACH);
+    vi.setSystemTime(Date.now() + LOAN_TTL * 1000);
+    expect([await ask('2001:db8:0:7::1'), await ask('2001:db8:0:8::1'), await ask('192.0.2.1')]).toEqual(['spent', 'lent', 'lent']);
   });
 
   it('is not lent when the count cannot be kept', async () => {

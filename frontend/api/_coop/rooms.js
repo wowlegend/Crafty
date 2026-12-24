@@ -22,9 +22,12 @@ const KNOCK_TTL = 120;
 // THE RELAY'S LIMIT. Cloudflare gives 1,000 GB a month and bills what comes after, and counts nothing once a loan has run
 // out. So each loan lasts LOAN_TTL, and a day has LOANS_A_DAY of them. A pair that sends all the game can send (30 KB a
 // second each way) takes two thirds of a gigabyte in that time: every loan of a 31-day month at that rate is about 600 GB.
-// A day is counted by itself, so a count the store loses costs one day and not the month.
+// A day is counted by itself, so a count the store loses costs one day and not the month. LOANS_EACH of them go to one
+// address, so that nobody takes the day's from everyone else; whoever comes back within LOAN_AGAIN has the one they had.
 export const LOAN_TTL = 3 * 3600;
 export const LOANS_A_DAY = 30;
+export const LOANS_EACH = 3;
+const LOAN_AGAIN = LOAN_TTL / 2;
 const LOAN_KEPT = 300;
 const MAX_SDP = 8192;
 const MAX_BODY = 12288;
@@ -64,6 +67,7 @@ function readName(name) {
  * @param {(bytes: number) => Uint8Array} [deps.random]
  * @param {(ms: number) => Promise<void>} [deps.sleep]
  * @param {(ttlSeconds: number) => Promise<object[]>} [deps.mintTurn] absent when no relay is set up
+ * @param {string} [deps.salt] kept secret, so that nobody can read an address out of what the loans are counted under
  */
 export function createRooms({
   store,
@@ -71,6 +75,7 @@ export function createRooms({
   random = (n) => crypto.getRandomValues(new Uint8Array(n)),
   sleep = (ms) => new Promise((done) => { setTimeout(done, ms); }),
   mintTurn = null,
+  salt = '',
 }) {
   const roomKey = (code) => `room:${code}`;
   const knockKey = (code, slot) => `knock:${code}:${slot}`;
@@ -126,17 +131,36 @@ export function createRooms({
 
   const saveRoom = (code, hash) => store.set(roomKey(code), { hash, exp: now() + ROOM_TTL * 1000 }, ROOM_TTL);
 
-  /** Count one more loan of the relay today; false when the day is spent, or when the store will not keep the count. */
-  const lentHere = { day: '', n: 0 }; // this instance's own count, for a store that shows a write late
-  async function countLoan() {
+  const lentHere = { day: '', by: new Map() }; // this instance's own marks, for a store that loses one
+  /**
+   * Put one more mark on the list at `key`; false when it holds `most`, or when the store will not keep it. Of two servers that
+   * write at once one is overwritten, so each looks for its own mark, and puts it on the other's list when it is not there.
+   */
+  async function count(key, most) {
+    const mark = base64url(random(6)), own = lentHere.by.get(key) ?? [];
+    for (let tries = 0; tries < 4; tries++) {
+      const all = new Set([...own, ...await store.get(key) ?? []]);
+      if (all.size >= most) return false;
+      await store.set(key, [...all, mark], 2 * 86400);
+      let beaten = false;
+      for (const ms of WRITE_WAITS) {
+        await sleep(ms);
+        const kept = await store.get(key) ?? [];
+        if (kept.includes(mark)) { lentHere.by.set(key, [...own, mark]); return true; }
+        if (kept.some((m) => !all.has(m))) { beaten = true; break; }
+      }
+      if (!beaten) return false;
+    }
+    return false;
+  }
+  let counting = Promise.resolve(false);
+  /** Count one more loan of the relay today, for `who` and for everyone; false when either has had theirs. */
+  function countLoan(who) {
     const day = new Date(now()).toISOString().slice(0, 10);
-    const key = `loans:${day}`;
-    if (lentHere.day !== day) Object.assign(lentHere, { day, n: 0 });
-    const n = Math.max(lentHere.n, await store.get(key) ?? 0) + 1;
-    if (n > LOANS_A_DAY) return false;
-    lentHere.n = n;
-    await store.set(key, n, 2 * 86400);
-    return await settle(async () => (await store.get(key) ?? 0) >= n, WRITE_WAITS);
+    if (lentHere.day !== day) Object.assign(lentHere, { day, by: new Map() });
+    // One after another: all who ask in the same moment would read the same count.
+    counting = counting.catch(() => {}).then(async () => await count(`loans:${day}:${who}`, LOANS_EACH) && count(`loans:${day}`, LOANS_A_DAY));
+    return counting;
   }
 
   // Someone else holds the place this knock was written to. A record from well before it is an old one still showing.
@@ -247,9 +271,9 @@ export function createRooms({
     /**
      * The relay, for one friend whose straight link to their host failed: `id` is their knock, which the host has let in
      * and only the two of them know. The same loan for both. `relay` says why there is none: 'none' is set up, the day's
-     * loans are 'spent', or Cloudflare would not give it ('down').
+     * loans, or this caller's, are 'spent', or Cloudflare would not give it ('down').
      */
-    async ice(/** @type {{ code?: string, id?: string }} */ { code, id } = {}) {
+    async ice(/** @type {{ code?: string, id?: string }} */ { code, id } = {}, caller = '') {
       const without = (relay) => ({ iceServers: STUN_SERVERS, relay });
       if (id === undefined) return without('none');
       if (!CODE_SHAPE.test(code) || !ID_SHAPE.test(id)) throw bad();
@@ -259,9 +283,14 @@ export function createRooms({
       if (kept) return { iceServers: [...STUN_SERVERS, ...kept], relay: 'lent' };
       await needRoom(code);
       if (!(await settle(() => store.get(answerKey(code, id)), MISS_WAITS))?.sdp) throw gone();
-      if (!await countLoan()) return without('spent');
-      const servers = await mintTurn(LOAN_TTL).catch(() => null);
-      if (!servers) return without('down');
+      const who = await sha256(`${salt} ${caller}`);
+      let servers = await store.get(`lent:${who}`); // a phone that slept, a page loaded again
+      if (!servers) {
+        if (!await countLoan(who)) return without('spent');
+        servers = await mintTurn(LOAN_TTL).catch(() => null);
+        if (!servers) return without('down');
+        await store.set(`lent:${who}`, servers, LOAN_AGAIN);
+      }
       await store.set(key, servers, LOAN_KEPT);
       return { iceServers: [...STUN_SERVERS, ...servers], relay: 'lent' };
     },
@@ -288,6 +317,14 @@ export function cloudflareTurn(env, fetchFn = fetch) {
     if (!relays.length) throw new Error('turn: no relay in the reply');
     return relays;
   };
+}
+
+/** Who an address is: itself, or the first half of an IPv6 one, since one phone or home has every address of the other half. */
+export function callerAt(address) {
+  if (!address.includes(':') || address.includes('.')) return address.slice(address.lastIndexOf(':') + 1);
+  const [front, back] = address.split('::').map((part) => (part ? part.split(':') : []));
+  const groups = back ? [...front, ...Array(Math.max(0, 8 - front.length - back.length)).fill('0'), ...back] : front;
+  return groups.slice(0, 4).map((g) => parseInt(g, 16)).join(':');
 }
 
 /** A token bucket per caller, in this instance's memory only: addresses are neither logged nor stored. */
@@ -349,7 +386,7 @@ function sameOrigin(request) {
  * that gets logged. A bare GET lists the public STUN servers, which is enough to see that the service is up.
  * @returns {(request: Request) => Promise<Response>}
  */
-export function createCoopHandler({ rooms, limit = createLimiter(), callerOf = (request) => request.headers.get('x-real-ip') ?? '' }) {
+export function createCoopHandler({ rooms, limit = createLimiter(), callerOf = (request) => callerAt(request.headers.get('x-real-ip') ?? '') }) {
   return async (request) => {
     try {
       if (request.method !== 'GET' && request.method !== 'POST') return reply({ error: 'method' }, 405, { allow: 'GET, POST' });
@@ -358,7 +395,7 @@ export function createCoopHandler({ rooms, limit = createLimiter(), callerOf = (
       if (request.method === 'GET') return limit(caller, 1) ? reply({ iceServers: STUN_SERVERS }) : reply({ error: 'slow' }, 429);
       const { op, ...args } = await readBody(request);
       if (!limit(caller, COST[op])) return reply({ error: 'slow' }, 429, { 'retry-after': '5' });
-      return reply(await rooms[op](args));
+      return reply(await rooms[op](args, caller));
     } catch (err) {
       if (err instanceof Refusal) return reply({ error: err.message }, err.status);
       // The message alone: a request holds descriptions, and those hold addresses.
