@@ -117,10 +117,10 @@ export function talkToNearest(store: GameState): Told | null {
   const who = npcName(t, villager.role, villager.npcName);
   // The quest spine (night/questSpineRun.js) answers first when the story stands at this villager's beat: an offer, a
   // take or a hand-in is the whole Talk; an open beat shows its reminder and lets the villager's own action follow, except
-  // Pike's, whose hint the reminder replaces.
+  // Pike's, whose hint the reminder replaces. A story of their own that ends at a statue comes next, and an open beat, which
+  // can stay open for days, holds back only its reminder.
   const told = store.spineTalk?.(villager.role, who);
-  if (told === 'took' || (told === 'wait' && villager.role === 'guide')) return 'spine';
-  if (!told && GameMethods.mission?.tell?.(villager.role)) return 'spine'; // a story of their own that ends at a statue
+  if (told === 'took' || GameMethods.mission?.tell?.(villager.role, told === 'wait') || (told === 'wait' && villager.role === 'guide')) return 'spine';
   if (villager.role === 'smith') {
     store.setShowForge(true);
     return 'forge';
