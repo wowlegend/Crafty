@@ -24,6 +24,7 @@ import { makeHazardPuffMaterial, PUFF } from '../render/hazardPuffMaterial.ts';
 import { debrisLaunch, debrisPose } from '../render/impactGrammar.js';
 import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
 import { skyFrameRef } from '../render/mood.js';
+import { eyeLight } from '../world/caves/eyeLight.ts';
 import type { Point, Triple } from '../types/place.ts';
 
 /** Past this from the player a strike is neither heard nor felt. */
@@ -377,7 +378,7 @@ function writeLight(out: THREE.Vector3) {
     f.ambient.r * f.ambientIntensity + f.hemiSky.r * f.hemiIntensity * 0.7 + f.keyColor.r * key,
     f.ambient.g * f.ambientIntensity + f.hemiSky.g * f.hemiIntensity * 0.7 + f.keyColor.g * key,
     f.ambient.b * f.ambientIntensity + f.hemiSky.b * f.hemiIntensity * 0.7 + f.keyColor.b * key,
-  ).multiplyScalar(1 / Math.PI);
+  ).multiplyScalar(eyeLight.open / Math.PI);
 }
 
 function writeChips(g: Stage) {

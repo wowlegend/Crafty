@@ -25,12 +25,13 @@ export function hollow(u: number, h: number, v: number): boolean {
   return a * a + b * b + c * c < 1 + 0.16 * Math.sin(u * 0.9 + h * 0.7) * Math.sin(v * 0.8 - h * 0.5);
 }
 
-/** Carve what of it lies in chunk (cx, cz). `sea` is the world's pirate sea: its middle and its turn. */
-export function carveCave(blocks: Uint8Array, cx: number, cz: number, terrainPass: Uint8Array | null, sea: { x: number; z: number; turn: number } | null) {
-  if (!sea) return;
+/** Carve what of it lies in chunk (cx, cz), and say whether any does. `sea` is the world's pirate sea: its middle and its turn. */
+export function carveCave(blocks: Uint8Array, cx: number, cz: number, terrainPass: Uint8Array | null, sea: { x: number; z: number; turn: number } | null): boolean {
+  if (!sea) return false;
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
   const near = toLocal(sea, x0 + CHUNK_SIZE / 2, z0 + CHUNK_SIZE / 2);
-  if (Math.abs(near.x - ROCK.x) > REACH + CHUNK_SIZE / 2 || Math.abs(near.z - ROCK.z) > REACH + CHUNK_SIZE / 2) return;
+  if (Math.abs(near.x - ROCK.x) > REACH + CHUNK_SIZE / 2 || Math.abs(near.z - ROCK.z) > REACH + CHUNK_SIZE / 2) return false;
+  let any = false;
   for (let lz = 0; lz < CHUNK_SIZE; lz++) for (let lx = 0; lx < CHUNK_SIZE; lx++) {
     const p = toLocal(sea, x0 + lx + 0.5, z0 + lz + 0.5), u = p.x - ROCK.x, v = p.z - ROCK.z;
     if (Math.abs(u) > REACH || Math.abs(v) > REACH) continue;
@@ -42,7 +43,9 @@ export function carveCave(blocks: Uint8Array, cx: number, cz: number, terrainPas
         continue;
       }
       blocks[i] = 0;
+      any = true;
       if (terrainPass) terrainPass[i] = 0;
     }
   }
+  return any;
 }
