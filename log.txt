@@ -1,0 +1,5 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+  no picture: page.screenshot: Timeout 60000ms exceeded.
+the page stopped answering during "death"
+
+robot (touch, dice 902): 1 of 9 legs, 0 min of play in 0.1 min; stopped at the start
