@@ -348,7 +348,7 @@ export function MapsScene({ run }: RunProps) {
       <At at={at.captain} m={120}><Captain run={run} at={at} /></At>
       <At at={at.wreck} m={420}><Wreck open={r.wreck} /></At>
       <At at={at.wreckBox} m={60}><Strongbox open={r.m1} /></At>
-      <Blast run={run} at={at.kegs} />
+      <Blast run={run} at={at.kegs} sea={at.wreck.yaw + Math.PI} />
       <group position={[at.skull.x, SEA_LEVEL, at.skull.z]} rotation={[0, at.skull.yaw, 0]}><Face /></group>
       {at.eyes.map((e, i) => <Eye key={i} at={e} lit={(r.eyes & (1 << i)) !== 0} both={both} />)}
       <Cave at={at} open={both} taken={r.m2} />
