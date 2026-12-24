@@ -6,7 +6,7 @@ import { fixtureGit } from './_isolatedGit.js';
 import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, isSwitch, ledger, next, playable, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, isSwitch, ledger, next, owes, playable, room } from '../../scripts/ci/live.mjs';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
 import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
@@ -175,7 +175,7 @@ describe('what goes live', () => {
   const standIn = (use) => {
     const top = mkdtempSync(join(tmpdir(), 'landing-')), work = join(top, 'work');
     try {
-      mkdirSync(join(work, 'frontend/src'), { recursive: true });
+      mkdirSync(join(work, 'frontend/src/b'), { recursive: true });
       fixtureGit(work, 'init', '-q');
       fixtureGit(work, 'remote', 'add', 'origin', work);
       const says = (path) => join(top, path.replace(/[^\w]/g, '_'));
@@ -200,7 +200,7 @@ describe('what goes live', () => {
   };
 
   it('is still owed when Vercel could not build it, whatever became of the next try', () => standIn(({ answer, commit, ask }) => {
-    const up = commit({ 'src/a': '1' }), failed = commit({ 'src/a': '2' }), refused = commit({ 'src/b': '1' });
+    const up = commit({ 'src/a': '1' }), failed = commit({ 'src/a': '2' }), refused = commit({ 'src/c': '1' });
     const made = (...shas) => answer('deployments?per_page=100', shas.map((sha) => ({ sha, created_at: '2026-12-24T01:00:00Z' })));
     const vercel = (sha, state) => answer(`commits/${sha}/status`, { statuses: [{ context: 'Vercel', state, updated_at: '2026-12-24T01:02:00Z' }] });
     made(failed, up);
@@ -213,6 +213,16 @@ describe('what goes live', () => {
     expect(ledger().last).toBe(up);
     vercel(failed, 'success');
     expect(ledger().last).toBe(failed);
+  }));
+
+  it('is whatever changes what a player gets: the game, its styles and how it is served, but not a test or the switch', () => standIn(({ commit }) => {
+    const vercel = (on, age) => `{ "main": ${on}, "Cache-Control": "max-age=${age}" }`;
+    const up = commit({ 'src/a': '1', 'src/b/a.test.ts': '1', 'vercel.json': vercel(true, 60) });
+    const same = commit({ 'src/b/a.test.ts': '2', 'vercel.json': vercel(false, 60) });
+    expect(owes(up, same)).toBe(false);
+    const header = commit({ 'vercel.json': vercel(false, 0) });
+    expect(owes(same, header)).toBe(true);
+    expect(owes(header, commit({ 'tailwind.config.cjs': '1' }))).toBe(true);
   }));
 
   it('is read from the page', () => {
