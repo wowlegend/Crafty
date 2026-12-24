@@ -1,10 +1,5 @@
-// playerPoint.js — where the player is, for the systems that follow them: the steady eye over the body (W3-A B1).
-//
-// Those systems (PositionTracker's store.playerPosition, the XP orbs, the loot magnet, the spawner's ring) read the
-// camera, which in first person is the eye. In a beast form the camera holds 4.5 m behind the body (game/transformCam.js
-// heldPose), and a magnet pulling orbs to the camera, or a playerPosition there, would be 4.5 m off the player. The
-// Player loop writes the body's steady eye here once a frame; the readers take it, and the camera only while it is
-// unset: a lookbook pose clears it, so it keeps its camera-placed world (render/lookbookSeam.js).
+// playerPoint.ts: where the player is, for the systems that follow them: the steady eye over the body, written once a frame. The camera is not it: behind the
+// hero, or in a beast's form, it is metres off. A lookbook pose clears it, so that its world is placed by the camera (render/lookbookSeam.ts).
 import type { Point } from '../types/place.ts';
 import { steadyEye } from '../combat/swingOrigin.ts';
 

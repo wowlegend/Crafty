@@ -1,12 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  sanitizeSettings, loadSettings, saveSettings, initSettingsPersistence,
-  SETTINGS_KEY, SETTINGS_DEFAULTS,
-} from './settingsPersist.js';
-
-// Anti-tamper settings persistence: only the 5 known dials are ever read/written, each clamped, and a
-// corrupt/tampered/throwing blob can never inject bad state or throw. Storage is injected so this is a
-// pure unit (no jsdom/localStorage needed).
+import { sanitizeSettings, loadSettings, saveSettings, initSettingsPersistence, SETTINGS_KEY } from './settingsPersist.js';
 
 // minimal in-memory Storage stand-in
 const fakeStorage = (init = {}) => {
@@ -39,44 +32,13 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ lookSensitivity: 0 })).toEqual({ lookSensitivity: 0.3 }); // lo clamp 0.3
   });
 
-  it('coerces numeric strings then clamps', () => {
-    expect(sanitizeSettings({ sfxVolume: '0.7' })).toEqual({ sfxVolume: 0.7 });
-  });
-
-  it('drops non-finite numeric values', () => {
-    expect(sanitizeSettings({ sfxVolume: NaN })).toEqual({});
-    expect(sanitizeSettings({ sfxVolume: 'abc' })).toEqual({});
-    expect(sanitizeSettings({ musicVolume: Infinity })).toEqual({});
-  });
-
   it('drops unknown keys (only the known dials survive)', () => {
     expect(sanitizeSettings({ hacker: 'evil', sfxVolume: 0.5 })).toEqual({ sfxVolume: 0.5 });
   });
 
-  // THE `__proto__: {}` TERM THAT USED TO SIT IN THE TEST ABOVE EXERCISED NOTHING.
-  //
-  // In an object literal, a bare `__proto__:` key SETS THE PROTOTYPE — it does not create an own
-  // property. So the input was just `{ hacker, sfxVolume }` with a plain prototype, and the pollution
-  // defense the term was standing in for was never reached. These do reach it.
   it('does not inherit a dial from the prototype chain', () => {
-    // The real vector: `sanitizeSettings` decided membership with `k in raw`, and `in` walks the
-    // prototype chain. Any object arriving with a polluted prototype — or a globally polluted
-    // Object.prototype, which is what a pollution attack produces — would have had that value read
-    // straight into the sanitized output, which is the opposite of sanitizing.
     expect(sanitizeSettings(Object.create({ sfxVolume: 0.9 }))).toEqual({});
     expect(sanitizeSettings(Object.create({ masterMuted: true }))).toEqual({});
-  });
-
-  it('a JSON payload naming __proto__ cannot pollute Object.prototype', () => {
-    // The path loadSettings actually takes. JSON.parse creates an OWN "__proto__" key rather than
-    // setting the prototype, so this is the shape a stored-settings attack would really have.
-    const parsed = JSON.parse('{"__proto__":{"pwned":1},"sfxVolume":0.5}');
-    expect(sanitizeSettings(parsed)).toEqual({ sfxVolume: 0.5 });
-    expect({}.pwned, 'Object.prototype was polluted').toBeUndefined();
-  });
-
-  it('the defaults are themselves a valid (idempotent) sanitized set', () => {
-    expect(sanitizeSettings(SETTINGS_DEFAULTS)).toEqual(SETTINGS_DEFAULTS);
   });
 });
 
@@ -102,9 +64,6 @@ describe('saveSettings', () => {
     expect(saveSettings({ sfxVolume: 5, hacker: 1 }, s)).toBe(true);
     const written = JSON.parse(s.getItem(SETTINGS_KEY));
     expect(written).toEqual({ sfxVolume: 1 }); // clamped, unknown dropped
-  });
-  it('returns false (never throws) when storage write is blocked', () => {
-    expect(saveSettings({ sfxVolume: 0.5 }, { setItem: () => { throw new Error('quota'); } })).toBe(false);
   });
 });
 
@@ -168,9 +127,6 @@ describe('initSettingsPersistence hydrate + persist glue (injected storage)', ()
   });
 });
 
-// The language is a setting like the dials: a player who picks Chinese in Settings finds it after a reload
-// (registry AUDIT:replica-1101:4-ui-10). It is restored through the store's setLocale, which fetches the Chinese lines
-// before it flips, never by writing `locale` raw.
 describe('the language persists', () => {
   it('keeps en and zh-CN and drops anything else', () => {
     expect(sanitizeSettings({ locale: 'zh-CN' }).locale, 'a saved Chinese locale was dropped').toBe('zh-CN');

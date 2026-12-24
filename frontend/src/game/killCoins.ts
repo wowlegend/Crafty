@@ -1,6 +1,5 @@
-// killCoins.js — what a kill is worth in coins. It follows the kill's XP, so a harder monster and an elite's rank pay more
-// by the same rule (a rank may name its own share, `coins`), and a kill worth no XP (a Settler) pays none. Livestock pays
-// none either: coins are for the fights.
+// killCoins.ts: what a kill is worth in coins. It follows the kill's XP, so a harder monster and a higher rank pay more; one worth no XP pays none, and
+// nor does livestock: coins are for the fights.
 import { killXP } from './killReward.ts';
 import { ELITE_RANKS, type EliteRank } from './eliteRank.ts';
 import { MOB_TYPES } from './mobTypes.ts';

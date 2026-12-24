@@ -1,5 +1,4 @@
-/** Reload the page: the last step of every world switch (game/worldBoot.js switchWorld). Its own module so a gate can
- *  stand in for the reload and run the next page's boot itself. */
+/** The last step of a change of world. In a file of its own so that a test can stand in for it and boot the next page. */
 export function reloadPage() {
   window.location.reload();
 }

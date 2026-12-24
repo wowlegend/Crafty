@@ -1,27 +1,13 @@
-// kinematicMove.ts — the player controller's one write to its kinematic body per frame (player/stride.ts).
-//
-// THE MOVE NOT YET STEPPED IS SWEPT AGAIN. @react-three/rapier 2.2.0's <Physics> steps the world on a fixed 1/60 s
-// accumulator, so a frame shorter than the accumulator's remainder takes no world step at all, and
-// setNextKinematicTranslation only names the position the NEXT step moves the body to. Written twice before a step, the
-// second write replaced the first and that frame's move was lost: at 120 Hz every other frame takes no step and the
-// player walked at half speed, while the mobs (stepped on accumulated time) walked at full speed; at 60 Hz, frame
-// jitter alone lost a few percent (tests/integration/kinematic-move-rapier.test.js measures each against real Rapier).
-//
-// The move given but not yet stepped is nextTranslation() - translation(): Rapier makes the two equal after a step and
-// after setTranslation (a teleport drops it). So the KCC sweeps that pending move plus this frame's, from where the
-// collider still is, and the target is written from there: no move is lost, and the sweep that resolves collisions
-// covers the whole path.
-//
-// THE SWEEP CANNOT SEE A COLLIDER MADE SINCE THE LAST STEP. The KCC queries Rapier's broad-phase BVH, which only a world
-// step updates (rapier3d-compat 0.19.2 has no call that refreshes it), so a placed cell's cuboid or a chunk's rebuilt
-// trimesh is passed through by the sweep until the next step (world/placedCellColliders.js). Those colliders come in as
-// `unindexed`, and the swept movement is cut where the capsule would meet one, short of it by the controller's offset.
-
+// kinematicMove.ts: the player's body is moved here and nowhere else. The world steps at a fixed 60 Hz, so on a faster screen some frames take no step,
+// and a second target written before a step replaces the first: that frame's move would be lost. So what was given and not stepped yet
+// (nextTranslation less translation) is swept again with this frame's own.
+// The sweep cannot see a collider made since the last step: Rapier takes it into its queries only at the next one. Those come in as `unindexed`,
+// and the move is cut where it would meet one.
 import type { Collider, KinematicCharacterController, QueryFilterFlags, Ray, RigidBody, Vector3, World } from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
 import { carryOf, rideDue, type Ride } from './movingGround.ts';
 
-/** The gap the player's controller keeps between its capsule and every collider (player/Player.tsx creates it with this). */
+/** The gap the player's controller keeps to everything. */
 export const CONTROLLER_OFFSET = 0.05;
 
 const _d = { x: 0, y: 0, z: 0 };
@@ -30,18 +16,8 @@ const _carry = { x: 0, y: 0, z: 0 };
 const UPRIGHT = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
 
 /**
- * Sweep this frame's displacement `d` (plus any move not yet stepped) and set the body's next kinematic translation.
- *   body       the raw Rapier kinematic-position rigid body
- *   kcc        the KinematicCharacterController
- *   collider   the body's collider the KCC sweeps
- *   d          this frame's displacement {x, y, z}, metres
- *   filter     the KCC's filterPredicate
- *   unindexed  colliders created since the last world step, which the KCC's sweep does not see
- *   flags      the KCC's filterFlags (Rapier QueryFilterFlags): the player's controller passes EXCLUDE_DYNAMIC
- *   ride       what carries the player (game/movingGround.ts), with the Rapier world as `ride.world`: its move is added to
- *              theirs, and is no part of the movement returned
- *   coming     how the body comes at a roof (letThrough)
- * Returns the movement taken (the KCC's swept path from the body's current position, cut short at an unindexed collider).
+ * Moves the body by `d`, metres, as far as it can go, and returns that. `filter` and `flags` are the controller's. `ride` is what carries the player
+ * (game/movingGround.ts): its move is added, and is no part of what is returned. `coming`: how the body comes at a roof (letThrough).
  */
 export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController, collider: Collider, d: Point, filter: ((c: Collider) => boolean) | undefined = undefined, unindexed: readonly Collider[] | undefined = undefined, flags: QueryFilterFlags | undefined = undefined, ride: Ride | undefined = undefined, coming: Coming = 'afoot'): Vector3 {
   const at = body.translation();
@@ -77,11 +53,11 @@ const LOW_M = 1.6; // a roof this near over the middle of a body is over its hea
 const _open = new Set<Collider>(), _over = { origin: { x: 0, y: 0, z: 0 } as Point, dir: { x: 0, y: 1, z: 0 } };
 
 /**
- * A ROOF IS AIR TO WHOEVER WALKS IN UNDER ITS EDGE, AND SOLID TO ALL OTHERS. Between a floor and a roof's low edge the controller turned a move from one to
- * the other until nothing was left of it: heroes on the lodge's porch and on the counters of Bram's stall walked for eighty seconds and came nowhere
- * (tests/gates/never-held-gates.test.jsx). So it opens to one on their feet and lower than its lowest edge, and stays open for as long as they are in it.
- * Whoever comes from the air, on the hook's line, under a kite, in a leap or off another roof, lands on it or is stopped by it, and never ends up inside.
- * Where two roofs close in a corner it opens to one who is shut in there. The roofs that let `collider` through, or null.
+ * A roof is air to whoever walks in under its edge, and solid to all others: between a floor and a roof's low edge the controller turned a move from one
+ * to the other until nothing was left of it. It opens to a body on its feet and lower than the roof's lowest edge, and stays open while that is in it.
+ * Whoever comes from the air lands on it. Where two roofs close in a corner it opens to one who is shut in there. Returns the open ones, or null.
+ * Tried: solid only while travelling (a roll off a ledge still went in), and open to whoever overlaps it (a body that climbs a steep roof grazes it,
+ * and fell through the ridge).
  */
 function letThrough(collider: Collider, coming: Coming): Set<Collider> | null {
   const at = _over.origin = collider.translation(), feet = at.y - collider.halfHeight() - collider.radius();
@@ -95,8 +71,7 @@ function letThrough(collider: Collider, coming: Coming): Set<Collider> | null {
 
 /** The ride's move for a player who has moved `m` from `at`: the carrier's own, cut where anything else is in the way. */
 function carried(ride: Ride, on: RigidBody, body: RigidBody, collider: Collider, at: Point, m: Point, filter?: (c: Collider) => boolean, flags?: QueryFilterFlags): Point {
-  // The capsule stays upright on a deck that tilts, so what is carried is the middle of its round foot: that keeps its
-  // distance to the deck, where the capsule's own middle would press the foot in or lift it off.
+  // The body stays upright on a deck that tilts, so it is the middle of its round foot that is carried: that keeps its distance.
   const foot = collider.halfHeight();
   _d.x = at.x + m.x; _d.y = at.y + m.y - foot; _d.z = at.z + m.z;
   const c = carryOf(on, _d, _carry);
@@ -117,24 +92,18 @@ function carried(ride: Ride, on: RigidBody, body: RigidBody, collider: Collider,
 
 /** The part of Rapier's world a teleport needs. */
 export type PhysicsWorld = Pick<World, 'propagateModifiedBodyPositionsToColliders'>;
-/**
- * A teleport the controller's next sweep starts from: the body put at `p` and its collider with it. Rapier moves a body's
- * colliders only at a world step (rapier3d-compat 0.19.2; @react-three/rapier 2.2.0 never propagates), so after a bare
- * setTranslation a frame that took no step swept from the collider's old spot and wrote that movement onto the new one: a
- * load fitted clear of a tunnel's wall went back 0.4 m into its ceiling, and a respawn after a fall at 50 m/s went 0.12 m
- * into the ground (tests/gates/player-placement-gates.test.jsx). A move given on a frame that took no step is dropped
- * with it (at most one 120 Hz frame of walking).
- */
+/** A teleport. Rapier moves a body's colliders only at a step, so after a bare setTranslation the next sweep would start from the old spot and push the
+ *  player into rock. */
 export function placeBody(world: PhysicsWorld, body: Pick<RigidBody, 'setTranslation'>, p: Point) {
   body.setTranslation(p, true);
   world.propagateModifiedBodyPositionsToColliders();
 }
 
-/** Shorten the movement `m` (in place) to stop the controller's offset short of the first unindexed collider it meets. */
+/** Cuts the movement `m` short of the first unindexed collider in its way. */
 function cutAtUnindexed(kcc: KinematicCharacterController, collider: Collider, m: Vector3, unindexed: readonly Collider[]) {
   let toi = 1;
   for (const other of unindexed) {
-    // A collider removed since it was listed (a chunk re-meshed twice between steps) has no shape left to cast against.
+    // One that has gone since (a chunk changed twice between steps) has no shape left.
     if (!other.isValid()) continue;
     const hit = collider.castCollider(m, other, _still, 0, 1, false);
     if (hit && hit.time_of_impact < toi) toi = hit.time_of_impact;

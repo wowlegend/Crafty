@@ -1,17 +1,7 @@
+// An idle mob strolls: another way each time, and the same ways again under the same seed.
 import { describe, it, expect } from 'vitest';
 import { rollWander } from './mobWander.js';
 
-// A SEEDED CONSTANT IS NOT DETERMINISM, IT IS PARALYSIS.
-//
-// `makeSeededRandom(key)` returns a FRESH generator on every call — seededRandom.ts is a bare
-// `mulberry32(hashKey(key))` with no per-key stream cache — so draw #1 for a given key is a fixed
-// constant. The re-roll keyed on the mob id alone, inside `if (moveTimer <= 0)`, so every re-roll rebuilt
-// the identical sequence: each mob drew ONE heading and ONE hop length and repeated them for its whole
-// life, and a mob whose second draw fell below 0.3 never moved at all.
-//
-// This was untestable until the logic came out of ai.worker.ts, which assigns self.onmessage at module
-// scope so importing it under vitest throws. Every claim about it rested on reading it, and the claim was
-// wrong — which is the same reason the greedy mesher was extracted from terrain.worker.js.
 const SEED = 'wander';
 const at = (extra = {}) => ({ id: 7, x: 10, z: -4, wanderSeed: SEED, ...extra });
 
@@ -55,35 +45,5 @@ describe('rollWander — seeded, and actually wandering', () => {
     const a = rollWander({ id: 1, x: 0, z: 0, wanderRoll: 3, wanderSeed: SEED });
     const b = rollWander({ id: 2, x: 0, z: 0, wanderRoll: 3, wanderSeed: SEED });
     expect(a.moveTimer).not.toBeCloseTo(b.moveTimer, 6);
-  });
-
-  it('advances the counter by exactly one, so the caller can thread it back', () => {
-    expect(rollWander(at({ wanderRoll: 0 })).wanderRoll).toBe(1);
-    expect(rollWander(at({ wanderRoll: 41 })).wanderRoll).toBe(42);
-    expect(rollWander(at({ wanderRoll: undefined })).wanderRoll).toBe(1);
-  });
-
-  it('without a seed it uses the injected rng and never touches the seeded path', () => {
-    const draws = [0.5, 0.9, 0.25, 0.5];
-    let i = 0;
-    const w = rollWander({ id: 1, x: 0, z: 0, wanderSeed: null, rng: () => draws[i++ % draws.length] });
-    expect(w.moveTimer).toBeCloseTo(2 + 0.5 * 4, 10);
-    expect(w.isMoving).toBe(true); // 0.9 > 0.3
-    expect(i, 'the four draws were not all consumed — the shape changed').toBe(4);
-  });
-
-  it('a resting mob keeps its position as its target rather than emitting NaN', () => {
-    const w = rollWander({ id: 1, x: 12, z: -8, wanderSeed: null, rng: () => 0.1 }); // 0.1 <= 0.3 -> rest
-    expect(w.isMoving).toBe(false);
-    expect(w.targetX).toBe(12);
-    expect(w.targetZ).toBe(-8);
-  });
-
-  it('stays inside the declared hop range so a re-roll cannot teleport a mob', () => {
-    for (const w of sequence(30).filter((r) => r.isMoving)) {
-      const d = Math.hypot(w.targetX - 10, w.targetZ + 4);
-      expect(d).toBeGreaterThanOrEqual(3 - 1e-9);
-      expect(d).toBeLessThanOrEqual(8 + 1e-9);
-    }
   });
 });

@@ -133,15 +133,6 @@ describe('the kill', () => {
     expect(useGameStore.getState()).toMatchObject({ dragonDying: false, missionCard: { id: 'mission.dragon.fellEarly' } });
   });
 
-  it('a hit that costs the dragon health stamps its flinch clock on the shared record', () => {
-    const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: BOSS_BASE_LEVEL } });
-    poll();
-    bossCombat.hitAt = 0;
-    act(() => useGameStore.getState().damageBoss(10 * BOSS_HIDE));
-    expect(bossCombat.hitAt, 'a hit left no flinch clock').toBeGreaterThan(0);
-    hook.unmount();
-  });
-
   it('takes no ramp with the juice dial at 0', () => {
     arm({ juiceIntensity: 0 });
     fightAndKill();

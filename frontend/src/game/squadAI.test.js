@@ -23,7 +23,7 @@ describe('each fights for the player as it fought against them', () => {
   });
 });
 
-describe('S2-B3-M5: the squad brain (pure)', () => {
+describe('the squad brain (pure)', () => {
   it('no hostiles near the player -> FOLLOW: moves toward the ring, never inside it', () => {
     const { moves, attacks } = stepSquad([ally()], [], P, 10, true);
     expect(attacks).toEqual([]);
@@ -67,7 +67,7 @@ describe('S2-B3-M5: the squad brain (pure)', () => {
     expect(teleports).toHaveLength(1);
     expect(Math.hypot(teleports[0].x - P.x, teleports[0].z - P.z)).toBeLessThanOrEqual(FOLLOW_RING.max);
   });
-  it('player dead -> squad disengages atomically (no moves, no attacks — the §4 edge contract)', () => {
+  it('player dead -> squad disengages atomically', () => {
     const h = hostile();
     const a = ally({ position: { x: h.position.x + 1, y: 10, z: h.position.z } });
     const { moves, attacks } = stepSquad([a], [h], P, 10, false);

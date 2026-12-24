@@ -162,7 +162,7 @@ describe('hydrateBossState — tiers', () => {
     expect(mid.phase).toBe(phaseForHealth(T1 * 0.5, T1));
   });
 
-  it('a tier not slain whose return the save does not hold due, by its nights or by its level, loads slain (item 290)', () => {
+  it('a tier not slain whose return the save does not hold due, by its nights or by its level, loads slain', () => {
     const fight = { health: 700, active: true, defeated: false, tier: 1, killNight: 4 };
     const slain = { active: false, health: 0, defeated: true, tier: 1, killNight: 4 };
     expect(hydrateBossState(fight, { gameWon: true, nightCount: 7, level: 9 }), 'control: the due return').toMatchObject({ health: 700, defeated: false });

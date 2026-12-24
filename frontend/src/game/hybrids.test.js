@@ -12,7 +12,7 @@ const addAlly = (id, baseType, x = 0) => {
 };
 afterEach(() => { while (added.length) { try { ecs.remove(added.pop()); } catch { /* gone */ } } });
 
-describe('S2-B3-M6: the curated hybrid roster', () => {
+describe('the curated hybrid roster', () => {
   it('applyFusion consumes BOTH allies and spawns the hybrid as an ALLY at their midpoint (first id reused)', () => {
     const a = addAlly(101, 'spider', 0);
     const b = addAlly(102, 'zombie', 4);
@@ -35,7 +35,7 @@ describe('S2-B3-M6: the curated hybrid roster', () => {
   });
 });
 
-describe('S2-B3-M7: the hybrid position contract (the iter-57 invisible-hybrid root cause)', () => {
+describe('the hybrid position contract (the iter-57 invisible-hybrid root cause)', () => {
   it('applyFusion gives the hybrid a place of its own, not the consumed ally\'s', () => {
     const a = ecs.add({ isAlly: true, id: 201, position: new Vector3(0, 10, 0), type: 'spider', baseType: 'spider', health: 60, maxHealth: 60 });
     const b = ecs.add({ isAlly: true, id: 202, position: new Vector3(4, 10, 0), type: 'zombie', baseType: 'zombie', health: 60, maxHealth: 60 });
@@ -47,7 +47,7 @@ describe('S2-B3-M7: the hybrid position contract (the iter-57 invisible-hybrid r
   });
 });
 
-describe('S2-B3-M7: the MobModel entity contract (the iter-59 NaN-rotation root cause)', () => {
+describe('the MobModel entity contract (the iter-59 NaN-rotation root cause)', () => {
   it('the hybrid carries every renderer-read field (rotation foremost — undefined poisons the Euler)', () => {
     const a = ecs.add({ isAlly: true, id: 301, position: new Vector3(0, 10, 0), rotation: 1.2, type: 'spider', baseType: 'spider', health: 60, maxHealth: 60 });
     const b = ecs.add({ isAlly: true, id: 302, position: new Vector3(4, 10, 0), type: 'zombie', baseType: 'zombie', health: 60, maxHealth: 60 });

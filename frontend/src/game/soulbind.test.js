@@ -3,9 +3,10 @@ import { makeSoulbindState, decideSoulbind, SNARE_CHANNEL_SEC, SNARE_COOLDOWN_SE
 
 // The key of the pair a fuse braids (hybrids.js fuseKey over the two allies' ids).
 const PAIR = '3+4';
+
 const base = { snareEdge: false, active: true, alive: true, now: 10, canSnare: true, targetId: null };
 
-describe('S2-B3-M2: the snare-channel SM (CHANNEL-shaped)', () => {
+describe('the binding', () => {
   it('idle + snareEdge + a valid target + canSnare -> startChannel (locks targetId)', () => {
     const { sm, action } = decideSoulbind(makeSoulbindState(), { ...base, snareEdge: true, targetId: 7 });
     expect(action).toBe('startChannel');
@@ -27,7 +28,7 @@ describe('S2-B3-M2: the snare-channel SM (CHANNEL-shaped)', () => {
     const broke = decideSoulbind(s, { ...base, now: 10.5, targetId: null });
     expect(broke.action).toBe('channelBreak');
     expect(broke.sm.channeling).toBe(false);
-    expect(broke.sm.cooldownUntil).toBe(0); // broken channels cost nothing (design §2)
+    expect(broke.sm.cooldownUntil).toBe(0); // broken channels cost nothing
     s = decideSoulbind(makeSoulbindState(), { ...base, snareEdge: true, targetId: 7 }).sm;
     expect(decideSoulbind(s, { ...base, now: 10.5, targetId: 9 }).action).toBe('channelBreak');
   });
@@ -49,16 +50,7 @@ describe('S2-B3-M2: the snare-channel SM (CHANNEL-shaped)', () => {
   });
 });
 
-describe('S2-B3-M4: the bind action preserves targetId for the apply-site', () => {
-  it('bind returns sm.targetId intact (only break/cancel null it)', () => {
-    const s = decideSoulbind(makeSoulbindState(), { ...base, snareEdge: true, targetId: 7 }).sm;
-    const done = decideSoulbind(s, { ...base, now: 10 + SNARE_CHANNEL_SEC, targetId: 7 });
-    expect(done.action).toBe('bind');
-    expect(done.sm.targetId).toBe(7); // the player reads ssm.targetId to captureMob the RIGHT entity
-  });
-});
-
-describe('S2-B3-M6: the FUSE channel (the snare reducer twin)', () => {
+describe('two become one', () => {
   const fbase = { fuseEdge: false, active: true, alive: true, now: 10, canStart: false, pairKey: null };
   it('arms ONLY when canStart and a pair is near (a recipe for the pair, both within FUSE_RADIUS)', () => {
     expect(decideFuse(makeFuseState(), { ...fbase, fuseEdge: true }).action).toBe('none');

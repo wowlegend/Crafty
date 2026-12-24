@@ -1,8 +1,5 @@
-/**
- * A mob's death. The kill pays at once (XP, sparks, the kill bus); the body then falls for DEATH_FALL_MS, lies a moment,
- * and shrinks into the ground over the last FADE_MS of DEATH_DISSOLVE_MS, when the corpse sweep removes it. `t` in [0, 1] is
- * windupRamp(now, dyingUntil, DEATH_DISSOLVE_MS). Pure.
- */
+// deathFx.ts: a mob's death. The kill pays at once; the body then falls for DEATH_FALL_MS, lies a moment, and shrinks into the ground over the last FADE_MS of
+// DEATH_DISSOLVE_MS, when it is taken away. `t` is how far along that it is, 0 to 1.
 export const DEATH_FALL_MS = 1050;
 export const DEATH_DISSOLVE_MS = 1600;
 const FADE_MS = 280;

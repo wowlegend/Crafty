@@ -1,21 +1,12 @@
 // The name and the glyph of the element in hand.
-import { SPELL_TYPES, type SpellId } from '../game/spells.ts';
+import type { SpellId } from '../game/spells.ts';
 
-/**
- * The i18n suffix differs from the spell id for two of the four: the roster calls them `fireball` and
- * `iceball` while the string tables call them `spell.fire` and `spell.ice`. That mismatch predates this
- * module, so it is mapped here explicitly rather than papered over with a `.replace('ball','')` — a string
- * transform masquerading as a contract is exactly how a rename ships a blank button. Anything absent from
- * this map falls through to its own id, and `spellPicker.test.js` asserts every entry resolves to a real
- * key in BOTH locales, so a new spell fails the suite instead of rendering an empty label.
- */
-const LABEL_SUFFIX: Partial<Record<SpellId, 'fire' | 'ice'>> = { fireball: 'fire', iceball: 'ice' };
+type SpellGlyph = 'fire' | 'ice' | 'lightning' | 'arcane';
+const GLYPHS: Readonly<Record<SpellId, SpellGlyph>> = { fireball: 'fire', iceball: 'ice', lightning: 'lightning', arcane: 'arcane' };
+
+/** The element a spell is drawn as: its glyph's name (ui/primitives/glyphs.ts) and its colour token (`--ui-spell-<element>`). An old save may hold a spell
+ *  that is no more. */
+export const spellGlyph = (id: SpellId): SpellGlyph => GLYPHS[id] ?? 'arcane';
 
 /** i18n key for a spell's display name, e.g. `fireball` -> `spell.fire`. */
-export function spellLabelKey(id: SpellId): string {
-  return `spell.${LABEL_SUFFIX[id] ?? id}`;
-}
-
-type SpellGlyph = 'fire' | 'ice' | Exclude<SpellId, 'fireball' | 'iceball'>;
-/** The element a spell is drawn as: its glyph's name (ui/primitives/glyphs.js) and its colour token (`--ui-spell-<element>`). */
-export const spellGlyph = (id: SpellId): SpellGlyph => LABEL_SUFFIX[id] ?? (id in SPELL_TYPES ? id as SpellGlyph : 'arcane');
+export const spellLabelKey = (id: SpellId): string => `spell.${spellGlyph(id)}`;

@@ -1,12 +1,6 @@
-// questText.js — what a quest says, in a locale. A hunt (a quest with a `mobType`) names its creature by the locale's
-// `mob.<type>.<form>` noun, with the count in the plural form the locale's rules pick. In English that noun is
-// MOB_TYPES[type].displayName, the word on the creature's nametag; every other locale's nouns are written by hand in
-// src/i18n/strings.js and the nametag shows the English word in every locale, so they can differ from it. Its title is
-// `quest.<id>.title`.
-// Any other quest is said by what it counts (`quest.do.<type>`), its title `quest.<id>.title`; one the dictionary lacks keeps
-// the words it was authored with. A hunt's text is built from its id and mob key alone, never
-// from the words a save carried, so a hunt saved under an older name reads the current one.
-// Pure: `t(key, vars)` translates in `locale`, the caller's pairing (useT() and the store's locale, or i18n's tIn).
+// questText.ts: what a quest says in a language. A hunt names its creature by the dictionary's noun, in the plural form of its count; any other quest is said
+// by what it counts. It is built from the quest's id and mob key, never from the words a save carried, so one saved under an older name reads the
+// current one.
 import { MOB_TYPES } from './mobTypes.ts';
 import { STRINGS } from '../i18n/strings.js';
 import type { Line, Say, Vars } from '../i18n/i18n.ts';
@@ -36,7 +30,6 @@ const orAuthored = (t: Say, key: string, vars: Vars | undefined, authored: strin
 /** A quest's title in `locale`. */
 export function questTitle(t: Say, locale: string, quest: Told | null | undefined): string {
   if (!isHunt(quest)) return orAuthored(t, `quest.${quest?.id}.title`, undefined, quest?.title);
-  // t() hands back the key it cannot find; a hunt with no title of its own keeps the one it was authored with.
   const title = t(`quest.${quest.id}.title` as Line, { mob: mobNoun(t, locale, quest.mobType, 1) });
   return title === `quest.${quest.id}.title` ? (quest.title ?? '') : title;
 }

@@ -1,7 +1,5 @@
-// mobPrey.ts — which player a mob goes for, when friends share the world. Pure; the AI worker asks once a tick per mob.
-//
-// The nearest one, but a chase is not dropped for a friend a step closer: two players circling a brute would have it spin
-// on the spot. It turns when another is much nearer than the one it chases, which is how a friend pulls a mob off you.
+// mobPrey.ts: which player a mob goes for when friends share the world. The nearest, but one that hunts turns only for a friend who is much nearer than the
+// player it chases: otherwise two who circle a brute would have it spin on the spot.
 
 import type { Point } from '../types/place.ts';
 

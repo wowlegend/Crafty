@@ -22,7 +22,7 @@ describe('setColliderToForm (the swap logic)', () => {
   });
 });
 
-describe('M5 per-form combat + locomotion multipliers (derive-never-bake)', () => {
+describe('per-form combat + locomotion multipliers (derive-never-bake)', () => {
   it('human/unknown element = the IDENTITY (no-op): mults are 1 (human read path stays byte-identical)', () => {
     expect(formDamageMult(null)).toBe(1);
     expect(formMeleeCooldownMult(null)).toBe(1);
@@ -32,7 +32,7 @@ describe('M5 per-form combat + locomotion multipliers (derive-never-bake)', () =
   });
 });
 
-describe('M5 melee re-skin WIRING (resolveFormMelee + spellForElement — the review [A]/[E] fixes)', () => {
+describe('melee re-skin WIRING', () => {
   it('resolveFormMelee applies the form damage mult AND sparks the form element (the load-bearing wiring)', () => {
     expect(resolveFormMelee(100, 'ice')).toEqual({ dealt: Math.round(100 * BEAST_FORMS.ice.damageMult), sparkType: 'iceball' });
     expect(resolveFormMelee(100, 'fire')).toEqual({ dealt: Math.round(100 * BEAST_FORMS.fire.damageMult), sparkType: 'fireball' });

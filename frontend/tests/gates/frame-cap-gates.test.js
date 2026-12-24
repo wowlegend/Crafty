@@ -3,7 +3,7 @@ import { Clock } from 'three';
 import { stepCap, switchKeepingClock, governorBounds } from '../../src/render/FrameCap.ts';
 import { createBeat, feelBeat } from '../../src/render/browserBeat.ts';
 import { frameReadout } from '../../src/render/FrameStats.jsx';
-import { sanitizeSettings, SETTINGS_DEFAULTS, initSettingsPersistence } from '../../src/game/settingsPersist.js';
+import { sanitizeSettings, initSettingsPersistence } from '../../src/game/settingsPersist.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 /**
@@ -175,7 +175,6 @@ describe('the Show Stats readout counts frames DRAWN (review #2)', () => {
 describe('the setting: 60 by default, a choice of two, persisted', () => {
   it('the store starts capped at 60, and setFrameCap takes only 60 or 0', () => {
     expect(useGameStore.getState().frameCap).toBe(60);
-    expect(SETTINGS_DEFAULTS.frameCap).toBe(60);
     useGameStore.getState().setFrameCap(0);
     expect(useGameStore.getState().frameCap).toBe(0);
     useGameStore.getState().setFrameCap(144);

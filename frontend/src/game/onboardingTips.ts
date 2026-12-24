@@ -1,5 +1,4 @@
-// onboardingTips.ts: the first session's goal and loop, one source for the start (App.jsx, night/firstFight.ts) and for How to Play,
-// which says them again. `text` is a dictionary key (i18n/strings.js), so a player reads them in their own language.
+// onboardingTips.ts: the first session's goal and loop, for the start (night/firstFight.ts) and for How to Play.
 import type { AddNotification, NoticeKind } from '../store/gameState.ts';
 import type { Line } from '../i18n/i18n.ts';
 

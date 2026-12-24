@@ -77,7 +77,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); setActive(false); vi.restoreAllMocks(); });
 
-describe('ESC -> pause -> ESC with a REFUSED relock (Kevin 2026-08-05)', () => {
+describe('ESC -> pause -> ESC with a REFUSED relock', () => {
   it('the second ESC closes the pause menu and the relock is REFUSED — the exact stranding state', () => {
     // state after the first ESC: the browser unlocked us and App opened the pause panel
     setActive(false);

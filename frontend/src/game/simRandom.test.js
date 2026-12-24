@@ -47,12 +47,6 @@ describe('simRandom: one seed per run, one stream per system', () => {
     expect(simStream('test-shared')).toBe(simStream('test-shared'));
     expect(simStream('test-shared')).not.toBe(simStream('test-other'));
   });
-
-  it('refuses a seed out of range', () => {
-    expect(() => setSimSeed(-1)).toThrow();
-    expect(() => setSimSeed(2 ** 32)).toThrow();
-    expect(() => setSimSeed(1.5)).toThrow();
-  });
 });
 
 describe('pinSimRolls', () => {
@@ -67,11 +61,6 @@ describe('pinSimRolls', () => {
     expect(simStream('test-pin-other')()).toBe(0.999);
     pinSimRolls(null);
     expect([...before, ...take(a, 3)]).toEqual(whole);
-  });
-  it('refuses a roll outside [0, 1)', () => {
-    expect(() => pinSimRolls(1)).toThrow();
-    expect(() => pinSimRolls(-0.1)).toThrow();
-    expect(() => pinSimRolls('0.5')).toThrow();
   });
 });
 

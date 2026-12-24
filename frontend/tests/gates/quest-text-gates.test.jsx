@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// A hunt is shown by its creature's name in the language shown, never by the words a save carried.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, renderHook, act } from '@testing-library/react';
 vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
@@ -9,14 +10,6 @@ import { GameMethods } from '../../src/GameMethods';
 import { emitMobKill } from '../../src/game/mobKillBus';
 import { notificationText } from '../../src/ui/notifications.js';
 import { tIn } from '../../src/i18n/i18n.js';
-
-// THE QUEST LOG NAMES THE CREATURE ON SCREEN (W2-F step 7; DECISIONS 2026-10-29 items 75-78). A hunt is shown
-// by its id and mob key through game/questText.js, never by the words a save carried, so a hunt saved as "Defeat 10
-// zombies" reads "Defeat 10 Husks", and in zh-CN reads Chinese. The HUD's one line is
-// tests/gates/hud-pieces-gates.test.jsx's. The completion notice is English and names the hunt by its English
-// title, which a load takes from QUEST_LIST rather than from the save (quests/journal.ts withCurrentAsk).
-//
-// WHAT THIS DOES NOT CHECK: the HUD in the running game, its pointer lock or a real kill (tests/e2e/quest-text.spec.js).
 
 const SAVED_HUNT = Object.freeze({ id: 'zombie_slayer', title: 'Zombie Slayer', description: 'Defeat 10 zombies', icon: 'zombie',
   type: 'kill_type', mobType: 'zombie', target: 10, xpReward: 120, tier: 2, progress: 7, completed: false, claimed: false });
