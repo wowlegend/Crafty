@@ -22,6 +22,7 @@ import type { GameState } from '../store/gameState.ts';
 import { modelCollider, bodyInStone } from '../world/structureColliders.ts';
 import { me } from '../net/players.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
+import { lairStands } from './lair/Lair.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
@@ -160,6 +161,7 @@ export default function LandmarkModels() {
         g.add(mesh);
       }
       mesh.geometry = dist < design.near ? parts.near : parts.far;
+      if (m.kind === 'lair') mesh.visible = !lairStands(g, mesh, dist, design.near, () => { state.stale = true; });
       const size = m.fade * (2 - m.fade);
       if (mesh.scale.x !== size) { mesh.scale.setScalar(size); mesh.updateMatrix(); mesh.updateMatrixWorld(true); }
       mesh.userData.lit = m.lit ? 1 : 0;
