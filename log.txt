@@ -1,0 +1,11 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+ok   death (3 s played in 11 s) {"fellAt":[273,-115],"roseAt":[44,-77],"coinsLost":0,"mobs":10} {"steps":102,"falls":1,"metres":5}
+       10s fell: {"at":[272.5,95,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8.1,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (57 s played in 26 s) {"metres":28,"level":7} {"steps":1735,"swings":13,"casts":4,"dodges":1,"jumps":3,"metres":199}
+  ... bell, 45 s: 5172 steps, {"at":[156.4,31,60.7],"health":"325/325","alive":true,"level":7,"coins":1484,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.plug","local":[3.7,0.1,-17.4],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+STOP bell (1299 s played in 49 s) {} {"steps":2998,"swings":1,"casts":2,"dodges":1,"roars":1,"jumps":17,"metres":427}
+       107s walked 180 m to the bell
+       1345s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+       1359s a zombie stands in a wall at 164.9, 55.9: came from 164.6, 53.8, close 
+::warning title=The robot stopped at "bell" the first time (touch)::walking to (13.5, 0, -20.5) of the bell (160, 71) took over 20 s | {"at":[159.5,31,66.5],"health":"325/325","alive":true,"level":7,"coins":1484,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.plug","local":[9.5,0.1,-20.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 45 s: 1384 steps, {"at":[147.9,41.2,57],"health":"325/325","alive":true,"level":7,"coins":1479,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.ring","local":[0,10.3,-8.9],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
