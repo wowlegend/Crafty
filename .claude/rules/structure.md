@@ -27,6 +27,8 @@ its door on `GameMethods`, its slice of the store and the one slot that loads it
 **A frame is a list.** `player/Player.tsx` is the pattern: `stepPlayer` names the steps in order and each step is a function in a file of
 its own (`dragon/Dragon.tsx` is the next one). What they share is one object made at the mount (`self.ts`) and one filled each frame, so no step holds state of its own and
 none can redraw React. A frame that has grown past a screen is split the same way.
+What outsiders ask things of between frames, like the fight, is a few classes over one state (`fight/hero.ts`), each handed the ones it needs when it
+is made; `fight/playerFight.ts` puts them together, and callers name the part: `playerFight.hand.press('light')`.
 
 **What changes in play is read where it is shown.** `App` and `GameScene` subscribe to nothing that moves in a fight, or every blow draws the
 whole screen anew; what keeps count and shows nothing is a piece that returns null (`QuestKeeper`, `HeroUpkeep`).
