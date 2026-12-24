@@ -1,0 +1,19 @@
+ok   title (24 s played in 9 s) {} {"steps":737}
+       27s the opening film was not ready in time
+ok   first fight (35 s played in 11 s) {"weapon":"Mason's Maul","dug":0} {"steps":1069,"swings":37,"casts":4,"dodges":7,"heavies":1,"roars":1,"jumps":5,"metres":65}
+STOP first errand (62 s played in 1 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[11.4,53,7.1],"health":"220/220","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (67 s played in 11 s) {"level":4,"coins":66,"at":"8","left":16} {"steps":225,"jumps":1,"metres":50}
+       67s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":224,"jumps":1,"metres":40}
+ok   works (22 s played in 7 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":4,"broken":4} {"steps":677,"metres":33}
+STOP watchtower (23 s played in 8 s) {} {"steps":686,"jumps":2,"metres":288}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-17.8,91.2,0.9],"health":"245/245","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (29 s played in 18 s) {} {"steps":865,"jumps":12,"metres":108}
+::error title=The robot stopped at "watchtower" (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[5.9,53,-10.1],"health":"245/245","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 5905 steps, {"at":[-8.8,53.4,-1.2],"health":"37/265","alive":true,"level":5,"coins":181,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.5 m","zombie 3.1 m","emberhusk 5.8 m","emberhusk 5.9 m"],"panel":[]}
+ok   powers (1406 s played in 48 s) {"casts":32,"lit":18,"blows":0,"grown":0,"greats":1,"burst":2,"felled":8} {"steps":6243,"casts":32,"jumps":6,"falls":1,"metres":132}
+       1334s put away for 20 minutes in a fight, and all stood as it was left
+       1400s fell: {"at":[-9.4,53.4,-1],"health":"0/265","alive":false,"level":5,"coins":181,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.4 m","emberhusk 2.8 m","zombie 3 m","emberhusk 3.7 m"],"panel":[]}
+
+robot (keys, dice 1): 6 of 7 legs, 27 min of play in 1.8 min, "first errand" at the second try; stopped at "watchtower"
