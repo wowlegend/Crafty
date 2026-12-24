@@ -2,11 +2,12 @@
 // case the card is lost, so everything drawn took its size twice: about 400 MB of a phone's memory, and a phone ends a page
 // that holds too much. Here a picture goes the moment the card has it. When three asks for it again (another card, a second
 // texture of the same picture) the texture is blank until it has come back, from its file or from what the browser keeps
-// beside the page.
+// beside the page. So nobody reads a texture's own picture: who paints from one asks `lendPicture`, and who draws from one a
+// single time and keeps what was drawn asks `canDraw` first.
 import type { Texture } from 'three';
 
-/** One picture's copy in the page: whether it is `here`, `drop` lets it go, `bring` puts it back. */
-export interface Copy { here(): boolean; drop(): void; bring(): Promise<unknown> }
+/** One picture's copy in the page: whether it is `here`, `drop` lets it go, `bring` puts it back, and `read` unpacks it for somebody else. */
+export interface Copy { here(): boolean; drop(): void; bring(): Promise<unknown>; read?(): Promise<unknown> }
 interface Held { copy: Copy; coming: Promise<void> | null }
 
 const held = new WeakMap<object, Held>();
@@ -29,20 +30,52 @@ async function inTurn(bring: () => Promise<unknown>) {
 /** Pictures on their way back. */
 export const comingBack = () => back;
 
+/** One that did not come is asked for again after this, for as long as it is drawn. */
+const AGAIN_MS = 20_000;
+function fetchBack(texture: Texture, h: Held) {
+  h.coming ??= inTurn(() => h.copy.bring()).catch((error) => console.warn('A picture did not come back:', error)).then(async () => {
+    if (!h.copy.here()) await new Promise((r) => { setTimeout(r, AGAIN_MS); });
+    h.coming = null;
+  });
+  void h.coming.then(() => { texture.needsUpdate = true; });
+}
+
 interface Backend { updateTexture(texture: Texture, options: object): void }
+/** The card that draws now, and the one each picture was last sent to. */
+let card: Backend | null = null;
+const sentTo = new WeakMap<Texture, Backend>();
 /** Over three's own upload, for each device it is given. */
 export function installLetGo(backend: Backend) {
   const upload = backend.updateTexture;
+  card = backend;
   backend.updateTexture = function updateTexture(texture, options) {
     const h = held.get(texture.source);
-    if (!h || h.copy.here()) {
-      upload.call(this, texture, options);
-      h?.copy.drop();
-      return;
-    }
-    h.coming ??= inTurn(() => h.copy.bring()).catch((error) => console.warn('A picture did not come back:', error)).then(() => { h.coming = null; });
-    void h.coming.then(() => { if (h.copy.here()) texture.needsUpdate = true; });
+    if (h && !h.copy.here()) { fetchBack(texture, h); return; }
+    upload.call(this, texture, options);
+    if (h) { sentTo.set(texture, backend); h.copy.drop(); }
   };
+}
+
+/** Whether what is drawn from `texture` now shows its picture. Where it is away it is sent for: ask again each frame. */
+export function canDraw(texture: Texture): boolean {
+  const h = held.get(texture.source);
+  if (!h || h.copy.here() || sentTo.get(texture) === card) return true;
+  if (!h.coming) fetchBack(texture, h);
+  return false;
+}
+
+/** Lends `use` the picture of `texture` to paint from: at once where the page has it, else unpacked anew and closed after. */
+export async function lendPicture(texture: Texture, use: (picture: HTMLImageElement | ImageBitmap) => void): Promise<void> {
+  const h = held.get(texture.source);
+  if (!h || h.copy.here()) { use(texture.image as HTMLImageElement); return; }
+  const picture = await h.copy.read!() as ImageBitmap;
+  try { use(picture); } finally { picture.close(); }
+}
+
+/** `read`, once for all who ask while it runs: what brings back several pictures at a time. */
+export function together<T>(read: () => Promise<T>): () => Promise<T> {
+  let now: Promise<T> | null = null;
+  return () => (now ??= read().finally(() => { now = null; }));
 }
 
 /** The copy of a texture whose image is one unpacked picture. `again` unpacks it once more. */
@@ -56,6 +89,7 @@ export function pictureCopy({ source }: Pick<Texture, 'source'>, again: () => Pr
       picture.close?.();
     },
     async bring() { source.data = await again(); },
+    read: again,
   };
 }
 
@@ -66,7 +100,11 @@ export function dataCopy(parts: readonly object[], again: () => Promise<readonly
   return {
     here: () => of.every((p) => p.data !== null),
     drop() { for (const p of of) p.data = null; },
-    async bring() { (await again()).forEach((data, i) => { of[i]!.data = data; }); },
+    async bring() {
+      const came = await again();
+      if (came.length !== of.length) throw new Error('it is not the picture that went'); // what stands in for one that could not be had
+      came.forEach((data, i) => { of[i]!.data = data; });
+    },
   };
 }
 

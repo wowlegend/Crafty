@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
-import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
+import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { builtFrom, isSwitch, next, room } from '../../scripts/ci/live.mjs';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
@@ -62,6 +62,12 @@ describe('the full suite\'s machines', () => {
     expect(pieces(['e', 'd', 'c', 'b', 'a'], took)).toEqual([['a'], ['b'], ['c', 'd', 'e']]);
     expect(pieces(['a', 'b', 'new'], took).flat().sort()).toEqual(['a', 'b', 'new']);
     expect(pieces(['a', 'b'], new Map())).toEqual([['a'], ['b']]);
+  });
+  it('never share a piece between a spec that draws, for a Mac, and one that draws nothing, for any machine', () => {
+    const took = new Map([['a', 20], ['b', 10], ['c', 9], ['d', 8]]);
+    expect(pieces(['a', 'b', 'c', 'd'], took, new Set(['b', 'd']))).toEqual([['a', 'c'], ['b', 'd']]);
+    expect(isBlind("test.use({ e2eDprCap: SHOTS ? null : 0.5, lean: SHOTS ? false : 'blind' });")).toBe(true);
+    expect(isBlind("test.use({ lean: true }); // a 'blind' one would draw nothing")).toBe(false);
   });
   it('counts a retried test with its retry', () => {
     expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(13);
