@@ -45,19 +45,20 @@ const WAIT_MS = 5 * 60_000;
 const WAIT_POLL_MS = 2000;
 /** Checks at the door that may fail in a row: a phone in a lift, or a class behind one address asking too often. */
 const MISSES = 6;
-const WHO_KEY = 'crafty.friendWho';
+const WHO_KEY = 'crafty.friendWho', OPEN_KEY = 'crafty.openWho';
 
 const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 const whyOf = (err: unknown) => (err instanceof SignalError ? err.kind : null);
 
-/** This browser at a friend's door, so that a host can turn it away for good (rooms.js knock). Nobody else is told it. */
-function readWho(): string {
+/** This browser at a friend's door, so that a host can turn it away for good (rooms.js knock): that host is told it. In the open worlds it
+ *  goes by another, which only their server is told: with it anybody would be this player there, and could take down what they built. */
+function readWho(where = WHO_KEY, bytes = 8): string {
   try {
-    const kept = localStorage.getItem(WHO_KEY);
-    if (kept && /^[\w-]{16}$/.test(kept)) return kept;
+    const kept = localStorage.getItem(where);
+    if (kept && kept.length === bytes * 2 && /^[\w-]+$/.test(kept)) return kept;
   } catch { /* unreadable: a new one */ }
-  const who = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
-  try { localStorage.setItem(WHO_KEY, who); } catch { /* this visit only */ }
+  const who = Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
+  try { localStorage.setItem(where, who); } catch { /* this visit only */ }
   return who;
 }
 
@@ -510,7 +511,7 @@ export async function joinOpenWorld(): Promise<Visit | null> {
     const link = await openLink();
     if (typeof link === 'string') return fail(link);
     if (!still()) { link.close(); return null; }
-    return await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: readWho(), card: get().card }, still, fail);
+    return await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: readWho(OPEN_KEY, 16), card: get().card }, still, fail);
   } catch (err) {
     console.warn('coop: no way into the open world', err);
     return fail('offline');

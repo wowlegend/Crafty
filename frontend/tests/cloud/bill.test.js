@@ -13,7 +13,7 @@ beforeEach(async () => { vi.useFakeTimers({ now: Date.UTC(2026, 11, 24, 1), toFa
 afterEach(() => { vi.useRealTimers(); globalThis.fetch = real.fetch; globalThis.WebSocketPair = real.pair; globalThis.WebSocket = real.socket; });
 const pass = (ms) => vi.advanceTimersByTimeAsync(ms);
 /** What it all came to, dollars, by the price list and nobody's word: a world that is awake ticks twenty times a second. */
-const truth = () => B.cost({ rows: s.bill.rows, reads: s.bill.reads, asks: s.bill.requests, words: s.bill.words, ms: globalThis.cloudGame.ticks * 50 });
+const truth = (ms = globalThis.cloudGame.ticks * 50) => B.cost({ rows: s.bill.rows, reads: s.bill.reads, asks: s.bill.requests, words: s.bill.words, ms });
 const counted = () => Object.values(s.used().usd).reduce((a, b) => a + b, 0);
 const hall = () => s.env.HALLS.objects.get('open').ctx.storage.kv;
 
@@ -44,7 +44,7 @@ it('one address cannot take the day from everybody', async () => {
   const used = s.used(), [[house, usd]] = Object.entries(used.houses);
   expect(Object.keys(used.houses).length).toBe(1);
   expect(usd, 'all of it is theirs').toBeGreaterThan(used.usd.worlds * 0.95);
-  hall().put('used', { ...used, houses: { [house]: B.HOUSE_USD } }); // some hours later
+  s.env.HALLS.objects.get('open').ctx.storage.db.prepare('UPDATE houses SET usd = ? WHERE house = ?').run(B.HOUSE_USD.worlds, house); // some hours later
   await pass(61_000);
   for (const c of all) if (c.ws.open) c.echo();
   await pass(61_000);
@@ -94,47 +94,75 @@ it('one knock that was let in carries one pair, not the whole day', async () => 
   for (let i = 0; i < 10; i++) expect(await meet(String(i).padStart(43, 'x'), i)).toBe(false);
 });
 
+/** Two friends whose relay is open, and what each may say to it. */
+async function friends(n) {
+  const Pair = globalThis.WebSocketPair, host = `172.16.${n}.1`, guest = `172.16.${n}.2`;
+  globalThis.WebSocketPair = class { constructor() { this[0] = this[1] = new Line(); } };
+  try {
+    const { code, secret } = await coop('open', {}, host), { ticket } = await coop('knock', { code, name: { first: 0, second: 0, colour: 0 }, offer: 'v=0\r\n' }, guest);
+    await coop('answer', { code, secret, slot: ticket.slot, id: ticket.id, sdp: 'v=0\r\n' }, host);
+    const to = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${code}:${ticket.id}`))).toString('base64url'), line = [];
+    for (const side of ['host', 'friend']) { const { webSocket: ws } = await s.ask(`/api/relay?to=${to}`, { headers: { upgrade: 'websocket' } }, guest); ws.hear(JSON.stringify({ code, id: ticket.id, side })); line.push(ws); await new Promise((d) => setImmediate(d)); await pass(5); await new Promise((d) => setImmediate(d)); }
+    return line;
+  } finally { globalThis.WebSocketPair = Pair; }
+}
+
 it('hundreds of machines, each doing its worst at every door, cost no more than a day may', async () => {
   // A three hundredth of the real day, for a day like that has millions of steps.
-  for (const k of Object.keys(B.DAY_USD)) B.DAY_USD[k] /= 300;
+  for (const k of Object.keys(B.DAY_USD)) { B.DAY_USD[k] /= 300; B.HOUSE_USD[k] /= 300; }
   const most = Object.values(B.DAY_USD).reduce((a, b) => a + b, 0);
-  let address = '', dialled = 0;
+  let address = '', ms = 0;
   globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, { ...init, headers: { ...init.headers } }, address);
   globalThis.WebSocket = { OPEN: 1 };
-  const pages = [], heroes = [], big = `CRAFTY1.${'x'.repeat(1_400_000)}`, Pair = globalThis.WebSocketPair;
-  let at = [];
+  const pages = [], heroes = [], keys = [], pairs = [], big = `CRAFTY1.${'\u{1F600}'.repeat(350_000)}`, Pair = globalThis.WebSocketPair;
+  const spend = () => truth(0) + ms * B.PRICE.ms;
   const wave = async (t) => {
     await pass(1000);
-    for (let k = 0; k < 6; k++) { // six new addresses a second
+    ms += s.awake() * 1000;
+    if (t % 20 === 19) await s.elsewhere();
+    if (t % 30 === 0) { const line = await friends(t % 250).catch(() => []); if (line.length === 2) pairs.push(line); }
+    for (const line of pairs) if (line[0].readyState === 1) { ms += 1000; for (const ws of line) for (let i = 0; i < 590; i++) { ws.hear('1,0,x'); s.bill.words += 1; } }
+    for (let k = 0; k < 6; k++) { // six new addresses a second; a third of them only sit there
       address = `10.${t >> 8}.${t & 255}.${k}`;
       const c = await s.come(address, k % 3 ? who(t * 10 + k) : null);
       if (c.ws) pages.push(c);
-      await s.ask('/api/coop', { method: 'POST', body: JSON.stringify({ op: 'open' }) }, address);
+      await Promise.all([1, 2, 3].map(() => s.ask('/api/coop', { method: 'POST', body: JSON.stringify({ op: 'open' }) }, address)));
       await coop('poll', { code: `ABC${t % 90}${k}`, secret: 'x'.repeat(32) }, address).catch(() => {});
       globalThis.WebSocketPair = class { constructor() { this[0] = this[1] = new Line(); } };
-      dialled += (await s.ask(`/api/relay?to=${String(t * 10 + k).padStart(43, 'x')}`, { headers: { upgrade: 'websocket' } }, address)).status === 101 ? 12_000 : 0; // it waits so long for a second one
+      ms += (await s.ask(`/api/relay?to=${String(t * 10 + k).padStart(43, 'x')}`, { headers: { upgrade: 'websocket' } }, address)).status === 101 ? 12_000 : 0; // it waits so long for a second one
       globalThis.WebSocketPair = Pair;
-      for (let i = 0; i < 4; i++) await s.ask('/api/agent', { method: 'POST', headers: { authorization: `Bearer crafty_${'A'.repeat(40)}`, 'content-length': '90' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"look"}}' }, address);
-      if (k < 2) { const d = device(s.AT); if ((await d.make().catch(() => ({}))).status === 200) { heroes.push(d); await d.say('save', { from: 0, body: big }); } }
-      if (heroes.length) await heroes[(t * 6 + k) % heroes.length].say(['code', 'written', 'agent', 'load'][k % 4], { make: true });
+      if (k < 2) {
+        const d = device(s.AT);
+        if ((await d.make().catch(() => ({}))).status === 200) {
+          heroes.push(d);
+          const { key } = await d.say('agent', { make: true, card: {} });
+          if (key) keys.push(key);
+          await d.say('save', { from: 0, body: big });
+        }
+      }
+      if (heroes.length) await heroes[(t * 6 + k) % heroes.length].say(['code', 'written', 'agent', 'load'][k % 4], { make: k % 2 === 0 });
+      await s.ask('/api/hero', { method: 'POST', body: '{"op":"make"}' }, address);
     }
+    for (const key of keys) await Promise.all([1, 2, 3, 4].map((id) => { const body = JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'look' } }); return s.ask('/api/agent', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-length': String(body.length) }, body }, address); }));
     for (const p of pages) if (p.ws.open) { p.echo(); for (let i = 0; i < 58 && p.ws.open; i++) p.say(new ArrayBuffer(60)); }
   };
   for (let t = 0; t < 120; t++) await wave(t);
   await pass(61_000);
-  at = Object.keys(B.DAY_USD).map((k) => s.used().usd[k] >= B.DAY_USD[k]);
-  const bytes = [...s.env.HEROES.objects.values()].reduce((n, o) => { try { return n + o.ctx.storage.db.prepare('SELECT sum(length(body)) AS n FROM saves').get().n; } catch { return n; } }, 0);
-  const cost = truth() + bytes * B.PRICE.bytes + dialled * B.PRICE.ms;
-  console.info(`of ${most.toFixed(4)} dollars: ${cost.toFixed(4)} were spent, ${counted().toFixed(4)} counted, by purse ${JSON.stringify(s.used().usd)}; ${heroes.length} heroes, ${Math.round(bytes / 1e6)} MB, ${s.bill.web} requests to the site`);
-  expect(at, 'every purse is empty').toEqual([true, true, true, true]);
+  const at = Object.fromEntries(Object.keys(B.DAY_USD).map((k) => [k, s.used().usd[k] >= B.DAY_USD[k]]));
+  const bytes = [...s.env.HEROES.objects.values()].reduce((n, o) => { try { return n + o.ctx.storage.db.prepare('SELECT sum(length(CAST(body AS BLOB))) AS n FROM saves').get().n; } catch { return n; } }, 0);
+  const cost = spend() + bytes * B.PRICE.bytes;
+  console.info(`of ${most.toFixed(4)} dollars: ${cost.toFixed(4)} were spent, ${counted().toFixed(4)} counted, by purse ${JSON.stringify(s.used().usd)}; ${heroes.length} heroes, ${Math.round(bytes / 1e6)} MB, ${keys.length} agents, ${pairs.length} pairs, ${s.bill.web} requests to the site`);
+  expect(at, 'every purse is empty').toEqual({ worlds: true, agents: true, heroes: true, friends: true });
+  expect(hall().get('blocks') * B.BLOCK, 'room that was counted').toBeGreaterThan(bytes);
   // A world tells the hall once a minute, so the last minute of each that was awake may come on top: four cents, however long the day.
   const aMinute = s.worlds().size * 32 * 60 * 60 * B.PRICE.words;
   expect(B.MOST_WORLDS * 32 * 60 * 60 * B.PRICE.words).toBeLessThan(0.04);
-  expect(cost).toBeLessThan(most + aMinute);
+  expect(cost).toBeLessThan(counted());
+  expect(cost).toBeLessThan(most + aMinute + 5 * 1.4e6 * B.PRICE.bytes); // and what was let in just before a purse was empty
   // And from then on nothing but the asking itself.
-  const then = truth();
+  const then = spend();
   for (let t = 120; t < 150; t++) await wave(t);
-  expect((truth() - then) / then, 'a quarter as much again').toBeLessThan(0.05);
+  expect((spend() - then) / then, 'a quarter as much again').toBeLessThan(0.05);
   expect(pages.filter((p) => p.ws.open).length).toBe(0);
 }, 120_000);
 

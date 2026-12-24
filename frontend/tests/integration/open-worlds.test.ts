@@ -45,7 +45,7 @@ describe('where an agent goes', () => {
   it('is back where it was, but wakes no world when agents had their share', () => {
     const w = with_([0, 0], [2, 1], [1, 1]);
     expect(['open-1', 'open-2', 'open-3'].map((n) => takesAgent(w, n, T, false))).toEqual([false, true, false]);
-    const used = count(undefined, 'worlds', 0, T, { alone: ALONE_MS });
+    const used = count(undefined, 'worlds', 0, T, ALONE_MS);
     expect([aloneSpent(used, T), spent(used, 'worlds', T), aloneSpent(used, T + 86_400_000)]).toEqual([true, false, false]);
   });
 });

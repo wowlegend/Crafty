@@ -2,7 +2,7 @@
 // src/open/leader.ts; this holds the sockets, the clock it is ticked by, and what outlives a sleep.
 import { DurableObject } from 'cloudflare:workers';
 import newGame, { type KeptChest, type Pipe, type Placed, type State, type World as Game } from 'crafty-game';
-import { A_HOUSE, AWAKE_MS, SEATS, STILL_MS } from './budget.ts';
+import { A_HOUSE, AWAKE_MS, cost, PRICE, SEATS, STILL_MS, WORTH_A_ROW, type Use } from './budget.ts';
 import type { Env } from './env.ts';
 
 const TICK_MS = 50, SAVE_MS = 10_000, HELLO_MS = 10_000;
@@ -23,12 +23,16 @@ const DEAF_MS = 60_000;
 const REPORTS = 3, REPORTS_AGENT = 2, DAY_MS = 86_400_000, KNOWN_MS = 5 * 60_000;
 /** The most who were never here before that may come from one address in a day: a new name brings new land with it (src/open/rules.ts). */
 const NEW_A_HOUSE = 12;
+/** Who has played for less than this has nothing here that is worth more than the peace of the others who sent them out. */
+const NEWCOMER_MS = 60 * 60_000;
 /** An agent that asks nothing for so long has gone. */
 const QUIET_MS = 3 * 60_000;
 /** While only agents are in it, it is asked for this often, and tells the hall what it used at least this often. */
 const UP_MS = 45_000, UNTOLD_MS = 30_000;
 /** What a call of an agent's costs beside a page's words: a request is twenty of them. */
 const A_CALL = 20;
+/** When the hall has not heard for so long what is used here, nobody counts it: the world closes until it does. */
+const UNHEARD_MS = 10 * 60_000;
 /** Beats a page may still have to answer: one that answers what it was not asked has not read a word. */
 const BEATS = 90;
 /** A hole nobody built by closes again after this long. */
@@ -49,11 +53,16 @@ export class World extends DurableObject<Env> {
   #savedAt = 0;
   #placedAt = 0;
   #name = '';
-  /** Used since the hall was last told, and when that was. */
-  #use = { words: 0, rows: 0, reads: 0, asks: 0 };
-  /** Words since then, by the address they came from. */
-  #said: Record<string, number> = {};
+  /** Used since the hall was last told, when that was, and when it last heard. */
+  #use = { ms: 0, words: 0, rows: 0, reads: 0, asks: 0 };
   #toldAt = 0;
+  #heardAt = 0;
+  /** Awake, which costs, world or no world: a socket that says nothing keeps this up too. */
+  #up = false;
+  /** Of that, dollars, what one household did by itself ('' for an agent); the seats each had since; and what each owes that was not worth a row yet. */
+  #did: Record<string, number> = {};
+  #sat: Record<string, number> = {};
+  #owes: Record<string, number> = {};
   #lookedAt = 0;
   #failed = 0;
   /** Everybody was told goodbye. */
@@ -79,13 +88,18 @@ export class World extends DurableObject<Env> {
   }
   /** What is kept beside the tables, counted too. */
   #keep(key: string, value: unknown) { this.#use.rows += 1; this.ctx.storage.kv.put(key, value); }
+  /** What `act` uses is this household's own doing. */
+  #by<T>(house: string | undefined, act: () => T): T {
+    const was = cost(this.#use), result = act();
+    if (house !== undefined) this.#did[house] = (this.#did[house] ?? 0) + cost(this.#use) - was;
+    return result;
+  }
   async #alarmAt(at: number) { this.#use.rows += 1; await this.ctx.storage.setAlarm(at); }
 
   /* ---------- the sockets ---------- */
 
   override async fetch(request: Request): Promise<Response> {
-    this.#name = new URL(request.url).searchParams.get('world') ?? '';
-    this.#use.asks += 1;
+    this.#rise(new URL(request.url).searchParams.get('world') ?? '');
     const house = request.headers.get('x-house') ?? '', same = [...this.#callers.values()].filter((c) => c.house === house).length;
     if (this.#ending || this.#callers.size >= SOCKETS || (same >= A_HOUSE && this.env.CROWD !== 'yes')) {
       this.#tell(); // the hall counted them as here
@@ -95,6 +109,15 @@ export class World extends DurableObject<Env> {
     this.ctx.acceptWebSocket(ws); // so that the object may be put away once nobody is here
     this.#greet(ws, house, request.headers.get('x-keeper') === 'yes');
     return new Response(null, { status: 101, webSocket: theirs });
+  }
+
+  #rise(name: string) {
+    this.#use.asks += 1;
+    this.#name = name;
+    if (this.ctx.storage.kv.get('name') !== name) this.#keep('name', name); // an alarm says nothing of whose it is
+    if (this.#up) return;
+    this.#up = true;
+    this.#toldAt = this.#heardAt = Date.now();
   }
 
   /** The first word says who they are; then the game has them. The world wakes for nobody before. */
@@ -113,20 +136,21 @@ export class World extends DurableObject<Env> {
     link.every = 100;
     const caller: Caller = { safe, fast, link, house, keeper, key: null, came: now, words: WORDS_A_SECOND * SAVED_S, bytes: BYTES_A_SECOND * SAVED_S, at: now, beats, answered: now };
     this.#callers.set(ws, caller);
+    this.#sat[house] = Math.max(this.#sat[house] ?? 0, [...this.#callers.values()].filter((c) => c.house === house).length);
     setTimeout(() => { if (!caller.key) link.close(); }, HELLO_MS);
     link.onMessage = (hello) => {
       link.onMessage = null;
       const { who, card } = hello as { who?: unknown; card?: unknown };
       const mine = typeof who === 'string' && /^[\w-]{16,64}$/.test(who) ? who : null;
       const was = mine === null ? undefined : this.#sql<{ id: number; x: number | null; y: number; z: number; out: number }>('SELECT id, x, y, z, out FROM people WHERE key = ?', mine)[0];
-      const barred = mine === null || (was && was.out > Date.now()) || (!was && !this.#mayBeNew(house, now)), world = barred ? null : this.#wake().world;
-      const no = barred || !world ? 'full' : world.refuses(hello, was && String(was.id));
+      const world = mine === null || (was && was.out > Date.now()) || (!was && !this.#mayBeNew(house, now)) ? null : this.#by(house, () => this.#wake().world);
+      const no = world ? world.refuses(hello, was && String(was.id)) : 'full';
       if (no || mine === null || !world) {
         link.send({ t: 'no', why: no });
         setTimeout(() => link.close(), 500);
         return;
       }
-      if (!was) this.#sql('INSERT INTO people (key, seen) VALUES (?, ?)', mine, now);
+      if (!was) { this.#sql('INSERT INTO people (key, seen) VALUES (?, ?)', mine, now); this.#isNew(house, now); }
       caller.key = String(was?.id ?? this.#sql<{ id: number }>('SELECT id FROM people WHERE key = ?', mine)[0].id);
       world.join(link, { key: caller.key, card, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, world: this.#name });
       this.#tell();
@@ -138,7 +162,7 @@ export class World extends DurableObject<Env> {
     if (!c) { shut(ws); return; } // from before this object was moved or renewed: the page comes in again
     const now = Date.now(), word = typeof data === 'string', size = word ? data.length : data.byteLength, s = Math.max(0, now - c.at) / 1000;
     this.#use.words += 1;
-    this.#said[c.house] = (this.#said[c.house] ?? 0) + 1;
+    this.#did[c.house] = (this.#did[c.house] ?? 0) + PRICE.words;
     c.at = now;
     c.words = Math.min(WORDS_A_SECOND * SAVED_S, c.words + s * WORDS_A_SECOND) - 1;
     c.bytes = Math.min(BYTES_A_SECOND * SAVED_S, c.bytes + s * BYTES_A_SECOND) - size;
@@ -158,7 +182,7 @@ export class World extends DurableObject<Env> {
     if (c.key) this.#place([c.key]);
     shut(ws);
     // After the game has let them go, which it does when this returns.
-    queueMicrotask(() => { this.#rest(); this.#tell(); });
+    queueMicrotask(() => { if (this.#here()) this.#tell(); else this.#rest(); });
   }
 
   /** One household as a number that says nothing of its address. What the number is made with is drawn anew after a day, and what was
@@ -166,24 +190,31 @@ export class World extends DurableObject<Env> {
   #house({ key, house }: Pick<Caller, 'key' | 'house'>, now: number) {
     if (this.env.CROWD === 'yes') return Number(key);
     let salt = this.ctx.storage.kv.get<{ at: number; text: string }>('salt');
-    if (!salt || now - salt.at > DAY_MS) {
+    if (!salt || now - salt.at >= DAY_MS) {
+      this.#unsalt();
       this.#keep('salt', salt = { at: now, text: crypto.randomUUID() });
-      this.#keep('barred', []);
-      this.#keep('new', {});
-      this.#sql('DELETE FROM reports');
+      this.ctx.waitUntil(this.#alarmBy(now + DAY_MS));
     }
     let n = 0x811c9dc5;
     for (const c of salt.text + house) n = Math.imul(n ^ c.charCodeAt(0), 0x01000193);
     return n >>> 0;
   }
+  /** Nothing is left that was made from an address. */
+  #unsalt() {
+    for (const key of ['salt', 'barred', 'new']) { this.#use.rows += 1; this.ctx.storage.kv.delete(key); }
+    this.#sql('DELETE FROM reports');
+  }
   /** Whether somebody who was never here may come from there. A new name costs nothing: so many in a day, and none until the day is over
    * once somebody was put out who came from there. Who was here before comes and goes. */
   #mayBeNew(house: string, now: number) {
     if (this.env.CROWD === 'yes') return true;
-    const n = this.#house({ key: null, house }, now), { kv } = this.ctx.storage, all = kv.get<Record<number, number>>('new') ?? {};
-    if ((kv.get<number[]>('barred') ?? []).includes(n) || (all[n] ?? 0) >= NEW_A_HOUSE) return false;
+    const n = this.#house({ key: null, house }, now), { kv } = this.ctx.storage;
+    return !(kv.get<number[]>('barred') ?? []).includes(n) && (kv.get<Record<number, number>>('new')?.[n] ?? 0) < NEW_A_HOUSE;
+  }
+  #isNew(house: string, now: number) {
+    if (this.env.CROWD === 'yes') return;
+    const n = this.#house({ key: null, house }, now), all = this.ctx.storage.kv.get<Record<number, number>>('new') ?? {};
     this.#keep('new', { ...all, [n]: (all[n] ?? 0) + 1 });
-    return true;
   }
   #report(by: string, of: string, now: number) {
     const caller = [...this.#callers.values()].find((c) => c.key === by), agent = this.#agents.has(of);
@@ -198,10 +229,13 @@ export class World extends DurableObject<Env> {
     const n = this.#sql<{ n: number }>('SELECT min(count(DISTINCT by), count(DISTINCT house)) AS n FROM reports WHERE of = ?', Number(of))[0].n;
     if (n >= (agent ? REPORTS_AGENT : REPORTS)) this.#putOut(of, now);
   }
-  /** Out for a day. By the word of who keeps this site (env KEEPER), what they built goes too. */
-  #putOut(key: string, now: number, razed = false) {
+  /** Out for a day. What they built goes too by the word of who keeps this site (env KEEPER), or when they have hardly played: what is
+   * found in the way of others is a stranger's of today more often than anybody's house. */
+  #putOut(key: string, now: number, byKeeper = false) {
+    this.#place([key]);
+    const razed = byKeeper || (this.#sql<{ played: number }>('SELECT played FROM people WHERE id = ?', Number(key))[0]?.played ?? 0) < NEWCOMER_MS;
     const agent = this.#agents.has(key), caller = [...this.#callers.values()].find((c) => c.key === key);
-    console.warn('somebody was put out', { world: this.#name, agent, keeper: razed });
+    console.warn('somebody was put out', { world: this.#name, agent, keeper: byKeeper, razed });
     this.#sql('UPDATE people SET out = ? WHERE id = ?', now + DAY_MS, Number(key));
     this.#sql('DELETE FROM reports WHERE of = ?', Number(key));
     if (caller) {
@@ -216,9 +250,12 @@ export class World extends DurableObject<Env> {
 
   /** An agent's hero does `order` here, coming in for it when it is not in yet, and the agent is told what is round it once that is done,
    * or after `ms`. `full`: there is no room for it here. */
-  async agent(name: string, { key: theirs, card, slip }: { key: string; card: unknown; slip: string }, order: { do?: string; forget?: boolean } | null, ms: number): Promise<object> {
-    this.#name = name;
+  async agent(name: string, who: { key: string; card: unknown; slip: string }, order: { do?: string; forget?: boolean } | null, ms: number): Promise<object> {
     if (this.#ending) return { error: 'this world is closing: try again in a moment' };
+    this.#rise(name);
+    try { return await this.#agent(name, who, order, ms); } finally { this.#rest(); }
+  }
+  async #agent(name: string, { key: theirs, card, slip }: { key: string; card: unknown; slip: string }, order: { do?: string; forget?: boolean } | null, ms: number): Promise<object> {
     this.#use.words += A_CALL;
     const was = this.#sql<{ id: number; x: number | null; y: number; z: number; out: number }>('SELECT id, x, y, z, out FROM people WHERE key = ?', `agent-${theirs}`)[0];
     if (was && was.out > Date.now()) return { error: 'you were sent out of this world' };
@@ -230,12 +267,13 @@ export class World extends DurableObject<Env> {
     }
     if (!key || !this.#agents.has(key)) {
       // It comes in: is there room in the day for it, and does its key still stand?
+      this.#use.asks += 2;
       const [may, stands] = await Promise.all([this.env.HALLS.get(this.env.HALLS.idFromName('open')).agentMay(name), this.env.SLIPS.get(this.env.SLIPS.idFromName(slip)).read()]);
       if (!stands) return { error: 'this key is no longer good' };
       if (!may || this.#ending) return { full: true };
     }
     const { world } = this.#wake();
-    if (!world.room(key, true)) { this.#rest(); return { full: true }; }
+    if (!world.room(key, true)) return { full: true };
     if (!was) this.#sql('INSERT OR IGNORE INTO people (key, seen) VALUES (?, ?)', `agent-${theirs}`, Date.now()); // an assistant may call two tools at once
     const mine = key ?? String(this.#sql<{ id: number }>('SELECT id FROM people WHERE key = ?', `agent-${theirs}`)[0].id);
     const body = world.body({ key: mine, card, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null });
@@ -255,21 +293,27 @@ export class World extends DurableObject<Env> {
   /** An agent asks minutes apart, and what nobody asks anything of may be put away with all that is in it: this asks. And nothing is kept
    * for longer than it says: a report for its day, somebody who came once for a month. */
   override async alarm() {
-    const now = Date.now();
-    this.#use.asks += 1;
-    this.#sql('DELETE FROM reports WHERE at < ?', now - DAY_MS);
+    const now = Date.now(), { kv } = this.ctx.storage, name = kv.get<string>('name');
+    if (name) this.#rise(name);
+    const salt = kv.get<{ at: number }>('salt');
+    if (salt && now - salt.at >= DAY_MS) this.#unsalt();
     this.#forget(now);
     if (this.#agents.size) { await this.#alarmAt(now + UP_MS); return; }
-    const first = this.#sql<{ at: number | null }>('SELECT min(at) AS at FROM reports')[0].at;
-    if (first !== null) await this.#alarmBy(first + DAY_MS + 1000);
-    else if (this.#sql('SELECT 1 FROM people WHERE x IS NOT NULL LIMIT 1').length) await this.#alarmBy(now + FORGOTTEN_MS);
-    this.#tell();
+    const next = Math.min(salt && now - salt.at < DAY_MS ? salt.at + DAY_MS : Infinity, this.#next());
+    if (next < Infinity) await this.#alarmBy(Math.max(next, now + 1000));
+    this.#rest();
+  }
+  /** When the next of who was here is to be forgotten: who built something that stands, much later. A look at them all, once a day at most. */
+  #next() {
+    const { gone, unknown } = this.#sql<{ gone: number | null; unknown: number | null }>("SELECT min(CASE WHEN id IN (SELECT who FROM cells UNION SELECT who FROM chests) THEN NULL ELSE seen END) AS gone, min(seen) AS unknown FROM people WHERE key NOT LIKE 'gone-%'")[0];
+    if (unknown === null) return Infinity;
+    return Math.max((this.ctx.storage.kv.get<number>('forgot') ?? 0) + DAY_MS, Math.min((gone ?? Infinity) + FORGOTTEN_MS, unknown + UNKNOWN_MS)) + 1000;
   }
   #agentGone(key: string) {
     if (!this.#agents.delete(key)) return;
     this.#place([key]);
     this.#world?.remove(key);
-    this.#rest();
+    if (!this.#here()) this.#rest();
   }
 
   /* ---------- the world ---------- */
@@ -289,7 +333,7 @@ export class World extends DurableObject<Env> {
   #wake() {
     if (this.#world && this.#game) return { world: this.#world, game: this.#game };
     const now = Date.now();
-    this.#savedAt = this.#placedAt = this.#toldAt = now;
+    this.#savedAt = this.#placedAt = now;
     const kept = this.#sql<{ seed: number; state: string }>('SELECT seed, state FROM world')[0];
     const seed = kept?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0] >>> 1;
     if (!kept) this.#sql('INSERT INTO world (id, seed, state) VALUES (1, ?, ?)', seed, '');
@@ -338,11 +382,12 @@ export class World extends DurableObject<Env> {
     try {
       const { cells, chests, state } = world.changes();
       this.ctx.storage.transactionSync(() => {
-        for (const [key, v, who] of cells) {
+        const homes = new Map([...this.#callers.values()].map((c) => [c.key, c.house]));
+        for (const [key, v, who] of cells) this.#by(this.#agents.has(who) ? '' : homes.get(who), () => {
           const [x, y, z] = key.split('_').map(Number);
           if (v === null) this.#sql('DELETE FROM cells WHERE x = ? AND y = ? AND z = ?', x, y, z);
           else this.#sql('INSERT OR REPLACE INTO cells VALUES (?, ?, ?, ?, ?, ?)', x, y, z, v, Number(who), now);
-        }
+        });
         for (const [cell, body, who] of chests) {
           if (!body) this.#sql('DELETE FROM chests WHERE cell = ?', cell);
           else this.#sql('INSERT OR REPLACE INTO chests VALUES (?, ?, ?)', cell, Number(who), JSON.stringify(body));
@@ -362,8 +407,15 @@ export class World extends DurableObject<Env> {
     }
   }
 
+  #here() { return this.#callers.size > 0 || this.#agents.size > 0; }
   /** Put away, when nobody is here. */
-  #rest() { if (!this.#callers.size && !this.#agents.size) this.#sleep(); }
+  #rest() {
+    if (this.#here()) return;
+    this.#sleep();
+    if (!this.#up) return;
+    this.#tell(STILL_MS);
+    this.#up = false;
+  }
   /** Nobody is here: what changed is kept, and the world stops until somebody comes. */
   #sleep() {
     const world = this.#world;
@@ -373,7 +425,6 @@ export class World extends DurableObject<Env> {
     this.#clock = null;
     this.#world = this.#game = null;
     world.stop('closed');
-    this.#tell(STILL_MS);
     this.ctx.waitUntil(this.#alarmBy(Date.now() + FORGOTTEN_MS));
   }
   /** Everybody out. */
@@ -386,23 +437,35 @@ export class World extends DurableObject<Env> {
   }
 
   /** How many seats each address has here. */
-  #seats() { const out: Record<string, number> = {}; for (const c of this.#callers.values()) if (c.key) out[c.house] = (out[c.house] ?? 0) + 1; return out; }
+  #seats(all = false) { const out: Record<string, number> = {}; for (const c of this.#callers.values()) if (c.key || all) out[c.house] = (out[c.house] ?? 0) + 1; return out; }
   /** For the hall, which asks when this world looks full and has said nothing for a while. */
   async here() { this.#use.asks += 1; return { people: this.#world?.people() ?? 0, seats: this.#seats() }; }
 
   /** The hall hears who is here and what was used; when the day is used up, it is over for all, or for the address that used its part. */
   #tell(more = 0) {
     if (!this.#name) return;
-    const now = Date.now(), awake = this.#world !== null || more > 0, people = this.#world?.people() ?? 0;
-    const told = { people, agents: this.#agents.size, use: { ...this.#use, ms: awake ? now - this.#toldAt + more : 0 }, seats: this.#seats(), words: this.#said };
-    this.#use = { words: 0, rows: 0, reads: 0, asks: 0 };
-    this.#said = {};
+    const now = Date.now(), people = this.#world?.people() ?? 0, seats = this.#seats();
+    this.#use.ms += (this.#up ? now - this.#toldAt : 0) + more;
+    // Being here is shared by all who were; what somebody did is theirs.
+    const use: Use = this.#use, did = this.#did, rest = Math.max(0, cost(use) - Object.values(did).reduce((a, b) => a + b, 0)), sat = Object.values(this.#sat).reduce((a, b) => a + b, 0), houses: Record<string, number> = {};
+    for (const h of new Set([...Object.keys(did), ...Object.keys(this.#sat)])) if (h) this.#owes[h] = (this.#owes[h] ?? 0) + (did[h] ?? 0) + (sat ? rest * (this.#sat[h] ?? 0) / sat : 0);
+    for (const [h, usd] of Object.entries(this.#owes)) if (usd >= WORTH_A_ROW || !seats[h]) { houses[h] = usd; delete this.#owes[h]; }
+    const told = { people, agents: this.#agents.size, use, seats, houses };
+    this.#use = { ms: 0, words: 0, rows: 0, reads: 0, asks: 0 };
+    this.#did = {};
+    this.#sat = this.#seats(true);
     this.#toldAt = now;
     this.ctx.waitUntil(this.env.HALLS.get(this.env.HALLS.idFromName('open')).heard(this.#name, told).then(({ on, over }) => {
+      this.#heardAt = Date.now();
       if (!on) { this.#end('spent'); return; }
       if (on === 'people' && this.#agents.size === people) for (const key of [...this.#agents.keys()]) this.#agentGone(key);
       for (const c of [...this.#callers.values()]) if (c.key && over.includes(c.house)) this.#world?.remove(c.key, 'spent');
-    }, (err) => { console.error('the hall did not hear', err); }));
+    }, (err) => { // it hears it the next time
+      console.error('the hall did not hear', err);
+      for (const k of Object.keys(this.#use) as (keyof Use & string)[]) this.#use[k as 'ms'] += use[k as 'ms'] ?? 0;
+      for (const [h, usd] of Object.entries(houses)) this.#owes[h] = (this.#owes[h] ?? 0) + usd;
+      if (Date.now() - this.#heardAt > UNHEARD_MS && this.#here()) this.#end('closed');
+    }));
   }
 }
 

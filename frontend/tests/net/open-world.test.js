@@ -20,6 +20,12 @@ async function faces(type, tag = {}) {
   return { id, hurt };
 }
 
+it('a player goes by a name here that no friend was ever told', () => {
+  const kept = w.ann.page.window.localStorage, { who } = JSON.parse(w.told(w.ann).heard[0]);
+  expect(who).toMatch(/^[0-9a-f]{32}$/);
+  expect([kept.getItem('crafty.openWho'), kept.getItem('crafty.friendWho')]).toEqual([who, null]);
+});
+
 describe('a monster and what is done to it', () => {
   it('is let go into the squad of whoever weakened it, and nobody meets it again', async () => {
     const { ann, bob, server } = w, { id, hurt } = await faces('zombie');

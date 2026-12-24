@@ -1,6 +1,7 @@
 // hero.ts: one player's saved hero: its saves, the passkeys and the codes that open it, and who is signed in. No name, no e-mail, no
 // address. What has not been opened for a year and a half is gone, what was played on one day only after three months, and what its player deletes is gone at once.
 import { DurableObject } from 'cloudflare:workers';
+import { A_HERO, BLOCK } from './budget.ts';
 import type { Env } from './env.ts';
 
 const HOUR_MS = 3_600_000, DAY_MS = 24 * HOUR_MS, FORGOTTEN_MS = 550 * DAY_MS;
@@ -29,12 +30,22 @@ export class Hero extends DurableObject<Env> {
   #rows<T extends Row>(query: string, ...values: SqlStorageValue[]): T[] { return this.#is ? this.#sql.exec<T>(query, ...values).toArray() : []; }
   #opened() {
     const now = Date.now(), { first } = this.#rows<{ first: number | null }>('SELECT min(made) AS first FROM keys')[0];
-    return this.ctx.storage.setAlarm(now + (now - (first ?? now) < DAY_MS ? TRIED_MS : FORGOTTEN_MS));
+    this.ctx.storage.kv.put('till', now + (now - (first ?? now) < DAY_MS ? TRIED_MS : FORGOTTEN_MS));
+    return this.#tidy();
   }
+  /** What is over goes: a short code after its minutes, a sign-in nobody used for its days. Then the next that will be over is waited for. */
+  #tidy() {
+    const now = Date.now(), over = now - SIGNED_IN_S * 1000;
+    this.#sql.exec('DELETE FROM codes WHERE until > 0 AND until <= ?', now);
+    this.#sql.exec('DELETE FROM sessions WHERE seen <= ?', over);
+    const { code, seen } = this.#rows<{ code: number | null; seen: number | null }>('SELECT (SELECT min(until) FROM codes WHERE until > 0) AS code, (SELECT min(seen) FROM sessions) AS seen')[0];
+    return this.ctx.storage.setAlarm(Math.min(this.ctx.storage.kv.get<number>('till') ?? now + FORGOTTEN_MS, code ?? Infinity, seen === null ? Infinity : seen + SIGNED_IN_S * 1000));
+  }
+  #hall() { return this.env.HALLS.get(this.env.HALLS.idFromName('open')); }
 
   /** A passkey more, or the first, which makes the hero. `slip` leads here by it; `by` is the sign-in that adds it. */
   async addKey(key: Passkey, slip: string, by: string | null): Promise<boolean> {
-    if (!this.#is && by) return false;
+    if (!this.#is && (by || !await this.#hall().room(A_HERO))) return false;
     if (!this.#is) {
       this.#sql.exec(`
         CREATE TABLE keys (id TEXT PRIMARY KEY, publicKey BLOB, counter INTEGER, slip TEXT, proves INTEGER, made INTEGER) WITHOUT ROWID;
@@ -43,6 +54,7 @@ export class Hero extends DurableObject<Env> {
         CREATE TABLE codes (slip TEXT PRIMARY KEY, until INTEGER) WITHOUT ROWID;
       `);
       this.#is = true;
+      this.ctx.storage.kv.put('blocks', A_HERO);
     }
     if (this.#rows('SELECT 1 FROM keys').length >= KEYS) return false;
     const now = Date.now();
@@ -89,9 +101,11 @@ export class Hero extends DurableObject<Env> {
 
   /** A code leads here by `slip`, until `until`, or until the next such when there is no end to it. Answers the slips that no longer do. */
   async code(slip: string, until = 0): Promise<string[]> {
+    if (!this.#is) return [];
     const old = until ? this.#rows<{ slip: string }>('SELECT slip FROM codes WHERE until > 0 ORDER BY until DESC LIMIT -1 OFFSET ?', SHORT_CODES - 1) : this.#rows<{ slip: string }>('SELECT slip FROM codes WHERE until = 0');
     for (const o of old) this.#sql.exec('DELETE FROM codes WHERE slip = ?', o.slip);
     this.#sql.exec('INSERT INTO codes VALUES (?, ?)', slip, until);
+    if (until) await this.#tidy();
     return old.map((o) => o.slip);
   }
   /** The slip of the one agent that plays for this hero is `slip` from now, or none is. Answers the one it takes the place of. */
@@ -116,20 +130,29 @@ export class Hero extends DurableObject<Env> {
   #last() { return this.#rows<{ rev: number; at: number }>("SELECT rev, at FROM saves WHERE slot = 'now'")[0] ?? { rev: 0, at: 0 }; }
   /** Keep `body`, which was played on from save `from`. When another device saved since, nothing is written over: `rev` says which is the
    * last. Beside the last one stay one from within the hour before, one from within the day before, and what a player chose against. */
-  async save(from: number, body: string, instead: boolean): Promise<{ ok: boolean; rev: number; at: number; grew: number }> {
+  async save(from: number, body: string, instead: boolean): Promise<{ ok: boolean; rev: number; at: number; grew: number; none?: boolean }> {
     if (!this.#is) return { ok: false, rev: 0, at: 0, grew: 0 };
-    const last = this.#last(), now = Date.now();
+    let last = this.#last();
+    const now = Date.now(), { kv } = this.ctx.storage;
     if (from === last.rev - 1 && this.#rows("SELECT 1 FROM saves WHERE slot = 'now' AND body = ?", body).length) return { ok: true, ...last, grew: 0 }; // said twice: the answer was lost
     if (from !== last.rev) return { ok: false, ...last, grew: 0 };
-    const aged = (slot: string, ms: number) => now - (this.#rows<{ at: number }>('SELECT at FROM saves WHERE slot = ?', slot)[0]?.at ?? 0) > ms;
-    const size = () => this.#rows<{ n: number }>('SELECT coalesce(sum(length(body)), 0) AS n FROM saves')[0].n, was = size();
+    const kept = new Map(this.#rows<{ slot: string; at: number; n: number }>('SELECT slot, at, length(CAST(body AS BLOB)) AS n FROM saves').map((s) => [s.slot, s])), aged = (slot: string, ms: number) => now - (kept.get(slot)?.at ?? 0) > ms;
+    // Room for the most it can come to: this one, and beside it each of the others or the last one in its place.
+    const n = (slot: string) => kept.get(slot)?.n ?? 0, most = new TextEncoder().encode(body).length + Math.max(n('hour'), n('now')) + Math.max(n('day'), n('hour')) + (instead ? n('now') : n('other'));
+    const grew = Math.max(0, A_HERO + Math.ceil(most / BLOCK) - (kv.get<number>('blocks') ?? 0));
+    if (grew) {
+      if (!await this.#hall().room(grew)) return { ok: false, ...last, grew: 0, none: true };
+      if (!this.#is) { await this.#hall().room(-grew); return { ok: false, rev: 0, at: 0, grew: 0 }; } // deleted meanwhile
+      kv.put('blocks', (kv.get<number>('blocks') ?? 0) + grew);
+      if (from !== (last = this.#last()).rev) return { ok: false, ...last, grew: grew * BLOCK }; // another device was quicker
+    }
     const copy = (a: string, b: string) => this.#sql.exec('INSERT OR REPLACE INTO saves SELECT ?, rev, at, body FROM saves WHERE slot = ?', b, a);
     this.ctx.storage.transactionSync(() => {
       if (aged('hour', HOUR_MS)) { if (aged('day', DAY_MS)) copy('hour', 'day'); copy('now', 'hour'); }
       if (instead) copy('now', 'other');
       this.#sql.exec("INSERT OR REPLACE INTO saves VALUES ('now', ?, ?, ?)", last.rev + 1, now, body);
     });
-    return { ok: true, rev: last.rev + 1, at: now, grew: size() - was };
+    return { ok: true, rev: last.rev + 1, at: now, grew: grew * BLOCK };
   }
   async load(slot: string): Promise<Kept | null> { return this.#rows<{ slot: string; rev: number; at: number; body: string }>('SELECT * FROM saves WHERE slot = ?', slot)[0] ?? null; }
   async about() {
@@ -141,8 +164,10 @@ export class Hero extends DurableObject<Env> {
     const slips = [...this.#rows<{ slip: string }>('SELECT slip FROM keys'), ...this.#rows<{ slip: string }>('SELECT slip FROM codes')], agent = await this.agent(null);
     if (agent) slips.push({ slip: agent });
     await Promise.all(slips.map(({ slip }) => this.env.SLIPS.get(this.env.SLIPS.idFromName(slip)).drop()));
+    const blocks = this.ctx.storage.kv.get<number>('blocks') ?? 0;
     this.#is = false;
     await this.ctx.storage.deleteAll();
+    if (blocks) await this.#hall().room(-blocks);
   }
-  override alarm() { return this.forget(); }
+  override async alarm() { if (this.#is && (this.ctx.storage.kv.get<number>('till') ?? 0) > Date.now()) await this.#tidy(); else await this.forget(); }
 }

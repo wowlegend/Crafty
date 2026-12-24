@@ -3,7 +3,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { ENDS } from '../api/_coop/relayEnds.js';
 import { allowance, WORDS_PER_S } from '../src/net/allowance.ts';
+import { cost, PRICE } from './budget.ts';
 import type { Env } from './env.ts';
+import { pay } from './purse.ts';
 
 type Side = 'host' | 'friend';
 const HELLO_MS = 6000;
@@ -19,6 +21,9 @@ const MAX_WORD = 65536, MAX_STATE = 2048;
 export const SHARE_MS = 5 * 60_000;
 /** Twelve hours of pairs a day: under half of what the free plan's objects may run, so the worlds have the rest. */
 export const SHARES_A_DAY = 144;
+
+/** What a share is awake for costs, paid when it is taken; what is said in it is paid by so many words. */
+const AWAKE = cost({ ms: SHARE_MS, asks: 4, rows: 6 }), WORDS = 20_000;
 
 /** How much of today the relay has carried. One object a day. */
 export class Day extends DurableObject<Env> {
@@ -38,6 +43,7 @@ export class Pair extends DurableObject<Env> {
   #open = false;
   #look: ReturnType<typeof setInterval> | null = null;
   #share = 0;
+  #words = 0;
   /** When each last said anything, and what it may still say. That is a side's, not a socket's: one shut out for a flood comes back to what it left. */
   #heard = { host: 0, friend: 0 };
   #past = { host: allowance(WORDS_PER_S, () => true), friend: allowance(WORDS_PER_S, () => true) };
@@ -59,6 +65,7 @@ export class Pair extends DurableObject<Env> {
         if (this.#at.get(side) !== ws) return;
         if (long || this.#past[side]() > 0) { shut(ws, ENDS.no); gone(ENDS.no); return; }
         this.#heard[side] = Date.now();
+        if ((this.#words += 1) % WORDS === 0) void pay(this.env, 'friends', WORDS * PRICE.words).then((paid) => { if (!paid) this.#end(ENDS.spent, 'full'); });
         const other = this.#open && this.#at.get(side === 'host' ? 'friend' : 'host');
         if (other) say(other, data);
         return;
@@ -109,7 +116,7 @@ export class Pair extends DurableObject<Env> {
   async #pay(code: string, id: string) {
     if (Date.now() - this.#share > SHARE_MS) {
       this.#share = Date.now();
-      const taken = await orNull(() => this.env.DAYS.get(this.env.DAYS.idFromName(new Date().toISOString().slice(0, 10))).take());
+      const taken = await orNull(() => pay(this.env, 'friends', AWAKE)) && await orNull(() => this.env.DAYS.get(this.env.DAYS.idFromName(new Date().toISOString().slice(0, 10))).take());
       if (!taken) {
         this.#share = 0;
         if (taken === null) this.#end(ENDS.again, 'down'); else this.#end(ENDS.spent, 'full');

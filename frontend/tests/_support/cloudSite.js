@@ -1,8 +1,9 @@
 // The whole server of an open house: the real worker.ts and its real objects, over the stand-ins, with a small game in place of the great one
 // (`game`) where many worlds are needed. A page here is a socket.
+import { vi } from 'vitest';
 import { makeLink } from '../../src/net/link.ts';
 import { makeRules } from '../../src/open/rules.ts';
-import { namespace } from './cloudStand.js';
+import { bells, namespace } from './cloudStand.js';
 
 /** How often any world ticked, twenty times for each second one is awake, and the one made last. Kept past vi.resetModules. */
 const seen = globalThis.cloudGame = { ticks: 0, last: null };
@@ -11,18 +12,19 @@ export function smallGame() {
   return {
     makeLink,
     openWorld(kept) {
-      const said = [], here = new Map(), blocks = new Map(kept?.cells.map(([k, v]) => [k, v]) ?? []), rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , w]) => [k, w]) ?? []);
+      const said = [], bodies = new Set(), here = new Map(), blocks = new Map(kept?.cells.map(([k, v]) => [k, v]) ?? []), rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , w]) => [k, w]) ?? []);
       const others = (key) => [...here.values()].filter((h) => h.key !== key);
       return seen.last = {
         blocks, rules, here,
-        people: () => here.size, agents: () => 0, monsters: () => 0, size: () => blocks.size,
+        people: () => here.size + bodies.size, agents: () => bodies.size, monsters: () => 0, size: () => blocks.size,
         refuses(hello, key) { return !hello.card ? 'version' : this.room(key) ? null : 'full'; },
+        body: ({ key }) => { bodies.add(key); return { take: () => ({}), look: () => ({}), idle: () => true }; },
         room: (key) => others(key).length < 24,
         join(link, who) { const h = { ...who, link }; here.set(link, h); const leave = link.onClose; link.onClose = () => { here.delete(link); leave?.(); }; link.send({ t: 'welcome', name: who.world }); link.onMessage = () => {}; },
         tick() { seen.ticks += 1; }, places: () => [...here.values()].map((h) => ({ key: h.key, x: 1, y: 2, z: 3 })),
         changes: () => ({ cells: rules.changed().map((k) => [k, blocks.get(k) ?? null, rules.whose(k)]), chests: [], state: { gameTime: 1, nightCount: 0, hearthFlame: 1 } }),
         kept: () => rules.kept(), reported: () => said.splice(0), report: (by, of) => said.push({ by, of }),
-        remove(key, why = 'removed') { for (const h of [...here.values()]) if (h.key === key) { h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
+        remove(key, why = 'removed') { bodies.delete(key); for (const h of [...here.values()]) if (h.key === key) { h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
         raze(key) { const gone = rules.of(key); rules.dug(key, gone.map((k) => [k, null])); for (const k of gone) blocks.delete(k); },
         stop(why) { for (const h of [...here.values()]) h.link.send({ t: 'bye', r: why }); },
       };
@@ -31,7 +33,8 @@ export function smallGame() {
 }
 
 export async function site(vars = {}) {
-  const w = await import('../../cloud/worker.ts');
+  let w = await import('../../cloud/worker.ts');
+  bells.clear();
   const bill = { rows: 0, reads: 0, requests: 0, web: 0, words: 0 }, env = { OPEN_WORLDS: 'yes', HEROES_KEPT: 'yes', AGENTS: 'yes', CROWD: 'no', KEEPER: '', ...vars };
   for (const [k, c] of Object.entries({ HALLS: 'Hall', WORLDS: 'World', SLIPS: 'Slip', HEROES: 'Hero', DOORS: 'Door', PAIRS: 'Pair', DAYS: 'Day' })) env[k] = namespace(w[c], env, bill);
   const AT = 'https://x.test';
@@ -48,6 +51,11 @@ export async function site(vars = {}) {
     return { status: 101, world, ws, o, say, echo, leave: () => { ws.close(); o.webSocketClose(ws); } };
   }
   const hall = () => env.HALLS.objects.get('open')?.ctx.storage.kv;
-  return { env, bill, ask, come, game: () => globalThis.cloudGame, AT, worlds: () => new Map(hall()?.get('worlds') ?? []), used: () => hall()?.get('used') };
+  /** How many worlds are awake: they have a socket, whatever it says, or they tick. Ask once a second. */
+  let ticked = 0;
+  const awake = () => { const n = (globalThis.cloudGame.ticks - ticked) / 20; ticked = globalThis.cloudGame.ticks; return Math.max(n, [...env.WORLDS.objects.values()].filter((o) => o.ctx.sockets.some((ws) => ws.open)).length); };
+  /** Requests go to a server that was just started, and remembers nothing. */
+  const elsewhere = async () => { vi.resetModules(); w = await import('../../cloud/worker.ts'); };
+  return { env, bill, ask, come, awake, elsewhere, running: () => vi.getTimerCount() - bells.size, game: () => globalThis.cloudGame, AT, worlds: () => new Map(hall()?.get('worlds') ?? []), used: () => { const u = hall()?.get('used'); return u && { ...u, houses: Object.fromEntries(env.HALLS.objects.get('open').ctx.storage.db.prepare("SELECT house, usd FROM houses WHERE purse = 'worlds'").all().map((h) => [h.house, h.usd])) }; } };
 }
 export const who = (n) => `player-${String(n).padStart(16, '0')}`;
