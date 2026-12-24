@@ -4,9 +4,10 @@
 // screen at once, goes to the host, and comes back to everyone in the order the host took it, so two hands on one block
 // end the same on every screen. The game's own verbs know nothing of this: it watches the store for what they wrote.
 import { useGameStore } from '../store/useGameStore.jsx';
-import { BLOCK_ID } from '../world/blockIds.js';
+import { BLOCK_ID, idForBlock } from '../world/blockIds.js';
+import { fillOwed, friendsWord } from '../world/cellEdits.ts';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
-import { asksAgain, awaitWord, wordOn } from '../world/handPay.ts';
+import { forgetHand, handNow, undo, type TakeId } from '../world/handPay.ts';
 import { isCommon, isWhole } from '../world/common.ts';
 import { notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -16,7 +17,7 @@ import { crossedHalfCycle } from '../game/dayNight.ts';
 import { chestHasItems } from '../game/chestState.js';
 import { isItemName } from '../data/items.js';
 import { STRINGS } from '../i18n/strings.js';
-import { NOTICE_KINDS, type Chest, type Counts, type GameState } from '../store/gameState.ts';
+import { NOTICE_KINDS, type Chest, type Counts, type GameState, type Siege } from '../store/gameState.ts';
 import type { BagKey } from '../data/items.ts';
 import type { Triple } from '../types/place.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
@@ -49,6 +50,10 @@ const SEEN_MS = 1000;
 const RELIT_MS = 1000;
 /** More of the world's clock at once than a line that was slow brings, in its own units. */
 const LEAP = 20;
+/** Who took what is kept longer than any line holds a friend's word back (net/link.ts BUSY_MS, net/relay.ts BROKEN_MS), and never of more cells. */
+const TAKEN_MS = 90_000, MOST_TAKEN = 20_000;
+/** A chest's cell holds wood (world/blockIds.ts). */
+const CHEST = idForBlock('chest');
 const BLOCKS = new Set([0, ...Object.values(BLOCK_ID)]);
 
 const cellOf = (key: unknown) => {
@@ -69,6 +74,11 @@ function fits(key: keyof SharedState, v: unknown, first: unknown) {
   if (Array.isArray(first)) return Array.isArray(v) && v.length < 2000 && v.every((x) => typeof x === 'string' && x.length < 40);
   return typeof v === typeof first && (typeof v !== 'number' || Number.isFinite(v));
 }
+
+/** A siege as friends are told it. Who of it stood up where, and who has fallen, is for its director and a save, and longer at every monster of
+ *  the night: friends have the lists empty, which an older page looks for. */
+const siegeTold = (siege: Siege | null) => siege && { ...siege, members: [], felled: [] };
+const forFriends = <T extends Partial<SharedState>>(v: T): T => (v.siege ? { ...v, siege: siegeTold(v.siege) } : v);
 
 /** What each item of a chest changed by between two of its records, or null for nothing. */
 function chestDelta(from: Chest, to: Chest) {
@@ -114,29 +124,40 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
   // A guest's own changes on their way to the host and back, by cell and by chest: until one returns, the host has not
   // yet ordered it, and what it sends about that cell came before. A chest's say what their bag gave for each item or,
   // below 0, took.
-  const owedCells = new Map<string, (number | null)[]>();
+  const owedCells = new Map<string, { v: number | null; take?: TakeId }[]>();
   const owedChests = new Map<string, { at: number; d: Record<string, number> }[]>();
   const spent = new Map<PlayerId, ReturnType<typeof allowance>>();
+  // The leader's: whose hand took a block out of a cell lately, by the cell and what the record had there, for a friend's word that they struck that
+  // very block may still be on its way, and each page has paid its own player by then; and by whose besides, what they set there and was not to be:
+  // they may have struck it again, or put it down as a chest, before they were told.
+  const taken = new Map<string, { at: number; by: PlayerId }>();
+  const block = (k: string, v: number | null | undefined) => `${k} ${v}`, unset = (k: string, v: number | null | undefined, of: PlayerId) => `${k} ${v} ${of}`;
   const shared = (s: GameState) => Object.fromEntries(SHARED_STATE.map((k) => [k, s[k]])) as unknown as SharedState;
   const first = shared(store.getInitialState());
   let last = shared(store.getState());
   let clock: number | null = null;
 
   const tell = (msg: Message, but: PlayerId | null = null) => { for (const f of friends()) if (f.id !== but) send(f.id, msg); };
-  /** The host's answer on the first thing still asked of cell `k`: it stands as `v`. What the bag gave or took for one that was refused goes back. */
-  function heardOf(k: string, v: number | null, back: Record<string, number>) {
+  function note(what: string, by: PlayerId) {
+    const at = performance.now();
+    taken.delete(what);
+    taken.set(what, { at, by });
+    for (const [old, t] of taken) if (at - t.at > TAKEN_MS || taken.size > MOST_TAKEN) taken.delete(old); else break;
+  }
+  /** The host's answer on the first thing still asked of cell `k`: it stands as `v`, and is `gone` where that is as asked and yet not by this hand. */
+  function heardOf(k: string, v: number | null, gone: boolean, back: TakeId[]) {
     const [asked, ...rest] = owedCells.get(k) ?? [];
     if (rest.length) owedCells.set(k, rest); else owedCells.delete(k);
-    if (asked === undefined) return false;
-    for (const { item, n } of wordOn(k, asked !== v, asked === 0, !rest.length)) back[item] = (back[item] ?? 0) + n;
-    return asked !== v && !rest.length;
+    if (!asked) return false;
+    if ((gone || asked.v !== v) && asked.take !== undefined) back.push(asked.take);
+    return asked.v !== v && !rest.length;
   }
 
   /** Every way the store writes its blocks replaces the Map and leaves the old one as it was, so the two can be compared. */
   function changedCells(now: GameState['worldBlocks']) {
-    const out: CellEntry[] = [];
-    for (const [k, v] of now) if (blocks.get(k) !== v) out.push([k, v]);
-    return out;
+    const cells: CellEntry[] = [], was: (number | null)[] = [];
+    for (const [k, v] of now) { const old = blocks.get(k); if (old !== v) { cells.push([k, v]); was.push(old ?? null); } }
+    return { cells, was };
   }
 
   /** What others changed that is not written yet, the newest last, and what is not told yet: how it stands, and whose hand. A cell's last word
@@ -145,11 +166,11 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
   const toldAt = new Map<string, number>();
   let turnAt = -Infinity, relitAt = -Infinity, timer: ReturnType<typeof setTimeout> | null = null;
   /** The cell as it stands, written or not. */
-  const standing = (k: string) => (waiting.has(k) ? waiting.get(k) ?? undefined : store.getState().worldBlocks.get(k));
+  const standing = (k: string) => (waiting.has(k) ? waiting.get(k) : store.getState().worldBlocks.get(k)) ?? null;
 
   function soon() {
     if (timer !== null || !(waiting.size + news.size + store.getState().lanternsWait.size)) return;
-    const now = performance.now(), ms = turnAt + GATHER_MS - now;
+    const now = performance.now(), ms = Math.ceil(turnAt + GATHER_MS - now); // a sliver of one is over before the clock has moved, and again
     if (ms > 0) { timer = setTimeout(() => { timer = null; soon(); }, ms); return; }
     turnAt = now;
     settle();
@@ -169,17 +190,25 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
   function heard(s: GameState) {
     if (applying) return;
     if (s.worldBlocks !== blocks) {
-      const cells = changedCells(s.worldBlocks);
+      const change = changedCells(s.worldBlocks), hand = handNow(), beaten: TakeId[] = [], cells: CellEntry[] = [], was: (number | null)[] = [];
       blocks = s.worldBlocks;
-      for (const [k] of cells) { waiting.delete(k); news.delete(k); } // this hand was the last on it
+      change.cells.forEach((cell, i) => {
+        const [k, v] = cell, take = hand?.get(k);
+        // A friend was at this cell first and it is not written yet: what they did stands, and this hand's is undone as a friend's would be.
+        if (host && take !== undefined && waiting.has(k)) { beaten.push(take); return; }
+        waiting.delete(k); news.delete(k); // this hand was the last on it
+        cells.push(cell); was.push(change.was[i]);
+        if (host && v === 0 && take !== undefined) note(block(k, change.was[i]), 0); // what the dragon broke is in nobody's bag
+      });
+      if (beaten.length) undo(beaten);
       const { lanternsWait } = s;
       if (cells.some(([k]) => lanternsWait.has(k))) store.setState({ lanternsWait: new Map([...lanternsWait].filter(([k]) => !cells.some(([own]) => own === k))) });
       for (let i = 0; i < cells.length; i += MAX_CELLS) {
         const c = cells.slice(i, i + MAX_CELLS);
         if (host) tell({ t: 'cells', c, b: 0 });
         else {
-          for (const [k, v] of c) { owedCells.set(k, [...owedCells.get(k) ?? [], v]); asksAgain(k); }
-          send(0, { t: 'dig', c, ...stands() });
+          for (const [k, v] of c) owedCells.set(k, [...owedCells.get(k) ?? [], { v, take: hand?.get(k) }]);
+          send(0, { t: 'dig', c, w: was.slice(i, i + MAX_CELLS), ...stands() });
         }
       }
     }
@@ -193,17 +222,19 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       for (const [k, r] of chests) {
         const old = was.get(k);
         if (old === r) continue;
-        if (!old) say(k, { r });
+        // One that never held a thing was set down just now, though a friend's may have been known there already: that is not emptied by it.
+        if (!old || !Object.keys(r.inventory ?? {}).length) say(k, { r });
         else { const d = chestDelta(old, r); if (d) say(k, { d }); }
       }
       for (const k of was.keys()) if (!chests.has(k)) say(k, { r: null });
     }
     if (!host) return;
     if (s.gameTime !== clock) { clock = s.gameTime; tell({ t: 'clock', v: s.gameTime }); }
+    if (s.siege !== last.siege && JSON.stringify(siegeTold(s.siege)) === JSON.stringify(siegeTold(last.siege))) last = { ...last, siege: s.siege };
     const moved = SHARED_STATE.filter((k) => s[k] !== last[k]);
     if (!moved.length) return;
     last = shared(s);
-    tell({ t: 'world', v: Object.fromEntries(moved.map((k) => [k, s[k]])) });
+    tell({ t: 'world', v: forFriends(Object.fromEntries(moved.map((k) => [k, s[k]]))) });
   }
 
   /** Write cells that came over the network, in a moment. */
@@ -219,8 +250,8 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       const was = s.worldBlocks.get(k);
       if (was === (v ?? undefined)) continue;
       cells.push([k, v]);
-      // A world with rules of its own runs where nobody sees it.
-      if (!hands && (v === lantern) !== (was === lantern)) waits.set(k, waits.get(k) ?? was === lantern);
+      // A world with rules of its own runs where nobody sees it. What this player set there a moment ago may be a lantern, and lit.
+      if (!hands && ((v === lantern) !== (was === lantern) || fillOwed(k))) waits.set(k, waits.get(k) ?? was === lantern);
     }
     waiting.clear();
     const turn = waits.size > 0 && now - relitAt >= RELIT_MS;
@@ -234,6 +265,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       s.setWorldBlocks(next, waits.size ? waits : NO_WAIT);
       applying = false;
       blocks = store.getState().worldBlocks;
+      friendsWord(cells.map(([k]) => k));
       // Before the ground's worker is up, the store hands it the whole record when it is (setTerrainWorker).
       s.terrainWorker?.postMessage({ type: 'friend_edits', payload: { cells: cells.map(([k, v]) => [...placeOf(k), v]), waits: !turn } });
     }
@@ -285,28 +317,43 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
   };
 
   const forHost: Handlers = {
-    dig(from, { c, p }) {
+    dig(from, { c, p, w }) {
       const enough = may(from, Array.isArray(c) ? Math.min(c.length, MAX_CELLS) : 1);
       // A stranger's page that asks for more than any hand can do gets no answer, for the reading and the answer are what it is after.
       if (!enough && hands) return;
       const cells = readCells(c), by = doer(from, p);
-      const near = enough ? cells.filter(([k]) => reaches(by, k) && !full(k) && !missionStone(k)) : [];
-      const ok = hands ? near.filter(([k, v]) => hands.dig(from, k, v, standing(k))) : near;
+      // What each cell held when they struck it, as their page had it. An older page does not say, nor does an agent.
+      const struck = Array.isArray(w) && w.length === cells.length ? w.map((v) => (v === null || BLOCKS.has(v) ? v : undefined)) : [];
+      const done = cells.map(([k, v], i) => {
+        const here = standing(k), was = struck[i], filled = here !== null && here > 0;
+        // A pick takes the block it struck, and none that came in its place. One that is gone is theirs unless somebody has it, or it was never there:
+        // their page has paid for what the dragon broke. And a block is set where nothing stands, or what they set over it saw.
+        const theirs = () => (taken.get(block(k, was))?.by ?? from) === from && !taken.has(unset(k, was, from));
+        const sound = was === here || (was === undefined ? v === 0 || !filled || !!hands : !filled && (v !== 0 || theirs()));
+        const ok = sound && enough && reaches(by, k) && !full(k) && !missionStone(k) && (hands?.dig(from, k, v, here ?? undefined) ?? true);
+        if (v === 0) { if (ok) note(block(k, was === undefined ? here : was), from); }
+        else if (ok) taken.delete(unset(k, v, from)); else note(unset(k, v, from), from);
+        return ok;
+      });
+      const ok = cells.filter((_, i) => done[i]);
       for (const [k, v] of ok) { news.delete(k); news.set(k, { v, by: from }); }
       write(ok);
       if (ok.length) hands?.dug(from, ok);
       // An empty chest goes with its cell, not with the word on its record that follows: what another friend puts in between
       // the two would be in no chest.
-      for (const [k] of ok) if (store.getState().chests.has(k)) writeChest(k, null);
+      for (const [k] of ok) if (store.getState().chests.has(k)) { writeChest(k, null); tell({ t: 'chest', k, r: null, b: 0 }); }
       // One refused comes back as it stands here, so the friend's screen is put right.
-      const back = cells.map(([k]): CellEntry => [k, standing(k) ?? null]);
-      if (back.length) send(from, { t: 'cells', c: back, b: from });
+      const back = cells.map(([k]): CellEntry => [k, standing(k)]);
+      // And what stands as they asked, yet is not their doing, is told by name: what their page paid for it goes back. An older one would not hear it.
+      const x = struck.length ? cells.filter(([, v], i) => !done[i] && back[i][1] === v).map(([k]) => k) : [];
+      if (back.length) send(from, { t: 'cells', c: back, b: from, ...(x.length && { x }) });
     },
     stow(from, { k, r, d, p }) {
       if (typeof k !== 'string' || !cellOf(k)) return;
       const have = store.getState().chests.get(k);
       const ok = reaches(doer(from, p), k) && may(from, hands ? STOW_COST : 1) && (hands?.open(from, k) ?? true);
-      const into = ok ? have ?? readChest(r) : null;
+      // A new one is where the block they set for it stands: their word on that was refused, or somebody has struck it since.
+      const into = ok ? have ?? (standing(k) === CHEST && !taken.has(unset(k, CHEST, from)) ? readChest(r) : null) : null;
       const inventory = { ...have?.inventory };
       // What the friend's bag already gave or took and the chest did not: another hand was quicker, or it is gone.
       const x: Record<string, number> = {};
@@ -324,7 +371,8 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
         if (moved !== n) x[item] = n - moved;
       }
       if (into && (!have || moves)) writeChest(k, { ...into, inventory });
-      if (ok && r === null && !full(k)) writeChest(k, null);
+      // One goes with its block: where that was not to be taken, the chest is still there.
+      if (ok && r === null && standing(k) !== CHEST && !full(k)) writeChest(k, null);
       const now = store.getState().chests.get(k) ?? null, same = now === (have ?? null);
       for (const f of friends()) if (!same || f.id === from) send(f.id, { t: 'chest', k, r: now, b: from, ...(f.id === from && Object.keys(x).length && { x }) });
     },
@@ -335,14 +383,14 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
   };
 
   const forGuest = (self: () => PlayerId): Handlers => ({
-    cells(from, { c, b }) {
+    cells(from, { c, b, x }) {
       const cells = readCells(c);
       if (b === self()) {
-        const back: Record<string, number> = {};
-        const picked = cells.some(([k]) => owedCells.get(k)?.[0] === 0), no = cells.filter(([k, v]) => heardOf(k, v, back)).length;
-        if (!no) built?.(cells.filter(([, v]) => v).length);
-        if (Object.keys(back).length) repay(back);
-        if (no && open) { notifyDenied('went-back'); if (picked) pickRefused(); } // with friends it is that one was quicker, which is there to see
+        const back: TakeId[] = [], gone = new Set(Array.isArray(x) ? x : []), asked = cells.map(([k]) => owedCells.get(k)?.[0].v);
+        const own = cells.filter(([k, v], i) => v && v === asked[i] && !gone.has(k)).length, no = cells.filter(([k, v]) => heardOf(k, v, gone.has(k), back)).length;
+        if (own) built?.(own);
+        if (back.length) undo(back);
+        if (no && open) { notifyDenied('went-back'); if (asked.includes(0)) pickRefused(); } // with friends it is that one was quicker, which is there to see
       }
       write(cells.filter(([k]) => !owedCells.has(k)));
     },
@@ -383,13 +431,13 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
   let handlers = forHost;
   return {
     /** A guest's own id, which it learns with the world. */
-    as(self: () => PlayerId) { handlers = forGuest(self); awaitWord(true); if (open) net.common = (x, z, y) => isCommon(x, z) || (y !== undefined && isWhole(x, y, z) && !store.getState().worldBlocks.has(`${x}_${y}_${z}`)); },
+    as(self: () => PlayerId) { handlers = forGuest(self); if (open) net.common = (x, z, y) => isCommon(x, z) || (y !== undefined && isWhole(x, y, z) && !store.getState().worldBlocks.has(`${x}_${y}_${z}`)); },
     /** What a friend just let in needs beyond the save: the leader's state now. */
-    now: () => { settle(); return shared(store.getState()); },
+    now: () => { settle(); return forFriends(shared(store.getState())); },
     /** Write what waits, for whoever reads the record next. */
     settle,
     /** The cell as it stands, written yet or not. */
-    at: standing,
+    at: (k: string) => standing(k) ?? undefined,
     on: (from: PlayerId, msg: { t: string }) => dispatch(handlers, from, msg),
     /** The state that came with a guest's welcome. */
     hear(v: unknown) { handlers.world?.(0, { v }); },
@@ -406,6 +454,6 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       for (const k of keys) if (store.getState().chests.has(k)) { writeChest(k, null); tell({ t: 'chest', k, r: null, b: 0 }); }
       for (let i = 0; i < keys.length; i += MAX_CELLS) tell({ t: 'cells', c: keys.slice(i, i + MAX_CELLS).map((k) => [k, null]), b: 0 });
     },
-    stop() { if (timer !== null) clearTimeout(timer); settle(); light(store.getState().lanternsWait); for (const off of offs) off(); net.tell = net.common = null; awaitWord(false); hushShutIn(); },
+    stop() { if (timer !== null) clearTimeout(timer); settle(); light(store.getState().lanternsWait); for (const off of offs) off(); net.tell = net.common = null; forgetHand(); hushShutIn(); },
   };
 }

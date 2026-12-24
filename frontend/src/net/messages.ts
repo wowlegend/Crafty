@@ -37,7 +37,8 @@ export interface Messages {
   /** Their world stands and they are in it. */
   here: object;
   join: { f: Named };
-  left: { i: PlayerId };
+  /** `r`: their line broke; without it they said goodbye. */
+  left: { i: PlayerId; r?: 'lost' };
   bye: { r: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
@@ -56,9 +57,11 @@ export interface Messages {
   // `p`: where the friend stood, by a line that may bring it late (net/relay.ts).
   /** Do `n` to it, on the leader (net/role.ts act). */
   act: { n: string; a: unknown; p?: Triple };
-  dig: { c: CellEntry[]; p?: Triple };
-  /** Cells as the leader has them; `b` is whose change it was. */
-  cells: { c: CellEntry[]; b: PlayerId };
+  /** `w`: what each cell held when they struck it. */
+  dig: { c: CellEntry[]; w?: (number | null)[]; p?: Triple };
+  /** Cells as the leader has them; `b` is whose change it was. `x`, to the friend `b` alone: those that stand as they asked and yet not by
+   *  their hand, since somebody was there first, so that what their page paid them for it goes back. */
+  cells: { c: CellEntry[]; b: PlayerId; x?: string[] };
   /** A chest put down, `r`, taken away, null, or what each item in it changed by, `d`. */
   stow: { k: string; r?: Chest | null; d?: Record<string, number>; p?: Triple };
   /** The chest as the leader has it. `x`, to the friend `b` alone: what their bag gave for each item that the chest did not
