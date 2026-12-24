@@ -161,7 +161,7 @@ export function makeNumbers() {
   /** Moves a mark to the best place about its body, or leaves it where it is when that is as good. */
   function settle(m: Mark, bx: number, by: number, bw: number, bh: number) {
     const side = bx >= 0 ? 1 : -1;
-    let best = -1, least = Infinity;
+    let best = 0, least = Infinity;
     for (let i = 0; i < PLACES.length; i++) {
       const x = bx + PLACES[i][0] * side * (bw + m.w + 6), y = by + PLACES[i][1] * bh;
       const out = Math.max(0, Math.abs(x) + m.w - wide * 0.97) / m.w + Math.max(0, Math.abs(y) + m.h - half * 0.95) / m.h;
@@ -203,7 +203,7 @@ export function makeNumbers() {
         m.shown = m.amount - m.shown < 1 ? m.amount : ease(m.shown, m.amount, 1 - Math.exp(-26 * dt));
         m.heat *= Math.exp(-(m.big ? 7 : 11) * dt);
         const top = m.of.bodyTop ?? 1.6, on = seen(m.at.x, m.at.y + top * 0.5 - 0.25, m.at.z), bx = on.x, by = on.y, metre = on.z;
-        if (bx > 1e5) continue;
+        if (!(bx < 1e5 && Number.isFinite(bx + by + metre)) || !(metre > 0)) continue; // behind the eye, or a body that is nowhere
         // The far ones a little smaller, never too small to read.
         const near = Math.max(0.72, Math.min(1.08, metre / (focal / 7))), em = base * near * (m.big ? 1.72 : m.small ? 0.68 : 1), k = em / EM;
         const cell = m.said ? cellOf(wordOf(m.said)) : null;

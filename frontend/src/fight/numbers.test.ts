@@ -34,6 +34,20 @@ describe('what a blow took', () => {
     showNumber(husk, 12);
     expect(amounts(marks)).toEqual([12]);
   });
+  it('a body that is nowhere, or a window with no size, stops nothing', () => {
+    for (const [x, y, z] of [[NaN, 0, -6], [0, Infinity, -6], [0, -Infinity, -6], [0, NaN, NaN], [Infinity, 0, -6]]) {
+      const { showNumber, showWord, marks, run } = fight();
+      const lost = { position: new THREE.Vector3(x, y, z), bodyTop: 1.4 }, husk = body();
+      showNumber(lost, 12, { type: 'fireball', small: true }); showWord(lost, 'counter'); showNumber(husk, 31);
+      expect(() => run(0.3), `a body at ${x} ${y} ${z}`).not.toThrow();
+      expect(marks.find((m) => m.of === husk)!.place, 'the one beside it is still told').toBeGreaterThanOrEqual(0);
+      run(1.2);
+      expect(marks).toHaveLength(0);
+    }
+    const { showNumber, run } = fight(0, 0);
+    showNumber(body(), 31);
+    expect(() => run(0.3), 'a window with no size').not.toThrow();
+  });
   it('a great blow is told by itself, in place of what came before it', () => {
     const { showNumber, marks, run } = fight(), husk = body();
     showNumber(husk, 31); run(0.2); showNumber(husk, 180, { big: true });

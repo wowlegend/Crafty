@@ -48,6 +48,11 @@ const readSheets = () => new Promise<Sheets>((done, failed) => {
   worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); if (data.error) failed(data.error); else done(data); };
   worker.postMessage(null);
 });
+/** Its own function, so that what reads it again holds on to nothing of what was read. */
+const sheet = async (name: keyof Sheets, data: Uint8Array<ArrayBuffer>) => {
+  const t = arrayOf(data, GROUND_TEXELS, name === 'colour'), packed = await packArray(t);
+  return packed !== t ? packed : letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]]));
+};
 let asked = false;
 let since = Infinity;
 /** Fetch the pictures, once. */
@@ -56,8 +61,7 @@ export function fetchGround() {
   asked = true;
   if (typeof Worker === 'undefined') return;
   readSheets().then(async (sheets) => {
-    const laidOut = async (name: keyof Sheets) => { const t = arrayOf(sheets[name], GROUND_TEXELS, name === 'colour'), packed = await packArray(t); return packed !== t ? packed : letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]])); };
-    [colours.value, details.value] = await Promise.all([laidOut('colour'), laidOut('detail')]);
+    [colours.value, details.value] = await Promise.all([sheet('colour', sheets.colour), sheet('detail', sheets.detail)]);
     since = performance.now();
   }, (error) => console.warn('ground pictures:', error));
 }

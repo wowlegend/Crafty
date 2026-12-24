@@ -246,4 +246,48 @@ test('a build mode places its whole shape and pays for every block; the Delete T
     expect(forced.cellBefore ?? 0, `SETUP: the cell on the chest's face was not air (${JSON.stringify(forced)})`).toBe(0);
     expect(forced.cellAfter ?? 0, `the placement did not fill the cell on the chest's face (${JSON.stringify(forced)})`).not.toBe(0);
   });
+
+  // The first real phone found this one: a chop took a cell out of the trunk, the tree went back to old blocks and its top hung
+  // in the air. Real clicks on a real tree, met by the real ray.
+  await test.step('clicks on a tree bring all of it down: a stump and its wood are left, and nothing hangs', async () => {
+    const tree = await page.evaluate(() => {
+      window.__lockStandIn.lock();
+      window.useGameStore.setState({ buildingMode: 'single' });
+      const body = window.useGameStore.getState().playerRigidBodyRef.current, me = body.translation();
+      const trees = window.__craftyTest.call('readTrees').filter((t) => t[3] < 100);
+      const [x, y, z] = trees.sort((a, b) => Math.hypot(a[0] - me.x, a[2] - me.z) - Math.hypot(b[0] - me.x, b[2] - me.z))[0] ?? [];
+      if (x === undefined) return null;
+      // Beside it, on the side the player is on.
+      const far = Math.hypot(me.x - x, me.z - z) || 1;
+      body.setTranslation({ x: x + (me.x - x) / far * 2.4, y: y + 3, z: z + (me.z - z) / far * 2.4 }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      return { x, y, z };
+    });
+    expect(tree, 'SETUP: no tree stands in the loaded land').not.toBeNull();
+    await page.waitForTimeout(2500);
+    const look = () => page.evaluate(({ x, y, z }) => {
+      const s = window.useGameStore.getState(), cam = window.__threeCamera;
+      const aim = (up) => { cam.lookAt(x, y + up, z); cam.updateMatrixWorld(); const h = window.GameMethods.castBuildRay(); return h && { toi: +h.toi.toFixed(2), grown: h.onGrown, at: h.targetCoords }; };
+      const it = window.__craftyTest.call('readTrees').find((t) => t[0] === x && t[2] === z);
+      return { high: aim(3), trunk: aim(1.2), kind: it?.[3], wood: s.inventory.blocks.wood ?? 0, cut: [...s.worldBlocks].filter(([k, v]) => v === 0 && Math.abs(k.split('_')[0] - x) < 5 && Math.abs(k.split('_')[2] - z) < 5).map(([k]) => k) };
+    }, tree);
+    const before = await look();
+    console.log(`[chop] before: ${JSON.stringify({ tree, ...before })}`);
+    expect(before.trunk?.grown, `SETUP: the ray does not meet the trunk (${JSON.stringify(before)})`).toBe(true);
+    let after = before;
+    for (let blow = 0; blow < 30 && after.kind < 100; blow++) {
+      await page.evaluate(({ x, y, z }) => window.addEventListener('mousedown', () => { const cam = window.__threeCamera; cam.lookAt(x, y + 1.2, z); cam.updateMatrixWorld(); }, { capture: true, once: true }), tree);
+      await page.mouse.click(640, 400);
+      await page.waitForTimeout(500);
+      after = await look();
+    }
+    console.log(`[chop] after: ${JSON.stringify(after)}`);
+    expect(after.kind, 'thirty clicks did not fell it').toBeGreaterThanOrEqual(100);
+    await expect.poll(async () => { after = await look(); return after.high; }, { timeout: 15000 }).toEqual(before.high?.toi < 4 ? null : before.high)
+      .catch(() => {});
+    console.log(`[chop] later: ${JSON.stringify(after)}`);
+    expect(after.high === null || after.high.toi > (before.high?.toi ?? 0) + 0.5, `something of it still hangs over the stump (${JSON.stringify({ before, after })})`).toBe(true);
+    expect(after.wood - before.wood, 'it paid no wood').toBeGreaterThan(2);
+    expect(after.cut.length - before.cut.length, 'one cut is one edit in the save').toBe(1);
+  });
 });
