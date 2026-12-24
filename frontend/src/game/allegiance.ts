@@ -9,6 +9,7 @@
  */
 import type { World } from 'miniplex';
 import type { Ally, Entity, Mob } from '../ecs/entity.ts';
+import { SNARE_HP_FRAC } from './soulbind.ts';
 
 const UNBINDABLE: ReadonlySet<string> = new Set(['villager']);
 
@@ -17,6 +18,9 @@ export const isBindable = (type: string) => !UNBINDABLE.has(type);
 
 /** Whether this mob may be bound: a bindable type, and no elite (an ember elite or a siege captain fights to the end). */
 export const canBind = (entity: Mob | null | undefined): entity is Mob => !!entity && isBindable(entity.type) && !entity.elite && !entity.mission;
+
+/** Whether the snare would take it now: it can be bound, and is weak enough. What wears the snare's jade is what answers yes here. */
+export const snareTakes = (entity: Mob) => canBind(entity) && !entity.passive && entity.health > 0 && entity.health <= SNARE_HP_FRAC * entity.maxHealth;
 
 /** The creatures the player has bound: what the rune Rise has raised for a few seconds takes no place in the squad and is fused with nothing. */
 export const bound = <A extends Ally>(allies: readonly A[]): A[] => allies.filter((a) => !a.riseFor);

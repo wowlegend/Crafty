@@ -2,6 +2,10 @@
 // The game's test bridge (window.__craftyTest) + the live zustand store (window.useGameStore)
 // are both DEV-only, so these drive the REAL booted game without fighting pointer-lock:
 // we read/assert via useGameStore.getState() and drive via store actions / registered hooks.
+import { BLANK, worldSpread } from '../../scripts/visual/_worldShot.mjs';
+
+/** What a spec says when a player could not play at all: the guard takes a landing back for these words (scripts/ci/guard.mjs unplayable). */
+export const UNPLAYABLE = 'CANNOT BE PLAYED:';
 
 /** No blow reaches the player on this page, from its first moment on: for a check that asks something other than the fight. A slow machine takes
  *  a minute to bring what the check waits for, and a player who stands still that long is struck, moved and killed. */
@@ -143,7 +147,7 @@ export async function startPlayActive(page, { worldTimeout = WORLD_TIMEOUT_MS, t
   // The title's camera comes down to the player's eyes in 1.7 s (render/titleView.js); a view read or turned before it is
   // there is the film's, not the player's.
   await page.waitForFunction(() => window.__craftyTest.call('titleViewOn') === false, null, { timeout: 60000, polling: 100 })
-    .catch((e) => { throw new Error(`SETUP: the title's camera never came down to the player: ${e.message}`); });
+    .catch((e) => { throw new Error(`${UNPLAYABLE} the title's camera never came down to the player: ${e.message}`); });
   await page.evaluate(() => window.useGameStore.setState({ damagePlayer: window.__hurt }));
 }
 
@@ -172,6 +176,18 @@ export async function holdActive(page) {
         're-asserted, so every input-gated verb in this spec is unreachable.'
     );
   }
+}
+
+/** The world itself is in the picture, `by` this renderer. Without the hero's hands, which a pass of their own draws, over a black world too. */
+export async function seesWorld(page, by) {
+  const hands = (on) => page.evaluate((shown) => { const v = window.__craftyTest.call('viewmodel'); if (v) v.hands.visible = shown; }, on);
+  await hands(false);
+  const from = await page.evaluate(() => window.__craftyTest.call('readFrameloop').frames);
+  await page.waitForFunction((n) => window.__craftyTest.call('readFrameloop').frames >= n, from + 8, { timeout: 60000 })
+    .catch((e) => { throw new Error(`${UNPLAYABLE} the ${by} renderer draws no more frames: ${e.message}`); });
+  const spread = await worldSpread(page);
+  await hands(true);
+  if (spread <= BLANK) throw new Error(`${UNPLAYABLE} the ${by} renderer drew a blank world: its lightest and darkest are ${spread} of 255 apart`);
 }
 
 /** Read a value out of the live store. */

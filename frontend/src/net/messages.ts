@@ -45,19 +45,22 @@ export interface Messages {
   emote: { i?: PlayerId; k: string };
   ping: { i?: PlayerId; p: Triple };
   pack: { i: PlayerId; a: PackMember[] };
+  /** In a world open to strangers, to its server alone: what this player does about another. From it, 'hide': somebody they hid is back. */
+  about: { i: PlayerId; y: 'hide' | 'show' | 'report' };
   /** Somebody has just come in: say again what stands and is worn. */
   again: object;
   /** What this player's powers and weapons put on stage (powers/mirror.ts): the notes, and the place they are counted from. */
   fx: { i: PlayerId; o: Triple; a: (readonly number[])[] };
 
   // The world
+  // `p`: where the friend stood, by a line that may bring it late (net/relay.ts).
   /** Do `n` to it, on the leader (net/role.ts act). */
-  act: { n: string; a: unknown };
-  dig: { c: CellEntry[] };
+  act: { n: string; a: unknown; p?: Triple };
+  dig: { c: CellEntry[]; p?: Triple };
   /** Cells as the leader has them; `b` is whose change it was. */
   cells: { c: CellEntry[]; b: PlayerId };
   /** A chest put down, `r`, taken away, null, or what each item in it changed by, `d`. */
-  stow: { k: string; r?: Chest | null; d?: Record<string, number> };
+  stow: { k: string; r?: Chest | null; d?: Record<string, number>; p?: Triple };
   /** The chest as the leader has it. `x`, to the friend `b` alone: what their bag gave for each item that the chest did not
    *  take, or, below 0, took that the chest did not hold. */
   chest: { k: string; r: Chest | null; b: PlayerId; x?: Record<string, number> };
