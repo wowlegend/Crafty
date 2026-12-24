@@ -159,7 +159,8 @@ export const CombatSystem = () => {
           sparkColor,
           count,
           type,
-          hitDir
+          hitDir,
+          isPlayersBlow(source) ? 'blow' : 'glint'
         );
       }
 
@@ -213,7 +214,7 @@ export const CombatSystem = () => {
       store.playSpatialSound?.('hit:scale', [p.x, p.y, p.z]);
       if (store.triggerGPUSparks) {
         const { color, count } = sparkFor(type, damage >= 40);
-        store.triggerGPUSparks(new THREE.Vector3(p.x, p.y + 0.8, p.z), color, count, type);
+        store.triggerGPUSparks(new THREE.Vector3(p.x, p.y + 0.8, p.z), color, count, type, null, own ? 'blow' : 'glint');
       }
       return bossCombat;
     };

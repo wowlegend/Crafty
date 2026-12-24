@@ -20,7 +20,7 @@ import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { colourHex, whoText } from '../names.ts';
-import { deckOf, type Friend as Known } from '../play.ts';
+import { BREATH_MS, deckOf, type Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
@@ -78,7 +78,7 @@ export function makeMotion() {
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
     move: 0, air: 0, glide: 0, away: 0, land: 0, helm: 0, inAir: false,
     downAt: 0, down: 0, sunk: 0,
-    cast: 0, flash: 0, breath: 0,
+    cast: 0, glow: 0, flash: 0, breath: 0,
     pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
   };
 }
@@ -285,6 +285,9 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
     mix(B.armR, 0.45, 0, -0.5, w);
     m.cast = w;
   }
+  // Its light comes up with it where there was room for one more (net/gentle.ts).
+  const litT = since(f.litAt, now);
+  m.glow = alive && litT < CAST_S ? envelope(litT, 0.06, 0.2, CAST_S) : 0;
 
   // --- Struck: the body jolts back and whitens on its lit side, as a mob does.
   m.flash = 0;
@@ -296,8 +299,8 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
     add(B.armL, -0.5 * w, 0, 0.7 * w);
     add(B.armR, -0.3 * w, 0, -0.5 * w);
     m.hipZ -= 0.12 * w;
-    m.flash = 0.75 * (1 - ease(hurtT / 0.16));
   }
+  if (alive) m.flash = 0.75 * (1 - ease(since(f.whiteAt, now) / 0.16));
 
   // --- Down: over on the back, then into the ground, where the soft marker stays until they rise.
   if (!alive) {
@@ -540,7 +543,7 @@ function Friend({ f }: { f: Known }) {
     root.current.scale.setScalar(s.size);
     body.current.visible = !!hero && !form && s.wings < 0.5 && m.sunk < 0.999;
     flown.on = s.wings;
-    if (s.wings > 0.01) Object.assign(flown, { x, y: feet + 0.95, z, yaw: num(f.yaw), pitch: num(f.pitch), vx: m.vx, vy: m.vy, vz: m.vz, breathes: now - num(f.swingAt, -1e9) < 750 && !f.heavy });
+    if (s.wings > 0.01) Object.assign(flown, { x, y: feet + 0.95, z, yaw: num(f.yaw), pitch: num(f.pitch), vx: m.vx, vy: m.vy, vz: m.vz, breathes: now - num(f.fireAt, -1e9) < BREATH_MS });
     if (form) {
       const yaw = num((ship ? sailor : f).yaw), v = m.speed, d = beast.deed;
       d.speed = v; d.vy = m.vy; d.grounded = f.grounded !== false; d.strikeAt = num(f.swingAt); d.hurtAt = num(f.hurtAt);
@@ -593,7 +596,7 @@ function Friend({ f }: { f: Known }) {
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
     const ghost = m.sunk;
-    g.visible = root.current.visible && (ghost > 0.01 || !!form || (!!hero && m.cast > 0.01));
+    g.visible = root.current.visible && (ghost > 0.01 || !!form || (!!hero && m.glow > 0.01));
     if (g.visible) {
       const pulse = 1 + 0.12 * sin(now * 0.003);
       if (ghost > 0.01) {
@@ -605,12 +608,12 @@ function Friend({ f }: { f: Known }) {
         _p.set(cx, cy + beastLift(el), cz).applyAxisAngle(THREE.Object3D.DEFAULT_UP, root.current.rotation.y);
         g.position.set(x + _p.x, feet + _p.y, z + _p.z);
         if (s.spell !== f.beast) { s.spell = f.beast; g.material.color.set(ELEMENT_COLOR[el].glow).multiplyScalar(1.6); }
-        g.material.opacity = 0.22 + 0.5 * m.cast; g.scale.setScalar(form.height * 1.6 * pulse * (1 + 0.5 * m.cast));
+        g.material.opacity = 0.22 + 0.5 * m.glow; g.scale.setScalar(form.height * 1.6 * pulse * (1 + 0.5 * m.glow));
       } else if (hero) {
         root.current.updateMatrixWorld();
         g.position.set(0, -0.12, 0.05).applyMatrix4(hero.palm.matrixWorld);
         if (s.spell !== f.spell) { s.spell = f.spell; g.material.color.set(spellHex(f.spell)).multiplyScalar(1.4); }
-        g.material.opacity = m.cast; g.scale.setScalar(0.3 + 0.55 * m.cast);
+        g.material.opacity = m.glow; g.scale.setScalar(0.3 + 0.55 * m.glow);
       }
       g.quaternion.copy(_q);
     }

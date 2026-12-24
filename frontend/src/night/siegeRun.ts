@@ -14,7 +14,7 @@ import { EVENTS, on, emit } from '../game/eventBus.ts';
 import { siegeParams } from '../game/dayNight.ts';
 import { isBloodNight } from '../game/bloodMoon.ts';
 import { retireMob } from '../game/retireMob.ts';
-import { litLights, objectiveFor, type Objective } from '../game/lights.ts';
+import { litLights, nearestLit, objectiveFor, type Objective } from '../game/lights.ts';
 import { SHRINE_RISE_M } from '../game/frontier.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { surfaceBlockAt } from '../world/climate.js';
@@ -457,11 +457,13 @@ export function startSiegeDirector() {
     on(EVENTS.dawn, () => { if (leadsWorld()) director.dawn(); }),
     on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
     on(EVENTS.risen, (kind, x, z) => { act('night.risen', { x, z }); }),
-    // The siege is the leader's, and so is its word on where a light burns: a friend who fell is still seen where they lay.
-    onAct('night.risen', (at) => {
+    // The siege is the leader's, and so is its word on where a light burns, and on who can have risen there: a friend is seen where they lay, or
+    // at the light already, and either way it is the light nearest to them.
+    onAct('night.risen', (at, by) => {
       const { x, z } = at ?? {};
       if (!isNumber(x) || !isNumber(z)) return;
-      if (litLights(store.getState()).some((l) => Math.hypot(l.x - x, l.z - z) < SHRINE_RISE_M + 2)) director.rout(x, z);
+      const l = nearestLit(by.x, by.z, litLights(store.getState()));
+      if (l && Math.hypot(l.x - x, l.z - z) < SHRINE_RISE_M + 2) director.rout(x, z);
     }),
   ];
   // Dusk may have come before this chunk did. A load keeps no nightfall, so one that is there is this visit's, and told to nobody. A siege

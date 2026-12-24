@@ -4,7 +4,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { nameText } from '../../net/names.ts';
 import { readCard } from '../../net/card.ts';
-import { agentKey, bringOlder, deviceCode, forgetHero, hasPasskeys, keepHere, lookUp, olderSaves, openHere, othersOut, ownPasskey, signOut, stopAgent, useKeptHero, writtenCode } from '../../net/keptHero.ts';
+import { agentKey, bringOlder, deviceCode, forgetHero, hasPasskeys, heroMark, keepHere, lookUp, olderSaves, openHere, othersOut, ownPasskey, signOut, stopAgent, useKeptHero, writtenCode } from '../../net/keptHero.ts';
 import { lastPlayedText } from '../lastPlayed.ts';
 import { Button, Icon } from '../primitives/index.ts';
 
@@ -80,6 +80,7 @@ export function KeepHero({ say, onCame }: { say: Say; onCame: (ids: string[]) =>
           {button('hero.out', () => act(signOut, done('hero.outDone')))}
           {button('hero.forget', () => setNow('forget'))}
           <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('hero.privacy')}</a>
+          <small>{t('hero.mark', { n: heroMark() })}</small>
         </div>
       )}
     </>
