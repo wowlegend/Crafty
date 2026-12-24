@@ -31,6 +31,7 @@ export const LAND = 'land';
 export const STOPPED = 'land:stopped';
 export const BY_HAND = 'land:by-hand';
 export const FIRST = 'land:first';
+export const NOW = 'land:now'; // it repairs a live game that cannot be played: it does not wait for the hour
 const CARS = 3; // side by side. The account's machines are shared with every PR's own checks.
 const SEATS = 8;
 const TICK = Number(process.env.TRAIN_TICK || 20) * 1000; // GitHub gives this token a thousand calls an hour
@@ -221,7 +222,7 @@ let read = 0;
 let shown = 0; // when a version last went out: Vercel lists it a moment later
 let missed = false; // Vercel never took up the last one
 /** Whether this commit, which passed, goes live now. Not when that cannot be told: a landing does not wait for the answer. */
-function due(sha) {
+function due(sha, urgent = false) {
   if (Date.now() - read > 6 * TICK) {
     read = Date.now();
     try { books = ledger(); } catch (e) {
@@ -235,7 +236,7 @@ function due(sha) {
       shown = 0;
     }
   }
-  return books !== null && room({ ...books, made: [...books.made, shown] }) && owes(books.last, sha);
+  return books !== null && room({ ...books, made: [...books.made, shown] }, Date.now(), urgent) && owes(books.last, sha);
 }
 /** Send a commit out: it is the game that passed as `sha`, with the switch on. No landing waits for one that fails: the next
  *  is tried when a version is due again. */
@@ -283,7 +284,8 @@ function arrive(i, labelled) {
   const { sha } = line[i], was = tryGit('rev-parse', 'origin/main');
   setStatus(sha, 'success', 'ci ok', 'every job of the run passed');
   try {
-    if (line[i].on && due(sha)) send(line[i].on, sha);
+    const urgent = line.slice(0, i + 1).some((car) => car.riders.some((p) => labelled.get(p.number)?.now));
+    if (line[i].on && due(sha, urgent)) send(line[i].on, sha);
     git('push', '--quiet', 'origin', `${sha}:refs/heads/main`);
   } catch (e) {
     const why = String(e.stderr || e.message).trim();
@@ -416,7 +418,7 @@ async function round() {
   }
   const open = api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`).filter((p) => p.head.repo?.full_name === p.base.repo.full_name);
   const has = (p, name) => p.labels.some((l) => l.name === name);
-  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha, ref: p.head.ref }]));
+  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha, ref: p.head.ref, now: has(p, NOW) }]));
   const byHand = open.filter((p) => has(p, BY_HAND));
   if (!labelled.size && !line.length && !byHand.length) {
     return rest(true);
