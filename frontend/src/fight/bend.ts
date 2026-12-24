@@ -1,6 +1,7 @@
 // bend.ts: how a body gives way to the blows that meet it. Six springs (the hips, their turn, the chest, the head, each hand) that a blow
 // throws and that swing home. It lies on top of whatever the body is doing: a pose of ours (body.ts) or a recorded clip.
 import * as THREE from 'three';
+import type { Mob } from '../ecs/entity.ts';
 import type { Vec3 } from './types.ts';
 
 /** The numbers of a bend, as a pose has them (rig.ts P): hips x y z, their yaw pitch roll, the chest's, the head's, each hand's place. */
@@ -82,3 +83,8 @@ export class Bend {
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 export interface Bones { arm_L?: THREE.Object3D; arm_R?: THREE.Object3D; hips?: THREE.Object3D; spine?: THREE.Object3D; chest?: THREE.Object3D; neck?: THREE.Object3D; head?: THREE.Object3D }
 export const bonesOf = (root: THREE.Object3D): Bones => Object.fromEntries(['hips', 'spine', 'chest', 'neck', 'head', 'arm_L', 'arm_R'].map((n) => [n, root.getObjectByName(n)]));
+
+const bends = new WeakMap<Partial<Omit<Mob, 'id'>>, Bend>();
+/** How `e` gives way to blows: its drawn body lays this over whatever it is doing. */
+export function bendOf(e: Mob): Bend { let b = bends.get(e); if (!b) { b = new Bend(); bends.set(e, b); } return b; }
+export const bendIf = (e: Partial<Omit<Mob, 'id'>> | null | undefined) => (e ? bends.get(e) : undefined);

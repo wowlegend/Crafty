@@ -4,7 +4,8 @@ import type { RefObject } from 'react';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { Mob } from '../ecs/entity.ts';
 import { GameMethods } from '../GameMethods.ts';
-import { playerFight, type Books } from '../fight/playerFight.ts';
+import type { Books } from '../fight/hero.ts';
+import { playerFight } from '../fight/playerFight.ts';
 import { GIVES } from '../fight/charge.ts';
 import type { Move } from '../fight/types.ts';
 import { blowLands, feetOf, lineOpen } from '../combat/blowPath.ts';
@@ -78,7 +79,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       fresh = true;
       open = met = false;
       if (!body.current || !camera) return false;
-      s.felt = playerFight.felt;
+      s.felt = playerFight.ours.felt;
       // A full charge of Everfrost freezes everything about the player.
       if (s.heavy && s.moves.art === 'freeze' && (st.frostCharge ?? 0) >= 1) { landNova(s, { body: body.current }); return true; }
       // A flurry's many cuts are one to what no blade of this kind meets.
