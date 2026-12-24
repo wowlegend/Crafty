@@ -132,6 +132,9 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
     const held = { viewport: { width: 956, height: 330 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
     const context = await browser.newContext({ ...held, serviceWorkers: 'block', ignoreHTTPSErrors: true });
     const page = await context.newPage(), cdp = await context.newCDPSession(page), errors = [];
+    // At another address than the game's, as whoever follows a link comes from one: Chrome then gives the game a process of its own. Opened in the
+    // tab's first empty page, the game waited up to three seconds for that page to be taken down.
+    await page.goto(new URL('/__blank', url.replace('localhost', '127.0.0.1')).href);
     await page.setContent(ANY_PAGE);
     await delay(3000);
     const wait = (yes) => page.waitForFunction(yes, null, { timeout: 90000 }).catch(async (e) => { throw new Error(`${e.message.split('\n')[0]} ${await page.evaluate(whereItStood).catch(() => 'and the page does not answer')} ${errors.join('; ')}`); });
