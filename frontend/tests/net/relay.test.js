@@ -17,7 +17,7 @@ const until = async (done) => { while (!done()) await sleep(5); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 vi.setConfig({ testTimeout: 30_000 });
 let origin, stopping, shares, servers, sockets, links;
-let rooms;
+let rooms, no;
 
 /** Another server behind the same address, as the host's site has several. */
 function serve(lives) {
@@ -27,9 +27,9 @@ function serve(lives) {
 }
 let pick;
 beforeEach(async () => {
-  shares = Infinity;
+  shares = Infinity; no = null;
   servers = []; links = []; sockets = [];
-  rooms = { mayMeet: async ({ code, id }) => code === CODE && id === ID, met: vi.fn(async () => {}), takeShare: vi.fn(async () => { await sleep(5); return (shares -= 1) >= 0; }) };
+  rooms = { mayMeet: async ({ code, id }) => code === CODE && id === ID, met: vi.fn(async () => {}), takeShare: vi.fn(async () => { await sleep(5); return no ?? ((shares -= 1) >= 0 ? 'taken' : 'full'); }) };
   pick = () => servers[0];
   const server = http.createServer();
   server.on('upgrade', (req, socket, head) => { sockets.push(socket); pick()(req, socket, head); });
@@ -209,6 +209,19 @@ describe('what the relay will not do', () => {
     await sleep(50);
     process.off('uncaughtException', failed);
     expect(failed).not.toHaveBeenCalled();
+  });
+
+  it('end a game for one share that could not be counted: they try again', async () => {
+    serve(3000);
+    const two = await both();
+    no = 'unkept';
+    await until(() => rooms.takeShare.mock.calls.length > 2); // at the turn, and once more
+    no = null;
+    const stop = talk(two);
+    await sleep(3000);
+    const all = stop();
+    await until(() => same([two.host.words, two.friend.words], [all, all]) || two.host.closed);
+    expect([two.host.closed, two.friend.closed]).toEqual([false, false]);
   });
 
   it('carry a byte it has not counted: every share of both ways, and then no more', async () => {
