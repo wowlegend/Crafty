@@ -18,11 +18,13 @@ function body() {
   mayGoSmall(model, picture, copy);
   /** What the card is given when the body is drawn. */
   const drawn = () => { card.given = null; card.updateTexture(picture); return card.given; };
-  return { model, drawn, copy };
+  /** The same, once the card is given the whole picture. */
+  const whole = () => { const now = drawn(); return now?.[0] === 256 && now; };
+  return { model, drawn, whole, copy };
 }
 
 it('a body nobody is near has small pictures, and whole ones again when somebody comes', async () => {
-  const { model, drawn } = body(), never = body();
+  const { model, drawn, whole } = body(), never = body();
   expect(drawn()).toEqual([256, true]);
   never.drawn();
   wantPictures(model);
@@ -33,13 +35,13 @@ it('a body nobody is near has small pictures, and whole ones again when somebody
   vi.advanceTimersByTime(30_000);
   expect(drawn()).toEqual([128, true]);
   wantPictures(model);
-  expect(await whenDrawn(drawn, async () => {})).toEqual([256, true]);
+  expect(await whenDrawn(whole, async () => {})).toEqual([256, true]);
   await never.copy.bring();
   expect(never.drawn(), 'one that is never asked for stays whole').toEqual([256, true]);
 });
 
 it('one that could not come back is asked for again, and not in every frame', async () => {
-  const { model, drawn, copy } = body(), warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { model, drawn, whole, copy } = body(), warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   drawn();
   wantPictures(model);
   vi.advanceTimersByTime(30_000);
@@ -51,5 +53,5 @@ it('one that could not come back is asked for again, and not in every frame', as
   expect(drawn()).toEqual([128, true]);
   vi.advanceTimersByTime(11_000);
   wantPictures(model);
-  expect(await whenDrawn(drawn, async () => {})).toEqual([256, true]);
+  expect(await whenDrawn(whole, async () => {})).toEqual([256, true]);
 });
