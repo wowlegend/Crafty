@@ -25,6 +25,7 @@ import { me, players } from '../net/players.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { eyeOf } from '../render/playerEye.ts';
 import type { DeckPlace } from '../net/codec.ts';
+import type { Flat } from '../types/place.ts';
 import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, stepTold, headway, SAIL, type HelmKeys, type Hull, type News } from './sail.ts';
@@ -33,6 +34,7 @@ import { NOBODY, askWheel, count, helm, lastShot, leaderAway, mindTheWheel, sail
 import { showShot, stepSeen } from './shots.ts';
 import { BELL, plankAt, planks } from '../sea/dock.ts';
 import { anchorage } from './anchorage.ts';
+import { buildsInWater } from './builds.ts';
 import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
 import { DECK, GUN, HELM } from './shipShape.js';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
@@ -88,9 +90,10 @@ function stoodOn(x: number, z: number) {
   }
   return false;
 }
+const groundUnder = buildsInWater(() => useGameStore.getState().worldBlocks, () => performance.now());
 const waters = {
   face: (x: number, z: number) => seaFaceAt(x, z),
-  depth: (x: number, z: number) => (stoodOn(x, z) ? -1 : SEA_LEVEL - (surfaceBlockAt(x, z).groundY as number)),
+  depth: (x: number, z: number) => (stoodOn(x, z) ? -1 : SEA_LEVEL - groundUnder(x, z, surfaceBlockAt(x, z))),
 };
 
 const berth = (): Berth => seaHere().cove.berth;
@@ -199,6 +202,8 @@ const FAR_M = 60;
 /** How near the bell on the dock's end, and how near the sea on a beach, m. */
 const BELL_M = 4.5, EDGE_M = 6;
 let calledAt = -Infinity, askedAt = -Infinity, calls: 'bell' | 'call' | null = null;
+/** Where she would come to for whoever calls her from `p`: her berth when that is at hand, else the nearest water she swims in, or null. */
+const landing = (p: Flat): Berth | null => { const home = berth(); return Math.hypot(home.x - p.x, home.z - p.z) < 80 ? home : anchorage(p, waters); };
 const isAboard = (q: Vec) => besideHer(q) === 0 && q.y > hull.y + 1;
 /** Whether the player at `p` (eye) stands where she can be called from, with her far off and empty. */
 function mayCall(p: Vec): 'bell' | 'call' | null {
@@ -213,16 +218,16 @@ function mayCall(p: Vec): 'bell' | 'call' | null {
   }
   return null;
 }
-/** The leader's: she comes to whoever called her, to her berth when that is at hand, and else to the nearest water she swims in. */
+/** The leader's: she comes to whoever called her. */
 function comeTo(by: Actor) {
   const now = performance.now();
   if (now - calledAt < 1500 || !mayCall(by)) return;
-  const home = berth(), near = Math.hypot(home.x - by.x, home.z - by.z) < 80 ? home : anchorage(by, waters);
+  const near = landing(by), home = berth();
   if (!near) return;
   calledAt = now;
   put(near);
   // To a beach she comes gliding the last of the way.
-  if (near !== home) { hull.x += Math.sin(hull.yaw) * GLIDE.from; hull.z += Math.cos(hull.yaw) * GLIDE.from; hull.vx = -Math.sin(hull.yaw) * GLIDE.at; hull.vz = -Math.cos(hull.yaw) * GLIDE.at; }
+  if (near.x !== home.x || near.z !== home.z) { hull.x += Math.sin(hull.yaw) * GLIDE.from; hull.z += Math.cos(hull.yaw) * GLIDE.from; hull.vx = -Math.sin(hull.yaw) * GLIDE.at; hull.vz = -Math.cos(hull.yaw) * GLIDE.at; }
   arrived();
   save();
 }
@@ -495,6 +500,7 @@ function use() {
   if (shown === 'bell' || shown === 'call') {
     const p = me();
     if (performance.now() - rung.at < 1500) return true;
+    if (!landing(p)) { s.addNotification?.('ship.none', 'warning'); return true; }
     rung.at = performance.now();
     rung.bell = shown === 'bell';
     sound(shown === 'bell' ? 'shipBell' : 'shipHorn', p, shown === 'bell' ? 0.62 : 1, 60);
