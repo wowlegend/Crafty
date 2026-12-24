@@ -1,0 +1,10 @@
+ok   title (17 s played in 42 s) {} {"steps":516,"films":1}
+ok   first fight (33 s played in 26 s) {"weapon":"Bramble Blade","dug":0} {"steps":1010,"swings":26,"casts":10,"dodges":4,"roars":1,"jumps":6,"metres":128}
+  ... anything goes, 45 s: 3460 steps, {"at":[45.9,54.3,-10.2],"health":"220/220","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 14.2 m"],"panel":[]}
+  ... anything goes, 90 s: 6774 steps, {"at":[52.1,52,-13.5],"health":"209/240","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 10.6 m"],"panel":[]}
+ok   anything goes (242 s played in 116 s) {"where":"home","acts":354,"buttons":26,"panels":"Inventory BuildingTools Settings","falls":1} {"steps":7321,"falls":1,"metres":1476}
+       70s presses anything at home
+       289s fell: {"at":[81.9,47.2,-25.2],"health":"0/240","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.9 m","zombie 3.3 m","zombie 4.3 m","skeleton 11.6 m"],"panel":[]}
+ok   save and reload (21 s played in 15 s) {"moved":0} {}
+
+robot (touch, dice 1053): 4 of 4 legs, 5 min of play in 3.3 min

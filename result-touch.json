@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1053,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 17.028,
+   "real": 41.80590000000002,
+   "did": {
+    "steps": 516,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 33.33,
+   "real": 26.32880000000002,
+   "did": {
+    "steps": 1010,
+    "swings": 26,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 128
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 354,
+    "buttons": 26,
+    "panels": "Inventory BuildingTools Settings",
+    "falls": 1
+   },
+   "game": 241.59300000000002,
+   "real": 115.98989999999999,
+   "did": {
+    "steps": 7321,
+    "falls": 1,
+    "metres": 1476
+   },
+   "said": [
+    "70s presses anything at home",
+    "289s fell: {\"at\":[81.9,47.2,-25.2],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":71,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 1.9 m\",\"zombie 3.3 m\",\"zombie 4.3 m\",\"skeleton 11.6 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 15.318,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
