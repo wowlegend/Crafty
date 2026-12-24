@@ -1,0 +1,23 @@
+ok   title (15 s played in 14 s) {} {"steps":455,"films":1}
+ok   first fight (34 s played in 20 s) {"weapon":"Wood Axe","dug":0} {"steps":1034,"swings":20,"casts":12,"dodges":9,"heavies":1,"roars":1,"metres":201}
+ok   first errand (65 s played in 2 s) {"level":4,"coins":69,"at":"8","left":17} {"steps":161,"metres":41}
+       122s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":233,"jumps":1,"metres":36}
+ok   works (25 s played in 6 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":748,"jumps":1,"metres":38}
+ok   watchtower (12 s played in 3 s) {"metres":29,"steps":61,"health":235} {"steps":377,"jumps":3,"metres":77}
+ok   first night (68 s played in 19 s) {"night":1,"level":6,"flameLow":0.75,"lit":true,"lost":0} {"steps":2063,"swings":87,"casts":20,"dodges":24,"roars":3,"jumps":4,"metres":404}
+ok   cave (69 s played in 22 s) {"won":15,"blows":41,"fought":12,"coal":4,"iron":15,"gold":0,"diamond":0,"health":275} {"steps":2081,"swings":24,"casts":2,"dodges":4,"heavies":1,"jumps":2,"films":1,"metres":282}
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+ok   death (3 s played in 2 s) {"fellAt":[59,62],"roseAt":[2,2],"coinsLost":0,"mobs":13} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[58.7,47.7,61.7],"health":"0/295","alive":false,"level":7,"coins":349,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1325 s played in 21 s) {"casts":4,"lit":1,"blows":0,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3791,"casts":4,"metres":21}
+       1340s put away for 20 minutes in a fight, and all stood as it was left
+ok   shrine (87 s played in 20 s) {"metres":113,"level":8} {"steps":2624,"swings":70,"casts":20,"dodges":15,"heavies":2,"roars":2,"jumps":5,"metres":411}
+       1408s taken out of rock at 39.0, 46.6, -106.6
+ok   bell (1327 s played in 30 s) {"walked":185,"level":8,"picks":4,"falls":1} {"steps":3836,"swings":18,"casts":2,"dodges":5,"jumps":3,"films":4,"metres":443}
+       1474s walked 185 m to the bell
+       2705s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+       2722s a zombie stands in a wall at 164.1, 58.9: came from 163.3, 57.4, no act 
+ok   mirror (65 s played in 17 s) {"walked":170,"level":8,"falls":1} {"steps":1979,"swings":7,"casts":2,"jumps":5,"films":7,"metres":316}
+       2815s walked 170 m to the mirror
+  ... pup, 45 s: 19433 steps, {"at":[225.3,80.9,-114.7],"health":"257/335","alive":true,"level":9,"coins":977,"day":false,"night":3,"story":{"index":3},"missionHere":"mirror","goal":null,"local":[-3.7,-6,42.7],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":true,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":true,"done":true},"foes":["moss_brute 2.2 m","zombie 3.6 m","emberhusk 3.7 m","zombie 3.7 m"],"panel":[]}
