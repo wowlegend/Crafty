@@ -59,7 +59,7 @@ for (let k = 0; k < 4 && built?.result?.done !== 3; k++) { // others may have bu
   at = { x: Math.floor(you.x) + 3, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) };
   built = await play('build', { cells: [0, 1, 2].map((n) => ({ ...at, y: at.y + n, block: 'stone' })) });
 }
-expect('it builds', built.result?.done === 3 && built.built.filter((b) => b.of === 'mine').length >= 3, built.result);
+expect('it builds', built.result?.done === 3 && built.built.filter((b) => b.of === 'mine').flatMap((b) => b.cells).length >= 3, built.result);
 await sleep(300);
 expect('and the person sees it stand', ann.S().worldBlocks.get(`${at.x}_${at.y}_${at.z}`) === 3);
 expect('not in the village', (await play('build', { cells: [{ x: 10, y: 52, z: 10, block: 'stone' }] })).result?.done === 0);
@@ -82,7 +82,7 @@ await sleep(300);
 expect('a person who wants none of it is not seen or followed by it', !(await play('look')).players.some((p) => p.player === ann.id) && (await play('follow', { player: ann.id })).result?.error);
 
 const { key: next } = await owner.say('agent', { make: true, card: { name: [3, 4], colour: 2 } });
-expect('a new key ends the old one, and the same hero goes on', (await call('look')).status === 401 && await call('look', {}, next).then(({ result: { structuredContent: r } }) => r.you?.player === more.you.player && r.note?.startsWith('My tower') && r.deeds.built >= 3));
+expect('a new key ends the old one, and the same hero goes on', (await call('look')).status === 401 && await call('look', {}, next).then(({ result }) => JSON.parse(result.content[0].text)).then((r) => r.you?.player === more.you.player && r.note?.startsWith('My tower') && r.deeds.built >= 3));
 await owner.say('agent', { make: false });
 await sleep(300);
 expect('and its owner stops it, and it is gone', (await call('look', {}, next)).status === 401 && !ann.friends().some((f) => f.agent));
