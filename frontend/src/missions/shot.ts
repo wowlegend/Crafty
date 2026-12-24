@@ -10,7 +10,7 @@ export interface Spot { x: number; y: number; z: number }
 /** One cut: the camera goes from `from` to `to` looking at `look`, then `lookTo`, over `ms`, with `title` (a
  *  string's key) written under it. World places. */
 export interface Cut { from: Spot; to?: Spot; look: Spot; lookTo?: Spot; ms: number; title?: Line }
-export interface MissionShot { at: number; cuts: Cut[] }
+export interface MissionShot { at: number; cuts: Cut[]; /** The hero is in it: every other film is of what they see. */ hero?: boolean }
 
 /** How long before a press may end one, so that the blow that began it does not. */
 export const HOLD_MS = 700;
@@ -29,10 +29,10 @@ export function cutAt(shot: MissionShot, t: number): { cut: Cut; k: number } | n
 }
 
 /** Film `cuts` now, for a player who is alive and looking at the game. */
-export function film(cuts: Cut[]) {
+export function film(cuts: Cut[], hero = false) {
   const s = useGameStore.getState();
   if (blockingSurfaceUp(s) || !cuts.length) return;
-  useGameStore.setState({ missionShot: { at: worldNow(), cuts } });
+  useGameStore.setState({ missionShot: { at: worldNow(), cuts, hero } });
 }
 
 /** Asked as the missions tick: a film whose camera never came must not hold the player for good. */

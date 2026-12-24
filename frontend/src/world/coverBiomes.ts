@@ -96,11 +96,11 @@ export function driftGrass(g: Grass, noise2D: Noise, x: number, z: number) {
   const live = 1 - g.dry;
   lerp3(g.tip, FRESH, live * 0.55 * smoothstep(0.05, 0.75, warm));
   lerp3(g.tip, COOL, live * 0.5 * smoothstep(0.05, 0.75, -warm));
-  lerp3(g.tip, STRAW, live * 0.6 * smoothstep(0.35, 0.85, old));
+  lerp3(g.tip, STRAW, live * 0.75 * smoothstep(0.35, 0.85, old));
   // The land under the grass drifts with it, less.
-  lerp3(g.ground, FRESH, live * 0.2 * smoothstep(0.05, 0.75, warm));
-  lerp3(g.ground, COOL, live * 0.18 * smoothstep(0.05, 0.75, -warm));
-  lerp3(g.ground, STRAW, live * 0.25 * smoothstep(0.35, 0.85, old));
+  lerp3(g.ground, FRESH, live * 0.4 * smoothstep(0.05, 0.75, warm));
+  lerp3(g.ground, COOL, live * 0.4 * smoothstep(0.05, 0.75, -warm));
+  lerp3(g.ground, STRAW, live * 0.55 * smoothstep(0.35, 0.85, old));
   const tall = noise2D(x * 0.022 + 303, z * 0.022 - 77) * 0.6 + noise2D(x * 0.07 - 19, z * 0.07 + 29) * 0.4;
   g.height *= 1 + 0.55 * tall;
   g.dry = Math.min(1, g.dry + 0.5 * live * smoothstep(0.35, 0.85, old));

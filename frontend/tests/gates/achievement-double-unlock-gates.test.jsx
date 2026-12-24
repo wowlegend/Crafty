@@ -25,7 +25,7 @@ describe('achievements unlock exactly once per batch', () => {
   beforeEach(() => {
     // The hook MIRRORS its state into the store, and the store is a module singleton -- so without this a
     // later case starts with the earlier case's achievements already unlocked and silently checks nothing.
-    useGameStore.setState({ questState: null });
+    useGameStore.setState({ questState: null, questSpine: { index: 3 } }); // nothing is announced over the first night's story
   });
   afterEach(() => {
     cleanup();
