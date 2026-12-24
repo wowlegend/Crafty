@@ -124,12 +124,13 @@ export class Hero {
   waits() { this.guardHeld = false; }
   /** They are back: a guard whose button was never let go goes up again, and is no fresh one. */
   resumes() { if (this.guardDown && !this.guardHeld) { this.guardHeld = true; this.guardAsked = -1e9; } }
-  /** The guard that is held goes up, if nothing the hero is about keeps it down. */
-  raise() {
+  /** The guard that is held goes up, if nothing the hero is about keeps it down; true where it does now. */
+  raise(): boolean {
     const { me } = this, m = me.move;
-    if (!this.guardHeld || me.guard.up || this.dodging || !this.free || m?.clip === 'parry') return;
-    if (m?.live.length && !(me.ms < m.live[0][0] - 40 && this.guardAsked > this.cutAt) && me.ms < m.out) return;
+    if (!this.guardHeld || me.guard.up || this.dodging || !this.free || m?.clip === 'parry') return false;
+    if (m?.live.length && !(me.ms < m.live[0][0] - 40 && this.guardAsked > this.cutAt) && me.ms < m.out) return false;
     me.guard.up = true; me.guard.since = (this.clock - this.guardAsked) * 1000; me.reaction = null;
     if (m?.live.length || m?.clip === 'charge') me.move = null;
+    return true;
   }
 }

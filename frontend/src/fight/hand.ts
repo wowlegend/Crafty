@@ -2,6 +2,7 @@
 // one who reels. A press waits a moment for its turn; begun, it is the body's own affair (fighter.ts) and its edge's (edge.ts).
 import { GameMethods } from '../GameMethods.ts';
 import { fightLine } from '../audio/fightLine.ts';
+import { cancelHeavy, isHeavyHeld } from '../game/heavyAttack.ts';
 import { noteSwing } from '../game/playerDeeds.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { bladeBurns } from '../powers/caster.ts';
@@ -27,7 +28,7 @@ export class Hand {
   /** Which cut of its string the hand is at, 0 for a blow that is none; and until when the next one follows on it. */
   private nth = 0;
   private stringUntil = 0;
-  private want: { act: Act; at: number; /** Made as this blow landed: it waits for its end, however long that is held. */ after: Move | null } | null = null;
+  private want: { act: Act; at: number; /** Made as this blow landed, or was turned away: it waits for its end, however long that is held. */ after: Move | null } | null = null;
   private charging = false;
   /** How far the great blow had come that was let go last. */
   private holds: Stage = 1;
@@ -43,7 +44,8 @@ export class Hand {
   press(act: Act) {
     const { hero } = this, { move: m, ms } = hero.me;
     if (act === 'heavy') { this.meant = false; this.holds = hero.stage || 1; }
-    this.want = { act, at: hero.clock, after: m?.live.length && ms >= m.live[0][0] - 80 ? m : null };
+    // The answer to a blow turned away waits out the hold the two are in, however soon it is asked for.
+    this.want = { act, at: hero.clock, after: m && (m.clip === 'parry' || m.live.length && ms >= m.live[0][0] - 80) ? m : null };
     hero.busy = hero.fought = hero.clock;
   }
 
@@ -59,11 +61,18 @@ export class Hand {
   /** The great blow is asked for by a button of its own: let go however early, it still swings. */
   mean() { this.meant = true; }
 
+  /** The guard goes up if it may. One that goes up over a great blow puts that away, whoever still has the button down. */
+  raises() {
+    if (!this.hero.raise() || !isHeavyHeld()) return;
+    cancelHeavy();
+    this.charging = this.meant = false;
+  }
+
   /** What comes next, of what was asked. */
   step(kit: Kit) {
     const { hero } = this, { me, clock, free } = hero, m = me.move;
     // A guard goes up the moment it may, and drops for a blow.
-    hero.raise();
+    this.raises();
     if (!hero.guardHeld) me.guard.up = false;
     // A great blow was held for: it waits for the hammer that is still coming down.
     if (this.want && this.want.act !== 'heavy' && clock - this.want.at > KEEP_MS / 1000 && !(this.want.after && (this.want.after === m || !m && free))) this.want = null; // one asked for in a swing that sprang back goes when it has
@@ -106,6 +115,7 @@ export class Hand {
     this.edge.fresh(); hero.cutAt = clock;
     // From behind a blow goes at whom it is for, or the way the player walks.
     if (behind) me.yaw = who ? Math.atan2(who.x - me.x, who.z - me.z) : books?.toward?.(me, going ?? look, going === null ? 3.2 : 1.7) ?? going ?? look;
+    if (m.lunge) hero.dodging = 0; // back out of the roll
     begin(me, m, who);
     noteSwing(this.nth || 3, act === 'heavy'); // a friend sees the blow that goes, when it goes: a great answer as the string's last
     this.stringUntil = clock + (m.end + STRING_MS) / 1000;

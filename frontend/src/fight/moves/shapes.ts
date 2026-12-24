@@ -59,7 +59,8 @@ export function armShapes(style: Style, long = 1): Record<string, Shape> {
     charged: charged(1), charged2: charged(2), charged3: charged(3),
     dash: { turn: turn(10), edge, blow: big(1.6, 1, 2, 2.6, 'stagger') },
     fall: { turn: turn(8), edge, blow: big(2, 2, 3, 2, 'stagger') }, fall1: plunge(1), fall2: plunge(2), fall3: plunge(3),
-    counter: { turn: turn(18), edge, blow: big(2.4, 2, 4, 3, 'reel') },
+    // The roll that slipped the blow went a good seven metres: the answer comes all the way back.
+    counter: { turn: turn(18), edge, lunge: 9, blow: big(2.4, 2, 4, 3, 'reel') },
     // The end of someone already beaten: nobody comes between.
     finish: { turn: 30, safe: [0, 1e9], edge, tell: 'heavy', blow: { ...blow(7, 5, 20, 3, 'knockdown'), guard: 'no' } },
     riposte: { turn: turn(20), edge, blow: { ...big(3, 2, 10, 3.4, 'reel'), kind: style === 'hammer' ? 'blunt' : 'point' } },

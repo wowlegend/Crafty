@@ -116,7 +116,7 @@ export class Edge {
 
   /** The blade is as far out as it goes, or in the ground: what is left of the blow runs on without it. */
   private runOn(m: Move) {
-    const { me, books, shake, style } = this.hero, way = { x: Math.sin(me.yaw), z: Math.cos(me.yaw) };
+    const { me, books, shake, style } = this.hero, to = me.yaw + (m.leads ?? 0), way = { x: Math.sin(to), z: Math.cos(to) };
     const [, , y, z, , , dz] = m.path.reduce((a, k) => (Math.abs(k[0] - this.runsAt) < Math.abs(a[0] - this.runsAt) ? k : a));
     this.runsAt = Infinity;
     if (m.held) GameMethods.powers?.unleashed(m.held, me, way);

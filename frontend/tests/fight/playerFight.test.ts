@@ -332,6 +332,7 @@ describe('a guard', () => {
     archer.isAggro = true;
     expect(wants()).toBe(true);
     f.behind = true;
+    archer.lastAttackTime = worldNow(); // the arrow is on its way
     f.guard(true);
     run(0.5);
     expect(blow(f, 'projectile', 'mob:7', { x: 10, y: 1, z: 0 })).toBeCloseTo(0.15);
