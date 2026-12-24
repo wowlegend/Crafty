@@ -12,9 +12,10 @@ import { BASE_CAPSULE } from './beasts.js';
 import { asTalents } from './soulbind.ts';
 import { CRATE } from './crates.js';
 import { keptSiege } from './cutSiege.ts';
+import { deeds } from './playerDeeds.ts';
 import type { Lying } from '../ecs/lying.ts';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
-import type { Point } from '../types/place.ts';
+import type { SavedSpot } from '../types/place.ts';
 import type { BagKey } from '../data/items.ts';
 
 type Items = Record<string, number>;
@@ -395,15 +396,15 @@ export const loadedVital = (v: unknown, max: number, min: number) => (typeof v =
  * body is in the sky freeze over the origin until the world is built, then held, and a save then wrote the freeze over
  * the place the world was saved at.
  */
-export function savePosition(state: Pick<GameState, 'playerRigidBodyRef' | 'playerPosition' | 'resumeSpawn'>): Point {
+export function savePosition(state: Pick<GameState, 'playerRigidBodyRef' | 'playerPosition' | 'resumeSpawn'>): SavedSpot {
   const r = state.resumeSpawn;
-  if (r && [r.x, r.y, r.z].every(Number.isFinite)) return { x: r.x, y: r.y, z: r.z };
+  if (r && [r.x, r.y, r.z].every(Number.isFinite)) return { ...r };
   const rb = state.playerRigidBodyRef && state.playerRigidBodyRef.current;
   const t = rb && rb.translation ? rb.translation() : null;
   if (!t) return state.playerPosition;
   const c = rb && typeof rb.collider === 'function' ? rb.collider(0) : null;
   const lift = c ? BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius - c.halfHeight() - c.radius() : 0;
-  return { x: t.x, y: t.y + lift, z: t.z };
+  return { x: t.x, y: t.y + lift, z: t.z, ...(deeds.firm && { stood: true }) };
 }
 
 /** The bag as a save records it: a crate or a drop that lies in the world is the player's already. */
@@ -416,7 +417,7 @@ function withWhatLies({ inventory, cratesOut = 0 }: Persisted, items: Lying['ite
 }
 
 /** `lying`: what lies about and is not in the bag yet (ecs/lying.ts), where the page that saves has a world. */
-export function buildSaveData(state: Persisted, { position, lying }: { position?: Point; lying?: Lying } = {}) {
+export function buildSaveData(state: Persisted, { position, lying }: { position?: SavedSpot; lying?: Lying } = {}) {
   const tomb: Tombstone = state._tombstone ?? {};
   return {
     version: SAVE_VERSION,
@@ -521,7 +522,7 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
  * load reads as full; and the death counted in the quest stats. Without it a refresh on the death screen resumes the player alive where
  * they fell.
  */
-export function asRespawned(saveData: SaveData, at: Point | null = null) {
+export function asRespawned(saveData: SaveData, at: SavedSpot | null = null) {
   const { position: _fell, health: _hp, mana: _mana, ...player } = saveData.player_data || {};
   const qs = saveData.questState;
   const stats = isPlainObject(qs) && isPlainObject(qs.stats) ? qs.stats : null;

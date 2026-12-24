@@ -117,7 +117,7 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     if (pos && rb && rb.current && typeof rb.current.setTranslation === 'function') {
       teleportPlayer(rb.current, { x: pos.x, y: pos.y, z: pos.z });
     }
-    set({ worldReloading: true, resumeSpawn: pos && Number.isFinite(pos.x) && Number.isFinite(pos.z) ? { x: pos.x, y: pos.y, z: pos.z } : null });
+    set({ worldReloading: true, resumeSpawn: pos && Number.isFinite(pos.x) && Number.isFinite(pos.z) ? { x: pos.x, y: pos.y, z: pos.z, ...(pos.stood === true && { stood: true }) } : null });
     get().exitBeastForm(); // a load is always as a person
   },
 

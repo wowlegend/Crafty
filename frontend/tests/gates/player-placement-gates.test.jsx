@@ -22,6 +22,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
  *   - a fall through the world at terminal speed respawns on the origin's ground, not 0.12 m into it, on both phases;
  *   - a load's hold waits while a chunk the fit reads across a border has not streamed back
  *     (game/spawnPlacement.js resumeColumnProbe), and once it is in, the player stands on the saved column's top;
+ *   - and it waits for the roof the player stood on, which is made solid seconds after the land;
  *   - the void guard leaves a player on the deepest seabed (world/oceanProfile.js DEEP_FLOOR) where they stand and walk,
  *     and resets one on the world's bottom face, inside its last cells (game/spawnPlacement.js isVoidFall: the line is the
  *     world's, not y 10); a player clipped into the ground over the cave under the field, whom the hollow rock lets fall
@@ -60,7 +61,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { buildSaveData } = await import('../../src/game/saveSchema.js');
+const { buildSaveData, savePosition } = await import('../../src/game/saveSchema.js');
 const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.js');
 const { spawnTargetY, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, SPAWN_FALLBACK_Y, RESUME_PROBE_MAX_SEC } = await import('../../src/game/spawnPlacement.js');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
@@ -359,6 +360,23 @@ describe('the Player\'s loop places the body where its next sweep starts from', 
       }
     });
   }
+
+  it('a load on a roof waits for the roof, which comes seconds after the land; one saved in the air does not wait', () => {
+    const hz = 60, roof = LAND_TOP + 9, saved = { x: -8.5, y: roof + 0.95, z: 17.01, stood: true };
+    standPlayer(hz);
+    expect(savePosition(useGameStore.getState()), 'SETUP: who stands on the land is not saved as standing').toMatchObject({ stood: true });
+    load(saved, hz, 2);
+    for (let i = 0; i < 3 * hz; i++) frame(hz);
+    expect(at(), 'the player fell before the roof had come').toEqual({ x: saved.x, y: +saved.y.toFixed(2), z: saved.z });
+    h.world.createCollider(RAPIER.ColliderDesc.cuboid(3, 0.25, 3).setTranslation(saved.x, roof - 0.25, saved.z));
+    for (let i = 0; i < hz; i++) frame(hz);
+    expect(useGameStore.getState().resumeSpawn, 'the hold did not let the player go once the roof was there').toBeNull();
+    expect(at().y, 'the player does not stand on the roof they left from').toBeCloseTo(roof + 0.95, 1);
+
+    load({ x: 4.5, y: LAND_TOP + 9, z: 8.5 }, hz, 2);
+    for (let i = 0; i < 2 * hz; i++) frame(hz);
+    expect(at().y, 'a player saved in a glide hung in the air').toBeCloseTo(LAND_TOP + 0.95, 1);
+  });
 
   it('a load whose column never streams in is held the same time at 60, 90 and 120 Hz, longer than the origin spawn\'s wait, then gives up for the origin', () => {
     // A save far outside the loaded chunks: its column never answers, so the hold runs to its end (game/spawnPlacement.js
