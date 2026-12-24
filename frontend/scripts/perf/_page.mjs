@@ -55,7 +55,7 @@ export async function serveBuild(BUILD, port = 0, { many = false } = {}) {
     if (pathname === BLANK) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>play-perf</title>'); return; }
     const e = read(pathname);
     if (!e) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'content-type': e.type, 'content-length': e.body.length, 'cache-control': 'public, max-age=0, must-revalidate', ...(e.br ? { 'content-encoding': 'br' } : {}) });
+    res.writeHead(200, { 'content-type': e.type, 'content-length': e.body.length, 'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate', ...(e.br ? { 'content-encoding': 'br' } : {}) });
     res.end(e.body);
   });
   await new Promise((r) => server.listen(port, '127.0.0.1', r));

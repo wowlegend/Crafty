@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { fetchAhead, firstFiles } from './fetchAhead.ts';
+import { fetchAhead, firstFiles, takeAhead } from './fetchAhead.ts';
 
 it('fetches the village, its people and your hero ahead, and far from home your hero alone', () => {
   const home = firstFiles(null, 0);
@@ -11,9 +11,13 @@ it('fetches the village, its people and your hero ahead, and far from home your 
 
 it('fetches each once, a few at a time, and one that fails stops nothing', async () => {
   let under = 0, most = 0;
-  const get = vi.fn(async (_: string) => { most = Math.max(most, ++under); await Promise.resolve(); under--; if (get.mock.calls.length === 2) throw new Error('offline'); return { blob: () => Promise.resolve(null) }; });
+  const get = vi.fn(async (file: string) => { most = Math.max(most, ++under); await Promise.resolve(); under--; if (file === firstFiles(null, 0)[1]) throw new Error('offline'); return { ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }; });
   fetchAhead(get as unknown as typeof fetch);
   for (let i = 0; i < 200; i++) await Promise.resolve();
   expect(get).toHaveBeenCalledTimes(firstFiles(null, 0).length);
   expect(most).toBeLessThanOrEqual(3);
+  const [one, lost] = firstFiles(null, 0);
+  expect(await takeAhead(one!)).toBeInstanceOf(ArrayBuffer);
+  expect(takeAhead(one!)).toBeNull();
+  expect(await takeAhead(lost!)).toBeNull();
 });
