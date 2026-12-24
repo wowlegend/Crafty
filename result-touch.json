@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1157,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.006,
+   "real": 20.303900000000024,
+   "did": {
+    "steps": 182,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 31.218,
+   "real": 16.34459999999998,
+   "did": {
+    "steps": 946,
+    "swings": 20,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 198
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 369,
+    "buttons": 34,
+    "panels": "Inventory FieldGuide BuildingTools QuestLog",
+    "falls": 0
+   },
+   "game": 245.025,
+   "real": 67.1635,
+   "did": {
+    "steps": 7425,
+    "metres": 1355
+   },
+   "said": [
+    "53s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 13.59,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
