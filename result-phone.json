@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 8.1545,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "32s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 33.132,
+   "real": 29.463,
+   "did": {
+    "steps": 1004,
+    "swings": 26,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 162
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 7,
+      "run": {
+       "page": 309,
+       "card": 802,
+       "cardMost": 802,
+       "models": 65
+      },
+      "dawn": {
+       "page": 286,
+       "card": 813,
+       "cardMost": 814,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 11,
+      "run": {
+       "page": 296,
+       "card": 846,
+       "cardMost": 847,
+       "models": 68
+      },
+      "dawn": {
+       "page": 292,
+       "card": 862,
+       "cardMost": 862,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 12,
+      "run": {
+       "page": 302,
+       "card": 902,
+       "cardMost": 905,
+       "models": 71
+      },
+      "dawn": {
+       "page": 296,
+       "card": 896,
+       "cardMost": 905,
+       "models": 71
+      }
+     }
+    ],
+    "most": 905,
+    "mobs": 16
+   },
+   "game": 895.62,
+   "real": 363.1121,
+   "did": {
+    "steps": 27140,
+    "swings": 444,
+    "casts": 51,
+    "dodges": 94,
+    "heavies": 6,
+    "roars": 9,
+    "jumps": 5,
+    "drinks": 7,
+    "falls": 1,
+    "metres": 6172
+   },
+   "said": [
+    "944s fell: {\"at\":[8.6,52.8,2.7],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":489,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 1.1 m\",\"zombie 1.6 m\",\"emberhusk 3.1 m\",\"zombie 3.3 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
