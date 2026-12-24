@@ -47,7 +47,7 @@ export function photograph(name: string, colour: boolean) {
   if (!t) {
     let here = () => {};
     arriving.set(name, new Promise<void>((done) => { here = done; }));
-    t = loader.load(`/surfaces/${name}.webp`, here, undefined, here);
+    t = loader.load(`/surfaces/${name}.avif`, here, undefined, here);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.anisotropy = 4;
