@@ -9,11 +9,11 @@ const cast = (m: THREE.Mesh, from: [number, number, number], to: [number, number
   return new THREE.Raycaster(a, d.clone().normalize(), 0, d.length()).intersectObject(m)[0]?.distance ?? null;
 };
 
-it('is made a little at a time before anybody is near, and once', () => {
+it('is made a little at a time before anybody is near, and once', async () => {
   const idle: (() => void)[] = [];
-  makeShapesAhead(skullShapes, (work) => idle.push(work));
+  makeShapesAhead(skullShapes, () => new Promise((go) => { idle.push(go); }));
   let slices = 0;
-  while (idle.length) { idle.shift()!(); slices++; }
+  while (idle.length) { idle.shift()!(); slices++; await new Promise((go) => { setTimeout(go); }); }
   expect(slices, 'whole, it stops the game for a third of a second').toBeGreaterThan(150);
   expect([face.slice(), walked.slice()], 'nothing is left for whoever comes near').toEqual([true, true]);
   const g = face.whole();

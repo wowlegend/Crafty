@@ -1,0 +1,48 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { spare, turn, worldSeen } from './turns.ts';
+
+let frames: ((at: number) => void)[] = [], now = 0;
+/** A frame `ms` after the last, and what its drawing leaves behind it. */
+const frame = async (ms = 16) => { now += ms; for (const f of frames.splice(0)) f(now); await vi.advanceTimersByTimeAsync(0); };
+
+describe('getting ready while the game is played', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    frames = []; now = 1000;
+    vi.stubGlobal('requestAnimationFrame', (f: (at: number) => void) => { frames.push(f); return frames.length; });
+    vi.stubGlobal('cancelAnimationFrame', () => { frames = []; });
+  });
+  afterEach(() => { worldSeen(null); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it('goes a piece to a frame, what is wanted before what can wait', async () => {
+    worldSeen(true);
+    const done: string[] = [];
+    void spare().then(() => done.push('stone'));
+    void turn().then(() => done.push('hero'));
+    void turn().then(() => done.push('wolf'));
+    const seen: string[] = [];
+    for (let i = 0; i < 12 && done.length < 3; i++) { await frame(); seen.push(done.join(' ')); }
+    expect(done).toEqual(['hero', 'wolf', 'stone']);
+    expect(seen.filter(Boolean).length, 'never two in one frame').toBeGreaterThanOrEqual(3);
+  });
+
+  it('leaves a frame free after a long one, and goes on where frames are always long', async () => {
+    worldSeen(true);
+    let made = 0;
+    void turn().then(() => { made++; });
+    await frame(100); expect(made).toBe(0);
+    await frame(100); expect(made).toBe(1);
+  });
+
+  it('holds nothing up before the world is drawn but what can wait, and goes on in a page nobody looks at', async () => {
+    worldSeen(false);
+    let hero = 0, stone = 0;
+    void turn().then(() => { hero++; });
+    void spare().then(() => { stone++; });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect([hero, stone]).toEqual([1, 0]);
+    worldSeen(true);
+    await vi.advanceTimersByTimeAsync(300); // no frame comes
+    expect(stone).toBe(1);
+  });
+});

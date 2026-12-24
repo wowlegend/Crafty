@@ -1,0 +1,45 @@
+// turns.ts: the game goes on getting ready for some twenty seconds after it is first seen, and a frame that meets three
+// pieces of that at once stands still. So each piece waits for its turn here: one to a frame, after that frame is drawn.
+//   turn    what is wanted as soon as it can be: a body, the hands. Before the world is seen nobody waits: it answers at once.
+//   spare   what can come a little later (the missions, a rock's shapes): after the world is seen, and after every `turn`.
+
+/** A page that draws no frames (another tab is in front) still gets ready, a piece at a time. */
+const UNDRAWN_MS = 250;
+/** A frame longer than this was carrying something already, so the next piece leaves one free after it. */
+const LONG_MS = 25;
+
+/** Null where no game was begun (a test, a tool): then nobody waits for anything. */
+let seen: boolean | null = null, going = false;
+const wanted: (() => void)[] = [], idle: (() => void)[] = [];
+
+function next() {
+  if (going || !seen || !(wanted.length || idle.length)) return;
+  going = true;
+  let before = 0, rested = false, frame = 0;
+  const serve = () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(undrawn);
+    going = false;
+    (wanted.shift() ?? idle.shift())?.();
+    next();
+  };
+  const undrawn = setTimeout(serve, UNDRAWN_MS);
+  const look = (at: number) => {
+    const long = at - before > LONG_MS;
+    before = at;
+    if (!long || rested) { clearTimeout(undrawn); setTimeout(serve, 0); return; } // past this frame's drawing
+    rested = true;
+    frame = requestAnimationFrame(look);
+  };
+  frame = requestAnimationFrame(look);
+}
+
+/** Whether the world has been drawn: from then on pieces wait for each other. */
+export function worldSeen(yes: boolean | null) {
+  seen = yes;
+  if (!yes) for (const go of wanted.splice(0)) go();
+  if (yes === null) for (const go of idle.splice(0)) go();
+  next();
+}
+export const turn = () => (seen ? new Promise<void>((go) => { wanted.push(go); next(); }) : Promise.resolve());
+export const spare = () => (seen === null ? Promise.resolve() : new Promise<void>((go) => { idle.push(go); next(); }));
