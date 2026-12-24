@@ -115,10 +115,7 @@ export const hero = (set: SetState, get: GetState) => ({
     const state = get();
     // A friendly battle costs nobody a real heart, nor does a filmed moment or a journey, and friends' world runs on behind the ending.
     if (!state.isAlive || state.sparring || state.missionShot || state.journey || state.endingPending) return;
-    if (state.isPlayerInvincible?.()) {
-      if (import.meta.env.DEV) console.log(`[i-frames] Damage ignored (source: ${source})`);
-      return;
-    }
+    if (state.isPlayerInvincible?.()) return;
 
     const now = Date.now();
     if (now - get()._spawnTime < 5000) return;
@@ -131,17 +128,10 @@ export const hero = (set: SetState, get: GetState) => ({
     if (through !== null) amount *= through;
     if (through === 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
 
-    const effective = state.getEffectiveAttributes();
-    const wound = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+    const wound = mitigateDamage(state.getEffectiveAttributes(), amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
     const finalDamage = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
     // All of it met the shield (powers/ward.ts).
     if (wound > 0 && finalDamage <= 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
-
-    if (import.meta.env.DEV) {
-      const armor = effective.armor || 0;
-      const dr = armor / (armor + 100);
-      console.log(`[hit] Player hit by ${source}: raw damage ${amount} -> mitigated to ${finalDamage} (Armor: ${armor}, DR: ${Math.round(dr * 100)}%)`);
-    }
 
     // From where the player is now: `playerPosition` is five times a second and in whole metres, which beside a monster is a hit from the
     // wrong side.

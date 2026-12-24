@@ -43,14 +43,14 @@ export interface GroundFields {
   getMobGroundLevel: Published<(x: number, z: number, land?: boolean) => number | null>;
   /** The floor under a mover whose feet are at `feet`: Infinity where the column is a wall to it, null with no ground yet. */
   getMobFloor: Published<(x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null>;
-  /** A number that goes up whenever any of that ground changes: a chunk lands or goes, a cell is placed (world/groundIndex.js rev). */
+  /** A number that goes up whenever any of that ground changes: a chunk lands or goes, a cell is placed (world/groundIndex.ts rev). */
   getGroundRev: Published<() => number>;
-  /** The loaded chunks by key, for the debug overlay. */
+  /** The loaded chunks by key, for scripts/perf/_page.mjs. */
   debugChunks: Record<string, unknown> | null;
   selectedBlock: BlockKey;
   buildingMode: BuildMode;
   /** Where the great ring stands in this world (world/ringSpot.ts). */
-  ringAt: import('../world/ringSpot.ts').RingSpot;
+  ringAt: RingSpot;
   /** The caves this world does without, for what was built where they would be (world/caves/where.ts clearOf). */
   cavesShut: readonly string[];
 }

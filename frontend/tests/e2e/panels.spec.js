@@ -4,11 +4,9 @@ import { bootDev, startPlayActive } from './_boot.js';
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// THE MENU BY REAL INPUT.
-//   desktop: Tab opens it on the gear, its strip reaches the powers, Tab closes it; J opens it on the quests and
-//     its strip reaches the feats; B opens Build; H opens the controls; E, M, U, L and Q open nothing. A fresh profile
-//     shows the controls card, and once H has opened the controls a reload does not.
-//   phone 390x844: the bag, by a real tap, opens the gear; a tab turns the page; Close ends it.
+// The menu by real input. A desktop: Tab opens it on the gear and closes it, J on the quests, its strip reaches the other pages, B opens Build, H the
+// controls, and E, M, U, L and Q nothing. A new player sees the card of the first keys, and not again once H has shown them all. A phone: a tap on
+// the bag opens the gear, a tab turns the page, Close ends it.
 
 const shown = (page, id) => page.getByTestId(id);
 const press = async (page, key) => { await startPlayActive(page); await page.keyboard.press(key); };
@@ -30,11 +28,7 @@ test.describe('desktop', () => {
       } catch { /* storage blocked */ }
     });
     await bootDev(page);
-    // THE CARD'S 30 S ARE THE PLAYER'S, NOT THE RUNNER'S. The card counts its time on screen from the first frame the
-    // HUD stands (ui/CombatInstructions.jsx), and on a slow runner startPlayActive's tier pin and input-gate hold can
-    // spend all of it: the card had folded before this spec looked (main fe41f021: no card in 20 s, twice; eda6433f:
-    // the hint already up). The card's spent time is set a minute back before play, so only how the fresh profile
-    // loads decides whether the card shows; the fold at 30 s is controls-panel-gates' subject, not this spec's.
+    // The card's half minute is the player's and not the machine's: a slow one spends all of it before this looks. So it is given a minute more.
     await page.evaluate(() => window.useGameStore.setState({ controlsCardMs: -60000 }));
     await startPlayActive(page);
     await begun(page);

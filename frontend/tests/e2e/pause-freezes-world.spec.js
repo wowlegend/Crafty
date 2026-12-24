@@ -2,30 +2,13 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { archetypeFor } from '../../src/game/mobArchetypes.js';
 
-// A PAUSED GAME HOLDS THE WORLD: a mob that is chasing you stops where it is, and a mob that is close enough to hit
-// you does not hit you, however long you stay paused; the moment you resume, it chases and strikes again. The pause is a
-// desktop ESC: the browser eats the keystroke while the pointer is locked, and what reaches the page is the unlock, a
-// `pointerlockchange` event, which the player's listener turns into setActive(false). Headless Chromium holds no lock, so
-// the spec delivers that event itself (or exits a lock it does hold): the listener and everything after it are the game's
-// own. The touch Pause button clears the same gate (touch-pause-gates.test.jsx) and nothing after the gate knows which one
-// did. The resume goes through the gate's own writer (the test bridge's forcePlay), where a granted lock also lands.
+// A paused game holds the world: the monster that chases you stops, and the one beside you does not strike, however long you stay; resumed, it chases
+// and strikes again. The pause is a desktop's Esc: the browser keeps the key and the page hears `pointerlockchange`, which the spec sends itself, since
+// headless Chromium holds no lock.
 //
-// TWO HOLDS, BECAUSE MOVEMENT AND STRIKES ARE SEPARATE CHANNELS. The first pause catches a zombie mid-chase, out of
-// its reach: its position and the world clock must not move. That hold says nothing about strikes, since a mob out of
-// reach cannot land one whether strikes are held or not. So the spec then lets the zombie close in and land a hit
-// (proof that, from where it stands, it can), refills the player, and pauses again with the zombie inside its melee
-// reach (the worker's own rule, game/mobSenses.js canReach, with the zombie's archetype range): health must not move.
-// A hit after that resume is the second control: the zombie could still strike, so the held health was the pause.
-//
-// HOW IT SAMPLES. Everything that decides a verdict is read inside the page, in one evaluate per hold: a host
-// round-trip on a loaded runner can take seconds, so host-side timing says nothing about which frames the pause
-// covered. A hold lasts PAUSE_MS of wall time AND at least MIN_FRAMES frames DRAWN BY THE GAME CANVAS (FrameCap's
-// counter, the R3F frames that ran the world's useFrames). A page requestAnimationFrame count would not do: it ticks
-// while the game draws nothing, and a game that drew nothing would also leave the mob still and the health whole.
-// Each verdict prints both counts, and the paused state itself (input dead, play started, alive) beside the subject,
-// so a failure names which gate was not held.
-//
-// Mutation-Proof: in commit trailers, not here (DECISIONS 2026-10-28 15c).
+// Two holds, because walking and striking are separate: one while the zombie is on its way, and one once it has struck, so that it could strike again.
+// A strike after the second is the proof that the pause held it. All that decides is read inside the page, and a hold lasts for a number of frames
+// that the game itself drew: one that drew nothing would keep the zombie still too.
 
 const PAUSE_MS = 5000;
 const MIN_FRAMES = 3;
@@ -34,10 +17,7 @@ const STRIKE_WAIT_MS = 60000; // how long an in-play zombie gets to land a hit
 const CHASE_M = 0.3; // how far the mob must travel for "it is chasing" to be a reading and not noise
 const HELD_M = 0.05; // drift a paused mob may show and still count as held (float noise, far under one step)
 const ZOMBIE = archetypeFor('zombie');
-// Far enough that the zombie is still on its way when the first pause lands. It covers 5 m in about 2.5 s at its
-// chase speed, and on a loaded runner the pause can take that long to reach the gate (two host round trips at a few
-// frames a second), which leaves it standing on the player with nothing left to chase.
-// Inside its aggro range (ZOMBIE.aggroRange), so it still pursues from the spawn.
+// Far enough that the zombie is still on its way when the first pause lands, however slow the machine, and near enough that it comes.
 const CHASER_M = 12;
 const ARRIVED_M = 0.5; // a mob this close has reached the player: the chase is over before the pause began
 
