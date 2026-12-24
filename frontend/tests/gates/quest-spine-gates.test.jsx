@@ -14,6 +14,9 @@ import { currentBeat } from '../../src/night/questSpine.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
 import { setNetRole } from '../../src/net/role.js';
+import { GameMethods } from '../../src/GameMethods.ts';
+import { makeTales } from '../../src/missions/secrets/tales.ts';
+import { seedClimate } from '../../src/world/climate.ts';
 
 /**
  * THE QUEST SPINE IN THE GAME (W3-B; plans/2026-10-28-crafty-brief-quest-spine.md). The Hearth's people tell the story
@@ -60,6 +63,21 @@ afterEach(() => {
 });
 
 describe('Pike gives the gate, and the story moves on through the talk verb', () => {
+  it('a beat of his that is still open keeps neither the start nor the end of his own story from the player', () => {
+    seedClimate(12345);
+    const tales = makeTales({ getState: useGameStore.getState, setState: useGameStore.setState, now: () => clock }, { found: () => 0, say() {}, sound() {}, once: () => true, later() {} });
+    GameMethods.mission = { use: () => false, tell: tales.talk };
+    useGameStore.setState({ questSpine: { index: 5, accepted: true, done: false } });
+    const step = () => { const said = talkTo('guide'), { mode, tale } = useGameStore.getState().spineCard; return [said, mode, tale, tales.tale('guide').n]; };
+    expect(step()).toEqual(['spine', 'offer', 'guide', 1]);
+    expect(step(), 'the dragon is still his to speak of').toEqual(['spine', 'wait', undefined, 1]);
+    const { missions } = useGameStore.getState();
+    useGameStore.setState({ missions: { ...missions, tales: { guide: { ...missions.tales.guide, n: 2 } } } });
+    expect(step()).toEqual(['spine', 'done', 'guide', 3]);
+    expect(step()).toEqual(['spine', 'wait', undefined, 3]);
+    delete GameMethods.mission;
+  });
+
   it('offer, take, a hostile slain, hand in: the gate is done and Mara is next', () => {
     expect(record()).toEqual({ index: 0, accepted: false, done: false });
     expect(talkTo('guide')).toBe('spine');

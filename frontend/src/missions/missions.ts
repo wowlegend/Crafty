@@ -143,7 +143,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
      *  Nothing else calls while they are in the middle of one. */
     mark() {
       const here = hereRun(), r = here?.record?.();
-      if (r?.seen && !r.done) return here?.mark?.() ?? null;
+      // The Rift is never done, and hangs over ground that leads to every other place.
+      if (r?.seen && !r.done && (here!.id !== 'rift' || here!.inside?.(me()))) return here!.mark?.() ?? null;
       for (const run of hereFirst()) { const m = known(run) ? run.mark?.() : null; if (m) return m; }
       return null;
     },

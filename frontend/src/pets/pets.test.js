@@ -5,6 +5,7 @@ import { MOUNTS, dismount, mount, rideEye, rideNow, rideSight, riding, stepRide 
 import { pet, resetPet, stepPet } from './petBrain.ts';
 import { PerspectiveCamera } from 'three';
 import { fightLook } from '../fight/fightView.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.js';
 import { floorInColumn } from '../game/mobFloor.js';
@@ -150,6 +151,17 @@ describe('keeping up with its player', () => {
     live(5, () => ({ x: 4, y: 2, z: 0 }));
     expect(pet.y).toBeCloseTo(2, 1);
     expect(Math.hypot(pet.x - 4, pet.z)).toBeLessThan(8);
+  });
+
+  it('is not on the sea bed under a player who sails, and is by them again ashore', () => {
+    column = () => [10];
+    start();
+    live(1, () => ({ x: 0, y: 10, z: 0 }));
+    GameMethods.ship = { aboard: () => true };
+    try { live(2, (t) => ({ x: 12 * t, y: 30, z: 0 })); } finally { delete GameMethods.ship; }
+    expect(pet.placed).toBe(false);
+    live(1, () => ({ x: 24, y: 10, z: 0 }));
+    expect(pet.placed && Math.hypot(pet.x - 24, pet.z)).toBeLessThan(5);
   });
 
   it('full-grown, it runs and halts at the side of a player seen from behind, out of the picture\'s own eye', () => {

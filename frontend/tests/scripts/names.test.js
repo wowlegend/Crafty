@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { fixtureGit } from './_isolatedGit.js';
-import { clean, EMAIL, mine, NAME, putRight } from '../../scripts/dev/names.mjs';
+import { clean, EMAIL, marked, mine, NAME, putRight } from '../../scripts/dev/names.mjs';
 
 describe('whose commits these are', () => {
   it('takes a tool\'s lines out of a message, and nothing else', () => {
@@ -11,6 +11,18 @@ describe('whose commits these are', () => {
     expect(clean('A\n\n\u{1F916} Generated with [Claude Code](https://claude.com/claude-code)\n')).toBe('A\n');
     const kept = 'Claude found it\n\nCo-Authored-By: A Friend <a@b.c>\nThe maps are generated with a seed.\n';
     expect(clean(kept)).toBe(kept);
+  });
+
+  it('says what made it in the last line, once, under a blank line or with the lines of its kind', () => {
+    expect(marked('Land #1: x', 'crafty train')).toBe('Land #1: x\n\nMade-by: crafty train\n');
+    expect(marked('look: warmer\n', 'cloud session')).toBe('look: warmer\n\nMade-by: cloud session\n');
+    expect(marked('A\n\nIt bends.\n\nCo-Authored-By: A Friend <a@b.c>\n', 'cloud session')).toBe('A\n\nIt bends.\n\nCo-Authored-By: A Friend <a@b.c>\nMade-by: cloud session\n');
+    expect(marked('voil\u00c3\u00a0\n', 'cloud session')).toBe('voil\u00c3\u00a0\n\nMade-by: cloud session\n'); // an \u00e0 as its two bytes
+    const said = 'A\n\nMade-by: crafty train\n';
+    expect(marked(said, 'cloud session')).toBe(said);
+    expect(marked('A\n', '')).toBe('A\n');
+    const by = (name) => mine(`tree a\nauthor ${name} <x@y.z> 1 +0000\ncommitter ${name} <x@y.z> 1 +0000\n\nA\n`).split('\n').slice(4).join('\n');
+    expect(['Claude', 'crafty train', 'dependabot[bot]'].map(by)).toEqual(['A\n\nMade-by: cloud session\n', 'A\n\nMade-by: crafty train\n', 'A\n']);
   });
 
   it('leaves a commit alone when it is his already, with its signature', () => {

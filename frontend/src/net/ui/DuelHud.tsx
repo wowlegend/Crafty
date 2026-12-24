@@ -32,6 +32,8 @@ export function DuelHud({ keys }: { keys: boolean }) {
   const d = useGameStore((s) => s.duel);
   const locale = useGameStore((s) => s.locale);
   const { friends, card } = useCoop();
+  const [met] = useState(() => new Map<PlayerId, (typeof friends)[number]>()); // whoever wins and goes home at once is named still
+  for (const f of friends) met.set(f.id, f);
   const [, beat] = useState(0);
   const live = !!d;
   useEffect(() => {
@@ -42,7 +44,7 @@ export function DuelHud({ keys }: { keys: boolean }) {
   if (!d) return null;
 
   const self = me();
-  const who = (id: PlayerId) => (id === self.id ? card : friends.find((f) => f.id === id)) ?? card;
+  const who = (id: PlayerId) => (id === self.id ? card : met.get(id)) ?? card;
   const name = (id: PlayerId) => nameText(who(id).name, locale);
 
   if (d.phase === 'ask') {
