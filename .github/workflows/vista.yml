@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [packed]
+        what: [small]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -116,6 +116,7 @@ jobs:
           places=field,open,jungle,lane
           case $what in
             tear) node scripts/vista/tree-check.mjs ../vista-out ;;
+            small) node scripts/perf/card-parts.mjs --search '&grass=small' --screens phone --tiers med --places $places,night --rounds 3 --cases 'thick grass,its choosing,its marking,its drawing,its leaves' ;;
             packed) node scripts/vista/packed.mjs ../vista-out ;;
             passes) node scripts/perf/card-parts.mjs --by-pass --screens phone,laptop --tiers med,high --places field --rounds 3 ;;
             grass-night) node scripts/perf/card-parts.mjs --screens phone,laptop --tiers med --places night --rounds 3 --cases 'thick grass,no grass,its choosing,its marking,its drawing,its leaves' ;;

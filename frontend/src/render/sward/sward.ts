@@ -10,7 +10,7 @@ import { wind } from '../wind.ts';
 import { crowns, TWIG_ROOM } from './crowns.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
-import { CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
+import { CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, SMALL, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
 import { skyFrameRef } from '../mood.ts';
 import { sightline } from '../seeThrough.ts';
 import { askAgain } from '../../utils/askAgain.ts';
@@ -21,7 +21,7 @@ type Backend = { device: GPUDevice; get(t: object): { texture: GPUTexture } };
 const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, INDEX = 0x10; // GPUBufferUsage, which a page without WebGPU does not have
 
 /** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.js). */
-export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { reach: 21, end: 62, least: 1.35 } };
+export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { ...(SMALL ? { reach: 16, end: 44 } : { reach: 21, end: 62 }), least: 1.35 } };
 
 /** Which fields a draw takes: all, or for the price of a part of it only the leaves, none, or all with no point of theirs filled in. */
 const DRAWS: Record<'draw' | 'empty' | 'points' | 'leaves', [number, number]> = { draw: [0, 2], empty: [0, 0], points: [0, 2], leaves: [1, 2] };

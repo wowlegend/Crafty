@@ -3,11 +3,14 @@ import { COVER_SIZE } from '../coverMap.ts';
 import { BEND_SLOTS } from '../../game/grassBend.ts';
 import { WAKE } from '../grassPatch.ts';
 
+/** On a phone or a tablet, whose browser closes a page that holds too much, the lists are as long as its smaller view needs: 16 MB in place of 24.
+ *  `?grass=small` has it so anywhere. */
+export const SMALL = (globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false) || /[?&]grass=small/.test(globalThis.location?.search ?? '') || (globalThis as { __smallGrass?: boolean }).__smallGrass === true;
 /** Metres between tufts, and how many a side the field round the eye holds; two layers of them, the tall and what fills in at its foot, and round both a
  *  field of wider tufts further apart. */
-export const CELL = 0.36, FAR_CELL = 0.9, SIDE = 128, LAYERS = 3, SLOTS = SIDE * SIDE * LAYERS;
+export const CELL = 0.36, FAR_CELL = 0.9, SIDE = SMALL ? 96 : 128, LAYERS = 3, SLOTS = SIDE * SIDE * LAYERS;
 /** Blades a word of bits, words a tuft, blades an instance, the most blades one level of detail draws, the most tufts in sight. */
-export const WORDS = 25, GROUP = 256, ROOM = 1 << 17, MOST = 12288;
+export const WORDS = 25, GROUP = 256, ROOM = SMALL ? 1 << 16 : 1 << 17, MOST = SMALL ? 8192 : 12288;
 /** The levels of detail: rows up the blade, points across a row, and how much wider it is drawn for the area fewer rows leave out. */
 export const LODS = [[6, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
 export const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
