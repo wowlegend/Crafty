@@ -1,0 +1,44 @@
+ok   saves-tower-deck (8 s in 21) a page closed on the watchtower's deck opens with the hero up there, not on the ground under it
+ok   saves-bell-hall (17 s in 43) a page closed in the Sunken Bell's hall, twelve metres on from the last thing that was saved, opens right there, with the water where it was
+ok   saves-tower-turned (8 s in 33) a page closed in the Upside-Down Tower once it stands the other way up opens in the same room of the same tower
+ok   saves-rift-island (8 s in 27) a page closed on the Ember Rift's island opens up there, and the hero can walk about on it
+ok   saves-warden-again (7 s in 29) a page closed in the middle of the Warden's fight opens on one Warden, whole, and a hero who can move
+ok   saves-film-cut (7 s in 23) a page closed in the middle of a mission's film opens on the game: no film, no bars, and the hero can walk
+ok   saves-dead-in-hall (6 s in 14) who falls in a mission's hall and closes the page on the death screen wakes at its door, where Rise stands them, alive and whole
+       10s fell: {"at":[-170.5,41,-65.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.bars","local":[0.5,10.1,-13.5],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   saves-dead-by-lantern (6 s in 9) who falls beside a lantern far from home and closes the page on the death screen wakes by the lantern, not at home
+       10s fell: {"at":[131.5,47.7,83.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   saves-falling (5 s in 8) a page closed in a fall from forty metres opens with the hero over the same place, and they come down alive
+ok   saves-swimming (13 s in 12) a page closed out in the sea opens with the hero swimming in the same place, and nobody drowns
+ok   saves-bull-wades (13 s in 13) a page closed as a beast that stands in the shallows opens on a person who stands or swims there, and lives
+ok   saves-three-kilometres (6 s in 6) a world left three kilometres from home opens there, on its ground
+ok   saves-loot-left-lying (7 s in 9) what a monster dropped far off is the player's though the page closes before they pick it up
+BAD  saves-flask-and-health (4 s in 5) the last potion drunk and the page closed at once: the health is kept and the flask is gone {"health":266}
+::error title=saves-flask-and-health (touch)::potions left: 1, not 0
+ok   saves-flame-at-half (6 s in 7) the Hearth a siege has brought to half its flame is no better for closing the page, and the siege goes on
+ok   saves-seven-once-a-day (7 s in 9) the seven stands take the blow that would kill once a day, and closing the page is no new day
+       6s fell: {"at":[131.5,47.7,83.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   saves-blood-moon (5 s in 7) a page closed under a blood moon opens under the same one, with what was won in it still counted
+ok   saves-felled-stays-down (8 s in 9) where a tree was felled and something built, there is no tree after the page was closed and opened
+ok   saves-first-chest-once (17 s in 15) the first chest by the road is heard as it opens, pays, and is not there again after the page was closed
+ok   saves-worn-behind-a-page (9 s in 3) a helmet put on in the bag is saved while the bag is still open and the world stands
+       10s fell: {"at":[5.4,50.3,18.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["skitterling 5 m"],"panel":[]}
+ok   saves-never-six-seconds-old (21 s in 6) a page that dies without a word loses six seconds at the most: the save has where the hero was a moment ago {"worst":5.5}
+       19s fell: {"at":[131.5,47.7,83.5],"health":"410/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   saves-big-world-no-hitch (3 s in 3) saving a world with fifty thousand cells built holds the picture for less than an eighth of a second {"ms":9}
+       39s fell: {"at":[87.9,46.1,65.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   saves-too-big-for-a-link (2 s in 2) a world too big for a link is offered as a file, and no half of one is copied
+       42s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ODD  saves-no-room-is-said (23 s in 13) with no room left to save, a crate bought behind a page is followed by the warning once the game is in sight again; and after the page was closed neither the coins nor the weapon changed alone
+::warning title=saves-no-room-is-said (touch)::nothing said that the game cannot be saved: not a word
+ok   saves-another-tab-went-on (3 s in 4) a second tab played this world on: this one says so, writes nothing over it, and its button opens the newer save
+ok   saves-settings-of-two-tabs (3 s in 3) a game muted in a second tab stays muted though the look speed is changed in this older one
+       6s fell: {"at":[131.3,48.7,77.4],"health":"410/410","alive":false,"level":12,"coins":777,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   saves-settings-kept (11 s in 11) muted, in Chinese, with calm motion and through the hero's own eyes: all of it is so when the page is opened again
+ok   saves-new-world-is-new (2 s in 3) a new world, made under Worlds with whatever is in the hands: nothing of the old one is in it, the old one is kept as it was left, and the settings stay
+ok   saves-go-to-another (2 s in 3) of sixteen worlds the one in play comes first, the last can be reached and opened, and the one that was left is saved as it was
+ok   saves-last-one-deleted (0 s in 0) the only world deleted leads to a title that offers a first adventure, which begins, and nothing of the old one is written back
+ok   saves-win-again-no-room (15 s in 10) the game won and no room left: Live it again says that nothing could be saved, nothing is thrown away, and the player goes on where they are
+       4s fell: {"at":[0,53,0],"health":"170/170","alive":false,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+corners of saves (touch): 29 of 31 as they should be, 1 bad, 0 known, 1 wrong once, in 14.8 min
