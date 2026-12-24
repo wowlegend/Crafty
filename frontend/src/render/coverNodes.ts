@@ -7,12 +7,10 @@ import * as THREE from 'three';
 import { cloudShadeNode, landGradeNode } from './landNodes.ts';
 import { COVER_SIZE, type CoverMap } from './coverMap.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
-import { activeTerrainMaterial } from '../world/terrainMaterial.ts';
-import { moodRef, sunDirRef, cloudCoverRef } from './mood.ts';
+import { moodRef, sunDirRef, cloudCoverRef, landClock } from './mood.ts';
 import { looksBack } from './windNode.ts';
 
 // What grass, flowers, leaves and stones share: how they read the ground they stand on, and how light falls on them.
-// WebGPU path only (render/webgpuRenderer.ts), so three's node build stays out of the boot bundle.
 
 /** Reads the loaded chunks' cover (render/coverMap.ts) at a world (x, z), in the vertex stage. */
 export function coverReader(textures: CoverMap['textures']) {
@@ -52,8 +50,7 @@ export const groundNormal = (shape: Vec4) => {
 const live = (value: number, read: () => number) => uniform(value).onFrameUpdate(read);
 const sun = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, self) => { self.value.copy(sunDirRef.current); });
 const cover = live(0, () => cloudCoverRef.current);
-// The land's own cloud clock, so a cloud's shadow crosses the grass and the ground under it as one.
-const time = live(0, () => activeTerrainMaterial().userData.shader?.uniforms.uTime.value ?? 0);
+const time = live(0, () => landClock.current);
 const mood = live(0, () => moodRef.current);
 
 /** The night's share, 0 by day to 1 once the sun is down. */

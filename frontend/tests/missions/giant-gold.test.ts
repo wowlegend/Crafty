@@ -7,7 +7,7 @@ import { makeGold } from '../../src/missions/giant/gold.ts';
 
 const file = () => { const b = gunzipSync(readFileSync('src/missions/giant/model/gold.bin.gz')); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 const make = () => { const bone = new THREE.Bone(); return makeGold(file(), new THREE.Skeleton([bone]), () => 0); };
-const fronts = (g: Awaited<ReturnType<typeof make>>) => ((g.mesh.material as THREE.ShaderMaterial).uniforms.front!.value as THREE.Vector4).toArray();
+const fronts = (g: Awaited<ReturnType<typeof make>>) => g.look.front.value.toArray();
 
 describe('gold in the giant\'s cracks', () => {
   it('is a net on the shell and both claws, with a share for every crystal', async () => {
@@ -34,7 +34,7 @@ describe('gold in the giant\'s cracks', () => {
   });
 
   it('is brightest in full sun and never goes out by night', async () => {
-    const g = await make(), level = () => (g.mesh.material as THREE.ShaderMaterial).uniforms.level!.value as number;
+    const g = await make(), level = () => g.look.level.value;
     g.light({ ...makeSkyFrame(), keyIntensity: 3.2, hemiIntensity: 1 }, 0, 0);
     const noon = level();
     g.light({ ...makeSkyFrame(), keyIntensity: 0.4, hemiIntensity: 0.3 }, 0, 0);

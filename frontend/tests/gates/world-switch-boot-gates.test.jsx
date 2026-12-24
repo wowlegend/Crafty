@@ -42,9 +42,9 @@ const BOSS_HIDE = bossHide(1);
  */
 
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
-vi.mock('../../src/render/postChain.jsx', () => ({}));
 // The 3D world, stood in: it records the dragon props, and it runs, so its first frame takes back the boot's attempt
 // (systems/BootSettle.jsx).
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({
   GameScene: (p) => {
     globalThis.__scene = { active: p.bossActive, tier: p.bossTier };
@@ -58,7 +58,7 @@ vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
-vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
+vi.mock('../../src/dragon/loader.ts', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
@@ -73,7 +73,7 @@ vi.mock('../../src/game/pageReload.js', () => ({
 }));
 
 const AUTOSAVE_MS = 5000; // App.jsx's delay
-const POLL_MS = 1600; // the dragon's arrival poll runs every 1500 ms (world/bossSystem.js)
+const POLL_MS = 1600; // the dragon's arrival poll runs every 1500 ms (dragon/encounter.ts)
 const advance = (ms) => act(() => { vi.advanceTimersByTime(ms); });
 const lair = blightHeartSite();
 
@@ -135,7 +135,7 @@ describe('the context-loss resume keeps the world it saved', () => {
       const played = { quest: quest(p.S().questState), boss: { ...storeBoss(p.S()), active: false } }; // a loaded world has the dragon at its lair
       expect(played.quest.kills, 'SETUP: the kills never reached the quest log').toBe(12);
       expect(played.quest.completed.length, 'SETUP: no quest completed').toBeGreaterThan(0);
-      act(() => { p.S().setIsWebGLContextLost(true); });
+      act(() => { p.S().setGraphicsLost(true); });
       fireEvent.click(screen.getByTestId('context-loss-resume'));
       expect(globalThis.__reloads, 'the tap did not reload').toHaveLength(1);
       const id = p.S()._sessionWorldId; // the tap's save minted the slot
@@ -172,7 +172,7 @@ describe('the context-loss resume keeps the world it saved', () => {
     p.unload();
     p = await pageLoad();
     expect(p.S().coins, 'SETUP: New World did not boot a fresh world').toBe(0);
-    act(() => { p.S().setIsWebGLContextLost(true); });
+    act(() => { p.S().setGraphicsLost(true); });
     const reloads = globalThis.__reloads.length;
     fireEvent.click(screen.getByTestId('title-start'));
     expect(globalThis.__reloads.length, 'the tap did not reload').toBe(reloads + 1);

@@ -5,33 +5,18 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { writeWorld } from '../../src/game/worldSaves.js';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
-import { recoverFromContextLoss, whenDrawnAgain, onContextLost, onContextRestored, onDeviceLost } from '../../src/game/contextRecovery.js';
+import { recoverFromContextLoss, whenDrawnAgain, onDeviceLost } from '../../src/game/contextRecovery.js';
 import { bootWorld, takeBootNote, BOOT_ATTEMPT_KEY, BOOT_NOTE_KEY } from '../../src/game/worldBoot.js';
 import { listWorlds, readWorld } from '../../src/game/worldSaves.js';
-import { shadowWorldEpoch } from '../../src/render/shadowSchedule.js';
 import { resolveResumeSpawn, RESUME_PROBE_MAX_SEC, SPAWN_PROBE_MAX_SEC } from '../../src/game/spawnPlacement.js';
 import { voxelIndex } from '../../src/world/chunkLayout.js';
 import { DEEP_FLOOR } from '../../src/world/oceanProfile.js';
 
 /**
- * A LOST WEBGL CONTEXT HAS A WAY BACK (plan 2026-10-27-crafty-steady-cool, item e; masterpiece 0f).
- *
- * GameScene marked the store's isWebGLContextLost on `webglcontextlost`, and nothing read it (grep: one writer, zero
- * readers). On an iPad that drops the context under memory pressure, the player got a black canvas under a live HUD.
- * Now a panel derived from that flag offers one tap: save, leave the tab's note, reload, and the boot (game/worldBoot.js,
- * before the first render) loads the noted world. This renders the real panel against the real store and drives the
- * real recovery and the real boot.
- * BLIND SPOT: that GameScene's listeners set the flag on a real context loss, and that the reload lands in the world,
- * are the e2e's (tests/e2e/context-loss.spec.js, WEBGL_lose_context).
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/ui/ContextLossPanel.jsx, src/game/contextRecovery.js and
- * src/game/worldBoot.js, receipts in the commit:
- *   L1 the panel ignores the flag (never shows)                     -> RED expected
- *   L2 plausible-wrong: reload BEFORE the save                      -> RED expected (save precedes reload)
- *   L3 the note is not written                                      -> RED expected
- *   L4 plausible-wrong: the note is read but never removed          -> RED expected (a second boot loads it again)
- *   L5 the boot ignores the note                                    -> RED expected
- *   L0 identity (a comment edit)                                    -> must SURVIVE
+ * LOST GRAPHICS HAVE A WAY BACK. The world waits while a new device opens and goes on by itself (game/contextRecovery.ts onDeviceLost); where none is to
+ * be had, a panel offers one tap: save, leave the tab's note, reload, and the boot (game/worldBoot.ts, before the first render) loads the noted world,
+ * its blocks and the place where the player stood. The real panel against the real store, the real recovery and the real boot; that a real loss gets
+ * here is the play test's (tests/e2e/graphics-lost.spec.js).
  */
 const memoryStorage = () => {
   const m = new Map();
@@ -41,7 +26,7 @@ const memoryStorage = () => {
 beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
-  useGameStore.setState({ isWebGLContextLost: false });
+  useGameStore.setState({ graphicsLost: false });
 });
 afterEach(cleanup);
 
@@ -49,7 +34,7 @@ describe('the panel is derived from the store flag', () => {
   it('hidden while the context is fine; shown, with the localised copy, once it is lost', () => {
     render(<ContextLossPanel reload={() => {}} />);
     expect(screen.queryByTestId('context-loss-panel'), 'the panel showed with a healthy context').toBeNull();
-    useGameStore.setState({ isWebGLContextLost: true });
+    useGameStore.setState({ graphicsLost: true });
     cleanup();
     render(<ContextLossPanel reload={() => {}} />);
     const panel = screen.getByTestId('context-loss-panel');
@@ -62,7 +47,7 @@ describe('the panel is derived from the store flag', () => {
     const order = [];
     const save = vi.fn(() => { order.push('save'); useGameStore.setState({ _sessionWorldId: 'local_abc' }); });
     useGameStore.setState({
-      isWebGLContextLost: true,
+      graphicsLost: true,
       gameStarted: true,
       _sessionWorldId: null,
       saveActiveWorld: save,
@@ -116,28 +101,8 @@ describe('the note resumes the world at boot, once', () => {
   });
 });
 
-/**
- * THE PANEL IS CLICKABLE, AND A LOSS ON THE TITLE SAVES NOTHING (review 2026-10-27, steady-cool LOW 5). A desktop player
- * whose pointer is locked cannot click anything: the loss now releases the lock. And before Start there is no world in
- * play — a save there minted a slot from the title's untouched state, and the breadcrumb resumed it.
- * BLIND SPOT: that GameScene's listener calls onContextLost; a headless page refuses pointer lock, so no e2e can see it.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/game/contextRecovery.js, one batch, receipts in the commit:
- *   P1 the loss never releases the lock                                -> RED expected
- *   P2 plausible-wrong: a loss before Start still saves                -> RED expected
- *   P3 plausible-wrong: a loss before Start neither saves nor reloads  -> RED expected
- *   P0 identity (a comment edit)                                       -> must SURVIVE
- */
-describe('the loss releases the pointer; a loss before Start only reloads', () => {
-  it('a locked pointer is released, an unlocked one (touch, or the title) is left alone; the loss is marked either way', () => {
-    for (const locked of [true, false]) {
-      const doc = { pointerLockElement: locked ? {} : null, exitPointerLock: vi.fn() };
-      const setLost = vi.fn();
-      onContextLost({ setLost, doc });
-      expect(setLost).toHaveBeenCalledWith(true);
-      expect(doc.exitPointerLock, `locked ${locked}`).toHaveBeenCalledTimes(locked ? 1 : 0);
-    }
-  });
+/** A LOSS ON THE TITLE SAVES NOTHING: before Start there is no world in play, and a save there once minted a slot from the title's untouched state. */
+describe('a loss before Start only reloads', () => {
   it('before Start: no save, and the note brings the tab back to what its title showed', () => {
     const s = memoryStorage();
     const st = { saveActiveWorld: vi.fn(), playerPosition: { x: 1, y: 2, z: 3 }, _sessionWorldId: null, gameStarted: false };
@@ -159,104 +124,6 @@ describe('the loss releases the pointer; a loss before Start only reloads', () =
     const played = { ...st, gameStarted: true, _sessionWorldId: 'w' };
     recoverFromContextLoss({ getState: () => played, storage: s, reload });
     expect(played.saveActiveWorld).toHaveBeenCalledTimes(1);
-  });
-});
-
-/**
- * THE RESUMED WORLD IS THE ONE THAT WAS PLAYED: ITS BLOCKS AND WHERE THE PLAYER STOOD (review 2026-10-27, steady-cool
- * HIGH 2). The resume loads the save at App mount, before the Canvas's children exist: loadWorldData sent the block
- * edits to the terrain worker only `if (state.terrainWorker)` — null then — so they were dropped, and the boot spawn
- * always landed on the origin column. The e2e checked coins only, and passed. Now the edits wait for the worker's
- * publication (store setTerrainWorker) and the spawn reads a one-shot resumeSpawn (game/spawnPlacement.js).
- * BLIND SPOT: that Terrain publishes THROUGH setTerrainWorker and that the Player's spawn reads resumeSpawn are the e2e's
- * (tests/e2e/context-loss.spec.js: a placed block's collider and the player's column after the reload).
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, one batch, receipts in the commit:
- *   R1 setTerrainWorker never delivers pending edits                         -> RED expected
- *   R2 loadWorldData never marks its edits pending                           -> RED expected
- *   R3 plausible-wrong: the delivery leaves the edits pending (sent twice)   -> RED expected
- *   R4 plausible-wrong: the resume spawn places before its column loaded     -> RED expected
- *   R5 plausible-wrong: the resume spawn places at the probe height          -> RED expected
- *   R6 the boot resume never sets resumeSpawn                                -> RED expected
- *   R0 identity (a comment edit in spawnPlacement.js)                        -> must SURVIVE
- */
-/**
- * A RESTORE CLEARS THE PANEL ONLY ONCE THE WORLD HAS BEEN DRAWN AGAIN (review 2026-10-27, steady-cool MED 3). The e2e's
- * old "draws again" check counted frame-loop callbacks, which keep running while the context is lost, so it could not
- * fail; it now reads pixels. Here: the gate GameScene's restore handler passes the flag through, on a hand-cranked rAF.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/game/contextRecovery.js, one batch, receipts in the commit:
- *   D1 onDrawn at once (no wait for a frame)                                       -> RED expected
- *   D2 plausible-wrong: compares the frame number only (three re-creates gl.info)  -> RED expected (never clears)
- *   D3 plausible-wrong: a re-created gl.info counts as drawn by itself             -> RED expected
- *   D0 identity (a comment edit)                                                   -> must SURVIVE
- */
-describe('whenDrawnAgain: the restore is believed once three has rendered since', () => {
-  const crank = () => {
-    let q = [];
-    return { raf: (fn) => q.push(fn), flush: () => { const run = q; q = []; run.forEach((fn) => fn()); } };
-  };
-  it('three\'s handler ran first (gl.info already fresh at 0): not before its first render, then once', () => {
-    const gl = { info: { render: { frame: 0 } } };
-    const onDrawn = vi.fn();
-    const r = crank();
-    whenDrawnAgain(gl, onDrawn, r.raf);
-    r.flush(); r.flush();
-    expect(onDrawn, 'cleared with nothing drawn since the restore').not.toHaveBeenCalled();
-    gl.info.render.frame = 1;
-    r.flush(); r.flush();
-    expect(onDrawn).toHaveBeenCalledTimes(1);
-  });
-  it('ours ran first (the old gl.info, mid-count): the fresh one three installs counts from 0', () => {
-    const gl = { info: { render: { frame: 512 } } };
-    const onDrawn = vi.fn();
-    const r = crank();
-    whenDrawnAgain(gl, onDrawn, r.raf);
-    gl.info = { render: { frame: 0 } }; // three's initGLContext on the same event
-    r.flush();
-    expect(onDrawn, 'a re-created counter at 0 was read as a frame drawn').not.toHaveBeenCalled();
-    gl.info.render.frame = 1;
-    r.flush();
-    expect(onDrawn, 'the first frame on the fresh counter was not seen').toHaveBeenCalledTimes(1);
-  });
-});
-
-/**
- * A RESTORE ASKS FOR THE SUN'S SHADOW AGAIN (review 2026-10-27, steady-cool LOW 6). The shadow map renders on demand
- * (render/shadowSchedule.js) and comes back EMPTY after a restore; with a still camera and nothing moving, nothing asked
- * for one. GameScene's restore handler is onContextRestored: it bumps the world epoch the schedule renders on, then waits
- * for a drawn frame to clear the loss.
- * BLIND SPOT: that the bumped epoch reaches a shadow render is Atmosphere's schedule (tests/gates/shadow-schedule-gates).
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/game/contextRecovery.js, one batch, receipts in the commit:
- *   S1 the restore never asks for a shadow render              -> RED expected
- *   S2 plausible-wrong: the loss cleared before a frame is drawn -> RED expected
- *   S0 identity (a comment edit)                               -> must SURVIVE
- */
-describe('onContextRestored: a shadow render is asked for, and the loss clears on a drawn frame', () => {
-  it('bumps the shadow world epoch once, at the restore; clears the loss only after three renders', () => {
-    const gl = { info: { render: { frame: 0 } } };
-    const setLost = vi.fn();
-    const q = [];
-    const e0 = shadowWorldEpoch();
-    onContextRestored(gl, { setLost, raf: (fn) => q.push(fn) });
-    expect(shadowWorldEpoch() - e0, 'the restore did not ask for a shadow render').toBe(1);
-    q.shift()();
-    expect(setLost, 'the loss cleared before anything was drawn').not.toHaveBeenCalled();
-    gl.info.render.frame = 3;
-    q.shift()();
-    expect(setLost).toHaveBeenCalledWith(false);
-  });
-
-  // three's WebGPURenderer does not come back from a lost device: a restore must leave the panel's reload in place.
-  it('under a WebGPURenderer, a restore leaves the loss up however many frames are counted', () => {
-    const gl = { isWebGPURenderer: true, info: { render: { frame: 0 } } };
-    const setLost = vi.fn();
-    const q = [];
-    onContextRestored(gl, { setLost, raf: (fn) => q.push(fn) });
-    gl.info.render.frame = 3;
-    while (q.length) q.shift()();
-    expect(setLost, 'the loss cleared under a renderer that will not draw again').not.toHaveBeenCalled();
   });
 });
 
@@ -355,16 +222,16 @@ describe('a lost WebGPU device comes back without a press', () => {
     const { gl, raf } = drawing(), d = doc();
     let seen;
     const back = await onDeviceLost({ gl, raf, doc: d, now: () => 1e6, getState, reopen: async () => {
-      const { isWebGLContextLost, graphicsReturning } = getState();
-      seen = { isWebGLContextLost, graphicsReturning };
+      const { graphicsLost, graphicsReturning } = getState();
+      seen = { graphicsLost, graphicsReturning };
       cleanup();
       render(<ContextLossPanel reload={() => {}} />);
       expect(screen.getByTestId('graphics-returning').querySelector('button'), 'a wait that asks for a press').toBeNull();
       return true;
     } });
     expect(back).toBe(true);
-    expect(seen).toEqual({ isWebGLContextLost: true, graphicsReturning: true });
-    expect(getState()).toMatchObject({ isWebGLContextLost: false, graphicsReturning: false, qualityTier: 'med' });
+    expect(seen).toEqual({ graphicsLost: true, graphicsReturning: true });
+    expect(getState()).toMatchObject({ graphicsLost: false, graphicsReturning: false, qualityTier: 'med' });
     expect(gl.info.render.calls, 'the world showed before it was drawn').toBeGreaterThan(10);
     expect(d.exitPointerLock).not.toHaveBeenCalled();
   });
@@ -374,9 +241,9 @@ describe('a lost WebGPU device comes back without a press', () => {
     expect(await onDeviceLost({ gl, raf, doc: d, now: () => 1e6 + 5000, getState, reopen })).toBe(false);
     expect(reopen, 'a device lost seconds ago was opened again').not.toHaveBeenCalled();
     expect(d.exitPointerLock).toHaveBeenCalled();
-    getState().setIsWebGLContextLost(false);
+    getState().setGraphicsLost(false);
     expect(await onDeviceLost({ gl, raf, doc: doc(), now: () => 9e6, getState, reopen: async () => false })).toBe(false);
-    expect(getState()).toMatchObject({ isWebGLContextLost: true, graphicsReturning: false });
+    expect(getState()).toMatchObject({ graphicsLost: true, graphicsReturning: false });
   });
 
   it('offers the panel when the new device goes before the world is drawn again', async () => {
@@ -389,6 +256,6 @@ describe('a lost WebGPU device comes back without a press', () => {
     await Promise.resolve();
     expect(getState().graphicsReturning).toBe(true);
     expect(await onDeviceLost({ gl, raf: () => {}, doc: doc(), now: () => 20e6 + 900, getState, reopen: vi.fn() })).toBe(false);
-    expect(getState(), 'the panel waits for good, with nothing to press').toMatchObject({ isWebGLContextLost: true, graphicsReturning: false });
+    expect(getState(), 'the panel waits for good, with nothing to press').toMatchObject({ graphicsLost: true, graphicsReturning: false });
   });
 });

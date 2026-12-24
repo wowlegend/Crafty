@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBossCombat } from './bossCombat.js';
-import { flyDragon, LANDED_Y } from './dragonFlight.js';
+import { flyDragon, LANDED_Y } from '../dragon/flight.ts';
 import { perfectDodgeTargets } from './perfectDodge.js';
 import { barrageMarks, breathLands, CORE_MOVES, CRASH_MS, DRAGON_MOVES, dragonCtx, FALLEN_MS, lavaBurns, roarFalloff, stepDragon, windUp } from './dragonMoves.js';
 

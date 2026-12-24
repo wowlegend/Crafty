@@ -1,6 +1,5 @@
-// grassVariation.ts — the deterministic per-cell hash the meadow (world/meadow.js) draws its clumps' placement and
-// tint from. A function of the world (x, z) only: no RNG, no clock, no allocation order, so a picture of the
-// meadow is the same on every run.
+// grassVariation.ts: the per-cell hash that places what stands on the land (world/coverProps.ts). A function of the world (x, z) only: no RNG, no
+// clock, no allocation order, so the land is the same on every run.
 
 /**
  * Deterministic integer hash of a lattice cell, in [0, 1).
@@ -10,7 +9,7 @@
  *   - the world spans negative and positive coordinates, and the sin-hash returns a NEGATIVE value for
  *     half of them in JS (`%` keeps the dividend's sign);
  *   - `x` and `z` get different multipliers, so hash01(a,b) !== hash01(b,a). A symmetric hash is
- *     constant along a diagonal, which reads as bands across the meadow.
+ *     constant along a diagonal, which reads as bands across the land.
  *
  * `x` and `z` are whole cells; `salt` selects a channel, so two draws from one cell are not the same number.
  */

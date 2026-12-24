@@ -17,7 +17,6 @@ import type { Tier } from './tierGovernor.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
 import { TIERS } from './quality.ts';
 import { PiecePool, drawPiece } from './pieces.ts';
-import { drawsPieces } from './quickDraws.ts';
 
 // The flowers, bushes, stones and the rest, drawn: each kind has a near and a far model, all in one pool, and their lists are
 // rebuilt only when the eye has moved or turned enough to matter or a chunk has come or gone (render/propLists.ts).
@@ -106,7 +105,7 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
     const tier = useGameStore.getState().qualityTier;
     camera.getWorldDirection(_ahead);
     const shown = isShown();
-    if (drawsPieces && crowns.due && thickOn(tier)) models.makeLeafy();
+    if (crowns.due && thickOn(tier)) models.makeLeafy();
     if (held.version === loadedCover.version && held.tier === tier && held.shown === shown && held.leafy === crowns.on && held.at.distanceToSquared(camera.position) < STEP * STEP && held.ahead.dot(_ahead) > TURN_COS) return;
     if (held.version !== loadedCover.version) {
       held.version = loadedCover.version;

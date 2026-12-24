@@ -2,7 +2,6 @@
 import type Rapier from '@dimforge/rapier3d-compat';
 import { BOOM_WALL_GAP_M } from '../game/transformCam.ts';
 import { GameMethods } from '../GameMethods.ts';
-import { WEBGPU } from '../render/rendererBackend.ts';
 import { grownColliders } from '../world/chop.ts';
 import { openWaterFace } from '../world/openWater.ts';
 import { opensForLens } from '../world/structureColliders.ts';
@@ -39,8 +38,8 @@ export function sweepCamera({ world, rapier, body, others }: Self, from: Point, 
   return toi;
 }
 
-/** What is built in the village, the old stones, and what grows or lies on the land: these stop a body, and open before the lens behind the hero (render/seeThroughNode.ts). WebGL's own do not open, so its lens stays out of them. */
-const opens: Sees = (c) => WEBGPU && (opensForLens(c) || grownColliders.has(c.handle));
+/** What is built in the village, the old stones, and what grows or lies on the land: these stop a body, and open before the lens behind the hero (render/seeThroughNode.ts). */
+const opens: Sees = (c) => opensForLens(c) || grownColliders.has(c.handle);
 /** And what that lens keeps out of: the land, what players build, a mission's rooms. */
 export const lensStops: Sees = (c) => !opens(c);
 /** Whether something that opens before the lens stands within `r` metres of the way from `from` along `dir`. */

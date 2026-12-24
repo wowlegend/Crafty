@@ -83,7 +83,7 @@ export function openSpeedTest(boot: () => void) {
   window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
   document.addEventListener('visibilitychange', () => { if (begun && document.visibilityState === 'hidden') stop('the page was left'); });
   // The game gets them back by itself (game/contextRecovery.ts), or says a moment later that it could not.
-  useGameStore.subscribe((s) => { if (begun && s.isWebGLContextLost) setTimeout(() => { const g = useGameStore.getState(); if (g.isWebGLContextLost && !g.graphicsReturning) stop(GONE); }, 50); });
+  useGameStore.subscribe((s) => { if (begun && s.graphicsLost) setTimeout(() => { const g = useGameStore.getState(); if (g.graphicsLost && !g.graphicsReturning) stop(GONE); }, 50); });
   show({ is: 'asked' });
   boot();
   // Where the screen stays on without a press, none is needed.

@@ -2,7 +2,7 @@
 // while the world's code is still on its way, so the scene is built once, at the tier it will be played at.
 import { useGameStore } from '../store/useGameStore.tsx';
 import { cardKnown, openingTier, measureDevice } from './deviceTier.ts';
-import { WEBGPU, rendererChosen } from './rendererBackend.ts';
+import { cardFound } from './rendererBackend.ts';
 import type { Tier } from './tierGovernor.ts';
 
 /** How long the scene waits for the card's answer before it goes on with the guess, ms. */
@@ -31,8 +31,8 @@ export function askDevice(): Promise<void> {
   if (asked) return asked;
   const { tier, measured } = openingTier();
   open(tier, measured);
-  const answer = rendererChosen.then(async () => {
-    if (!WEBGPU) return;
+  const answer = cardFound.then(async (card) => {
+    if (!card) return;
     const { gpuSpeed } = await import('./deviceTest.ts');
     const ask = async () => {
       const held = await measureDevice(gpuSpeed, navigator.gpu);

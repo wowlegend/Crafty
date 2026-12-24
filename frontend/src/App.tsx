@@ -9,7 +9,7 @@ import { selectHudState } from './store/hudState.ts';
 import type { GameState } from './store/gameState.ts';
 import { QuestKeeper } from './quests/useQuestSystem.ts';
 import { useTreasureChests } from './drops/useTreasureChests.ts';
-import { useBossSystem } from './world/bossSystem.ts';
+import { useBossSystem } from './dragon/encounter.ts';
 import { useSurvivalMode } from './world/survivalSystem.ts';
 import { useEmberAccrual } from './world/accrualHooks.ts';
 
@@ -40,8 +40,7 @@ import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
 import { leadsWorld } from './net/role.ts';
 
-// The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
-// lost a throwaway context on every boot (DECISIONS 2026-11-01 (W3-A PR C) item 480).
+// The DEV debug overlay is a lazy import a production build drops.
 const DebugOverlay = import.meta.env.DEV
   ? lazySlot(() => import('./ui/DebugOverlay.tsx').then((m) => ({ default: m.DebugOverlay })))
   : () => null;
@@ -292,7 +291,7 @@ function GameApp() {
         />
       </Suspense>
 
-      {/* A lost WebGL context gets a way back: save, reload into the same world (ui/ContextLossPanel.jsx). */}
+      {/* Lost graphics get a way back: save, reload into the same world (ui/ContextLossPanel.jsx). */}
       <ContextLossPanel />
 
       {/* Another tab saved this world: this tab stops saving, and offers the reload (ui/SlotConflictPanel.jsx). */}

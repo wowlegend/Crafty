@@ -46,7 +46,7 @@ beforeEach(() => {
     showInventory: false, showForge: false, showBuildingTools: false, showSettings: false,
     showChestInterface: false, showTradingInterface: false, showWorldManager: false, showCredits: false,
     showQuestLog: false, showControls: false, showPowers: false, showAchievements: false,
-    gameStarted: true, isAlive: true, endingPending: false, isWebGLContextLost: false, requestPointerLock: null,
+    gameStarted: true, isAlive: true, endingPending: false, graphicsLost: false, requestPointerLock: null,
   });
   setActive(true);
 });

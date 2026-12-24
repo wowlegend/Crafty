@@ -1,18 +1,22 @@
 import { vec3, float, dot, mix, clamp, select } from 'three/tsl';
-import { LAND_DESAT_DUSK, LAND_DESAT_OBSIDIAN, LAND_DESAT_MAX, LAND_COOL_GREY, LAND_LUMA } from './landGrade.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { cloudShadowNode } from './cloudFieldNode.ts';
 import { CLOUD_SHADOW_STRENGTH } from './cloudField.ts';
 
-// The land's shared shading terms as TSL, for the node materials WebGPURenderer draws under `?renderer=webgpu`
-// (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 2). Each is the node twin of the GLSL its own module
-// generates, built from that module's constants, so the two renderers grade, haze and shade the land by one set of
-// numbers. This module imports three's TSL, so only the WebGPU path may import it: the boot bundle must not hold it
-// (scripts/ci/bundle-budget.mjs).
+// What the land, and what grows and stands on it, is shaded by alike: the danger mood's grade and the clouds' shadow.
+
+/** Desaturation reached at dusk (mood 1), then added on the way to obsidian (mood 2), and its ceiling. */
+const LAND_DESAT_DUSK = 0.18;
+const LAND_DESAT_OBSIDIAN = 0.54;
+const LAND_DESAT_MAX = 0.75;
+/** The cool grey the land desaturates toward: its luminance times these per channel, and the luminance weights. */
+const LAND_COOL_GREY: readonly [r: number, g: number, b: number] = [0.92, 0.96, 1.06];
+const LAND_LUMA: readonly [r: number, g: number, b: number] = [0.299, 0.587, 0.114];
 
 const LUMA = vec3(...LAND_LUMA);
 
-/** render/landGrade.js landGradeGlsl: the danger-mood grade of an albedo `rgb` (vec3) at `mood` (float, 0..2). */
+/** The danger-mood grade of an albedo `rgb` (vec3) at `mood` (float, 0..2): the land cools and loses colour toward dusk and is nearly without any at
+ *  the boss's sky. It keeps its lightness, so dusk stays readable: the hour's light sets that. */
 export function landGradeNode(rgb: Vec3, mood: Float) {
   const danger = clamp(mood, 0, 2);
   const lum = dot(rgb, LUMA);

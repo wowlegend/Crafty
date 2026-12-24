@@ -2,7 +2,7 @@
 // pieces lying where they fell or standing in gold, and the five stones that lead away.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HOME_RING } from '../../world/hubLayout.ts';
@@ -40,8 +40,7 @@ function Piece({ id, age, solid }: { id: Part; age: () => number; solid: boolean
   const home = useMemo(() => V(at.x, at.y + MIDDLE, 0), [at]);
   const group = useRef<THREE.Group>(null), vein = useRef<THREE.Mesh>(null), light = useRef<{ intensity: number } | null>(null), stood = useRef('');
   const [whole, setWhole] = useState(() => age() > 0);
-  const newer = useThree((s) => (s.gl as { isWebGPURenderer?: boolean }).isWebGPURenderer === true);
-  const metal = useMemo(() => { const m = goldLook().clone() as THREE.MeshStandardMaterial; if (newer) m.emissive.set(COLOURS.glowNew); return m; }, [newer]);
+  const metal = useMemo(() => goldLook().clone(), []);
   const seams = useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', gold.getAttribute('position')); g.setAttribute('normal', gold.getAttribute('normal')); g.setIndex(gold.getIndex()); return g; }, [gold]);
   useEffect(() => () => { metal.dispose(); seams.dispose(); }, [metal, seams]);
   useFrame(() => {
@@ -59,7 +58,7 @@ function Piece({ id, age, solid }: { id: Part; age: () => number; solid: boolean
     const run = t < 0 ? 0 : ease((t - JOIN.gold) / (JOIN.full - JOIN.gold)), flash = t > JOIN.full && t < JOIN.over ? 1 - (t - JOIN.full) / (JOIN.over - JOIN.full) : 0;
     const night = useGameStore.getState().isDay === false;
     if (vein.current) { vein.current.visible = run > 0; seams.setDrawRange(0, Math.floor(((seams.getIndex()?.count ?? 0) / 3) * run) * 3); }
-    metal.emissiveIntensity = run * (night ? 1.7 : 1) * (newer ? 1.5 : 1) * (0.8 + 0.1 * Math.sin(worldNow() / 800 + JOINT[id])) * (1 + 1.6 * flash);
+    metal.emissiveIntensity = run * (night ? 1.7 : 1) * 1.5 * (0.8 + 0.1 * Math.sin(worldNow() / 800 + JOINT[id])) * (1 + 1.6 * flash);
     if (light.current) light.current.intensity = run * (night ? 2.4 : 0.8) * (1 + flash);
   });
   return (

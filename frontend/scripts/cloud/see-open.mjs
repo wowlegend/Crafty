@@ -6,6 +6,8 @@
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { noPicture } from '../../tests/_support/noPicture.js';
+import { softCard, takeSoftCard } from '../../tests/_support/softCard.js';
 import { player, sleep } from './player.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -23,10 +25,11 @@ const known = new Set(crowd.map((p) => p.id));
 const page_ = () => crowd[0].friends().find((f) => !known.has(f.id) && f.seen);
 
 const mac = process.platform === 'darwin';
-const browser = await chromium.launch({ channel: 'chromium', args: mac ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch(mac ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : softCard());
 let bad = null;
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  if (!mac) { await page.addInitScript(takeSoftCard); await page.addInitScript(noPicture, 'the world alone'); } // the pictures are of all but the world
   page.on('console', (m) => { if (m.type() === 'error' || /coop/.test(m.text())) console.log(`page: ${m.text().slice(0, 300)}`); });
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
   const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png`, timeout: 60_000 });

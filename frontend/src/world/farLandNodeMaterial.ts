@@ -16,8 +16,7 @@ import { windTime } from '../render/windNode.js';
 
 // The land past the loaded chunks (render/FarLand.jsx draws it): patches of one grid stood on the far maps in the vertex
 // shader, painted by world/farGround.js, lit and shadowed like the near ground, down to the beds of the
-// seas and rivers; the water over them is render/WaterSurface.jsx's one sheet. Only the
-// WebGPU path imports this module.
+// seas and rivers; the water over them is render/WaterSurface.tsx's one sheet.
 
 /** The crowns' middle over the ground, metres: how far a tree's shadow falls from it. */
 const CROWN_HEIGHT = 7;
@@ -100,6 +99,6 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   const cloud = cloudShadeNode(vWorld, live.sunDir, windTime, live.cover);
   material.receivedShadowNode = Fn(([shadow]: [Node<'float'>]) => shadow.mul(cloud).mul(vKey).mul(treeShade)) as unknown as () => Node; // its types leave out the shadow it is handed
   if (cut) material.maskNode = overLoaded(vWorld.xz, cut.tex, uniform(cut.origin)).not();
-  material.name = 'far land (node)';
+  material.name = 'far land';
   return material;
 }

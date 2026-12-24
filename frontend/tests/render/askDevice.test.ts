@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 // Not sure, not sure, and then an answer: a phone's page while the world's code arrives.
 const { answers } = vi.hoisted(() => ({ answers: [] as (number | null)[] }));
 vi.mock('../../src/render/deviceTest.ts', () => ({ gpuSpeed: async () => answers.shift() ?? null }));
-vi.mock('../../src/render/rendererBackend.ts', async (real) => ({ ...await real<object>(), WEBGPU: true, rendererChosen: Promise.resolve(true) }));
+vi.mock('../../src/render/rendererBackend.ts', async (real) => ({ ...await real<object>(), cardFound: Promise.resolve(true) }));
 
 beforeEach(() => {
   vi.resetModules();

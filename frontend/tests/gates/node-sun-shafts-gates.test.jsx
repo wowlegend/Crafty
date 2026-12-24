@@ -25,18 +25,14 @@ const {
 const { SUN_SHAFTS, SHAFTS_HIGH } = await import('../../src/render/sunShafts.js');
 const { skyFrameRef } = await import('../../src/render/mood.js');
 const { TIERS } = await import('../../src/render/quality.js');
-const { GatedGodRaysEffect } = await import('../../src/render/postFx.jsx');
 const THREE = await import('three');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mountR3F } = await import('./_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 
 /**
- * THE SUN'S SHAFTS UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 3).
- * GameScene's GodRays is pmndrs postprocessing's GodRaysEffect, WebGL only. render/nodePostFx.jsx casts the same shafts
- * on three's node pipeline: the sun drawn alone where nothing nearer stands, blurred, stepped toward the sun with
- * SUN_SHAFTS' density, decay, weight, exposure and clamp (GodRaysMaterial), and screened onto the frame before the grade.
- * No GPU here: each program is built by three's GLSL (WebGL 2 backend) and WGSL (WebGPU) node builders and read.
+ * THE SUN'S SHAFTS (render/nodePostFx.tsx): the sun drawn alone where nothing nearer stands, blurred, stepped toward the sun with SUN_SHAFTS' density, decay, weight,
+ * exposure and clamp, and screened onto the frame before the grade. No GPU here: each program is built by three's own two builders and read.
  */
 
 const viewmodel = () => ({ hands: new W.Group(), scene: new W.Scene(), camera: new W.PerspectiveCamera() });
@@ -47,12 +43,10 @@ const { shafts } = chain;
 const built = {};
 beforeAll(async () => {
   const programs = { composed: chain.composed, light: shafts.light.node, rays: shafts.rays.node };
-  for (const [lang, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
-    for (const [key, node] of Object.entries(programs)) {
-      const m = new W.NodeMaterial();
-      m.fragmentNode = node;
-      built[`${lang}-${key}`] = await buildNodeMesh(Builder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene());
-    }
+  for (const [key, node] of Object.entries(programs)) {
+    const m = new W.NodeMaterial();
+    m.fragmentNode = node;
+    built[key] = await buildNodeMesh(new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene());
   }
 });
 
@@ -68,46 +62,40 @@ const nodesOf = (root, test) => {
 };
 
 describe('the programs', () => {
-  for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: the frame reads the shafts, and builds clean`, () => {
-      const b = built[`${lang}-composed`];
-      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      expect(boundTextures(b, 'fragment')).toContain(shafts.rays.value);
-    });
+  it(`the frame reads the shafts, and builds clean`, () => {
+    const b = built.composed;
+    expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+    expect(boundTextures(b, 'fragment')).toContain(shafts.rays.value);
+  });
 
-    it(`${lang}: the light is the sun pass where its depth is no further than the world's`, () => {
-      const b = built[`${lang}-light`];
-      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      const t = boundTextures(b, 'fragment');
-      expect(t).toHaveLength(3);
-      expect(t).toEqual(expect.arrayContaining([shafts.sunPass.renderTarget.texture, shafts.sunPass.renderTarget.depthTexture, chain.world.renderTarget.depthTexture]));
-      // step(sun depth, world depth): 1 where the world stands at or past the sun; read in binding order.
-      const [sunDepth, worldDepth] = [shafts.sunPass.renderTarget.depthTexture, chain.world.renderTarget.depthTexture]
-        .map((tex) => b.builder.getBindings().flatMap((g) => g.bindings).find((x) => x.texture === tex).name);
-      const read = (name) => `${name}[^;]*;`;
-      const varOf = (name) => b.fragment.match(new RegExp(`(\\w+) = (?:texture|textureLoad)\\(\\s*${read(name)}`))[1];
-      expect(b.fragment).toMatch(new RegExp(`\\w+\\.xyz \\* ${V3(`step\\(\\s*${varOf(sunDepth)}(?:\\.x)?,\\s*${varOf(worldDepth)}(?:\\.x)?\\s*\\)`)}`));
-    });
+  it(`the light is the sun pass where its depth is no further than the world's`, () => {
+    const b = built.light;
+    expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+    const t = boundTextures(b, 'fragment');
+    expect(t).toHaveLength(3);
+    expect(t).toEqual(expect.arrayContaining([shafts.sunPass.renderTarget.texture, shafts.sunPass.renderTarget.depthTexture, chain.world.renderTarget.depthTexture]));
+    // step(sun depth, world depth): 1 where the world stands at or past the sun; read in binding order.
+    const [sunDepth, worldDepth] = [shafts.sunPass.renderTarget.depthTexture, chain.world.renderTarget.depthTexture]
+      .map((tex) => b.builder.getBindings().flatMap((g) => g.bindings).find((x) => x.texture === tex).name);
+    const read = (name) => `${name}[^;]*;`;
+    const varOf = (name) => b.fragment.match(new RegExp(`(\\w+) = (?:texture|textureLoad)\\(\\s*${read(name)}`))[1];
+    expect(b.fragment).toMatch(new RegExp(`\\w+\\.xyz \\* ${V3(`step\\(\\s*${varOf(sunDepth)}(?:\\.x)?,\\s*${varOf(worldDepth)}(?:\\.x)?\\s*\\)`)}`));
+  });
 
-    it(`${lang}: the shafts step toward the sun ${'`samples`'} times with GodRaysMaterial's terms`, () => {
-      const b = built[`${lang}-rays`];
-      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      expect(boundTextures(b, 'fragment')).toEqual([shafts.blur.getTextureNode().value]);
-      const f = b.fragment;
-      expect(f).toMatch(new RegExp(`\\(\\s*${U('sunUv')} - (\\w+)\\s*\\) \\* vec2(?:<f32>)?\\(\\s*\\(\\s*${num(SUN_SHAFTS.density)} / (?:float|f32)\\(\\s*${U('shaftSamples')}\\s*\\)\\s*\\)\\s*\\)`));
-      expect(f).toMatch(new RegExp(`for \\(\\s*(?:int|var) i(?: : i32)? = 0; i < ${U('shaftSamples')}; i \\+\\+\\s*\\)`));
-      expect(f).toMatch(new RegExp(`(\\w+) = \\(\\s*\\1 \\+ \\(\\s*\\w+ \\* ${V4(`\\(\\s*(\\w+) \\* ${num(SUN_SHAFTS.weight)}\\s*\\)`)}\\s*\\)\\s*\\);\\s*\\2 = \\(\\s*\\2 \\* ${num(SUN_SHAFTS.decay)}\\s*\\);`));
-      expect(f).toMatch(new RegExp(`clamp\\(\\s*\\(\\s*\\w+ \\* ${V4(num(SUN_SHAFTS.exposure))}\\s*\\),\\s*${V4('0\\.0')},\\s*${V4('1\\.0')}\\s*\\)`));
-    });
-  }
+  it(`the shafts step toward the sun ${'`samples`'} times with SUN_SHAFTS' terms`, () => {
+    const b = built.rays;
+    expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+    expect(boundTextures(b, 'fragment')).toEqual([shafts.blur.getTextureNode().value]);
+    const f = b.fragment;
+    expect(f).toMatch(new RegExp(`\\(\\s*${U('sunUv')} - (\\w+)\\s*\\) \\* vec2(?:<f32>)?\\(\\s*\\(\\s*${num(SUN_SHAFTS.density)} / (?:float|f32)\\(\\s*${U('shaftSamples')}\\s*\\)\\s*\\)\\s*\\)`));
+    expect(f).toMatch(new RegExp(`for \\(\\s*(?:int|var) i(?: : i32)? = 0; i < ${U('shaftSamples')}; i \\+\\+\\s*\\)`));
+    expect(f).toMatch(new RegExp(`(\\w+) = \\(\\s*\\1 \\+ \\(\\s*\\w+ \\* ${V4(`\\(\\s*(\\w+) \\* ${num(SUN_SHAFTS.weight)}\\s*\\)`)}\\s*\\)\\s*\\);\\s*\\2 = \\(\\s*\\2 \\* ${num(SUN_SHAFTS.decay)}\\s*\\);`));
+    expect(f).toMatch(new RegExp(`clamp\\(\\s*\\(\\s*\\w+ \\* ${V4(num(SUN_SHAFTS.exposure))}\\s*\\),\\s*${V4('0\\.0')},\\s*${V4('1\\.0')}\\s*\\)`));
+  });
 
   it('the blur takes the light, and the sun, the light and the shafts are drawn at half the frame\'s size', () => {
     expect(shafts.blur.textureNode).toBe(shafts.light);
     expect([shafts.sunPass.getResolutionScale(), shafts.light.getResolutionScale(), shafts.rays.getResolutionScale()]).toEqual([0.5, 0.5, 0.5]);
-  });
-
-  it('GameScene\'s GodRays and these read one set of terms', () => {
-    expect(SUN_SHAFTS).toEqual({ density: 0.97, decay: 0.95, weight: 1.1, exposure: 0.88, clampMax: 1 });
   });
 
   it('with no sun the chain has no shafts and the world is graded as it was', () => {
@@ -196,7 +184,7 @@ describe('the drivers', () => {
   const camera = new W.PerspectiveCamera(90, 1, 0.1, 500);
   camera.updateMatrixWorld();
 
-  it('the sun\'s screen place is in the chain\'s uvs, y down, clamped to [-1, 2] as GodRaysEffect clamps it', () => {
+  it('the sun\'s screen place is in the chain\'s uvs, y down, clamped to [-1, 2]', () => {
     const s = sunMesh();
     const at = (x, y, z) => { s.position.set(x, y, z); return sunScreenUv(s, camera, new W.Vector2()).toArray(); };
     expect(at(0, 0, -100)).toEqual([0.5, 0.5]);
@@ -217,7 +205,7 @@ describe('the drivers', () => {
     expect(u.on.value, 'no shafts below the horizon').toBe(0);
     driveSunShafts(c.shafts, TIERS.low, true, camera);
     expect(u.on.value, 'the low tier casts none').toBe(0);    driveSunShafts(c.shafts, TIERS.med, true, camera, 0.35);
-    expect(u.on.value, 'the shafts blend at the strength the sun height gives, as the WebGL chain does').toBe(0.35);
+    expect(u.on.value, 'the shafts blend at the strength the sun height gives').toBe(0.35);
   });
 });
 
