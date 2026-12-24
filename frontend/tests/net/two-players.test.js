@@ -1,7 +1,7 @@
 // Two whole copies of the game in one world (tests/_support/twoPlayers.js): what one player does, the other must see, and
 // nothing may be made, lost or done twice on the way.
 import { Vector3 } from 'three';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { twoPlayers } from '../_support/twoPlayers.js';
 import { dice } from '../_support/browserPage.js';
 import { ITEMS } from '../../src/data/items.js';
@@ -12,10 +12,10 @@ import { TREASURE as BELL_TREASURE } from '../../src/missions/bell/plan.js';
 import { SHAFT, TREASURE as MIRROR_TREASURE } from '../../src/missions/mirror/plan.js';
 import * as tower from '../../src/missions/tower/plan.ts';
 
-/** One pair of computers for a whole group of tests, put back before each: a pair takes a fifth of a second to make. */
-function pair(options) {
-  const w = {};
-  beforeAll(async () => { Object.assign(w, await twoPlayers(options)); });
+/** One pair of computers for a whole group of tests, put back before each. Made as the file is read and not in a hook: it takes a fifth of a
+ *  second, and more than a hook has on a machine that does ten other things. */
+async function pair(options) {
+  const w = await twoPlayers(options);
   afterAll(() => w.end?.());
   beforeEach(() => fresh(w));
   return w;
@@ -37,7 +37,7 @@ async function fresh(w) {
   await w.seconds(0.5);
 }
 
-const w = pair();
+const w = await pair();
 
 describe('two computers', () => {
   it('have nothing in common but the link: each page has its own modules, storage and clock, late imports too', async () => {
@@ -368,8 +368,8 @@ describe('two in a mission together', () => {
 
 /* ---------- 3. what one makes of the world ---------- */
 
-describe('the world is one', () => {
-  const w = pair({ land: true, night: true });
+describe('the world is one', async () => {
+  const w = await pair({ land: true, night: true });
   it('what either digs, builds, lights and fills is in the other\'s world and in its ground, and after both load it again', async () => {
     const { host, friend } = w;
     host.store.setState({ hearthLit: false });
