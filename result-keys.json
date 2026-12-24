@@ -1,0 +1,145 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 8.823,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "27s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 58.608,
+   "real": 14.56390000000001,
+   "did": {
+    "steps": 1776,
+    "swings": 79,
+    "casts": 13,
+    "dodges": 8,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 10,
+    "metres": 120
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 69,
+    "at": "8",
+    "left": 16
+   },
+   "game": 66.303,
+   "real": 9.880399999999995,
+   "did": {
+    "steps": 191,
+    "metres": 36
+   },
+   "said": [
+    "69s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "first": "the phone was put away for 1 minutes on open ground: the hero is 3.1 m from where they were left | {\"at\":[11.3,53,4.6],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":59,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Militia Sword"
+   },
+   "game": 7.557,
+   "real": 4.403800000000017,
+   "did": {
+    "steps": 229,
+    "jumps": 1,
+    "metres": 41
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 5,
+    "dug": 14,
+    "built": 4,
+    "broken": 4
+   },
+   "game": 22.143,
+   "real": 5.9732999999999885,
+   "did": {
+    "steps": 671,
+    "metres": 33
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": false,
+   "error": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-20.6,89.9,4.8],\"health\":\"235/235\",\"alive\":true,\"level\":4,\"coins\":69,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 23.232,
+   "real": 11.5765,
+   "did": {
+    "steps": 704,
+    "jumps": 4,
+    "metres": 292
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/watchtower-keys.jpg",
+   "first": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-16.6,68.3,5.5],\"health\":\"235/235\",\"alive\":true,\"level\":4,\"coins\":69,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 3,
+    "lit": 1,
+    "blows": 1,
+    "grown": 1,
+    "greats": 0,
+    "burst": 2,
+    "felled": 1
+   },
+   "game": 1313.883,
+   "real": 25.954100000000036,
+   "did": {
+    "steps": 3451,
+    "casts": 3,
+    "jumps": 3,
+    "metres": 35
+   },
+   "said": [
+    "1308s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}

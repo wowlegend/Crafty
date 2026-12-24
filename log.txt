@@ -1,0 +1,17 @@
+ok   title (24 s played in 9 s) {} {"steps":737}
+       27s the opening film was not ready in time
+ok   first fight (59 s played in 15 s) {"weapon":"Militia Sword","dug":0} {"steps":1776,"swings":79,"casts":13,"dodges":8,"heavies":2,"roars":1,"jumps":10,"metres":120}
+STOP first errand (62 s played in 0 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.1 m from where they were left | {"at":[11.3,53,4.6],"health":"210/210","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (66 s played in 10 s) {"level":4,"coins":69,"at":"8","left":16} {"steps":191,"metres":36}
+       69s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":229,"jumps":1,"metres":41}
+ok   works (22 s played in 6 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":4,"broken":4} {"steps":671,"metres":33}
+STOP watchtower (23 s played in 7 s) {} {"steps":689,"jumps":5,"metres":281}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-16.6,68.3,5.5],"health":"235/235","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (23 s played in 12 s) {} {"steps":704,"jumps":4,"metres":292}
+::error title=The robot stopped at "watchtower" (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-20.6,89.9,4.8],"health":"235/235","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1314 s played in 26 s) {"casts":3,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3451,"casts":3,"jumps":3,"metres":35}
+       1308s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 6 of 7 legs, 25 min of play in 1.4 min, "first errand" at the second try; stopped at "watchtower"
