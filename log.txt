@@ -1,0 +1,12 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+ok   first fight (35 s played in 10 s) {"weapon":"Twin Knives"} {"steps":1052,"swings":26,"casts":11,"dodges":5,"roars":2,"jumps":5,"metres":165}
+ok   first errand (64 s played in 2 s) {"level":3,"coins":65,"at":"9","left":16} {"steps":127,"metres":31}
+       117s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":325,"metres":54}
+  ... works, 45 s: 3182 steps, {"at":[33.3,54.6,-4.8],"health":"235/235","alive":true,"level":4,"coins":84,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (30 s played in 84 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":6,"broken":6} {"steps":907,"casts":2,"jumps":1,"metres":47}
+ok   powers (1326 s played in 26 s) {"casts":2,"lit":1,"blows":1,"grown":2,"greats":1,"burst":3} {"steps":3814,"casts":2,"jumps":1,"metres":34}
+       1516s put away for 20 minutes in a fight, and all stood as it was left
+ok   watchtower (33 s played in 9 s) {"metres":20,"steps":62,"health":241} {"steps":995,"swings":24,"casts":3,"dodges":8,"roars":1,"jumps":12,"metres":166}
+
+robot (touch): 7 of 7 legs, 25 min of play in 2.3 min
