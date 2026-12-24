@@ -16,7 +16,7 @@ import { tIn } from '../../src/i18n/i18n.js';
 import { setNetRole } from '../../src/net/role.js';
 
 // A new world draws its own land; here it draws the first world's, whose shrine the player stands at.
-vi.mock('../../src/world/worldMint.ts', async () => { const { DEFAULT_WORLD_SEED } = await import('../../src/world/worldSeed.js'); return { mintWorldSeed: () => DEFAULT_WORLD_SEED }; });
+vi.mock('../../src/world/worldMint.ts', async (real) => { const { FIRST_WORLD_SEED } = await import('../../src/world/worldSeed.js'); return { ...await real(), mintWorldSeed: () => FIRST_WORLD_SEED }; });
 
 /**
  * A WORLD REMEMBERS ITS SHRINES (deep audit 2026-10-30, lane L3; AUDIT:debt:shrine-facts-session-scoped, the persistence
@@ -48,14 +48,15 @@ const Harness = () => {
   return null;
 };
 
-/** A page: a fresh store, the boot's load if a save is on disk, the hooks mounted after it, the player at `at`. */
+/** A page: a fresh store, the boot's load if a save is on disk, the hooks mounted after it, the player at `at`. The shrine of a page with no save is
+ *  lit: its chest is there from then on. */
 function page(at, { boot = true } = {}) {
   cleanup();
   useGameStore.setState(useGameStore.getInitialState(), true);
   if (boot) bootWorld({ store: useGameStore, session: sessionStorage, saves: worldSaves });
   useGameStore.setState({
     playerPosition: at, getMobGroundLevel: () => 59,
-    gameCamera: { matrixWorld: new THREE.Matrix4() }, questSpine: { index: 3 }, // past the first night, whose story is told alone
+    ...(boot ? null : { litShrines: [KEY] }), gameCamera: { matrixWorld: new THREE.Matrix4() }, questSpine: { index: 3 }, // past the first night, whose story is told alone
   });
   const view = render(<Harness />);
   return view;
@@ -98,7 +99,7 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     act(() => { globalThis.__c.openChest(shrineChests()[0].id); });
     expect(useGameStore.getState().rewardedShrines, 'opening the shrine\'s chest did not record it').toEqual([KEY]);
     save();
-    expect(worldSaves.readWorld(ID).game_state.shrines, 'the save does not hold the shrine record').toEqual({ reached: [KEY], rewarded: [KEY], lit: [] });
+    expect(worldSaves.readWorld(ID).game_state.shrines, 'the save does not hold the shrine record').toEqual({ reached: [KEY], rewarded: [KEY], lit: [KEY] });
 
     page(AT_SHRINE);
     expect(useGameStore.getState()._sessionWorldId, 'SETUP: the reload did not boot the saved world').toBe(ID);
@@ -147,7 +148,7 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     poll();
     expect(shrineChests(), 'SETUP: the chest did not spawn').toHaveLength(1);
     save();
-    expect(worldSaves.readWorld(ID).game_state.shrines, 'a shut chest was recorded as its reward taken').toEqual({ reached: [KEY], rewarded: [], lit: [] });
+    expect(worldSaves.readWorld(ID).game_state.shrines, 'a shut chest was recorded as its reward taken').toEqual({ reached: [KEY], rewarded: [], lit: [KEY] });
     page(AT_SHRINE);
     poll();
     poll();
@@ -162,6 +163,9 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     writeBootNote(sessionStorage, { fresh: true });
     page(AT_SHRINE);
     expect(useGameStore.getState().reachedShrines, 'the new world inherited the old world\'s shrines').toEqual([]);
+    poll();
+    expect(shrineChests(), 'a dark shrine showed its chest').toHaveLength(0);
+    act(() => useGameStore.setState({ litShrines: [KEY] }));
     poll();
     expect(shrineChests(), 'the new world\'s shrine gave no chest').toHaveLength(1);
   });

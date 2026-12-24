@@ -20,16 +20,17 @@ const read = (key: string) => { try { return localStorage.getItem(key); } catch 
 const write = (key: string, v: string | null) => { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, v); } catch { /* full or blocked */ } };
 
 /** Whether the new address takes players; null when it does not answer. Who has been there already waits longer for it: here they would find
- *  their worlds as they were before. */
+ *  their worlds as they were before. That longer wait runs beside the page's own (index.html) and not after it: the page is empty till then. */
 async function isOpen(): Promise<boolean | null> {
-  let said = await window.__home;
-  if (!said && read(TAKEN) && navigator.onLine !== false) said = await fetch(`${HOME}/home.json`, { signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : null) as Promise<{ open?: unknown } | null>).catch(() => null);
+  const longer = read(TAKEN) && navigator.onLine !== false
+    ? fetch(`${HOME}/home.json`, { signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : null) as Promise<{ open?: unknown } | null>).catch(() => null) : null;
+  const said = await window.__home ?? await longer;
   return said ? said.open === true : null;
 }
 
 /** All that is kept here in as few links as it goes in, the newest world in the first; null when one of them is too long for any. */
 export async function inLinks(ids: readonly string[], most = LINK_HOLDS): Promise<string[] | null> {
-  const code = await packWorlds(ids, undefined, true);
+  const code = await packWorlds(ids, true);
   if (!code) return [];
   if (code.length <= most) return [code];
   if (ids.length < 2) { const bare = await packWorlds(ids); return bare && bare.length <= most ? [bare] : null; }

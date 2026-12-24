@@ -10,12 +10,13 @@
 // - every other landmark carries to NEAR_REACH, which is still well past the loaded chunks.
 // Each fades over the last stretch of its reach (`fade` 1 to 0), so none appears whole at the edge of it.
 import { landmarkAt, type Landmark } from './shrines.ts';
-import { isLandmarkChunk } from './landmarks.ts';
+import { greater, isLandmarkChunk } from './landmarks.ts';
+import { CARVED } from './worldSeed.ts';
 import { getClimateSeed, surfaceBlockAt } from './climate.ts';
 import { blightHeartSite } from './blightHeart.ts';
 import type { BiomeName } from './biomeTable.ts';
 import { GREAT_CELL } from './landmarkGrade.ts';
-import { landmarkKind, landmarkYaw, siteHash, placedLandmarks, BONES_M, type LandmarkKind } from './landmarkDesigns.ts';
+import { landmarkKind, landmarkYaw, siteHash, placedLandmarks, BONES_M, LOFTS_M, WATCH_M, type LandmarkKind } from './landmarkDesigns.ts';
 
 export { GREAT_CELL };
 
@@ -31,7 +32,7 @@ let greatSeed: number | null = null;
 
 /**
  * The great landmark of great cell (gx, gz): of the landmarks in its GREAT_CELL x GREAT_CELL chunks, the one whose ground
- * stands highest (the one a traveller sees first), or null for a cell with none on land. Cached per cell and seed.
+ * stands highest (the one a traveller sees first; landmarks.ts `greater`), or null for a cell with none on land. Cached per cell and seed.
  */
 export function greatLandmarkOf(gx: number, gz: number): Landmark | null {
   const seed = getClimateSeed();
@@ -45,7 +46,7 @@ export function greatLandmarkOf(gx: number, gz: number): Landmark | null {
     for (let cx = cx0; cx < cx0 + GREAT_CELL; cx++) {
       if (!isLandmarkChunk(cx, cz)) continue;
       const site = landmarkAt(cx, cz);
-      if (site && (!best || site.surfaceY > best.surfaceY)) best = site;
+      if (site && (!best || greater(site, best, seed >= CARVED))) best = site;
     }
   }
   greatCache.set(key, best);
@@ -63,6 +64,19 @@ export function reachFade(dist: number, reach: number, band: number) {
   return Math.max(0, Math.min(1, (reach - dist) / band));
 }
 
+/** What a great ruin close to home is: the nearest of all the knight, the next the hill in the air (landmarkDesigns.ts WATCH_M, LOFTS_M). */
+function nearHome(site: Landmark) {
+  const off = Math.hypot(site.worldX, site.worldZ), n = Math.ceil(off / (CHUNK * GREAT_CELL));
+  if (off >= LOFTS_M) return null;
+  let nearest = Infinity, nearer = 0;
+  for (let gz = -n; gz < n; gz++) for (let gx = -n; gx < n; gx++) {
+    const g = greatLandmarkOf(gx, gz), d = g && g.type !== 0 ? Math.hypot(g.worldX, g.worldZ) : Infinity;
+    if (d < off) { nearer++; nearest = Math.min(nearest, d); }
+  }
+  if (nearer === 0) return off < WATCH_M ? 'guardian' : 'loft';
+  return nearer === 1 && nearest < WATCH_M ? 'loft' : null;
+}
+
 /** How a landmark stands: its design, its turn, the drawn ground at its middle and the land it is on. */
 interface Standing { kind: LandmarkKind; yaw: number; y: number; biome: BiomeName }
 const standing = new Map<string, Standing>();
@@ -77,7 +91,7 @@ export function landmarkStanding(site: Landmark): Standing {
     const great = isGreatLandmark(site);
     const { biome } = surfaceBlockAt(site.worldX, site.worldZ);
     const shrine = site.type === 0 ? null : shrineBeside(site);
-    const kind = landmarkKind(site, great, biome, !!shrine, Math.hypot(site.worldX - LAIR.x, site.worldZ - LAIR.z) < BONES_M);
+    const kind = landmarkKind(site, great, biome, !!shrine, Math.hypot(site.worldX - LAIR.x, site.worldZ - LAIR.z) < BONES_M, great && site.type !== 0 ? nearHome(site) : null);
     s = { kind, biome, y: groundUnder(site.worldX, site.worldZ), yaw: kind === 'gate' && shrine ? Math.atan2(site.worldX - shrine.worldX, site.worldZ - shrine.worldZ) : landmarkYaw(site.worldX, site.worldZ, great ? siteHash(site.cx, site.cz, 53) : 0.5) };
     standing.set(key, s);
   }

@@ -22,6 +22,7 @@ export const isFrozen = (e: Pick<Mob, 'frozenUntil'> | null | undefined, now: nu
 /** Freeze `e` for `ms` from world time `now`; a longer hold it is already under stays. False for what does not freeze. */
 export function freezeMob(e: Mob, now: number, ms: number): boolean {
   if (!isHostile(e) || e.crusted) return false;
+  if (e.great) { e.spellSlowMult = 0.45; e.spellSlowUntil = now + ms; return false; }
   e.frozenUntil = Math.max(e.frozenUntil || 0, now + ms);
   e.staggerUntil = Math.max(e.staggerUntil || 0, e.frozenUntil);
   e.windupUntil = 0;

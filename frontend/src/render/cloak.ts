@@ -6,6 +6,7 @@ import * as THREE from 'three';
 /** What the model says: the joints of each column from the top, and from the last of each to its hem. */
 export interface CloakSpec { columns: string[][]; hems: [number, number, number][] }
 
+/** A step is no longer than this, and a frame takes as many of one length as fill it: what is left over for the next frame would have the shoulders go on without the cloth. */
 const STEP_S = 1 / 90, MOST = 4;
 const FALL = 13;          // m/s2: heavy wool, so it is down again soon
 const AIR = 1.35;         // a second: how fast the air takes its speed to the wind's
@@ -28,7 +29,8 @@ export class Cloak {
   private readonly body: { a: THREE.Object3D; b: THREE.Object3D; r: number; p: THREE.Vector3; q: THREE.Vector3 }[] = [];
   private readonly root: THREE.Object3D;
   private awake = false;
-  private left = 0;
+  /** How long the last step was. */
+  private h = 0;
   private clock = 0;
 
   constructor(root: THREE.Object3D, { columns, hems }: CloakSpec) {
@@ -61,9 +63,11 @@ export class Cloak {
       for (const t of this.tops) t.was.copy(t.now);
       for (const col of this.columns) for (const k of col) { k.p.copy(k.rest); k.was.copy(k.rest); }
     }
-    this.left += dt;
-    const all = Math.floor(this.left / STEP_S), steps = Math.min(all, MOST);
-    this.left -= all * STEP_S;
+    if (dt <= 0) { this.point(); return; }
+    const all = Math.ceil(dt / STEP_S - 1e-6), steps = Math.min(all, MOST), before = this.h;
+    this.h = dt / all;
+    // Where a thread was says how fast it goes, so a step of another length asks for another place.
+    if (before) for (const col of this.columns) for (const k of col) k.was.sub(k.p).multiplyScalar(this.h / before).add(k.p);
     // A slow picture leaves some of the time out: what its wearer went in that, the whole cloak is carried.
     if (all > steps) this.columns.forEach((col, c) => {
       const t = this.tops[c];
@@ -71,14 +75,13 @@ export class Cloak {
       t.was.add(_a);
       for (const k of col) { k.p.add(_a); k.was.add(_a); }
     });
-    _go.copy(this.tops[0].now).sub(this.tops[0].was).divideScalar(Math.max(1, steps) * STEP_S);
+    _go.copy(this.tops[0].now).sub(this.tops[0].was).divideScalar(steps * this.h);
     for (let n = 1; n <= steps; n++) this.swing(size, floor, n / steps);
     this.point();
   }
 
   private swing(size: number, floor: number, u: number): void {
-    this.clock += STEP_S;
-    const t = this.clock, h = STEP_S, keep = Math.exp(-AIR * h), ease = Math.exp(-SWAY * h);
+    const { h } = this, t = this.clock += h, keep = Math.exp(-AIR * h), ease = Math.exp(-SWAY * h);
     // A breath of wind, so it is never quite still.
     const windX = 0.35 * Math.sin(t * 0.9) + 0.2 * Math.sin(t * 2.3 + 1), windZ = 0.3 * Math.sin(t * 0.7 + 2);
     for (let c = 0; c < this.columns.length; c++) for (const k of this.columns[c]) {

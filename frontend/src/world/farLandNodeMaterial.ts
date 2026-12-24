@@ -1,7 +1,7 @@
 import { MeshStandardNodeMaterial, type Node, type UniformNode } from 'three/webgpu';
 import {
   Fn, attribute, varying, uniform, texture, positionGeometry, positionPrevious, cameraPosition, cameraViewMatrix, vec3, vec4,
-  float, int, floor, fract, max, mix, mod, dot, clamp, select, sign, smoothstep, normalize,
+  float, int, floor, fract, max, min, mix, mod, dot, clamp, select, smoothstep, normalize, vec2,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
@@ -21,16 +21,21 @@ import { windTime } from '../render/windNode.js';
 /** The crowns' middle over the ground, metres: how far a tree's shadow falls from it. */
 const CROWN_HEIGHT = 7;
 
-/** Whether `xz` lies over a loaded chunk, and stays over one a little further out: a chunk's smooth surface stops half a
- *  cell short of its far sides, so the far ground runs on under its edge. */
-function overLoaded(xz: Node<'vec2'>, maskTex: THREE.Texture, origin: Node<'vec2'>) {
-  const on = (q: Node<'vec2'>) => {
-    const c = floor(q.div(CHUNK_SIZE)).sub(origin);
+/** How far inside the loaded chunks `xz` lies, metres, up to a chunk's width: 0 outside them. */
+function insideLoaded(xz: Node<'vec2'>, maskTex: THREE.Texture, origin: Node<'vec2'>) {
+  const at = floor(xz.div(CHUNK_SIZE)).sub(origin), from = fract(xz.div(CHUNK_SIZE)).mul(CHUNK_SIZE);
+  const here = (di: number, dj: number) => {
+    const c = at.add(vec2(di, dj));
     const inside = c.x.greaterThanEqual(0).and(c.y.greaterThanEqual(0)).and(c.x.lessThan(LOADED_MASK_SIZE)).and(c.y.lessThan(LOADED_MASK_SIZE));
     return inside.and(texture(maskTex, c.add(0.5).div(LOADED_MASK_SIZE)).level(float(0)).r.greaterThan(0.5));
   };
-  return on(xz).and(on(xz.add(sign(fract(xz.div(CHUNK_SIZE)).sub(0.5)).mul(2.4))));
+  const past = (di: number, dj: number, m: Node<'float'>) => select(here(di, dj), float(CHUNK_SIZE), m);
+  const least = min(min(past(-1, 0, from.x), past(1, 0, from.x.oneMinus().add(CHUNK_SIZE - 1))), min(past(0, -1, from.y), past(0, 1, from.y.oneMinus().add(CHUNK_SIZE - 1))));
+  return select(here(0, 0), least, float(0));
 }
+/** A chunk's smooth surface stops half a cell short of its far sides, and on a cliff the two grounds are metres apart where they meet: the far
+ *  ground runs on under the chunks' edge, falling away from SKIRT_FROM metres in, and ends SKIRT_M in. */
+const SKIRT_M = 5.5, SKIRT_FROM = 1.92;
 
 /** The loaded chunks' mask as the shaders read it: world/loadedChunks.js buildLoadedMask's bytes and its corner, in chunks. */
 export interface ChunkCut { tex: THREE.Texture; origin: THREE.Vector2 }
@@ -58,7 +63,8 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   const slide = select(level.lessThan(FAR_LEVELS - 1), clamp(ring.sub(MORPH_FROM).div(MORPH_TO - MORPH_FROM), 0, 1), float(0)).toVar();
   const ground = mix(heightAtTexel(at, level), heightAtTexel(coarse, coarser(level)), slide).toVar();
   const stand = mix(at, coarse, slide);
-  const world = vec3(stand.x, ground.sub(0.06), stand.y);
+  const skirt = cut ? insideLoaded(stand, cut.tex, uniform(cut.origin)).sub(SKIRT_FROM).max(0).mul(step === 1 ? 3 : 1.2) : float(0);
+  const world = vec3(stand.x, ground.sub(0.06).sub(skirt), stand.y);
   const vWorld = varying(world, 'vFarWorld');
   const vLevel = varying(patch.w, 'vFarLevel').setInterpolation('flat');
   const vSlide = varying(slide, 'vFarSlide');
@@ -98,7 +104,7 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   material.aoNode = openness.mul(dot(lit, fill).mul(0.75).add(0.42));
   const cloud = cloudShadeNode(vWorld, live.sunDir, windTime, live.cover);
   material.receivedShadowNode = Fn(([shadow]: [Node<'float'>]) => shadow.mul(cloud).mul(vKey).mul(treeShade)) as unknown as () => Node; // its types leave out the shadow it is handed
-  if (cut) material.maskNode = overLoaded(vWorld.xz, cut.tex, uniform(cut.origin)).not();
+  if (cut) material.maskNode = insideLoaded(vWorld.xz, cut.tex, uniform(cut.origin)).lessThan(SKIRT_M);
   material.name = 'far land';
   material.userData.openSky = true; // render/skyLightNode.ts
   return material;

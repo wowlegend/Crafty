@@ -82,6 +82,7 @@ export function installNight() {
       spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
       mobs: () => mobsQuery.entities,
       rng: simStream('groups'),
+      dice: simStream('traits'),
     }),
   });
   // The cobblestone rooms' guardians, checked once a second; a paused or hit-stopped world holds them, like the siege.

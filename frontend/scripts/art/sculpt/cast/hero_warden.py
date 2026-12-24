@@ -2,6 +2,7 @@
 shoulder, a quilted coat, dark hair that has not seen a comb."""
 import os
 
+from _village import creased
 from _wear import *  # noqa: F403
 from build import Character
 from hair import Hair
@@ -16,11 +17,14 @@ LEATHER, LEATHER2, STEEL, IRON = '#7A5238', '#5A3E2C', '#A9B0B5', '#5B5A5C'
 PELT = '#6B635C'
 CLOTH = DYE or '#E4E4E6'
 DYED = ('cape', 'sash')
+THREAD, BORDER = '#E6CD94', '#A6A7AE'
 
 
 def body():
     return Human({'gender': 1.0, 'age': 0.46, 'muscle': 0.72, 'weight': 0.34, 'proportions': 1.0, 'race': {'caucasian': 0.35, 'asian': 0.5, 'african': 0.15}},
-                 {'eyes/*-eye-scale-incr': 0.2, 'eyes/*-eye-height2-decr': 0.35, 'chin/chin-bones-incr': 0.35, 'chin/chin-jaw-drop-decr': 0.2, 'nose/nose-hump-incr': 0.25, 'expression/units/caucasian/mouth-corner-puller': 0.18}, onto='hero')
+                 {'eyes/*-eye-scale-incr': 1.0, 'eyes/*-eye-height2-incr': 0.55, 'chin/chin-bones-incr': 0.8, 'chin/chin-width-incr': 0.5, 'chin/chin-prominent-incr': 0.4, 'nose/nose-hump-incr': 0.45,
+                  'nose/nose-scale-horiz-decr': 0.2, 'head/head-square': 0.35, 'cheek/*-cheek-bones-incr': 0.6, 'cheek/*-cheek-volume-decr': 0.35, 'eyebrows/eyebrows-trans-down': 0.12, 'eyebrows/eyebrows-trans-forward': 0.2,
+                  'mouth/mouth-scale-horiz-incr': 0.2, 'expression/units/caucasian/mouth-corner-puller': 0.3, 'neck/neck-scale-horiz-incr': 0.4, 'eyes/*-eye-height1-incr': 0.2}, onto='hero')
 
 
 def make():
@@ -31,7 +35,7 @@ def make():
     sh = []
     bare = lambda p: (p[:, 1] > neck - 0.10) & (m.down(p) < 0) | (m.down(p) > 1.84)  # noqa: E731
     sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, tris=6500))
-    browed(sh[-1], m, BROW, 1.1, arch=0.002, strength=0.72)
+    browed(sh[-1], m, BROW, 0.95, arch=0.003, strength=0.62, thin=1)
     sh.append(eyes(m, '#6B4A2A', gaze=True)[0])
     sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=200)]
 
@@ -52,11 +56,11 @@ def make():
         a = np.arctan2(p[:, 0], p[:, 2] - 0.01) * 0.16
         arm = m.down(p) > 0.05
         u = np.where(arm, np.arctan2(p[:, 1] - 1.3, p[:, 2]) * 0.05, a)
-        s_, w = 0.040, 0.0030
+        s_, w = 0.052, 0.0042
         g1, g2 = (u + p[:, 1] * 0.55) / s_, (u - p[:, 1] * 0.55) / s_
         d = np.minimum(np.abs(g1 - np.round(g1)), np.abs(g2 - np.round(g2))) * s_
-        return 0.0030 * (1 - np.exp(-d / w)) + stitches(p, hem_)
-    c = Cloth(m, 'coat', coat, COAT, relief=quilt, tris=4200, thick=0.008, follow=30)
+        return 0.0046 * (1 - np.exp(-d / w)) + stitches(p, hem_)
+    c = Cloth(m, 'coat', coat, COAT, relief=creased(m, coat, 1.42, 0.0036, quilt, trunk=0.12), tris=4200, thick=0.008, follow=30)
     c.paint(Prim(lambda p: coat.cloud.near(p, coat.hem)[2] - 0.014, (0, 1, 0), 1.2), LEATHER, 0.002, 0.95)
     sh.append(c)
     lea = Straps(m, 'belts', [coat], tris=2000, ao=0.8)
@@ -117,7 +121,8 @@ def make():
     cl = cape(m, length=1.06, half=98, flare=0.16, wear=[coat], key='ward2')
     cp = Cloak(m, 'cape', cl, CLOTH, r, neck, (0.13, 0.40, 0.70, 1.05), relief=stitches, tris=4200, thick=0.008, follow=40, deep=9.0, bone='skin', hide=lambda p: p[:, 1] > neck - 0.03)
     cp.paint(shift(ell((0, neck - 1.06, -0.2), (0.7, 0.16, 0.5)), lambda p: 0.05 * noise(p, 0.05, 5)), '#8A7F72' if not DYE else '#4A4438', 0.10, 0.45)
-    sh.append(cp)
+    cp.paint(Prim(lambda p: cl.cloud.near(p, cl.hem)[2] - 0.034, (0, 1, -0.2), 1.3), BORDER, 0.002, 0.95)
+    sh += [cp, Cord(cp, 'cord', THREAD).spiral((0, neck - 0.43), 0.105).hemmed(0.034, where=lambda p: p[:, 1] < neck - 0.12)]
     ruff = Worn(m, 'ruff', 0.0065, 700, follow=60)
 
     def roll(p):
@@ -157,16 +162,15 @@ def make():
         mess = np.stack([noise(root, 0.030, 70 + i) for i in range(3)], 1)
         up = np.stack([0 * t, 0.65 * smooth(-0.02, 0.09, root[:, 2]) * (1 - t) + 0.12 - 0.75 * t, 0 * t], 1)
         return d + 0.45 * swirl + 0.60 * mess + up
-    cap = Skin(m, 'scalp', lambda p: scalp(p) > 0, HAIR, relief=lambda p: 0.0015 + 0 * p[:, 0], tris=700, ao=0.35)
-    sh.append(cap)
+    sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, flow, (HAIR, HAIR2, HAIR3))]
     long = lambda p: 0.040 + 0.055 * smooth(mid[1] + 0.02, mid[1] + 0.09, p[:, 1]) + 0.020 * smooth(0.02, 0.07, p[:, 2])  # noqa: E731
     sh.append(Hair('hair', m, scalp, 900, long, flow, (HAIR, HAIR2, HAIR3), width=0.016, steps=4, lift=0.55, stiff=0.6, weight=0.35, off=0.0045, layers=3, wave=0.0015, seed=2))
     return Character('hero-warden', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists, 'cloak': cp.extras})
 
 
 COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.84, {'hairs': 60, 'wide': (0.009, 0.019), 'spread': 0.84, 'blunt': 0.5}
-FACE_SHARE, CHARTS = 1.8, (9.0, 0.6, 0.5)
+FACE_SHARE, SHARES, CHARTS = 2.8, {'cape': 0.62}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'cape': 0.5, 'coat': 0.5, 'head': 0.8}
 MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#6B4A2A': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#1C1412': 'skin', '#FFFFFF': 'wet', BROW: 'skin', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', COAT: 'cloth', COAT2: 'cloth',
-          TROUSER: 'cloth', CLOTH: 'wool', '#8A7F72': 'wool', '#4A4438': 'wool', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', STEEL: 'steel', IRON: 'metal', PELT: 'hair', '#E4DCCB': 'smooth', '*': 'wet'}
+          TROUSER: 'cloth', CLOTH: 'wool', BORDER: 'wool', THREAD: 'cloth', '#8A7F72': 'wool', '#4A4438': 'wool', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', STEEL: 'steel', IRON: 'metal', PELT: 'hair', '#E4DCCB': 'smooth', '*': 'wet'}

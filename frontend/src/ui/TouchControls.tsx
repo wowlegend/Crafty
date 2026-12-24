@@ -21,6 +21,7 @@ import { otherView } from '../fight/viewPick.ts';
 import { useHookButton } from './useHookButton.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { PowerPad } from './touch/PowerPad.tsx';
+import { DrinkPad } from './touch/DrinkPad.tsx';
 import { GuardPad } from './touch/GuardPad.tsx';
 import { useFoeNear } from './touch/fightNow.ts';
 
@@ -140,6 +141,8 @@ export default function TouchControls() {
   const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), foe = useFoeNear();
+  // Under the waking painting nobody sees them, and the browser would build twenty small programs of its own to draw them, just as the game asks for the card.
+  const waking = useGameStore((s) => s.worldWaking);
   const hit: CSSProperties = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
   return (
     <div
@@ -148,7 +151,7 @@ export default function TouchControls() {
       style={{
         position: 'fixed', inset: 0, zIndex: 40, touchAction: 'none',
         // The layer lies over the whole screen: were it to take touches, nothing of the HUD under it could be pressed. Its buttons ask for them back.
-        pointerEvents: 'none',
+        pointerEvents: 'none', visibility: waking ? 'hidden' : undefined,
         WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
       }}
     >
@@ -172,6 +175,7 @@ export default function TouchControls() {
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
       <GuardPad live={active && !panelOpen} />
+      <DrinkPad live={active && !panelOpen} />
       <PowerPad live={active && !panelOpen && !atWheel} />
       {active && !foe && (
         // The hand, where the guard is while a foe is near: it puts the block in hand where the sight is, or opens the chest there.

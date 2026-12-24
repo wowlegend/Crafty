@@ -20,6 +20,8 @@ export interface ClickAim {
   ore?: boolean;
   /** C is held: a right click places a block even at or beyond a monster, under its feet or on the wall behind it, and on a chest. */
   forcePlace: boolean;
+  /** A block is in hand (input/inHand.ts): the second button builds with it, and with none it casts. */
+  building: boolean;
 }
 
 /** The sight's own cone, about as far as a spell flies and far narrower than a swing. */
@@ -35,7 +37,7 @@ export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Ve
 // With nothing in sight both distances are Infinity, and the tie is a swing or a cast at the air. The last return of each button is for a distance
 // that is not a number: a click must still do something.
 export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
-  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace, fighting, ore } = ctx;
+  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace, building, fighting, ore } = ctx;
   if (button === 0) {
     if (meleeHit || aimedMobDist <= terrainDist) return 'attack';
     if (chestTargeted && chestHasItems) return 'interact';
@@ -46,7 +48,7 @@ export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 
     if (forcePlace && terrainDist < Infinity) return 'place';
     if (chestTargeted && terrainDist < aimedMobDist) return 'interact';
     if (aimedMobDist <= terrainDist) return 'cast';
-    if (terrainDist < Infinity) return 'place';
+    if (building && terrainDist < Infinity) return 'place';
     return 'cast';
   }
   return 'none';

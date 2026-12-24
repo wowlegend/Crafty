@@ -38,6 +38,7 @@ const plan = await import('../../src/missions/tower/plan.ts');
 const { SLABBACK, HALL_SAND_MS } = await import('../../src/missions/tower/run.ts');
 const { STANDING, movingSolids } = await import('../../src/missions/tower/solids.ts');
 const { setIntent } = await import('../../src/input/inputState');
+const { sceneStands } = await import('../../src/missions/solid.ts');
 
 let run = null;
 /** The scene's boxes in the site's frame: the found copy's are turned over, which turns their yaw about. */
@@ -270,6 +271,60 @@ describe('the Upside-Down Tower, start to finish', () => {
     useGameStore.setState({ juiceIntensity: 1 });
     expect(feet().copy).toBe('down');
     expect(Math.abs(feet().n - 28.05), `on the bookcase, at ${JSON.stringify(feet())}`).toBeLessThan(0.2);
+  });
+
+  it('with reduced motion a turn sets whoever stands against the works\' stone down beside it, not in it', () => {
+    const c = plan.stoneAt(record().stone, 'down'), l = plan.toCopy('down', { x: c.x + 1.46, n: plan.ROOMS.works.n[0] + 1.05, z: c.z - 0.5 });
+    p.teleport(at(l.x, l.h, l.z));
+    useGameStore.setState({ juiceIntensity: 0 });
+    seconds(2.5);
+    p.act(() => { run().ask('turn', 'down'); p.changed(); });
+    seconds(1.5);
+    useGameStore.setState({ juiceIntensity: 1 });
+    const f = feet();
+    expect(f.copy).toBe('up');
+    expect(Math.max(Math.abs(f.x - c.x), Math.abs(f.z - c.z)), `from the stone's middle, at ${JSON.stringify(f)}`).toBeGreaterThan(plan.STONE_SIZE / 2 + 0.35);
+    expect(Math.abs(f.n - plan.ROOMS.works.n[1]), 'on the floor').toBeLessThan(0.3);
+  });
+
+  it('a stone that a friend rolls at the player pushes them along, and does not shut them in it', () => {
+    p.act(() => { useGameStore.setState({ missions: { ...useGameStore.getState().missions, tower: { ...record(), works: false, hall: false, keeper: false, done: false, stone: { ix: 0, iz: 0 }, turns: 1 } } }); p.changed(); });
+    const c = plan.stoneAt({ ix: 0, iz: 0 }, 'down'), l = plan.toCopy('down', { x: c.x + 1.5, n: plan.ROOMS.works.n[0] + 1.05, z: c.z });
+    p.teleport(at(l.x, l.h, l.z));
+    seconds(0.3);
+    p.act(() => { run().ask('push', { copy: 'down', by: 1 }); p.changed(); p.syncDoors(); });
+    seconds(0.6);
+    expect(record().stone).toEqual({ ix: 1, iz: 0 });
+    const to = plan.stoneAt(record().stone, 'down'), f = feet();
+    expect(f.copy).toBe('down');
+    expect(Math.max(Math.abs(f.x - to.x), Math.abs(f.z - to.z)), `from the stone's middle, at ${JSON.stringify(f)}`).toBeGreaterThan(plan.STONE_SIZE / 2 + 0.3);
+  });
+
+  it('a page opened again on a hatch\'s bars or on a bookcase stands the player on them, though they come a second after the ground', () => {
+    /** Where the feet are after a load with the feet at own (x, n, z), the scene a second late. */
+    const opened = (story, { x, n, z }) => {
+      p.act(() => { useGameStore.setState({ missions: { ...useGameStore.getState().missions, tower: { seen: true, turned: true, turns: 1, ...story } } }); p.changed(); });
+      const l = plan.toCopy('down', { x, n: n + 0.95, z }), w = at(l.x, l.h, l.z);
+      p.stand(false);
+      useGameStore.setState({ resumeSpawn: { x: w.x, y: w.y, z: w.z } });
+      seconds(1);
+      p.stand(true);
+      const gone = sceneStands('tower');
+      seconds(1);
+      gone();
+      return feet();
+    };
+    expect(opened({}, { x: 0.5, n: 23.16, z: 4.5 }).n, 'the library\'s bars').toBeCloseTo(23.16, 0);
+    expect(opened({ library: true }, { x: -3.5, n: 11.16, z: 2.5 }).n, 'the works\' bars').toBeCloseTo(11.16, 0);
+    expect(record().works, 'and its puzzle is still to be done').toBe(false);
+    expect(opened({ library: true }, { x: 6.5, n: 28, z: 2.42 }).n, 'a bookcase').toBeCloseTo(28, 0);
+  });
+
+  it('a load goes on when a mission\'s scene never comes', () => {
+    const l = plan.toCopy('down', { x: 3, n: 1, z: 3 }), w = at(l.x, l.h, l.z);
+    useGameStore.setState({ resumeSpawn: { x: w.x, y: w.y, z: w.z } });
+    seconds(11);
+    expect(useGameStore.getState().resumeSpawn).toBe(null);
   });
 
   it('a fall in the tower rises at its door, and nothing can be built in it', () => {

@@ -18,6 +18,29 @@ it('a page that died under its first pictures comes back with the painted grass,
   expect((await visit()).thickOn('med')).toBe(true);
 });
 
+it('a second window has the thick grass too, though the first is still at its first pictures', async () => {
+  const held = new Set<{ name: string }>(), locks = { query: async () => ({ held: [...held] }), request: async (name: string, _: object, run: () => Promise<void>) => { const lock = { name }; held.add(lock); await run(); held.delete(lock); } };
+  vi.stubGlobal('navigator', { locks });
+  try {
+    const one = await visit();
+    one.firstTime.begins();
+    const two = await visit();
+    await two.firstTime.known;
+    expect(two.thickOn('high')).toBe(true);
+    held.clear(); // the first page dies, and what it held goes with it
+    const three = await visit();
+    await three.firstTime.known;
+    expect(three.thickOn('high')).toBe(false);
+    localStorage.clear();
+    const four = await visit();
+    four.firstTime.begins();
+    four.firstTime.proved();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(held.size, 'and it holds nothing longer than it tries').toBe(0);
+  } finally { vi.unstubAllGlobals(); }
+});
+
 it('a page that was closed, or that had it stand a while, is no such page', async () => {
   const a = await visit();
   a.firstTime.begins();

@@ -2,6 +2,7 @@
 player's own colour."""
 import os
 
+from _village import creased
 from _wear import *  # noqa: F403
 from build import Character
 from hair import Hair
@@ -12,14 +13,15 @@ HAIR, HAIR2, HAIR3 = '#6A3119', '#8E4524', '#B36A3A'
 LINEN, TROUSER, BOOT, BOOT2, SOLE = '#E2D4B8', '#5D5145', '#6B432B', '#83583A', '#2A1F1A'
 LEATHER, LEATHER2, STEEL, BRASS = '#7A4A2D', '#54331F', '#A9B0B5', '#A9853F'
 CLOTH = DYE or '#E4E4E6'
-TRIM = '#D9C7A0'
 DYED = ('tunic', 'cowl')
+THREAD, BORDER = '#E6CD94', '#A6A7AE'
 
 
 def body():
     return Human({'gender': 0.0, 'age': 0.44, 'muscle': 0.58, 'weight': 0.24, 'proportions': 1.0, 'race': {'caucasian': 0.7, 'asian': 0.2, 'african': 0.1}},
-                 {'eyes/*-eye-scale-incr': 0.30, 'eyes/*-eye-height2-decr': 0.45, 'eyes/*-eye-height1-decr': 0.2, 'expression/units/caucasian/mouth-corner-puller': 0.34, 'mouth/mouth-upperlip-volume-incr': 0.4, 'mouth/mouth-lowerlip-volume-incr': 0.4,
-                  'nose/nose-scale-vert-decr': 0.3, 'nose/nose-point-up': 0.3, 'chin/chin-width-decr': 0.3}, onto='hero')
+                 {'eyes/*-eye-scale-incr': 0.95, 'eyes/*-eye-height2-incr': 0.25, 'eyes/*-eye-corner2-up': 0.5, 'head/head-triangular': 0.5, 'nose/nose-scale-vert-decr': 0.4, 'nose/nose-point-up': 0.55,
+                  'nose/nose-scale-horiz-decr': 0.2, 'cheek/*-cheek-bones-incr': 0.6, 'cheek/*-cheek-volume-incr': 0.2, 'chin/chin-width-decr': 0.4, 'chin/chin-prominent-incr': 0.3, 'mouth/mouth-upperlip-volume-incr': 0.5,
+                  'mouth/mouth-lowerlip-volume-incr': 0.5, 'mouth/mouth-scale-horiz-incr': 0.4, 'expression/units/caucasian/mouth-corner-puller': 0.65, 'ears/*-ear-scale-incr': 0.3}, onto='hero')
 
 
 def make():
@@ -33,7 +35,7 @@ def make():
     sh = []
     bare = lambda p: (p[:, 1] > neck - 0.12) & (m.down(p) < 0) | (m.down(p) > 1.84)  # noqa: E731
     sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, freckles=0.45, tris=7000))
-    browed(sh[-1], m, '#6B3820', 0.9)
+    browed(sh[-1], m, '#6B3820', 0.8, arch=0.005, thin=0.5)
     sh.append(eyes(m, '#3E7A5C', gaze=True)[0])
     sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=200)]
 
@@ -52,10 +54,10 @@ def make():
         return (p[:, 1] > hem) & (dn < 0.16) & neckline & ~slit & ~vee & ~legs_
     tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.34 * gauss(p[:, 1] - waist, 0.026) - 0.01, frames=46, stiff=1.6, wear=[linen, legs], form=skirt, neat=14, key='way2')
     sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=1600, follow=4, hide=covered(tunic, above=A['hips'][1] - 0.03)))
-    sh.append(Cloth(m, 'shirt', linen, LINEN, relief=stitches, tris=2400, hide=covered(tunic, margin=0.022), follow=30))
-    t = Cloth(m, 'tunic', tunic, CLOTH, relief=stitches, tris=3600, thick=0.007, follow=30)
-    t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.016, (0, 1, 0), 1.2), TRIM if DYE else '#FFFFFF', 0.002, 0.9)
-    sh.append(t)
+    sh.append(Cloth(m, 'shirt', linen, LINEN, relief=creased(m, linen, 1.46), tris=2400, hide=covered(tunic, margin=0.022), follow=30))
+    t = Cloth(m, 'tunic', tunic, CLOTH, relief=creased(m, tunic), tris=3600, thick=0.007, follow=30, both=0.10)
+    t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.026, (0, 1, 0), 1.2), BORDER, 0.002, 0.95)
+    sh += [t, Cord(t, 'cord', THREAD).hemmed(0.026, where=lambda p: p[:, 1] < neck - 0.12)]
 
     # The cowl: a tube of cloth let fall round the neck.
     def tube(u, v):
@@ -120,8 +122,7 @@ def make():
         w = np.clip(t * 2.4, 0, 1)[:, None]
         out = np.stack([side * 0.7, 0 * side - 0.05, -0.9 + 0 * side], 1)
         return out * (1 - w) + to * w
-    cap = Skin(m, 'scalp', lambda p: scalp(p) > 0, HAIR, relief=lambda p: 0.0015 + 0 * p[:, 0], tris=700, ao=0.35)
-    sh.append(cap)
+    sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, back_, (HAIR, HAIR2, HAIR3))]
     reach = lambda p: np.linalg.norm(p - nape, axis=1) * 1.08 + 0.015  # noqa: E731
     sh.append(Hair('hair', m, scalp, 620, reach, back_, (HAIR, HAIR2, HAIR3), width=0.017, steps=7, lift=0.22, stiff=0.85, weight=0.05, off=0.0032, layers=3, wave=0.0012))
     # Locks that got away, at the temples.
@@ -170,8 +171,8 @@ def both_(a, b):
 
 
 COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.80, {'hairs': 70, 'wide': (0.008, 0.017), 'spread': 0.86, 'blunt': 0.55}
-FACE_SHARE, CHARTS = 1.8, (9.0, 0.6, 0.5)
+FACE_SHARE, SHARES, CHARTS = 2.8, {'tunic': 0.85, 'cowl': 0.8}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'tunic': 0.5, 'cowl': 0.5, 'shirt': 0.5, 'head': 0.8}
-MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#3E7A5C': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#6B3820': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth',
-          TROUSER: 'cloth', CLOTH: 'wool', TRIM: 'cloth', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', BRASS: 'metal', STEEL: 'steel', '#1C1412': 'skin', '#E4DCCB': 'smooth', '*': 'wet'}
+MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#3E7A5C': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#6B3820': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth', BORDER: 'cloth', THREAD: 'cloth',
+          TROUSER: 'cloth', CLOTH: 'wool', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', BRASS: 'metal', STEEL: 'steel', '#1C1412': 'skin', '#E4DCCB': 'smooth', '*': 'wet'}

@@ -8,13 +8,15 @@ import type { Line } from '../../i18n/i18n.ts';
 
 const FILES = import.meta.glob<string>('./opening-*.mp4', { query: '?url', import: 'default', eager: true });
 /** The smaller first, for whoever can draw it. */
-const KINDS = [['av1', 'video/mp4; codecs="av01.0.09M.08, opus"'], ['avc', 'video/mp4; codecs="avc1.640028, mp4a.40.2"']] as const;
+const KINDS = [['av1', 'video/mp4; codecs="av01.0.09M.08, opus"'], ['avc', 'video/mp4; codecs="avc1.64002A, mp4a.40.2"']] as const;
 /** Each cut's seconds (night/opening.ts), and its line. The last line stands as long as the last picture. */
 export const CUTS: readonly { from: number; to: number; line: Line }[] = [
   { from: 0, to: 3.3, line: 'story.open.ring' }, { from: 3.3, to: 7, line: 'story.open.dragon' }, { from: 7, to: 9.8, line: 'story.open.fire' },
 ];
 /** Not begun this long after the press, ms: the game films it itself, as it does where no browser can play it. */
 const LATE_MS = 4000;
+/** On a slow line it is still on its way by then, and what the game would film it with is larger: so long it is waited for. */
+const SLOW_MS = 12_000;
 /** A line that brings no more of it for so long: the picture that stands is its last. */
 const STUCK_MS = 2500;
 
@@ -40,15 +42,17 @@ export function fetchFilm() { if (film && !film.src && files[0]) film.src = file
 export const isRecorded = () => (recorded() === 'none' ? files.length > 0 && !useGameStore.getState().gameStarted : recorded() !== 'missing');
 
 let late: ReturnType<typeof setTimeout> | undefined, stuck: ReturnType<typeof setTimeout> | undefined;
-/** Within the press on Start. */
-export function playRecorded(loud: boolean) {
+/** Within the press on Start. True when it is there to be seen at once. */
+export function playRecorded(loud: boolean): boolean {
   const el = film;
-  if (!el || !files.length || recorded() !== 'none') return;
+  if (!el || !files.length || recorded() !== 'none') return false;
   fetchFilm();
   go(el.readyState >= 3 ? 'rolling' : 'plays'); // there already, it needs no word of its own, which would stand in line behind the page's work
-  late = setTimeout(() => { if (el.currentTime > 0) filmRolls(); else if (recordingRuns()) go('missing'); }, LATE_MS);
+  const missed = (coming: boolean) => { if (el.currentTime > 0) filmRolls(); else if (coming) late = setTimeout(missed, SLOW_MS - LATE_MS, false); else if (recordingRuns()) go('missing'); };
+  late = setTimeout(() => missed(el.networkState === el.NETWORK_LOADING), LATE_MS);
   el.muted = !loud;
   play(el);
+  return recorded() === 'rolling';
 }
 /** With its sound where the browser lets it, or without. */
 const play = (el: HTMLVideoElement) => { el.play().catch(() => { el.muted = true; return el.play(); }).catch(() => {}); };

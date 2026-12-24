@@ -34,6 +34,7 @@ import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.ts';
 import { sessionStore } from './game/worldSwitch.ts';
 import { useDayNightClock } from './game/useDayNightClock.ts';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.ts';
+import { tellOfSafari } from './ui/keepWorlds.ts';
 import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
 import { leadsWorld } from './net/role.ts';
@@ -141,7 +142,7 @@ function GameApp() {
 
   // It saves only a world in play, and as the page goes it leaves the tab a note naming its world, so a refresh continues it (game/worldBoot.ts).
   useEffect(() => installAutosave(useGameStore, {
-    save: () => saveWorldInPlay(useGameStore.getState),
+    save: () => { if (saveWorldInPlay(useGameStore.getState)) tellOfSafari(useGameStore.getState()); },
     onLeave: () => leaveTabNote(useGameStore.getState(), sessionStore()),
     delayMs: 5000,
   }), []);

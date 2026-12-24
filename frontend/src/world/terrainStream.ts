@@ -3,6 +3,8 @@
 // line: the chunks round the player wait here for world/Terrain.jsx to mount, which cannot happen before all of that has
 // arrived. Nothing here imports three.
 import { hearEyeLight } from './caves/eyeLight.ts';
+import { caveFound, lookedOverBy } from './caves/where.ts';
+import { climateNoise, getClimateSeed } from './climate.ts';
 import TerrainWorker from './terrain.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -85,6 +87,7 @@ function start() {
       streamer.arrived(payload, { hold: !view || landing || (st.isSpawnChunkLoaded && !st.titleCovering && document.visibilityState === 'visible') });
       markSpawnReady();
     } else if (type === 'light_is') hearEyeLight(payload);
+    else if (type === 'cave_is') { if (payload.seed === getClimateSeed()) caveFound(climateNoise(), payload.i, payload.j, payload.cave); }
     else if (type === 'load_modifications_done') {
       // Wipe the live world so the worker can re-stream it with the save's block edits applied.
       if (view) view.wiped();
@@ -94,6 +97,7 @@ function start() {
     }
   });
   worker.addEventListener('error', streamer.lost);
+  lookedOverBy((noise2D, i, j) => { if (noise2D !== climateNoise()) return false; worker.postMessage({ type: 'cave_in', payload: { i, j } }); return true; });
 
   worker.postMessage({ type: 'init', payload: { seed: state().worldSeed, ground: groundMode() } });
   // The store sends a loaded save's block edits here; the first chunks are asked for once the worker has read them.

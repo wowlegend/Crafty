@@ -13,6 +13,7 @@ import { Vitals } from './hud/Vitals.tsx';
 import { Belt } from './hud/Belt.tsx';
 import { Way } from './hud/Way.tsx';
 import { News } from './hud/News.tsx';
+import { PrizeCard, PrizeKeeper } from './hud/Prize.tsx';
 import { ActPrompt } from './hud/ActPrompt.tsx';
 import { DeathScreen } from './hud/Over.tsx';
 import { Curtain } from './Curtain.tsx';
@@ -20,6 +21,7 @@ import { Crosshair } from './Crosshair.tsx';
 import { ControlsCardUntilSeen } from './CombatInstructions.tsx';
 import { EndingSlot } from './ending/EndingSlot.tsx';
 import { useHush } from './useHush.ts';
+import { WordKeeper, useWords } from '../store/words.ts';
 import { Coin } from './primitives/index.ts';
 import { useT } from '../i18n/i18n.ts';
 import DamageDirection, { DamageFlash } from './DamageDirection.tsx';
@@ -39,6 +41,7 @@ const loadLate = onceRetrying(() => import('./hudLate.ts'));
 const late = (name: keyof typeof import('./hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
 const TargetFrame = late('TargetFrame');
 const RadialMinimap = late('RadialMinimap');
+const GreatBar = late('GreatBar');
 
 const WindupChevrons = lazySlot(() => import('./WindupChevrons.tsx'));
 
@@ -53,6 +56,12 @@ function HoldBarSlot() {
 function MissionCardSlot() {
   const Card = useGameStore((s) => (s.missionCard || s.riftPowers ? s.missionViews?.Card : null));
   return Card ? <Card /> : null;
+}
+/** The same news as one line while there is somebody to fight (store/words.ts). */
+function ToldSlot() {
+  const line = useWords((w) => w.card === 'line');
+  const Line = useGameStore((s) => (s.missionCard ? s.missionViews?.Told : null));
+  return line && Line ? <Line /> : null;
 }
 function JourneySlot() {
   const Light = useGameStore((s) => s.missionViews?.Journey);
@@ -120,8 +129,10 @@ function GiantBarSlot() {
  *  no room of its own. */
 export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: ReactNode }) => (
   <div className="fight">
+    <ToldSlot />
     <HoldBarSlot />
     <TargetFrame />
+    <GreatBar />
     <GiantBarSlot />
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
     {useGameStore(inDragonsFight) && (
@@ -163,9 +174,11 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
             <BloodTallySlot mode={mode} />
             <RadialMinimap />
             <ActPrompt />
+            <WordKeeper />
             <SpineCardSlot />
             <MissionCardSlot />
             <JourneySlot />
+            <PrizeCard />
             <TravelHint live={playing} />
             <FishingHudSlot live={playing} />
             <ShipHudSlot />
@@ -176,6 +189,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
         )}
       </AnimatePresence>
 
+      <PrizeKeeper />
       <DamageFlash />
       <LowHealthVignette />
       <DamageDirection />

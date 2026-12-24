@@ -64,6 +64,7 @@ export const CratePanel = lazyPanel('CratePanel');
 export const HomeScreenPage = lazyPanel('HomeScreenPage');
 // Not panels, but wanted as late: the title's word about the icon on a phone that needs it, the dragon's bar and the readout of F3.
 export const HomeScreenOffer = lazyPanel('HomeScreenOffer');
+export const InsideAppOffer = lazyPanel('InsideAppOffer');
 export const BossHealthBar = lazyPanel('BossHealthBar');
 export const FrameStats = lazyPanel('FrameStats');
 /** The friends' panel, with the friends' own code. */

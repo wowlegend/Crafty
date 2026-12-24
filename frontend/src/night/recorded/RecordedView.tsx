@@ -15,16 +15,20 @@ export function Recorded() {
   return wanted && is !== 'left' && is !== 'missing' ? <Film /> : null;
 }
 
-/** The lines run by themselves, as the film does: the page may stand still for seconds while the world gets ready, and neither waits for it. */
+/** So long the last picture goes on toward the fire, ms: the world may need a while yet, and a picture that stands reads as a game that stopped. */
+const ON_MS = 20_000;
+/** The lines run by themselves, as the film does, and so does its way on: the page may stand still for seconds while the world gets ready, and none waits for it. */
 function runLines(film: HTMLVideoElement) {
-  const { to: end } = CUTS.at(-1)!;
-  return Array.from(film.parentElement!.querySelectorAll('span'), (line, i) => {
+  const { to: end } = CUTS.at(-1)!, all = end * 1000 + ON_MS;
+  const on = film.animate?.([{ transform: 'none' }, { offset: (end * 1000) / all, transform: 'none', easing: 'cubic-bezier(0.2, 0.5, 0.5, 1)' }, { transform: 'scale(1.16)' }], { duration: all, fill: 'both' });
+  return [on, ...Array.from(film.parentElement!.querySelectorAll('span'), (line, i) => {
     const { from, to } = CUTS[i]!;
     return line.animate?.([[0, 0], [from, 0], [from + 0.6, 1], [to - 0.2, 1], [to, to === end ? 1 : 0], [end, to === end ? 1 : 0]].map(([at, opacity]) => ({ offset: at / end, opacity })), { duration: end * 1000, fill: 'both' });
-  });
+  })];
 }
 /** They began when it did, and wait where it had to. */
 function keepTime(film: HTMLVideoElement, lines: readonly (Animation | undefined)[]) {
+  if (film.ended) return;
   const began = performance.now() - film.currentTime * 1000;
   for (const line of lines) if (line && Math.abs(Number(line.startTime ?? Infinity) - began) > 150) line.startTime = began;
 }

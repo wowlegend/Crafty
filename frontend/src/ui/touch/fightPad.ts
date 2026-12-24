@@ -20,6 +20,8 @@ export const FIGHT_PAD = {
   jump: at(35, 94, 60),
   /** The full fire, only while it is full, the hook, for who owns one, and the binding. */
   awaken: at(-98, 105, 68),
+  /** A flask, while they are hurt. */
+  drink: at(-101, 168, 50),
   hook: at(-29, 158, 56),
   bind: at(38, 156, 52),
 } satisfies Record<string, CSSProperties>;

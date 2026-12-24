@@ -1,18 +1,13 @@
 // The landmark models as the game loads them (render/LandmarkModels.jsx): each design has its file, a full and a simple
 // version of one shape, and a solid the player bumps into that keeps its middle open for the chest.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as THREE from 'three';
 import { LANDMARK_DESIGNS } from '../../src/world/landmarkDesigns.js';
 import { growRuin } from '../../src/render/trees/ruins.ts';
 import { isRuin } from '../../src/render/trees/ruinsHere.ts';
-import { loadPlace, placeLoader } from '../../src/render/placeModels.js';
+import { placeModel } from '../_support/place.js';
 
-const read = (kind) => loadPlace(kind, () => {
-  const b = readFileSync(resolve(process.cwd(), `src/render/models/landmark-${kind}.glb`));
-  return placeLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
-});
+const read = (kind) => placeModel(`landmark-${kind}`);
 
 describe.each(Object.entries(LANDMARK_DESIGNS))('%s', (kind, d) => {
   it('is what its row says, near and far, and open in the middle', async () => {

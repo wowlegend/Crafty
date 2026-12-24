@@ -161,9 +161,9 @@ export function runWild(land: Land) {
 
   /** Once a second: the land round one player, each in turn, is filled as it would be round somebody alone. */
   function refill() {
-    const s = S(), here = players().filter((p) => p.alive && !p.away);
+    const s = S(), all = players().filter((p) => !p.away), here = all.filter((p) => p.alive);
     turnAwayFromCalm(mobsQuery.entities, s);
-    for (const e of [...mobsQuery.entities]) if (!e.dyingUntil && e.health > 0 && !here.some((p) => Math.hypot(p.x - e.position.x, p.z - e.position.z) < FAR_M)) ecs.remove(e);
+    for (const e of [...mobsQuery.entities]) if (!e.dyingUntil && e.health > 0 && !all.some((p) => Math.hypot(p.x - e.position.x, p.z - e.position.z) < FAR_M)) ecs.remove(e);
     if (!here.length || s.siege?.placing) return;
     const p = here[turn = (turn + 1) % here.length];
     focus = { x: p.x, z: p.z };

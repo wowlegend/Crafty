@@ -16,6 +16,7 @@ import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { BagKey } from '../data/items.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
+import { builtAt } from '../utils/builtAt.ts';
 
 type Items = Record<string, number>;
 /** What a save may hold and nobody has looked at yet. */
@@ -360,9 +361,9 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'binds', 'runeBook', 'coins',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
-  'worldSeed', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'siege', 'reachedShrines', 'rewardedShrines', 'litShrines',
+  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'siege', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -413,6 +414,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
   const tomb: Tombstone = state._tombstone ?? {};
   return {
     version: SAVE_VERSION,
+    built: builtAt(), // by which game, for an older one to see (game/newerSave.ts)
     migrated: Array.isArray(tomb.migrated) ? [...tomb.migrated] : [],
     save_name: `Save_${new Date().toISOString().slice(0, 19)}`, // nobody reads it, and a date in a language took a quarter of a second of the first visit
     world_data: { blocks: mapEntries(state.worldBlocks) },
@@ -453,6 +455,9 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       // The runes, the Heart and the choices still to make (powers/book.ts).
       runeBook: state.runeBook,
       coins: state.coins,
+      // The flasks still full, and how often each great one has beaten them (game/flasks.ts).
+      flasks: state.flasks,
+      fellTo: state.fellTo,
       // Siege progression: nightCount drives siege intensity AND dawn-reward scaling;
       // lastRewardedNight is the once-per-night reward guard. Both must persist so the
       // "harder every night" loop + its reward guard survive a reload (the coins it
@@ -474,6 +479,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       ...tomb.game_state,
       // The world's terrain seed. In game_state so a build that does not know the field carries it back (the tombstone).
       worldSeed: resolveWorldSeed(state.worldSeed),
+      landKept: state.landKept,
       ringAt: state.ringAt,
       cavesShut: state.cavesShut,
       selectedBlock: state.selectedBlock,

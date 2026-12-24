@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The game's old address hands everything a browser kept there to the new one, and nothing is lost on the way.
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { HOME, inLinks, leftBehind, moveHome, nextTrip, titleWay } from '../../src/game/newHome.ts';
 import { arriveWithWorlds } from '../../src/game/worldArrival.ts';
 import { packWorlds, worldsWorthTaking } from '../../src/game/worldCode.ts';
@@ -78,6 +78,22 @@ it('more than one link holds goes in several trips, and a world too long for any
   expect(listWorlds().map((w) => w.id).sort()).toEqual(['local_1', 'local_2', 'local_3', 'local_4', 'local_5', 'local_6', 'local_7']);
   G.localStorage = old;
   expect(await inLinks(worldsWorthTaking(), 1000)).toBe(null);
+});
+
+it('on a line that carries nothing, who has been there waits six seconds for it before the game is played here', async () => {
+  vi.useFakeTimers();
+  try {
+    old.setItem('crafty_moved', '1');
+    const silent = (ms: number) => new Promise((go) => { setTimeout(go, ms, null); });
+    vi.stubGlobal('navigator', { onLine: true });
+    vi.stubGlobal('fetch', () => silent(6000).then(() => { throw new Error('timeout'); }));
+    let played = false;
+    void visit('https://crafty-game.vercel.app/', silent(3000)).then(({ to }) => { played = to === null; });
+    await vi.advanceTimersByTimeAsync(5900);
+    expect(played).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(played).toBe(true);
+  } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
 });
 
 it('nobody is sent on before the new address is open, or when it does not answer; an invitation and the icon stay', async () => {

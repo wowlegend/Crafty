@@ -11,7 +11,7 @@ import type { Statue } from './statues.ts';
 
 const HEAR_M = 34, OPEN_M = 2.8;
 
-export function makeLoft({ found, ask, last, say, sound, once, away }: Shared) {
+export function makeLoft({ found, ask, last, say, sound, once, away, sees }: Shared) {
   const left = (s: Statue) => ({ ...fromStatue(s, LEFT), y: s.y + LEFT.up });
   const chest = (s: Statue) => { const c = left(s), p = me(); return found(s.key) < OPEN && Math.abs(p.y - c.y) < 3 && away(p, c) < OPEN_M; };
   let rose = false;
@@ -32,7 +32,7 @@ export function makeLoft({ found, ask, last, say, sound, once, away }: Shared) {
     changed(s, n, here) {
       if (n < OPEN || !here) return;
       sound('gateOpen', left(s), 1.4);
-      useGameStore.setState({ missionCard: { id: 'secret.loft.won', at: worldNow() } });
+      if (sees(s)) useGameStore.setState({ missionCard: { id: 'secret.loft.won', at: worldNow() } });
     },
     asked: (s, n, by) => (n < OPEN && away(by, left(s)) < OPEN_M + 4 ? last('loft') : null),
     use: (s) => chest(s) && ask(s),

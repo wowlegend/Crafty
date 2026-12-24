@@ -20,6 +20,7 @@ MATTER = {SNOW: 'down', MIST: 'down', SKY: 'down', MARK: 'down', FACE: 'down', C
           IRIS: 'wet', BRIGHT: 'wet', DEEP: 'wet', '#20294A': 'wet', '#0B0D18': 'wet', DEEP_ICE: 'ice', ICE: 'ice', PALE_ICE: 'ice', FROST: 'ice', '*': 'down'}  # the coat is the hair; the skin beneath it stays light
 FINE = {'head': .6, 'ears': .6, 'paws': .6, 'nose': .5, 'jaw': .5}
 DEPTH = .14
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 
 # J: joints of the left side and the middle. q: trunk radii at hips, waist, chest. leg: thigh, hock, arm, wrist. H: half the skull's width, C its middle.
 STAGES = {

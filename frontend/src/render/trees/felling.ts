@@ -54,7 +54,8 @@ function leafColour({ look }: Grown) {
 }
 
 export function createFelling({ grownOf, one, add, remove, around }: {
-  grownOf(shape: string): readonly Grown[] | null | undefined;
+  /** A piece of a felled tree, or null while it grows. */
+  grownOf(shape: string): Grown | null | undefined;
   one(grown: Grown, tree: Pick<Tree, 'data'>): THREE.Mesh | null;
   add(mesh: THREE.Mesh): void; remove(mesh: THREE.Mesh): void;
   around: Around;
@@ -65,8 +66,8 @@ export function createFelling({ grownOf, one, add, remove, around }: {
   /** The pieces a tree of this shape falls into, grown before they are wanted. */
   const ready = (tree: Tree) => { for (const part of ['stump', 'top', 'log']) grownOf(partOf(tree, part)); };
 
-  /** Its material is the whole forest's and stays, so the card lets go of the mesh only when the mesh itself says so. */
-  function letGo(mesh: THREE.Mesh) { remove(mesh); mesh.geometry.dispose(); mesh.dispose(); }
+  /** Its materials are the whole forest's and stay, so the card lets go of it and of its shadow only when they themselves say so. */
+  function letGo(mesh: THREE.Mesh) { remove(mesh); mesh.geometry.dispose(); mesh.traverse((o) => { if (o.isMesh) (o as THREE.Mesh).dispose(); }); }
 
   function drop(f: Fall) {
     for (const mesh of [f.mesh, ...(f.logs ?? []).map((l) => l.mesh)]) if (mesh) letGo(mesh);
@@ -87,7 +88,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
   }
 
   function toLogs(f: Fall) {
-    const { tree, dir, rests, end } = f, grown = grownOf(partOf(tree, 'log'))?.[0];
+    const { tree, dir, rests, end } = f, grown = grownOf(partOf(tree, 'log'));
     const kind = tree.kind, length = LOG_LENGTH(CUT[kind][1]) * tree.scale, along = new THREE.Vector3(dir[0] * Math.sin(end), Math.cos(end), dir[1] * Math.sin(end));
     f.logs = [];
     if (!grown) return;
@@ -130,7 +131,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
       for (let i = falls.length - 1; i >= 0 && dt > 0; i--) {
         const f = falls[i];
         if (!f.mesh && !f.logs) {
-          const grown = grownOf(partOf(f.tree, 'top'))?.[0], mesh = grown ? one(grown, f.tree) : null;
+          const grown = grownOf(partOf(f.tree, 'top')), mesh = grown ? one(grown, f.tree) : null;
           if (!mesh) { if ((f.waited += dt) > 3) drop(f); continue; } // its shape never came: its stump says it all
           mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.name = 'felled-tree';
           add(f.mesh = mesh);

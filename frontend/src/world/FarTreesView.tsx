@@ -13,6 +13,7 @@ import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.ts';
 import { ATLAS_KINDS, atlasLeaves, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
 import { createFarTreeNodeMaterial } from './farTreeNodeMaterial.ts';
 import { setCrownTones } from './farGround.ts';
+import { beyondReach, beyondTrees, treesBeyond } from './beyondTrees.ts';
 import { onGraphicsBack } from '../render/graphicsBack.ts';
 import { canDraw } from '../render/letGo.ts';
 import type { FarSource } from './FarLand.tsx';
@@ -82,7 +83,7 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
   const gl = useThree((s) => s.gl) as unknown as WebGPURenderer; // the one renderer this is mounted under
   const [full, thin] = reach;
   const drawn = useMemo(treeMesh, []), { mesh } = drawn;
-  const uReach = useMemo(() => uniform(new THREE.Vector2()), []);
+  const uReach = useMemo(() => uniform(new THREE.Vector2()), []), uBeyond = useMemo(() => uniform(0), []);
   const grown = useRef<Grown | null>(null);
   const baked = useRef<{ size: number; atlas: TreeAtlas; material: THREE.Material } | null>(null);
   const field = useRef<{ x: number; z: number; thin: number; generation: number; version: number; tiles: TileAt[]; wait: number }>({ x: NaN, z: NaN, thin, generation: -1, version: -1, tiles: [], wait: 0 });
@@ -111,7 +112,7 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
         baking.current = false;
         if (left.current || gone.current) { atlas.colour.dispose(); atlas.shape.dispose(); return; } // drawn on a card that is gone, it is drawn again
         const old = baked.current;
-        baked.current = { size, atlas, material: createFarTreeNodeMaterial({ atlas, reach: uReach, cut }) };
+        baked.current = { size, atlas, material: createFarTreeNodeMaterial({ atlas, reach: uReach, cut, beyond: uBeyond }) };
         setCrownTones(atlas.tones);
         mesh.material = baked.current.material;
         mesh.visible = mesh.geometry.instanceCount > 0;
@@ -120,6 +121,7 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
     }
     if (source.world === null) return;
     uReach.value.set(full, thin);
+    uBeyond.value = beyondTrees.drawn;
     const f = field.current, { x, z } = camera.position, near = Math.abs(x - f.x) < FOLLOW_M && Math.abs(z - f.z) < FOLLOW_M;
     if (!near || f.generation !== source.generation || f.thin !== thin) {
       f.x = x; f.z = z; f.generation = source.generation; f.thin = thin; f.version = -1;
@@ -133,6 +135,12 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
     if (f.version === source.treesVersion || f.wait > 0) return;
     f.version = source.treesVersion;
     f.wait = 12;
+    // Real trees stand nearer than a picture is good for: those the eye can come within reach of before it is asked again.
+    beyondTrees.reach = beyondReach(full);
+    if (beyondTrees.reach) {
+      beyondTrees.list = treesBeyond(f.tiles.flatMap(([tx, tz]) => { const t = source.trees.get(`${tx}_${tz}`); return t ? [[tx, tz, t] as const] : []; }), x, z, beyondTrees.reach + FOLLOW_M * 1.5, source.world.seed);
+      beyondTrees.version += 1;
+    }
     let count = 0;
     const show: [data: Float32Array, n: number][] = [];
     for (const [tx, tz, d] of f.tiles) {

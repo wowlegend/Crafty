@@ -27,6 +27,8 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
 - **A tree stands whole or is down** (`treeCut.ts`). What grew is settled from the edits after every one (`fell`, `settleGrown` in the
   worker): one cell gone from a trunk fells all of it and leaves a stump, whoever took it, so no edit can leave part of a tree
   in the air and one edit is all a save holds. Never draw a tree's cells as cubes.
+- **Of what grows, only a trunk stops a hero**, as thick as it is drawn (`trunkRadius`, `withTrunks` in `treeSpots.ts`): no leaf, no sapling, no bush. Whatever
+  you plant that is solid, run into it and past it: nothing may hold a hero who presses on for a second.
 - **A chunk's surface reads two cells into its neighbours** (`APRON`). An edit that near a border re-meshes the neighbour
   too (`seamNeighbours`), and a wider reach needs a wider `APRON`, or the seam cracks (`smooth-ground-worker-gates`).
 - **Cube faces:** +Y and -Y wind in different orders, and on side faces `v` climbs with world Y, so X faces need their own

@@ -2,14 +2,16 @@
 // with every number that differs from one body to the next, and every bone, read from one buffer on the card.
 import { StorageBufferAttribute, type NodeBuilder } from 'three/webgpu';
 import {
-  Fn, attribute, dot, instanceIndex, int, materialColor, materialEmissive, normalGeometry, normalLocal, positionGeometry, positionPrevious, storage, varying, vec3, vec4,
+  Fn, attribute, dot, instanceIndex, int, luminance, materialColor, materialEmissive, mix, normalGeometry, normalLocal, positionGeometry, positionPrevious, step, storage, varying, vec3, vec4,
 } from 'three/tsl';
 import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
+import { alive, matter } from './bodyLight.ts';
 import { MobRealNodeMaterial, type Edge } from './mobNodeMaterials.ts';
+import { DYE_SPAN } from './ownLook.ts';
 
 /** Bodies in a crowd, and the bones they may have between them: more than either are drawn one by one. */
 export const BODIES = 192, BONES = 7168;
-/** Four numbers each: where its bones lie and lay a frame ago, its flash; its edge's colour and strength; its coat's wash and
+/** Four numbers each: where its bones lie and lay a frame ago, its flash, its cloth's dye (ownLook.ts); its edge's colour and strength; its coat's wash and
  *  the edge's width; its glow and how much of the edge is its own colour. */
 export const BODY = 4;
 /** Where the bones of an even frame lie, and of an odd one: three rows of four numbers each. */
@@ -41,8 +43,15 @@ const STAND = Fn((_: [], builder: NodeBuilder) => {
   return placed(m, p);
 }) as unknown as () => Vec3;
 const own = vec4(materialColor as unknown as Vec4);
+const told = mine(0).w, byte = (of: number) => told.div(of).floor().mod(256).div(255 / DYE_SPAN);
+const dye = (varying as (v: Vec4, name: string) => unknown)(vec4(byte(65536), byte(256), byte(1), step(0.5, told).mul(0.82)), 'vBodyDye') as Vec4;
+/** Its own colours, and where it is cloth another dye with the same light and dark in it. */
+const DYED = Fn((_: [], builder: NodeBuilder) => {
+  const rgb = own.rgb.mul(coat.xyz);
+  return alive(builder) ? mix(rgb, dye.xyz.mul(luminance(rgb)), dye.w.mul(matter().y)) : rgb;
+}) as unknown as () => Vec3;
 // Its alpha is where a tuft of fur ends.
-const POSITION = STAND(), COLOUR = vec4(own.rgb.mul(coat.xyz), own.a), EMISSIVE = (materialEmissive as unknown as Vec3).mul(glow.xyz);
+const POSITION = STAND(), COLOUR = vec4(DYED(), own.a), EMISSIVE = (materialEmissive as unknown as Vec3).mul(glow.xyz);
 
 export class CrowdNodeMaterial extends MobRealNodeMaterial {
   constructor() {

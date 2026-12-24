@@ -47,8 +47,11 @@ export function mintWorldId(): string {
   return `${base}_${n}`;
 }
 
+/** A world as it stands in the storage, for who only carries it on: a great one takes a while to unpack. */
+export const worldText = (id: string) => safeGet(BLOB_PREFIX + id);
+
 export function readWorld(id: string): WorldSave | null {
-  const raw = safeGet(BLOB_PREFIX + id);
+  const raw = worldText(id);
   if (!raw) return null;
   try { return JSON.parse(raw); } catch { return null; }
 }

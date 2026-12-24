@@ -1,4 +1,4 @@
-// The ground's photographed surfaces: two texture arrays (public/ground, cut by groundSheets.worker.ts), and
+// The ground's photographed surfaces: two texture arrays (world/ground, cut by groundSheets.worker.ts), and
 // the nodes that lay them over the land.
 //
 // A pixel of ground takes the two surfaces that weigh most there, read once each from above, and rock from the sides it
@@ -11,7 +11,7 @@
 import { pebbles } from './pebbles.ts';
 import { farSward } from './farSward.ts';
 import {
-  If, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
+  If, Loop, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, length, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
@@ -22,6 +22,7 @@ import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.
 import { hexLinear } from './farPalette.js';
 import type { Photographed } from './materialGrammar.ts';
 import { cloths } from './farLandMaps.js';
+import { bedAt, painted } from './paintedHills.ts';
 import { useGameStore } from '../store/useGameStore';
 
 // three's node types cannot follow a graph this size.
@@ -88,6 +89,8 @@ const read = (uv: N, dx: N, dy: N, layer: N) => {
 };
 // The large copy's turn, and how much larger it is.
 const COS = Math.cos(0.62), SIN = Math.sin(0.62), LARGE = 1 / 4.3;
+/** The finest copy of rock, of `turn`. */
+const GRAIN = 5.2 / LARGE;
 const turn = (p: N) => vec2(p.x.mul(COS).sub(p.y.mul(SIN)), p.x.mul(SIN).add(p.y.mul(COS))).mul(LARGE);
 
 /**
@@ -117,11 +120,21 @@ export const SURFACE = {
 /** Bare rock's own colour: grey, or sandstone where the land is arid; `bed` 0 to 1 the bed it is cut from. */
 export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
 
-const MACRO = 1 / 14, CRAG = 1 / LAYER_ROWS[LAYER.crag]!.tile;
-/** A cliff's great shapes at any distance, on one upright face: `uv` in metres along it and up. The far land reads this too. */
-export const cliffMacro = (uv: N, dx: N, dy: N) => {
-  const at = vec2(uv.x, uv.y.negate()).mul(MACRO).toVar();
-  return read(at, vec2(dx.x, dx.y.negate()).mul(MACRO), vec2(dy.x, dy.y.negate()).mul(MACRO), LAYER.cliff);
+const MACRO = 1 / 14, GRAND = 1 / 61, CRAG = 1 / LAYER_ROWS[LAYER.crag]!.tile;
+/** How far a cliff's picture has grown from its size close by to the size of a mountainside: its tile is never seen side by side with itself. */
+export const grandAt = (far: N) => smoothstep(40, 105, far);
+/** Where the mountainside's picture is read: its rows bend with the slow noise (`drift`, the cloth at a place over 31 m), or they would lie like tiles on a roof. */
+const grandly = (uv: N, drift: N) => vec2(uv.x, uv.y.negate()).mul(GRAND).add(vec2(drift.a, drift.r).sub(0.5).mul(vec2(0.24, 0.075)));
+const flip = (v: N, by: number) => vec2(v.x, v.y.negate()).mul(by);
+/** A cliff's great shapes, on one upright face: `uv` in metres along it and up, `grand` as grandAt says (left out: far off). The far land reads this too. */
+export const cliffMacro = (uv: N, dx: N, dy: N, drift: N, grand?: N) => {
+  // So large, its cracks are clefts and its steps are ledges: they shade each other more.
+  const mountainside = () => { const m = read(grandly(uv, drift), flip(dx, GRAND), flip(dy, GRAND), LAYER.cliff); return { c: vec4(pow(m.c.rgb.mul(4), vec3(1.3)).div(4), m.c.w), d: vec4(m.d.xy.sub(0.5).mul(1.7).add(0.5), m.d.zw) }; };
+  if (grand === undefined) return mountainside();
+  const c = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d = vec4(0.5, 0.5, 0.7, 1).toVar();
+  If(grand.lessThan(0.99), () => { const m = read(flip(uv, MACRO), flip(dx, MACRO), flip(dy, MACRO), LAYER.cliff); c.assign(m.c); d.assign(m.d); });
+  If(grand.greaterThan(0.01), () => { const m = mountainside(); c.assign(mix(c, m.c, grand)); d.assign(mix(d, m.d, grand)); });
+  return { c, d };
 };
 
 export interface GroundIn {
@@ -142,7 +155,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // Feet wear a trail through snow and sand too, less.
   const trail = wild.w.mul(smoothstep(0.3, 0.6, wild.w.add(wander.mul(0.4)))).toVar();
   const snow = ragged(mat.x).mul(float(1).sub(trail.mul(0.75))).toVar(), sand = ragged(mat.y).mul(float(1).sub(trail.mul(0.45))).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
-  const arid = wild.y;
+  const arid = wild.y, red = wild.z;
+  const strata = vec3(0).toVar();
+  If(red.greaterThan(0.01), () => { strata.assign(bedAt(p, dx, dy)); });
 
   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
   const holds = mix(float(0.23), float(0.34), max(snow.mul(0.6), sand));
@@ -158,13 +173,13 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const w: N[] = [];
   w[LAYER.turf] = kept.mul(float(1).sub(thin)).mul(float(1).sub(leaves));
   w[LAYER.litter] = kept.mul(float(1).sub(thin)).mul(leaves);
-  w[LAYER.dirt] = soil.add(stone.mul(cave)).add(kept.mul(thin).mul(float(1).sub(mossy)));
+  w[LAYER.dirt] = soil.add(stone.mul(cave).mul(0.55)).add(kept.mul(thin).mul(float(1).sub(mossy)));
   w[LAYER.path] = grown.mul(trail);
   w[LAYER.moss] = kept.mul(thin).mul(mossy);
   w[LAYER.sand] = sand.mul(ripples);
   w[LAYER.dune] = sand.mul(float(1).sub(ripples));
   w[LAYER.snow] = snow;
-  w[LAYER.gravel] = stone.mul(cave.oneMinus());
+  w[LAYER.gravel] = stone.mul(cave.mul(0.45).oneMinus()).mul(mix(float(1), smoothstep(0.35, 0.65, small.a.mul(0.5).add(broad.r.mul(0.5))).mul(1.6), cave));
   const first = float(0).toVar(), second = float(0).toVar(), most = float(-1).toVar(), next = float(-1).toVar();
   w.forEach((share, i) => {
     const s = share.toVar();
@@ -177,29 +192,30 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const tone = (layer: N, rel: N): N => {
     const colour = select(layer.lessThan(0.5), turf.rgb, select(layer.lessThan(1.5), SURFACE.litter, select(layer.lessThan(2.5), mix(SURFACE.dirt, SURFACE.redSand, arid.mul(0.6)).mul(mix(vec3(1), vec3(0.66, 0.74, 0.82), cave)),
       select(layer.lessThan(3.5), SURFACE.path, select(layer.lessThan(6.5), mix(SURFACE.moss, turf.rgb, 0.5), select(layer.lessThan(8.5), mix(SURFACE.sand, SURFACE.redSand, wild.z),
-        select(layer.lessThan(9.5), SURFACE.snow, mix(SURFACE.gravel, SURFACE.redGravel, arid))))))));
+        select(layer.lessThan(9.5), SURFACE.snow, mix(SURFACE.gravel, SURFACE.redGravel, arid).mul(mix(vec3(1), vec3(0.5, 0.53, 0.58), cave)))))))));
     // Sand and snow go smooth with distance: their ripples, read large, would be blots.
     const plain = plainness(layer).mul(0.6);
-    return colour.mul(mix(vec3(1), rel.mul(4), laid.mul(float(1).sub(plain))));
+    // Loose earth and sand of a mesa have the colour of the bed they came from. The turf has its own.
+    return painted(colour, strata, red.mul(smoothstep(0.5, 1.5, layer)), slope).mul(mix(vec3(1), rel.mul(4), laid.mul(float(1).sub(plain))));
   };
 
   const albedo = vec3(0).toVar(), lean = vec3(0).toVar(), rough = float(0.8).toVar(), ao = float(1).toVar(), high = float(0.5).toVar();
   const lying = float(1).sub(smoothstep(60, 220, far).mul(0.6)).toVar();
   If(bare.lessThan(0.98), () => {
-    const c = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d = vec4(0, 0, 0.7, 1).toVar();
-    layFlat(p.xz, dx.xz, dy.xz, first, away, c, d);
-    albedo.assign(tone(first, c.rgb));
-    lean.assign(vec3(d.x, 0, d.y).mul(BUMP.element(int(first))).mul(float(1).sub(plainness(first).mul(0.65))));
-    rough.assign(d.z); ao.assign(d.w); high.assign(c.w);
     const edge = most.sub(next).toVar();
-    If(edge.lessThan(0.5).and(next.greaterThan(0.02)), () => {
-      const c2 = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d2 = vec4(0, 0, 0.7, 1).toVar();
-      layFlat(p.xz, dx.xz, dy.xz, second, away, c2, d2);
-      // Even at the seam, and each surface's own from half a share off it.
-      const over = smoothstep(float(-0.16).sub(away.mul(0.2)), float(0.16).add(away.mul(0.2)), c2.w.sub(c.w).mul(0.7).mul(laid).sub(edge.mul(0.75))).mul(smoothstep(0.02, 0.1, next)).toVar();
-      albedo.assign(mix(albedo, tone(second, c2.rgb), over));
-      lean.assign(mix(lean, vec3(d2.x, 0, d2.y).mul(BUMP.element(int(second))).mul(float(1).sub(plainness(second).mul(0.65))), over));
-      rough.assign(mix(rough, d2.z, over)); ao.assign(mix(ao, d2.w, over)); high.assign(mix(high, c2.w, over));
+    // The first of them, and over it the second where the two are near each other.
+    Loop(2, ({ i }: { i: N }) => {
+      const again: N = i.equal(1), layer: N = select(again, second, first).toVar();
+      If(i.equal(0).or(edge.lessThan(0.5).and(next.greaterThan(0.02))), () => {
+        const c = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d = vec4(0, 0, 0.7, 1).toVar();
+        layFlat(p.xz, dx.xz, dy.xz, layer, away, c, d);
+        // Even at the seam, and each surface's own from half a share off it.
+        const seam: N = smoothstep(float(-0.16).sub(away.mul(0.2)), float(0.16).add(away.mul(0.2)), c.w.sub(high).mul(0.7).mul(laid).sub(edge.mul(0.75))).mul(smoothstep(0.02, 0.1, next));
+        const over: N = select(again, seam, float(1)).toVar();
+        albedo.assign(mix(albedo, tone(layer, c.rgb), over));
+        lean.assign(mix(lean, vec3(d.x, 0, d.y).mul(BUMP.element(int(layer))).mul(float(1).sub(plainness(layer).mul(0.65))), over));
+        rough.assign(mix(rough, d.z, over)); ao.assign(mix(ao, d.w, over)); high.assign(mix(high, c.w, over));
+      });
     });
   });
 
@@ -210,38 +226,48 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const share = share0.div(max(share0.x.add(share0.y).add(share0.z), 1e-4)).toVar();
     // The earth on the wall of a hole is cut soil, read from the side as rock is.
     const earth = smoothstep(0.35, 0.65, min(soil.add(grown), 1).mul(min(float(1).sub(open).mul(3), 1)).add(wander.mul(0.12))).toVar();
-    const grit = select(earth.greaterThan(0.5), float(LAYER.dirt), select(cave.greaterThan(0.5), float(LAYER.cliff), float(LAYER.crag))).toVar();
+    const grit = select(earth.greaterThan(0.5), float(LAYER.dirt), float(LAYER.crag)).toVar();
     const rel = vec3(0).toVar(), bent = vec3(0).toVar(), r = float(0).toVar(), o = float(0).toVar(), h = float(0).toVar();
-    const close = float(1).sub(smoothstep(22, 46, far)).toVar();
+    const close = float(1).sub(smoothstep(22, 46, far)).toVar(), grand = grandAt(far).toVar();
+    // From a step or two away the crag's own points are as large as the screen's. There it is read once more, turned and a fifth the size, for the grain in its grain.
+    const grain = fine.mul(smoothstep(0.95, 0.4, max(length(dx), length(dy)).mul(CRAG * GROUND_TEXELS))).toVar();
     // The grain bends with the slow noise, so its tile never lines up with itself.
     const warp = vec2(broad.r, broad.a).mul(0.55).toVar();
-    const face = (on: N, uv: N, ux: N, uy: N, toWorld: (s: N) => N) => If(on.greaterThan(0), () => {
-      const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
-      If(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
-        const m = cliffMacro(uv, ux, uy);
-        mrel.assign(mix(m.c.rgb.mul(4), vec3(1), earth.mul(0.8))); mlean.assign(m.d.xy.mul(2).sub(1).mul(float(1).sub(earth.mul(0.7)))); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
-      }).Else(() => {
-        const at = vec2(uv.x, uv.y.negate()).mul(MACRO), flip = vec2(MACRO, -MACRO);
-        const m = colours.sample(at).depth(LAYER.cliff).grad(ux.mul(flip), uy.mul(flip)).toVar();
-        mrel.assign(mix(m.rgb.mul(4), vec3(1), earth.mul(0.8))); mh.assign(m.w);
+    // Seen along x, y and z, by one text gone round: written out three times it was a quarter of the land's program, which the first picture waits for.
+    Loop(3, ({ i }: { i: N }) => {
+      const on: N = (share as N).element(i).toVar(), alongX: N = i.equal(0), alongY: N = i.equal(1);
+      const seen = (v: N) => vec2(select(alongX, v.z, v.x), select(alongY, v.z.negate(), v.y)).toVar(), toWorld = (v: N) => vec3(select(alongX, 0, v.x), select(alongY, 0, v.y), select(alongX, v.x, select(alongY, v.y.negate(), 0)));
+      If(on.greaterThan(0), () => {
+        const uv: N = seen(p), ux: N = seen(dx), uy: N = seen(dy);
+        const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
+        If(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
+          const m = cliffMacro(uv, ux, uy, broad, grand);
+          mrel.assign(mix(m.c.rgb.mul(4), vec3(1), earth.mul(0.8))); mlean.assign(m.d.xy.mul(2).sub(1).mul(float(1).sub(earth.mul(0.7)))); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
+        }).Else(() => {
+          const big = grand.greaterThan(0.5), by = select(big, float(GRAND), float(MACRO)), f = (q: N) => vec2(q.x, q.y.negate()).mul(by);
+          const m = colours.sample(select(big, grandly(uv, broad), f(uv))).depth(LAYER.cliff).grad(f(ux), f(uy)).toVar();
+          mrel.assign(mix(m.rgb.mul(4), vec3(1), earth.mul(0.8))); mh.assign(m.w);
+        });
+        If(close.greaterThan(0.01), () => {
+          const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
+          const s = read(f(uv).add(warp), f(ux), f(uy), grit);
+          mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
+          mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
+          If(grain.greaterThan(0.02), () => {
+            const t = (q: N) => turn(q).mul(GRAIN), g = read(t(f(uv)), t(f(ux)), t(f(uy)), grit);
+            mrel.mulAssign(mix(vec3(1), g.c.rgb.mul(4), grain.mul(0.75)));
+            mlean.addAssign(g.d.xy.mul(2).sub(1).mul(grain.mul(0.8)));
+          });
+          mrough.assign(mix(mrough, s.d.z, close.mul(0.6))); mao.mulAssign(mix(float(1), s.d.w, close)); mh.assign(mix(mh, s.c.w, close.mul(0.6)));
+        });
+        rel.addAssign(mrel.mul(on)); bent.addAssign(toWorld(mlean).mul(on)); r.addAssign(mrough.mul(on)); o.addAssign(mao.mul(on)); h.addAssign(mh.mul(on));
       });
-      If(close.greaterThan(0.01), () => {
-        const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
-        const s = read(f(uv).add(warp), f(ux), f(uy), grit);
-        mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
-        mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
-        mrough.assign(mix(mrough, s.d.z, close.mul(0.6))); mao.mulAssign(mix(float(1), s.d.w, close)); mh.assign(mix(mh, s.c.w, close.mul(0.6)));
-      });
-      rel.addAssign(mrel.mul(on)); bent.addAssign(toWorld(mlean).mul(on)); r.addAssign(mrough.mul(on)); o.addAssign(mao.mul(on)); h.addAssign(mh.mul(on));
     });
-    face(share.x, p.zy, dx.zy, dy.zy, (s) => vec3(0, s.y, s.x));
-    face(share.z, p.xy, dx.xy, dy.xy, (s) => vec3(s.x, s.y, 0));
-    face(share.y, vec2(p.x, p.z.negate()), vec2(dx.x, dx.z.negate()), vec2(dy.x, dy.z.negate()), (s) => vec3(s.x, 0, s.y.negate()));
     // What lies on the ledges: the turf or the snow above creeps over the stone that is flat enough to hold it.
     const up = normalize(n.add(bent.mul(1.2))).y;
     const over = smoothstep(0.34, 0.66, bare.add(h.sub(high).mul(0.7).mul(laid).mul(bare).mul(float(1).sub(bare)).mul(4)).sub(smoothstep(0.62, 0.9, up).mul(0.28).mul(float(1).sub(stone))));
     const stained = mix(vec3(1), mix(vec3(0.93, 0.98, 0.86), vec3(1.05, 1, 0.94), broad.r), float(1).sub(arid));
-    const rock = mix(rockColour(bed, arid), mix(SURFACE.dirt, SURFACE.redSand, arid.mul(0.6)), earth).mul(mix(vec3(1.05), rel.mul(1.12), laid.mul(0.9))).mul(stained).mul(mix(vec3(1), vec3(0.86, 0.8, 0.74), cave)).toVar();
+    const rock = mix(painted(rockColour(bed, arid), strata, red.mul(0.85), slope), mix(SURFACE.dirt, SURFACE.redSand, arid.mul(0.6)), earth).mul(mix(vec3(1.05), rel.mul(1.12), laid.mul(0.9))).mul(stained).mul(mix(vec3(1), vec3(0.86, 0.8, 0.74), cave)).toVar();
     // Moss on the kinder faces, lichen high on the bare ones.
     const damp = smoothstep(0.5, 0.72, broad.r.mul(0.6).add(small.r.mul(0.4))).mul(smoothstep(0.1, 0.6, n.y)).mul(float(1).sub(arid)).mul(float(1).sub(max(snow, stone)));
     rock.assign(mix(rock, SURFACE.moss.mul(mix(vec3(1), rel, 0.7)), damp.mul(smoothstep(0.75, 0.35, h)).mul(0.7)));
@@ -249,7 +275,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const cap = snow.mul(smoothstep(0.52, 0.7, up.add(h.sub(0.5).mul(0.25)))).toVar();
     rock.assign(mix(rock, SURFACE.snow, cap));
     albedo.assign(mix(albedo, rock, over));
-    lean.assign(mix(lean, bent.mul(mix(float(1.2), float(0.6), cap)), over));
+    lean.assign(mix(lean, bent.mul(mix(float(1.2), float(0.6), cap)).mul(cave.mul(0.8).add(1)), over));
     rough.assign(mix(rough, r.mul(cave.mul(-0.45).add(1)), over)); ao.assign(mix(ao, mix(float(1), o, 0.75), over));
   });
 
@@ -263,12 +289,14 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     lean.assign(mix(lean, vec3(s.x, 0, s.y), on)); rough.assign(mix(rough, 0.45, on)); high.assign(mix(high, 0.9, on));
   });
   // Grass goes on past its drawn blades (farSward.ts).
-  const sward = farSward({ p, n, dx, dy, far, grown: kept.mul(float(1).sub(bare)) });
+  const sward = farSward({ p, n, dx, dy, far, grown: kept.mul(float(1).sub(bare)), land: turf.rgb });
   albedo.mulAssign(sward.tint);
   // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
   albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
-  // WET ground is darker and shines; standing water gathers in the low places of the level.
-  const pool = smoothstep(0.62, 0.78, wetland.mul(0.75).add(small.r.sub(0.5).mul(0.6)).sub(high.sub(0.5).mul(0.5))).mul(smoothstep(0.03, 0.008, slope)).mul(float(1).sub(max(snow, sand))).toVar();
+  // WET ground is darker and shines; standing water gathers in the low places of the level. Not under grass: what the eye
+  // sees there is blades, and a mirror among them throws the low sun back as a white sheet.
+  const bladed = kept.mul(float(1).sub(bare)).mul(turf.a).toVar();
+  const pool = smoothstep(0.62, 0.78, wetland.mul(0.75).add(small.r.sub(0.5).mul(0.6)).sub(high.sub(0.5).mul(0.5))).mul(smoothstep(0.03, 0.008, slope)).mul(float(1).sub(max(snow, sand))).mul(smoothstep(0.7, 0.2, bladed)).toVar();
   const soaked = max(wetland, pool).mul(float(1).sub(snow.mul(0.8))).toVar();
   albedo.mulAssign(mix(float(1), float(0.6), soaked));
   lean.mulAssign(float(1).sub(pool.mul(0.95)));
@@ -283,7 +311,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // A leaning texel never turns its back on the eye: seen from behind, its highlight has no bound and sparks white.
   const toEye = normalize(cameraPosition.sub(p)).toVar(), leant = normalize(n.add(lean.mul(laid).mul(lying)).add(sward.bend).add(crystal.mul(glint))).toVar();
   out.normal.assign(normalize(leant.add(toEye.mul(max(float(0.14).sub(dot(leant, toEye) as N), 0)))));
-  out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
+  out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked.mul(bladed.oneMinus())), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
   out.ao.assign(mix(float(1), ao, laid));
 }
 

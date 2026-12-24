@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { twoFriends } from '../_support/friendsInMissions.js';
-import { holdProgress } from '../../src/night/shrineHold.js';
 import { DECOY } from '../../src/game/mobPrey.ts';
 
 /** What the world shares that is no mission's: its moments, its nights, its monsters' voices and what the ground does to them. */
@@ -9,14 +8,15 @@ let g;
 beforeEach(async () => { g = await twoFriends(); }, 60000);
 afterEach(() => g.stop());
 
-it('a shrine\'s hold is as far along on a friend\'s bar as on the host\'s, however long each page has been open', () => {
+it('a shrine\'s hold is at the same wave on a friend\'s bar as on the host\'s, with as many standing, and follows it', () => {
   g.guest.store.setState({ slowMoLostTotal: 480000 });
   g.run(200);
-  g.host.store.setState({ shrineHold: { key: 'a', x: 0, y: 30, z: 0, startedAt: g.host.now(), durationMs: 45000, outsideSince: null } });
-  g.run(9000);
-  const there = holdProgress(g.host.store.getState().shrineHold, g.host.now());
-  expect(there).toBeCloseTo(0.2, 2);
-  expect(holdProgress(g.guest.store.getState().shrineHold, g.guest.leaderNow())).toBeCloseTo(there, 2);
+  g.host.store.setState({ shrineHold: { key: 'a', x: 0, y: 30, z: 0, startedAt: g.host.now(), wave: 1, left: 3, outsideSince: null } });
+  g.run(3000);
+  expect(g.guest.store.getState().shrineHold).toMatchObject({ key: 'a', wave: 1, left: 3 });
+  g.host.store.setState((s) => ({ shrineHold: { ...s.shrineHold, wave: 3, left: 2 } }));
+  g.run(3000);
+  expect(g.guest.store.getState().shrineHold).toMatchObject({ key: 'a', wave: 3, left: 2 });
   expect(g.host.leaderNow()).toBe(g.host.now());
 });
 

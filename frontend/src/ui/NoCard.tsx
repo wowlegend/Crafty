@@ -18,7 +18,8 @@ async function waitForCard(gone: () => boolean) {
   for (; !gone(); await new Promise((done) => { setTimeout(done, ASK_MS); })) {
     if (document.visibilityState === 'hidden' || !await cardAgain(navigator.gpu) || gone()) continue;
     const tab = sessionStore();
-    if (!tab || Date.now() - Number(tab.getItem(BACK_KEY)) < ONCE_IN_MS) return;
+    if (!tab) return;
+    if (Date.now() - Number(tab.getItem(BACK_KEY)) < ONCE_IN_MS) continue;
     tab.setItem(BACK_KEY, String(Date.now()));
     reloadPage();
     return;

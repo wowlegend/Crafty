@@ -51,6 +51,12 @@ const GAME = [
     selector: "MemberExpression[property.name='DynamicDrawUsage']",
     message: 'leave the usage alone and set needsUpdate when the data changes: WebGPU re-uploads a DynamicDrawUsage attribute every frame',
   },
+  // The grass, the flowers and the stones each put a new userData in the place of the one that said they stand under the open sky: seen from the mouth of
+  // a cave they stood dark in a bright meadow.
+  {
+    selector: "AssignmentExpression[left.property.name='userData'][right.type='ObjectExpression']:not([right.properties.0.type='SpreadElement'])",
+    message: 'add to it with Object.assign(it.userData, { ... }): a new one throws away what its maker wrote there',
+  },
   // A copy of a canvas on the card waits for all the card has been asked for: half a second while shaders are being built.
   {
     selector: "NewExpression[callee.property.name='CanvasTexture'], NewExpression[callee.name='CanvasTexture']",
@@ -66,6 +72,12 @@ const GAME = [
   {
     selector: "JSXOpeningElement[name.name!='primitive'] > JSXAttribute[name.name='dispose']",
     message: 'leave dispose out: shared geometry and materials are safe without it, and with it the graphics card never lets go of the mesh',
+  },
+  // The offline copy answers a file under a name that never changes with the one it has: the ground, the leaves, the stone and the Rift were drawn with
+  // the last version's sheets on the first visit after an update.
+  {
+    selector: 'CallExpression > Literal[value=/^\\/.*\\.(avif|webp|png|jpg|bin)$/], CallExpression > TemplateLiteral > TemplateElement[value.raw=/\\.(avif|webp|png|jpg|bin)$/]',
+    message: "import the file with '?url' (or import.meta.glob) from beside its code: its name then changes with what is in it",
   },
   // Light that comes and goes more than three times a second can set off a fit: a fuse drew new light every frame, a ghost ship and a warning
   // on the ground blinked four to six times a second. On a clock of ms 0.0189 is three a second, on one of seconds 18.8.

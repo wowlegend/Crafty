@@ -71,15 +71,17 @@ function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; 
     return { layers, moves: motion && new BeastMotion(layers.root, motion, element), meshes, springs, loose: springs.map((s) => ({ bone: s.bone, q: s.bone.quaternion.clone() })), pose: makeBeastPose(), far: false, yaw: 0, lift: 0, pitch: 0, bank: 0, began: false };
   }, [gltf, motion, element]);
 
+  useEffect(() => () => { for (const { mesh } of it.meshes) mesh.skeleton.dispose(); }, [it]); // the card holds its bones as a picture
+
   useFrame(({ camera }, delta) => {
     const g = turn.current, now = read();
     if (!g || !now) return;
     wantPictures(gltf);
-    const dt = it.began ? worldDelta(delta) : 0;
+    const first = !it.began, dt = first ? 0 : worldDelta(delta); // the world's own time stands still for a blow
     it.began = true;
     const wnow = worldNow();
     const pose = beastPose(element, now.deed, performance.now(), wnow, it.pose);
-    const ease = dt === 0 ? 1 : 1 - Math.exp(-8 * dt);
+    const ease = first ? 1 : 1 - Math.exp(-8 * dt);
     const was = it.yaw;
     it.yaw = faceWay(it.yaw, now.deed, now.side, pose.held !== null && pose.held !== 'roar' && pose.held !== 'hit', dt);
     it.lift += (pose.lift - it.lift) * ease;
@@ -89,7 +91,7 @@ function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; 
     g.position.y = it.lift;
     g.rotation.set(it.pitch, it.yaw, it.bank, 'YXZ');
     for (const s of it.loose) s.bone.quaternion.copy(s.q);
-    if (it.moves) it.moves.step(now.deed, pose, dt, performance.now(), wnow); else stepLayers(it.layers, dt, pose, RATES);
+    if (it.moves) it.moves.step(now.deed, pose, dt, performance.now(), wnow); else stepLayers(it.layers, dt, pose, RATES, first);
     g.getWorldPosition(_at);
     const off = _at.distanceTo(camera.position);
     it.far = off > DETAIL_M;

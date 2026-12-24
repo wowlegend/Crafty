@@ -15,7 +15,7 @@ import { landmarkAt } from '../world/shrines.js';
 // The night's part, which comes when the test says so.
 const night = vi.hoisted(() => ({ load: vi.fn(), come: () => {} }));
 vi.mock('../night/nightLoader.ts', () => ({ loadNight: night.load }));
-import { actNear, KINDLE_RANGE, talk, talkToNearest, unlitShrineNear } from './talk.ts';
+import { actNear, KINDLE_RANGE, takeAhead, talk, talkToNearest, unlitShrineNear } from './talk.ts';
 
 const S = () => useGameStore.getState();
 const comes = async () => { night.come(); await new Promise((r) => { setTimeout(r); }); };
@@ -90,7 +90,7 @@ it('with nothing in reach the press says so', () => {
   at(500, 500);
   vi.spyOn(performance, 'now').mockReturnValue(1e9);
   expect(talk(S())).toBeNull();
-  expect(S().addNotification).toHaveBeenCalledWith('Nobody near enough to talk to', 'warn');
+  expect(S().addNotification).toHaveBeenCalledWith('Nobody to talk to here, and nothing to open', 'warn');
 });
 
 describe('the Hearth', () => {
@@ -155,4 +155,20 @@ describe('a shrine out in the land', () => {
   });
 
   it('is no arch', () => { expect(unlitShrineNear(arch.worldX, arch.worldZ)).toBeNull(); });
+});
+
+it('a chest in reach opens in a new player\'s first fight too, by the key and by the second button, and nobody stops to chat', () => {
+  setPlayerPoint({ x: 200, y: 50, z: 200 });
+  const camera = new PerspectiveCamera(); // it looks along -z
+  let opened = 0;
+  useGameStore.setState({
+    gameCamera: camera, coach: 'coach.pack', playerPosition: { x: 200, y: 50, z: 200 }, openNearbyChest: () => { opened += 1; return true; },
+    treasureChestsList: [{ id: 1, position: [200, 50, 197], opened: false, resolved: true }],
+  });
+  expect(actNear(S())).toEqual({ act: 'chest' });
+  expect(talkToNearest(S())).toBe('chest');
+  expect(takeAhead(S(), camera)).toBe(true);
+  expect(opened).toBe(2);
+  camera.rotation.y = Math.PI;
+  expect(takeAhead(S(), camera), 'a chest behind them').toBe(false);
 });

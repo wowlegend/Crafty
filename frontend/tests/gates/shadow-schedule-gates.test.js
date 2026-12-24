@@ -7,22 +7,8 @@ import { sunArcDirection, MOOD_SCALARS } from '../../src/render/mood.js';
 import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
 
 /**
- * THE SUN'S SHADOW RE-RENDERS ON DEMAND, NEVER ABOVE 30 Hz (plan 2026-10-27-crafty-steady-cool, item h; refute F2).
- *
- * The directional light's 2048^2 shadow map (high) re-rendered every frame — every terrain chunk and every caster drawn
- * again into it, 60 or 120 times a second, standing still or not. three r172 skips a light whose
- * `shadow.autoUpdate === false && shadow.needsUpdate === false` (WebGLShadowMap.js:110), so Atmosphere now sets
- * needsUpdate only when this schedule says a render is due:
- *   - IMMEDIATELY when the world's meshes changed (a chunk mounted, remeshed or left — a placed block must cast within
- *     two frames);
- *   - otherwise when the map's aim turned (in steps of 0.5 deg) or moved (render/shadowAim.js), or a dynamic caster is
- *     present — and never more than SHADOW_MAX_HZ (30) times a second.
- * F2: the sun's steps alone are about 723 renders a cycle (measured below with the real arc, not the refute's estimate),
- * so their rate follows the day length. HONESTLY: the player's own hands, the loaded square's mobs and villagers are a dynamic caster almost all the
- * time, so in play the saving is the 30 Hz cap (half the shadow renders at 60 fps); the static path pays off only when
- * nothing moves.
- * BLIND SPOT: the dynamic-caster SIGNAL (camera moved, ECS mobs/allies/loot, boss, beast, phantom) is Atmosphere's and is
- * not driven here; the e2e for it is not written in this lane (see the plan's open items).
+ * THE SUN'S SHADOW RE-RENDERS ON DEMAND, NEVER ABOVE 30 Hz: when each map is due (render/shadowSchedule.ts). What moves in the world, and how the sun asks,
+ * is render/shadowCasters.test.tsx.
  */
 const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
 const SUN = unit([-55, 48, -52]);
@@ -33,7 +19,9 @@ const alongArc = (deg) => {
   return SUN.map((x, i) => x * Math.cos(a) + PERP[i] * Math.sin(a));
 };
 const aimAt = (dir, { x = 0, y = 0, z = 0 } = {}) => ({ dir: { x: dir[0], y: dir[1], z: dir[2] }, centre: { x, y, z } });
-const frame = (o) => ({ now: 0, aim: aimAt(SUN), worldEpoch: 0, dynamic: false, ...o });
+const frame = (o) => ({ now: 0, aim: aimAt(SUN), worldEpoch: 0, casterEpoch: 0, way: 0, step: 0.02, ...o });
+/** The time, and somebody who runs at five metres a second. */
+const running = (now) => ({ now, way: now / 200 });
 
 describe('shadowDue', () => {
   it('the first frame renders; a still, empty scene then renders nothing for 10 s', () => {
@@ -44,12 +32,12 @@ describe('shadowDue', () => {
     expect(renders, 'a static scene kept re-rendering its shadow').toBe(0);
   });
 
-  it('dynamic casters re-render at most 30 times a second at 60 fps', () => {
+  it('what moves re-renders at most 30 times a second at 60 fps', () => {
     expect(SHADOW_MAX_HZ).toBe(30);
     const s = createShadowSchedule();
     let renders = 0;
-    for (let i = 0; i < 60; i++) if (shadowDue(s, frame({ now: (i * 1000) / 60, dynamic: true }))) renders += 1; // 60 frames = 1 s
-    expect(renders, `dynamic casters rendered the shadow ${renders} times in 1 s`).toBeLessThanOrEqual(30);
+    for (let i = 0; i < 60; i++) if (shadowDue(s, frame(running((i * 1000) / 60)))) renders += 1; // 60 frames = 1 s
+    expect(renders, `a runner rendered the shadow ${renders} times in 1 s`).toBeLessThanOrEqual(30);
     expect(renders, 'the cap starved the shadow').toBeGreaterThanOrEqual(29);
   });
 
@@ -80,9 +68,9 @@ describe('shadowDue', () => {
 
   it('a world change renders IMMEDIATELY, even inside the 30 Hz window (a placed block shows within two frames)', () => {
     const s = createShadowSchedule();
-    shadowDue(s, frame({ now: 0, dynamic: true }));
-    expect(shadowDue(s, frame({ now: 16.67, dynamic: true, worldEpoch: 1 }))).toBe(true);
-    expect(shadowDue(s, frame({ now: 33.3, dynamic: false, worldEpoch: 1 })), 'the same epoch rendered twice').toBe(false);
+    shadowDue(s, frame({ now: 0 }));
+    expect(shadowDue(s, frame({ ...running(16.67), worldEpoch: 1 }))).toBe(true);
+    expect(shadowDue(s, frame({ now: 33.3, way: 0.09, worldEpoch: 1 })), 'the same epoch rendered twice').toBe(false);
   });
 
   it('the world epoch is bumped by the chunk meshes (markShadowWorldChanged)', () => {
@@ -117,7 +105,7 @@ describe('cascadesDue', () => {
     const drawn = [0, 0, 0];
     let most = 0;
     for (let t = 1000 / fps; t < seconds * 1000; t += 1000 / fps) {
-      const due = cascadesDue(c, () => frame({ now: t, dynamic: true, ...o }));
+      const due = cascadesDue(c, () => frame({ ...running(t), ...o }));
       most = Math.max(most, due.length);
       for (const i of due) drawn[i] += 1;
     }
@@ -148,6 +136,6 @@ describe('cascadesDue', () => {
   });
 
   it('a still, empty scene draws none', () => {
-    expect(play(60, 5, { dynamic: false }).hz).toEqual([0, 0, 0]);
+    expect(play(60, 5, { way: 0 }).hz).toEqual([0, 0, 0]);
   });
 });

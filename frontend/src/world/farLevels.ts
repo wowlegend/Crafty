@@ -8,11 +8,13 @@ import { computeHeight, landBeforeMissions } from './heightAt.ts';
 import { BLOCK_ID } from './blockIds.ts';
 import { seaTreeless } from '../sea/seaColumn.ts';
 import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL, BEACH_BAND_TOP } from './oceanProfile.ts';
-import { wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE } from './columnSurface.ts';
+import { snowLine, wanderedLine, TREE_LINE, ROCK_LINE } from './columnSurface.ts';
 import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.ts';
 import { vegRandom, type Noise } from './worldNoise.ts';
 import { climateTable, hexLinear, CLIMATE_CHANNELS, FAR_BIOME, type ClimateTable } from './farPalette.ts';
-import { pickBiome } from './biomeTable.ts';
+import { BIOME_NAMES, pickBiome } from './biomeTable.ts';
+import { biomeShares } from './coverBiomes.ts';
+import { bloomAt, newBloom } from './blooms.ts';
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { FarEdits } from './farEdits.ts';
 import { woodDensity, crowded, DENSEST, ROOM_MOST } from './treePlanting.ts';
@@ -72,6 +74,9 @@ const ROOM = Math.PI * ROOM_MOST * ROOM_MOST;
 const CROWN_R = 4.1, CONIFER_R = 2.3;
 
 let table: ClimateTable | null = null;
+const shares = new Float32Array(BIOME_NAMES.length), bloom = newBloom();
+/** How much of a hill's colour its flowers are, seen from afar. */
+const FLOWERY = 1;
 const climate = new Float32Array(CLIMATE_CHANNELS);
 
 /** A column as the far land keeps it: its height, linear ground colour, and what grows and lies there, 0 to 1. */
@@ -92,16 +97,21 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];
   // The pirate sea says what its own ground is made of (sea/seaColumn.js).
   if (block === SAND) [out.r, out.g, out.b] = BEACH;
-  const cap = smooth(-9, 9, h - wanderedLine(SNOW_LINE, n));
+  const cap = smooth(-9, 9, h - snowLine(n, temperature));
   out.snow = Math.max(climate[3], cap);
   out.arid = climate[4];
   out.bare = block === STONE ? 1 : smooth(-8, 8, h - wanderedLine(ROCK_LINE, n));
   out.conifer = climate[5];
+  // A river of flowers colours its hill as far as it can be seen, and thinner where a map's texel is wider than it.
+  if (!block && h > SEA_LEVEL + 4 && bloomAt(noise2D, biomeShares(temperature, moisture, continent, shares), x, z, bloom).share > 0) {
+    const k = Math.min(1, bloom.share * 1.6) * FLOWERY * (1 - smooth(ROCK_LINE - 30, ROCK_LINE, h));
+    out.r += (bloom.rgb[0] - out.r) * k; out.g += (bloom.rgb[1] - out.g) * k; out.b += (bloom.rgb[2] - out.b) * k;
+  }
   const y = h - 0.5, grows = 1 - smooth(-6, 6, h - wanderedLine(TREE_LINE, n));
   out.wood = 0;
   if (grows > 0 && y > SEA_LEVEL && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
     const biome = pickBiome(cap > 0.5 ? 0 : temperature, moisture, continent);
-    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
+    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP && biome.name !== 'swamp' ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
   }
   // Neighbours thin a dense wood to about one tree in ROOM_MOST metres' round; what is left spreads its crown.
   const stand = (1 - Math.exp(-out.wood * ROOM)) / ROOM, crown = CROWN_R + (CONIFER_R - CROWN_R) * out.conifer;

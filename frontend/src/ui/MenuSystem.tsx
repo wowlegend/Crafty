@@ -24,6 +24,14 @@ import { TitleScreen } from './title/TitleScreen.tsx';
 import { playRecorded } from '../night/recorded/recorded.ts';
 import { TitleBackdrop } from './title/TitleBackdrop.tsx';
 
+/** After the next picture, or soon where none is drawn: the browser still counts it to the press. */
+function onceDrawn(go: () => void) {
+  let done = false;
+  const once = () => { if (!done) { done = true; go(); } };
+  requestAnimationFrame(() => { setTimeout(once, 0); });
+  setTimeout(once, 300);
+}
+
 interface Closes { onClose: () => void }
 // The quest log's two pages read it themselves: it counts every block and every spell, and the menus need not hear of each.
 const Feats = ({ onClose }: Closes) => {
@@ -42,12 +50,16 @@ const Trade = ({ onClose }: Closes) => <TradingInterface villager={useOpenedOn(u
 
 /** Begin or go on: the mouse is asked for (input/pointerLock.ts says when not), and a finger, which has no lock to be granted, is in at once. */
 function enterPlay() {
+  const enter = () => {
+    requestGameLock(useGameStore.getState());
+    if (isTouchDevice()) setActive(true);
+    useGameStore.getState().markGameStarted();
+    fillForPlay();
+  };
   const { gameStarted, hearthLit, opened, masterMuted, sfxVolume } = useGameStore.getState();
-  if (!gameStarted && hearthLit === false && !opened) playRecorded(!masterMuted && sfxVolume > 0);
-  requestGameLock(useGameStore.getState());
-  if (isTouchDevice()) setActive(true);
-  useGameStore.getState().markGameStarted();
-  fillForPlay();
+  // The recorded opening is on the screen before anything else is done: the game's first step holds the page for up to two seconds, and the title
+  // would stand there as if nobody had pressed.
+  if (!gameStarted && hearthLit === false && !opened && playRecorded(!masterMuted && sfxVolume > 0)) onceDrawn(enter); else enter();
 }
 /** Back to where a panel was opened from: the game, or the title before one has begun. */
 const leavePanel = () => { if (useGameStore.getState().gameStarted) enterPlay(); };
@@ -100,7 +112,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
         {panel('showCrates', (onClose) => <CratePanel onClose={onClose} />)}
         {panel('showBuildingTools', (onClose) => <BuildingTools onClose={onClose} />)}
         {panel('showSettings', (onClose) => <SettingsPanel onClose={onClose} showStats={showStats} setShowStats={setShowStats} />)}
-        {panel('showWorldManager', (onClose) => <WorldManager onClose={onClose} onPlay={() => { shutPanel('showWorldManager'); enterPlay(); }} />)}
+        {panel('showWorldManager', (onClose) => <WorldManager onClose={onClose} onOpenHomeScreen={() => openOnly('showHomeScreen')} onPlay={() => { shutPanel('showWorldManager'); enterPlay(); }} />)}
         {panel('showFriends', (onClose) => <CoopPanel onClose={onClose} />)}
         {panel('showHomeScreen', (onClose) => <HomeScreenPage onClose={onClose} />)}
         {panel('showCredits', (onClose) => <CreditsScreen onClose={onClose} />)}

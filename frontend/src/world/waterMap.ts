@@ -76,7 +76,7 @@ export function waterMapOrigin(x: number, z: number, step: number, size = WATER_
 }
 
 /**
- * One map. `shape` is RGBA half floats: the ground's depth under SEA_LEVEL, the signed metres to the shore, and the
+ * One map. `tops`: how high the ground stands over SEA_LEVEL, in tenths of a metre (waterSight.ts). `shape` is RGBA half floats: the ground's depth under SEA_LEVEL, the signed metres to the shore, and the
  * current (x, z) in metres a second. `kind` is RGBA bytes: seaness, cold, swamp, and how dry the land about it is.
  */
 export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, step: number, size = WATER_MAP_SIZE) {
@@ -98,16 +98,16 @@ export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, 
       }
       kind[k * 4] = sea * 255;
       kind[k * 4 + 1] = (1 - smooth01(0.2, 0.36, c.temperature)) * 255;
-      kind[k * 4 + 2] = smooth01(0.62, 0.78, c.moisture) * smooth01(0.4, 0.55, c.temperature) * (1 - sea) * 255;
+      kind[k * 4 + 2] = smooth01(0.62, 0.72, c.moisture) * smooth01(0.39, 0.47, c.temperature) * (1 - sea) * 255;
       kind[k * 4 + 3] = (1 - smooth01(0.25, 0.45, c.moisture)) * 255;
     }
   }
-  const dist = shoreDistance(depth, size, step);
+  const dist = shoreDistance(depth, size, step), tops = Int16Array.from(depth, (d) => Math.round(d * -10));
   const made = half ? half(n * 4) : null;
   const shape = made ? made.bits : new Uint16Array(n * 4);
   const put = made ? (k: number, v: number) => { made.write[k] = v; } : (k: number, v: number) => { shape[k] = toHalf(v); };
   for (let k = 0; k < n; k++) {
     put(k * 4, depth[k]); put(k * 4 + 1, dist[k]); put(k * 4 + 2, flow[k * 2]); put(k * 4 + 3, flow[k * 2 + 1]);
   }
-  return { shape, kind, originX, originZ };
+  return { shape, kind, tops, originX, originZ };
 }

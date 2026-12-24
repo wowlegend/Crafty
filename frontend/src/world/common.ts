@@ -13,5 +13,11 @@ export const WHOLE_M = 60;
 
 /** Whether the ground at (x, z) is everybody's, whatever would be done there. */
 export const isCommon = (x: number, z: number) => Math.hypot(x, z) < VILLAGE_M || (Math.min(Math.abs(x + 0.5), Math.abs(z + 0.5)) < WAY_SIDE_M && Math.max(Math.abs(x), Math.abs(z)) < WAY_M);
+/** How many metres it is from (x, z) to ground where they may build, or dig too: away from the Hearth, off one of the ways, or both, where it is the metres outward. */
+export function toFree(x: number, z: number, digs: boolean): { go: 'out' | 'aside' | 'both'; m: number } {
+  const out = (digs || !isCommon(x, z) ? WHOLE_M : VILLAGE_M) - Math.hypot(x, z);
+  const aside = WAY_SIDE_M - Math.min(Math.abs(x + 0.5), Math.abs(z + 0.5));
+  return out > 0 ? { go: aside > 0 ? 'both' : 'out', m: Math.ceil(out) + 1 } : { go: 'aside', m: Math.max(1, Math.ceil(aside)) + 1 };
+}
 /** Whether that cell is a piece of the land that stays as it was made. */
 export const isWhole = (x: number, y: number, z: number) => Math.hypot(x, z) < WHOLE_M && y <= surfaceBlockAt(x, z).surfaceY;

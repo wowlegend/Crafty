@@ -6,6 +6,7 @@ import { DYING_MS, useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
+import { woundDragon } from '../_support/woundDragon.js';
 import { bossTierStats, RETURN_NIGHTS, LEVEL_STEP, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
 import { tIn } from '../../src/i18n/i18n.js';
 import { notificationText } from '../../src/ui/notifications.js';
@@ -58,7 +59,7 @@ const fightAndKill = (lvl) => {
   const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: lvl } });
   poll();
   expect(useGameStore.getState().bossActive, 'the dragon never spawned — the scenario did not happen').toBe(true);
-  act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+  act(() => woundDragon(useGameStore.getState().damageBoss, bossTierStats(0).health + 1));
   hook.rerender({ l: lvl });
   return hook;
 };
@@ -134,7 +135,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     const s = useGameStore.getState();
     expect(s).toMatchObject({ bossActive: true, bossDefeated: false, bossTier: 1 });
     expect(useGameStore.getState().bossHealth).toBe(bossTierStats(1).health);
-    act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+    act(() => woundDragon(useGameStore.getState().damageBoss, bossTierStats(1).health + 1, { tier: 1 }));
     hook.rerender({ l: BOSS_BASE_LEVEL });
     poll(); poll();
     expect(useGameStore.getState(), 'one call is one fight').toMatchObject({ bossActive: false, dragonCalled: false, bossTier: 2 });
@@ -162,7 +163,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     hook.rerender({ l: due });
     poll();
     GameMethods.grantXP = vi.fn();
-    act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
+    act(() => woundDragon(useGameStore.getState().damageBoss, bossTierStats(1).health + 1, { tier: 1 }));
     hook.rerender({ l: due });
     expect(useGameStore.getState().bossTier).toBe(2);
     expect(useGameStore.getState().bossKillNight).toBe(8);

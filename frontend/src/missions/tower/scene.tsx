@@ -69,8 +69,8 @@ const Box = ({ solid: { half, at, turnY = 0 } }: { solid: Solid }) => <CuboidCol
 export const Solids = React.memo(function Solids({ run }: RunProps) {
   const raw = useGameStore((s) => s.missions?.tower);
   const story = useMemo(() => sanitize(raw), [raw]);
-  // The hall's bars close behind whoever wakes its tortoise, which no record says.
-  const [barred, setBarred] = useState(false);
+  // The hall's bars close behind whoever wakes its tortoise, which no record says; and they are there from the first, for whoever left the game on them.
+  const [barred, setBarred] = useState(() => run.shut('works'));
   useFrame(() => { const now = run.shut('works'); if (now !== barred) setBarred(now); });
   return COPIES.map((copy) => (
     <group key={copy} position={[0, POSE[copy].y, 0]} rotation={[0, 0, POSE[copy].roll]}>

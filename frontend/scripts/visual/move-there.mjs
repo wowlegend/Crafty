@@ -141,15 +141,21 @@ async function move(name) {
   const title = (at) => until(`location.origin === '${at}' && !!document.querySelector('[data-testid="title-screen"]')`, `title at ${at}`, 150);
   const kept = async (at) => { await b.to(at + QUIET); await until(`location.origin === '${at}' && location.pathname === '${QUIET}' && document.readyState === 'complete'`, `quiet page at ${at}`, 60); return b.js(KEPT); };
   const shoot = (what) => b.picture(join(OUT, `${name}-${what}.png`)).catch((e) => say(`no picture: ${reason(e)}`));
+  let draws = !b.phone;
   try {
     say(b.system);
     await kept(OLD);
+    if (draws) { // the Macs that GitHub lends give Safari none
+      await b.js(`window.isCard = undefined; Promise.resolve(navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' })).then((a) => { window.isCard = !!a; }, () => { window.isCard = false; });`);
+      await until('window.isCard !== undefined', 'word of its card', 20);
+      if (!await b.js('return window.isCard')) { draws = false; say('no graphics card for this browser here: its worlds are looked at, not its play'); }
+    }
     await b.js(`const all = arguments[0]; localStorage.setItem('crafty_world_saves', JSON.stringify(all.map(({ id, name, created_at, saved_at }) => ({ id, name, created_at, saved_at, is_owner: true })).sort((x, y) => ((x.saved_at ?? x.created_at) < (y.saved_at ?? y.created_at) ? 1 : -1))));
       for (const w of all) localStorage.setItem('crafty_world_save_' + w.id, JSON.stringify(w)); localStorage.setItem('crafty.hero', 'spellblade'); localStorage.setItem('crafty_onboarded', '1');`, [worlds]);
     await b.to(`${OLD}/?stay`);
     await title(OLD);
     say(`the old address, build ${await b.js('return document.querySelector("meta[name=build]")?.content')}, with ${await b.js('return JSON.parse(localStorage.getItem("crafty_world_saves")).length')} worlds`);
-    if (!b.phone && await b.js('return !!navigator.gpu')) { // played on there, so that one of them is a save this version wrote
+    if (draws) { // played on there, so that one of them is a save this version wrote
       const first = await b.js('const w = JSON.parse(localStorage.getItem("crafty_world_saves"))[0]; return [w.id, w.saved_at]');
       await b.press('[data-testid="title-continue"]');
       await until(`JSON.parse(localStorage.getItem('crafty_world_saves')).some((w) => w.id === '${first[0]}' && w.saved_at !== '${first[1]}')`, 'save of the world played there', 150).then(() => say('played there, and saved'), (e) => say(`not played there: ${reason(e)}`));
@@ -163,7 +169,7 @@ async function move(name) {
     say(`at the new address after ${((Date.now() - left) / 1000).toFixed(1)} s, build ${await b.js('return document.querySelector("meta[name=build]")?.content')}: "${await b.js('return document.querySelector("[data-testid=title-notice]")?.innerText ?? ""')}", address ${await b.js('return location.href.slice(0, 120)')}`);
     await delay(4000);
     await shoot('1-came');
-    if (!b.phone && await b.js('return !!navigator.gpu')) {
+    if (draws) {
       await b.press('[data-testid="title-continue"]');
       await until(`!!document.querySelector('.hud, [data-touch-layer], [data-testid="resume-button"]')`, 'world to go on in', 200);
       await delay(6000);
@@ -173,7 +179,7 @@ async function move(name) {
     }
     /** The keys of `a` whose value `z` does not hold whole. */
     const same = (a, z) => Object.keys(a).filter((k) => { try { const was = JSON.parse(a[k]); return Array.isArray(was) || typeof was !== 'object' ? a[k] !== z[k] : !isDeepStrictEqual(was, Object.fromEntries(Object.keys(was).map((f) => [f, JSON.parse(z[k])[f]]))); } catch { return a[k] !== z[k]; } });
-    const there = await kept(HOME), newest = b.phone ? null : JSON.parse(before.crafty_world_saves)[0].id;
+    const there = await kept(HOME), newest = !draws ? null : JSON.parse(before.crafty_world_saves)[0].id;
     // Saved again since, as it was played there: that one is looked at by what it says of the player.
     const differ = same(byAge(before), there).filter((k) => k !== `crafty_world_save_${newest}`);
     if (differ.length || Object.keys(byAge(there)).length !== count) throw new Error(`not the same: ${differ.join(', ')}; ${Object.keys(byAge(there)).length} of ${count} worlds`);

@@ -18,6 +18,7 @@ import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
 import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
+import { countryNow } from '../render/countryAir.ts';
 import { skyWeather } from '../render/skyWeather.ts';
 import { SMOOTH_CUT, SMOOTH_MARK, UNLIT } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
@@ -51,7 +52,9 @@ export function createTerrainNodeMaterial() {
     uSunDir: uniform(sunDirRef.current.clone()),
     uCloudCover: uniform(cloudCoverRef.current),
   };
-  const wetness = uniform(0).onFrameUpdate(() => skyWeather.wetness);
+  const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
+  // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there.
+  const veil = uniform(0).onFrameUpdate(() => skyWeather.deck);
   const biomeCount = BIOME_TINT.length / 3;
   const biomeTint = array(Array.from({ length: biomeCount }, (_, i: number) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
   const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
@@ -156,7 +159,7 @@ export function createTerrainNodeMaterial() {
     const patches = texture(cloths.cloth, worldPos.xz.div(7.3)).toVar('groundPatch');
     const wet = wetByShore(vLand.zw, worldPos.y, patches.a).toVar();
     If(smoothV.greaterThan(SMOOTH_MARK), () => {
-      const rain = wetness.mul(smoothstep(0.5, 0.8, n.y));
+      const rain = wetness.mul(smoothstep(0.5, 0.8, n.y)).mul(0.86); // puddles, and not a flood
       layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, found);
       found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
     }).Else(() => {
@@ -195,7 +198,7 @@ export function createTerrainNodeMaterial() {
     const e = vec3(materialEmissive).toVar();
     e.addAssign(shine);
     // Under the ground: the glow on the rock, and the little that is seen of it in the dark, from over it.
-    const over = found.normal.y.mul(0.35).add(0.65), relief = dot(found.normal, normalize(vNormal.xyz)).max(0).pow(3);
+    const over = found.normal.y.mul(0.35).add(0.65), up = normalize(vNormal.xyz).toVar(), relief = dot(found.normal, normalize(up.add(vec3(0, 0.7, 0).mul(up.y.negate().max(0).oneMinus())))).max(0).pow(2.4).mul(1.35);
     e.addAssign(found.albedo.mul(vCave.xyz.mul(CAVE_GLOW).mul(relief).add(vec3(...CAVE_DARK).mul(vCave.w.oneMinus()).mul(over))).mul(found.ao));
     // And it is wet: along its edges it throws the glow back.
     If(vCave.w.lessThan(0.5), () => {
@@ -210,7 +213,7 @@ export function createTerrainNodeMaterial() {
   material.positionNode = positionLocal.add(select(isLeafV, sway, vec3(0)));
   material.colorNode = albedo(); // first of these to run: the rest read what it found
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(found.normal, 0)).xyz);
-  material.roughnessNode = found.rough;
+  material.roughnessNode = max(found.rough, veil.mul(0.45));
   material.userData.openSky = true; // its own number says how much of the sky's light comes to a wall
   material.aoNode = found.ao.mul(vCave.w);
   material.emissiveNode = emissive();

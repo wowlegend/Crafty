@@ -5,8 +5,8 @@ import { t } from '../i18n/i18n.ts';
 // styles had loaded.
 interface Crash { hasError: boolean; error: Error | null; errorInfo: ErrorInfo | null }
 
-export class ErrorBoundary extends React.Component<{ children?: ReactNode }, Crash> {
-  constructor(props: { children?: ReactNode }) {
+export class ErrorBoundary extends React.Component<{ children?: ReactNode; onCrash?: (error: Error) => void }, Crash> {
+  constructor(props: { children?: ReactNode; onCrash?: (error: Error) => void }) {
     super(props);
     this.state = { hasError: false, error: null, errorInfo: null };
   }
@@ -18,6 +18,7 @@ export class ErrorBoundary extends React.Component<{ children?: ReactNode }, Cra
   override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('ErrorBoundary caught an error', error, errorInfo);
     this.setState({ errorInfo });
+    this.props.onCrash?.(error);
     // Asked for late: this screen has to stand before the game's own code does.
     import('../render/thisRun.ts').then(({ diary }) => { diary.trouble(String(error)); diary.keep(true); }).catch(() => {});
   }

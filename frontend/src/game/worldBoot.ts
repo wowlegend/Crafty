@@ -10,6 +10,7 @@
 // The store, the storage and the reload are handed in; the one module state it touches is the climate sampler's seed,
 // which a failed load leaves set (world/climate.js seedClimate).
 import { readPrologueEligible } from './prologueFlags.ts';
+import { NewerSave } from './newerSave.ts';
 import { savePosition } from './saveSchema.ts';
 import { seedClimate } from '../world/climate.ts';
 import { settleLand } from '../world/settleLand.ts';
@@ -82,20 +83,27 @@ function readBootNote(storage: Pick<Storage, 'getItem'>): Noted {
 }
 
 /**
- * The sessionStorage key of the boot's attempt at a world, `{ world: id }`: left as the scene is about to mount (attemptBoot),
- * and taken back once that world has run a frame (systems/BootSettle.jsx). A plain visit that finds it
- * naming the world it would load knows the last page to load that world never ran it: a save that loads and then breaks
- * the world as it mounts, which the crash screen's Reload (a plain visit) would load again, and again.
+ * The sessionStorage key of the boot's attempt at a world, `{ world: id }`: left as the scene is about to mount (attemptInSight),
+ * and taken back once that world has run a frame (systems/BootSettle.jsx). One that stands is a page that never ran its world:
+ * the player would not wait, the phone dropped the page, or the save breaks the world as it mounts. `times` in a row, and
+ * `broke` where the page saw it break (startGame.tsx). A plain visit loads such a world once more, and holds one that broke, or
+ * never ran twice (stopped): the crash screen's Reload would load it again, and again.
  */
 export const BOOT_ATTEMPT_KEY = 'crafty.bootAttempt';
+interface Attempt { world: string; times?: number; broke?: true }
+type Notes = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-function attemptedWorld(session: Pick<Storage, 'getItem'>): string | null {
+function standing(session: Pick<Storage, 'getItem'>, id: string): Attempt | null {
   try {
     const v = JSON.parse(session.getItem(BOOT_ATTEMPT_KEY) || 'null');
-    return v && typeof v.world === 'string' ? v.world : null;
+    return v && v.world === id ? v : null;
   } catch {
     return null;
   }
+}
+const stopped = (session: Pick<Storage, 'getItem'>, id: string) => { const at = standing(session, id); return !!at && (!!at.broke || (at.times ?? 1) > 1); };
+function leave(session: Pick<Storage, 'setItem'>, attempt: Attempt) {
+  try { session.setItem(BOOT_ATTEMPT_KEY, JSON.stringify(attempt)); } catch { /* storage refused: no hold on the next visit */ }
 }
 
 /**
@@ -103,11 +111,54 @@ function attemptedWorld(session: Pick<Storage, 'getItem'>): string | null {
  * the title stands while the scene downloads (ui/lazyScene.js), and a refresh then is a player who would not wait, not a
  * world that broke.
  */
-export function attemptBoot(session: Pick<Storage, 'setItem'> | null, id: string | null) {
+export function attemptBoot(session: Pick<Storage, 'getItem' | 'setItem'> | null, id: string | null) {
   if (!session || !id) return;
-  try {
-    session.setItem(BOOT_ATTEMPT_KEY, JSON.stringify({ world: id }));
-  } catch { /* storage refused: no hold on the next visit */ }
+  const before = standing(session, id);
+  leave(session, before ? { ...before, times: (before.times ?? 1) + 1 } : { world: id });
+}
+
+/** The world broke as it mounted: the crash screen stands in its place. */
+export function bootBroke(session: Pick<Storage, 'getItem' | 'setItem'> | null, id: string | null) {
+  const at = session && id ? standing(session, id) : null;
+  if (at) leave(session!, { ...at, broke: true });
+}
+
+/** This page's own attempt, taken back alone: those of the pages before it stand. False where there is none to take back. */
+function withdraw(session: Notes, id: string): boolean {
+  const at = standing(session, id);
+  if (!at || at.broke) return false;
+  const { times = 1 } = at;
+  if (times > 1) leave(session, { world: id, ...(times > 2 && { times: times - 1 }) });
+  else settleBoot(session, id);
+  return true;
+}
+
+/**
+ * attemptBoot, for as long as the page is in sight. Behind another app it draws no frame, and a phone drops such a page without a
+ * word: that says nothing of the world. A page on its way out (a refresh) is out of sight too, and keeps its attempt. Answers
+ * what ends the watch.
+ */
+export function attemptInSight(session: Notes | null, id: string | null, doc: Document = document, win: Window = window): () => void {
+  if (!session || !id) return () => {};
+  let stands = false, going = false;
+  const end = () => {
+    doc.removeEventListener('visibilitychange', look);
+    win.removeEventListener('pagehide', leaves);
+    win.removeEventListener('pageshow', back);
+  };
+  const look = () => {
+    const seen = doc.visibilityState !== 'hidden';
+    if (going || seen === stands) return;
+    stands = seen;
+    if (seen) attemptBoot(session, id);
+    else if (!withdraw(session, id)) end(); // it has run, or it broke
+  };
+  const leaves = () => { going = true; }, back = () => { going = false; look(); };
+  doc.addEventListener('visibilitychange', look);
+  win.addEventListener('pagehide', leaves);
+  win.addEventListener('pageshow', back);
+  look();
+  return end;
 }
 
 /**
@@ -117,8 +168,8 @@ export function attemptBoot(session: Pick<Storage, 'setItem'> | null, id: string
 export function settleBoot(session: Pick<Storage, 'getItem' | 'removeItem'> | null, id: string | null) {
   if (!session || !id) return;
   try {
-    if (attemptedWorld(session) === id) session.removeItem(BOOT_ATTEMPT_KEY);
-  } catch { /* storage refused: the attempt stays, and the next plain visit holds the world on the title */ }
+    if (standing(session, id)) session.removeItem(BOOT_ATTEMPT_KEY);
+  } catch { /* storage refused: the attempt stays, and a later plain visit may hold the world on the title */ }
 }
 
 /** An index entry of a world this player owns: the World Manager's own "My Worlds" rule. */
@@ -167,7 +218,7 @@ function notedWorld(saves: Saves, id: string): Found | null {
  * minting another. Its notices (a retired quest's reward, the Cut's respec) are held in `_bootNotices` until the quest
  * system publishes the channel. `continueWorld` tells the title what it is continuing. A save that throws on load leaves
  * the initial state, and `bootHeld` tells the title which world could not be opened: a page that never renders is worse
- * than a world that starts over beside the broken slot. A plain visit does not load a world whose last load never ran
+ * than a world that starts over beside the broken slot. So does one a newer game saved and this one would lose part of (game/newerSave.ts). A plain visit does not load a world that stopped as it started
  * (BOOT_ATTEMPT_KEY): the title says so and offers to open it anyway, which is a note, and a note loads its world.
  * The empty placeholder worlds past the few newest are deleted first (saves.pruneEmptySlots, when given).
  */
@@ -185,7 +236,7 @@ export function bootWorld({ store, session, saves }: { store: GameStore; session
   if (!found) return { kind: 'none' };
   const { entry, data } = found;
   const name = entry.name || data.name || data.save_name || null;
-  if (!noted && session && attemptedWorld(session) === entry.id) {
+  if (!noted && session && stopped(session, entry.id)) {
     store.setState({ bootHeld: { id: entry.id, name, reason: 'stopped' } });
     return { kind: 'held', id: entry.id };
   }
@@ -205,7 +256,7 @@ export function bootWorld({ store, session, saves }: { store: GameStore; session
     // its notices and the climate's seed, which the load sets before its reducer runs.
     console.error(`worldBoot: the save ${entry.id} did not load; this page starts a new world`, failed);
     forgetLoad(store);
-    store.setState({ bootHeld: { id: entry.id, name, reason: 'unreadable' } });
+    store.setState({ bootHeld: { id: entry.id, name, reason: failed instanceof NewerSave ? 'newer' : 'unreadable' } });
     return { kind: 'none' };
   }
   store.setState({ _bootNotices: notices, _bootAttempt: entry.id });
@@ -261,14 +312,14 @@ export function tabNote(state: GameState): BootNote {
  * (latestOwnedWorld; DECISIONS 2026-10-31 item 343). It is tabNote. None is left where the next load must be a plain
  * visit or another's note: a switch's note is already there (the switch decides where the reload goes), the tab deleted
  * its world (WorldManager.jsx), the tab has no world in play (it loaded none and was never started), or the world it
- * loaded never ran a frame (its boot attempt is still there, BOOT_ATTEMPT_KEY: the plain visit holds that world on the
- * title rather than load it into the same failure).
+ * loaded stopped as it started (BOOT_ATTEMPT_KEY: the plain visit holds that world on the title rather than load it into the
+ * same failure).
  */
 export function leaveTabNote(state: GameState, session: Pick<Storage, 'getItem' | 'setItem'> | null) {
   const id = state._sessionWorldId;
   try {
     if (session && !net.save && !state._slotDeleted && (id || state.gameStarted) && session.getItem(BOOT_NOTE_KEY) === null
-      && !(id && attemptedWorld(session) === id)) writeBootNote(session, { ...tabNote(state), left: true });
+      && !(id && stopped(session, id))) writeBootNote(session, { ...tabNote(state), left: true });
   } catch { /* storage refused: no note, and the next load is a plain visit */ }
 }
 

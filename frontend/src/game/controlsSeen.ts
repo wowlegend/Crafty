@@ -13,3 +13,5 @@ export const readControlsSeen = () => read(KEY);
 export const writeControlsSeen = () => write(KEY);
 export const readControlsCardDone = () => read(CARD_KEY);
 export const writeControlsCardDone = () => write(CARD_KEY);
+/** Both, as the store holds them: read as it is made, and again when worlds that came along may have brought them (index.tsx). */
+export const readControls = () => ({ controlsSeen: readControlsSeen(), controlsCardDone: readControlsCardDone() });

@@ -33,7 +33,7 @@ interface Row { key: string; label: string; icon: IconName; tone: string; value:
 function useOf(t: Say, name: BagKey) {
   if (name === CRATE) return t('crate.bramMore');
   const fx = consumeEffect(name);
-  if (fx) return [fx.heal && t('look.heals', { n: fx.heal }), fx.mana && t('look.mana', { n: fx.mana }), fx.xp && t('look.xp', { n: fx.xp })].filter(Boolean).join(' ');
+  if (fx) return [fx.heal && t('look.heals', { n: Math.round(fx.heal * useGameStore.getState().maxHealth) }), fx.mana && t('look.mana', { n: fx.mana }), fx.xp && t('look.xp', { n: fx.xp })].filter(Boolean).join(' ');
   if (name === 'chest') return t('inspect.chest');
   if (name === 'lantern') return t('inspect.lantern', { m: net.common ? SHARED_WARD_M : WARD_RADIUS_M });
   // A voxel the place verb puts in the world (world/blockIds.js); Leather and the like have none.

@@ -2,12 +2,14 @@
 import { expect, it } from 'vitest';
 import { routeMouseVerb, type ClickAim } from './verbRouter.ts';
 
-const nothing: ClickAim = { meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity, chestTargeted: false, chestHasItems: false, forcePlace: false };
+const nothing: ClickAim = { meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity, chestTargeted: false, chestHasItems: false, forcePlace: false, building: true };
 const both = (aim: Partial<ClickAim>) => [routeMouseVerb(0, { ...nothing, ...aim }), routeMouseVerb(2, { ...nothing, ...aim })];
 
 it.each<[string, Partial<ClickAim>, [string, string]]>([
   ['the air', {}, ['attack', 'cast']],
   ['a wall', { terrainDist: 5 }, ['mine', 'place']],
+  ['a wall, with no block in hand', { terrainDist: 5, building: false }, ['mine', 'cast']],
+  ['a monster behind a wall, with no block in hand', { terrainDist: 4, aimedMobDist: 9, building: false }, ['mine', 'cast']],
   ['a monster in reach of the blade, a wall at arm\'s length', { meleeHit: true, aimedMobDist: 2, terrainDist: 3 }, ['attack', 'cast']],
   ['a monster before a wall', { aimedMobDist: 6, terrainDist: 7 }, ['attack', 'cast']],
   ['a monster at the wall', { aimedMobDist: 5, terrainDist: 5 }, ['attack', 'cast']],

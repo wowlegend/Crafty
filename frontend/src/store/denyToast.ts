@@ -1,13 +1,23 @@
-// denyToast.ts: tells the player why something was refused, once a second at most: a key held asks every frame.
+// denyToast.ts — the throttled denial notifier (UX-legibility interleave, 2026-06-13).
+// Wraps deniedReason's lines + the store's addNotification toast pipe. A single ~1s throttle
+// prevents per-frame spam from the F-held cast path (player/keys.ts casts every frame F is held).
 import { deniedReason, type DenyKind } from '../game/deniedReason.ts';
+import { toFree } from '../world/common.ts';
 import { useGameStore } from './useGameStore.jsx';
 
-let lastAt = 0;
+let _lastDeniedAt = 0;
 
 /** `ctx`: the block or the Aspect the line names. */
-export function notifyDenied(kind: DenyKind, ctx?: string) {
-  const now = performance.now();
-  if (now - lastAt < 1000) return;
-  lastAt = now;
-  useGameStore.getState().addNotification?.(deniedReason(kind, ctx), 'warn');
+export function notifyDenied(kind: DenyKind, ctx?: string | number) {
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (now - _lastDeniedAt < 1000) return;
+  _lastDeniedAt = now;
+  const add = useGameStore.getState().addNotification;
+  if (add) add(deniedReason(kind, ctx), 'warn');
+}
+
+/** The ground at (x, z) is everybody's: how far it is to some that is not. `digs`: for a pick. */
+export function notifyCommon(x: number, z: number, digs: boolean) {
+  const { go, m } = toFree(x, z, digs);
+  notifyDenied(({ out: 'village', aside: 'village-way', both: 'village-both' } as const)[go], m);
 }

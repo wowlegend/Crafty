@@ -72,7 +72,7 @@ export const HUB_WALLS: Readonly<Record<BuildingKind, readonly Box[]>> = {
     { at: [0, 0.4, -1.1], half: [1.55, 0.6, 0.95] }, { at: [0, 2.9, -1.6], half: [0.75, 1.1, 0.6] }, { at: [0, 5.55, -1.75], half: [0.68, 1.55, 0.72] }, { at: [-2.05, 0.2, 0.9], half: [0.4, 0.42, 0.78] }, { at: [0.9, 0.35, 1.15], half: [0.3, 0.5, 0.2] },
     { at: [-2.9, 1.2, 2.3], half: [0.22, 1.5, 0.22] }, { at: [2.9, 1.2, 2.3], half: [0.22, 1.5, 0.22] }],
   stall: [{ at: [0, 0.4, 1.0], half: [2.4, 0.64, 0.42] }, { at: [-2.1, 0.4, 0], half: [0.4, 0.64, 1.0] }, { at: [2.1, 0.4, -0.45], half: [0.4, 0.64, 0.5] },
-    { at: [-0.9, 0.5, -1.2], half: [0.9, 0.75, 0.42] }, { at: [0.8, 0.3, -1.25], half: [0.5, 0.45, 0.45] }, { at: [-2.95, 0.2, 1.3], half: [0.34, 0.42, 0.34] }, { at: [2.95, 0.25, 0.7], half: [0.38, 0.47, 0.38] }],
+    { at: [-0.9, 0.5, -1.2], half: [0.9, 0.75, 0.42] }, { at: [0.8, 0.3, -1.25], half: [0.5, 0.45, 0.45] }], // its baskets stop nobody: one pinned a hero between itself and the lodge
   watchtower: [{ at: [0, 1.6, 0], half: [1.5, 1.6, 1.5] }], // for whoever walks round it: a body meets its own shape (HubModels)
 };
 

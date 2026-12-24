@@ -1,6 +1,6 @@
 /**
  * IN THE PAGE, before its own scripts: nothing is drawn while it is on, by the game or by the browser, though the page is laid out
- * and takes a press where it always did; `'the world alone'` leaves the browser its own. It stands alone, since it is handed to the page as text (page.addInitScript). Answers what
+ * and takes a press where it always did; `'the world alone'` leaves the browser its own, and `'what was drawn before'` draws once what is new, for a page that is looked at between. It stands alone, since it is handed to the page as text (page.addInitScript). Answers what
  * turns it on and off; its `makeAll()` makes what was put off, drawn or not, and `waiting()` says how much that is.
  *
  * Without a graphics card (softCard.js) a picture is the processor's work, seconds a frame. All that leads up to a draw still happens: the game's own
@@ -8,28 +8,19 @@
  * its pipeline are put off until something is drawn with them: such a card takes a second or more to make one, and the page waits for all of them.
  */
 export function noPicture(on = true) {
-  // What is painted once and kept is: the sky that metal mirrors, blurred by three into a texture of this name. Once: it is painted anew as the sun
-  // goes round, and each time is ten seconds or more of the processor's.
-  const later = new WeakMap(), kept = new WeakMap(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
+  // What is painted once and kept is: the smaller sizes of a picture that came from a file. The card draws those itself, once, and without them the ground is black.
+  const later = new WeakMap(), smaller = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), drawn = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
   const owed = []; // weakly: what the page drops goes
   if (Pass) {
     const { createView } = Texture.prototype, { beginRenderPass, copyTextureToTexture } = Encoder.prototype, { createShaderModule, createRenderPipeline, createRenderPipelineAsync } = Device.prototype, { setPipeline } = Pass.prototype;
-    Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (this.label.startsWith('PMREM')) kept.set(v, `${a[0]?.baseMipLevel ?? 0} ${a[0]?.baseArrayLayer ?? 0}`); return v; };
-    const painted = new WeakMap(), paints = new WeakMap();
-    for (const name of ['draw', 'drawIndexed']) {
-      const real = Pass.prototype[name];
-      Pass.prototype[name] = function draws(...a) { const { side, all } = paints.get(this) ?? {}; all?.add(side); real.apply(this, a); };
-    }
+    Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (a[0]?.baseMipLevel > 0) smaller.add(v); return v; };
     const nothing = Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Pass.prototype)).filter(([, how]) => typeof how.value === 'function').map(([name]) => [name, () => {}]));
     Encoder.prototype.beginRenderPass = function begin(how) {
-      const view = [...how.colorAttachments][0]?.view, side = kept.get(view);
-      if (side && !painted.has(of.get(view))) painted.set(of.get(view), new Set());
-      const all = side && painted.get(of.get(view));
-      if (!on || all && !all.has(side)) {
+      const view = [...how.colorAttachments][0]?.view;
+      if (!on || smaller.has(view) && !drawnTo.has(of.get(view)) || on === 'what was drawn before' && of.has(view) && !drawn.has(of.get(view))) {
         quiet.delete(this);
-        const pass = beginRenderPass.call(this, how);
-        if (all) paints.set(pass, { side, all });
-        return pass;
+        if (of.has(view)) drawn.add(of.get(view));
+        return beginRenderPass.call(this, how);
       }
       // A shadow map is drawn when it is due, not in every frame: one never emptied would hold a picture asked for later in the dark.
       const depth = how.depthStencilAttachment?.view;
@@ -156,7 +147,7 @@ export function noPicture(on = true) {
   };
   mute(window.GPUComputePassEncoder, ['dispatchWorkgroups', 'dispatchWorkgroupsIndirect']);
   mute(window.WebGL2RenderingContext, ['drawElements', 'drawArrays', 'clear']); // the title's meadow (ui/title/living.ts)
-  const paint = () => { if (document.documentElement) document.documentElement.style.opacity = on === true ? '0' : ''; return !!document.documentElement; };
+  const paint = () => { if (document.documentElement) document.documentElement.style.opacity = on && on !== 'the world alone' ? '0' : ''; return !!document.documentElement; };
   if (on && !paint()) new MutationObserver((_, seen) => { if (paint()) seen.disconnect(); }).observe(document, { childList: true });
   return Object.assign((next) => { on = next; paint(); }, { waiting: () => owed.length, makeAll: () => { for (const it of owed.splice(0)) later.get(it.deref())?.(); } });
 }

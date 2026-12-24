@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { HOTBAR_BLOCKS } from '../world/Blocks.js';
 import { getInput, digitsTaken } from './inputState.ts';
 import { isAnyPanelOpen } from '../ui/panelState.ts';
+import { holdBlock } from './inHand.ts';
 import { blockingSurfaceUp, isInputLive } from './inputLive.ts';
 import { isTextEntry } from './textEntry.ts';
 import { talk } from './talk.ts';
@@ -35,7 +36,9 @@ export function useInputManager() {
       const state = useGameStore.getState();
       if (!isInputLive(state, getInput().active)) return;
       const dir = step(event);
-      if (dir) state.setSelectedBlock(HOTBAR_BLOCKS[nextHotbarSlot(HOTBAR_BLOCKS.indexOf(state.selectedBlock), dir, HOTBAR_BLOCKS.length)]);
+      if (!dir) return;
+      if (!state.building) holdBlock(); // the first notch takes the block in hand, the next goes on to another
+      else state.setSelectedBlock(HOTBAR_BLOCKS[nextHotbarSlot(HOTBAR_BLOCKS.indexOf(state.selectedBlock), dir, HOTBAR_BLOCKS.length)]);
     };
     window.addEventListener('wheel', handleWheel, { passive: true });
     return () => window.removeEventListener('wheel', handleWheel);

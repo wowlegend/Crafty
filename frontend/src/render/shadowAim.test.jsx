@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * THE SUN'S SHADOW MAP LIES STILL OVER THE WORLD (render/shadowAim.js), and lies on the ground the player stands on.
  *
  * The real Atmosphere, stepped frame by frame at each tier's own map (GameScene's extent and size), the store's
- * position moved as systems/PositionTracker.jsx moves it (whole metres, five times a second), a mob loaded so the map is
+ * position moved as systems/PositionTracker.jsx moves it (whole metres, five times a second), while something runs near by, so the map is
  * redrawn as often as it ever is. At each redraw the shadow's matrix is made by three's own code, as its shadow pass does.
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
@@ -16,7 +16,7 @@ const { TIERS } = await import('./quality.js');
 const { skyFrameRef } = await import('./mood.js');
 const { useGameStore } = await import('../store/useGameStore.jsx');
 const { GAME_UNITS_PER_SECOND } = await import('../game/dayNight.js');
-const { ecs } = await import('../ecs/world');
+const { wayGone } = await import('./shadowCasters.ts');
 const { CASCADE_SPLITS } = await import('./sunCascades.js');
 
 const DT = 1 / 60;
@@ -29,12 +29,11 @@ const configOf = (tier) => {
   };
 };
 
-let r = null, mob = null, wall = null;
+let r = null, wall = null;
 afterEach(async () => {
   if (r) await r.unmount();
-  if (mob) ecs.remove(mob);
   wall?.mockRestore();
-  r = mob = wall = null;
+  r = wall = null;
 });
 
 /**
@@ -46,7 +45,6 @@ async function sunAt(tier, gameTime, at, { cascades = false } = {}) {
   let clock = 1000;
   wall = vi.spyOn(performance, 'now').mockImplementation(() => clock);
   useGameStore.setState({ gameTime, isDay: true, dangerLevel: 0, weatherMoodBoost: 0, playerPosition: at(0) });
-  mob = ecs.add({ id: 'm', isMob: true, type: 'zombie', position: { x: 0, y: 50, z: 0 } });
   const config = configOf(tier);
   r = await mountR3F(<Atmosphere shadowConfig={config} cascadeSplits={cascades ? CASCADE_SPLITS[tier] : null} />);
   const { scene, camera } = r.three();
@@ -70,6 +68,7 @@ async function sunAt(tier, gameTime, at, { cascades = false } = {}) {
       for (let i = 0; i < n; i++) {
         seconds += DT;
         clock += DT * 1000;
+        for (const i in wayGone) wayGone[i] += 1; // it goes a metre
         if (Math.floor(seconds * 5) !== Math.floor((seconds - DT) * 5)) {
           const p = at(seconds);
           useGameStore.setState({ playerPosition: { x: Math.round(p.x), y: Math.round(p.y), z: Math.round(p.z) } });
@@ -111,7 +110,7 @@ describe('the shadow map over the world', () => {
     const at = WALKS[how];
     const sun = await sunAt(tier, MORNING, at);
     const drawn = await sun.frames(240);
-    expect(drawn.length, 'SETUP: the map was not redrawn as a mob makes it').toBeGreaterThan(80);
+    expect(drawn.length, 'SETUP: the map was not redrawn as a runner makes it').toBeGreaterThan(80);
     const slides = [];
     for (let i = 1; i < drawn.length; i++) {
       // The ground at the player's feet and a block three metres off, where an edge that moves is seen.
@@ -132,7 +131,7 @@ describe('the shadow map over the world', () => {
   it('the WebGPU cascades too: the farthest, whose texels are the widest, turns in steps and not at every redraw', async () => {
     const sun = await sunAt('high', MORNING, () => FAR, { cascades: true });
     const drawn = await sun.frames(240); // four seconds: the farthest is drawn ten times in each (shadowSchedule.js cascadesDue)
-    expect(drawn.length, 'SETUP: the cascades were not redrawn as a mob makes them').toBeGreaterThan(30);
+    expect(drawn.length, 'SETUP: the cascades were not redrawn as a runner makes them').toBeGreaterThan(30);
     const moved = drawn.slice(1).filter((d, i) => slid(sun.texel(drawn[i].matrix, FAR), sun.texel(d.matrix, FAR)) > 0.001);
     expect(moved.length, `the edges moved on ${moved.length} of ${drawn.length} redraws`).toBeLessThanOrEqual(16);
     expect(moved.length, 'the sun stood still, so its shadows never turn').toBeGreaterThan(0);
@@ -158,8 +157,6 @@ describe('the shadow map over the world', () => {
           }
           await r.unmount();
           r = null;
-          ecs.remove(mob);
-          mob = null;
         }
       }
     }

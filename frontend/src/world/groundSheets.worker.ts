@@ -2,6 +2,8 @@
 // decoding them and reading them back is a tenth of a second.
 import { GROUND_LAYERS, GROUND_TEXELS as N } from './groundLayers.ts';
 import { askAgain } from '../utils/askAgain.ts';
+import colourSheet from './ground/colour.avif?url';
+import detailSheet from './ground/detail.avif?url';
 
 async function rows(url: string, tiles: number, take: (pixels: Uint8ClampedArray, layer: number) => void) {
   const sheet = await askAgain(async () => {
@@ -22,10 +24,10 @@ self.onmessage = async () => {
   const colour = new Uint8Array(size * GROUND_LAYERS), detail = new Uint8Array(size * GROUND_LAYERS);
   try {
     await Promise.all([
-      rows('/ground/colour.avif', 1, (p, layer) => {
+      rows(colourSheet, 1, (p, layer) => {
         for (let i = 0, o = layer * size; i < size; i += 4, o += 4) { colour[o] = p[i]!; colour[o + 1] = p[i + 1]!; colour[o + 2] = p[i + 2]!; }
       }),
-      rows('/ground/detail.avif', 5, (p, layer) => {
+      rows(detailSheet, 5, (p, layer) => {
         for (let y = 0; y < N; y++) {
           for (let x = 0; x < N; x++) {
             const o = layer * size + (y * N + x) * 4, at = (tile: number) => p[(y * N * 5 + tile * N + x) * 4]!;

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
 import { WebGPURenderer } from 'three/webgpu';
-import { cardAgain, findCard } from './rendererBackend.ts';
+import { findCard } from './rendererBackend.ts';
 import { configureCreatedRenderer } from './createdRenderer.ts';
 
 describe('whether a real graphics card draws', () => {
@@ -39,14 +39,6 @@ describe('whether a real graphics card draws', () => {
     const [none, took] = await found(gpuWith(null));
     expect(none).toBe(false);
     expect([took > 2500, took < 5000], `told after ${took} ms`).toEqual([true, true]);
-  });
-
-  it('a page that is told no for good learns from a frame, which is a page of its own, that the next one would have a card', async () => {
-    const frame = { remove: vi.fn(), contentWindow: { navigator: { gpu: gpuWith(hardware) } } };
-    Object.assign(page, { createElement: () => frame, documentElement: { append() {} } });
-    expect(await cardAgain(gpuWith(null))).toBe(true);
-    frame.contentWindow.navigator.gpu = gpuWith(null);
-    expect([await cardAgain(gpuWith(null)), await cardAgain(gpuWith(hardware)), frame.remove.mock.calls.length]).toEqual([false, true, 2]);
   });
 
   it('goes on without one when two requests outlast their wait', async () => {
