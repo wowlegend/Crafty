@@ -5,7 +5,7 @@ import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest, type Quest } from '../../quests/journal.ts';
 import { keyName, usePad } from '../../input/pad.ts';
-import { RoadLine, useRoadLine } from './RoadLine.tsx';
+import { FireLeft, RoadLine, useRoadLine } from './RoadLine.tsx';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
 /** What to do now, one thing: in a run of the Rift or a new player's first fight, theirs; on a mission's ground its next step
@@ -39,6 +39,7 @@ export const Way = ({ treasureChests, bossSystem, children }: CompassSources & {
     <Compass treasureChests={treasureChests} bossSystem={bossSystem} />
     <i className="compass-needle" />
     <ObjectiveLine quests={quests ?? NONE} />
+    <FireLeft />
     {children}
   </div>;
 };

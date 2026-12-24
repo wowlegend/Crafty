@@ -31,6 +31,8 @@ export function mirror(p: Self, f: Frame) {
     const d = from.distanceTo(m.position);
     if (d < dist) { dist = d; aimed = m; }
   }
+  // A new player's first fight has one foe to look for, and a boar in the grass is not it.
+  if (aimed?.passive && useGameStore.getState().coach) aimed = null;
   useGameStore.getState().setTargetEntity(aimed
     ? { id: aimed.id, type: aimed.type, npcName: aimed.npcName, nameKey: aimed.nameKey, role: aimed.role, health: aimed.health, maxHealth: aimed.maxHealth, isAlly: !!aimed.isAlly, elite: aimed.elite ?? null }
     : null);

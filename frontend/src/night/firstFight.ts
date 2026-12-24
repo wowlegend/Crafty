@@ -29,8 +29,12 @@ const SIGHT_M = 45;
 const PACK_LEFT = 1;
 const BRUTE_BY_MS = 30000;
 const BRUTE_AFTER_MS = 1200;
+/** What a monster new to this page takes to be drawn, about. */
+const BUILT_MS = 750;
 /** The crate opens by itself once it is picked up and nothing stands this near. */
 const QUIET_M = 14;
+/** No further from the player than this does the brute leave its crate. */
+const LANDS_M = 5;
 /** The turns tried from straight ahead when the ground there takes nobody, radians. */
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, Math.PI];
 
@@ -50,14 +54,19 @@ export interface FirstFightDeps {
   drop: (at: Triple) => void;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
   coach: (line: Line | null, at: { x: number; z: number; foe: boolean } | null) => void;
+  /** Turns the picture to a monster that has just come, for a moment. */
+  reveal: (foe: Mob) => void;
 }
 
-export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, coach }: FirstFightDeps) {
+export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, coach, reveal }: FirstFightDeps) {
   let stage: Stage = getState().hearthLit === false ? 'husk' : 'done';
   let at: number | null = null; // when this stage began, set at its first step
   let spark: (Point & { to: number; since: number }) | null = null; // the husk's fire on its way to the brazier
   let bodies: EntityId[] = [];
   let next = 0;
+  let roared = false; // they have been the dragon: its flame is lit again soon, and is no longer what to do
+  let showAt: number | null = null; // when the picture turns to the brute
+  let marked: EntityId | null = null; // the one the compass holds, till it falls
 
   const go = (to: Stage) => { stage = to; at = null; bodies = []; };
   const alive = () => { const ids = new Set(bodies); return mobs().filter((e) => ids.has(e.id) && e.health > 0); };
@@ -112,6 +121,12 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
         if (id == null) return;
         next = -1;
         bodies = [id];
+        showAt ??= now() + BUILT_MS;
+      }
+      if (showAt && now() >= showAt) {
+        showAt = Infinity; // once, however often it comes again
+        const brute = alive()[0];
+        if (brute) reveal(brute);
       }
     },
     crate() {
@@ -133,7 +148,8 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     const s = getState();
     if ((stage === 'husk' || stage === 'brute') && bodies.length && !spark && !about(SIGHT_M)) return null;
     if (stage === 'husk') return spark ? 'coach.light' : 'coach.husk';
-    if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';
+    if (s.beastFormActive) roared = true;
+    if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : !roared && (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';
     if (stage === 'brute') return 'coach.brute';
     return stage === 'crate' && !s.inventory?.blocks?.[CRATE] ? 'coach.crate' : null;
   };
@@ -143,7 +159,9 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   /** What the line is about: the nearest of what was sent, or what it dropped. */
   const where = () => {
     if (stage === 'crate') return lay && Object.assign(shown, { x: lay.x, z: lay.z, foe: false });
-    const p = player(), far = (e: Mob) => Math.hypot(e.position.x - p.x, e.position.z - p.z), near = alive().sort((a, b) => far(a) - far(b))[0];
+    const p = player(), far = (e: Mob) => Math.hypot(e.position.x - p.x, e.position.z - p.z), left = alive();
+    const near = left.find((e) => e.id === marked) ?? left.sort((a, b) => far(a) - far(b))[0];
+    marked = near?.id ?? null;
     return near ? Object.assign(shown, { x: near.position.x, z: near.position.z, foe: true }) : null;
   };
 
@@ -171,8 +189,10 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
       if (stage === 'husk' && !entity.passive && !spark && getState().hearthLit === false) {
         spark = { x: pos[0], y: pos[1] + 1, z: pos[2], to: pos[1] + 1.4, since: now() };
       } else if (stage === 'brute' && bodies.includes(entity.id)) {
-        drop(pos);
-        lay = { x: pos[0], z: pos[2] };
+        // Slain from afar, by a dragon's breath: what it dropped lands on the way there, and in sight.
+        const p = player(), dx = pos[0] - p.x, dz = pos[2] - p.z, k = Math.min(1, LANDS_M / (Math.hypot(dx, dz) || 1));
+        lay = { x: p.x + dx * k, z: p.z + dz * k };
+        drop([lay.x, k < 1 ? Math.max(p.y, pos[1]) : pos[1], lay.z]);
         go('crate');
       }
     },

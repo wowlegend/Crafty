@@ -4,6 +4,9 @@
 import type { StoreApi } from 'zustand';
 import type { GameState, QuestSpine } from '../store/gameState.ts';
 import type { EVENTS, on as listen } from '../game/eventBus.ts';
+import { BEATS } from '../game/road.ts';
+import { dragonFell, mended } from '../game/story.ts';
+import { leadsWorld } from '../net/role.ts';
 import { currentBeat, onward, PAYS, sanitizeSpine } from './questSpine.ts';
 
 export interface SpineDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
@@ -17,7 +20,14 @@ export interface SpineDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
 export function makeQuestSpine({ getState, setState, on, events, now }: SpineDeps) {
   const spine = () => getState().questSpine;
   const write = (next: QuestSpine) => setState({ questSpine: next });
-  const settle = () => { const s = getState(); write(sanitizeSpine(s.questSpine, s.questState?.completedQuestIds)); };
+  const settle = () => {
+    const s = getState(), safe = sanitizeSpine(s.questSpine, s.questState?.completedQuestIds);
+    // A world further on than its villagers' story, from when that held nothing back, or whose night was held already.
+    const past = leadsWorld() && (mended(s.missions) > 0 || dragonFell(s) || (safe.index === BEATS.indexOf('night') && heldOne(s)));
+    write(past ? { index: BEATS.length } : safe);
+  };
+  /** A night already behind them needs no second one. A friend's world has nights they never saw. */
+  const heldOne = (s: GameState) => s.nightCount > 0 && !!s.isDay && leadsWorld();
 
   /** The beat they stand at is behind them: it pays, and the story goes on. */
   const past = () => {
@@ -41,8 +51,7 @@ export function makeQuestSpine({ getState, setState, on, events, now }: SpineDep
     if (!at || !beat || PAYS[beat].giver !== role || s.hearthLit === false) return null;
     setState({ spineCard: { mode: 'done', index: at.index, who, at: now() } }); // before it pays: what a level brings is told after these words
     past();
-    // A night already behind them needs no second one.
-    if (currentBeat(spine()) === 'night' && s.nightCount > 0 && s.isDay) held();
+    if (currentBeat(spine()) === 'night' && heldOne(s)) held();
     return 'took';
   };
 
