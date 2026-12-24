@@ -136,7 +136,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
     use: () => all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
-    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
+    /** What `use` would do, in its order. At a call stone nothing: its words name the boss, and input/talk.ts says them. */
+    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
     stones: again.stones,
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
     air: secrets.air,

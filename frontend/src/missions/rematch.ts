@@ -5,6 +5,7 @@ import { blightHeartSite } from '../world/blightHeart.js';
 import { bossNameKey } from '../game/bossTier.js';
 import { act, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
+import { riding } from '../pets/ride.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { MissionDeps, MissionRun, Rematch } from './types.ts';
@@ -74,9 +75,9 @@ export function makeRematches(deps: MissionDeps<GameState>, runs: () => readonly
     stones,
     /** Talk: call back the boss whose stone the player stands at. */
     use() { const n = getState().callStone; return !!n && act('missions.rematch', { id: n.id }); },
-    /** Four times a second: which stone the player is by, for the line that says so. */
+    /** Four times a second: which stone the player is by, for the line that says so. In the saddle none: Talk gets a rider down first. */
     tick() {
-      const p = me(), by = p.alive ? stones().find((s) => near(p, s.at, USE_M)) ?? null : null, was = getState().callStone;
+      const p = me(), by = p.alive && !riding() ? stones().find((s) => near(p, s.at, USE_M)) ?? null : null, was = getState().callStone;
       if (by?.id !== was?.id || by?.tier !== was?.tier) setState({ callStone: by && { id: by.id, name: by.name, tier: by.tier } });
       // Once in a world, after its win has been seen.
       if (leadsWorld() && !record()?.told && !getState().dragonDying && !getState().endingPending && stones().length) keep({ told: true });
