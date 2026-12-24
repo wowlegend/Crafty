@@ -210,6 +210,16 @@ it('a great tree a shrine or an arch stands in is no more seen from afar than pl
   expect([...seen].filter((k) => !all.some((t) => `${t.x},${t.z}` === k))).toEqual([]);
 });
 
+it('the great trees in sight are looked for once: whoever flies over the land asks again with every chunk that comes', () => {
+  const { noise2D } = makeWorldNoise(12345), hash = (x, z, salt) => vegRandom(12345, x, z, salt);
+  let asked = 0;
+  const land = (x, z) => { asked++; return noise2D(x, z); }, first = greatTreesNear(land, hash, 0, 0, 1100);
+  expect(asked, 'SETUP: it reads the land').toBeGreaterThan(100);
+  asked = 0;
+  expect(greatTreesNear(land, hash, 20, 0, 1100).filter((t) => first.includes(t)).length).toBeGreaterThan(5);
+  expect(asked).toBe(0);
+});
+
 const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: new Uint8Array(4 * 4 * 4), width: 4, height: 4 }]]));
 describe('the stage', () => {
   /** The worker's answer to an ask for a shape. */

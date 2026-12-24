@@ -111,8 +111,17 @@ function greatSite(noise2D: Noise, wx: number, wz: number): Flat | null {
   return { x, z };
 }
 
+const squares = new WeakMap<Noise, Map<number, Flat | null>>(); // of each world: the view asks for the sixty round it with every chunk that comes
 /** The column of the great tree of square (gx, gz), or null where that square has none. */
 export function greatTree(noise2D: Noise, hash: ColumnHash, gx: number, gz: number): Flat | null {
+  let found = squares.get(noise2D);
+  if (!found) squares.set(noise2D, found = new Map());
+  const key = (gx + 0x8000) * 0x10000 + gz + 0x8000;
+  let t = found.get(key);
+  if (t === undefined) found.set(key, t = findGreat(noise2D, hash, gx, gz));
+  return t;
+}
+function findGreat(noise2D: Noise, hash: ColumnHash, gx: number, gz: number): Flat | null {
   if (hash(gx, gz, 90) > GREAT_SHARE) return null;
   for (let i = 0; i < 6; i++) {
     const at = (g: number, salt: number) => g * GREAT_CELL + 24 + hash(gx, gz, salt + i * 2) * (GREAT_CELL - 48);
