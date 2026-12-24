@@ -11,7 +11,7 @@ function oreBy(eyes, at, m, up = 6) {
     const [cx, cz] = key.split('_').map(Number);
     for (let o = 0; o < spots.length; o += SPOT) {
       const n = [3, 4, 5].map((k) => spots[o + k]), size = spots[o + 8];
-      const p = { x: cx * CHUNK_SIZE + spots[o] + n[0] * 0.32 * size, y: spots[o + 1] + n[1] * 0.32 * size, z: cz * CHUNK_SIZE + spots[o + 2] + n[2] * 0.32 * size, block: spots[o + 6], out: { x: n[0], z: n[2] } };
+      const p = { x: cx * CHUNK_SIZE + spots[o] + n[0] * 0.32 * size, y: spots[o + 1] + n[1] * 0.32 * size, z: cz * CHUNK_SIZE + spots[o + 2] + n[2] * 0.32 * size, block: spots[o + 6], cell: `${key} ${spots[o + 7]}`, out: { x: n[0], z: n[2] } };
       const d = Math.hypot(p.x - at.x, p.z - at.z);
       if (d < m && Math.abs(p.y - at.y) < up) out.push({ ...p, d });
     }
@@ -42,7 +42,7 @@ export const cave = {
     await p.picture('cave-mouth');
     // All the ore it has come by: a swing at a foe takes what is beside it too.
     const seen = new Set(), mid = { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2, z: (c.z0 + c.z1) / 2 };
-    const cells = () => oreBy(eyes, mid, Math.hypot(c.x1 - c.x0, c.z1 - c.z0) / 2, c.y1 - c.y0).map((o) => `${o.x.toFixed(1)},${o.y.toFixed(1)},${o.z.toFixed(1)}`), look = () => { for (const k of cells()) seen.add(k); };
+    const cells = () => oreBy(eyes, mid, Math.hypot(c.x1 - c.x0, c.z1 - c.z0) / 2, c.y1 - c.y0).map((o) => o.cell), look = () => { for (const k of cells()) seen.add(k); };
     const strike = async (m) => {
       for (let i = 0; i < 40; i++) {
         const [ore] = oreBy(eyes, body(), m).filter((o) => o.y < body().y + 2.6);
@@ -71,17 +71,19 @@ export const cave = {
         await p.picture('cave-guard');
         await p.until(() => !S().missionShot, 6, 'the end of its waking');
         for (let k = 0; k < 12 && !won_(); k++) await p.fight({ m: 22, limit: 40 });
-        if (!won_()) { const g = guard()?.position; p.fail(`the guard stands${g ? ` at ${[g.x, g.y, g.z].map((v) => v.toFixed(1))}` : ', and is nowhere'}`); }
+        if (!won_()) { const e = guard(), b = body(); p.fail(e ? `the guard stands ${Math.hypot(e.position.x - b.x, e.position.z - b.z).toFixed(1)} m off and ${(e.position.y - b.y).toFixed(1)} up, ${Math.round(e.health)} of ${e.maxHealth}, ${e.missionSleeps ? 'asleep' : e.routed ? 'on its way home' : 'awake'}` : 'the guard is gone, and nobody won'); }
         fought = Math.round((p.now() - from) / 1000);
         await p.until(() => count('iron') > 0, 2, 'its heart');
         await strike(16);
       }
     }
-    const now = ['coal', 'iron', 'gold', 'diamond'].map(count), got = now.map((n, i) => n - had[i]);
-    const left = new Set(cells()), gone = [...seen].filter((k) => !left.has(k)).length;
-    if (got.reduce((a, n) => a + n, 0) !== gone + HEART) p.fail(`${gone} ore came away, ${HEART} were its guard's heart, and ${got} is in the bag`);
+    const got = ['coal', 'iron', 'gold', 'diamond'].map((n, i) => count(n) - had[i]);
     if (won < 8) p.fail(`only ${won} ore in the nearest cave`);
-    for (let i = c.hall; i >= 0; i -= 2) await go(c.nodes[i], { within: 2, limit: 30, what: `the way out, ${i}` });
+    // What is left is counted all the way out: from the hall a phone has let go of the land by the mouth.
+    const left = new Set(cells());
+    for (let i = c.hall; i >= 0; i -= 2) { await go(c.nodes[i], { within: 2, limit: 30, what: `the way out, ${i}` }); for (const k of cells()) left.add(k); }
+    const gone = [...seen].filter((k) => !left.has(k)).length;
+    if (got.reduce((a, n) => a + n, 0) !== gone + HEART) p.fail(`${gone} ore came away, ${HEART} were its guard's heart, and ${got} is in the bag`);
     return { won, blows, fought, coal: got[0], iron: got[1], gold: got[2], diamond: got[3], health: Math.round(S().playerHealth) };
   },
 };
