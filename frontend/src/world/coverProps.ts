@@ -13,7 +13,7 @@ import type { CactusSpot } from './cactusSpots.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
-import { TREE_STRIDE } from './treeKinds.ts';
+import type { TreeRecord } from './treeSpots.ts';
 import { outpostDistance } from './homeAnchor.ts';
 
 const linear = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -113,11 +113,11 @@ function packed() {
 
 /**
  * @param {object} p `tile` is coverTile's answer (its height, shape and the worker-side `site`: each column's biome
- *   shares, normal y and clearance); `trees` the chunk's standing trees; `cacti` its saguaros (world/cactusSpots.ts); `edits`
+ *   shares, normal y and clearance); `trees` every tree it grew, gone or not: what a tree kept off does not stand up when its stump is out; `cacti` its saguaros (world/cactusSpots.ts); `edits`
  *   what was changed in it, where a broken boulder or log is an air cell over its column (world/breakThings.ts).
  */
 export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti, edits }: {
-  cx: number; cz: number; noise2D: Noise; columns: Columns; blocks: Uint8Array; tile: WholeTile; trees: Float32Array | null; cacti: readonly CactusSpot[]; edits?: ReadonlyMap<number, number> | null;
+  cx: number; cz: number; noise2D: Noise; columns: Columns; blocks: Uint8Array; tile: WholeTile; trees: readonly TreeRecord[] | undefined; cacti: readonly CactusSpot[]; edits?: ReadonlyMap<number, number> | null;
 }): CoverThings {
   count = 0;
   const { site, height, shape } = tile;
@@ -170,7 +170,7 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         roll = r * 40;
         // The Hearth's marchers and builders keep open ground: nothing solid by it.
         if (COVER_KINDS[rule.k].casts && outpostDistance(wx + 0.5, wz + 0.5) < (SOLID.has(rule.k) ? 14 : 4)) continue;
-        if (trees && nearTree(trees, wx + 0.5, wz + 0.5, rule.k)) continue;
+        if (trees && nearTree(trees, x, z, rule.k)) continue;
         if (SOLID.has(rule.k) && edits?.get(voxelIndex(x, brokenAt(h), z)) === 0) continue;
         while (n-- > 0) {
           const stone = rule.rocky > 0;
@@ -194,10 +194,9 @@ function stoneTint(shares: Float32Array, i: number) {
 }
 
 /** Whether a tree's trunk stands within arm's reach (a stone or a bush through a trunk reads as a fault; a flower does not). */
-function nearTree(trees: Float32Array, x: number, z: number, k: number) {
+function nearTree(trees: readonly TreeRecord[], x: number, z: number, k: number) {
   const room = COVER_KINDS[k].casts ? 1.5 : 0.45;
-  for (let t = 0; t < trees.length; t += TREE_STRIDE) if (Math.abs(trees[t] - x) < room && Math.abs(trees[t + 2] - z) < room) return true;
-  return false;
+  return trees.some((t) => Math.abs(t.x - x) < room && Math.abs(t.z - z) < room);
 }
 
 const SWAMP = BIOME_NAMES.indexOf('swamp'), SNOW = BIOME_NAMES.indexOf('snow');
