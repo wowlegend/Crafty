@@ -4,6 +4,8 @@
 # (.github/workflows/ci.yml), which runs every test in minutes on its own machines.
 set -u
 ROOT=$(git rev-parse --show-toplevel) || exit 1
+# Every commit is by wowlegend, on every machine: a cloud one comes with a name of its own.
+node "$ROOT/frontend/scripts/dev/names.mjs" --check || exit 1
 GUARD="$HOME/Code/Agentic-Brain/hooks/git-attribution-guard.sh"
 if [ -x "$GUARD" ]; then GIT_HOOK_NAME=pre-commit "$GUARD" || exit 1; fi
 # A merge's files were tested where they came from.

@@ -77,7 +77,7 @@ async function host() {
     const g = (...a) => execFileSync('git', a, { cwd: out, env, encoding: 'utf8' }).trim();
     g('read-tree', '--empty');
     g('--work-tree=.', 'add', '-f', 'frame.jpg');
-    const commit = g('-c', 'user.name=by hand', '-c', 'user.email=actions@users.noreply.github.com', 'commit-tree', g('write-tree'), '-m', JSON.stringify(said));
+    const commit = g('-c', 'user.name=wowlegend', '-c', 'user.email=36414223+wowlegend@users.noreply.github.com', 'commit-tree', g('write-tree'), '-m', JSON.stringify(said));
     g('push', '--quiet', '--force', 'origin', `${commit}:${refOf(pr)}`);
   };
   try {
