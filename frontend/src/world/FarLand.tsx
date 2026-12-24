@@ -3,6 +3,7 @@
 // one inside it; this component hands them to the GPU one array a frame, picks the patches in view (world/farPatches.js)
 // and keeps the trees that stand past the chunks (world/farTrees.js). Nothing here builds a mesh: the vertex shader stands
 // one small grid on the maps. The WebGL renderer draws the plainer rings instead (world/FarFieldView.tsx).
+import { cavesShut } from './caves/where.ts';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { uniform } from 'three/tsl';
@@ -166,11 +167,11 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     forest.value.set(trees[0] * 0.62, trees[0] * 1.02);
     setKeyLight(skyFrameRef.current.keyDir);
 
-    const seed = getClimateSeed(), ring = ringSpot(), world = `${seed},${ring}`;
+    const seed = getClimateSeed(), ring = ringSpot(), shut = cavesShut(), world = `${seed},${ring},${shut}`;
     if (s.world !== world) {
       s.world = world; s.generation += 1; s.asked = '';
       s.maps.fill(null); s.inbox.length = 0; s.arriving = null; s.trees.clear(); s.treesVersion += 1;
-      s.worker.postMessage({ type: 'seed', seed, ring, generation: s.generation });
+      s.worker.postMessage({ type: 'seed', seed, ring, shut, generation: s.generation });
       s.edits = NONE;
       tellEdits(s);
     }

@@ -31,7 +31,7 @@ export type ToLand =
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */
-  | { type: 'load_modifications'; payload: { seed?: number; ring?: RingSpot; modifications: [cx: number, cz: number, index: number, block: number][] } };
+  | { type: 'load_modifications'; payload: { seed?: number; ring?: RingSpot; shut?: readonly string[]; modifications: [cx: number, cz: number, index: number, block: number][] } };
 
 /** A tree that is down, or a stump that is out, whoever and whatever took it (world/treeCut.ts). */
 export interface FelledTree extends Cell {

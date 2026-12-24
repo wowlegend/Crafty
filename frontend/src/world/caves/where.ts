@@ -226,6 +226,9 @@ const byNoise = new WeakMap<Noise, World>();
 let shut: ReadonlySet<string> = new Set();
 /** The caves this world does without, because something was built or dug where they would be (`clearOf`). */
 export function shutCaves(ids: readonly string[]) { shut = new Set(ids); }
+export const cavesShut = (): readonly string[] => [...shut];
+/** A saved list of them, or null where a save has none. */
+export const liveShut = (v: unknown): string[] | null => (Array.isArray(v) ? v.filter((id): id is string => typeof id === 'string' && /^(home\d|-?\d{1,4},-?\d{1,4})$/.test(id)).slice(0, 2000) : null);
 
 function worldOf(noise2D: Noise): World {
   let world = byNoise.get(noise2D);
@@ -276,11 +279,11 @@ function trodden({ land, crossed }: World, c: Cave) {
   return on;
 }
 
-/** Every cave whose box is within `m` of (x, z), those this world does without aside. */
+/** Every cave whose box is within `m` of (x, z), those this world does without aside; or with `all` those too. */
 export function cavesNear(noise2D: Noise, x: number, z: number, m: number, all = false): Cave[] {
   const world = worldOf(noise2D), out: Cave[] = [];
   const take = (c: Cave | null) => {
-    if (c && (all || !shut.has(c.id)) && x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m && !trodden(world, c)) out.push(c);
+    if (c && (all || !shut.has(c.id)) && x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m && (all || !trodden(world, c))) out.push(c);
   };
   if (Math.hypot(x, z) < 550 + m) world.home.forEach(take);
   // A cave runs out of its square by less than its own length.

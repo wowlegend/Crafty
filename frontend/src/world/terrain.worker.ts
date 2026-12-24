@@ -11,7 +11,8 @@ import { applyCaveCA } from './caveCA.ts';
 const CAVE_CA_RANGE_HEIGHT = 20;
 import { plantChunk, treeCells } from './treePlanting.ts';
 import { treelessAt } from './treeless.ts';
-import { standRing } from './ringSpot.ts';
+import { settleLand } from './settleLand.ts';
+import { ringSpot } from './ringSpot.ts';
 import { landBeforeMissions } from './heightAt.ts';
 import { missionOver, stampMissions, wardAt } from '../missions/stamp.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
@@ -281,7 +282,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     const { modifications } = payload;
     // A world load carries that world's seed (the store's loadModificationsMessage).
     if ('seed' in payload) seedWorld(payload.seed);
-    if (payload.ring) standRing(payload.ring);
+    settleLand(payload.ring ?? ringSpot(), payload.shut ?? []);
     chunkModifications.clear();
     lanternChunks.clear();
     chunks.clear();

@@ -45,7 +45,7 @@ const SAVES = Object.entries(import.meta.glob('./*.json', { eager: true, import:
 /** Things that left the game: no bag and no chest shows one. */
 const GONE = ['crystals', 'wand', 'pickaxe', 'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh', 'Damage Scroll', 'Shield Scroll'];
 /** Quests that left it: one done and never claimed is paid as the save opens. */
-const GONE_QUESTS = ['builder', 'architect', 'world_builder', 'first_blood'];
+const GONE_QUESTS = ['builder', 'architect', 'world_builder', 'first_blood', 'miner'];
 
 /** The game as it would be saved this moment: every field a save has, the ones a later version adds among them. */
 const asSaved = (state = S()) => {
