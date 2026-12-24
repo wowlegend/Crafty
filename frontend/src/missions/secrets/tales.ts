@@ -51,14 +51,15 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
 
   return {
     tale,
-    /** Talk to the villager of `role`: true when their story was the whole of it. */
-    talk(role: NeighbourRole | undefined): boolean {
+    /** Talk to the villager of `role`: true when their story was the whole of it. `brief`: only where it begins or ends, for one who
+     *  has already reminded the player of something else. */
+    talk(role: NeighbourRole | undefined, brief = false): boolean {
       const who = TELLERS.find((x) => x === role);
       if (!who) return false;
       const t = tale(who);
       if (t?.n === 3) return false;
       if (t?.n === 2) { card(who, 'done'); act('missions.tales', { who, step: 'end' }); return true; }
-      if (t) { card(who, 'wait'); return who === 'guide'; }
+      if (t) { if (!brief) card(who, 'wait'); return !brief && who === 'guide'; }
       if (!waiting(who)) return false;
       card(who, 'offer');
       act('missions.tales', { who, step: 'begin' });
