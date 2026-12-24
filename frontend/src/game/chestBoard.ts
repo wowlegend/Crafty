@@ -38,6 +38,16 @@ const groundDist = (chest: QuestChest, pos: Flat) => Math.hypot(chest.position[0
 export const chestInReach = (chests: readonly Pick<QuestChest, 'position'>[] | undefined, pos: Point | null | undefined): boolean =>
   !!pos && !!chests?.some(({ position: q }) => Math.hypot(q[0] - pos.x, q[1] - pos.y, q[2] - pos.z) < CHEST_REACH_M);
 
+/** The nearest of them within reach of `pos`, or null. */
+export function nearestChest<C extends Pick<QuestChest, 'position'>>(chests: readonly C[] | undefined, pos: Point | null | undefined): C | null {
+  let best: C | null = null, near = CHEST_REACH_M;
+  for (const c of chests ?? []) {
+    const far = pos ? Math.hypot(c.position[0] - pos.x, c.position[1] - pos.y, c.position[2] - pos.z) : Infinity;
+    if (far < near) { near = far; best = c; }
+  }
+  return best;
+}
+
 /**
  * How many unopened chests hold a slot: those within `radius` of the player at `pos`.
  */

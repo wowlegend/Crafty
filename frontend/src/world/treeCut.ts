@@ -45,5 +45,11 @@ export const BLOWS: Readonly<Record<TreeKind, readonly [fell: number, clear: num
 const frac = (v: number) => v - Math.floor(v);
 /** The n-th draw from a tree's seed. */
 export const drawOf = (seed: number, n: number) => frac(Math.sin((seed + 0.137) * (127.1 + n * 74.7)) * 43758.5453);
+/** A trunk thinner than this at the cut is pushed through and stops nobody, metres: a sapling's. */
+const ARM_M = 0.12;
+export const isSolid = (kind: TreeKind) => CUT[kind][1] >= ARM_M;
+/** How far a trunk or a stump keeps a body off, metres: as thick as it is drawn. Each was once a whole cell wide, a birch with a third of a metre of
+ *  bark too, with a slab of leaves at head height: whoever ran through a wood ran into one invisible box after another. */
+export const trunkRadius = (kind: TreeKind, seed: number) => CUT[kind][1] * treeScale(kind, seed);
 /** How big the tree of a seed stands. */
 export const treeScale = (kind: TreeKind, seed: number) => { const [lo, hi] = SCALE[kind]; return lo + (hi - lo) * drawOf(seed, 4); };

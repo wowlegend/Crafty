@@ -3,6 +3,7 @@ import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { breakThing, grownAt, thingAt } from '../../src/world/breakThings.ts';
 import { COVER_KIND, COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.ts';
 import { loadedCover, type Cover } from '../../src/world/loadedCover.ts';
+import { saplingOnRay } from '../../src/world/chop.ts';
 import { loadedTrees } from '../../src/world/loadedTrees.ts';
 import { STUMP } from '../../src/world/treeCut.ts';
 import { TREE_KIND } from '../../src/world/treeKinds.ts';
@@ -29,13 +30,13 @@ describe('a pick on what lies on the land', () => {
   it('a boulder uphill of a tree is the boulder, and the tree and the stump beside it are themselves', () => {
     loadedCover.set('1_-1', rock.get('1_-1')!);
     loadedTrees.set('1_-1', Float32Array.of(22.5, 38.9, -3.5, TREE_KIND.oak, 0.25, 18.5, 40.6, -3.5, TREE_KIND.pine + STUMP, 0.75));
-    const met = (cell: [number, number, number], at: [number, number, number], n: [number, number, number]) => {
-      const [p, q, r] = [cell, at, n].map(([x, y, z]) => ({ x, y, z })), { tree, thing } = grownAt(p, q, r);
+    const met = (cell: [number, number, number], at: [number, number, number]) => {
+      const [p, q] = [cell, at].map(([x, y, z]) => ({ x, y, z })), { tree, thing } = grownAt(p, q);
       return tree?.kind ?? (thing && COVER_KINDS[thing.kind].name);
     };
-    expect(met([20, 41, -4], [21.05, 41.2, -3.6], [0.97, 0.2, 0.1])).toBe('boulderA');
-    expect(met([22, 41, -4], [22, 41.2, -3.6], [-1, 0, 0]), 'its trunk, within a big one\'s reach').toBe('oak');
-    expect(met([18, 41, -4], [18.8, 41, -3.6], [0.96, 0, 0.2])).toBe('pine');
+    expect(met([20, 41, -4], [21.05, 41.2, -3.6])).toBe('boulderA');
+    expect(met([22, 41, -4], [22.12, 41.2, -3.6]), 'its trunk, within a big one\'s reach').toBe('oak');
+    expect(met([18, 41, -4], [18.8, 41, -3.6])).toBe('pine');
     loadedCover.delete('1_-1');
     loadedTrees.delete('1_-1');
   });
@@ -51,5 +52,17 @@ describe('a pick on what lies on the land', () => {
     expect(S().inventory.blocks.stone).toBe(had + 5);
     expect([...S().worldBlocks]).toEqual([['20_41_-4', 0]]);
     expect(post.mock.calls).toEqual([[{ type: 'update_block', payload: { cx: 1, cz: -1, x: 4, y: 41, z: 12, blockType: 0, source: 'player' } }]]);
+  });
+});
+
+describe('an axe on a sapling, which a body goes through', () => {
+  const young = new Map([['0_0', Float32Array.of(5.5, 40, 5.5, TREE_KIND.sapling, 0.25, 9.5, 40, 5.5, TREE_KIND.oak, 0.25)]]);
+  it('is met by the ray that passes through it, and no other tree is', () => {
+    const from = { x: 2, y: 41, z: 5.6 }, met = saplingOnRay(from, { x: 1, y: 0, z: 0 }, 8, young)!;
+    expect(met.tree.kind).toBe('sapling');
+    expect(met.toi).toBeCloseTo(3.16, 1);
+    expect(saplingOnRay(from, { x: 1, y: 0, z: 0 }, 3, young), 'out of reach').toBe(null);
+    expect(saplingOnRay({ ...from, y: 45 }, { x: 1, y: 0, z: 0 }, 8, young), 'over its head').toBe(null);
+    expect(saplingOnRay({ x: 7, y: 41, z: 5.5 }, { x: 1, y: 0, z: 0 }, 8, young), 'a trunk has a collider').toBe(null);
   });
 });

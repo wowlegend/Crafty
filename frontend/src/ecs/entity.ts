@@ -72,6 +72,8 @@ interface Body extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
+  /** Beaten, and spared: it lies there until then, world, for whoever would bind it (game/spare.ts); set once in its life. */
+  beatenUntil?: number;
   /** Held or thrown (powers/bodies.ts): the main thread owns where it is. */
   gripped?: boolean;
   /** This browser's player has struck it, so its spoils are theirs too, whoever ends it (night/bloodPay.ts). */

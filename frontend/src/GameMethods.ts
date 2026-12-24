@@ -56,7 +56,7 @@ interface Methods {
   scatter: Scatter;
 
   // render/TreeField.tsx: a blow that lands on the tree at (x, z), driving it along (dx, dz), and a tree that comes down that way
-  trees: { strike(x: number, z: number, dx: number, dz: number): void; fell(tree: FelledTree, dx: number, dz: number): void };
+  trees: { strike(x: number, z: number, dx: number, dz: number): void; brush(x: number, z: number, dx: number, dz: number): void; fell(tree: FelledTree, dx: number, dz: number): void };
 
   // world/Terrain.jsx
   /** The colliders of cells placed since the last physics step, which a sweep cannot see yet. */

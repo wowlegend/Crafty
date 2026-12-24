@@ -3,14 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHEST_LOOT, type ChestLoot } from '../data/lootTables.ts';
 import { landmarkStanding } from '../world/landmarkField.ts';
 import { resolveChestHeights } from './chestHeights.ts';
-import { CHEST_CAP, CHEST_REACH_M, countNearChests, retireFarChests } from '../game/chestBoard.ts';
+import { CHEST_CAP, countNearChests, nearestChest, retireFarChests } from '../game/chestBoard.ts';
 import { simStream } from '../game/simRandom.ts';
 import { isWorldFrozenNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
-import type { GameState } from '../store/gameState.ts';
+import type { GameState, ShrineKey } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
 import { outpostDistance } from '../world/homeAnchor.ts';
+import { altarOf, chestFloor } from '../world/chestSpot.ts';
 import { FIRST_CHEST } from '../world/hubLayout.ts';
 import { nearestLandmark } from '../world/shrines.ts';
 import { zoneTier } from '../world/zoneTier.ts';
@@ -22,9 +23,10 @@ const CHEST_PLACE = simStream('chest-place');
 
 /** The top of the ground at (x, z), or a height to wait at until its chunk is in (drops/chestHeights.ts). */
 function standsAt(x: number, z: number) {
-    const h = useGameStore.getState().getMobGroundLevel?.(x, z);
-    return typeof h === 'number' && !isNaN(h) ? { y: h + 1, resolved: true } : { y: 15, resolved: false };
+    const h = levelAt(x, z);
+    return h !== null ? { y: h + 1, resolved: true } : { y: 15, resolved: false };
 }
+const levelAt = (x: number, z: number) => chestFloor(x, z, useGameStore.getState().getMobGroundLevel?.(x, z));
 
 export const useTreasureChests = () => {
     const addNotification = useGameStore(state => state.addNotification);
@@ -114,7 +116,7 @@ export const useTreasureChests = () => {
             if (shrineChestsSpawned.current.has(key) || useGameStore.getState().rewardedShrines.includes(key)) return;
             shrineChestsSpawned.current.add(key);
 
-            const { y, resolved } = standsAt(s.worldX, s.worldZ);
+            const altar = altarOf(key as ShrineKey), { y, resolved } = altar ? { y: altar.y + 1, resolved: true } : standsAt(s.worldX, s.worldZ);
             // EXEMPT from the periodic spawner's 5-cap: a guaranteed, once-per-shrine reward.
             setChests(prev => [...prev, { id: chestId.current++, position: [s.worldX, y, s.worldZ], opened: false, resolved, shrine: true, shrineKey: key }]);
         }, 3000);
@@ -126,19 +128,7 @@ export const useTreasureChests = () => {
         const playerPos = useGameStore.getState().playerPosition;
         if (!playerPos) return null;
 
-        for (const chest of chests) {
-            if (openedChestIds.has(chest.id)) continue;
-
-            const dx = playerPos.x - chest.position[0];
-            const dy = playerPos.y - chest.position[1];
-            const dz = playerPos.z - chest.position[2];
-            const dist3D = Math.sqrt(dx * dx + dy * dy + dz * dz);
-
-            if (dist3D < CHEST_REACH_M) {
-                return chest;
-            }
-        }
-        return null;
+        return nearestChest(chests.filter((c) => !openedChestIds.has(c.id)), playerPos);
     }, [chests, openedChestIds]);
 
     // Open a chest
@@ -212,12 +202,9 @@ export const useTreasureChests = () => {
     // Periodically update un-opened chests Y coordinates if they were spawned with default Y <= 16
     useEffect(() => {
         const interval = setInterval(() => {
-            const getLevel = useGameStore.getState().getMobGroundLevel;
-            if (!getLevel) return;
-            
             // Identity-preserving: returns the SAME array when nothing resolved, so a no-op tick does
             // not mint a new React state value and re-render every consumer once every 3 seconds forever.
-            setChests(prev => resolveChestHeights(prev, getLevel).chests);
+            setChests(prev => resolveChestHeights(prev, levelAt).chests);
         }, 3000);
         return () => clearInterval(interval);
     }, []);

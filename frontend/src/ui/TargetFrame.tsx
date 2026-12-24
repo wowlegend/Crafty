@@ -2,6 +2,8 @@ import React from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { useT } from '../i18n/i18n.ts';
 import { entityName } from '../game/creatureName.ts';
+import { isTouchUIMode } from '../input/touchDevice.ts';
+import { Icon, Key } from './primitives/index.ts';
 
 /** The one you are aiming at: its name, and its health as a line that shows what the last blow took. A villager is a name
  *  alone. A foe weak enough for the snare turns the snare's jade, as its nametag does (game/nametagData.ts). It reads the store's targetEntity, mirrored from the aim cone by player/mirror.ts. */
@@ -20,6 +22,7 @@ export const TargetFrame = React.memo(() => {
           <i data-fill style={{ transform: `scaleX(${frac})` }} />
         </div>
       )}
+      {target.binds && <div className="foe-bind halo" data-testid="foe-bind">{isTouchUIMode() ? <Icon name="tether" size={20} /> : <Key>X</Key>}{t('bind.now')}</div>}
     </div>
   );
 });
