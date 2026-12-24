@@ -29,7 +29,7 @@ export class HeroLife {
     const { body } = this, m = alive ? me.move : null;
     if (!alive) {
       if (!this.fell) { this.fell = true; body.act(null); body.play('die', { blend: 90, stays: true }); }
-    } else if (this.fell) { this.fell = false; this.was = null; body.play(null, { blend: 200 }); } else if (m !== this.was || (m && me.ms < this.wasMs - 1)) {
+    } else if (this.fell) { this.fell = false; this.was = null; body.play(null, { blend: 200 }); } else if (m !== this.was || (m && me.ms < this.wasMs - 1 && !me.back)) {
       // A blow's answer takes the body at once; a swing leaves a moment for the last pose to go; it settles slowly.
       if (m) { body.act(null); body.play(m.clip, { at: me.ms, blend: m.live.length ? 85 : 65, stays: true }); } else body.play(null, { blend: 260 });
     }

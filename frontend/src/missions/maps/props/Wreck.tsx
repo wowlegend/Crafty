@@ -13,8 +13,8 @@ export function Wreck({ open }: { open: boolean }) {
     <>
       {parts && (
         <>
-          <mesh geometry={parts.shape('wreck')} material={parts.solid} castShadow receiveShadow dispose={null} />
-          <mesh geometry={parts.shape(open ? 'wreck-torn' : 'wreck-patch')} material={parts.solid} castShadow receiveShadow dispose={null} />
+          <mesh geometry={parts.shape('wreck')} material={parts.solid} castShadow receiveShadow />
+          <mesh geometry={parts.shape(open ? 'wreck-torn' : 'wreck-patch')} material={parts.solid} castShadow receiveShadow />
         </>
       )}
       {open && <PooledLight position={[-1.4, 2.3, -0.6]} color="#ffd9a0" intensity={9} distance={11} decay={1.6} />}

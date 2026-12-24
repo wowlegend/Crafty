@@ -189,6 +189,7 @@ export default function LandmarkModels() {
     for (const [k, mesh] of state.drawn) {
       if (seen.has(k)) continue;
       g.remove(mesh);
+      mesh.dispose(); // its stone is every landmark's: only this frees what the card holds for the mesh
       state.drawn.delete(k);
       const wall = state.walls.get(k);
       if (wall && world.getCollider(wall.handle)) world.removeCollider(wall, false);
