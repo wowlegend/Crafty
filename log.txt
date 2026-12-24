@@ -1,0 +1,19 @@
+ok   title (1 s played in 2 s) {} {"steps":18}
+  ... first fight, 45 s: 7330 steps, {"at":[10.9,52.9,15.2],"health":"193/210","alive":true,"level":3,"coins":83,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 2.3 m"],"panel":[]}
+ok   first fight (287 s played in 54 s) {"weapon":"Mason's Maul"} {"steps":8700,"swings":741,"casts":15,"dodges":18,"heavies":24,"roars":3,"jumps":49,"metres":899}
+STOP first errand (61 s played in 0 s) {} {"steps":41,"metres":3}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the save made as the page went out of sight has 193 coins, and the game 195 | {"at":[6,52,19.1],"health":"260/260","alive":true,"level":5,"coins":198,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 5.8 m","zombie 6 m","zombie 6.1 m","emberhusk 16 m"],"panel":[]}
+ok   first errand (63 s played in 2 s) {"level":5,"coins":171,"at":"10","left":13} {"steps":77,"metres":10}
+       72s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (21 s played in 5 s) {"stone":58,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":631,"swings":13,"casts":3,"dodges":1,"heavies":2,"jumps":1,"metres":82}
+  ... works, 45 s: 3703 steps, {"at":[28.8,55.1,-4.9],"health":"285/285","alive":true,"level":6,"coins":216,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP works (80 s played in 66 s) {} {"steps":2438,"swings":21,"casts":3,"jumps":23,"metres":156}
+::warning title=The robot stopped at "works" the first time (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at Object.put (<anonymous>:4434:10)%0A    at async Object.play (<anonymous>:7421:7)%0A    at async Object.play (<anonymous>:7752:11)%0A    at async <anonymous>:381:23
+  ... works, 45 s: 918 steps, {"at":[28.5,54.1,-4.7],"health":"285/285","alive":true,"level":6,"coins":233,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (39 s played in 67 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":1179,"swings":17,"casts":3,"dodges":5,"roars":2,"jumps":1,"metres":133}
+ok   watchtower (14 s played in 3 s) {"metres":30,"steps":63,"health":285} {"steps":423,"swings":4,"casts":1,"dodges":1,"jumps":3,"metres":94}
+  ... powers, 45 s: 11380 steps, {"at":[4.2,52.9,3.1],"health":"305/305","alive":true,"level":7,"coins":285,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1541 s played in 53 s) {"casts":21,"lit":13,"blows":0,"grown":0,"greats":0,"burst":0,"felled":8} {"steps":10339,"casts":21,"jumps":7,"metres":524}
+       1353s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch): 7 of 7 legs, 33 min of play in 3.1 min, "first errand","works" at the second try
