@@ -7,6 +7,9 @@ import { getViewmodel } from '../../render/viewmodel.js';
 import { heldBlade } from '../../render/heldItems.js';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { CAST, LIGHT, type Cast, type Tint } from '../elements.ts';
+import { axeAway } from '../../arms/armsWorld.ts';
+import { weaponMoves } from '../../game/weapons.ts';
+import { players } from '../../net/players.ts';
 import { bearer, theirs } from '../mirror.ts';
 import type { PlayerId } from '../../net/messages.ts';
 import type { Point } from '../../types/place.ts';
@@ -74,7 +77,12 @@ function makeLit(looks: Looks) {
       stream.look.uTint.value.copy(look.uTint.value);
       stream.look.uCore.value.copy(look.uCore.value);
       stream.look.uHow.value.copy(look.uHow.value);
-      Object.assign(stream, { on: true, from: from * k, to: (to + (big ? 0.5 : 0.05)) * k, size: big ? 1.5 : 1, rises: RISES[el] * (0.4 + 0.6 * out), long: LONG_EYES + (LONG_AGO - LONG_EYES) * out });
+      stream.on = true;
+      stream.from = from * k;
+      stream.to = (to + (big ? 0.5 : 0.05)) * k;
+      stream.size = big ? 1.5 : 1;
+      stream.rises = RISES[el] * (0.4 + 0.6 * out);
+      stream.long = LONG_EYES + (LONG_AGO - LONG_EYES) * out;
     },
     dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); look.dispose(); stream.dispose(); },
   };
@@ -94,15 +102,16 @@ export function useHeldPowers(looks: Looks) {
     // ---- the blade in the hand
     // In the hero's own fist where the body is drawn, else in the first-person hand.
     const g = bladeGlow(), arm = grip.R ?? getViewmodel().hands.getObjectByName('hand-right-anchor')?.children.find((c: THREE.Object3D) => c.userData.rest) as THREE.Object3D | undefined;
-    if (arm && g.el) own.burn(arm, useGameStore.getState().equipment?.weapon, g.el, g.glow, !!grip.R, woken('blade'), fightLook.out, now); else own.out();
-    // ---- and in friends'. One is made as a friend comes near, so its shaders are ready before their blade is lit.
+    const weapon = useGameStore.getState().equipment?.weapon;
+    if (arm && g.el) own.burn(arm, axeAway(weaponMoves(weapon).name) ? null : weapon, g.el, g.glow, !!grip.R, woken('blade'), fightLook.out, now); else own.out();
+    // ---- and in friends': one each, for as long as they are in the world.
     for (const [id, { hand, weapon }] of grip.theirs) {
       let f = friends.get(id);
       if (!f) { friends.set(id, f = makeLit(looks)); fx.group.add(f.stream.mesh); }
       const lit = theirs.get(id)?.lit;
-      if (lit) f.burn(hand, weapon, lit.el, Math.min(1, (now - lit.since) / 160), true, false, 1, now); else f.out();
+      if (lit) f.burn(hand, weapon, lit.el, lit.glow * Math.min(1, (now - lit.since) / 160), true, false, 1, now); else f.out();
     }
-    for (const [id, f] of friends) if (!grip.theirs.has(id)) { f.dispose(); friends.delete(id); }
+    for (const [id, f] of friends) if (!grip.theirs.has(id)) { f.out(); if (!players().some((p) => p.id === id)) { f.dispose(); friends.delete(id); } }
 
     for (const b of breaths) fx.pour(b.from, b.dir, dt, 3);
     breaths.length = 0;
@@ -147,7 +156,13 @@ export function makeStream(looks: Looks) {
     mesh, look,
     /** Whether the blade is alight. It is held along the hand's +z, `from` to `to`; what comes off it is `size` as great as a common one's and `rises` so far. */
     on: false, from: 0, to: 1, size: 1, rises: 0, long: LONG_AGO,
-    out() { if (past.length) { past.length = 0; g.setDrawRange(0, 3); } },
+    out() {
+      if (!past.length) return;
+      past.length = 0;
+      (pos.array as Float32Array).fill(0); // the three that are still drawn are the corner by the guard
+      pos.needsUpdate = true;
+      g.setDrawRange(0, 3);
+    },
     burn(hand: THREE.Object3D, dt: number) {
       const { from, to, size, rises, long } = this;
       hand.updateWorldMatrix(true, false);
@@ -158,6 +173,8 @@ export function makeStream(looks: Looks) {
         spare.foot.set(0, 0, from).applyMatrix4(hand.matrixWorld);
         spare.tip.set(0, 0, to).applyMatrix4(hand.matrixWorld);
         spare.ago = 0;
+        // One that is suddenly elsewhere was carried there: nothing streams between.
+        if (past.length && past[0].foot.distanceToSquared(spare.foot) > 16) past.length = 0;
         past.unshift(spare);
       }
       const steel = past[0].foot.distanceTo(past[0].tip);
