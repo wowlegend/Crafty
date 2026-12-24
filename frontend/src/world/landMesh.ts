@@ -15,8 +15,8 @@ const MAX_RANGES = 512;
 /** Whether the models that stand over blocks are here (missions/rift/scene.tsx). Until then the blocks are drawn for an eye `from` this height up, for a
  *  game that was saved standing on them, and from below there is nothing: bare steps of stone in the sky were the first thing a new player saw. */
 export const clothes = { on: false, from: 90 };
-/** Rings of chunks round the camera whose caves are drawn from outside: past them, 48 m off, a cave mouth is small. */
-const CAVE_RINGS = 3;
+/** Rings of chunks round the camera whose caves are drawn from outside. Past them, and past the loaded land, what is seen through a mouth is missions/MouthRock.tsx. */
+export const CAVE_RINGS = 3;
 const LAYOUT = [['position', 3, 'positions'], ['normal', 3, 'normals'], ['uv', 2, 'uvs'], ['color', 3, 'colors'], ['aAO', 1, 'ao']] as const;
 /** A chunk's mesh as the worker sent it (world/chunkPayload.js). */
 type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'drawnIndexCount' | 'sphere'>;
