@@ -2,9 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 
-// THE GRAPHICS LOST BEHIND THE TITLE. A phone short of memory drops them, and the title stood on a black canvas under
-// "Graphics were reset by the system" with a second button over its own. The page reloads by
-// itself once if the browser has not brought them back, and Start is a way back too.
+// Graphics lost behind the title, as a phone short of memory loses them: the page reloads by itself, once, if the browser has not brought them back,
+// and Start brings them back too, instead of a black game.
 const reload = vi.fn();
 vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => reload() }));
 import { useGameStore } from '../../src/store/useGameStore';

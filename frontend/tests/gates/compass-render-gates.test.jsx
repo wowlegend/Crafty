@@ -10,14 +10,10 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { whenLoaded } from '../_support/whenLoaded.js';
 
-// A RE-RENDER OF THE COMPASS WRITES NOTHING UNDER ITS STRIP. Its props (the chests, the boss system) change identity
-// with every App render, and when the slots were rendered inline each of those re-renders made React 19 re-apply the
-// innerHTML of all its game-icon slots: tests/e2e/hud-churn.spec.js counted them on CI (run 40946709399: 15 identical
-// childList writes on <g>, standing still). The slots are now a memoized child with a stable ref setter.
-//
-// NOT CHECKED HERE: the ticker's own writes (hud-churn in a browser reads those).
+// What the strip costs: React writes nothing under it (a redraw of the App once put every icon's markup in again), and its own clock
+// little.
 const BELL = { x: -60, z: -500 };
-const SLOTS_WITH_ICONS = 18; // every marker but the cardinals has one
+const SLOTS_WITH_ICONS = 18; // all but the letters
 
 describe('the compass strip under a re-render', () => {
   it('re-rendering with new prop objects leaves every slot, icons included, untouched', async () => {
@@ -36,9 +32,7 @@ describe('the compass strip under a re-render', () => {
     expect(records.map((r) => `${r.type} ${r.target.nodeName}`), 'a re-render wrote under the strip').toEqual([]);
   });
 
-  // A marker with no slot is laid out and never drawn: nothing fails but the strip, so only an e2e would see it. Every
-  // kind the layout ranks has its pips in the pool, as many as the marker builder can emit, and a pinned kind has its
-  // chevron cell.
+  // A marker with no slot is laid out and never drawn, and nothing says so.
   it('every kind the layout ranks has a slot for each marker it can show, and each pinned kind a chevron', () => {
     const { container } = render(<Compass treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{ bossActive: false }} />);
     const count = (kind) => container.querySelectorAll(`[data-compass-pip="${kind}"]`).length;

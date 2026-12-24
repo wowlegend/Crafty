@@ -16,10 +16,8 @@ import { MISSION_CHESTS } from '../../src/missions/sites.js';
 /** What a world begun on this build records: it is owed no repair, and no mission was laid over it. */
 const NEW_WORLD = ['talents.cut', 'boss.resumeWipe', ...MISSION_CHESTS];
 
-// WHAT AN OLD SAVE CANNOT SHOW ABOUT THE CUT. The saves of tests/saves prove that a world from before it opens whole, is
-// paid once and plays; these are the cases no save on file holds: a save from a build newer than this one, a rollback
-// between two builds, each retired quest's pay, and what the player is told. They start from
-// tests/fixtures/pre-cut-save.json, a world written at c03186fe by the store's own actions and never regenerated.
+// What no save on file (tests/saves) shows of a world from before the Cut: a save of a newer build, a way back between two builds, each retired
+// quest's pay, and what the player is told. They start from tests/fixtures/pre-cut-save.json, which is never made again.
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = JSON.parse(readFileSync(resolve(HERE, '../fixtures/pre-cut-save.json'), 'utf8'));
@@ -123,9 +121,8 @@ describe('retired quests in progress', () => {
   });
 });
 
-// A RETIRED QUEST THE SAVE COMPLETED AND NEVER CLAIMED is paid on load, as the claim the player can no longer make
-// would have paid it, and becomes claimed. Builder's authored reward was 50 XP, 24 wood and 20 coins (questRewards: 0.4
-// of the XP); Architect's 150 XP and 60 coins; World Builder's 400 XP and 160 coins.
+// A retired quest that was done and never claimed is paid as the save loads, once: Builder 50 XP, 24 wood and 20 coins, Architect 150 XP and 60
+// coins, World Builder 400 XP and 160 coins.
 describe('a completed, unclaimed retired quest', () => {
   const ids = (quests) => (quests || []).map((q) => q && q.id);
   const done = (f, id, target) => {
@@ -226,9 +223,7 @@ describe('the attribute points a save holds', () => {
   });
 });
 
-// THE CUT'S RECORD AND THE NOTICE. A pre-Cut build writes `attributes` into every save it touches, so a
-// rollback makes a post-Cut save look pre-Cut to the next load here; only the record (talents.cut, written on every save
-// this build makes or loads) tells the two apart.
+// A build from before the Cut writes `attributes` into every save it touches, so only the record (talents.cut) says that one has been paid.
 describe('the Cut is recorded on every save, and the notice counts what is spendable', () => {
   const PRE_CUT_DEFAULTS = { strength: 10, agility: 10, intellect: 10, armor: 0 };
   const postCut = () => {

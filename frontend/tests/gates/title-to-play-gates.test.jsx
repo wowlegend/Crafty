@@ -2,10 +2,8 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 
-// FROM THE TITLE TO THE FIRST MINUTE OF PLAY, through the real App on a desktop, with the two 3D scenes, the HUD and the
-// sound stubbed. The title is left by its own buttons and nothing else, and what a new player is told waits until there
-// is a HUD to read it on. The store's requester stands in for the scene's; the browser's grant is the `active` gate, as
-// player/Player.tsx sets it.
+// From the title to the first minute of play, through the real App on a desktop. The title is left by its own buttons alone, and what a player is told
+// waits until there is a HUD to read it on. The store's own requester stands in for the scene's; `active` is the browser's grant of the mouse.
 const said = vi.hoisted(() => ({ now: [] }));
 const scene = vi.hoisted(() => ({ drawn: 0 }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false }));

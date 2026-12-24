@@ -10,27 +10,8 @@ import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { ISOLATED_PREFIX, isolatedFailureTracker } from '../e2e/_isolatedFailures.js';
 
-// A FAILURE THAT IS ISOLATED IS STILL A FAILURE, AND IT IS SEEN (deep audit 2026-10-30, lane L12;
-// AUDIT:debt:isolation-swallows-errors).
-//
-// The event bus and the two boss callers of runIsolatedEffects exist so that one throwing reactor cannot strand the
-// rest: a missing sound must not cost the player the dragon's win. They kept the first half of that and dropped the
-// second: the bus caught with an empty block, and both boss callers discarded the failures runIsolatedEffects returned.
-// A quest reactor that began throwing would therefore freeze kill quests while the ember bar kept filling, with no
-// console line, nothing in window.__debugLogs and nothing for the e2e error watcher to find. (The audit's verifier
-// measured exactly that: 'emit threw=false secondSubscriberRan=1 consoleLines=0'.)
-//
-// What these assert, each from the player's side of the seam:
-//  - a throwing subscriber is logged with the event's name and its error, and the next subscriber still runs;
-//  - a failed effect in a runIsolatedEffects list is logged with its own name, the rest still run and the failures are
-//    still returned;
-//  - the REAL boss hook, driven through its arrival poll and a kill with a throwing notice and a throwing grantXP, logs
-//    both, and the win still lands (the presence cases first: the same path with effects that log are seen by the spy,
-//    so a silent run means silence and not a blind spy);
-//  - the DEV counter an e2e or a probe reads (window.__isolatedFailures) rises once per failure. The production build
-//    drops console calls (vite.config.js, the build's minifier), so the counter is DEV only: there is no console to report to.
-//
-// Mutation-Proof: scripts/dev/mutate.sh on this file, receipts in the commit.
+// One listener that throws costs the others nothing (a missing sound must not cost the player the dragon's win), and it is heard of: a line on the
+// console with where it happened, and a DEV counter for the probes.
 
 const INITIAL = useGameStore.getState();
 const seen = () => (typeof window.__isolatedFailures === 'object' ? window.__isolatedFailures.count : 0);
@@ -57,9 +38,7 @@ describe('the dev counter', () => {
   });
 });
 
-// The e2e side collects the console.error lines that start with the prefix it exports (tests/e2e/_isolatedFailures.js),
-// across every load of a test's page. This drives the producer half of that seam: each failure is one console.error
-// call whose first argument starts with that prefix and names where, through both paths that report.
+// The play specs look for these lines on every page's console (tests/e2e/_isolatedFailures.js).
 describe('the e2e side reads the console: each failure is one console.error line under its prefix', () => {
   it('a failed effect and a throwing bus subscriber each print one error line that starts with the prefix and names where', () => {
     runIsolatedEffects([['the loot grant', () => { throw new Error('no chest'); }]]);
@@ -146,9 +125,6 @@ describe('runIsolatedEffects reports each failed effect by name and returns the 
   });
 });
 
-// The boss hook's two callers, reached through the real arrival poll and the real store damageBoss: no DEV spawn hook, no
-// stub of the helper. The notice that throws is the one the isolated list sends; the hook's other notices are not
-// isolated and are left alone.
 describe('the real boss hook reports its isolated effects when they throw', () => {
   function scenario({ notify, grantXP }) {
     useGameStore.setState(INITIAL, true);

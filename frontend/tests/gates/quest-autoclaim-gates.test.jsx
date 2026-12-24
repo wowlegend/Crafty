@@ -10,9 +10,7 @@ import { emitMobKill } from '../../src/game/mobKillBus.js';
 import { emit, EVENTS } from '../../src/game/eventBus.ts';
 import { questRewards } from '../../src/game/questRewards.js';
 
-// QUESTS CLAIM THEMSELVES ON COMPLETION (the HUD lane, DECISIONS 2026-10-29 item 96): the claim key (Q) and the
-// tracker's claim button are gone. Driven through the REAL hook and the REAL kill bus: one zombie kill completes two
-// quests in one tick (First Blood and the hunt), and each must pay exactly once, through reduceClaim, the only payer.
+// A quest pays as it is done, once, and two at one kill both do. The real hook and the real kills.
 const STATS = { kills: 0, kills_by_type: {}, spells: 0, blocks_placed: 0, blocks_broken: 0, chests: 0, distance: 0, deaths: 0, level: 1 };
 const NEAR = () => [
   { id: 'first_blood', title: 'First Blood', type: 'kill', target: 1, xpReward: 30, tier: 1, progress: 0, completed: false, claimed: false },
