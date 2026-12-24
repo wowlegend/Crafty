@@ -128,9 +128,10 @@ function moved(was, now) {
   if (now - made < MIRROR_GAP) return made;
   try { return Date.parse(api(`repos/${REPO}/activity?ref=${MIRROR}&per_page=1`)[0]?.timestamp) || made; } catch { return now; } // GitHub would not say: asked again
 }
-/** Whether a full suite is on its way, whose word on main the second address can wait for. */
+/** Whether a word on main is on its way that the second address can wait for: a full suite's, or the guard's on one that ended red, which it is
+ *  called to before that suite ends. Nothing starts the train again when the guard has spoken. */
 function judging() {
-  try { return api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&per_page=5`).workflow_runs.some((r) => r.status !== 'completed'); } catch { return false; }
+  try { return ['full.yml', 'guard.yml'].some((w) => api(`repos/${REPO}/actions/workflows/${w}/runs?branch=main&per_page=5`).workflow_runs.some((r) => r.status !== 'completed')); } catch { return false; }
 }
 /** Whether what comes with `range` takes back a broken landing that was there before it. */
 function mends(range) {
@@ -138,7 +139,7 @@ function mends(range) {
   return words.map(takesBack).some((pr) => pr && !words.some((w) => w.startsWith(`Land ${pr}:`)));
 }
 /** Bring the second address to `sha`, a commit of main, when it is its turn. True while it still waits: for its hour, or with `good` false,
- *  when the game there is known to be broken, for a full suite that may call it good. What takes a landing back waits for neither.
+ *  when the game there is known to be broken, for a full suite or the guard, who may call it good. What takes a landing back waits for neither.
  *  Never throws: what did not go after three tries is said, and the next time asks again. */
 export function mirror(sha, log, { good = true, now = Date.now() } = {}) {
   tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);
