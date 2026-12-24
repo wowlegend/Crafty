@@ -150,6 +150,25 @@ describe('the tower with friends in it', () => {
     expect(seen[1]).toEqual(seen[0]);
   });
 
+  it('a turn rolls the works\' stone nowhere: it hangs where it stood and falls, and is heard to land as it does', () => {
+    const heard: [string, number][] = [], stone = { ix: 2, iz: 0 }, [from, to] = [stoneAt(stone, 'down').n, stoneAt(stone, 'up').n], seen: number[] = [];
+    const eye = (h: number) => ({ x: 500, y: 58 + h, z: 3 });
+    clock = 20000;
+    useGameStore.setState({ missions: { tower: { library: true, turns: 2, stone } }, missionHere: 'tower', playerPosition: eye(13.62 - 52), playSpatialSound: (n: string) => heard.push([n, clock - 20000]), triggerCameraShake() {} } as never);
+    run.reset();
+    run.ask('turn', 'down');
+    run.changed();
+    useGameStore.setState({ playerPosition: eye(43 - 20.4) } as never); // carried over in the next frame
+    for (; clock <= 21200; clock += 60) { run.frame(); seen.push(run.stone().n); }
+    clock = 5000;
+    expect(seen[0]).toBeCloseTo(from, 1);
+    expect(seen.at(-1)).toBeCloseTo(to, 1);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    const lands = seen.indexOf(seen.at(-1)!) * 60;
+    expect(heard.filter(([n]) => n.startsWith('stone'))).toEqual([['stoneLand', lands]]);
+    useGameStore.setState({ missionHere: null, playSpatialSound: () => {} } as never);
+  });
+
   it('the wave of its landing meets whoever stands in its way, however few frames are drawn', () => {
     for (let far = 3; far <= 7; far += 0.5) {
       inHall({ works: true, hall: true });

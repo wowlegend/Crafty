@@ -143,6 +143,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       turnedAt = t;
       sand = keeper() ? HALL_SAND_MS : SAND_MS;
       landed = false;
+      stoneFrom = null; // a roll still going is over: it falls
       pressAt = null;
       throwOver(after.from);
       if (near(me(), REACH_M)) {
@@ -152,9 +153,9 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
         if (m.copy === after.from && carried(m.at) && getState().isAlive !== false) { carry = { from: after.from, at: t }; dimAt = calm() ? t : null; }
       }
     }
-    if (after.stone !== before.stone) {
+    if (after.stone.ix !== before.stone.ix || after.stone.iz !== before.stone.iz) { // by its places: the record is made anew at every step
       pushedAt = now();
-      stoneFrom = stoneAt(before.stone, mine().copy);
+      if (after.turns === before.turns) stoneFrom = stoneAt(before.stone, mine().copy);
       sound('stoneRoll', stoneAt(after.stone, mine().copy), 1, 30);
     }
     if (won('library')) { kit.pay(REWARD.library); sound('plateDown', PLATE, 1, 30); sound('gateOpen', { x: 0.5, n: 24, z: 4.5 }, 1.2, 40); kit.say('mission.tower.said.library'); later(250, seeLibrary); }
