@@ -10,7 +10,11 @@ import { TradingInterface } from '../../src/ui/TradingInterface.tsx';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
 import { WorldManager } from '../../src/ui/menu/WorldManager.tsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { listWorlds, readWorld, renameWorld } from '../../src/game/worldSaves.js';
+import { listWorlds, readWorld, renameWorld, writeWorld } from '../../src/game/worldSaves.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
+import { reloadPage } from '../../src/game/pageReload.ts';
+
+vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: vi.fn() }));
 
 const NOOP = () => {};
 beforeEach(() => { localStorage.clear(); });
@@ -64,11 +68,6 @@ describe('the crate', () => {
     expect(useGameStore.getState().equipment.weapon).toBe(weapon);
   });
 
-  it('a copy of a weapon whose giant takes no more is told as one to sell, not one for Mara', () => {
-    const giants = CRATE_WEAPONS.map((w) => giantOf(w.name));
-    state({ inventory: { blocks: Object.fromEntries(giants.map((g) => [g, 1])) }, equipment: { weapon: null }, weaponTemper: Object.fromEntries(giants.map((g) => [g, TEMPER_MAX])) });
-    render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
-    fireEvent.click(screen.getByTestId('crate-open'));
   it('the key that opened it skips on, for whoever plays by keys or a controller, and the weapon\'s own button is next under it', () => {
     state({ equipment: { weapon: null } });
     render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
@@ -80,6 +79,11 @@ describe('the crate', () => {
     expect(document.activeElement).toBe(screen.getByTestId('crate-equip'));
   });
 
+  it('a copy of a weapon whose giant takes no more is told as one to sell, not one for Mara', () => {
+    const giants = CRATE_WEAPONS.map((w) => giantOf(w.name));
+    state({ inventory: { blocks: Object.fromEntries(giants.map((g) => [g, 1])) }, equipment: { weapon: null }, weaponTemper: Object.fromEntries(giants.map((g) => [g, TEMPER_MAX])) });
+    render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
+    fireEvent.click(screen.getByTestId('crate-open'));
     if (screen.queryByTestId('crate-lid')) fireEvent.click(screen.getByTestId('crate-lid'));
     fireEvent.click(screen.getByTestId('crate-reel'));
     expect(forgeable(useGameStore.getState())).toEqual([]);
@@ -124,5 +128,21 @@ describe('renaming a world', () => {
     fireEvent.click(screen.getByTestId('world-name-done'));
     expect([readWorld('w1').name, useGameStore.getState().continueWorld]).toEqual(['Emberfall', { id: 'w1', name: 'Emberfall', level: 7, savedAt: null }]);
     useGameStore.setState({ continueWorld: null });
+  });
+});
+
+describe('deleting a world', () => {
+  const put = (...ids) => ids.forEach((id, i) => writeWorld(id, { name: id, created_at: `2026-12-0${i + 1}T00:00:00Z`, is_owner: true }, buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } })));
+  const remove = (id) => { fireEvent.click(screen.getByTestId(`world-delete-${id}`)); const yes = screen.queryByTestId(`world-delete-yes-${id}`); if (yes) fireEvent.click(yes); };
+  beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); reloadPage.mockClear(); });
+  afterEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); });
+
+  it('the one the title holds back is offered no more, and the title opens with the one that is left', () => {
+    put('old', 'broken');
+    useGameStore.setState({ bootHeld: { id: 'broken', name: 'broken', reason: 'stopped' } });
+    render(<WorldManager onClose={NOOP} />);
+    remove('broken');
+    expect([listWorlds().map((w) => w.id), useGameStore.getState().bootHeld]).toEqual([['old'], null]);
+    expect(reloadPage).toHaveBeenCalledOnce();
   });
 });

@@ -122,6 +122,12 @@ export const WorldManager = ({ onClose, onBack, onPlay }: { onClose: () => void;
       reloadPage();
       return;
     }
+    const { bootHeld, gameStarted } = useGameStore.getState();
+    if (bootHeld?.id === w.id) {
+      // The title behind this holds it back and offers to open it anyway: it goes on with the newest world left, as on any visit.
+      useGameStore.setState({ bootHeld: null });
+      if (!gameStarted && listWorlds().length) { reloadPage(); return; }
+    }
     refresh();
     say(true, 'worlds.deleted');
   };
