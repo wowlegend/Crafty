@@ -11,13 +11,10 @@ describe('pickVoice', () => {
     expect(new Set(heard)).toEqual(new Set(['a', 'b', 'c']));
   });
 
-  it('plays the synth voice, at the material\'s rate, until the recorded one has loaded', () => {
-    const bank = { footstep: 'synth step', hit: 'synth hit' };
-    expect(pickVoice(bank, 'footstep:stone')).toEqual({ buffer: 'synth step', rate: 0.8 });
-    expect(pickVoice(bank, 'land:stone')).toEqual({ buffer: 'synth step', rate: 0.7 });
-    expect(pickVoice(bank, 'hit:scale')).toEqual({ buffer: 'synth hit', rate: 1 });
-    bank['footstep:stone'] = { takes: ['stone'] };
-    expect(pickVoice(bank, 'footstep:stone')).toEqual({ buffer: 'stone', rate: 1 });
+  it('plays the voice before the colon for a stuff the bank has not got', () => {
+    const bank = { hit: 'synth hit', 'hit:bone': { takes: ['bone'] } };
+    expect(pickVoice(bank, 'hit:wood')).toEqual({ buffer: 'synth hit', rate: 1 });
+    expect(pickVoice(bank, 'hit:bone')).toEqual({ buffer: 'bone', rate: 1 });
     expect(pickVoice(bank, 'nobody:here')).toBeNull();
     expect(pickVoice(undefined, 'hit')).toBeNull();
   });

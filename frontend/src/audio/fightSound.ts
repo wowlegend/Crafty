@@ -81,7 +81,7 @@ export const gatherSound = (stage: 1 | 2 | 3, weapon: Weapon): Sound => ({
 export { HOLD_MS };
 
 /**
- * What a force sounds like. Every blow is as big as it can be made (Kevin chose the version that went too far), so a heavy one
+ * What a force sounds like. Every blow is as big as it can be made, so a heavy one
  * is told apart by what is round it: the quiet before, the music gone, the place answering, a second landing. `knock` is the
  * weight where a phone's speaker can play it, `low` the weight where it cannot.
  */

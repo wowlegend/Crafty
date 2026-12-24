@@ -79,7 +79,7 @@ const LONGEST_WAIT_MS = 20_000;
 function GameApp() {
   const withFriends = useGameStore((s) => s.withFriends);
   const gameState = useGameStore(useShallow(selectHudState));
-  const { musicEnabled, playBackgroundMusic, resumeAudio } = useSounds();
+  const { playBackgroundMusic, resumeAudio } = useSounds();
   const { playSwing, playHit, playDefeat } = useGameSounds();
 
   const [isWorldBuilt, setIsWorldBuilt] = useState(false);
@@ -245,12 +245,10 @@ function GameApp() {
 
   useEffect(() => {
     if (isPointerLocked) {
-      // Resume the audio ctx on the entry gesture regardless of music -> SFX work even with music off
-      // (the music-start path resumes too but early-returns when music is disabled). Idempotent.
       resumeAudio();
-      if (musicEnabled) playBackgroundMusic();
+      playBackgroundMusic();
     }
-  }, [isPointerLocked, musicEnabled, playBackgroundMusic, resumeAudio]);
+  }, [isPointerLocked, playBackgroundMusic, resumeAudio]);
 
   // M3 #3: respect the OS prefers-reduced-motion preference -> drive the feedback-intensity dial to 0
   // (kills screenshake + hitstop juice). Applies the OS default on mount + re-applies on change; the

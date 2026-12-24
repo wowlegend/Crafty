@@ -1,7 +1,6 @@
-// voiceBank.js — when a synth voice is made. The bank's voices are about forty buffers written sample by sample, a fifth of
-// a second of the main thread if they are all made as the page opens, and most are never heard: the recorded bank replaces
-// them after the first gesture (audio/recordedVoices.js). So a voice is made the first time it is asked for, and the ones
-// nobody has asked for yet are made one at a time in a worker, so a fight rarely waits for one.
+// voiceBank.ts: when a synth voice is made. Each is a buffer written sample by sample, and a bell takes a third of a second. So
+// one is made the first time it is asked for, and those nobody has asked for yet one at a time in a worker, so that a fight
+// rarely waits for one.
 
 import type { VoiceMaker } from './voiceMaker.ts';
 

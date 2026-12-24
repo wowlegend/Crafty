@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { surfaceBlockAt, seedClimate, footstepTypeAt } from '../../src/world/climate.js';
-import { ambienceAt } from '../../src/audio/biomeAmbience.js';
+import { ambienceAt, UNDERWATER } from '../../src/audio/biomeAmbience.js';
 import { SEA_LEVEL, BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
 import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns } from '../_support/terrainWorker.js';
 
@@ -81,8 +81,7 @@ describe.each(SEEDS)('seed %i: the climate sampler and the terrain worker agree 
  * and the worker builds whole columns. `surfaceBlockAt` at the float reads a point no column has, and along the shore
  * (columns of surfaceY 27, 28 and 29, with the sea line between 27 and 28) that point lands in the wrong state about a
  * fifth of the time: dry sand sounded underwater and the first wet column sounded dry (measured: 12.5% and 22.9% of the
- * positions inside them). This block holds the samplers; which position the game hands them is
- * wind-bed-live-chain-gates' question.
+ * positions inside them).
  *
  * The wind bed's sampler, `ambienceAt` (the one call SoundManager makes), is driven over the 16 positions inside each
  * shore column, against what the real worker put above that column; the columns are picked where a wet column and a dry
@@ -143,8 +142,8 @@ describe.each(SEEDS)('seed %i: a player standing anywhere inside a shore column 
 
   it('the wind bed sounds underwater at every position inside a column exactly where the worker put water on top of it', () => {
     const wrong = positions()
-      .filter((p) => (ambienceAt(p.px, p.pz).label === 'underwater') !== p.workerWater)
-      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: worker water ${p.workerWater}, wind bed ${ambienceAt(p.px, p.pz).label}`);
+      .filter((p) => (ambienceAt(p.px, p.pz) === UNDERWATER) !== p.workerWater)
+      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: worker water ${p.workerWater}, wind bed at ${ambienceAt(p.px, p.pz).cutoff} Hz`);
     expect(wrong.length, `${wrong.length} of ${positions().length} positions: ${wrong.slice(0, 3).join('; ')}`).toBe(0);
   });
 

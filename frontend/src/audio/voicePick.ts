@@ -3,16 +3,7 @@ import { nextTake, type Takes } from './takes.ts';
 import type { VoiceName } from './voiceNames.ts';
 
 // voicePick.ts: which take of a sound plays. The game asks for a voice by name, with what it is made of after a colon
-// ('hit:bone', 'footstep:snow'). The bank starts as the synth voices (audio/synthVoices.js) and gains the recorded ones once
-// they have loaded (audio/recordedVoices.js), so a name with a material falls back to the synth voice before the colon.
-
-/** The synth footstep has one timbre, so its material was a playback rate. A landing is a lower, firmer step. */
-const SYNTH_RATE: Readonly<Record<string, number>> = {
-  'footstep:stone': 0.8, 'footstep:snow': 1.25, 'footstep:sand': 0.95, 'footstep:grass': 1.05, 'footstep:dirt': 1.05, 'footstep:wood': 1.05,
-  'land:stone': 0.7,
-  'blockBreak:stone': 0.6, 'blockBreak:wood': 1.3, 'blockPlace:stone': 0.7, 'blockPlace:wood': 1.2,
-};
-const SYNTH_BASE: Readonly<Record<string, string>> = { land: 'footstep' };
+// ('hit:bone', 'footstep:snow'); one the bank has not got falls back to the name before the colon.
 
 /** A synth voice is its buffer; a recorded one its takes, and which of them played last. */
 export type Bank = Record<string, AudioBuffer | Takes | undefined>;
@@ -22,7 +13,7 @@ const isTakes = (v: AudioBuffer | Takes | undefined): v is Takes => !!(v as Take
 export type Picked = { buffer: AudioBuffer; rate: number; soon?: undefined } | { soon: Promise<unknown>; rate?: number };
 
 /**
- * The buffer to play for `name` and the rate its own voice asks for, or null when the bank has neither it nor its base.
+ * The buffer to play for `name` and the rate its own voice asks for, or null when the bank has neither it nor what stands for it.
  */
 export function pickVoice(bank: Bank | null | undefined, name: string, random = Math.random): Picked | null {
   const own = bank?.[name];
@@ -35,9 +26,7 @@ export function pickVoice(bank: Bank | null | undefined, name: string, random = 
   if (base === name) return null;
   const cry = base === 'death' && pickVoice({ hurt: bank?.[`hurt:${name.slice(6)}`] }, 'hurt', random); // no last breath of its own: its cry, lower
   if (cry) return { ...cry, rate: 0.8 };
-  const synth = SYNTH_BASE[base] ?? base;
-  const fallback = pickVoice(bank, synth, random);
-  return fallback && { ...fallback, rate: SYNTH_RATE[name] ?? (base === 'land' ? 0.85 : 1) };
+  return pickVoice(bank, base, random);
 }
 
 /** One blow through a pack starts the same sound at every body at once, and a pile of motes chimes as one. Past three

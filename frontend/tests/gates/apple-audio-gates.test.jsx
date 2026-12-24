@@ -124,14 +124,6 @@ describe('the audio context comes back after the platform stops it', () => {
     await advance(FROZEN_CLOCK_MS + 100);
     expect(ctx.calls.filter((c) => c === 'suspend').length, 'a healthy context was restarted').toBe(stops);
   });
-
-  it('with music off, a tap still recovers the context, so sound effects do not depend on music', async () => {
-    const ctx = await enterRunning();
-    act(() => api.setMusicEnabled(false));
-    ctx.interrupt();
-    act(() => ios.tap(document.body));
-    expect(ctx.state, `with music off a tap left the context ${ctx.state}`).toBe('running');
-  });
 });
 
 const PANELS_CLOSED = {
@@ -285,21 +277,6 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     await advance(2000);
     expect(playing(tracks), `the slider raised to 0.5: ${state(tracks)}`).toEqual(['day.mp3']);
     expect(ios.audible(day), `the slider raised to 0.5: ${state(tracks)}`).toBeGreaterThan(0);
-  });
-
-  it('with music off, the Start tap asks no track to play; with music on again, the next tap starts the day track', async () => {
-    const tracks = bootGame('iphone');
-    act(() => api.setMusicEnabled(false));
-    await advance(1000);
-    const plays = tracks.map((el) => el.plays);
-    act(() => ios.tap(screen.getByRole('button', { name: /start adventure/i })));
-    expect(useGameStore.getState().gameStarted, 'SETUP: the Start tap did not start the run').toBe(true);
-    await advance(1000);
-    expect(tracks.map((el) => el.plays), `with music off the Start tap asked a track to play: ${state(tracks)}`).toEqual(plays);
-    act(() => api.setMusicEnabled(true));
-    act(() => ios.tap(document.body));
-    await advance(2000);
-    expect(playing(tracks), `music on again, then a tap: ${state(tracks)}`).toEqual(['day.mp3']);
   });
 });
 
