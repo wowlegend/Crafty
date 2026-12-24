@@ -5,7 +5,7 @@
 // the light still walks over them from morning to evening. WebGPU path only.
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { dot, max, mrt, normalize, positionLocal, smoothstep, texture, uniform, uv, varying, vec2, vec4 } from 'three/tsl';
+import { dot, max, mix, mrt, normalize, positionLocal, smoothstep, texture, uniform, uv, varying, vec2, vec4 } from 'three/tsl';
 import { fromAfarNode } from '../render/heightFogNode.ts';
 import { skyFrameRef } from '../render/mood.ts';
 import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangePicture } from '../render/rangeLook.ts';
@@ -24,7 +24,7 @@ const TOPS = [
   54, 54, 53, 51, 52, 60, 66, 82, 90, 90, 89, 84, 84, 80, 74, 74, 58, 52, 42, 49, 50, 50, 39, 38, 38, 36, 29, 26, 30, 30, 29, 27,
   25, 24, 23, 20, 24, 30, 35, 37, 37, 29, 29, 28, 24, 22, 24, 24, 24, 24, 24, 23, 22, 26, 42, 42, 42, 47, 51, 51, 51, 45, 43, 41,
 ] as const;
-const ROWS = 5, FADE_IN = 2.5;
+const ROWS = 5, FADE_IN = 4;
 
 function band() {
   const n = TOPS.length, place: number[] = [], at: number[] = [], index: number[] = [];
@@ -76,7 +76,7 @@ export function createFarRange(): FarRange {
   const albedo = painted.rgb.mul(painted.rgb), sun = dot(lit.mul(lit), hours);
   const dir = normalize(varying(positionLocal)), low = smoothstep(0.075, -0.004, dir.y);
   // From high up the land's edge lies under the horizon: the foot of the range goes into the air there, not to a cut.
-  const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y));
+  const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)); // it comes out of the haze
   const seen = fromAfarNode(albedo.mul(key.mul(sun).add(sky)), dir, clean, low);
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   material.colorNode = vec4(seen.rgb, seen.a.mul(rangeHides(painted.a)));

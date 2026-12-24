@@ -10,11 +10,11 @@ export const RANGE_LOW = -1, RANGE_HIGH = 21.5;
 export const rangePicture = texture(new THREE.Texture());
 export const rangeHere = uniform(0);
 /** How much of what lies behind it a texel of that alpha hides. */
-export const rangeHides = (alpha: Float) => smoothstep(0.03, 0.33, alpha).mul(rangeHere) as Float;
+export const rangeHides = (alpha: Float) => smoothstep(0.03, 0.33, alpha) as Float;
 
 /** How much of the sky the range hides along `dir`. */
 export function rangeOver(dir: Vec3): Float {
   const up = asin(clamp(dir.y, -1, 1)).mul(180 / Math.PI).sub(RANGE_LOW).div(RANGE_HIGH - RANGE_LOW);
   const seen = rangePicture.sample(vec2(fract(atan(dir.x, dir.z.negate()).div(Math.PI * 2)), float(1).sub(clamp(up, 0, 1)))).level(float(0)) as unknown as { a: Float };
-  return rangeHides(seen.a).mul(smoothstep(1, 0.99, up));
+  return rangeHides(seen.a).mul(rangeHere).mul(smoothstep(1, 0.99, up));
 }
