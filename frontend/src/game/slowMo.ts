@@ -36,11 +36,9 @@ export function slowMoBlocksHitstop(now: number, start: number, { ms }: Pick<Ram
 /** The slain dragon's death clip, seconds of the world's clock (render/dragonPose.js). */
 export const DRAGON_DEATH_S = 36 / 24;
 
-/** The slain dragon's collapse `t` world ms after the kill: its pitch (radians, nose down), its wings' fold (the
- *  stagger's z) and how far of the way to the ground it has fallen, 0..1, all eased over SLOWMO.ms so the collapse is
- *  the slow motion's to watch. */
-export function dragonCollapse(t: number, { ms }: Pick<Ramp, 'ms'> = SLOWMO) {
+/** How far of the way to the ground the slain dragon has fallen, 0 to 1, `t` world ms after the kill: eased over SLOWMO.ms, so the fall is the slow
+ *  motion's to watch. */
+export function dragonFalls(t: number, { ms }: Pick<Ramp, 'ms'> = SLOWMO) {
   const k = Math.min(1, Math.max(0, t / ms));
-  const ease = 1 - (1 - k) * (1 - k);
-  return { pitch: 0.3 + 0.6 * ease, wingZ: 1.0 + 0.4 * ease, fall: ease };
+  return 1 - (1 - k) * (1 - k);
 }

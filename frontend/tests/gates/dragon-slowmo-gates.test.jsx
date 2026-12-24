@@ -25,7 +25,7 @@ const BOSS_HIDE = bossHide(1);
  *
  * Mutation-Proof: see the commit trailer.
  *
- * BLIND SPOT: the collapse pose itself (render/BossEntity.jsx, game/slowMo.js dragonCollapse) is drawn only in a browser;
+ * BLIND SPOT: the collapse pose itself (render/BossEntity.jsx, game/slowMo.js dragonFalls) is drawn only in a browser;
  * its numbers are slowMo.test.js's.
  */
 const lair = blightHeartSite();
