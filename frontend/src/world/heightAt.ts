@@ -19,7 +19,7 @@ import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
 import { climateFields, smooth01, wildness, LAIR_SITE, type Way } from './wilds.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
-import { bedded, carvedRelief } from './carve.ts';
+import { bedded, carvedRelief, riverWall } from './carve.ts';
 import { isCarved, type LandAt, type Noise } from './worldNoise.ts';
 
 export { wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.ts';
@@ -120,7 +120,11 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
   const land = missionGrade(noise2D, hearthGrade(wild, worldX, worldZ), worldX, worldZ, landAt);
   const river = riverAt(noise2D, worldX, worldZ, continent);
   const share = river.strength > 0 && land > RIVER_BED_Y ? riverCut(river, land) : 0, cut = land - (land - RIVER_BED_Y) * share;
-  const baseHeight = isCarved(noise2D) ? bedded(noise2D, worldX, worldZ, cut, wildness(worldX, worldZ), 4 * share * (1 - share)) : cut;
+  let baseHeight = cut;
+  if (isCarved(noise2D)) {
+    const far = wildness(worldX, worldZ), side = 4 * share * (1 - share);
+    baseHeight = bedded(noise2D, worldX, worldZ, cut + riverWall(noise2D, worldX, worldZ, far, side, land - RIVER_BED_Y), far, side);
+  }
 
   const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
   return sea !== null ? coastColumn(sea, noise2D, worldX, worldZ, own) : own;

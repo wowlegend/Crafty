@@ -116,11 +116,21 @@ export const SURFACE = {
 /** Bare rock's own colour: grey, or sandstone where the land is arid; `bed` 0 to 1 the bed it is cut from. */
 export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
 
-const MACRO = 1 / 14, CRAG = 1 / LAYER_ROWS[LAYER.crag]!.tile;
-/** A cliff's great shapes at any distance, on one upright face: `uv` in metres along it and up. The far land reads this too. */
-export const cliffMacro = (uv: N, dx: N, dy: N) => {
-  const at = vec2(uv.x, uv.y.negate()).mul(MACRO).toVar();
-  return read(at, vec2(dx.x, dx.y.negate()).mul(MACRO), vec2(dy.x, dy.y.negate()).mul(MACRO), LAYER.cliff);
+const MACRO = 1 / 14, GRAND = 1 / 61, CRAG = 1 / LAYER_ROWS[LAYER.crag]!.tile;
+/** How far a cliff's picture has grown from its size close by to the size of a mountainside: its tile is never seen side by side with itself. */
+export const grandAt = (far: N) => smoothstep(40, 105, far);
+/** Where the mountainside's picture is read: its rows bend with the slow noise (`drift`, the cloth at a place over 31 m), or they would lie like tiles on a roof. */
+const grandly = (uv: N, drift: N) => vec2(uv.x, uv.y.negate()).mul(GRAND).add(vec2(drift.a, drift.r).sub(0.5).mul(vec2(0.24, 0.075)));
+const flip = (v: N, by: number) => vec2(v.x, v.y.negate()).mul(by);
+/** A cliff's great shapes, on one upright face: `uv` in metres along it and up, `grand` as grandAt says (left out: far off). The far land reads this too. */
+export const cliffMacro = (uv: N, dx: N, dy: N, drift: N, grand?: N) => {
+  // So large, its cracks are clefts and its steps are ledges: they shade each other more.
+  const mountainside = () => { const m = read(grandly(uv, drift), flip(dx, GRAND), flip(dy, GRAND), LAYER.cliff); return { c: vec4(pow(m.c.rgb.mul(4), vec3(1.3)).div(4), m.c.w), d: vec4(m.d.xy.sub(0.5).mul(1.7).add(0.5), m.d.zw) }; };
+  if (grand === undefined) return mountainside();
+  const c = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d = vec4(0.5, 0.5, 0.7, 1).toVar();
+  If(grand.lessThan(0.99), () => { const m = read(flip(uv, MACRO), flip(dx, MACRO), flip(dy, MACRO), LAYER.cliff); c.assign(m.c); d.assign(m.d); });
+  If(grand.greaterThan(0.01), () => { const m = mountainside(); c.assign(mix(c, m.c, grand)); d.assign(mix(d, m.d, grand)); });
+  return { c, d };
 };
 
 export interface GroundIn {
@@ -211,17 +221,17 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const earth = smoothstep(0.35, 0.65, min(soil.add(grown), 1).mul(min(float(1).sub(open).mul(3), 1)).add(wander.mul(0.12))).toVar();
     const grit = select(earth.greaterThan(0.5), float(LAYER.dirt), select(cave.greaterThan(0.5), float(LAYER.cliff), float(LAYER.crag))).toVar();
     const rel = vec3(0).toVar(), bent = vec3(0).toVar(), r = float(0).toVar(), o = float(0).toVar(), h = float(0).toVar();
-    const close = float(1).sub(smoothstep(22, 46, far)).toVar();
+    const close = float(1).sub(smoothstep(22, 46, far)).toVar(), grand = grandAt(far).toVar();
     // The grain bends with the slow noise, so its tile never lines up with itself.
     const warp = vec2(broad.r, broad.a).mul(0.55).toVar();
     const face = (on: N, uv: N, ux: N, uy: N, toWorld: (s: N) => N) => If(on.greaterThan(0), () => {
       const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
       If(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
-        const m = cliffMacro(uv, ux, uy);
+        const m = cliffMacro(uv, ux, uy, broad, grand);
         mrel.assign(mix(m.c.rgb.mul(4), vec3(1), earth.mul(0.8))); mlean.assign(m.d.xy.mul(2).sub(1).mul(float(1).sub(earth.mul(0.7)))); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
       }).Else(() => {
-        const at = vec2(uv.x, uv.y.negate()).mul(MACRO), flip = vec2(MACRO, -MACRO);
-        const m = colours.sample(at).depth(LAYER.cliff).grad(ux.mul(flip), uy.mul(flip)).toVar();
+        const big = grand.greaterThan(0.5), by = select(big, float(GRAND), float(MACRO)), f = (q: N) => vec2(q.x, q.y.negate()).mul(by);
+        const m = colours.sample(select(big, grandly(uv, broad), f(uv))).depth(LAYER.cliff).grad(f(ux), f(uy)).toVar();
         mrel.assign(mix(m.rgb.mul(4), vec3(1), earth.mul(0.8))); mh.assign(m.w);
       });
       If(close.greaterThan(0.01), () => {

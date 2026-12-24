@@ -39,19 +39,21 @@ function waves(x: number, z: number, dx: number, dz: number, salt: number) {
 
 const steep = (v: number) => { const u = 1 - Math.min(1, v); return 1 - u * u; };
 
-/** What water has taken from a slope (gx, gz) and left on it, metres. `on` how it stands where it lies too level to be cut, on the valley's floor or on the crest. */
-function gullies(x: number, z: number, gx: number, gz: number, on: number) {
-  let deep = DEEP * APART_M, often = 1 / (APART_M * PACKED), sum = 0, mask = smooth01(0.12, 1.05, Math.hypot(gx, gz)), here = on;
+/** What water has taken from a slope (gx, gz) and left on it, metres. (wx, wz) is the way its widest gullies run, a unit vector either way
+ *  round; `cut` 0 to 1 how much of them is there, and `on` how the land stands where it lies too level for any: a valley's floor.
+ *  `off` 0 on a crest and 1 away from it, where the smaller ones begin. */
+function gullies(x: number, z: number, gx: number, gz: number, wx: number, wz: number, cut: number, on: number, off: number) {
+  let deep = DEEP * APART_M, often = 1 / (APART_M * PACKED), sum = 0, mask = cut, here = on, dx = wx, dz = wz;
   for (let k = 0; k < SIZES; k++) {
     if (mask < 0.0003) { sum += here * deep; deep *= FINER; often *= 2; mask = 0; continue; } // a crest or a bed all the way down
-    const l = Math.max(1e-9, Math.hypot(gx, gz)), dx = gx / l, dz = gz / l;
     waves(x * often, z * often, dx, dz, 101 + k * 977);
     const turn = -Math.sign(wave.side) * PACKED * TAU * often * deep * TURNS;
     gx += -dz * turn; gz += dx * turn;
+    const l = Math.max(1e-9, Math.hypot(gx, gz)); dx = gx / l; dz = gz / l;
     here += (wave.up * 0.5 - here) * mask;
     sum += here * deep;
     // The next size cuts the sides of these, and leaves their crests and their beds alone.
-    mask = (1 - (1 - mask) ** 1.5) * steep(Math.abs(wave.side) * 1.56);
+    mask = (1 - (1 - mask) ** 1.5) * steep(Math.abs(wave.side) * 1.56) * off;
     deep *= FINER; often *= 2;
   }
   return sum;
@@ -59,24 +61,49 @@ function gullies(x: number, z: number, gx: number, gz: number, on: number) {
 
 /** How round a crest is before it is cut: none, and it is a blade. */
 const SHARP = 0.06;
+/** How far the greatest blocks of a steep face stand out of it, metres. */
+const CRAG_M = 6.5;
+const FIRST = 0.0017, SECOND = 0.0039;
+/** The two noises whose zero lines are the crests, where `mass` was last asked. */
+const q = { a: 0, b: 0 };
+const crest = (v: number) => { const r = 1 - Math.sqrt(v * v + SHARP); return r * r; };
 /** The mass of the ranges at a place, uncut: long crests that wander, two sizes of them. */
 function mass(noise2D: Noise, x0: number, z0: number) {
   const massif = smooth01(0, 0.5, noise2D(x0 * 0.00045 + 7919, z0 * 0.00045 - 3571));
   if (massif === 0) return 0;
-  const x = x0 + noise2D(x0 * 0.0021 + 511, z0 * 0.0021 - 97) * 90 + noise2D(x0 * 0.0071 - 77, z0 * 0.0071 + 41) * 38;
-  const z = z0 + noise2D(x0 * 0.0021 - 1303, z0 * 0.0021 + 709) * 90 + noise2D(x0 * 0.0071 + 307, z0 * 0.0071 - 911) * 38;
-  const crest = (freq: number, salt: number) => { const q = noise2D(x * freq + 1201 * salt, z * freq - 977 * salt), r = 1 - Math.sqrt(q * q + SHARP); return r * r; };
-  const first = crest(0.0017, 1), both = (first + 0.45 * crest(0.0039, 2) * Math.min(1, first * 1.6)) / 1.45;
+  const x = x0 + noise2D(x0 * 0.0021 + 511, z0 * 0.0021 - 97) * 90 + noise2D(x0 * 0.0071 - 77, z0 * 0.0071 + 41) * 16;
+  const z = z0 + noise2D(x0 * 0.0021 - 1303, z0 * 0.0021 + 709) * 90 + noise2D(x0 * 0.0071 + 307, z0 * 0.0071 - 911) * 16;
+  q.a = noise2D(x * FIRST + 1201, z * FIRST - 977); q.b = noise2D(x * SECOND + 2402, z * SECOND - 1954);
+  const first = crest(q.a), both = (first + 0.45 * crest(q.b) * Math.min(1, first * 1.6)) / 1.45;
   return massif * (both ** 1.4 * CREST_M + massif * BROAD_M);
 }
+
+/** Blunt heads and sharp clefts between them, -1 to 0.5 or so. */
+const crag = (v: number) => Math.min(0.5, 0.65 - Math.abs(v) * 2.2);
+/** Split rock: blocks thirty metres apart, about -1 to 0.5; and those broken into smaller ones. */
+export const blocks = (noise2D: Noise, x: number, z: number) => crag(noise2D(x * 0.031 + 17, z * 0.031 - 23));
+const crags = (noise2D: Noise, x: number, z: number) => blocks(noise2D, x, z) + crag(noise2D(x * 0.083 - 61, z * 0.083 + 5)) * 0.36;
 
 /** What the wild lands add to a column. */
 export function carvedRelief(noise2D: Noise, x: number, z: number) {
   const m = mass(noise2D, x, z), swell = (noise2D(x * 0.0036 + 2909, z * 0.0036 + 1663) * 0.5 + 0.5) * SWELL_M;
   if (m === 0) return swell;
-  const e = 7, gx = (mass(noise2D, x + e, z) - m) / e, gz = (mass(noise2D, x, z + e) - m) / e;
-  return m + swell + gullies(x, z, gx, gz, Math.min(0.12, Math.max(-0.5, m / 90 - 0.6))) * smooth01(0, 30, m);
+  const e = 12, { a, b } = q, gx = (mass(noise2D, x + e, z) - m) / e, ax = q.a - a, bx = q.b - b, gz = (mass(noise2D, x, z + e) - m) / e, az = q.a - a, bz = q.b - b;
+  const slope = Math.hypot(gx, gz), la = Math.max(1e-6, Math.hypot(ax, az)), lb = Math.max(1e-6, Math.hypot(bx, bz)), offA = (Math.abs(a) * e) / la, offB = (Math.abs(b) * e) / lb;
+  // A gully runs down the slope; on a crest, where there is none, it goes straight over and makes a saddle of it. Lines are added by twice their angle, for one has no front.
+  const onA = 1 - smooth01(8, 48, offA), onB = (1 - smooth01(5, 26, offB)) * 0.5, ka = (onA * 1.5) / (la * la), kb = (onB * 1.5) / (lb * lb);
+  const c = gx * gx - gz * gz + (ax * ax - az * az) * ka + (bx * bx - bz * bz) * kb, s = 2 * (gx * gz + ax * az * ka + bx * bz * kb), turn = Math.atan2(s, c) / 2;
+  const cut = Math.max(smooth01(0.12, 1.05, slope), onA, onB), off = smooth01(0, 30, Math.min(offA, offB * 1.6));
+  // Where the slope is too steep for soil the rock has split into blocks and buttresses.
+  const split = smooth01(0.45, 1, slope) * off, broken = split === 0 ? 0 : split * crags(noise2D, x, z) * CRAG_M;
+  return m + swell + (gullies(x, z, gx, gz, Math.cos(turn), Math.sin(turn), cut, Math.min(0.12, Math.max(-0.5, m / 90 - 0.6)), off) + broken) * smooth01(0, 30, m);
 }
+
+/** A river's valley where it cuts through high ground: `side` 0 to 1 how surely this is its wall, `drop` how high the land stands over its bed. */
+export const riverWall = (noise2D: Noise, x: number, z: number, wild: number, side: number, drop: number) => {
+  const wall = wild * side * smooth01(14, 40, drop);
+  return wall < 0.01 ? 0 : wall * crags(noise2D, x, z) * CRAG_M;
+};
 
 /** How dry and hot a place far out is, 0 to 1: where the rock lies bare in its beds. */
 const bare = (noise2D: Noise, x: number, z: number) => smooth01(0.6, 0.68, noise2D(x * REGION_FREQ - 6151, z * REGION_FREQ + 3389) * 0.5 + 0.5) * (1 - smooth01(0.38, 0.5, noise2D(x * REGION_FREQ + 4441, z * REGION_FREQ - 2719) * 0.5 + 0.5));

@@ -56,9 +56,10 @@ async function intoLair(p, { at, look, dragon }) {
 async function toRuin(p, { by, stood, position, lookAt }) {
   await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, { position, lookAt });
   await p.page.waitForFunction(([by, x, z]) => { let near = false; window.__craftyLookbook.three().scene.traverse((o) => { near ||= o.name === `landmark-${by}` && Math.hypot(o.position.x - x, o.position.z - z) < 5 && o.geometry.index.count > 9000; }); return near && window.__craftyLookbook.groundAt({ x, z }) !== null; }, [by, lookAt[0], lookAt[2]], { timeout: 60000, polling: 250 });
-  const up = await p.page.evaluate(([x, z]) => window.__craftyLookbook.groundAt({ x, z }), [lookAt[0], lookAt[2]]) - stood, raised = ([x, y, z]) => [x, y + up, z], at = { position: raised(position), lookAt: raised(lookAt) };
+  await delay(6000);
+  const ground = await p.page.evaluate(([x, z]) => window.__craftyLookbook.groundAt({ x, z }), [lookAt[0], lookAt[2]]), up = ground === null ? 0 : ground - stood, raised = ([x, y, z]) => [x, y + up, z], at = { position: raised(position), lookAt: raised(lookAt) };
   await p.page.evaluate((to) => window.__craftyLookbook.pose(to), at);
-  await delay(9000);
+  await delay(5000);
   return at;
 }
 /** Goes far out, once the ground under the eye is there. */
