@@ -21,7 +21,8 @@ const vertexShader = /* glsl */ `
   varying vec4 vLook;   // what, thickness, seed, share of its life
   varying vec4 vTone;   // colour, age (s)
   uniform vec4 uSight;
-  varying float vClear; // how much of it is left where it hangs between the lens and the hero
+  varying float vClear; // how much of it is left at the lens
+  varying vec3 vHero;   // where this corner stands from the hero's middle, brought to the hero's own distance; z, how far it is before them
   void main() {
     float t = uTime - aFrom.w;
     float life = aTone.w;
@@ -36,9 +37,8 @@ const vertexShader = /* glsl */ `
     vec3 at = aFrom.xyz + aMove.xyz * way + vec3(0.0, 0.5 * aMove.w * t * t, 0.0);
     float size = mix(aLook.z, aLook.w, 1.0 - (1.0 - k) * (1.0 - k));
     vec4 mv = modelViewMatrix * vec4(at, 1.0);
-    float sl = max(length(uSight.xyz), 0.001), sa = dot(mv.xyz, uSight.xyz) / sl;
-    vClear = 1.0 - 0.86 * uSight.w * (1.0 - smoothstep(sl - 1.1, sl - 0.2, sa)) * (1.0 - smoothstep(0.6, 1.7, length(mv.xyz - uSight.xyz * (sa / sl))));
-    vClear *= smoothstep(0.4, 1.2 + 1.4 * uSight.w, length(mv.xyz)); // at the lens one would be the whole picture
+    vClear = smoothstep(0.4, 1.2 + 1.4 * uSight.w, length(mv.xyz)); // at the lens one would be the whole picture
+    float before = 1.0 - smoothstep(0.0, 0.5, length(mv.xyz) - 0.4 * size - length(uSight.xyz)); // as near as it is drawn, below
     float turn = aLook.y * 6.283 + k * (aLook.y - 0.5) * 1.6;
     vec2 q = vec2(position.x * cos(turn) - position.y * sin(turn), position.x * sin(turn) + position.y * cos(turn));
     if (what > 0.5 && what < 1.5) {
@@ -49,6 +49,7 @@ const vertexShader = /* glsl */ `
     } else {
       mv.xy += q * size;
     }
+    vHero = vec3(mv.xy * (uSight.z / min(mv.z, -0.05)) - uSight.xy, before);
     // Drawn as if half its size nearer, on the same ray: the ground it sits on does not cut it with a straight edge.
     mv.xyz *= 1.0 - min(0.4, 0.4 * size / max(0.5, length(mv.xyz)));
     gl_Position = t >= 0.0 && t < life ? projectionMatrix * mv : vec4(0.0, 0.0, -99999.0, 1.0);
@@ -61,6 +62,8 @@ const fragmentShader = /* glsl */ `
   varying vec4 vLook;
   varying vec4 vTone;
   varying float vClear;
+  varying vec3 vHero;
+  uniform vec4 uSight;
   uniform sampler2D uGrain;
   float fbm(vec2 p) { return texture2D(uGrain, p / ${SPAN.toFixed(1)}).g; }
   ${NOISE_GLSL}
@@ -111,7 +114,8 @@ const fragmentShader = /* glsl */ `
       color = vTone.rgb * 3.0;
       cover = 0.2;
     }
-    a *= vClear;
+    // Fire burns round the hero, never over them: whom the player plays is seen in the thick of it.
+    a *= vClear * (1.0 - 0.88 * uSight.w * vHero.z * (1.0 - smoothstep(0.42, 1.0, length(vec2(vHero.x, max(abs(vHero.y) - 0.6, 0.0))))));
     if (a < 0.004) discard;
     gl_FragColor = vec4(color * a, cover * a);
     #include <tonemapping_fragment>
