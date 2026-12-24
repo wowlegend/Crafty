@@ -74,7 +74,7 @@ beforeAll(async () => {
   await RAPIER.init();
 });
 
-let t = 0, acc = 0;
+let t = 0, acc = 0, land = [];
 /** Terrain.jsx getMobGroundLevel: a ray straight down from y = 255 at (x + 0.1, z + 0.1), the player's body excluded. */
 function groundProbe(x, z) {
   const hit = h.world.castRay(new RAPIER.Ray({ x: x + 0.1, y: 255, z: z + 0.1 }, { x: 0, y: -1, z: 0 }), 300, true, undefined, undefined, undefined, h.body);
@@ -96,12 +96,13 @@ const CLEAR = { ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endin
 beforeEach(() => {
   useGameStore.setState(initial, true);
   h.world = new RAPIER.World({ x: 0, y: -30, z: 0 });
-  for (const key of KEYS) {
+  land = KEYS.map((key) => {
     const [cx, cz] = key.split('_').map(Number);
     const body = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE));
     const m = meshes.get(key);
     h.world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, m.indices), body);
-  }
+    return body;
+  });
   h.body = h.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 40, 0));
   h.world.createCollider(RAPIER.ColliderDesc.capsule(BASE_CAPSULE.halfHeight, BASE_CAPSULE.radius), h.body);
   h.camera = new THREE.PerspectiveCamera(75, 1, 0.1, 500);
@@ -229,16 +230,25 @@ describe('the kite, flown by the real Player', () => {
     h.camera.rotation.x = 0;
     expect(travelPose.mode).toBe(null);
     expect(y()).toBeCloseTo(STAND, 0);
+    tapJump();
+    run(0.3);
+    expect(y(), 'the jump').toBeGreaterThan(STAND + 1);
   });
   it('over land still on its way it is held up, and comes down once the land is there', () => {
     standPlayer(60);
-    placeBody(h.world, h.body, { x: 6, y: 60, z: 8 });
+    placeBody(h.world, h.body, { x: 6, y: 40, z: 28 });
     run(0.15); // past the coyote time, in which a press is still the ledge's jump
     tapJump();
     for (const key of KEYS) markChunkUnloaded(key);
+    for (const g of land) g.setTranslation({ ...g.translation(), y: -500 }, true);
     h.camera.rotation.x = -1.2;
-    run(4);
-    expect(at().y).toBeGreaterThan(TOP);
+    let low = Infinity; // whoever has fallen out of the world is put back high over it
+    for (let i = 0; i < 120; i++) { frame(60); low = Math.min(low, at().y); }
+    expect(low, 'it sank where land is still to come').toBeGreaterThan(39);
+    for (const g of land) g.setTranslation({ ...g.translation(), y: 0 }, true);
+    for (const key of KEYS) markChunkLoaded(key);
+    run(2);
+    expect(at().y).toBeCloseTo(STAND, 0);
   });
 });
 
@@ -276,7 +286,7 @@ describe('the hook, thrown by the real Player', () => {
       expect(travelPose.mode).toBe(null);
     });
   }
-  it('thrown at the middle of a face it leaves the player hanging there; jump leaps, back drops', () => {
+  it('thrown at the middle of a face it leaves the player hanging there, and jump leaps', () => {
     standPlayer(60);
     aim([-6, 8], [-6, 32.6, -5]);
     tapHook();
@@ -289,6 +299,18 @@ describe('the hook, thrown by the real Player', () => {
     expect(travelPose.mode).toBe('fling');
     run(0.3);
     expect(at().y).toBeGreaterThan(y0 + 1.5);
+  });
+  it('S lets go of the hook, and the player drops to the ground', () => {
+    standPlayer(60);
+    aim([-6, 8], [-6, 32.6, -5]);
+    tapHook();
+    run(1.5);
+    expect(travelPose.mode, 'SETUP').toBe('hang');
+    setIntent('moveB', true);
+    run(0.6);
+    setIntent('moveB', false);
+    expect(travelPose.mode).toBe(null);
+    expect(y()).toBeCloseTo(STAND, 0);
   });
   for (const hz of [5, 8]) {
     it(`${hz} Hz: a machine that slow still hauls a player off the ground`, () => {
