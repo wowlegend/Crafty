@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Frustum, Matrix4, PerspectiveCamera, type Plane } from 'three';
 import { crowns, thickOn } from './crowns.ts';
 import { levelShares, type Draw } from '../trees/forest.ts';
+import { growTree } from '../trees/growTree.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
 
@@ -89,6 +90,15 @@ test('a wood that comes into sight as another leaves it is in leaf at once', () 
   frame(wood(13, 14));
   const next = wood(13, 14, -1);
   expect(frame(next)).toEqual(next.map(() => true));
+});
+
+test('afar a pine has leaves up to its top', () => {
+  const { twigs: own, height } = growTree('pine', 0, 0, true);
+  crowns.shape('pine-0', own!);
+  frame([tree(0, -90, 'pine-0')]);
+  const at = new Float32Array(crowns.twigs!.buffer), high = Array.from({ length: twigs() }, (_, i) => at[(whole[12] + i) * TWIG_WORDS + 1] / height);
+  expect(high.length).toBeLessThan(own!.length / TWIG_WORDS / 3);
+  expect(high.filter((h) => h > 0.6).length).toBeGreaterThan(high.length / 8);
 });
 
 test('more trees than there are places are told so', () => {
