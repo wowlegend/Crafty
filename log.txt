@@ -1,0 +1,11 @@
+firefox 159.0 gives {"webgpu":"yes","webgl":"Apple M1, or similar","largest":8192,"cores":3,"memory":"not told","storage":"10240 MB","worker":true,"sound":48000,"clock":1,"canvas":"as drawn","agent":"Gecko/20100101 Firefox/159.0"}
+  ... title, 49 s: 4 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   title (0 s played in 50 s) {} {"steps":15}
+ok   first fight (30 s played in 36 s) {"weapon":"Twin Knives"} {"steps":924,"swings":17,"casts":10,"dodges":3,"roars":1,"jumps":1,"metres":181}
+ok   first errand (65 s played in 6 s) {"level":3,"coins":66,"at":"11","left":16} {"steps":160,"metres":40}
+       122s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 10 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":296,"metres":55}
+ok   save and reload (20 s played in 42 s) {"moved":0} {}
+  drawn by WebGPU
+
+robot (keys): 5 of 5 legs, 2 min of play in 2.4 min
