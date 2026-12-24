@@ -1,0 +1,20 @@
+  ... title, 45 s: 303 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   title (17 s played in 50 s) {} {"steps":509,"films":1}
+ok   first fight (34 s played in 23 s) {"weapon":"Mason's Maul","dug":0} {"steps":1019,"swings":26,"casts":7,"dodges":3,"heavies":1,"roars":2,"jumps":1,"metres":174}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 14 s) {"level":4,"coins":64,"at":"12","left":15} {"steps":604,"metres":58}
+       138s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":310,"metres":31}
+  ... powers, 45 s: 7161 steps, {"at":[4.1,53,0.8],"health":"245/245","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1390 s played in 79 s) {"casts":9,"lit":5,"blows":1,"grown":2,"greats":1,"burst":3,"felled":4} {"steps":5751,"swings":5,"casts":12,"dodges":1,"roars":1,"metres":168}
+       1531s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 328 files, and 5 never came: /first-programs.bin, /assets/block-texels-BHengDrc.bin, /fonts/alegreya-sans-500.woff2, /assets/clay.worker-DHVPYsxw.js, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 977): 5 of 5 legs, 26 min of play in 2.8 min
