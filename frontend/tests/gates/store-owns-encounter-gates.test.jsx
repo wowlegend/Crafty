@@ -30,9 +30,6 @@ const BOSS_HIDE = bossHide(1);
  * hook-seeded-at-mount defect was recorded FIXED. Here the hooks MOUNT FIRST, play, and then the world loads in place.
  * Each case reads the hook, the store and the next save, and walks the player to the lair, so the arrival poll is seen
  * waking a fight (presence) before it is seen staying quiet.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/dragon/encounter.ts, src/QuestSystem.jsx and
- * src/store/useGameStore.jsx, receipts in the commit.
  */
 
 const lair = blightHeartSite();

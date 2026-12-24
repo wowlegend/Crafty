@@ -18,8 +18,6 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  *
  * The 3D scene is stood in (the squad's frame loop is not the subject: its bodies are); the reload is a module function
  * the stand-in records, and the test runs the next page load as the browser would.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit.
  */
 
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.

@@ -10,11 +10,6 @@ import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } fro
 // its siblings (display: none) and runs their layout-effect cleanups, and R3F's useFrame subscribes in a layout effect:
 // the whole world would vanish and stop while the chunk loads. Each case renders a sibling that logs its layout effect
 // beside the dragon, and turns the dragon on from a setTimeout, as the poll does.
-//
-// Mutation-Proof: each observed RED, with an identity mutant (a comment edit) GREEN:
-//   L5 the inner <Suspense> removed from the lazy dragon -> "a pending dragon hides no sibling"
-//   L6 DragonBoundary never calls onGiveUp -> "after the last retry it gives up, once"
-//   L7 the remount reuses the failed lazy -> "a retry after a failure renders the dragon"
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const Dragon = () => <span data-testid="dragon">dragon</span>;

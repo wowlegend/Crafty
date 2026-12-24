@@ -11,12 +11,6 @@ import { BOSS_CONFIG, BOSS_LOOT } from '../../src/game/bossConfig.js';
  * later tier waits at the lair until the player has survived RETURN_NIGHTS more nights AND gained LEVEL_STEP
  * more levels. Pure, so every boundary is driven here.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh against src/game/bossTier.js, each observed RED:
- *   T1 tier 0 scaled like the rest (today's fight drifts)   T2 speed uncapped
- *   T3 the crown drops every tier                            T4 plausible-wrong: `>` on the night boundary
- *   T5 the level step ignored after tier 1                   T6 tier 0 "returns"
- *   T7 damage flat across tiers                              T8 plausible-wrong: phase thresholds scaled
- *
  * BLIND SPOT: whether a tier-3 dragon is FUN — winnable, and worth the walk — is a person-playing question.
  */
 const TIERS = [0, 1, 2, 3, 4, 5];

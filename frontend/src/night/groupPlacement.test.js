@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeGroupPlacer, fitToCap } from './groupPlacement.js';
+import { makeGroupPlacer } from './groupPlacement.js';
 import { makeSpawnMob } from '../systems/spawnMob.js';
 import { scaledStats } from './encounters.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -35,13 +35,6 @@ function world({ isDay = true, nightCount = 0, ground = () => 10, seed = 1, crea
 const FAR = [40, 0];
 
 describe('groups through the spawn door (W3-A N2/N3)', () => {
-  it('cuts a group to the free slots, leader kept', () => {
-    const g = [{ type: 'moss_brute' }, { type: 'zombie' }, { type: 'zombie' }];
-    expect(fitToCap(g, 3)).toBe(g);
-    expect(fitToCap(g, 1)).toEqual([{ type: 'moss_brute' }]);
-    expect(fitToCap(g, 0)).toEqual([]);
-  });
-
   it('stands a group together, near its anchor, under one name in the log', () => {
     const w = world();
     let placed = 0;

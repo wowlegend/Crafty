@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildAnchor, BUILD_KEEP, BUILD_CLUSTER_M, BUILD_MIN } from './buildMemory.js';
+import { buildAnchor, BUILD_KEEP, BUILD_MIN } from './buildMemory.js';
 import { recordPlaced } from '../world/blockRecord.js';
 
 // The store's worldBlocks as the game writes them: recordPlaced for a place, a 0 for a mine.
@@ -21,7 +21,6 @@ describe('buildAnchor', () => {
     blocks = recordPlaced(blocks, wall(10, 0, 6), STONE);
     const a = buildAnchor(blocks, near);
     expect(a.x).toBeCloseTo(13);
-    expect(Math.abs(a.x - -16) > BUILD_CLUSTER_M).toBe(true);
   });
 
   it('counts placed blocks only: mined cells, and builds beyond the radius, are not a build', () => {

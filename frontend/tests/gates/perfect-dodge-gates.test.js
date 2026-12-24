@@ -15,19 +15,6 @@ import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
  * and it takes RIPOSTE_MULT damage while staggered. This file pins the pure core; the worker, the in-flight strike
  * filter, the dodge wiring and the running-game proof are the later tasks' gates.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
- *   P1 plausible-wrong: a strike already due still counts   P2 plausible-wrong: the window's far edge excluded
- *   P3 plausible-wrong: range read on one axis              P4 the vertical reach ignored
- *   P5 only the first qualifying mob                          P6 plausible-wrong: isStaggered inclusive at the end
- *   P7 passive mobs targeted                                  W1 the worker ignores staggerUntil (it strikes)
- *   W2 a staggered mob still advances                         W3 the in-flight filter ignores the stagger
- *   W4 the payload drops staggerUntil (the worker never sees it)
- *   (Task 3:) D1 applyPerfectDodge leaves the windup running (the pose and the worker's pending strike)
- *   D2 plausible-wrong: the stagger stamped as a duration, not an instant on the clock it was given
- *   D3 plausible-wrong: the sway read off the wall clock, not the world time passed in
- *   D4 the dodge start never refunds (structural)  D5 the riposte applied AFTER the hitstop is sized
- *   (structural order)  D6 MobModel never poses the stagger (structural)
- *
  * BLIND SPOT: the Task 3 wiring checks are structural — whether a real Shift press staggers a real zombie, and
  * whether a hit on it really deals 1.5x through damageMob, is not checked here.
  */

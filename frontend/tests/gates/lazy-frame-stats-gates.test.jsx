@@ -12,11 +12,6 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  * first here: F3 pressed before the idle prefetch ran. R3F's Canvas and hooks are stubbed as in
  * gamescene-diagnostics-wiring-gates, which owns what GameScene hands the readout.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh, 1 test, each observed RED:
- *   R4 GameScene.jsx imports FrameStats statically again -> "rendered in the first commit"
- *   R5 lazyPanels.js names a readout the panel chunk does not export -> "never resolved to the real readout"
- *   I0 identity (a comment edit in lazyPanels.js) SURVIVED.
- *
  * NOT CHECKED HERE: the chunk boundary (bundle-budget.mjs) and the live F3 press (tests/e2e/lookbook-seam.spec.js,
  * frame-cap.spec.js).
  */

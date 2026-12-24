@@ -15,8 +15,6 @@
 //
 // It also holds hunger's deletion: nothing costs health over a session long enough to have starved the player before
 // (100 hunger at 0.1 per 5 s ran out after 83.3 minutes).
-//
-// Mutation-Proof: in commit trailers, not here (DECISIONS 2026-10-28 15c).
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';

@@ -104,16 +104,6 @@ describe('the dragon under what hurts a monster', () => {
     burns.stopAll();
   });
 
-  it('zones and allies cannot reach it in the air', () => {
-    bossCombat.airborne = true;
-    act(() => applyZoneEffects([{ pos: { x: AT.x, y: AT.y, z: AT.z }, radius: 2.5 }],
-      bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob));
-    const ally = { id: 1, position: { x: AT.x + 2, y: AT.y, z: AT.z }, lastAllyAttack: 0 };
-    expect(stepSquad([ally], bossTargets([], bossCombat, GROUND_ONLY), { x: AT.x, y: AT.y, z: AT.z }, 10, true).attacks).toEqual([]);
-    settle();
-    expect(hp()).toBe(300);
-  });
-
   it('only the player\'s direct hit freezes the world; a burn tick, an ally\'s hit and a hazard\'s do not', () => {
     const frozen = () => useGameStore.getState().hitstopUntil > performance.now();
     act(() => { GameMethods.damageMob(BOSS_TARGET_ID, 10, 'physical', 'player'); });

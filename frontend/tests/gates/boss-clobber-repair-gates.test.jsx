@@ -25,9 +25,6 @@ import * as worldSaves from '../../src/game/worldSaves.js';
  * save written after is read back from disk. Presence first: a slot created after the window keeps its shape, and that
  * fight wakes at the lair, so a quiet lair in the repaired case is the repair, not a dead poll. A save that build wrote is
  * in tests/saves.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/game/saveSchema.js and src/store/useGameStore.jsx, receipts in the
- * commit.
  */
 
 const lair = blightHeartSite();

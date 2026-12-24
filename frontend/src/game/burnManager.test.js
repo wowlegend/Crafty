@@ -47,7 +47,6 @@ describe('makeBurnManager: fire damage over time, a tick per second of world tim
   });
 
   // The unmount cleanup: a burn still active when BurnSystem unmounts must deal nothing more.
-  // MUTATION-PROOF: make stopAll a no-op and damage keeps landing after it.
   it('stopAll() halts an in-flight burn so no further damage lands (the unmount cleanup)', () => {
     const hits = [];
     const mgr = makeBurnManager();

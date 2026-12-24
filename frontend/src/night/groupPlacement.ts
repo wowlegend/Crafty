@@ -23,7 +23,7 @@ const SPREAD_M = 3;
 const TRIES = 3;
 
 /** A group cut to `free` slots, leader kept; a group that fits is returned as it is. */
-export function fitToCap<M>(members: M[], free: number): M[] {
+function fitToCap<M>(members: M[], free: number): M[] {
   return members.length <= free ? members : members.slice(0, Math.max(0, free));
 }
 

@@ -13,7 +13,6 @@ import { shrineWard } from '../game/frontier.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { DRAGON_DEATH_S, slowMoAllowed } from '../game/slowMo.ts';
-import { applyBossDamage, runBossKillEffects } from './kill.ts';
 import { runIsolatedEffects, type Effect } from '../game/isolatedEffects.ts';
 import { bossEntranceBeat, ENTRANCE } from './entrance.ts';
 import { DRAGON_HEARD_M } from '../audio/dragonVoice.ts';
@@ -151,7 +150,7 @@ useGameStore.subscribe((s) => {
 on(EVENTS.dragonSlain, (tier) => {
     if (leadsWorld() || tier !== fought) return;
     fought = null;
-    runBossKillEffects(slain(tier));
+    runIsolatedEffects(slain(tier));
 });
 
 export const useBossSystem = (playerLevel: number) => {
@@ -325,7 +324,7 @@ export const useBossSystem = (playerLevel: number) => {
         const { through, rang, cracked } = throughPlate(bossCombat, worth / max, s.bossHealth / max, now), dealt = through * max;
         if (cracked) GameMethods.dragonPlate?.(now);
         const was = phaseForHealth(s.bossHealth, max);
-        const health = Math.round(applyBossDamage(s.bossHealth, dealt).newHealth * 100) / 100;
+        const health = Math.max(0, Math.round((s.bossHealth - dealt) * 100) / 100);
         if (health < s.bossHealth) { bossCombat.hitAt = worldNow(); strainBoss(bossCombat, through + rang * 0.3, now); }
         writeEncounter({ health });
         const phase = phaseForHealth(health, max);
@@ -337,14 +336,11 @@ export const useBossSystem = (playerLevel: number) => {
         }
     }, []);
 
-    // B2h: the boss-kill beat. Fires ONCE (bossKilledRef latch) when health reaches 0, AFTER the health
-    // commit — never inside a setState updater. Each effect runs in ISOLATION and the WIN LATCH runs LAST,
-    // so a throwing reward (grantXP, loot) cannot prevent markGameWon. This is the game's win; it must not
-    // be strandable by a reward that throws.
+    // The kill, once. Each effect runs by itself, so one that throws (a reward, a sound) cannot take the win from the player.
     useEffect(() => {
         if (!bossActive || standing || bossKilledRef.current || !leadsWorld()) return;
         bossKilledRef.current = true;
-        runBossKillEffects([
+        runIsolatedEffects([
             // The slain dragon stays drawn while it dies: set in the same batch as 'deactivate', so React never commits a
             // frame with the dragon gone.
             ['dying', () => {

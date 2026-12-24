@@ -12,19 +12,6 @@ import React from 'react';
 // performance.now() here (no WorldClockTicker), which the gate drives.
 // BLIND SPOT: nothing is drawn, so this sees what a frame WRITES (scale, uniforms, colours, flags), never pixels; the
 // e2e feedback-grammar spec reads the pixels.
-//
-// Mutation-Proof: via scripts/dev/mutate.sh against these 8 tests, each RED, an identity mutant SURVIVED:
-//   K9a the contact squash not applied to the model -> "a hit squashes the model"
-//   K9b the feedback dial not read (juice fixed at 1) -> "reduced motion"
-//   K9c the look not written into the materials -> "a hit whitens"
-//   K9d the head drawn in the body colour -> "the head and legs wear their tones"
-//   K9e the elite boxes not drawn -> "an elite draws its crest"
-//   K9f the elite boxes casting shadows -> "an elite draws its crest"
-//   K9g the crest's glow removed -> "an elite draws its crest"
-//   K9h the squash at half depth -> "a hit squashes the model"
-//   K9i a dying mob's windup still heats the edge -> "a killing blow shows its contact"
-//   K9k the look not written while the mob dissolves -> "a killing blow shows its contact"
-//   K9n the drawn group not naming its mob -> "the drawn model names the mob it draws"
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('@react-three/drei/web/Html.js', () => ({ Html: () => null }));

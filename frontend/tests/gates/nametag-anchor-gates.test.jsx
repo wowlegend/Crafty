@@ -8,10 +8,6 @@ import React, { act } from 'react';
 // mounts the real Nametags through R3F's own reconciler (tests/gates/_r3f.jsx), puts mobs in the real ECS world beside the player, steps a frame, and reads each tag's position.
 // A rank set after the tag first drew (a stage, a late spawn field) moves it on the next frame.
 // BLIND SPOT: no pixels; whether the tag reads over a crest is judged on the lookbook's elite frames.
-//
-// Mutation-Proof: via scripts/dev/mutate.sh against these 2 tests, each RED, an identity mutant SURVIVED:
-//   K11a the tag at a fixed 2.4 m again -> "every tag stands at nametagY"
-//   K11b the height worked out once, never on a rank change -> "a rank set after"
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
