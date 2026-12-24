@@ -33,16 +33,6 @@ const byte = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255);
 const four = (a: number, b: number, c: number, d: number) => (byte(a) | (byte(b) << 8) | (byte(c) << 16) | (byte(d) << 24)) >>> 0;
 const root = (v: number) => Math.sqrt(Math.max(v, 0));
 
-/** All a tree's or a bush's twigs, in an order that says nothing of where they stand: from afar the first part of them is all that is drawn (crowns.ts), and
- *  a fir, grown from the ground up, would have boughs at its foot and none above. */
-export function mixed(words: readonly number[]) {
-  const n = words.length / TWIG_WORDS, out = new Uint32Array(words.length), order = Array.from({ length: n }, (_, i) => i);
-  let seed = 9;
-  for (let i = n - 1; i > 0; i--) { seed = (Math.imul(seed, 48271) >>> 0) % 2147483647; const j = seed % (i + 1), was = order[i]; order[i] = order[j]; order[j] = was; }
-  order.forEach((from, to) => { for (let k = 0; k < TWIG_WORDS; k++) out[to * TWIG_WORDS + k] = words[from * TWIG_WORDS + k]; });
-  return out;
-}
-
 export function twigWords(out: number[], { at, stem, face, size, bow, col, ao, crown, hue, layer, sway, through, laden }: Twig) {
   const [u, v] = oct(crown);
   out.push(f32(at[0]), f32(at[1]), f32(at[2]), (half(size) | (half(bow) << 16)) >>> 0, octed(stem), octed(face), four(root(col[0]), root(col[1]), root(col[2]), ao),

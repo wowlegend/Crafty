@@ -9,7 +9,7 @@
 //
 // PURE and seeded: a (kind, variant, level) is the same arrays every time. render/trees/treeModels.worker.ts runs it.
 import { LAYER, rng } from './leafLayers.ts';
-import { LEAFY, STRANDS, mixed, twigWords } from '../sward/twigs.ts';
+import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */
@@ -689,5 +689,5 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
   wantsTwigs = false;
   let height = 0, reach = 0;
   for (let i = 0; i < a.place.length; i += 5) { height = Math.max(height, a.place[i + 1]); reach = Math.max(reach, Math.hypot(a.place[i], a.place[i + 2])); }
-  return { ...a, height, reach, twigs: t.twigs && mixed(t.twigs) };
+  return { ...a, height, reach, twigs: t.twigs && new Uint32Array(t.twigs) };
 }

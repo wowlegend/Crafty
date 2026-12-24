@@ -34,10 +34,12 @@ import { FriendLife } from './friendLife.ts';
 import { FriendFight } from '../../fight/friendFight.ts';
 import { grip } from '../../fight/fightView.ts';
 import { fightEffects } from '../../fight/effects.ts';
+import { holdsBack } from '../../fight/holding.ts';
 import { kitOf } from '../../fight/heroKit.ts';
 import { weaponMoves } from '../../game/weapons.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
 import { TALL } from '../../powers/form.ts';
+import { theirs } from '../../powers/mirror.ts';
 import { axeAway } from '../../arms/armsWorld.ts';
 import { WornDragon, type Flown } from '../../powers/fx/WornDragon.tsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture, type EmoteKind, type Picture } from './emotes.ts';
@@ -587,6 +589,7 @@ function Friend({ f }: { f: Known }) {
       const mine = grip.theirs.get(f.id);
       if (mine?.hand === hero.fistR) mine.weapon = weapon(); else grip.theirs.set(f.id, { hand: hero.fistR, weapon: weapon() });
       grip.posed?.(hero.fistR, dt, f.id);
+      holdsBack(fightEffects(), fight.f, hero.fistR, weapon(), theirs.get(f.id)?.lit?.el ?? null, false, s.size);
     } else grip.theirs.delete(f.id);
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.

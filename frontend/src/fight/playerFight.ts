@@ -27,8 +27,10 @@ import { fightHurts } from './hurts.ts';
 import { lightsOf } from './moves/shapes.ts';
 import { behind, onLanded, react, strike, PARRY_MS, type Landed } from './strike.ts';
 import { Shake } from './shake.ts';
+import { filled, stageOf, type Stage } from './charge.ts';
+import { FLIGHT, SENDS } from './cutInAir.ts';
 import type { Blow, Force, Move, Vec3 } from './types.ts';
-import { SHOULDER_M, type Meeting } from './contact.ts';
+import { SHOULDER_M, furthest, type Meeting } from './contact.ts';
 
 /** What the game does for a blow that landed: the damage, the weapon's art, the pay. */
 export interface Books {
@@ -52,9 +54,14 @@ export interface Books {
   runs?(move: Move, at: Vec3, way: { x: number; z: number }, soles: number): Runs | null;
 }
 /** A blow that goes further than its blade: out ahead of a spear's point, `wide` metres across, or all round where a hammer fell. */
-export interface Runs { ring: boolean; far: number; wide: number; /** Of what the blade itself does. */ share: number; toss: number }
+export interface Runs { ring: boolean; far: number; wide: number; /** Of what the blade itself does. */ share: number; toss: number; /** Metres a second, where it is no faster than it is seen to go. */ pace?: number }
 /** How fast it goes, metres a second: whoever stands further off is struck later. */
 const RUNS_ON = { line: 34, ring: 17 } as const;
+/** What was held for sends a cut on ahead of the blade, which strikes whom it reaches (cutInAir.ts draws it). */
+const sent = (held: 2 | 3, style: Style): Runs | null => {
+  const big = SENDS[style], share = held === 3 ? 0.5 : 0.35;
+  return big ? { ring: false, far: FLIGHT[held].far, wide: FLIGHT[held].wide * big * 2.2, share, toss: 0.4, pace: 14 } : null;
+};
 
 /** A tap, a full hold, and a hold let go before it was full: that one is the string's last and biggest cut. */
 export type Act = 'light' | 'heavy' | 'early';
@@ -186,9 +193,14 @@ export class PlayerFight {
   private going: number | null = null;
 
   /** A press: the blow goes now, or as soon as the one before it lets go. */
-  press(act: Act) { if (act === 'heavy') this.meant = false; const { move: m, ms } = this.me; this.want = { act, at: this.clock, after: m?.live.length && ms >= m.live[0][0] - 80 ? m : null }; this.busy = this.fought = this.clock; }
+  press(act: Act) { if (act === 'heavy') { this.meant = false; this.holds = this.stage || 1; } const { move: m, ms } = this.me; this.want = { act, at: this.clock, after: m?.live.length && ms >= m.live[0][0] - 80 ? m : null }; this.busy = this.fought = this.clock; }
   /** The button is still down long enough to mean it: the weapon goes back for a great one. */
   charge(on: boolean) { this.charging = on; }
+  /** How far the great blow that is held for has come, 0 to 3; the one that was let go last; and how much of all it can hold is in it, 0 to 1. */
+  get stage() { const { move: m, ms } = this.me; return m?.clip === 'charge' ? stageOf(ms) : 0; }
+  private holds: Stage = 1;
+  get filled() { const { move: m, ms } = this.me; return m?.clip === 'charge' ? filled(ms) : 0; }
+  private reached = 0;
   /** No hand is at the controls: nothing that was held is held on to. */
   forget() { this.guard(false); this.charging = this.meant = false; }
   /** The hand let go before the great blow was ready: a weapon drawn back still comes round. */
@@ -365,16 +377,24 @@ export class PlayerFight {
     // What reaches past the blade goes first, as the edge comes live: a hammer's quake has struck whom the hammer then meets.
     if (m && !this.swung && m.live.length && me.held < dt * 1000 && me.ms + dt * 1400 * slow >= m.live[0][0]) {
       this.swung = true;
+      if (m.held) this.shake.unleash(m.held);
       this.foresee(m);
       if (m.clip === 'fall' && this.grounded) this.quake(m, this.from_ - at.y);
       this.books?.over();
       this.cut = m;
       this.runsAt = Infinity;
-      if (this.books?.swung(m)) { for (const f of this.near) me.met.add(f.id); bladeThrough(worldNow()); }
+      if (this.books?.swung(m)) {
+        for (const f of this.near) me.met.add(f.id);
+        bladeThrough(worldNow());
+        if (m.held) GameMethods.powers?.unleashed(m.held, me, { x: Math.sin(me.yaw), z: Math.cos(me.yaw) });
+      }
       else if (m.clip === 'charged') this.runsAt = furthest(m, kit.style === 'hammer');
     }
     const wasMs = me.ms;
     stepFighter(me, dt, this.near, this.landed, slow);
+    const { stage } = this;
+    if (stage > this.reached) this.shake.gathers(stage);
+    this.reached = stage;
     if (m && m === me.move && this.feel && !this.scraped && !me.back && !me.met.size && me.ms > wasMs && m.clip !== 'finish') {
       const met = scrape(m, wasMs, me.ms, me, this.feel);
       if (met) {
@@ -453,7 +473,7 @@ export class PlayerFight {
     const { me, clock } = this, n = lightsOf(kit.style);
     let name: string, who = this.best();
     // Held up there by a power, one fights as on the ground.
-    if (this.airborne > 0.12 && kit.moves.fall && !GameMethods.powers?.floats()) { name = 'fall'; this.step_ = 0; this.from_ = me.y; } else if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (act === 'early') { name = kit.moves.heavy ? 'heavy' : `light${n}`; this.step_ = 0; } else if (this.open && this.opening) {
+    if (this.airborne > 0.12 && kit.moves.fall && !GameMethods.powers?.floats()) { name = 'fall'; this.step_ = 0; this.from_ = me.y; } else if (act === 'heavy') { name = this.holds > 1 && kit.moves[`charged${this.holds}`] ? `charged${this.holds}` : 'charged'; this.step_ = 0; } else if (act === 'early') { name = kit.moves.heavy ? 'heavy' : `light${n}`; this.step_ = 0; } else if (this.open && this.opening) {
       name = this.open.move; who = this.open.who; this.step_ = 0;
     } else {
       this.step_ = clock < this.stringUntil ? (this.step_ % n) + 1 : 1;
@@ -481,7 +501,7 @@ export class PlayerFight {
     this.stringUntil = clock + (m.end + STRING_MS) / 1000;
     this.busy = clock;
     this.books?.takes?.();
-    const weight = act === 'heavy' ? 'charged' : m.blow.force >= 4 ? 'heavy' : 'light';
+    const weight = m.held === 3 ? 'full' : m.held ? 'charged' : m.blow.force >= 4 ? 'heavy' : 'light';
     const lead = Math.max(0, (m.live[0]?.[0] ?? 0) - 70);
     setTimeout(() => { if (me.move === m) fightLine.hear?.swing(kit.style, weight, null, null, bladeBurns()); }, lead);
     if (weight !== 'light' || this.step_ === n) fightLine.hear?.effort(weight === 'light' ? 'light' : 'great');
@@ -647,7 +667,8 @@ export class PlayerFight {
   private runOn(m: Move) {
     const { me } = this, way = { x: Math.sin(me.yaw), z: Math.cos(me.yaw) }, [, , y, z, , , dz] = m.path.reduce((a, k) => (Math.abs(k[0] - this.runsAt) < Math.abs(a[0] - this.runsAt) ? k : a));
     this.runsAt = Infinity;
-    const out = Math.max(0.6, z + dz * m.edge[1]), at = { x: me.x + way.x * out, y: me.y, z: me.z + way.z * out }, runs = this.books?.runs?.(m, { ...at, y: me.y + y }, way, me.y);
+    if (m.held) GameMethods.powers?.unleashed(m.held, me, way);
+    const out = Math.max(0.6, z + dz * m.edge[1]), at = { x: me.x + way.x * out, y: me.y, z: me.z + way.z * out }, runs = this.books?.runs?.(m, { ...at, y: me.y + y }, way, me.y) ?? (m.held && m.held > 1 ? sent(m.held as 2 | 3, this.style) : null);
     if (!runs) return;
     if (runs.ring) { fightLine.hear?.fall(5, [at.x, at.y, at.z]); this.shake.quake(1.5); }
     this.front = { ...runs, m, ...at, way, gone: 0, met: new Set(me.met) };
@@ -655,7 +676,7 @@ export class PlayerFight {
 
   private runFront(r: NonNullable<PlayerFight['front']>, dt: number) {
     const { me } = this, { held } = me;
-    r.gone += RUNS_ON[r.ring ? 'ring' : 'line'] * dt;
+    r.gone += (r.pace ?? RUNS_ON[r.ring ? 'ring' : 'line']) * dt;
     for (const f of this.near) {
       if (f.dead || f.side === me.side || r.met.has(f.id) || me.met.has(f.id) || Math.abs(f.y - r.y) > 1.7) continue;
       const dx = f.x - r.x, dz = f.z - r.z, on = r.ring ? Math.hypot(dx, dz) : dx * r.way.x + dz * r.way.z, off = r.ring ? 0 : Math.abs(dx * r.way.z - dz * r.way.x), wide = f.shape[0].r;
@@ -752,15 +773,6 @@ export class PlayerFight {
   }
 }
 
-/** When `m`'s edge is furthest out in front while it cuts, or at its lowest, ms. */
-function furthest(m: Move, low: boolean) {
-  let at = m.live[0][0], best = -Infinity;
-  for (const k of m.path) {
-    const v = low ? -(k[2] + k[5] * m.edge[1]) : k[3] + k[6] * m.edge[1];
-    if (k[0] >= m.live[0][0] && k[0] <= m.live[m.live.length - 1][1] && v > best) { best = v; at = k[0]; }
-  }
-  return at;
-}
 
 /** What a blow does to whoever it meets, besides the hurt: it stops them in their tracks, or takes them off their feet. */
 type Weight = 'stops' | 'throws' | null;

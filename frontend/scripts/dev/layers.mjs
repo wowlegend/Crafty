@@ -14,7 +14,7 @@ const LAYERS = [
   'input audio motion world sea render net ui/primitives',
   'player fight arms powers missions night creatures quests drops scatter ship travel fishing pets systems speedTest vista',
   'ui net/ui',
-  'App GameScene index startGame robotEyes',
+  'open App GameScene index startGame robotEyes',
 ].map((folders) => folders.split(' '));
 /** Threads of their own, the tests' bridge, the service worker, and the list of doors: anyone may ask, and they may ask anyone. */
 const OUTSIDE = new Set(['devtest', 'workers', 'pwa', 'GameMethods']);

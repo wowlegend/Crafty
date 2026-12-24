@@ -37,6 +37,7 @@ import { dragonFoe } from './dragonFoe.ts';
 import { fightEffects } from './effects.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
+import { holdsBack } from './holding.ts';
 import { kitOf } from './heroKit.ts';
 import { viewNow } from './viewPick.ts';
 import { OwnArms } from './ownArms.ts';
@@ -103,6 +104,11 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   }, [gltf, hero, style, long, body, wallAt]);
   useEffect(() => { const off = stepOutBetweenFrames(); return () => { off(); playerFight.kit = null; grip.R = null; }; }, []);
 
+  useEffect(() => {
+    fx.lies = { earth: earthAt, floor: (x, z, y) => { const f = groundAt(x, z, y + 0.8) ?? y; return Math.abs(f - y) < 2 ? f : y; } };
+    fx.reached = (f, stage) => { fightLine.hear?.gathers(stage, f === playerFight.me ? playerFight.style : 'sword', f === playerFight.me ? null : [f.x, f.y + 1, f.z]); };
+    return () => { fx.reached = null; };
+  }, [fx]);
   useEffect(() => { const off = registerPooledLight(fx.lamp); return () => { off(); }; }, [fx]);
 
   // What lands is seen and heard.
@@ -131,7 +137,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   useEffect(() => onThud(({ at, weight, wall, loud, rolls, hot }) => {
     const earth = earthAt(at.x, at.z);
     fx.thud(at, weight, wall, earth);
-    if (rolls) fx.shock(at, rolls, (x, z) => { const f = groundAt(x, z, at.y + 0.8) ?? at.y; return Math.abs(f - at.y) < 2 ? f : at.y; }, hot, earth);
+    if (rolls) fx.shock(at, rolls, (x, z) => { const f = groundAt(x, z, at.y + 0.8); return f !== null && Math.abs(f - at.y) < 2 ? f : null; }, hot, earth);
     const { me } = playerFight, near = Math.max(0, 1 - Math.hypot(at.x - me.x, at.z - me.z) / 9), force = Math.max(1, Math.min(5, Math.round(1.4 + weight * 1.3))) as 1 | 2 | 3 | 4 | 5;
     if (loud) { if (wall) fightLine.hear?.wall(force, [at.x, at.y, at.z]); else fightLine.hear?.fall(force, [at.x, at.y, at.z]); }
     if (near && weight > 0.7) playerFight.shake.quake(0.3 * weight * near);
@@ -174,7 +180,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     fx.group.visible = !st.missionShot && !titleViewOn();
     fx.without = size < 1.1 && form.dragon < 0.5 ? null : playerFight.me; // a giant's blows are drawn by the powers (powers/titan.ts), a friend's beside it here
     g.scale.setScalar(size);
-    fx.lit.level = Math.max(0.16, skyLevel.value);
+    fx.lit.level = Math.max(0.16, skyLevel.value); fx.bright = st.juiceIntensity ?? 1;
     handsAt(g.visible);
     grip.R = g.visible ? hero.fistR : null;
     if (!g.visible) { fx.update(real, camera); return; }
@@ -238,6 +244,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     stepLoose(hero, own_dt);
     for (const r of [whole, arms]) lightHero(r.current!.material);
 
+    holdsBack(fx, me, hero.fistR, now, bladeBurns(), !outside, size);
     // A blow on its way glints on the hand that will land it.
     for (const e of mobsQuery.entities as readonly Mob[]) {
       const until = e.windupUntil ?? 0, d = until - wnow;

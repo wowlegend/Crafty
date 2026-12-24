@@ -4,11 +4,11 @@ import { installLetGo } from '../../src/render/letGo.ts';
 import { whenDrawn } from '../_support/whenLoaded.js';
 
 /** How many times more the worker's script is lost on the way. */
-const line = vi.hoisted(() => ({ lost: 0 }));
+const line = vi.hoisted(() => ({ lost: 0, layers: null as unknown }));
 vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: class {
   onmessage: ((e: unknown) => void) | null = null;
   onerror: (() => void) | null = null;
-  postMessage() { setTimeout(() => { if (line.lost-- > 0) this.onerror?.(); else this.onmessage?.({ data: { layers: { detail: [{ width: 1, height: 1, data: new Uint8Array(4) }], relief: [{ width: 1, height: 1, data: new Uint8Array(4) }] } } }); }, 1); }
+  postMessage() { setTimeout(() => { if (line.lost-- > 0) this.onerror?.(); else this.onmessage?.({ data: { layers: line.layers ?? { detail: [{ width: 1, height: 1, data: new Uint8Array(4) }], relief: [{ width: 1, height: 1, data: new Uint8Array(4) }] } } }); }, 1); }
   terminate() {}
 } }));
 afterEach(() => { vi.useRealTimers(); });
@@ -40,4 +40,21 @@ it('the leaves come however long the line was down, to all who asked once', asyn
   for (let who = 0; who < 3; who++) foliageLayers().then(came, () => {});
   await vi.advanceTimersByTimeAsync(300_000);
   expect(came).toHaveBeenCalledTimes(3);
+});
+
+it('a browser that will not read the leaf pictures gets plain leaves, and How it ran says so', async () => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  vi.stubGlobal('fetch', async () => ({ ok: true, blob: async () => ({}) }));
+  vi.stubGlobal('createImageBitmap', async () => { throw new Error('The source image could not be decoded.'); });
+  try {
+    const { fetchLeafLayers } = await import('../../src/render/trees/leafLayers.ts'), read = fetchLeafLayers();
+    await vi.advanceTimersByTimeAsync(10_000);
+    line.layers = await read;
+    const { foliageLayers } = await import('../../src/render/trees/foliage.ts'), { diary } = await import('../../src/render/thisRun.ts');
+    const had = foliageLayers();
+    await vi.advanceTimersByTimeAsync(10);
+    expect((await had).detail[0].width).toBeGreaterThan(8);
+    expect(await whenDrawn(() => diary.runs()[0]?.said[0]?.[0], () => {})).toContain('could not be decoded');
+  } finally { vi.unstubAllGlobals(); line.layers = null; }
 });
