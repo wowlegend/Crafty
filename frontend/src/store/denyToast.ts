@@ -2,15 +2,22 @@
 // Wraps deniedReason's lines + the store's addNotification toast pipe. A single ~1s throttle
 // prevents per-frame spam from the F-held cast path (player/keys.ts casts every frame F is held).
 import { deniedReason, type DenyKind } from '../game/deniedReason.ts';
+import { toFree } from '../world/common.ts';
 import { useGameStore } from './useGameStore.jsx';
 
 let _lastDeniedAt = 0;
 
 /** `ctx`: the block or the Aspect the line names. */
-export function notifyDenied(kind: DenyKind, ctx?: string) {
+export function notifyDenied(kind: DenyKind, ctx?: string | number) {
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   if (now - _lastDeniedAt < 1000) return;
   _lastDeniedAt = now;
   const add = useGameStore.getState().addNotification;
   if (add) add(deniedReason(kind, ctx), 'warn');
+}
+
+/** The ground at (x, z) is everybody's: how far it is to some that is not. `digs`: for a pick. */
+export function notifyCommon(x: number, z: number, digs: boolean) {
+  const { out, m } = toFree(x, z, digs);
+  notifyDenied(out ? 'village' : 'village-way', m);
 }

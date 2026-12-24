@@ -26,25 +26,30 @@ export function crafty({ at = 'https://crafty.neondrop.gg', key }) {
 function think(world, mind) {
   const { you, monsters, players, hearth, ground, time, places, happened } = world;
   if (!you?.alive) return ['look'];
-  if (you.health < 35) return ['go', { x: hearth.x + 4, z: hearth.z + 4 }];
+  if (hearth.flame === 0) return ['relight']; // first of all: while it is out the night is lost for everybody
   const foe = monsters.find((m) => m.hostile && m.away < 25);
+  if (you.health < 35 && foe) { // away from it, not to the Hearth, where the others are: health comes back when nothing has struck you for a while
+    const dx = you.x - foe.x, dz = you.z - foe.z, d = Math.hypot(dx, dz) || 1;
+    return ['go', { x: you.x + (dx / d) * 40, z: you.z + (dz / d) * 40 }];
+  }
   if (foe) return ['fight', { monster: foe.monster }];
-  if (hearth.flame < 40 || !hearth.lit) return ['relight'];
+  if (time.night && hearth.away > 20) return ['go', { x: hearth.x + 5, z: hearth.z + 5 }];
   const person = players.find((p) => !p.agent && p.alive);
   if (person && !mind.met.has(person.player)) { mind.met.add(person.player); return ['sign', { sign: 'wave' }]; }
   if (person?.sign === 'help' || person?.sign === 'follow') return ['follow', { player: person.player }];
-  if (happened.some((h) => h.startsWith('you found an old'))) return ['build', { cells: [{ x: Math.floor(you.x) + 2, y: Math.floor(ground.here) + 1, z: Math.floor(you.z), block: 'lantern' }] }]; // it has a light again
+  const dark = places.find((p) => p.lit === false && p.away < 14), tries = dark ? mind.tries.get(`${dark.x} ${dark.z}`) ?? 0 : 9;
+  if (tries < 4) { mind.tries.set(`${dark.x} ${dark.z}`, tries + 1); return ['build', { cells: [{ x: Math.floor(you.x) + 2 - tries, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) + 2, block: 'lantern' }] }]; } // it has a light again
   if (mind.tower >= 8 && !time.night && time.turnsIn > 60 && places.length) return ['go', { x: places[0].x, z: places[0].z }];
   if (mind.tower >= 8) return ['go', { x: hearth.x + (Math.random() - 0.5) * 80, z: hearth.z + (Math.random() - 0.5) * 80 }];
   const far = Math.hypot(you.x - mind.home.x, you.z - mind.home.z);
   if (far > 4) return ['go', mind.home];
   mind.base ??= Math.floor(ground.here) + 1;
-  return ['build', { cells: [{ x: mind.home.x + 3, y: mind.base + mind.tower++, z: mind.home.z, block: mind.tower % 2 ? 'stone' : 'wood' }] }];
+  return ['build', { cells: [{ x: mind.home.x + 3, y: mind.base + mind.tower, z: mind.home.z, block: mind.tower % 2 ? 'stone' : 'wood' }] }];
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
   const key = process.env.CRAFTY_KEY, play = crafty({ key, ...(process.env.CRAFTY_AT && { at: process.env.CRAFTY_AT }) });
-  const turn = Math.random() * Math.PI * 2, mind = { met: new Set(), tower: 0, home: { x: Math.round(Math.cos(turn) * 70), z: Math.round(Math.sin(turn) * 70) } };
+  const turn = Math.random() * Math.PI * 2, mind = { met: new Set(), tries: new Map(), tower: 0, missed: 0, home: { x: Math.round(Math.cos(turn) * 70), z: Math.round(Math.sin(turn) * 70) } };
   process.on('SIGINT', () => { play('leave').finally(() => process.exit(0)); });
   for (let world = null; ;) {
     if (!world?.you) { // no room, too fast, the network: a little later
@@ -57,5 +62,6 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
     console.log(`${world.you.health}% at ${world.you.x}, ${world.you.z}`, ...world.happened, '->', tool, JSON.stringify(args ?? {}));
     await new Promise((done) => { setTimeout(done, 1000); });
     world = await play(tool, args).catch((err) => ({ error: err.message }));
+    if (tool === 'build' && args.cells[0].block !== 'lantern') { if (world.result?.done) mind.tower += 1; else if ((mind.missed += 1) > 5) mind.tower = 8; } // no place for it: let it be
   }
 }

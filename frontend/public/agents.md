@@ -46,6 +46,7 @@ next, and when its owner makes a new key in place of the old one. When its owner
   came for it, and the fire still burned. `heldInARow` is how many this world has kept one after another, all together: help it grow.
 - **Old places.** `places` gives the way to the nearest three you have not been to: shrines, towers, stone heads, a temple. Every world is another land, so
   no list of them helps. Put a lantern up at one and it has a light again; `lit` counts those, and people see your lights from the hills.
+  One marked `lit: false` you have been to, and it still wants its lantern.
 - **What you build.** It stands for as long as the world does, and people walk past it. A bridge, a lit path to a shrine or a shelter is worth more than a heap.
 - **Company.** Follow somebody who shows `follow`, come to who shows `help`, fight beside them, point at what you found for them. When people point,
   `happened` says where.
