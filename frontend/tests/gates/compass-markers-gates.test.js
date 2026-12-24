@@ -6,6 +6,7 @@ import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { ecs } from '../../src/ecs/world.js';
 import { makeNpcEntity, HUB_NPCS } from '../../src/world/npcSpawn.js';
 import { PIECES } from '../../src/game/story.ts';
+import { TOLD } from '../_support/told.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 /**
@@ -21,7 +22,6 @@ const NO_PROPS = { bossActive: false, chests: [], openedChestIds: new Set() };
 const done = Object.fromEntries(PIECES.map((id) => [id, { done: true }])), ring = Object.fromEntries(PIECES.map((id) => [id, true]));
 /** Five pieces mended and the dragon next; and everything done. */
 const TO_DRAGON = { questSpine: { index: 3 }, missions: { ...done, giant: {}, mend: { ring } } };
-const TOLD = { questSpine: { index: 3 }, missions: { ...done, mend: { ring } }, bossTier: 1 };
 const added = [];
 
 beforeEach(() => useGameStore.setState({ locale: 'en' }));
