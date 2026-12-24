@@ -167,6 +167,24 @@ describe('service worker — install and activate', () => {
     expect([...caches.stores.get('crafty-models').entries.keys()].map((u) => new URL(u).pathname).sort()).toEqual(models);
   });
 
+  // Under one name for good they were drawn from the last version's copy on the first visit after an update.
+  it('a sheet the last version kept is not what this one draws, and those from before their names changed with them are thrown away', async () => {
+    const caches = cacheStorage();
+    const runtime = await caches.open('crafty-runtime');
+    for (const f of ['/ground/colour.avif', '/rift/plates.png', '/fonts/cjk.woff2']) await runtime.put(f, new Response(f));
+    const old = worker({ version: 'v1', files: { '/assets/colour-1.avif': 'eight layers' }, caches }); // it knows of no sheets, and keeps one with its chunks
+    expect(await text(await old.request('/assets/colour-1.avif'))).toBe('eight layers');
+    const sheets = { '/assets/colour-2.avif': 'nine layers' };
+    expect(await text(await worker({ version: 'v1', files: sheets, caches }).request('/assets/colour-2.avif')), 'the new page under the old worker').toBe('nine layers');
+    const w = worker({ precache, models: Object.keys(sheets), files, caches });
+    await w.lifecycle('install');
+    await w.lifecycle('activate');
+    w.online.up = false;
+    expect(await text(await w.request('/assets/colour-2.avif')), 'handed over, not fetched again').toBe('nine layers');
+    expect([...runtime.entries.keys()].map((u) => new URL(u).pathname)).toEqual(['/fonts/cjk.woff2']);
+    expect(await caches.match('/assets/colour-1.avif')).toBeUndefined();
+  });
+
   it("an older version's runtime copy of a precached icon does not hide the one this version installed", async () => {
     const caches = cacheStorage();
     const runtime = await caches.open('crafty-runtime');
@@ -358,10 +376,11 @@ describe('service worker — what a build precaches', () => {
     expect(precache).not.toContain('/index.html');
   });
 
-  it('lists the models apart from what a first visit fetches', () => {
-    const { precache, models } = emit([...BUILT, 'assets/husk-k.glb']);
-    expect(precache).not.toContain('/assets/husk-k.glb');
-    expect(models).toEqual(['/assets/husk-k.glb']);
+  it("lists the models and the land's sheets apart from what a first visit fetches, which the title's picture is", () => {
+    const { precache, models } = emit([...BUILT, 'assets/husk-k.glb', 'assets/colour-D8Ty.avif', 'assets/meadow-wide-C1.avif']);
+    expect(models).toEqual(['/assets/colour-D8Ty.avif', '/assets/husk-k.glb']);
+    expect(precache.filter((f) => models.includes(f))).toEqual([]);
+    expect(precache).toContain('/assets/meadow-wide-C1.avif');
   });
 
   it("precaches the renderer's code and Rapier's WebAssembly, without which nothing starts offline", () => {

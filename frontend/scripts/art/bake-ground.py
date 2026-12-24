@@ -2,9 +2,9 @@
 
   python3 scripts/art/bake-ground.py <folder of <name>.color.webp, .normal.webp, .orh.webp>
 
-`public/ground/colour.avif`: each photo over its own mean, so a mean texel is linear 0.25 and the land's palette decides the
+`src/world/ground/colour.avif`: each photo over its own mean, so a mean texel is linear 0.25 and the land's palette decides the
 colour; broad light and dark patches are taken out, since they are what gives a repeated tile away, and its creases are
-darkened. `public/ground/detail.avif` is grey, five tiles across: the slope in x and y, height, roughness, occlusion (grey,
+darkened. `src/world/ground/detail.avif` is grey, five tiles across: the slope in x and y, height, roughness, occlusion (grey,
 because a colour picture halves the resolution of its colour). A layer's place is its number in groundLook.ts LAYER.
 """
 import sys
@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 
 SIZE = 512
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'ground'
+OUT = Path(__file__).resolve().parents[2] / 'src' / 'world' / 'ground'
 # the library's name, how much of the photo's own hue stays, how much of its light and dark, how much its hollows darken, and how
 # much grain is added where the photo is smooth to the texel
 LAYERS = [

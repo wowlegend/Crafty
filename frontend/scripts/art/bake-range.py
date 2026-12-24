@@ -4,8 +4,8 @@
 
 A strip of land that closes on itself, 4.2 to 9.4 km off, is raised from ridged noise under SUMMITS, a million drops of rain cut it,
 and it is looked at once from its middle: every column of the picture is a bearing, every row a height over the horizon.
-`public/range/paint.avif`: the square root of its colour; alpha is how clear the air before it leaves it, and 0 is sky.
-`public/range/light.avif`: the square root of how much sun a point takes, facing and shadows and all, at four hours of the sun's
+`src/world/range/paint.avif`: the square root of its colour; alpha is how clear the air before it leaves it, and 0 is sky.
+`src/world/range/light.avif`: the square root of how much sun a point takes, facing and shadows and all, at four hours of the sun's
 half day (KEYS, which farRange.ts has too). `.small` ones are half the size, for touch screens. A new outline changes TOPS there: it is printed.
 """
 import sys
@@ -16,7 +16,7 @@ import numba as nb
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'range'
+OUT = Path(__file__).resolve().parents[2] / 'src' / 'world' / 'range'
 W,D,BL=4096,560,560  # the strip: cells round, cells deep, and how many of them close it
 PW,PH=8192,512; SS=2; E0,E1=-1.0,21.5; R0,CELL=4200.,9.2; EYE=70.
 NOON=np.array([-55.,48.,-52.]); NOON/=np.linalg.norm(NOON)

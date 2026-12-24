@@ -1,5 +1,5 @@
 """Bakes the photographed surfaces the built places wear (the village, the landmarks: src/render/placeNodeMaterial.js) from
-ambientCG's sets into two strips of 512 px layers, public/surfaces/places.color.avif and places.relief.avif.
+ambientCG's sets into two strips of 512 px layers, src/render/surfaces/places.color.avif and places.relief.avif.
 
   python3 scripts/art/bake-place-surfaces.py <folder of <name>.color.webp, .normal.webp, .orh.webp>
 
@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 
 SIZE = 512
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'surfaces'
+OUT = Path(__file__).resolve().parents[2] / 'src' / 'render' / 'surfaces'
 # the library's name, how much of the photo's own hue stays, how much of its light and dark, quarter turned (grain along x)
 LAYERS = [
     ('wood-grain-3', 0.7, 0.9, False), ('plaster', 0.6, 1.5, False), ('rock-rough', 0.45, 0.62, False), ('rock-cliff', 0.5, 0.75, False),

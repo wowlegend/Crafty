@@ -3,7 +3,7 @@
   python3 scripts/art/bake-foliage.py <library folder with leaves/ and textures/> [--sheet out.png]     needs numpy, scipy, pillow
 
 A leaf layer is a real twig: photographed leaves set along drawn stems, each turned and tilted its own way, inside the
-outline a crown's card is cut to (growTree.js CARD). Two files in public/foliage/, every layer a 512 px row of both:
+outline a crown's card is cut to (growTree.js CARD). Two files in src/render/trees/leaves/, every layer a 512 px row of both:
   detail.avif  grey: left the light and dark (the square root of the photo's light over its mean, halved), right the
                edge as a distance, 0.5 on the edge
   relief.avif  the slope in red and green; blue tells a leaf's hue (96 to 255) from wood (under 64), and on bark its height
@@ -16,7 +16,7 @@ from PIL import Image
 from scipy import ndimage as nd
 
 S, BIG, EDGE = 512, 1024, 9
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'foliage'
+OUT = Path(__file__).resolve().parents[2] / 'src' / 'render' / 'trees' / 'leaves'
 LUM = np.array([0.2126, 0.7152, 0.0722])
 
 

@@ -67,6 +67,12 @@ const GAME = [
     selector: "JSXOpeningElement[name.name!='primitive'] > JSXAttribute[name.name='dispose']",
     message: 'leave dispose out: shared geometry and materials are safe without it, and with it the graphics card never lets go of the mesh',
   },
+  // The offline copy answers a file under a name that never changes with the one it has: the ground, the leaves, the stone and the Rift were drawn with
+  // the last version's sheets on the first visit after an update.
+  {
+    selector: 'CallExpression > Literal[value=/^\\/.*\\.(avif|webp|png|jpg|bin)$/], CallExpression > TemplateLiteral > TemplateElement[value.raw=/\\.(avif|webp|png|jpg|bin)$/]',
+    message: "import the file with '?url' (or import.meta.glob) from beside its code: its name then changes with what is in it",
+  },
   // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
   {
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',

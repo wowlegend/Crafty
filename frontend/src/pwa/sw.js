@@ -9,9 +9,10 @@
 // later: a later page may belong to a newer deploy whose chunks this version does not hold. Built chunks have the hash of
 // their content in their name and never change, so they are served from the cache first. Any other file of this site (the
 // CJK fonts once a player has picked that language, and the precached fonts and icons) is served from the cache and
-// refreshed in the background. The models, sixty megabytes of the game's seventy, are kept as they are met and not fetched
-// ahead: a first visit on a phone paid for every monster and weapon of the game while its land streamed in. A stand-in body
-// is drawn offline for one never met. Range requests (the music, which an <audio> element streams in parts) and other sites
+// refreshed in the background, so none of those may be a file that the code of one version reads differently from the next.
+// The models, sixty megabytes of the game's seventy, and the sheets the land is cut from are kept as they are met and not
+// fetched ahead: a first visit on a phone paid for every monster and weapon of the game while its land streamed in. A stand-in
+// body is drawn offline for one never met. Range requests (the music, which an <audio> element streams in parts) and other sites
 // pass straight through: a partial response cannot be cached.
 const { version, precache, models = [] } = self.__CRAFTY_SW__;
 const PRECACHE = `crafty-precache-${version}`;
@@ -62,6 +63,8 @@ async function activate() {
   }
   const runtime = await caches.open(RUNTIME);
   await Promise.all(precache.map((url) => runtime.delete(url)));
+  // Until 2026-12-24 the land's sheets lay here, under one name for good.
+  for (const { url } of await runtime.keys()) if (/^\/(foliage|ground|range|rift|surfaces)\//.test(new URL(url).pathname)) await runtime.delete(url);
   // The browser asks for the page while this worker is still starting, rather than after.
   await self.registration?.navigationPreload?.enable();
 }

@@ -1,4 +1,4 @@
-// surface.ts — real surfaces for things built in code: photographed stone, metal and wood (public/surfaces, baked by
+// surface.ts — real surfaces for things built in code: photographed stone, metal and wood (render/surfaces, baked by
 // scripts/art/bake-surfaces.py) laid over any mesh from three sides, so it needs no texture map of its own. Sizes are
 // metres: a mesh scaled up shows more stone, not bigger stone.
 import * as THREE from 'three';
@@ -44,6 +44,7 @@ export interface SurfaceLook {
 /** What a material is made of: the two pictures and the numbers. */
 interface SurfaceRecipe { map: THREE.Texture; relief: THREE.Texture; tile: number; bump: number; rough: number; square: boolean; gold: boolean; params: THREE.MeshStandardMaterialParameters }
 
+const FILES = import.meta.glob<string>('./surfaces/*.avif', { query: '?url', import: 'default', eager: true });
 const loader = new THREE.TextureLoader();
 const pictures = new Map<string, THREE.Texture>();
 const arriving = new Map<string, Promise<unknown>>();
@@ -52,7 +53,7 @@ export function photograph(name: string, colour: boolean) {
   if (!t) {
     let here = () => {};
     arriving.set(name, new Promise<void>((done) => { here = done; }));
-    t = loader.load(`/surfaces/${name}.avif`, here, undefined, here);
+    t = loader.load(FILES[`./surfaces/${name}.avif`]!, here, undefined, here);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.anisotropy = 4;

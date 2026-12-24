@@ -2,7 +2,7 @@
 
   python3 scripts/art/bake-surfaces.py <folder of <name>.color.webp, .normal.webp, .orh.webp> [name ...]
 
-Two files a surface in public/surfaces/, 512 px. `.color` is the photo over its own mean, so a mean texel is 0.5 grey and
+Two files a surface in src/render/surfaces/, 512 px. `.color` is the photo over its own mean, so a mean texel is 0.5 grey and
 the material's own colour decides the hue; its creases are darkened by the occlusion map. `.normal` holds the slope in red
 and green and the roughness, over its mean, in blue.
 """
@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 SIZE = 512
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'surfaces'
+OUT = Path(__file__).resolve().parents[2] / 'src' / 'render' / 'surfaces'
 # the game's name: the library's, how much of the photo's own hue stays, how much of its light and dark
 KINDS = {
     'temple': ('temple-stone', 0.9, 0.9), 'ashlar': ('stone-blocks', 1.0, 0.6), 'tiles': ('temple-tiles', 0.8, 0.75),

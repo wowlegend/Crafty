@@ -12,6 +12,12 @@ import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangePicture } from '../r
 import { packPhoto } from '../render/packPictures.ts';
 import { SMALL } from '../render/sward/swardShaders.ts';
 import { shown } from '../utils/turns.ts';
+import light from './range/light.avif?url';
+import lightSmall from './range/light.small.avif?url';
+import paint from './range/paint.avif?url';
+import paintSmall from './range/paint.small.avif?url';
+
+const FILES = { light: SMALL ? lightSmall : light, paint: SMALL ? paintSmall : paint };
 
 /** The shares of the light's half day the pictures were lit at, and the sun's bearing at its noon. */
 const KEYS = [0.07, 0.35, 0.65, 0.93] as const, NOON = Math.atan2(-55, -52);
@@ -58,8 +64,8 @@ export function hoursOf(dir: readonly number[], out: THREE.Vector4): THREE.Vecto
 }
 
 const loader = new THREE.TextureLoader();
-async function picture(name: string) {
-  const plain = await loader.loadAsync(`/range/${name}${SMALL ? '.small' : ''}.avif`) as unknown as THREE.Texture<ImageBitmap>;
+async function picture(name: keyof typeof FILES) {
+  const plain = await loader.loadAsync(FILES[name]) as unknown as THREE.Texture<ImageBitmap>;
   Object.assign(plain, { name: `range ${name}`, flipY: false, wrapS: THREE.RepeatWrapping, anisotropy: 2 });
   return packPhoto(plain);
 }
