@@ -1,0 +1,13 @@
+ok   title (21 s played in 13 s) {} {"steps":637,"films":1}
+ok   first fight (50 s played in 11 s) {"weapon":"Militia Sword","dug":1} {"steps":1512,"swings":72,"casts":7,"dodges":9,"heavies":2,"roars":3,"jumps":10,"metres":106}
+       59s a blow dug the ground, at a emberhusk 2.7 m off, -0.3 m up, with 44 left
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[-19.6,47.3,21.6],"health":"210/210","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (70 s played in 12 s) {"level":4,"coins":77,"at":"7","left":16} {"steps":297,"swings":5,"casts":1,"dodges":1,"heavies":1,"metres":58}
+       65s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":232,"metres":43}
+ok   works (22 s played in 6 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":5,"broken":5} {"steps":681,"metres":33}
+STOP watchtower (20 s played in 8 s) {} {"steps":620,"jumps":2,"metres":293}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-14.2,89.2,22.9],"health":"235/235","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (23 s played in 17 s) {} {"steps":682,"jumps":1,"metres":305}
+::error title=The robot stopped at "watchtower" (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-7.3,86.7,24.9],"health":"235/235","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
