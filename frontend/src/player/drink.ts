@@ -19,7 +19,8 @@ let nextLook = 0, filledAt = -Infinity, knows = false;
 /** The key, the button or the pad. */
 export function drink() {
   const s = useGameStore.getState(), now = worldNow();
-  if (!s.isAlive || s.beastFormActive || until > now) return;
+  if (!s.isAlive || until > now) return;
+  if (s.beastFormActive) { notifyDenied('beast-drink'); return; }
   const d = drinkNow(s);
   if (!d.from) { notifyDenied(d.why === 'full' ? 'not-hurt' : 'no-flask'); return; }
   until = now + FLASK.ms;
