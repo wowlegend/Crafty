@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { useVitality } from './useVitality.ts';
 import React, { useEffect, useRef } from 'react';
-import { m, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence, useIsPresent } from 'framer-motion';
 import { GameMethods } from '../GameMethods.ts';
 import { useT } from '../i18n/i18n.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
@@ -55,7 +55,10 @@ export function HeroUpkeep() {
 
 /** The XP and the level just won, over the fight. */
 export const Won = () => {
-  const { gains, levels } = useWon();
+  // As the HUD fades away it keeps what it had: a level won in that moment waits for the way back.
+  const now = useWon(), here = useIsPresent(), last = useRef(now);
+  if (here) last.current = now;
+  const { gains, levels } = last.current;
   return <>
     <SimpleXPGainVisual xpGains={gains} />
     <SimpleLevelUpEffect levelUpEffects={levels} onEffectComplete={(id) => useWon.setState((w) => ({ levels: w.levels.filter((l) => l.id !== id) }))} />

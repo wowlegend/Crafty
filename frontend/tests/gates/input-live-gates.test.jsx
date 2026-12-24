@@ -341,7 +341,7 @@ describe('the resume overlay, fed as App feeds MenuSystem, stands aside for ever
       <SoundProvider>
         <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showPowers={false}
           setShowPowers={() => {}} isPointerLocked={false} setIsPointerLocked={setActive} showStats={false}
-          setShowStats={() => {}} questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }} />
+          setShowStats={() => {}} />
       </SoundProvider>
     );
   }

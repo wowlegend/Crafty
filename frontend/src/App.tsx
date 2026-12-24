@@ -7,7 +7,7 @@ import { HeroUpkeep } from './systems/SimpleExperienceSystem.tsx';
 import { useGameStore } from './store/useGameStore.tsx';
 import { selectHudState } from './store/hudState.ts';
 import type { GameState } from './store/gameState.ts';
-import { useQuestSystem } from './quests/useQuestSystem.ts';
+import { QuestKeeper } from './quests/useQuestSystem.ts';
 import { useTreasureChests } from './drops/useTreasureChests.ts';
 import { useBossSystem } from './world/bossSystem.ts';
 import { useSurvivalMode } from './world/survivalSystem.ts';
@@ -137,7 +137,6 @@ function GameApp() {
   // runs. Coarse 1s setInterval (Game-Loop Isolation -- NOT useFrame); pauses in
   // menus / at click-to-play / on death.
   useDayNightClock({ isWorldBuilt: shown, isAlive: gameState.isAlive });
-  const questSystem = useQuestSystem();
   const treasureChests = useTreasureChests();
   useSurvivalMode(gameState.isDay);
   useEmberAccrual(); // day kills by the player's own hand fill the ember bar
@@ -314,7 +313,6 @@ function GameApp() {
         isPointerLocked={isPointerLocked}
         isWorldBuilt={shown}
         gameState={gameState}
-        questSystem={questSystem}
         treasureChests={treasureChests}
         bossSystem={bossSystem}
       /></Suspense>
@@ -336,8 +334,10 @@ function GameApp() {
         setIsPointerLocked={setActive}
         showStats={showStats}
         setShowStats={setShowStats}
-        questSystem={questSystem}
       />
+
+      {/* After the menus: they say whether the title is up, and a notice waits behind it. */}
+      <QuestKeeper />
 
       {withFriends && <CoopLayer />}
 

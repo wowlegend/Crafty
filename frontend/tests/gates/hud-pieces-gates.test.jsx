@@ -106,7 +106,7 @@ describe('the vitals', () => {
 });
 
 describe('the belt', () => {
-  const belt = (blocks, more) => <Belt gameState={{ selectedBlock: 'grass', inventory: { blocks }, setSelectedBlock: vi.fn(), ...more }} />;
+  const belt = (blocks) => { set({ selectedBlock: 'grass', inventory: { ...useGameStore.getInitialState().inventory, blocks } }); return <Belt />; };
   const slot = (b) => document.querySelector(`[data-hotbar-block="${b}"]`);
   // Every placement spends a block, so a last one and none must not look alike.
   it('draws the count of every slot, 0 and 1 included, and dims only the empty ones', () => {
@@ -117,7 +117,7 @@ describe('the belt', () => {
   });
   it.each([[0, '0%'], [75, '50%'], [400, '100%'], [-5, '0%'], [undefined, '0%']])('%s XP toward level 3 fills the thread to %s', (currentXP, width) => {
     set({ level: 2, currentXP });
-    render(<Belt gameState={{ selectedBlock: null, inventory: {} }} />);
+    render(<Belt />);
     expect([screen.getByTestId('hotbar-xp').style.width, screen.getByTestId('hotbar-level').textContent]).toEqual([width, 'Lv 2']);
   });
   it('shows the spell in hand on a keyboard, and owns its taps on touch', () => {

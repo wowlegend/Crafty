@@ -26,7 +26,6 @@ import { PANEL_FLAGS, isAnyPanelOpen } from '../../src/ui/panelState.js';
 // window's capture listener first, as in a browser); jsdom inserts no text, so "typed" here means the game neither took
 // the key (opened a panel) nor cancelled it (preventDefault would stop the browser inserting the character).
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 let im = null;
 function Harness() {
   const gameState = useGameStore(useShallow(selectHudState));
@@ -36,7 +35,7 @@ function Harness() {
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
         showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={isPointerLocked}
-        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} questSystem={QUEST_STUB} />
+        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} />
     </SoundProvider>
   );
 }
