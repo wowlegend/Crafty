@@ -127,6 +127,23 @@ describe('a blow slipped at the last moment', () => {
     expect([slipped, idle, striking, leaping, afar].map(held)).toEqual([[true, true], [true, true], [false, false], [false, false], [false, false]]);
     expect(striking.windupUntil).toBe(now + 300);
   });
+  it('is shown once, by however many it was struck, and when the blow meets the roll itself', () => {
+    const { f, run } = fighter(), pack = [husk(1.2), husk(1.6), husk(2)];
+    let told = 0;
+    const off = onBlow((l) => { if (l.answer === 'dodged') told++; }), most = () => { let fov = 0; for (let i = 0; i < 40; i++) fov = Math.max(fov, Math.abs(f.shake.step(1 / 60).fov)); return fov; };
+    run(0.05);
+    f.theirs.slipped(pack[0]);
+    const one = most();
+    run(0.05);
+    for (const e of pack) f.theirs.slipped(e);
+    expect(told).toBe(2);
+    expect(most()).toBeCloseTo(one, 1);
+    run(0.05);
+    f.dodge(0, 1); run(0.15);
+    expect(f.theirs.receive(8, 'melee', { x: 0, y: 1, z: 1.2 }, `mob:${pack[0].id}`, 100)).toBe(0);
+    expect(told).toBe(3);
+    off();
+  });
 });
 
 describe('who was thrown up', () => {
