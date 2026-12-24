@@ -122,6 +122,16 @@ const SCENES = { ...TIMED, fight: {
   async act(p) { for (const key of ['Digit3', 'Digit1', 'Digit2']) { await p.page.keyboard.press(key, { delay: 60 }); await delay(250); } },
   leave: (p) => TIMED.night.leave(p),
 } };
+/** The missions' far scenes come a while after the world is seen, and among them the Rift over the start: until then a frame is short of them. */
+async function here(p) {
+  const at = await p.page.waitForFunction(() => {
+    let n = 0;
+    window.__craftyLookbook.three().scene.getObjectByName('mission-rift')?.traverse((o) => { n += o.isMesh ? 1 : 0; });
+    return n > 3 && Math.round(performance.now());
+  }, null, { timeout: 60000, polling: 250 }).then((h) => h.jsonValue()).catch(() => null);
+  console.log(at ? `the Rift is here, ${at / 1000} s after the page` : 'the Rift never came');
+  await delay(3000);
+}
 const middle = (a) => a.toSorted((x, y) => x - y)[a.length >> 1];
 
 const shots = arg('--shots', ''), only = arg('--cases', ''), cases = Object.entries(CASES).filter(([name]) => !only || only.split(',').includes(name));
@@ -133,7 +143,7 @@ try {
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
-      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place]); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
+      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place]); await delay(4000); await settle(p, 30000); await here(p); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           for (let i = 0; i < Number(arg('--frames', '1')); i++) {

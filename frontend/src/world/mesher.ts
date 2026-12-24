@@ -26,6 +26,8 @@ export interface LandMesh {
   indices: Uint32Array;
   /** The indices before it draw what is on air joined to the sky, the rest the caves' (caveCull.ts). */
   surfaceIndexCount?: number;
+  /** And the indices from here on are solid and not drawn: blocks a model stands over (the Rift's island). */
+  drawnIndexCount?: number;
 }
 
 // 32-bit: the key needs 26 bits (8 type + 2 dir + 8 AO + 8 biome). It was 16-bit while the key was only

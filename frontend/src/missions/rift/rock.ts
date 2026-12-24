@@ -104,14 +104,20 @@ function hangs(x: number, z: number, r: number, R: number) {
   return deep;
 }
 
-export interface Island { top: THREE.BufferGeometry; under: THREE.BufferGeometry; green: THREE.BufferGeometry }
-/** The island in its own frame, `floor` at 0; the two of stone carry the cracks' picture seen from above. */
-export function island(): Island {
+// The island in its own frame, `floor` at 0, in three parts that are each made in a frame of their own (scene.tsx); the two of
+// stone carry the cracks' picture seen from above.
+export function islandTop() {
   const steps = [0, 0.12, 0.22, 0.32, 0.42, 0.52, 0.6, 0.68, 0.76, 0.83, 0.89, 0.94, 1, 1];
   const top = sheet(TURNS, steps.length - 1, (i, k) => {
     const a = bearing((i / TURNS) * Math.PI * 2), r = rim(a) * steps[k] - (k === steps.length - 2 ? 0.25 : 0); // flat to the very edge, or the blocks look out
     return [Math.sin(a) * r, k === steps.length - 1 ? -0.12 : PROUD, Math.cos(a) * r];
   });
+  const flat = top.getAttribute('position');
+  top.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: flat.count * 2 }, (_, q) => (q % 2 ? 0.5 - flat.getZ(q >> 1) / CRACKS_M : flat.getX(q >> 1) / CRACKS_M + 0.5)), 2));
+  top.computeVertexNormals();
+  return mossy(shaded(top, (x, _y, z) => 0.82 + 0.1 * lump(x * 0.8, z * 0.8)), (x, _y, z) => (Math.hypot(x, z) / RADIUS) * 1.25 - 0.95 + 0.55 * lump(x * 0.9, z * 0.9));
+}
+export function islandUnder() {
   // Broken basalt: columns round the edge, each standing out and ending as it broke, and spires where the hill's root was. The picture's
   // veins run on down the side and in under it, never drawn out along it.
   const uv: number[] = [];
@@ -131,14 +137,9 @@ export function island(): Island {
     return [x, -Math.max(hangs(x, z, r, body) + joint + 0.5 * lump(x * 1.3, z * 1.3), held(r), (1 - Math.min(1, into * 5)) * foot), z];
   });
   under.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const flat = top.getAttribute('position');
-  top.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: flat.count * 2 }, (_, q) => (q % 2 ? 0.5 - flat.getZ(q >> 1) / CRACKS_M : flat.getX(q >> 1) / CRACKS_M + 0.5)), 2));
-  top.computeVertexNormals();
-  mossy(shaded(top, (x, _y, z) => 0.82 + 0.1 * lump(x * 0.8, z * 0.8)), (x, _y, z) => (Math.hypot(x, z) / RADIUS) * 1.25 - 0.95 + 0.55 * lump(x * 0.9, z * 0.9));
   // Darker toward its root, and warm where its own light falls on it.
   const cut = toCreasedNormals(under, 0.55);
-  mossy(shaded(cut, (_x, y) => Math.max(0.55, 1 + y * 0.03), (y) => Math.min(0.3, Math.max(0, -y - 3) * 0.03)), (x, y, z) => 0.8 + y * 0.36 + 0.5 * lump(x, z));
-  return { top, under: cut, green: green() };
+  return mossy(shaded(cut, (_x, y) => Math.max(0.55, 1 + y * 0.03), (y) => Math.min(0.3, Math.max(0, -y - 3) * 0.03)), (x, y, z) => 0.8 + y * 0.36 + 0.5 * lump(x, z));
 }
 
 const DARK = new THREE.Color('#41631F'), FRESH = new THREE.Color('#9CCB3E'), DRY = new THREE.Color('#B9B45A'), WOOD = new THREE.Color('#5B4632'), LEAF = new THREE.Color('#6FA634');
@@ -209,8 +210,8 @@ function outward(a: number) {
   const b = round(a + 0.004, rim(a + 0.004), 0).sub(round(a - 0.004, rim(a - 0.004), 0));
   return Math.atan2(-b.z, b.x);
 }
-/** On the island's edge: grass that stands on it and falls over it, and roots that hang free under it. */
-function green() {
+/** On its edge: grass that stands on it and falls over it, and roots that hang free under it. */
+export function islandGreen() {
   const g = new Growth();
   for (let i = 0; i < 74; i++) {
     const a = ((i + dice(i + 20) * 0.9) / 74) * Math.PI * 2;
