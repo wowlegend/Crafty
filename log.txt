@@ -1,0 +1,14 @@
+ok   title (4 s played in 13 s) {} {"steps":117,"films":1}
+ok   first fight (42 s played in 31 s) {"weapon":"Mason's Maul","dug":0} {"steps":1286,"swings":40,"casts":10,"dodges":5,"heavies":1,"roars":2,"jumps":4,"metres":207}
+ok   first errand (65 s played in 2 s) {"level":4,"coins":66,"at":"13","left":16} {"steps":161,"metres":38}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (9 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":263,"jumps":1,"metres":35}
+ok   works (21 s played in 5 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":623,"metres":30}
+STOP watchtower (21 s played in 6 s) {} {"steps":638,"jumps":2,"metres":288}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-17.9,90.8,24.1],"health":"245/245","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (13 s played in 15 s) {"metres":29,"steps":62,"health":245} {"steps":391,"jumps":4,"metres":82}
+ok   powers (1355 s played in 35 s) {"casts":11,"lit":5,"blows":0,"grown":1,"greats":1,"burst":2,"felled":3} {"steps":4693,"swings":6,"casts":14,"dodges":1,"roars":1,"falls":1,"metres":115}
+       1339s put away for 20 minutes in a fight, and all stood as it was left
+       1364s fell: {"at":[-2.1,53,2.7],"health":"0/245","alive":false,"level":4,"coins":75,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.5 m","zombie 3.4 m","zombie 3.5 m","zombie 3.7 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.7 min, "watchtower" at the second try
