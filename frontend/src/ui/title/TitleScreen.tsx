@@ -84,7 +84,8 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
 
   const rests = useIdle(true, 30_000);
   // Said once, and not to somebody who has just opened the game for the first time: they have seen nothing of it to want a screen for.
-  const [offers] = useState(() => !!world && needsIcon() && !homeOffered());
+  // An icon keeps the address it was made at: from another of the game's, the way to its own comes first.
+  const [offers] = useState(() => !!world && needsIcon() && !strayed() && !homeOffered());
   const play = () => { if (offers) markHomeOffered(); onPlay(); };
 
   const list = useRef<HTMLElement>(null!);

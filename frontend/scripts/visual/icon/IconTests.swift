@@ -12,15 +12,16 @@ final class IconTests: XCTestCase {
     guard let out = env["OUT"] else { return }
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
   }
-  /// The first of the app's elements that carries one of these words, waited for.
+  /// The first of the app's elements that carries one of these words, waited for. One question at a time, and few of them: a
+  /// Safari that is busy with a page answers slowly, and one that does not answer for half a minute ends the test.
   func find(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6) -> XCUIElement? {
     let any = NSPredicate(format: "identifier IN %@ OR label IN %@", words, words), end = Date().addingTimeInterval(seconds)
     repeat {
-      for query in [app.buttons, app.cells, app.menuItems, app.otherElements, app.staticTexts] {
-        let found = query.matching(any).allElementsBoundByIndex.first { $0.exists && $0.isHittable }
-        if let found { return found }
+      for query in [app.buttons, app.cells, app.staticTexts, app.otherElements] {
+        let found = query.matching(any).firstMatch
+        if found.exists && found.isHittable { return found }
       }
-      usleep(300_000)
+      usleep(500_000)
     } while Date() < end
     return nil
   }
@@ -38,10 +39,14 @@ final class IconTests: XCTestCase {
 
   /// Adds the page at `address` to the home screen as it stands and opens its icon. `before` are the page's own buttons to press first.
   func addAndOpen(_ address: String, icon: String, before: [String], name: String) {
-    XCUIDevice.shared.system.open(URL(string: address)!)
-    _ = safari.wait(for: .runningForeground, timeout: 20)
-    sleep(UInt32(env["SETTLE"] ?? "6")!)
-    _ = press(safari, ["Continue", "Not Now", "Close"], 1)
+    // Safari's first start loses an address handed to it meanwhile, so a page that does not come is asked for again.
+    for time in 1...3 {
+      XCUIDevice.shared.system.open(URL(string: address)!)
+      _ = safari.wait(for: .runningForeground, timeout: 30)
+      sleep(UInt32(env["SETTLE"] ?? "6")!)
+      if before.isEmpty || find(safari, [before[0]], 40) != nil { break }
+      say("AGAIN \(name) \(time)")
+    }
     shot("\(name)-1-page")
     for button in before { if !press(safari, [button], 30) { return lost("page-\(button)", safari) }; sleep(2); shot("\(name)-2-\(button.prefix(12))") }
     if !press(safari, ["ShareButton", "Share"], 4) {
@@ -72,10 +77,6 @@ final class IconTests: XCTestCase {
 
   func testIcons() {
     continueAfterFailure = true
-    // Its first start is slow, and loses an address handed to it meanwhile.
-    safari.launch()
-    _ = safari.wait(for: .runningForeground, timeout: 60)
-    sleep(10)
     // name|icon|address|button;button
     for line in (env["CASES"] ?? "").split(separator: "\n") {
       let part = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
