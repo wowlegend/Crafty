@@ -19,6 +19,7 @@ import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
 import { goalOf } from '../game/road.ts';
+import { roadLine } from '../world/roadLine.ts';
 import { inSession, leadsWorld, worldHears } from '../net/role.ts';
 import type { Flat } from '../types/place.ts';
 import { chestInReach } from '../game/chestBoard.ts';
@@ -105,7 +106,7 @@ export function nearestVillager(x: number, z: number): Mob | null {
 type Told = 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish';
 /**
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
- * gives a hint, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
+ * says what to do next, as the screen does, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
  * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
  * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest) | 'ship' (her wheel, taken or let go, or aboard) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
  * beat, night/questSpineRun.js) | 'fish' (water in reach, or a line already in it) | null (nothing near).
@@ -151,7 +152,9 @@ export function talkToNearest(store: GameState): Told | null {
     return 'heal';
   }
   if (villager.role === 'guide') {
-    store.addNotification?.('notice.guideHint', 'quest', { vars: { who }, each: true });
+    const goal = goalOf(store);
+    if (goal === 'free') store.addNotification?.('notice.guideThanks', 'quest', { vars: { who }, each: true });
+    else store.addNotification?.('notice.guideHint', 'quest', { vars: { who, line: { key: roadLine(store) ?? (goal ? 'path.fire' : 'notice.tip.goal') } }, each: true });
     return 'hint';
   }
   store.setShowTradingInterface(true);

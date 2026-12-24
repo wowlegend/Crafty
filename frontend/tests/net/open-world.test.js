@@ -95,7 +95,7 @@ it('strangers come and go with no word of each', async () => {
 describe('what this world has no answer for', () => {
   it('is neither offered nor pointed at', async () => {
     const { ann } = w, { nearestShrine } = await ann.page.load('/src/world/shrines.ts'), { actNear } = await ann.page.load('/src/input/talk.ts');
-    const { followed } = await ann.page.load('/src/ui/following.ts'), { roadLine } = await ann.page.load('/src/ui/hud/RoadLine.tsx'), { LED_ACTS } = await ann.page.load('/src/net/shared.ts');
+    const { followed } = await ann.page.load('/src/ui/following.ts'), { roadLine } = await ann.page.load('/src/world/roadLine.ts'), { LED_ACTS } = await ann.page.load('/src/net/shared.ts');
     const at = nearestShrine(80, 80, 40, () => false);
     ann.go({ x: at.worldX + 1, z: at.worldZ });
     ann.store.setState({ questSpine: { index: 3 }, coach: null });

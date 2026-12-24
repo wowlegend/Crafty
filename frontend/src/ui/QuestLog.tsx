@@ -5,9 +5,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { useT, type Line, type Say } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { questTitle, questDescription } from '../game/questText.js';
-import { mended, PIECES, STORY } from '../game/story.ts';
-import { goalOf, settled, stepDone } from '../game/road.ts';
-import { RingGlyph, roadLine } from './hud/RoadLine.tsx';
+import { mended, PIECES, stepDone, STORY } from '../game/story.ts';
+import { begun, goalOf, ground } from '../game/road.ts';
+import { roadLine } from '../world/roadLine.ts';
+import { RingGlyph } from './hud/RoadLine.tsx';
 import { missionRuns } from '../missions/live.ts';
 import { worldHears } from '../net/role.ts';
 import { Icon } from './primitives/index.ts';
@@ -20,23 +21,24 @@ const said = (t: Say, key: string, authored: string | null = null) => { const s 
 /** The step they are on opens in sight, however many are behind it. */
 const intoView = (row: HTMLElement | null) => { row?.scrollIntoView?.({ block: 'center' }); };
 
-/** The road through the game (game/road.ts), step by step: what is behind the player, what is to do now and why, and what lies ahead. A
- *  place nobody has told them of yet is only another broken place. */
+/** The road through the game (game/road.ts), step by step: what is behind the player, what is to do now and why, and what lies ahead. The
+ *  step that is lit is the one the screen's own line names (ui/hud/Way.tsx). A place nobody has told them of yet is only another broken place. */
 function Path() {
   const t = useT();
-  const game = useGameStore(useShallow(({ questSpine, missions, bossTier, bossDefeated, gameWon, hearthLit, coach, isDay, hearthFlame, dawnRush, playerPosition, spineViews, missionViews }) => ({ questSpine, missions, bossTier, bossDefeated, gameWon, hearthLit, coach, isDay, hearthFlame, dawnRush, playerPosition, spineViews, missionViews })));
+  const game = useGameStore(useShallow(({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, siege, playerPosition, spineViews, missionViews }) => ({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, siege, playerPosition, spineViews, missionViews })));
   if (!game.spineViews || !game.missionViews) return null; // its words come with the night's chunk and the missions'
-  const goal = goalOf(game), lit = game.hearthLit !== false, held = settled(game), now = roadLine(game);
+  const goal = goalOf(game), here = ground(game), lit = game.hearthLit !== false, held = begun(game), now = roadLine(game);
   if (held && !worldHears('missions')) return <p className="menu-key">{t('mission.sleeps')}</p>;
   const steps: { id: string; done: boolean; name: Line; why?: Line; goal?: Line | null }[] = [
     { id: 'fire', done: lit, name: 'path.fire', why: 'path.fire.why' },
     { id: 'night', done: held, name: 'path.night', why: 'path.night.why', goal: now },
     ...STORY.map((id) => {
       const r = game.missions?.[id], known = id === 'dragon' || !!(r?.heard || r?.seen || r?.done);
-      return { id, done: stepDone(game, id), name: (id === 'dragon' ? 'path.dragon' : known ? `mission.${id}.title` : 'path.later') as Line, why: known ? `path.${id}.why` as Line : undefined, goal: missionRuns()?.[id]?.goal?.() ?? now };
+      const own = id === here || (id === goal && r?.seen); // its own next step tells where it is: only to who is there or has been
+      return { id, done: stepDone(game, id), name: (id === 'dragon' ? 'path.dragon' : known ? `mission.${id}.title` : 'path.later') as Line, why: known ? `path.${id}.why` as Line : undefined, goal: (own && missionRuns()?.[id]?.goal?.()) || now };
     }),
   ];
-  const at = steps.find((s) => !s.done)?.id;
+  const at = here ?? steps.find((s) => !s.done)?.id;
   return (
     <section data-testid="quest-story">
       <Heading note={<span className="path-ring"><RingGlyph size={26} />{mended(game.missions)}/{PIECES.length}</span>}>{t('quests.story')}</Heading>
@@ -50,7 +52,7 @@ function Path() {
           </li>
         ))}
       </ol>
-      {!at && <p className="story-now">{t('path.end')}</p>}
+      {!at && (goal === 'free' || now) && <p className="story-now">{t(goal === 'free' ? 'path.end' : now!)}</p>}
     </section>
   );
 }

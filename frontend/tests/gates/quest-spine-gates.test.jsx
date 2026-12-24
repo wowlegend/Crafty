@@ -14,6 +14,11 @@ import { STORY_STRINGS } from '../../src/night/storyWords.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { makeTales } from '../../src/missions/secrets/tales.ts';
 import { seedClimate } from '../../src/world/climate.ts';
+import { goalOf, settled } from '../../src/game/road.ts';
+import { notificationText } from '../../src/ui/notifications.ts';
+import { TOLD } from '../_support/told.ts';
+import beforeTheCut from '../saves/2026-10-28-before-the-cut.json';
+import cubeLand from '../saves/2026-12-13-cube-land.json';
 
 // How the story begins, over the real store, the real talk router with villagers in the ECS and the real event bus: Old Pike hands
 // over the fire, Mara a shield, and the first dawn sends the player to the ring. In the running game: tests/e2e/quest-spine.spec.js.
@@ -70,10 +75,47 @@ it('a fire that went out is not praised, and a night already behind them needs n
   expect([S().questSpine, S().missionCard.id]).toEqual([{ index: 3 }, 'story.dawn']);
 });
 
+it('a night behind them brings what it brings, though Pike or Mara still waits: at the next dawn, and in a save from before there was a story', () => {
+  expect(settled(S())).toBe(false);
+  busEmit(EVENTS.dawn, 1, 0);
+  expect([settled(S()), goalOf(S()), S().missionCard]).toEqual([true, 'pike', null]);
+  for (const save of [beforeTheCut, cubeLand]) {
+    act(() => S().loadWorldData(save));
+    expect([S().nightCount, settled(S()), goalOf(S())]).toEqual([3, true, 'shield']);
+  }
+});
+
+it('whoever mended a place before Mara or the night, and closed the page, is still given what both give', () => {
+  const again = (index, more) => { const save = buildSaveData({ ...S(), questSpine: { index }, missions: { bell: { seen: true, done: true } }, ...more }, { position: { x: 0, y: 20, z: 0 } }); act(() => S().loadWorldData(save)); };
+  again(1);
+  talkTo('smith');
+  expect(S().equipment.offhand).toBe('Wooden Shield');
+  again(2, { nightCount: 1, gameTime: 1000, isDay: false });
+  busEmit(EVENTS.dawn, 1, 0);
+  expect(S().missionCard?.id).toBe('story.dawn');
+  // In a world from before the story the bell was no part of it, and nothing waits for Mara.
+  again(1, { questSpine: { index: 1, accepted: true, done: false } });
+  expect(goalOf(S())).toBe('home');
+});
+
 it('nobody hands over a fire that is out', () => {
   useGameStore.setState({ hearthLit: false });
   expect(talkTo('guide')).not.toBe('spine');
   expect(S().questSpine).toEqual({ index: 0 });
+});
+
+it('Old Pike says what the screen says to do now, and thanks whoever has mended the ring', () => {
+  const says = (more) => {
+    useGameStore.setState({ questSpine: { index: 3 }, missions: {}, ...more });
+    S().addNotification.mockClear();
+    expect(talkTo('guide')).toBe('hint');
+    const [[key, , { vars }]] = S().addNotification.mock.calls;
+    return notificationText({ key, vars });
+  };
+  expect(says({ questSpine: { index: 2 } })).toMatch(/^Old Pike: Get ready: at night/);
+  expect(says({ missions: { bell: { heard: true } } })).toMatch(/: Find the Sunken Bell$/);
+  expect(says({ missions: { bell: { done: true } } })).toMatch(/: Go home and see the ring rise$/);
+  expect(says(TOLD)).toMatch(/Thank you, keeper/);
 });
 
 it('a story of Pike\'s own is told, and ended, where it stands', () => {
@@ -104,8 +146,13 @@ describe('the save', () => {
   });
 });
 
-it('the card says who speaks, what they say and what is next', () => {
+it('the card says who speaks, what they say and what is next, as it is', () => {
   talkTo('guide');
   render(<SpineCard />);
-  expect(screen.getByTestId('spine-card').textContent).toMatch(/Old Pike the Warden.*You are its keeper.*Next: Mara/);
+  const card = () => screen.getByTestId('spine-card').textContent;
+  expect(card()).toMatch(/Old Pike the Warden.*You are its keeper.*Next: Mara/);
+  const mara = (more) => { act(() => { useGameStore.setState({ questSpine: { index: 1 }, nightCount: 0, isDay: true, ...more }); talkTo('smith'); }); return card().split('better.')[1]; };
+  expect(mara()).toBe('You wear the Wooden Shield.Next: get to the fire before dark.');
+  expect(mara({ isDay: false })).toMatch(/Next: keep them off the fire until dawn/);
+  expect(mara({ equipment: { ...S().equipment, offhand: 'Iron Shield' }, nightCount: 3 }), 'a night already held').toBe('The Wooden Shield is in your bag.');
 });

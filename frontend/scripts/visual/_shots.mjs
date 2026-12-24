@@ -8,7 +8,7 @@
 //   ready     runs in the page before the film, with { S, store, use, clock, step }: what stands in the picture
 //   wait      ms of real time for what `ready` put there to load, `each` keeping its place
 //   begin     runs in the page as the film starts
-//   each      runs in the page before every frame, with { t, ms, ...the same }
+//   each      runs in the page before every frame, with { t, ms, ...the same }; `window.__film.over = true` ends it sooner
 //   loop      the seconds its end is laid over its beginning, so it comes round with no cut (0: it does not)
 
 const TAU = Math.PI * 2;
@@ -117,11 +117,11 @@ const sailing = ({ ms }) => {
   h.x = x - Math.sin(yaw) * run; h.z = z - Math.cos(yaw) * run; h.yaw = yaw;
   h.vx = -Math.sin(yaw) * 7.5; h.vz = -Math.cos(yaw) * 7.5; h.set = window.__sails.fill = 1;
 };
-/** The treasure island, whose hill is a giant asleep: it wakes as the film starts. */
+/** The treasure island, whose hill is a giant asleep, last in the story: it wakes as the film starts. */
 const island = async ({ store, S, use, clock }) => {
   const { missionRuns } = await use('/src/missions/live.ts');
   while (!missionRuns().giant?.site?.()) await clock.step(50);
-  store.setState({ missions: { ...S().missions, maps: { ...S().missions?.maps, done: true }, giant: { heard: true, seen: true, woke: true } } });
+  store.setState({ bossTier: 1, missions: { ...S().missions, ...Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps'].map((id) => [id, { ...S().missions?.[id], done: true }])), giant: { heard: true, seen: true, woke: true } } });
   const { x, z, floor } = missionRuns().giant.site();
   return { x, y: floor, z, yaw: 0 };
 };
@@ -233,12 +233,79 @@ const dueller = ({ S, ms }) => {
     F.up = ms + (F.long ? 620 : 60);
   }
 };
+/** The mine nearest home, as a player finds it: up the hillside and in, ore struck from the gallery's walls, the giant woken, beaten, and its vein mined. */
+const mine = async ({ S, store, use, clock }) => {
+  const [{ homeCaves }, { climateNoise, surfaceBlockAt }, { loadedOre }, { setIntent, setActive }, { mobsQuery, ecs }, { makeBot }] = await Promise.all(['/src/world/caves/where.ts', '/src/world/climate.ts', '/src/world/caves/loadedOre.ts', '/src/input/inputState.ts', '/src/ecs/world.ts', '/scripts/play/_bot.js'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 4, equipment: { ...s.equipment, weapon: 'Iron Sword' }, maxHealth: 240, playerHealth: 240, mana: s.maxMana }));
+  const cave = homeCaves(climateNoise())[0], rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
+  const x = cave.nodes[0].x - cave.into.x * 13, z = cave.nodes[0].z - cave.into.z * 13, y = surfaceBlockAt(x, z).groundY + 2;
+  cam.rotation.order = 'YXZ';
+  const at = () => rb.translation();
+  const M = window.__mine = {
+    cave, setIntent, setActive, ms: 0, i: 0, does: 'in', since: 0, next: 0, down: false,
+    bot: makeBot({ skill: 'skilled', seed: 3, tune: { aimDeg: 1, turn: 320, cast: 0.5, great: 0.4, roam: 0.6 } }),
+    guard: () => [...mobsQuery.entities].find((e) => e.missionCave === cave.id && e.missionOre && e.health > 0 && !e.dyingUntil),
+    look: (p, dt, quick) => {
+      const b = at(), dx = p.x - b.x, dz = p.z - b.z, off = Math.atan2(-dx, -dz) - cam.rotation.y, way = Math.atan2(Math.sin(off), Math.cos(off)), k = 1 - Math.exp(-quick * dt);
+      cam.rotation.y += way * k; cam.rotation.x += (Math.atan2(p.y - b.y - 0.67, Math.hypot(dx, dz)) - cam.rotation.x) * k;
+      return Math.abs(way);
+    },
+    /** The nearest lump of ore to `p` a sword reaches from the floor, within `far` metres. */
+    ore: (p, far) => {
+      let best = null;
+      for (const [key, seats] of loadedOre.chunks) for (let [cx, cz] = key.split('_').map(Number), o = 0; o < seats.length; o += 9) {
+        const q = { x: cx * 16 + seats[o] + seats[o + 3] * 0.3, y: seats[o + 1] + seats[o + 4] * 0.3, z: cz * 16 + seats[o + 2] + seats[o + 5] * 0.3 }, d = Math.hypot(q.x - p.x, q.z - p.z), up = q.y - at().y;
+        if (d < far && up < 2.4 && up > -1.4) { far = d; best = q; }
+      }
+      return best;
+    },
+  };
+  M.bot.mind.sight = 17;
+  for (let i = 0; i < 400; i++) { rb.setTranslation({ x, y, z }, true); rb.setLinvel({ x: 0, y: 0, z: 0 }, true); await clock.step(33); }
+  M.look({ x: cave.mouth.x, y: cave.mouth.y + 1.2, z: cave.mouth.z }, 1, 50);
+  window.__film.told = () => `the vein was won at ${M.over ?? 'no time'}`;
+};
+const mining = ({ S, ms }) => {
+  const M = window.__mine, { cave: c, setIntent } = M, dt = Math.max(0, ms - M.ms) / 1000, b = S().playerRigidBodyRef.current.translation(), far = (p) => Math.hypot(p.x - b.x, p.z - b.z), s = S();
+  M.ms = ms;
+  if (ms < 1) return;
+  const lift = () => { if (M.down) s.releasePrimary('mouse'); M.down = false; }, rest = () => { M.bot.release(); s.releasePrimary('mouse'); M.down = false; };
+  const go = (does) => { lift(); for (const k of ['moveF', 'moveB', 'moveL', 'moveR', 'dodge', 'jump']) setIntent(k, false); M.does = does; M.since = ms; };
+  const strike = (o) => {
+    setIntent('moveF', !!o && far(o) > 2.15);
+    if (o) M.look(o, dt, 3);
+    if (M.down && ms > M.next) { lift(); M.next = ms + 400; } else if (!M.down && ms > M.next && o && far(o) < 2.7) { s.pressPrimary(0, 'mouse'); M.down = true; M.next = ms + 60; }
+  };
+  const guard = M.guard();
+  M.setActive(true);
+  if (s.showCrates) s.setShowCrates(false);
+  if (M.does === 'in') {
+    if (guard && !guard.missionSleeps) return go('woken');
+    if (!s.missionShot && M.i < c.hall && M.bot.targets().some((t) => !t.e.missionSleeps && t.d < 9)) { M.bot.tick(performance.now(), dt); M.fought = true; return; }
+    if (M.fought) { M.fought = false; rest(); }
+    const n = c.nodes[M.i], on = c.nodes[Math.min(M.i + 1, c.hall)], d = far(n), w = Math.max(0, Math.min(0.5, 1 - d / 5));
+    if (d < 2.8) { if (M.i === c.gallery && !M.struck) { M.struck = true; return go('ore'); } M.i = Math.min(M.i + 1, c.hall); }
+    setIntent('moveF', M.look({ x: n.x * (1 - w) + on.x * w, y: Math.min(n.y, on.y) + 1.3, z: n.z * (1 - w) + on.z * w }, dt, 5) < 1.2);
+  } else if (M.does === 'ore') {
+    strike(M.ore(c.nodes[c.gallery], 9));
+    if (ms - M.since > 4600) { M.i = c.gallery + 1; go('in'); }
+  } else if (M.does === 'woken') { if (!s.missionShot && ms - M.since > 300) go('fight'); } else if (M.does === 'fight') {
+    if (guard) M.bot.tick(performance.now(), dt); else { rest(); go('won'); }
+  } else if (M.does === 'won') { if (ms - M.since > 1900) go('heart'); } else {
+    const o = M.ore(b, 14);
+    strike(o);
+    if (!o) M.over ??= ms;
+    if (ms > (M.over ?? M.since + 7000) + 1200) window.__film.over = true;
+  }
+};
 const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 export const SHOTS = {
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
+  mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
   ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 5, loop: 0.8, where: atSea, each: sailing, wait: 1500,

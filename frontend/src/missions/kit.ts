@@ -10,8 +10,8 @@ import { toLocal, toWorld } from './sites.ts';
 import { act as request, inSession, leadsWorld, onAct, type Actor } from '../net/role.ts';
 import { me } from '../net/players.js';
 import { withPrizes } from '../travel/gear.ts';
-import { dragonFell, dueIn, pieceWaits } from '../game/story.ts';
-import { settled } from '../game/road.ts';
+import { dueIn, pieceWaits, type Step } from '../game/story.ts';
+import { begun } from '../game/road.ts';
 import { missionRuns, rematches } from './live.ts';
 import { announce, makeEar } from './calls.ts';
 import { FIRST_STUCK_MS, makeGuide, STUCK_MS } from './guide.ts';
@@ -22,6 +22,8 @@ import type { Line } from '../i18n/i18n.ts';
 const REACH_M = 75;
 /** The longest the next place is held back for a player who does not go home, ms. */
 const LONG_MS = 90000;
+
+const built = (step: Step) => step === 'dragon' || step in missionRuns();
 
 /** A mission's rules, pure (missions/<id>/rules.ts). An event it has not heard of leaves the record as it is. */
 interface Rules<Story, Event extends string> {
@@ -35,7 +37,7 @@ interface Rules<Story, Event extends string> {
   reaches?(by: Actor, event: Event): boolean;
 }
 /** What it reads of the store and asks of it. */
-type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'missionCard' | 'spineCard' | 'questSpine' | 'travelGear' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
+type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'missionCard' | 'spineCard' | 'questSpine' | 'travelGear' | 'bossTier' | 'bossDefeated' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
 /** A film's cut (missions/shot.ts) with its places in the site's frame. */
 export type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
 export interface Reward { xp?: number; coins?: number; item?: ItemName }
@@ -71,12 +73,12 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     near(p: Flat, m: number) { const s = site(); return !!s && Math.hypot(p.x - s.x, p.z - s.z) < m; },
     here: () => getState().missionHere === id,
     /** Whether the story has come to this mission: everything told before it is done (game/story.ts). */
-    due: () => dueIn(id, { ...getState().missions, dragon: { done: dragonFell(getState()) } }, [...Object.keys(missionRuns()), 'dragon']),
+    due: () => dueIn(id, getState(), built),
     /** Asked each tick: once this mission is `due` and `ms` have passed, its record hears of it, in a quiet moment. The first night
      *  comes before them all, and the piece just won is seen rising first, or left waiting LONG_MS. */
     hearOfIt(ms = 7000, due?: () => boolean): void {
       const s = getState();
-      if (told().heard || !leadsWorld() || !settled(s) || s.missionCard || s.spineCard) return; // one thing told at a time
+      if (told().heard || !leadsWorld() || !begun(s) || s.missionCard || s.spineCard) return; // one thing told at a time
       if (!pieceWaits(getState().missions)) unseen = null; else if (kit.due() && now() - (unseen ??= now()) < LONG_MS) return;
       if (ear.ready((due ?? kit.due)(), ms)) kit.ask('heard' as Event);
     },
