@@ -137,7 +137,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   useEffect(() => onThud(({ at, weight, wall, loud, rolls, hot }) => {
     const earth = earthAt(at.x, at.z);
     fx.thud(at, weight, wall, earth);
-    if (rolls) fx.shock(at, rolls, (x, z) => { const f = groundAt(x, z, at.y + 0.8) ?? at.y; return Math.abs(f - at.y) < 2 ? f : at.y; }, hot, earth);
+    if (rolls) fx.shock(at, rolls, (x, z) => { const f = groundAt(x, z, at.y + 0.8); return f !== null && Math.abs(f - at.y) < 2 ? f : null; }, hot, earth);
     const { me } = playerFight, near = Math.max(0, 1 - Math.hypot(at.x - me.x, at.z - me.z) / 9), force = Math.max(1, Math.min(5, Math.round(1.4 + weight * 1.3))) as 1 | 2 | 3 | 4 | 5;
     if (loud) { if (wall) fightLine.hear?.wall(force, [at.x, at.y, at.z]); else fightLine.hear?.fall(force, [at.x, at.y, at.z]); }
     if (near && weight > 0.7) playerFight.shake.quake(0.3 * weight * near);

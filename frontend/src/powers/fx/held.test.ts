@@ -65,3 +65,13 @@ it('is thin where the blade turned back, and whole from a blade that is still or
   expect(Math.min(...thick(() => 0))).toBe(1);
   expect(Math.min(...thick((s) => s * 15))).toBeGreaterThan(0.95);
 });
+
+it('gives the card a number for every corner from its first frame on', () => {
+  // One that is no number spreads from the flame to the whole picture (the glow blurs it), and the screen flashes black.
+  const stream = Object.assign(makeStream(looks), { from: 0.1, to: 1.1, rises: 0.3 }), hand = new THREE.Group();
+  const numbers = () => { stream.burn(hand, DT); for (const name of ['position', 'aWay']) expect(stream.mesh.geometry.getAttribute(name).array.every(Number.isFinite), name).toBe(true); };
+  numbers();
+  for (let i = 0; i < 12; i++) numbers(); // held quite still
+  hand.position.set(300, 0, 0); // carried off by a door
+  numbers();
+});
