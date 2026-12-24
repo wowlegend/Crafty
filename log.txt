@@ -1,0 +1,6 @@
+ok   title (1 s played in 6 s) {} {"steps":16}
+  ... anything goes, 45 s: 2013 steps, {"at":[353.7,53,-209.5],"health":"285/285","alive":true,"level":7,"coins":1487,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5790 steps, {"at":[291.9,55.1,-200.7],"health":"247/320","alive":true,"level":7,"coins":1491,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":["showPowers"]}
+ok   anything goes (219 s played in 103 s) {"where":"shrine","acts":373,"buttons":105,"panels":"Settings Powers BuildingTools Inventory Achievements FieldGuide QuestLog Controls Credits WorldManager","falls":0} {"steps":6636,"swings":8,"casts":2,"dodges":1,"roars":1,"metres":903}
+       21s presses anything at shrine
+ok   save and reload (21 s played in 29 s) {"moved":0} {}
