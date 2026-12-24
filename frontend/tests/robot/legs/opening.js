@@ -41,6 +41,8 @@ export const firstFight = {
         break;
       }
       const box = [...eyes().loot.entities].find((e) => e.item === CRATE);
+      // On a cottage's roof, with the crate at the foot of its wall: down again, as anyone would.
+      if (box && body().feet > box.position.y + 2) await p.walk(HEARTH, { within: 5, limit: 30, what: 'the way down from the roof' });
       if (box) await p.walk(() => ([...eyes().loot.entities].includes(box) ? box.position : body()), { within: 0.5, limit: 40, what: 'the crate' });
       await p.seconds(1);
     }
