@@ -1,0 +1,7 @@
+ok   title (1 s played in 1 s) {} {"steps":16}
+  ... anything goes, 45 s: 5753 steps, {"at":[94.2,44.8,379.3],"health":"330/330","alive":true,"level":8,"coins":1483,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":[],"panel":[]}
+ok   anything goes (279 s played in 58 s) {"where":"pup","acts":377,"buttons":73,"panels":"Settings Powers Inventory BuildingTools Controls Achievements QuestLog FieldGuide WorldManager Credits","falls":0} {"steps":8463,"swings":1,"casts":3,"jumps":7,"metres":1289}
+       60s presses anything at pup
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+
+robot (keys, dice 834): 3 of 3 legs, 5 min of play in 1.1 min

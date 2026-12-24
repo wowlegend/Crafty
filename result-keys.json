@@ -1,0 +1,60 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 834,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 1.1890999999999767,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "pup",
+    "acts": 377,
+    "buttons": 73,
+    "panels": "Settings Powers Inventory BuildingTools Controls Achievements QuestLog FieldGuide WorldManager Credits",
+    "falls": 0
+   },
+   "game": 279.279,
+   "real": 58.178400000000025,
+   "did": {
+    "steps": 8463,
+    "swings": 1,
+    "casts": 3,
+    "jumps": 7,
+    "metres": 1289
+   },
+   "said": [
+    "60s presses anything at pup"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 7.862,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}
