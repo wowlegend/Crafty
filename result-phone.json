@@ -1,0 +1,115 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 2.145,
+   "real": 6.917200000000186,
+   "did": {
+    "steps": 65,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 30.756,
+   "real": 34.797899999999906,
+   "did": {
+    "steps": 932,
+    "swings": 24,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 174
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 8,
+      "run": {
+       "page": 380,
+       "card": 882,
+       "cardMost": 882,
+       "models": 69
+      },
+      "dawn": {
+       "page": 377,
+       "card": 876,
+       "cardMost": 882,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 389,
+       "card": 909,
+       "cardMost": 909,
+       "models": 73
+      },
+      "dawn": {
+       "page": 388,
+       "card": 904,
+       "cardMost": 909,
+       "models": 73
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 392,
+       "card": 931,
+       "cardMost": 931,
+       "models": 75
+      },
+      "dawn": {
+       "page": 394,
+       "card": 958,
+       "cardMost": 958,
+       "models": 75
+      }
+     }
+    ],
+    "most": 958,
+    "mobs": 16
+   },
+   "game": 899.151,
+   "real": 357.6061000000001,
+   "did": {
+    "steps": 27247,
+    "swings": 329,
+    "casts": 80,
+    "dodges": 65,
+    "heavies": 7,
+    "roars": 8,
+    "jumps": 79,
+    "metres": 6345
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
