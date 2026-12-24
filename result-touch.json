@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1343,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 20.46,
+   "real": 12.3525,
+   "did": {
+    "steps": 620,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 46.794,
+   "real": 8.980600000000006,
+   "did": {
+    "steps": 1418,
+    "swings": 44,
+    "casts": 10,
+    "dodges": 9,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 83
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 392,
+    "buttons": 82,
+    "panels": "Inventory Settings BuildingTools FieldGuide Controls QuestLog Powers Credits Achievements WorldManager",
+    "falls": 0
+   },
+   "game": 243.47399999999996,
+   "real": 30.665399999999995,
+   "did": {
+    "steps": 7378,
+    "metres": 367
+   },
+   "said": [
+    "86s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 9.197,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

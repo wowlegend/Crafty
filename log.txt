@@ -1,0 +1,7 @@
+ok   title (20 s played in 12 s) {} {"steps":620,"films":1}
+ok   first fight (47 s played in 9 s) {"weapon":"Militia Sword","dug":0} {"steps":1418,"swings":44,"casts":10,"dodges":9,"roars":1,"jumps":4,"metres":83}
+ok   anything goes (243 s played in 31 s) {"where":"home","acts":392,"buttons":82,"panels":"Inventory Settings BuildingTools FieldGuide Controls QuestLog Powers Credits Achievements WorldManager","falls":0} {"steps":7378,"metres":367}
+       86s presses anything at home
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 1343): 4 of 4 legs, 6 min of play in 1.0 min
