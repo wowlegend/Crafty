@@ -1,0 +1,26 @@
+ok   title (1 s played in 4 s) {} {"steps":24}
+ok   death (3 s played in 4 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":4} {"steps":102,"falls":1,"metres":5}
+       7s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (59 s played in 26 s) {"metres":28,"level":7} {"steps":1803,"swings":6,"casts":3,"dodges":2,"roars":1,"jumps":2,"metres":223}
+  ... bell, 45 s: 5401 steps, {"at":[152.5,41,56.7],"health":"325/325","alive":true,"level":7,"coins":1485,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.toll","local":[-0.3,10.1,-13.5],"record":{"tide":2,"heard":true,"seen":true,"low":true,"power":true,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   bell (1317 s played in 59 s) {"walked":183,"level":8,"picks":2,"falls":1} {"steps":3539,"swings":5,"casts":2,"dodges":1,"heavies":1,"jumps":10,"metres":451}
+       110s walked 183 m to the bell
+       1348s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (53 s played in 34 s) {"walked":168,"level":8,"falls":1} {"steps":1619,"swings":6,"casts":4,"dodges":1,"jumps":5,"metres":329}
+       1442s walked 168 m to the mirror
+  ... pup, 45 s: 11141 steps, {"at":[85.8,55.5,267.5],"health":"275/365","alive":true,"level":9,"coins":1981,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":[],"panel":[]}
+  ... pup, 90 s: 14073 steps, {"at":[7.1,51.9,34.6],"health":"365/365","alive":true,"level":9,"coins":2002,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":"mission.pup.go.home","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   pup (183 s played in 92 s) {"metres":383,"rode":458,"rodeFor":35} {"steps":5535,"swings":105,"casts":29,"dodges":23,"heavies":2,"roars":1,"jumps":20,"metres":1479}
+       1489s a blow dug the ground, at a zombie 3.4 m off, -0.2 m up, with 606 left
+STOP tower (60 s played in 29 s) {} {"steps":1825,"swings":1,"casts":2,"dodges":1,"roars":1,"jumps":7,"metres":490}
+       1728s walked 400 m to the tower
+::warning title=The robot stopped at "tower" the first time (touch)::no way down the attic's hole: {"copy":"down","x":-3.737579345703125,"n":36.87009963989258,"z":2.6136474609375} | {"at":[-157.3,43.8,385.4],"health":"365/365","alive":true,"level":9,"coins":2254,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":"mission.tower.go.drop","local":[-3.7,-15.1,2.6],"record":{"heard":true,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":1,"from":"up"},"foes":[],"panel":[]}
+  ... tower, 45 s: 2382 steps, {"at":[-163.2,80,387],"health":"365/365","alive":true,"level":9,"coins":2210,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":"mission.tower.go.stone3","local":[2.2,21.1,1],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":4,"iz":4},"turns":4,"from":"down"},"foes":[],"panel":[]}
+ok   tower (119 s played in 65 s) {"walked":400,"level":10,"falls":0} {"steps":3614,"swings":7,"casts":2,"heavies":1,"jumps":12,"metres":658}
+       52s walked 400 m to the tower
+  ... dragon, 45 s: 6783 steps, {"at":[717.6,47.4,723.9],"health":"385/385","alive":true,"level":10,"coins":2527,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":["dragon 1.7 m"],"panel":[]}
+ok   dragon (119 s played in 59 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3595,"swings":44,"casts":14,"dodges":5,"heavies":2,"roars":1,"jumps":3,"metres":1168}
+       157s a skitterling stands in a wall at -66.3, 448.3: came from -66.3, 448.3, no act 
+ok   save and reload (21 s played in 22 s) {"moved":0} {}
+
+robot (touch, dice 820): 9 of 9 legs, 31 min of play in 6.1 min, "tower" at the second try
