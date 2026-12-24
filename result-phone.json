@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.348100000000035,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 57.882,
+   "real": 33.221100000000035,
+   "did": {
+    "steps": 1754,
+    "swings": 26,
+    "casts": 8,
+    "dodges": 3,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 159
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 9,
+      "crowd": 11,
+      "run": {
+       "page": 324,
+       "card": 636,
+       "cardMost": 636,
+       "models": 67
+      },
+      "dawn": {
+       "page": 322,
+       "card": 646,
+       "cardMost": 646,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 323,
+       "card": 674,
+       "cardMost": 674,
+       "models": 72
+      },
+      "dawn": {
+       "page": 330,
+       "card": 667,
+       "cardMost": 674,
+       "models": 72
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 6,
+      "run": {
+       "page": 332,
+       "card": 678,
+       "cardMost": 678,
+       "models": 73
+      },
+      "dawn": {
+       "page": 332,
+       "card": 670,
+       "cardMost": 678,
+       "models": 73
+      }
+     }
+    ],
+    "most": 678,
+    "mobs": 15
+   },
+   "game": 1203.246,
+   "real": 331.751,
+   "did": {
+    "steps": 36462,
+    "swings": 441,
+    "casts": 105,
+    "dodges": 110,
+    "heavies": 6,
+    "roars": 11,
+    "jumps": 109,
+    "metres": 6993
+   },
+   "said": [
+    "299s a blow dug the ground, at a zombie 4.0 m off, 3.9 m up, with 297 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
