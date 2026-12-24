@@ -1,0 +1,17 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+  ... first night, 45 s: 625 steps, {"at":[4.1,52.9,4],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 2344 steps, {"at":[4.1,52.9,4],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 135 s: 3940 steps, {"at":[-9.7,53.8,-8.1],"health":"231/245","alive":true,"level":4,"coins":76,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["emberhusk 12.8 m","zombie 15.5 m","zombie 15.7 m"],"panel":[]}
+  ... first night, 180 s: 5139 steps, {"at":[-5.6,53.5,-14],"health":"186/265","alive":true,"level":5,"coins":189,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 4.7 m","zombie 7.8 m","zombie 8 m","emberhusk 8.5 m"],"panel":[]}
+  ... first night, 225 s: 7703 steps, {"at":[1.6,53,1.6],"health":"285/285","alive":true,"level":6,"coins":211,"day":true,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 270 s: 14227 steps, {"at":[7.7,52.8,2.2],"health":"305/305","alive":true,"level":7,"coins":281,"day":false,"night":2,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["spider 2.1 m","spider 4 m","zombie 5.8 m"],"panel":[]}
+  ... first night, 315 s: 20483 steps, {"at":[2,52.9,3.3],"health":"305/305","alive":true,"level":7,"coins":349,"day":true,"night":2,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP first night (821 s played in 355 s) {} {"steps":24864,"swings":325,"casts":71,"dodges":76,"heavies":5,"roars":8,"jumps":25,"metres":1203}
+       169s taken out of rock at -9.5, 52.8, -8.7
+       222s the fire went out in night 1
+       535s the fire went out in night 2
+       782s a blow dug the ground, at a skitterling 1.0 m off, -5.0 m up, with 83 left
+::error title=The robot stopped at "first night" (keys)::dawn came and the dawn errand is not met; the fire went out in 3 nights | {"at":[3.1,52.9,0.5],"health":"248/325","alive":true,"level":8,"coins":490,"day":true,"night":3,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 4): 1 of 2 legs, 14 min of play in 6.1 min; stopped at "first night"

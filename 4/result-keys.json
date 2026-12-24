@@ -1,0 +1,46 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 4,
+ "reached": 1,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 8.085700000000012,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": false,
+   "error": "dawn came and the dawn errand is not met; the fire went out in 3 nights | {\"at\":[3.1,52.9,0.5],\"health\":\"248/325\",\"alive\":true,\"level\":8,\"coins\":490,\"day\":true,\"night\":3,\"story\":{\"index\":2,\"accepted\":true,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 820.512,
+   "real": 355.1487,
+   "did": {
+    "steps": 24864,
+    "swings": 325,
+    "casts": 71,
+    "dodges": 76,
+    "heavies": 5,
+    "roars": 8,
+    "jumps": 25,
+    "metres": 1203
+   },
+   "said": [
+    "169s taken out of rock at -9.5, 52.8, -8.7",
+    "222s the fire went out in night 1",
+    "535s the fire went out in night 2",
+    "782s a blow dug the ground, at a skitterling 1.0 m off, -5.0 m up, with 83 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/4/first-night-keys.jpg"
+  }
+ ],
+ "turned": []
+}

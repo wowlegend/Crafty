@@ -1,0 +1,8 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+  ... first night, 45 s: 474 steps, {"at":[4.1,53,4],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 2121 steps, {"at":[4.1,52.9,4],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 135 s: 3691 steps, {"at":[9.4,52.7,-2.3],"health":"245/245","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 180 s: 4987 steps, {"at":[25.2,55.3,5.8],"health":"178/265","alive":true,"level":5,"coins":184,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 5.1 m","zombie 5.1 m","emberhusk 6.6 m","emberhusk 10.1 m"],"panel":[]}
+ok   first night (180 s played in 193 s) {"night":1,"level":6,"flameLow":0.5,"lit":true,"lost":0} {"steps":5442,"swings":92,"casts":26,"dodges":27,"heavies":2,"roars":3,"jumps":6,"metres":468}
+
+robot (keys, dice 2): 2 of 2 legs, 3 min of play in 3.3 min
