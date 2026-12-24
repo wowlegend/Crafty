@@ -1,0 +1,15 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (30 s played in 11 s) {"weapon":"Watchman's Pike"} {"steps":901,"swings":17,"casts":12,"dodges":6,"roars":1,"jumps":2,"metres":160}
+ok   first errand (64 s played in 1 s) {"level":3,"coins":67,"at":"12","left":16} {"steps":122,"metres":17}
+       115s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":292,"metres":56}
+  ... works, 45 s: 3140 steps, {"at":[22.4,54.5,-7.6],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 47 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":5,"broken":4} {"steps":661,"metres":27}
+::warning title=A known fault (keys)::159s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   powers (1356 s played in 32 s) {"casts":6,"lit":3,"blows":1,"grown":1,"greats":3,"burst":1} {"steps":4722,"casts":6,"jumps":2,"metres":41}
+       1525s put away for 20 minutes in a fight, and all stood as it was left
+STOP watchtower (23 s played in 8 s) {} {"steps":708,"swings":8,"dodges":1,"jumps":1,"metres":291}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-19.4,78,16.8],"health":"265/265","alive":true,"level":5,"coins":174,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (17 s played in 6 s) {"metres":19,"steps":61,"health":248} {"steps":513,"swings":1,"casts":3,"jumps":5,"metres":86}
+
+robot (keys): 7 of 7 legs, 25 min of play in 1.8 min, "watchtower" at the second try
