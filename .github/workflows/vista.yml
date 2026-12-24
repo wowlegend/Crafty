@@ -202,8 +202,13 @@ jobs:
   # A walk through the running game, a picture at each stop (scripts/visual/tour.mjs).
   tour:
     if: contains(github.event.head_commit.message, '[tour]')
+    # Half of the stops each, side by side.
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [0, 1]
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -224,7 +229,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - run: npm run build
-      - run: node scripts/visual/tour.mjs ../tour-out
+      - run: node scripts/visual/tour.mjs ../tour-out --half ${{ matrix.half }}
       - name: Publish the pictures
         if: always()
         run: |
@@ -232,4 +237,4 @@ jobs:
           git read-tree --empty
           (cd ../tour-out && git --work-tree=. add -A .)
           commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "a walk through $GITHUB_SHA")
-          git push origin "$commit:refs/vista/tour-$GITHUB_SHA"
+          git push origin "$commit:refs/vista/tour-$GITHUB_SHA-${{ matrix.half }}"

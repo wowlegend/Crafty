@@ -7,13 +7,13 @@ import { join, resolve } from 'node:path';
 import { delay, launch, openPlay, serveBuild } from '../perf/_page.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const out = process.argv[2], only = arg('--only', '').split(',').filter(Boolean), phone = arg('--screen', 'laptop') === 'phone';
+const half = arg('--half', null), out = process.argv[2], only = arg('--only', '').split(',').filter(Boolean), phone = arg('--screen', 'laptop') === 'phone';
 mkdirSync(out, { recursive: true });
 
 /** `at` the hour: 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight. `stand` [x, z, compass heading, pitch] is the player's own eye; `eye` and `look` a camera, `over` metres over the ground there. */
 const STOPS = [
   // The first look, round the clock.
-  { name: 'first-dawn', at: 0.01, stand: [8, 34, 340, 2] }, { name: 'first-morning', at: 0.08, stand: [8, 34, 340, 2] }, { name: 'first-noon', at: 0.25, stand: [8, 34, 340, 2] }, { name: 'first-late', at: 0.42, stand: [8, 34, 340, 2] },
+  { name: 'first-dawn', at: 0.01, stand: [8, 34, 340, 2] }, { name: 'first-morning', at: 0.08, stand: [8, 34, 340, 2] }, { name: 'first-noon', at: 0.25, stand: [8, 34, 340, 2] }, { name: 'first-beast', at: 0.231, stand: [8, 34, 340, 4] }, { name: 'first-late', at: 0.42, stand: [8, 34, 340, 2] },
   { name: 'first-dusk', at: 0.5, stand: [8, 34, 340, 2] }, { name: 'first-blue', at: 0.56, stand: [8, 34, 340, 2] }, { name: 'first-midnight', at: 0.75, stand: [8, 34, 340, 2] },
   // The village.
   { name: 'lane', at: 0.12, eye: [14, 52.1, 30], look: [0, 52.5, 0] }, { name: 'lane-night', at: 0.62, eye: [14, 52.1, 30], look: [0, 52.5, 0] }, { name: 'square', at: 0.2, stand: [0, 10, 0, 0] }, { name: 'square-back', at: 0.45, stand: [0, -10, 180, 0] },
@@ -39,7 +39,8 @@ let browser;
 try {
   browser = await launch({});
   const p = await openPlay(browser, server.url, { viewport: phone ? { width: 956, height: 440 } : { width: 1440, height: 810 }, dpr: phone ? 2 : 1, tier: arg('--tier', phone ? 'med' : 'high') });
-  for (const s of STOPS) {
+  for (const [i, s] of STOPS.entries()) {
+    if (half !== null && (i * 2 >= STOPS.length ? 1 : 0) !== +half) continue;
     if (only.length && !only.includes(s.name)) continue;
     try {
       if (s.over) { // the ground there first, or there is nothing to stand over
@@ -51,10 +52,11 @@ try {
         b.weather(sky ?? 'fair');
         if (stand) { b.clear(); b.stand({ position: [stand[0], (b.groundAt({ x: stand[0], z: stand[1] }) ?? 52) + 2.2, stand[1]] }); b.look({ heading: stand[2], pitch: stand[3] }); } else b.pose({ position: up(eye), lookAt: up(look) });
       }, s);
-      await p.page.evaluate((at) => window.__craftyLookbook.setCycle(at), s.at);
+      // The hour stands still, or it has gone on by the time the clouds are whole, and setting it back would begin them again.
+      await p.page.evaluate((at) => { clearInterval(window.__hour); window.__craftyLookbook.setCycle(at); window.__hour = setInterval(() => window.__craftyLookbook.setCycle(at), 400); }, s.at);
       await delay(s.wait ?? 4000);
-      await p.page.waitForFunction(() => window.__craftyLookbook.skyWhole(), null, { timeout: 40000, polling: 200 }).catch(() => console.log(s.name, 'before its clouds'));
-      await p.page.evaluate(({ at, stand }) => { const b = window.__craftyLookbook; b.setCycle(at); b.clearHostiles({ radius: 30 }); if (stand) b.look({ heading: stand[2], pitch: stand[3] }); }, s);
+      await p.page.waitForFunction(() => window.__craftyLookbook.skyWhole(), null, { timeout: 60000, polling: 200 }).catch(() => console.log(s.name, 'before its clouds'));
+      await p.page.evaluate(({ at, stand }) => { const b = window.__craftyLookbook; clearInterval(window.__hour); b.setCycle(at); b.clearHostiles({ radius: 30 }); if (stand) b.look({ heading: stand[2], pitch: stand[3] }); }, s);
       await delay(1200);
       await p.page.screenshot({ path: join(out, `${s.name}.jpg`), type: 'jpeg', quality: 88, timeout: 60000 });
       console.log(s.name);

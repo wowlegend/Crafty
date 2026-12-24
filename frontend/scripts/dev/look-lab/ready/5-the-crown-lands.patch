@@ -150,10 +150,10 @@ index 000000000..6daf24efc
 +});
 diff --git a/frontend/src/world/crownFall.ts b/frontend/src/world/crownFall.ts
 new file mode 100644
-index 000000000..959427dac
+index 000000000..21b076ff3
 --- /dev/null
 +++ b/frontend/src/world/crownFall.ts
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,118 @@
 +// How the pieces of the great mountain's crown (crown.ts) move: each falls the last of its way home and lands, and the mountain feels it. Gold runs
 +// out from the place through every crack, dust and stones burst from the seam, and its thunder takes its time to come. In the opening
 +// film the whole crown is torn off the same way.
@@ -174,12 +174,14 @@ index 000000000..959427dac
 +export const struck = { piece: 0, all: false, since: Infinity, force: 0, heard: true };
 +const strike = (piece: number, all: boolean, force: number) => Object.assign(struck, { piece, all, since: 0, force, heard: false });
 +
-+let told = 0;
++/** What the ring said last, and for how long a blow may follow it, seconds: its dust is made ready then, for the first use of a shader takes the card a moment. */
++let told = 0, soon = 0;
 +/** How far the crown is home a moment on, from `now` toward what the ring says, both 0 to 1. The ring takes a second and a half over each piece; what is
 + *  there at once is a world that was begun before, and is simply so. */
 +export function crownOn(now: number, ring: number, delta: number): number {
 +  const jump = ring - told;
 +  told = ring;
++  soon = jump ? FALL_S + 3 : soon - delta;
 +  struck.since += delta;
 +  if (jump <= -0.9) strike(4, true, 1.5);
 +  if (ring < now) return struck.all && struck.since < TEAR_S * 1.2 ? Math.max(ring, now - delta / TEAR_S) : ring;
@@ -239,7 +241,7 @@ index 000000000..959427dac
 +export function createCrownDust(away: number, { rays, dome, low }: { rays: Vec3; dome: Vec3; low: Float }) {
 +  const which = uniform(0), all = uniform(0), sun = uniform(new THREE.Vector3(0, 1, 0)), h = hit as unknown as ReturnType<typeof vec4>, t = h.z;
 +  const thrown = attribute<'vec4'>('thrown', 'vec4'), owned = attribute<'vec2'>('own', 'vec2'), seed = owned.x, stone = thrown.w;
-+  const mine = max(all as unknown as Float, step(abs(owned.y.sub(which as unknown as Float)), 0.5));
++  const mine = max(all as unknown as Float, step(abs(owned.y.sub(which as unknown as Float)), 0.5)).mul(step(t, LASTS));
 +  // Dust is thrown out, stops in the air and sinks; a stone flies on and falls.
 +  const slow = exp(t.mul(-0.75)).oneMinus(), run = mix(slow.mul(2.1), t, stone).mul(sqrt(h.w));
 +  const off = vec2(thrown.x.mul(run), thrown.y.mul(run).sub(mix(t.mul(0.09), t.mul(t).mul(0.42), stone)));
@@ -265,7 +267,7 @@ index 000000000..959427dac
 +  m.name = 'crown dust';
 +  const mesh = Object.assign(new THREE.Mesh(burst(away), m), { name: 'far-dust', renderOrder: -0.7, frustumCulled: false, visible: false });
 +  return { mesh, tell() {
-+    mesh.visible = struck.since < LASTS;
++    mesh.visible = struck.since < LASTS || soon > 0;
 +    which.value = struck.piece; all.value = struck.all ? 1 : 0;
 +    sun.value.fromArray(skyFrameRef.current.keyDir);
 +  } };
