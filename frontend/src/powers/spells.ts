@@ -491,22 +491,23 @@ export function stepHeld(dt: number) {
 
 function endBall(f: Flight, on?: Mob) {
   f.over = true;
-  const r = 2.9, at = { x: f.x, y: f.y, z: f.z }, blow = world.blow(f.by) * f.worth;
-  show('burst', 'fire', at, 520, r);
-  show('ring', 'fire', at, 420, r);
-  show('flash', 'fire', at, 130, 1.8);
-  goesOff('fire', 1, at);
+  // Orbit sends lightning and the void as balls too.
+  const el = f.el as Cast, share = QUICK_SHARE[el], r = 2.9, at = { x: f.x, y: f.y, z: f.z }, blow = world.blow(f.by) * f.worth;
+  show('burst', el, at, 520, r);
+  show('ring', el, at, 420, r);
+  show('flash', el, at, 130, 1.8);
+  goesOff(el, 1, at);
   if (!f.worth) return;
   // A crust or an ox: the blast leaves them alone, but not what struck them.
-  if (on && !mayHold(on)) world.hurt(on, blow * QUICK_SHARE.fire, { el: 'fire', by: f.by, force: 3, from: at });
+  if (on && !mayHold(on)) world.hurt(on, blow * share, { el, by: f.by, force: 3, from: at });
   const g = floorAt(f.x, f.z, f.y + 0.5);
-  if (g !== null && f.y - g < 1.8) lay('fire', { x: f.x, y: g, z: f.z }, 1.7, 5200, f.by);
+  if (el === 'fire' && g !== null && f.y - g < 1.8) lay('fire', { x: f.x, y: g, z: f.z }, 1.7, 5200, f.by);
   for (const e of inOpen(at, r, 3)) {
     const near = Math.hypot(e.position.x - at.x, e.position.z - at.z) < 1.2;
-    world.hurt(e, blow * (near ? QUICK_SHARE.fire : 0.7), { el: 'fire', by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
-    lightUp(e, 'fire', f.by);
+    world.hurt(e, blow * (near ? share : Math.min(0.7, share)), { el, by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
+    lightUp(e, el, f.by);
   }
-  woundDragon(at, r, blow * QUICK_SHARE.fire, 'fire');
+  woundDragon(at, r, blow * share, el);
 }
 function endStar(f: Flight) {
   f.over = true;

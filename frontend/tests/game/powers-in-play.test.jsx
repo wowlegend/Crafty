@@ -38,11 +38,11 @@ const { canLift } = await import('../../src/powers/bodies.ts');
 const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
 const { playerBlow } = await import('../../src/combat/damage.ts');
 const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
-const { burning, iced } = await import('../../src/powers/states.ts');
+const { burning, charged, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
-const { flights } = await import('../../src/powers/stage.ts');
+const { flights, patches } = await import('../../src/powers/stage.ts');
 const { deeds: feet } = await import('../../src/game/playerDeeds.ts');
 const { bossCombat } = await import('../../src/game/bossCombat.ts');
 const { resetArms, stepArms } = await import('../../src/arms/armsWorld.ts');
@@ -499,4 +499,17 @@ it('another Heart put on in the middle of a flight leaves the dragon its body un
   run(2000);
   act(() => useGameStore.setState({ mana: 50 })); // any change of the store: in play there is one every few frames
   expect([GameMethods.powers.body(), body()]).toEqual([null, false]);
+});
+
+describe('what a rune throws is of the element it was made of', () => {
+  it('Orbit: lightning that circled is lightning still when the heavy sends it, and lays no fire', () => {
+    wear('pull-spell');
+    press(STORM); release(STORM);
+    run(400);
+    const e = mob('zombie', 0, -9);
+    swing(true);
+    run(1400);
+    expect(e.health, 'SETUP: it reached them').toBeLessThan(1e4);
+    expect([charged(e, worldNow()), burning(e, worldNow()), patches.map((p) => p.el)]).toEqual([true, false, []]);
+  });
 });

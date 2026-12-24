@@ -541,12 +541,14 @@ export function makeFx(looks: Looks) {
         const c = TINT[f.el], v = Math.hypot(f.vx, f.vy, f.vz) || 1;
         if (f.kind === 'ball') {
           const k = f.size;
-          flame(f.x, f.y - 0.42 * k, f.z, 1.05 * k, 1.05 * k, 1, h1(f.born));
-          flame(f.x - f.vx / v * 0.4, f.y - 0.36 * k, f.z - f.vz / v * 0.4, 0.8 * k, 0.95 * k, 0.9, h1(f.born + 3));
+          if (f.el === 'fire') {
+            flame(f.x, f.y - 0.42 * k, f.z, 1.05 * k, 1.05 * k, 1, h1(f.born));
+            flame(f.x - f.vx / v * 0.4, f.y - 0.36 * k, f.z - f.vz / v * 0.4, 0.8 * k, 0.95 * k, 0.9, h1(f.born + 3));
+          } else bead(f.el, f.x, f.y, f.z, 1.2 * k, now, dt, h1(f.born));
           for (let n = dt * 90; n > 0; n -= 1) if (n >= 1 || Math.random() < n) {
             const b = Math.random() * dt;
             mote(MOTE.glow, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, f.vx * 0.12 + rand(-1, 1), f.vy * 0.1 + rand(-0.6, 1.4), f.vz * 0.12 + rand(-1, 1), Math.random() < 0.5 ? c.glow : c.deep, rand(0.35, 0.62) * k, rand(0.16, 0.38), 0, 2);
-            if (Math.random() < 0.5) mote(MOTE.ember, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, rand(-2, 2), rand(-1, 3), rand(-2, 2), c.glow, rand(0.05, 0.09), rand(0.4, 1), 2, 1.4);
+            if (Math.random() < 0.5) mote(f.el === 'fire' ? MOTE.ember : MOTE.spark, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, rand(-2, 2), rand(-1, 3), rand(-2, 2), c.glow, rand(0.05, 0.09), rand(0.4, 1), 2, 1.4);
           }
           mote(MOTE.glow, f.x, f.y, f.z, 0, 0, 0, c.core, 0.62 * k, 0.05);
         } else if (f.kind === 'spear') {
