@@ -139,7 +139,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
     stones: again.stones,
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
-    air: secrets.air,
+    air: secrets.air, lift: secrets.lift, soft: secrets.soft,
     tell: secrets.tales.talk,
     tale: secrets.tales.leads,
     mend, ring, secrets, caves,
