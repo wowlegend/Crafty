@@ -19,7 +19,7 @@ import type { Flat, Point } from '../../types/place.ts';
 import type { MissionDeps } from '../types.ts';
 
 /** What the giant is to the rest of the game: a kind of monster only a cave stands up (weight 0), known by its heart's line. */
-const OREHEART: MobType = { bank: 16, color: '#4A4552', health: 340, speed: 1.35, damage: 14, xp: 90, passive: false, bodySize: [1.7, 2.6, 1.1], headSize: [0.8, 0.7, 0.8], weight: 0, displayName: 'Oreheart' };
+const OREHEART: MobType = { bank: 16, color: '#4A4552', health: 640, speed: 1.35, damage: 14, xp: 90, passive: false, bodySize: [1.7, 2.6, 1.1], headSize: [0.8, 0.7, 0.8], weight: 0, displayName: 'Oreheart' };
 export const registerOreheart = () => { MOB_TYPES.oreheart = OREHEART; };
 /** Its body is a beast's (render/beastForms.ts), half as big again. */
 const SIZE = 1.5;
@@ -58,7 +58,7 @@ export function postOf(cave: Cave): Point & { turn: number } {
 /** What a cave of `tier` pays whoever was there when its guard fell. */
 export const prizeOf = (tier: number, ore: HeartOre) => ({ ore: ore === 'diamond' ? 3 : 4, coins: 40 + 25 * tier, xp: 80 + 50 * tier });
 /** How strong its guard is for a player of `level`. */
-export const strengthOf = (tier: number, level: number) => ({ health: OREHEART.health + 130 * tier + 26 * Math.max(1, level), damage: OREHEART.damage + 4 * tier });
+export const strengthOf = (tier: number, level: number) => ({ health: OREHEART.health + 240 * tier + 40 * Math.max(1, level), damage: OREHEART.damage + 4 * tier });
 
 /** What wakes it: a player on running feet, one near enough to touch, or a blow on it. */
 export function wakes(e: Pick<Mob, 'health' | 'maxHealth' | 'position'>, by: readonly (Point & { mps: number; alive?: boolean })[]): boolean {
