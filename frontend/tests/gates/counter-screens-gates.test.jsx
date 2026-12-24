@@ -10,6 +10,8 @@ import { TradingInterface } from '../../src/ui/TradingInterface.tsx';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
 import { WorldManager } from '../../src/ui/menu/WorldManager.tsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { setNetRole } from '../../src/net/role.js';
+import { setFriends } from '../../src/net/players.js';
 import { listWorlds, readWorld, renameWorld } from '../../src/game/worldSaves.js';
 
 const NOOP = () => {};
@@ -60,8 +62,25 @@ describe('the crate', () => {
     fireEvent.click(screen.getByTestId('crate-reel'));
     const { weapon } = screen.getByTestId('crate-won').dataset;
     expect(useGameStore.getState().inventory.blocks[weapon], 'the weapon shown is not in the bag').toBe(1);
+    act(() => useGameStore.setState({ coins: 90 }));
     fireEvent.click(screen.getByTestId('crate-equip'));
+    fireEvent.click(screen.getByTestId('crate-open')); // where the second half of a double press lands
     expect(useGameStore.getState().equipment.weapon).toBe(weapon);
+    expect(useGameStore.getState().coins, 'a double press on Equip bought another crate').toBe(90);
+  });
+
+  it('left while the reel turns, it says what it held; left after, it has said it already', () => {
+    const news = vi.fn();
+    for (const seen of [false, true]) {
+      state({ equipment: { weapon: null }, addNotification: news });
+      const page = render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
+      fireEvent.click(screen.getByTestId('crate-open'));
+      if (seen) { if (screen.queryByTestId('crate-lid')) fireEvent.click(screen.getByTestId('crate-lid')); fireEvent.click(screen.getByTestId('crate-reel')); }
+      page.unmount();
+      const [won] = Object.keys(useGameStore.getState().inventory.blocks).filter((k) => k !== CRATE);
+      if (seen) expect(news).toHaveBeenCalledTimes(1);
+      else expect(news).toHaveBeenCalledWith('crate.left', 'reward', { vars: { item: won }, each: true });
+    }
   });
 
   it('a copy of a weapon whose giant takes no more is told as one to sell, not one for Mara', () => {
@@ -113,5 +132,43 @@ describe('renaming a world', () => {
     fireEvent.click(screen.getByTestId('world-name-done'));
     expect([readWorld('w1').name, useGameStore.getState().continueWorld]).toEqual(['Emberfall', { id: 'w1', name: 'Emberfall', level: 7, savedAt: null }]);
     useGameStore.setState({ continueWorld: null });
+  });
+});
+
+describe('the Worlds page', () => {
+  const two = () => {
+    localStorage.setItem('crafty_world_saves', JSON.stringify([{ id: 'w1', name: 'Here' }, { id: 'w2', name: 'There' }]));
+    for (const id of ['w1', 'w2']) localStorage.setItem(`crafty_world_save_${id}`, JSON.stringify({ id, progression: { level: 2 }, game_state: {} }));
+  };
+  const open = (gameStarted) => { cleanup(); useGameStore.setState({ _sessionWorldId: 'w1', gameStarted }); render(<WorldManager onClose={NOOP} />); };
+  afterEach(() => { setNetRole('solo'); setFriends([]); useGameStore.setState({ _sessionWorldId: null, gameStarted: false }); });
+
+  it('offers to save the world in play only once it is played: from the title a save made it the last one played', () => {
+    two();
+    open(false);
+    expect(screen.queryByTestId('world-save')).toBeNull();
+    open(true);
+    expect(screen.getByTestId('world-save')).toBeTruthy();
+  });
+
+  it('tells a host that their friends go home before it leaves the world they are in, and nobody else', () => {
+    two();
+    const told = () => screen.queryByRole('alertdialog')?.textContent.includes('Your friends will go home');
+    setNetRole('host');
+    setFriends([{ id: 1, x: 0, y: 0, z: 0, alive: true }]);
+    open(true);
+    fireEvent.click(screen.getByTestId('world-load-w2'));
+    expect(told(), 'Play').toBe(true);
+    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByTestId('world-delete-w2'));
+    expect(told(), 'Delete, of a world nobody is in').toBe(false);
+    fireEvent.click(screen.getByText('Keep it'));
+    fireEvent.click(screen.getByTestId('world-delete-w1'));
+    expect(told(), 'Delete, of the world they are in').toBe(true);
+    setNetRole('solo');
+    setFriends([]);
+    open(true);
+    fireEvent.click(screen.getByTestId('world-delete-w1'));
+    expect(told(), 'alone').toBe(false);
   });
 });
