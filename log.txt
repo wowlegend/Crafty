@@ -1,0 +1,8 @@
+ok   title (1 s played in 3 s) {} {"steps":17}
+ok   first fight (29 s played in 21 s) {"weapon":"Hunting Spear","dug":0} {"steps":866,"swings":13,"casts":10,"dodges":3,"roars":1,"metres":147}
+ok   first errand (63 s played in 3 s) {"level":3,"coins":61,"at":"10","left":16} {"steps":76,"metres":9}
+       123s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 7 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":322,"metres":55}
+  ... works, 45 s: 2553 steps, {"at":[22.6,54.6,-7.9],"health":"215/215","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 2731 steps, {"at":[22.6,54.6,-7.9],"health":"215/215","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["spider 9.9 m"],"panel":[]}
+  ... works, 135 s: 3132 steps, {"at":[22.3,54.5,-8],"health":"215/215","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
