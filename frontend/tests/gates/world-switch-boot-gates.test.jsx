@@ -88,6 +88,7 @@ async function pageLoad() {
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
   await act(async () => { startGame({ render: (el) => render(el) }); });
+  for (let i = 0; i < 200 && !globalThis.__scene; i++) await act(async () => { await new Promise((r) => { setImmediate(r); }); }); // its file comes when this machine gets to it
   await act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); }); // nothing moves before it is seen
   const S = () => useGameStore.getState();
   return {

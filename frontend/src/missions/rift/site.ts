@@ -20,6 +20,8 @@ const FROM_HOME_M = 104;
 /** The mean radius of the island, and how far down its rock goes in the middle. */
 export const RADIUS = 21;
 const DEEP = 9;
+/** Under all of its rock, and over whatever stands on the land there. */
+export const UNDER_Y = TOP_Y - DEEP - 1;
 /** The beam stands off the island's lip, on the side toward home; the lip runs out to it. */
 export const BEAM = Object.freeze({ x: 0, z: 29, r: 2.1 });
 export const LIP = Object.freeze({ half: 2.6, from: 16, to: 26 });

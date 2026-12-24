@@ -16,7 +16,8 @@ something a player would notice is a cost: delete it.
 
 ## Landing: a PR, then one command
 
-1. Branch, commit, push, open a PR. Its own checks (`ci.yml`) take about two minutes: lint, types, the build, the shipped
+1. Branch, commit, push, open a PR. A branch is named by where the work runs, then the job in a few plain words: `cloud/caves-grown`, `mac/…`.
+   One job to a branch, and it goes once it is merged. Its own checks (`ci.yml`) take about two minutes: lint, types, the build, the shipped
    bundle booting, and the logic tests. The car that lands it also has the robot play the build: the title, the first fight, a
    reload. Every play spec runs on main, minutes after.
 2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a

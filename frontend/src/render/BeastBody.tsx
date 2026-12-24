@@ -11,7 +11,7 @@ import { makeLayers, stepLayers } from './clipLayers.ts';
 import { characterModel, loadCharacterModel } from './characterModels.js';
 import { drawAs } from './characterInstance.js';
 import { makeSprings, stepSprings } from './springBones.js';
-import { MobRealMaterial } from './MobRealMaterial.jsx';
+import { BodyGlowMaterial, MobRealMaterial } from './MobRealMaterial.jsx';
 import { skyLevel } from './skyLight.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 
@@ -43,16 +43,19 @@ function useBeast(el: Element): Model | null {
   return got?.url === url ? got.model : null;
 }
 
-export function BeastBody({ element, read, seen, legend = null }: {
+export function BeastBody({ element, read, seen, own = false, legend = null }: {
   element: Element; read: () => BeastRead | null; seen?: (camera: THREE.Camera) => boolean;
+  /** The player's own: the lens is behind it. A friend's opens before that lens as any body does. */
+  own?: boolean;
   /** A bound legendary's own light, which its element's beast burns with. */
   legend?: string | null;
 }) {
   const model = useBeast(element);
-  return model && <Body key={element} gltf={model.gltf} motion={model.motion ?? null} element={element} read={read} seen={seen} legend={legend} />;
+  return model && <Body key={element} gltf={model.gltf} motion={model.motion ?? null} element={element} read={read} seen={seen} own={own} legend={legend} />;
 }
 
-function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motion: Motion | null; element: Element; read: () => BeastRead | null; seen?: (camera: THREE.Camera) => boolean; legend: string | null }) {
+function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; motion: Motion | null; element: Element; read: () => BeastRead | null; seen?: (camera: THREE.Camera) => boolean; own: boolean; legend: string | null }) {
+  const Glow = own ? 'meshBasicMaterial' : BodyGlowMaterial;
   const root = useRef<THREE.Group>(null), turn = useRef<THREE.Group>(null), glow = useRef<THREE.MeshBasicMaterial>(null), body = useRef<THREE.SkinnedMesh>(null);
   const it = useMemo(() => {
     const { loops, held } = BEASTS[element];
@@ -118,7 +121,7 @@ function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motio
               }}
               onBeforeShadow={() => drawAs(geometry, 'far')}
               onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}>
-              {part === 'glow' ? <meshBasicMaterial ref={glow} vertexColors toneMapped={false} /> : <MobRealMaterial own like={like} vertexColors={!!geometry.getAttribute('color')} emissiveIntensity={LIT_BY_ITSELF} />}
+              {part === 'glow' ? <Glow ref={glow} vertexColors toneMapped={false} /> : <MobRealMaterial own={own} like={like} vertexColors={!!geometry.getAttribute('color')} emissiveIntensity={LIT_BY_ITSELF} />}
             </skinnedMesh>
           );
         })}

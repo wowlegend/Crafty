@@ -26,7 +26,7 @@ export type ToLand =
   | { type: 'edit_cells'; payload: { id: number; blockType: number; cells: readonly (Cell & { seq?: number })[] } }
   /** The last blow on the tree, or on the stump, whose trunk stands in this column of the chunk: answered by `tree_felled`. */
   | { type: 'fell'; payload: ChunkAt & { x: number; z: number; /** On a stump: what is left of the tree must still be what the page saw. */ stump: boolean; source?: Breaker } }
-  /** How much of the sky's light comes to a cell: answered by `light_is` (world/caves/eyeLight.ts). */
+  /** How much of the sky's light comes to a place, which need not be a cell's middle: answered by `light_is` (world/caves/eyeLight.ts). */
   | { type: 'light_at'; payload: ChunkAt & Cell }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
@@ -60,7 +60,13 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
   /** What of its trees and stones a body meets. */
   treeShape?: { positions: Float32Array; indices: ReturnType<typeof packIndices> } | null;
 }
-export type ChunkPart = 'cover' | 'trees' | 'treeShape';
+/** What a re-mesh may leave out: what grows, the shape of the land, and the light on it. */
+export type ChunkPart = 'cover' | 'trees' | 'treeShape' | 'ores' | 'positions' | 'uvs' | 'indices' | 'normals' | 'ao' | 'colors';
+/** A chunk as the worker sends it, without what it names in `kept`. */
+export interface ChunkNews extends Omit<ChunkMesh, ChunkPart>, Partial<Pick<ChunkMesh, ChunkPart>> {}
+
+/** How much of the sky's light comes there, 0 to 1, and the nearest place under the open sky by the way through the air, if it is near. */
+export interface LightIs { bright: number; out: Cell | null }
 
 /** From the worker. */
 export type FromLand =
@@ -69,8 +75,8 @@ export type FromLand =
   /** `applied`: which of the batch's cells changed, by index. */
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   | { type: 'tree_felled'; payload: FelledTree }
-  | { type: 'light_is'; payload: { bright: number } }
-  | { type: 'chunk_mesh'; payload: ChunkMesh };
+  | { type: 'light_is'; payload: LightIs }
+  | { type: 'chunk_mesh'; payload: ChunkNews };
 
 /** The worker as the page holds it. */
 export interface LandWorker extends Omit<Worker, 'postMessage'> { postMessage(message: ToLand): void }
