@@ -9,7 +9,7 @@ import { createFarEdits, type FarEdit } from './farEdits.ts';
 import { columnSurface } from './columnSurface.ts';
 import { chunkOf } from './chunkLayout.ts';
 import type { Flat } from '../types/place.ts';
-import { clothTextures, roofTexture } from './farTextures.ts';
+import { clothTextures, topTextures } from './farTextures.ts';
 
 type Tile = [tx: number, tz: number];
 /** To the worker: the textures once, a world by its seed, where the eye is, and the tiles of trees wanted, nearest first. */
@@ -22,7 +22,7 @@ export type ToFar =
 /** One map in place, its arrays with it. `generation` is the seed's it was made for, `ms` what it took. */
 export type LevelMap = { type: 'level'; generation: number; level: number; ox: number; oz: number; bounds: Float32Array; columns: number; ms: number } & Pick<Level, LevelArray>;
 export type TreesTile = { type: 'trees'; generation: number; tx: number; tz: number; ms: number } & TreeTile;
-export type FromFar = ({ type: 'textures'; roof: ReturnType<typeof roofTexture> } & ReturnType<typeof clothTextures>) | LevelMap | TreesTile;
+export type FromFar = ({ type: 'textures'; tops: ReturnType<typeof topTextures> } & ReturnType<typeof clothTextures>) | LevelMap | TreesTile;
 const post = (message: FromFar, transfer: Transferable[]) => self.postMessage(message, { transfer });
 
 let seed = 0, noise2D: Noise | null = null, generation = 0;
@@ -112,8 +112,8 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
     changes = noChanges(noise2D);
     planted.clear(); replant.clear(); mend = [];
   } else if (data.type === 'textures') {
-    const out = { type: 'textures' as const, ...clothTextures(), roof: roofTexture() };
-    post(out, [out.cloth.buffer, out.slope.buffer, out.roof.buffer]);
+    const out = { type: 'textures' as const, ...clothTextures(), tops: topTextures() };
+    post(out, [out.cloth.buffer, out.slope.buffer, out.tops.buffer]);
   } else if (data.type === 'edits') {
     if (!changes) return;
     const touched = changes.edits.take(data.cells);
