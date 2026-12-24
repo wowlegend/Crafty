@@ -898,8 +898,81 @@ def loft_green(k):
         k.foliage((math.cos(a) * w, math.sin(a) * w, top + 3 + r * 1.35), r, LEAF, 1.3, squash=(1.15, 1.1, 0.8), seed=i + 60)
 
 
+IVORY = Mat('#E6DCC6', '#A08E74', '#F2E3C0', drift=0.35, patch=(2.8, 0.7), stone=0.45, skin='plaster')
+HEART = Mat('#8FFFEA', '#3FC9D8', drift=0.0, glow=1.0, when=pk.NIGHT)
+BACK = ((0, -17, 12.4), (0, -9, 16.4), (0, 0, 17.8), (0, 9, 16.4), (0, 17, 12), (0, 24, 6.8), (0, 30, 2.4), (0, 35, -1.4))
+
+
+def along(path, t):
+    """A place on a line through points, smoothly, and which way it runs there."""
+    n = len(path) - 1
+    i = min(n - 1, int(t * n))
+    u = t * n - i
+    p = [Vector(path[max(0, min(n, i + q))]) for q in (-1, 0, 1, 2)]
+    at = 0.5 * (2 * p[1] + (p[2] - p[0]) * u + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * u * u + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * u ** 3)
+    way = 0.5 * ((p[2] - p[0]) + 2 * (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * u + 3 * (3 * p[1] - p[0] - 3 * p[2] + p[3]) * u * u)
+    return at, way.normalized()
+
+
+def whale(k):
+    """What is left of a whale that swam in the sky, where it came down: its jaws a gate toward the Hearth, its ribs a hall, and the heart
+    that never quite stopped still hanging in it."""
+    def bent(path, rad, seg, n=3):
+        """A bone through points with no corner in it."""
+        m = (len(path) - 1) * n
+        wide = [Vector((*(r if isinstance(r, tuple) else (r, r)), 0)) for r in rad]
+        k.tube([tuple(along(path, q / m)[0]) for q in range(m + 1)], [tuple(along(wide, q / m)[0][:2]) for q in range(m + 1)], IVORY, seg=seg)
+
+    t, i = 0.0, 0
+    while t < 0.985:
+        c, way = along(BACK, t)
+        r = 1.35 * (1 - 0.7 * t ** 1.5)
+        turn = rot(x=math.degrees(math.atan2(way.z, way.y)))
+        k.cyl(tuple(c - way * r * 0.72), r * 0.92, r * 1.44, IVORY, r1=r * 0.92, seg=11, r=turn @ rot(x=-90), crease=50)
+        up = turn @ Vector((0, 0.35, 1))
+        k.tube([tuple(c + up * r * 0.6), tuple(c + up * r * 1.7 + way * r * 0.3), tuple(c + up * r * (2.7 + 0.5 * rnd(i, 1)) + way * r * 0.9)], [(r * 0.24, r * 0.75), (r * 0.2, r * 0.6), (r * 0.1, r * 0.3)], IVORY, seg=6)
+        for sg in (-1, 1):
+            k.tube([tuple(c + Vector((sg * r * 0.7, 0, 0))), tuple(c + Vector((sg * r * 2.0, 0, -0.15 * r)) + way * r * 0.2)], [(r * 0.5, r * 0.2), (r * 0.26, r * 0.1)], IVORY, seg=6)
+        t += r * 1.62 / 57
+        i += 1
+    for i in range(9):
+        y = -13 + 3.25 * i
+        c, _ = along(BACK, max(0.03, min(0.97, (y + 17) / 52 * 0.98)))
+        z = c.z
+        w = 8.4 + 3.2 * math.sin(math.pi * (i + 0.6) / 9.2)
+        for sg in (-1, 1):
+            j = rnd(i, sg, 7) - 0.5
+            path = [(sg * 0.7, y, z - 0.3), (sg * w * 0.5, y - 0.5, z * 0.985), (sg * w * 0.88, y - 1.0 + j, z * 0.78), (sg * w, y - 1.2 + j, z * 0.48), (sg * w * 0.93, y - 0.8, z * 0.2), (sg * w * 0.74, y - 0.2, -2.4)]
+            rad = [(0.46, 0.7), (0.5, 0.82), (0.5, 0.86), (0.46, 0.8), (0.4, 0.7), (0.32, 0.5)]
+            if (i, sg) in ((3, 1), (7, -1)):  # snapped; what broke off lies under it
+                path, rad = path[:3] + [tuple(Vector(path[2]).lerp(Vector(path[3]), 0.55))], rad[:3] + [(0.3, 0.5)]
+                k.tube([(sg * w * 1.12, y + 2.4, 0.35), (sg * w * 1.05, y - 1, 1.0), (sg * w * 0.86, y - 4.2, 0.5)], [(0.34, 0.6), (0.46, 0.76), (0.2, 0.3)], IVORY, seg=8)
+            bent(path, rad, 8)
+
+    def head():
+        k.ball((0, -19.5, 9.6), 5.2, IVORY, sub=3, squash=(1.12, 0.95, 0.86))
+        k.ball((0, -16.4, 11.6), 2.8, IVORY, sub=2, squash=(1, 1.2, 0.9))
+        for sg in (-1, 1):
+            k.tube([(sg * 4.2, -19, 9.4), (sg * 6.6, -18.4, 7.6), (sg * 7.4, -16.8, 5.2)], [1.9, 1.6, 1.1], IVORY, seg=9)
+            k.tube([(sg * 2.6, -21, 10.2), (sg * 2.7, -27, 10.6), (sg * 2.0, -33, 9.0), (sg * 0.9, -39, 5.6)], [2.3, 1.9, 1.35, 0.6], IVORY, seg=9)
+        k.tube([(0, -20, 11.6), (0, -27, 11.8), (0, -33, 9.8), (0, -39.4, 5.7)], [2.4, 1.7, 1.1, 0.5], IVORY, seg=9)
+    eyes = [Vector((sg * 6.0, -21.6, 9.4)) for sg in (-1, 1)]
+    k.sculpt(head, 0.34, 4200, IVORY, wear=0.22, wear_size=2.6, soften=2,
+             carve=lambda p, _n: -1.5 * max(0.0, 1 - min((Vector(p) - e).length for e in eyes) / 2.3) ** 0.7 - 0.4 * smooth(0.5, 0.0, abs(p[0])) * smooth(-24, -27, p[1]))
+    for sg in (-1, 1):
+        bent([(sg * 7.2, -16.4, 4.6), (sg * 9.6, -21, 2.2), (sg * 10.2, -27, 1.3), (sg * 8.4, -34, 1.5), (sg * 4.2, -39.4, 2.7), (sg * 3.0, -40.6, 4.2)], [(0.9, 1.5), (0.95, 1.6), (0.85, 1.3), (0.7, 1.0), (0.5, 0.65), (0.2, 0.22)], 10)
+        # A flipper laid out on the ground, its fingers spread.
+        bent([(sg * 9.4, -12.6, 7.4), (sg * 14.5, -10.6, 3.0), (sg * 18, -9, 0.7)], [(1.2, 0.9), (0.8, 0.62), (0.85, 0.5)], 8)
+        for q in range(4):
+            a = 0.5 + 0.28 * q
+            bent([(sg * 18, -9, 0.6), (sg * (18 + 4.4 * math.sin(a + 0.5)), -9 + 4.4 * math.cos(a + 0.5), 0.55), (sg * (18 + (8.6 - q) * math.sin(a + 0.25)), -9 + (8.6 - q) * math.cos(a + 0.25), 0.1)], [0.46, 0.38, 0.14], 6, 2)
+    k.ball((0, 0, 9.2), 1.5, HEART, sub=1, squash=(0.8, 0.8, 1.35), crease=20)
+    k.ball((0, 0, 9.2), 0.7, HEART, sub=1, squash=(2.6, 0.5, 0.7), crease=20)
+    rubble(k, 13, 25, 16, (0.5, 1.6), mat=BONE, keep=lambda x, y: abs(x) > 12)
+
+
 KINDS = {
-    'loft': (loft, 1700, 61, 10),
+    'whale': (whale, 1700, 67, 9), 'loft': (loft, 1700, 61, 10),
     'shrine': (shrine, 1050, 3, 5), 'spire': (spire, 1350, 5, 9), 'circle': (circle, 1350, 7, 9),
     'eldertree': (eldertree, 1700, 11, 10), 'beacon': (beacon, 1350, 13, 9), 'bridge': (bridge, 1650, 17, 9),
     'guardian': (guardian, 1500, 19, 9), 'temple': (temple, 1700, 23, 9), 'gate': (gate, 675, 29, 4),

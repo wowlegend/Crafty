@@ -1,4 +1,4 @@
-// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts, knight.ts, lions.ts, spirit.ts, skull.ts, loft.ts). No
+// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts, knight.ts, lions.ts, spirit.ts, skull.ts, loft.ts, whale.ts). No
 // needle on the compass points at one: a player finds it by looking. How far each has been found is the world's, in the
 // missions' records' `secrets` by the statue's place; what it gives is each player's own.
 import { act, leadsWorld, onAct } from '../../net/role.ts';
@@ -22,6 +22,7 @@ import { makeLions } from './lions.ts';
 import { makeSkull } from './skull.ts';
 import { airAt, makeSleeper } from './sleeper.ts';
 import { makeSpirit } from './spirit.ts';
+import { makeWhale } from './whale.ts';
 import { makeStands } from './stands.ts';
 import { statueAt, statuesNear, type Statue } from './statues.ts';
 import { makeStars } from './stars.ts';
@@ -63,8 +64,8 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     level: () => Math.max(1, getState().level ?? 1),
   };
   const { found, away, say } = shared;
-  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), loft = makeLoft(shared), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared), stars = makeStars({ getState, setState, now }, shared);
-  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head, guardian: knight, gate: lions, spirit, skull, loft };
+  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), loft = makeLoft(shared), whale = makeWhale(shared), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared), stars = makeStars({ getState, setState, now }, shared);
+  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head, guardian: knight, gate: lions, spirit, skull, loft, whale };
   const names = Object.keys(kinds) as LandmarkKind[], of = (s: Statue) => kinds[s.kind]!;
 
   onAct('missions.secrets', (args, by) => {
@@ -85,7 +86,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
   };
 
   return {
-    owl, king, head, knight, lions, spirit, skull, tales, stands, stars, found, since: shared.since, night: shared.night,
+    owl, king, head, knight, lions, spirit, skull, whale, tales, stands, stars, found, since: shared.since, night: shared.night,
     /** The statues with a secret in sight: a new list when one comes or goes. */
     near: () => near,
     use: () => near.some((s) => of(s).use?.(s)) || stands.use(),
@@ -101,7 +102,9 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     /** How fast a hill that hangs in the air carries a body at `p` up its well, m/s: 0 outside one. */
     lift(p: Readonly<Point>) { for (const s of near) if (s.kind === 'loft') { const up = carries(s, p); if (up) return up; } return 0; },
     /** The fastest anything falls at `p`, m/s. */
-    soft(p: Readonly<Point>) { let least = Infinity; for (const s of near) if (s.kind === 'loft') least = Math.min(least, softAt(s, p)); return least; },
+    soft(p: Readonly<Point>) { let least = whale.soft(); for (const s of near) if (s.kind === 'loft') least = Math.min(least, softAt(s, p)); return least; },
+    /** How something that swims in the air carries this player, m/s, or null; and they let go of it. */
+    carry: whale.carry, leave: whale.leave,
     /** Four times a second. */
     tick() {
       const p = me();
@@ -151,7 +154,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
       once.clear(); from = null; near = []; due = [];
       told = Object.fromEntries(Object.keys(record()).map((k) => [k, found(k)]));
       moved = {};
-      tales.reset(); knight.reset(); stands.reset(); stars.reset();
+      tales.reset(); knight.reset(); whale.reset(); stands.reset(); stars.reset();
     },
   };
 }
