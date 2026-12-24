@@ -23,6 +23,7 @@ import { editsSince } from './farEdits.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from '../render/mood.js';
 import { onGraphicsBack } from '../render/graphicsBack.ts';
+import { FarBuilds } from './FarBuildsView.tsx';
 import { FarTrees } from './FarTreesView.tsx';
 import { createFarRange } from './farRange.ts';
 import { realDelta } from '../game/worldClock.ts';
@@ -238,6 +239,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
       <primitive object={draws.open.mesh} />
       <primitive object={draws.edge.mesh} />
       <FarTrees source={source} reach={trees} cut={cut} />
+      <FarBuilds />
     </>
   );
 }
