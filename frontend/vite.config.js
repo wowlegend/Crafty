@@ -285,7 +285,7 @@ const specModules = () => ({
 export default defineConfig(({ command, mode, isPreview }) => ({
     define: {
         // The title has a door to the open worlds where the site has them: its own server says so (wrangler.jsonc), and Vercel's has none.
-        'import.meta.env.VITE_OPEN_WORLDS': JSON.stringify(!process.env.VERCEL && /"OPEN_WORLDS":\s*"yes"/.test(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')) ? 'yes' : 'no'),
+        'import.meta.env.VITE_OPEN_WORLDS': JSON.stringify(process.env.OPEN_WORLDS === 'yes' || (!process.env.VERCEL && /"OPEN_WORLDS":\s*"yes"/.test(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'))) ? 'yes' : 'no'),
         ...(mode === 'e2e' && command === 'build' ? { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } : {}),
     },
     plugins: [
