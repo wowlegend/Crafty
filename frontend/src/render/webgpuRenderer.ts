@@ -22,7 +22,7 @@ import { GreatBodyNodeMaterial, GreatGlowNodeMaterial, MobRealNodeMaterial, MobT
 import { setRibbonMaterialFactory } from './ribbonMaterial.ts';
 import { createRibbonNodeMaterial } from './ribbonNodeMaterial.ts';
 import { setMoteMaterialFactory } from './moteMaterial.ts';
-import { createMoteNodeMaterial } from './moteNodeMaterial.ts';
+import { createMistNodeMaterial, createMoteNodeMaterial } from './moteNodeMaterial.ts';
 import { setHazardMarkMaterialFactory } from './hazardMarkMaterial.ts';
 import { createHazardMarkNodeMaterial } from './hazardMarkNodeMaterial.ts';
 import { setHazardPuffMaterialFactory } from './hazardPuffMaterial.ts';
@@ -90,7 +90,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setMobToonMaterialClass(MobToonNodeMaterial);
   setMobRealMaterialClass(MobRealNodeMaterial, GreatBodyNodeMaterial, GreatGlowNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);
-  setMoteMaterialFactory(createMoteNodeMaterial);
+  setMoteMaterialFactory(createMoteNodeMaterial, createMistNodeMaterial);
   setHazardMarkMaterialFactory(createHazardMarkNodeMaterial);
   setHazardPuffMaterialFactory(createHazardPuffNodeMaterial);
   setDustMaterialFactory(createDustNodeMaterial);
