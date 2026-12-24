@@ -1,0 +1,82 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1003,
+ "reached": 3,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.005,
+   "real": 26.942399999999996,
+   "did": {
+    "steps": 485,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 31.68,
+   "real": 16.511,
+   "did": {
+    "steps": 960,
+    "swings": 19,
+    "casts": 9,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 157
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 359,
+    "buttons": 26,
+    "panels": "Inventory",
+    "falls": 0
+   },
+   "game": 285.219,
+   "real": 105.32459999999998,
+   "did": {
+    "steps": 8643,
+    "swings": 3,
+    "casts": 2,
+    "dodges": 1,
+    "jumps": 7,
+    "films": 1,
+    "metres": 1861
+   },
+   "said": [
+    "107s presses anything at tower"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": false,
+   "error": "the player stood 11 m from where they left",
+   "out": {
+    "moved": 11.3
+   },
+   "game": 20.495,
+   "real": 8.295,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}

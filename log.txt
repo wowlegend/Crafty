@@ -1,0 +1,10 @@
+ok   title (16 s played in 27 s) {} {"steps":485,"films":1}
+ok   first fight (32 s played in 17 s) {"weapon":"Mason's Maul","dug":0} {"steps":960,"swings":19,"casts":9,"dodges":6,"roars":1,"jumps":2,"metres":157}
+  ... anything goes, 45 s: 4313 steps, {"at":[-141.7,61,405.2],"health":"220/220","alive":true,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.turn","local":[-19.3,2.1,-17.2],"record":{"heard":false,"seen":true,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 8348 steps, {"at":[-136,56.8,316.6],"health":"211/240","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.turn","local":[-25,-2.1,71.4],"record":{"heard":false,"seen":true,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+ok   anything goes (285 s played in 105 s) {"where":"tower","acts":359,"buttons":26,"panels":"Inventory","falls":0} {"steps":8643,"swings":3,"casts":2,"dodges":1,"jumps":7,"films":1,"metres":1861}
+       107s presses anything at tower
+STOP save and reload (20 s played in 8 s) {"moved":11.3} {}
+::error title=The robot stopped at "save and reload" (touch)::the player stood 11 m from where they left
+
+robot (touch, dice 1003): 3 of 4 legs, 6 min of play in 2.6 min; stopped at "save and reload"
