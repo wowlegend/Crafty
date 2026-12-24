@@ -4,7 +4,7 @@ import type { LinesOf } from '../i18n/strings.ts';
 
 export const MISSION_STRINGS = {
   en: {
-    'mission.open': 'open the chest: Talk (G)',
+    'mission.open': 'open the chest: Talk ({G})',
     // The first dragon's fall (dragon/encounter.ts): in its turn, before all the places are mended, and with the ring already whole.
     'mission.dragon.fellFirst': 'The dragon has fallen',
     'mission.dragon.fellFirst.text': 'The ring is safe from it. One piece is still missing: it lies on the sleeping island.',
@@ -39,7 +39,7 @@ export const MISSION_STRINGS = {
     'rematch.won': '{boss} falls again. +{coins} coins, and it will come back stronger.',
   },
   'zh-CN': {
-    'mission.open': '打开宝箱：对话（G）',
+    'mission.open': '打开宝箱：对话（{G}）',
     'mission.dragon.fellFirst': '巨龙倒下了',
     'mission.dragon.fellFirst.text': '巨环不用再怕它了。还缺最后一块：它在沉睡之岛上。',
     'mission.dragon.fellEarly': '巨龙倒下了',

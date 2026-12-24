@@ -34,10 +34,13 @@ export type Line = BootLine | MenuLine | PowerLine | CounterLine | CreatureLine 
 export type Vars = Readonly<Record<string, string | number>>;
 type Tables = Readonly<Record<string, Readonly<Record<string, string>> | undefined>>;
 
-function interpolate(str: string, vars?: Vars) {
-  if (!vars) return str;
-  return str.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`));
-}
+/** A line names a key as `{G}` or `{Space}`: that key, or the button that does its work on the controller in the player's hands (input/pad.ts says which). */
+let called = (key: string) => key;
+export function callKeys(by: (key: string) => string) { called = by; retell(); }
+const KEY = /^(?:[A-Z]|Space|Shift)$/;
+
+const interpolate = (str: string, vars?: Vars) => (str.includes('{')
+  ? str.replace(/\{(\w+)\}/g, (whole, k) => (vars && k in vars ? String(vars[k]) : KEY.test(k) ? called(k) : whole)) : str);
 
 /** Translate `key` in `locale`, whatever the store holds: the English a save keeps, or a fixed locale. Fallback:
  *  locale -> en -> key. */
@@ -54,9 +57,12 @@ let touch: Tables | null = null;
 export function setTouchStrings(tables: Readonly<Record<Locale, Readonly<Record<LinesOf<typeof TOUCH_STRINGS>, string>>>> | null) {
   if (tables === touch) return;
   touch = tables;
-  for (const tell of readers) tell();
+  retell();
 }
 const readers = new Set<() => void>();
+let told = 0;
+/** What is on the screen is said anew: the words for these hands are others. */
+function retell() { told += 1; for (const tell of readers) tell(); }
 const readTouch = (tell: () => void) => { readers.add(tell); return () => { readers.delete(tell); }; };
 let fingers = false;
 /** A touch device loads its own lines for copy that names a keyboard key, and asks until it has them; a desktop never fetches the chunk.
@@ -81,6 +87,6 @@ export type Say = typeof t;
 /** React hook: re-renders the component when the language or the hands change, and returns a bound t. */
 export function useT() {
   useGameStore((s) => s.locale); // subscribe -> re-render on toggle
-  useSyncExternalStore(readTouch, () => touch, () => touch);
+  useSyncExternalStore(readTouch, () => told, () => told);
   return t;
 }
