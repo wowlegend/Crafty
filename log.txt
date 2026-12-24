@@ -1,0 +1,22 @@
+chrome [2s] chrome 159.0.8154.6
+chrome [5s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+chrome [125s] no picture: page.screenshot: Timeout 60000ms exceeded.
+chrome [125s] WRONG page.click: Timeout 60000ms exceeded.
+firefox [1s] firefox 159.0
+firefox [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+firefox [5s] at the new address after 2.2 s, build d745dbb60aaca2615b0bb358d5a4fc1050f056c4 2026-12-24T16:34:05.115Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+firefox [10s] 8 worlds came over as they were, and the hero
+firefox [11s] opened again: nothing twice; and the old address keeps all it had
+webkit [5s] webkit 27.2
+webkit [7s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+webkit [9s] at the new address after 2.1 s, build d745dbb60aaca2615b0bb358d5a4fc1050f056c4 2026-12-24T16:34:05.115Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+webkit [13s] 8 worlds came over as they were, and the hero
+webkit [15s] opened again: nothing twice; and the old address keeps all it had
+chrome [0s] chrome 159.0.8154.6
+chrome [3s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+chrome [167s] played there, and saved
+chrome [180s] at the new address after 6.6 s, build d745dbb60aaca2615b0bb358d5a4fc1050f056c4 2026-12-24T16:34:05.115Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+chrome [244s] no picture: page.screenshot: Timeout 60000ms exceeded.
+chrome [361s] the world goes on there
+chrome [436s] 8 worlds came over as they were, and the hero
+chrome [439s] opened again: nothing twice; and the old address keeps all it had
