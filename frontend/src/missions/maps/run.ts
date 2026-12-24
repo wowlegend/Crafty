@@ -256,8 +256,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
 
   const guards = () => {
     const r = record(), p = at();
-    // One that found its way up onto the rock can be neither fought nor waited for.
-    kit.sweep((e) => (e as Foe).missionAt === 'skull' && Math.abs((e as Foe).position.y - p.caveMiddle.y) > 6);
+    // One that found its way up onto the rock can be neither fought nor waited for. One that came down the path after a player can.
+    kit.sweep((e) => (e as Foe).missionAt === 'skull' && (e as Foe).position.y - p.caveMiddle.y > 6);
     for (const where of ['wreck', 'skull'] as const) {
       const open = where === 'wreck' ? r.wreck && now() - wrecked > 1200 : r.eyes === 3;
       const middle: Vec = where === 'wreck' ? p.wreck : p.caveMiddle;
