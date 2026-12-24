@@ -1,0 +1,8 @@
+ok   title (1 s played in 2 s) {} {"steps":17}
+ok   first fight (29 s played in 19 s) {"weapon":"Tidepiercer","dug":0} {"steps":884,"swings":21,"casts":8,"dodges":4,"roars":1,"metres":171}
+  ... anything goes, 45 s: 5623 steps, {"at":[38.8,46.4,-82.4],"health":"260/260","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":true,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (219 s played in 59 s) {"where":"home","acts":359,"buttons":32,"panels":"Inventory Settings Powers BuildingTools","falls":0} {"steps":6646,"metres":1356}
+       59s presses anything at home
+ok   save and reload (21 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 752): 4 of 4 legs, 4 min of play in 1.5 min
