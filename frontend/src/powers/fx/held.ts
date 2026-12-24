@@ -78,13 +78,13 @@ export function useHeldPowers(looks: Looks) {
     if (breath.on) fx.pour(breath.from, breath.dir, dt, 3, breath.lands);
 
     // ---- the great spell in the hand, and the great blade as it swings
-    if (held.el) gathers(fx, held.el, now - held.from, eye.hand, eye.dir, playerBody()?.translation() ?? null, held.to, now, dt);
+    if (held.el) gathers(fx, held.el, held.own, now - held.from, eye.hand, eye.dir, playerBody()?.translation() ?? null, held.to, now, dt);
     if (great.el && !swings(fx, great, playerBody()?.translation() ?? null, now, dt)) great.el = null;
     // ---- and friends'
     for (const [id, w] of theirs) {
       if (!w.held && !w.great) continue;
       const at = bearer(id);
-      if (at && w.held) gathers(fx, w.held.el, now - w.held.from, at.hand, at.dir, at.body, null, now, dt);
+      if (at && w.held) gathers(fx, w.held.el, w.held.own, now - w.held.from, at.hand, at.dir, at.body, null, now, dt);
       if (w.great && !swings(fx, w.great, at?.body ?? null, now, dt)) w.great = null;
     }
   };
@@ -107,12 +107,13 @@ function licks(fx: Fx, was: THREE.Vector3[], hand: THREE.Object3D, from: number,
   }
 }
 
-/** The great spell of `el`, `age` ms in the hand at `hand` of the body at `b`; `to` where its bolt would strike. */
-function gathers(fx: Fx, el: Cast, age: number, hand: THREE.Vector3, dir: THREE.Vector3, b: Point | null, to: Point | null, now: number, dt: number) {
+/** The great spell of `el`, `age` ms in the hand at `hand` of the body at `b`; `to` where its bolt would strike. When it is not its `own`, a rune comes in
+ *  its place, and only its light gathers. */
+function gathers(fx: Fx, el: Cast, own: boolean, age: number, hand: THREE.Vector3, dir: THREE.Vector3, b: Point | null, to: Point | null, now: number, dt: number) {
   const u = Math.min(1, age / 350), c = TINT[el];
   _r.crossVectors(dir, UP).normalize();
   _p.copy(hand).addScaledVector(dir, 0.15);
-  if (el === 'fire') { fx.pour(_p, dir, dt); return; }
+  if (el === 'fire' && own) { fx.pour(_p, dir, dt); return; }
   if (Math.random() < dt * 60) {
     const a = Math.random() * 6.283, R = 0.3 + 0.35 * Math.random();
     const x = _p.x + (_r.x * Math.cos(a)) * R, y = _p.y + Math.sin(a) * R, z = _p.z + (_r.z * Math.cos(a)) * R;
@@ -126,7 +127,7 @@ function gathers(fx: Fx, el: Cast, age: number, hand: THREE.Vector3, dir: THREE.
       fx.ring(to, 1.5, 0.25 + ((now / 900) % 1) * 0.55, c.glow, RING.pull, 0.3);
       fx.ring(to, 1.1, 0.42, c.glow, RING.crackle, Math.floor(now / 90) * 0.137 % 1);
     }
-  } else if (el === 'frost' && b) {
+  } else if (el === 'frost' && own && b) {
     const flat = Math.hypot(dir.x, dir.z) || 1;
     for (let i = 0; i < 4; i++) fx.ring({ x: b.x + dir.x / flat * (2.6 + i * 2.6), y: b.y - 0.88, z: b.z + dir.z / flat * (2.6 + i * 2.6) }, 1.05, 0.3 + ((now / 1100 + i * 0.2) % 1) * 0.5, c.glow, RING.frost, i * 0.21);
   }

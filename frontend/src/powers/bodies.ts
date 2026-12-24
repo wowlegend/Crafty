@@ -11,6 +11,7 @@ import { floorUnderPoint } from '../game/mobFloor.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { net } from '../net/role.ts';
 import { reached, dragonOnLine } from '../arms/armsWorld.ts';
+import { hurtDragon } from '../arms/strike.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { burning, charged, touch, wet, type By, type Way, type World } from './states.ts';
 import { isMighty } from './elements.ts';
@@ -25,6 +26,7 @@ const WORTH = { through: 1.5, bump: 0.5, land: 0.6, wall: 1.7 };
 interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; until: number; by: By; hit: Set<EntityId>; size: number; dragon: boolean; phase: number; high: number; inHand?: boolean }
 const loose = new Map<Mob, Loose>();
 export const isLoose = (e: Mob) => loose.has(e);
+export const inFlight = (e: Mob) => !!loose.get(e)?.flying;
 
 /** Whether it can leave the ground: not a guardian's body, or a captain. In a mission only the Ember Rift is built to have them thrown about. */
 const light = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !isMighty(e) && (!e.mission || e.mission === 'rift') && !e.dyingUntil;
@@ -209,7 +211,7 @@ export function stepBodies(dt: number, w: World) {
       }
       if (!l.dragon && dragonOnLine(e.position.x, e.position.y, e.position.z, 0, 0, 0, bodyRadius(e) + 0.5)) {
         l.dragon = true;
-        useGameStore.getState().damageBoss?.(Math.round(w.blow(l.by) * 2.6));
+        hurtDragon(Math.round(w.blow(l.by) * 2.6), 'arcane');
         land(l, w, true);
       }
     }
