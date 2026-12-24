@@ -37,19 +37,6 @@ export interface ClickAim {
 export const AIM_CONE_RANGE = 24;          // ~spell range; through-mob guard reach
 export const AIM_CONE_ARC = Math.PI / 8;   // narrow crosshair cone (vs the wide PI/2 melee arc)
 
-// THE TWO FINAL RETURNS ARE NaN FALLBACKS, NOT THE WHIFF CASE. Their comments used to say "whiff (swing
-// feel preserved)" and "ranged projectile needs no surface", which reads as though they handle a click at
-// nothing. They do not: with no target at all, both distances are Infinity, `Infinity <= Infinity` is
-// true, and the through-mob guard above already returns the combat verb. Measured by exhaustive sweep
-// over {0, 1, 5, 23.9, 24, 100, Infinity}² × meleeHit × chestTargeted — 196 combinations per
-// button, and the final return is reached in ZERO of them.
-//
-// They ARE reachable when a distance arrives as NaN (9 of the 64 NaN-admitting distance pairs), because
-// every comparison against NaN is false and each guard falls through. That is worth keeping: a NaN
-// distance means an upstream position went bad, and the choice is between a combat verb and returning
-// `undefined`, which downstream reads as no verb — a click that silently does nothing while the player
-// keeps clicking. Deleting these as "dead code" is exactly the mistake this comment exists to prevent;
-// src/input/verbRouter.test.js pins both halves so the next reader does not have to re-derive it.
 /** The hand's own button, which a mouse has no need of: it opens what is aimed at or puts the block in hand there, and never casts. */
 export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Verb | 'none' {
   if (!(terrainDist < Infinity)) return 'none';
@@ -71,14 +58,14 @@ export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 
     // Reached only when the chest is nearer than any mob — the through-mob guard above already returned.
     if (chestTargeted && chestHasItems) return 'interact';
     if (terrainDist < Infinity) return fighting && !ore ? 'attack' : 'mine';
-    return 'attack';                                 // unreachable for well-formed numbers; NaN fallback
+    return 'attack';                                 // only a distance gone bad (NaN) comes here: a verb, not a dead click
   }
   if (button === 2) {
     if (forcePlace && terrainDist < Infinity) return 'place';
     if (chestTargeted && terrainDist < aimedMobDist) return 'interact';
     if (aimedMobDist <= terrainDist) return 'cast';   // tie -> combat (never place onto a mob); ALSO whiff
     if (building && terrainDist < Infinity) return 'place';
-    return 'cast';                                    // unreachable for well-formed numbers; NaN fallback
+    return 'cast';                                    // as above
   }
   return 'none';
 }
