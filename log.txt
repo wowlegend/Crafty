@@ -1,0 +1,14 @@
+ok   title (1 s played in 1 s) {} {"steps":17}
+ok   first fight (29 s played in 17 s) {"weapon":"Mason's Maul","dug":0} {"steps":864,"swings":15,"casts":10,"dodges":6,"roars":1,"metres":148}
+ok   first errand (64 s played in 3 s) {"level":3,"coins":69,"at":"10","left":16} {"steps":126,"metres":28}
+       108s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 5 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":323,"metres":53}
+  ... works, 45 s: 2593 steps, {"at":[22.6,54.6,-7.8],"health":"245/245","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 97 s: 2932 steps, {"at":[28.5,54.8,-3],"health":"245/245","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 3144 steps, {"at":[22.5,54.6,-7.5],"health":"245/245","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (24 s played in 163 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":4} {"steps":723,"jumps":1,"metres":33}
+ok   watchtower (11 s played in 5 s) {"metres":48,"steps":102,"health":245} {"steps":346,"jumps":4,"metres":94}
+ok   powers (1368 s played in 37 s) {"casts":24,"lit":10,"blows":1,"grown":0,"greats":0,"burst":2,"felled":8} {"steps":5081,"casts":24,"jumps":3,"metres":174}
+       1515s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 3.9 min
