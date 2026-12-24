@@ -106,7 +106,7 @@ index 358f8224a..6534d0bb4 100644
    const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
    // The wind has it: two slow swings that run down it, wider the farther it has fallen.
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 4699b0f43..8b41a6a74 100644
+index 3bf0f3354..53a87a9ca 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -11,7 +11,7 @@

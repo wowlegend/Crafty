@@ -34,7 +34,7 @@ jobs:
       - name: Publish the pictures
         if: always()
         run: |
-          shopt -s nullglob; for f in ../vista-out/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          shopt -s nullglob; for f in ../vista-out/*.png ../vista-out/*/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
           git read-tree --empty
           (cd ../vista-out && git --work-tree=. add -A .)
@@ -65,7 +65,7 @@ jobs:
       - name: Publish the pictures
         if: always()
         run: |
-          shopt -s nullglob; for f in ../vista-out/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          shopt -s nullglob; for f in ../vista-out/*.png ../vista-out/*/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
           git read-tree --empty
           (cd ../vista-out && git --work-tree=. add -A .)
@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [falls, falls-laptop, shots]
+        what: [trees]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -107,6 +107,12 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      # `[of main]`: main at this moment, timed by this branch's own places; the patches that wait (look-lab/ready) lie beside it.
+      - if: contains(github.event.head_commit.message, '[of main]')
+        run: |
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/perf/card-parts.mjs "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
+          cp "$RUNNER_TEMP/own"/*.mjs scripts/perf/
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - run: npm run build
@@ -143,15 +149,20 @@ jobs:
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places beast,first --rounds 6 --cases 'without the beast' ;;
             marsh) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places swamp,open,isle --rounds 4 --search '&grass=small' --cases 'without water,without trees'
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places swamp,open,isle --rounds 4 --cases 'without water,without trees' ;;
+            # Main as it is and with the patches that wait, turn about; the third is the first again, so what those two differ by is the machine's noise.
+            trees) mkdir -p ../b; mv build ../b/was; cp -R ../b/was ../b/twin; for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && git apply "$p" && echo "with $(basename "$p")") || exit 1; done
+              npm run -s build | tail -1; mv build ../b/now
+              for b in was now twin now was twin; do echo "== $b"; node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low,med --places open,field,jungle --rounds 3 --search '&grass=small' --cases 'without trees'; done
+              for b in was now; do node scripts/perf/card-parts.mjs --build ../b/$b --shots ../vista-out/$b --cases 'all points' --screens phone --tiers low,med --places open,field,jungle; done ;;
             falls) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places falls,painted,isle,open --rounds 4 --search '&grass=small' --cases 'without the waterfalls,without the great veils' ;;
             falls-laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places falls,painted,open --rounds 4 --cases 'without the waterfalls,without the great veils' ;;
             shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop,phone --tiers high,low --places falls,painted,isle,open ;;
           esac
           uptime
       - name: Publish the pictures
-        if: always() && (matrix.what == 'shots' || matrix.what == 'tear' || matrix.what == 'packed')
+        if: always() && (matrix.what == 'trees' || matrix.what == 'shots' || matrix.what == 'tear' || matrix.what == 'packed')
         run: |
-          shopt -s nullglob; for f in ../vista-out/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          shopt -s nullglob; for f in ../vista-out/*.png ../vista-out/*/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
           git read-tree --empty
           (cd ../vista-out && git --work-tree=. add -A .)
@@ -172,9 +183,12 @@ jobs:
       # `[of main]`: the game as main has it at this moment, seen by this branch's own places and shots.
       - if: contains(github.event.head_commit.message, '[of main]')
         run: |
-          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs "$RUNNER_TEMP/own/"
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
           git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
+      # `[with ready]`: and with the patches that wait to land.
+      - if: contains(github.event.head_commit.message, '[with ready]')
+        run: cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p"; done
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - run: npm run build

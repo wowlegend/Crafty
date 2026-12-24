@@ -14,18 +14,18 @@ index 000000000..6d18a69e2
 +- When it has gone over and the sun is behind whoever looks after it, a rainbow stands in the veils, at 42 degrees as a real one does.
 +- One draw of 2,160 triangles, only while the beast is in the sky. Nothing gets wet: from 150 metres up it is gone in the air.
 diff --git a/frontend/src/world/isleback.ts b/frontend/src/world/isleback.ts
-index c384f340b..baaf6b3e2 100644
+index 0d93636d6..b63e932e9 100644
 --- a/frontend/src/world/isleback.ts
 +++ b/frontend/src/world/isleback.ts
-@@ -19,6 +19,7 @@ import { SMALL } from '../render/small.ts';
- import { surfaceBlockAt } from './climate.ts';
- import { HUB_FIRE } from './hubLayout.ts';
- import { callOver } from './islebackCall.ts';
+@@ -25,6 +25,7 @@ import skinFile from './range/isleback-skin.avif?url';
+ import skinSmall from './range/isleback-skin.small.avif?url';
+ import lieFile from './range/isleback-lie.avif?url';
+ import lieSmall from './range/isleback-lie.small.avif?url';
 +import { shedWater } from './islebackFalls.ts';
  
  /** What its way is laid by: metres it swims in a unit of the game's clock (a day has 1200), and so many units before and after it crosses over the fire it is
   *  in the sky at all. It comes out of the haze and goes into it for so many of those. */
-@@ -29,6 +30,8 @@ const CALLS = 96;
+@@ -35,6 +36,8 @@ const CALLS = 96;
  const OVER = 80, HIGH = 156, TURNS = [112, 38] as const, MOST = 1.75;
  /** From head to tail, and out to the tip of a wing (scripts/art/bake-isleback.py). */
  const HEAD = -62, LONG = 140, SPAN = 78;
@@ -34,7 +34,7 @@ index c384f340b..baaf6b3e2 100644
  
  /** For a film or a picture: the clock it goes by in place of the world's. */
  export const islebackLive: { clock: number | null } = { clock: null };
-@@ -120,11 +123,11 @@ export async function loadIsleback(): Promise<Isleback> {
+@@ -128,11 +131,11 @@ export async function loadIsleback(): Promise<Isleback> {
    const beat = uniform(0), key = uniform(new THREE.Color()), keyDir = uniform(new THREE.Vector3(0, 1, 0)), sky = uniform(new THREE.Color()), land = uniform(new THREE.Color()), dark = uniform(0), here = uniform(0), turned = uniform(new THREE.Matrix3());
  
    /** How far a point is lifted by the beat of its wings, which runs out along them and back down its tail. */
@@ -51,7 +51,7 @@ index c384f340b..baaf6b3e2 100644
    const kind = varying(attribute<'float'>('kind', 'float')), hue = varying(attribute<'vec4'>('hue', 'vec4')).xyz, own = varying(at as unknown as Vec3), bent = varying(slope), stood = varying(normalLocal as unknown as Vec3);
    const m = new Hide();
    m.name = 'isleback';
-@@ -168,6 +171,8 @@ export async function loadIsleback(): Promise<Isleback> {
+@@ -176,6 +179,8 @@ export async function loadIsleback(): Promise<Isleback> {
    m.side = THREE.DoubleSide;
    const mesh = new THREE.Mesh(geometry, m);
    Object.assign(mesh, { name: 'isleback', castShadow: false, receiveShadow: false, visible: false });
@@ -60,7 +60,7 @@ index c384f340b..baaf6b3e2 100644
  
    const pose = newPose(), turn = new THREE.Euler(0, 0, 0, 'YXZ');
    let way: Way | null = null, world: unknown = null, heard = 0;
-@@ -187,7 +192,7 @@ export async function loadIsleback(): Promise<Isleback> {
+@@ -195,7 +200,7 @@ export async function loadIsleback(): Promise<Isleback> {
        mesh.position.copy(pose.at);
        mesh.quaternion.setFromEuler(turn.set(pose.climb, Math.atan2(-pose.heads.x, -pose.heads.y), pose.bank));
        mesh.updateMatrixWorld(); turned.value.setFromMatrix4(mesh.matrixWorld);
@@ -69,7 +69,7 @@ index c384f340b..baaf6b3e2 100644
        const f = skyFrameRef.current;
        key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI); keyDir.value.fromArray(f.keyDir);
        sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
-@@ -195,6 +200,6 @@ export async function loadIsleback(): Promise<Isleback> {
+@@ -203,6 +208,6 @@ export async function loadIsleback(): Promise<Isleback> {
        const lie = Math.max(0, f.keyDir[1]!) * 0.42; land.value.setRGB(key.value.r * 0.86 * lie + sky.value.r * 0.5, key.value.g * lie + sky.value.g * 0.52, key.value.b * 0.72 * lie + sky.value.b * 0.54);
        dark.value = 1 - THREE.MathUtils.smoothstep(f.daylight, 0.08, 0.55);
      },
