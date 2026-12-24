@@ -64,11 +64,15 @@ const WEDGED_S = 0.25, WEDGED_M = 0.02;
 export class Wedge {
   private at = { x: 0, y: 0, z: 0 };
   private for = 0;
+  private readonly after: number;
+  private readonly within: number;
+  /** Held is to be this many seconds within so many metres. */
+  constructor(after = WEDGED_S, within = WEDGED_M) { this.after = after; this.within = within; }
   /** `loose`: nothing bears it this frame and it should be falling. Says whether it is held. */
   held(p: { x: number; y: number; z: number }, dt: number, loose: boolean) {
     const { at } = this;
-    if (!loose || Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > WEDGED_M) { at.x = p.x; at.y = p.y; at.z = p.z; this.for = 0; return false; }
+    if (!loose || Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > this.within) { at.x = p.x; at.y = p.y; at.z = p.z; this.for = 0; return false; }
     this.for += dt;
-    return this.for >= WEDGED_S;
+    return this.for >= this.after;
   }
 }

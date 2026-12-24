@@ -2,110 +2,23 @@
 // the star of a parry. Everything is a few hundred quads in two draws, turned to the eye here, so it costs the same on either renderer.
 // It runs on the world's clock while the two who met are held: the light flies on over the stopped blades.
 import * as THREE from 'three';
-import { edgeAt } from './contact.ts';
+import { edgeAt, furthest, slantOf } from './contact.ts';
 import { readOne } from './track.ts';
-import type { Art } from '../game/weapons.ts';
+import type { Art, Style } from '../game/weapons.ts';
 import type { Earth } from './earth.ts';
 import type { Fighter } from './fighter.ts';
 import type { Stuff } from './scrape.ts';
 import { behind, type Landed } from './strike.ts';
 import type { Material, Move, Vec3 } from './types.ts';
+import { FLIES, SPLITS, type Stage } from './charge.ts';
+import { CutsInAir, SENDS, type Shears } from './cutInAir.ts';
 import { Dust } from './dust.ts';
+import { Gather, type Easel, type Held, type RGB } from './gather.ts';
+import { BLADE, CLOD, DISC, GLOW, LEAF, LENS, Quads, RING, SHRED, STAR, STRAW, lights, things } from './quads.ts';
 import { Scars } from './scars.ts';
 import { coverMap } from '../render/coverMap.ts';
 import { makeWarmUp } from '../render/warmUp.ts';
 import { blow } from '../render/wind.ts';
-
-// ---- The pictures: four cells of one sheet, painted here so nothing is fetched for them.
-const CELL = 64, CELLS = 7;
-const GLOW = 0, LENS = 1, STAR = 2, RING = 3; // the sheet of lights
-const STRAW = 0, SHRED = 1, DISC = 2, LEAF = 3, CLOD = 4, BLADE = 6; // the sheet of things
-/** `paint` says how thick a cell is at a place, and, in a pair, how bright. */
-function sheet(paint: (cell: number, x: number, y: number) => number | readonly [thick: number, bright: number]) {
-  const px = new Uint8Array(CELL * CELLS * CELL * 4);
-  for (let c = 0; c < CELLS; c++) for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) {
-    const o = (j * CELL * CELLS + c * CELL + i) * 4;
-    const p = paint(c, ((i + 0.5) / CELL) * 2 - 1, ((j + 0.5) / CELL) * 2 - 1), [thick, bright] = typeof p === 'number' ? [p, 1] : p;
-    px[o] = px[o + 1] = px[o + 2] = 255 * Math.min(1, Math.max(0, bright));
-    px[o + 3] = 255 * Math.min(1, Math.max(0, thick));
-  }
-  const t = new THREE.DataTexture(px, CELL * CELLS, CELL, THREE.RGBAFormat);
-  t.magFilter = t.minFilter = THREE.LinearFilter;
-  t.needsUpdate = true;
-  return t;
-}
-const noise = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-const lights = () => sheet((c, x, y) => {
-  const r = Math.hypot(x, y), edge = Math.max(0, 1 - r);
-  if (c === GLOW) return edge ** 2.2;
-  if (c === LENS) { const w = Math.max(0, 1 - x * x) ** 1.6; return w <= 0 ? 0 : Math.max(0, 1 - Math.abs(y) / (0.36 * w + 0.02)) ** 1.4; }
-  if (c === STAR) {
-    const ray = (a: number, sharp: number) => { const u = x * Math.cos(a) + y * Math.sin(a), v = -x * Math.sin(a) + y * Math.cos(a); return Math.max(0, 1 - Math.abs(u)) ** 1.5 * Math.exp(-Math.abs(v) * sharp); };
-    return ray(0.3, 34) + ray(0.3 + Math.PI / 2, 34) + 0.6 * ray(1.1, 48) + 0.6 * ray(1.1 + Math.PI / 2, 48) + edge ** 5;
-  }
-  return Math.exp(-(((r - 0.8) / 0.07) ** 2)) * (1 - Math.max(0, r - 0.92) * 12);
-});
-/** A clod or a chip: a lump cut flat on many sides, each side as bright as it faces the light. */
-const FACETS = [0, 1].map((c) => Array.from({ length: 11 }, (_, k) => {
-  const a = k * 2.4 + noise(k, c) * 1.4, up = k < 4 ? 0.75 + noise(k, c + 5) * 0.2 : 0.12 + noise(k, c + 7) * 0.4, out = Math.sqrt(1 - up * up), x = Math.cos(a) * out, y = Math.sin(a) * out;
-  return [x, y, up, 0.52 + noise(k, c + 9) * 0.2, 0.3 + 0.75 * Math.max(0, x * -0.42 + y * 0.72 + up * 0.55)] as const;
-}));
-const things = () => sheet((c, x, y) => {
-  const r = Math.hypot(x, y);
-  if (c === CLOD || c === CLOD + 1) {
-    let high = 9, bright = 0;
-    for (const [fx, fy, up, off, lit] of FACETS[c - CLOD]) { const z = (off - fx * x - fy * y) / up; if (z < high) { high = z; bright = lit; } }
-    return [high * 9, bright * (0.88 + 0.24 * noise(Math.floor(x * 14), Math.floor(y * 14)))];
-  }
-  if (c === DISC) return Math.min(1, Math.max(0, 1 - r) * 2.2) ** 1.5;
-  if (c === LEAF) { const w = 0.46 * Math.max(0, 1 - x * x) ** 0.8 * (1.15 - 0.35 * x); return Math.abs(y) < w && Math.abs(x) < 0.95 ? (Math.abs(y) < 0.05 ? 0.55 : 1) : 0; }
-  if (c === BLADE) { const mid = 0.12 * Math.sin(x * 1.5 + 1); return [Math.abs(y - mid) < 0.13 * (1 - Math.max(0, x)) ** 0.7 && Math.abs(x) < 0.96 ? 1 : 0, y > mid ? 1 : 0.7]; }
-  if (c === STRAW) return Math.abs(y) < 0.16 * (1 - 0.5 * Math.abs(x)) && Math.abs(x) < 0.94 ? 1 : 0;
-  return Math.abs(y + 0.18 * Math.sin(x * 5)) < 0.5 * (1 - x * x) + 0.12 * noise(Math.floor(x * 6), 3) && Math.abs(x) < 0.9 ? 1 : 0;
-});
-
-/** One draw of many quads, laid out again each frame. */
-class Quads {
-  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private pos: Float32Array; private col: Float32Array; private uv: Float32Array;
-  private n = 0;
-  private readonly most: number;
-  constructor(most: number, map: THREE.Texture, additive: boolean) {
-    this.most = most;
-    this.pos = new Float32Array(most * 12); this.col = new Float32Array(most * 16); this.uv = new Float32Array(most * 8);
-    const g = new THREE.BufferGeometry(), index = new Uint16Array(most * 6);
-    for (let i = 0; i < most; i++) index.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
-    for (const [name, a, size] of [['position', this.pos, 3], ['color', this.col, 4], ['uv', this.uv, 2]] as const) g.setAttribute(name, new THREE.BufferAttribute(a, size));
-    g.setIndex(new THREE.BufferAttribute(index, 1));
-    g.setDrawRange(0, 0);
-    const material = new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false, polygonOffset: !additive, polygonOffsetFactor: -4, polygonOffsetUnits: -60 }); // cracks lie on ground that is drawn a little over where a foot stands
-    this.mesh = new THREE.Mesh(g, material);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = additive ? 12 : 11;
-  }
-  clear() { this.n = 0; }
-  /** A quad about (x, y, z) with half sides `a` and `b`. */
-  add(x: number, y: number, z: number, a: THREE.Vector3, b: THREE.Vector3, cell: number, r: number, g: number, bl: number, alpha: number) {
-    if (this.n >= this.most) return;
-    const i = this.n++, { pos, col, uv } = this;
-    for (let k = 0; k < 4; k++) {
-      const s = k & 1 ? 1 : -1, t = k & 2 ? 1 : -1, p = i * 12 + k * 3, c = i * 16 + k * 4, u = i * 8 + k * 2;
-      pos[p] = x + a.x * s + b.x * t; pos[p + 1] = y + a.y * s + b.y * t; pos[p + 2] = z + a.z * s + b.z * t;
-      col[c] = r; col[c + 1] = g; col[c + 2] = bl; col[c + 3] = alpha;
-      uv[u] = (cell + 0.5 + s * 0.49) / CELLS; uv[u + 1] = 0.5 + t * 0.49;
-    }
-  }
-  done() {
-    const g = this.mesh.geometry;
-    this.mesh.visible = this.n > 0;
-    if (!this.n) return; // nothing drawn, nothing sent
-    g.setDrawRange(0, this.n * 6);
-    for (const name of ['position', 'color', 'uv']) {
-      const a = g.getAttribute(name) as THREE.BufferAttribute;
-      a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4 * a.itemSize); a.needsUpdate = true;
-    }
-  }
-}
 
 interface Bit { floor: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'bit' | 'mote'; /** Whom it flies to. */ home?: Fighter }
 interface Flash { x: number; y: number; z: number; a: THREE.Vector3; cell: number; age: number; life: number; size: number; wide: number; r: number; g: number; b: number; face: boolean; solid?: boolean; /** It goes with this one's edge. */ on?: Fighter }
@@ -152,6 +65,12 @@ export class Effects {
   private bits: Bit[] = [];
   private flashes: Flash[] = [];
   private readonly scars = new Scars();
+  private readonly cuts: CutsInAir;
+  /** Great blows that are being held for, by whom; and what the ground is made of, and how high, for what they lift off it. */
+  private readonly holding = new Map<Fighter, { g: Gather; told: boolean; ms: number; glow: RGB; core: RGB }>();
+  lies: { earth(x: number, z: number): Earth; floor(x: number, z: number, y: number): number } = { earth: () => GRASS, floor: (_x, _z, y) => y };
+  /** How much of a flash the player wants, 0 (calm) to 1. */
+  bright = 1;
   private trails = new Map<Fighter, Trail>();
   /** Whose blade is not drawn as a hero's just now. */
   without: Fighter | null = null;
@@ -161,11 +80,13 @@ export class Effects {
   readonly lamp = { anchor: new THREE.Object3D(), world: new THREE.Vector3(), color: new THREE.Color('#fff1dc'), intensity: 0, distance: 5, decay: 1.8, score: 0, lightsHands: true };
   lit: Lit = { level: 1 };
   private random: () => number;
+  private readonly eye = new THREE.Vector3();
 
   constructor(random: () => number = Math.random) {
     this.random = random;
+    this.cuts = new CutsInAir(random);
     this.group.name = 'fight-effects';
-    this.group.add(...this.scars.meshes, this.clouds.mesh, this.thing.mesh, this.light.mesh);
+    this.group.add(...this.scars.meshes, ...this.cuts.meshes, this.clouds.mesh, this.thing.mesh, this.light.mesh);
   }
 
   /** How far off its own place `of` is drawn, world: one's own arms are held up into one's own sight. */
@@ -183,6 +104,7 @@ export class Effects {
   drops(f: Fighter) {
     const t = this.trails.get(f);
     if (!t) return;
+    this.holding.delete(f);
     this.group.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh.material.dispose(); this.trails.delete(f);
   }
   private mote(s: Sheds, x: number, y: number, z: number, vx: number, vy: number, vz: number, k = 1, home?: Fighter) {
@@ -279,17 +201,18 @@ export class Effects {
     }
   }
 
-  /** The ground gives under a great blow at `at`: it cracks, and its dust runs out over it for `far` metres. */
-  shock(at: Vec3, far: number, floor: (x: number, z: number) => number, hot = false, earth: Earth = GRASS) {
-    const R = this.random, y = floor(at.x, at.z);
+  /** The ground gives under a great blow at `at`: it cracks, and its dust runs out over it for `far` metres. `ground`: how high it lies, null where there
+   *  is none near `at`: on a ship's deck, a roof or a giant's shell, which give dust and do not break into earth. */
+  shock(at: Vec3, far: number, ground: (x: number, z: number) => number | null, hot = false, earth: Earth = GRASS) {
+    const R = this.random, here = ground(at.x, at.z), y = here ?? at.y, floor = (x: number, z: number) => ground(x, z) ?? at.y;
     if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.2) { // on the meadow itself: not on a roof over it, nor in a cave under it
       blow(at.x, at.z, far);
       coverMap.tipAt(at.x, at.z, _c);
-      const lay = coverMap.mow(at.x, at.z, Math.max(1.5, far * 0.6), 0.12);
-      coverMap.mow(at.x, at.z, Math.max(1.1, far * 0.36 + 0.4), 0); // none stands in the bare earth
+      const lay = coverMap.mow(at.x, at.z, Math.min(4, Math.max(1.5, far * 0.6)), 0.12);
+      coverMap.mow(at.x, at.z, Math.min(2.7, Math.max(1.1, far * 0.36 + 0.4)), 0); // none stands in the bare earth
       if (lay) for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = 2 + R() * 4; this.clipping(at.x + Math.cos(a) * R(), y + 0.2, at.z + Math.sin(a) * R(), Math.cos(a) * v, 2 + R() * 3, Math.sin(a) * v); }
     }
-    this.scars.add(at.x, at.z, 0.7 + far * 0.5, floor, earth, hot, R() * 6.283);
+    if (here !== null) this.scars.add(at.x, at.z, Math.min(4, 0.7 + far * 0.5), floor, earth, hot, R() * 6.283);
     // It races out as a ring, close to the ground, and hangs where the shock ran out of breath: whoever struck stands clear in the middle.
     const m = Math.round(8 + far * 3), drag = 6.5;
     for (let i = 0; i < m; i++) {
@@ -365,6 +288,104 @@ export class Effects {
     for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, out.x * (0.5 + R()) + (R() - 0.5) * 0.7, 0.2 + R() * 0.5, out.z * (0.5 + R()) + (R() - 0.5) * 0.7, 0.22 + R() * 0.16, of === 'wood' ? 0xcbb18a : stone ? 0xb5b0a8 : earth.dust, 0.4, 0.6);
   }
 
+  /** `f` holds for a great blow, this frame. */
+  gathers(f: Fighter, held: Held) {
+    let h = this.holding.get(f);
+    if (!h) this.holding.set(f, h = { g: new Gather(this.random), told: false, ms: 0, glow: held.glow, core: held.core });
+    if (!h.g.held || held.ms < h.ms && !held.goes) h.g.begin();
+    h.g.held = held; h.told = true; h.ms = held.ms; h.glow = held.glow; h.core = held.core;
+  }
+  /** Which stage each has just reached, for whoever sounds it. */
+  reached: ((f: Fighter, stage: Stage) => void) | null = null;
+  private stepHolding(dt: number, on: Easel) {
+    for (const [f, h] of this.holding) {
+      const { g } = h;
+      if (!h.told && g.held) { g.held = null; this.falls(g, f); }
+      h.told = false;
+      if (g.idle) continue;
+      const y = f.y, stage = g.step(dt, on, this.lies.earth(f.x, f.z), (x, z) => this.lies.floor(x, z, y));
+      if (!stage || !g.held) continue;
+      const { to } = g.held;
+      this.reached?.(f, stage);
+      this.dust(f.x, this.lies.floor(f.x, f.z, y), f.z, 0.2 + 0.1 * stage, 5 + 3 * stage, this.lies.earth(f.x, f.z).dust);
+      this.lamp.color.setRGB(...h.glow); this.lamp.anchor.position.copy(to); this.lamp.intensity = Math.max(this.lamp.intensity, 1.4 * stage * (0.3 + 0.7 * this.bright));
+    }
+  }
+  /** What hung in the air is let go: thrown out by the blow, or, where none came of it, dropped. */
+  private falls(g: Gather, f: Fighter) {
+    const R = this.random, k = f.move?.held ?? 0;
+    for (const s of g.stones.splice(0)) {
+      const x = s.x - f.x, z = s.z - f.z, d = Math.hypot(x, z) || 1, v = k ? (2.4 + R() * 2.2) * (0.6 + k * 0.4) : 0.3;
+      this.bits.push({ floor: s.floor, x: s.x, y: s.y, z: s.z, vx: (x / d) * v, vy: k ? 1 + R() * (0.8 + k * 0.6) : 0, vz: (z / d) * v, age: 0, life: 0.7 + R() * 0.6, size: s.size, cell: s.cell, r: s.r * s.tone, g: s.g * s.tone, b: s.b * s.tone, a: 1, drag: 0.7, fall: 11, spin: s.spin * 3, turn: s.turn, tilt: 0, kind: 'bit' });
+    }
+  }
+  /** What a cut that flies on does to the ground it goes over: it shears a lane through the grass, and throws up what lies there to either side. */
+  private readonly shears: Shears = (from, to, way, wide) => {
+    const R = this.random, far = Math.hypot(to.x - from.x, to.z - from.z), n = Math.max(1, Math.round(far / 0.5));
+    for (let i = 1; i <= n; i++) {
+      const x = from.x + ((to.x - from.x) * i) / n + way.x * 0.9, z = from.z + ((to.z - from.z) * i) / n + way.z * 0.9, y = this.lies.floor(x, z, this.ground + 0.4), earth = this.lies.earth(x, z);
+      if (Math.abs(coverMap.ground(x, z) - y) < 1.2) {
+        coverMap.tipAt(x, z, _c);
+        if (coverMap.mow(x, z, 0.8, 0.12)) for (let k = 0; k < 7; k++) { const v = (R() - 0.5) * 2; this.ground = y; this.clipping(x + way.z * v * 0.6, y + 0.2 + R() * 0.3, z - way.x * v * 0.6, way.x * (3 + R() * 4) + way.z * v * 2.4, 1.6 + R() * 2.6, way.z * (3 + R() * 4) - way.x * v * 2.4); }
+      }
+      for (const side of [-1, 1]) {
+        const w = side * Math.min(1, wide * 0.4), px = x + way.z * w, pz = z - way.x * w;
+        this.puff(px, y + 0.05, pz, way.z * side * (2 + R() * 1.5) + way.x * 2.5, 0.5 + R() * 0.7, -way.x * side * (2 + R() * 1.5) + way.z * 2.5, 0.42 + R() * 0.34, earth.dust, 0.62, 0.7, true);
+      }
+    }
+  };
+  /** The blade of a blow that was held for is as far out as it goes, and something goes on without it: a cut, two that cross from a pair of knives, or a spear's
+   *  thrust through ring after ring of the air it breaks. */
+  private sends(f: Fighter, m: Move, held: 2 | 3, glow: RGB, core: RGB) {
+    const style = m.id.slice(0, m.id.indexOf('.')) as Style, big = SENDS[style], { yaw } = f, x = Math.sin(yaw), z = Math.cos(yaw);
+    if (style === 'knives') { this.cuts.send(held, f, 0.75, big!, glow, core); this.cuts.send(held, f, -0.75, big!, glow, core); } else if (big) this.cuts.send(held, f, slantOf(m), big, glow, core);
+    if (style !== 'spear') return;
+    // A spear's goes on as one straight lance of light, and the air opens in rings about it.
+    const far = 1.6 + held * 1.5, y = f.y + 1.1, way = new THREE.Vector3(x, 0, z);
+    for (let i = 0; i < 2; i++) this.flashes.push({ x: f.x + x * (1.5 + far * 0.5), y, z: f.z + z * (1.5 + far * 0.5), a: way, cell: LENS, age: 0, life: 0.2 + held * 0.06, size: far * (i ? 0.5 : 0.56), wide: i ? 0.022 : 0.07, r: (i ? core : glow)[0] * 1.9, g: (i ? core : glow)[1] * 1.9, b: (i ? core : glow)[2] * 1.9, face: false });
+    for (let i = 0; i < held + 1; i++) this.flashes.push({ x: f.x + x * (1.7 + i * 1.5), y, z: f.z + z * (1.7 + i * 1.5), a: way, cell: RING, age: -i * 0.045, life: 0.34, size: 0.62 + i * 0.26, wide: 1, r: glow[0] * 2, g: glow[1] * 2, b: glow[2] * 2, face: true });
+    this.shears({ x: f.x + x, z: f.z + z }, { x: f.x + x * (2.5 + held * 1.4), z: f.z + z * (2.5 + held * 1.4) }, { x, z }, 1);
+  }
+  /** The ground tears open under an axe that was held for, as it flies: slabs and dust jump along it as it goes. */
+  private readonly splits: { x: number; y: number; z: number; way: { x: number; z: number }; far: number; gone: number; held: 2 | 3 }[] = [];
+  private tears(f: Fighter, held: 2 | 3, glow: RGB) {
+    const x = Math.sin(f.yaw), z = Math.cos(f.yaw), far = SPLITS[held], mid = 1.1 + far * 0.5;
+    this.splits.push({ x: f.x + x * 1.1, y: f.y, z: f.z + z * 1.1, way: { x, z }, far, gone: 0, held });
+    this.flashes.push({ x: f.x + x * mid, y: this.lies.floor(f.x + x * mid, f.z + z * mid, f.y + 0.5) + 0.25, z: f.z + z * mid, a: new THREE.Vector3(x, 0, z), cell: LENS, age: 0, life: 0.42, size: far * 0.6, wide: 0.035, r: glow[0] * 1.8, g: glow[1] * 1.8, b: glow[2] * 1.8, face: false });
+  }
+  private stepSplits(dt: number) {
+    const R = this.random;
+    for (let i = this.splits.length - 1; i >= 0; i--) {
+      const s = this.splits[i], { way } = s, was = s.gone;
+      if (!was) {
+        const half = s.far * 0.56, turn = Math.atan2(-way.x, way.z);
+        this.scars.add(s.x + way.x * s.far * 0.5, s.z + way.z * s.far * 0.5, half, (x, z) => this.lies.floor(x, z, s.y + 0.5), this.lies.earth(s.x, s.z), false, turn, 1 / half);
+      }
+      s.gone = Math.min(s.far, was + FLIES * dt);
+      for (let on = Math.floor(was / 0.45) + 1; on * 0.45 <= s.gone; on++) {
+        const d = on * 0.45, x = s.x + way.x * d, z = s.z + way.z * d, y = this.lies.floor(x, z, s.y + 0.5), earth = this.lies.earth(x, z), big = (0.5 + 0.17 * s.held) * (1 - 0.35 * (d / s.far));
+        this.ground = y;
+        if (Math.abs(coverMap.ground(x, z) - y) < 1.2) { coverMap.tipAt(x, z, _c); if (coverMap.mow(x, z, 1.15, 0.05)) for (let k = 0; k < 9; k++) this.clipping(x, y + 0.15, z, (R() - 0.5) * 4, 2 + R() * 3, (R() - 0.5) * 4); }
+        for (const side of [-1, 1]) this.puff(x, y + 0.05, z, way.z * side * (1.6 + R() * 1.6), 1.6 + R() * 2.6 * big, -way.x * side * (1.6 + R() * 1.6), 0.62 * big + R() * 0.5, earth.dust, 0.8, 1, true);
+        _c.setHex(earth.crumbs);
+        for (let k = 0; k < 3 + s.held; k++) {
+          const v = (R() - 0.5) * 2, tone = 0.7 + R() * 0.5;
+          this.bits.push({ floor: y, x: x + way.z * v * 0.25, y: y + 0.08, z: z - way.x * v * 0.25, vx: way.z * v * 2 + way.x * 1.4, vy: (2.8 + R() * 4) * big, vz: -way.x * v * 2 + way.z * 1.4, age: 0, life: 0.7 + R() * 0.5, size: (0.05 + R() * R() * 0.2) * big, cell: CLOD + (k & 1), r: _c.r * tone, g: _c.g * tone, b: _c.b * tone, a: 1, drag: 0.5, fall: 9.8, spin: (R() - 0.5) * 16, turn: R() * 6, tilt: 0, kind: 'bit' });
+        }
+      }
+      if (s.gone >= s.far) this.splits.splice(i, 1);
+    }
+  }
+  /** The edge of a blow that was held for comes live: the air goes with it. */
+  private unleashed(f: Fighter, held: Stage) {
+    const h = this.holding.get(f);
+    if (h) this.falls(h.g, f);
+    const y = this.lies.floor(f.x, f.z, f.y), earth = this.lies.earth(f.x, f.z);
+    if (Math.abs(coverMap.ground(f.x, f.z) - y) < 1.2) blow(f.x, f.z, 0.9 + held * 0.75);
+    this.ground = y;
+    this.dust(f.x, y, f.z, 0.22 + 0.13 * held, 4 + 5 * held, earth.dust);
+  }
+
   /** The glint of a blow about to come, at (x, y, z): coral, white at its heart. */
   glint(x: number, y: number, z: number, big: number, on?: Fighter) {
     // The red is paint and not light: it shows against a bright sky as well as in the dark.
@@ -389,8 +410,19 @@ export class Effects {
     camera.matrixWorld.extractBasis(_r, _u, _f);
     this.lamp.intensity *= Math.exp(-dt * 17);
     if (this.lamp.intensity < 0.05) this.lamp.intensity = 0;
-    for (const [f, t] of this.trails) if (f !== this.without) { const space = f === this.shown.of ? this.shown.space : null; this.shed(f, t, dt, space); this.mows(f, dt, space); }
+    for (const [f, t] of this.trails) {
+      if (f === this.without) continue;
+      const space = f === this.shown.of ? this.shown.space : null, m = f.move;
+      this.shed(f, t, dt, space); this.mows(f, dt, space);
+      if (!m?.held || f.ms < m.live[0][0] - 20) { t.left = 0; continue; }
+      const h = this.holding.get(f), glow = h?.glow ?? (t.colour.toArray() as [number, number, number]), core = h?.core ?? WHITE;
+      if (!t.left) { t.left = 1; this.unleashed(f, m.held); if (m.held > 1 && m.id.startsWith('axe.')) this.tears(f, m.held as 2 | 3, glow); }
+      if (t.left === 1 && f.ms >= furthest(m)) { t.left = 2; if (m.held > 1) this.sends(f, m, m.held as 2 | 3, glow, core); }
+      if (t.left === 2 && f.ms >= m.live[m.live.length - 1][1]) { t.left = 3; this.cuts.leave(m, m.held, f, space, glow, core); }
+    }
+    if (this.splits.length) this.stepSplits(dt);
     camera.matrixWorld.extractBasis(_r, _u, _f);
+    this.stepHolding(dt, { light, thing, clouds: this.clouds, eye: camera.getWorldPosition(this.eye), right: _r, up: _u, across: 1 / camera.projectionMatrix.elements[0], tall: 1 / camera.projectionMatrix.elements[5], day, bright: this.bright });
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const s = this.flashes[i];
       if (s.age < 0) { s.age += dt; continue; }
@@ -448,7 +480,7 @@ export class Effects {
         thing.add(p.x, p.y, p.z, _a, _b, p.cell, p.r * day, p.g * day, p.b * day, clear * Math.min(1, (1 - t) * 4));
       }
     }
-    light.done(); thing.done(); this.clouds.step(dt); this.scars.step(dt);
+    light.done(); thing.done(); this.clouds.step(dt); this.scars.step(dt); this.cuts.step(dt, this.bright, this.shears);
     for (const [f, t] of this.trails) { const own = f === this.shown.of; t.update(f, dt, own ? this.shown.space : null); if (f === this.without) t.mesh.visible = false; if (own && !this.shown.space) t.mesh.position.set(this.shown.x, this.shown.y, this.shown.z); }
     if (this.group.visible && this.warm()) for (const m of this.group.children as THREE.Mesh[]) { // drawn with nothing in them, so that no first blow waits for its programs
       if (m.visible) continue;
@@ -457,7 +489,7 @@ export class Effects {
   }
 }
 
-const HERE = { x: 0, y: 0, z: 0, yaw: 0 };
+const HERE = { x: 0, y: 0, z: 0, yaw: 0 }, WHITE: RGB = [1, 1, 1];
 const N = 30;
 const _w = [0, 0, 0, 0, 0, 0], _e = [0, 0, 0, 0, 0, 0];
 /** Across the trail, from the guard (0) to the point (1): where each line of it runs, how bright it is and how fast it dies behind the blade.
@@ -472,6 +504,8 @@ class Trail {
   readonly colour = new THREE.Color();
   sheds: Sheds | null = null;
   art: Art | null = null;
+  /** A blow that was held for: 1 once its edge is live, 2 once its cut has flown on, 3 once its way stands in the air. */
+  left: 0 | 1 | 2 | 3 = 0;
   private fade = 0;
   private stopped = 0;
   constructor() {
@@ -498,7 +532,7 @@ class Trail {
     this.mesh.visible = true; this.mesh.geometry.setDrawRange(0, Infinity);
     const pos = this.mesh.geometry.getAttribute('position') as THREE.BufferAttribute, col = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
     // It thins out once the edge has gone by.
-    const past = Math.max(0, f.ms - live[1]) / 90, span = 96 * (1 - past * 0.55), start = live[0] - 12, here = readOne(m.step, f.ms);
+    const past = Math.max(0, f.ms - live[1]) / 90, span = (96 + 34 * (m.held ?? 0)) * (1 - past * 0.55), start = live[0] - 12, here = readOne(m.step, f.ms);
     const s = Math.sin(at.yaw), c = Math.cos(at.yaw);
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1), ms = Math.max(start, Math.min(f.ms, live[1] + 30) - span * u), back = readOne(m.step, ms) - here;

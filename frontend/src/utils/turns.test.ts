@@ -87,4 +87,13 @@ describe('getting ready while the game is played', () => {
     await vi.advanceTimersByTimeAsync(400);
     expect(moves).toBe(1);
   });
+
+  it('is at rest at a friend\'s door too, behind which no world is built', async () => {
+    worldSeen(false);
+    buildsWhile(() => false);
+    let moves = 0;
+    void atRest(new AbortController().signal).then(() => { moves++; });
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(moves).toBe(1);
+  });
 });

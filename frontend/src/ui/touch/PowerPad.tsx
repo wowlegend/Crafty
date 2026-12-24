@@ -38,7 +38,7 @@ export function PowerPad({ live }: { live: boolean }) {
   const t = useT();
   const open = useGameStore((s) => s.runeBook.open) as readonly ElementId[], cast = useGameStore((s) => castOf(s.activeSpell)) as ElementId;
   const el = open.includes(cast) ? cast : 'fire'; // another world may know fewer
-  const fan = FANS[useHudMode() === 'short' ? 'beside' : 'under'];
+  const lies = useHudMode() === 'short' ? 'beside' : 'under', fan = FANS[lies];
   const [held, setHeld] = useState(false);
   /** The elements round the button: up under the thumb, up after it, or away. */
   const [up, setUp] = useState<'held' | 'after' | null>(null);
@@ -146,7 +146,7 @@ export function PowerPad({ live }: { live: boolean }) {
       {/* Hidden and never taken away: a press that began on one goes on after they have gone, and its lift is still theirs to stop from
           clicking what lies under them (input/touchTap.ts says why). */}
       {open.length > 1 && (
-        <div className="fp-fan" data-testid="pad-fan" data-up={up ?? undefined} data-aims={aims || undefined}>
+        <div className="fp-fan" data-testid="pad-fan" data-fan={lies} data-up={up ?? undefined} data-aims={aims || undefined}>
           {ELEMENTS.map((e) => open.includes(e) && (
             <button key={e} type="button" data-power className="fp fp-petal" data-testid={`pad-petal-${e}`} data-lit={e === (over ?? el)} data-over={e === over || undefined} style={{ ...petalAt(fan[e]), ...tone(e) }}
               onPointerDown={(ev) => {
