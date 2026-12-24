@@ -50,4 +50,21 @@ describe('whose commits these are', () => {
     expect(say(now, '%H')).toContain(good);
     expect(git('rev-parse', `${now}^2^`)).toBe(good);
   });
+
+  it('takes none of main\'s own old commits for the branch\'s in a clone of the last few, which a cloud machine has', () => {
+    const all = join(dir, 'all'), few = join(dir, 'few');
+    const git = (...a) => fixtureGit(all, ...a);
+    const commit = (by, n) => git('-c', 'commit.gpgsign=false', '-c', `user.name=${by}`, '-c', `user.email=${by === NAME ? EMAIL : 'x@y.z'}`, 'commit', '-q', '--allow-empty', '-m', `${by} ${n}`);
+    fixtureGit(dir, 'init', '-q', '-b', 'main', all);
+    git('config', 'uploadpack.allowFilter', 'true');
+    for (let n = 0; n < 9; n++) commit('bot', n);
+    git('checkout', '-q', '-b', 'pr'); commit(NAME, 'fix'); git('checkout', '-q', 'main');
+    for (let n = 9; n < 15; n++) commit('bot', n);
+    fixtureGit(dir, 'clone', '-q', '--depth', '4', '--no-single-branch', `file://${all}`, few);
+    const was = git('rev-parse', 'pr');
+    process.chdir(few);
+    const now = putRight(was);
+    process.chdir(cwd);
+    expect(now).toBe(was);
+  });
 });

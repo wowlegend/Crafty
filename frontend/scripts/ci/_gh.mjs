@@ -8,6 +8,13 @@ export const REPO = process.env.GITHUB_REPOSITORY || 'wowlegend/Crafty';
 export const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
 export const git = (...args) => sh('git', args);
 export const tryGit = (...args) => { try { return git(...args); } catch { return null; } };
+/** A cloud machine clones the last fifty commits, and past them a branch and main look like two games that never met. When this
+ *  clone is one of those, give it the whole of `refs`' history: without the old files, 11 MB and not 470. git brings such a file when it is asked for. */
+export function wholeHistory(...refs) {
+  if (git('rev-parse', '--is-shallow-repository') !== 'true') return;
+  git('fetch', '--quiet', '--unshallow', '--filter=blob:none', 'origin', ...refs);
+  tryGit('config', '--unset', 'remote.origin.partialclonefilter'); // what comes from now on comes whole
+}
 /** api('path', '-X', 'POST', ...): the parsed answer, or null for an empty one. A read is tried four times. */
 export function api(path, ...more) {
   for (let left = more.includes('-X') ? 0 : 3; ; left--) {

@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
-import { git, tryGit } from '../ci/_gh.mjs';
+import { git, tryGit, wholeHistory } from '../ci/_gh.mjs';
 
 export const NAME = 'wowlegend';
 export const EMAIL = '36414223+wowlegend@users.noreply.github.com';
@@ -82,6 +82,7 @@ function store(text, objects) {
  *  was put right (24 Dec 2026) comes out on the main there is now. */
 export function putRight(sha, base = 'origin/main') {
   const head = git('rev-parse', sha), to = new Map();
+  wholeHistory('main', head); // in half of one, main's own old commits count as the branch's
   const shas = git('rev-list', '--topo-order', '--reverse', head, '--not', base).split('\n').filter(Boolean);
   const objects = git('rev-parse', '--path-format=absolute', '--git-path', 'objects');
   read(shas).forEach((was, i) => {
