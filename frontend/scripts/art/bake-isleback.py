@@ -3,7 +3,7 @@ the broken land on its back, with a wood, a pond and somebody's house on it.
 
   python3 scripts/art/bake-isleback.py          half a minute; needs numpy, numba and a Pillow that writes AVIF
 
-It is one solid, `sd`, made of a body, two wings, flukes and the land laid over them. `public/isleback/body.bin` is its skin as triangles, with
+It is one solid, `sd`, made of a body, two wings, flukes and the land laid over them. `public/range/isleback-body.bin` is its skin as triangles, with
 the trees, the ruin and the house, packed by gzip; `skin.avif` its colour and `lie.avif` which way each point of it faces, each looked at from three sides: from
 over it, from under it (one half, the other is its mirror) and from the side. It swims along -z; metres.
 """
@@ -15,7 +15,7 @@ import numba as nb
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'isleback'
+OUT = Path(__file__).resolve().parents[2] / 'public' / 'range'
 HEAD, LONG, SPAN = -62., 140., 78.
 N = 1024; PX = 160. / N        # the picture's points along the beast, and metres to one
 LOW, TALL = -16., 40.          # what the side's picture shows, in height
@@ -333,7 +333,7 @@ def ball():
 BALL = ball()
 
 if __name__ == '__main__':
-    T = (WIDE, OVER, UNDER, MIDDLE); C = 1.9; OUT.mkdir(parents=True, exist_ok=True)
+    T = (WIDE, OVER, UNDER, MIDDLE); C = 1.9;
     o = np.array([-82., -18., -66.]); n = [int(np.ceil(v/C)) for v in (164, 56, 148)]
     P, Q = net(solid(*n, C, *o, *T), C, o); P, G = closer(P, T); print(len(P), 'points', len(Q)*2, 'triangles')
     seen = [look(w, N, how, *T) for how, w in ((0, N), (1, N//2), (2, N//4))]
@@ -366,7 +366,7 @@ if __name__ == '__main__':
         skin[:, at0:at0+w] = spread(np.concatenate([np.sqrt(np.clip(c, 0, 1)), shine[..., None]], -1), on); lie[:, at0:at0+w] = spread(g*.5 + .5, on); at0 += w
     for name, a in (('skin', skin), ('lie', lie)):
         for tag, by in (('', 1), ('.small', 2)):
-            im = a.reshape(N//by, by, 2*N//by, by, -1).mean((1, 3)); Image.fromarray((np.clip(im, 0, 1)*255 + .5).astype(np.uint8), 'RGBA' if a.shape[-1] == 4 else 'RGB').save(OUT/f'{name}{tag}.avif', quality=62 if name == 'skin' else 68, subsampling='4:4:4', speed=4)
+            im = a.reshape(N//by, by, 2*N//by, by, -1).mean((1, 3)); Image.fromarray((np.clip(im, 0, 1)*255 + .5).astype(np.uint8), 'RGBA' if a.shape[-1] == 4 else 'RGB').save(OUT/f'isleback-{name}{tag}.avif', quality=62 if name == 'skin' else 68, subsampling='4:4:4', speed=4)
     tris = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]], np.concatenate(it.t) + len(P)]); pos = np.concatenate([P, *it.p]); nor = np.concatenate([G, *it.n]); col = np.concatenate([np.ones((len(P), 3)), *it.c]); kind = np.concatenate([np.zeros(len(P)), *it.k])
     head = np.array([len(pos), len(tris)*3], np.uint32).tobytes(); a = np.zeros((len(pos), 4), np.int16); a[:, :3] = np.round(pos*256); a[:, 3] = kind; b = np.zeros((len(pos), 4), np.int8); b[:, :3] = np.round(nor*127); c = np.zeros((len(pos), 4), np.uint8); c[:, :3] = np.round(np.sqrt(np.clip(col, 0, 1))*255)
-    raw = head + a.tobytes() + b.tobytes() + c.tobytes() + tris.astype(np.uint16).tobytes(); raw = gzip.compress(raw, 9, mtime=0); (OUT/'body.bin').write_bytes(raw); print(len(pos), 'points', len(tris), 'triangles', len(put), 'trees', len(raw)//1000, 'KB'); print({f.name: f.stat().st_size//1000 for f in OUT.iterdir()})
+    raw = head + a.tobytes() + b.tobytes() + c.tobytes() + tris.astype(np.uint16).tobytes(); raw = gzip.compress(raw, 9, mtime=0); (OUT/'isleback-body.bin').write_bytes(raw); print(len(pos), 'points', len(tris), 'triangles', len(put), 'trees', len(raw)//1000, 'KB'); print({f.name: f.stat().st_size//1000 for f in OUT.iterdir()})

@@ -84,14 +84,14 @@ export function poseAt(clock: number, { visit, path }: Way, out: Pose): Pose {
   return out;
 }
 
-const file = (name: 'skin' | 'lie') => `/isleback/${name}${SMALL ? '.small' : ''}.avif`;
+const file = (name: 'skin' | 'lie') => `/range/isleback-${name}${SMALL ? '.small' : ''}.avif`;
 async function picture(name: 'skin' | 'lie') {
   const plain = await new THREE.TextureLoader().loadAsync(file(name)) as unknown as THREE.Texture<ImageBitmap>;
   Object.assign(plain, { name: `isleback ${name}`, flipY: false, anisotropy: 4 });
   return packPhoto(plain);
 }
 async function shape() {
-  const answer = await fetch('/isleback/body.bin');
+  const answer = await fetch('/range/isleback-body.bin');
   if (!answer.ok || !answer.body) throw new Error(`the Isleback: ${answer.status}`);
   const raw = await new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), [points, corners] = new Uint32Array(raw, 0, 2) as unknown as [number, number], g = new THREE.BufferGeometry();
   const place = new Int16Array(raw, 8, points * 4), xyz = new Float32Array(points * 4);
