@@ -1,0 +1,86 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 780,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 1.6213000000000175,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 29.865,
+   "real": 13.528800000000018,
+   "did": {
+    "steps": 905,
+    "swings": 15,
+    "casts": 12,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 147
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "pup",
+    "acts": 369,
+    "buttons": 23,
+    "panels": "Powers Inventory Settings",
+    "falls": 3
+   },
+   "game": 305.052,
+   "real": 66.75000000000003,
+   "did": {
+    "steps": 9244,
+    "swings": 16,
+    "casts": 6,
+    "dodges": 3,
+    "jumps": 5,
+    "falls": 3,
+    "metres": 1496
+   },
+   "said": [
+    "104s presses anything at pup",
+    "147s fell: {\"at\":[110.6,46.3,349.5],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":87,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.plain\",\"record\":{\"heard\":false,\"seen\":true,\"found\":false,\"pack\":false,\"pet\":false,\"done\":false,\"way\":0,\"calm\":0},\"foes\":[\"emberhusk 1.9 m\",\"emberhusk 4.7 m\",\"skeleton 7 m\",\"skeleton 10.8 m\"],\"panel\":[]}",
+    "204s fell: {\"at\":[111.9,51.4,327.9],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":104,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.plain\",\"record\":{\"heard\":false,\"seen\":true,\"found\":false,\"pack\":false,\"pet\":false,\"done\":false,\"way\":0,\"calm\":0},\"foes\":[\"duskhound 0.1 m\",\"duskhound 4.7 m\"],\"panel\":[]}",
+    "287s fell: {\"at\":[135.8,49.8,384.7],\"health\":\"0/250\",\"alive\":false,\"level\":5,\"coins\":110,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.plain\",\"record\":{\"heard\":false,\"seen\":true,\"found\":false,\"pack\":false,\"pet\":false,\"done\":false,\"way\":0,\"calm\":0},\"foes\":[\"duskhound 1.4 m\",\"skeleton 9 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.726,
+   "real": 8.796,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
