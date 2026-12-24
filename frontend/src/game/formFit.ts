@@ -13,7 +13,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Point, Triple } from '../types/place.ts';
 import { BASE_CAPSULE, setColliderToForm, restoreBaseCollider, type CapsuleSize } from './beasts.ts';
-import { placeBody } from './kinematicMove.ts';
+import { placeBody, shells } from './kinematicMove.ts';
 import { carrierOf } from './movingGround.ts';
 
 const STEP = 0.05; // the search grid (m): the base capsule has 0.1 m of play in a one-block gap, so a 0.05 grid finds it
@@ -112,8 +112,6 @@ const LINE_OFF_X = 0.0137, LINE_OFF_Z = 0.0071;
 // A chunk's collider is made anew when it re-meshes, so an index never outlives its triangles.
 interface ColumnIndex { corners: Float64Array; byColumn: Map<string, number[]> }
 const columnIndexes = new WeakMap<RAPIER.Collider, ColumnIndex>();
-/** The trimeshes that are shells open below, as the village's roofs are: nobody under one is in the rock. */
-export const shells = new WeakSet<RAPIER.Collider>();
 
 function columnIndex(collider: RAPIER.Collider): ColumnIndex {
   let index = columnIndexes.get(collider);

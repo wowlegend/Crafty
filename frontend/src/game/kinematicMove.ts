@@ -55,12 +55,40 @@ export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController
     ride.given.x = ride.given.y = ride.given.z = 0;
   }
   kcc.computeColliderMovement(collider, _d, flags, undefined, filter);
-  const m = kcc.computedMovement();
+  let m = kcc.computedMovement();
+  if (jammed(kcc, collider, _d, m)) {
+    kcc.computeColliderMovement(collider, _d, flags, undefined, (c) => !shells.has(c) && (!filter || filter(c)));
+    m = kcc.computedMovement();
+  }
   if (unindexed && unindexed.length > 0) cutAtUnindexed(kcc, collider, m, unindexed);
   const c = ride?.on ? carried(ride, ride.on, body, collider, at, m, filter, flags) : _still;
   // oxlint-disable-next-line crafty/never -- the one place that writes it
   body.setNextKinematicTranslation({ x: at.x + m.x + c.x, y: at.y + m.y + c.y, z: at.z + m.z + c.z });
   return m;
+}
+
+/** The trimeshes that are shells open below, as the village's roofs are: nobody under one is in the rock (formFit.ts). */
+export const shells = new WeakSet<Collider>();
+
+/**
+ * JAMMED UNDER A ROOF. Between a floor and a roof's low edge the controller turns the move from one to the other until nothing is left of it: a hero on
+ * the lodge's porch, or by the counters of Bram's stall, walked for eighty seconds and came nowhere. So an edge that bears on the head of somebody on
+ * their feet, and leaves them no way at all, gives way (tests/gates/never-held-gates.test.jsx). `m` is what came of the move `d`. A roof met from
+ * its outside, or stood on, holds as ever: it touches lower down.
+ */
+function jammed(kcc: KinematicCharacterController, collider: Collider, d: Point, m: Point) {
+  const asked = Math.hypot(d.x, d.z);
+  if (asked < 1e-4 || Math.hypot(m.x, m.z) > asked * 0.05) return false;
+  const neck = collider.translation().y + collider.halfHeight();
+  let head = false, feet = false;
+  for (let i = 0; i < kcc.numComputedCollisions(); i++) {
+    const hit = kcc.computedCollision(i);
+    if (!hit?.collider) continue;
+    if (!shells.has(hit.collider)) feet ||= hit.normal1.y > 0.5;
+    else if (hit.witness1.y > neck) head = true;
+    else return false;
+  }
+  return head && feet;
 }
 
 /** The ride's move for a player who has moved `m` from `at`: the carrier's own, cut where anything else is in the way. */
