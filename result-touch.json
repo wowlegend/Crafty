@@ -1,0 +1,84 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 846,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 1.257,
+   "did": {
+    "steps": 17
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Everfrost",
+    "dug": 0
+   },
+   "game": 28.809,
+   "real": 20.4062,
+   "did": {
+    "steps": 873,
+    "swings": 18,
+    "casts": 11,
+    "dodges": 6,
+    "roars": 1,
+    "metres": 190
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "pup",
+    "acts": 351,
+    "buttons": 22,
+    "panels": "Inventory Powers",
+    "falls": 1
+   },
+   "game": 280.236,
+   "real": 104.3252,
+   "did": {
+    "steps": 8492,
+    "swings": 1,
+    "casts": 1,
+    "roars": 1,
+    "jumps": 3,
+    "falls": 1,
+    "metres": 1686
+   },
+   "said": [
+    "81s presses anything at pup",
+    "171s fell: {\"at\":[159.2,34.4,485.7],\"health\":\"0/295\",\"alive\":false,\"level\":4,\"coins\":79,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.pack\",\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":false,\"pet\":false,\"done\":false,\"way\":7,\"calm\":0},\"foes\":[\"duskhound 0.5 m\",\"skitterling 2.1 m\",\"duskhound 7.1 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 9.759,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}

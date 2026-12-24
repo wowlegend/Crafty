@@ -1,0 +1,10 @@
+ok   title (1 s played in 1 s) {} {"steps":17}
+ok   first fight (29 s played in 20 s) {"weapon":"Everfrost","dug":0} {"steps":873,"swings":18,"casts":11,"dodges":6,"roars":1,"metres":190}
+  ... anything goes, 45 s: 3967 steps, {"at":[138.7,59.4,454.6],"health":"211/295","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.pack","record":{"heard":false,"seen":true,"found":true,"pack":false,"pet":false,"done":false,"way":7,"calm":0},"foes":["duskhound 7.6 m"],"panel":[]}
+  ... anything goes, 90 s: 8138 steps, {"at":[124,31,615.4],"health":"176/315","alive":true,"level":5,"coins":100,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skeleton 5.9 m","emberhusk 10.1 m"],"panel":[]}
+ok   anything goes (280 s played in 104 s) {"where":"pup","acts":351,"buttons":22,"panels":"Inventory Powers","falls":1} {"steps":8492,"swings":1,"casts":1,"roars":1,"jumps":3,"falls":1,"metres":1686}
+       81s presses anything at pup
+       171s fell: {"at":[159.2,34.4,485.7],"health":"0/295","alive":false,"level":4,"coins":79,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.pack","record":{"heard":false,"seen":true,"found":true,"pack":false,"pet":false,"done":false,"way":7,"calm":0},"foes":["duskhound 0.5 m","skitterling 2.1 m","duskhound 7.1 m"],"panel":[]}
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 846): 4 of 4 legs, 6 min of play in 2.3 min
