@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { comingBack, dataCopy, installLetGo, letGo, parkedCopy, pictureCopy } from '../../src/render/letGo.ts';
 import { whenDrawn } from '../_support/whenLoaded.js';
+
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 /** A card that keeps the bytes it was given, and asks for what it has not got, as three's does by `version`. */
 function card() {
@@ -45,6 +47,23 @@ describe('a picture is held once', () => {
     upload.draw(twin);
     expect(upload.has.has(twin)).toBe(false);
     await whenDrawn(() => upload.has.has(twin), () => upload.draw(twin));
+  });
+
+  it('is asked for again when it did not come', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = new THREE.DataArrayTexture(new Uint8Array([1, 2, 3, 4]), 1, 1, 1);
+    t.needsUpdate = true;
+    const again = vi.fn(async () => [new Uint8Array([1, 2, 3, 4])]).mockRejectedValueOnce(new Error('no line'));
+    letGo(t, dataCopy([t.image], again));
+    card().draw(t);
+    const second = card();
+    for (let i = 0; i < 20; i++) { second.draw(t); await null; }
+    expect(again, 'not every frame').toHaveBeenCalledTimes(1);
+    expect(comingBack(), 'and the others need not wait for it').toBe(0);
+    vi.advanceTimersByTime(20_000);
+    await whenDrawn(() => second.has.has(t), () => second.draw(t));
+    expect(again).toHaveBeenCalledTimes(2);
   });
 
   it('gives back what the browser kept', async () => {

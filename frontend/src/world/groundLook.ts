@@ -45,6 +45,7 @@ interface Sheets { colour: Uint8Array<ArrayBuffer>; detail: Uint8Array<ArrayBuff
 const readSheets = together(() => new Promise<Sheets>((done, failed) => {
   const worker = sureWorker(() => new SheetWorker());
   worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); if (data.error) failed(data.error); else done(data); };
+  worker.addEventListener('error', () => { worker.terminate(); failed('no worker'); });
   worker.postMessage(null);
 }));
 /** Its own function, so that what reads it again holds on to nothing of what was read. */
