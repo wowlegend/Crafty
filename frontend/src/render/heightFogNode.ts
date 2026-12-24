@@ -1,5 +1,5 @@
 import {
-  Fn, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, smoothstep, output, positionWorld, cameraPosition,
+  Fn, If, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, smoothstep, output, positionWorld, cameraPosition,
 } from 'three/tsl';
 import type { Color, Vector3 } from 'three';
 import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
@@ -34,27 +34,34 @@ export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float) {
   return density.mul(a).mul(d).mul(max(k, 0));
 }
 
+/** How far from the eye the mist starts, and the air some way after it, metres. */
+const MIST_FROM = 12;
 /** `rgb` as it reaches the eye at `eye` from `point` through the hour's air. */
 export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   const to = point.sub(eye).toVar();
   const d = to.length().toVar();
-  const dir = to.div(max(d, 0.001));
-  // The first metres are clear, so what the player stands among keeps its own colour.
-  const clear = max(d.sub(24), 0).div(u.clear);
-  const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
-  const side = dot(dir, u.sunDir).toVar();
-  const toward = max(side, 0);
-  const glow = pow(toward, 7).mul(0.7).add(pow(toward, 2).mul(0.22)).mul(u.warmth);
-  const near = mix(mix(u.color, u.leeward, smoothstep(-0.7, 0.35, side).oneMinus()), u.sunward, glow);
-  // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
-  const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open));
-  // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
-  const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
-  const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
-  // The mist lies in banks a few hundred metres across.
-  const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
-  const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, max(d.sub(12), 0)).negate()));
-  return mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94));
+  // Up to where the mist starts all of this comes to nothing, and half of a meadow's points are nearer.
+  const seen = rgb.toVar();
+  If(d.greaterThan(MIST_FROM), () => {
+    const dir = to.div(max(d, 0.001));
+    // The first metres are clear, so what the player stands among keeps its own colour.
+    const clear = max(d.sub(24), 0).div(u.clear);
+    const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
+    const side = dot(dir, u.sunDir).toVar();
+    const toward = max(side, 0);
+    const glow = pow(toward, 7).mul(0.7).add(pow(toward, 2).mul(0.22)).mul(u.warmth);
+    const near = mix(mix(u.color, u.leeward, smoothstep(-0.7, 0.35, side).oneMinus()), u.sunward, glow);
+    // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
+    const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open));
+    // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
+    const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
+    const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
+    // The mist lies in banks a few hundred metres across.
+    const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
+    const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, d.sub(MIST_FROM)).negate()));
+    seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
+  });
+  return seen;
 });
 
 /** The scene's fog node. The scene's own FogExp2 still turns fog on in each material; its colour and density are the

@@ -7,6 +7,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { BufferGeometry, Quaternion } from 'three';
 import type { Point, Triple } from '../types/place.ts';
+import { shells } from '../game/formFit.ts';
 
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
@@ -29,6 +30,13 @@ export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geomet
   const c = world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)
     .setTranslation(pos[0], pos[1], pos[2]).setRotation(turned(rot)).setCollisionGroups(STRUCTURE_GROUPS));
   if (timber) timbered.add(c);
+  return c;
+}
+
+/** The village's roofs (render/villageGeometry.ts villageRoofs), in the world's own metres. */
+export function roofCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry) {
+  const c = modelCollider(world, rapier, geometry, [0, 0, 0], 0, true);
+  shells.add(c);
   return c;
 }
 
