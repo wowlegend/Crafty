@@ -122,7 +122,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
   if (GameMethods.mission?.use()) return 'mission';
   if (GameMethods.ship?.use()) return 'ship';
-  if (store.coach) return null; // a new player's first fight: nobody stops to chat
+  if (store.coach) return store.openNearbyChest?.() ? 'chest' : null; // a new player's first fight: nobody stops to chat
   const at = playerPoint(store.gameCamera?.position); // the body's: a form's camera is behind it
   const villager = at ? nearestVillager(at.x, at.z) : null;
   if (!villager) {
@@ -179,7 +179,7 @@ export function actNear(store: GameState): Offer | null {
   if (line) return { act: line.slice('act.'.length), line };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
-  if (store.coach) return null;
+  if (store.coach) return chestInReach(store.treasureChestsList, store.playerPosition) ? { act: 'chest' } : null;
   const v = nearestVillager(p.x, p.z);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
@@ -210,7 +210,7 @@ const _way = new Vector3();
  */
 export function takeAhead(store: GameState, camera: Camera): boolean {
   const near = actNear(store), p = playerPoint(null);
-  if (!near || !p || store.coach) return false;
+  if (!near || !p || (store.coach && near.act !== 'chest')) return false;
   let at: Flat | null = null;
   if (near.act === 'chest') { const c = nearestChest(store.treasureChestsList, p); at = c && { x: c.position[0], z: c.position[2] }; }
   else if (near.act === 'talk') at = nearestVillager(p.x, p.z)?.position ?? null;
