@@ -12,9 +12,10 @@ it('fetches the village, its people and your hero ahead, and far from home your 
 it('fetches each once, a few at a time, and one that fails stops nothing', async () => {
   let under = 0, most = 0;
   const get = vi.fn(async (file: string) => { most = Math.max(most, ++under); await Promise.resolve(); under--; if (file === firstFiles(null, 0)[1]) throw new Error('offline'); return { ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }; });
-  fetchAhead(get as unknown as typeof fetch);
+  fetchAhead(['boss-dragon'], get as unknown as typeof fetch);
   for (let i = 0; i < 200; i++) await Promise.resolve();
-  expect(get).toHaveBeenCalledTimes(firstFiles(null, 0).length);
+  expect(get).toHaveBeenCalledTimes(firstFiles(null, 0).length + 1);
+  expect(get.mock.calls[0]![0]).toBe('boss-dragon');
   expect(most).toBeLessThanOrEqual(3);
   const [one, lost] = firstFiles(null, 0);
   expect(await takeAhead(one!)).toBeInstanceOf(ArrayBuffer);

@@ -19,7 +19,7 @@ export const loadModel = async (url: string, rank: Rank = 'body') => {
   const asked = performance.now();
   manager.itemStart(whole);
   try {
-    const gltf = await readModel(url, () => shown().then(() => place(rank)).then(() => { placed = performance.now(); }), rank);
+    const gltf = await readModel(url, () => shown().then(() => (rank === 'body' ? turn(rank) : undefined)).then(() => place(rank)).then(() => { placed = performance.now(); }), rank);
     const read = performance.now();
     delete (gltf as { parser?: unknown }).parser; // it holds the whole file, and all that was read out of it on the way
     await packPictures(gltf, rank);
