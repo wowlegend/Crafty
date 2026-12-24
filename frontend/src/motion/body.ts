@@ -134,6 +134,9 @@ export class BodyMotion {
     if (clip) { this.felt = clip; this.feltMs = 0; this.feltGain = gain; }
   }
 
+  /** Seconds of this step in which the old pose goes, where that is more than the body's own time: one who is stopped by a blow is already where the blow has them. */
+  sheds = 0;
+
   /**
    * Advance by `dt` seconds of the body's own time and pose its bones. (ahead, left) is how fast it goes over the ground in its own
    * space, m/s, for its gait while no clip has it.
@@ -147,12 +150,13 @@ export class BodyMotion {
     if (!this.live) { shown.set(pose); last.set(pose); this.live = true; this.began = false; }
     if (this.began) { this.began = false; this.carry(dt); }
     // What is left of the old pose dies away by a spring that only just does not swing past.
-    const y = 1.3862943611 / this.half, e = Math.exp(-y * dt);
+    const goes = Math.max(dt, this.sheds), y = 1.3862943611 / this.half, e = Math.exp(-y * goes);
+    this.sheds = 0;
     let still = true;
     for (let i = 0; i < off.length; i++) {
       const j1 = offV[i] + off[i] * y;
-      const o = off[i] = e * (off[i] + j1 * dt);
-      offV[i] = e * (offV[i] - j1 * y * dt);
+      const o = off[i] = e * (off[i] + j1 * goes);
+      offV[i] = e * (offV[i] - j1 * y * goes);
       if (o > 1e-4 || o < -1e-4) still = false;
     }
     if (still) { off.fill(0); offV.fill(0); }

@@ -58,6 +58,9 @@ const FARTHER = { 1: 1, 2: 1.1, 3: 1.5, 4: 1.9, 5: 2.3 } as const;
 const near = (a: number) => Math.abs(a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI)));
 const HARD = new Set(['stone', 'metal']);
 
+/** How much body stands behind a blow that is caught on a blade: 1 a person's, 2.2 at most. */
+export const behind = (by: Fighter) => Math.max(1, Math.min(2.2, (by.shape[1].b[1] + by.shape[1].r) / 1.8));
+
 /** The edge of `by`'s move met `to`: settles it, holds both and bends the struck body. */
 export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules: Rules, bodies: { by?: Bends; to?: Bends }, turned: Move | null = null): Landed {
   const blow: Blow = { ...move.blow, by: by.id, to: to.id, at: hit.at, dir: hit.dir, move: move.id };
@@ -81,9 +84,11 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     bodies.by?.strike(inBody(by, { x: -hit.dir.x, y: 0.5, z: -hit.dir.z }), { x: 0, y: by.shape[1].a[1], z: 0.4 }, 3.4, arm);
     if (turned) begin(to, turned, by); // and the guard stays: another's blow may come in the same moment
   } else if (inGuard && blow.guard !== 'heavy') {
-    answer = 'guarded'; ms = 80;
-    push(to, by, (blow.push ?? 0.5) * 0.6);
-    bodies.to?.strike({ x: own.x * 0.35, y: 0, z: own.z * 0.5 - 0.3 }, { x: 0, y: 1.2, z: 0.4 }, blow.force * 0.5);
+    // Caught: the heels plough back, further the more stands behind it.
+    const w = behind(by);
+    answer = 'guarded'; ms = 70 * w;
+    push(to, by, Math.min(2, Math.max(0.35, (blow.push ?? 0.5) * 0.6) * w ** 3));
+    bodies.to?.strike({ x: own.x * 0.35, y: 0, z: own.z * 0.5 - 0.3 }, { x: 0, y: 1.2, z: 0.4 }, blow.force * 0.55 * w);
   } else {
     if (inGuard) { answer = 'guardBroke'; to.guard.up = false; ms *= 1.2; }
     to.poise += blow.poise;
@@ -103,7 +108,7 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     let gone = 0;
     if (reaction && !out && !to.dead && !(reaction === 'flinch' && swings)) gone = react(to, reaction, own);
     if (!slid) {
-      push(to, by, Math.max(0, ((blow.push ?? 0.4) * FARTHER[blow.force]) / to.mass - gone), hit);
+      push(to, by, Math.max(0, ((blow.push ?? 0.4) * FARTHER[blow.force] * behind(by) ** 1.5) / to.mass - gone), hit);
       bodies.to?.strike(own, at, blow.force / Math.sqrt(to.mass));
     }
     if (steel || slid) { by.slide.x -= hit.dir.x * 0.2; by.slide.z -= hit.dir.z * 0.2; }
