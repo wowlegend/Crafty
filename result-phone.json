@@ -1,0 +1,118 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 2.607,
+   "real": 11.664700000000012,
+   "did": {
+    "steps": 79,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 33.99,
+   "real": 54.16320000000001,
+   "did": {
+    "steps": 1030,
+    "swings": 26,
+    "casts": 11,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 149
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 370,
+       "card": 853,
+       "cardMost": 854,
+       "models": 68
+      },
+      "dawn": {
+       "page": 365,
+       "card": 848,
+       "cardMost": 854,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 381,
+       "card": 893,
+       "cardMost": 893,
+       "models": 71
+      },
+      "dawn": {
+       "page": 381,
+       "card": 905,
+       "cardMost": 905,
+       "models": 72
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 392,
+       "card": 947,
+       "cardMost": 947,
+       "models": 76
+      },
+      "dawn": {
+       "page": 390,
+       "card": 941,
+       "cardMost": 947,
+       "models": 76
+      }
+     }
+    ],
+    "most": 947,
+    "mobs": 16
+   },
+   "game": 921.855,
+   "real": 599.2146000000001,
+   "did": {
+    "steps": 27935,
+    "swings": 492,
+    "casts": 87,
+    "dodges": 101,
+    "heavies": 5,
+    "roars": 10,
+    "jumps": 83,
+    "falls": 1,
+    "metres": 6637
+   },
+   "said": [
+    "316s fell: {\"at\":[15.1,52.9,-1.4],\"health\":\"0/250\",\"alive\":false,\"level\":5,\"coins\":184,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 1.2 m\",\"emberhusk 2.3 m\",\"emberhusk 5.6 m\",\"zombie 14.8 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
