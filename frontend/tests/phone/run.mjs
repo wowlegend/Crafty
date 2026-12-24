@@ -72,17 +72,18 @@ async function main() {
       }
       throw new Error(`waited ${seconds} s for ${what}${last ? ` (${last})` : ''}`);
     };
+    let patience = 120000; // on a Mac that once took longer for a picture, the time goes to the checks
     const picture = async (name) => {
       const file = join(OUT, `${name}.png`);
       try {
         await ask('() => { window.__safari.hold = true; }').catch(() => {}); // a screen that is not drawn to is taken in a second
         await delay(1500);
-        await run('xcrun', ['simctl', 'io', phone.udid, 'screenshot', file], 120000);
+        await run('xcrun', ['simctl', 'io', phone.udid, 'screenshot', file], patience);
         const [w, h] = (await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file])).match(/\d+$/gm).map(Number);
         if (onSide && h > w) await run('sips', ['--rotate', String(onSide), file], 120000);
         await run('sips', ['--resampleWidth', onSide ? '1434' : '660', '-s', 'format', 'jpeg', '-s', 'formatOptions', '72', file, '--out', file.replace(/png$/, 'jpg')]);
         await run('rm', [file]);
-      } catch (e) { say(`no picture of ${name}: ${reason(e)}`); } finally { await ask('() => { window.__safari.hold = false; }').catch(() => {}); }
+      } catch (e) { patience = 25000; say(`no picture of ${name}: ${reason(e)}`); } finally { await ask('() => { window.__safari.hold = false; }').catch(() => {}); }
     };
     const look = async (name, root) => {
       const it = await ask(fits, { root });
@@ -120,11 +121,14 @@ async function main() {
 
     const turn = async (way) => {
       const turned = async () => { const [w, h] = (await ask(inPage.controls)).page; return (w > h) === (way !== 'upright'); };
-      // The Simulator's menu can miss the key while a game draws beside it, so a screen that has not turned is asked again.
+      // The Simulator's own window takes minutes to open while a game draws beside it, and its menu can miss the key: nothing is drawn until the
+      // screen has turned, and one that has not is asked again.
+      const hold = (on) => ask(`() => { window.__safari.hold = ${on}; }`).catch(() => {});
       for (let time = 1; ; time++) {
-        await phone.sideways(way);
-        try { await until(turned, `the screen to turn ${way}`, 60); break; } catch (e) { if (time === 3) throw e; say(`${reason(e)}; asked again`); }
+        await hold(true);
+        try { await phone.sideways(way); await until(turned, `the screen to turn ${way}`, 60); break; } catch (e) { if (time === 3) throw e; say(`${reason(e)}; asked again`); } finally { await hold(false); }
       }
+      say(`turned ${way}`);
       onSide = way === 'upright' ? false : 270;
       await delay(6000);
     };
