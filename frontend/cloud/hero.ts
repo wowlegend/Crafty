@@ -29,8 +29,8 @@ export class Hero extends DurableObject<Env> {
 
   #rows<T extends Row>(query: string, ...values: SqlStorageValue[]): T[] { return this.#is ? this.#sql.exec<T>(query, ...values).toArray() : []; }
   #opened() {
-    const now = Date.now(), { first } = this.#rows<{ first: number | null }>('SELECT min(made) AS first FROM keys')[0];
-    this.ctx.storage.kv.put('till', now + (dayOf(now) === dayOf(first ?? now) ? TRIED_MS : FORGOTTEN_MS));
+    const now = Date.now(), { kv } = this.ctx.storage, tried = dayOf(kv.get<number>('made') ?? 0) === dayOf(now);
+    kv.put('till', Math.max(kv.get<number>('till') ?? 0, now + (tried ? TRIED_MS : FORGOTTEN_MS)));
     return this.#tidy();
   }
   /** What is over goes: a short code after its minutes, a sign-in nobody used for its days. Then the next that will be over is waited for. */
@@ -55,6 +55,7 @@ export class Hero extends DurableObject<Env> {
       `);
       this.#is = true;
       this.ctx.storage.kv.put('blocks', A_HERO);
+      this.ctx.storage.kv.put('made', Date.now()); // the first passkey says it no more once it is turned out
     }
     if (this.#rows('SELECT 1 FROM keys').length >= KEYS) return false;
     const now = Date.now();

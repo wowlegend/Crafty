@@ -244,6 +244,18 @@ it('a hero played on two days is kept longer than three months', async () => {
   expect((await d.say('load')).save?.body, 'their hero').toBe('CRAFTY1.b');
 });
 
+it('a hero of months is not on trial again when its player turns out every passkey but the one made today', async () => {
+  const d = phone(); await d.make(); await d.say('save', { from: 0, body: 'CRAFTY1.a' });
+  await pass(60 * DAY);
+  const hero = [...s.env.HEROES.objects.values()][0], till = () => (hero.ctx.storage.kv.get('till') - Date.now()) / DAY;
+  await d.open(); await hero.addKey({ id: 'new', publicKey: new ArrayBuffer(3), counter: 0 }, 'key new', null);
+  await hero.byKey('new', 1, 'there'); await hero.alone('there', 'new');
+  expect((await hero.save(1, 'CRAFTY1.b', false)).ok).toBe(true);
+  expect(till()).toBeGreaterThan(500);
+  hero.ctx.storage.kv.delete('made'); await pass(DAY); await hero.save(2, 'CRAFTY1.c', false); // one from before that day was written down
+  expect(till()).toBeGreaterThan(500);
+});
+
 it('room is given back though the hall has a bad moment, and signing out needs no hall', async () => {
   globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init); const d = device(s.AT); await d.make(); await d.say('save', { from: 0, body: `CRAFTY1.${'x'.repeat(1e6)}` });
   const room = hall().room, share = hall().share, blocks = () => hall().ctx.storage.kv.get('blocks');
