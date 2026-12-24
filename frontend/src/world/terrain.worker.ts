@@ -20,7 +20,8 @@ import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { cavesNear } from './caves/where.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
-import { brightOf, lightChunk, type LitChunk } from './caves/chunkLight.ts';
+import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
+import { wayOut } from './caves/wayOut.ts';
 import { isOre } from './caves/ore.ts';
 import { debrisColour } from './debrisColour.ts';
 import { coverTile } from './coverTile.ts';
@@ -231,7 +232,9 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
   else if (type === 'light_at') {
     const { cx, cz, x, y, z } = payload, known = smoothGround && loadedKeys.has(`${cx}_${cz}`) && y >= 0;
     const { at, letIn } = known ? litRound(cx, cz) : { at: [], letIn: null };
-    tell({ type: 'light_is', payload: { bright: known ? brightOf(at, letIn, x, y, z) : 1 } });
+    const bright = known ? brightOf(at, letIn, x, y, z) : 1;
+    const out = bright < 1 ? wayOut(airNow(), surfaceTopAt, [cx * CHUNK_SIZE + Math.floor(x), Math.floor(y), cz * CHUNK_SIZE + Math.floor(z)]) : null;
+    tell({ type: 'light_is', payload: { bright, out: out && { x: out[0] + 0.5, y: out[1] + 0.5, z: out[2] + 0.5 } } });
   }
   // Cells a friend changed (net/worldSync.ts), wherever they are: every one is kept for when its chunk loads, and only a
   // chunk drawn now is written and meshed again.
@@ -627,6 +630,16 @@ function initDungeonBlueprint() {
 function surfaceTopAt(x: number, z: number) {
   const cx = chunkOf(x), cz = chunkOf(z);
   return surfaceOf(cx, cz).topY[columnIndex(x - cx * CHUNK_SIZE, z - cz * CHUNK_SIZE)];
+}
+
+/** Whether a world cell is air or water, in the chunks made so far; none of the rest is. For one question: it keeps the chunk it was last asked of. */
+function airNow() {
+  let atX = NaN, atZ = NaN, blocks: Uint8Array | undefined;
+  return (x: number, y: number, z: number) => {
+    const cx = chunkOf(x), cz = chunkOf(z);
+    if (cx !== atX || cz !== atZ) { atX = cx; atZ = cz; blocks = chunks.get(`${cx}_${cz}`); }
+    return y >= 0 && y < CHUNK_HEIGHT && !!blocks && isOpen(blocks[getIndex(x - cx * CHUNK_SIZE, y, z - cz * CHUNK_SIZE)]);
+  };
 }
 
 /** Writes the dungeons; with `terrainPass`, clears each cell written there too, so a wall that matches the rock it

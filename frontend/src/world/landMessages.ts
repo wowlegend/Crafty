@@ -62,6 +62,9 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
 }
 export type ChunkPart = 'cover' | 'trees' | 'treeShape';
 
+/** How much of the sky's light comes there, 0 to 1, and the nearest place under the open sky by the way through the air, if it is near. */
+export interface LightIs { bright: number; out: Cell | null }
+
 /** From the worker. */
 export type FromLand =
   | { type: 'init_done' | 'load_modifications_done'; payload?: undefined }
@@ -69,7 +72,7 @@ export type FromLand =
   /** `applied`: which of the batch's cells changed, by index. */
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   | { type: 'tree_felled'; payload: FelledTree }
-  | { type: 'light_is'; payload: { bright: number } }
+  | { type: 'light_is'; payload: LightIs }
   | { type: 'chunk_mesh'; payload: ChunkMesh };
 
 /** The worker as the page holds it. */
