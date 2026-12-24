@@ -438,22 +438,44 @@ describe('the world is one', () => {
     }
   });
 
-  it('lanterns that one puts up and takes away without end, wherever they stand, change once a second on the other\'s screen, and end as they were left', async () => {
-    const keys = [[3, 3], [-3, 3], [3, -3], [-3, -3]].map(([x, z]) => `${x}_70_${z}`), lit = (p) => keys.map((k) => p.S().worldBlocks.get(k) ?? 0).join();
+  it('lanterns that one puts up and takes away without end, wherever they stand, are there or gone at once for the other, and light up and go out once a second', async () => {
+    const keys = [[3, 3], [-3, 3], [3, -3], [-3, -3]].map(([x, z]) => `${x}_70_${z}`), there = (p) => keys.map((k) => p.S().worldBlocks.get(k) ?? 0).join();
+    const lit = async (p) => { const { shining } = await p.page.load('/src/world/lanternIndex.ts'); return () => shining(p.S().lanterns, p.S().lanternsWait).map((c) => `${c.x}_${c.y}_${c.z}`).filter((k) => keys.includes(k)).sort().join(); };
     for (const [from, to] of [w.both, [...w.both].reverse()]) {
-      const seen = [];
-      let was = lit(to), step = 0;
+      const shows = await lit(to), seen = [];
+      let was = shows(), step = 0, late = 0;
+      const off = to.store.subscribe(() => { const is = shows(); if (is !== was) seen.push(is); was = is; }); // each time anything could draw it
       await w.seconds(3, () => {
-        const now = Math.floor(from.page.window.performance.now() / 100);
-        if (now !== step) { step = now; from.S().setWorldBlocks(new Map([...from.S().worldBlocks, [keys[now % 4], [16, 0, 3, 0][(now >> 2) % 4]]])); }
-        const is = lit(to);
-        if (is.replaceAll('3', '0') !== was.replaceAll('3', '0')) seen.push(is);
-        was = is;
+        const now = Math.floor(from.page.window.performance.now() / 200);
+        if (now === step) return;
+        late = Math.max(late, there(to) === there(from) ? 0 : late + 1); // as it was left 200 ms ago
+        step = now;
+        from.S().setWorldBlocks(new Map([...from.S().worldBlocks, [keys[now % 4], [16, 0, 16, 3, 0][now % 5]]]));
       });
+      expect(late, `${to.name}'s record is behind`).toBe(0);
       expect(seen.length, `${to.name} sees`).toBeGreaterThan(1);
       expect(seen.length, `${to.name} sees`).toBeLessThanOrEqual(4);
       await w.seconds(1.3);
-      expect(lit(to)).toBe(lit(from));
+      off();
+      expect([there(to), shows()]).toEqual([there(from), keys.filter((k) => from.S().worldBlocks.get(k) === 16).sort().join()]);
+    }
+  });
+
+  it('a lantern that one has set or taken down is no place for the other\'s hand, though its light waits', async () => {
+    const { host, friend } = w, spots = (z) => [24, 27].map((x) => [x, host.page.ground.top(x, z), z]), key = (c) => c.join('_'), lamps = (p) => p.bag().lantern ?? 0;
+    const has = (p, n) => p.store.setState({ inventory: { ...p.S().inventory, blocks: { ...p.bag(), lantern: n } } });
+    for (const [me, z] of [[host, 40], [friend, 46]]) {
+      const [a, b] = spots(z), { other } = me;
+      for (const p of w.both) p.go({ x: 25, z: z + 3 });
+      has(me, 2); has(other, 0); other.give('stone', 5);
+      const stone = other.bag().stone;
+      await w.seconds(1.5);
+      me.build('lantern', ...a); await w.seconds(0.4); me.build('lantern', ...b); await w.seconds(0.4);
+      other.build('stone', ...b); await w.seconds(1.5);
+      expect([host.S().worldBlocks.get(key(b)), friend.S().worldBlocks.get(key(b)), other.bag().stone, lamps(me)], `the ${me.name}'s stand`).toEqual([16, 16, stone, 0]);
+      me.dig(...a); await w.seconds(0.4); me.dig(...b); await w.seconds(0.4);
+      other.dig(...b); await w.seconds(1.5);
+      expect([lamps(me), lamps(other)], `the ${me.name} has both again`).toEqual([2, 0]);
     }
   });
 

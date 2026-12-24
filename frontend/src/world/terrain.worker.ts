@@ -34,6 +34,8 @@ import { TREE_KIND } from './treeKinds.ts';
 import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withStumps, type TreeRecord } from './treeSpots.ts';
 import { packMesh, packIndices } from './chunkPayload.ts';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
+import { BLOCK_ID } from './blockIds.ts';
+import { lanternCells } from './lanternCells.ts';
 import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround, type Cells, type Columns, type Surface } from './smoothChunk.ts';
 import { GROUND_SMOOTH } from './groundMode.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf } from './chunkLayout.ts';
@@ -70,10 +72,10 @@ const columnChunks = new Map<string, Columns>();
 const surfaceChunks = new Map<string, Surface>();
 // How far in a cave's air every cell is, for the chunks a cave with a mouth runs through (world/caves/carve.ts).
 const hollowChunks = new Map<string, Hollowed>();
-// Each chunk's ore as it was made, whether a dungeon's hall lies under it, where lanterns stand in it, and the light along its borders when it was last meshed (world/caves/chunkLight.ts).
+// Each chunk's ore as it was made, whether a dungeon's hall lies under it, where lanterns shine in it, and the light along its borders when it was last meshed (world/caves/chunkLight.ts).
 const oreChunks = new Map<string, readonly number[]>();
 const hallChunks = new Set<string>();
-const lanternChunks = new Map<string, Set<number>>();
+const lanterns = lanternCells();
 const lightChunks = new Map<string, number[]>();
 /** Neighbours whose light an edit changed, to be meshed again with it. */
 const relit = new Map<string, At>();
@@ -103,7 +105,7 @@ function seedWorld(seed?: number) {
   seedClimate(worldSeed); // where the landmarks stand (world/landmarkGround.ts)
   forgetBuilt();
   chunkModifications.clear();
-  lanternChunks.clear();
+  lanterns.clear();
   chunks.clear();
   biomeChunks.clear();
   treeChunks.clear();
@@ -125,17 +127,14 @@ function clearDerived() {
 
 const tell = (message: FromLand, buffers: Transferable[] = []) => (self as unknown as Worker).postMessage(message, buffers);
 
-/** An edit kept for whenever its chunk is made. */
-function keepEdit(key: string, index: number, blockType: number) {
+/** An edit kept for whenever its chunk is made. A lantern's light `waits`, as it was. */
+function keepEdit(key: string, index: number, blockType: number, waits = false) {
   let edits = chunkModifications.get(key);
   if (!edits) chunkModifications.set(key, edits = new Map());
   edits.set(index, blockType);
-  const lanterns = lanternChunks.get(key);
-  if (blockType !== LANTERN) lanterns?.delete(index);
-  else if (lanterns) lanterns.add(index);
-  else lanternChunks.set(key, new Set([index]));
+  lanterns.put(key, index, blockType, waits);
 }
-const LANTERN = 16;
+const LANTERN = BLOCK_ID.lantern;
 
 self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
 
@@ -233,7 +232,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
   // Cells a friend changed (net/worldSync.ts), wherever they are: every one is kept for when its chunk loads, and only a
   // chunk drawn now is written and meshed again.
   else if (type === 'friend_edits') {
-    const drawn = new Map<string, At>(), seams = new Map<string, At>();
+    const { waits } = payload, drawn = new Map<string, At>(), seams = new Map<string, At>();
     // Null puts a cell back as it was made, which only making its chunk again can tell. A chunk beside it drew its edge
     // round what the cell held, so it is meshed again too.
     const remade = new Set<string>();
@@ -245,15 +244,15 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
       const blocks = remade.has(key) ? null : chunks.get(key);
       const index = getIndex(lx, y, lz);
       if (remade.has(key) && chunks.has(key)) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
-      if (blockType === null) { chunkModifications.get(key)?.delete(index); lanternChunks.get(key)?.delete(index); }
+      if (blockType === null) { chunkModifications.get(key)?.delete(index); lanterns.put(key, index, null, waits); }
       else if (blocks) {
         const was = blocks[index];
-        const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType);
+        const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType, waits);
         if (blockType === 0 && was !== 0) tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
         drawn.set(key, [cx, cz]);
         if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) drawn.set(`${ncx}_${ncz}`, [ncx, ncz]);
       } else {
-        keepEdit(key, index, blockType);
+        keepEdit(key, index, blockType, waits);
       }
     }
     for (const key of remade) {
@@ -267,6 +266,19 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     settleGrown('friend');
     for (const [key, at] of seams) if (!drawn.has(key)) drawn.set(key, at);
     for (const [key, [cx, cz]] of drawn) if (smoothGround ? loadedKeys.has(key) : chunks.has(key) || remade.has(key)) postChunkMesh(cx, cz, key);
+    relight(drawn.keys());
+  }
+  // The light of these cells is now as they stand.
+  else if (type === 'lanterns') {
+    const drawn = new Map<string, At>();
+    for (const [x, y, z] of payload.cells) {
+      const cx = chunkOf(x), cz = chunkOf(z), key = `${cx}_${cz}`, lx = x - cx * CHUNK_SIZE, lz = z - cz * CHUNK_SIZE, index = getIndex(lx, y, lz);
+      lanterns.light(key, index, chunkModifications.get(key)?.get(index));
+      if (!(smoothGround ? loadedKeys : chunks).has(key)) continue;
+      drawn.set(key, [cx, cz]);
+      if (smoothGround) shinesRound(cx, cz, lx, lz);
+    }
+    for (const [key, [cx, cz]] of drawn) postChunkMesh(cx, cz, key);
     relight(drawn.keys());
   }
   else if (type === 'unload') {
@@ -286,7 +298,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     if ('seed' in payload) seedWorld(payload.seed);
     settleLand(payload.ring ?? ringSpot(), payload.shut ?? []);
     chunkModifications.clear();
-    lanternChunks.clear();
+    lanterns.clear();
     chunks.clear();
     biomeChunks.clear(); // same lockstep as the delete above
     treeChunks.clear();
@@ -354,21 +366,24 @@ function groundCode(ground: Uint8Array, topY: number, blocks: Uint8Array, index:
   return cubeIsGround(b, Math.floor(index / CHUNK_AREA), topY) ? 512 + b : 0;
 }
 
-const shines = (block: number) => isOre(block) || block === LANTERN;
 const GLOW_M = 11, ROUND: readonly At[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+/** What shines there changes: on the walls of every chunk it reaches. */
+function shinesRound(cx: number, cz: number, x: number, z: number) {
+  for (const [dx, dz] of ROUND) {
+    if (x + 16 * -dx < CHUNK_SIZE + GLOW_M && x + 16 * -dx >= -GLOW_M && z + 16 * -dz < CHUNK_SIZE + GLOW_M && z + 16 * -dz >= -GLOW_M) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
+  }
+}
 /** One voxel edit: written, and kept in the chunk's edit table. Answers whether the smooth ground there changed, which a
  *  neighbour across a seam has to be meshed again for: a block set on the ground, or a tree felled, changes none. */
-function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8Array, index: number, blockType: number) {
+function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8Array, index: number, blockType: number, waits = false) {
   const key = `${cx}_${cz}`;
   const ground = groundChunks.get(key), topY = ground ? surfaceOf(cx, cz).topY[columnIndex(x, z)] : 0;
   const before = ground ? groundCode(ground, topY, blocks, index) : 0;
-  // What shone there no longer does, or something new does: on the walls of every chunk it reaches.
-  if (ground && (shines(blocks[index]) || shines(blockType))) for (const [dx, dz] of ROUND) {
-    if (x + 16 * -dx < CHUNK_SIZE + GLOW_M && x + 16 * -dx >= -GLOW_M && z + 16 * -dz < CHUNK_SIZE + GLOW_M && z + 16 * -dz >= -GLOW_M) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
-  }
+  const shines = (block: number) => isOre(block) || (block === LANTERN && !waits);
+  if (ground && (shines(blocks[index]) || shines(blockType))) shinesRound(cx, cz, x, z);
   blocks[index] = blockType;
   if (ground) clearGround(ground, index);
-  keepEdit(key, index, blockType);
+  keepEdit(key, index, blockType, waits);
   for (const rec of treeChunks.get(key) ?? []) if (rootOf(rec) === index || rec.cells.includes(index)) { treesHeld.delete(key); touchedTrees.set(rec, { cx, cz, key }); }
   for (const rec of cactusChunks.get(key) ?? []) if (rec.x === x && rec.z === z) touchedCacti.set(rec, { cx, cz, key });
   return !!ground && groundCode(ground, topY, blocks, index) !== before;
@@ -419,7 +434,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   const { drawn: treeless, spots: trees, shape: trunks } = standingTrees(all, treeChunks.get(key), {
     originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), edits: chunkModifications.get(key), scratch: treeScratch,
   });
-  const { spots: cacti, drawn: blocks, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless, trunks);
+  const { spots: cacti, drawn, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless, trunks), blocks = lanterns.drawn(drawn, key);
   const ground = smoothGround ? groundChunks.get(key) : undefined;
   const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const cover = chunkCover(cx, cz, key, blocks, cacti);
@@ -497,7 +512,7 @@ function litRound(cx: number, cz: number, own = chunkBlocks(cx, cz, `${cx}_${cz}
   const at: LitChunk[] = [];
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
     const key = `${cx + dx}_${cz + dz}`;
-    at.push({ blocks: dx === 0 && dz === 0 ? own : chunkBlocks(cx + dx, cz + dz, key), ground: groundChunks.get(key), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(key) ?? [], lanterns: lanternChunks.get(key) ?? [], hall: hallChunks.has(key), opened: hollowChunks.has(key) || chunkModifications.has(key) });
+    at.push({ blocks: dx === 0 && dz === 0 ? own : chunkBlocks(cx + dx, cz + dz, key), ground: groundChunks.get(key), topY: surfaceOf(cx + dx, cz + dz).topY, ore: oreChunks.get(key) ?? [], lanterns: lanterns.of(key), hall: hallChunks.has(key), opened: hollowChunks.has(key) || chunkModifications.has(key) });
   }
   const over = missionsOver(noise2D, landBeforeMissions(noise2D), (cx - 1) * CHUNK_SIZE, (cz - 1) * CHUNK_SIZE, CHUNK_SIZE * 3);
   return { at, letIn: over && ((x: number, z: number) => over(cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z)) };

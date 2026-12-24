@@ -18,7 +18,7 @@ import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
 import { skyWeather } from '../render/skyWeather.ts';
-import { SMOOTH_CUT, SMOOTH_MARK } from './smoothSurface.ts';
+import { SMOOTH_CUT, SMOOTH_MARK, UNLIT } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
 import { turfDrift, rockBed } from './farGround.ts';
 import { eyeLight } from './caves/eyeLight.ts';
@@ -181,7 +181,7 @@ export function createTerrainNodeMaterial() {
     const glowTexel = texture(oreGlowTex, uv()).depth(int(clamp(layerIndex.sub(GLOW_LAYERS.first), 0, GLOW_LAYERS.count - 1))).rgb;
     const k = oreGlowK.element(int(clamp(layerIndex, 0, TEXTURE_LAYER_COUNT - 1))) as Node as Float;
     const night = float(1).sub(smoothstep(SUN_DOWN, SUN_UP, u.uSunDir.y));
-    e.addAssign(pow(glowTexel, vec3(2.2)).mul(k).mul(night).mul(select(k.greaterThan(0), float(1), float(0))));
+    e.addAssign(pow(glowTexel, vec3(2.2)).mul(k).mul(night).mul(select(k.greaterThan(0).and(smoothV.lessThan(UNLIT / 2)), float(1), float(0))));
     // LEAF TRANSLUCENCY (world/leafFeel.ts): a back-lit leaf glows with its own colour, warmed, by day.
     const isLeaf = abs(layerIndex.sub(LEAF)).lessThan(0.5);
     const back = pow(max(dot(normalize(worldPos.sub(cameraPosition)), normalize(u.uSunDir)), 0), BACK_POWER);

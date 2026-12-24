@@ -251,6 +251,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       send(who, { t: 'join', f: named(by) });
       if (by.look) send(who, { t: 'look', ...by.look, i });
       if (veiled(i, who)) send(who, { t: 'about', i, y: 'hide' }); // their page forgot whom it hides when that one went
+      for (const to of [i, who]) send(to, { t: 'again' }); // and each page forgot what stands and is held of the other's
     }
   }
   const publish = () => { setFriends(friends, id); changed(friends, hidden); };

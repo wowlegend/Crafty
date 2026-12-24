@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { climateNoise, seedClimate } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.ts';
+import { UNLIT } from '../../src/world/smoothSurface.ts';
 import { homeCaves, floorAt } from '../../src/world/caves/where.ts';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';
 
@@ -57,5 +58,35 @@ describe('the light under the ground', () => {
     expect(glows(last(cx, cz)), 'SETUP: a lantern lights the walls').toBeGreaterThan(before);
     io.post({ type: 'friend_edits', payload: { cells: [[x, y, z, null]] } });
     expect(glows(last(cx, cz))).toBe(before);
+  });
+
+  it('a friend\'s lantern is there at once, dark, and lights the walls of every chunk it reaches when its turn comes; gone, its light goes in its turn too', () => {
+    const c = homeCaves(climateNoise())[0], n = c.nodes.find((o, i) => i > c.roof + 3 && [0, 15].includes(Math.floor(o.x) & 15)), x = Math.floor(n.x), z = Math.floor(n.z), y = Math.floor(floorAt(c, n.x, n.y + 1.5, n.z)) + 1, cx = x >> 4, cz = z >> 4;
+    const bx = (x & 15) < 8 ? cx - 1 : cx + 1; // the nearer of the two beside it
+    mesh(bx, cz); mesh(cx, cz);
+    const walls = (m) => m.ao.reduce((n, a, v) => n + (a >= 256 && m.colors[v * 3] !== LANTERN), 0), all = () => [walls(last(cx, cz)), walls(last(bx, cz))], none = all();
+    /** The marks on its faces: 0 where the pane shines. */
+    const pane = () => { const m = last(cx, cz), out = new Set(); for (let v = 0; v < m.ao.length; v++) if (m.colors[v * 3] === LANTERN && m.colors[v * 3 + 2] < 0.5) out.add(m.colors[v * 3 + 2]); return [...out]; };
+    const edit = (block) => io.post({ type: 'friend_edits', payload: { cells: [[x, y, z, block]], waits: true } }), turn = () => io.post({ type: 'lanterns', payload: { cells: [[x, y, z]] } });
+    edit(LANTERN);
+    expect([all(), pane()]).toEqual([none, [UNLIT]]);
+    turn();
+    const lit = all();
+    expect([lit[0] > none[0], lit[1] > none[1], pane()]).toEqual([true, true, [0]]);
+    edit(0);
+    expect([pane(), all()[1]]).toEqual([[], lit[1]]);
+    edit(LANTERN);
+    expect([pane(), all()[1]], 'put back before that, its pane does not blink').toEqual([[UNLIT], lit[1]]);
+    turn();
+    expect([pane(), all()]).toEqual([[0], lit]);
+    edit(0);
+    turn();
+    expect(all()).toEqual(none);
+    // Two side by side, one dark: each face is its own.
+    io.post({ type: 'friend_edits', payload: { cells: [[x, y, z, LANTERN]] } });
+    io.post({ type: 'friend_edits', payload: { cells: [[x, y + 1, z, LANTERN]], waits: true } });
+    expect(pane().sort()).toEqual([0, UNLIT]);
+    io.post({ type: 'friend_edits', payload: { cells: [[x, y, z, null], [x, y + 1, z, null]] } });
+    expect(all()).toEqual(none);
   });
 });

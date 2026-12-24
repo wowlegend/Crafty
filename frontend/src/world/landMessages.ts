@@ -28,8 +28,10 @@ export type ToLand =
   | { type: 'fell'; payload: ChunkAt & { x: number; z: number; /** On a stump: what is left of the tree must still be what the page saw. */ stump: boolean; source?: Breaker } }
   /** How much of the sky's light comes to a cell: answered by `light_is` (world/caves/eyeLight.ts). */
   | { type: 'light_at'; payload: ChunkAt & Cell }
-  /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
-  | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
+  /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. With `waits`, a lantern among them gives no light
+   *  yet, and the light of one that is gone lies on the rock still, till `lanterns` names its cell. */
+  | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][]; waits?: boolean } }
+  | { type: 'lanterns'; payload: { cells: readonly (readonly [x: number, y: number, z: number])[] } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */
   | { type: 'load_modifications'; payload: { seed?: number; ring?: RingSpot; shut?: readonly string[]; modifications: [cx: number, cz: number, index: number, block: number][] } };
 
