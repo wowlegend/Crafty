@@ -64,7 +64,7 @@ function fakeDoor(free) {
 }
 
 describe('makeDungeonGuardians — the watch', () => {
-  const inside = { x: SITE.x + 3, y: 14, z: SITE.z };
+  const inside = { x: SITE.x + 3, y: 20, z: SITE.z }; // in the rock over its ceiling, on the way in
 
   it('stands the dungeon context\'s group on the room\'s floor, through the door as source dungeon', () => {
     const door = fakeDoor(10);
@@ -113,6 +113,15 @@ describe('makeDungeonGuardians — the watch', () => {
     for (const m of [...door.alive]) w.slay(m);
     w.out();
     expect(w.in() + w.in(), 'a room won was guarded again').toBe(0);
+  });
+
+  it('a page opened again in a room finds nobody new there', () => {
+    const door = fakeDoor(20);
+    let at = { x: SITE.x + 3, y: DUNGEON_FLOOR_Y + 1.6, z: SITE.z };
+    const watch = makeDungeonGuardians({ player: () => at, spawn: door.spawn, mobs: () => door.alive, rng: seeded(3) });
+    expect(watch.tick() + watch.tick(), 'three stood up round the player').toBe(0);
+    at = { ...at, x: SITE.x + 15 };
+    expect(watch.tick(), 'and at the door').toBe(0);
   });
 
   it('and those the door refuses on that return are asked for again too', () => {

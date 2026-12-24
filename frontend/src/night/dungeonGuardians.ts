@@ -5,6 +5,7 @@
 // centre and below GUARD_BELOW_Y it draws the `dungeon` context's group (night/encounters.js) and stands it on the
 // room's floor, so the guardians are in place while the player is still digging toward the room. A guardian slain or
 // bound is gone for the session; one the world drops behind players who went off stands at its post again when they return.
+// A page opened again inside a room finds it as it was left, won or slipped into: nobody appears beside the player.
 //
 // Guardians spawn out of sight, past the [28, 85] m visible-safe band the open-air spawns keep: the room is sealed
 // stone, so they cannot be seen arriving. They go through the spawn door (systems/spawnMob.js) as source 'dungeon', so
@@ -16,7 +17,7 @@ import type { Rng } from '../game/simRandom.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { pickEncounter, scaledStats, type GroupMember } from './encounters.ts';
 import type { Spawn } from './groupPlacement.ts';
-import { dungeonSiteNear, DUNGEON_FLOOR_Y } from '../world/dungeonStamp.js';
+import { dungeonSiteNear, DUNGEON_CEILING_Y, DUNGEON_FLOOR_Y, DUNGEON_HALF_EXTENT } from '../world/dungeonStamp.js';
 import { zoneTier } from '../world/zoneTier.ts';
 import { worldNow } from '../game/worldClock.ts';
 
@@ -70,13 +71,17 @@ export interface GuardianDeps {
 export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, chunkSize = 16, now = worldNow, built = () => true }: GuardianDeps) {
   const rooms = new Map<string, Room>();
 
-  const draw = (site: Site): Room => {
+  /** Whether `at` is between the room's own walls. */
+  const within = (at: Point, site: Flat) => at.y < DUNGEON_CEILING_Y && Math.max(Math.abs(at.x - site.x), Math.abs(at.z - site.z)) <= DUNGEON_HALF_EXTENT;
+
+  /** `won`: nobody stands guard in it any more. */
+  const draw = (site: Site, won: boolean): Room => {
     let elitesAlive = 0;
     for (const e of mobs()) if (e.health > 0 && e.elite) elitesAlive++;
     const tier = zoneTier(site.x, site.z);
     const group = pickEncounter({ context: 'dungeon', zoneTier: tier, rng, elitesAlive });
     const spots = guardianSpots(site, group?.members.length ?? 0);
-    const posts = spots.map((at, i) => ({ ...at, member: group!.members[i], tier, group: `${group!.id}#d${rooms.size + 1}`, id: null, gone: false }));
+    const posts = spots.map((at, i) => ({ ...at, member: group!.members[i], tier, group: `${group!.id}#d${rooms.size + 1}`, id: null, gone: won }));
     const room = { posts, at: -Infinity };
     rooms.set(keyOf(site), room);
     return room;
@@ -86,7 +91,8 @@ export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, c
     const at = player();
     const site: Site | null = at ? dungeonSiteNear(at.x, at.z, chunkSize) : null;
     if (!at || !site || !guardiansDue(at, site) || !built(site.x, site.z)) return 0;
-    const room = rooms.get(keyOf(site)) ?? draw(site);
+    // The watch sees whoever comes long before they are in: one who stands in a room it has never seen opened the page there.
+    const room = rooms.get(keyOf(site)) ?? draw(site, within(at, site));
     const watched = now() - room.at < WATCHED_MS;
     room.at = now();
     const standing = new Set<EntityId | null>();
