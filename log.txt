@@ -1,0 +1,15 @@
+ok   title (24 s played in 9 s) {} {"steps":737}
+       28s the opening film was not ready in time
+ok   first fight (37 s played in 10 s) {"weapon":"Hunting Spear","dug":0} {"steps":1109,"swings":37,"casts":9,"dodges":3,"roars":1,"jumps":4,"metres":84}
+STOP first errand (62 s played in 0 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.3 m from where they were left | {"at":[8.8,52.3,29.5],"health":"210/210","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (79 s played in 18 s) {"level":4,"coins":73,"at":"7","left":16} {"steps":577,"swings":6,"casts":1,"dodges":1,"roars":1,"metres":67}
+       67s put away for 1 minutes on open ground, and all stood as it was left
+       67s a blow dug the ground, at a skitterling 0.3 m off, -0.5 m up, with 30 left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":217,"metres":43}
+ok   works (22 s played in 7 s) {"tree":"oak","chops":4,"wood":5,"dug":12,"built":4,"broken":4} {"steps":661,"metres":36}
+ok   watchtower (26 s played in 8 s) {"metres":140,"steps":472,"health":219} {"steps":773,"jumps":3,"metres":192}
+  ... powers, 45 s: 7086 steps, {"at":[-9.5,56.3,4.2],"health":"235/235","alive":true,"level":4,"coins":80,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.6 m","zombie 1.6 m","zombie 3.2 m","zombie 3.2 m"],"panel":[]}
+STOP powers (1342 s played in 56 s) {} {"steps":4315,"casts":60,"jumps":20,"metres":174}
+       1456s put away for 20 minutes in a fight, and all stood as it was left
+::warning title=The robot stopped at "powers" the first time (keys)::no blow met a burning monster: {"casts":60,"lit":1,"blows":0,"grown":0,"greats":0,"burst":0,"felled":0} | {"at":[-9.5,56.3,4.2],"health":"235/235","alive":true,"level":4,"coins":80,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.6 m","zombie 2.2 m","zombie 3.2 m","zombie 3.2 m"],"panel":[]}
