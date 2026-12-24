@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { letGo, parkedCopy } from './letGo.ts';
 import { packer } from './packer.ts';
+import { onGraphicsBack } from './graphicsBack.ts';
 import { turn } from '../utils/turns.ts';
 import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 
@@ -25,8 +26,9 @@ let kit: Promise<Kit | null> | null = null, madeFor: GPUDevice | null = null;
 /** What packs, or null where nothing does: a picture then stays plain. */
 async function theKit(): Promise<Kit | null> {
   if (!globalThis.navigator?.gpu) return null;
-  const gl = await packer;
-  const { device } = (gl as unknown as { backend?: { device?: GPUDevice } }).backend ?? {};
+  const gl = await packer as unknown as { _isDeviceLost?: boolean; backend?: { device?: GPUDevice } };
+  if (gl._isDeviceLost) await new Promise<void>((back) => { const heard = onGraphicsBack(() => { heard(); back(); }); }); // kept plain meanwhile, they would lie four times as large on the next
+  const { device } = gl.backend ?? {};
   if (!device) return null;
   if (madeFor !== device) { // a card that was lost and came back is another device
     madeFor = device;
@@ -45,7 +47,7 @@ const BLOCK = 16; // bytes for 4 by 4 texels
 const blocksOf = (n: number) => Math.ceil(n / 4);
 
 /** The pictures packed, each with every smaller step of it, read back so that three can hand them over again after a lost card. */
-async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]): Promise<Packed[]> {
+async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], body = false): Promise<Packed[]> {
   const spent: { destroy(): void }[] = [], keep = <T extends { destroy(): void }>(x: T) => { spent.push(x); return x; };
   const told = (...v: number[]) => {
     const b = keep(device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
@@ -66,7 +68,7 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
     let held = Infinity;
     for (const [n, { colour, lay, laid = 1, ...size }] of pictures.entries()) {
       const texels = size.width * size.height;
-      if (held + texels > A_FRAME) { held = 0; await turn(); }
+      if (held + texels > A_FRAME) { held = 0; await turn(body); }
       held += texels;
       const steps = plans[n]!, go = device.createCommandEncoder({ label: 'pack a picture' });
       const plain = keep(device.createTexture({
@@ -110,7 +112,7 @@ export function packPictures(gltf: GLTF): Promise<GLTF> {
       if (t && image?.width && image.width % 4 === 0 && image.height % 4 === 0) { pictures.set(t.source, ofImage(image, t.colorSpace === THREE.SRGBColorSpace)); images.add(image); }
     }
     if (!pictures.size) return;
-    const packed = await pack(use, [...pictures.values()]);
+    const packed = await pack(use, [...pictures.values()], true);
     const made = new Map([...pictures.keys()].map((source, i) => [source, packed[i]!.mips]));
     const worn = new Map<THREE.Texture, THREE.CompressedTexture>();
     for (const m of mats) for (const slot of SLOTS) {

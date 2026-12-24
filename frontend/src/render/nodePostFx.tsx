@@ -19,6 +19,7 @@ import { skyFrameRef } from './mood.ts';
 import { BLOOM_THRESHOLD } from './hdrGain.ts';
 import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.ts';
 import { SUN_SHAFTS, shaftStrength } from './sunShafts.ts';
+import { inTheDark } from '../world/caves/eyeLight.ts';
 import { TIERS, type Tier } from './quality.ts';
 import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
@@ -619,7 +620,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
-      driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
+      driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()));
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (!chain.stage) { chain.bloom.shown.value = 1; chain.pipeline.render(); return; }

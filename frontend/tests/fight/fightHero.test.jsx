@@ -15,6 +15,8 @@ const { fightLook } = await import('../../src/fight/fightView.ts');
 const { setView } = await import('../../src/fight/viewPick.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
 const { thud } = await import('../../src/fight/thuds.ts');
+const { begin } = await import('../../src/fight/fighter.ts');
+const { Dust } = await import('../../src/fight/dust.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
@@ -83,6 +85,44 @@ it('a great blow breaks the ground it falls on into earth, and not a deck or a r
   thud({ at: { x: 0, y: 2.4, z: 0 }, weight: 2, rolls: 3 });
   await step(0.1);
   expect(broken()).toEqual([2.2]);
+});
+
+describe('what a blow that was held for does to the land it goes over', () => {
+  /** How far over the ground (Infinity: over none) each corner of the earth it tore lies, and each billow it threw more than two metres ahead. */
+  async function over(weapon, style, floor, soles = 0) {
+    useGameStore.setState({ getMobFloor: floor, isSpawnChunkLoaded: true, worldDrawn: true, equipment: { ...saved.equipment, weapon } });
+    at.set(0, soles + 0.95, 0);
+    await whenDrawn(() => playerFight.kit?.style === style, () => step(0.1));
+    await step(10); // what an earlier blow tore has closed
+    const billows = vi.spyOn(Dust.prototype, 'throw').mockClear(), { me, kit } = playerFight, height = (x, y, z) => { const g = floor(x, z, y); return g === null ? Infinity : y - g; };
+    Object.assign(me, { x: 0, y: soles, z: 0, yaw: 0 });
+    begin(me, kit.moves.charged3, null);
+    await step(0.8, () => { me.ms += 1000 / 60; });
+    me.move = null;
+    const torn = scene.getObjectByName('fight-effects').children.filter((m) => m.geometry.type === 'PlaneGeometry' && m.visible && m.geometry.drawRange.count > 0).flatMap((m) => {
+      const p = m.geometry.attributes.position;
+      return Array.from({ length: p.count }, (_, i) => height(m.position.x + p.getX(i), m.position.y + p.getY(i), m.position.z + p.getZ(i)));
+    });
+    return { torn, dust: billows.mock.calls.map(([b]) => b).filter((b) => b.z > 2).map((b) => height(b.x, b.y, b.z)) };
+  }
+  const hill = (_x, z) => -z / 4, deck = () => -6, cliff = (_x, z) => (z < 5 ? 0 : -20);
+
+  it('an axe\'s tear lies on the hillside it goes down, with its dust, and ends where the land does', async () => {
+    for (const land of [hill, cliff]) {
+      const { torn, dust } = await over('Wood Axe', 'axe', land);
+      expect(torn.length, land.name).toBeGreaterThan(0);
+      expect(dust.length, land.name).toBeGreaterThan(0);
+      expect(Math.max(...dust), `${land.name}: the highest billow over the ground`).toBeLessThan(0.3);
+      if (land === hill) expect(Math.max(...torn), 'the highest corner over the ground').toBeLessThan(0.3);
+    }
+    expect(await over('Wood Axe', 'axe', deck, 2.4), 'on a deck').toEqual({ torn: [], dust: [] });
+  });
+  it('a sword\'s cut that flies on throws up the ground under it, and nothing past a ship\'s rail', async () => {
+    const { dust } = await over('Wood Sword', 'sword', hill);
+    expect(dust.length).toBeGreaterThan(0);
+    expect(Math.max(...dust)).toBeLessThan(0.3);
+    expect((await over('Wood Sword', 'sword', deck, 2.4)).dust).toEqual([]);
+  });
 });
 
 describe('whoever has the picture', () => {

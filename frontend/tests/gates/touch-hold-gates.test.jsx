@@ -7,6 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import { TAP_HOLD_MS } from '../../src/input/touchHold.js';
 import { pressHeavy, releaseHeavy, cancelHeavy, isHeavyHeld, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } from '../../src/game/heavyAttack.js';
+import { playerFight } from '../../src/fight/playerFight.ts';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';
 
@@ -350,5 +351,19 @@ describe('the ring round the action button', () => {
     cancelHeavy();
     advance(16);
     expect(ring.style.opacity, 'a cancelled heavy left the ring up').toBe('0');
+  });
+
+  it('on the hero\'s own feet it fills once: empty while the blow before is still coming round, however long it is held by then', () => {
+    let filled = 0;
+    const own = [vi.spyOn(playerFight, 'ready', 'get').mockReturnValue(true), vi.spyOn(playerFight, 'filled', 'get').mockImplementation(() => filled)];
+    render(<TouchControlsSurface />);
+    const ring = screen.getByTestId('touch-charge-heavy');
+    pressHeavy(performance.now(), 'touch');
+    advance(HEAVY_HOLD_MS + HEAVY_CHARGE_MS);
+    expect(ring.style.opacity, 'the hammer is not drawn back yet').toBe('0');
+    filled = 0.25;
+    advance(17);
+    expect([ring.style.opacity, sweepDeg(ring)]).toEqual(['1', 90]);
+    for (const spy of own) spy.mockRestore();
   });
 });
