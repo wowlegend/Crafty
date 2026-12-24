@@ -63,7 +63,9 @@ export function stepOutBetweenFrames(): () => void {
 
 /** Turns the way the hero's eye looks into the way ahead on the screen: the walk, the dodge and the ledge go by what the player sees. */
 export const aheadOnScreen = (way: Vector3) => way.applyAxisAngle(UP, fightLook.round * fightLook.out);
-const UP = new Vector3(0, 1, 0);
+const UP = new Vector3(0, 1, 0), DOWN = new Vector3(0, -1, 0);
+/** Metres the lens keeps over the ground beyond the ball it is swept with: in the grass it saw blades, and what lies on the land edge on. */
+const KEEPS = 0.6;
 
 interface P3 { x: number; y: number; z: number }
 /** What is asked of the world: how far a ball goes from a point one way before it meets rock, how far off what the player aims at is, and how high the water stands in a column, or a ship's planks. */
@@ -111,7 +113,7 @@ const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.
 const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, under = 0, lastYaw = 0; // `under`: metres of its height a ceiling keeps from it
 /** How far over the hero the eye has gone up from what is behind them, radians; where it is going; and what it tries. */
-let climb = 0, wantClimb = 0;
+let climb = 0, wantClimb = 0, clears = 0; // `clears`: metres it is held up off the ground under it
 /** What it takes to have both of them in the picture from their feet to their heads, where a hill or a giant's height has them out of it: a tilt, radians, and metres further back. */
 let tilt = 0, stretch = 0;
 /** And a turn, radians, after whoever is on their way down. */
@@ -223,6 +225,15 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     // Close in, a shoulder's width to the side is half the picture: the nearer the lens has to come, the more it is straight behind their head. (Over water it keeps its height.)
     const wide = Math.min(1, boom / (nowBack * 0.8)), shy = across * wide, over_ = face === null && rose > lift ? lift + (rose - lift) * Math.max(0.25, wide) : rose;
     right += shy * k; up += (over_ - lift - sink * boom) * k; ahead -= Math.cos(slope) * boom * k;
+    // A look up, or a rise of the land behind the hero, brings it down to the grass.
+    let wantClear = 0;
+    if (sink > -0.35 && !dives && !fallen && !form.dragon) {
+      const lens = { x: p.x + c * shy + s * Math.cos(slope) * boom, y: p.y + over_ - sink * boom + 0.05, z: p.z - s * shy + c * Math.cos(slope) * boom }, land = room.sweep(lens, DOWN, KEEPS + 0.05);
+      if (land !== null) wantClear = KEEPS + 0.05 - land;
+      if (wantClear > 0) wantClear = Math.min(wantClear, room.sweep(lens, UP, wantClear) ?? wantClear);
+    }
+    clears += (wantClear - clears) * (1 - Math.exp(-dt * 7));
+    up += clears * k; pitch -= Math.atan2(clears, boom) * 0.6 * k;
 
     // The eye turns in to what the hero aims at, so the sight stays by the middle.
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
@@ -252,7 +263,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     stretch = Math.max(0, Math.min(STRETCHES, stretch + crowded * (1 - Math.exp(-dt * (crowded < 0 ? 1 : 3)))));
     pitch += tilt * k; yaw += pan * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
-  } else { fightLook.round = roundV = climb = wantClimb = tilt = stretch = pan = 0; tight = false; }
+  } else { fightLook.round = roundV = climb = wantClimb = clears = tilt = stretch = pan = 0; tight = false; }
 
   const hx = p.x, hy = p.y + lift * 0.4 - 0.5, hz = p.z; // the hero's middle: the camera is still in their head
   laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;

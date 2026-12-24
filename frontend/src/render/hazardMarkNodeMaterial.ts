@@ -1,10 +1,10 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import {
-  Fn, If, Discard, abs, attribute, cameraProjectionMatrix, clamp, dot, exp, float, floor, fract, fwidth, int, length, max, min, mix,
+  Fn, If, Discard, abs, attribute, cameraProjectionMatrix, clamp, dot, exp, float, floor, fract, frontFacing, fwidth, int, length, max, min, mix,
   cameraWorldMatrix, modelViewMatrix, positionGeometry, pow, select, sin, smoothstep, uniform, uniformArray, varying, vec2, vec3, vec4,
 } from 'three/tsl';
-import { PREMULTIPLIED, markSlots } from './hazardMarkMaterial.ts';
+import { MARK_LOOK, PREMULTIPLIED, markSlots } from './hazardMarkMaterial.ts';
 import { sight } from './seeThroughNode.ts';
 import type { HazardMaterial, MarkUniforms } from './hazardMarkMaterial.ts';
 
@@ -44,7 +44,7 @@ export function createHazardMarkNodeMaterial(): HazardMaterial<MarkUniforms> {
   const vNear = varying(length(mv.xyz).div(max(length(sight.xyz), 0.001)), 'vNear');
   const clip = cameraProjectionMatrix.mul(vec4(mv.xyz.mul(0.985), 1));
 
-  const material = new MeshBasicNodeMaterial(PREMULTIPLIED);
+  const material = new MeshBasicNodeMaterial({ ...PREMULTIPLIED, forceSinglePass: true });
   material.vertexNode = select(uMark.element(slot).w.greaterThan(0), clip, vec4(0, 0, -99999, 1));
   material.colorNode = Fn(() => {
     const reach = vMark.y;
@@ -103,7 +103,9 @@ export function createHazardMarkNodeMaterial(): HazardMaterial<MarkUniforms> {
       color.assign(mix(vec3(0.95, 0.028, 0.008), vec3(1, 0.2, 0.03), hot).mul(edge.mul(0.6).add(flash.mul(1.4)).add(0.95)));
     });
     a.assign(min(a, 1).mul(vMark.w).mul(mix(1, smoothstep(0.32, 0.74, length(vStep)), sight.w)));
-    If(a.lessThan(0.004), () => { Discard(); });
+    // A lens low in the grass is under the sheet, and from there it stood across the picture as a wall. (A lane's corners run the other way about.)
+    const front = float(frontFacing), lane = float(abs(vMark.x.sub(MARK_LOOK.lane)).lessThan(0.5));
+    If(a.lessThan(0.004).or(vCell.z.lessThan(0.001).and(abs(front.sub(lane)).greaterThan(0.5))), () => { Discard(); });
     return vec4(color.mul(a), cover.mul(a));
   })();
   material.name = 'monster marks (node)';
