@@ -320,6 +320,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     wake: WAKE_M,
     /** On the island nothing else has the player, however near another mission's ground comes under it. */
     claims: () => upThere(me()),
+    inside: upThere,
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     near: (m: number) => !!site() && kit.near(me(), m),
     upHere: () => upThere(me()),
