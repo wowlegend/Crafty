@@ -110,14 +110,12 @@ jobs:
             node scripts/perf/split.mjs --scenes night,village --build build-was --parts 'people=skinned;all=.'
             node scripts/perf/split.mjs --scenes night,village --parts 'people=skinned;all=.'
           done
-      - name: What each pass of a frame costs the card
+      - name: A player who comes back
         if: matrix.what == 'stops'
         shell: bash --noprofile --norc {0}
         run: |
           sleep 15
-          node scripts/perf/card-parts.mjs --by-pass --tiers high --screens phone --places open --rounds 4
-          node scripts/perf/card-parts.mjs --by-pass --tiers high --screens laptop --places open --rounds 4
-          node scripts/perf/card-parts.mjs --by-pass --tiers med --screens phone --places open --rounds 4
+          node tests/tmp/again.mjs
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it

@@ -190,7 +190,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // Written into the hulls and the rim materials before the pose: a dying mob's pose returns early, and the killing
     // blow is the one hit that must still show its contact. Uniforms only, never a colour or an emissive, so every part
     // keeps its authored tone and the toon bands stay readable.
-    groupRef.current.traverse(look.visit);
+    groupRef.current.traverseVisible(look.visit); // not down the bones, which are hidden
 
     // 2. Squash & Tilt Flinch Animation
     if (modelRef.current) {
