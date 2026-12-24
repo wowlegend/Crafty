@@ -389,3 +389,13 @@ it('one address knocks by name at so many worlds in a day and no more, and who a
   const names = hall().ctx.storage.db.prepare("SELECT count(*) AS n FROM houses WHERE house = 'a' AND purse LIKE '@%'").get().n;
   expect(names).toBe(8);
 });
+
+it('one address that many servers answer has its part once', async () => {
+  const servers = [];
+  for (let i = 0; i < 40; i++) { vi.resetModules(); servers.push(await import('../../cloud/purse.ts')); }
+  let took = 0;
+  for (let round = 0; round < 60; round++) { for (const { pay } of servers) if (await pay(s.env, 'friends', 1e-4, 'loud')) took += 1e-4; await pass(60_000); }
+  expect(took).toBeLessThan(B.HOUSE_USD.friends + servers.length * B.SHARE_USD);
+  expect(usd().friends).toBeLessThan(B.HOUSE_USD.friends * 1.6);
+  expect(await servers[7].pay(s.env, 'friends', 1e-4, 'quiet')).toBe(true);
+});

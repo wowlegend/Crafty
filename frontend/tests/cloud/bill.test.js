@@ -170,7 +170,16 @@ it('a month ends too', () => {
   let used;
   let now = Date.UTC(2027, 0, 1, 12);
   for (let day = 0; day < 31; day++) { for (const k of Object.keys(B.DAY_USD)) if (!B.spent(used, k, now)) used = B.count(used, k, B.DAY_USD[k], now); now += 86_400_000; }
-  const total = B.today(used, now - 86_400_000).before;
+  const total = Object.values(B.today(used, now - 86_400_000).past).reduce((a, b) => a + b, 0);
   expect([total <= B.MONTH_USD + 8, B.spent(used, 'worlds', now - 86_400_000), B.spent(used, 'worlds', now)]).toEqual([true, true, false]);
   expect(new Date(B.fullAgain(used, now - 86_400_000)).toISOString()).toBe('2027-02-01T00:00:00.000Z');
+});
+
+it('strangers who play a month away leave friends and kept heroes theirs', () => {
+  let used, now = Date.UTC(2027, 0, 1, 12);
+  for (let day = 0; day < 31; day++) { for (const k of ['worlds', 'agents']) if (!B.spent(used, k, now)) used = B.count(used, k, B.DAY_USD[k], now); now += 86_400_000; }
+  now -= 86_400_000;
+  expect(['worlds', 'agents', 'friends', 'heroes'].map((k) => B.spent(used, k, now))).toEqual([true, true, false, false]);
+  for (const k of ['friends', 'heroes']) used = B.count(used, k, 0.9, now - 1);
+  expect(['worlds', 'friends', 'heroes'].map((k) => B.spent(used, k, now))).toEqual([true, false, false]);
 });

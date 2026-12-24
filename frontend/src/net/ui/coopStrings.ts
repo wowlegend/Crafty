@@ -51,7 +51,7 @@ const EN = {
   'coop.world.why.lost': 'The connection was lost.',
   'coop.world.why.closed': 'The open world is closed just now.',
   'coop.world.why.removed': 'You were asked to leave this world.',
-  'coop.world.why.spent': 'The open worlds are closed for today, and open again tomorrow. Your own world is always open.',
+  'coop.world.why.spent': 'The open worlds are closed for today. They open again tomorrow, or after a very busy month on the 1st. Your own world is always open.',
   'coop.enterCode': 'Have a code?',
   'coop.join.short': 'Join',
   'coop.ended': 'The visit is over',

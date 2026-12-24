@@ -100,12 +100,13 @@ export class Hall extends DurableObject<Env> {
     return { on: spent(used, 'worlds', now) ? false : spent(used, 'agents', now) ? 'people' : true, over: Object.keys(paid).filter((p) => this.#over(purseOf(p), p)) };
   }
 
-  /** A share of a purse, for a server to spend; not when the purse is empty. `houses`: who used what of the ones before; `over`, who of them had their part. */
-  async share(purse: Purse, usd: number, houses: Record<string, number> = {}): Promise<{ ok: boolean; over: string[] }> {
+  /** A share of a purse, for a server to spend; not when the purse is empty. `houses`: who used what of the ones before; `asks`: who asks there now; `over`, who of
+   * them all had their part. */
+  async share(purse: Purse, usd: number, houses: Record<string, number> = {}, asks: string[] = []): Promise<{ ok: boolean; over: string[] }> {
     const now = Date.now();
     if (spent(this.#used(now), purse, now)) return { ok: false, over: [] };
     this.#count(purse, usd, now, houses);
-    return { ok: true, over: Object.keys(houses).filter((h) => this.#over(purse, h)) };
+    return { ok: true, over: [...new Set([...Object.keys(houses), ...asks])].filter((h) => this.#over(purse, h)) };
   }
 
   /** So many blocks more for a kept hero, or fewer; false when there is no room for them. */
