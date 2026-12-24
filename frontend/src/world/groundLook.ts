@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
 import { dataCopy, letGo } from '../render/letGo.ts';
+import { packArray } from '../render/packPictures.ts';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import { cloths } from './farLandMaps.js';
@@ -54,10 +55,9 @@ export function fetchGround() {
   if (asked) return;
   asked = true;
   if (typeof Worker === 'undefined') return;
-  readSheets().then((sheets) => {
-    const laidOut = (name: keyof Sheets) => { const t = arrayOf(sheets[name], GROUND_TEXELS, name === 'colour'); return letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]])); };
-    colours.value = laidOut('colour');
-    details.value = laidOut('detail');
+  readSheets().then(async (sheets) => {
+    const laidOut = async (name: keyof Sheets) => { const t = arrayOf(sheets[name], GROUND_TEXELS, name === 'colour'), packed = await packArray(t); return packed !== t ? packed : letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]])); };
+    [colours.value, details.value] = [await laidOut('colour'), await laidOut('detail')];
     since = performance.now();
   }, (error) => console.warn('ground pictures:', error));
 }

@@ -9,7 +9,8 @@ import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 
 const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const;
 type Kit = { device: GPUDevice; format: THREE.CompressedPixelFormat; halve: GPUComputePipeline; pack: GPUComputePipeline };
-type Picture = { image: ImageBitmap; colour: boolean };
+type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice): void; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
+const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: (texture, { queue }) => queue.copyExternalImageToTexture({ source: image }, { texture }, [image.width, image.height]) });
 type Packed = { mips: { data: Uint8Array<ArrayBuffer>; width: number; height: number }[] };
 
 let kit: Promise<Kit | null> | null = null, madeFor: GPUDevice | null = null;
@@ -46,8 +47,8 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
   };
   try {
     let blocks = 0;
-    const plans = pictures.map(({ image }) => Array.from({ length: Math.floor(Math.log2(Math.max(image.width, image.height))) + 1 }, (_, i) => {
-      const width = Math.max(1, image.width >> i), height = Math.max(1, image.height >> i), first = blocks;
+    const plans = pictures.map((p) => Array.from({ length: p.steps ?? Math.floor(Math.log2(Math.max(p.width, p.height))) + 1 }, (_, i) => {
+      const width = Math.max(1, p.width >> i), height = Math.max(1, p.height >> i), first = blocks;
       blocks += blocksOf(width) * blocksOf(height);
       return { width, height, first };
     }));
@@ -56,20 +57,20 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
     const back = keep(device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }));
     const go = device.createCommandEncoder({ label: 'pack pictures' });
     const work = go.beginComputePass();
-    pictures.forEach(({ image, colour }, n) => {
+    pictures.forEach(({ colour, lay, laid = 1, ...size }, n) => {
       const steps = plans[n]!;
       const plain = keep(device.createTexture({
-        size: [image.width, image.height], mipLevelCount: steps.length, format: 'rgba8unorm',
+        size: [size.width, size.height], mipLevelCount: steps.length, format: 'rgba8unorm',
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
       }));
-      device.queue.copyExternalImageToTexture({ source: image }, { texture: plain }, [image.width, image.height]);
+      lay(plain, device);
       const views = steps.map((_, i) => plain.createView({ baseMipLevel: i, mipLevelCount: 1 })), asColour = told(colour ? 1 : 0);
       const run = (pipeline: GPUComputePipeline, resources: GPUBindingResource[], width: number, height: number) => {
         work.setPipeline(pipeline);
         work.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: resources.map((resource, binding) => ({ binding, resource })) }));
         work.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
       };
-      steps.forEach(({ width, height }, i) => { if (i) run(halve, [views[i - 1]!, views[i]!, { buffer: asColour }], width, height); });
+      steps.forEach(({ width, height }, i) => { if (i >= laid) run(halve, [views[i - 1]!, views[i]!, { buffer: asColour }], width, height); });
       steps.forEach(({ width, height, first }, i) => run(squeeze, [views[i]!, { buffer: out }, { buffer: told(first) }], blocksOf(width), blocksOf(height)));
     });
     work.end();
@@ -91,10 +92,10 @@ export function packPictures(gltf: GLTF): Promise<GLTF> {
     if (!use) return;
     const mats = new Set<THREE.MeshStandardMaterial>();
     gltf.scene.traverse((o) => { if (o.isMesh) for (const m of [(o as THREE.Mesh).material].flat()) mats.add(m as THREE.MeshStandardMaterial); });
-    const pictures = new Map<THREE.Texture['source'], Picture>();
+    const pictures = new Map<THREE.Texture['source'], Picture>(), images = new Set<ImageBitmap>();
     for (const m of mats) for (const slot of SLOTS) {
       const t = m[slot], image = t?.image as ImageBitmap | undefined;
-      if (t && image?.width && image.width % 4 === 0 && image.height % 4 === 0) pictures.set(t.source, { image, colour: t.colorSpace === THREE.SRGBColorSpace });
+      if (t && image?.width && image.width % 4 === 0 && image.height % 4 === 0) { pictures.set(t.source, ofImage(image, t.colorSpace === THREE.SRGBColorSpace)); images.add(image); }
     }
     if (!pictures.size) return;
     const packed = await pack(use, [...pictures.values()]);
@@ -111,8 +112,55 @@ export function packPictures(gltf: GLTF): Promise<GLTF> {
       }
       m[slot] = p;
     }
-    for (const { image } of pictures.values()) image.close?.();
+    for (const image of images) image.close?.();
   }).catch((error) => { console.error('A model keeps its pictures plain:', error); });
   last = mine;
   return mine.then(() => gltf);
+}
+
+/** One size of an array: every picture's bytes, one after another. */
+export interface Level { data: Uint8Array<ArrayBuffer>; width: number; height: number }
+/** `levels` of an array of `depth` pictures, packed a picture at a time, and what as; null where the device can't. Given one level, the chip makes the smaller. */
+export async function packLevels(levels: readonly Level[], depth: number, colour: boolean): Promise<{ levels: Level[]; format: THREE.CompressedPixelFormat } | null> {
+  const use = await theKit(), { width, height } = levels[0]!;
+  if (!use || width % 4 || height % 4) return null;
+  const all = Array.from({ length: depth }, (_, i): Picture => ({
+    width, height, colour, laid: levels.length, steps: levels.length > 1 ? levels.length : undefined,
+    lay: (texture, { queue }) => levels.forEach((l, mipLevel) => {
+      queue.writeTexture({ texture, mipLevel }, l.data, { offset: i * l.width * l.height * 4, bytesPerRow: l.width * 4 }, [l.width, l.height]);
+    }),
+  }));
+  const layers: Packed[] = [], few = Math.ceil(2 ** 21 / (width * height)); // no more than 11 MB of them plain at once
+  for (let i = 0; i < depth; i += few) layers.push(...await pack(use, all.slice(i, i + few)));
+  return { format: use.format, levels: layers[0]!.mips.map((step, m) => {
+    const data = new Uint8Array(step.data.length * depth);
+    layers.forEach(({ mips }, i) => data.set(mips[m]!.data, i * step.data.length));
+    return { width: step.width, height: step.height, data };
+  }) };
+}
+
+/** A picture the card itself has drawn, every step of it, packed; null where the device can't. */
+export async function packDrawn(gl: object, drawn: THREE.Texture): Promise<THREE.Texture | null> {
+  const use = await theKit(), { width, height } = drawn.image as { width: number; height: number };
+  if (!use || width % 4 || height % 4) return null;
+  const from = (gl as { backend: { get(t: THREE.Texture): { texture: GPUTexture } } }).backend.get(drawn).texture;
+  const lay: Picture['lay'] = (texture, device) => {
+    const go = device.createCommandEncoder();
+    for (let mipLevel = 0; mipLevel < from.mipLevelCount; mipLevel++) go.copyTextureToTexture({ texture: from, mipLevel }, { texture, mipLevel }, [Math.max(1, width >> mipLevel), Math.max(1, height >> mipLevel)]);
+    device.queue.submit([go.finish()]);
+  };
+  const { mips } = (await pack(use, [{ width, height, colour: false, lay, laid: from.mipLevelCount, steps: from.mipLevelCount }]))[0]!, p = new THREE.CompressedTexture(mips, width, height, use.format);
+  Object.assign(p, { colorSpace: drawn.colorSpace, magFilter: drawn.magFilter, minFilter: drawn.minFilter, anisotropy: drawn.anisotropy, needsUpdate: true });
+  return letGo(p, parkedCopy(mips));
+}
+
+/** An array of pictures (the ground's, the walls'), packed, or as it was where the device can't. */
+export async function packArray(t: THREE.DataArrayTexture): Promise<THREE.Texture> {
+  try {
+    const { width, height, depth } = t.image, packed = await packLevels([t.image as Level], depth, t.colorSpace === THREE.SRGBColorSpace);
+    if (!packed) return t;
+    const p = new THREE.CompressedArrayTexture(packed.levels, width, height, depth, packed.format);
+    Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: t.minFilter, anisotropy: t.anisotropy, needsUpdate: true });
+    return letGo(p, parkedCopy(packed.levels));
+  } catch (error) { console.error('An array of pictures stays plain:', error); return t; }
 }

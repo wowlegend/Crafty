@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [passes]
+        what: [packed]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -116,6 +116,7 @@ jobs:
           places=field,open,jungle,lane
           case $what in
             tear) node scripts/vista/tree-check.mjs ../vista-out ;;
+            packed) node scripts/vista/packed.mjs ../vista-out ;;
             passes) node scripts/perf/card-parts.mjs --by-pass --screens phone,laptop --tiers med,high --places field --rounds 3 ;;
             grass-night) node scripts/perf/card-parts.mjs --screens phone,laptop --tiers med --places night --rounds 3 --cases 'thick grass,no grass,its choosing,its marking,its drawing,its leaves' ;;
             laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places $places,night --rounds 2 --cases 'all points,textures as they come,thick grass' ;;
@@ -127,7 +128,7 @@ jobs:
           esac
           uptime
       - name: Publish the pictures
-        if: always() && (matrix.what == 'shots' || matrix.what == 'tear')
+        if: always() && (matrix.what == 'shots' || matrix.what == 'tear' || matrix.what == 'packed')
         run: |
           shopt -s nullglob; for f in ../vista-out/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
