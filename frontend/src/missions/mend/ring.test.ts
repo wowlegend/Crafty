@@ -33,6 +33,14 @@ it('joins the pieces of what is done, one after another, when the player is home
   expect(ring.age('pup')).toBe(-1);
 });
 
+it('waits for a night\'s fight to be won, and not for the sun', () => {
+  const ring = ringOf({ bell: { done: true } });
+  state.siege = { night: 3 }; run(ring, 8000);
+  expect(state.missions.mend).toBeUndefined();
+  state.siege = { night: 3, broken: true }; run(ring, 2000);
+  expect(state.missions.mend.ring).toEqual({ bell: true });
+});
+
 it('leads to a place whose mission is done, and home again from it', () => {
   const ring = ringOf({ bell: { done: true }, mend: { ring: { bell: true } } });
   const bell = wayAt(PARTS.indexOf('bell')), mirror = wayAt(PARTS.indexOf('mirror'));

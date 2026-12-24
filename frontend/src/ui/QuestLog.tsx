@@ -23,7 +23,7 @@ const intoView = (row: HTMLElement | null) => { row?.scrollIntoView?.({ block: '
  *  step that is lit is the one the screen's own line names (ui/hud/Way.tsx). A place nobody has told them of yet is only another broken place. */
 function Path() {
   const t = useT();
-  const game = useGameStore(useShallow(({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, playerPosition, spineViews, missionViews }) => ({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, playerPosition, spineViews, missionViews })));
+  const game = useGameStore(useShallow(({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, siege, playerPosition, spineViews, missionViews }) => ({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, siege, playerPosition, spineViews, missionViews })));
   if (!game.spineViews || !game.missionViews) return null; // its words come with the night's chunk and the missions'
   const goal = goalOf(game), here = ground(game), lit = game.hearthLit !== false, held = settled(game), now = roadLine(game);
   const steps: { id: string; done: boolean; name: Line; why?: Line; goal?: Line | null }[] = [

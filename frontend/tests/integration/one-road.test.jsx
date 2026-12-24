@@ -81,4 +81,10 @@ describe('the line, the compass and the Journal name the same next thing', () =>
     expect(says('mirror', 70, { missions: { bell } })).toEqual(rise);
     expect(says(null, 0, { missions: { bell, mend: { ring: { bell: true } } } })).toMatchObject({ line: 'Mend the great ring', journal: 'Mend the great ring', row: 'mirror' });
   });
+  it('with a piece won and the dark at the fire: the fire first, and the ring once it is beaten', () => {
+    const night = (siege, more = {}) => { const { line, journal, to } = says(null, 0, { missions: { bell: { done: true } }, isDay: false, siege: { night: 3, bearings: [], ...siege }, ...more }); return [line, journal, to]; };
+    const fire = 'Keep them off the fire until dawn', rise = 'Go home and see the ring rise';
+    expect(night({})).toEqual([fire, fire, HOME]);
+    expect(night({ broken: true })).toEqual([rise, rise, HOME]);
+  });
 });

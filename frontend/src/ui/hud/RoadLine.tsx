@@ -11,10 +11,11 @@ import { goalOf, settled, type Traveller } from '../../game/road.ts';
 /** How near the fire is by it, metres. */
 export const BY_FIRE_M = 12;
 /** The line for where the player is on the road, or null when the road has nothing to say. */
-export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'playerPosition' | 'hearthFlame' | 'dawnRush'>): Line | null {
+export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'playerPosition' | 'hearthFlame' | 'dawnRush' | 'siege'>): Line | null {
   const goal = goalOf(s);
   if (!goal || goal === 'fight' || goal === 'free') return null;
-  if (goal !== 'night') return `road.${goal}`;
+  // Nothing rises over a fire that is being fought for (missions/mend/ring.ts).
+  if (goal !== 'night' && !(goal === 'home' && s.siege && !s.siege.broken)) return `road.${goal}`;
   if (s.hearthFlame === 0) return 'road.night.out';
   if (!s.isDay) return 'road.night.dark';
   if (s.dawnRush) return 'road.night.falls';
