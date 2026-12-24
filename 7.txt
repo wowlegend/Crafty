@@ -1,0 +1,10 @@
+ok   title (1 s played in 8 s) {} {"steps":17}
+  ... first fight, 45 s: 320 steps, {"at":[13.6,52.9,17.4],"health":"170/170","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 1.9 m","zombie 8 m","skitterling 8.3 m","emberhusk 9.3 m"],"panel":[]}
+ok   first fight (28 s played in 67 s) {"weapon":"Bramble Blade","dug":0} {"steps":859,"swings":24,"casts":5,"dodges":7,"roars":1,"metres":171}
+STOP anything goes (13 s played in 10 s) {} {"steps":385,"metres":47}
+::warning title=The robot stopped at "anything goes" the first time (touch)::the close button at 1176,33 is covered by div[rune-choice].choice; before that: thumb, strike 13, "32", thumb, strike 24, strike 3, strike 40, strike 21, strike 8, "rune-waiting A rune to choos", Esc, "choice-wild-spell SpellSeedI" | {"at":[48,53.7,11.5],"health":"220/220","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showPowers"]}
+STOP anything goes (15 s played in 38 s) {} {"steps":444,"metres":58}
+::error title=The robot stopped at "anything goes" (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at use (<anonymous>:7272:11)%0A    at Object.play (<anonymous>:7389:145)%0A    at async Object.play (<anonymous>:8021:11)%0A    at async <anonymous>:381:23
+ok   save and reload (21 s played in 64 s) {"moved":0} {}
+
+robot (touch, dice 7): 3 of 4 legs, 1 min of play in 2.9 min; stopped at "anything goes"

@@ -1,0 +1,68 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 3,
+ "reached": 3,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.627,
+   "real": 5.487300000000017,
+   "did": {
+    "steps": 19
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 31.35,
+   "real": 74.2055,
+   "did": {
+    "steps": 950,
+    "swings": 20,
+    "casts": 6,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 173
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "no touch-use on the screen\nError: no touch-use on the screen\n    at reach (<anonymous>:2760:18)\n    at tap (<anonymous>:3009:26)\n    at Object.use (<anonymous>:3059:15)\n    at use (<anonymous>:7272:11)\n    at Object.play (<anonymous>:7389:145)\n    at async Object.play (<anonymous>:8021:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 26.103,
+   "real": 40.760599999999975,
+   "did": {
+    "steps": 791,
+    "metres": 152
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/3/anything-goes-touch.jpg",
+   "first": "the close button at 1176,33 is covered by div[rune-choice].choice; before that: thumb, use, thumb, wheel, \"0\", strike 35, thumb, thumb, strike 6, strike 43, \"rune-waiting A rune to choos\", Esc | {\"at\":[-6.1,52.9,-12.2],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":56,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[\"showPowers\"]}"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 72.051,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

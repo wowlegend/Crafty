@@ -1,0 +1,68 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.594,
+   "real": 20.8525,
+   "did": {
+    "steps": 18
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 29.667,
+   "real": 71.61859999999997,
+   "did": {
+    "steps": 899,
+    "swings": 11,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 154
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "no touch-use on the screen\nError: no touch-use on the screen\n    at reach (<anonymous>:2760:18)\n    at tap (<anonymous>:3009:26)\n    at Object.use (<anonymous>:3059:15)\n    at use (<anonymous>:7272:11)\n    at Object.play (<anonymous>:7389:145)\n    at async Object.play (<anonymous>:8021:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 12.243,
+   "real": 25.956799999999987,
+   "did": {
+    "steps": 371,
+    "metres": 29
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/1/anything-goes-touch.jpg",
+   "first": "no touch-use on the screen\nError: no touch-use on the screen\n    at reach (<anonymous>:2760:18)\n    at tap (<anonymous>:3009:26)\n    at Object.use (<anonymous>:3059:15)\n    at use (<anonymous>:7272:11)\n    at Object.play (<anonymous>:7389:145)\n    at async Object.play (<anonymous>:8021:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 57.63,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

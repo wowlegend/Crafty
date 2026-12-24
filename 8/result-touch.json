@@ -1,0 +1,69 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 8,
+ "reached": 3,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.594,
+   "real": 8.55029999999993,
+   "did": {
+    "steps": 18
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 35.376,
+   "real": 53.255,
+   "did": {
+    "steps": 1072,
+    "swings": 30,
+    "casts": 13,
+    "dodges": 8,
+    "roars": 3,
+    "jumps": 1,
+    "metres": 218
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "no touch-use on the screen\nError: no touch-use on the screen\n    at reach (<anonymous>:2760:18)\n    at tap (<anonymous>:3009:26)\n    at Object.use (<anonymous>:3059:15)\n    at use (<anonymous>:7272:11)\n    at Object.play (<anonymous>:7389:145)\n    at async Object.play (<anonymous>:8021:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 15.741,
+   "real": 36.12030000000005,
+   "did": {
+    "steps": 477,
+    "metres": 65
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/8/anything-goes-touch.jpg",
+   "first": "no touch-use on the screen\nError: no touch-use on the screen\n    at reach (<anonymous>:2760:18)\n    at tap (<anonymous>:3009:26)\n    at Object.use (<anonymous>:3059:15)\n    at use (<anonymous>:7272:11)\n    at Object.play (<anonymous>:7389:145)\n    at async Object.play (<anonymous>:8021:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 78.304,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

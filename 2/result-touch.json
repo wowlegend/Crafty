@@ -1,0 +1,68 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2,
+ "reached": 3,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 12.4035,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 36.3,
+   "real": 75.93929999999999,
+   "did": {
+    "steps": 1100,
+    "swings": 27,
+    "casts": 12,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 219
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "no touch-use on the screen\nError: no touch-use on the screen\n    at reach (<anonymous>:2760:18)\n    at tap (<anonymous>:3009:26)\n    at Object.use (<anonymous>:3059:15)\n    at use (<anonymous>:7272:11)\n    at Object.play (<anonymous>:7389:145)\n    at async Object.play (<anonymous>:8021:11)\n    at async <anonymous>:381:23",
+   "out": null,
+   "game": 11.583,
+   "real": 26.5045,
+   "did": {
+    "steps": 351,
+    "metres": 119
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/2/anything-goes-touch.jpg",
+   "first": "the close button at 1176,33 is covered by div[rune-choice].choice; before that: \"touch-action Action\", thumb, thumb, use, thumb, thumb, thumb, use, strike 21, \"touch-use Place a block or o\", wheel, \"rune-waiting A rune to choos\" | {\"at\":[75.4,55.8,15.8],\"health\":\"240/240\",\"alive\":true,\"level\":4,\"coins\":63,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"spider 19 m\"],\"panel\":[\"showPowers\"]}"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.726,
+   "real": 88.863,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

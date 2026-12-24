@@ -1,0 +1,10 @@
+ok   title (1 s played in 21 s) {} {"steps":18}
+  ... first fight, 45 s: 281 steps, {"at":[4.9,51,21.4],"health":"170/170","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 12 m","zombie 15.6 m"],"panel":[]}
+ok   first fight (30 s played in 72 s) {"weapon":"Emberbrand","dug":0} {"steps":899,"swings":11,"casts":11,"dodges":4,"roars":1,"metres":154}
+STOP anything goes (64 s played in 39 s) {} {"steps":1927,"metres":446}
+::warning title=The robot stopped at "anything goes" the first time (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at use (<anonymous>:7272:11)%0A    at Object.play (<anonymous>:7389:145)%0A    at async Object.play (<anonymous>:8021:11)%0A    at async <anonymous>:381:23
+STOP anything goes (12 s played in 26 s) {} {"steps":371,"metres":29}
+::error title=The robot stopped at "anything goes" (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at use (<anonymous>:7272:11)%0A    at Object.play (<anonymous>:7389:145)%0A    at async Object.play (<anonymous>:8021:11)%0A    at async <anonymous>:381:23
+ok   save and reload (20 s played in 58 s) {"moved":0} {}
+
+robot (touch, dice 1): 3 of 4 legs, 1 min of play in 2.9 min; stopped at "anything goes"

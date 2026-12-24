@@ -1,0 +1,14 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+  ... first fight, 45 s: 423 steps, {"at":[17.7,53.1,-0.1],"health":"180/190","alive":true,"level":2,"coins":37,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (30 s played in 68 s) {"weapon":"Militia Sword","dug":0} {"steps":895,"swings":18,"casts":11,"dodges":4,"roars":1,"jumps":1,"metres":165}
+  ... anything goes, 45 s: 2632 steps, {"at":[31.6,55.8,-47.7],"health":"210/210","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4005 steps, {"at":[-17.1,48.2,-88.2],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 5552 steps, {"at":[-124.5,28.1,-46],"health":"210/210","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 180 s: 6570 steps, {"at":[-100.1,31.8,-56.4],"health":"210/210","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 19 m"],"panel":[]}
+STOP anything goes (180 s played in 186 s) {} {"steps":5450,"metres":1360}
+::warning title=The robot stopped at "anything goes" the first time (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at use (<anonymous>:7272:11)%0A    at Object.play (<anonymous>:7389:145)%0A    at async Object.play (<anonymous>:8021:11)%0A    at async <anonymous>:381:23
+STOP anything goes (7 s played in 19 s) {} {"steps":215,"metres":27}
+::error title=The robot stopped at "anything goes" (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at use (<anonymous>:7272:11)%0A    at Object.play (<anonymous>:7389:145)%0A    at async Object.play (<anonymous>:8021:11)%0A    at async <anonymous>:381:23
+ok   save and reload (21 s played in 30 s) {"moved":0} {}
+
+robot (touch, dice 6): 3 of 4 legs, 1 min of play in 2.0 min; stopped at "anything goes"

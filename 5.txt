@@ -1,0 +1,12 @@
+ok   title (1 s played in 4 s) {} {"steps":17}
+  ... first fight, 45 s: 515 steps, {"at":[34.9,52,17.1],"health":"190/190","alive":true,"level":2,"coins":41,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 7.2 m"],"panel":[]}
+ok   first fight (35 s played in 69 s) {"weapon":"Reaver","dug":0} {"steps":1054,"swings":24,"casts":11,"dodges":8,"roars":3,"jumps":1,"metres":191}
+STOP anything goes (20 s played in 23 s) {} {"steps":604,"metres":97}
+::warning title=The robot stopped at "anything goes" the first time (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at use (<anonymous>:7272:11)%0A    at Object.play (<anonymous>:7389:145)%0A    at async Object.play (<anonymous>:8021:11)%0A    at async <anonymous>:381:23
+  ... anything goes, 45 s: 665 steps, {"at":[28.7,55,1.9],"health":"220/220","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 2446 steps, {"at":[28,55.9,-37.7],"health":"220/220","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP anything goes (120 s played in 126 s) {} {"steps":3635,"metres":706}
+::error title=The robot stopped at "anything goes" (touch)::the close button at 1176,33 is covered by div[rune-choice].choice; before that: strike 45, "touch-pause Pause", swipe, thumb, thumb, thumb, strike 5, strike 31, "35", strike 12, strike 23, "rune-waiting A rune to choos" | {"at":[23.5,54.4,-62],"health":"240/240","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":true,"seen":false,"best":0,"run":null},"foes":[],"panel":["showPowers"]}
+ok   save and reload (21 s played in 30 s) {"moved":0} {}
+
+robot (touch, dice 5): 3 of 4 legs, 3 min of play in 3.8 min; stopped at "anything goes"

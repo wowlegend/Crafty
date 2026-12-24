@@ -1,0 +1,11 @@
+ok   title (0 s played in 12 s) {} {"steps":15}
+  ... first fight, 45 s: 322 steps, {"at":[27.3,55.4,6.8],"health":"170/170","alive":true,"level":1,"coins":4,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3 m","skitterling 11.6 m","emberhusk 19.9 m"],"panel":[]}
+ok   first fight (36 s played in 76 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1100,"swings":27,"casts":12,"dodges":4,"roars":1,"metres":219}
+  ... anything goes, 45 s: 2971 steps, {"at":[54.1,49.9,28.9],"health":"240/240","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP anything goes (54 s played in 47 s) {} {"steps":1636,"metres":395}
+::warning title=The robot stopped at "anything goes" the first time (touch)::the close button at 1176,33 is covered by div[rune-choice].choice; before that: "touch-action Action", thumb, thumb, use, thumb, thumb, thumb, use, strike 21, "touch-use Place a block or o", wheel, "rune-waiting A rune to choos" | {"at":[75.4,55.8,15.8],"health":"240/240","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 19 m"],"panel":["showPowers"]}
+STOP anything goes (12 s played in 27 s) {} {"steps":351,"metres":119}
+::error title=The robot stopped at "anything goes" (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at use (<anonymous>:7272:11)%0A    at Object.play (<anonymous>:7389:145)%0A    at async Object.play (<anonymous>:8021:11)%0A    at async <anonymous>:381:23
+ok   save and reload (21 s played in 89 s) {"moved":0} {}
+
+robot (touch, dice 2): 3 of 4 legs, 1 min of play in 3.4 min; stopped at "anything goes"

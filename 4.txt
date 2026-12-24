@@ -1,0 +1,11 @@
+ok   title (1 s played in 8 s) {} {"steps":17}
+  ... first fight, 45 s: 234 steps, {"at":[9.3,52.8,9.9],"health":"170/170","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3.6 m","skitterling 7.3 m","zombie 17.4 m"],"panel":[]}
+ok   first fight (31 s played in 77 s) {"weapon":"Bramble Blade","dug":0} {"steps":932,"swings":21,"casts":11,"dodges":2,"roars":1,"metres":155}
+  ... anything goes, 45 s: 2578 steps, {"at":[84.7,52.4,89.7],"health":"220/220","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[32.7,21.5,54.3],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+STOP anything goes (69 s played in 58 s) {} {"steps":2078,"metres":452}
+::warning title=The robot stopped at "anything goes" the first time (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at use (<anonymous>:7272:11)%0A    at Object.play (<anonymous>:7389:145)%0A    at async Object.play (<anonymous>:8021:11)%0A    at async <anonymous>:381:23
+STOP anything goes (24 s played in 30 s) {} {"steps":738,"metres":74}
+::error title=The robot stopped at "anything goes" (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.use (<anonymous>:3059:15)%0A    at use (<anonymous>:7272:11)%0A    at Object.play (<anonymous>:7389:145)%0A    at async Object.play (<anonymous>:8021:11)%0A    at async <anonymous>:381:23
+ok   save and reload (21 s played in 75 s) {"moved":0} {}
+
+robot (touch, dice 4): 3 of 4 legs, 1 min of play in 3.2 min; stopped at "anything goes"

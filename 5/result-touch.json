@@ -1,0 +1,69 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 5,
+ "reached": 3,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 3.891600000000093,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 34.782,
+   "real": 69.43540000000003,
+   "did": {
+    "steps": 1054,
+    "swings": 24,
+    "casts": 11,
+    "dodges": 8,
+    "roars": 3,
+    "jumps": 1,
+    "metres": 191
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "the close button at 1176,33 is covered by div[rune-choice].choice; before that: strike 45, \"touch-pause Pause\", swipe, thumb, thumb, thumb, strike 5, strike 31, \"35\", strike 12, strike 23, \"rune-waiting A rune to choos\" | {\"at\":[23.5,54.4,-62],\"health\":\"240/240\",\"alive\":true,\"level\":4,\"coins\":66,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"rift\",\"goal\":\"mission.rift.go.beam\",\"record\":{\"heard\":true,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[],\"panel\":[\"showPowers\"]}",
+   "out": null,
+   "game": 119.955,
+   "real": 125.95740000000002,
+   "did": {
+    "steps": 3635,
+    "metres": 706
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/5/anything-goes-touch.jpg",
+   "first": "no touch-use on the screen\nError: no touch-use on the screen\n    at reach (<anonymous>:2760:18)\n    at tap (<anonymous>:3009:26)\n    at Object.use (<anonymous>:3059:15)\n    at use (<anonymous>:7272:11)\n    at Object.play (<anonymous>:7389:145)\n    at async Object.play (<anonymous>:8021:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.627,
+   "real": 30.125,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
