@@ -8,14 +8,28 @@
  * its pipeline are put off until something is drawn with them: such a card takes a second or more to make one, and the page waits for all of them.
  */
 export function noPicture(on = true) {
-  // What is painted once and kept is: the sky that metal mirrors, blurred by three into a texture of this name.
-  const kept = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
+  // What is painted once and kept is: the sky that metal mirrors, blurred by three into a texture of this name. Once: it is painted anew as the sun
+  // goes round, and each time is ten seconds or more of the processor's.
+  const kept = new WeakMap(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
   if (Pass) {
     const { createView } = Texture.prototype, { beginRenderPass, copyTextureToTexture } = Encoder.prototype, { createShaderModule, createRenderPipeline, createRenderPipelineAsync } = Device.prototype, { setPipeline } = Pass.prototype;
-    Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (this.label.startsWith('PMREM')) kept.add(v); return v; };
+    Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (this.label.startsWith('PMREM')) kept.set(v, `${a[0]?.baseMipLevel ?? 0} ${a[0]?.baseArrayLayer ?? 0}`); return v; };
+    const painted = new WeakMap(), paints = new WeakMap();
+    for (const name of ['draw', 'drawIndexed']) {
+      const real = Pass.prototype[name];
+      Pass.prototype[name] = function draws(...a) { const { side, all } = paints.get(this) ?? {}; all?.add(side); real.apply(this, a); };
+    }
     const nothing = Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Pass.prototype)).filter(([, how]) => typeof how.value === 'function').map(([name]) => [name, () => {}]));
     Encoder.prototype.beginRenderPass = function begin(how) {
-      if (!on || kept.has([...how.colorAttachments][0]?.view)) { quiet.delete(this); return beginRenderPass.call(this, how); }
+      const view = [...how.colorAttachments][0]?.view, side = kept.get(view);
+      if (side && !painted.has(of.get(view))) painted.set(of.get(view), new Set());
+      const all = side && painted.get(of.get(view));
+      if (!on || all && !all.has(side)) {
+        quiet.delete(this);
+        const pass = beginRenderPass.call(this, how);
+        if (all) paints.set(pass, { side, all });
+        return pass;
+      }
       // A shadow map is drawn when it is due, not in every frame: one never emptied would hold a picture asked for later in the dark.
       const depth = how.depthStencilAttachment?.view;
       for (const view of [depth, ...[...how.colorAttachments].map((a) => a?.view)]) if (view) drawnTo.add(of.get(view));
