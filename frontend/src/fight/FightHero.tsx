@@ -119,7 +119,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     playerFight.feel = feel ?? null;
     playerFight.grazed = (met, move) => {
       const { at, of, tree } = met, force = Math.min(3, move.blow.force) as 1 | 2 | 3;
-      fx.scraped(met, force, earthAt(at.x, at.z), tree && Math.random() < 0.5 ? barkOf(tree.kind) : undefined);
+      fx.scraped(met, playerFight.me.y, force, earthAt(at.x, at.z), tree && Math.random() < 0.5 ? barkOf(tree.kind) : undefined);
       if (tree) { const { me } = playerFight, far = Math.hypot(tree.x - me.x, tree.z - me.z) || 1; GameMethods.trees?.strike(tree.x, tree.z, (tree.x - me.x) / far, (tree.z - me.z) / far); }
       fightLine.hear?.contact({ kind: move.blow.kind, force }, of === 'stone' ? 'stone' : 'bark', of === 'stone' ? 'immune' : 'hit', [at.x, at.y, at.z], 1);
     };
