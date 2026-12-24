@@ -106,7 +106,9 @@ export function pickEdgeColumns(classes, line, { perClass = 8, spacing = 150 } =
       const list = picked.get(surfaceBlockAt(x, z).surfaceY);
       if (!list || list.length >= perClass) continue;
       if (list.some(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)) < spacing)) continue;
-      if (touchesBoth(x, z)) list.push([x, z]);
+      if (!touchesBoth(x, z)) continue;
+      list.push([x, z]);
+      if ([...picked.values()].every((l) => l.length >= perClass)) return picked;
     }
   }
   return picked;

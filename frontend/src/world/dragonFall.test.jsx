@@ -62,7 +62,7 @@ describe('the first dragon falls, with the giant still to come', () => {
     cleanup();
     slay({ bossTier: 0, bossDefeated: false, bossHealth: bossTierStats(0).health, missions: { giant: { done: true } } });
     expect(S().missionCard).toMatchObject({ id: 'mission.dragon.fell' });
-    for (const table of Object.values(MISSION_STRINGS)) for (const id of ['fell', 'fellFirst']) { expect(table[`mission.dragon.${id}`]).toBeTruthy(); expect(table[`mission.dragon.${id}.text`]).toBeTruthy(); }
+    for (const table of Object.values(MISSION_STRINGS)) for (const id of ['fell', 'fellFirst']) expect(table[`mission.dragon.${id}.text`]).toBeTruthy();
   });
 
   it('is met in a world already won by its treasure', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { comingBack, dataCopy, installLetGo, letGo, parkedCopy, pictureCopy } from '../../src/render/letGo.ts';
+import { whenDrawn } from '../_support/whenLoaded.js';
 
 /** A card that keeps the bytes it was given, and asks for what it has not got, as three's does by `version`. */
 function card() {
@@ -23,7 +24,7 @@ describe('a picture is held once', () => {
     second.draw(t);
     expect(second.has.has(t)).toBe(false);
     expect(comingBack()).toBe(1);
-    await vi.waitFor(() => { second.draw(t); expect(second.has.get(t)).toMatchObject({ data: new Uint8Array([1, 2, 3, 4]) }); });
+    expect(await whenDrawn(() => second.has.get(t), () => second.draw(t))).toMatchObject({ data: new Uint8Array([1, 2, 3, 4]) });
     expect(t.image.data).toBeNull();
     expect(again).toHaveBeenCalledTimes(1);
     expect(comingBack()).toBe(0);
@@ -43,7 +44,7 @@ describe('a picture is held once', () => {
     expect(t.image).toEqual({ width: 8, height: 4 });
     upload.draw(twin);
     expect(upload.has.has(twin)).toBe(false);
-    await vi.waitFor(() => { upload.draw(twin); expect(upload.has.has(twin)).toBe(true); });
+    await whenDrawn(() => upload.has.has(twin), () => upload.draw(twin));
   });
 
   it('gives back what the browser kept', async () => {

@@ -9,6 +9,7 @@ import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
+import { whenLoaded } from '../_support/whenLoaded.js';
 import { Fight } from '../../src/ui/HUD.jsx';
 
 /** What a beginner's blow is divided by. */
@@ -111,13 +112,13 @@ describe('the bar says why', () => {
   const boss = (shrinesLit) => ({ bossActive: true, bossMaxHealth: 700, bossPhase: 0, bossTier: 0, shrinesLit });
   it('a ward of 2 reads "Weakened by 2 lit shrines" on the bar the HUD mounts; a ward of 1 is singular', async () => {
     const { rerender } = render(<Fight bossSystem={boss(2)} />);
-    expect((await screen.findByTestId('boss-ward', {}, { timeout: 15000 })).textContent).toBe('Weakened by 2 lit shrines');
+    expect((await whenLoaded(() => screen.queryByTestId('boss-ward')))?.textContent).toBe('Weakened by 2 lit shrines');
     rerender(<Fight bossSystem={boss(1)} />);
     expect(screen.getByTestId('boss-ward').textContent).toBe('Weakened by 1 lit shrine');
   });
   it('no ward, no line', async () => {
     render(<Fight bossSystem={boss(0)} />);
-    await screen.findByTestId('boss-health-bar', {}, { timeout: 15000 });
+    expect(await whenLoaded(() => screen.queryByTestId('boss-health-bar')), 'SETUP: no bar').toBeTruthy();
     expect(screen.queryByTestId('boss-ward')).toBeNull();
   });
 });
