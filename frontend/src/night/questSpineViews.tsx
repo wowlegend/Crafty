@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import type { GameState } from '../store/gameState.ts';
 import { useT } from '../i18n/i18n.ts';
 import { PAYS } from './questSpine.ts';
-import { BEATS } from '../game/road.ts';
+import { BEATS, goalOf } from '../game/road.ts';
 import { TALES, type Teller } from '../missions/secrets/tales.ts';
 
 /** How long the dialogue card stays up, ms: long enough to read a giver's few lines twice. */
@@ -15,6 +15,9 @@ export const CARD_MS = 12000;
 export function SpineCard() {
   const t = useT();
   const shown = useGameStore((s) => s.spineCard);
+  // Mara's words are over what became of her shield: a better one stays on the arm, and a night already held needs no fire.
+  const worn = useGameStore((s) => s.equipment?.offhand === PAYS.shield.gift);
+  const tonight = useGameStore((s) => (goalOf(s) !== 'night' ? null : s.isDay ? 'story.next.dusk' : 'story.next.dawn'));
   useEffect(() => {
     if (!shown) return undefined;
     const id = setTimeout(() => {
@@ -29,7 +32,10 @@ export function SpineCard() {
     <div data-testid="spine-card" data-spine-beat={beat} className="says halo">
       <div className="says-who">{t(`spine.who.${giver}`)}</div>
       <div className="says-line">{t(`story.${beat}.says`)}</div>
-      <div className="says-next">{t(`story.${beat}.next`)}</div>
+      <div className="says-next">{beat === 'pike' ? t('story.pike.next') : <>
+        <div>{t(worn ? 'story.shield.worn' : 'story.shield.bag')}</div>
+        {tonight && <div>{t(tonight)}</div>}
+      </>}</div>
     </div>
   );
 }

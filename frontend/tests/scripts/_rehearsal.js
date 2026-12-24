@@ -1,4 +1,4 @@
-// main in a throwaway repository, judged by the real guard.mjs: git is git, and `gh`, `npm`, `npx` and `unzip` are _rehearsalTools.cjs, which
+// main in a throwaway repository, judged by the real guard.mjs and sent out by the real train.mjs: git is git, and `gh`, `npm`, `npx` and `unzip` are _rehearsalTools.cjs, which
 // knows only that repository. The game is a few text files. It cannot be played while one of src/ says `throws`; a spec is one line, the file it reads and the
 // words it expects there (`b.txt old`), or `throws`.
 import { spawnSync } from 'node:child_process';
@@ -6,7 +6,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileS
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fixtureGitWith, isolatedGitEnv } from './_isolatedGit.js';
-import { lines, played, text, tools } from './_rehearsalTools.cjs';
+import { lines, moves, played, text, tools } from './_rehearsalTools.cjs';
 
 const TOOLS = join(import.meta.dirname, '_rehearsalTools.cjs'), APP = resolve(import.meta.dirname, '../..');
 const PLAIN = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }; // no signing, nor whatever else this machine's owner likes
@@ -26,7 +26,7 @@ export function rehearsal(files) {
   for (const [key, value] of [['user.name', 't'], ['user.email', 't@example.com'], ['remote.origin.url', join(top, 'origin.git')], ['remote.origin.fetch', '+refs/heads/*:refs/remotes/origin/*']]) git('config', key, value);
   const env = isolatedGitEnv({ PATH: `${bin}${delimiter}${process.env.PATH}`, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'a/b', TMPDIR: top, ...PLAIN });
   writeFileSync(join(top, 'nofetch.mjs'), 'globalThis.fetch = async () => { throw new Error("no network"); };');
-  const run = (...args) => spawnSync(process.execPath, ['--import', join(top, 'nofetch.mjs'), ...args], { cwd: app, encoding: 'utf8', env });
+  const run = (args, more) => spawnSync(process.execPath, ['--import', join(top, 'nofetch.mjs'), ...args], { cwd: app, encoding: 'utf8', env: { ...env, ...more } });
 
   const main = {
     git,
@@ -44,7 +44,28 @@ export function rehearsal(files) {
       commit(`Land #${n}: x`);
       for (const [on, words] of [[true, 'Goes live from here, when a version is due'], [false, 'Not a live version']]) { writeFileSync(join(app, 'vercel.json'), `{ "main": ${on} }`); commit(words); }
       git('push', '-q', 'origin', 'HEAD:refs/heads/main');
+      appendFileSync(join(top, 'statuses'), `${JSON.stringify({ sha: git('rev-parse', 'HEAD'), state: 'success', context: 'ci ok' })}\n`);
     },
+    /** The train wakes and goes on until it has nothing left to do. `minute`: how long one is to it, in milliseconds. What it logged. */
+    train(minute) {
+      main.checkout();
+      const ended = run([join(APP, 'scripts/ci/train.mjs')], { LIVE_MINUTE: String(minute), TRAIN_TICK: '0.05' });
+      if (ended.status !== 0) throw new Error(`the train died: ${ended.stderr}`);
+      return ended.stdout;
+    },
+    /** A ref of origin is main as it stands: what Vercel was asked for, or what the second address has. */
+    has(ref) { main.checkout(); git('push', '-q', '--force', 'origin', `HEAD:${ref}`); },
+    /** Origin refuses the next push to `ref`, once: a bad moment of the network. */
+    refuseOnce: (ref) => writeFileSync(join(top, 'origin.git/hooks/update'), `#!/bin/sh\n[ "$1" = ${ref} ] && [ ! -e '${top}/blip' ] && { touch '${top}/blip'; exit 1; }\nexit 0\n`, { mode: 0o755 }),
+    /** A pull request stands open that is to land by hand, and nobody comes for it. */
+    byHand(n) {
+      main.checkout();
+      git('push', '-q', 'origin', `HEAD:refs/heads/by-hand-${n}`);
+      const repo = { full_name: 'a/b' };
+      appendFileSync(join(top, 'pulls'), `${JSON.stringify({ number: n, title: 'x', labels: [{ name: 'land:by-hand' }], head: { sha: git('rev-parse', 'HEAD'), ref: `by-hand-${n}`, repo }, base: { repo } })}\n`);
+    },
+    /** Every commit the second address was given, the first one first. */
+    second: () => moves(top, 'refs/heads/live').map((m) => m.after),
     /** The full suite plays main as it is and the guard judges it: { says: the verdict, asked: how often it played }. `once` as in played();
      *  `cut`: a machine ran into its time limit, so that not all was played; `meanwhile`: what happens before the guard's machine is up. */
     suite({ once, cut, meanwhile } = {}) {
@@ -60,7 +81,7 @@ export function rehearsal(files) {
         git('push', '-q', '--force', 'origin', 'HEAD:refs/full/green');
       } else {
         if (meanwhile) { meanwhile(); git('checkout', '-q', '--force', '--detach', sha); }
-        const ended = run(join(APP, 'scripts/ci/guard.mjs'), left);
+        const ended = run([join(APP, 'scripts/ci/guard.mjs'), left]);
         if (ended.status !== 0) throw new Error(`the guard died: ${ended.stderr}`);
       }
       // As GitHub calls it: _gh.mjs cutOff.

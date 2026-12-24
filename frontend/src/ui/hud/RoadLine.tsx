@@ -1,26 +1,11 @@
-// RoadLine.tsx: the one line that says what to do now (road.ts), and beside it the great ring as far as it is mended.
+// RoadLine.tsx: the one line that says what to do now (world/roadLine.ts), and beside it the great ring as far as it is mended.
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
-import type { GameState } from '../../store/gameState.ts';
 import { mended, PIECES } from '../../game/story.ts';
-import { HUB_FIRE } from '../../world/hubLayout.ts';
+import { roadLine } from '../../world/roadLine.ts';
 import { Icon } from '../primitives/index.ts';
-import { goalOf, settled, type Traveller } from '../../game/road.ts';
-
-/** How near the fire is by it, metres. */
-export const BY_FIRE_M = 12;
-/** The line for where the player is on the road, or null when the road has nothing to say. */
-export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'playerPosition' | 'hearthFlame' | 'dawnRush'>): Line | null {
-  const goal = goalOf(s);
-  if (!goal || goal === 'fight' || goal === 'free') return null;
-  if (goal !== 'night') return `road.${goal}`;
-  if (s.hearthFlame === 0) return 'road.night.out';
-  if (!s.isDay) return 'road.night.dark';
-  if (s.dawnRush) return 'road.night.falls';
-  const p = s.playerPosition;
-  return p && Math.hypot(p.x - HUB_FIRE.x, p.z - HUB_FIRE.z) < BY_FIRE_M ? 'road.night.here' : 'road.night';
-}
+import { begun } from '../../game/road.ts';
 
 /** The ring's six pieces as they stand (missions/mend/ring.ts JOINT), from its foot up, a side at a time. */
 const TURN: Readonly<Record<(typeof PIECES)[number], number>> = { bell: 5, mirror: 0, pup: 4, tower: 1, maps: 3, giant: 2 };
@@ -65,6 +50,6 @@ export function FireLeft() {
 
 export function RoadLine({ line }: { line: Line }) {
   const t = useT();
-  const rings = useGameStore(settled);
+  const rings = useGameStore(begun);
   return <>{rings && <RingGlyph />}<span data-testid="road-line" data-road={line}>{t(line)}</span></>;
 }

@@ -9,7 +9,7 @@ import { GameMethods } from '../GameMethods';
 import { bossTierStats, BOSS_BASE_LEVEL } from '../game/bossTier.js';
 import { coveringSurfaceUp } from '../ui/panelState.js';
 import { on, EVENTS } from '../game/eventBus.js';
-import { MISSION_STRINGS } from '../missions/strings.js';
+import { PIECES } from '../game/story.ts';
 
 vi.mock('../render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 
@@ -52,14 +52,17 @@ describe('the first dragon falls, with the giant still to come', () => {
     expect(sting, 'it fell without its sting').toHaveBeenCalledTimes(1);
   });
 
-  it('points on to the treasure, or, where that is taken, only says the land is safe', () => {
-    slay();
+  const done = (...ids) => Object.fromEntries(ids.map((id) => [id, { done: true }]));
+  it('points on to what is left of the ring: the sleeping island, the places still broken, or nothing', () => {
+    slay({ missions: done(...PIECES.slice(0, 5)) });
     expect(S().missionCard).toMatchObject({ id: 'mission.dragon.fellFirst', grand: true });
     expect(S().addNotification.mock.calls.map(([key]) => key), 'two things said at once that it fell').not.toContain('notice.bossDefeated');
     cleanup();
-    slay({ bossTier: 0, bossDefeated: false, bossHealth: bossTierStats(0).health, missions: { giant: { done: true } } });
-    expect(S().missionCard).toMatchObject({ id: 'mission.dragon.fell' });
-    for (const table of Object.values(MISSION_STRINGS)) for (const id of ['fell', 'fellFirst']) expect(table[`mission.dragon.${id}.text`]).toBeTruthy();
+    for (const [ids, id] of [[['bell'], 'fellEarly'], [['bell', 'mirror', 'pup', 'maps', 'giant'], 'fellEarly'], [PIECES, 'fell']]) {
+      slay({ bossTier: 0, bossDefeated: false, bossHealth: bossTierStats(0).health, missions: done(...ids) });
+      expect(S().missionCard).toMatchObject({ id: `mission.dragon.${id}` });
+      cleanup();
+    }
   });
 
   it('is met in a world already won by its treasure', () => {
