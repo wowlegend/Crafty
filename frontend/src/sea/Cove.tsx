@@ -21,6 +21,8 @@ import { buildPalm } from './palm.ts';
 const PALMS_M = 700;
 /** Nearer than this a palm has every leaflet, and sways. */
 const CLOSE_M = 60;
+/** Far off they stand still, and are looked through again once the eye has gone this far. */
+const STEP_M = 3;
 
 interface Palm { x: number; y: number; z: number; scale: number; yaw: number }
 
@@ -30,7 +32,9 @@ function Palms({ spots }: { spots: readonly Palm[] }) {
   const { shapes, material } = useMemo(() => ({ shapes: [buildPalm(), buildPalm(true)], material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide }) }), []);
   useEffect(() => () => { shapes.forEach((g) => g.dispose()); material.dispose(); }, [shapes, material]);
   const t = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'ZXY'), p: new THREE.Vector3(), s: new THREE.Vector3() }), []);
+  const stood = useMemo(() => ({ x: NaN, z: 0 }), [spots]); // where they were last laid out from, with none of them near enough to sway
   useFrame(() => {
+    if (Math.hypot(camera.position.x - stood.x, camera.position.z - stood.z) < STEP_M) return;
     const now = worldNow() / 1000, n = [0, 0];
     for (const p of spots) {
       const off = Math.hypot(p.x - camera.position.x, p.z - camera.position.z), k = off < CLOSE_M ? 0 : 1, it = meshes[k].current;
@@ -45,6 +49,7 @@ function Palms({ spots }: { spots: readonly Palm[] }) {
       it.visible = n[k] > 0;
       if (it.visible) it.instanceMatrix.needsUpdate = true;
     });
+    stood.x = n[0] || !meshes[1].current ? NaN : camera.position.x; stood.z = camera.position.z;
   });
   return <>{shapes.map((g, k) => <instancedMesh key={k} ref={meshes[k]} args={[g, material, spots.length]} frustumCulled={false} castShadow={k === 0} receiveShadow />)}</>;
 }
