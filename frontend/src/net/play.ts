@@ -12,7 +12,7 @@ import { BASE_CAPSULE, BEAST_FORMS } from '../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../game/kinematicMove.js';
 import { getItemSlot } from '../game/equipment.js';
 import type { Point, Triple } from '../types/place.ts';
-import { allowance } from './allowance.ts';
+import { allowance, WORDS_PER_S } from './allowance.ts';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.ts';
 import type { BossState, DeckPlace, PlayerState } from './codec.ts';
 import type { Link } from './link.ts';
@@ -54,9 +54,7 @@ const MOST_BEHIND_MS = 900;
 const AHEAD_MS = 150;
 /** A packet this much later than the quickest is no jitter: the link itself has become slower. */
 const SLOWER_MS = 100;
-/** Messages a second one friend's browser may send: a busy fight is under a hundred, a broken page has no end. */
-const MAX_MESSAGES_PER_S = 600;
-/** The same in a world open to strangers, whose every message its server pays for. */
+/** What one browser may say in a second (WORDS_PER_S) in a world open to strangers, whose every message its server pays for. */
 const MAX_FROM_STRANGERS = 120;
 /** The step off a deck under way is spread over about this. */
 const SLIP_MS = 160;
@@ -447,7 +445,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
 
   function attach(fid: PlayerId, link: Link) {
     links.set(fid, { link, seq: null });
-    const most = led ? MAX_FROM_STRANGERS : MAX_MESSAGES_PER_S, past = allowance(most, () => !!link.mends);
+    const most = led ? MAX_FROM_STRANGERS : WORDS_PER_S, past = allowance(most, () => !!link.mends);
     link.onMessage = (msg) => {
       const more = host ? past() : 0;
       if (more > 0) { if (more > most * 3) link.close(); return; }

@@ -15,3 +15,9 @@ check would refuse it. That is no less safe: where a friend is was their own wor
 
 **A knock that was answered long ago** is knocked again: 15 seconds after the answer the host's straight end is about to go, and a phone
 in another app hears of it late. The host lets them in once more; better than blaming two networks that connect.
+
+**On Cloudflare** (`frontend/cloud/pair.ts`) the two meet the same reasons and the same times as on Vercel. When one of them comes back on a
+new socket, the pair is ended for the other as well, with `again`: only a new socket has a page say once more what the dead one
+swallowed, and yesterday's pages know that word too. A Worker cannot send a ping, so one whose page has said nothing for seven seconds
+is taken for gone; a page that stood still for longer, building its world, dials again and loses nothing. A side may say as much in one breath as the
+host takes, and that is counted for the side and not for each socket, so that whoever floods gets no more by dialling again.

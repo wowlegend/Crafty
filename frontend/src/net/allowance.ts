@@ -1,4 +1,6 @@
-/** How many seconds of what a friend may say a break can hold back: net/relay.ts keeps 4000 words, and a second's is 600 (net/play.ts). */
+/** Messages a second one friend's browser may send: a busy fight is under a hundred, a broken page has no end. */
+export const WORDS_PER_S = 600;
+/** How many seconds of what a friend may say a break can hold back: net/relay.ts keeps 4000 words, and a second's is WORDS_PER_S. */
 const SAVED_S = 7;
 
 /**
