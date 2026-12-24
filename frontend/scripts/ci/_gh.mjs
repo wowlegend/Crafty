@@ -47,11 +47,16 @@ export function ciVerdict(sha) {
   return run?.status === 'completed' ? (run.conclusion === 'success' ? 'success' : 'failure') : null;
 }
 
-/** Whether a job of the sha's newest run failed by itself. One stopped at its time limit drew a slow machine: no verdict. */
+/** PURE. Whether a job failed by what it checks. One stopped at its time limit drew a slow machine, and one that did not get past
+ *  fetching the code, the packages or a browser a bad moment of the network: no verdict on the change. */
+export const failedItself = (job) => job.conclusion === 'failure'
+  && !/^(Set up job|Run (actions\/|npm install|npx playwright install))/.test(job.steps?.find((s) => s.conclusion === 'failure')?.name || '');
+
+/** Whether a job of the sha's newest run failed by itself. */
 export function ownRed(sha) {
   const run = ciRuns(sha)[0];
   if (run?.status !== 'completed' || run.conclusion === 'success') return false;
-  return api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.some((j) => j.conclusion === 'failure' && j.name !== 'ci ok');
+  return api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.some((j) => failedItself(j) && j.name !== 'ci ok');
 }
 
 /** 'success' or 'failure', or null when nothing finished in the time: a busy queue is not a red. `restart` starts a run. One that

@@ -19,6 +19,10 @@ describe('the train', () => {
     expect(word({ status: 'completed', conclusion: 'success' })).toBe('green');
     expect(word({ status: 'in_progress' }, [job('logic', 'failure'), job('play', null)])).toBe('red');
     expect(word({ status: 'completed', conclusion: 'cancelled' }, [job('play', 'cancelled'), job('ci ok', 'failure')])).toBe('slow');
+    // An install that failed says nothing of the change; whatever its own steps say does.
+    const at = (step) => [{ name: 'logic 1/3', conclusion: 'failure', steps: [{ name: 'Set up job', conclusion: 'success' }, { name: step, conclusion: 'failure' }] }, job('ci ok', 'failure')];
+    for (const step of ['Run npm install --no-audit --no-fund', 'Run npx playwright install chromium', 'Run actions/checkout@v7']) expect(word({ status: 'completed', conclusion: 'failure' }, at(step)), step).toBe('slow');
+    for (const step of ['Run npx vitest run --shard=1/3', 'Play', 'Run npm run --silent build']) expect(word({ status: 'completed', conclusion: 'failure' }, at(step)), step).toBe('red');
     expect(word({ status: 'in_progress' }, [job('play', null)])).toBe(null);
     expect(word(undefined)).toBe(null);
     // ci.yml's own jobs: when all have passed, the one that adds them up is not waited for.
