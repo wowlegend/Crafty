@@ -32,6 +32,8 @@ const POSES = {
   towers: { towers: true, position: [0, 62, 75], lookAt: [0, 50, 0] },
   // A hill that hangs in the air, from its foot and from the turf on it.
   loft: { by: 'temple|loft', position: [1560.5, 80, -1590], lookAt: [1560, 92, -1528] }, 'loft-top': { by: 'temple|loft', position: [1568, 112, -1516], lookAt: [1560, 110, -1528] },
+  // A sky whale's bones, and its ghost on its way round them by night.
+  whale: { by: 'whale|guardian|bridge', hour: 0.7, position: [-727.1, 108, -500.8], lookAt: [-680, 88, -680] },
   // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.
   cherry: { by: 'eldertree', position: [2158.2, 83.6, -3069.4], lookAt: [2232, 111.6, -3064] }, temple: { by: 'temple', position: [776.5, 81.5, 4218], lookAt: [776, 93.5, 4280] }, crimson: { by: 'temple', position: [-111.1, 187.7, 1922.4], lookAt: [-104.0, 193.7, 1992.0] },
   bridge: { by: 'bridge', position: [1334.4, 80.1, 727.9], lookAt: [1320, 90.1, 680] }, tower: { by: 'beacon', position: [1396.3, 83.1, 891.2], lookAt: [1400, 93.1, 936] },
@@ -71,11 +73,11 @@ async function withTowers(p, { position, lookAt }) {
   return { position, lookAt };
 }
 /** Goes to a great ruin until it and the land round it stand there. */
-async function toRuin(p, { by, position, lookAt }) {
+async function toRuin(p, { by, hour, position, lookAt }) {
   await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, { position, lookAt });
   await p.page.waitForFunction(([by, x, z, at]) => { let near = false; window.__craftyLookbook.three().scene.traverse((o) => { near ||= new RegExp(`^landmark-(${by})$`).test(o.name) && Math.hypot(o.position.x - x, o.position.z - z) < 5 && o.geometry.index.count > 9000; }); return near && window.__craftyLookbook.groundAt({ x: at[0], z: at[2] }) !== null; }, [by, lookAt[0], lookAt[2], position], { timeout: 60000, polling: 250 });
   await delay(9000);
-  return { position, lookAt };
+  return { position, lookAt, hour };
 }
 /** Goes into the nearest cave, once what stands in it does. */
 async function intoCave(p, { position, lookAt, awake }) {
@@ -93,7 +95,7 @@ const CASES = {
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
-  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', ghost: '^ghost-whale', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
@@ -208,7 +210,7 @@ try {
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
-      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].towers ? await withTowers(p, POSES[place]) : POSES[place].cave ? await intoCave(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by && !POSES[place].cave) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
+      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(at.hour ?? 0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].towers ? await withTowers(p, POSES[place]) : POSES[place].cave ? await intoCave(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by && !POSES[place].cave) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           for (let i = 0; i < Number(arg('--frames', '1')); i++) {
