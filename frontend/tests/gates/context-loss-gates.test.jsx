@@ -242,12 +242,12 @@ describe('a lost WebGPU device comes back without a press', () => {
   it('changes nothing when the card went because the player looked at another app, however often, and one lost in front of them still counts', async () => {
     window.sessionStorage.clear();
     getState().setQualityTier('high');
-    const { gl, raf } = drawing(), lighter = vi.fn();
-    const lose = (seconds, away, reopen = async () => true) => onDeviceLost({ gl, raf, away, lighter, doc: doc(), now: () => 12e6 + seconds * 1000, getState, reopen });
+    const { gl, raf } = drawing();
+    const lose = (seconds, away, reopen = async () => true) => onDeviceLost({ gl, raf, away, doc: doc(), now: () => 12e6 + seconds * 1000, getState, reopen });
     const goesOn = { graphicsLost: false, graphicsReturning: false };
     expect([await lose(0, true), await lose(10, true), await lose(20, true)]).toEqual([true, true, true]);
     expect(getState()).toMatchObject({ ...goesOn, qualityTier: 'high' });
-    expect([graphicsLostAt(), lighter.mock.calls.length], 'the next page would open plainer').toEqual([null, 0]);
+    expect(graphicsLostAt(), 'the next page would open plainer').toBeNull();
     // In front of the player, and they look away before it is back: it is opened once more, after the first, and is a step lighter for the one.
     let first;
     const heavy = lose(30, false, () => new Promise((opened) => { first = opened; })), second = vi.fn(async () => true), away = lose(31, true, second);
@@ -256,7 +256,7 @@ describe('a lost WebGPU device comes back without a press', () => {
     first(true);
     expect([await heavy, await away]).toEqual([false, true]);
     expect(getState()).toMatchObject({ ...goesOn, qualityTier: 'med' });
-    expect([graphicsLostAt(), lighter.mock.calls.length]).toEqual(['high', 1]);
+    expect(graphicsLostAt()).toBe('high');
     expect([await lose(50, true), await lose(60, false)], 'a device that cannot hold the game goes round and round').toEqual([true, false]);
     expect(graphicsLostAt()).toBe('med');
   });

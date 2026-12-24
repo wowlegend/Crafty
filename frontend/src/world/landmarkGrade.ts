@@ -2,6 +2,7 @@
 // landmark stands on the highest ground of its square, a hilltop or a mountain's shoulder: without this its near side
 // hung in the air and its far side was buried. Called for every column of the world by world/heightAt.js, so a chunk with
 // no landmark near answers from one map lookup. Pure in the noise it is handed.
+import { CHUNK_SIZE } from './chunkLayout.ts';
 import { greater, isLandmarkChunk } from './landmarks.ts';
 import { oceanGroundY, oceanBlend, baseForGround, isSeaColumn } from './oceanProfile.ts';
 import { blocks } from './carve.ts';
@@ -11,7 +12,6 @@ import type { LandColumn } from './heightAt.ts';
 import type { Noise } from './worldNoise.ts';
 import type { Flat, Point } from '../types/place.ts';
 
-const CHUNK = 16;
 /** Chunks on a side of the square that has one great landmark (768 m). */
 export const GREAT_CELL = 48;
 /** A landmark stands on land at least this high: below it the tower would rise out of the seabed or the beach. */
@@ -22,7 +22,7 @@ export const LANDMARK_PAD: Readonly<Record<'small' | 'great' | 'lair', Pad>> = {
 /** Within this of the Blight Heart no other landmark stands: its ring of glass is there. */
 export const LAIR_CLEAR_M = 78;
 const RIVER_BANK_M = 14;
-const REACH_CHUNKS = Math.ceil((LANDMARK_PAD.great.flat + LANDMARK_PAD.great.blend + CHUNK) / CHUNK);
+const REACH_CHUNKS = Math.ceil((LANDMARK_PAD.great.flat + LANDMARK_PAD.great.blend + CHUNK_SIZE) / CHUNK_SIZE);
 
 /** What the land answers without this easing. */
 export interface Asker {
@@ -44,7 +44,7 @@ const worlds = new WeakMap<Noise, World>();
 export function landmarkGrade(noise2D: Noise, column: LandColumn, x: number, z: number, ask: Asker, lair: Flat) {
   let w = worlds.get(noise2D);
   if (!w) { w = { chunks: new Map(), cells: new Map(), lairY: null }; worlds.set(noise2D, w); }
-  const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+  const cx = Math.floor(x / CHUNK_SIZE), cz = Math.floor(z / CHUNK_SIZE);
   const key = cx * 1048576 + cz;
   let near = w.chunks.get(key);
   if (near === undefined) {
@@ -88,7 +88,7 @@ export const onStrand = (continent: number) => oceanBlend(continent) > 0.08;
 
 function siteAt(cx: number, cz: number, ask: Asker, lair: Flat): Site | null {
   if (!isLandmarkChunk(cx, cz)) return null;
-  const x = cx * CHUNK + CHUNK / 2, z = cz * CHUNK + CHUNK / 2;
+  const x = cx * CHUNK_SIZE + CHUNK_SIZE / 2, z = cz * CHUNK_SIZE + CHUNK_SIZE / 2;
   if (Math.hypot(x - lair.x, z - lair.z) < LAIR_CLEAR_M) return null;
   if (ask.sea(x, z)) return null;
   const column = ask.raw(x, z);
@@ -126,8 +126,8 @@ function sitesNear(w: World, cx: number, cz: number, ask: Asker, lair: Flat, car
       out.push({ x: s.x, z: s.z, y: s.y, pad: great ? LANDMARK_PAD.great : LANDMARK_PAD.small, size: great ? 1 : 2 });
     }
   }
-  const mx = cx * CHUNK + CHUNK / 2, mz = cz * CHUNK + CHUNK / 2;
-  if (Math.hypot(lair.x - mx, lair.z - mz) < LANDMARK_PAD.lair.flat + LANDMARK_PAD.lair.blend + CHUNK) {
+  const mx = cx * CHUNK_SIZE + CHUNK_SIZE / 2, mz = cz * CHUNK_SIZE + CHUNK_SIZE / 2;
+  if (Math.hypot(lair.x - mx, lair.z - mz) < LANDMARK_PAD.lair.flat + LANDMARK_PAD.lair.blend + CHUNK_SIZE) {
     w.lairY ??= groundOf(ask.raw(lair.x, lair.z));
     out.push({ x: lair.x, z: lair.z, y: w.lairY, pad: LANDMARK_PAD.lair, size: 0 });
   }

@@ -60,7 +60,7 @@ describe('the terrain node material', () => {
     // The block id and the biome ride in the colour attribute; the material must not multiply the albedo by them.
     expect(material.vertexColors).toBe(false);
     const u = material.userData.shader?.uniforms;
-    expect(Object.keys(u ?? {}).sort()).toEqual(['mood', 'skyHorizon', 'uAoFloor', 'uCloudCover', 'uOreGlow', 'uSunDir', 'uTime'].sort());
+    expect(Object.keys(u ?? {}).sort()).toEqual(['mood', 'skyHorizon', 'uAoFloor', 'uOreGlow', 'uSunDir', 'uTime'].sort());
     expect(u.skyHorizon.value.isColor && u.uAoFloor.value.isColor && u.uSunDir.value.isVector3).toBe(true);
   });
 

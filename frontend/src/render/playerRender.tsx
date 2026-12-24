@@ -445,7 +445,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, w
       if (wandRef.current) wandRef.current.visible = fishPose.rod <= 0; // the rod has this hand (fishing/scene.tsx)
       if (offItemRef.current) offItemRef.current.visible = !onLine;
       if (fingers.left) {
-        fingers.left.step(dtW, onLine || blade?.pair ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
+        fingers.left.step(dtW, onLine || blade?.pair ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? swingElapsed / CAST_S : null);
         const cut = leftCuts ? 1 : 0;
         holdLeft.aim = still ? cut : holdLeft.aim + (cut - holdLeft.aim) * (1 - Math.exp(-dtW * (cut ? 45 : 9)));
         if (holdLeft.aim > 1e-3) {

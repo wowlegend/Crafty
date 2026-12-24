@@ -11,8 +11,7 @@ import { coarser, heightAtTexel, readKey, readLand, crownsOver } from './farLand
 import { paintLand } from './farGround.ts';
 import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
-import { moodRef, sunDirRef, cloudCoverRef, skyFrameRef } from '../render/mood.js';
-import { windTime } from '../render/windNode.js';
+import { moodRef, sunDirRef, skyFrameRef } from '../render/mood.js';
 
 // The land past the loaded chunks (render/FarLand.jsx draws it): patches of one grid stood on the far maps in the vertex
 // shader, painted by world/farGround.js, lit and shadowed like the near ground, down to the beds of the
@@ -48,7 +47,6 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
     mood: uniform(0).onRenderUpdate(() => moodRef.current),
     sunDir: uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current),
     keyDir: uniform(new THREE.Vector3(0, 1, 0)).onRenderUpdate((_, self) => self.value.fromArray(skyFrameRef.current.keyDir)),
-    cover: uniform(1).onRenderUpdate(() => cloudCoverRef.current),
   };
 
   // VERTEX. A vertex stands on a texel of its patch's map; as its ring ends it slides to the nearest vertex of the next
@@ -102,7 +100,7 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   // In shade the only light is the sky's. More of it comes from the side away from the hill, so the shape still turns.
   const fill = normalize(vec3(live.keyDir.x.negate().mul(0.5), 0.9, live.keyDir.z.negate().mul(0.5)));
   material.aoNode = openness.mul(dot(lit, fill).mul(0.75).add(0.42));
-  const cloud = cloudShadeNode(vWorld, live.sunDir, windTime, live.cover);
+  const cloud = cloudShadeNode(vWorld, live.sunDir);
   material.receivedShadowNode = Fn(([shadow]: [Node<'float'>]) => shadow.mul(cloud).mul(vKey).mul(treeShade)) as unknown as () => Node; // its types leave out the shadow it is handed
   if (cut) material.maskNode = insideLoaded(vWorld.xz, cut.tex, uniform(cut.origin)).lessThan(SKIRT_M);
   material.name = 'far land';

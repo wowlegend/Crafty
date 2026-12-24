@@ -15,7 +15,6 @@ import { MobRealMaterial } from '../../render/MobRealMaterial.tsx';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { drawAs } from '../../render/characterInstance.ts';
 import { makeRecorded, stepRecorded, type Recorded } from '../../render/recorded.ts';
-import { skyLevel } from '../../render/skyLight.js';
 import { showsAs } from '../../fight/seen.ts';
 import { useGameStore } from '../../store/useGameStore';
 import { Burst } from '../Burst.tsx';
@@ -140,7 +139,6 @@ function Body({ e, hero, geometry, like, moves, secrets, onGone }: { e: Mob; her
     hero.loose(dt);
     hero.far = Math.hypot(camera.position.x - me.x, camera.position.z - me.z) > 24;
     const mat = m.material as THREE.MeshStandardMaterial & { userData: { rim?: { uFlash: { value: number } } } };
-    mat.envMapIntensity = skyLevel.value * 0.42;
     if (e.lastHit !== me.hit) { me.hit = e.lastHit; if (mayLightHere('glint', e.position, 1)) me.whiteAt = performance.now(); }
     if (mat.userData.rim) mat.userData.rim.uFlash.value = Math.max(0, 1 - (performance.now() - me.whiteAt) / 90) * 0.7;
     const ends = me.fell ? smooth((now - me.fell - 900) / 600) : 0;

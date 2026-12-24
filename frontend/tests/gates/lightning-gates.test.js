@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { FLASH_ATTACK_MS, FLASH_COLOR, FLASH_END_MS, flashAt, flashLight, hemiWithFlash, nextStrikeIn, thunderDelayMs } from '../../src/game/lightning.js';
-import { sampleMood, MOOD_GRADE } from '../../src/render/mood.js';
+import { sampleMood } from '../../src/render/mood.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 
 const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -75,22 +75,6 @@ describe('the flash on the hemisphere light — white sky light, never the night
       for (const a of added) expect(a, `mood ${mood}`).toBeCloseTo(added[0], 6);
       for (const k of ['r', 'g', 'b']) expect(out.groundColor[k] * out.intensity, `mood ${mood}, from below`).toBeCloseTo(ground[k] * intensity, 6);
     }
-  });
-
-  it('at midnight the peak flash alone takes an up-facing grass face past the night grade\'s black point', () => {
-    // The grade (y = (x + b - 0.5) / (1 - c) + 0.5) maps every linear value below 0.5c - b to black.
-    const { brightness: b, contrast: c } = MOOD_GRADE.dusk;
-    const blackPoint = 0.5 * c - b;
-    expect(blackPoint, 'SETUP: the dusk grade has no black point to clear').toBeGreaterThan(0);
-    const albedo = [0.0775, 0.18, 0.0296]; // deep turf, linear
-    const { sky, ground, intensity } = moods[1];
-    const lit = hemiWithFlash(fresh(), sky, ground, intensity, flashLight(FLASH_ATTACK_MS, 1), flashCol); // the peak
-    const dark = hemiWithFlash(fresh(), sky, ground, intensity, 0, flashCol);
-    // An up-facing face sees the hemisphere's sky term; three's indirect diffuse is irradiance x albedo / pi.
-    const added = ['r', 'g', 'b'].map((k, i) => (lit.color[k] * lit.intensity - dark.color[k] * dark.intensity) * albedo[i] / Math.PI);
-    const strongest = Math.max(...added);
-    expect(strongest, `the peak flash adds ${strongest.toFixed(4)} linear to the grass face, under the night grade's black point ${blackPoint.toFixed(3)} x 1.25 — the ground stays black: ${added.map((x) => x.toFixed(4))}`)
-      .toBeGreaterThan(blackPoint * 1.25);
   });
 });
 

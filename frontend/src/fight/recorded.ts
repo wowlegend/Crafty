@@ -61,7 +61,7 @@ export function movesOf<K extends string>(kind: string, shapes: Readonly<Record<
     const clip = motion.clips.get(shapes[name].clip ?? name), s = shapes[name];
     if (!clip) continue;
     const path = () => { let p = paths.get(clip); if (!p) paths.set(clip, p = pathOf(body, root, motion, clip, grip)); return p; };
-    const live = s.live ?? (clip.live ? (Array.isArray(clip.live[0]) ? clip.live as unknown as Move['live'] : [clip.live]) : []), end = s.hold ?? clip.ms, last = live[live.length - 1]?.[1] ?? 0;
+    const live = s.live ?? (clip.live ? [clip.live] : []), end = s.hold ?? clip.ms, last = live[live.length - 1]?.[1] ?? 0;
     out[name] = {
       id: `${kind}.${name}`, clip: clip.name, live, next: s.next ?? (clip.next || last || end), out: s.out ?? (clip.out || last || end), end, step: clip.step && !clip.loop ? clip.step : STILL,
       ...(s.aside && { aside: s.aside }), ...(s.safe && { safe: s.safe }), ...(s.tell && { tell: s.tell }), ...(s.held && { held: s.held }),

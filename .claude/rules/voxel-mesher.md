@@ -38,5 +38,4 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
   the ones `scripts/bench/mesher-bench.mjs` prints must not move; it times it too.
 - **The cube mesher's mask clears itself:** each slice's faces come from occupancy bits and the greedy pass zeroes every cell
   it consumes, so there is no `fill`. Meshing chunk B after A and C must equal meshing B alone (`tests/world/mesher.test.js`).
-- **Cave triangles come last in the index** (`surfaceIndexCount`), and `sections` says which 16 m sections join through air
-  (`caveCull.ts`), so the drawing can leave out caves nobody can see.
+- **Cave triangles come last in the index** (`surfaceIndexCount`, `caveCull.ts`), so the drawing can leave out caves nobody can see.

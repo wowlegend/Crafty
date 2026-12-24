@@ -17,7 +17,7 @@ from _photo import read
 OUT = Path(__file__).resolve().parents[2] / 'src' / 'render' / 'surfaces'
 # the game's name: the library's, how much of the photo's own hue stays, how much of its light and dark
 KINDS = {
-    'temple': ('temple-stone', 0.9, 0.9), 'ashlar': ('stone-blocks', 1.0, 0.6), 'tiles': ('temple-tiles', 0.8, 0.75),
+    'temple': ('temple-stone', 0.9, 0.9),
     'marble': ('marble', 1.0, 1.0), 'rock': ('rock-cliff', 0.6, 0.6), 'worn': ('rock-rough', 0.5, 0.75), 'metal': ('iron', 0.2, 1.0),
     'wood': ('planks-honey', 0.9, 1.0), 'bark': ('bark-grey', 0.8, 0.8),
 }

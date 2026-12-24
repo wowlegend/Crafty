@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { makeSunCascades } from './sunCascadesNode.js';
-import { CASCADE_SPLITS, CASCADE_COUNT, cascadeData, disposeCascades } from './sunCascades.js';
+import { CASCADE_SPLITS, CASCADE_COUNT, disposeCascades } from './sunCascades.js';
 import { TIERS } from './quality.js';
 
 describe('the sun cascades', () => {
@@ -11,15 +11,6 @@ describe('the sun cascades', () => {
       expect(splits, tier).toHaveLength(CASCADE_COUNT);
       expect(splits.at(-1), tier).toBeGreaterThanOrEqual(TIERS[tier].renderDistance * 16);
     }
-  });
-
-  it('build CSMShadowNode with splits read through `live`, so a change of splits moves them in place', () => {
-    const live = { splits: [11, 28, 56] };
-    const data = cascadeData(live);
-    expect(data.mode).toBe('custom');
-    expect(data.customSplitsCallback(3, 0.1, 56, [])).toEqual([11 / 56, 28 / 56, 1]);
-    live.splits = CASCADE_SPLITS.high;
-    expect(data.customSplitsCallback(3, 0.1, 72, [])).toEqual([10 / 72, 28 / 72, 1]);
   });
 
   it('free every cascade light\'s shadow map with the node, so stepping onto high and off grows no GPU textures', () => {
@@ -43,7 +34,7 @@ describe('the cascades and the view', () => {
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { near: 0.1, far: 400 });
     const splits = CASCADE_SPLITS.high;
-    const node = makeSunCascades(sun, { splits }, stand);
+    const node = makeSunCascades(sun, splits, stand);
     const camera = new THREE.PerspectiveCamera(from.fov, from.aspect, 0.1, 3000);
     node._init({ camera, renderer: { coordinateSystem: THREE.WebGLCoordinateSystem, reversedDepthBuffer: false } });
     let seen = 0, bare = 0;

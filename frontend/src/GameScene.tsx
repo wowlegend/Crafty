@@ -9,7 +9,7 @@ import { SpatialAudioController } from './render/SpatialAudioController.ts';
 import { LightningDriver } from './render/LightningDriver.ts';
 import { Physics } from '@react-three/rapier';
 import { filmCovers, isRecorded, useRecorded } from './night/recorded/recorded.ts';
-import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
+import { TIERS, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
@@ -43,7 +43,8 @@ import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
 import { leftTier } from './render/deviceTier.ts';
-import { createGovernor, governorDecline, governorEases, governorIncline, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
+import { CHUNK_SIZE } from './world/chunkLayout.ts';
+import { createGovernor, governorDecline, governorEases, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
 import { quietFor } from './utils/turns.ts';
 import { useOwnHero } from './game/heroes.ts';
 import { fetchAhead, heroAhead } from './render/fetchAhead.ts';
@@ -62,18 +63,6 @@ import type { Triple } from './types/place.ts';
 const ScatterView = lazySlot(() => import('./scatter/ScatterView.tsx'));
 const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
-// Bright sun disc in the sky — the GodRays light source. Follows the camera at a
-// fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
-// Sun extracted -> src/render/Sun.jsx (v6 de-monolith A2.1).
-
-// Step 2: Spatial Audio Controller — bridges SoundProvider buffers to THREE.PositionalAudio with custom cavern reverb
-// SpatialAudioController extracted -> src/render/SpatialAudioController.ts (v6 de-monolith A2.6).
-
-
-// Desktop mouse-look: attach our own pointer-lock look handler to the live R3F camera (replaces drei's
-// pointer-lock controls). Renders nothing.
-// PointerLook extracted -> src/render/PointerLook.ts (v6 de-monolith A2.4).
-
 // The renderer's construction options. Built once: R3F reads `gl` only when it creates the renderer.
 const GL_OPTIONS = {
   antialias: false, // Post-processing handles AA
@@ -83,7 +72,7 @@ const GL_OPTIONS = {
   powerPreference: 'high-performance',
 } satisfies WebGLRendererParameters;
 
-/** Whether what is in play can be judged: true for good once all that was on its way is in (render/tierGovernor.ts rule 6). */
+/** Whether what is in play can be judged: true for good once all that was on its way is in (render/tierGovernor.ts settledAfter). */
 function useSettled(playing: boolean) {
   const [settled, setSettled] = useState(false);
   useEffect(() => {
@@ -130,8 +119,6 @@ export const GameScene = React.memo(function GameSceneRender({
   const withFriends = useGameStore((s) => s.withFriends);
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
-  // (sunAboveHorizon is no longer subscribed here: it used to re-render this scene to mount/unmount the GodRays pass at
-  // every dawn and dusk. render/nodePostFx.tsx reads it as it draws, over a chain built once.)
   const frameCap = useGameStore((s) => s.frameCap);
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
@@ -159,28 +146,28 @@ export const GameScene = React.memo(function GameSceneRender({
   const renderDistance = renderDistanceFor(qualityTier, renderDistancePin);
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
-  const [governor] = useState(() => createGovernor(graphicsLostAt()));
+  const [governor] = useState(createGovernor);
   const settled = useSettled(drawn && !titleCovering);
   const governorStep = useRef((kind: 'decline' | 'incline', monitor?: { index: number }) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
     if (monitor && !governorWarm(monitor.index)) return null;
     const st = useGameStore.getState();
     if (st.pictureHeld) return null;
-    const now = performance.now();
-    const eased = monitor ? governorEases(governor, kind, now) : null;
+    const eased = monitor ? governorEases(governor, kind, performance.now()) : null;
     if (eased !== null) { if (eased !== st.pointsEased) useGameStore.setState({ pointsEased: eased }); return null; }
-    const next = kind === 'decline'
-      ? governorDecline(governor, st.qualityTier, now)
-      : governorIncline(governor, st.qualityTier, now, st.qualityCeiling);
-    if (next && kind === 'decline') leftTier(st.qualityTier);
-    if (next) { governor.eased = 0; useGameStore.setState({ pointsEased: 1 }); st.setQualityTier(next, st.litAs ?? st.qualityTier); }
+    const next = governorDecline(governor, st.qualityTier);
+    if (!next) return null;
+    leftTier(st.qualityTier);
+    governor.eased = 0;
+    useGameStore.setState({ pointsEased: 1 });
+    st.setQualityTier(next, st.litAs ?? st.qualityTier);
     return next;
   }).current;
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // DEV-only: the governor e2e drives the same step PerformanceMonitor drives, and reads the governor's memory.
-    registerTestHook('governorSignal', (kind) => governorStep(kind));
-    registerTestHook('readGovernor', () => ({ ...governor, blockedUntil: { ...governor.blockedUntil } }));
+    registerTestHook('governorSignal', () => governorStep('decline'));
+    registerTestHook('readGovernor', () => ({ ...governor }));
   }, [governor, governorStep]);
   useSquadPersistence();
   // Sticky: GodRays mounts the first time any tier asks for it and stays mounted (toggled in place).
@@ -194,16 +181,8 @@ export const GameScene = React.memo(function GameSceneRender({
     // click/key gesture). Our own attachPointerLook (lenient gate) then drives the camera while locked.
     useGameStore.setState({
       requestPointerLock: () => {
-        // requestPointerLock reports a DENIAL by rejecting its Promise, not by throwing -- per MDN the
-        // modern signature is Promise-returning, and a denial right after the user's own ESC is
-        // GUARANTEED. So this try/catch could never fire the warn it exists for, and the rejection went
-        // unhandled instead. Both paths are handled now, because older engines still return undefined.
-        try {
-          const p = canvasRef.current?.requestPointerLock?.();
-          if (p && typeof p.catch === 'function') p.catch((e: unknown) => console.warn('pointer lock denied', e));
-        } catch (e) {
-          console.warn('pointer lock denied', e);
-        }
+        // Right after the player's own Escape the browser always says no.
+        Promise.resolve(canvasRef.current?.requestPointerLock?.()).catch((e: unknown) => console.warn('pointer lock denied', e)); // an iPhone has none
       }
     });
     return () => {
@@ -211,30 +190,13 @@ export const GameScene = React.memo(function GameSceneRender({
     };
   }, []);
 
-  // SHADOW FRUSTUM — DERIVED from renderDistance, 2026-09-22 (was a hardcoded +/-100 box).
-  //
-  // The old box was world-anchored and 200 units wide, while the sun sat at a constant [50,100,50] with no
-  // `target` — so three.js aimed it at the world ORIGIN and the shadowed region was a fixed 200x200 patch
-  // around spawn. The world streams around the player indefinitely (CHUNK_SIZE 16, renderDistance 2/3/4,
-  // no position clamp found), so past ~100 units from spawn the entire world silently lost its sun
-  // shadows — while still paying to render a 2048^2 shadow map every frame for a region the player had
-  // left. <Atmosphere> now moves the light and its target with the player, which is what makes an extent
-  // this tight correct rather than a downgrade.
-  //
-  // The extent now covers exactly what is LOADED and no more: renderDistance chunks in each direction,
-  // plus half a chunk of margin so geometry at the edge still casts. That makes the shadow map denser at
-  // the same byte cost — at high, 2048px over 144 units is ~14 px per world unit against the old ~10, so
-  // voxel shadows get SHARPER while the wasted coverage goes away. Deriving it also means a tier that
-  // lowers renderDistance automatically tightens its shadows instead of spreading the same pixels wider.
-  // Under WebGPU the sun draws in cascades over the view instead (render/sunCascades.js); these are the tier's splits,
-  // null where the tier keeps the one map.
+  // The shadow covers what is loaded and half a chunk more, so that what stands at the edge still casts; <Atmosphere> keeps it on the player.
+  // Or the sun draws in cascades over the view (render/sunCascades.ts): the tier's splits, null where it keeps the one map.
   const cascadeSplits = useGameStore((s) => CASCADE_SPLITS[s.litAs ?? s.qualityTier]) ?? null;
   const shadowConfig = useMemo(() => {
-    const CHUNK = 16; // src/world/terrain.worker.js CHUNK_SIZE
-    const extent = (renderDistance + 0.5) * CHUNK;
+    const extent = (renderDistance + 0.5) * CHUNK_SIZE;
     return {
       mapSize: [q.shadowMapSize, q.shadowMapSize] as [number, number],
-      // The frustum the light looks THROUGH; <Atmosphere> keeps it centred on the player.
       extent,
       camera: {
         left: -extent,
@@ -288,8 +250,7 @@ export const GameScene = React.memo(function GameSceneRender({
           // The card took the graphics back: counted for the Show Stats readout (render/glDiagnostics.ts), and brought back or offered a way
           // back by game/contextRecovery.ts.
           watchDeviceLoss(gl, (away) => {
-            void onDeviceLost({ gl, away, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])),
-              lighter: () => { useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); } }); // it does not climb back to what was lost
+            void onDeviceLost({ gl, away, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])) });
           });
           configureCreatedRenderer(gl);
           packWith(gl);
@@ -318,56 +279,12 @@ export const GameScene = React.memo(function GameSceneRender({
         }}
       >
         <WorldClockTicker />
-        {/* render/canvasPace.js `governor`: never behind the title,
-            whose own pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
         {pace.governor && (
-          // S2-A-M4a: tier recovery. Previously onDecline ratcheted the tier ONE-WAY toward
-          // `low` under any transient FPS dip and never recovered. onIncline mirrors it:
-          // low->med->high on sustained FPS headroom. Steady-state oscillation is prevented
-          // by drei's `bounds` dead-zone (neither incline nor decline fires while avg FPS sits
-          // between [lower, upper]); `factor` starts mid (0.5 -> can move either direction).
-          // KNOWN RECOVERY RESIDUES -> S3 (real-device tuning; not validatable in CI):
-          //  (1) `flipflops={3}` counts TOTAL incline+decline transitions (NOT reversals); once
-          //      exceeded drei sets fallback and STOPS sampling, freezing the tier. A normal
-          //      warm-up climb (low->med->high = 2 inclines) + one dip already hits 3, so
-          //      adaptation can freeze early. S3 must re-tune flipflops/bounds on real devices.
-          //  (2) No onFallback handler -> a flipflop-exhausted device strands at its last tier
-          //      (the one-way ratchet can RE-EMERGE post-fallback). S3: add onFallback pinning
-          //      a safe-middle tier.
-          //  (was 3) The weather density lever is now REACTIVE (WeatherSystem reads qualityTier via a
-          //      useGameStore selector + count-keyed useMemos) -> it re-thins/restores on a runtime tier
-          //      change. RESOLVED; only (1)+(2) remain as real-device S3 tuning residues.
-          // So onIncline ADDS recovery (the ratchet is no longer strictly one-way at the happy
-          // path) but is not yet bulletproof.
-          // flipflops REMOVED 2026-09-22 (was 3), restoring drei's own default of Infinity.
-          // Read from the installed drei source: `flipflops = Infinity` IS the default, and the sampler opens
-          // with `if (api.fallback) return;` under the comment "If the fallback has been reached do not continue
-          // running samples". So exceeding it does not merely stop reacting — it stops SAMPLING, permanently,
-          // for the rest of the session.
-          //
-          // The residue note above already had the arithmetic: a normal warm-up climb (low->med->high = 2
-          // inclines) plus one dip is 3, so adaptation froze almost immediately and every later thermal or load
-          // change was invisible. Oscillation is already prevented by the `bounds` dead zone — that is the
-          // mechanism whose job it is; a transition budget was doing it by switching the instrument off.
-          //
-          // WHAT THIS STILL DOES NOT FIX, and it is the important half: PerformanceMonitor samples FRAME RATE,
-          // and frame rate is not a measure of COST. A machine pinned at 100% GPU while holding a comfortable
-          // 60 fps sits inside the [50, 90] dead zone forever and never declines — which is exactly the case
-          // that spins the fans on a high-refresh laptop. No rate-based governor can see it. The answer is to
-          // make `high` cheap enough to be safe rather than to tune the monitor, which is why the MSAA and
-          // god-ray changes alongside this matter more than this line does.
-          //
-          // 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): every decision now goes through governorStep, i.e.
-          // render/tierGovernor.js — a decline blocks re-inclining to that tier for 60 s and the second decline
-          // settles the tier for the session. And the monitor is mounted only while the canvas runs at its PLAY pace:
-          // it counts rendered frames, so behind the title it read a slow GPU and declined; an unmount
-          // also discards the samples taken while paced, so play resumes with a fresh window.
+          // It counts drawn frames and not what they cost the card, so it is mounted only while the canvas runs at play's own pace, and keyed on the tier:
+          // a step starts a fresh one, whose first window is not judged.
           settled && governorSamples(pace, frameCap) && (
             <PerformanceMonitor
-              // Keyed on the tier: a step mounts a fresh monitor, and its first window — the step's own cost — is warm-up
-              // (governorStep ignores it; render/tierGovernor.js rule 4).
               key={qualityTier}
-              // render/FrameCap.jsx governorBounds: under the frame cap, a 60 Hz display's bounds, whatever drei has seen.
               bounds={(refreshrate) => governorBounds(refreshrate, frameCap, beat.halved)}
               factor={0.5}
               onDecline={(api) => governorStep('decline', api)}
@@ -375,9 +292,6 @@ export const GameScene = React.memo(function GameSceneRender({
             />
           )
         )}
-        {/* <AdaptiveDpr pixelated /> DELETED 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): drei's AdaptiveDpr
-            acts only on performance.regress(), and nothing in src calls it — it was mounted and never did anything. The
-            dpr is the pixel budget's (render/pixelBudget.js), stepped by the tier. */}
         <ChainDrawsAlone />
         {import.meta.env.DEV && <FrameStall />}
         <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />
@@ -406,13 +320,6 @@ export const GameScene = React.memo(function GameSceneRender({
         {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on. */}
         <LightningDriver />
 
-        {/* Desktop mouse-look — our own pointer-lock handler (src/input/pointerLook.js), replacing drei's
-            pointer-lock controls. drei's PLC only rotated while its EXACT canvas was pointerLockElement
-            (element-match-fragile + drei/three version-drift prone) AND was untestable in the headless
-            harness, so a dead camera slipped with no gate. Ours is lenient (rotates while ANY lock is held)
-            + reuses the tested applyLook math + has a unit test. Lock requests target the canvas
-            (requestPointerLock above); lock-state tracking (active/menu) stays in player/keys.ts's pointerlock
-            listeners; the prior drei auto-lock-on-click problem (KEVIN-FIX C4) is gone with drei removed. */}
         <PointerLook />
 
         <PositionTracker />

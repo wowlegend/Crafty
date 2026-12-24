@@ -7,7 +7,7 @@ import type { Point } from '../types/place.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import type { LandWorker, ToLand } from '../world/landMessages.ts';
-import { lanternsIn, NO_WAIT, type LightsWaiting } from '../world/lanternIndex.ts';
+import { lanternsIn, NONE, NO_WAIT, type LightsWaiting } from '../world/lanternIndex.ts';
 import { CHUNK_SIZE, chunkOf } from '../world/loadedChunks.ts';
 import { ringSpot, type RingSpot } from '../world/ringSpot.ts';
 import { FIRST_WORLD_SEED } from '../world/worldSeed.ts';
@@ -107,7 +107,7 @@ export const ground = (set: SetState, get: GetState) => ({
 
   worldBlocks: new Map(),
   // The placed lanterns' cells, for the lights (game/lights.ts): worked out from the blocks at every write of them, never saved.
-  lanterns: lanternsIn(null),
+  lanterns: NONE,
   /** Of those that others set or took just now: which shine still, or not yet. */
   lanternsWait: NO_WAIT,
   setWorldBlocks: (blocks, waits) => set((s) => ({ worldBlocks: blocks, lanterns: lanternsIn(blocks, BLOCK_ID.lantern, s.lanterns), lanternsWait: waits ?? s.lanternsWait })),

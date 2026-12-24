@@ -47,7 +47,6 @@ const STAND_INS = {
   parry: (ctx: BaseAudioContext) => synth(ctx, 0.4, (t) => (
     Math.sin(TAU * 1760 * t) + Math.sin(TAU * 2793 * t) * 0.6 + Math.sin(TAU * 4410 * t) * 0.25 * Math.exp(-t * 20)) * Math.min(t * 400, 1) * Math.exp(-t * 7) * 0.28 + Math.max(0, 1 - t / 0.004) * 0.3),
   magicCast: (ctx: BaseAudioContext) => synth(ctx, 0.6, (t, k, turn) => Math.sin(turn(440 + Math.sin(t * 30) * 150)) * Math.sin(Math.PI * k) * Math.exp(-t * 1.5) * 0.2),
-  magicHit: (ctx: BaseAudioContext) => synth(ctx, 0.3, (t, _, turn) => (noise() * 0.4 + Math.sin(turn(300 + Math.sin(t * 50) * 200)) * 0.6) * Math.exp(-t * 8) * 0.3),
   aggroGrowl: (ctx: BaseAudioContext) => synth(ctx, 0.34, (t, k, turn) => {
     const p = turn(130 + 60 * Math.exp(-k * 6) - 40 * k);
     return (saw(p) * 0.55 + Math.sin(p * 1.5) * 0.4 + noise() * Math.exp(-t * 10) * 0.4) * Math.min(t * 60, 1) * Math.exp(-t * 5.5) * 0.42;

@@ -16,8 +16,6 @@ export interface Clip {
   readonly mps: number;
   /** For a blow, when its edge is live: from the end of its wind-up, ms. */
   readonly live: readonly [number, number] | null;
-  /** The same, window by window: a blow of two cuts has two. */
-  readonly edges: readonly (readonly [number, number])[];
   /** From when the next blow may take over, and from when a dodge or a guard may, ms; 0 where the recording does not say. */
   readonly next: number;
   readonly out: number;
@@ -52,7 +50,7 @@ export function readMotion(raw: ArrayBuffer): Motion {
   const J = head.joints.length, clips = new Map<string, Clip>();
   for (const [name, c] of Object.entries(head.clips)) {
     const { n } = c;
-    clips.set(name, whenPlayed({ name, frames: n, fps: c.fps, ms: ((n - 1) / c.fps) * 1000, loop: !!c.loop, two: !!c.two, both: c.both ?? null, mps: c.mps ?? 0, live: c.live ? [c.live[0][0], c.live[c.live.length - 1][1]] : null, edges: c.live ?? [], next: c.next ?? 0, out: c.out ?? 0, step: c.step ?? null, yaw: c.yaw ?? null }, () => {
+    clips.set(name, whenPlayed({ name, frames: n, fps: c.fps, ms: ((n - 1) / c.fps) * 1000, loop: !!c.loop, two: !!c.two, both: c.both ?? null, mps: c.mps ?? 0, live: c.live ? [c.live[0][0], c.live[c.live.length - 1][1]] : null, next: c.next ?? 0, out: c.out ?? 0, step: c.step ?? null, yaw: c.yaw ?? null }, () => {
       const still = new Set(c.still);
       const rows = head.joints.map((_, j) => (still.has(j) ? 1 : n));
       const tops = rows.reduce((a, b) => a + b, 0), count = tops * 3 + n * 3;

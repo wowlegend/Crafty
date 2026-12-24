@@ -23,7 +23,7 @@ export function OldCaptain({ talking = false }: { talking?: boolean }) {
   }, []);
   return (
     <>
-      {model && <group rotation={[0, Math.PI, 0]}><model.Body gltf={model.gltf} entity={mind} outline={false} /></group>}
+      {model && <group rotation={[0, Math.PI, 0]}><model.Body gltf={model.gltf} entity={mind} /></group>}
       <RigidBody type="fixed" colliders={false} userData={FLESH}><CylinderCollider args={[0.95, 0.42]} position={[0, 0.95, 0]} /></RigidBody>
     </>
   );
