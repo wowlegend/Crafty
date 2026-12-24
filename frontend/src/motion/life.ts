@@ -86,6 +86,10 @@ export class LivingBody extends BodyMotion {
   private readonly legs: Leg[] = [];
   private readonly size: number;
   private readonly at: Readonly<Record<'hips' | 'spine' | 'chest' | 'neck' | 'head', number>>;
+  /** Where the turns of the joints of its back are, from the hips up. */
+  private readonly back: readonly number[];
+  /** What the hands did last while the legs were busy. */
+  private work: Clip | null = null;
   private v = 0;
   private gaining = false;
   private quick = 0;
@@ -110,6 +114,7 @@ export class LivingBody extends BodyMotion {
   private deed: Clip | null = null;
   private deedMs = 0;
   private deedRate = 1;
+  private gathers: string | null = null;
   private grip = '';
   private readonly arms: readonly [Arm, Arm] | null;
   private hold = 0;
@@ -119,6 +124,7 @@ export class LivingBody extends BodyMotion {
     super(root, motion, motion.clips.has('idle') ? 'idle' : 'ready');
     this.size = size;
     const stance = stanceOf(root), ix = (n: string) => motion.joints.indexOf(n), off = (n: string) => Float32Array.from(stance.get(n) ?? [0, 0, 0]);
+    this.back = ['spine', 'spine2', 'chest'].map((n) => ix(n) * 4).filter((i) => i >= 0);
     this.at = { hips: ix('hips'), spine: ix('spine'), chest: ix('chest'), neck: ix('neck'), head: ix('head') };
     const arm = (s: string): Arm => {
       const toFore = off(`fore_${s}`), toHand = off(`hand_${s}`);
@@ -152,6 +158,14 @@ export class LivingBody extends BodyMotion {
     if (!clip) this.wear(null);
   }
 
+  /** The stance its hands hold, and come back to whenever they are done with something else, until it is told null: a great spell that gathers
+   *  (motion/casts.ts). Told each frame in which nothing else has the body. */
+  gather(name: string | null): void {
+    const was = this.gathers;
+    this.gathers = name;
+    if (name ? name !== was || !this.deed : was !== null && this.deed?.name === was) this.act(name);
+  }
+
   /** How far its second fist is closed on the weapon, 0 to 1. */
   get clasping(): number { return this.hold * this.hold * (3 - 2 * this.hold); }
 
@@ -172,6 +186,25 @@ export class LivingBody extends BodyMotion {
       if (this.clip === d) this.take(null, { blend: 130 });
       this.wear(d.name);
       this.upperMs = this.deedMs;
+      this.work = t.doing ? null : d;
+    }
+  }
+
+  /** Over running legs its hands do their work where the clip has them: a runner's stoop and sway would point the spell at the grass, and the eyes with
+   *  it. Each joint of the back takes a like share of what straightens it. */
+  protected override worked(q: Float32Array, over: Float32Array, w: number): void {
+    const { back } = this, h = this.at.hips * 4;
+    if (this.upper !== this.work || !this.upper) return;
+    copy(_w, over, h);
+    for (const i of back) times(_w, over, i);
+    for (let n = 0; n < back.length; n++) {
+      copy(_r, q, h);
+      for (let k = 0; k < n; k++) times(_r, q, back[k]);
+      _qh.set(_r);
+      for (let k = n; k < back.length; k++) times(_qh, q, back[k]);
+      apart(_v, _w, _qh);
+      const s = w / (back.length - n * w);
+      under(q, back[n], _r, _v[0] * s, _v[1] * s, _v[2] * s);
     }
   }
 
@@ -528,6 +561,14 @@ function limb(q: Float32Array, i: number, j: number, k: number, parent: Float32A
   _r[0] = -_w[0]; _r[1] = -_w[1]; _r[2] = -_w[2]; _r[3] = _w[3];
   times(_r, turn, 0);
   q[k] = _r[0]; q[k + 1] = _r[1]; q[k + 2] = _r[2]; q[k + 3] = _r[3];
+}
+
+/** The turn that takes b to a, as a vector: its axis by its angle. */
+function apart(out: Float32Array, a: Float32Array, b: Float32Array): void {
+  _ql[0] = -b[0]; _ql[1] = -b[1]; _ql[2] = -b[2]; _ql[3] = b[3];
+  _qr.set(a); times(_qr, _ql, 0);
+  const n = _qr[3] < 0 ? -1 : 1, s = Math.hypot(_qr[0], _qr[1], _qr[2]), k = s < 1e-6 ? 0 : (2 * Math.atan2(s, _qr[3] * n) * n) / s;
+  out[0] = _qr[0] * k; out[1] = _qr[1] * k; out[2] = _qr[2] * k;
 }
 
 function copy(out: Float32Array, q: Float32Array, i: number): void { out[0] = q[i]; out[1] = q[i + 1]; out[2] = q[i + 2]; out[3] = q[i + 3]; }

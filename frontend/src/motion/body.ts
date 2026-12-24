@@ -270,7 +270,11 @@ export class BodyMotion {
     this.upperMs = this.along(this.upper, this.upperMs + dt * 1000);
     read(this.upper, this.upperMs, over, J);
     mix(pose, over, this.upperW, J, this.mask);
+    this.worked(pose, over, this.upperW);
   }
+
+  /** `over`, the upper clip's own pose, has been laid on `pose` by `w` (motion/life.ts). */
+  protected worked(_pose: Float32Array, _over: Float32Array, _w: number): void { /* as it lies */ }
 
   /** A new clip has the body: keep the difference to what was shown, and the speed it was going at. */
   private carry(dt: number): void {

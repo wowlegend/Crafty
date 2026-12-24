@@ -26,6 +26,7 @@ import { mayFlash } from '../net/gentle.ts';
 import { net } from '../net/role.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { getInput } from '../input/inputState.ts';
+import { GREATS } from '../motion/casts.ts';
 import { isInputLive } from '../input/inputLive.ts';
 import { QUICK_SHARE, SPELL, type Cast } from './elements.ts';
 import { asks, fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
@@ -395,14 +396,14 @@ function castQuick(el: Cast) {
   cast(el);
   return true;
 }
-/** What every spell does to the caster: the blade takes its element, the quests count it, the hand moves. */
-function cast(el: Cast) {
+/** What every spell does to the caster: the blade takes its element, the quests count it, the body throws it. */
+function cast(el: Cast, great = false) {
   show('flash', el, { ...eye.hand }, 110, 0.32);
   show('motes', el, { ...eye.hand }, 300, 0.7);
   lightBlade(el);
   S().onSpellCast?.();
   deeds.casts += 1; // a friend's screen moves the hand by it
-  GameMethods.castPose?.(el);
+  GameMethods.castPose?.(great ? GREATS[el] : el);
   GameMethods.mission?.cast?.(el, eye.hand, eye.dir);
 }
 
@@ -450,7 +451,7 @@ function letGo(el: Cast) {
   if (!pay(COST[el].great)) { notifyDenied('no-mana'); return; }
   setsOut();
   if (!held.own) { const sends = () => hooks.sent(el, quarry()); sends(); if (cursed('blood')) later(420, sends); } else if (el === 'frost') ridge(); else stormStep();
-  cast(el);
+  cast(el, true);
 }
 
 // ---- the hand (void, held): it takes whoever is in view, or a stone out of the ground, and throws it when it is let go
@@ -492,7 +493,7 @@ export function throwHeld(dir: { x: number; y: number; z: number }): boolean {
   setsOut();
   if (e) letFly(e, { x: x / d, y: y / d, z: z / d }, 'player', 2);
   else flights.push({ kind: 'rock', el: 'dust', x: k!.x, y: k!.y, z: k!.z, vx: (x / d) * 27, vy: (y / d) * 27 + 2, vz: (z / d) * 27, born: worldNow(), life: 1700, r: 0.9, hit: new Set(), worth: 1.8, by: 'player', size: 1.5 });
-  cast('void');
+  cast('void', true);
   return true;
 }
 /** Whoever is in view behind the one that is held. */

@@ -126,8 +126,8 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
 function lendBody(p: Self): () => void {
   const lent = {
     loft: (speed: number) => { p.loft = speed; },
-    castPose: ((el) => {
-      if (el) playerFight.act(el);
+    castPose: ((move) => {
+      playerFight.act(move);
       kickView(p, 'cast');
       p.hands.show?.('spell', 150);
     }) as NonNullable<typeof GameMethods.castPose>,

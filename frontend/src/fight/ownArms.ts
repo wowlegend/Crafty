@@ -52,8 +52,9 @@ export class OwnArms {
   }
 
   /** After the body is posed. `eye` is in the space of `body`; `turn` how fast the view turns, radians a second: the arms trail a little behind.
-   *  `both`: how far the second fist is closed on what the first one holds, 0 to 1. */
-  lay(body: THREE.Object3D, eye: { x: number; y: number; z: number }, dt: number, turn = 0, pitch = 0, both = 0) {
+   *  `both`: how far the second fist is closed on what the first one holds, 0 to 1. `holds`: they hold a stance, and stay in the picture: arms
+   *  flung wide would leave an empty view for as long as it lasts. */
+  lay(body: THREE.Object3D, eye: { x: number; y: number; z: number }, dt: number, turn = 0, pitch = 0, both = 0, holds = false) {
     body.updateMatrixWorld(true);
     _m.copy(body.matrixWorld).invert();
     this.clock += dt;
@@ -64,7 +65,8 @@ export class OwnArms {
       this.arms[s].hand.getWorldPosition(_h).applyMatrix4(_m);
       const x = _h.x - eye.x, y = _h.y - eye.y, z = _h.z - eye.z, side = s === 'R' ? -1 : 1;
       // Low hands come up into the frame, near ones go out from the face; the way across is hardly touched.
-      this.want[s].set(x * 0.8 + side * 0.05 - x, y * 0.5 - 0.03 - y, Math.max(0.36, 0.2 + z * 0.72) - z);
+      const far = Math.max(0.36, 0.2 + z * 0.72), edge = holds ? far * 0.72 : Infinity;
+      this.want[s].set(Math.max(-edge, Math.min(edge, x * 0.8 + side * 0.05)) - x, Math.max(edge * -0.75, y * 0.5 - 0.03) - y, far - z);
       if (s === 'L') this.want.L.lerp(this.want.R, both); // a second hand on the grip goes where the first one goes
     }
     const k = this.begun ? 1 - Math.exp(-dt * 40) : 1;

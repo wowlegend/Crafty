@@ -22,7 +22,7 @@ import type { Looks } from './fx/looks.ts';
 import { fling, hang, stepBodies } from './bodies.ts';
 import { bladeHolds, inHand } from './caster.ts';
 import { lightUp, world, mayHold } from './deeds.ts';
-import { CAST, LIGHT } from './elements.ts';
+import { CAST, LIGHT, type Cast } from './elements.ts';
 import { arrived, awaken, clearMoments, dodging, done, down, dress, floats, hurt, killed, meets, met, onDragon, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
@@ -70,6 +70,8 @@ export interface PowersDoor {
   /** The player's blow that was held for, `held` stages long, has gone as far as its blade does, from the soles at `at` going `way` (unleashed.ts). */
   unleashed(held: number, at: Point, way: Flat): void;
   awaken(): boolean;
+  /** The element whose great spell the player holds, or null: the body stands as it gathers (motion/casts.ts). */
+  gathers(): Cast | null;
   /** A blow of `by` was parried, or dodged at the last moment; `from` where it came from, when nobody's hand was on it. */
   parried(by: Mob | null, from?: Flat | null): void;
   /** A blow is about to land on the player with their guard down: whether a shade takes it (bondDeeds.ts nobodyThere). */
@@ -132,11 +134,11 @@ export function PowersRig({ looks }: { looks: Looks }) {
   useEffect(() => {
     hooks.thrown = thrown;
     Object.assign(hooks, { arrived, replaces, sent, planted: plant });
-    let held: number | null = null; // what the key with no number holds: tapping another element's own key meanwhile is not its end
+    let key: number | null = null; // what the key with no number holds: tapping another element's own key meanwhile is not its end
     const door: PowersDoor = {
-      press(n) { if (n === undefined) held = CAST.indexOf(inHand()); press(CAST[n ?? held!]); },
-      release(n) { if (n !== undefined) release(CAST[n]); else if (held !== null) { release(CAST[held]); held = null; } },
-      releaseAll: callOff, down, meets, met, onDragon, done, dodging, unleashed, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, guarded,
+      press(n) { if (n === undefined) key = CAST.indexOf(inHand()); press(CAST[n ?? key!]); },
+      release(n) { if (n !== undefined) release(CAST[n]); else if (key !== null) { release(CAST[key]); key = null; } },
+      releaseAll: callOff, down, meets, met, onDragon, done, dodging, unleashed, awaken, gathers: () => held.el, floats, parried, fooled, bears, strikes, flies, strides, won: win, guarded,
       slips: () => bonded('steel-many') && nobodyThere(),
       planted: () => cursed('rooted'),
       tells, tellAgain, shows, forget,

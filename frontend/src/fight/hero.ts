@@ -36,7 +36,7 @@ export interface Books {
 /** A blow that goes further than its blade: out ahead of a spear's point, `wide` metres across, or all round where a hammer fell. */
 export interface Runs { ring: boolean; far: number; wide: number; /** Of what the blade itself does. */ share: number; toss: number; /** Metres a second, where it is no faster than it is seen to go. */ pace?: number; /** Whoever stands within the blade's own reach is the blade's, until it is through. */ blade?: true }
 /** What the body is seen to do: a clip by its name. */
-export interface Deed { name: string; at: number; until: number; rate?: number }
+export interface Deed { name: string; at: number; until: number; /** Its pace; none is the clip's own (motion/casts.ts). */ rate?: number }
 
 export class Hero {
   readonly me = makeFighter('me', 0, { shape: person(1.65, 0.5), mass: 0.85 });
@@ -108,7 +108,7 @@ export class Hero {
   get guarding(): 0 | 1 | 2 { const { up, since } = this.me.guard; return !up ? 0 : since <= PARRY_MS ? 2 : 1; }
 
   /** The body does `name`, a clip of the hero's (motion/packs/hero-life, hero-cast), once, or for `ms` where it is a loop. */
-  act(name: string, ms = 0, rate = 1) { const at = worldNow(); this.deed = { name, at, until: ms ? at + ms : 0, rate }; }
+  act(name: string, ms = 0, rate?: number) { const at = worldNow(); this.deed = { name, at, until: ms ? at + ms : 0, rate }; }
   /** The way the body faces for whoever watches it, as a camera's yaw: at whom it fights, from behind; else where its player looks. */
   facing(look: number) { return this.ready && this.behind ? wrap(this.me.yaw - Math.PI) : look; }
 

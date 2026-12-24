@@ -24,7 +24,8 @@ import { coat } from './bondDeeds.ts';
 import { build } from './build.ts';
 import { NOTE } from './notes.ts';
 import { swingGreat } from './runes/steel.ts';
-import { aside, clearStage, flights, patches, runDue } from './stage.ts';
+import { awaken, clearMoments } from './moments.ts';
+import { aside, clearStage, flights, patches, runDue, show, WAKING } from './stage.ts';
 import { makeSunstone } from '../missions/sunstone.ts';
 import { rung, theirFlash } from '../missions/thrown.ts';
 
@@ -109,6 +110,19 @@ it('a friend is shown each spell, quick and great, once: what flies, the ice, th
   all = telling(600);
   expect(of(all, NOTE.picture).filter((n) => n[1] === 0).length, 'the bolt they became').toBeGreaterThan(0);
   expect(JSON.stringify(all).length, 'a storm step is small on the line').toBeLessThan(1500);
+});
+
+it('a friend knows that a Heart has woken by its light, and by no other', () => {
+  company();
+  show('arrive', 'storm', { x: 0, y: 0, z: 0 }, 520, WAKING.m); // a step that ends, or a fall
+  shows(FRIEND, tells()!);
+  expect(theirs.get(FRIEND)?.wokeAt ?? 0).toBe(0);
+  useGameStore.setState({ ember: 100 });
+  build.heart = 'blade';
+  expect(awaken(), 'SETUP: it wakes').toBe(true);
+  shows(FRIEND, tells()!);
+  expect(theirs.get(FRIEND)?.wokeAt).toBe(performance.now());
+  clearMoments();
 });
 
 it('what a friend told stands here as theirs, where they put it, harms nothing and goes when they do', () => {

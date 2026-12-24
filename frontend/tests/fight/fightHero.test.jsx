@@ -158,6 +158,33 @@ describe('whoever has the picture', () => {
   });
 });
 
+describe('a great spell that is held for', () => {
+  let el;
+  beforeEach(() => { GameMethods.powers = { gathers: () => el, body: () => null }; });
+  afterEach(() => { delete GameMethods.powers; playerFight.me.yaw = 0; });
+
+  it('through the hero\'s own eyes both hands stay in the picture for as long as it lasts', async () => {
+    fightLook.out = 0; playerFight.me.yaw = Math.PI;
+    const eyes = new THREE.PerspectiveCamera(72, 1.6);
+    camera.position.set(0, 1.62, 0); eyes.position.copy(camera.position); eyes.updateMatrixWorld();
+    for (el of ['fire', 'frost', 'storm', 'void']) {
+      await step(1);
+      for (const n of ['fistL', 'fistR']) { const p = bone(n).project(eyes); expect(Math.max(Math.abs(p.x), Math.abs(p.y)), `${el} ${n}`).toBeLessThan(1); }
+    }
+  });
+
+  it('from behind the hero turns with the look, and does not go on facing the way they ran', async () => {
+    el = null;
+    await step(0.6, () => { at.x += 5 / 60; });
+    await step(0.6);
+    const ahead = () => new THREE.Vector3(0, 0, 1).transformDirection(scene.getObjectByName('fight-hero').matrixWorld);
+    expect(ahead().x, 'SETUP: they face where they ran').toBeGreaterThan(0.8);
+    el = 'fire';
+    await step(1);
+    expect(ahead().z, 'the look goes down -z').toBeLessThan(-0.9);
+  });
+});
+
 it('a monster that a friend\'s browser runs goes down as the player\'s blow threw it once that one says it fell, and not before', () => {
   const husk = (x) => ecs.add({ isMob: true, id: 70 + x, type: 'zombie', remote: true, position: new THREE.Vector3(x, 0.55, 1.5), rotation: 0, health: 1, maxHealth: 100 });
   const [struck, stood] = [husk(0), husk(4)];

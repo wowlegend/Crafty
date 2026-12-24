@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { Bend } from '../../src/fight/bend.ts';
 import { HeroLife } from '../../src/fight/heroLife.ts';
 import { PlayerFight } from '../../src/fight/playerFight.ts';
+import { AWAKENS, GATHERS, GREATS } from '../../src/motion/casts.ts';
 import { LivingBody } from '../../src/motion/life.ts';
 import { joinMotion, readMotion } from '../../src/motion/pack.ts';
 import { FriendLife } from '../../src/net/ui/friendLife.ts';
@@ -47,7 +48,7 @@ function fists() { const glb = read('render/models/hero-warden.glb'); return JSO
 
 it('has a bone for every joint its moves turn, and every move the game calls by name', () => {
   const { body } = hero();
-  for (const n of ['idle', 'stroll', 'runF', 'sprint', 'stop', 'pivot', 'air', 'land', 'swim', 'tread', 'hang', 'dig', 'place', 'ready', 'guard', 'parry', 'hurtF', 'die', 'rise', 'light1', 'heavy', 'fire', 'stormGreat']) expect(body.has(n), n).toBe(true);
+  for (const n of ['idle', 'stroll', 'runF', 'sprint', 'stop', 'pivot', 'air', 'land', 'swim', 'tread', 'hang', 'dig', 'place', 'ready', 'guard', 'parry', 'hurtF', 'die', 'rise', 'light1', 'heavy', 'fire', 'frost', 'storm', 'void', ...Object.values(GATHERS), ...Object.values(GREATS), AWAKENS]) expect(body.has(n), n).toBe(true);
 });
 
 it('stands still on both feet while it breathes, and when its eyes turn a little', () => {
@@ -231,6 +232,102 @@ it('casts over running legs, and with its whole body where it stands', () => {
   expect(h.body.clip?.name).toBe('fire');
   h.go(0.8);
   expect(h.body.acting).toBeNull();
+});
+
+describe('a great spell that is held for', () => {
+  const still = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+  /** The player's own body, with `gathers` and `deed` as the game hands them to it. */
+  function caster() {
+    const h = hero(), life = new HeroLife(h.root, motion, new Bend()), f = new PlayerFight(), it = {
+      ...h, life, f, gathers: null, deed: null, now: 1000, told: { ...still, yaw: 0, ground: true, fight: true },
+      go(seconds, each = null) {
+        for (let i = 0; i < Math.round(seconds * 60); i++) {
+          it.now += 1000 / 60;
+          f.step(1 / 60, still, 0, 0, 0, 0);
+          life.step(1 / 60, 1 / 60, it.now, f.me, it.told, f.wears, it.deed, true, it.gathers);
+          h.root.updateMatrixWorld(true);
+          each?.();
+        }
+      },
+      throws(name) { it.deed = { name, at: it.now, until: 0 }; },
+    };
+    f.kit = { style: 'sword', moves: SWORD }; f.books = { hurt: () => null, swung: () => false, over() {} }; f.grounded = true; f.afoot(true);
+    return it;
+  }
+
+  it.each(Object.keys(GATHERS))('has the body in its stance until it is let go, and out of it with the throw: %s', (el) => {
+    const it = caster();
+    it.go(0.3);
+    it.throws(el); it.go(0.24);
+    it.gathers = GATHERS[el]; it.go(4);
+    expect(it.life.body.clip?.name, 'it stands in it').toBe(GATHERS[el]);
+    // And its legs go on where it walks, with its arms and its eyes where they were.
+    const stood = ['hand_L', 'hand_R'].map((n) => it.where(n).y), legs = [];
+    it.told.vz = 5; it.go(0.5);
+    it.go(1, () => { legs.push(it.where('foot_L').z); });
+    expect(Math.max(...legs) - Math.min(...legs), 'the legs stopped').toBeGreaterThan(0.7);
+    ['hand_L', 'hand_R'].forEach((n, i) => expect(Math.abs(it.where(n).y - stood[i]), `${n} of a runner`).toBeLessThan(0.25));
+    expect(new Vector3(0, 0, 1).transformDirection(it.root.getObjectByName('head').matrixWorld).y, 'a runner looks at the grass').toBeGreaterThan(-0.45);
+    it.told.vz = 0; it.go(1);
+    it.gathers = null; it.throws(GREATS[el]);
+    it.go(1 / 60);
+    const { body } = it.life, [live] = motion.clips.get(GREATS[el]).live;
+    expect(body.acting).toBe(GREATS[el]);
+    expect(live - body.actingMs, 'the hand is out as soon as with a quick one').toBeLessThan(170);
+    expect(live - body.actingMs).toBeGreaterThan(60);
+    it.go(1.2);
+    expect([body.acting, body.clip]).toEqual([null, null]);
+  });
+
+  it('gives way to a roll, a guard, a blow and a quick spell, comes back after each, and ends where it is called off', () => {
+    const it = caster(), { body } = it.life;
+    it.go(0.2);
+    it.gathers = 'stormGather'; it.go(0.5);
+    it.f.dodge(0, 1); it.go(0.05);
+    expect(body.clip?.name).toBe('dodgeF');
+    it.go(1.5);
+    expect(body.acting).toBe('stormGather');
+    it.f.guard(true); it.go(0.3);
+    expect(body.worn).toBe('guard');
+    it.f.guard(false); it.go(0.3);
+    expect(body.acting).toBe('stormGather');
+    it.f.hand.press('light'); it.go(0.1);
+    expect(body.clip?.name).toContain('light');
+    it.go(2);
+    expect(body.acting).toBe('stormGather');
+    it.throws('void'); it.go(0.1);
+    expect(body.acting).toBe('void');
+    it.go(1);
+    expect(body.acting).toBe('stormGather');
+    it.deed = { name: 'dig', at: it.now, until: it.now + 300 }; it.go(0.2);
+    expect(body.acting).toBe('dig');
+    it.go(0.5);
+    expect(body.acting).toBe('stormGather');
+    it.gathers = null; it.go(0.5);
+    expect([body.acting, body.clip, body.worn]).toEqual([null, null, null]);
+  });
+
+  it('is seen on a friend, whose great throw is known from a quick one by what they held', () => {
+    const life = new FriendLife(hero().root, motion), them = { ...still, yaw: 0, pitch: 0, grounded: true, castAt: 0, spell: 'iceball' }, casts = { held: null, wokeAt: 0 }, { body } = life;
+    let now = 5000;
+    const go = (seconds) => { for (let i = 0; i < Math.round(seconds * 60); i++) life.step(them, still, 0, 1 / 60, now += 1000 / 60, undefined, undefined, null, null, casts); };
+    const cast = () => { them.castAt = now; go(0.05); return body.acting; };
+    go(0.5);
+    expect(cast()).toBe('frost');
+    go(0.3); casts.held = { el: 'frost', own: true }; go(1);
+    expect(body.acting).toBe('frostGather');
+    casts.held = null; go(0.1); // the word that it is over may come first, or last
+    expect([cast(), go(0.4), cast()]).toEqual(['frostGreat', undefined, 'frost']);
+    casts.held = { el: 'frost', own: true }; go(1);
+    expect(cast()).toBe('frostGreat');
+    casts.held = null; go(1.5);
+    // A stream of fire goes out and throws nothing: what comes next is a quick one.
+    them.spell = 'fireball'; casts.held = { el: 'fire', own: true }; go(1); casts.held = null; go(0.1);
+    expect(body.acting).toBeNull();
+    expect(cast()).toBe('fire');
+    go(1); casts.wokeAt = now; go(0.05);
+    expect(body.acting).toBe(AWAKENS);
+  });
 });
 
 it.each(['great', 'hammer', 'spear'])('keeps both fists on a weapon for two hands wherever it goes: %s', (kind) => {
