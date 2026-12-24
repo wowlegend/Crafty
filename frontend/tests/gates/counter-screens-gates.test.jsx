@@ -6,6 +6,7 @@ import '../../src/ui/panels/panelBundle.js'; // merges the counters' lines
 import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
 import { CRATE, EMPTY_CRATES, ODDS, forgeable } from '../../src/game/crates.js';
 import { CRATE_WEAPONS, TEMPER_MAX, giantOf } from '../../src/game/weapons.ts';
+import { TradingInterface } from '../../src/ui/TradingInterface.tsx';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
 import { WorldManager } from '../../src/ui/menu/WorldManager.tsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -28,6 +29,19 @@ describe('the crate', () => {
     expect([screen.queryByTestId('crate-odds'), screen.queryByTestId('crate-open')]).toEqual([null, null]);
     fireEvent.click(screen.getByTestId('crate-equip'));
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('the free one Bram offers can be opened before the first night is over too', () => {
+    state({ questSpine: { index: 2 }, equipment: { weapon: null }, selectedVillager: { role: 'merchant', npcName: 'Bram' }, showTradingInterface: true });
+    const stall = render(<SoundProvider><TradingInterface villager={useGameStore.getState().selectedVillager} onClose={NOOP} /></SoundProvider>);
+    fireEvent.click(screen.getByTestId('merchant-see-crates'));
+    expect(useGameStore.getState().showCrates).toBe(true);
+    stall.unmount();
+    render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
+    expect(screen.getByTestId('crate-odds')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('crate-open'));
+    expect(useGameStore.getState().crates).toMatchObject({ opened: 1, gift: false });
+    useGameStore.setState({ showCrates: false });
   });
 
   it('shows every chance before a coin is spent, and only opens one the purse can pay for', () => {
