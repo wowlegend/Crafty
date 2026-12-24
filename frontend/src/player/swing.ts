@@ -2,6 +2,7 @@
 // here is the blow from a saddle, in the water, in a beast's body, and until the fight's bodies have come.
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
+import { fightLine } from '../audio/fightLine.ts';
 import { blowsOf, landNova, landStrike } from '../arms/strike.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { BEAST_FORMS, formMeleeCooldownMult, resolveFormMelee } from '../game/beasts.ts';
@@ -96,7 +97,7 @@ export function settleSwing(p: Self, f: Frame) {
   p.asBeast = f.asBeast;
   if (!f.live || f.asBeast) endString(); // the light string is the human sword's, buffered press and all
   const ready = isHeavyReady(performance.now());
-  if (ready && !p.heavyReady) useGameStore.getState().playSpatialSound?.('heavyReady', f.at, 0.7, 8);
+  if (ready && !p.heavyReady && !(playerFight.ready && fightLine.hear)) useGameStore.getState().playSpatialSound?.('heavyReady', f.at, 0.7, 8);
   p.heavyReady = ready;
 }
 
