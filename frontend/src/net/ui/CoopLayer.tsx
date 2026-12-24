@@ -28,6 +28,7 @@ import { Gem } from './CardPicker.tsx';
 import { act } from '../role.ts';
 import { me } from '../players.ts';
 import { gazeOf } from '../../render/playerEye.ts';
+import { MENDING_AT } from '../../ui/touch/fightPad.ts';
 
 mergeStrings(COOP_STRINGS);
 
@@ -80,11 +81,11 @@ function Party() {
 
 /** While somebody's line is broken: they stand still here, or for a guest everybody does. */
 function Mending() {
-  const t = useT();
+  const t = useT(), mode = useHudMode();
   const { friends, mending } = useCoop();
   const locale = useGameStore((s) => s.locale);
   const names = friends.filter((f) => mending.includes(f.id)).map((f) => nameText(f.name, locale));
-  return names.length ? <div role="status" data-testid="coop-mending" className="travel-hint halo">{t('coop.mending', { name: names.join(t('notice.listSep')) })}</div> : null;
+  return names.length ? <div role="status" data-testid="coop-mending" className="travel-hint halo" style={MENDING_AT[mode]}>{t('coop.mending', { name: names.join(t('notice.listSep')) })}</div> : null;
 }
 
 function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }) {
