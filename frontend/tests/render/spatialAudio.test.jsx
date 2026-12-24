@@ -20,11 +20,11 @@ function param(name) {
     set value(x) { v = x; log.push([name, x]); },
     setValueAtTime(x) { v = x; return this; },
     setTargetAtTime() { return this; },
-    linearRampToValueAtTime(x) { log.push([`${name} ramp`, x]); return this; },
+    linearRampToValueAtTime(x, t) { log.push([`${name} ramp`, x, t]); return this; },
     cancelScheduledValues() { return this; },
   };
 }
-const PARAMS = ['gain', 'frequency', 'Q', 'detune', 'delayTime', 'playbackRate', 'positionX', 'positionY', 'positionZ', 'orientationX', 'orientationY', 'orientationZ'];
+const PARAMS = ['gain', 'frequency', 'Q', 'detune', 'delayTime', 'playbackRate', 'positionX', 'positionY', 'positionZ', 'orientationX', 'orientationY', 'orientationZ', 'forwardX', 'forwardY', 'forwardZ', 'upX', 'upY', 'upZ'];
 function node(kind) {
   const n = { kind, outputs: [], connect(to) { n.outputs.push(to); return to; }, disconnect() { n.outputs = []; } };
   for (const p of PARAMS) n[p] = param(p);
@@ -75,6 +75,22 @@ describe('a sound in the world', () => {
     expect(ctx.sources.length, 'SETUP: the far crowd is not held to three').toBe(3);
     play('hit:flesh', [2, 0, 0]);
     expect(ctx.sources.length, 'the blow beside you gave way to three across the field').toBe(4);
+  });
+
+  it('is moved to its place from now on, whether the page\'s clock is set back or another tab was open for ten minutes', async () => {
+    const ctx = await mount(), clock = vi.spyOn(performance, 'now'), draw = () => { const { camera, scene } = r.three(); camera.updateMatrixWorld(); scene.updateMatrixWorld(); };
+    clock.mockReturnValue(50_000);
+    draw();
+    useGameStore.getState().playSpatialSound('hit:flesh', [1, 2, 3]);
+    for (const now of [49_980, 649_980]) {
+      log = [];
+      clock.mockReturnValue(now);
+      draw();
+      const ends = log.filter(([what]) => what.endsWith('ramp')).map(([, , t]) => t - ctx.currentTime);
+      expect(ends.length, 'SETUP: the ears and the sound are moved').toBeGreaterThan(6);
+      expect([Math.min(...ends) >= 0, Math.max(...ends) < 0.2], `at ${now}`).toEqual([true, true]);
+    }
+    clock.mockRestore();
   });
 
   it('leaves nothing behind once it has ended', async () => {

@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { _audioDir } from './_sceneScratch.js';
 import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';
 import { canSound } from '../audio/audioRecovery.ts';
+import { makeEar } from '../audio/glide.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
@@ -52,7 +53,7 @@ const SpatialAudioController = () => {
     }
 
     // 1. Create and attach listener to camera
-    const listener = new THREE.AudioListener();
+    const listener = makeEar();
     camera.add(listener);
     listenerRef.current = listener;
 

@@ -1,8 +1,5 @@
-// voices.ts: what a drop sounds like: a wisp breathed in, a rare thing come down, and what each kind of thing strikes the ground with.
-import type { LootDrop } from '../ecs/entity.ts';
+// voices.ts: what a drop sounds like: a wisp breathed in, and a rare thing come down. What each strikes the ground with is strikes.ts.
 import { limitPeak } from '../audio/headroom.ts';
-import { useGameStore } from '../store/useGameStore.jsx';
-import { lookOfItem } from './look.ts';
 
 const TAU = Math.PI * 2;
 function made(ctx: BaseAudioContext, seconds: number, at: (t: number) => number, peak: number) {
@@ -29,12 +26,3 @@ export const DROP_VOICES = {
     return hum * 0.55 + bell(t, 587.33, 3) * 0.42 + bell(t - 0.075, 880, 2.8) * 0.36 + bell(t - 0.15, 1174.66, 2.6) * 0.3 + bell(t - 0.235, 1480, 2.4) * 0.26;
   }, 0.72),
 };
-
-const METAL = /iron|crown|lodestone|anklet|bell|blade|last word|cup/i, GLASS = /diamond|emerald|potion|pearl|shard|glass|star|winter/i, BONE = /bone|fang|arrow|scale/i;
-const STRIKES = { metal: ['clang', 1.7], glass: ['blockPlace:glass', 1.25], bone: ['blockPlace:wood', 1.3], soft: ['land:grass', 1.1] } as const;
-/** `drop` came down: what it is made of is heard, and over that the light that stands up from a rare one, deeper the rarer it is. */
-export function landVoice({ item, position: { x, y, z } }: LootDrop) {
-  const play = useGameStore.getState().playSpatialSound, [voice, rate] = STRIKES[METAL.test(item) ? 'metal' : GLASS.test(item) ? 'glass' : BONE.test(item) ? 'bone' : 'soft'], { beam } = lookOfItem(item);
-  play?.(voice, [x, y, z], rate, 12);
-  if (beam) play?.('rareDrop', [x, y, z], 1.16 - beam * 0.026, 24 + beam * 4, false);
-}

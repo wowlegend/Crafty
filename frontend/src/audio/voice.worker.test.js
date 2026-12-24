@@ -24,3 +24,13 @@ it('the voice worker makes every voice the game registers', async () => {
   expect(said.filter((m) => !m.channels).map((m) => m.name)).toEqual(['nobody']);
   expect(said.every((m) => !m.channels || (m.channels[0].length > 0 && m.channels[0].some((x) => x !== 0)))).toBe(true);
 });
+
+it('and carries none of the running game, which a second copy of would be fetched and started beside the first', async () => {
+  vi.resetModules();
+  const carried = [];
+  for (const path of ['../store/useGameStore.tsx', '../GameMethods.ts', '../world/climate.ts']) vi.doMock(path, () => { carried.push(path); return {}; });
+  vi.stubGlobal('self', { postMessage() {} });
+  await import('./voice.worker.js');
+  vi.unstubAllGlobals();
+  expect(carried).toEqual([]);
+});

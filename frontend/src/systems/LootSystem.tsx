@@ -8,7 +8,7 @@ import { stepLootDrop, cutLootDrops } from '../game/xpOrbStepper.ts';
 import type { ItemName } from '../data/items.ts';
 import { relicByName } from '../game/relics.ts';
 import { lookOfItem } from '../drops/look.ts';
-import { landVoice } from '../drops/voices.ts';
+import { landVoice } from '../drops/strikes.ts';
 import { lootDropsQuery } from '../ecs/world.ts';
 import { worldDelta } from '../game/worldClock.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';

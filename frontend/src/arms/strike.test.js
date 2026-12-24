@@ -13,6 +13,7 @@ import { isFrozen, shatter } from '../game/frost.js';
 import { weaponMoves, ALL_WEAPONS } from '../game/weapons.js';
 import { G, builtLand, hut } from '../../tests/_support/builtLand.js';
 import { blowsOf, landNova, landStrike } from './strike.js';
+import { fightLine } from '../audio/fightLine.ts';
 import { flights, resetArms, stepArms, throwShards } from './armsWorld.js';
 
 const camera = { getWorldDirection: (v) => v.set(0, 0, -1), position: new THREE.Vector3(0, 1, 0) };
@@ -53,6 +54,13 @@ describe('each kind of weapon reaches its own way', () => {
     side.health = 100;
     landStrike(swing('Hunting Spear'), env());
     expect(hurt()).toEqual([far]);
+  });
+
+  it('a beast\'s blow sounds on each it meets, with the last breath of the one it kills', () => {
+    const [near, weak] = [stand(0, -2), stand(0.6, -2.4, { health: 5 })], heard = [];
+    fightLine.hear = { strikes: (type, at, killed) => { heard.push([at[0], killed]); } };
+    try { landStrike({ ...swing(null), sparkType: 'arcane' }, env()); } finally { fightLine.hear = null; }
+    expect(heard.sort()).toEqual([[near.position.x, false], [weak.position.x, true]]);
   });
 
   it('a great sword held spins through what stands behind', () => {

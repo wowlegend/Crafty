@@ -36,6 +36,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { HudState } from '../store/hudState.ts';
 import { TitleScreen } from './title/TitleScreen.tsx';
 import { playRecorded } from '../night/recorded/recorded.ts';
+import { audioGain } from '../game/audioSettings.ts';
 import { TitleBackdrop } from './title/TitleBackdrop.tsx';
 
 /** After the next picture, or soon where none is drawn: the browser still counts it to the press. */
@@ -127,7 +128,7 @@ export function MenuSystem({
     const { gameStarted, hearthLit, opened, masterMuted, sfxVolume } = useGameStore.getState();
     // The recorded opening is on the screen before anything else is done: the game's first step holds the page for up to two seconds, and the title
     // would stand there as if nobody had pressed.
-    if (!gameStarted && hearthLit === false && !opened && playRecorded(!masterMuted && sfxVolume > 0)) onceDrawn(enter); else enter();
+    if (!gameStarted && hearthLit === false && !opened && playRecorded(audioGain(sfxVolume, masterMuted))) onceDrawn(enter); else enter();
   };
   useEffect(() => watchFullScreen({
     playing: () => isInputLive(useGameStore.getState(), getInput().active),

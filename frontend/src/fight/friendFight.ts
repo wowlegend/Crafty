@@ -2,9 +2,10 @@
 // times a second; here it is played on their body, its blade leaves its light, and what it meets sparks and sounds. Nothing here hurts anyone:
 // that is theirs to say (net/mobSync.ts).
 import type { Style } from '../game/weapons.ts';
-import { mayFlash } from '../net/gentle.ts';
+import { fightLine } from '../audio/fightLine.ts';
+import { mayFlash, maySound } from '../net/gentle.ts';
 import { sweep, type Stand } from './contact.ts';
-import { begin, makeFighter, type Fighter } from './fighter.ts';
+import { airOf, begin, makeFighter, type Fighter } from './fighter.ts';
 import type { Kit } from './heroKit.ts';
 import { ARM_STYLES, HERO_SHAPES, armShapes } from './moves/shapes.ts';
 import { playerFight } from './playerFight.ts';
@@ -72,6 +73,8 @@ export class FriendFight {
   kit: Kit | null = null;
   private now: Move | null = null;
   private stepped = false;
+  /** The air of the swing they are in has been heard. */
+  private aired = true;
   private readonly shows;
   private n = -1;
   /** When the last few moves began. */
@@ -106,7 +109,7 @@ export class FriendFight {
     if (fresh) this.begun = [...this.begun.slice(1), now];
     const from = fresh ? Math.max(0, r.actMs - 100) : f.ms;
     if (fresh) {
-      this.n = r.acts; this.now = m; begin(f, m, null); Object.assign(was, { x: at.x, y: at.y, z: at.z, yaw });
+      this.n = r.acts; this.now = m; this.aired = !m.live.length; begin(f, m, null); Object.assign(was, { x: at.x, y: at.y, z: at.z, yaw });
       const answer = r.actMs < 400 && near && ANSWERS.find(([k]) => name!.startsWith(k))?.[1];
       if (answer) this.struck(answer, at);
     }
@@ -115,6 +118,10 @@ export class FriendFight {
     f.ms = Math.min(m.end, back ? r.actMs : Math.max(from, r.actMs));
     f.back = back ? 1 : 0;
     f.held = f.ms - from < 0.5 && !back ? 1 : 0; // held in what it cut: it sheds nothing
+    if (near && !this.aired) {
+      const { weight, from: begins } = airOf(m);
+      if (f.ms >= begins) { this.aired = true; if (f.ms < m.live[0][1] && maySound()) fightLine.hear?.swing(kit!.style, weight, [at.x, at.y + 1, at.z]); }
+    }
     if (near && !back) for (const [a, b] of m.live) {
       if (f.ms < a || from >= b) continue;
       for (const o of playerFight.foes.bodiesNear(at, 4.5)) {

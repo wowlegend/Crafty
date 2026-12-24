@@ -78,14 +78,14 @@ it('who puts the phone away while they wait comes back to the film, which is sho
 });
 
 /** The recording of its first three cuts (night/recorded), in a browser that plays it, or whose line never brings it. */
-async function withRecording(comes = true) {
+async function withRecording(comes = true, loud = 1) {
   const g = await start(), [{ Recorded }, rec, { useGameStore }] = await Promise.all([import('./recorded/RecordedView.tsx'), import('./recorded/recorded.ts'), import('../store/useGameStore.tsx')]);
   const V = HTMLMediaElement.prototype;
   vi.spyOn(V, 'canPlayType').mockReturnValue('probably');
   vi.spyOn(V, 'pause').mockReturnValue(undefined);
   vi.spyOn(V, 'play').mockImplementation(function (this: HTMLMediaElement) { if (comes) queueMicrotask(() => { this.dispatchEvent(new Event('playing')); }); return comes ? Promise.resolve() : new Promise(() => {}); });
   render(<Recorded />);
-  await act(async () => { rec.playRecorded(true); await Promise.resolve(); });
+  await act(async () => { rec.playRecorded(loud); await Promise.resolve(); });
   return { ...g, rec, film: () => document.querySelector('video'), shot: () => useGameStore.getState().missionShot, ends: () => { act(() => { document.querySelector('video')!.dispatchEvent(new Event('ended')); }); } };
 }
 
@@ -98,6 +98,22 @@ it('is recorded up to the player\'s own cut, which the game films itself: no dra
   g.seconds(1);
   expect([g.shot()?.cuts.map((c) => c.title), model.asked]).toEqual([['story.open.you'], 0]);
   expect(g.film(), 'its last picture stands until then, and no longer').toBeNull();
+});
+
+it('the recording is as loud as the effects are, on a phone that keeps a film\'s volume to itself too, and says nothing where they are off', async () => {
+  const first = await withRecording(true, 0.1);
+  expect([first.film()!.volume, first.film()!.muted]).toEqual([0.1, false]);
+  cleanup();
+  vi.resetModules();
+  const { setAudioBridge } = await import('../audio/audioBridge.ts'), mix = {}, connect = vi.fn(), createMediaElementSource = vi.fn(() => ({ connect }));
+  setAudioBridge({ state: 'running', createMediaElementSource } as unknown as AudioContext, mix as AudioNode);
+  const kept = vi.spyOn(HTMLMediaElement.prototype, 'volume', 'get').mockReturnValue(1);
+  const phone = await withRecording(true, 0.1);
+  expect([createMediaElementSource.mock.calls, connect.mock.calls]).toEqual([[[phone.film()]], [[mix]]]);
+  kept.mockRestore();
+  cleanup();
+  vi.resetModules();
+  expect((await withRecording(true, 0)).film()!.muted).toBe(true);
 });
 
 it('a press ends the recording, and the game after it', async () => {
