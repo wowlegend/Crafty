@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { getInput } from '../input/inputState.ts';
 import { stance } from '../game/stanceState.ts';
+import { hudModeNow } from './hudLayout.ts';
+import { useShownNotices } from './useNotices.ts';
 
 /** How long a player stands and only looks before the screen clears for the view. */
 export const HUSH_MS = 7000;
@@ -30,6 +32,8 @@ export function useHush(live: boolean, touch: boolean): boolean {
     window.addEventListener('keyup', lift, true);
     window.addEventListener('blur', drop);
     for (const e of wakes) window.addEventListener(e, wake, { capture: true, passive: true });
+    // An upright phone draws the news inside what fades (HUD.tsx): a new line brings it back.
+    const told = useShownNotices.subscribe((s, was) => { if (s.notices.length > was.notices.length && hudModeNow() === 'phone') wake(); });
     const id = setInterval(() => {
       const s = useGameStore.getState();
       const calm = atEase(s, stance.engaged || (!!s.giantFight && s.missionHere === 'giant'), touch);
@@ -38,6 +42,7 @@ export function useHush(live: boolean, touch: boolean): boolean {
     }, LOOK_EVERY_MS);
     return () => {
       clearInterval(id);
+      told();
       setHush(false);
       window.removeEventListener('keydown', press, true);
       window.removeEventListener('keyup', lift, true);

@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { HUSH_MS, useHush } from './useHush.ts';
+import { useShownNotices } from './useNotices.ts';
 import { setStick } from '../input/inputState.ts';
 import { stance } from '../game/stanceState.ts';
 import { useGameStore } from '../store/useGameStore';
@@ -41,6 +42,19 @@ describe('the screen clears for a player who stands and looks', () => {
     setStick(0, 0.4);
     wait(500);
     expect(result.current).toBe(false);
+  });
+
+  it('a new line brings it back on an upright phone, where the news fades with the compass', () => {
+    vi.stubGlobal('innerWidth', 390); vi.stubGlobal('innerHeight', 844);
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+    const { result } = renderHook(() => useHush(true, true));
+    wait(HUSH_MS + 1000);
+    expect(result.current).toBe(true);
+    act(() => useShownNotices.setState({ notices: [{ id: 0, timestamp: 0, type: 'warn', dedupe: null, text: 'Dusk' }] }));
+    expect(result.current).toBe(false);
+    act(() => useShownNotices.setState({ notices: [] }));
+    vi.unstubAllGlobals();
+    delete (navigator as { maxTouchPoints?: number }).maxTouchPoints;
   });
 
   it('never in a fight, hurt, or before the first keys are learnt', () => {

@@ -75,6 +75,26 @@ describe('the notification channel', () => {
     expect(shown(), 'the second line was told behind the page').toEqual(['notice.rune']);
   });
 
+  it('on an upright phone the news waits for what a villager says, which stands in its place; elsewhere both are up', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
+    useGameStore.setState({ isSpawnChunkLoaded: true, isAlive: true });
+    setActive(true);
+    const { result } = renderHook(() => useQuestSystem());
+    const levelInTheCard = () => {
+      act(() => { useGameStore.setState({ spineCard: { mode: 'done', index: 0, at: 0 } }); useGameStore.getState().addNotification('notice.element.frost', 'success', { vars: { key: '2' } }); });
+      const beside = result.current.notifications.length;
+      act(() => { vi.advanceTimersByTime(12000); useGameStore.setState({ spineCard: null }); });
+      return { beside, after: result.current.notifications.length };
+    };
+    expect(levelInTheCard()).toEqual({ beside: 1, after: 0 });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+    const { innerWidth: w, innerHeight: h } = window;
+    act(() => { Object.assign(window, { innerWidth: 390, innerHeight: 844 }); window.dispatchEvent(new Event('resize')); });
+    expect(levelInTheCard()).toEqual({ beside: 0, after: 1 });
+    Object.assign(window, { innerWidth: w, innerHeight: h });
+    delete navigator.maxTouchPoints;
+  });
+
   it('the dusk watcher sends the dusk KEY once on the edge, and again only after a night', () => {
     const sent = [];
     useGameStore.setState({ addNotification: (msg, type) => sent.push([msg, type]), gameTime: HALF_CYCLE_UNITS * 0.5, isDay: true });
