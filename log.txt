@@ -1,0 +1,7 @@
+ok   title (1 s played in 4 s) {} {"steps":17}
+STOP first fight (88 s played in 29 s) {} {"steps":2674,"swings":229,"casts":7,"dodges":4,"heavies":9,"roars":1,"jumps":5,"metres":258}
+       30s a blow dug the ground, at a zombie 2.5 m off, -0.4 m up, with 22 left
+::error title=The robot stopped at "first fight" (touch)::81 blows in a row at a zombie 2.5 m off, 0.0 m up, and nobody was hurt | {"at":[-11.9,52.5,7.3],"health":"202/210","alive":true,"level":3,"coins":50,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.5 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (touch, dice 1): 1 of 7 legs, 1 min of play in 0.5 min; stopped at "first fight"

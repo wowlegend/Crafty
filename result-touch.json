@@ -1,0 +1,44 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 3.527,
+   "did": {
+    "steps": 17
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "81 blows in a row at a zombie 2.5 m off, 0.0 m up, and nobody was hurt | {\"at\":[-11.9,52.5,7.3],\"health\":\"202/210\",\"alive\":true,\"level\":3,\"coins\":50,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 2.5 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 88.242,
+   "real": 28.963199999999997,
+   "did": {
+    "steps": 2674,
+    "swings": 229,
+    "casts": 7,
+    "dodges": 4,
+    "heavies": 9,
+    "roars": 1,
+    "jumps": 5,
+    "metres": 258
+   },
+   "said": [
+    "30s a blow dug the ground, at a zombie 2.5 m off, -0.4 m up, with 22 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-fight-touch.jpg"
+  }
+ ],
+ "turned": []
+}
