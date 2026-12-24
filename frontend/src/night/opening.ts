@@ -13,10 +13,13 @@ import { loadDragonModel } from '../dragon/model.ts';
 import { ringShown } from '../missions/mend/RingView.tsx';
 import { JOIN } from '../missions/mend/ring.ts';
 import { film, type Cut, type Spot } from '../missions/shot.ts';
+import { landLaid, letPeopleWait } from '../utils/turns.ts';
 
 const RING_MS = 3300, DRAGON_MS = 3700, FIRE_MS = 2800, YOU_MS = 4200;
 /** The dragon may come this much later than the rest is ready, ms of play. */
 const MODEL_MS = 7000;
+/** And the houses, the trees and the ground's pictures so much, or the film would open on half a village. */
+const LAND_MS = 12000;
 /** The dragon's way over the ring, in the ring's own frame; how far through its cut it cries, and breaks the ring; and how long the
  *  pieces fall, ms. */
 const FROM: Spot = { x: -12, y: 17, z: -58 }, OVER: Spot = { x: 0, y: 4, z: -12 }, TO: Spot = { x: 5, y: 17, z: 24 };
@@ -24,7 +27,7 @@ const CRY = 0.12, BREAK = 0.52, FALL_MS = 800;
 
 let state: 'none' | 'due' | 'on' | 'over' = 'none';
 let asked: number | null = null, began = 0, cried = false, broken = false, dragon = false;
-const over = () => { state = 'over'; ringShown.age = null; useGameStore.setState({ opened: true }); };
+const over = () => { state = 'over'; letPeopleWait(false); ringShown.age = null; useGameStore.setState({ opened: true }); };
 /** Whether they have the game already: the curtain went up without the film, or they lit the fire by hand. */
 const begun = () => { const s = useGameStore.getState(); return s.opened || s.hearthLit !== false; };
 
@@ -48,11 +51,20 @@ function cuts(): Cut[] {
 const whole = () => { const t = worldNow() - began - RING_MS - DRAGON_MS * BREAK; return t < 0 ? JOIN.over + 1 : t < FALL_MS ? JOIN.rise * (1 - (t / FALL_MS) ** 1.6) : -1; };
 
 /** Whether the film can be shown as it is meant: the words, the ring and the dragon are here. */
-const ready = (waited: number) => { const s = useGameStore.getState(); return !!s.spineViews && ringShown.yet && (dragon || waited > MODEL_MS); };
+const ready = (waited: number) => {
+  has('the dragon', dragon);
+  const rest = [has('its words', !!useGameStore.getState().spineViews), has('the ring', ringShown.yet), has('the land', landLaid()) || waited > LAND_MS].every(Boolean);
+  if (rest) alone ??= waited;
+  return rest && (dragon || waited - (alone ?? 0) > MODEL_MS);
+};
+let alone: number | null = null; // since when only the dragon is wanting
+const here = new Set<string>();
+/** tests/phone/first-visit.mjs says what the curtain waited for. */
+const has = (what: string, yes: boolean) => { if (yes && !here.has(what)) { here.add(what); performance.mark(`the film has ${what}`); } return yes; };
 
 export const opening = {
   /** This visit begins at a cold Hearth. */
-  due() { if (state === 'none' && !begun()) { state = 'due'; void loadDragonModel(); } },
+  due() { if (state === 'none' && !begun()) { state = 'due'; letPeopleWait(true); void loadDragonModel(); } },
   /** Whether the first fight waits: until it is over, or cannot come. Asked only in play. */
   holds(): boolean {
     asked ??= worldNow();
@@ -73,6 +85,7 @@ export const opening = {
     film(cuts(), true);
     if (!useGameStore.getState().missionShot) return;
     state = 'on';
+    letPeopleWait(false);
     began = worldNow();
     ringShown.age = whole;
     useGameStore.setState({ opened: true });

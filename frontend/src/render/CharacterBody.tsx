@@ -34,6 +34,7 @@ import { joinCrowd } from './crowdMembers.ts';
 import { WARDEN_MODEL_URL } from './characterModels.ts';
 import { heartOfUrl } from './heartUrl.ts';
 import { heartMoves, oreheartOf } from './oreheart.ts';
+import type { Rank } from '../utils/turns.ts';
 
 // An authored character body (render/characterModels.ts), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh
@@ -271,12 +272,12 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
 });
 
 /** Load the model at `url`: the glTF, its recorded moves where it has them (motion/recordings.ts), and this component to draw it (render/characterModels.js caches the pair). */
-export async function loadCharacter(url: string) {
+export async function loadCharacter(url: string, rank?: Rank) {
   const ore = heartOfUrl(url);
   if (ore) {
     const [gltf, motion] = await Promise.all([loadModel(url), recordingOf(WARDEN_MODEL_URL)]);
     return { gltf: foldFar(oreheartOf(gltf, ore)), motion: motion && heartMoves(motion), crawls: false, Body: CharacterBody };
   }
-  const [gltf, motion] = await Promise.all([loadModel(url), recordingOf(url)]);
+  const [gltf, motion] = await Promise.all([loadModel(url, rank), recordingOf(url)]);
   return { gltf: foldFar(gltf), motion, crawls: canCrawl(gltf.scene), Body: CharacterBody };
 }

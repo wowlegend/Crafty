@@ -7,7 +7,7 @@ describe("the Lost Pup's trail", () => {
     const { noise2D } = makeWorldNoise(12345), same = makeWorldNoise(12345).noise2D;
     let turns = 0;
     const count = setInterval(() => { turns += 1; }, 0);
-    await findPupSite(noise2D, 1);
+    await findPupSite(noise2D, () => 1);
     clearInterval(count);
     expect(turns, 'the page had its turns').toBeGreaterThan(3);
     const a = pupSite(noise2D)!, b = pupSite(same)!;

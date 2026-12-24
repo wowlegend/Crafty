@@ -1,7 +1,8 @@
 # Crafty: agent instructions
 
 Crafty is an action RPG in the browser, live at crafty-game.vercel.app. **First run `cd frontend && npm run orient`**: main, what is
-live, the open PRs, what is waiting to land and whether main is healthy.
+live, the open PRs, what is waiting to land and whether main is healthy. **New here?** Read [docs/HANDOVER.md](docs/HANDOVER.md) next: what
+each line of work is doing, on which branch, what comes next and what not to do again.
 
 ## Standing principle (Kevin)
 
@@ -21,8 +22,8 @@ something a player would notice is a cost: delete it.
    reload. Every play spec runs on main, minutes after.
 2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a
    ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
-   moves main as they pass. **Landed is not live:** Vercel gives a hundred deployments a day, so main goes live every
-   twenty minutes at most, with every landing since the last (`scripts/ci/live.mjs`). `land.mjs status` says which commit the
+   moves main as they pass. **Landed is not live:** Vercel holds 10 GB of versions, 88 MB each, so main goes live there
+   once in three hours at most, with every landing since the last, and hourly at crafty.neondrop.gg (`scripts/ci/live.mjs`); a fix to a live game that cannot be played goes at once with `go --now`. `land.mjs status` says which commit the
    live page serves, when the next version goes out, and whether Vercel refused the last; never say live from a merge. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
    merge main yourself or to wait for your own green first. Exit 0 landed, 1 stopped with the reason, 3 call it again.
    You may also run `go` without `--wait` and carry on; look at `land.mjs status` later.
@@ -48,7 +49,7 @@ with no browser and no graphics card: a model, a mission's hall, the whole land 
 **Looks:** a visual PR with the label `look` (`gh api repos/wowlegend/Crafty/issues/<n>/labels -f 'labels[]=look'`) is
 shot on a real GPU in about ten minutes, again at every push; main is shot once an hour. `git fetch origin refs/look/<sha>`
 has the frames. It holds nothing. Read them, before or after landing, and fix what looks wrong. Label only what you will
-read: these machines are few, and the full suite needs them.
+read: these machines are few, and the full suite needs them. Your own workflow asks for a Mac in a lane (`scripts/dev/lanes.mjs`; the hook checks).
 
 ## Bright lines
 
