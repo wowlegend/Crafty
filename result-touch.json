@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1195,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.237,
+   "real": 18.923100000000005,
+   "did": {
+    "steps": 189,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 32.406,
+   "real": 11.632399999999993,
+   "did": {
+    "steps": 982,
+    "swings": 22,
+    "casts": 8,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 200
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 343,
+    "buttons": 25,
+    "panels": "Inventory",
+    "falls": 0
+   },
+   "game": 237.435,
+   "real": 51.66820000000001,
+   "did": {
+    "steps": 7195,
+    "metres": 1386
+   },
+   "said": [
+    "66s presses anything at bell"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.587,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

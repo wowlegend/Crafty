@@ -1,0 +1,8 @@
+ok   title (6 s played in 19 s) {} {"steps":189,"films":1}
+ok   first fight (32 s played in 12 s) {"weapon":"Twin Knives","dug":0} {"steps":982,"swings":22,"casts":8,"dodges":6,"roars":1,"jumps":1,"metres":200}
+  ... anything goes, 45 s: 7878 steps, {"at":[-97.6,34.3,71.8],"health":"230/230","alive":true,"level":4,"coins":69,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (237 s played in 52 s) {"where":"bell","acts":343,"buttons":25,"panels":"Inventory","falls":0} {"steps":7195,"metres":1386}
+       66s presses anything at bell
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1195): 4 of 4 legs, 5 min of play in 1.6 min
