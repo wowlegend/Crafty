@@ -195,9 +195,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     }, []);
     useAfterPhysicsStep(() => placedCells.afterStep());
 
-    // Update shared terrain shader uniforms (the surviving LAND grade: danger-mood + aerial haze).
-    // W2: the water clock (time/timeOfDay) is gone — render/WaterSurface.tsx owns the animated surface + its own
-    // wave time now, so the land material has no time-varying term.
+    // The land material's own uniforms: the danger over its colours, and the air in front of it.
     useFrame((state) => {
         const mood = moodRef.current;                                   // smoothed by <Atmosphere>
         // THE PUBLISHED SKY FRAME (render/mood.ts skyFrameRef): the one frame <Atmosphere> resolved at the clock's
@@ -255,8 +253,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
         useGameStore.getState().setGetMobGroundLevel(ground.topAt);
 
-        // The mob FLOOR beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
-        // there is one, so every mob mover snaps and plans on the floor under its feet instead.
+        // The mobs' floor: the column's top above may be a roof or a canopy, so whatever moves a mob asks for the
+        // floor under its feet instead.
         // A mission's buried wall is no floor's air: what stands in a walker's own cell there is a wall (missions/ward.ts). A
         // spell asks with no clearance: it needs no room to stand. A blow asks with no reach either, and stops there.
         useGameStore.getState().setGetMobFloor((x, z, feet, clearance, reach) => {

@@ -10,11 +10,9 @@ import { inMissionBowl, missionIsle, underSeal } from '../missions/sites.ts';
 import { BLOCK_ID, type BlockId } from './blockIds.ts';
 import type { Noise } from './worldNoise.ts';
 
-// THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
-// as a bump, not a mountain. Above the tree line nothing grows; above the rock line the slopes are bare stone; above
-// the snow line they are white, whatever biome the climate picked below (a desert range still wears snow). Each line
-// wanders with the column's own height noise `n`, so it is a ragged band and not a contour drawn with a ruler. The home
-// valley tops out at about y 60, far under all three, so nothing near the Hearth changes.
+// THE ALTITUDE LINES. The wild lands' ranges climb to about y 200, and a peak of grass and trees reads as a bump. Above
+// the tree line nothing grows, above the rock line the slopes are bare stone, above the snow line they are white, in a
+// desert too. Each line wanders with the column's height noise `n`, so it is a ragged band and not a contour.
 /** Highest surface a tree may stand on. */
 export const TREE_LINE = 96;
 /** From here up, bare stone. */
@@ -51,7 +49,7 @@ interface ColumnSurface extends Omit<LandColumn, 'baseHeight' | 'block'> {
 /** One column's surface. The beach override and the altitude lines are applied here, once. */
 export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): ColumnSurface {
   const { continent, moisture, temperature, n, baseHeight, river, block } = computeHeight(noise2D, worldX, worldZ);
-  // The ground before it is floored to a cell (surfaceY is its floor): the smooth ground passes through it (World W2).
+  // The ground before it is floored to a cell (surfaceY is its floor): the smooth ground passes through it.
   const groundY = continent < OCEAN_CONTINENT_THRESHOLD ? seaGround(noise2D, worldX, worldZ, baseHeight, n, continent) : baseHeight;
   const surfaceY = Math.floor(groundY);
   const snowCap = surfaceY >= BEACH_BAND_TOP && surfaceY >= wanderedLine(SNOW_LINE, n);

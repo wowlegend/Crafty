@@ -379,8 +379,7 @@ describe('a world mounted again over the same worker keeps the cell it places so
     const kind = HOTBAR_BLOCKS[0];
     const stock = () => store.setState((s) => ({ selectedBlock: kind, buildingMode: 'single', buildSize: 1,
       inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, [kind]: (s.inventory.blocks[kind] || 0) + 1 } } }));
-    // A placement of its own first, so the worker's stamp numbers something however the file is run (alone, the case had
-    // none to read: the dynamic review of lane L13 part 2, its F4).
+    // A placement of its own first, so that the worker's stamp numbers something when this case runs alone too.
     const [first] = openColumns(1);
     expect(first, 'SETUP: the chunk has no open column').toBeTruthy();
     stock();

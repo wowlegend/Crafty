@@ -1,8 +1,5 @@
-// Character render language (S1-B M2b): PURE single source of truth for the
-// stylized mob/boss/prop look — a subtle 2-band toon gradient, the numbers of the fresnel
-// rim light and the contact flash, and the inverted-hull outline config. No JSX / no
-// R3F import here (keeps it node-testable);
-// the React <MobToonMaterial> wrapper lives in MobToonMaterial.tsx.
+// characterStyle.ts: how the characters are drawn, as numbers: the two bands of the toon gradient, the light along
+// the edge, the flash of a contact, the inverted hull. MobToonMaterial.tsx wears it.
 import * as THREE from 'three';
 import type { IUniform } from 'three';
 

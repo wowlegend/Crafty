@@ -13,13 +13,11 @@ import type { Line } from '../i18n/i18n.ts';
 const notify = (notice: { key: Line; vars?: NoticeVars }, type: NoticeKind) => useGameStore.getState().addNotification?.(notice.key, type, { vars: notice.vars });
 
 export const useSurvivalMode = (isDay: boolean) => {
-    // nightCount is the STORE's single source of truth (lifted out of local useState in M3b) so the spawn system
-    // (SimplifiedNPCSystem -> siegeParams) reads the same value; this hook reads it at the edge only (getState).
     const prevIsDay = useRef(true);
 
-    // Night falls: a NUMBERED, tiered warning, so the siege has a readable ladder. On the clock's nightfall event, never
-    // the isDay edge, which a load into night also flips (W3-A N5): the night it names is the one the crossing counted.
-    // A blood moon's own line is the night chunk's (night/nightStrings.ts), like all it brings.
+    // Night falls: a warning that counts the nights and grows with them. On the clock's nightfall event, never the isDay
+    // edge, which a load into night also flips: the night it names is the one the crossing counted. A blood moon's own
+    // line is the night chunk's (night/nightStrings.ts).
     useEffect(() => on(EVENTS.nightfall, (night) => {
         const { bloodViews, worldSeed } = useGameStore.getState();
         notify(bloodViews && isBloodNight(worldSeed ?? 0, night) ? { key: 'notice.blood.night', vars: { n: night } } : siegeWarning(night), 'danger');

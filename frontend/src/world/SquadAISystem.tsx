@@ -29,13 +29,13 @@ export function SquadAISystem() {
   const accumRef = useRef(0);
   const settled = useMemo(settledAt, []);
   useFrame((state, frameDelta) => {
-    const delta = worldDelta(frameDelta); // allies hold still through a hitstop, like the mobs (R2.6)
+    const delta = worldDelta(frameDelta); // allies hold still through a hitstop, like the mobs
     accumRef.current += delta;
     const tickSec = takeTick(accumRef, AI_TICK_SEC);
     if (!tickSec) return;
     if (alliesQuery.entities.length === 0) return;
     const store = useGameStore.getState();
-    // R1.4: the cap is an invariant held every tick, not only by the snare gate that stops new binds.
+    // The cap is an invariant held every tick, not only by the snare gate that stops new binds.
     releaseOverCap(ecs, bound(alliesQuery.entities), squadCap(store.binds));
     if (alliesQuery.entities.length === 0) return;
     const p = me();
@@ -48,7 +48,7 @@ export function SquadAISystem() {
       reaches: (a, foe) => blowLands(getMobFloor, a.position, feetOf(a), foe.position, feetOf(foe)),
     });
     const ally = (id: EntityId) => alliesQuery.entities.find((e) => e.id === id);
-    // Allies stand on the FLOOR under their feet, not the column top — a roof or a canopy (review #6, R7.1).
+    // Allies stand on the floor under their feet, not the column's top, which may be a roof or a canopy.
     for (const m of moves) {
       const a = ally(m.id);
       if (!a) continue;

@@ -16,7 +16,7 @@ import type { RimUniforms } from './characterStyle.ts';
 export const DANGER = '#ff3a00';
 /** The danger colour under a red moon, where every edge is already red: past red, toward the white of a forge. */
 const DANGER_ON_RED = '#ffa23a';
-/** Contact (M2): the outline's colour while a hit flashes. The body's lit band goes white with it (mobNodeMaterials.ts), by the feedback dial, so reduced motion keeps the white edge alone. */
+/** Contact: the outline's colour while a hit flashes. The body's lit band goes white with it (mobNodeMaterials.ts), by the feedback dial, so reduced motion keeps the white edge alone. */
 export const CONTACT = '#ffffff';
 /** The colour of cold, which an edge takes the more the slower ice has made it. */
 const CHILL = '#7fd4ff';

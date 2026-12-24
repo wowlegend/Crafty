@@ -91,7 +91,7 @@ describe('a placement\'s late answer never writes over a later record (named int
     expect({ record: recorded(C), voxel: readVoxel(C.x, C.y, C.z), chest: S().chests.has(key(C)) }, 'a ghost chest or a record over air was left')
       .toEqual({ record: 0, voxel: 0, chest: false });
     expect({ chest: S().inventory.blocks.chest, wood: S().inventory.blocks.wood },
-      'the mined chest was not paid back as the chest it was (registry REVIEW:l7:chest-mined-before-its-answer-pays-wood)')
+      'the mined chest was not paid back as the chest it was')
       .toEqual({ chest: 2, wood: 0 });
   });
 
@@ -122,7 +122,7 @@ describe('a placement\'s late answer never writes over a later record (named int
       .toEqual({ chest: 2, stone: 40, wood: 0 });
   });
 
-  it('a lantern placed, then mined before the answer, leaves no record and no light (registry REVIEW:lantern:mine-undone-by-late-place)', async () => {
+  it('a lantern placed, then mined before the answer, leaves no record and no light', async () => {
     useGameStore.setState((s) => ({ inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, lantern: 1 } } }));
     const io = workerVerbIo({ onBroken: creditBrokenBlock, deferred: true });
     const v = verbs(io);

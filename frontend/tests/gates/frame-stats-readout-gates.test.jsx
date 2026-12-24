@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe('FrameStats, mounted', () => {
-  it('publishes the frame count as data-fps, in every locale (F5)', () => {
+  it('publishes the frame count as data-fps, in every locale', () => {
     render(<FrameStats capActive />);
     expect(readout(), 'the readout element is not in the page — the instrument is dead').not.toBeNull();
     // Four frames inside one second; the refresh lands at 1000 (one frame seen) and at 1250 (all four).
@@ -56,7 +56,7 @@ describe('FrameStats, mounted', () => {
     expect(el.textContent.split('\n')[0], 'the zh-CN text must not be what a test parses').toBe('5 帧/秒（实际绘制） · 125 ms');
   });
 
-  it('shows the cap in force, not a fixed 60 (F6)', () => {
+  it('shows the cap in force, not a fixed 60', () => {
     render(<FrameStats capActive />);
     frames(1000);
     expect(readout().textContent.split('\n')[1]).toBe('Tier High · DPR 1.50 · Frame cap 60 FPS');
@@ -66,7 +66,7 @@ describe('FrameStats, mounted', () => {
     expect(readout().textContent.split('\n')[1], 'the readout still names the old cap').toBe('Tier High · DPR 1.50 · Frame cap 1 FPS');
   });
 
-  it('names Unlimited when the cap is off, and follows the capActive PROP, not the store (review: mutant Sa)', () => {
+  it('names Unlimited when the cap is off, and follows the capActive PROP, not the store', () => {
     // The Unlimited setting: frameCap 0, so GameScene's capActive is false.
     useGameStore.setState({ frameCap: 0 });
     const { rerender } = render(<FrameStats capActive={false} />);
@@ -86,7 +86,7 @@ describe('FrameStats, mounted', () => {
       .toBe('Tier High · DPR 1.50 · Frame cap Unlimited');
   });
 
-  it('the GPU line follows a card that is gone at its first read and then comes back (F4)', () => {
+  it('the GPU line follows a card that is gone at its first read and then comes back', () => {
     lost = true;
     render(<FrameStats capActive />);
     frames(1000);
