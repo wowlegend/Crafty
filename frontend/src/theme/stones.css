@@ -16,7 +16,10 @@
 /* While something wakes, nothing else speaks there. */
 .hud:has(.waking) :is(.objective, .fight, .news, .says) { visibility: hidden; }
 .hud:not([data-hud='keys']) .stone-say { bottom: auto; top: calc(var(--t) + 62px); padding: 14px 30px; gap: 3px; }
-.hud[data-hud='phone'] .stone-say { top: calc(var(--t) + 120px); padding: 16px 18px; }
+.hud[data-hud='phone'] .stone-say { left: calc(var(--l) + 38px); right: calc(var(--r) + 82px); top: calc(var(--t) + 96px); width: auto; transform: none; animation: none; justify-items: start; text-align: left; padding: 10px 12px 12px;
+  background: linear-gradient(90deg, rgb(var(--ui-ink) / 0.78), rgb(var(--ui-ink) / 0.6) 70%, transparent); }
+.hud[data-hud='phone']:has(.stone-say) .news { visibility: hidden; }
+.hud[data-hud='phone'] .stone-say :is(p, b, b[data-wakes], p.stone-wakes) { font-size: 15px; line-height: 1.2; text-wrap: wrap; }
 .hud[data-hud='short'] .stone-say { top: calc(var(--t) + 30px); width: min(440px, calc(100vw - 420px)); padding: 6px 20px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .stone-say p { font-size: 16px; line-height: 1.25; } .hud:is([data-hud='phone'], [data-hud='short']) .stone-say b { font-size: 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .stone-say small { font-size: 14px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .waking h2 { font-size: 32px; } .hud:is([data-hud='phone'], [data-hud='short']) .waking p { font-size: 17px; } .hud:is([data-hud='phone'], [data-hud='short']) .waking :is(small, b) { font-size: 16px; }
