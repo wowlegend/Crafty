@@ -46,7 +46,7 @@ const SAVES = Object.entries(import.meta.glob('./*.json', { eager: true, import:
 /** Things that left the game: no bag and no chest shows one. */
 const GONE = ['crystals', 'wand', 'pickaxe', 'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh', 'Damage Scroll', 'Shield Scroll'];
 /** Quests that left it: one done and never claimed is paid as the save opens. */
-const GONE_QUESTS = ['builder', 'architect', 'world_builder', 'first_blood'];
+const GONE_QUESTS = ['builder', 'architect', 'world_builder', 'first_blood', 'miner'];
 
 /** The game as it would be saved this moment: every field a save has, the ones a later version adds among them. */
 const asSaved = (state = S()) => {
@@ -90,6 +90,17 @@ const theCut = ({ bag, quests, progression, ...rest }) => ({
     currentXP: progression.currentXP + 50, totalXP: progression.totalXP + 50, coins: progression.coins + 20,
   },
 });
+/** Miner made way for the caves' own quest: done and not claimed, it is paid. One still going is kept out of the way, after the rest. */
+const thirtyBlocks = ({ bag, quests, progression, ...rest }) => {
+  const miner = quests.quests.find((q) => q.id === 'miner'), others = quests.quests.filter((q) => q !== miner);
+  if (!miner.completed) return { ...rest, bag, progression, quests: { ...quests, quests: [...others, miner] } };
+  return {
+    ...rest,
+    bag: { ...bag, blocks: { ...bag.blocks, 'Iron Helmet': 1 } },
+    quests: { ...quests, quests: others, completedQuestIds: [...quests.completedQuestIds, 'miner'] },
+    progression: { ...progression, currentXP: progression.currentXP + 60, totalXP: progression.totalXP + 60, coins: progression.coins + 24 },
+  };
+};
 /** The dragon's fall was the win once. The treasure is now, and a world won before it has that still to come. */
 const dragonOf = (was, bossState = was.game.bossState) => ({ ...was, game: { ...was.game, bossState, gameWon: false } });
 /** The powers: what it had learned and the points it had to spend are runes, most of them to choose; the binding keeps its places, or gets its level's, and the beast is everyone's. */
@@ -104,11 +115,11 @@ const thePowers = ({ progression, ...rest }) => ({
 const CHANGED = {
   '2026-06-02-first-worlds': (was) => ({ ...was, bag: june(was.bag) }),
   // Won before the dragon's own fight was saved: it lies slain, and its return is counted from the night of this load.
-  '2026-08-03-dragon-slain': (was) => dragonOf(theCut(was), { health: 0, active: false, defeated: true, tier: 1, killNight: 3 }),
-  '2026-10-28-before-the-cut': theCut,
+  '2026-08-03-dragon-slain': (was) => dragonOf(thirtyBlocks(theCut(was)), { health: 0, active: false, defeated: true, tier: 1, killNight: 3 }),
+  '2026-10-28-before-the-cut': (was) => thirtyBlocks(theCut(was)),
   // A fault of that week woke the dragon this player had slain; it lies slain again.
   '2026-10-31-dragon-wiped': (was) => dragonOf(was, { health: 0, active: false, defeated: true, tier: 1, killNight: 4 }),
-  '2026-12-23-pup-and-glider': (was) => dragonOf(was),
+  '2026-12-23-pup-and-glider': (was) => dragonOf(thirtyBlocks(was)),
 };
 
 /** More of the game played: every part of a save moved on, so one the game stopped writing cannot come back as it was. */
@@ -120,7 +131,7 @@ const DAYS_LATER = {
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 7900, isDay: false, siege: liveSiege({ night: 7, wave: 2, felled: [0, 3] }, { isDay: false, nightCount: 7, worldSeed: 1 }), hearthLit: false, gameWon: true,
   reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
-  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0],
+  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'],
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
   cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 },
 };

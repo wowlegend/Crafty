@@ -12,7 +12,7 @@
 import { readPrologueEligible } from './prologueFlags.ts';
 import { savePosition } from './saveSchema.ts';
 import { seedClimate } from '../world/climate.ts';
-import { standRing } from '../world/ringSpot.ts';
+import { settleLand } from '../world/settleLand.ts';
 import { net } from '../net/role.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { AddNotification, GameState, GameStore } from '../store/gameState.ts';
@@ -229,7 +229,7 @@ export function forgetLoad(store: GameStore) {
   const { terrainWorker, qualityTier, qualityCeiling, renderDistancePin } = store.getState();
   store.setState({ ...store.getInitialState(), qualityTier, qualityCeiling, renderDistancePin, hearthLit: !readPrologueEligible() }, true);
   seedClimate(store.getState().worldSeed);
-  standRing(store.getState().ringAt);
+  settleLand(store.getState().ringAt, store.getState().cavesShut);
   if (!terrainWorker) return;
   store.setState({ _worldEditsPending: true });
   store.getState().setTerrainWorker(terrainWorker);
