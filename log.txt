@@ -1,0 +1,14 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (31 s played in 6 s) {"weapon":"Watchman's Pike"} {"steps":948,"swings":21,"casts":10,"dodges":4,"roars":2,"metres":176}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":64,"at":"9","left":16} {"steps":97,"metres":18}
+       108s put away for 1 minutes on open ground, and all stood as it was left
+STOP mine and forge (11 s played in 2 s) {} {"steps":339,"swings":1,"casts":1,"roars":1,"metres":65}
+::warning title=The robot stopped at "mine and forge" the first time (touch)::placing stone on open ground did nothing | {"at":[17.2,53,-4.1],"health":"240/240","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":1,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":333,"jumps":1,"metres":53}
+  ... works, 45 s: 1309 steps, {"at":[23.8,55.6,-8],"health":"245/245","alive":true,"level":4,"coins":64,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 72 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":4,"broken":4} {"steps":674,"metres":30}
+ok   powers (1358 s played in 30 s) {"casts":9,"lit":5,"blows":1,"grown":1,"greats":5,"burst":1} {"steps":4798,"casts":9,"metres":51}
+       1402s put away for 20 minutes in a fight, and all stood as it was left
+ok   watchtower (39 s played in 11 s) {"metres":29,"steps":61,"health":285} {"steps":1190,"swings":51,"casts":11,"dodges":7,"roars":1,"jumps":8,"metres":211}
+
+robot (touch): 7 of 7 legs, 25 min of play in 2.1 min, "mine and forge" at the second try
