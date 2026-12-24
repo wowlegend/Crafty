@@ -37,4 +37,17 @@ hills, and the fire was safest left alone.
 
 `scripts/play/playtest.mjs`, medians; level 7 with an iron sword (the shrine: level 6). `lowest` is the least health they had.
 
-@@TABLE@@
+| | before | after |
+|---|---|---|
+| best burst (every spell, then a heavy, Glass Fang) | 37 light blows at once; 84% of the Warden | one plate: 5 to 7% of a great one at once |
+| cave giant, a steady player | won in 5 s, never touched | 40 s, down to 89 and 73% |
+| cave giant, a new player | 4 s, never touched | 40 s, down to 6 and 23% |
+| Silt Warden, steady / new | 4 s, never touched | 77 s, down to 28% / 81 s, 12% |
+| the Gloam, steady / new | 6 s, down to 96% | 77 s, down to 29% / fell at 49 s, a third of the way |
+| a shrine, steady / new | 46 s, 38 of them empty, down to 93% | 42 s, down to 31% / 48 s, 49% |
+| Shadow Dragon, steady | not measured | won in 200 s with three flasks, down to 6% |
+| Shadow Dragon, new | won in 64 s, once in one | fell at 165 s with 31% of it left |
+| a roaming pack of three, level 5, only standing there | not measured | a third of all health in 6 s |
+
+One to three runs each, so a row is a size and not a decimal. After its row was measured the cave giant was given an eighth more health, and the Gloam an eighth
+less harm. Nights were not measured again. The bot drinks as a person does (`_bot.js` `drinkAt`), and knows no trick of any of them.
