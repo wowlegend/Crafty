@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [shots]
+        what: [passes, phone, laptop]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -113,15 +113,15 @@ jobs:
       - shell: bash --noprofile --norc {0}
         run: |
           mkdir -p ../vista-out; what=${{ matrix.what }}; [ $what = tear ] || sleep 45; uptime
-          places=field,open,jungle,lane
+          places=field,open,jungle,lane; less='no shadow on it,no fog,no light,no paint,painted grass,no grass,without trees,without land,without sky,without shadows,without water,without far land'
           case $what in
             tear) node scripts/vista/tree-check.mjs ../vista-out ;;
             small) node scripts/perf/card-parts.mjs --search '&grass=small' --screens phone --tiers med --places $places,night --rounds 3 --cases 'thick grass,its choosing,its marking,its drawing,its leaves' ;;
             packed) node scripts/vista/packed.mjs ../vista-out ;;
             passes) node scripts/perf/card-parts.mjs --by-pass --screens phone,laptop --tiers med,high --places field --rounds 3 ;;
             grass-night) node scripts/perf/card-parts.mjs --screens phone,laptop --tiers med --places night --rounds 3 --cases 'thick grass,no grass,its choosing,its marking,its drawing,its leaves' ;;
-            laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places $places,night --rounds 2 --cases 'all points,textures as they come,thick grass' ;;
-            phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places $places,night --rounds 3 --cases 'textures as they come,thick grass' ;;
+            laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,jungle,lane --rounds 3 --cases "$less" ;;
+            phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,jungle,lane,night --rounds 4 --cases "$less" ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
             shots) node scripts/perf/card-parts.mjs --search '&grass=small' --shots ../vista-out --cases 'thick grass' --screens phone --tiers med --places $places,night ;;
           esac
