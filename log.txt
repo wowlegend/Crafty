@@ -1,0 +1,6 @@
+ok   title (17 s played in 31 s) {} {"steps":509,"films":1}
+ok   first fight (34 s played in 30 s) {"weapon":"Bramble Blade","dug":0} {"steps":1030,"swings":23,"casts":10,"dodges":5,"roars":2,"jumps":1,"metres":172}
+ok   death (3 s played in 2 s) {"fellAt":[-2,19],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":96,"falls":1,"metres":3}
+       137s fell: {"at":[-2.4,51.3,19.3],"health":"0/220","alive":false,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 976): 3 of 3 legs, 1 min of play in 1.0 min
