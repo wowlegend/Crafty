@@ -1,0 +1,328 @@
+{
+ "area": "foes",
+ "hands": "touch",
+ "results": [
+  {
+   "id": "foes-bind",
+   "does": "a weak Husk is bound by holding Bind on it, follows and fights",
+   "proves": [
+    "foes-bind-pad-hold"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "9s fell: {\"at\":[10.5,53,10.5],\"health\":\"315/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.554,
+   "real": 10.002599999999976
+  },
+  {
+   "id": "foes-bind-says-full",
+   "does": "Bind with a full squad says so, and there is a way to let one go",
+   "proves": [
+    "foes-squad-let-go"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "13s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 6.1 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     ": Your squad is full, 2 of 2. Tap again to let one go",
+     "notice.tip.goal: Mend the great ring, a piece at a time, and end the Shadow Dragon’s dark. The compass shows the way.",
+     "mission.rift.heard: An island of stone and gold hangs in the sky near home. Step into the light under it."
+    ]
+   },
+   "game": 3.729,
+   "real": 6.183699999999982
+  },
+  {
+   "id": "foes-skill-slagrunner",
+   "does": "a slagrunner in the squad goes at who is near and runs through both and leaves them burning",
+   "proves": [
+    "foes-slagrunner-skill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "17s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"250/250\",\"alive\":false,\"level\":4,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 3.003,
+   "real": 4.302
+  },
+  {
+   "id": "foes-skill-jackalumen",
+   "does": "a jackalumen in the squad goes at who is near and strikes one after the other in one leap",
+   "proves": [
+    "foes-jackalumen-skill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "20s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3.4 m\",\"zombie 3.7 m\"],\"panel\":[]}"
+   ],
+   "game": 0.924,
+   "real": 2.3316999999999823
+  },
+  {
+   "id": "foes-creature-at-home",
+   "does": "a wild creature struck near the fire by day fights back and does not walk off to be cut down",
+   "proves": [
+    "foes-mix-calm-turns-creature"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "21s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3.1 m\",\"zombie 3.7 m\"],\"panel\":[]}"
+   ],
+   "game": 3.003,
+   "real": 4.4615
+  },
+  {
+   "id": "foes-pup-howl",
+   "does": "a grown pup howls lightning down on those round it",
+   "proves": [
+    "foes-pup-howl"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "24s fell: {\"at\":[2.4,52.9,3.9],\"health\":\"404/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"frostkit 0.8 m\"],\"panel\":[]}"
+   ],
+   "game": 0.858,
+   "real": 2.6138000000000177
+  },
+  {
+   "id": "foes-lair-early",
+   "does": "the lair says something to who comes there too early",
+   "proves": [
+    "foes-dragon-too-early"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "25s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.1 m\",\"zombie 5.3 m\",\"zombie 5.3 m\",\"zombie 5.9 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     "notice.dragonSleeps: The dragon is fast asleep. Come back at level 5, and it will wake!",
+     "notice.achievementUnlocked: New feat: Rising Star",
+     "notice.achievementUnlocked: New feat: Shining Star",
+     "notice.achievementUnlocked: New feat: Soulbound"
+    ]
+   },
+   "game": 10.758,
+   "real": 18.893599999999978
+  },
+  {
+   "id": "foes-dragon-great-rune",
+   "does": "the great rune the hero wears comes against the dragon alone as well",
+   "proves": [
+    "powers-cata-dragon",
+    "powers-who-dragon-runes"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "36s fell: {\"at\":[711,42.2,711],\"health\":\"250/250\",\"alive\":false,\"level\":4,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 7.557,
+   "real": 17.422599999999978
+  },
+  {
+   "id": "foes-relight",
+   "does": "with a Husk at the hero the press beside a fire that is out says why it stays out, and lights it once the Husk is gone",
+   "proves": [
+    "foes-mix-fire-pup-talk"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "43s fell: {\"at\":[710.3,42.2,709.7],\"health\":\"384/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 7.5 m\"],\"panel\":[]}"
+   ],
+   "game": 8.547,
+   "real": 16.874599999999976
+  },
+  {
+   "id": "foes-captain-by-ally",
+   "does": "the night's captain, struck by the hero and felled by the hero's own creature, pays its XP and its relic, and the sun rises",
+   "proves": [
+    "foes-kill-relic-ally",
+    "foes-mix-captain-by-ally"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "no captain came with the last wave"
+   ],
+   "notes": [],
+   "game": 14.322,
+   "real": 33.551100000000034,
+   "first": [
+    "no captain came with the last wave"
+   ]
+  },
+  {
+   "id": "foes-first-day-waits",
+   "does": "the first day waits for a player who takes their time: no night falls on a Hearth never lit, and once it burns the day goes on",
+   "proves": [
+    "foes-mix-first-night-first-fight"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": true,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 22.77,
+   "real": 20.34270000000001
+  },
+  {
+   "id": "foes-dusk-at-the-dragon",
+   "does": "night falls on a fight with the dragon: it fights on with the wounds it has, and the night's monsters come as on any night",
+   "proves": [
+    "foes-mix-siege-dragon"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "37s fell: {\"at\":[2.7,52.2,10.3],\"health\":\"190/190\",\"alive\":false,\"level\":1,\"coins\":3,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"zombie 8.5 m\",\"zombie 10.2 m\",\"zombie 16.4 m\",\"emberhusk 17.8 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "came": 7
+   },
+   "game": 25.311,
+   "real": 19.725300000000047
+  },
+  {
+   "id": "foes-night-at-sea",
+   "does": "a night out at sea sends nobody after the ship: nobody is put on the sea bed under the ship, and its monsters come once the hero is ashore",
+   "proves": [
+    "foes-mix-siege-sea",
+    "world-mix-night-at-sea"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "62s fell: {\"at\":[715.7,42.2,714.6],\"health\":\"393/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"skitterling 1 m\",\"skitterling 1.4 m\",\"zombie 2.5 m\",\"zombie 3.1 m\"],\"panel\":[]}"
+   ],
+   "game": 18.612,
+   "real": 22.201099999999975
+  },
+  {
+   "id": "foes-hold-at-night",
+   "does": "a shrine fought for in the middle of a night, with the night's own monsters in the ring as well, lights when its keeper falls, and its own go",
+   "proves": [
+    "foes-mix-hold-at-night",
+    "foes-mix-hold-lit-marchers"
+   ],
+   "limit": 330,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "81s fell: {\"at\":[131.5,48,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 14 m\",\"zombie 14.8 m\",\"zombie 15.6 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "both": 5
+   },
+   "game": 118.569,
+   "real": 69.73419999999996
+  },
+  {
+   "id": "foes-lantern-lures",
+   "does": "a lantern holds those who go for the fire for some twenty seconds, and then they go on to it: it buys the Hearth time and no more",
+   "proves": [
+    "foes-mix-lantern-mid-siege",
+    "foes-night-lantern-draws"
+   ],
+   "limit": 290,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ODD",
+   "bad": [],
+   "notes": [],
+   "game": 35.211,
+   "real": 40.83540000000002,
+   "first": [
+    "nobody goes for the fire of a night that 57.6 m from it has the hero"
+   ]
+  },
+  {
+   "id": "foes-legend-walks",
+   "does": "whoever waits out in an element's lands by night, as the Guide says, sees its legendary come by, calm, and is told",
+   "proves": [
+    "foes-mix-guide-legend-night"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "46s fell: {\"at\":[-57.5,53.9,-3.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "it": "thunderstilt",
+    "said": [
+     "notice.legend: Thunderstilt walks near. Follow the paw on your compass"
+    ]
+   },
+   "game": 41.811,
+   "real": 10.90979999999993
+  }
+ ]
+}
