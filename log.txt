@@ -1,0 +1,20 @@
+ok   title (6 s played in 9 s) {} {"steps":172,"films":1}
+ok   first fight (33 s played in 17 s) {"weapon":"Mason's Maul","dug":0} {"steps":986,"swings":22,"casts":9,"dodges":4,"roars":1,"metres":176}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (88 s played in 14 s) {"level":3,"coins":62,"at":"13","left":15} {"steps":847,"jumps":5,"metres":101}
+       125s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":306,"metres":32}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  ... powers, 45 s: 7837 steps, {"at":[3,52.9,3.2],"health":"191/225","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 1.2 m","zombie 4.4 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1368 s played in 55 s) {"casts":2,"lit":2,"blows":0,"grown":1,"greats":1,"burst":1,"felled":1} {"steps":5088,"casts":2,"metres":36}
+       1532s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 395 files, and 7 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /assets/place.worker-CZIxE_-s.js, /assets/seek.worker-C4Rj1aBq.js, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-DHVPYsxw.js
+STOP the game never asked again for /assets/seek.worker-C4Rj1aBq.js
+
+robot (phone, dice 1476): 5 of 5 legs, 25 min of play in 1.7 min
