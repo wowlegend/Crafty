@@ -110,6 +110,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     kick: makeKick(),
     /** The beast's camera: how far it is drawn back, and which way the player looked as the roar began. */
     formCam: { active: false, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 } as TransformCam,
+    /** How far out the beast's camera stands this frame, 0 in the player's own eyes to 1. */
+    boom: 0,
     follow: new Follow(),
     /** The old shake's size as last seen: what it rose by is a new one. */
     quake: 0,

@@ -11,7 +11,7 @@ import { attemptBoot } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.ts';
 import { reloadPage } from '../game/pageReload.ts';
 import { lineAnswers, orOpenAgain } from '../utils/openAgain.ts';
-import { NoCard } from './NoCard.tsx';
+import { NoCard, OrNoCard } from './NoCard.tsx';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads. With no card to draw it nothing of the world is
 // mounted, and in its place the page says what would help.
@@ -45,5 +45,5 @@ export function GameScene(props: ComponentProps<Scene>) {
     return () => { mounted = false; };
   }, []);
   if (loaded?.error) throw loaded.error;
-  return loaded?.Scene ? createElement(loaded.Scene, props) : null;
+  return loaded?.Scene ? createElement(OrNoCard, null, createElement(loaded.Scene, props)) : null;
 }

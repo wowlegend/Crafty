@@ -12,6 +12,7 @@ import { resetStance } from './stanceState.js';
 import { chunkOf } from '../world/chunkLayout.js';
 import { nearestLit, type Light } from './lights.ts';
 import { SHRINE_RISE_M } from './frontier.ts';
+import type { FloorAt } from './mobFloor.ts';
 
 /** The ground under a column (Terrain.jsx getMobGroundLevel): null while nothing there answers. */
 type Probe = (x: number, z: number) => number | null | undefined;
@@ -248,8 +249,8 @@ export function besideLightGround(probe: Probe, light: Anchor): Point | null {
   const cx = Math.floor(light.x);
   const cz = Math.floor(light.z);
   const own = probe(cx, cz);
-  if (!answers(own)) return null;
-  const floor = answers(light.y, -Infinity) ? light.y : own;
+  if (own !== Infinity && !answers(own)) return null; // Infinity: a wall, and in (riseGround)
+  const floor = answers(light.y, -Infinity) ? light.y : own!;
   let best: (Point & { off: number }) | null = null;
   for (const [dx, dz] of BESIDE) {
     const y = probe(cx + dx, cz + dz);
@@ -258,6 +259,22 @@ export function besideLightGround(probe: Probe, light: Anchor): Point | null {
     if (!best || off < best.off) best = { x: cx + dx + 0.5, z: cz + dz + 0.5, y, off };
   }
   return best && { x: best.x, z: best.z, y: best.y };
+}
+
+/** The room a body needs over the floor it rises on: spawnTargetY stands its middle this far up, and half of it is over that. */
+const RISE_ROOM_M = SPAWN_EYE_OFFSET + BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
+
+/**
+ * The probe a rise at `anchor` reads its ground from: the floors its light stands on. A column's top is another place under the Ember Rift's
+ * island (46 m up on it, for a shrine that stands there), in a cave or under a roof. Where no column beside the light has room for the body
+ * on that floor, the tops.
+ *   top, floor  the ground index's (the store's getMobGroundLevel and getMobFloor)
+ */
+export function riseGround(anchor: Anchor | null | undefined, top: Probe | null | undefined, floor: FloorAt | null | undefined): Probe | null | undefined {
+  if (!top || !floor || anchor?.y === undefined) return top;
+  const feet = anchor.y + 0.5; // smooth ground runs up to half a cell over its block
+  const beside: Probe = (x, z) => floor(x, z, feet, RISE_ROOM_M);
+  return besideLightGround(beside, anchor) ? beside : top;
 }
 
 /** The spawn's ground and where it stands, { x, z, y }: the origin corner's (spawnCornerGround) with no anchor, else

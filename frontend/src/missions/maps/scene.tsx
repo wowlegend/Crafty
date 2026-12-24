@@ -17,6 +17,9 @@ import { ShipBody } from '../../ship/ShipBody.jsx';
 import { look as shipLook } from '../../ship/ship.ts';
 import { missionRuns } from '../live.js';
 import { Worn } from '../pieces.tsx';
+import { MouthRock } from '../MouthRock.tsx';
+import { wayIntoSkull } from '../wayIn.ts';
+import { surfaceBlockUnderfoot } from '../../world/climate.ts';
 import { GlowLamp } from '../props.jsx';
 import { DIGS, HOARDS, BLOWS, joined, sanitize } from './rules.ts';
 import { FLIGHT_S, SHIP_HIT_M } from './helm.ts';
@@ -80,9 +83,14 @@ function Eye({ at, lit, both }: { at: Stand; lit: boolean; both: boolean }) {
 }
 
 function Cave({ at, open, taken }: { at: Places; open: boolean; taken: boolean }) {
-  const m = at.caveMiddle;
+  const m = at.caveMiddle, { x, z, yaw } = at.skull;
+  const way = useMemo(() => {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return wayIntoSkull((u, v) => surfaceBlockUnderfoot(x + u * c + v * s, z - u * s + v * c).groundY - SEA_LEVEL);
+  }, [x, z, yaw]);
   return (
     <>
+      <MouthRock way={way} position={[x, SEA_LEVEL, z]} yaw={yaw} />
       <At at={{ ...m, yaw: at.skull.yaw }} m={70}>
         <GlowLamp at={[-5.6, 0, -3.6]} lamp={9} />
         <GlowLamp at={[5.8, 0, -3]} lamp={9} />

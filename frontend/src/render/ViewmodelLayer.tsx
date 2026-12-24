@@ -13,6 +13,7 @@ import { getViewmodel, mirrorSkyLight, mirrorPointLights, easeKeyVisibility, HAN
 import { worldPointLights } from './lightPool.tsx';
 import { skyFrameRef, lightningFlashRef } from './mood.ts';
 import { heldSky } from './heldLook.ts';
+import { eyeLight } from '../world/caves/eyeLight.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { worldDelta } from '../game/worldClock.ts';
 
@@ -57,9 +58,10 @@ export function ViewmodelLayer({ children }: { children: ReactNode }) {
     }
     shade.visibility = easeKeyVisibility(shade.visibility, shade.open, dt);
     mirrorSkyLight(f, q, vm.rig, shade.visibility, lightningFlashRef.current);
+    vm.rig.ambient.intensity *= eyeLight.open; vm.rig.key.intensity *= eyeLight.open; // the sky's own light does it itself (skyLightNode.ts)
     mirrorPointLights(worldPointLights(), cam, vm.rig.points);
     vm.rig.hemi.userData.toWorld.makeRotationFromQuaternion(q);
-    sky.paint(f, SKY_ROWS); // a friend's weapons and the fallback renderer mirror it
+    sky.paint(f, SKY_ROWS, eyeLight.open); // a friend's weapons and the fallback renderer mirror it
     vm.scene.environmentRotation.setFromQuaternion(q.invert());
   });
   return createPortal(children, vm.hands);
