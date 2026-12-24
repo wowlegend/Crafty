@@ -3,6 +3,7 @@
 // Touch the ground and they drift back. The wind stays after: a place to take off from.
 import { me } from '../../net/players.ts';
 import { travelPose } from '../../travel/travel.ts';
+import { hasPower } from '../../travel/powers.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import type { Point } from '../../types/place.ts';
@@ -47,7 +48,7 @@ export function makeSleeper({ found, ask, last, away, say, sound, once, later }:
       const now = worldNow(), p = me(), mouth = { ...fromStatue(s, MOUTH), y: s.y + MOUTH.up }, breath = Math.floor(now / AIR.breath);
       if (d < SNORE_M && breath !== snored) { snored = breath; sound('stoneSnore', mouth, 1, 45); }
       if (found(s.key) >= OPEN) return;
-      if (d < HEAR_M && once(`${s.key} heard`)) say(useGameStore.getState().travelGear?.glider ? 'secret.head.breath' : 'secret.head.kite');
+      if (d < HEAR_M && once(`${s.key} heard`)) say(hasPower('glider') ? 'secret.head.breath' : 'secret.head.kite');
       if (d > SNORE_M + 20) { if (whose === s.key) { caught.clear(); whose = ''; was = null; } return; }
       const flying = travelPose.mode === 'glide';
       if (flying) flew = now;
