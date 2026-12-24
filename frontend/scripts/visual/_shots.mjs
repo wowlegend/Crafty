@@ -345,33 +345,32 @@ const rounding = ({ S, ms }) => {
 
 /** A newcomer's first steps, seen from behind them: up the lane, through the gate, and to the fire, where they stop and look up at the broken mountain. */
 const climb = async ({ S, store, use, clock }) => {
-  const [{ setIntent }, { mobsQuery, ecs }, { setView }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts'].map(use));
+  const [{ setStick }, { mobsQuery, ecs }, { setView }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts'].map(use));
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
   store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 1 });
-  setView('behind'); window.__craftySkyAtOnce = true;
+  setView('behind');
   const cam = S().gameCamera, [x, z] = [8, 35];
   S().playerRigidBodyRef.current.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.6, z }, true);
   cam.rotation.order = 'YXZ'; cam.rotation.set(0.02, 0.36, 0);
-  window.__climb = { setIntent, way: [[4.5, 28.5], [0, 23], [-2.6, 18.5], [-2.4, 13], [-1, 8], [1.4, 2.2]], n: 0, ms: 0 };
+  window.__climb = { setStick, way: [[5, 30], [2.7, 25], [2, 20.4], [1.1, 16.6], [0.5, 12.6], [0.5, 8], [1.2, 1.8]], n: 0, ms: 0 };
   for (let i = 0; i < 30; i++) await clock.step(33);
 };
 const climbing = ({ S, ms }) => {
   const C = window.__climb, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - C.ms) / 1000, at = s.playerRigidBodyRef.current.translation(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   C.ms = ms;
-  while (C.n < C.way.length && Math.hypot(C.way[C.n][0] - at.x, C.way[C.n][1] - at.z) < 0.9) C.n++;
-  const on = C.way[C.n], yaw = on ? Math.atan2(at.x - on[0], at.z - on[1]) : 0.29, k = Math.min(1, dt * 2.2);
+  while (C.n < C.way.length && (Math.hypot(C.way[C.n][0] - at.x, C.way[C.n][1] - at.z) < 1.3 || at.z < C.way[C.n][1])) C.n++; // the way leads north all along: what lies behind is passed
+  const on = C.way[C.n], yaw = on ? Math.atan2(at.x - on[0], at.z - on[1]) : 0.2, k = Math.min(1, dt * (on ? 4.5 : 1.4));
   cam.rotation.y += wrap(yaw - cam.rotation.y) * k;
   cam.rotation.x += ((on ? 0.05 : 0.17) - cam.rotation.x) * k * 0.6;
-  C.setIntent('moveF', !!on && ms > 900);
+  C.setStick(0, on && ms > 700 ? 0.68 : 0); // a walk
 };
 /** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs. */
 const crown = async ({ use }) => {
-  window.__craftySkyAtOnce = true;
   const { crownLive } = await use('/src/world/crown.ts');
   window.__crown = 0;
   Object.defineProperty(crownLive, 'mended', { get: () => window.__crown, set() {} }); // the ring at the fire is whole in no world this young
 };
-const crowning = ({ t, L }) => { L.clearHostiles({ radius: 400 }); window.__crown = Math.min(1, Math.max(0, (t - 0.1) / 0.68)); };
+const crowning = ({ t, L }) => { L.clearHostiles({ radius: 400 }); window.__crown = Math.min(1, Math.max(0, (t - 0.08) / 0.55)); };
 
 export const SHOTS = {
   climb: { size: [1280, 720], at: 0.09, weather: 'fair', seconds: 13, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
