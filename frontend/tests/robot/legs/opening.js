@@ -1,5 +1,6 @@
 // The first minutes: the title, the first fight (night/firstFight.js), Old Pike's first errand, the Forge and the first night.
 import { byId } from '../page/hands.js';
+import { HEARTH_BRAZIER } from '../../../src/world/homeAnchor.js';
 import { WATCHTOWER } from '../../../src/world/hubLayout.js';
 
 export const HEARTH = { x: 2.4, z: 2.4 };
@@ -150,7 +151,12 @@ export const nightAtHearth = (name, want) => ({
       await p.fight({ home: HEARTH, m: 24, limit: 700, done: () => { low = Math.min(low, S().hearthFlame ?? 1); return S().isDay; } });
       if (!S().isDay) p.fail('no dawn came in 700 s');
       await p.seconds(2);
-      if (!S().questSpine.done && low <= 0 && ++lost < 3) { p.log(`the fire went out in night ${S().nightCount}`); left += 1; }
+      if (!S().questSpine.done && low <= 0 && ++lost < 3) {
+        p.log(`the fire went out in night ${S().nightCount}`); left += 1;
+        // It stays out until somebody lights it, and no night is held without it.
+        await p.walk(HEARTH_BRAZIER, { within: 2.6, limit: 90, what: 'the brazier' });
+        await p.press(() => S().hearthFlame > 0, 'lighting the fire again');
+      }
     }
     if (!S().questSpine.done) p.fail(`dawn came and the ${want} errand is not met; the fire went out in ${lost} nights`);
     await p.talkTo(want === 'dawn' ? 'healer' : 'merchant', () => !S().questSpine.accepted, 'handing it in');
