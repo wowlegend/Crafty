@@ -553,7 +553,8 @@ export class PlayerFight {
     const { me } = this;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
       const dx = e.position.x - me.x, dz = e.position.z - me.z;
-      if (e.health > 0 && isHostile(e) && Math.hypot(dx, dz) < NEAR_M && Math.abs(e.position.y - me.y) < 4 && Math.abs(wrap(Math.atan2(dx, dz) - this.look)) < 0.8 && (this.books?.sees?.(e, me) ?? true)) return true;
+      const d = Math.hypot(dx, dz), wide = d > 4.5 ? 0.8 : this.behind ? 1.4 : 1; // from over the shoulder, one at the hero's feet stands well off the way the eye looks
+      if (d < NEAR_M && e.health > 0 && isHostile(e) && Math.abs(e.position.y - me.y) < 4 && Math.abs(wrap(Math.atan2(dx, dz) - this.look)) < wide && (this.books?.sees?.(e, me) ?? true)) return true;
     }
     return false;
   }
