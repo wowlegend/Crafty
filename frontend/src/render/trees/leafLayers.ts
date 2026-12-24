@@ -106,7 +106,7 @@ export async function fetchLeafLayers(at = '/foliage/') {
   const read = async (name: string) => {
     for (let tries = 0; ; tries++) {
       try {
-        const reply = await fetch(`${at}${name}.webp`);
+        const reply = await fetch(`${at}${name}.avif`);
         if (!reply.ok) throw new Error(`${name}: ${reply.status}`);
         const picture = await createImageBitmap(await reply.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), { width, height } = picture;
         const board = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
