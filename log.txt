@@ -1,0 +1,9 @@
+ok   title (21 s played in 16 s) {} {"steps":645}
+ok   first fight (35 s played in 15 s) {"weapon":"Wood Axe","dug":0} {"steps":1067,"swings":22,"casts":13,"dodges":6,"roars":1,"jumps":4,"metres":166}
+  ... anything goes, 45 s: 5789 steps, {"at":[-29.7,48,-138.4],"health":"210/210","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["skitterling 1.5 m","skitterling 1.9 m"],"panel":[]}
+ok   anything goes (247 s played in 76 s) {"where":"home","acts":358,"buttons":27,"panels":"Forge Powers Inventory","falls":1} {"steps":7495,"falls":1,"metres":1365}
+       82s presses anything at home
+       300s fell: {"at":[-18.2,46.3,-137.7],"health":"0/210","alive":false,"level":3,"coins":59,"day":false,"night":1,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["zombie 0.6 m","zombie 1.4 m","zombie 2.8 m","zombie 3 m"],"panel":[]}
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 838): 4 of 4 legs, 5 min of play in 2.0 min

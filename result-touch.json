@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 838,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.285,
+   "real": 15.78,
+   "did": {
+    "steps": 645
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 35.211,
+   "real": 15.172700000000011,
+   "did": {
+    "steps": 1067,
+    "swings": 22,
+    "casts": 13,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 166
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 358,
+    "buttons": 27,
+    "panels": "Forge Powers Inventory",
+    "falls": 1
+   },
+   "game": 247.335,
+   "real": 75.73509999999997,
+   "did": {
+    "steps": 7495,
+    "falls": 1,
+    "metres": 1365
+   },
+   "said": [
+    "82s presses anything at home",
+    "300s fell: {\"at\":[-18.2,46.3,-137.7],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":59,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"rift\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[\"zombie 0.6 m\",\"zombie 1.4 m\",\"zombie 2.8 m\",\"zombie 3 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 11.082,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
