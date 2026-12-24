@@ -17,6 +17,8 @@ export const DEFAULT_ARCHETYPE: Archetype = Object.freeze({ aggroRange: 20, leas
 export const ARCHETYPES: Readonly<Record<string, Partial<Archetype>>> = Object.freeze({
   // It will not lose you, and it reaches further.
   moss_brute: Object.freeze({ leashMult: 4.0, meleeRange: 3.2, verticalReach: 3.2 }),
+  // Its hall is all it minds (missions/caves/caves.ts).
+  oreheart: Object.freeze({ aggroRange: 24, leashMult: 1.6, meleeRange: 3.4, verticalReach: 3.4 }),
   // It gives up if you break away.
   skitterling: Object.freeze({ aggroRange: 16, leashMult: 1.15, meleeRange: 1.8 }),
   // It finds you from a long way off.

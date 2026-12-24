@@ -20,7 +20,7 @@ interface Placed { mesh: THREE.InstancedMesh; hit: THREE.InstancedBufferAttribut
 export default function OreField() {
   const material = useMemo(() => createOreMaterial(), []);
   const placed = useMemo(() => KINDS.map((kind): Placed => {
-    const geometry = oreShape(kind).clone(), hit = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 2), 2).setUsage(THREE.DynamicDrawUsage);
+    const geometry = oreShape(kind).clone(), hit = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 2), 2);
     geometry.setAttribute('iHit', hit);
     const mesh = new THREE.InstancedMesh(geometry, material, MOST);
     mesh.name = `ore-${kind}`;

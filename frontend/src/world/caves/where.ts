@@ -43,6 +43,8 @@ const HOME: readonly { from: number; to: number; tier: number }[] = [{ from: 84,
 const HOME_APART = Math.PI / 2.6;
 /** The rock kept over a roof, and the ground that is too near the sea to open a cave in. */
 const COVER = 2.4, DRY_Y = 34;
+/** And over the two rooms, so that their roofs are rock and not the soil. */
+const ROOM_COVER = 4.6;
 /** Points of a cave's line are this far apart. */
 const STEP = 3;
 
@@ -109,11 +111,11 @@ function line(land: Land, x: number, z: number, a: number, { bend, bend2, long, 
   if (rise < 2.2 || before > 0.8 || before < -6) return null;
   const nodes: Node[] = [{ x: x - Math.cos(a) * 5, y: Math.min(ground, land.height(x - Math.cos(a) * 5, z - Math.sin(a) * 5)) + 0.1, z: z - Math.sin(a) * 5, w: 4.2, h: OPEN }];
   let px = x, pz = z, y = ground - 0.5, way = a, roof = -1;
-  const put = (w: number, h: number, down: number): boolean => {
+  const put = (w: number, h: number, down: number, cover = COVER): boolean => {
     const over = Math.min(land.height(px, pz), land.height(px + Math.sin(way) * w, pz - Math.cos(way) * w), land.height(px - Math.sin(way) * w, pz + Math.cos(way) * w));
     if (roof < 0 && over - (y + h) >= COVER - 0.8) roof = nodes.length;
     // Under the roof it goes down as steeply as it takes to keep rock over it, up to what feet still walk.
-    if (roof >= 0) y = Math.min(y, over - h - COVER);
+    if (roof >= 0) y = Math.min(y, over - h - cover);
     const last = nodes[nodes.length - 1];
     if (roof >= 0 && last.y - y > STEP * 0.62) return false;
     nodes.push({ x: px, y, z: pz, w, h: roof < 0 ? OPEN : h });
@@ -126,11 +128,11 @@ function line(land: Land, x: number, z: number, a: number, { bend, bend2, long, 
   if (roof < 0) return null;
   for (let i = 0; i < 3 + long; i++) { way += bend / (3 + long); if (!put(passage, high, 0.34)) return null; }
   // The gallery.
-  for (const w of [4.6, 6, 4.8]) if (!put(w * wide, 6.2, 0.12)) return null;
+  for (const w of [4.6, 6, 4.8]) if (!put(w * wide, 6.2, 0.12, ROOM_COVER)) return null;
   const gallery = nodes.length - 2;
   for (let i = 0; i < 4 + long; i++) { way += bend2 / (4 + long); if (!put(passage, high, 0.34)) return null; }
   // The hall, wide enough to fight in.
-  for (const w of [0.62, 0.95, 1, 0.8]) if (!put(w * hall, w * 9.5, 0.03)) return null;
+  for (const w of [0.62, 0.95, 1, 0.8]) if (!put(w * hall, w * 9.5, 0.03, ROOM_COVER)) return null;
   const hallAt = nodes.length - 2;
   return { nodes, roof, gallery, hallAt, steep: rise };
 }

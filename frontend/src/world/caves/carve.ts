@@ -65,7 +65,8 @@ export function carveCaves(blocks: Uint8Array, cx: number, cz: number, caves: re
         if (y > top) continue;
         if (d >= 0) blocks[i] = 0;
         else if (d > -SHELL) {
-          if (blocks[i] === 0) blocks[i] = STONE;
+          // Rock all round, but for the soil the hill wears.
+          if (blocks[i] !== WATER && (blocks[i] === 0 || y < top - 3)) blocks[i] = STONE;
           if (d > -1.4 && blocks[i] !== WATER) { const vein = oreHere(cave.veins, x0 + x + 0.5, y + 0.5, z0 + z + 0.5); if (vein) { blocks[i] = ORE_ID[vein.ore]; ores.push(vein.heart ? i + RICH : i); } }
         }
       }
