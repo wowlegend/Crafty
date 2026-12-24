@@ -7,7 +7,7 @@ import { again, dropBodies, fling, isLoose } from './bodies.ts';
 import { awake, awakeMs, build, wears, woken } from './build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from './caster.ts';
 import { dropCarry } from './carry.ts';
-import { breakIt, grow, lightUp, mayHold, nearest, world } from './deeds.ts';
+import { breakIt, grow, lightUp, mayHold, melt, nearest, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
 import { FAMILIES, PLACES, familyOf, placeOf, runeOf, type Family, type Place, type Rune } from './runes.ts';
@@ -69,6 +69,7 @@ export function down(b: Blow): boolean {
 /** It meets `e`, before the wound. */
 export function meets(e: Mob, way: Way, b = now_) {
   if (!b) return;
+  if (!b.heavy && bladeHolds() === 'fire') melt(e);
   // Before the break, so a rune can still see what it held.
   if (b.heavy) each('meets', (f, n) => f(e, way, b, false, n));
   if (!b.heavy || !breakIt(e, { ...way, y: 0.12 })) return;

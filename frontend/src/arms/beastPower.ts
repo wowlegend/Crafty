@@ -19,6 +19,7 @@ import { slideMob } from '../game/mobSlide.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { sparkFor } from '../game/mobHitFx.ts';
+import { lay } from '../powers/stage.ts';
 import { reached, dragonOnLine, lightning, show } from './armsWorld.ts';
 import { hurtDragon, stagger } from './strike.ts';
 
@@ -138,8 +139,8 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
         const met = mine.hit.has(e.id);
         if (form === 'fire' && !met) {
           mine.hit.add(e.id);
+          GameMethods.burnMob?.(e);
           hurt(e, dealt * power.mult, power.spark, { away: { x: p.x - mine.dx * 2, z: p.z - mine.dz * 2 }, shove: 1.6, toss: 0.7, staggerMs: 500 });
-          if (e.health > 0) GameMethods.burnMob?.(e.id, 4, Math.max(4, Math.round(dealt * 0.2)));
         } else if (form === 'ice') {
           if (!met) { mine.hit.add(e.id); hurt(e, dealt * power.mult, power.spark, { staggerMs: 900 }); }
           slideMob(e, mine.dx, mine.dz, 2.2, worldNow(), met ? 0 : 0.4); // carried along on its horns
@@ -149,7 +150,9 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
       missionToo(mine, p, false);
       if (form === 'fire' && age >= mine.next) {
         mine.next = age + 110;
-        requestZone({ x: p.x, y: p.y - 0.9, z: p.z });
+        const under = { x: p.x, y: p.y - 0.75, z: p.z };
+        requestZone(under); // the grass burns black
+        lay('fire', under, 1.5, 4200, 'player');
         const { color } = sparkFor('fireball', true);
         s.triggerGPUSparks?.(new THREE.Vector3(p.x, p.y, p.z), color, 26, 'fireball', _look.set(-mine.dx, 0.4, -mine.dz));
       }

@@ -14,7 +14,7 @@ import { reached, dragonOnLine } from '../arms/armsWorld.ts';
 import { hurtDragon } from '../arms/strike.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { burning, charged, touch, wet, type By, type Way, type World } from './states.ts';
-import { isMighty } from './elements.ts';
+import { isMighty } from '../game/eliteRank.ts';
 import { show } from './stage.ts';
 
 const HANG_M = 1.5;

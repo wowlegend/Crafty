@@ -432,6 +432,36 @@ describe('what stands in a spell\'s way', () => {
   });
 });
 
+it.each([['a fireball', 30], ['the stream', 900]])('%s on a frozen monster leaves water, though flames lick at it, and lightning runs through that to the next', (_name, ms) => {
+  const e = mob('zombie', 0, -5), other = mob('zombie', 6, -6);
+  look(0, 1, -5);
+  for (let i = 0; i < 2; i++) lightUp(e, 'frost');
+  expect(iced(e, worldNow()), 'SETUP: it froze').toBe(true);
+  press(FIRE); run(ms); release(FIRE);
+  run(1500);
+  expect([iced(e, worldNow()), burning(e, worldNow()), e.wetUntil > worldNow()]).toEqual([false, false, true]);
+  lightUp(other, 'water');
+  const { health } = other;
+  look(0, 1, -5);
+  press(STORM); release(STORM);
+  run(600);
+  expect(health - other.health).toBeGreaterThan(30);
+});
+
+it('the comet\'s dash sets them alight as any fire of the powers does, and the ground behind it', async () => {
+  const { startBeastPower, stepBeastPower, resetBeastPower } = await import('../../src/arms/beastPower.ts');
+  const { patches } = await import('../../src/powers/stage.ts');
+  const e = mob('zombie', 0, -1.5);
+  look(0, 1, -5);
+  useGameStore.setState({ beastFormActive: true, activeBeastForm: 'fire' });
+  startBeastPower('fire', 40, h.camera);
+  run(16);
+  stepBeastPower(0.016, h.camera);
+  expect(burning(e, worldNow())).toBe(true);
+  expect(patches.some((p) => p.el === 'fire' && p.by === 'player')).toBe(true);
+  resetBeastPower();
+});
+
 it('Mantle and Idol are put up before anybody has come, and frost and storm still carry the player where nobody is', () => {
   look(0, 1.6, -40);
   const comes = (rune, n) => { wear(rune); useGameStore.setState({ mana: 100 }); press(n); run(500); const { el, own } = held; release(n); run(500); act(() => GameMethods.powers.releaseAll()); return el && !own; };

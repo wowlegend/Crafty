@@ -19,7 +19,7 @@ import { woken } from './build.ts';
 import { goesOff, sound } from './weight.ts';
 import { later, lay, middle, show, stage } from './stage.ts';
 import { met } from './met.ts';
-import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
+import { burst, iced, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
 
 const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: ['player', 'player-dot'], ally: ['ally', 'ally'], friend: ['friend', 'friend'], world: ['hazard', 'hazard'] };
 
@@ -78,6 +78,7 @@ export const world: World = {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;
     if (h.el && h.by === 'player') damage *= mindOf(useGameStore.getState());
+    if (h.el === 'fire') melt(e, h.by);
     const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow, h.quiet); // a crust answers any blow
     if (hurt && !h.quiet) lands(h.by);
     if (!hurt || e.dyingUntil && !h.from) return;
@@ -134,6 +135,8 @@ export const world: World = {
   },
 };
 
+/** Fire melts what is frozen before its blow lands: the blow would shatter the ice, and leave no water. */
+export function melt(e: Mob, by: By = 'player') { if (iced(e, worldNow())) lightUp(e, 'fire', by); }
 /** An element touches it: nothing for what the rules leave alone. */
 export const lightUp = (e: Mob, el: Element, by: By = 'player', amount = 1) => (mayHold(e) && !e.dyingUntil ? touch(e, el, world, by, amount) : null);
 /** A light blow landed on it. */

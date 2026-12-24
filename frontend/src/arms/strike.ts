@@ -96,7 +96,7 @@ function artOnHit(s: Strike, e: Mob, damage: number, big: boolean) {
     case 'snare': if (big) slow(e, 0.25, 2500); break;
     case 'chill': slow(e, 0.45, 2200); break;
     case 'freeze': slow(e, 0.5, 1600); break;
-    case 'burn': if (big && e.health > 0) GameMethods.burnMob?.(e.id, 4, Math.max(3, Math.round(damage * 0.14))); break;
+    case 'burn': if (big && e.health > 0) GameMethods.burnMob?.(e); break;
     case 'leech': {
       if (e.health > 0 || e.passive) break;
       const st = useGameStore.getState();
@@ -149,7 +149,7 @@ function nova(s: Strike, store: GameState) {
   const now = worldNow();
   const { x, y, z } = _from;
   let n = 0;
-  for (const e of reached(x, y, z, f.radius, 8)) if (freezeMob(e, now, f.holdMs)) n++;
+  for (const e of reached(x, y, z, f.radius, 8)) if (freezeMob(e, now, f.holdMs, true)) n++;
   if (dragonOnLine(x, y, z, 0, 0, 0, f.radius)) {
     // A dragon is too hot to freeze: it takes a blow and loses its footing.
     hurtDragon(Math.round(s.dealt * (s.moves.giant ? 5 : 3)), 'iceball');

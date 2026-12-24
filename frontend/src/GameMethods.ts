@@ -30,8 +30,8 @@ interface Methods {
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
-  /** Set it alight: `dps` for `secs` (systems/BurnSystem.tsx). */
-  burnMob(id: EntityId, secs: number, dps: number): void;
+  /** Fire of the player's touches it, as the powers' own does (powers/states.ts): it burns, or what it holds answers. */
+  burnMob(e: Mob): void;
   /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */
   /** Puts a relic just picked up where it does the most (arms/relicPowers.ts): false when it is not up yet. */
   takeRelic(name: string): boolean;

@@ -20,7 +20,7 @@ import { makeFx } from './fx/draw.ts';
 import type { Looks } from './fx/looks.ts';
 import { fling, hang, stepBodies } from './bodies.ts';
 import { bladeHolds, inHand } from './caster.ts';
-import { world, mayHold } from './deeds.ts';
+import { lightUp, world, mayHold } from './deeds.ts';
 import { CAST, LIGHT } from './elements.ts';
 import { arrived, awaken, clearMoments, dodging, done, down, dress, floats, hurt, killed, meets, met, onDragon, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
@@ -133,6 +133,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };
     GameMethods.powers = door;
+    const burnMob = GameMethods.burnMob = (e: Mob) => { lightUp(e, 'fire'); };
     const offs = [
       giveLessons(),
       on(EVENTS.mobKill, (_type, _at, source, e) => { if (e && (source === 'player' || source === 'player-dot')) killed(e); }),
@@ -140,6 +141,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     ];
     return () => {
       if (GameMethods.powers === door) delete GameMethods.powers;
+      if (GameMethods.burnMob === burnMob) delete GameMethods.burnMob;
       for (const off of offs) off();
       Object.assign(hooks, { thrown: () => false, arrived() {}, replaces: () => false, sent() {}, planted() {} });
       clearSpells(); clearMoments(); forget(); clearStage();

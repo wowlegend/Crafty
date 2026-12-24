@@ -8,7 +8,7 @@
 // friend the ones near them. A record becomes a drawn mob when it is near this browser's player.
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { isMighty } from '../powers/elements.ts';
+import { isMighty } from '../game/eliteRank.ts';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
