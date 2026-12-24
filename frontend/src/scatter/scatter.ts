@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { DamageKind } from '../GameMethods.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { FLAME as TONGUE, GLOW, HEART, Light, PUFF as LUMP, RING, STAR, TAIL, type Tint } from '../drops/light.ts';
+import { Dust } from '../fight/dust.ts';
 import { makeLightRequest } from '../render/lightPool.tsx';
 import { Chips } from './chips.ts';
 import { stuffOf } from './stuff.ts';
@@ -30,14 +31,13 @@ const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / 
 const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const _c = new THREE.Color(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _eye = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _from = new THREE.Vector3(), _to = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Vector3();
 const FIRE = [1.3, 0.36, 0.05], SPRAY = [0.8, 0.92, 0.97], SMOKE = [0.2, 0.18, 0.17], JADE: Tint = [0.12, 1.25, 0.6], PALE_JADE: Tint = [0.9, 1.7, 1.3], SOOT: [number, number, number] = [0, 0, 0];
-/** Dust in the air is paler than what it came off. */
-const dusty = (colour: THREE.ColorRepresentation) => { _c.set(colour); const l = _c.r * 0.3 + _c.g * 0.59 + _c.b * 0.11; return [_c.r + (l - _c.r) * 0.35, _c.g + (l - _c.g) * 0.35, _c.b + (l - _c.b) * 0.35]; };
 const _hot: [number, number, number] = [0, 0, 0], _cold: [number, number, number] = [0, 0, 0];
 
 export class Scatter {
   readonly group = new THREE.Group();
   readonly light = new Light(1500);
   readonly chips: Chips;
+  readonly clouds = new Dust();
   /** One wish to the game's pool of lights, for fire and storm. */
   readonly lamp = makeLightRequest();
   private readonly bits: Bit[] = [];
@@ -57,7 +57,7 @@ export class Scatter {
     Object.assign(this.lamp, { distance: 6, decay: 1.7 });
     this.group.name = 'scatter';
     this.light.mesh.name = 'scatter-light';
-    this.group.add(this.chips.mesh, this.light.mesh);
+    this.group.add(this.chips.mesh, this.clouds.mesh, this.light.mesh);
   }
 
   /** How many are in the air: quads and pieces. */
@@ -118,10 +118,10 @@ export class Scatter {
   /** Dust rolling out over the ground from (x, y, z): `size` 0.2 under a running foot, 1 under a crate. */
   dust(x: number, y: number, z: number, colour: THREE.ColorRepresentation, size: number, many: number, thick = 0.42, from = size * 0.3) {
     const R = this.random, turn = R() * TAU, n = Math.ceil(many * this.much);
-    const c = dusty(colour);
+    _c.set(colour);
     for (let i = 0; i < n; i++) {
-      const a = turn + (i / n) * TAU + R() * 0.5, v = size * (2.1 + R() * 1.7), s = size * (0.34 + R() * 0.24);
-      this.bit(PUFF, x + Math.cos(a) * from, y + s * 0.6, z + Math.sin(a) * from, Math.cos(a) * v, 0.25 + R() * 0.5 * size, Math.sin(a) * v, 0.55 + size * 0.35 + R() * 0.3, s, 4.2, -0.15, c, thick);
+      const a = turn + (i / n) * TAU + R() * 0.5, v = size * (3 + R() * 2.4), to = size * (0.62 + R() * 0.5);
+      this.clouds.throw({ x: x + Math.cos(a) * from, y, z: z + Math.sin(a) * from, vx: Math.cos(a) * v, vy: R() * 0.3 * size, vz: Math.sin(a) * v, drag: 5, from: to * 0.36, to, colour: _c, thick: Math.min(0.85, thick * 1.8), life: 0.55 + size * 0.4 + R() * 0.3, lies: true }, R());
     }
   }
 
@@ -161,8 +161,12 @@ export class Scatter {
   breakUp(block: number, colour: string, x: number, y: number, z: number, share = 1) {
     const s = stuffOf(block, colour), R = this.random;
     this.chips.burst(s, x + 0.5, y + 0.5, z + 0.5, Math.max(3, Math.round(s.pieces * share)));
-    const c = dusty(s.dust), n = Math.ceil(s.puffs * share * this.much);
-    for (let i = 0; i < n; i++) this.bit(PUFF, x + 0.2 + R() * 0.6, y + 0.2 + R() * 0.6, z + 0.2 + R() * 0.6, (R() - 0.5) * 3.4, 0.3 + R() * 0.8, (R() - 0.5) * 3.4, 0.8 + R() * 0.5, 0.24 + R() * 0.18, 2.6, -0.1, c, 0.5);
+    const n = Math.ceil(s.puffs * share * this.much);
+    _c.set(s.dust);
+    for (let i = 0; i < n; i++) {
+      const to = 0.5 + R() * 0.36;
+      this.clouds.throw({ x: x + 0.2 + R() * 0.6, y: y + 0.2 + R() * 0.6, z: z + 0.2 + R() * 0.6, vx: (R() - 0.5) * 3.8, vy: 0.3 + R() * 0.8, vz: (R() - 0.5) * 3.8, drag: 3, from: to * 0.4, to, colour: _c, thick: 0.8, life: 0.8 + R() * 0.5 }, R());
+    }
     if (!s.gleam) return;
     _c.set(s.gleam);
     const g = [_c.r * 1.6, _c.g * 1.6, _c.b * 1.6];
@@ -231,6 +235,7 @@ export class Scatter {
 
   step(dt: number, { camera, day, out }: Sight) {
     this.chips.step(dt, camera);
+    this.clouds.step(dt);
     this.lamp.intensity = this.lamp.intensity < 0.05 ? 0 : this.lamp.intensity * Math.exp(-dt * (7 + day * 9)); // by day it is over in a blink
     const { light, bits } = this;
     light.clear();
@@ -381,5 +386,5 @@ export class Scatter {
     }
     this.facing(GLOW, to.x, to.y, to.z, 0.34 + 0.3 * done, JADE, k * 0.6);
   }
-  dispose() { this.light.dispose(); this.chips.dispose(); }
+  dispose() { this.light.dispose(); this.chips.dispose(); this.clouds.dispose(); }
 }

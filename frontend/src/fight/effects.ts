@@ -10,17 +10,22 @@ import type { Fighter } from './fighter.ts';
 import type { Stuff } from './scrape.ts';
 import { behind, type Landed } from './strike.ts';
 import type { Material, Move, Vec3 } from './types.ts';
+import { Dust } from './dust.ts';
+import { makeWarmUp } from '../render/warmUp.ts';
+import { blow } from '../render/wind.ts';
 
 // ---- The pictures: four cells of one sheet, painted here so nothing is fetched for them.
-const CELL = 64, CELLS = 6;
+const CELL = 64, CELLS = 7;
 const GLOW = 0, LENS = 1, STAR = 2, RING = 3; // the sheet of lights
-const PUFF = 0, PUFF2 = 1, STRAW = 2, SHRED = 3, DISC = 4, LEAF = 5; // the sheet of things
-function sheet(paint: (cell: number, x: number, y: number) => number) {
+const STRAW = 0, SHRED = 1, DISC = 2, LEAF = 3, CLOD = 4, CRACK = 6; // the sheet of things
+/** `paint` says how thick a cell is at a place, and, in a pair, how bright. */
+function sheet(paint: (cell: number, x: number, y: number) => number | readonly [thick: number, bright: number]) {
   const px = new Uint8Array(CELL * CELLS * CELL * 4);
   for (let c = 0; c < CELLS; c++) for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) {
     const o = (j * CELL * CELLS + c * CELL + i) * 4;
-    px[o] = px[o + 1] = px[o + 2] = 255;
-    px[o + 3] = 255 * Math.min(1, Math.max(0, paint(c, ((i + 0.5) / CELL) * 2 - 1, ((j + 0.5) / CELL) * 2 - 1)));
+    const p = paint(c, ((i + 0.5) / CELL) * 2 - 1, ((j + 0.5) / CELL) * 2 - 1), [thick, bright] = typeof p === 'number' ? [p, 1] : p;
+    px[o] = px[o + 1] = px[o + 2] = 255 * Math.min(1, Math.max(0, bright));
+    px[o + 3] = 255 * Math.min(1, Math.max(0, thick));
   }
   const t = new THREE.DataTexture(px, CELL * CELLS, CELL, THREE.RGBAFormat);
   t.magFilter = t.minFilter = THREE.LinearFilter;
@@ -28,10 +33,6 @@ function sheet(paint: (cell: number, x: number, y: number) => number) {
   return t;
 }
 const noise = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-const smooth = (x: number, y: number) => {
-  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
-  return (noise(i, j) * (1 - a) + noise(i + 1, j) * a) * (1 - b) + (noise(i, j + 1) * (1 - a) + noise(i + 1, j + 1) * a) * b;
-};
 const lights = () => sheet((c, x, y) => {
   const r = Math.hypot(x, y), edge = Math.max(0, 1 - r);
   if (c === GLOW) return edge ** 2.2;
@@ -40,12 +41,24 @@ const lights = () => sheet((c, x, y) => {
     const ray = (a: number, sharp: number) => { const u = x * Math.cos(a) + y * Math.sin(a), v = -x * Math.sin(a) + y * Math.cos(a); return Math.max(0, 1 - Math.abs(u)) ** 1.5 * Math.exp(-Math.abs(v) * sharp); };
     return ray(0.3, 34) + ray(0.3 + Math.PI / 2, 34) + 0.6 * ray(1.1, 48) + 0.6 * ray(1.1 + Math.PI / 2, 48) + edge ** 5;
   }
-  if (c > RING) return 0;
   return Math.exp(-(((r - 0.8) / 0.07) ** 2)) * (1 - Math.max(0, r - 0.92) * 12);
 });
+/** A clod or a chip: a lump cut flat on many sides, each side as bright as it faces the light. */
+const FACETS = [0, 1].map((c) => Array.from({ length: 11 }, (_, k) => {
+  const a = k * 2.4 + noise(k, c) * 1.4, up = k < 4 ? 0.75 + noise(k, c + 5) * 0.2 : 0.12 + noise(k, c + 7) * 0.4, out = Math.sqrt(1 - up * up), x = Math.cos(a) * out, y = Math.sin(a) * out;
+  return [x, y, up, 0.52 + noise(k, c + 9) * 0.2, 0.3 + 0.75 * Math.max(0, x * -0.42 + y * 0.72 + up * 0.55)] as const;
+}));
 const things = () => sheet((c, x, y) => {
   const r = Math.hypot(x, y);
-  if (c === PUFF || c === PUFF2) { const k = c * 9.3, n = smooth(x * 2.2 + k + 5, y * 2.2 + 5) * 0.6 + smooth(x * 5 + k + 9, y * 5 + 3) * 0.4; return Math.max(0, 1 - r) ** 0.8 * Math.max(0, n * 1.7 - 0.25 - r * 0.35); }
+  if (c === CLOD || c === CLOD + 1) {
+    let high = 9, bright = 0;
+    for (const [fx, fy, up, off, lit] of FACETS[c - CLOD]) { const z = (off - fx * x - fy * y) / up; if (z < high) { high = z; bright = lit; } }
+    return [high * 9, bright * (0.88 + 0.24 * noise(Math.floor(x * 14), Math.floor(y * 14)))];
+  }
+  if (c === CRACK) { // dark down in it, and the earth thrown up along both its sides
+    const ragged = noise(Math.floor(x * 9), 2) * 0.12 + noise(Math.floor(x * 21), 4) * 0.08, deep = 0.13 + ragged, lip = 0.5 + ragged * 1.6 - Math.abs(x) * 0.12, h = Math.abs(y);
+    return [Math.min(1, (1 - Math.abs(x)) * 7) * Math.min(1, (lip - h) * 5), h < deep ? 0.16 : (0.62 + 0.38 * Math.min(1, (h - deep) * 7)) * (y > 0 ? 1 : 0.72) * (0.8 + 0.3 * noise(Math.floor(x * 17), Math.floor(y * 17)))];
+  }
   if (c === DISC) return Math.min(1, Math.max(0, 1 - r) * 2.2) ** 1.5;
   if (c === LEAF) { const w = 0.46 * Math.max(0, 1 - x * x) ** 0.8 * (1.15 - 0.35 * x); return Math.abs(y) < w && Math.abs(x) < 0.95 ? (Math.abs(y) < 0.05 ? 0.55 : 1) : 0; }
   if (c === STRAW) return Math.abs(y) < 0.16 * (1 - 0.5 * Math.abs(x)) && Math.abs(x) < 0.94 ? 1 : 0;
@@ -95,7 +108,7 @@ class Quads {
   }
 }
 
-interface Bit { floor: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'puff' | 'bit' | 'mote'; /** Whom it flies to. */ home?: Fighter }
+interface Bit { floor: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'bit' | 'mote'; /** Whom it flies to. */ home?: Fighter }
 /** Broken ground: each piece lies along (ax, ay, az), (bx, bz) wide, and opens once the shock is `from` metres out. */
 interface Crack { quads: { x: number; y: number; z: number; ax: number; ay: number; az: number; bx: number; bz: number; from: number }[]; age: number; hot: boolean; r: number; g: number; b: number }
 const CRACK_S = 4.2, CRACK_MOST = 130;
@@ -138,6 +151,8 @@ export class Effects {
   readonly group = new THREE.Group();
   private light = new Quads(700, lights(), true);
   private thing = new Quads(640, things(), false);
+  private readonly clouds = new Dust();
+  private readonly warm = makeWarmUp();
   private bits: Bit[] = [];
   private flashes: Flash[] = [];
   private cracks: Crack[] = [];
@@ -154,7 +169,7 @@ export class Effects {
   constructor(random: () => number = Math.random) {
     this.random = random;
     this.group.name = 'fight-effects';
-    this.group.add(this.thing.mesh, this.light.mesh);
+    this.group.add(this.clouds.mesh, this.thing.mesh, this.light.mesh);
   }
 
   /** How far off its own place `of` is drawn, world: one's own arms are held up into one's own sight. */
@@ -203,7 +218,7 @@ export class Effects {
       const a = R() * 6.283, u = R() * 2 - 1, c = Math.sqrt(1 - u * u), way = new THREE.Vector3(Math.cos(a) * c, u, Math.sin(a) * c), far = 0.16 + R() * 0.3;
       this.flashes.push({ x: at.x + way.x * far, y: at.y + way.y * far, z: at.z + way.z * far, a: way.applyAxisAngle(_u.set(0, 1, 0), (R() - 0.5) * 1.6), cell: LENS, age: -R() * 0.09, life: 0.09, size: 0.22 + R() * 0.24, wide: 0.07, r: 2.6, g: 2.9, b: 4, face: false });
     }
-    if (t.art === 'freeze' || t.art === 'chill') for (let i = 0; i < 3 + force; i++) this.puff(at.x, at.y, at.z, (R() - 0.5) * 2, -0.2 - R() * 0.4, (R() - 0.5) * 2, 0.12 + R() * 0.1, 0xdff4ff, 0.4, 0.9);
+    if (t.art === 'freeze' || t.art === 'chill') for (let i = 0; i < 3 + force; i++) this.puff(at.x, at.y, at.z, (R() - 0.5) * 2, -0.2 - R() * 0.4, (R() - 0.5) * 2, 0.28 + R() * 0.2, 0xdff4ff, 0.5, 0.9);
     for (let i = 0; i < n; i++) {
       const v = 1.2 + R() * (1.4 + force * 0.5);
       this.mote(s, at.x, at.y, at.z, dir.x * v + (R() - 0.5) * 3, dir.y * v * 0.6 + 0.4 + R() * 1.6, dir.z * v + (R() - 0.5) * 3, 1.25, t.art === 'leech' ? l.by : undefined);
@@ -218,27 +233,27 @@ export class Effects {
         r: 2.6 * hot, g: (warm ? 1.7 : 2.4) * hot, b: (warm ? 0.8 : 2.9) * hot, a: 1, drag: 2.2, fall: 13, spin: 0, turn: 0, tilt: 0, kind: 'spark' });
     }
   }
-  private puff(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, colour: number, a: number, life = 0.7) {
+  /** A billow of dust, `size` metres across its middle in the end; one that `lies` rolls over the ground. */
+  private puff(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, colour: number, thick: number, life = 0.7, lies = false, drag = 4.5) {
     const R = this.random;
-    _c.setHex(colour);
-    this.bits.push({ floor: this.ground, x, y, z, vx, vy, vz, age: 0, life: life * (0.7 + R() * 0.6), size, cell: R() < 0.5 ? PUFF : PUFF2, r: _c.r, g: _c.g, b: _c.b, a, drag: 4.5, fall: -0.25, spin: (R() - 0.5) * 1.4, turn: R() * 6.3, tilt: 0, kind: 'puff' });
+    this.clouds.throw({ x, y, z, vx, vy, vz, drag, from: size * 0.36, to: size, colour, thick, life: life * (0.75 + R() * 0.5), lies }, R());
   }
   /** Dust off the ground at (x, y, z), thrown outward. */
   dust(x: number, y: number, z: number, size: number, n = 8, colour = 0xb8a67e) {
     const R = this.random;
-    for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + R() * 0.5, v = size * (2 + R() * 1.6); this.puff(x + Math.cos(a) * 0.15, y + 0.06, z + Math.sin(a) * 0.15, Math.cos(a) * v, 0.5 + R() * 0.5, Math.sin(a) * v, size * (0.32 + R() * 0.2), colour, 0.5, 0.75); }
+    for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + R() * 0.7, v = size * (3 + R() * 3); this.puff(x + Math.cos(a) * size * 0.4, y, z + Math.sin(a) * size * 0.4, Math.cos(a) * v, R() * 0.3, Math.sin(a) * v, size * (0.7 + R() * 0.7), colour, 0.8, 0.8, true, 5.5); }
   }
 
   /** Something heavy met the ground at `at`, or the wall whose way out is `wall`: dust rolls out, and crumbs of it jump. */
   thud(at: Vec3, weight: number, wall?: Vec3, earth: Earth = GRASS) {
     this.ground = wall ? at.y - 3 : at.y;
     const R = this.random, w = Math.min(3, weight), n = Math.round(5 + 5 * w);
-    if (wall) for (let i = 0; i < n; i++) { const a = R() * 6.283, v = 0.6 + R() * 1.5 * w, s = Math.cos(a) * v; this.puff(at.x, at.y, at.z, wall.x * (0.8 + R()) - wall.z * s, Math.sin(a) * v, wall.z * (0.8 + R()) + wall.x * s, 0.16 + 0.12 * w * R(), 0xb5a99a, 0.5, 0.7); }
+    if (wall) for (let i = 0; i < n; i++) { const a = R() * 6.283, v = 0.6 + R() * 1.5 * w, s = Math.cos(a) * v; this.puff(at.x, at.y, at.z, wall.x * (0.8 + R()) - wall.z * s, Math.sin(a) * v, wall.z * (0.8 + R()) + wall.x * s, 0.3 + 0.26 * w * R(), 0xb5a99a, 0.75, 0.8); }
     else this.dust(at.x, at.y, at.z, 0.34 + 0.24 * w, n, earth.dust);
     _c.setHex(wall ? 0x9a9088 : earth.crumbs);
     for (let i = 0; i < 4 + 6 * w; i++) {
       const a = R() * 6.283, v = (0.8 + R() * 1.6) * (0.7 + 0.35 * w), k = 0.7 + R() * 0.5;
-      this.bits.push({ floor: this.ground, x: at.x, y: at.y + 0.08, z: at.z, vx: Math.cos(a) * v + (wall?.x ?? 0) * 2.4, vy: 1.4 + R() * (1.6 + w), vz: Math.sin(a) * v + (wall?.z ?? 0) * 2.4, age: 0, life: 0.6 + R() * 0.5, size: 0.035 + R() * 0.045, cell: DISC, r: _c.r * k, g: _c.g * k, b: _c.b * k, a: 1, drag: 0.6, fall: 12, spin: (R() - 0.5) * 18, turn: R() * 6, tilt: R() * 6, kind: 'bit' });
+      this.bits.push({ floor: this.ground, x: at.x, y: at.y + 0.08, z: at.z, vx: Math.cos(a) * v + (wall?.x ?? 0) * 2.4, vy: 1.4 + R() * (1.6 + w), vz: Math.sin(a) * v + (wall?.z ?? 0) * 2.4, age: 0, life: 0.6 + R() * 0.5, size: 0.035 + R() * 0.045, cell: CLOD + (i & 1), r: _c.r * k, g: _c.g * k, b: _c.b * k, a: 1, drag: 0.6, fall: 12, spin: (R() - 0.5) * 18, turn: R() * 6, tilt: R() * 6, kind: 'bit' });
     }
   }
 
@@ -256,14 +271,16 @@ export class Effects {
       }
     };
     const n = Math.round(6 + far * 0.6), turn = R() * 6.3;
-    for (let i = 0; i < n; i++) { const a = turn + (i / n) * 6.283 + (R() - 0.5) * 0.5; branch(at.x + Math.cos(a) * 0.12, at.z + Math.sin(a) * 0.12, a, 0.1, far * (0.26 + R() * 0.24), 0.12 + far * 0.016, 1); }
+    for (let i = 0; i < n; i++) { const a = turn + (i / n) * 6.283 + (R() - 0.5) * 0.5; branch(at.x + Math.cos(a) * 0.12, at.z + Math.sin(a) * 0.12, a, 0.1, far * (0.26 + R() * 0.24), 0.19 + far * 0.02, 1); }
+    blow(at.x, at.z, far);
     if (this.cracks.length > 1) this.cracks.shift();
-    _c.setHex(earth.under);
+    _c.setHex(earth.crumbs);
     this.cracks.push({ quads, age: 0, hot, r: _c.r, g: _c.g, b: _c.b });
-    const m = Math.round(14 + far * 3.4);
+    // It races out as a ring, close to the ground, and hangs where the shock ran out of breath: whoever struck stands clear in the middle.
+    const m = Math.round(8 + far * 3), drag = 6.5;
     for (let i = 0; i < m; i++) {
-      const a = (i / m) * 6.283 + R() * 0.2, v = far * 4.5 * (0.72 + R() * 0.24);
-      this.puff(at.x + Math.cos(a) * 0.4, y + 0.16, at.z + Math.sin(a) * 0.4, Math.cos(a) * v, 0.5 + R() * 0.7, Math.sin(a) * v, 0.24 + far * 0.035 + R() * 0.16, earth.dust, 0.55, 0.95);
+      const a = (i / m) * 6.283 + R() * 0.3, ends = far * (0.62 + R() * 0.3), x = Math.cos(a), z = Math.sin(a), end = floor(at.x + x * ends, at.z + z * ends);
+      this.puff(at.x + x * 0.5, y, at.z + z * 0.5, x * (ends - 0.5) * drag, (end - y) * drag, z * (ends - 0.5) * drag, 0.5 + far * 0.08 + R() * 0.45, earth.dust, 0.78, 1, true, drag);
     }
   }
 
@@ -272,7 +289,7 @@ export class Effects {
     const R = this.random, d = Math.hypot(to.x - by.x, to.z - by.z) || 1, x = (to.x - by.x) / d, z = (to.z - by.z) / d;
     for (let i = 0; i < 4 + 7 * w; i++) {
       const heel = i % 2 ? 0.2 : -0.2, on = R() * 0.5 * w, v = (0.5 + R() * 1.1) * w;
-      this.puff(to.x + x * on - z * heel, to.y + 0.07, to.z + z * on + x * heel, x * v + (R() - 0.5) * 0.9, 0.25 + R() * 0.45, z * v + (R() - 0.5) * 0.9, 0.13 + R() * 0.1 * w, earth.dust, 0.5, 0.75);
+      this.puff(to.x + x * on - z * heel, to.y + 0.07, to.z + z * on + x * heel, x * v + (R() - 0.5) * 0.9, 0.25 + R() * 0.45, z * v + (R() - 0.5) * 0.9, 0.3 + R() * 0.2 * w, earth.dust, 0.75, 0.8, true);
     }
   }
 
@@ -310,7 +327,7 @@ export class Effects {
       this.bits.push({ floor: this.ground, x: at.x + (R() - 0.5) * 0.16, y: at.y + (R() - 0.5) * 0.2, z: at.z + (R() - 0.5) * 0.16, vx: dir.x * v + (R() - 0.5) * 2.4, vy: dir.y * v * 0.5 + 0.8 + R() * 2.2, vz: dir.z * v + (R() - 0.5) * 2.4, age: 0, life: 0.55 + R() * 0.6, size: 0.022 + R() * 0.03, cell: k.cells[j % k.cells.length],
         r: _c.r, g: _c.g, b: _c.b, a: 1, drag: 2.6, fall: 6.5, spin: (R() - 0.5) * 26, turn: R() * 6.3, tilt: R() * 6.3, kind: 'bit' });
     }
-    for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, dir.x * (1.2 + R() * 1.8) + (R() - 0.5), 0.3 + R() * 0.5, dir.z * (1.2 + R() * 1.8) + (R() - 0.5), 0.1 + R() * 0.09 * f, k.dust, 0.42, 0.6);
+    for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, dir.x * (1.2 + R() * 1.8) + (R() - 0.5), 0.3 + R() * 0.5, dir.z * (1.2 + R() * 1.8) + (R() - 0.5), 0.24 + R() * 0.2 * f, k.dust, 0.6, 0.6);
     const blade = this.trails.get(l.by);
     if (blade) this.marked(l, blade);
     this.lamp.color.set('#ffdcb0'); if (blade?.sheds && !blade.sheds.solid) this.lamp.color.lerp(blade.colour, 0.7); this.lamp.anchor.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 1.2 + force * 0.7;
@@ -328,10 +345,10 @@ export class Effects {
     const tint = colour ? _c.set(colour) : _c.setHex(stone ? 0x9a9790 : of === 'wood' ? 0xb98d5a : earth.crumbs), { r, g, b } = tint, n = (stone ? 4 : 7) + force * 2;
     for (let i = 0; i < n; i++) {
       const v = 1.2 + R() * (1.6 + force * 0.5), k = 0.7 + R() * 0.5, a = (R() - 0.5) * 2.4;
-      this.bits.push({ floor: this.ground, x: at.x, y: at.y + (R() - 0.5) * 0.12, z: at.z, vx: out.x * v - out.z * a, vy: 0.6 + R() * 2, vz: out.z * v + out.x * a, age: 0, life: 0.6 + R() * 0.5, size: (stone ? 0.014 : 0.02) + R() * 0.024, cell: DISC,
+      this.bits.push({ floor: this.ground, x: at.x, y: at.y + (R() - 0.5) * 0.12, z: at.z, vx: out.x * v - out.z * a, vy: 0.6 + R() * 2, vz: out.z * v + out.x * a, age: 0, life: 0.6 + R() * 0.5, size: (stone ? 0.018 : 0.024) + R() * 0.03, cell: CLOD + (i & 1),
         r: r * k, g: g * k, b: b * k, a: 1, drag: 1, fall: 11, spin: (R() - 0.5) * 24, turn: R() * 6, tilt: R() * 6, kind: 'bit' });
     }
-    for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, out.x * (0.5 + R()) + (R() - 0.5) * 0.7, 0.2 + R() * 0.5, out.z * (0.5 + R()) + (R() - 0.5) * 0.7, 0.09 + R() * 0.08, of === 'wood' ? 0xcbb18a : stone ? 0xb5b0a8 : earth.dust, 0.4, 0.6);
+    for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, out.x * (0.5 + R()) + (R() - 0.5) * 0.7, 0.2 + R() * 0.5, out.z * (0.5 + R()) + (R() - 0.5) * 0.7, 0.22 + R() * 0.16, of === 'wood' ? 0xcbb18a : stone ? 0xb5b0a8 : earth.dust, 0.4, 0.6);
   }
 
   /** The glint of a blow about to come, at (x, y, z): coral, white at its heart. */
@@ -387,7 +404,7 @@ export class Effects {
         const open = Math.min(1, (c.age * 17 - q.from) * 1.6);
         if (open <= 0) continue;
         _a.set(q.ax, q.ay, q.az); _b.set(q.bx * open, 0, q.bz * open);
-        thing.add(q.x, q.y, q.z, _a, _b, STRAW, c.r * day, c.g * day, c.b * day, 0.9 * left);
+        thing.add(q.x, q.y, q.z, _a, _b, CRACK, c.r * day, c.g * day, c.b * day, 0.9 * left);
         if (glow < 0.02) continue;
         // The fire is down in the crack: a white line in it, and a little of its light on the grass beside.
         light.add(q.x, q.y + 0.02, q.z, _a.multiplyScalar(1.3), _b.multiplyScalar(2.1), GLOW, 1.1 * glow, 0.26 * glow, 0.03 * glow, 1);
@@ -409,7 +426,8 @@ export class Effects {
       const drag = Math.exp(-p.drag * dt);
       p.vx *= drag; p.vy = p.vy * drag - p.fall * dt; p.vz *= drag;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      if (p.kind !== 'puff') { const f = p.floor + 0.015; if (p.y < f) { p.y = f; p.vy *= -0.3; p.vx *= 0.55; p.vz *= 0.55; p.spin *= 0.3; } }
+      const f = p.floor + 0.015;
+      if (p.y < f) { p.y = f; p.vy *= -0.3; p.vx *= 0.55; p.vz *= 0.55; p.spin *= 0.3; }
       p.turn += p.spin * dt;
       if (p.kind === 'mote') {
         const size = p.size * (p.cell === STAR ? 0.35 + 0.65 * Math.abs(Math.sin(p.turn + p.age * 21)) : 1) * (1 - t * 0.5), c = Math.cos(p.turn) * size, s = Math.sin(p.turn) * size;
@@ -421,17 +439,21 @@ export class Effects {
         _b.crossVectors(_a, _v.set(p.x, p.y, p.z).sub(camera.getWorldPosition(_f))).normalize().multiplyScalar(p.size * 1.6);
         light.add(p.x, p.y, p.z, _a.multiplyScalar(len), _b, GLOW, p.r, p.g * (1 - t * 0.45), p.b * (1 - t * 0.7), (1 - t) ** 0.7);
       } else {
-        const c = Math.cos(p.turn), s = Math.sin(p.turn), size = p.kind === 'puff' ? p.size * (0.7 + 2.1 * Math.sqrt(t)) : p.size, flat = p.kind === 'bit' ? Math.abs(Math.cos(p.tilt + p.turn * 0.7)) * 0.8 + 0.2 : 1;
+        const c = Math.cos(p.turn), s = Math.sin(p.turn), size = p.size, flat = p.kind === 'bit' ? Math.abs(Math.cos(p.tilt + p.turn * 0.7)) * 0.8 + 0.2 : 1;
         // Nothing flies in the player's own eyes.
         const clear = Math.min(1, Math.max(0, camera.getWorldPosition(_f).distanceTo(_v.set(p.x, p.y, p.z)) * 1.6 - 0.8));
         if (clear <= 0) continue;
         _a.copy(_r).multiplyScalar(c * size).addScaledVector(_u, s * size);
         _b.copy(_r).multiplyScalar(-s * size * flat).addScaledVector(_u, c * size * flat);
-        thing.add(p.x, p.y, p.z, _a, _b, p.cell, p.r * day, p.g * day, p.b * day, clear * (p.kind === 'puff' ? p.a * (1 - t) ** 1.3 * Math.min(1, t * 9 + 0.25) : Math.min(1, (1 - t) * 4)));
+        thing.add(p.x, p.y, p.z, _a, _b, p.cell, p.r * day, p.g * day, p.b * day, clear * Math.min(1, (1 - t) * 4));
       }
     }
-    light.done(); thing.done();
+    light.done(); thing.done(); this.clouds.step(dt);
     for (const [f, t] of this.trails) { const own = f === this.shown.of; t.update(f, dt, own ? this.shown.space : null); if (f === this.without) t.mesh.visible = false; if (own && !this.shown.space) t.mesh.position.set(this.shown.x, this.shown.y, this.shown.z); }
+    if (this.warm()) for (const m of this.group.children as THREE.Mesh[]) { // drawn with nothing in them, so that no first blow waits for its programs
+      if (m.visible) continue;
+      m.geometry.setDrawRange(0, 0); m.visible = true;
+    }
   }
 }
 
@@ -473,7 +495,7 @@ class Trail {
     if (!m || !live || m.blow.kind === 'blunt' && m.edge[1] < 0.3) { if (this.fade < 0.02) this.mesh.visible = false; else this.dim(Math.exp(-dt * 26)); return; }
     // While the blade is held in what it cut the air it came through still clears.
     this.stopped = f.held > 0 ? this.stopped + dt : 0;
-    this.mesh.visible = true;
+    this.mesh.visible = true; this.mesh.geometry.setDrawRange(0, Infinity);
     const pos = this.mesh.geometry.getAttribute('position') as THREE.BufferAttribute, col = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
     // It thins out once the edge has gone by.
     const past = Math.max(0, f.ms - live[1]) / 90, span = 96 * (1 - past * 0.55), start = live[0] - 12, here = readOne(m.step, f.ms);

@@ -179,6 +179,20 @@ export class DepthWriterNode extends Node<'float'> {
   }
 }
 
+/** How much of what lies under it a transparent surface hides: all of it where it writes depth, its own alpha where it is laid over (dust, smoke, mist),
+ *  nothing where it only adds light. The ground's crevices are not seen through what covers them: a cloud of dust over grass looked like hay. */
+export class CoverNode extends Node<'float'> {
+  constructor() {
+    super('float');
+  }
+
+  override setup(builder: NodeBuilder) {
+    const { depthWrite, blending, blendDst } = builder.material ?? {};
+    if (depthWrite !== false) return float(1);
+    return blending === THREE.AdditiveBlending || (blending === THREE.CustomBlending && blendDst === THREE.OneFactor) ? float(0) : clamp(colourOutput.a, 0, 1);
+  }
+}
+
 /** How strongly a pixel an overlay covers takes the current frame over TAAU's history: the overlay's own alpha, times
  *  this, clamped to 1. An overlay writes no depth or velocity, so the history under it is the ground's, and an additive
  *  firefly a few pixels wide sits outside the neighbourhood's variance box: resolved, it kept about a twentieth of its
@@ -186,8 +200,8 @@ export class DepthWriterNode extends Node<'float'> {
 export const REACTIVE_GAIN = 2;
 
 /** The targets the world's transparent surfaces draw under on the temporal chain. Its colour blends as the material
- *  says. Its albedo and normal blend by the surface's depth-writer weight, so an overlay leaves the ground's under it
- *  for the ambient pass and the sea writes its own. The velocity target keeps the ground's motion in its colour, which
+ *  says. Its normal blends by the surface's depth-writer weight, so an overlay leaves the ground's under it for the ambient
+ *  pass and the sea writes its own; its albedo, and with it the share the ambient pass may darken, by how much it covers. The velocity target keeps the ground's motion in its colour, which
  *  is all TAAU reads, and carries the reactive mask in its alpha: the overlay's alpha, max-blended, where the chain
  *  shows the current frame (FSR's reactive mask). The mask rides in that alpha, not a target of its own, because a
  *  fifth target would cost 40 bytes a pixel where WebGPU guarantees 32 (maxColorAttachmentBytesPerSample; rgba8unorm
@@ -196,7 +210,7 @@ export function transparentTargets() {
   const geo = new DepthWriterNode();
   const targets = mrt({
     output: colourOutput,
-    diffuseColor: vec4(diffuseColor.rgb, geo),
+    diffuseColor: vec4(diffuseColor.rgb, new CoverNode()),
     normal: vec4(packNormalToRGB(normalViewGeometry), geo),
     velocity: vec4(0, 0, 0, colourOutput.a.mul(float(1).sub(geo))),
   });
