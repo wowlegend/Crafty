@@ -12,6 +12,13 @@ import { shaderFaults } from '../e2e/_boot.js';
 // runs here on a card that draws nothing.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('@react-three/rapier', () => ({ RigidBody: () => null, CylinderCollider: () => null, CuboidCollider: () => null, useRapier: () => ({}) }));
+// The dragon's lair takes seconds to work out, and jsdom loads none of its photographs: one corner of each thing in it, then.
+vi.mock('../../src/render/lair/make.ts', () => {
+  const picture = { data: new Uint8Array(4), w: 1, h: 1 }, glass = { position: new Float32Array(9), normal: new Int8Array(12), facet: new Float32Array(6), vein: new Float32Array(12) };
+  const shape = { position: new Float32Array(9), normal: new Float32Array(9), color: new Float32Array(9), index: new Uint32Array([0, 1, 2]) };
+  return { make: () => ({ glass, heart: glass, bones: shape, chains: shape, snags: shape, veins: picture, flakes: picture, split: picture, plates: picture }) };
+});
+vi.mock('../../src/render/surface.ts', async (real) => ({ ...await real(), surfacesHere: async () => [] }));
 modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
@@ -96,6 +103,21 @@ describe('what the card keeps of a thing that is gone', () => {
     const sizes = sent.mock.calls.map(([b]) => b.size).filter((size) => size > 1000);
     expect(new Set(sizes).size, 'what still has room is not sent anew with what has not').toBe(sizes.length);
     sent.mockRestore();
+  });
+
+  it('the lair of the dragon, however often somebody comes and goes', async () => {
+    const { lairStands } = await import('../../src/render/lair/Lair.ts'), scene = new THREE.Scene(), near = new THREE.Group(), landmark = new THREE.Object3D();
+    const things = () => kept().filter((name) => /^lair-/.test(name)).length;
+    scene.add(near, new THREE.DirectionalLight());
+    for (let visit = 0; visit < 2; visit++) {
+      await new Promise((here) => { lairStands(near, landmark, 10, 320, here); });
+      lairStands(near, landmark, 10, 320, () => {});
+      near.traverse((o) => { o.frustumCulled = false; });
+      renderer.render(scene, camera);
+      expect(things()).toBeGreaterThan(5);
+      lairStands(near, landmark, 700, 320, () => {});
+      expect(things(), `visit ${visit + 1}`).toBe(0);
+    }
   });
 
   it('a tree that was felled and carried off', async () => {
