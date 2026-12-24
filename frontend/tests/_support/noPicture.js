@@ -9,21 +9,35 @@
  */
 export function noPicture(on = true) {
   // What is painted once and kept is: the sky that metal mirrors, blurred by three into a texture of this name.
-  const kept = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
+  const kept = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
   if (Pass) {
     const { createView } = Texture.prototype, { beginRenderPass, copyTextureToTexture } = Encoder.prototype, { createRenderPipeline: make, createRenderPipelineAsync: makeAside } = Device.prototype, { setPipeline } = Pass.prototype;
     Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (this.label.startsWith('PMREM')) kept.add(v); return v; };
     const nothing = Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Pass.prototype)).filter(([, how]) => typeof how.value === 'function').map(([name]) => [name, () => {}]));
     Encoder.prototype.beginRenderPass = function begin(how) {
-      if (!on || kept.has([...how.colorAttachments][0]?.view)) return beginRenderPass.call(this, how);
+      if (!on || kept.has([...how.colorAttachments][0]?.view)) { quiet.delete(this); return beginRenderPass.call(this, how); }
       // A shadow map is drawn when it is due, not in every frame: one never emptied would hold a picture asked for later in the dark.
       const depth = how.depthStencilAttachment?.view;
       for (const view of [depth, ...[...how.colorAttachments].map((a) => a?.view)]) if (view) drawnTo.add(of.get(view));
-      if (depth && !empty.has(depth)) { empty.add(depth); beginRenderPass.call(this, how).end(); }
+      if (depth && !empty.has(depth)) { empty.add(depth); quiet.delete(this); beginRenderPass.call(this, how).end(); }
       return { ...nothing };
     };
     // Nor is a picture copied that was never drawn: what glass and water see behind them, some megabytes a frame.
-    Encoder.prototype.copyTextureToTexture = function copy(from, ...a) { if (!on || !drawnTo.has(from.texture)) copyTextureToTexture.call(this, from, ...a); };
+    Encoder.prototype.copyTextureToTexture = function copy(from, ...a) { if (!on || !drawnTo.has(from.texture)) { quiet.delete(this); copyTextureToTexture.call(this, from, ...a); } };
+    // And a list of commands with nothing in it is not handed over: twenty a frame, each some tenths of a millisecond to such a card. One in twenty is, for
+    // what was written to its buffers meanwhile to be taken in.
+    const { createCommandEncoder } = Device.prototype, { finish } = Encoder.prototype, { submit } = GPUQueue.prototype;
+    let idle = 0;
+    Device.prototype.createCommandEncoder = function encoder(...a) { const e = createCommandEncoder.apply(this, a); if (on) quiet.add(e); return e; };
+    for (const name of ['copyBufferToBuffer', 'copyBufferToTexture', 'copyTextureToBuffer', 'clearBuffer', 'resolveQuerySet']) {
+      const real = Encoder.prototype[name];
+      Encoder.prototype[name] = function work(...a) { quiet.delete(this); return real.apply(this, a); };
+    }
+    Encoder.prototype.finish = function end(...a) { const list = finish.apply(this, a); if (quiet.has(this)) quiet.add(list); return list; };
+    GPUQueue.prototype.submit = function hand(lists) {
+      const work = [...lists].filter((l) => !quiet.has(l));
+      if (work.length > 0 || idle++ % 20 === 0) submit.call(this, work);
+    };
     // One that the browser lays out is asked for that layout (three's own, for a texture's smaller sizes), and is tiny. The rest is copied: three empties what it hands over.
     const later = new WeakMap(), waits = ({ layout }) => on && layout !== 'auto';
     const putOff = (device, { label, layout, vertex, primitive, depthStencil, multisample, fragment }) => {
