@@ -1101,6 +1101,42 @@ describe('one leaves the other playing', () => {
     expect(new Set(numbers).size).toBe(4);
   });
 
+  it('the host loads the page again: the friend waits a moment at the door, is let in with no question, and both play on', async () => {
+    const { host, friend } = w, { code } = host.coop(), said = [];
+    friend.give('Iron Sword', 2);
+    const had = friend.bag()['Iron Sword'];
+    host.save();
+    host.page.close();
+    await w.seconds(1);
+    expect([friend.coop().status, friend.coop().problem, friend.page.wentTo]).toEqual(['ended', 'back', `?join=${code}`]);
+    // Their page is up first, and stands at a door nobody answers.
+    const back = await w.openInvite(friend.page.wentTo);
+    await w.seconds(8);
+    expect(friend.coop()).toMatchObject({ status: 'asking', waits: true });
+    await host.open();
+    host.game.session.useCoop.subscribe(({ requests }) => { if (requests.length) said.push(requests); });
+    expect(await w.until(() => back.playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen), 20)).toBe(true);
+    await back.playing;
+    expect([host.coop().code, said, host.page.notices.map(([key]) => key).filter((key) => key.startsWith('coop.'))]).toEqual([code, [], ['coop.openAgain']]);
+    expect(friend.bag()['Iron Sword']).toBe(had);
+    for (const p of w.both) expect(await stopped(w, p)).toEqual([]);
+  });
+
+  it.each([
+    ['does not come back', 75, () => {}],
+    ['comes back to another world', 10, async ({ host }) => { host.page.tab.setItem('crafty.boot', JSON.stringify({ fresh: true })); await host.open(); }],
+  ])('a friend whose host %s reads that the world is closed, within %i s', async (_, limit, then) => {
+    const { host, friend } = w;
+    host.save();
+    host.page.close();
+    await w.seconds(1);
+    const back = await w.openInvite(friend.page.wentTo);
+    await then(w);
+    expect(await w.until(() => friend.coop().status === 'idle', limit)).toBe(true);
+    expect([friend.coop().problem, back.playing]).toEqual(['closed', null]);
+    if (host.page.closed) await host.open();
+  });
+
   it('the host closes the world: the friend is told, keeps what they earned, and can come again', async () => {
     const had = w.friend.bag()['Iron Sword'] ?? 0;
     w.friend.give('Iron Sword', 2);

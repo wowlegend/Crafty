@@ -134,6 +134,7 @@ async function start(page, { land, night }) {
   if (night) (await page.load('/src/night/night.ts')).installNight();
   S().markGameStarted();
   game.input.setActive(true);
+  game.session.comeBack(); // the friends' layer's first two words (net/ui/CoopLayer.tsx)
   game.session.arrive();
   const look = new THREE.Vector3();
   page.frame = (dt) => {
@@ -240,20 +241,25 @@ export async function twoPlayers({ delay = 40, loss = 0, seed = 1, land = false,
     for (let i = 0; i < 40 && host.coop().status !== 'open'; i++) await seconds(0.1);
     if (host.coop().status !== 'open') throw new Error(`the world did not open: ${JSON.stringify(host.coop())}`);
   };
+  /** The friend's page on an invite: `knock` presses the button, and `playing` is the world they step into, once they are let in. */
+  const openInvite = async (search) => {
+    if (friend.page && !friend.page.closed) friend.page.close();
+    await friend.open({ search });
+    const invite = { playing: null, knock: nothing };
+    friend.page.game.boot.joinFromInvite({ render: (el) => { invite.knock = el.props.onJoin; } }, new URLSearchParams(search).get('join'), { play: () => { invite.playing = space.hold(start(friend.page, { land, night })); }, home: nothing });
+    return invite;
+  };
   /** The friend opens the invite, knocks, and is let in; in play when it answers. */
   const join = async () => {
     await openWorld();
-    if (friend.page && !friend.page.closed) friend.page.close();
-    await friend.open({ search: `?join=${host.coop().code}` });
-    let screen = null, playing = null;
-    friend.page.game.boot.joinFromInvite({ render: (el) => { screen = el; } }, host.coop().code, { play: () => { playing = space.hold(start(friend.page, { land, night })); }, home: nothing });
-    const asked = screen.props.onJoin();
-    for (let i = 0; i < 300 && !(playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen)); i++) {
+    const invite = await openInvite(`?join=${host.coop().code}`);
+    const asked = friend.coop().status === 'idle' ? invite.knock() : null; // one whose host had gone knocks by itself
+    for (let i = 0; i < 300 && !(invite.playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen)); i++) {
       await seconds(0.1);
       for (const r of host.coop().requests) host.game.session.letIn(r.id);
     }
     await asked;
-    await playing;
+    await invite.playing;
     if (friend.coop().status !== 'playing') throw new Error(`the friend did not get in: ${friend.coop().status}, ${friend.coop().problem}`);
     // Nobody is hurt in the five seconds after they arrive (the store's damagePlayer).
     await seconds(0.5);
@@ -261,10 +267,10 @@ export async function twoPlayers({ delay = 40, loss = 0, seed = 1, land = false,
   await join();
 
   return {
-    host, friend, both: [host, friend], space, wire: space.wire, seconds, join,
+    host, friend, both: [host, friend], space, wire: space.wire, seconds, join, openInvite,
     /** Until `ok` holds, or `limit` seconds have gone: whether it does. */
     async until(ok, limit = 5) { for (let i = 0; i < limit * 10 && !ok(); i++) await seconds(0.1); return !!ok(); },
-    /** Reload a player's page. The host's world has to be opened again, and the friend let in again (`join`). */
+    /** Reload a player's page. The host's world opens again by itself; the friend's page is loaded again here only by `join` or `openInvite`. */
     async reload(who) {
       who.save();
       who.page.close();

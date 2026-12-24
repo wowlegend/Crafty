@@ -18,7 +18,7 @@ import { usePad } from '../../input/pad.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { colourHex, nameText, whoText } from '../names.ts';
-import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
+import { arrive, comeBack, currentPlay, emote, goHome, knockAgain, letIn, ping, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';
 import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
 import { sayWhy } from './whyLine.ts';
@@ -133,6 +133,7 @@ export function CoopLayer() {
   const together = role !== 'solo' && status !== 'ended';
   const { playUIOpen } = useGameSounds();
 
+  useEffect(() => { comeBack(); }, []);
   useEffect(() => {
     if (!started || !built || !arrive()) return;
     const s = useGameStore.getState(), gifts = lent(s);
@@ -176,7 +177,7 @@ export function CoopLayer() {
     // A phone that slept or changed networks: the host's world may be open still, and the address holds its code.
     const again = problem === 'lost';
     return (
-      <Standstill solid role="alertdialog" testId="coop-ended" title={t('coop.ended')} text={`${problem ? sayWhy(t, problem, open) : ''} ${t('coop.ended.body')}`}
+      <Standstill solid role="alertdialog" testId="coop-ended" title={t(problem === 'back' ? 'coop.holdOn' : 'coop.ended')} text={`${problem ? sayWhy(t, problem, open) : ''} ${t('coop.ended.body')}`}
         action={t(again ? (open ? 'coop.world.again' : 'coop.again') : 'coop.leave')} onAction={again ? knockAgain : goHome} actionTestId={again ? 'coop-again' : 'coop-home'}>
         {again && <Button size="lg" variant="secondary" onClick={goHome} data-testid="coop-home">{t('coop.leave')}</Button>}
       </Standstill>

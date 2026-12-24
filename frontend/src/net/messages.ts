@@ -38,7 +38,8 @@ export interface Messages {
   here: object;
   join: { f: Named };
   left: { i: PlayerId };
-  bye: { r: string };
+  /** Why; 'back': the host's page goes and may be here again in a moment, at the door `c` (net/leftOpen.ts). */
+  bye: { r: string; c?: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
   look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number };

@@ -1,0 +1,66 @@
+// leftOpen.ts: what a tab leaves itself when the page of whoever leads a visit goes and may be back: a new version, F5, a phone that dropped
+// the tab. The host's keeps its door, the invite and who was in, and opens it again (session.ts comeBack). A friend's keeps whose door to
+// wait at. Both are the tab's own (sessionStorage) and are read once.
+import { CODE_SHAPE } from '../../api/_coop/rooms.js';
+import { OPEN_DOOR_KEY } from './invited.ts';
+import { isInt, isObject } from './messages.ts';
+import type { Room } from './signal.ts';
+
+const WAIT_KEY = 'crafty.hostGone', DOORS = 'crafty.doors';
+/** A door left longer ago than this is nobody's to wait at: the service keeps a room for ten minutes after it was last asked to, which the
+ *  host's page does every four. */
+const DOOR_MS = 5 * 60_000;
+/** And a friend's page that took longer than this to load was not on its way to a door. */
+const WAIT_MS = 60_000;
+
+export interface OpenDoor {
+  room: Room;
+  /** The world it opens on, by the id of its save. */
+  slot: string | null;
+  /** The browsers of the friends who were in, and those the host has sent away for good (session.ts readWho). */
+  inside: string[];
+  out: string[];
+}
+
+const tab = () => { try { return window.sessionStorage; } catch { return null; } };
+const put = (key: string, note: object) => { try { tab()?.setItem(key, JSON.stringify({ ...note, at: Date.now() })); } catch { /* storage refused: the visit ends as it always could */ } };
+const drop = (key: string) => { try { tab()?.removeItem(key); } catch { /* it runs out */ } };
+function take(key: string, within: number): Record<string, unknown> | null {
+  let note: unknown = null;
+  try { note = JSON.parse(tab()?.getItem(key) ?? 'null'); } catch { /* another's, or cut short */ }
+  drop(key);
+  return isObject(note) && isInt(note.at) && Math.abs(Date.now() - note.at) < within ? note : null;
+}
+const words = (v: unknown) => (Array.isArray(v) ? v.filter((w): w is string => typeof w === 'string' && w.length < 40).slice(0, 100) : []);
+
+export const keepDoor = (door: OpenDoor) => put(OPEN_DOOR_KEY, door);
+export const dropDoor = () => drop(OPEN_DOOR_KEY);
+export function takeDoor(): OpenDoor | null {
+  const note = take(OPEN_DOOR_KEY, DOOR_MS), room = isObject(note?.room) ? note.room : {}, { code, secret } = room;
+  if (!note || typeof code !== 'string' || typeof secret !== 'string') return null;
+  return { room: { code, secret }, slot: typeof note.slot === 'string' ? note.slot : null, inside: words(note.inside), out: words(note.out) };
+}
+
+/** The friend's: wait at `code`, whose host is loading the game again; `asked`: the line broke, and the friend has pressed to try again. */
+export const keepWait = (code: string, asked = false) => put(WAIT_KEY, { code, asked });
+export function takeWait(code: string): { asked: boolean } | null {
+  const note = take(WAIT_KEY, WAIT_MS);
+  return note && note.code === code && CODE_SHAPE.test(code) ? { asked: note.asked === true } : null;
+}
+
+/** A tab that was copied carries the note of the one it was copied from, whose door is still its own. */
+export function answerForDoor(code: () => string | null): () => void {
+  if (typeof BroadcastChannel !== 'function') return () => {};
+  const bell = new BroadcastChannel(DOORS);
+  bell.onmessage = ({ data }) => { const mine = code(); if (mine && data === `whose ${mine}`) bell.postMessage(`mine ${mine}`); };
+  return () => bell.close();
+}
+export async function heldElsewhere(code: string): Promise<boolean> {
+  if (typeof BroadcastChannel !== 'function') return false;
+  const bell = new BroadcastChannel(DOORS);
+  const said = new Promise<boolean>((done) => { bell.onmessage = ({ data }) => { if (data === `mine ${code}`) done(true); }; });
+  bell.postMessage(`whose ${code}`);
+  const held = await Promise.race([said, new Promise<boolean>((done) => { setTimeout(() => done(false), 300); })]);
+  bell.close();
+  return held;
+}

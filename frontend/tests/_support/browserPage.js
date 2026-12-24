@@ -25,7 +25,7 @@ export const FRAME_MS = 1000 / 30;
 /* ---------- the modules ---------- */
 
 const GLOBALS = ['globalThis', 'window', 'self', 'document', 'location', 'history', 'navigator', 'localStorage', 'sessionStorage', 'performance', 'Date', 'Math',
-  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'fetch', 'Worker', 'RTCPeerConnection', 'console'];
+  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'fetch', 'Worker', 'RTCPeerConnection', 'BroadcastChannel', 'console'];
 const KEYS = [ssrModuleExportsKey, ssrImportMetaKey, ssrImportKey, ssrDynamicImportKey, ssrExportAllKey, ssrExportNameKey];
 const AsyncFunction = (async () => {}).constructor;
 
@@ -246,14 +246,14 @@ export async function openPage(space, { search = '', disk = makeStorage(), tab =
     createElement: element, createElementNS: element, documentElement: element(), body: element(), head: element(), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], pointerLockElement: null, activeElement: null,
   };
   const own = {
-    ...listening(), document, location, history: { state: null, replaceState() {}, pushState() {} }, navigator: { userAgent: 'test', language: 'en', languages: ['en'], maxTouchPoints: 0, platform: 'test', hardwareConcurrency: 4 },
+    ...listening(), document, location, history: { state: null, replaceState: (_state, _title, to) => { if (to) location.search = new URL(to, ORIGIN).search; }, pushState() {} }, navigator: { userAgent: 'test', language: 'en', languages: ['en'], maxTouchPoints: 0, platform: 'test', hardwareConcurrency: 4 },
     localStorage: disk, sessionStorage: tab, performance: { now, timeOrigin: EPOCH + opened, mark() {}, measure() {}, getEntriesByType: () => [], getEntriesByName: () => [], clearMarks() {}, clearMeasures() {} },
     Date: PageDate, Math: Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(Math), random: { value: dice(Math.floor(space.roll() * 2 ** 31)) } }),
     setTimeout: (fn, ms, ...a) => wait(fn, ms, false, a), setInterval: (fn, ms, ...a) => wait(fn, ms, true, a), clearTimeout: stop, clearInterval: stop,
     requestAnimationFrame: (fn) => wait(() => fn(now()), FRAME_MS, false, []), cancelAnimationFrame: stop,
     fetch: space.fetch, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
     console: Object.fromEntries(['log', 'info', 'debug', 'warn', 'error'].map((level) => [level, (...said) => { page.log.push([level, ...said]); }])),
-    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, isSecureContext: true, scrollTo() {},
+    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, isSecureContext: true, scrollTo() {}, BroadcastChannel: undefined, // Node's would carry words between two tests' computers
   };
   const globals = new Proxy(own, { get: (o, k) => (k in o ? o[k] : globalThis[k]), has: (o, k) => k in o || k in globalThis });
   Object.assign(own, { globalThis: globals, window: globals, self: globals, RTCPeerConnection: peerConnection(page), Worker: worker(page, own) });
