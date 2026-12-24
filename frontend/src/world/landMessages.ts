@@ -60,7 +60,10 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
   /** What of its trees and stones a body meets. */
   treeShape?: { positions: Float32Array; indices: ReturnType<typeof packIndices> } | null;
 }
-export type ChunkPart = 'cover' | 'trees' | 'treeShape';
+/** What a re-mesh may leave out: what grows, the shape of the land, and the light on it. */
+export type ChunkPart = 'cover' | 'trees' | 'treeShape' | 'ores' | 'positions' | 'uvs' | 'indices' | 'normals' | 'ao' | 'colors';
+/** A chunk as the worker sends it, without what it names in `kept`. */
+export interface ChunkNews extends Omit<ChunkMesh, ChunkPart>, Partial<Pick<ChunkMesh, ChunkPart>> {}
 
 /** From the worker. */
 export type FromLand =
@@ -70,7 +73,7 @@ export type FromLand =
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   | { type: 'tree_felled'; payload: FelledTree }
   | { type: 'light_is'; payload: { bright: number } }
-  | { type: 'chunk_mesh'; payload: ChunkMesh };
+  | { type: 'chunk_mesh'; payload: ChunkNews };
 
 /** The worker as the page holds it. */
 export interface LandWorker extends Omit<Worker, 'postMessage'> { postMessage(message: ToLand): void }

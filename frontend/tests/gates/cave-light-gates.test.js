@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { climateNoise, seedClimate } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.ts';
+import { SPOT } from '../../src/world/caves/ore.ts';
 import { homeCaves, floorAt } from '../../src/world/caves/where.ts';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';
 
@@ -48,6 +49,24 @@ describe('the light under the ground', () => {
     expect(all[0]).toBe(1);
     expect(all[1]).toBeGreaterThan(0.8);
     for (let i = 1; i < 5; i++) expect(all[i]).toBeLessThan(all[i - 1]);
+  });
+
+  it('a piece of ore struck off takes its light from the walls round it, and sends nobody the shape of ground that is as it was', () => {
+    const c = homeCaves(climateNoise())[0], { x, z } = c.veins.find((v) => v.heart), held = new Map();
+    for (let cx = (x >> 4) - 1; cx <= (x >> 4) + 1; cx++) for (let cz = (z >> 4) - 1; cz <= (z >> 4) + 1; cz++) held.set(`${cx}_${cz}`, mesh(cx, cz));
+    const ore = [...held.values()].flatMap(({ cx, cz, ores }) => Array.from({ length: (ores?.length ?? 0) / SPOT }, (_, i) => ({ cx, cz, cell: ores[i * SPOT + 7] })));
+    let relit = 0;
+    for (const { cx, cz, cell } of ore.slice(0, 8)) {
+      const from = io.received.length;
+      io.post({ type: 'update_block', payload: { cx, cz, x: cell % 16, y: Math.floor(cell / 256), z: Math.floor(cell / 16) % 16, blockType: 0 } });
+      for (const { type, payload: m } of io.received.slice(from)) {
+        if (type !== 'chunk_mesh') continue;
+        const key = `${m.cx}_${m.cz}`, was = held.get(key);
+        held.set(key, m);
+        if (m.positions === was.positions) { if (m.ao !== was.ao) relit++; } else expect(m.positions, `${key} came again as it was`).not.toEqual(was.positions);
+      }
+    }
+    expect(relit, 'SETUP: none of them lit a chunk beside its own').toBeGreaterThan(0);
   });
 
   it('a lantern its host would not have shines no more', () => {
