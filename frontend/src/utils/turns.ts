@@ -13,7 +13,7 @@ const LONG_MS = 25, LONG = 1.5;
 /** Wanted pieces that go in one frame while they have taken less than this together, ms, and how many at most: more of them is more than the card takes in.
  *  With one a frame thirty pictures of the ground, the walls and the leaves kept the first villager waiting for ten seconds on a slow machine. */
 const SMALL_MS = 5, SMALL = 4;
-/** The longest a `turn` waits for the first picture. */
+/** The longest every `turn` waits for the first picture. */
 const HELD_MS = 5000;
 /** Between two pieces that can wait. One a frame, the missions' shapes slowed the first half minute of a walk by a third on a weak machine. */
 const REST_MS = 120;
@@ -21,6 +21,7 @@ const REST_MS = 120;
 /** Null where no game was begun (a test, a tool): then nobody waits for anything. */
 let seen: boolean | null = null, going = false, before = 0, usual = LONG_MS / LONG; // the last frame looked at, and how long one takes here
 let held: ReturnType<typeof setTimeout> | undefined; // set while Start is pressed and the world not drawn
+let overdue = false; // and it was not drawn for so long that nothing waits for it any more: they take their turns as if it were
 let served = 0, rest: ReturnType<typeof setTimeout> | undefined;
 let peopleLast = false, laid = 0; // when the last piece that is no body's had its turn
 const firsts: (() => void)[] = [], bodies: (() => void)[] = [], things: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [];
@@ -30,7 +31,7 @@ const thing = () => { const go = things.shift(); if (go) laid = performance.now(
 const take = () => firsts.shift() ?? (peopleLast ? thing() ?? bodies.shift() : bodies.shift() ?? thing());
 
 function next() {
-  if (going || !seen || !(waits() || (idle.length && rest === undefined))) return;
+  if (going || !(seen || overdue) || !(waits() || (seen && idle.length && rest === undefined))) return;
   going = true;
   let rested = false, frame = 0, undrawn: ReturnType<typeof setTimeout> | undefined;
   const serve = () => {
@@ -46,7 +47,7 @@ function next() {
     };
     if (waits()) { give(); return; }
     going = false;
-    if (rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
+    if (seen && rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
     next();
   };
   // Nobody misses a frame: one piece after another, each past all it does at once.
@@ -68,9 +69,10 @@ const letGo = () => { clearTimeout(held); held = undefined; for (const list of [
 /** Whether the world has been drawn: from then on pieces wait for each other. `pressed`: whether a player waits for it. */
 export function worldSeen(yes: boolean | null, pressed = false) {
   seen = yes;
-  if (yes) { clearTimeout(held); held = undefined; }
-  else if (yes === false && pressed) held ??= setTimeout(letGo, HELD_MS);
-  else letGo();
+  if (yes) { clearTimeout(held); held = undefined; overdue = false; }
+  // All that waited let go at once was five parts of the world mounted in one go, 300 ms on a slow machine, just as the world was about to show.
+  else if (yes === false && pressed) { if (!overdue) held ??= setTimeout(() => { held = undefined; overdue = true; next(); }, HELD_MS); }
+  else { overdue = false; letGo(); }
   if (yes === null) all(later);
   // The frame that shows the world comes first.
   else if (yes) { const go = () => { cancelAnimationFrame(frame); clearTimeout(undrawn); if (seen) all(later); }, undrawn = setTimeout(go, UNDRAWN_MS), frame = requestAnimationFrame(() => setTimeout(go, 0)); }
@@ -83,7 +85,7 @@ export const unseen = () => seen === false;
  *  body, and what the opening film waits for (night/opening.ts): until it begins a new player sees one line on black, and none of the others. `picture`:
  *  what the first picture itself waits for (render/firstVillage.ts), so it waits for none, and only lets the page breathe between two pieces; after it, it goes first. */
 export type Rank = 'first' | 'body' | 'picture';
-export const turn = (rank?: Rank) => (rank === 'picture' && seen === false ? new Promise<void>((go) => { setTimeout(go, 0); }) : seen || held !== undefined ? new Promise<void>((go) => {
+export const turn = (rank?: Rank) => (rank === 'picture' && seen === false ? new Promise<void>((go) => { setTimeout(go, 0); }) : seen || overdue || held !== undefined ? new Promise<void>((go) => {
   (rank === 'first' || rank === 'picture' ? firsts : rank === 'body' ? bodies : things).push(go);
   next();
 }) : Promise.resolve());

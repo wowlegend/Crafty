@@ -10,8 +10,9 @@
 // compiled every pipeline one after the other while the page waited to hand over its textures.
 import type { Material, Object3D } from 'three';
 import { buildsWhile } from '../utils/turns.ts';
+import { ShaderSteps, type Nodes } from './shaderSteps.ts';
 
-/** Milliseconds of a frame that may go to building what it has never drawn. One object is built whatever it costs. */
+/** Milliseconds of a frame that may go to building what it has never drawn. One step of one object's is taken whatever it costs. */
 export const BUILD_MS = 4;
 /** Programs the browser may be compiling at once, once there is a picture. Each keeps a core busy: handed all sixty of a first visit together, a
  *  phone had none left for the frames. A thing whose program is there already waits for none of them. */
@@ -23,7 +24,7 @@ export interface StagedRenderer {
   _currentRenderContext: object;
   _currentRenderBundle: object | null;
   _objects: { get(object: object, material: object, scene: object, camera: object, lights: object, context: object, clipping: object, pass?: string): RenderObject };
-  _nodes: { nodeBuilderCache: Map<unknown, { vertexShader: string; fragmentShader: string }>; updateBefore(o: RenderObject): void; updateForRender(o: RenderObject): void };
+  _nodes: Nodes<RenderObject> & { updateBefore(o: RenderObject): void; updateForRender(o: RenderObject): void };
   _geometries: { updateForRender(o: RenderObject): void; deleteNodeAttributes(o: RenderObject): void };
   _bindings: { updateForRender(o: RenderObject): void; deleteForRender(o: RenderObject): void; has(o: RenderObject): boolean };
   _pipelines: {
@@ -31,7 +32,7 @@ export interface StagedRenderer {
     get(o: RenderObject): { pipeline?: object }; getForRender(o: RenderObject, promises: Promise<unknown>[]): void;
   };
 }
-interface RenderObject { initialCacheKey: unknown; drawRange?: object; group?: object | null; _nodeBuilderState: object | null }
+interface RenderObject { initialCacheKey: unknown; material?: unknown; drawRange?: object; group?: object | null; _nodeBuilderState: object | null }
 type Draw = [object: { geometry: { drawRange: object } }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
 
 /** A material that stands in for `material` until the card has built that one's own program, which it is asked for once nothing else waits: it must look the same
@@ -80,7 +81,7 @@ const NONE: Passes = new Set();
 
 /** Whether the card has the program of `o`, or is at it for another of its kind. three keeps a kind by its looks, so the answer needs no shader written. */
 function hasProgram({ _nodes, _pipelines: made }: StagedRenderer, o: RenderObject) {
-  const kind = _nodes.nodeBuilderCache.get(o.initialCacheKey), vertex = kind && made.programs.vertex.get(kind.vertexShader), fragment = kind && made.programs.fragment.get(kind.fragmentShader);
+  const kind = _nodes.nodeBuilderCache.get(o.initialCacheKey) as { vertexShader: string; fragmentShader: string } | undefined, vertex = kind && made.programs.vertex.get(kind.vertexShader), fragment = kind && made.programs.fragment.get(kind.fragmentShader);
   return !!vertex && !!fragment && made.caches.has(made._getRenderCacheKey(o, vertex, fragment));
 }
 
@@ -100,6 +101,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   const placeOf = (context: object) => { let here = places.get(context); if (!here) places.set(context, here = { drawn: new WeakSet(), lacked: new WeakMap(), own: new WeakMap() }); return here; };
   const missed = new Set<object>(); // stands until the next frame draws: between two frames is when it is asked for
   let compiling = new Map<object, Set<object>>(), asked = 0; // each program with all that waits for it, and how many were ever asked for
+  let shaders = new ShaderSteps<RenderObject>();
   let left = Infinity, warming = false, told = false, passes = NONE, only: ((object: object) => boolean) | undefined;
   /** Has the card build what `draw` needs, and says who waits for it: nobody where it is there already. */
   function build(of: StagedRenderer, o: RenderObject, [object, , , , , group]: Draw, there?: () => void) {
@@ -123,8 +125,12 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
       const { own, drawn } = placeOf(this._currentRenderContext);
       if (own.get(draw[0]) !== 'there') {
         if (!own.has(draw[0]) && drawn.has(draw[0]) && !warming && left > 0 && left !== Infinity && compiling.size === 0 && missed.size === 0) {
-          own.set(draw[0], 'asked');
-          build(this, this._objects.get(draw[0], draw[1], draw[2], draw[3], draw[4], this._currentRenderContext, draw[6], draw[7]), draw, () => { own.set(draw[0], 'there'); });
+          const from = now(), o = this._objects.get(draw[0], draw[1], draw[2], draw[3], draw[4], this._currentRenderContext, draw[6], draw[7]);
+          if (shaders.write(this._nodes, o, () => now() - from > left)) {
+            own.set(draw[0], 'asked');
+            build(this, o, draw, () => { own.set(draw[0], 'there'); });
+          }
+          left -= now() - from;
         }
         draw[1] = stand;
       }
@@ -142,9 +148,16 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
         const full = !known && !must && left !== Infinity && !only && compiling.size >= COMPILING; // then only what needs no program goes on
         if (!known && !must && (left <= 0 || (full && here.lacked.get(what) === asked))) { missed.add(what); return; }
         const from = now(), o = this._objects.get(object, material, scene, camera, lights, this._currentRenderContext, clipping, pass);
-        if (full && !this._pipelines.get(o).pipeline && !hasProgram(this, o)) { here.lacked.set(what, asked); missed.add(what); left -= now() - from; return; }
+        const over = () => now() - from > left;
+        if (full && !this._pipelines.get(o).pipeline && !hasProgram(this, o)) {
+          // Meanwhile its shader can be written: then the browser has it the moment it is free.
+          if (warming || shaders.write(this._nodes, o, over)) here.lacked.set(what, asked);
+          missed.add(what); left -= now() - from; return;
+        }
         if (left !== Infinity && !this._pipelines.get(o).pipeline) {
-          if (left <= 0 && !must) { missed.add(what); return; }
+          // The frame that writes the last of a shader has often had enough by then: what the card needs with it is the next one's. Out of sight nobody
+          // sees a page stand still, and each step more would walk the whole world once more.
+          if (!must && (left <= 0 || (!warming && !this._nodes.get(o).nodeBuilderState && (!shaders.write(this._nodes, o, over) || over())))) { missed.add(what); left -= now() - from; return; }
           build(this, o, draw)?.add(what);
           left -= now() - from;
         }
@@ -157,7 +170,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   }
   /** Also after a lost card, and what that was compiling holds no place on the next. */
   const over = () => {
-    direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; compiling = new Map();
+    direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; compiling = new Map(); shaders = new ShaderSteps();
     // three counts whoever uses the buffers that all drawn things share, the camera's numbers among them, when it first draws them, and counts them off as
     // they go. What went while it still stood in line was never counted: counted off all the same, enough of them took those buffers from the rest.
     const { _bindings, _geometries } = renderer, forget = _bindings.deleteForRender, free = _geometries.deleteNodeAttributes;

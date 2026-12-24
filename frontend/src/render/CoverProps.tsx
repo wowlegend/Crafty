@@ -5,7 +5,8 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { loadedCover } from '../world/loadedCover.ts';
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
-import { coverModels, leafyModel, LEAFY_KINDS, type CoverModel } from './coverModels.ts';
+import type { CoverMade, CoverPiece } from './coverMade.ts';
+import { coverShapes } from './coverShapes.ts';
 import { crowns, thickOn, type Leafy } from './sward/crowns.ts';
 import { surfacesHere } from './surface.ts';
 import { foliageLayers, foliageTextures, type FoliageTextures } from './trees/foliage.ts';
@@ -29,26 +30,17 @@ const TURN_COS = Math.cos((7 * Math.PI) / 180);
 const LEAFY_REACH = 22;
 
 /** Every kind's two models in one pool (pieces.ts), and the two meshes that draw it: what stands in view, and what casts. */
-function modelPool(material: THREE.Material, models: readonly CoverModel[]) {
+function modelPool(material: THREE.Material, { kinds, leafy: mounds }: CoverMade) {
   const pool = new PiecePool([{ of: Float32Array, stride: 18, parts: [['position', 3, 0], ['normal', 3, 3], ['color', 4, 6], ['aFx', 4, 10], ['aLeaf', 3, 14], ['aKind', 1, 17]] }],
     { stride: PROP_STRIDE, parts: [['iAt', 4, 0], ['iStand', 4, 4], ['iDye', 4, 8]] });
-  const put = (k: number, { position, normal, color, fx, leaf, index }: CoverModel['near']) => {
-    const n = position.length / 3, a = new Float32Array(n * 18);
-    for (let i = 0; i < n; i++) {
-      const o = i * 18;
-      for (let c = 0; c < 3; c++) { a[o + c] = position[i * 3 + c]; a[o + 3 + c] = normal[i * 3 + c]; a[o + 14 + c] = leaf[i * 3 + c]; }
-      for (let c = 0; c < 4; c++) { a[o + 6 + c] = color[i * 4 + c]; a[o + 10 + c] = fx[i * 4 + c]; }
-      a[o + 17] = k;
-    }
-    return pool.add([a], index);
-  };
-  const shapes = models.map(({ near, far }, k) => [put(k, near), put(k, far)]);
+  const put = ({ points, index }: CoverPiece) => pool.add([points], index);
+  const shapes = kinds.map(({ near, far }) => [put(near), put(far)]);
   let leafy = false;
   /** And a leafy kind's near one without its leaves, for the bushes close enough for leaves of their own: made once a tier wants them. */
   const makeLeafy = () => {
     if (leafy) return;
     leafy = true;
-    COVER_KINDS.forEach(({ name }, k) => { if (!LEAFY_KINDS.includes(name)) return; const bare = leafyModel(name); crowns.shape(name, bare.twigs); shapes[k][2] = put(k, bare.near); });
+    for (const { kind, name, near: bare, twigs } of mounds) { crowns.shape(name, twigs); shapes[kind][2] = put(bare); }
   };
   const stand = pool.mesh(material), cast = pool.mesh(material);
   stand.name = 'cover'; cast.name = 'cover-shadows';
@@ -83,13 +75,13 @@ const _ahead = new THREE.Vector3();
 
 interface Given { createMaterial: typeof createCoverPropNodeMaterial; map: CoverMap; isShown(): boolean }
 /** What they are drawn from: the pictures of leaves the bushes wear (render/trees/foliage.ts), and every kind's shape. */
-interface Made { leaves: FoliageTextures; shapes: CoverModel[] }
+interface Made { leaves: FoliageTextures; shapes: CoverMade }
 export function CoverProps(props: Given) {
   const [made, setMade] = useState<Made | null>(null);
   useEffect(() => {
     let here = true;
-    Promise.all([foliageLayers(), surfacesHere(['rock']), coverModels(COVER_KINDS.map(({ name }) => name), () => here)]).then(([layers, , shapes]) => {
-      if (here && shapes) setMade({ leaves: foliageTextures(layers, useGameStore.getState().qualityTier), shapes });
+    Promise.all([foliageLayers(), surfacesHere(['rock']), coverShapes()]).then(([layers, , shapes]) => {
+      if (here) setMade({ leaves: foliageTextures(layers, useGameStore.getState().qualityTier), shapes });
     });
     return () => { here = false; };
   }, []);
