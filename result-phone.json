@@ -1,0 +1,73 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 944,
+ "reached": 2,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 17.028,
+   "real": 42.52460000000009,
+   "did": {
+    "steps": 516
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/line/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 43.23,
+   "real": 27.612099999999977,
+   "did": {
+    "steps": 1310,
+    "swings": 23,
+    "casts": 16,
+    "dodges": 8,
+    "roars": 3,
+    "jumps": 4,
+    "metres": 293
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/line/first-fight-phone.jpg"
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/line/turned-upright-on-open-ground-phone.jpg"
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/line/turned-sideways-on-open-ground-phone.jpg"
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/line/turned-upright-while-Old-Pike-talks-phone.jpg"
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/line/turned-sideways-while-Old-Pike-talks-phone.jpg"
+  }
+ ]
+}
