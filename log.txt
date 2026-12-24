@@ -1,0 +1,2 @@
+  ... title, 45 s: 527 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   title (21 s played in 58 s) {} {"steps":645}
