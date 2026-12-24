@@ -1,0 +1,15 @@
+ok   title (24 s played in 9 s) {} {"steps":737}
+       27s the opening film was not ready in time
+ok   first fight (38 s played in 10 s) {"weapon":"Tidepiercer","dug":1} {"steps":1150,"swings":35,"casts":8,"dodges":3,"heavies":1,"roars":1,"jumps":8,"metres":70}
+       53s a blow dug the ground, at a moss_brute 2.5 m off, 0.0 m up, with 21 left
+STOP first errand (62 s played in 0 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[17.7,50.1,33.6],"health":"240/240","alive":true,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (79 s played in 18 s) {"level":4,"coins":73,"at":"7","left":16} {"steps":574,"swings":2,"casts":2,"dodges":2,"roars":1,"metres":86}
+       67s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":219,"metres":43}
+ok   works (23 s played in 7 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":6,"broken":6} {"steps":707,"metres":33}
+ok   watchtower (19 s played in 6 s) {"metres":50,"steps":116,"health":265} {"steps":563,"jumps":4,"metres":122}
+ok   powers (1326 s played in 36 s) {"casts":14,"lit":5,"blows":0,"grown":3,"greats":1,"burst":2,"felled":1} {"steps":3828,"swings":4,"casts":15,"jumps":2,"metres":102}
+       1455s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.5 min, "first errand" at the second try
