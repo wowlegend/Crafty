@@ -1,0 +1,42 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.5342000000000118,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "the page threw: Cannot read properties of undefined (reading '0')",
+   "out": {
+    "weapon": "Watchman's Pike"
+   },
+   "game": 28.017,
+   "real": 5.9507999999999885,
+   "did": {
+    "steps": 849,
+    "swings": 13,
+    "casts": 9,
+    "dodges": 6,
+    "roars": 1,
+    "metres": 146
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  }
+ ],
+ "turned": []
+}
