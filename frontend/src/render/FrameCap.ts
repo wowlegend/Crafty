@@ -126,14 +126,14 @@ export function FrameCap({ fps, active, testHooks = false, drivesHud = false, as
       raf = requestAnimationFrame(tick);
       if (still) {
         if (get().internal.frames > 0) still.news();
-        if (still.stands()) { stood = true; return; }
+        if (still.stands(t)) { stood = true; return; }
         goOn();
       }
       if (feelBeat(beat, t, asks.current)) { get().internal.frames = 0; return; }
       const step = stepCap(t, last, fps);
       last = step.last;
       if (step.render) {
-        if (still) still.draw(() => advance(t)); else advance(t);
+        if (still) still.draw(t, () => advance(t)); else advance(t);
         paced.current += 1;
         if (drivesHud) emitHudTick(t);
       } else get().internal.frames = 0; // nothing for R3F's own loop to draw between capped frames (see above)

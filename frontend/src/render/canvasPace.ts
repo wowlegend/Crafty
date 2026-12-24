@@ -25,7 +25,7 @@ export const FILM_DRAWN_FPS = 3;
 
 // PACING BEYOND THE TITLE (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item g). A panel covers the
 // canvas with a full-screen bg-ink/75 scrim (ui/menu/GearPage.jsx), and so do PAUSED and the ending: with friends in it the world goes on under it, at half
-// the rate; alone it stands, and is soon drawn no more (stillPicture.ts). An unfocused desktop window is not being looked at: 10. Neither ever draws ABOVE the
+// the rate; alone it stands, and is soon drawn but now and then (stillPicture.ts). An unfocused desktop window is not being looked at: 10. Neither ever draws ABOVE the
 // player's own cap (the frame-cap e2e runs a 1 fps test cap and opens Show Stats under it).
 
 /** Frames a second the game canvas draws behind a panel. */
