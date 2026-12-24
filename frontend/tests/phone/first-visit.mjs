@@ -78,6 +78,10 @@ function howItWent(reqs, built, pressed, world, gaps) {
   rows.push(`the first program asked for at ${s(Math.min(...built.programs.map((p) => p[2])))} s; the glow ${last('Glow')}, the crowd ${last('crowd')}, the held block ${last('surface-')}`);
   // Asked for this way the card does nothing else until it is built, and the picture stands still.
   rows.push(`built while the card waited: ${built.programs.filter((p) => /^(Render|Compute)$/.test(p[0])).map(([, label, from]) => `${label || '?'} at ${s(from)}`).join(', ')}`);
+  const bodies = built.bodies.map((at) => s(at));
+  rows.push(`${bodies.length} bodies in the picture, at ${bodies.join(', ')} s`);
+  for (const [name, asked, placed, read, packed, done] of built.models) rows.push(`  ${name}: asked for ${s(asked)}, its turn ${s(placed)}, read ${s(read)}, packed ${s(packed)}, there ${s(done)} s`);
+  rows.push(`built after the world showed: ${built.programs.filter((p) => p[3] && p[2] >= until).sort((a, b) => a[2] - b[2]).map(([, label, from, to]) => `${label || '?'} ${s(from)}-${s(to)}`).join(', ')}`);
   let before = 0;
   for (const r of reqs) if (r.done <= until) before += r.bytes;
   rows.push(`the line carried ${(before / 1e6).toFixed(1)} MB until the world showed, ${(reqs.reduce((n, r) => n + r.bytes, 0) / 1e6).toFixed(1)} MB in all`);
@@ -215,7 +219,7 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
       const c = document.querySelector('canvas[data-engine]'); // three's
       return c ? 'WebGPU' : 'none';
     });
-    const how = howItWent(reqs, await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead })), pressed, world - pressed, gaps);
+    const how = howItWent(reqs, await page.evaluate(() => ({ ...window.__built, ahead: window.__askedAhead, bodies: performance.getEntriesByName('a body').map((m) => m.startTime), models: performance.getEntriesByName('a model').map(({ startTime, duration, detail: d }) => [d.name, startTime, d.placed, d.read, d.packed, startTime + duration]) })), pressed, world - pressed, gaps);
     const stood = gaps.filter(([at, ms]) => at + ms > start);
     return {
       start: Math.round(start), world: Math.round(world - pressed), stop: Math.round(Math.max(0, ...stood.map(([, ms]) => ms))), lost: Math.round(stood.reduce((n, [, ms]) => n + ms - 100, 0)),

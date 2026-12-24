@@ -1,5 +1,5 @@
 // turns.ts: the game goes on getting ready for some twenty seconds after it is first seen, and a frame that meets three
-// pieces of that at once stands still. So each piece waits for its turn here: one to a frame, after that frame is drawn.
+// pieces of that at once stands still. So each piece waits for its turn here: a few small ones to a frame or one that is not, after that frame is drawn.
 //   turn    what is wanted as soon as it can be: a body, the hands. On the title nobody waits: it answers at once. From the press on Start the
 //           first picture goes ahead of it: a quarter of a first visit's wait went into houses that picture does not have.
 //   shown   what must share neither the line nor the first picture's frame, and waits for nothing else (the recorded sounds).
@@ -7,17 +7,22 @@
 
 /** A page that draws no frames (another tab is in front) still gets ready, a piece at a time. */
 const UNDRAWN_MS = 250;
-/** A frame longer than this was carrying something already, so the next piece leaves one free after it. */
-const LONG_MS = 25;
+/** A frame longer than this, and longer than this many of the machine's own, was carrying something already, so the next piece leaves one free
+ *  after it. Of a slow machine's frames every one is long: resting after each, its people took twice as long to come. */
+const LONG_MS = 25, LONG = 1.5;
+/** Wanted pieces that go in one frame while they have taken less than this together, ms, and how many at most: more of them is more than the card takes in.
+ *  With one a frame thirty pictures of the ground, the walls and the leaves kept the first villager waiting for ten seconds on a slow machine. */
+const SMALL_MS = 5, SMALL = 4;
 /** The longest a `turn` waits for the first picture. */
 const HELD_MS = 5000;
 /** Between two pieces that can wait. One a frame, the missions' shapes slowed the first half minute of a walk by a third on a weak machine. */
 const REST_MS = 120;
 
 /** Null where no game was begun (a test, a tool): then nobody waits for anything. */
-let seen: boolean | null = null, going = false, before = 0; // the last frame looked at
+let seen: boolean | null = null, going = false, before = 0, usual = LONG_MS / LONG; // the last frame looked at, and how long one takes here
 let held: ReturnType<typeof setTimeout> | undefined; // set while Start is pressed and the world not drawn
 let served = 0, rest: ReturnType<typeof setTimeout> | undefined;
+let bodies = 0; // so many of the wanted, the first, are a body's
 const wanted: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [];
 
 function next() {
@@ -27,16 +32,25 @@ function next() {
   const serve = () => {
     cancelAnimationFrame(frame);
     clearTimeout(undrawn);
+    const until = performance.now() + SMALL_MS;
+    let left = SMALL;
+    const give = () => {
+      if (!wanted.length || left-- === 0 || performance.now() >= until) { going = false; next(); return; }
+      served = performance.now();
+      if (bodies) bodies--;
+      wanted.shift()!();
+      setTimeout(give, 0); // past all it does at once
+    };
+    if (wanted.length) { give(); return; }
     going = false;
-    const go = wanted.shift();
-    if (go) { served = performance.now(); go(); }
-    else if (rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
+    if (rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
     next();
   };
   const undrawn = setTimeout(serve, UNDRAWN_MS);
   const look = (at: number) => {
-    const long = at - before > LONG_MS;
+    const took = at - before, long = took > usual * LONG;
     before = at;
+    usual = Math.max(LONG_MS / LONG, Math.min(took, usual * 1.1)); // it takes to a slower frame a little at a time
     if (!long || rested) { clearTimeout(undrawn); setTimeout(serve, 0); return; } // past this frame's drawing
     rested = true;
     frame = requestAnimationFrame(look);
@@ -45,7 +59,7 @@ function next() {
 }
 
 const all = (list: (() => void)[]) => { for (const go of list.splice(0)) go(); };
-const letGo = () => { clearTimeout(held); held = undefined; all(wanted); };
+const letGo = () => { clearTimeout(held); held = undefined; bodies = 0; all(wanted); };
 /** Whether the world has been drawn: from then on pieces wait for each other. `pressed`: whether a player waits for it. */
 export function worldSeen(yes: boolean | null, pressed = false) {
   seen = yes;
@@ -58,7 +72,10 @@ export function worldSeen(yes: boolean | null, pressed = false) {
   if (yes === null) { clearTimeout(rest); rest = undefined; all(idle); }
   next();
 }
-export const turn = () => (seen || held !== undefined ? new Promise<void>((go) => { wanted.push(go); next(); }) : Promise.resolve());
+/** Whether a player still looks at the title or waits behind it: what the first picture can do without need not be made yet. */
+export const unseen = () => seen === false;
+/** `body`: goes before what is no body's. The ground is there in its plain colours, and a village without people is not. */
+export const turn = (body = false) => (seen || held !== undefined ? new Promise<void>((go) => { if (body) wanted.splice(bodies++, 0, go); else wanted.push(go); next(); }) : Promise.resolve());
 export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());
 export const spare = () => (seen === null ? Promise.resolve() : new Promise<void>((go) => { idle.push(go); next(); }));
 

@@ -5,6 +5,7 @@
 // as ever.
 import { useGameStore } from '../store/useGameStore.tsx';
 import { askDevice } from './askDevice.ts';
+import { livingDevice } from './pageDevice.ts';
 import type { Tier } from './tierGovernor.ts';
 
 /** What makes a thing on the card and of what. In a description, a thing that was made before stands as `{ $: Made }`. */
@@ -12,7 +13,7 @@ type Value = string | number | boolean | null | Value[] | { [k: string]: Value }
 export type Made = [how: string, what: Value];
 /** build/first-programs.bin, and build/next-programs.bin for what comes in after the first picture: programs, and which of them each tier draws
  *  with, in the order to ask for them. A shader's text stands in them as runs of `lines`, [first, how many, ...]. */
-export interface Programs { programs: Made[]; lines: string[]; at: Record<Tier, number[]> }
+export interface Programs { programs: Made[]; lines: string[]; at: Record<Tier, number[]>; /** So many of them, the first, a player misses in the picture. */ soon: number }
 type Maker = (what: object) => object;
 
 const PARTS = ['createShaderModule', 'createBindGroupLayout', 'createPipelineLayout'], PROGRAMS = ['createRenderPipelineAsync', 'createComputePipelineAsync'];
@@ -79,28 +80,35 @@ const AFTER = 2;
 /** Milliseconds after which nobody comes for them any more. */
 const KEPT = 60_000;
 
-/** As the page opens: the card and the list are on their way since its first line (index.html). */
-export async function askAhead() {
-  if (!window.__device) return;
+/** As the page opens: the card and the list are on their way since its first line (index.html). Where the card is lost before the renderer came for it,
+ *  its programs went with it, and all is asked `again`, once, of the one that takes its place. */
+export async function askAhead(again = true) {
   try {
-    const device = await window.__device, first = device && await window.__first;
+    const device = await livingDevice(), first = device && await window.__first;
     if (!device || !first) return;
     const { ahead, told, over } = handOut(device, navigator.gpu.getPreferredCanvasFormat()), asked = new Map<number, Promise<unknown>>();
+    let open = true, still = () => {};
+    const end = () => { open = false; still(); over(); };
+    void device.lost.then(() => { end(); if (again) void askAhead(false); });
     const ask = (which: number[]) => { for (const i of which) if (!asked.has(i)) asked.set(i, ahead(first, i).catch(() => {})); };
     window.__askedAhead = told;
     const tierNow = () => useGameStore.getState().qualityTier;
     await askDevice(); // on a first visit the card is being timed, and is not to be kept busy meanwhile: its answer is kept for a month
+    if (!open) return;
     ask(first.at[tierNow()]);
     // It may still answer while the title is up.
-    const still = useGameStore.subscribe((now, was) => { if (now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(first.at[now.qualityTier]); });
-    let open = true;
-    setTimeout(() => { open = false; still(); over(); }, KEPT);
+    still = useGameStore.subscribe((now, was) => { if (now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(first.at[now.qualityTier]); });
+    setTimeout(end, KEPT);
     const next = await window.__programs!('next'), begun = new Set<number>();
     if (!next) return;
     await Promise.all(asked.values());
-    const follow = async () => {
-      for (let i; open && (i = next.at[tierNow()].find((n) => !begun.has(n))) !== undefined;) { begun.add(i); await ahead(next, i).catch(() => {}); }
+    const follow = async (_: unknown, k: number) => {
+      for (let i; open && (i = next.at[tierNow()].find((n) => !begun.has(n))) !== undefined;) {
+        if (k > 0 && i >= next.soon) return; // a fight's sparks come one at a time: by then somebody plays
+        begun.add(i);
+        await ahead(next, i).catch(() => {});
+      }
     };
-    for (let k = 0; k < AFTER; k++) void follow();
+    Array.from({ length: AFTER }).forEach(follow);
   } catch { /* they are built when they are needed */ }
 }

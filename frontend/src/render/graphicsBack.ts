@@ -4,6 +4,7 @@
 // starts its own bookkeeping afresh: every buffer, picture and pipeline goes up again in the next frame, and the world, the
 // fight and the players in it stand where they stood.
 import type { WebGPURenderer } from 'three/webgpu';
+import { whenGraphicsAreBack } from './pageDevice.ts';
 
 /** three's renderer (r188), as far as this reaches into it. */
 interface Inside {
@@ -32,20 +33,6 @@ export function mirrorAgain<T extends { needsPMREMUpdate: boolean }>(texture: T)
   return texture;
 }
 
-/** The waits before each try. The browser's own graphics process may still be starting again. */
-const TRIES_MS = [0, 300, 1000, 2500];
-const wait = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
-/** A page in the background is given no device. */
-const seen = () => new Promise<void>((done) => {
-  if (document.visibilityState !== 'hidden') { done(); return; }
-  const look = () => {
-    if (document.visibilityState === 'hidden') return;
-    document.removeEventListener('visibilitychange', look);
-    done();
-  };
-  document.addEventListener('visibilitychange', look);
-});
-
 /** Opens a new device under `renderer`. `dress` puts back what the game adds to three. False when there is none to be had. */
 export async function bringGraphicsBack(renderer: WebGPURenderer, dress: (renderer: WebGPURenderer) => void): Promise<boolean> {
   const inside = renderer as unknown as Inside;
@@ -54,20 +41,19 @@ export async function bringGraphicsBack(renderer: WebGPURenderer, dress: (render
   // Left alone the old counter would tick on beside the new one, and what was drawn would hang on every material for good.
   inside._animation.dispose();
   inside._objects.dispose();
-  for (const ms of TRIES_MS) {
-    await wait(ms);
-    await seen();
+  const open = await whenGraphicsAreBack(async () => {
     inside.backend = new Backend(parameters);
     inside._initPromise = null;
-    try { await renderer.init(); } catch { continue; }
-    for (const k in inside.info.memory) inside.info.memory[k] = 0;
-    inside.info.resources.clear();
-    inside.info.memoryMap = new WeakMap();
-    delete inside._renderObjectDirect; // three's own again, for the game's to be put over
-    dress(renderer);
-    inside._isDeviceLost = false;
-    for (const again of redraws) again();
+    await renderer.init();
     return true;
-  }
-  return false;
+  });
+  if (!open) return false;
+  for (const k in inside.info.memory) inside.info.memory[k] = 0;
+  inside.info.resources.clear();
+  inside.info.memoryMap = new WeakMap();
+  delete inside._renderObjectDirect; // three's own again, for the game's to be put over
+  dress(renderer);
+  inside._isDeviceLost = false;
+  for (const again of redraws) again();
+  return true;
 }

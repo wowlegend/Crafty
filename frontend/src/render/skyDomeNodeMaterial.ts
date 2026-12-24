@@ -232,7 +232,7 @@ export function createSkyDomeNodeMaterial() {
       const hot = vec3(...BLOOD_MOON.hot), halo = vec3(...BLOOD_MOON.halo);
       const m = normalize(u.uMoonDir).toVar();
       const toward = max(dot(dir, m), 0).toVar();
-      const side = dot(normalize(dir.xz.add(1e-5)), normalize(m.xz)).mul(0.5).add(0.5);
+      const side = dot(normalize(dir.xz.add(1e-5)), normalize(m.xz)).mul(0.5).add(0.5).max(0);
       const risen = smoothstep(-0.12, 0.06, m.y).mul(u.uBlood).toVar();
       col.addAssign(vec3(...BLOOD_MOON.ember).mul(exp(abs(h).mul(-8)).mul(pow(side, 3)).mul(u.uBlood)));
       moonLit.assign(pow(toward, 12).mul(risen));

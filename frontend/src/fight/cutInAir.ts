@@ -29,8 +29,8 @@ interface Cut {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; age: number; stands: number; opens: number; hot: number; torn: Float32Array; glow: RGB; core: RGB;
   x: number; y: number; z: number; way: { x: number; z: number }; far: number; gone: number; wide: number;
 }
-/** One that flies, this frame: from where to where along its way, and how wide it is now. */
-export type Shears = (from: { x: number; z: number }, to: { x: number; z: number }, way: { x: number; z: number }, wide: number) => void;
+/** One that flies, this frame: from where to where along its way, how high whoever sent it stood, and how wide it is now. */
+export type Shears = (from: { x: number; z: number }, to: { x: number; z: number }, soles: number, way: { x: number; z: number }, wide: number) => void;
 type Place = { x: number; y: number; z: number; yaw: number };
 const _e = [0, 0, 0, 0, 0, 0], HERE = { x: 0, y: 0, z: 0, yaw: 0 }, _p = new THREE.Vector3(), MIDDLE = 1.1;
 
@@ -106,7 +106,7 @@ export class CutsInAir {
       mesh.visible = t < 1;
       if (!mesh.visible) continue;
       const col = mesh.geometry.getAttribute('color') as THREE.BufferAttribute, ease = 1 - (1 - t) ** 2, open = 1 + (c.opens - 1) * ease, gone = c.far * (1 - (1 - t) ** 1.9);
-      if (gone > c.gone) shears({ x: c.x + c.way.x * c.gone, z: c.z + c.way.z * c.gone }, { x: c.x + c.way.x * gone, z: c.z + c.way.z * gone }, c.way, c.wide * open);
+      if (gone > c.gone) shears({ x: c.x + c.way.x * c.gone, z: c.z + c.way.z * c.gone }, { x: c.x + c.way.x * gone, z: c.z + c.way.z * gone }, c.y - MIDDLE, c.way, c.wide * open);
       c.gone = gone;
       mesh.position.set(c.x + c.way.x * gone, c.y, c.z + c.way.z * gone); mesh.scale.setScalar(open);
       const hot = Math.max(0, 1 - t * 2.4) * c.hot, alpha = (0.55 + 0.45 * bright) * (c.far ? 1 : 0.85);
