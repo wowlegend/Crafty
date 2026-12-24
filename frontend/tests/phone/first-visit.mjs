@@ -113,7 +113,7 @@ const ANY_PAGE = `<!doctype html><style>body{margin:0;font:16px system-ui;color:
 h1{font:700 40px serif;text-shadow:0 2px 6px #000;letter-spacing:2px}@keyframes m{to{transform:translateX(40px);opacity:.3}}.f{animation:m .5s infinite alternate}</style><h1>Any page</h1><div class=a>glass <b>bold</b> <i>slanted</i></div><div class=b>glow</div><div class=c>turned</div><div class=d>faded</div><div class=e>round</div><div class=f>moving</div>
 <svg width=120 height=60><circle cx=30 cy=30 r=20 fill=#fc6 stroke=#000 stroke-width=3 /><path d="M60 50q20-60 40 0z" fill=#6cf /></svg><canvas width=64 height=64></canvas><img width=80 style="border-radius:50%"><script>const c=document.querySelector('canvas'),x=c.getContext('2d');x.fillStyle='#4a8';x.fillRect(8,8,40,40);document.querySelector('img').src=c.toDataURL()</script>`;
 /** IN THAT PAGE: until the card has done with it, and answers at once five times in a row. Left sooner, it had the game wait up to five seconds for a card
- *  that was still painting this page, on one visit in four. */
+ *  that was still painting this page, on about one visit in three. */
 const untilPainted = async () => {
   const gl = document.createElement('canvas').getContext('webgl'), px = new Uint8Array(4);
   for (let quick = 0, n = 0; quick < 5 && n < 150; n++) {
