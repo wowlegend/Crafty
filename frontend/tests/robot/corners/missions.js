@@ -18,7 +18,7 @@ import { sanitize as mapsTold } from '../../../src/missions/maps/rules.ts';
 import { placesOf } from '../../../src/missions/maps/places.ts';
 import { mapsSite } from '../../../src/missions/maps/where.ts';
 import { sanitize as riftTold } from '../../../src/missions/rift/rules.ts';
-import { BEAM, riftSite } from '../../../src/missions/rift/site.ts';
+import { BEAM, LIP, riftSite } from '../../../src/missions/rift/site.ts';
 import { sanitize as giantTold } from '../../../src/missions/giant/rules.ts';
 import { giantSite } from '../../../src/missions/giant/where.ts';
 import { fromStatue, OPEN } from '../../../src/missions/secrets/kind.ts';
@@ -410,14 +410,18 @@ export const missions = [
     },
   },
   {
-    id: 'missions-pup-is-named', proves: ['missions-pup-name-pad', 'missions-pup-name-in-night'], limit: 120,
+    id: 'missions-pup-is-named', proves: ['missions-pup-name-pad', 'missions-pup-name-in-night'], limit: 170,
     from: () => { const [b, n] = siteOf('pup').points.slice(-2), d = far(b, n), a = { x: n.x + ((b.x - n.x) / d) * 3, z: n.z + ((b.z - n.z) / d) * 3 }; return { time: 'night', night: 2, at: { ...a, yaw: yawTo(a, n) }, missions: { ...done('bell', 'mirror'), ...begun('pup', { pack: true }) } }; },
-    does: 'three times a hand is held out, the pup comes, and one of the names it is offered is picked and kept, with a monster about',
+    does: 'three times a hand is held out and the pup comes; its name is asked for once no monster is about, nobody strikes behind the page, and one of the names offered is picked and kept',
     async play(_p, _s, t) {
       for (let i = 0; i < 6 && !told('pup').pet; i++) { t.lookAt(run('pup').cub); await t.talk(); await t.seconds(1); }
       if (!t.ok(told('pup').pet, `six times a hand, and it is not come: "${t.prompt()}"`)) return null;
-      const e = t.foe('zombie', { d: 9, hp: 9000 });
-      if (!t.ok(await t.soon(() => S().showPupName, 16), 'its name was never asked for')) return null;
+      // The films of it end 7.5 s after it came, and the question waits for peace: six seconds with nobody within 22 m (missions/pup/run.ts, calls.ts).
+      const near = t.foe('zombie', { d: 9, hp: 9000, damage: 0 });
+      t.is((await t.watch(() => S().showPupName, 11)).some(Boolean), false, 'asked with a monster at their throat');
+      eyes().mobs.world.remove(near);
+      if (!t.ok(await t.soon(() => S().showPupName, 9), 'its name was never asked for')) return null;
+      const e = t.foe('zombie', { d: 2, hp: 9000 });
       await t.seconds(0.5);
       const health = S().playerHealth, idea = document.querySelector('[data-testid="pup-name-ideas"] button:nth-of-type(3)')?.textContent;
       await t.tap('[data-testid="pup-name-ideas"] button:nth-of-type(3)', 'the third idea'); await t.seconds(1.5);
@@ -479,10 +483,11 @@ export const missions = [
     from: () => ({ at: start('bell', { x: -15, h: 5, z: -22 }, { x: -15, z: -31 }), mana: 0, missions: begun('bell', { tide: 1 }) }),
     does: 'without mana the screen says why no spell comes, and whoever waits by the bars has enough again to ring the bell',
     async play(_p, _s, t) {
-      t.set({ mana: 0 });
-      t.lookAt(at('bell', bell.BELLS.low.at)); await t.step(2);
+      t.lookAt(at('bell', bell.BELLS.low.at));
+      // Mana comes back ten at once each second (src/systems/useVitality.ts), which is a ball of fire: the press follows one such moment, a whole second before the next.
+      t.set({ mana: 0 }); await t.soon(() => S().mana > 0, 2); t.set({ mana: 0 });
       const said = await t.heard(() => t.cast('fire'), 1);
-      t.ok(said.length > 0, 'no spell, and no word');
+      t.ok(said.some((n) => /mana/i.test(n)), `no spell, and no word why: ${said.join(' | ')}`);
       t.is(told('bell').low, false, 'the bell rung for nothing');
       const s = await t.watch(() => S().mana, 6);
       t.ok(s.at(-1) > 20, `after six seconds the mana is ${s.at(-1).toFixed(0)}`);
@@ -623,7 +628,8 @@ export const missions = [
   },
   {
     id: 'missions-spark-in-the-powder', proves: ['missions-maps-wreck-blade'],
-    from: () => { land(); const k = placesOf(siteOf('maps')).kegs, a = { x: k.x - 1, z: k.z - 3.1 }; return { at: { ...a, yaw: yawTo(a, k) }, missions: { ...done('bell', 'mirror', 'tower'), ...begun('maps') } }; },
+    // On the open sand to the sea's side of them: behind the powder is her hull.
+    from: () => { land(); const k = placesOf(siteOf('maps')).kegs, a = { x: k.x + 2.2, z: k.z - 2.2 }; return { at: { ...a, yaw: yawTo(a, k) }, missions: { ...done('bell', 'mirror', 'tower'), ...begun('maps') } }; },
     does: 'a blade in the kegs lights a fuse, the wreck goes up, and whoever stood by is thrown clear and unhurt',
     async play(_p, _s, t) {
       const k = placesOf(siteOf('maps')).kegs;
@@ -635,7 +641,7 @@ export const missions = [
       if (!t.ok(await t.soon(() => told('maps').wreck, 3), 'the fuse burned down, and the wreck stands')) return null;
       const after = await t.watch(() => S().playerHealth, 0.8);
       t.ok(Math.min(...after) >= health - 0.01, `the blast cost ${(health - Math.min(...after)).toFixed(0)} health`);
-      t.ok(far(body(), k) > d + 1.5, `they were ${d.toFixed(1)} m from it, and are ${far(body(), k).toFixed(1)}`);
+      t.ok(far(body(), k) > 6, `they were ${d.toFixed(1)} m from it, and are ${far(body(), k).toFixed(1)}`); // the blast reaches 8
       t.ok(await t.soon(() => t.hero().grounded || t.hero().doing === 'swim', 5), 'they never landed');
       t.ok(await stirs(t) > 1, 'they are stuck where it threw them');
       return { thrown: far(body(), k) - d };
@@ -705,14 +711,21 @@ export const missions = [
   {
     id: 'missions-rift-off-the-rim', proves: ['missions-rift-off-edge'],
     from: () => ({ at: start('rift', { x: 0, h: 0, z: 7 }, { x: 0, z: 0 }), missions: begun('rift', { best: 4 }) }), limit: 120,
-    does: 'whoever leaps off the rim ends the run, lands on the land below unhurt, and nothing of the wave follows',
+    does: 'the wall of heat holds whoever runs at the rim in a wave; who leaps off the end of the lip, past the beam, ends the run, lands on the land below unhurt, and nothing of the wave follows',
     async play(_p, _s, t) {
       if (!t.ok(await intoRift(t), 'no run began')) return;
-      t.look(0, 0); t.hands.move({ f: 1 });
-      const off = await t.soon(() => where('rift').h < -2, 9);
+      t.look(yawTo(body(), at('rift', { x: -20, z: -14 })), 0); t.hands.move({ f: 1 });
+      const over = await t.soon(() => where('rift').h < -2, 3);
+      t.hands.move();
+      if (!t.ok(!over, 'they ran off the rim through the wall of heat')) return;
+      // The wall is open where the beam is, off the lip's end, and there is a way past the light on either side.
+      const lip = { x: 1.2, h: 1.6, z: LIP.to - 1 }, past = at('rift', { x: 6, z: LIP.to + 5 });
+      if (!t.ok(await goTo(t, () => at('rift', lip), () => where('rift').z > lip.z, 9), 'they never came to the end of the lip')) return;
+      t.look(yawTo(body(), past), 0); t.hands.move({ f: 1 });
+      const off = await t.soon(() => where('rift').h < -2, 5);
       const health = S().playerHealth, coins = S().coins;
       t.hands.move();
-      if (!t.ok(off, `they stand ${Math.hypot(where('rift').x, where('rift').z).toFixed(0)} m from the middle, on the rock`)) return;
+      if (!t.ok(off, `they are at ${where('rift').x.toFixed(1)}, ${where('rift').z.toFixed(1)} of the island, and on it`)) return;
       t.ok(await t.soon(() => t.hero().grounded || t.hero().doing === 'swim', 12), 'they fall and fall');
       await t.seconds(1.2);
       t.ok(S().isAlive && S().playerHealth >= health - 0.01, `the fall cost ${(health - S().playerHealth).toFixed(0)} health`);
@@ -734,8 +747,9 @@ export const missions = [
       t.set({ playerHealth: 5 });
       const down = await t.soon(() => { for (const e of rifters()) e.damage = 500; return where('rift').h < -20; }, 16);
       if (!t.ok(down, `sixteen seconds among them, health ${S().playerHealth.toFixed(0)}, and nobody fell`)) return;
-      await t.seconds(1.5);
-      t.is([S().isAlive, t.hero().body, told('rift').run], [true, null, null], 'alive, their body and the run');
+      t.is([S().isAlive, t.hero().body, S().riftPowers], [true, null, null], 'alive, their body and the powers of the run');
+      // The world's run is over when nobody has been up there for 1.6 s, looked at four times a second (rift/run.ts EMPTY_MS).
+      t.ok(await t.soon(() => !told('rift').run, 3), 'nobody is up there, and the wave goes on');
       const p = where('rift');
       t.ok(Math.hypot(p.x - BEAM.x, p.z - BEAM.z) < 9, `they were set down ${Math.hypot(p.x - BEAM.x, p.z - BEAM.z).toFixed(0)} m from the beam`);
       t.ok(S().playerHealth > S().maxHealth * 0.4, `with ${S().playerHealth.toFixed(0)} health`);
@@ -817,7 +831,8 @@ export const missions = [
       t.is(S().spineCard?.tale, role, 'the card on the screen is of');
       t.ok(!shop(), 'the shop opened over it');
       t.set({ playerHealth: 40 }); await t.seconds(5);
-      const speak = async () => { const v = villager(role); t.lookAt({ x: v.position.x, y: v.position.y + 1, z: v.position.z }); await t.seconds(0.3); await t.talk(); await t.seconds(0.6); };
+      // They go about the village, and two who meet stand within a step of each other: it is the one looked at who answers.
+      const speak = async () => { await player.walk(() => villager(role).position, { within: 2.6, limit: 20, fight: false, what: `the ${role}` }); const v = villager(role); t.lookAt({ x: v.position.x, y: v.position.y + 1, z: v.position.z }); await t.seconds(0.3); await t.talk(); await t.seconds(0.6); };
       await speak();
       t.ok(role === 'healer' ? S().playerHealth > S().maxHealth * 0.9 : shop(), `while the story goes on the ${role} does nothing else`);
       if (t.openPanel().length) await player.close();

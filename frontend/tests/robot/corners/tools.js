@@ -140,7 +140,8 @@ export function makeTools(player, see) {
   const sweep = () => { for (const e of mobs()) if (e.natural && !e.scene) eyes().mobs.world.remove(e); };
   const wild = () => { clearInterval(quiet); quiet = 0; };
   const alone = () => { for (const e of mobs()) if (!e.isNPC && !e.isAlly) eyes().mobs.world.remove(e); for (const e of [...eyes().loot.entities]) eyes().loot.world.remove(e); };
-  const over = () => { wild(); hands.rest(); fits(); };
+  /** `closes`: the page goes next, and what it can no longer keep is lost with it. */
+  const over = (closes = false) => { wild(); hands.rest(); if (!closes) fits(); };
   /** Load `from` into the game that is running, as Load does; or stand in the world this page was opened on (`opened`). */
   async function start(from = {}, { opened = false } = {}) {
     hands.rest();
@@ -293,7 +294,7 @@ export function makeTools(player, see) {
   const onDisk = (id = S()._sessionWorldId) => JSON.parse(localStorage.getItem(`crafty_world_save_${id}`) ?? 'null');
   let refused = null;
   function fits() { if (refused) Storage.prototype.setItem = refused; refused = null; }
-  /** From here on the browser has no room for anything of the game's, until `fits()` or the end of the scene. */
+  /** From here on the browser has no room for anything of the game's, until `fits()` or the end of the scene; with `reload`, until the page is closed. */
   function full() {
     fits();
     const { setItem } = Storage.prototype;
