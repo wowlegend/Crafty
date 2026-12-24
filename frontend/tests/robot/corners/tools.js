@@ -237,9 +237,10 @@ export function makeTools(player, see) {
   // ---- the hands
   /** The element by its own key, button and face, or petal: a tap, or held `held` seconds. */
   async function cast(el, held = 0) {
-    const n = EL.indexOf(el);
+    const n = EL.indexOf(el), slides = hands.kind === 'touch' && byId('pad-power')?.dataset.element !== el;
     await hands.spell(n, true, step);
-    if (hands.kind === 'touch') await seconds(0.12); // a thumb's press is sent after 90 ms
+    // A thumb's press is sent after 90 ms. One that slid onto another element rested there till it was thrown (hands.js): any longer and it asks for the great one as well.
+    if (hands.kind === 'touch' && !slides) await seconds(0.12);
     if (held) await seconds(held); else await step(2);
     await hands.spell(n, false, step);
     await step(2);

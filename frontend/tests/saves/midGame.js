@@ -237,7 +237,7 @@ async function terrain({ load, store, act, Vector3 }) {
         S().setWorldBlocks(new Map(S().worldBlocks).set(key, idForBlock(name)));
         if (name === 'chest') store.setState({ chests: new Map(S().chests).set(key, { inventory: {}, name: 'Wooden Chest' }) });
         if (S().isDay) S().accrueResonance?.(3);
-        S().onBlockPlace?.();
+        S().onBlockPlace?.(1);
       });
       return key;
     },
