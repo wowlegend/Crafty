@@ -1,0 +1,44 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 976,
+ "reached": 1,
+ "of": 20,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 15.807,
+   "real": 29.13680000000002,
+   "did": {
+    "steps": 479,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "a skeleton has stood in a wall for 5 s, at 32.0, 34.6: was not seen before | {\"at\":[21.6,54.3,18.7],\"health\":\"190/190\",\"alive\":true,\"level\":2,\"coins\":33,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"skitterling 6.3 m\",\"emberhusk 15.3 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 10.362,
+   "real": 7.570399999999965,
+   "did": {
+    "steps": 314,
+    "swings": 10,
+    "casts": 4,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 78
+   },
+   "said": [
+    "41s a skeleton stands in a wall at 32.0, 34.6: was not seen before"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-fight-touch.jpg"
+  }
+ ],
+ "turned": []
+}
