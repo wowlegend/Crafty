@@ -144,3 +144,41 @@ it('the friend who won a battle is named, though they went home at once', async 
   await act(async () => { useCoop.setState({ friends: [] }); });
   expect(at('duel-banner').textContent).toContain(nameText(winner.name, 'en'));
 });
+
+it('a friend is told once, as they come in, which powers are only this world\'s', async () => {
+  const said = [], was = useGameStore.getState();
+  useCoop.setState({ role: 'guest', status: 'loading' });
+  useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true, missions: { mirror: { done: true }, tower: { done: true } }, travelGear: { glider: true }, addNotification: (key, kind, { vars } = {}) => said.push([key, vars]) });
+  await mount();
+  expect(said).toEqual([['coop.lent', { gifts: [t('coop.gift.sunstone'), t('coop.gift.hook')].join(t('notice.listSep')) }]]);
+  useGameStore.setState({ isSpawnChunkLoaded: was.isSpawnChunkLoaded, worldDrawn: was.worldDrawn, missions: was.missions, travelGear: was.travelGear, addNotification: was.addNotification });
+});
+
+it('one question at a time: with a stranger at the door and a battle asked for, the keys answer the battle, and the door waits', async () => {
+  const { onAct } = await import('../role.js'), said = [];
+  const off = onAct('duel.answer', (yes) => { said.push(yes); useGameStore.setState({ duel: null }); });
+  useCoop.setState({ requests: [{ id: 'k', name: [1, 1], colour: 1, refused: false }], friends: [{ id: 3, name: [2, 2], colour: 2, level: 1, here: true }] });
+  useGameStore.setState({ duel: { phase: 'ask', by: 3, asked: [0], in: [3] } });
+  await mount();
+  const up = () => ['duel-ask', 'coop-knock'].map((id) => !!at(id));
+  expect(up()).toEqual([true, false]);
+  await press('KeyP');
+  expect([said, up()]).toEqual([[false], [false, true]]);
+  off();
+});
+
+it('a pasted invite link becomes its code, and what is no code is told why', async () => {
+  const { CoopPanel } = await import('./CoopPanel.tsx');
+  useCoop.setState({ role: 'solo', status: 'idle', problem: null });
+  useGameStore.setState({ gameStarted: false });
+  vi.stubGlobal('fetch', async () => ({ status: 404 }));
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  await act(async () => { root.render(<CoopPanel onClose={() => {}} />); });
+  const field = document.querySelector('#coop-code-in'), type = (v) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, v); field.dispatchEvent(new Event('input', { bubbles: true })); });
+  await type('Play with me! https://game.test/?join=CDF234');
+  expect(field.value).toBe('CDF234');
+  await type('hello');
+  await act(async () => { field.form.requestSubmit(); });
+  expect(document.querySelector('[role="alert"]').textContent).toBe(t('coop.badCode'));
+  vi.unstubAllGlobals();
+});

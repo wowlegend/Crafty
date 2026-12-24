@@ -536,11 +536,12 @@ export function giveUp() {
   set({ status: 'idle', problem: null });
 }
 
-/** The friend's world is built and they have pressed Start: the others see them from now. */
+/** The friend's world is built and they have pressed Start: the others see them from now. Whether that was this moment. */
 export function arrive() {
-  if (get().role !== 'guest' || get().status !== 'loading') return;
+  if (get().role !== 'guest' || get().status !== 'loading') return false;
   play?.here();
   set({ status: 'playing' });
+  return true;
 }
 
 // The visit is over but the page still stands in the host's world, so the player is told, and goes home by a load.

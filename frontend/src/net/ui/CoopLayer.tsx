@@ -27,6 +27,7 @@ import { Asks } from './Asks.tsx';
 import { Gem } from './CardPicker.tsx';
 import { act } from '../role.ts';
 import { me } from '../players.ts';
+import { lent } from '../../travel/gear.ts';
 import { gazeOf } from '../../render/playerEye.ts';
 
 mergeStrings(COOP_STRINGS);
@@ -126,11 +127,17 @@ export function CoopLayer() {
   const mode = useHudMode();
   const [picking, setPicking] = useState(false);
   const [own, setOwn] = useState<EmoteKind | null>(null);
-  const knock = requests[0] ?? null;
+  const askedNow = useGameStore((s) => askedToDuel(s.duel));
+  // One question at a time, since both are answered by the same two keys: the battle's first, which nobody waits long for.
+  const knock = askedNow ? null : requests[0] ?? null;
   const together = role !== 'solo' && status !== 'ended';
   const { playUIOpen } = useGameSounds();
 
-  useEffect(() => { if (started && built) arrive(); }, [started, built, status]);
+  useEffect(() => {
+    if (!started || !built || !arrive()) return;
+    const s = useGameStore.getState(), gifts = lent(s);
+    if (gifts.length) s.addNotification?.('coop.lent', 'info', { vars: { gifts: gifts.map((name) => t(`coop.gift.${name}`)).join(t('notice.listSep')) } });
+  }, [started, built, status, t]);
   useEffect(() => { if (status === 'ended') { setPicking(false); } }, [status]);
 
   useEffect(() => {
