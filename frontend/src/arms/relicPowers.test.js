@@ -122,10 +122,11 @@ describe('what a battle relic does', () => {
 });
 
 describe('where relics come from and go', () => {
-  it('every relic goes in the slot, and says what it does', () => {
-    for (const name of Object.keys(ALL_RELICS)) {
+  it('every relic goes in the slot, and says what it does, by the number it does it with at its tier', () => {
+    for (const [name, relic] of Object.entries(ALL_RELICS)) {
       expect(getItemSlot(name)).toBe('relic');
       expect(relicEffectText(t, name, 1), name).toMatch(/ /);
+      relic.n?.forEach((n, i) => expect(relicEffectText(t, name, i + 1).match(/[\d.]*\d/g), `${name} at tier ${i + 1}`).toEqual([String(n)]));
     }
   });
 
