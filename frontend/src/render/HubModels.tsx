@@ -21,6 +21,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Point, Triple } from '../types/place.ts';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.ts';
+import { hearthFire } from './hearthFire.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
 import { buildVillage, villageColumns, villageRoofs, villageWalls, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
 import { modelCollider, wallCollider, inWall, inStone } from '../world/structureColliders.ts';
@@ -57,15 +58,12 @@ export async function loadVillageModels(load: (url: string) => ReturnType<typeof
 
 // The fire's sheets of flame about its middle: [x, z, metres across, metres high, how bright].
 const FLAMES = [[0, 0, 1.7, 2.2, 0.9], [0.26, 0.14, 1.15, 1.45, 0.75], [-0.28, 0.1, 1.1, 1.55, 0.75], [0.04, -0.3, 1.2, 1.35, 0.7], [-0.1, 0.3, 0.95, 1.05, 0.7], [0.36, -0.12, 0.8, 0.95, 0.65]];
-/** They as one geometry: a quad each (render/hearthFireNode.ts flameMaterial). */
+/** They as one geometry: a quad each (render/hearthFireNode.ts, and hearthFire.ts under WebGL). */
 function flameGeometry() {
   const g = puffGeometry(FLAMES.map(([x, z]) => ({ p: new THREE.Vector3(HUB_FIRE.x + x, PAD_TOP + 0.24, HUB_FIRE.z + z), size: 1 })), 1);
   FLAMES.forEach(([, , wide, high, bright], i: number) => g.getAttribute('aPuff').array.set([i * 0.37, wide, high, bright], i * 4));
   return g;
 }
-/** Under WebGL, a plain teardrop. */
-const plainFlame = () => new THREE.LatheGeometry(Array.from({ length: 14 }, (_, i: number) => new THREE.Vector2(0.75 * Math.pow(Math.sin(Math.PI * Math.pow(i / 13, 0.48)), 0.85) * (1 - 0.45 * i / 13) + 0.0005, (i / 13) * 2)), 14)
-  .translate(HUB_FIRE.x, PAD_TOP + 0.38, HUB_FIRE.z);
 
 /** `n` quads for the smoke or the sparks: from each of `mouths` in turn. */
 interface Mouth { p: THREE.Vector3; size: number }
@@ -93,10 +91,9 @@ function puffGeometry(mouths: readonly Mouth[], each: number) {
 
 function Fire({ smoke }: { smoke: readonly Mouth[] }) {
   const made = useMemo(() => {
-    const kit = hearthFireMaterials();
-    if (!kit) return { flame: plainFlame(), flameMat: new THREE.MeshBasicMaterial({ color: '#FF8A2A', toneMapped: false }) };
+    const kit = hearthFireMaterials(), { flame, embers } = kit ?? hearthFire;
     const at = [{ p: new THREE.Vector3(HUB_FIRE.x, PAD_TOP + 0.5, HUB_FIRE.z), size: 1 }];
-    return { flame: flameGeometry(), flameMat: kit.flame(), sparks: puffGeometry(at, 30), sparkMat: kit.embers(), puffs: smoke.length ? puffGeometry(smoke, 22) : null, puffMat: kit.smoke() };
+    return { flame: flameGeometry(), flameMat: flame(), sparks: puffGeometry(at, 30), sparkMat: embers(), puffs: kit && smoke.length ? puffGeometry(smoke, 22) : null, puffMat: kit?.smoke() };
   }, [smoke]);
   useEffect(() => () => { for (const x of Object.values(made)) x?.dispose?.(); }, [made]);
   const tongue = useRef<THREE.Mesh>(null);
@@ -104,7 +101,7 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
   return (
     <>
       <mesh ref={tongue} name="hearth-flame" geometry={made.flame} material={made.flameMat} renderOrder={2} />
-      {made.sparks && <mesh name="hearth-sparks" geometry={made.sparks} material={made.sparkMat} />}
+      <mesh name="hearth-sparks" geometry={made.sparks} material={made.sparkMat} />
       {made.puffs && <mesh name="village-smoke" geometry={made.puffs} material={made.puffMat} renderOrder={3} />}
     </>
   );
