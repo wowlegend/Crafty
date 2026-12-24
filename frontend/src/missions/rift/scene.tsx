@@ -17,9 +17,10 @@ import { BOONS, boonWords, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';
 import { FACE, lines } from './lines.ts';
 import { plates } from './plates.ts';
-import { ROOT, STONES, WALL_H, curtain, drift, islandGreen, islandTop, islandUnder, markAt, stones, wall } from './rock.ts';
+import { ROOT, STONES, WALL_H, curtain, markAt, wall } from './rock.ts';
+import { receive } from '../../render/placeFile.ts';
+import { workOf } from '../halls/quarry.ts';
 import { clothes } from '../../world/landMesh.ts';
-import { turn } from '../../utils/turns.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
 import cracks from './pictures/cracks.webp?url';
 import tear from './pictures/tear.webp?url';
@@ -95,15 +96,24 @@ function shaft(r: number, h: number, top = 0) {
 }
 
 const once = <T,>(make: () => T) => { let made: T | undefined; return Object.assign(() => (made ??= make()), { made: () => made !== undefined }); };
-/** Its shapes, a tenth of a second of work: each is made in a frame of its own, and at once for whoever cannot wait. */
-const shapes = { top: once(islandTop), under: once(islandUnder), green: once(islandGreen), stones: once(stones), inner: once(() => drift(0)), outer: once(() => drift(1)) };
-async function shaped() { for (const s of Object.values(shapes)) if (!s.made()) { await turn(); s(); } }
-/** The one set of shapes and stuffs, made the first time anyone comes in sight of it. */
+/** Its shapes, made off the page: here, all of them for whoever came near before they were ready, they were the longest frame of a new player's first walk. */
+async function made() {
+  const { top, under, green, stones, drift } = await workOf('rift');
+  return { island: { top: receive(top), under: receive(under), green: receive(green) }, stones: receive(stones), drift: drift.map((d) => ({ stone: receive(d.stone), green: receive(d.green) })) };
+}
+let shapes: Awaited<ReturnType<typeof made>> | null = null, coming: Promise<void> | undefined;
+const shaped = () => (coming ??= made().then((all) => { shapes = all; }));
+function useShaped() {
+  const [are, setAre] = useState(!!shapes);
+  useEffect(() => { let on = true; if (!are) void shaped().then(() => { if (on) setAre(true); }); return () => { on = false; }; }, [are]);
+  return are;
+}
+/** The one set of shapes and stuffs, made the first time anyone comes in sight of it; once its shapes are here. */
 const kit = once(() => {
   const beam = streaks(), glow = round(0), ring = round(0.9);
   beam.repeat.set(2, 5);
   return {
-    island: { top: shapes.top(), under: shapes.under(), green: shapes.green() }, stones: shapes.stones(), drift: [shapes.inner(), shapes.outer()], beam, ring,
+    ...shapes!, beam, ring,
     plates: plates(), floor: inlay(), belly: inlay(), green: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), tear: light(picture('tear'), { side: THREE.DoubleSide }),
     // What is seen through the tear is darker than any sky.
     dark: new THREE.MeshBasicMaterial({ map: deep(), color: '#140309', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
@@ -218,7 +228,7 @@ const Shaft = React.memo(function Shaft({ h }: { h: number }) {
 
 /** What is there only for whoever is near: it mounts as the player comes up to the beam. */
 export function RiftScene({ run }: RunProps) {
-  const site = run.site()!;
+  const site = run.site()!, are = useShaped();
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
@@ -226,14 +236,11 @@ export function RiftScene({ run }: RunProps) {
           {STONES.map((s, i) => <CuboidCollider key={i} args={[s.w * 0.7, s.h / 2, s.w * 0.45]} position={[s.x, s.h / 2, s.z]} rotation={[0, s.a, 0]} />)}
           <ConeCollider args={[ROOT.deep / 2, ROOT.wide]} position={[0, ROOT.y - ROOT.deep / 2, 0]} rotation={[Math.PI, 0, 0]} />
         </RigidBody>
-        <Wall run={run} />
-        <Heart run={run} />
-        <Embers run={run} />
+        {are && <><Wall run={run} /><Heart run={run} /><Embers run={run} /></>}
         <PooledLight position={[0, 7, 0]} intensity={22} distance={34} color="#FFC05A" />
         <PooledLight position={[0, 3, 27]} intensity={5} distance={14} color="#FFC766" />
       </group>
-      <Offers run={run} />
-      <Vents run={run} />
+      {are && <><Offers run={run} /><Vents run={run} /></>}
     </>
   );
 }
