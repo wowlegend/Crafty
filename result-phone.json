@@ -1,0 +1,124 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 2.871,
+   "real": 12.643899999999995,
+   "did": {
+    "steps": 87,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 27.291,
+   "real": 15.782200000000012,
+   "did": {
+    "steps": 827,
+    "swings": 12,
+    "casts": 10,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 150
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 8,
+      "run": {
+       "page": 322,
+       "card": 706,
+       "cardMost": 706,
+       "models": 69
+      },
+      "dawn": {
+       "page": 320,
+       "card": 716,
+       "cardMost": 716,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 11,
+      "crowd": 5,
+      "run": {
+       "page": 335,
+       "card": 754,
+       "cardMost": 754,
+       "models": 72
+      },
+      "dawn": {
+       "page": 330,
+       "card": 746,
+       "cardMost": 754,
+       "models": 72
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 325,
+       "card": 774,
+       "cardMost": 774,
+       "models": 73
+      },
+      "dawn": {
+       "page": 330,
+       "card": 767,
+       "cardMost": 774,
+       "models": 73
+      }
+     }
+    ],
+    "most": 774,
+    "mobs": 16
+   },
+   "game": 1595.385,
+   "real": 451.1122,
+   "did": {
+    "steps": 48345,
+    "swings": 615,
+    "casts": 128,
+    "dodges": 135,
+    "heavies": 8,
+    "roars": 13,
+    "jumps": 184,
+    "falls": 1,
+    "films": 1,
+    "metres": 7938
+   },
+   "said": [
+    "908s a blow dug the ground, at a oreheart 1.7 m off, 2.4 m up, with 185 left",
+    "956s a blow dug the ground, at a emberhusk 3.2 m off, -2.4 m up, with 374 left",
+    "1043s walking to corner 6 (117, -197) took over 150 s | {\"at\":[39.5,46.4,-199.1],\"health\":\"304/320\",\"alive\":true,\"level\":8,\"co",
+    "1647s fell: {\"at\":[15.1,53,-4.6],\"health\":\"0/360\",\"alive\":false,\"level\":10,\"coins\":951,\"day\":false,\"night\":5,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 1 m\",\"zombie 2 m\",\"zombie 3.1 m\",\"moss_brute 3.3 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
