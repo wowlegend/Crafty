@@ -78,6 +78,61 @@ describe('the notification channel', () => {
     expect(shown(), 'the second line was told behind the page').toEqual(['notice.rune']);
   });
 
+  describe('in a friends\' world, which runs on behind a page', () => {
+    let said, off;
+    const seconds = (n) => { for (let i = 0; i < n; i++) act(() => { vi.advanceTimersByTime(1000); }); };
+    const say = (...args) => act(() => useGameStore.getState().addNotification(...args));
+    const page = (up) => act(() => useGameStore.setState({ showInventory: up }));
+    const tab = (visible) => { Object.defineProperty(document, 'visibilityState', { value: visible ? 'visible' : 'hidden', configurable: true }); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); };
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
+      useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, isDay: true, questSpine: { index: 3 } });
+      setActive(true);
+      renderHook(() => useQuestSystem());
+      said = [];
+      off = useShownNotices.subscribe((s, was) => { for (const n of s.notices) if (!was.notices.includes(n)) said.push(n.vars?.items ? n.vars.items.join() : n.key); });
+    });
+    afterEach(() => { off(); tab(true); useGameStore.setState({ showInventory: false }); });
+    const news = () => {
+      say('notice.looted', 'loot', { vars: { items: ['Bone'] }, each: true });
+      say('notice.dusk', 'warn');
+      say('notice.weather.rain', 'info');
+      say('notice.questComplete', 'quest', { vars: { title: 'Hunter' }, each: true });
+      say('notice.looted', 'loot', { vars: { items: ['Leather'] }, each: true });
+    };
+
+    it('what is said behind the page is told once it closes, one line after another, and all that was picked up in one', () => {
+      page(true);
+      news();
+      seconds(10);
+      expect(said).toEqual([]);
+      page(false);
+      seconds(15);
+      expect(said).toEqual(['notice.dusk', 'notice.weather.rain', 'notice.questComplete', 'Bone,Leather']);
+    });
+
+    it('after minutes behind it only what still matters is told', () => {
+      page(true);
+      news();
+      seconds(90);
+      act(() => useGameStore.setState({ isDay: false }));
+      page(false);
+      seconds(15);
+      expect(said).toEqual(['notice.questComplete']);
+    });
+
+    it('that the game cannot save is told to whoever comes back to the tab, however late, and stays long enough to be read', () => {
+      tab(false);
+      say('save.failed', 'warning');
+      seconds(200);
+      expect(said).toEqual([]);
+      tab(true);
+      expect(said).toEqual(['save.failed']);
+      seconds(10);
+      expect(useShownNotices.getState().notices.map((n) => n.key)).toEqual(['save.failed']);
+    });
+  });
+
   it.each([['told once after it', ['spell', 'heavy'], ['notice.rune']], ['not told once they are chosen', [], []]])('runes to choose, raised at every level before the first night is over, are %s', (_how, owed, told) => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
     useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, questSpine: { index: 2 }, runeBook: { ...newBook(), owed: ['spell', 'heavy'] } });

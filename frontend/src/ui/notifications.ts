@@ -19,7 +19,10 @@ export type Notification = Readonly<{ type: NoticeKind; dedupe: string | null; b
 export const TOAST_MS = 4000;
 /** A loot line's life: a glance. */
 export const LOOT_MS = 2600;
-export const lifeOf = (n: Pick<Notification, 'type'>) => (n.type === 'loot' ? LOOT_MS : TOAST_MS);
+/** That nothing is saved any more: two sentences, and all that is played from here on. */
+const GRAVE_MS = 12_000;
+const grave = (n: Pick<Notification, 'key'>) => n.key === 'save.failed';
+export const lifeOf = (n: Pick<Notification, 'type' | 'key'>) => (grave(n) ? GRAVE_MS : n.type === 'loot' ? LOOT_MS : TOAST_MS);
 
 /** PURE. The notice on screen that `n` joins instead of standing under it, or null: a loot line joins the loot line of its
  *  own kind, so a fight's drops read as one line. */
@@ -60,6 +63,13 @@ const AFTER_THE_NIGHT = new Set<Line | undefined>(['notice.rune', 'notice.bind',
  *  mission's card), an errand done, a new power, a place to go; and once the first night is over (`early`), the powers past the first two. */
 export const waits = (n: Pick<Notification, 'type' | 'key'>, busy: unknown, early = false) => early && AFTER_THE_NIGHT.has(n.key) || !!busy && (n.type === 'quest' || n.type === 'reward' || /^(notice\.(element|bind|rune)|mission\.)/.test(n.key ?? ''));
 export const WAIT_MS = 3000;
+
+/** How long a line that nobody could see, behind a page or a tab put away, is still news. */
+export const STALE_MS = 60_000;
+/** PURE. Whether a line raised `ms` ago behind a page is still told: what was won, learnt or lost for good is, however late; that dusk is
+ *  near only while it is day; anything else for a minute. */
+export const stillNews = (n: Pick<Notification, 'type' | 'key'>, ms: number, isDay: boolean) =>
+  n.key === 'notice.dusk' || n.key === 'notice.blood.dusk' ? isDay : ms < STALE_MS || n.type === 'achievement' || grave(n) || waits(n, true);
 
 /** PURE. Whether a notification with `dedupe` may show at `now`, given `recent` (dedupe -> when one last showed). One
  *  with no dedupe key always shows. */
