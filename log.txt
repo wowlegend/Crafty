@@ -1,0 +1,7 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... first fight, 45 s: 1652 steps, {"at":[2.5,52.9,4.2],"health":"199/210","alive":true,"level":3,"coins":45,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (57 s played in 47 s) {"weapon":"Galewing Knives","dug":0} {"steps":1716,"swings":16,"casts":11,"dodges":2,"roars":1,"jumps":4,"metres":161}
+ok   death (3 s played in 2 s) {"fellAt":[2,4],"roseAt":[2,2],"coinsLost":0,"mobs":18} {"steps":99,"falls":1,"metres":3}
+       136s fell: {"at":[2.5,53,4.2],"health":"0/240","alive":false,"level":3,"coins":45,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 813): 3 of 3 legs, 1 min of play in 0.9 min
