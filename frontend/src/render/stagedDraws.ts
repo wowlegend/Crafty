@@ -23,14 +23,14 @@ export interface StagedRenderer {
   _currentRenderBundle: object | null;
   _objects: { get(object: object, material: object, scene: object, camera: object, lights: object, context: object, clipping: object, pass?: string): RenderObject };
   _nodes: { nodeBuilderCache: Map<unknown, { vertexShader: string; fragmentShader: string }>; updateBefore(o: RenderObject): void; updateForRender(o: RenderObject): void };
-  _geometries: { updateForRender(o: RenderObject): void };
+  _geometries: { updateForRender(o: RenderObject): void; deleteNodeAttributes(o: RenderObject): void };
   _bindings: { updateForRender(o: RenderObject): void; deleteForRender(o: RenderObject): void; has(o: RenderObject): boolean };
   _pipelines: {
     programs: { vertex: Map<string, object>; fragment: Map<string, object> }; caches: Map<string, object>; _getRenderCacheKey(o: RenderObject, vertex: object, fragment: object): string;
     get(o: RenderObject): { pipeline?: object }; getForRender(o: RenderObject, promises: Promise<unknown>[]): void;
   };
 }
-interface RenderObject { initialCacheKey: unknown; drawRange?: object; group?: object | null }
+interface RenderObject { initialCacheKey: unknown; drawRange?: object; group?: object | null; _nodeBuilderState: object | null }
 type Draw = [object: { geometry: { drawRange: object } }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
 
 /** Which materials are full-screen passes'. */
@@ -124,8 +124,11 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; compiling = new Map();
     // three counts whoever uses the buffers that all drawn things share, the camera's numbers among them, when it first draws them, and counts them off as
     // they go. What went while it still stood in line was never counted: counted off all the same, enough of them took those buffers from the rest.
-    const { _bindings } = renderer, forget = _bindings.deleteForRender;
+    const { _bindings, _geometries } = renderer, forget = _bindings.deleteForRender, free = _geometries.deleteNodeAttributes;
     _bindings.deleteForRender = (o) => { if (_bindings.has(o)) forget.call(_bindings, o); };
+    // Nor has it anything of its shape on the card. Asked for that, three wrote its shader there and then, between two pictures, for a target of one colour,
+    // and kept it for all of its kind: a tuft of grass let go while it stood in line took the meadow with it, whose four targets that shader can't draw into.
+    _geometries.deleteNodeAttributes = (o) => { if (o._nodeBuilderState) free.call(_geometries, o); };
   };
   over();
   const begin = (ms: number, quads: Passes, unseen = false, first?: typeof only) => { only = first; left = ms; warming = unseen; passes = quads; told = true; };
