@@ -1,0 +1,5 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+  ... first fight, 45 s: 866 steps, {"at":[9.8,52.8,7.7],"health":"210/210","alive":true,"level":3,"coins":45,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (32 s played in 47 s) {"weapon":"Militia Sword","dug":0} {"steps":976,"swings":26,"casts":8,"dodges":9,"roars":1,"jumps":1,"metres":201}
+
+robot (touch): 2 of 2 legs, 1 min of play in 0.8 min

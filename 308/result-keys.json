@@ -1,0 +1,41 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 308,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.9375,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter",
+    "dug": 0
+   },
+   "game": 30.393,
+   "real": 42.13179999999999,
+   "did": {
+    "steps": 921,
+    "swings": 18,
+    "casts": 10,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 178
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

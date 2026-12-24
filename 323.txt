@@ -1,0 +1,6 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+STOP first fight (26 s played in 42 s) {} {"steps":802,"swings":52,"casts":6,"dodges":2,"heavies":2,"roars":1,"jumps":4,"metres":149}
+::error title=The robot stopped at "first fight" (touch)::6 blows of one fight dug the ground, the last at a skitterling 2.4 m off, -0.5 m up | {"at":[15.1,53,11.4],"health":"205/210","alive":true,"level":3,"coins":48,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 2.4 m","skitterling 3.9 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (touch): 1 of 6 legs, 0 min of play in 0.8 min; stopped at "first fight"

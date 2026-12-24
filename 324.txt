@@ -1,0 +1,10 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (35 s played in 39 s) {"weapon":"Wood Axe","dug":0} {"steps":1068,"swings":18,"casts":14,"dodges":4,"roars":2,"metres":192}
+ok   first errand (64 s played in 2 s) {"level":3,"coins":69,"at":"12","left":16} {"steps":112,"metres":16}
+       132s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":290,"metres":56}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":673,"metres":29}
+  ... first night, 45 s: 7904 steps, {"at":[9.9,53.7,1.2],"health":"201/235","alive":true,"level":4,"coins":73,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 2.8 m","zombie 5.4 m","zombie 7 m"],"panel":[]}
+ok   first night (220 s played in 83 s) {"night":1,"level":6,"flameLow":0.5,"lit":true,"lost":0} {"steps":6668,"swings":120,"casts":21,"dodges":31,"heavies":1,"roars":2,"jumps":5,"metres":489}
+
+robot (keys): 6 of 6 legs, 6 min of play in 2.4 min

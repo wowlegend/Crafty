@@ -1,0 +1,123 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 321,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.708899999999965,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 28.809,
+   "real": 43.2285,
+   "did": {
+    "steps": 873,
+    "swings": 23,
+    "casts": 5,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 150
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 71,
+    "at": "11",
+    "left": 16
+   },
+   "game": 62.937,
+   "real": 1.5680999999999767,
+   "did": {
+    "steps": 89,
+    "metres": 16
+   },
+   "said": [
+    "109s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Mason's Maul"
+   },
+   "game": 12.177,
+   "real": 11.0355,
+   "did": {
+    "steps": 369,
+    "metres": 55
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 10,
+    "built": 4,
+    "broken": 4
+   },
+   "game": 21.516,
+   "real": 11.081599999999977,
+   "did": {
+    "steps": 652,
+    "metres": 34
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 0.75,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 207.174,
+   "real": 79.84659999999998,
+   "did": {
+    "steps": 6278,
+    "swings": 77,
+    "casts": 21,
+    "dodges": 18,
+    "heavies": 2,
+    "roars": 3,
+    "jumps": 13,
+    "metres": 383
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

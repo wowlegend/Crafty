@@ -1,0 +1,41 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 303,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.448899999999994,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 28.18199999999999,
+   "real": 32.77840000000002,
+   "did": {
+    "steps": 854,
+    "swings": 15,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 154
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

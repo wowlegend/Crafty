@@ -1,0 +1,4 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (28 s played in 33 s) {"weapon":"Gravecleaver","dug":0} {"steps":854,"swings":15,"casts":9,"dodges":4,"roars":1,"metres":154}
+
+robot (touch): 2 of 2 legs, 0 min of play in 0.6 min

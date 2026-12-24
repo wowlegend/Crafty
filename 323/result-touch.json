@@ -1,0 +1,41 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 323,
+ "reached": 1,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 7.623099999999977,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "6 blows of one fight dug the ground, the last at a skitterling 2.4 m off, -0.5 m up | {\"at\":[15.1,53,11.4],\"health\":\"205/210\",\"alive\":true,\"level\":3,\"coins\":48,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"skitterling 2.4 m\",\"skitterling 3.9 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 26.466,
+   "real": 42.12880000000005,
+   "did": {
+    "steps": 802,
+    "swings": 52,
+    "casts": 6,
+    "dodges": 2,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 149
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/323/first-fight-touch.jpg"
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,4 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (29 s played in 34 s) {"weapon":"Watchman's Pike","dug":0} {"steps":878,"swings":16,"casts":10,"dodges":7,"roars":1,"metres":163}
+
+robot (touch): 2 of 2 legs, 0 min of play in 0.6 min

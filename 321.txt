@@ -1,0 +1,10 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+ok   first fight (29 s played in 43 s) {"weapon":"Mason's Maul","dug":0} {"steps":873,"swings":23,"casts":5,"dodges":4,"roars":1,"metres":150}
+ok   first errand (63 s played in 2 s) {"level":4,"coins":71,"at":"11","left":16} {"steps":89,"metres":16}
+       109s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (12 s played in 11 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":369,"metres":55}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":10,"built":4,"broken":4} {"steps":652,"metres":34}
+  ... first night, 45 s: 7902 steps, {"at":[-8.7,52.9,-2.5],"health":"245/245","alive":true,"level":4,"coins":79,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 3.9 m","zombie 4.4 m","zombie 4.6 m","zombie 5.3 m"],"panel":[]}
+ok   first night (207 s played in 80 s) {"night":1,"level":6,"flameLow":0.75,"lit":true,"lost":0} {"steps":6278,"swings":77,"casts":21,"dodges":18,"heavies":2,"roars":3,"jumps":13,"metres":383}
+
+robot (touch): 6 of 6 legs, 6 min of play in 2.5 min
