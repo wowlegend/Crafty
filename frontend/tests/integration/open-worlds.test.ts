@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { A_HOUSE, A_HOUSE_IN_ALL, AGENTS_A_WORLD, ALONE_MS, aloneSpent, AWAKE_MS, count, DAY_USD, FILLED, MOST_AGENTS, MOST_WORLDS, pick, SEATS, spent, takesAgent, type Known, type Purse } from '../../cloud/budget.ts';
-import { makeRules } from '../../src/open/rules.ts';
+import { makeRules, type Placed } from '../../src/open/rules.ts';
 import { surfaceBlockAt } from '../../src/world/climate.ts';
 import { isCommon } from '../../src/world/common.ts';
 
+const HOUR = 3_600_000;
 const T = Date.UTC(2026, 11, 24, 12);
 const worlds = (...people: number[]) => new Map<string, Known>(people.map((n, i) => [`open-${i + 1}`, { people: n, at: T }]));
 
@@ -153,5 +154,72 @@ describe('what strangers may do to a world', () => {
   });
   it('lets nobody build in the village, or open another\'s chest', () => {
     expect([rules.mayDig('bob', at(10, 10), 3, 0), rules.mayOpen('bob', at(99, 99)), rules.mayOpen('ann', at(99, 99))]).toEqual([false, false, true]);
+  });
+});
+
+describe('the room in a world', () => {
+  /** A world that sleeps and wakes: what outlives that is what cloud/world.ts keeps. `who` build new cells for as long as they may. */
+  function world() {
+    const blocks = new Map<string, number>(), did = new Map<string, number>();
+    let now = 0, day = 0, rules = makeRules([], [], () => now, { today: () => day });
+    const w = {
+      get rules() { return rules; },
+      size: () => blocks.size,
+      put(whose: string, k: string, v = 3) { const ok = rules.mayDig(whose, k, v, blocks.get(k)); if (ok) { blocks.set(k, v); rules.dug(whose, [[k, v]]); } return ok; },
+      /** How many of `most` new cells they may build in an hour, each on ground of their own. */
+      builds(whose: string, most: number) {
+        if (!did.has(whose)) did.set(whose, did.size * 1e6);
+        const from = did.get(whose)!;
+        let n = from;
+        for (let i = 0; i < most; i++) { now += HOUR / most; if (!w.put(whose, `${400 + (n % 40)}_${90 + Math.floor(n % 1e6 / 1600)}_${400 + Math.floor(n / 1e6) * 60 + Math.floor(n % 1600 / 40)}`)) break; n += 1; }
+        did.set(whose, n);
+        return n - from;
+      },
+      waits(ms: number) { now += ms; },
+      sleeps() { w.tidy(); const book = JSON.parse(JSON.stringify(rules.book())), cells = [...blocks].map(([k, v]): Placed => [k, v, rules.whose(k)]); now = 0; rules = makeRules(cells, [], () => now, { book, today: () => day }); },
+      tidy() { for (const k of rules.tidy()) blocks.delete(k); },
+      nextDay() { day += 1; w.sleeps(); },
+    };
+    return w;
+  }
+  it('is not one household\'s to take in a day, whatever names it comes by and however often the world sleeps meanwhile, nor in many days', () => {
+    const w = world();
+    let last = 0;
+    for (let d = 0; d < 12; d++) {
+      for (let i = 0; i < 4; i++) { w.rules.came(`eve${d}_${i}`, 0, 'eves'); w.builds(`eve${d}_${i}`, 2000); if (d < 2) w.sleeps(); }
+      expect(w.size() - last).toBeLessThanOrEqual((60_000 - last) / 10 + 1);
+      last = w.size();
+      w.nextDay();
+    }
+    expect(last, 'SETUP: they took what they could').toBeGreaterThan(40_000);
+    w.rules.came('kid', 0, 'elsewhere');
+    expect(w.builds('kid', 200)).toBe(200);
+  });
+  it('is enough for a child who builds for an hour a day all month, and for four of one home', () => {
+    for (const [kids, each] of [[1, 500], [4, 250]]) {
+      const w = world();
+      for (let d = 0; d < 30; d++) { for (let i = 0; i < kids; i++) { w.rules.came(`kid${i}`, d * HOUR, 'home'); expect(w.builds(`kid${i}`, each), `day ${d}`).toBe(each); w.rules.left(`kid${i}`); } w.nextDay(); }
+    }
+  });
+  it('comes back where somebody\'s wall was cleared away, and whoever cleared it has it to build with; a hole in the ground stays', () => {
+    const w = world(), hole = `380_${surfaceBlockAt(380, 380).surfaceY}_380`;
+    w.builds('eve', 1500);
+    const hers = w.rules.of('eve').filter((k) => { w.waits(1000); return !w.put('ann', k, 0); });
+    expect(hers.length, 'SETUP: ann clears what is past her four plots').toBeLessThan(500);
+    w.sleeps();
+    for (const k of hers) w.put('eve', k, 0);
+    w.put('ann', hole, 0);
+    w.tidy();
+    expect([w.size(), w.rules.of('ann'), w.rules.whose(hole)]).toEqual([1, [hole], 'ann']);
+  });
+  it('is less for who came today, though the world has slept since', () => {
+    const w = world();
+    w.rules.came('eve', 0, 'eves');
+    for (let i = 0; i < 6; i++) w.put('eve', `${400 + i * 8}_90_400`);
+    w.sleeps();
+    const theirs = () => Array.from({ length: 6 }, (_, i) => `${400 + i * 8}_90_400`).filter((k) => !w.rules.mayDig('bob', k, 0, 3)).length;
+    expect(theirs(), 'plots of hers').toBe(4);
+    w.rules.came('eve', 60_000, 'eves');
+    expect(w.builds('eve', 3000)).toBeLessThan(2000);
   });
 });

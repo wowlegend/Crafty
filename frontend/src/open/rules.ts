@@ -3,22 +3,31 @@
 //   It is so on their plots, of PLOT_M by PLOT_M, where a first block is theirs already. A player has so many, and past those what they
 //   built is anybody's to clear away, however much it is: else one hand walls the village in with heaps of it.
 //   The village and the ways out of it are everybody's (world/common.ts), and nobody builds or digs there.
+//   The room for cells is everybody's too: a household takes a tenth of what is left of it in a day, so it is never all gone, whoever wants that. What
+//   stood on nothing and is cleared away takes none.
 //   A chest is its owner's. So nothing changes hands here, and a page that lies about its bag enriches nobody.
 import { cellKeyParts } from '../utils/cellKey.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { isCommon, isWhole } from '../world/common.ts';
 
 /** A cell as it is kept: its key, what is there (null: as the land was made), whose hand. */
 export type Placed = [key: string, block: number | null, whose: string];
 
+/** What the cells do not say and a sleep would lose: which day it is, how many new cells each household took in it, and who with something here has
+ *  not built for an hour yet. */
+export interface Book { day: number; took: Record<string, number>; young: string[] }
+
 /** Nobody else's hand comes nearer than this to what somebody built, metres. */
 const KEEP_M = 3;
 /** A plot's side, metres, and how many blocks of one player make a house of what stands on it. */
 const PLOT_M = 8, SOLID = 12;
-/** The most cells one player may have changed in a world, and all of them together. */
-const EACH = 6000, ALL = 60000;
+/** The most cells one player may have changed in a world, so many more for each hour they played there, and the most of all; and all of them together. */
+const EACH = 6000, AN_HOUR = 500, MOST_EACH = 20000, ALL = 60000;
+/** One household takes a day this part of the room that is left. All agents together are one. */
+const PART = 1 / 10, DAY_MS = 86_400_000;
 /** The plots a player has. */
 const PLOTS = 24;
-/** A key is free to make, so who has just come has less of both until they have been building for an hour: a house of nine metres, wherever it
+/** A key is free to make, so who has just come has less of both until they have played here for an hour: a house of nine metres, wherever it
  *  lies on the plots. */
 const NEW_EACH = 2000, NEW_PLOTS = 4, NEW_MS = 3_600_000;
 /** Somebody comes back to where they stood unless another has built or dug nearer to it than this since, metres: they might stand in a wall,
@@ -29,20 +38,41 @@ const CHESTS_EACH = 20, CHESTS = 300;
 /** How many cells a hand may change at once, and how many of them it gets back each second. */
 const AT_ONCE = 600, A_SECOND = 5;
 
-export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string, whose: string]>, now = () => performance.now()) {
-  const hand = new Map<string, { whose: string; built: boolean }>();
+/** `grew`: whether a tree of the land's own stands or stood in that column. */
+export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string, whose: string]>, now = () => performance.now(), { book, today = () => Math.floor(Date.now() / DAY_MS), grew = () => false }: { book?: Book; today?: () => number; grew?: (x: number, z: number) => boolean } = {}) {
+  /** `bare`: nothing was there before somebody built in it, as far as is known. */
+  const hand = new Map<string, { whose: string; built: boolean; bare: boolean }>();
   const count = new Map<string, number>();
   const owners = new Map(chests);
   const dirty = new Set<string>();
   const left = new Map<string, { n: number; at: number }>();
   const add = (whose: string, n: number) => count.set(whose, Math.max(0, (count.get(whose) ?? 0) + n));
 
-  /** How many blocks of whom stand on each plot; whose plots are whose; and since when a hand has been at work, for who was here before for ever. */
-  const stands = new Map<string, Map<string, number>>(), plots = new Map<string, Set<string>>(), since = new Map<string, number>();
+  /** How many blocks of whom stand on each plot; and whose plots are whose. */
+  const stands = new Map<string, Map<string, number>>(), plots = new Map<string, Set<string>>();
+  /** Who is here: since when, how long they had played before, and from which household; and of who is not, those who were still new. */
+  const here = new Map<string, { at: number; played: number; home: string }>(), young = new Set(book?.young);
+  let day = book?.day ?? today(), took = new Map(Object.entries(book?.took ?? {}));
+  /** Cells that were built in and are empty again. */
+  const cleared = new Set<string>();
   const plotOf = (x: number, z: number) => `${Math.floor(x / PLOT_M)}_${Math.floor(z / PLOT_M)}`;
   const solid = (whose: string, plot: string) => (stands.get(plot)?.get(whose) ?? 0) >= SOLID;
   const has = (whose: string, plot: string) => !!plots.get(whose)?.has(plot);
-  const isNew = (whose: string) => now() - (since.get(whose) ?? now()) < NEW_MS;
+  const age = (whose: string) => { const h = here.get(whose); return h ? h.played + now() - h.at : young.has(whose) || !count.get(whose) ? 0 : Infinity; };
+  const isNew = (whose: string) => age(whose) < NEW_MS;
+  /** Somebody is here, who has played here for so long before. */
+  function came(whose: string, played = age(whose), home = whose) { here.set(whose, { at: now(), played, home }); young.delete(whose); }
+  const known = (whose: string) => { if (!here.has(whose)) came(whose); return here.get(whose)!; };
+  /** What a household took today. */
+  function tookBy(home: string) {
+    if (day !== today()) { day = today(); took = new Map(); }
+    return took.get(home) ?? 0;
+  }
+  /** Whether there is room for one more cell of theirs. */
+  function room(whose: string) {
+    const free = ALL - hand.size, had = tookBy(known(whose).home), hours = age(whose) / 3_600_000;
+    return free > 0 && had < (free + had) * PART && (count.get(whose) ?? 0) < (hours < 1 ? NEW_EACH : Math.min(MOST_EACH, EACH + hours * AN_HOUR));
+  }
   function claim(whose: string, plot: string) {
     let mine = plots.get(whose);
     if (!mine) plots.set(whose, mine = new Set());
@@ -63,7 +93,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
     return plot;
   }
 
-  for (const [k, v, whose] of cells) { const b = v !== null && v > 0; hand.set(k, { whose, built: b }); add(whose, 1); since.set(whose, -Infinity); if (b) built(whose, k, 1); }
+  for (const [k, v, whose] of cells) { const b = v !== null && v > 0; hand.set(k, { whose, built: b, bare: b }); add(whose, 1); if (b) built(whose, k, 1); }
   for (const [plot, , whose] of [...stands].flatMap(([p, on]) => [...on].map(([who, n]): [string, number, string] => [p, n, who])).sort((a, b) => b[1] - a[1])) claim(whose, plot);
 
   /** Take one change from what `whose` has left. */
@@ -92,9 +122,8 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       if (!c || block === was) return false;
       const [x, y, z] = c;
       if (isCommon(x, z) || (was === undefined && isWhole(x, y, z))) return false;
-      if (!since.has(whose)) since.set(whose, now());
       if ((owners.get(key) ?? whose) !== whose) return false;
-      if (!hand.has(key) && (hand.size >= ALL || (count.get(whose) ?? 0) >= (isNew(whose) ? NEW_EACH : EACH))) return false;
+      if (!hand.has(key) && !room(whose)) return false;
       // Asked of the hand first: to look round a cell is dear, and who asks without end is to pay for it.
       return spend(whose) && !anothers(whose, key, x, y, z);
     },
@@ -102,11 +131,30 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       for (const [k, v] of cells) {
         const was = hand.get(k);
         if (was) { add(was.whose, -1); if (was.built) built(was.whose, k, -1); }
-        if (v === null) hand.delete(k); else { hand.set(k, { whose, built: v > 0 }); add(whose, 1); if (v > 0) claim(whose, built(whose, k, 1)); }
+        if (v === null) hand.delete(k); else {
+          if (!was) { const { home } = known(whose); took.set(home, tookBy(home) + 1); }
+          hand.set(k, { whose, built: v > 0, bare: was?.bare ?? v > 0 });
+          add(whose, 1);
+          if (v > 0) claim(whose, built(whose, k, 1)); else if (was?.built) cleared.add(k);
+        }
         owners.delete(k); // a chest goes with its cell, and the next one there is whoever's puts it
         dirty.add(k);
       }
     },
+    came,
+    /** They are gone, and grow no older here meanwhile. */
+    left(whose: string) { if (here.has(whose) && isNew(whose)) young.add(whose); here.delete(whose); },
+    /** Cells that are as the land was made again, for what somebody had built on nothing there is gone: they are forgotten, and take no room. */
+    tidy() {
+      const gone = [...cleared].filter((k) => {
+        const h = hand.get(k), [x, y, z] = cellKeyParts(k)!;
+        return h && !h.built && h.bare && y > surfaceBlockAt(x, z).surfaceY && !grew(x, z);
+      });
+      cleared.clear();
+      for (const k of gone) { add(hand.get(k)!.whose, -1); hand.delete(k); dirty.add(k); }
+      return gone;
+    },
+    book: (): Book => { tookBy(''); return { day, took: Object.fromEntries(took), young: [...count].filter(([whose, n]) => n > 0 && isNew(whose)).map(([whose]) => whose) }; },
     mayOpen(whose: string, key: string) {
       const of = owners.get(key);
       if (of !== undefined) return of === whose;
