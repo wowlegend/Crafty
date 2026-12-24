@@ -1,0 +1,84 @@
+ok   fight-body-blocks (5 s in 18) the hero who walks at a standing monster stops at its body {"least":0.6310845598442285}
+       12s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   fight-ledge-sideways (1 s in 5) running sideways at a wall two blocks high and jumping climbs it, as running ahead does
+       17s fell: {"at":[124.6,48.8,82.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4 m"],"panel":[]}
+ok   fight-ledge-ahead (1 s in 5) running ahead at a wall two blocks high and jumping climbs it
+       18s fell: {"at":[136.2,104.1,82.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-dash-side (3 s in 6) a press while running at one to the side is the same leap cut as ahead
+       20s fell: {"at":[131.5,104,78.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-dash-ahead (3 s in 5) a press while running at one ahead is the leap cut
+       22s fell: {"at":[138.7,49.1,84.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.6 m"],"panel":[]}
+ok   fight-guard-archer (1 s in 4) a guard can be raised against an archer ten metres off
+       25s fell: {"at":[132.2,48.9,76.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 0.9 m"],"panel":[]}
+ok   fight-guard-blow (4 s in 5) a real blow of a Husk taken on the guard costs a small part of what it does without {"bare":17,"held":2}
+       26s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["skeleton 10 m"],"panel":[]}
+ok   fight-parry (3 s in 5) a guard raised at the last moment turns the blow, and the next press is the answer to it {"tries":1}
+       31s fell: {"at":[131.2,47.5,85],"health":"288/290","alive":false,"level":6,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1 m"],"panel":[]}
+ok   fight-perfect-counter (3 s in 6) a roll at the last moment slips the blow, the next press is the counter, and the roll can be had again at once {"tries":1}
+       33s fell: {"at":[131.4,47.8,82.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.7 m"],"panel":[]}
+ok   fight-dead-fall (6 s in 11) a hero killed in the air falls to the ground and lies there
+       37s fell: {"at":[132.3,48.2,81.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.1 m"],"panel":[]}
+       38s fell: {"at":[131.5,54.6,83.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-beast-fire (5 s in 9) the comet strikes whom it faces and breaks no ground {"took":546}
+       42s fell: {"at":[0,53,0],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-beast-frost (5 s in 9) the bull strikes whom it faces and breaks no ground {"took":7806}
+       48s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.2 m"],"panel":[]}
+ok   fight-beast-storm (5 s in 6) the hawk strikes whom it faces and breaks no ground {"took":450}
+       53s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.9 m"],"panel":[]}
+ok   fight-beast-void (5 s in 8) the golem strikes whom it faces and breaks no ground {"took":864}
+       58s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.2 m"],"panel":[]}
+ok   fight-beast-builds (3 s in 5) a beast lays no blocks
+       64s fell: {"at":[131.5,102,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-view-in-form (5 s in 10) V as a beast does not change the view that waits after
+       66s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-great-in-air (10 s in 15) a great blow held full and let go in a jump comes with all it held
+       72s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-plunge (2 s in 4) a press in the fall is the plunge, and staggers those round where it lands
+       81s fell: {"at":[131,48,80.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 5.2 m"],"panel":[]}
+ok   fight-jump-early (3 s in 3) a jump pressed just before the feet touch leaps on landing
+       83s fell: {"at":[131.5,47.7,83.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.3 m","zombie 2.5 m","zombie 2.8 m"],"panel":[]}
+ok   fight-jump-late (4 s in 4) a jump pressed just after running off an edge still leaps, and the fall of fifty metres after it hurts nobody
+       86s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-roll-in-water (4 s in 7) a roll in deep water darts the swimmer on, and a blow there strikes who is beside them
+       the one put beside the swimmer sank 18.9 m
+       90s fell: {"at":[131.5,50.1,67.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-in-saddle (4 s in 4) in the saddle a press strikes who is beside the mount, a spell flies, and a dodge keeps the rider up
+       94s fell: {"at":[-393.4,28.2,-151.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ODD  fight-charge-put-away (4 s in 6) the guard raised while a great blow is held puts the blow away, and no blow comes when the button is let go
+::warning title=fight-charge-put-away (pad)::under the raised guard, the button still down, the foe lost 4 in "" under the guard, 4 in "" under the guard, 4 in "" under the guard
+::warning title=fight-charge-put-away (pad)::letting go of the button under the guard struck all the same: 4 in "" under the guard, 4 in "" under the guard, 4 in "" under the guard
+ok   fight-view-mid-charge (5 s in 6) changing the view while a great blow is held loses nothing of it
+       12s fell: {"at":[131.4,47.8,82.8],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.7 m"],"panel":[]}
+ok   fight-in-the-eyes (6 s in 3) through the hero's own eyes a string lands three times, a great blow once, and the guard goes up
+       16s fell: {"at":[131.4,47.8,82.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 8.1 m"],"panel":[]}
+ok   fight-pad-great (6 s in 3) R2 by itself is a great blow: a tap swings a heavy, held it goes through its stages
+       22s fell: {"at":[131.5,48.2,80.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 5.9 m"],"panel":[]}
+ok   fight-pillar (4 s in 3) jumping and laying a block under the own feet goes up a pillar, block by block
+       28s fell: {"at":[131.6,48.1,80.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 8.2 m"],"panel":[]}
+ok   fight-hook-mid-blow (6 s in 2) the hook thrown while a great blow is held puts the blow away and hauls the hero up, and on their feet there they strike as ever
+       33s fell: {"at":[131.5,105,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-beast-swims (9 s in 5) a swimmer who becomes the beast floats, and is a swimmer again after it, unhurt
+       38s fell: {"at":[131.5,57.7,44],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-roll-in-string (3 s in 2) a roll between the second and the third cut does not begin the string anew: the next cut is its last
+       47s fell: {"at":[-385,27.9,-151.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   fight-ice-at-feet (5 s in 2) a ridge of ice raised at the hero's own feet does not close them in {"went":[1.8,5.5,8.3],"off":2.8642366063061786}
+       50s fell: {"at":[138,48.5,78.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 6.8 m"],"panel":[]}
+ok   fight-falls-swimming (10 s in 4) a hero killed while swimming floats at the sea's face, and rises on dry land
+       55s fell: {"at":[134.3,48.5,84.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 12.4 m"],"panel":[]}
+       59s fell: {"at":[-389.2,28.2,-151.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   fight-falls-on-deck (12 s in 4) a hero killed on the deck of a ship under way lies on it and goes with her
+       65s fell: {"at":[0,53,0],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+       72s fell: {"at":[-632,31.7,-29.8],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   fight-bitten-angler (4 s in 1) who fishes and is bitten has their hands free: the line comes in by itself, and the next press strikes the foe
+       77s fell: {"at":[-461.5,32.2,-32.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   fight-beside-full-chest (5 s in 2) in a fight a press with a full chest under the sight is a blow at the foe beside it, and does not open the chest; with nobody about it opens it {"e":80}
+       81s fell: {"at":[-365.3,29.7,-151.4],"health":"400/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":["zombie 2.1 m"],"panel":[]}
+ok   fight-hammers-into-death (5 s in 2) a player who goes on hammering the attack as they fall does not press Respawn by accident
+       86s fell: {"at":[132.7,102,81.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+       87s fell: {"at":[131.5,47.7,83.2],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.7 m"],"panel":[]}
+ok   fight-dragon-against-dragon (13 s in 6) as the dragon the hero wounds the Shadow Dragon with their breath, and its answers do not end the form
+       91s fell: {"at":[0,53,0],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-pad-builds-at-chest (2 s in 2) with a controller L2 and L1 put a block against a full chest, where L1 alone opens it
+       104s fell: {"at":[696.9,53,703.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 3.4 m"],"panel":[]}
+
+corners of fight (pad): 37 of 38 as they should be, 0 bad, 0 known, 1 wrong once, in 3.7 min
