@@ -17,6 +17,14 @@ const as = (side, fn) => (...args) => {
   try { fn(...args); } finally { on = was; }
 };
 const server = (fn) => as(null, fn)();
+/** `side`'s page asks for the relay. It works out where the server keeps the two first, and is still that page's work. */
+async function ask(side, id) {
+  on = side;
+  const link = relayLink('CDF234', id, side);
+  for (let i = 0; i < 9; i++) await null;
+  on = null;
+  return link;
+}
 
 class Socket {
   static OPEN = 1;
@@ -55,13 +63,14 @@ beforeEach(async () => {
   for (const k of ['setTimeout', 'setInterval']) { const real = globalThis[k]; vi.stubGlobal(k, (fn, ms) => real(as(on, fn), ms)); }
   vi.stubGlobal('location', { origin: 'https://game.test' });
   vi.stubGlobal('WebSocket', Socket);
+  vi.stubGlobal('crypto', { subtle: { digest: async () => new ArrayBuffer(32) } });
   line = { host: 'up', friend: 'up' };
   ends = {};
   pair = waiting = null;
   setInterval(() => pair?.tick(), HERE_MS);
   for (const side of ['host', 'friend']) {
     const end = ends[side] = { later: [], words: [], over: 0, shown: 0 };
-    as(side, () => { end.link = relayLink('CDF234', 'x'.repeat(16), side); })();
+    end.link = await ask(side, 'x'.repeat(16));
     end.link.onMessage = (m) => end.words.push(m.n);
     end.link.onClose = () => { end.over = Date.now(); };
   }
@@ -113,8 +122,7 @@ it('after a break the words of it come once and in order, and the way is as quic
 
 it('one who comes to the relay where nobody is knows that nobody was there', async () => {
   for (const { link } of Object.values(ends)) link.close();
-  let link = null;
-  as('host', () => { link = relayLink('CDF234', 'y'.repeat(16), 'host'); })();
+  const link = await ask('host', 'y'.repeat(16));
   await pass(35);
   expect(link.alone).toBe(true);
 });
