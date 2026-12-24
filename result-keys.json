@@ -1,0 +1,57 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1390,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.1626000000000059,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 381,
+    "buttons": 109,
+    "panels": "Settings Inventory BuildingTools FieldGuide PupName Achievements Powers Credits QuestLog Controls WorldManager",
+    "falls": 0
+   },
+   "game": 222.024,
+   "real": 82.6225,
+   "did": {
+    "steps": 6728,
+    "jumps": 5,
+    "films": 2,
+    "metres": 1120
+   },
+   "said": [
+    "22s presses anything at shrine",
+    "121s taken out of rock at 49.8, 46.3, -81.7"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 7.711,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
