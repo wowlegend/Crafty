@@ -23,7 +23,7 @@
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
 import { goesLive, ledger, owes, pair, publish, room } from './live.mjs';
-import { REPO, api, dispatch, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
+import { REPO, api, dispatch, failedItself, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
 
 export const LAND = 'land';
@@ -39,7 +39,7 @@ const HOLD = 6 * TICK; // how long a PR that lands by hand is waited for while i
 const log = (s) => console.log(`[train] ${new Date().toISOString().slice(11, 19)} ${s}`);
 const names = (l) => l.map((p) => `#${p.number}`).join(' ');
 
-/** PURE. A run's word from its jobs: 'green', 'red', 'slow' (only time limits were hit), or null while it can be either. */
+/** PURE. A run's word from its jobs: 'green', 'red', 'slow' (none failed by itself), or null while it can be either. */
 export function word(run, jobs = []) {
   // Every job but the last, which only adds them up and can wait minutes for a machine. By name, so that none is missing: ci.yml
   // has the lint, the logic in as many parts as it says, and the play.
@@ -48,7 +48,7 @@ export function word(run, jobs = []) {
   const all = ['lint', 'play'].every((n) => real.some((j) => j.name.startsWith(n))) && parts.length === Number(parts[0]?.name.split('/')[1]);
   if (run?.status !== 'completed' && all && real.every((j) => j.conclusion === 'success')) return 'green';
   if (run?.status === 'completed' && run.conclusion === 'success') return 'green';
-  if (real.some((j) => j.conclusion === 'failure')) return 'red';
+  if (real.some(failedItself)) return 'red';
   return run?.status === 'completed' ? 'slow' : null;
 }
 
@@ -100,7 +100,7 @@ function jobsOf(run) {
 }
 const wordOf = (sha, event) => word(runOf(sha, event), jobsOf(runOf(sha, event)));
 const HARD = /lint|logic/; // a red here is the commit's own; a play spec can also draw a bad machine
-const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => j.conclusion === 'failure' && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
+const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => failedItself(j) && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
 
 let line = []; // the cars, the head first: { n, branch, sha, riders, at, again }
 let firsts = new Map(); // PR number: its head, of the open ones that carry `land:first`
@@ -299,12 +299,12 @@ function judge(labelled) {
     const once = !hard && !twice && (words[k] === 'slow' || car.riders.length === 1);
     if (once && run.status !== 'completed') continue;
     if (once && run.run_attempt === 1) {
-      log(`car ${car.n} is ${words[k]} (${redJobs(car.sha, CAR) || 'time limit'}): its failed jobs run once more`);
+      log(`car ${car.n} is ${words[k]} (${redJobs(car.sha, CAR) || 'a time limit or an install'}): its failed jobs run once more`);
       rerun(run);
       run.status = 'queued';
       continue;
     }
-    const why = redJobs(car.sha, CAR) || 'time limit, twice';
+    const why = redJobs(car.sha, CAR) || 'a time limit or an install, twice';
     const { stop: out, seats: most } = afterRed(car.riders.map((p) => p.number), []);
     drop(k, `red: ${why}`);
     for (const p of car.riders) {
