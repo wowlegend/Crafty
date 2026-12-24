@@ -8,6 +8,7 @@ import { CHUNK_SIZE, markChunkLoaded, markChunkUnloaded } from './loadedChunks.t
 import { loadedTrees } from './loadedTrees.ts';
 import { grownColliders } from './chop.ts';
 import { loadedCover } from './loadedCover.ts';
+import { loadedOre } from './caves/loadedOre.ts';
 import { markShadowWorldChanged } from '../render/shadowSchedule.ts';
 import { LandMesh, roomForView } from './landMesh.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -90,6 +91,10 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
       if (meshData.cover) loadedCover.set(key, meshData.cover);
       else loadedCover.delete(key);
     }
+    if (was?.meshData.ores !== meshData.ores) {
+      if (meshData.ores?.length) loadedOre.set(key, meshData.ores);
+      else loadedOre.delete(key);
+    }
     if (was?.meshData.positions === meshData.positions) return; // what grows on it alone changed
     const empty = isEmpty(meshData);
     // Out before in: Rapier finds a new collider before its next step only where it takes a removed one's place, and a
@@ -116,6 +121,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
     markChunkUnloaded(key);
     loadedTrees.delete(key);
     loadedCover.delete(key);
+    loadedOre.delete(key);
     ground.dropChunk(cx, cz);
     placedCells.dropChunk(cx, cz);
     markShadowWorldChanged();

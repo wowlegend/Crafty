@@ -17,7 +17,7 @@ import { whenLoaded } from '../_support/whenLoaded.js';
 //
 // NOT CHECKED HERE: the ticker's own writes (hud-churn in a browser reads those).
 const BELL = { x: -60, z: -500 };
-const SLOTS_WITH_ICONS = 17; // every marker but the cardinals has one
+const SLOTS_WITH_ICONS = 18; // every marker but the cardinals has one
 
 describe('the compass strip under a re-render', () => {
   it('re-rendering with new prop objects leaves every slot, icons included, untouched', async () => {
@@ -25,7 +25,7 @@ describe('the compass strip under a re-render', () => {
     const { container, rerender } = render(<Compass {...props()} />);
     const track = container.querySelector('[data-testid="hud-compass"]');
     await whenLoaded(() => track.querySelector('[data-compass-label] svg:has(path)')); // the game icons' chunk
-    expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(25);
+    expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(26);
     expect(track.querySelectorAll('[data-compass-label] svg:has(path)').length, 'SETUP: the game icons were never drawn').toBe(SLOTS_WITH_ICONS);
     const records = [];
     const mo = new MutationObserver((rs) => records.push(...rs));
@@ -62,7 +62,7 @@ describe('the compass strip under a re-render', () => {
     const widths = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(40);
     const laid = vi.spyOn(layout, 'layoutCompass');
     useGameStore.setState({ gameCamera: { matrixWorld: new Matrix4() }, playerPosition: { x: 60, y: 30, z: 0 }, questSpine: { index: 3 }, missionHere: null });
-    GameMethods.mission = { road: () => ({ at: BELL }), mark: () => BELL };
+    GameMethods.mission = { road: () => ({ at: BELL }), mark: () => BELL, caves: { mouth: () => null } };
     const { container, unmount } = render(<Compass />);
     try {
       const words = () => [...container.querySelectorAll('[data-followed="true"]')].map((n) => n.textContent).join();

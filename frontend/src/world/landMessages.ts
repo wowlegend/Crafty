@@ -26,10 +26,12 @@ export type ToLand =
   | { type: 'edit_cells'; payload: { id: number; blockType: number; cells: readonly (Cell & { seq?: number })[] } }
   /** The last blow on the tree, or on the stump, whose trunk stands in this column of the chunk: answered by `tree_felled`. */
   | { type: 'fell'; payload: ChunkAt & { x: number; z: number; /** On a stump: what is left of the tree must still be what the page saw. */ stump: boolean; source?: Breaker } }
+  /** How much of the sky's light comes to a cell: answered by `light_is` (world/caves/eyeLight.ts). */
+  | { type: 'light_at'; payload: ChunkAt & Cell }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */
-  | { type: 'load_modifications'; payload: { seed?: number; ring?: RingSpot; modifications: [cx: number, cz: number, index: number, block: number][] } };
+  | { type: 'load_modifications'; payload: { seed?: number; ring?: RingSpot; shut?: readonly string[]; modifications: [cx: number, cz: number, index: number, block: number][] } };
 
 /** A tree that is down, or a stump that is out, whoever and whatever took it (world/treeCut.ts). */
 export interface FelledTree extends Cell {
@@ -53,6 +55,8 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
   cover?: Cover | null;
   /** Its trees and stumps (world/treeSpots.ts). */
   trees?: Float32Array;
+  /** Where its ore stands out of the rock (world/caves/ore.ts oreSpots). */
+  ores?: Float32Array;
   /** What of its trees and stones a body meets. */
   treeShape?: { positions: Float32Array; indices: ReturnType<typeof packIndices> } | null;
 }
@@ -65,6 +69,7 @@ export type FromLand =
   /** `applied`: which of the batch's cells changed, by index. */
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   | { type: 'tree_felled'; payload: FelledTree }
+  | { type: 'light_is'; payload: { bright: number } }
   | { type: 'chunk_mesh'; payload: ChunkMesh };
 
 /** The worker as the page holds it. */

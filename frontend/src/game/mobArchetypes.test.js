@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { archetypeFor, ARCHETYPES, DEFAULT_ARCHETYPE, senseFor, MARCHER_SENSE_M } from './mobArchetypes.js';
 import { MOB_TYPES } from './mobTypes.js';
+import { registerOreheart } from '../missions/caves/caves.ts';
+
+registerOreheart();
 
 describe('whom each kind notices', () => {
   it('a kind nobody designed takes the usual numbers, never none', () => {

@@ -13,7 +13,7 @@ type Value = string | number | boolean | null | Value[] | { [k: string]: Value }
 export type Made = [how: string, what: Value];
 /** build/first-programs.bin, and build/next-programs.bin for what comes in after the first picture: programs, and which of them each tier draws
  *  with, in the order to ask for them. A shader's text stands in them as runs of `lines`, [first, how many, ...]. */
-export interface Programs { programs: Made[]; lines: string[]; at: Record<Tier, number[]> }
+export interface Programs { programs: Made[]; lines: string[]; at: Record<Tier, number[]>; /** So many of them, the first, a player misses in the picture. */ soon: number }
 type Maker = (what: object) => object;
 
 const PARTS = ['createShaderModule', 'createBindGroupLayout', 'createPipelineLayout'], PROGRAMS = ['createRenderPipelineAsync', 'createComputePipelineAsync'];
@@ -102,9 +102,13 @@ export async function askAhead(again = true) {
     const next = await window.__programs!('next'), begun = new Set<number>();
     if (!next) return;
     await Promise.all(asked.values());
-    const follow = async () => {
-      for (let i; open && (i = next.at[tierNow()].find((n) => !begun.has(n))) !== undefined;) { begun.add(i); await ahead(next, i).catch(() => {}); }
+    const follow = async (_: unknown, k: number) => {
+      for (let i; open && (i = next.at[tierNow()].find((n) => !begun.has(n))) !== undefined;) {
+        if (k > 0 && i >= next.soon) return; // a fight's sparks come one at a time: by then somebody plays
+        begun.add(i);
+        await ahead(next, i).catch(() => {});
+      }
     };
-    for (let k = 0; k < AFTER; k++) void follow();
+    Array.from({ length: AFTER }).forEach(follow);
   } catch { /* they are built when they are needed */ }
 }

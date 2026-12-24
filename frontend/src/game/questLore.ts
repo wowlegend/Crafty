@@ -3,7 +3,7 @@
 // generic chores ("Defeat 5 mobs") into frontier story beats, WITHOUT changing each quest's type/
 // target (so the existing drivers + claim flow are untouched). The hub NPCs are the givers.
 // This module declares no quest order: quest offering follows QUEST_LIST's own authoring order, which interleaves
-// builder / miner / spellcaster / zombie_slayer / spider_hunter between the story beats (hunter, pilgrim, nightwatch,
+// ore_heart / spellcaster / zombie_slayer / spider_hunter between the story beats (hunter, pilgrim, nightwatch,
 // champion), and a second order here would contradict the real one. The LORE map below is what the game
 // reads (loreFor / themedDescription).
 
@@ -18,7 +18,7 @@ const LORE: Readonly<Partial<Record<QuestId, { readonly giver: string; readonly 
 
 const THEMED: Readonly<Partial<Record<QuestId, string>>> = {
   hunter: 'Thin the frontier pack -- defeat 5',
-  miner: 'Quarry stone for the forge -- break 30 blocks',
+  ore_heart: 'Beat the giant that guards a cave, and take its ore',
   spellcaster: 'Turn the old wardings on the horde -- land 10 spells',
   pilgrim: 'Walk the pilgrim road to a frontier shrine',
   nightwatch: 'Hold the wall through 3 nights of siege',

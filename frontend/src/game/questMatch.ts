@@ -1,5 +1,5 @@
 /** What a quest counts, and what happened (quests/useQuestSystem.ts updateQuestProgress). */
-export type QuestType = 'kill' | 'kill_type' | 'block_break' | 'spell_hit' | 'reach_shrine' | 'chest_open' | 'survive_nights';
+export type QuestType = 'kill' | 'kill_type' | 'cave_won' | 'spell_hit' | 'reach_shrine' | 'chest_open' | 'survive_nights';
 
 /**
  * questMatch.ts — the pure "does this kill/action advance this quest?" predicate.
