@@ -52,7 +52,7 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
         </Step>}
         <Step n={first + 1} picture={<Icon name="share" size={38} />} name={t('home.share')} what={t('home.share.what')} />
         <Step n={first + 2} picture={<Icon name="to-home" size={38} />} name={t('home.add')} what={t('home.add.what')} />
-        <Step n={first + 3} picture={<Mark />} name={t('home.open')} what={t(byHand ? 'home.open.bring' : taking.length ? 'home.open.with' : 'home.open.what')} />
+        <Step n={first + 3} picture={<Mark />} name={t('home.open')} what={t(byHand ? 'home.open.bring' : code && taking.length ? 'home.open.with' : 'home.open.what')} />
       </ol>
     </MenuPage>
   );
