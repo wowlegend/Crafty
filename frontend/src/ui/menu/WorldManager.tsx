@@ -18,7 +18,7 @@ import { BringWorlds, TakeWorld } from '../worlds/Carry.tsx';
 import { KeepHero } from '../worlds/KeepHero.tsx';
 import type { Landed } from '../../game/worldCode.ts';
 import { keepStorage } from '../../game/keepStorage.ts';
-import { byDock, safariForgets } from '../keepWorlds.ts';
+import { byDock, onlyCopiesKeep, safariForgets } from '../keepWorlds.ts';
 
 /** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
  *  player. `named` is the player's own name for it, '' for none; `visited` is when friends came into the one that can be put
@@ -197,6 +197,7 @@ export const WorldManager = ({ onClose, onBack, onPlay, onOpenHomeScreen }: { on
             <div className="world-ask"><p>{t(byDock() ? 'home.forgets.dock' : 'home.forgets')}</p><Button variant="secondary" onClick={onOpenHomeScreen} data-testid="worlds-safari-how">{t('home.how')}</Button></div>
           </div>
         )}
+        {worlds.length > 0 && onlyCopiesKeep() && <div className="cut lit-row world" data-testid="worlds-safari"><Icon name="share" size={30} className="text-accent" /><div className="world-ask"><p>{t('home.forgets.copy')}</p></div></div>}
         {worlds.map((w) => (
           <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>
             {doing(w) === 'rename' ? <NameLine value={w.named} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />

@@ -11,8 +11,14 @@ import type { GameState } from '../store/gameState.ts';
 
 /** Safari's own name ends so; the browsers that wear it put theirs in between or after, but for Brave, which says it another way. */
 const isSafari = () => /Version\/[\d.]+ (Mobile\/\w+ )?Safari\/[\d.]+$/.test(navigator.userAgent) && /^Apple/.test(navigator.vendor) && !('brave' in navigator);
-/** Not at an address the game had before: an icon made there would open that one for good, and the way to the new one comes first (game/newHome.ts). */
-export const safariForgets = () => typeof navigator !== 'undefined' && !window.__home && isSafari() && !fromIcon();
+const inDanger = () => typeof navigator !== 'undefined' && isSafari() && !fromIcon();
+/** Where an icon is the way out of it. Not at an address the game had before: made there it would open that one for good (game/newHome.ts). */
+export const safariForgets = () => inDanger() && !window.__home;
+/** There the way to the new address comes first, and its players go along by themselves. While the new one takes nobody, or does not answer, their worlds
+ *  stay where they are, and a copy is what keeps them. */
+let staysHere = false;
+if (typeof window !== 'undefined') void window.__home?.then((said) => { staysHere = said?.open !== true; });
+export const onlyCopiesKeep = () => inDanger() && staysHere;
 /** On a Mac the way out of it is the Dock: only an iPhone's and an iPad's Safari know `standalone`. */
 export const byDock = () => safariForgets() && !('standalone' in navigator);
 
@@ -32,7 +38,7 @@ const calm = (s: GameState) => s.isDay && s.isAlive && settled(s) && !s.panelCov
 
 /** The world was just saved in play: the moment to say it, if it was never said. */
 export function tellOfSafari(s: GameState) {
-  if (!calm(s) || !safariForgets() || said(TOLD) !== null) return;
+  if (!calm(s) || !(safariForgets() || onlyCopiesKeep()) || said(TOLD) !== null) return;
   say(TOLD, 'in play');
   s.addNotification?.('notice.safariForgets', 'info');
 }

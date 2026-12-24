@@ -34,10 +34,16 @@ describe('who is told that Safari deletes what nobody came back to', () => {
     ['Brave on an iPhone', SAFARI.phone, { standalone: false, brave: true }],
     ['Chrome on a Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', { vendor: 'Google Inc.' }],
   ])('not %s', async (_, ua, how) => { inBrowser(ua, how); expect((await page()).safariForgets()).toBe(false); });
-  it('nor at an address the game had before, where an icon would stay', async () => {
+  // While the new address takes nobody everybody plays at the old one, and nobody there was told.
+  it.each([['takes nobody', { open: false }, true], ['does not answer', null, true], ['takes them along', { open: true }, false]])('at an address the game had before, while the new one %s: never by an icon, which would stay there', async (_, answer, told) => {
     inBrowser(SAFARI.phone, { standalone: false });
-    window.__home = Promise.resolve(null);
-    expect((await page()).safariForgets()).toBe(false);
+    window.__home = Promise.resolve(answer);
+    const p = await page(), said = vi.fn();
+    await window.__home;
+    p.tellOfSafari({ isDay: true, isAlive: true, questSpine: { index: 3 }, addNotification: said });
+    expect([p.safariForgets(), p.onlyCopiesKeep(), said.mock.calls.length]).toEqual([false, told, told ? 1 : 0]);
+    inBrowser(SAFARI.phone, { standalone: true });
+    expect(p.onlyCopiesKeep(), 'the icon is out of its reach').toBe(false);
   });
 });
 
@@ -93,6 +99,16 @@ describe('the way out of it', () => {
     await whenDrawn(() => screen.queryByTestId('home-copy'), () => act(async () => {}));
     expect([...document.querySelectorAll('.home-step b')].map((b) => b.textContent)).toEqual(['1Copy your worlds', '2Add to Dock', '3Open it from the Dock']);
     expect(location.hash, 'the Dock opens the address in the manifest').toBe('');
+  });
+  it('is a copy where an icon is none', async () => {
+    inBrowser(SAFARI.phone, { standalone: false });
+    vi.stubGlobal('Blob', PageBlob);
+    window.__home = Promise.resolve({ open: false });
+    await worlds();
+    expect(screen.getByTestId('worlds-safari').textContent).toMatch(/Safari can delete your worlds.*saves it as a file/);
+    expect(screen.queryByTestId('worlds-safari-how')).toBeNull();
+    fireEvent.click(screen.getByTestId('world-take-local_1'));
+    expect(screen.queryByTestId('world-keep-file')).not.toBeNull();
   });
   it('is no word to anybody else', async () => {
     inBrowser(SAFARI.phone, { standalone: true });
