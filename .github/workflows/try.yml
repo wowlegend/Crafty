@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [three]
+        mode: [mine, theirs]
     defaults:
       run:
         working-directory: frontend
@@ -31,6 +31,12 @@ jobs:
         run: npx vite build --minify false | tail -1 && node scripts/try/weigh.mjs
       - if: matrix.mode == 'wild'
         run: npx vite build --minify false | tail -1 && timeout 400 node tests/robot/run.mjs --hands keys --save tests/saves/2026-12-23-pup-and-glider.json --seed 930 --legs "title,anything goes" --profile --pictures stops --out try
+      - if: matrix.mode == 'mine'
+        run: npx vite build --minify false | tail -1 && for i in 1 2; do bash scripts/try/cpu.sh --hands phone --seed 93$i --legs title --pictures stops --out try/$i; done
+      - if: matrix.mode == 'theirs'
+        run: |
+          cp scripts/try/cpu.sh /tmp/cpu.sh && git fetch -q --depth 1 origin main && git checkout -q -f FETCH_HEAD && npx playwright install chromium
+          npx vite build --minify false | tail -1 && for i in 1 2; do bash /tmp/cpu.sh --hands phone --seed 93$i --legs title --pictures stops --out try/$i; done
       - if: matrix.mode == 'alone'
         run: npx vite build --minify false | tail -1 && timeout 200 node tests/robot/run.mjs --hands phone --seed 930 --legs "title,first fight" --profile --pictures stops --out try/a
       - if: matrix.mode == 'three'

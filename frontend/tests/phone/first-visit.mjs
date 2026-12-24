@@ -246,10 +246,9 @@ try {
       const r = results[go === 1 ? who : `${who}, again`] = await visit(server.url, waits, (page, name) => page.screenshot({ path: join(OUT, `first-visit-${name}-${waits}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}));
       console.log(`Start pressed ${who}${go > 1 ? ', once more' : ''}: it could be pressed after ${r.start} ms, the world showed ${r.world} ms after the press; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; drawn by ${r.renderer}\n    ${r.stops.join('; ')}`);
       console.log(r.how);
-      // It gave up on the card. An iPhone draws by WebGPU, so this visit's times are not its: another is made, and one that cannot be had is said.
       over = Object.keys(most).filter((k) => (slow[k] = Math.min(slow[k] ?? Infinity, r[k])) > most[k]).map((k) => `${{ start: 'Start could be pressed after', world: 'the world showed, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for', people: 'the first body came, after the press, in' }[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may`);
       console.log(`    still to win: ${Object.keys(AIM).filter((k) => r[k] > AIM[k]).map((k) => `${k} ${r[k]} to ${AIM[k]} ms`).join(', ') || 'nothing'}`);
-      if (r.renderer === 'lost') over.push('the graphics were lost');
+      if (r.renderer !== 'WebGPU') over.push(r.renderer === 'lost' ? 'the graphics were lost' : 'the browser gave no card to draw it with');
       for (const e of r.errors) over.push(`the page threw: ${e}`);
       if (r.renderer === 'lost' || r.errors.length || MEASURE) break; // no matter of speed
     }
