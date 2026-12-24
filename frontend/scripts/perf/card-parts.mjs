@@ -20,6 +20,13 @@ const POSES = {
   field: { position: [52, 50.02, 88], lookAt: [70, 49, 60] }, open: { position: [0, 53.2, -22], lookAt: [0, 51.6, -60] },
   jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] }, hills: { position: [0, 62, 75], lookAt: [0, 50, 0] },
   rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [590, 56, -250], lookAt: [604, 57, -268] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
+  // Inside the missions, in a site's own frame: [x, z, height over its floor].
+  bell: { site: 'bell', at: [7, -24, 11.7], look: [-6, -17, 8] }, 'bell-floor': { site: 'bell', at: [-6, -14, 1.7], look: [5, -28, 7] }, mirror: { site: 'mirror', at: [0.5, 12.5, 1.7], look: [0.5, 2, 3] }, court: { site: 'mirror', at: [1.5, -12, 2], look: [0, -26, 4] }, shrine: { site: 'mirror', at: [-14, 27, 3], look: [1, 8, 6] },
+};
+/** IN THE PAGE: where a place inside a mission is in this world. */
+const within = ({ site, at, look }) => {
+  const s = window.__craftyEyes.missions()[site].site(), to = ([x, z, h]) => { const [a, b] = [[x, z], [z, -x], [-x, -z], [-z, x]][s.turn ?? 0]; return [s.x + a, s.floor + h, s.z + b]; };
+  return { position: to(at), lookAt: to(look) };
 };
 /** What is set against the game as it is, or against another (`from`): `share` of the points shaded (without it, as the game has it), whose grass, and a part of it done over (`times`). */
 const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
@@ -123,13 +130,13 @@ const SCENES = { ...TIMED, fight: {
   leave: (p) => TIMED.night.leave(p),
 } };
 /** The missions' far scenes come a while after the world is seen, and among them the Rift over the start: until then a frame is short of them. */
-async function here(p) {
-  const at = await p.page.waitForFunction(() => {
+async function here(p, id = 'rift') {
+  const at = await p.page.waitForFunction((id) => {
     let n = 0;
-    window.__craftyLookbook.three().scene.getObjectByName('mission-rift')?.traverse((o) => { n += o.isMesh ? 1 : 0; });
+    window.__craftyLookbook.three().scene.getObjectByName(`mission-${id}`)?.traverse((o) => { n += o.isMesh ? 1 : 0; });
     return n > 3 && Math.round(performance.now());
-  }, null, { timeout: 60000, polling: 250 }).then((h) => h.jsonValue()).catch(() => null);
-  console.log(at ? `the Rift is here, ${at / 1000} s after the page` : 'the Rift never came');
+  }, id, { timeout: 60000, polling: 250 }).then((h) => h.jsonValue()).catch(() => null);
+  console.log(at ? `the ${id} is here, ${at / 1000} s after the page` : `the ${id} never came`);
   await delay(3000);
 }
 const middle = (a) => a.toSorted((x, y) => x - y)[a.length >> 1];
@@ -143,7 +150,7 @@ try {
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
-      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place]); await delay(4000); await settle(p, 30000); await here(p); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
+      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           for (let i = 0; i < Number(arg('--frames', '1')); i++) {

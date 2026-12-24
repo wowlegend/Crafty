@@ -124,11 +124,11 @@ jobs:
             laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,lane,night --rounds 3 --cases "$less" ;;
             phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,open,night --rounds 5 --search '&grass=small' --cases "$less,no ambient,no glow" ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
-            set-*) git fetch -q --deepen 12; old=89e62f7d9
+            set-*) git fetch -q --deepen 12; old=42ca989f8ee3dd711324603bf1ba709790d8f925
               git worktree add -q --detach ../old $old && ln -s "$PWD/node_modules" ../old/frontend/node_modules && (cd ../old/frontend && npm run -s build | tail -1)
-              [ $what = set-phone ] && how='--screens phone --tiers med --places rift,lane --search &grass=small' || how='--screens laptop --tiers high --places rift,lane'
+              [ $what = set-phone ] && how='--screens phone --tiers med --places bell,bell-floor,mirror,court --search &grass=small' || how='--screens laptop --tiers high --places bell,bell-floor,mirror,court'
               for b in ../old/frontend/build build build ../old/frontend/build ../old/frontend/build build; do echo "== $b"; node scripts/perf/card-parts.mjs --build $b $how --rounds 3 --cases 'all points'; done ;;
-            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop --tiers high --places rift,lane ;;
+            shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop --tiers high --places bell,bell-floor,mirror,court,shrine ;;
           esac
           uptime
       - name: Publish the pictures
