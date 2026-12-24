@@ -1,0 +1,14 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (30 s played in 25 s) {"weapon":"Watchman's Pike"} {"steps":894,"swings":14,"casts":9,"dodges":3,"roars":1,"jumps":1,"metres":169}
+ok   first errand (66 s played in 4 s) {"level":3,"coins":62,"at":"9","left":20} {"steps":193,"metres":50}
+       117s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":299,"metres":54}
+  ... works, 45 s: 2817 steps, {"at":[22.6,54.6,-7.9],"health":"225/225","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3147 steps, {"at":[22.5,54.6,-7.5],"health":"225/225","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 119 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":685,"metres":28}
+ok   watchtower (13 s played in 9 s) {"metres":30,"steps":63,"health":225} {"steps":386,"jumps":4,"metres":81}
+  ... powers, 45 s: 7332 steps, {"at":[2.9,53,0.4],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1340 s played in 82 s) {"casts":10,"lit":5,"blows":1,"grown":2,"greats":0,"burst":1,"felled":2} {"steps":4234,"casts":10,"jumps":2,"metres":73}
+       1526s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys): 7 of 7 legs, 25 min of play in 4.1 min
