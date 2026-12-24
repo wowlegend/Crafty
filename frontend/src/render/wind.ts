@@ -10,6 +10,8 @@ export const WIND_STORM = 1;
  *  the ground drive out, the last two of them: where each struck (x, z), how far its front is out now (m), and how hard it blows there, 0 when none
  *  does. What grows low bows to them; a tree, a banner and the smoke of a chimney do not. */
 export const wind = { time: 0, strength: WIND_CALM, blasts: [[0, 0, 0, 0], [0, 0, 0, 0]] as [x: number, z: number, front: number, push: number][] };
+/** The same a frame ago: from the two the picture knows how far a leaf has gone since, and stays sharp while it moves. */
+export const windBefore = { time: 0, strength: WIND_CALM, blasts: wind.blasts.map((at) => [...at] as typeof at) };
 
 const BLAST_S = 1.25;
 const going = wind.blasts.map((at) => ({ at, far: 0, age: BLAST_S }));
@@ -22,6 +24,8 @@ export function blow(x: number, z: number, far: number) {
 
 /** One frame of wind: `storm` 0 fair to 1 full storm. */
 export function advanceWind(delta: number, storm = 0) {
+  windBefore.time = wind.time; windBefore.strength = wind.strength;
+  wind.blasts.forEach((at, i) => at.forEach((v, j) => { windBefore.blasts[i][j] = v; }));
   const target = WIND_CALM + (WIND_STORM - WIND_CALM) * Math.min(1, Math.max(0, storm));
   wind.strength += (target - wind.strength) * Math.min(1, delta * 0.5);
   wind.time += delta * (0.6 + wind.strength);
