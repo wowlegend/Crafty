@@ -27,7 +27,7 @@ describe('what grows on the old stones', () => {
     expect(isRuin('lair')).toBe(false);
   });
   it('is told of only when it changes', () => {
-    const one = () => [{ shape: 'gate-0', kind: 'gate' as const, x: 1, y: 2, z: 3, yaw: 0, size: 1 }];
+    const one = () => [{ shape: 'gate-0', kind: 'gate' as const, leaf: '#5E8A3C', x: 1, y: 2, z: 3, yaw: 0, size: 1 }];
     ruinsHere.tell(one());
     const { version } = ruinsHere;
     ruinsHere.tell(one());

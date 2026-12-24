@@ -18,7 +18,7 @@ export const leavesFromAfar = (kind: string, biome: BiomeName) => { const dress 
 /** The shape (trees/ruins.ts growRuin) of what grows on such a landmark in such a land. */
 export const ruinShape = (kind: RuinKind, biome: BiomeName) => `${kind}-${DRESSES.indexOf(WORN[biome] ?? 'green')}`;
 
-export interface RuinHere extends Point { shape: string; kind: RuinKind; yaw: number; /** Its share of its own size: it comes and goes as its stones do. */ size: number }
+export interface RuinHere extends Point { shape: string; kind: RuinKind; /** What colour its leaves are. */ leaf: string; yaw: number; /** Its share of its own size: it comes and goes as its stones do. */ size: number }
 export const ruinsHere = {
   list: [] as readonly RuinHere[], version: 0,
   /** The shapes that are drawn: until one is, its stones keep the simple leaves they were made with. */

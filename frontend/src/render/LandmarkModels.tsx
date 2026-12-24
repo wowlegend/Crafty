@@ -185,7 +185,7 @@ export default function LandmarkModels() {
       let { far } = parts;
       if (parts.bare && dist < GREEN_M && isRuin(m.kind)) {
         const shape = ruinShape(m.kind, m.biome);
-        green.push({ shape, kind: m.kind, x: m.x, y: m.y, z: m.z, yaw: m.yaw, size });
+        green.push({ shape, kind: m.kind, leaf: leavesFromAfar(m.kind, m.biome), x: m.x, y: m.y, z: m.z, yaw: m.yaw, size });
         if (ruinsHere.drawn.has(shape)) far = parts.bare;
       }
       mesh.geometry = dist < design.near ? parts.near : far;

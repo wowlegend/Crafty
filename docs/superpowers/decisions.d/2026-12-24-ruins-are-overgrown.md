@@ -7,6 +7,7 @@ stone, which ringed them like barrels.
   a tree through the temple's roof, a crown on the tree that turned to stone, two trees and ivy on the bridge, ivy on the gates and heads. The land dresses
   them: green in the oak woods, crimson in the cold, hung with strands over a swamp, thin where it is dry. The stone tree is in flower: pink over the
   woods, lilac over a swamp.
+- Petals and crimson leaves fall about the great trees (`render/airNode.ts`).
 - The models are built without it (`build-landmark.py`, 40% smaller), but for the simple ones, which stand past a kilometre and whose leaves take their land's colour.
 - Towers, spires and bridges are laid in courses by the shader, each stone of its own tone with a worn joint; the temple's blocks are cut as an arch's are, for square
   ones left a gap between every two; and hewn stone wears plain rock.

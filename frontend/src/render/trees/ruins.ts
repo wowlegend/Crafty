@@ -71,8 +71,10 @@ class Ruin extends Tree {
   }
 }
 
+/** The living wood of the tree that turned to stone, as pale as the rest of it. */
+const PALE_BARK = { ...BARK.oak, tile: 2.1, moss: 0.35, colour: hex('#BDB2A0') };
 const GREAT_BARK = { ...BARK.oak, tile: 2.1, colour: hex('#857362') };
-const barkOf = (dress: Dress) => (dress === 'jungle' ? { ...BARK.jungle, tile: 2.4 } : dress === 'dry' ? BARK.acacia : GREAT_BARK);
+const barkOf = (kind: RuinKind, dress: Dress) => (kind === 'eldertree' ? PALE_BARK : dress === 'jungle' ? { ...BARK.jungle, tile: 2.4 } : dress === 'dry' ? BARK.acacia : GREAT_BARK);
 
 const GROW: Readonly<Record<RuinKind, (t: Ruin) => void>> = {
   /** Up from the floor and out through the dome it broke, its roots down over the walls. */
@@ -151,7 +153,7 @@ const GROW: Readonly<Record<RuinKind, (t: Ruin) => void>> = {
 
 /** As trees/growTree.ts's growTree: the arrays of what grows on a landmark, at a level. */
 export const growRuin = (kind: RuinKind, variant: number, level: number, apart = false) => grown(() => {
-  const dress = DRESSES[variant], t = new Ruin(level, 2003 + variant * 71 + kind.length * 13, dress, barkOf(dress));
+  const dress = DRESSES[variant], t = new Ruin(level, 2003 + variant * 71 + kind.length * 13, dress, barkOf(kind, dress));
   GROW[kind](t);
   return t;
 }, apart);
