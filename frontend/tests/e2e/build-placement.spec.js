@@ -290,4 +290,35 @@ test('a build mode places its whole shape and pays for every block; the Delete T
     expect(after.wood - before.wood, 'it paid no wood').toBeGreaterThan(2);
     expect(after.cut.length - before.cut.length, 'one cut is one edit in the save').toBe(1);
   });
+
+  await test.step('clicks on a boulder break it: it pays its stone and is gone, and the ground it lay on is whole', async () => {
+    const rock = await page.evaluate(() => {
+      const body = window.useGameStore.getState().playerRigidBodyRef.current, me = body.translation();
+      const [x, y, z, scale] = window.__craftyTest.call('readBoulders').sort((a, b) => Math.hypot(a[0] - me.x, a[2] - me.z) - Math.hypot(b[0] - me.x, b[2] - me.z))[0] ?? [];
+      if (x === undefined) return null;
+      const far = Math.hypot(me.x - x, me.z - z) || 1;
+      body.setTranslation({ x: x + (me.x - x) / far * 2.6, y: y + 3, z: z + (me.z - z) / far * 2.6 }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      return { x, y, z, scale };
+    });
+    expect(rock, 'SETUP: no boulder in the loaded land').not.toBeNull();
+    await page.waitForTimeout(2500);
+    const look = () => page.evaluate(({ x, y, z, scale }) => {
+      const cam = window.__threeCamera; cam.lookAt(x, y + 0.4 * scale, z); cam.updateMatrixWorld();
+      return { grown: !!window.GameMethods.castBuildRay()?.onGrown, there: window.__craftyTest.call('readBoulders').some((b) => b[0] === x && b[2] === z), stone: window.useGameStore.getState().inventory.blocks.stone ?? 0 };
+    }, rock);
+    const before = await look();
+    expect(before.grown, `SETUP: the ray does not meet it (${JSON.stringify({ rock, before })})`).toBe(true);
+    let after = before;
+    for (let blow = 0; blow < 8 && after.there; blow++) {
+      await page.evaluate(({ x, y, z, scale }) => window.addEventListener('mousedown', () => { const cam = window.__threeCamera; cam.lookAt(x, y + 0.4 * scale, z); cam.updateMatrixWorld(); }, { capture: true, once: true }), rock);
+      await page.mouse.click(640, 400);
+      await page.waitForTimeout(500);
+      after = await look();
+    }
+    console.log(`[boulder] ${JSON.stringify({ rock, before, after })}`);
+    expect(after.there, 'eight clicks did not break it').toBe(false);
+    expect(after.stone - before.stone, 'it paid no stone').toBeGreaterThan(2);
+    await expect.poll(async () => (await look()).grown, { message: 'nothing is drawn there, and the ray still meets it', timeout: 10000 }).toBe(false);
+  });
 });
