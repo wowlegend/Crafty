@@ -845,7 +845,86 @@ def lair(k):
 
 
 # kind: (build, near triangles are what it builds, far triangles, seed, occlusion reach)
+TURF = Mat('#BFE063', '#8FBF4A', '#DDE67C', drift=0.6, patch=(2.2, 0.8), stone=0.0, skin='moss')
+EARTH = Mat('#A98662', '#6B5140', '#C49A6C', drift=0.6, patch=(1.8, 0.8), stone=0.35, skin='cliff')
+LOFT = (40.0, 11.6, 0.56)  # how high its grass lies, how far out the middle of it is, and half the gap in it, radians
+
+
+def loft(k):
+    """A hill's head, torn off and hanging over where it stood: a crescent of turf and rock with a well of rising air through
+    its middle, open toward the Hearth. What broke off with it hangs under it still."""
+    top, mid, gap = LOFT
+    lobes = []
+    n = 13
+    for i in range(n):
+        a = -math.pi / 2 + gap + (2 * math.pi - 2 * gap) * (i / (n - 1))
+        j = rnd(i, 3) if abs(i - 6) > 1 else 0.3  # level where its keepers' stone lies
+        lobes.append((a, j, 4.5 + 2.6 * rnd(i, 4), 9 + 17 * j * (0.5 + 0.5 * math.sin((i / (n - 1)) * math.pi))))
+
+    def rock():
+        for a, j, r, deep in lobes:
+            c, s = math.cos(a), math.sin(a)
+            m = mid + 1.6 * (rnd(a, 9) - 0.3)
+            k.tube([(c * m, s * m, top - 0.4 + 1.6 * j), (c * m, s * m, top - 3.2), (c * (m + 0.4), s * (m + 0.4), top - deep * 0.42), (c * (m - 0.2), s * (m - 0.2), top - deep * 0.75), (c * (m - 0.7), s * (m - 0.7), top - deep)],
+                   [r * 0.98, r, r * 0.8, r * 0.42, 0.35], EARTH, seg=9)
+            for q in range(2):
+                b, w = a + 0.34 * (q - 0.5), mid + (2.8 if q else -2.2)
+                k.tube([(math.cos(b) * w, math.sin(b) * w, top - 2.5), (math.cos(b) * w, math.sin(b) * w, top - 5 - deep * 0.3 * (0.6 + rnd(i, q, a)))], [2.4, 0.3], EARTH, seg=6)
+    k.sculpt(rock, 0.55, 5200, EARTH, wear=0.75, wear_size=3.4, soften=1, courses=(2.6, 0.34))
+
+    def turf():
+        for a, j, r, _ in lobes:
+            c, s = math.cos(a), math.sin(a)
+            m = mid + 1.6 * (rnd(a, 9) - 0.3)
+            h = top + 1.6 * j
+            k.lathe([(r * 0.92, h - 2.6), (r + 0.55, h - 1.3), (r + 0.3, h - 0.25), (r * 0.6, h + 0.1), (0.1, h + 0.25)], TURF, at=(c * m, s * m, 0), seg=14)
+    k.sculpt(turf, 0.5, 2600, TURF, wear=0.22, wear_size=2.4, soften=3,
+             carve=lambda p, n: -0.9 * smooth(0.35, -0.4, n[2]) * (0.5 + 0.5 * math.sin(math.atan2(p[1], p[0]) * 31 + 3 * n3(p, 0.4))))
+
+    # What held it to the ground, torn through.
+    for i in range(26):
+        a, _, r, deep = lobes[int(rnd(i, 21) * n) % n]
+        b, w = a + (rnd(i, 22) - 0.5) * 0.4, mid + (rnd(i, 23) - 0.5) * 7
+        x, y, z, l = math.cos(b) * w, math.sin(b) * w, top - 2.4 - deep * 0.35, 5 + 8 * rnd(i, 24)
+        d = (rnd(i, 25) - 0.5) * 3
+        k.tube([(x, y, z), (x + d * 0.3, y - d * 0.2, z - l * 0.35), (x - d * 0.2, y + d * 0.4, z - l * 0.7), (x + d * 0.6, y + d * 0.2, z - l)], [0.34, 0.26, 0.17, 0.05], ROOT, seg=5, solid=False)
+    # Its crumbs, hung where they came off.
+    for i in range(15):
+        z = 5 + 29 * (i + rnd(i, 31)) / 15
+        a, w, r = i * 2.4 + rnd(i, 32), 9.5 + 7 * rnd(i, 33), 0.7 + 1.9 * rnd(i, 34) ** 2 + z * 0.018
+        x, y = math.cos(a) * w, math.sin(a) * w
+        if y < 0 and abs(x) < 5.5:
+            x += 7 if x >= 0 else -7
+        k.ball((x, y, z), r, EARTH, sub=2, squash=(1, 0.86, 1.25), lump=0.34, crease=30)
+        if r > 1.3:
+            k.ball((x, y, z + r * 0.72), r * 0.86, TURF, sub=2, squash=(1.05, 0.92, 0.42), lump=0.1, crease=50)
+    # The hole it left: slabs of the ground heaved up round the Kindlers' floor, whose mark drives the wind.
+    for i in range(17):
+        a = -math.pi / 2 + 0.42 + (2 * math.pi - 0.84) * (i / 16)
+        c, s, h = math.cos(a), math.sin(a), 2.2 + 3.4 * rnd(i, 41)
+        w = 12.4 + 2.6 * rnd(i, 42)
+        lean = rot(z=math.degrees(a) - 90) @ rot(x=-(26 + 18 * rnd(i, 45)), y=(rnd(i, 46) - 0.5) * 24)
+        k.ball((c * w, s * w, h * 0.3 - 0.5), 1.0, EARTH, sub=2, squash=(2.0 + 1.1 * rnd(i, 43), 1.0 + 0.5 * rnd(i, 44), h * 0.62 + 1.2), lump=0.22, R=lean, crease=30)
+        k.ball(tuple(Vector((c * w, s * w, h * 0.3 - 0.5)) + lean @ Vector((0, 0.35, h * 0.5 + 0.55))), 1.0, TURF, sub=2, squash=(1.7, 1.15, 0.42), lump=0.12, R=lean, crease=50)
+    dais(k, 5.2, steps=2)
+    # Their watch on it, at the back of the turf: two horns that cup a light, one broken.
+    y = mid + 0.6
+    horn(k, (-4.4, y, top - 0.6), (-1.5, y - 0.4, top + 13), (-3.6, 0.6, 0), 1.35, 0.5)
+    horn(k, (4.4, y, top - 0.6), (4.7, y + 0.1, top + 6.4), (1.6, 0.4, 0), 1.35, 0.95)
+    k.lathe([(2.5, top - 0.2), (2.45, top + 0.98), (2.1, top + 1.16), (0.1, top + 1.2)], PALE, at=(0, y, 0), seg=16)
+    k.ball((0, y + 0.3, top + 7.8), 1.25, EMBER, sub=1, squash=(0.85, 0.85, 1.3), crease=20)
+    loft_green(k)
+
+
+@grows
+def loft_green(k):
+    top, mid, _ = LOFT
+    for i, (a, w, r) in enumerate(((2.72, 14.6, 4.6), (2.95, 16, 3.4), (2.5, 16, 3.2), (0.62, 13.6, 2.6))):
+        k.foliage((math.cos(a) * w, math.sin(a) * w, top + 3 + r * 1.35), r, LEAF, 1.3, squash=(1.15, 1.1, 0.8), seed=i + 60)
+
+
 KINDS = {
+    'loft': (loft, 1700, 61, 10),
     'shrine': (shrine, 1050, 3, 5), 'spire': (spire, 1350, 5, 9), 'circle': (circle, 1350, 7, 9),
     'eldertree': (eldertree, 1700, 11, 10), 'beacon': (beacon, 1350, 13, 9), 'bridge': (bridge, 1650, 17, 9),
     'guardian': (guardian, 1500, 19, 9), 'temple': (temple, 1700, 23, 9), 'gate': (gate, 675, 29, 4),
