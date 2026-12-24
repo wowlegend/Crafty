@@ -1,0 +1,14 @@
+ok   title (15 s played in 11 s) {} {"steps":443,"films":1}
+ok   first fight (34 s played in 14 s) {"weapon":"Hunting Spear","dug":1} {"steps":1040,"swings":30,"casts":9,"dodges":5,"roars":1,"jumps":6,"metres":59}
+       22s a blow dug the ground, at a zombie 3.7 m off, -1.0 m up, with 80 left
+STOP first errand (62 s played in 0 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[33.4,54.7,-4.2],"health":"210/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (70 s played in 16 s) {"level":4,"coins":66,"at":"7","left":16} {"steps":301,"swings":1,"casts":1,"metres":69}
+       69s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":217,"metres":42}
+ok   works (23 s played in 14 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":6,"broken":6} {"steps":701,"metres":33}
+ok   watchtower (13 s played in 5 s) {"metres":67,"steps":132,"health":235} {"steps":405,"metres":118}
+ok   powers (1327 s played in 38 s) {"casts":4,"lit":2,"blows":1,"grown":1,"greats":1,"burst":1,"felled":1} {"steps":3841,"casts":4,"jumps":1,"metres":116}
+       1471s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.8 min, "first errand" at the second try
