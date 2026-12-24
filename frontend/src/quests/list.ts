@@ -26,7 +26,6 @@ function hunt<const Q extends Omit<QuestDef, 'type' | 'title' | 'description'> &
 }
 
 const ROWS = [
-    // No first kill among them: that is the story's (night/questSpine.ts), and paid once.
     { id: 'hunter', title: 'Hunter', icon: 'bow', description: 'Defeat 5 mobs', type: 'kill', target: 5, xpReward: 75, tier: 1, itemReward: { item: 'Iron Sword', count: 1 } },
     { id: 'ore_heart', title: 'A Heart of Ore', icon: 'pickaxe', description: 'Beat the giant that guards a cave', type: 'cave_won', target: 1, xpReward: 100, tier: 1, itemReward: { item: 'Iron Helmet', count: 1 } },
     { id: 'spellcaster', title: 'Spellcaster', icon: 'magic', description: 'Land 10 spells on enemies', type: 'spell_hit', target: 10, xpReward: 40, tier: 1 },

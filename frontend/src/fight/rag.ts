@@ -1,5 +1,5 @@
-// rag.ts: a body with nobody in it. At the killing blow it leaves its move and falls as weights on rods, with the speed it had and the push
-// of the blow, over whatever ground is there. Fourteen points, so a crowd of them costs less than one skinned mesh's bones.
+// rag.ts: a body with nobody in it. At the killing blow it leaves its move and falls as weights on rods, with the push of the blow,
+// over whatever ground is there. Fourteen points, so a crowd of them costs less than one skinned mesh's bones.
 import * as THREE from 'three';
 import type { Vec3 } from './types.ts';
 
@@ -30,14 +30,11 @@ export class Rag {
   private least: { a: number; b: number; d: number }[];
   private bank = 0;
   private loud = 0;
-  /** Seconds since it fell, and since it lay still. */
-  age = 0; still = 0;
 
-  /** From where `rig` has the body now and `before` had it `dt` seconds ago, both world. */
-  constructor(now: THREE.Vector3[], before: THREE.Vector3[], dt: number) {
+  /** From where the body's points are now, world. */
+  constructor(now: THREE.Vector3[]) {
     this.p = now.map((v) => v.clone());
-    // Its own speed at the blow, but none of a held frame's jolt.
-    this.was = now.map((v, i) => v.clone().sub(v.clone().sub(before[i]).clampLength(0, 5 * dt).multiplyScalar(H / dt)));
+    this.was = now.map((v) => v.clone());
     const d = (a: Point, b: Point) => now[I[a]].distanceTo(now[I[b]]);
     this.rods = RODS.map(([a, b, k]) => ({ a: I[a], b: I[b], d: d(a, b), k }));
     this.least = LEAST.map(([a, m, b, s]) => ({ a: I[a], b: I[b], d: (d(a, m) + d(m, b)) * s }));
@@ -57,8 +54,7 @@ export class Rag {
 
   step(dt: number, floorAt: (x: number, z: number) => number, thud?: Thud) {
     this.bank = Math.min(this.bank + dt, 0.05);
-    this.age += dt; this.loud -= dt;
-    let moved = 0;
+    this.loud -= dt;
     while (this.bank >= H) {
       this.bank -= H;
       const n = this.p.length;
@@ -67,7 +63,6 @@ export class Rag {
         const vx = (p.x - w.x) * 0.9985, vy = (p.y - w.y) * 0.9985, vz = (p.z - w.z) * 0.9985;
         w.copy(p);
         p.x += vx; p.y += vy - G * H * H; p.z += vz;
-        moved += Math.abs(vx) + Math.abs(vy) + Math.abs(vz);
       }
       for (let round = 0; round < 5; round++) {
         for (const { a, b, d, k } of this.rods) this.pull(a, b, d, k * 0.5);
@@ -84,7 +79,6 @@ export class Rag {
         w.x += (p.x - w.x) * 0.24; w.z += (p.z - w.z) * 0.24;
       }
     }
-    this.still = moved < 0.012 ? this.still + dt : 0;
   }
 
   private pull(a: number, b: number, d: number, k: number) {

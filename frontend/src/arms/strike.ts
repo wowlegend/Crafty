@@ -1,9 +1,7 @@
-// strike.ts — a melee blow landing: whom it reaches, how hard, how far it throws them, and what the weapon's art adds.
-//
-// The controller (player/swing.ts) decides that a swing happens and when it lands; this is the landing. A light swing is a
-// cone of the weapon's reach and arc (game/weapons.js weaponMoves); a full charge is the weapon's own heavy. Every blow
-// goes through GameMethods.damageMob or the store's damageBoss, so the riposte, the hitstop, the sparks, the kill and its
-// rewards are the ones every other hit gets.
+// strike.ts: a melee blow landing: whom it reaches, how hard, how far it throws them, and what the weapon's art adds. The player's own blade is timed
+// and met by fight/ (arms/bladeBooks.ts); from a saddle, in the water and in a beast's body player/swing.ts says when, and a light swing is a cone of
+// the weapon's reach and arc. Every blow goes through GameMethods.damageMob or the store's damageBoss, so the hitstop, the sparks, the kill and its
+// rewards are those of every other hit.
 import type { Runs } from '../fight/hero.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { showNumber } from '../fight/numbers.ts';
@@ -37,7 +35,7 @@ import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 
 /** How far a blow of shove 1 slides a man-sized monster, metres. */
 const SHOVE_M = 0.42;
-/** Everfrost's charge: what a blow that lands adds, and how long it takes to fill by itself (arms/ArmsVfx.jsx). */
+/** Everfrost's charge: what a blow that lands adds, and how long it takes to fill by itself (arms/ArmsVfx.tsx). */
 const FROST_A_HIT = 0.12;
 export const FROST_FILL_S = 45;
 
@@ -148,8 +146,7 @@ function nova(s: Strike, store: GameState) {
   const f = s.moves.giant ? FROST.giant : FROST.plain;
   const now = worldNow();
   const { x, y, z } = _from;
-  let n = 0;
-  for (const e of reached(x, y, z, f.radius, 8)) if (freezeMob(e, now, f.holdMs)) n++;
+  for (const e of reached(x, y, z, f.radius, 8)) freezeMob(e, now, f.holdMs);
   if (dragonOnLine(x, y, z, 0, 0, 0, f.radius)) {
     // A dragon is too hot to freeze: it takes a blow and loses its footing.
     hurtDragon(Math.round(s.dealt * (s.moves.giant ? 5 : 3)), 'iceball');
@@ -163,10 +160,9 @@ function nova(s: Strike, store: GameState) {
   store.triggerBloomSpike?.(160);
   store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));
   emit(EVENTS.frostNova, x, z, f.radius, s.moves.giant);
-  return n;
 }
 
-/** The Echo Bell (game/relics.js): a heavy lands once more on what it struck. */
+/** The Echo Bell (game/relics.ts): a heavy lands once more on what it struck. */
 function echo(s: Strike, id: EntityId, damage: number) {
   if (!s.heavy) return;
   const share = wornPower(useGameStore.getState(), 'echo');
@@ -180,7 +176,7 @@ export function echoRings(s: Strike) {
 }
 
 /** The dragon takes a blow of the player's blade: its damage, the weapon's art, and the heavy that brings a reeling one down
- *  (game/bossCombat.js registerBossHeavy). Says what it dealt, or nothing where there is no dragon. */
+ *  (game/bossCombat.ts registerBossHeavy). Says what it dealt, or nothing where there is no dragon. */
 function cutDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
   const bp = store.getBossPosition?.();
   if (!bp || !store.damageBoss) return 0;
@@ -253,7 +249,7 @@ const FRIEND_M = 7.4;
 
 /**
  * What a swing reaches that is no monster, once a blow, and whether it did: a mission's bells and the power a heavy becomes
- * once it is won (missions/missions.js), and a friend in a friendly battle (net/duelRun.ts), who is tried against a cone: a
+ * once it is won (missions/missions.ts), and a friend in a friendly battle (net/duelRun.ts), who is tried against a cone: a
  * line is a narrow one there, a ring a near one.
  */
 function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
@@ -451,5 +447,3 @@ export function blowsOf(s: Strike): { s: Strike; at: number }[] {
   if (h?.kind !== 'flurry') return [{ s, at: h ? h.landMs : s.moves.landMs }];
   return Array.from({ length: h.blows }, (_, i) => ({ s: { ...s, last: i === h.blows - 1 }, at: i * h.everyMs }));
 }
-
-export { strikeLater };

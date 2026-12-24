@@ -1,7 +1,7 @@
 // follow.ts: the view keeps whom the player fights in it. A thumb that attacks cannot look round as well, and foes circle: once the player
 // has let the view be for a moment it turns after the foe, no faster than eyes would, and stops as soon as they are well within the picture.
 // Under a mouse, where the look is always in the hand, it does little and waits longer.
-const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+import { wrap } from './fighter.ts';
 
 /** How long the look must have been let be, seconds; how far off the middle a foe may stand, radians; and how fast it turns at most, radians a second. */
 const THUMB = { waits: 0.22, slack: 0.24, most: 3 }, MOUSE = { waits: 0.7, slack: 0.5, most: 0.9 };

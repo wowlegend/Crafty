@@ -28,7 +28,6 @@ export interface StoryFields {
   onSpellCast: Published<() => void>;
   onSpellHit: Published<() => void>;
   onBlockPlace: Published<() => void>;
-  onBlockBreak: Published<() => void>;
   onChestOpen: Published<() => void>;
   onPlayerDeath: Published<() => void>;
   onNightSurvived: Published<() => void>;
@@ -60,7 +59,6 @@ export const story = (set: SetState) => ({
   onSpellCast: null,
   onSpellHit: null,
   onBlockPlace: null,
-  onBlockBreak: null,
   onChestOpen: null,
   onPlayerDeath: null,
   onNightSurvived: null,

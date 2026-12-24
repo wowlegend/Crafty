@@ -3,7 +3,7 @@
 //   ice        a blizzard's heart: everything near it freezes
 //   lightning  a storm that strikes one monster after another
 //   arcane     a black hole that draws them in, then bursts
-// Stepped on the world's clock by arms/ArmsVfx.jsx, which draws `sky`.
+// Stepped on the world's clock by arms/ArmsVfx.tsx, which draws `sky`.
 import * as THREE from 'three';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import type { Point } from '../types/place.ts';

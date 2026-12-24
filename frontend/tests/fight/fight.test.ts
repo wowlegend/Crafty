@@ -16,7 +16,7 @@ const ROOM = 1.02;
 function keepApart(all: readonly Fighter[], dt: number) {
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j];
-    if (a.dead || b.dead || Math.abs(a.y + a.up - b.y - b.up) > 1.4) continue;
+    if (a.dead || b.dead || Math.abs(a.y - b.y) > 1.4) continue;
     const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-3, over = ROOM - d;
     if (over <= 0) continue;
     const k = Math.min(over, over * 14 * dt), wa = a.held > 0 ? 0 : b.mass, wb = b.held > 0 ? 0 : a.mass, w = wa + wb;

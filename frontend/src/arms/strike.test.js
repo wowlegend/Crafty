@@ -74,9 +74,10 @@ describe('each kind of weapon reaches its own way', () => {
   });
 
   it('knives held are a flurry, the last blow the one that staggers', () => {
-    const blows = blowsOf(swing('Twin Knives', { heavy: true }));
-    expect(blows).toHaveLength(5);
-    expect(blows.map((b) => b.s.last)).toEqual([false, false, false, false, true]);
+    const e = stand(0, -1.2, { health: 1000, maxHealth: 1000 }), staggers = [];
+    for (const { s } of blowsOf(swing('Twin Knives', { heavy: true }))) { e.staggerUntil = 0; landStrike(s, env()); staggers.push(e.staggerUntil > worldNow()); }
+    expect(e.health, 'SETUP: the knives met nobody').toBeLessThan(1000);
+    expect(staggers).toEqual([false, false, false, false, true]);
   });
 
   it('a thrown axe hits on the way out and again on the way back, and stops at a wall', () => {

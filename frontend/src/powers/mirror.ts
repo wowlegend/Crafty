@@ -11,7 +11,7 @@ import { sky, startCataclysm, type CataclysmKind } from '../arms/cataclysm.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { thud } from '../fight/thuds.ts';
-import type { Force } from '../audio/fightSound.ts';
+import type { Force } from '../fight/types.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { PlayerId } from '../net/messages.ts';
 import { mayFlash, mayShake } from '../net/gentle.ts';

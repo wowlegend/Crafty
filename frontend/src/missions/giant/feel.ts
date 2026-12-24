@@ -2,7 +2,7 @@
 // place. What struck is told by its material, as every other blow in the game is (audio/fightSound.ts), and never by its damage.
 import type { GameState } from '../../store/gameState.ts';
 import type { Point } from '../../types/place.ts';
-import type { Force, Material } from '../../audio/fightSound.ts';
+import type { Force, Material } from '../../fight/types.ts';
 import { fightLine } from '../../audio/fightLine.ts';
 import { SLOWMO, slowMoAllowed } from '../../game/slowMo.ts';
 

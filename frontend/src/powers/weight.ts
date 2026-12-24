@@ -2,7 +2,7 @@
 // blow of the same size does: the crack and the low end first, everything else pulled down under them, a blink of stillness, then the view.
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
-import type { BlowKind, Force } from '../audio/fightSound.ts';
+import type { BlowKind, Force } from '../fight/types.ts';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { worldNow } from '../game/worldClock.ts';

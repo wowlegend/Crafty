@@ -170,7 +170,7 @@ describe('a fight', () => {
     const drew = {};
     const during = async (what, does) => { const was = scene.drawn; await act(async () => { does(); }); drew[what] = scene.drawn - was; };
     await during('a spell cast', () => { S().onSpellCast(); S().onSpellHit(); });
-    await during('a block broken', () => S().onBlockBreak());
+    await during('a block placed', () => S().onBlockPlace());
     await during('a block picked up', () => S().addToInventory('dirt', 1));
     await during('a kill\'s XP', () => S().grantXP(5, 'kill'));
     await during('a blow taken', () => useGameStore.setState({ playerHealth: 40 }));
@@ -181,6 +181,6 @@ describe('a fight', () => {
     expect(S().mana, 'SETUP: no mana came back').toBeGreaterThan(had);
     drew['a second of mana'] = scene.drawn - was;
     expect(Object.entries(drew).filter(([, n]) => n)).toEqual([]);
-    expect(S().questState.stats, 'SETUP: the quest log counted nothing').toMatchObject({ spells: 1, blocks_broken: 1 });
+    expect(S().questState.stats, 'SETUP: the quest log counted nothing').toMatchObject({ spells: 1, blocks_placed: 1 });
   });
 });

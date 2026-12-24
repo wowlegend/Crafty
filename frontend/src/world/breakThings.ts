@@ -69,7 +69,6 @@ export function breakThing(thing: Thing, at: Point, { post, play }: { post(msg: 
   if (store.worldBlocks.get(key) === 0) return; // broken and paid: the worker's new chunk is on its way
   const n = (blows.get(key) ?? 0) + 1, last = n >= needs(thing.scale), id = BLOCK_ID[block];
   play?.(at, id);
-  store.onBlockBreak?.();
   store.triggerCameraShake?.(last ? 0.3 : 0.18, 0, 0);
   GameMethods.scatter?.breakUp(id, n % 2 ? pale : dark, at.x - 0.5, at.y - 0.5, at.z - 0.5, last ? 1 : 0.5);
   if (!last) {

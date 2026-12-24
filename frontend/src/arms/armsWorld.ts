@@ -1,6 +1,6 @@
 // armsWorld.ts — what a weapon leaves in the world once it has been swung: a thrown axe, a wave of light off a great
 // sword, shards about to reach the next frozen monster, bolts, rings and ice. Plain records in module state, stepped on
-// world time by arms/ArmsVfx.jsx, which draws them; nothing here touches React or THREE.
+// world time by arms/ArmsVfx.tsx, which draws them; nothing here touches React or THREE.
 import { show as strikeSky } from '../powers/stage.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';

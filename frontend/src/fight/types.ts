@@ -16,10 +16,10 @@ export type Path = readonly PathKey[];
 export type Track = readonly (readonly number[])[];
 
 export type Element = 'fire' | 'frost' | 'storm' | 'void' | 'water';
-export type BlowKind = 'edge' | 'point' | 'blunt' | 'claw' | 'bite' | 'wave';
+export type BlowKind = 'edge' | 'point' | 'blunt' | 'claw' | 'bite';
 /** 1 a knife, 2 a sword, 3 a finisher or an axe, 4 a great sword or a charged blow, 5 a hammer or a giant. */
 export type Force = 1 | 2 | 3 | 4 | 5;
-export type Reaction = 'flinch' | 'stagger' | 'reel' | 'launch' | 'knockdown' | 'crumple';
+export type Reaction = 'flinch' | 'stagger' | 'reel' | 'knockdown';
 export type Material = 'flesh' | 'hide' | 'bone' | 'bark' | 'chitin' | 'stone' | 'metal' | 'ember' | 'ice' | 'spirit';
 
 /** What a move does to whom it meets. */
@@ -41,19 +41,6 @@ export interface BlowShape {
 }
 
 export type Tell = 'quick' | 'heavy' | 'unguardable';
-
-/** How the body goes with a move, where it has no clip of its own yet (body.ts). Angles in radians. */
-export interface Drawn {
-  /** x, y, z off the standing hips; then yaw, pitch, roll. */
-  hips: Track;
-  /** The chest's yaw, pitch and roll, in body space. */
-  chest: Track;
-  head?: Track;
-  /** The other hand: a path of its own, or on the weapon's grip. */
-  left: Path | 'grip';
-  /** When which foot goes where: from, to, side, x, z (body space at the end of the step). */
-  feet: readonly (readonly [number, number, 'L' | 'R', number, number])[];
-}
 
 export interface Move {
   id: string;
@@ -81,7 +68,6 @@ export interface Move {
   /** A great blow that was held for: how far, 1 to 3 (charge.ts). */
   held?: Stage;
   tell?: Tell;
-  drawn?: Drawn;
 }
 
 /** One blow landing. */
@@ -95,4 +81,4 @@ export interface Blow extends BlowShape {
   move: string;
 }
 export type FighterId = number | string;
-export type Answer = 'hit' | 'broke' | 'guarded' | 'guardBroke' | 'parried' | 'dodged' | 'killed' | 'immune' | 'missed';
+export type Answer = 'hit' | 'broke' | 'guarded' | 'guardBroke' | 'parried' | 'dodged' | 'killed' | 'immune';

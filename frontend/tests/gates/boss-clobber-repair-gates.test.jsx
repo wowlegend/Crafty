@@ -117,7 +117,7 @@ describe('a save the resume wiped loads its slain dragon (item 250)', () => {
     expect(encounterIn(useGameStore.getState()), 'the wipe was not repaired (the encounter after the boot and the poll)')
       .toEqual({ health: 0, active: false, defeated: true, tier: 1, killNight: 4 });
     expect(hook.result.current.bossActive, `a 700 HP tier-1 dragon woke with its return not due: ${JSON.stringify(notices())}`).toBe(false);
-    expect(hook.result.current.bossDefeated).toBe(true);
+    expect(useGameStore.getState().bossDefeated).toBe(true);
     expect(notices(), 'the return was announced before it was due').not.toContain('notice.bossReturns');
     saveNow();
     const saved = disk();

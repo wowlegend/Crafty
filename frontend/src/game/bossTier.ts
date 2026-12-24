@@ -19,13 +19,6 @@ export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'
 
 const tierOf = (t: number) => (Number.isFinite(t) && t > 0 ? Math.floor(t) : 0);
 
-export function tierLabel(tier: number) {
-  const n = tierOf(tier);
-  if (n === 0) return '';
-  if (n === 1) return 'Risen';
-  return `Risen ${ROMAN[n] || n}`;
-}
-
 /** The dragon's name at `tier`, as a key for t() and its vars. */
 export function bossNameKey(tier: number): { key: 'boss.dragon' | 'boss.dragonRisen' | 'boss.dragonRisenN'; vars?: { roman: string | number; n: number } } {
   const n = tierOf(tier);
@@ -59,13 +52,13 @@ export function tierDamage(base: number, tier: number) {
   return n === 0 ? base : Math.round(base * (1 + DAMAGE_PER_TIER * n));
 }
 
-export interface BossStats { tier: number; name: string; health: number; xpReward: number; phases: BossPhase[]; loot: Loot[]; tricks: Trick[] }
+export interface BossStats { tier: number; health: number; xpReward: number; phases: BossPhase[]; loot: Loot[]; tricks: Trick[] }
 /** Everything that differs between tiers. */
 export function bossTierStats(tier: number, { shrinesLit = 0 }: { shrinesLit?: number } = {}): BossStats {
   const n = tierOf(tier);
   if (n === 0) {
     return {
-      tier: 0, name: BOSS_CONFIG.name, health: BOSS_CONFIG.health, xpReward: BOSS_CONFIG.xpReward,
+      tier: 0, health: BOSS_CONFIG.health, xpReward: BOSS_CONFIG.xpReward,
       phases: BOSS_CONFIG.phases.map((p) => ({ ...p })), loot: BOSS_LOOT.map(([i, q]) => [i, q]),
       tricks: tricksUnder(shrinesLit),
     };
@@ -73,7 +66,6 @@ export function bossTierStats(tier: number, { shrinesLit = 0 }: { shrinesLit?: n
   const speedMult = Math.min(SPEED_CAP, 1 + SPEED_PER_TIER * n);
   return {
     tier: n,
-    name: `${BOSS_CONFIG.name} ${tierLabel(n)}`,
     health: Math.round(BOSS_CONFIG.health * (1 + HEALTH_PER_TIER * n)),
     xpReward: Math.round(BOSS_CONFIG.xpReward * (1 + n)),
     phases: BOSS_CONFIG.phases.map((p) => ({

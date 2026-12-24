@@ -1,6 +1,6 @@
 // iceWalk.ts: Everfrost and the sea. With it in hand the water freezes under the player's feet as they walk, and closes
 // behind them; its frost, and an ice spell called down (arms/cataclysm.ts), freeze a whole floe. Each slab is a fixed
-// collider on a grid, so the player's controller stands on it as on ground; ArmsVfx.jsx draws `slabs`.
+// collider on a grid, so the player's controller stands on it as on ground; ArmsVfx.tsx draws `slabs`.
 import type { useRapier } from '@react-three/rapier';
 import type { Point } from '../types/place.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';

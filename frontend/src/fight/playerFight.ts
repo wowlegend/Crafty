@@ -83,10 +83,7 @@ export class PlayerFight extends Hero {
     this.going = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : null;
     const t = this.guardHeld && foes.comer() || foes.target, faced = this.behind && t && Math.hypot(t.x - at.x, t.z - at.z) < 5 ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
     if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
-    const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
-    me.vx = vx * c - vz * s; me.vz = vx * s + vz * c;
     const m = me.move, x0 = me.x, z0 = me.z, dodge = this.dodging > 0;
-    if (!m) { me.vx = me.vz = 0; }
     if (dodge) this.dodging = Math.max(0, this.dodging - dt * 1000);
     // A leap's blow waits over the head for the ground, or for one who is up there too, and the weapon's weight brings the hero down.
     const plunges = m?.clip === 'fall' && me.ms < m.live[0][0];
@@ -114,7 +111,7 @@ export class PlayerFight extends Hero {
   private tilt(at: Vec3, pitch: number) {
     const t = this.me.move?.live.length ? this.me.target : null;
     if (!t || t.dead) return Math.max(-0.6, Math.min(0.6, pitch * 0.7));
-    const mid = t.y + t.up + (t.aim ?? (t.shape[0].a[1] + t.shape[1].b[1]) * 0.55) - at.y - SHOULDER_M, far = Math.max(0.9, Math.hypot(t.x - at.x, t.z - at.z) - (mid < 0 ? 0.8 : 0));
+    const mid = t.y + (t.aim ?? (t.shape[0].a[1] + t.shape[1].b[1]) * 0.55) - at.y - SHOULDER_M, far = Math.max(0.9, Math.hypot(t.x - at.x, t.z - at.z) - (mid < 0 ? 0.8 : 0));
     return Math.max(-0.7, Math.min(0.5, Math.atan2(mid + 0.12, far)));
   }
 }
