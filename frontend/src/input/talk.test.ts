@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
 import { ecs } from '../ecs/world.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.ts';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { actNear, talkToNearest } from './talk.ts';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { actNear, talk, talkToNearest } from './talk.ts';
 
 const S = () => useGameStore.getState();
 afterEach(() => { clearPlayerPoint(); ecs.clear(); useGameStore.setState(useGameStore.getInitialState(), true); });
@@ -26,4 +28,25 @@ it('a beast talks to who stands before it, not to who stands behind its back', (
   expect(talkToNearest(S())).toBe('forge');
   stand(-5);
   expect(actNear(S())?.act).not.toBe('talk');
+});
+
+it('a press that comes to nothing says why: the first fight comes first, a fire waits for the fight to end, or nobody is there', () => {
+  const smith = makeNpcEntity(HUB_NPCS.find((n) => n.role === 'smith')!, 1, 51);
+  ecs.add(smith);
+  let clock = performance.now();
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  const said: string[] = [];
+  const press = () => { clock += 2000; talk(S()); return said.at(-1); };
+  const stand = (x: number, z: number) => { setPlayerPoint({ x, y: 52, z }); useGameStore.setState({ gameCamera: new PerspectiveCamera(), addNotification: (line: unknown) => { said.push(String(line)); } }); };
+  try {
+    stand(smith.position.x, smith.position.z + 1.5);
+    useGameStore.setState({ coach: 'coach.pack' });
+    expect(press()).toMatch(/line at the top/);
+    ecs.clear();
+    expect(press()).toMatch(/Nobody near/);
+    stand(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z + 1);
+    useGameStore.setState({ coach: null, hearthLit: true, hearthFlame: 0, lastHurtAt: worldNow() });
+    expect(actNear(S()), 'a thumb has no button to be told by').toEqual({ act: 'kindle' });
+    expect(press()).toMatch(/light the Hearth/);
+  } finally { now.mockRestore(); }
 });

@@ -36,6 +36,11 @@ function waitsForNight(store: GameState, p: Flat | null | undefined): boolean {
   const fire = Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z), by = fire <= KINDLE_RANGE + 1 ? nearestVillager(p.x, p.z) : null;
   return fire <= KINDLE_RANGE + 1 && !(by && Math.hypot(by.position.x - p.x, by.position.z - p.z) < Math.min(fire, BESIDE_M)); // someone right beside them is who they mean
 }
+/** Whether the player stands at a Hearth that has gone out. */
+function atDoused(store: GameState): boolean {
+  const p = playerPoint(store.gameCamera?.position);
+  return store.hearthLit === true && !(store.hearthFlame > 0) && !!p && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE;
+}
 /** A new player's first husk is on its way, and its fire is what lights the Hearth (night/firstFight.ts). */
 const huskFirst = (store: GameState): boolean => store.coach === 'coach.husk' || store.coach === 'coach.light';
 
@@ -180,7 +185,8 @@ export function actNear(store: GameState): Offer | null {
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
-  return store.fishPrompt ? { act: 'fish' } : null;
+  if (store.fishPrompt) return { act: 'fish' };
+  return atDoused(store) ? { act: 'kindle' } : null; // mid-fight, where a press says why not yet (talk below)
 }
 
 /** Whether a press of the talk verb here is already somebody's, before the water's (fishing/fishing.js). */
@@ -189,9 +195,11 @@ export const talkIsTaken = (store: GameState): boolean => !playerPoint(store.gam
 /** Did talking open a panel (so the caller yields input to it)? */
 export const talkOpenedPanel = (result: Told | null): boolean => result === 'forge' || result === 'trade';
 
-/** The talk verb as a player presses it: talkToNearest, and a notice when nobody and nothing was in reach. */
+/** The talk verb as a player presses it: talkToNearest, and why nothing came of it when nothing did. */
 export function talk(store: GameState): Told | null {
   const result = talkToNearest(store);
-  if (!result) notifyDenied('no-talk');
-  return result;
+  if (result) return result;
+  const p = playerPoint(store.gameCamera?.position);
+  notifyDenied(atDoused(store) ? 'fire-later' : store.coach && p && nearestVillager(p.x, p.z) ? 'talk-later' : 'no-talk');
+  return null;
 }

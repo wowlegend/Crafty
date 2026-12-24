@@ -337,6 +337,7 @@ const EN = {
     'deny.bindFull': 'Your squad is full, {n} of {n}. Press again to let one go', 'deny.bindNone': 'Nobody to bind here: strike a monster until its bar turns green',
     'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Press {key}',
     'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody near enough to talk to',
+    'deny.talkLater': 'Not yet! First do what the line at the top says', 'deny.fireLater': 'Not in a fight! Get clear of it, then light the Hearth',
     'deny.block': 'block', 'deny.noBlock': 'No {item} left', 'deny.noBlockForge': 'No {item} left. Mara\'s Forge makes more.',
     'deny.inTheWay': 'No room: you\'re standing there',
     'deny.offWorld': 'No room: the world ends there',

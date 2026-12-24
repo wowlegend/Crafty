@@ -34,6 +34,9 @@ export const DENIED = {
   'rift-sheds': 'deny.riftSheds',
   // The talk verb (input/talk.ts) with no villager and no chest in reach.
   'no-talk': 'deny.noTalk',
+  // Somebody is, in the first fight, which waits for no chat; and a Hearth that went out, with the fight still on.
+  'talk-later': 'deny.talkLater',
+  'fire-later': 'deny.fireLater',
 } as const;
 export type DenyKind = keyof typeof DENIED;
 
