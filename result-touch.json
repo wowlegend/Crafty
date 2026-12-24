@@ -1,0 +1,279 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 958,
+ "reached": 13,
+ "of": 20,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.038,
+   "real": 34.888700000000014,
+   "did": {
+    "steps": 486
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 33.858,
+   "real": 18.308899999999994,
+   "did": {
+    "steps": 1026,
+    "swings": 25,
+    "casts": 12,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 152
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 66,
+    "at": "12",
+    "left": 16
+   },
+   "game": 66.798,
+   "real": 3.0632999999999884,
+   "did": {
+    "steps": 206,
+    "metres": 54
+   },
+   "said": [
+    "125s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Militia Sword"
+   },
+   "game": 7.128,
+   "real": 2.8522999999999885,
+   "did": {
+    "steps": 216,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 22.869,
+   "real": 7.7291000000000345,
+   "did": {
+    "steps": 693,
+    "jumps": 1,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 61,
+    "health": 235
+   },
+   "game": 11.286,
+   "real": 3.939599999999977,
+   "did": {
+    "steps": 342,
+    "jumps": 3,
+    "metres": 82
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 73.128,
+   "real": 32.374399999999966,
+   "did": {
+    "steps": 2216,
+    "swings": 80,
+    "casts": 20,
+    "dodges": 19,
+    "heavies": 1,
+    "roars": 3,
+    "jumps": 13,
+    "metres": 408
+   },
+   "said": []
+  },
+  {
+   "name": "cave",
+   "ok": true,
+   "error": null,
+   "out": {
+    "won": 16,
+    "blows": 44,
+    "fought": 11,
+    "coal": 4,
+    "iron": 16,
+    "gold": 0,
+    "diamond": 0,
+    "health": 275
+   },
+   "game": 69.993,
+   "real": 33.30829999999999,
+   "did": {
+    "steps": 2121,
+    "swings": 18,
+    "casts": 3,
+    "dodges": 2,
+    "jumps": 1,
+    "metres": 291
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 9.341,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     59,
+     60
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 13
+   },
+   "game": 3.333,
+   "real": 1.4458000000000466,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "14s fell: {\"at\":[59.4,47.5,59.9],\"health\":\"0/295\",\"alive\":false,\"level\":7,\"coins\":344,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 3,
+    "lit": 1,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 2,
+    "felled": 0
+   },
+   "game": 1317.876,
+   "real": 23.802599999999977,
+   "did": {
+    "steps": 3572,
+    "casts": 3,
+    "metres": 14
+   },
+   "said": [
+    "1338s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 111,
+    "level": 8
+   },
+   "game": 77.022,
+   "real": 23.105099999999975,
+   "did": {
+    "steps": 2334,
+    "swings": 64,
+    "casts": 11,
+    "dodges": 8,
+    "heavies": 1,
+    "roars": 3,
+    "metres": 328
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 182,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 1343.7150000000001,
+   "real": 45.27339999999997,
+   "did": {
+    "steps": 4355,
+    "swings": 6,
+    "casts": 3,
+    "dodges": 1,
+    "jumps": 13,
+    "metres": 593
+   },
+   "said": [
+    "1457s walked 182 m to the bell",
+    "2694s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "2706s a blow of the fight rang the high bell, and the hall filled"
+   ]
+  }
+ ],
+ "turned": []
+}
