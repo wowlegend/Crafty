@@ -2,11 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fixtureGit, fixtureGitWith } from './_isolatedGit.js';
 import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room, standing } from '../../scripts/ci/live.mjs';
+import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room, standing, unlisted } from '../../scripts/ci/live.mjs';
 import { health, landingLines } from '../../scripts/dev/land.mjs';
 import { refsToPrune } from '../../scripts/ci/look-prune.mjs';
 import { ownRed } from '../../scripts/ci/_gh.mjs';
@@ -411,6 +412,12 @@ describe('what goes live', () => {
   it('is read from the page', () => {
     expect(builtFrom('<head><meta name="build" content="5dda4063010b4789f32ed6ccf876344a60fb08d7 2026-12-23T11:35:00Z"></head>')).toBe('5dda4063010b4789f32ed6ccf876344a60fb08d7');
     expect(builtFrom('<head></head>')).toBe(null);
+  });
+
+  it('is known to lack what a first visit is quick by, at the tiers for which the build wrote nothing', () => {
+    const built = (at) => gzipSync(JSON.stringify({ programs: ['a', 'b'], lines: [], at, soon: 1 }));
+    expect(unlisted(built({ low: [0], med: [], high: [0, 1] }))).toEqual(['med']);
+    expect(unlisted(built({ low: [0], med: [1], high: [0, 1] }))).toEqual([]);
   });
 
   it('is nobody\'s change when the guard looks for a culprit', () => {

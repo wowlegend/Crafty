@@ -13,6 +13,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { gunzipSync } from 'node:zlib';
 import { REPO, api, git, replaced, sh, tryGit } from './_gh.mjs';
 import { marked, today } from '../dev/names.mjs';
 
@@ -42,6 +43,9 @@ export const liveCommit = async (home = HOME) => (await serves(SITES[home])) ?? 
  *  of main, one with other workflows than main's now. */
 const noted = () => (tryGit('fetch', '--quiet', 'origin', `+${SERVED}:${SERVED}`) === null ? null : tryGit('log', '-1', '--format=%s', SERVED));
 
+/** PURE. The tiers for which a build's first-programs.bin says nothing of what the card is to build first: on a first visit there the world comes seconds
+ *  later. The game is played for that list while it is built (scripts/assets/first-programs.mjs), and a build whose play fell over is one all the same. */
+export const unlisted = (bytes) => Object.entries(JSON.parse(gunzipSync(bytes)).at).filter(([, programs]) => !programs.length).map(([tier]) => tier);
 
 /** PURE. May a version go live now? `made` are the deployments' times, `refused` when Vercel last said no, `good` whether the
  *  game can be played by the last full suite: a version known not to waits for its repair, two hours at most. `urgent`: this one repairs

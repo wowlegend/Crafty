@@ -15,7 +15,7 @@
  *
  * DELIBERATELY A SMOKE TEST, NOT A VISUAL GATE. It asks questions the build cannot answer: does it boot, does it log an error, does the card take
  * every shader the game gives it at the sea and draw the ground, the water and the sky with them (cardVerdict), does a setting last, and does the
- * page open with no server. How the build looks is read by a person on the eye-level lookbook (scripts/visual/lookbook.mjs), not here. The card is made
+ * page open with no server; and whether the build brought the list that a first visit's world is quick by (live.mjs unlisted). How the build looks is read by a person on the eye-level lookbook (scripts/visual/lookbook.mjs), not here. The card is made
  * of the processor (tests/_support/softCard.js), so nothing is drawn but the one picture.
  *
  *   node scripts/ci/prod-smoke.mjs        (expects `npm run build` to have run first)
@@ -29,6 +29,7 @@ import { LOOKBOOK_PLACES } from '../visual/_lookbook.mjs';
 import { BLANK, worldSpread } from '../visual/_worldShot.mjs';
 import { noPicture } from '../../tests/_support/noPicture.js';
 import { softCard, takeSoftCard } from '../../tests/_support/softCard.js';
+import { unlisted } from './live.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // A dedicated port outside _serve.mjs's probe table: e2e=4179, this=4180. Never an ad-hoc port: the one time a probe
@@ -134,6 +135,8 @@ if (import.meta.main) {
   let code = 0;
 
   try {
+    const none = unlisted(readFileSync(resolve(dist, 'first-programs.bin')));
+    if (none.length) errors.push(`no first programs were written at ${none.join(', ')}, so a first visit there waits seconds longer for its world: the build's log says why`);
     await waitReady();
     browser = await chromium.launch({ headless: true, ...softCard() });
     const page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage();

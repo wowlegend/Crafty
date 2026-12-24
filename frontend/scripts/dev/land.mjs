@@ -22,7 +22,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
-import { HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, turn } from '../ci/live.mjs';
+import { HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, turn, unlisted } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 import { putRight, setNames, today } from './names.mjs';
 
@@ -109,6 +109,14 @@ export async function liveLine(sha = 'origin/main') {
   const no = books.refused ? `Vercel REFUSED ${books.asked.slice(0, 10)} at ${clock(books.refused)}: ${books.why}. ` : '';
   const when = at > Date.now() ? `the next version goes out from ${clock(at)}` : 'the next goes out with the next car that lands, or once no car is on the line';
   return `${not}${no}${when[0].toUpperCase()}${when.slice(1)}${books.good ? '' : ', six hours after the last, because the full suite says the game cannot be played'}`;
+}
+
+/** Whether the version players have was built without its first programs. Cloudflare's builder writes them anew, where nobody reads the log. */
+async function lacks() {
+  try {
+    const none = unlisted(Buffer.from(await (await fetch(`${SITE}first-programs.bin`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) })).arrayBuffer()));
+    return none.length ? [`            built WITHOUT its first programs at ${none.join(', ')}: a first visit there waits seconds longer (scripts/assets/first-programs.mjs)`] : [];
+  } catch { return []; }
 }
 
 /** What the train's last run died of, or nothing: while it crashes no PR boards and nothing goes live. */
@@ -262,7 +270,7 @@ async function go(wait, first, now) {
 if (import.meta.main) {
   const [cmd = 'status', ...rest] = process.argv.slice(2);
   try {
-    if (cmd === 'status') console.log([...landingLines(), await liveLine()].join('\n'));
+    if (cmd === 'status') console.log([...landingLines(), await liveLine(), ...await lacks()].join('\n'));
     else if (cmd === 'go') process.exitCode = await go(rest.includes('--wait'), rest.includes('--first'), rest.includes('--now'));
     else if (['claim', 'prepare', 'finish', 'release', 'fold', 'unfold'].includes(cmd)) throw new Error(`\`${cmd}\` is gone: there is no lock and no fold. Push the branch and run \`land.mjs go --wait\``);
     else throw new Error(`unknown command ${cmd}`);
