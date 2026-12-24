@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 const sizes = async () => { vi.resetModules(); const s = await import('./swardShaders.ts'), l = await import('./leafShaders.ts'), { SWARD_TIERS } = await import('./sward.ts'); return { ...s, LEAVES: l.LEAVES, SWARD_TIERS }; };
 /** Everything the lists take, bytes. */
-const held = ({ GRASS, LEAVES }: Awaited<ReturnType<typeof sizes>>) => [GRASS, LEAVES].reduce((sum, k) => sum + k.most * 64 + k.slots * (k.words * 8 + 4) + k.lods.length * k.room * 4, 0);
+const held = ({ GRASS, LEAVES }: Awaited<ReturnType<typeof sizes>>) => [GRASS, LEAVES].reduce((sum, k) => sum + k.most * 80 + k.slots * (k.words * 8 + 4) + k.lods.length * k.room * 4, 0);
 
 it('a phone gets shorter lists, and its fields still fit the grid they are kept in', async () => {
   const desk = await sizes();
