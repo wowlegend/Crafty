@@ -51,6 +51,8 @@ export interface Link {
   toldAt: number;
   /** The least time between two states, ms, where each one costs (net/relay.ts). */
   every?: number;
+  /** Its line is broken now, and it is at that. */
+  mending?: boolean;
   /** It ended because the relay's day is used up. */
   spent?: boolean;
   /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */

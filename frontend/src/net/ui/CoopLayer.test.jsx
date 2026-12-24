@@ -18,6 +18,7 @@ const { useCoop } = await import('../session.js');
 const { B, PadReader } = await import('../../input/gamepad.ts');
 const { setPadHeld } = await import('../../input/pad.ts');
 const { nameText } = await import('../names.ts');
+const { t } = await import('../../i18n/i18n.ts');
 const { CoopLayer } = await import('./CoopLayer.jsx');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -36,7 +37,7 @@ beforeEach(() => {
   useCoop.setState({ role: 'host', status: 'open' });
   setActive(true);
 });
-afterEach(async () => { await act(async () => { root.unmount(); }); document.body.innerHTML = ''; device.touch = false; useCoop.setState({ requests: [], friends: [] }); useGameStore.setState({ duel: null }); });
+afterEach(async () => { await act(async () => { root.unmount(); }); document.body.innerHTML = ''; device.touch = false; useCoop.setState({ requests: [], friends: [], mending: [] }); useGameStore.setState({ duel: null }); });
 
 it('a greeting picked by its number leaves the spell alone, and with the greetings down the number picks a spell', async () => {
   await mount();
@@ -110,6 +111,20 @@ it('with the greetings up, a controller still casts by its left trigger', async 
   setPadHeld(null);
   await press('Digit3'); // and the numbers are the greetings' again
   expect([at('coop-emotes'), useGameStore.getState().activeSpell]).toEqual([null, 'fireball']);
+});
+
+it('who is cut off is named on the screen for as long as their line is being mended, to the host and to a guest', async () => {
+  const friends = [{ id: 0, name: [2, 2], colour: 2, level: 1, here: true }, { id: 4, name: [3, 3], colour: 3, level: 1, here: true }];
+  useCoop.setState({ friends });
+  await mount();
+  expect(at('coop-mending')).toBe(null);
+  for (const [role, id] of [['host', 4], ['guest', 0]]) {
+    await act(async () => { useCoop.setState({ role, mending: [id] }); });
+    const { name } = friends.find((f) => f.id === id);
+    expect(at('coop-mending').textContent, role).toBe(t('coop.mending', { name: nameText(name, 'en') }));
+  }
+  await act(async () => { useCoop.setState({ mending: [] }); });
+  expect(at('coop-mending')).toBe(null);
 });
 
 it('one whose line dropped can knock again; one whose friend closed the world can only go home', async () => {

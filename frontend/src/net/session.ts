@@ -85,12 +85,14 @@ export interface Coop {
   /** Who is at the door; `refused`: turned away once already, so the next no is for good. */
   requests: ({ id: string; refused: boolean } & Card)[];
   friends: ({ id: PlayerId; level: number; here: boolean } & Card)[];
+  /** Whose line is broken, and being mended. */
+  mending: readonly PlayerId[];
   /** Grows whenever that list changes. */
   version: number;
   news: { id: number; kind: NewsKind; name: Card['name']; colour: string; at: Triple | null; emote: string | null } | null;
 }
 export const useCoop = create<Coop>(() => ({
-  role: 'solo', status: 'idle', problem: null, code: null, link: null, card: readCard(), requests: [], friends: [], version: 0, news: null,
+  role: 'solo', status: 'idle', problem: null, code: null, link: null, card: readCard(), requests: [], friends: [], mending: [], version: 0, news: null,
 }));
 const set = (p: Partial<Coop>) => useCoop.setState(p);
 const get = () => useCoop.getState();
@@ -164,6 +166,8 @@ function keepGoing(p: Play) {
   const timer = setInterval(() => {
     if (play !== p) { clearInterval(timer); stop?.(); stop = null; document.removeEventListener('visibilitychange', seen); return; }
     seen();
+    const mending = p.mending();
+    if (String(mending) !== String(get().mending)) set({ mending });
     if (stop && performance.now() - beatAt > 400) beat(); // where the worker's beat does not come
     if (get().role === 'host') footing();
   }, 250);
