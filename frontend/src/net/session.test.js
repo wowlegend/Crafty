@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCoopHandler, createRooms } from '../../api/_coop/rooms.js';
 import { memoryStore } from '../../scripts/dev/coopApi.mjs';
 
-const wires = vi.hoisted(() => ({ n: 0, ends: new Map(), hostSilent: false, straight: true }));
+const wires = vi.hoisted(() => ({ n: 0, ends: new Map(), hostSilent: false, straight: true, relay: 'open', relays: new Map() }));
+const ends = vi.hoisted(() => ({ make: null }));
 vi.mock('./link.js', () => {
   const SDP = 'v=0\r\ns=';
   const end = () => {
@@ -19,11 +20,24 @@ vi.mock('./link.js', () => {
     l.open = new Promise((done) => { l.up = done; });
     return l;
   };
+  ends.make = end;
   return {
-    offerLink: async (ice) => { const link = end(); const id = (wires.n += 1); wires.ends.set(id, link); return { offer: `${SDP}${id}`, link, accept: async () => { if (wires.straight || (ice.length > 1 && link.other.relay)) { link.up(); link.other.up(); } } }; },
-    answerLink: async (ice, offer) => { const link = end(); link.relay = ice.length > 1; if (wires.hostSilent) link.send = () => {}; link.other = wires.ends.get(Number(offer.slice(SDP.length))); link.other.other = link; return { answer: SDP, link }; },
+    offerLink: async () => { const link = end(); const id = (wires.n += 1); wires.ends.set(id, link); return { offer: `${SDP}${id}`, link, accept: async () => { if (wires.straight) { link.up(); link.other.up(); } } }; },
+    answerLink: async (_, offer) => { const link = end(); if (wires.hostSilent) link.send = () => {}; link.other = wires.ends.get(Number(offer.slice(SDP.length))); link.other.other = link; return { answer: SDP, link }; },
   };
 });
+
+/** The relay: the two who come about one knock are joined, unless there is none to be had. */
+vi.mock('./relay.js', () => ({
+  relayLink: (code, id, side) => {
+    const link = ends.make(), there = wires.relays.get(id);
+    if (wires.relay !== 'open') { queueMicrotask(() => { link.spent = wires.relay === 'spent'; link.close(); }); return link; }
+    if (!there || there.side === side) { wires.relays.set(id, { link, side }); return link; }
+    link.other = there.link; there.link.other = link;
+    link.up(); there.link.up();
+    return link;
+  },
+}));
 
 const realTurn = setImmediate;
 /** Let `ms` pass, with real turns between for what the fake clock does not hold: a request's body is read as a stream. */
@@ -57,8 +71,9 @@ beforeEach(async () => {
   answers = null;
   wires.hostSilent = false;
   wires.straight = true;
+  wires.relay = 'open';
   vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_, bytes) => bytes.buffer); // the real one runs on a thread of its own
-  const handle = createCoopHandler({ rooms: createRooms({ store: memoryStore(), sleep: async () => {}, mintTurn: async () => [{ urls: ['turn:relay'], username: 'a', credential: 'b' }] }), limit: () => true });
+  const handle = createCoopHandler({ rooms: createRooms({ store: memoryStore(), sleep: async () => {} }), limit: () => true });
   vi.stubGlobal('fetch', async (path, init) => {
     const { op } = JSON.parse(init.body);
     calls.push(op);
@@ -240,6 +255,14 @@ it('two whose networks let no straight link through meet by the relay, and the h
   await pass(30_000);
   expect([names(host), host.coop().requests, otter.coop().status]).toEqual([[1], [], 'loading']);
   expect(host.coop().news).toBe(asked);
+});
+
+it.each([['spent', 'relay'], ['shut', 'link']])('with the relay %s, both are told that they could not meet', async (relay, problem) => {
+  Object.assign(wires, { straight: false, relay });
+  const otter = await browser([1, 1]);
+  await comeIn(otter);
+  await pass(30_000);
+  expect([names(host), host.coop().news.kind, otter.coop().status, otter.coop().problem]).toEqual([[], 'missed', 'idle', problem]);
 });
 
 it.each([

@@ -235,7 +235,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       const link = links.get(peer.id)?.link;
       // A page drawing a few frames a second hears about one message between two of them: told twenty times a second it
       // fell further behind with each, until its friend stood where they had been ten seconds ago. Told less, it keeps up.
-      if (!link || now - link.toldAt < Math.min(link.rtt / 4, SLOWEST_MS) - 4) return;
+      if (!link || now - link.toldAt < Math.max(link.every ?? 0, Math.min(link.rtt / 4, SLOWEST_MS)) - 4) return;
       link.toldAt = now;
       const buf = encodeState({ seq, time: now, world: worldNow(), origin: peer.all ? at : peer, players, mobs: mobs.snapshot(peer, mobRoom(players.length)), boss });
       link.sendFast(buf);
