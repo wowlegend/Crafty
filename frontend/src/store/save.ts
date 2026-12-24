@@ -5,6 +5,7 @@ import { MISSION_CHESTS } from '../missions/sites.ts';
 import { rewardParts } from '../game/rewardNotice.ts';
 import { readPrologueEligible } from '../game/prologueFlags.ts';
 import { keepStorage } from '../game/keepStorage.ts';
+import { byNewerGame, leavesOut, NewerSave } from '../game/newerSave.ts';
 import { asRespawned, BOSS_WIPE_REPAIR, buildSaveData, migrateRetired, migrateSaveData, TALENT_CUT, type Tombstone } from '../game/saveSchema.ts';
 import { teleportPlayer } from '../game/stanceState.ts';
 import { emptyPlaceholder, listWorlds, mintWorldId, pruneEmptySlots, readWorld, setActiveWorldId, type WorldMeta, type WorldSave, writeWorld } from '../game/worldSaves.ts';
@@ -40,7 +41,7 @@ export interface SaveFields {
   _bootNotices: Parameters<AddNotification>[];
   slotConflict: { id: string } | null;
   continueWorld: { id: string | null; name: string | null; level: number; savedAt: string | null } | null;
-  bootHeld: { id: string; name: string | null; reason: 'stopped' | 'unreadable' } | null;
+  bootHeld: { id: string; name: string | null; reason: 'stopped' | 'unreadable' | 'newer' } | null;
 }
 export interface SaveTakes {
   saveActiveWorld: [at: Point];
@@ -83,6 +84,7 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     seedClimate(worldSeed);
     set((state) => {
       const loaded = fromSave(saveData, owed, state, worldSeed);
+      if (byNewerGame(saveData) && leavesOut(saveData, buildSaveData({ ...state, ...loaded }, { position: saveData.player_data?.position as Point }))) throw new NewerSave('a newer game saved this world, and this one would lose part of it');
       settleLand(loaded.ringAt, loaded.cavesShut);
       if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(loaded.worldBlocks, worldSeed, loaded.ringAt, loaded.cavesShut));
       return loaded;

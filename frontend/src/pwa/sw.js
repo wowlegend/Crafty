@@ -80,7 +80,7 @@ const turnsAway = (res) => res.status >= 500 || res.status === 402 || res.status
 // The kept page is the newest this browser has seen: a mark beside it says so while that is true. On the first visit after a deploy the line's page
 // runs under the last version's worker, whose own page is then the older game, and it stays that where the new version's install broke off or found no
 // room. An older game is not opened because a line is slow, only where it fails; what it may do with a world the newer one saved is
-// src/store/newerSave.ts's. The mark is taken away and not made at that moment, for a full disk still takes away.
+// src/game/newerSave.ts's. The mark is taken away and not made at that moment, for a full disk still takes away.
 const NEWEST = '/the-kept-page-is-the-newest';
 const buildOf = (html) => /<meta name="build" content="([^"]*)/.exec(html)?.[1] ?? html;
 async function seen(res) {

@@ -97,6 +97,11 @@ describe('the tower with friends in it', () => {
     expect(run.keeper()).toBeTruthy();
   });
 
+  it('what a newer game wrote in the record is still in it when this one has moved it on', () => {
+    inHall({ library: true, lamps: 3 });
+    expect(useGameStore.getState().missions?.tower).toMatchObject({ works: true, lamps: 3 });
+  });
+
   it('called back after the win, the Slabback stands up stronger each time, and its fall is counted and not told as the story', () => {
     inHall({ works: true, keeper: true, done: true });
     expect(run.keeper()).toBe(null);

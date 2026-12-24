@@ -192,6 +192,21 @@ describe('a save that throws while it loads leaves no part of itself in the page
     p.unload();
   }, 30000);
 
+  it('a world a newer game saved, with more in it than this one knows: the title says so, and offers to try again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    document.head.innerHTML = '<meta name="build" content="5dda4063 2026-12-23T10:00:00.000Z">';
+    try {
+      const save = buildSaveData({ ...useGameStore.getInitialState(), coins: 77 }, { position: { x: 0, y: 40, z: 0 } });
+      writeWorld('local_new', { name: 'Foxholm', is_owner: true }, { ...save, built: '2026-12-24T10:00:00.000Z', garden: ['rose'] });
+      const p = await pageLoad();
+      expect(screen.queryByTestId('title-held')?.textContent).toBe(STRINGS.en['menu.heldNewer'].replace('{name}', 'Foxholm'));
+      expect(screen.queryByTestId('title-start'), 'and a new world can be played').not.toBeNull();
+      fireEvent.click(screen.getByTestId('title-held-retry'));
+      expect(globalThis.__reloads.map((n) => JSON.parse(n || 'null'))).toEqual([{ world: 'local_new' }]);
+      p.unload();
+    } finally { document.head.innerHTML = ''; }
+  }, 30000);
+
   it('the notices a failed load raised are dropped; a load that succeeds keeps its own for the quest system', () => {
     const make = (fails) => {
       const store = create(() => ({

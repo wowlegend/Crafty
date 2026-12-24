@@ -226,6 +226,7 @@ const EN = {
     'menu.heldUnreadable': '{name} could not be opened: its save did not load. It is kept under Worlds.',
     'menu.heldStopped': '{name} did not finish starting last time, so it was not opened again.',
     'menu.openAnyway': 'Open it anyway',
+    'menu.heldNewer': '{name} was saved by a newer version of Crafty, and this one would lose part of it. Go online and try again.',
     'menu.bring': 'Bring my worlds here',
     'menu.brought': 'Your worlds came along.',
     'menu.moved': 'Crafty lives here now. Your worlds came along.',

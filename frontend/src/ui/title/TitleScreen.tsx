@@ -35,6 +35,8 @@ function continueCaption(world: NonNullable<GameState['continueWorld']>, t: Retu
 /** Leave for another world, or say why the browser would not. */
 const go = (note: Parameters<typeof goToWorld>[0]) => { const refused = goToWorld(note); if (refused) useGameStore.setState({ titleNotice: refused }); };
 
+const HELD = { stopped: 'menu.heldStopped', unreadable: 'menu.heldUnreadable', newer: 'menu.heldNewer' } as const;
+
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
 
@@ -106,10 +108,10 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
             {world && <p data-testid="title-continue-meta" className="title-note">{continueCaption(world, t, locale)}</p>}
             {/* The boot did not open the newest world (game/worldBoot.js bootHeld): the title says why. */}
             {!world && held && (
-              <p data-testid="title-held" className="title-note">{t(held.reason === 'stopped' ? 'menu.heldStopped' : 'menu.heldUnreadable', { name: worldName(held, locale) })}</p>
+              <p data-testid="title-held" className="title-note">{t(HELD[held.reason], { name: worldName(held, locale) })}</p>
             )}
           </div>
-          {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}
+          {!world && held && held.reason !== 'unreadable' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t(held.reason === 'newer' ? 'noCard.again' : 'menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>

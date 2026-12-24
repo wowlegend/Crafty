@@ -10,6 +10,7 @@
 // The store, the storage and the reload are handed in; the one module state it touches is the climate sampler's seed,
 // which a failed load leaves set (world/climate.js seedClimate).
 import { readPrologueEligible } from './prologueFlags.ts';
+import { NewerSave } from './newerSave.ts';
 import { savePosition } from './saveSchema.ts';
 import { seedClimate } from '../world/climate.ts';
 import { settleLand } from '../world/settleLand.ts';
@@ -217,7 +218,7 @@ function notedWorld(saves: Saves, id: string): Found | null {
  * minting another. Its notices (a retired quest's reward, the Cut's respec) are held in `_bootNotices` until the quest
  * system publishes the channel. `continueWorld` tells the title what it is continuing. A save that throws on load leaves
  * the initial state, and `bootHeld` tells the title which world could not be opened: a page that never renders is worse
- * than a world that starts over beside the broken slot. A plain visit does not load a world that stopped as it started
+ * than a world that starts over beside the broken slot. So does one a newer game saved and this one would lose part of (game/newerSave.ts). A plain visit does not load a world that stopped as it started
  * (BOOT_ATTEMPT_KEY): the title says so and offers to open it anyway, which is a note, and a note loads its world.
  * The empty placeholder worlds past the few newest are deleted first (saves.pruneEmptySlots, when given).
  */
@@ -255,7 +256,7 @@ export function bootWorld({ store, session, saves }: { store: GameStore; session
     // its notices and the climate's seed, which the load sets before its reducer runs.
     console.error(`worldBoot: the save ${entry.id} did not load; this page starts a new world`, failed);
     forgetLoad(store);
-    store.setState({ bootHeld: { id: entry.id, name, reason: 'unreadable' } });
+    store.setState({ bootHeld: { id: entry.id, name, reason: failed instanceof NewerSave ? 'newer' : 'unreadable' } });
     return { kind: 'none' };
   }
   store.setState({ _bootNotices: notices, _bootAttempt: entry.id });

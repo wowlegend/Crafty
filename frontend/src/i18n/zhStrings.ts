@@ -191,6 +191,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'menu.heldUnreadable': '「{name}」的存档读取失败，没能打开。存档仍保留在「世界」中。',
   'menu.heldStopped': '「{name}」上次没能启动完成，这次没有自动打开。',
   'menu.openAnyway': '仍然打开',
+  'menu.heldNewer': '「{name}」是用更新版本的 Crafty 保存的，在这个版本里打开会丢失一部分。请联网后再试。',
   'menu.bring': '把我的世界带过来',
   'menu.brought': '你的世界跟着过来了。',
   'menu.moved': 'Crafty 搬到这里了，你的世界也跟着过来了。',
