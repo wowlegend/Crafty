@@ -272,10 +272,10 @@ const CELL_KEY = /^-?\d+_-?\d+_-?\d+$/;
  * The block edits of a save that name a cell: its [key, block] pairs whose key is `x_y_z`. A save comes from
  * localStorage and may hold anything, and a key the terrain worker's message cannot split (store
  * loadModificationsMessage) throws when Terrain mounts, outside the boot's guard, so every reload of the tab would boot
- * into the same throw. What each cell holds is taken as it was saved.
+ * into the same throw. What each cell holds is taken as it was saved, but for a hole dug through the world's last layer: it closes.
  */
 export function liveBlocks(blocks: unknown): [string, number][] {
-  return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string' && CELL_KEY.test(e[0])) : [];
+  return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string' && CELL_KEY.test(e[0]) && !(e[1] === 0 && e[0].includes('_0_'))) : [];
 }
 
 // A shrine's key: its chunk's integer cx_cz (world/shrines.js landmarkAt, the same place in every world).

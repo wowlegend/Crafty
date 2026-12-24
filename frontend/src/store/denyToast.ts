@@ -4,7 +4,7 @@
 import { deniedReason, type DenyKind } from '../game/deniedReason.ts';
 import { useGameStore } from './useGameStore.jsx';
 
-let _lastDeniedAt = 0;
+let _lastDeniedAt = -Infinity;
 
 /** `ctx`: the block or the Aspect the line names. */
 export function notifyDenied(kind: DenyKind, ctx?: string) {
