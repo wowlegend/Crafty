@@ -56,7 +56,7 @@ def bones(r, at, H, body, head, sh):
 
 LOOK = look(back='#A7A299', side='#D2CDBF', belly='#EEE9DC', face='#8D8780', sock='#5A565A', eye='#2B2320', mane='#A39E92', coat=.74, count=2100, tint=1.16, slim=.92, more=bones)
 MATTER = {**_wolf.matter(LOOK), BONE: 'bone', OLD: 'bone', PIT: 'bone', SOUL: 'smooth', SOUL_HOT: 'smooth'}
-STRANDS = {'hairs': 52, 'wide': (0.011, 0.024), 'spread': 0.84, 'blunt': 0.35}
+STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
 COAT_ROUGH, DEPTH = 0.9, 0.6
 
 

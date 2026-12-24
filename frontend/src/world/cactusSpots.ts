@@ -17,8 +17,9 @@ export type CactusSpot = Omit<CactusRecord, 'y'>;
  * The cacti standing in `blocks`, with their heights now. Their cells move from `drawn` (a copy the caller may change)
  * into `shape`; both are made here when null and there is a cactus to move.
  */
-export function standingCacti(blocks: Uint8Array, records: readonly CactusRecord[] | null | undefined, drawn: Uint8Array, shape: Uint8Array | null) {
+export function standingCacti(blocks: Uint8Array, records: readonly CactusRecord[] | null | undefined, drawn: Uint8Array) {
   const spots: CactusSpot[] = [];
+  let shape: Uint8Array | null = null;
   for (const r of records ?? []) {
     let cells = 0;
     while (cells < r.cells && blocks[voxelIndex(r.x, r.y + cells, r.z)] === CACTUS) cells++;

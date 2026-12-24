@@ -13,7 +13,7 @@ modelsFromDisk();
 const { mountR3F } = await import('../../../tests/gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
-const { shadowCasterEpoch } = await import('../../render/shadowSchedule.js');
+const { lookOver, shade, wayGone } = await import('../../render/shadowCasters.ts');
 const { SHIN_M } = await import('../../render/heroBody.tsx');
 const { GameMethods } = await import('../../GameMethods.ts');
 const { useGameStore } = await import('../../store/useGameStore.jsx');
@@ -62,17 +62,29 @@ describe('their shadow', () => {
   it('is drawn anew as they walk or strike, and not while they stand or are far away', async () => {
     const f = friend();
     const w = await world([f]);
-    await w.step(5);
-    const redrawn = async (each) => { const from = shadowCasterEpoch(); await w.step(30, each); return shadowCasterEpoch() - from; };
-    expect(await redrawn(null), 'standing').toBe(0);
-    expect(await redrawn((dt) => { f.x += 5 * dt; }), 'walking').toBeGreaterThan(25);
+    shade.ends = [56];
+    /** How far the sun's map is told that they went in half a second, metres. */
+    const goes = async (each) => {
+      let from = 0;
+      for (let i = 0; i < 32; i++) {
+        await w.step(1, each);
+        const seen = [];
+        w.scene.traverseVisible((o) => { seen.push(o); });
+        lookOver(seen);
+        if (i === 1) from = wayGone[0];
+      }
+      return wayGone[0] - from;
+    };
+    await w.step(60); // their cloak comes to rest
+    expect(await goes(null), 'standing').toBeLessThan(0.15);
+    expect(await goes((dt) => { f.x += 5 * dt; }), 'walking').toBeGreaterThan(2);
     await w.step(30);
     Object.assign(f, { act: moveOf('light1'), acts: 1 });
-    expect(await redrawn((dt) => { f.actMs += dt * 1000; }), 'striking').toBeGreaterThan(5);
+    expect(await goes((dt) => { f.actMs += dt * 1000; }), 'striking').toBeGreaterThan(0.5);
     f.act = 0;
     f.x = 200;
     await w.step(2);
-    expect(await redrawn((dt) => { f.x += 5 * dt; }), 'far away').toBe(0);
+    expect(await goes((dt) => { f.x += 5 * dt; }), 'far away').toBe(0);
   });
 });
 

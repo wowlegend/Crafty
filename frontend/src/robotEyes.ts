@@ -1,4 +1,4 @@
-// robotEyes.ts: what the robot player (tests/robot) sees beside the store: the creatures, what lies on the ground, the missions, the dragon, the ship, the trees that stand, the ore,
+// robotEyes.ts: what the robot player (tests/robot) sees beside the store: the creatures, what lies on the ground, the missions, the stars that fall, the dragon, the ship, the trees that stand, the ore,
 // what the powers have done, how often the hero was taken out of rock and the world's clock. It plays the build players get, so this ships in it. It only reads: every press goes in as a key, a click
 // or a touch.
 import { GameMethods } from './GameMethods.ts';
@@ -13,4 +13,6 @@ import { loadedTrees } from './world/loadedTrees.ts';
 
 const ship = Object.freeze({ hull: () => GameMethods.ship?.hull() ?? null, aboard: () => GameMethods.ship?.aboard() ?? false });
 
-export const robotEyes = Object.freeze({ mobs: mobsQuery, loot: lootDropsQuery, missions: missionRuns, boss: bossCombat, ship, met, trees: loadedTrees.chunks, ore: loadedOre.chunks, freed: () => deeds.freed, now: worldNow });
+const stars = () => { const sky = GameMethods.mission?.secrets.stars; return sky?.near().map((s) => ({ ...s, age: sky.age(s) })) ?? []; };
+
+export const robotEyes = Object.freeze({ stars, mobs: mobsQuery, loot: lootDropsQuery, missions: missionRuns, boss: bossCombat, ship, met, trees: loadedTrees.chunks, ore: loadedOre.chunks, freed: () => deeds.freed, now: worldNow });

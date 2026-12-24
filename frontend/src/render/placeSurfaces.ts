@@ -1,7 +1,7 @@
 // placeSurfaces.ts: the photographs the built places wear (scripts/art/bake-place-surfaces.py), ten layers in two array
 // textures. One plain texel a layer stands in until they have come, so a house is its painted colours first.
 import * as THREE from 'three';
-import { askAgain } from '../utils/askAgain.ts';
+import { askAgain, untilItComes } from '../utils/askAgain.ts';
 import { dataCopy, letGo } from './letGo.ts';
 import { packArray } from './packPictures.ts';
 import color from './surfaces/places.color.avif?url';
@@ -50,13 +50,11 @@ async function fetchStrip(name: 'color' | 'relief') {
   placeSurfaces[name] = packed !== t ? packed as THREE.DataArrayTexture : letGo(t, dataCopy([t.image], async () => [(await askAgain(() => pixels(name))).data]));
 }
 
-/** Calls `then` once the photographs have come, asking for them the first time. */
+const come = (name: 'color' | 'relief') => askAgain(() => fetchStrip(name)).catch((error) => { console.warn('[places] their surfaces did not load', error); return untilItComes(() => fetchStrip(name)); });
+/** Calls `then` once the photographs have come, asking for them the first time and until they do. */
 export function onPlaceSurfaces(then: () => void) {
   waiting.add(then);
   if (asked) return;
   asked = true;
-  Promise.all([askAgain(() => fetchStrip('color')), askAgain(() => fetchStrip('relief'))]).then(
-    () => { for (const f of waiting) f(); },
-    (err) => console.warn('[places] their surfaces did not load', err),
-  );
+  void Promise.all([come('color'), come('relief')]).then(() => { for (const f of waiting) f(); });
 }

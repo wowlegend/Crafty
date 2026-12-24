@@ -15,6 +15,20 @@ export const VOICES = {
       return (Math.sin(p) + 0.22 * Math.sin(2 * p) + 0.07 * Math.sin(3 * p) + air * 0.5) * call * 0.6;
     });
   },
+  // Something very large, a long way up, singing to nobody: a slow rise, a break, and a long fall, with its own echo under it.
+  whaleSong: (ctx) => {
+    const low = makePhaseAccumulator(ctx.sampleRate), high = makePhaseAccumulator(ctx.sampleRate);
+    const back = new Float32Array(Math.floor(ctx.sampleRate * 0.43));
+    let i = 0, soft = 0;
+    return synth(ctx, 6.4, (t) => {
+      const up = Math.min(1, t / 1.7), fall = Math.min(1, Math.max(0, (t - 1.9) / 2.3)), gate = t < 1.8 ? Math.sin(Math.PI * Math.min(1, t / 1.8)) ** 0.8 : Math.sin(Math.PI * Math.min(1, (t - 1.8) / 2.6)) ** 0.7 * (t < 4.4 ? 1 : 0);
+      const f = t < 1.8 ? 96 + 118 * up * up : 262 - 150 * fall ** 0.7 + 7 * Math.sin(TAU * 4.6 * t) * fall;
+      const p = low(f), q = high(f * 2.01), dry = (Math.sin(p) + 0.34 * Math.sin(q) + 0.12 * Math.sin(3 * p)) * gate;
+      const wet = dry + back[i] * 0.62;
+      soft += (wet - soft) * 0.16; back[i] = soft; i = (i + 1) % back.length;
+      return (dry * 0.45 + soft * 0.5) * 0.6 * Math.min(1, (6.4 - t) * 1.2);
+    });
+  },
   // A small gold thing in a hurry: four chirps, each a little higher.
   mouseRun: (ctx) => {
     const high = makePhaseAccumulator(ctx.sampleRate);
@@ -127,5 +141,28 @@ export const VOICES = {
       low += (((p / TAU) % 1) * 2 - 1 + noise() * 0.7 * Math.exp(-beat * 6) - low) * 0.11;
       return (low * 1.9 + 0.3 * Math.sin(p)) * ha * Math.min(1, (1 - k) * 6);
     });
+  },
+} satisfies Voices;
+
+/** A star that falls, and one that is taken: heard wherever it comes down, so made on a night that has one in sight. */
+export const STAR_VOICES = {
+  // A star on its way down: air torn along a long line, falling in pitch, bells caught in it.
+  starFall: (ctx) => {
+    const bell = [1, 1.5, 2.02, 2.76].map(() => makePhaseAccumulator(ctx.sampleRate));
+    let low = 0, band = 0;
+    return synth(ctx, 3.1, (t, k) => {
+      const swell = Math.min(1, t / 1.9) ** 2 * Math.min(1, (3.1 - t) * 3), f = 0.05 + 0.3 * (1 - k) ** 1.4;
+      low += (noise() - low) * f; band += (low - band) * f * 0.6;
+      const ring = bell.reduce((sum, p, i) => sum + Math.sin(p((2350 - 1250 * k) * [1, 1.5, 2.02, 2.76][i]!)) / (i + 1.6), 0);
+      return ((low - band) * 2.6 + ring * 0.11 * (0.7 + 0.3 * Math.sin(TAU * 11 * t))) * swell * 0.8;
+    });
+  },
+  // And taken up in the hand: five small bells run upward, the last left ringing.
+  starTaken: (ctx) => {
+    const NOTES = [1047, 1319, 1568, 2093, 2637], tones = NOTES.map(() => makePhaseAccumulator(ctx.sampleRate)), over = NOTES.map(() => makePhaseAccumulator(ctx.sampleRate));
+    return synth(ctx, 2.2, (t) => NOTES.reduce((sum, f, i) => {
+      const u = t - i * 0.085;
+      return u < 0 ? sum : sum + (Math.sin(tones[i]!(f)) + 0.3 * Math.sin(over[i]!(f * 2.76)) * Math.exp(-u * 9)) * Math.exp(-u * (i === 4 ? 2.4 : 6)) * Math.min(1, u * 400) * 0.2;
+    }, 0));
   },
 } satisfies Voices;

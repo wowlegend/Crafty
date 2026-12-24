@@ -3,7 +3,6 @@
 // (render/mood.js), turned with the head by its reader, so a blade glints as the player looks round. Pure three, no JSX.
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { mirrorAgain } from './graphicsBack.ts';
 import { installValueFloor } from './valueFloor.ts';
 
 const W = 128, H = 64;
@@ -112,13 +111,15 @@ export function makeHeldSky() {
     texture.needsPMREMUpdate = true;
     return true;
   }
-  mirrorAgain(texture);
   return { texture, paint };
 }
 
 let shared: ReturnType<typeof makeHeldSky> | null = null;
-/** The one sky every held weapon mirrors, in the player's hands and in a friend's. ViewmodelLayer paints it. */
-export const heldSky = () => (shared ??= makeHeldSky());
+/** The one sky that all metal and ice mirrors: in the player's hands, in a friend's, on the ground and in the halls. */
+export const heldSky = (): THREE.Texture => (shared ??= makeHeldSky()).texture;
+/** For ViewmodelLayer alone, which is there whenever the player is. Two that paint it in turn, each with a share of the light of its own, have it
+ *  painted and filtered anew six times a second in the dark, and all that shines flickers between the two. */
+export const paintHeldSky: ReturnType<typeof makeHeldSky>['paint'] = (sky, rows, share) => (shared ??= makeHeldSky()).paint(sky, rows, share);
 
 /** How bright a forged model's own light is, over the bloom's threshold. */
 export const HELD_GLOW = { emissive: 1.25, glow: 2.4, veil: 0.9 } as const;

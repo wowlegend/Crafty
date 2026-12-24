@@ -37,12 +37,12 @@ import { WORDS as caveWords } from './caves/words.ts';
 import { makeSecrets } from './secrets/secrets.ts';
 import { registerSworn } from './secrets/knight.ts';
 import { WORDS as secretWords } from './secrets/words.ts';
-import { VOICES as secretVoices } from './secrets/voices.ts';
+import { STAR_VOICES, VOICES as secretVoices } from './secrets/voices.ts';
 import { sealShapes } from './mend/Seal.tsx';
 import { skullShapes } from './maps/skull.ts';
 import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
-import { Journey, MissionCard, MissionObjective, SeaMapButton } from './hud.tsx';
+import { Journey, MissionCard, MissionObjective, SeaMapButton, ToldLine } from './hud.tsx';
 import { overdue } from './shot.ts';
 import { goalOf } from '../game/road.ts';
 import { mended } from '../game/story.ts';
@@ -58,6 +58,8 @@ const WAKE_M = 80;
 /** The longest one stay in a mission keeps the day: past it, whoever lives there has their nights back. */
 const HOLD_DAY_MS = 12 * 60 * 1000;
 const REST_M = 105;
+/** How far from its middle a mission has rooms that does not say who is in them. */
+const ROOMS_M = 16;
 const TICK_MS = 250;
 
 /** Build the runs and the door over `deps`; installMissions gives them the game, a test gives them its own. */
@@ -81,13 +83,16 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     if (!p) return null;
     const was = getState().missionHere;
     for (const run of all) if (run.claims?.()) return run.id;
+    // A mission that has the player wherever they go (a ride home) says so with holds(): ground that is done, and the Rift's, takes them from it only in
+    // its rooms, or where it has something to say.
+    const holds = all.find((run) => run.holds?.());
     for (const run of all) {
-      const c = run.middle(), wake = run.wake ?? WAKE_M;
-      if (c && Math.hypot(p.x - c.x, p.z - c.z) < (run.id === was ? wake + REST_M - WAKE_M : wake)) return run.id;
+      const c = run.middle(), wake = run.wake ?? WAKE_M, d = c ? Math.hypot(p.x - c.x, p.z - c.z) : Infinity;
+      if (d >= (run.id === was ? wake + REST_M - WAKE_M : wake)) continue;
+      if (holds && (run.id === 'rift' || run.record?.().done) && !(run.inside ? run.inside(p) : d < ROOMS_M) && !run.goal?.()) continue;
+      return run.id;
     }
-    // A mission that has the player wherever they go, past the others' ground (a ride home, a giant that walks) says so with holds().
-    for (const run of all) if (run.holds?.()) return run.id;
-    return null;
+    return holds?.id ?? null;
   };
 
   /** Whether the player has been told of a mission or walked into it. */
@@ -142,7 +147,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     offer: () => { if (!awake()) return petOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
     stones: again.stones,
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
-    air: secrets.air, lift: secrets.lift, soft: secrets.soft,
+    air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave,
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
     tale: secrets.tales.leads,
     mend, ring, secrets, caves,
@@ -199,10 +204,14 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     }
   };
 
-  const tick = () => {
+  /** Whose ground the player is on, and so whose scene is up. */
+  const look = () => {
     const id = here();
     const was = getState().missionHere;
     if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !awake() && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
+  };
+  const tick = () => {
+    look();
     for (const run of all) run.tick();
     again.tick();
     mend.tick();
@@ -218,7 +227,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       goalWas = goal;
     }
   };
-  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, look, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */
@@ -232,6 +241,7 @@ const voicesByPlace = () => makeVoicesNear([
     const run = missionRuns()[id], c = run?.middle();
     return c ? Math.min(...players().map((p) => Math.hypot(p.x - c.x, p.z - c.z))) - (run?.wake ?? WAKE_M) : Infinity;
   } })),
+  { voices: STAR_VOICES, off: () => (GameMethods.mission?.secrets.stars.near().length ? 0 : Infinity) },
   { voices: secretVoices, off: () => { const p = me(); return Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M; } },
 ]);
 
@@ -246,12 +256,13 @@ export function installMissions() {
   mergeStrings(secretWords);
   mergeStrings(caveWords);
   registerVoices(secretVoices);
+  registerVoices(STAR_VOICES);
   for (const m of MISSIONS) {
     if (m.words) mergeStrings(m.words);
     if (m.voices) registerVoices(m.voices);
   }
   const store = useGameStore;
-  const { door, tick, changed, reset } = makeMissions({
+  const { door, look, tick, changed, reset } = makeMissions({
     getState: store.getState,
     setState: store.setState,
     methods: GameMethods,
@@ -263,7 +274,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
+  store.setState({ missionViews: { Card: MissionCard, Told: ToldLine, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.leaving?.()) } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {
@@ -275,7 +286,10 @@ export function installMissions() {
     if (entity) { door.secrets.killed(entity); door.caves.killed(entity); }
     if (source === 'player' || source === 'ally') growPet(true);
   });
-  setInterval(() => { if (!isWorldFrozenNow()) { tick(); callVoices(); } }, TICK_MS);
+  setInterval(() => {
+    if (!isWorldFrozenNow()) { tick(); callVoices(); }
+    else if (store.getState().resumeSpawn) look(); // a load waits for the scene it is to stand in (player/place.ts), and the game for the load
+  }, TICK_MS);
   registerTestHook('missions', missionRuns);
   return { chunk: 'crafty:missions-chunk' };
 }

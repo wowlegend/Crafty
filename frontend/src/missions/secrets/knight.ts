@@ -3,6 +3,8 @@
 // somebody who has got behind him. Half beaten, he salutes, his blade lights up, and he stops being polite.
 import type { Mob } from '../../ecs/entity.ts';
 import { MOB_TYPES, type MobType } from '../../game/mobTypes.ts';
+import { holdGreat } from '../../game/greatOnes.ts';
+import { madeFor } from '../../night/might.ts';
 import { me, players } from '../../net/players.ts';
 import { kindOf } from '../../game/mobMoves.ts';
 import { chestInReach } from '../../game/chestBoard.ts';
@@ -18,8 +20,9 @@ import { eyeAt, fromStatue, OPEN, type Kind, type Shared } from './kind.ts';
 export const SWORN: MobType = { bank: 0, color: '#A9A698', health: 260, speed: 2.4, damage: 15, xp: 60, passive: false, bodySize: [1, 2.1, 0.8], headSize: [0.6, 0.6, 0.6], weight: 0, displayName: 'Kneeling Knight' };
 export const registerSworn = () => { MOB_TYPES.sworn = SWORN; };
 
-/** How long he takes to get up; how long his salute at half his strength; how much stronger he is a level; how much quicker lit. */
-export const DUEL = Object.freeze({ wakeMs: 2700, saluteMs: 1500, perLevel: 26, lit: 1.25, brokenMs: 1100, kneelsMs: 1500 });
+/** How long he takes to get up; how long his salute at half his strength; how much quicker lit; and his health, in light blows of whoever is
+ *  here, and what a blow of his costs them of theirs (night/might.ts). */
+export const DUEL = Object.freeze({ wakeMs: 2700, saluteMs: 1500, lit: 1.25, blows: 62, share: 0.12, brokenMs: 1100, kneelsMs: 1500 });
 /** Where he gets up, in the statue's frame, the first that is not on somebody's toes. */
 const SPOTS: readonly Flat[] = [{ x: 0, z: 5.6 }, { x: -6.5, z: 3 }, { x: 6.5, z: 3 }];
 /** The flat of the statue's own blade: where it is and how tall it stands, metres. */
@@ -28,7 +31,7 @@ export const BLADE = Object.freeze({ x: 0, up: 4, top: 20, z: -8.4 });
 const BOW_M = 13, TOLD_M = 26, LEAVE_M = 40;
 const YOURS_M = 4.5;
 
-export function makeKnight({ found, since, ask, last, away, say, sound, once, later, mobs, remove, spawn, level }: Shared) {
+export function makeKnight({ found, since, ask, last, away, sees, say, sound, once, later, mobs, remove, spawn }: Shared) {
   const opens = new Map<number, number>(); // until when each is open after his last blow, on this browser's clock
   const seen = new Set<number>(); // whose rising this browser has shown
   const bare = new Set<string>(); // the statues whose man this browser has no body for yet
@@ -70,7 +73,7 @@ export function makeKnight({ found, since, ask, last, away, say, sound, once, la
         e.missionLit = true;
         e.speed = SWORN.speed * DUEL.lit;
         e.windupUntil = 0;
-        e.staggerUntil = worldNow() + DUEL.saluteMs;
+        holdGreat(e, worldNow() + DUEL.saluteMs);
       }
     },
     asked(s, n, by, step) {
@@ -78,10 +81,10 @@ export function makeKnight({ found, since, ask, last, away, say, sound, once, la
       if (step === 'won') return n < OPEN ? last('guardian') : null;
       if (step !== 'bow' || foe(s)) return null;
       const spots = SPOTS.map((p) => fromStatue(s, p)), p = spots.find((q) => away(by, q) > YOURS_M) ?? spots[0];
-      const health = SWORN.health + DUEL.perLevel * level();
+      const { health, damage } = madeFor(useGameStore.getState(), players(), DUEL, 'knight'), until = worldNow() + DUEL.wakeMs;
       spawn(p.x, p.z, 'sworn', {
         mission: 'knight', missionSworn: s.key, missionBody: true, missionBoss: true, nameKey: 'mission.knight.name', isAggro: true,
-        rotation: Math.atan2(by.x - p.x, by.z - p.z), staggerUntil: worldNow() + DUEL.wakeMs, health, maxHealth: health,
+        rotation: Math.atan2(by.x - p.x, by.z - p.z), great: 'knight', staggerUntil: until, downUntil: until, health, maxHealth: health, damage,
       });
       return null; // the count moves when he yields
     },
@@ -89,6 +92,7 @@ export function makeKnight({ found, since, ask, last, away, say, sound, once, la
       if (!here || n < OPEN) return;
       later(DUEL.kneelsMs, () => {
         sound('gateOpen', at(s, BLADE), 0.7, 80);
+        if (!sees(s, LEAVE_M)) return;
         useGameStore.setState({ missionCard: { id: 'secret.knight.won', at: worldNow() } });
         film([{ from: eyeAt(s, 9, 2.4, 15), to: eyeAt(s, 7, 5, 13), look: at(s, { ...BLADE, up: 7 }), lookTo: at(s, { ...BLADE, up: 17 }), ms: 3800, title: 'secret.knight.won' }]);
       });
@@ -126,7 +130,7 @@ export function makeKnight({ found, since, ask, last, away, say, sound, once, la
         const x = e.position.x - from.x, z = e.position.z - from.z, d = Math.hypot(x, z);
         if (d > 4.4 || x * dir.x + z * dir.z < 0.5 * d) continue;
         opens.set(e.id, now + DUEL.brokenMs);
-        e.staggerUntil = now + DUEL.brokenMs;
+        holdGreat(e, now + DUEL.brokenMs);
         e.crusted = false;
         sound('parry', over(e), 0.8, 30);
       }

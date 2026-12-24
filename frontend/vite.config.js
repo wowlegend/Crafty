@@ -284,7 +284,11 @@ const specModules = () => ({
 // way with React's production build, plus the test bridge and the names, which specs read. A page loads its few files
 // at once where the dev server sends it several hundred modules.
 export default defineConfig(({ command, mode, isPreview }) => ({
-    ...(mode === 'e2e' && command === 'build' ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } } : {}),
+    define: {
+        // The title has a door to the open worlds where the site has them: its own server says so (wrangler.jsonc), and Vercel's has none.
+        'import.meta.env.VITE_OPEN_WORLDS': JSON.stringify(process.env.OPEN_WORLDS === 'yes' || (!process.env.VERCEL && /"OPEN_WORLDS":\s*"yes"/.test(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'))) ? 'yes' : 'no'),
+        ...(mode === 'e2e' && command === 'build' ? { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } : {}),
+    },
     plugins: [
         threeCore(),
         pointsStayPlain(),
@@ -330,6 +334,8 @@ export default defineConfig(({ command, mode, isPreview }) => ({
                         { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]|vite\/preload-helper/, priority: 40 },
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
                         { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !isNodeAddon(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
+                        // Without a name of its own it took that of whichever of the game's files was asked for by the same others.
+                        { name: 'three.webgpu', test: THREE_WEBGPU, priority: 20 },
                         { name: 'r3f', test: /node_modules[\\/]@react-three[\\/]/, priority: 10 },
                     ],
                 },

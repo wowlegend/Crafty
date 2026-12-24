@@ -17,10 +17,13 @@ import { gzipSync } from 'node:zlib';
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), HERE = fileURLToPath(import.meta.url);
 /** Each tier, and how fast a phone's card is that opens on it (src/render/deviceTier.ts). */
 const TIERS = { low: 0.1, med: 5, high: 1000 }, PATIENCE = 60_000;
-/** How long the game runs on after its first picture, ms: until nothing new was asked for in `quiet`, `most` at most. */
-const ON = { quiet: 5000, most: process.env.GITHUB_WORKFLOW === 'CI' ? 0 : 25_000 }; // a landing does not wait for the second list
+/** What has to be on the second list: the hero, a village's houses, its people, and what grows round it. */
+const AWAITED = [/^hero/, /^place/, /^crowd/, /^grass|^sward/, /^trees/, /^cover/];
+/** How long the game runs on after its first picture, ms: until those came and nothing new was asked for in `quiet`, `most` at most. A host's builder is
+ *  slow: by the clock alone the list ended there before the first house, and a player waited for each of these on the spot. */
+const ON = { quiet: 5000, most: process.env.GITHUB_WORKFLOW === 'CI' ? 0 : 150_000 }; // a landing does not wait for the second list
 /** What a player misses most once the world shows, first to last; the rest follow. */
-const MISSED = [/picture$/, /^surface-/, /^crowd/, /^far land/, /^place/, /^Glow/, /^MeshStandard/, /^grass|^sward|^trees|^cover/];
+const MISSED = [/picture$/, /^hero/, /^place/, /^far land/, /^surface-/, /^crowd/, /^Glow/, /^MeshStandard/, /^grass|^sward|^trees|^cover/];
 /** src/render/askAhead.ts CANVAS. */
 const CANVAS = 'the canvas';
 /** An iPhone held sideways: what is asked is the same on any screen. */
@@ -30,7 +33,7 @@ const alone = process.argv[2] === '--one' ? process.argv[3] : null;
 if (alone) await one(alone);
 else {
   const lists = await Promise.all(Object.keys(TIERS).map((tier) => new Promise((done) => {
-    execFile(process.execPath, ['--no-warnings', HERE, '--one', tier], { cwd: APP, timeout: PATIENCE + 20_000, maxBuffer: 1e8 }, (e, said, errors) => {
+    execFile(process.execPath, ['--no-warnings', HERE, '--one', tier], { cwd: APP, timeout: PATIENCE + ON.most + 20_000, maxBuffer: 1e8 }, (e, said, errors) => {
       if (e) console.log(`first programs, ${tier}: NOT WRITTEN, a first visit waits longer for its world. ${(errors || e.message).trim().split('\n').slice(0, 12).join('\n')}`);
       let list = { at: [], after: [], spot: [] };
       if (!e) try { list = JSON.parse(said); } catch { console.log(`first programs, ${tier}: NOT WRITTEN, something else was printed: ${said.slice(0, 300)}`); }
@@ -217,7 +220,8 @@ async function one(tier) {
     await new Promise((r) => { setTimeout(r, 30); });
     document.querySelector('[data-testid="title-start"]')?.click();
   }
-  for (let n = 0, end = Date.now() + ON.most, last = Date.now(); drawn() && Date.now() < end && Date.now() - last < ON.quiet;) {
+  const missing = () => AWAITED.filter((what) => !after.concat(at).some(([, { label }]) => what.test(label.replace('renderPipeline_', ''))));
+  for (let n = 0, end = Date.now() + ON.most, last = Date.now(); drawn() && Date.now() < end && (Date.now() - last < ON.quiet || missing().length);) {
     await new Promise((r) => { setTimeout(r, 100); });
     if (after.length > n) [n, last] = [after.length, Date.now()];
   }

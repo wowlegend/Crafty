@@ -23,6 +23,26 @@ export const FLAME_DRAIN = 1 / 36;
 export const DOUSED_NOTICE = 'notice.hearthDoused';
 export const RELIT_NOTICE = 'notice.hearthRelit';
 
+/** With everyone far from home nobody sees the marchers who went for the fire, so they are reckoned (night/siegeRun.ts): this share of what one at the
+ *  brazier does, since they come singly and the village harries them. Five that nobody holds off put a whole fire out in about a hundred seconds: a run
+ *  home as the dragon. */
+export const AWAY_SHARE = 1 / 14;
+export const FAR_NOTICE = 'notice.hearthFar';
+/** How near the fire a block or a beast is of any use to it, metres. */
+export const GUARDS_M = 14;
+/** The village's own four hold one marcher between them; walls hold one for every so many blocks, up to a few; and each beast left at home one. */
+export const heldOff = ({ walls, guards }: { walls: number; guards: number }) => 1 + Math.min(4, Math.floor(walls / 14)) + guards;
+/** The blocks the players have set within GUARDS_M of `home`. */
+export function wallsAt(blocks: ReadonlyMap<string, number> | null | undefined, home: { x: number; z: number }): number {
+  let n = 0;
+  if (blocks) for (const [key, block] of blocks) {
+    if (!(block > 0)) continue;
+    const x = parseInt(key, 10), z = parseInt(key.slice(key.lastIndexOf('_') + 1), 10);
+    if (Math.abs(x - home.x) < GUARDS_M && Math.abs(z - home.z) < GUARDS_M) n++;
+  }
+  return n;
+}
+
 /** The flame after `dt` seconds with `marchersNear` marchers at the brazier, never below 0. Pure. */
 export function flameStep(flame: number, marchersNear: number, dt: number, drain = FLAME_DRAIN) {
   return Math.max(0, flame - drain * marchersNear * dt);

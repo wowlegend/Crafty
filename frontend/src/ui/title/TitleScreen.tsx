@@ -3,6 +3,7 @@
 // arc over their world to the player's eyes.
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { m } from 'framer-motion';
+import { hasOpenWorlds } from '../../net/invited.ts';
 import { Button, Icon } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { LocaleToggle } from '../LocaleToggle.tsx';
@@ -22,7 +23,8 @@ import { TitleBackdrop } from './TitleBackdrop.tsx';
 import { fromIcon } from '../../input/fullScreen.ts';
 import { FullScreenButton } from '../FullScreenButton.tsx';
 import { homeSaid, homeWord } from '../keepWorlds.ts';
-import { HomeScreenOffer } from '../panels/lazyPanels.ts';
+import { HomeScreenOffer, InsideAppOffer } from '../panels/lazyPanels.ts';
+import { insideApp } from '../../input/insideApp.ts';
 
 /** The line under Continue: the world's name, its level, and when it was last saved in play. */
 function continueCaption(world: NonNullable<GameState['continueWorld']>, t: ReturnType<typeof useT>, locale: string) {
@@ -74,7 +76,8 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const rests = useIdle(true, 30_000);
   // Said once, and not to somebody who has just opened the game for the first time: they have seen nothing of it to want a screen for.
   // An icon keeps the address it was made at: from another of the game's, the way to its own comes first.
-  const [offers] = useState(() => !!world && !window.__home && homeWord() !== null);
+  const [inside] = useState(insideApp);
+  const [offers] = useState(() => !inside && !!world && !window.__home && homeWord() !== null);
   const play = () => { if (offers) homeSaid(); onPlay(); };
 
   const list = useRef<HTMLElement>(null!);
@@ -114,12 +117,14 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           {!world && held && held.reason !== 'unreadable' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t(held.reason === 'newer' ? 'noCard.again' : 'menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
+          {hasOpenWorlds && !visiting() && <Line icon="fire" onClick={() => { location.search = 'open'; }} data-testid="title-everyone">{t('menu.everyone')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
           {!world && fromIcon() && <Line icon="to-home" onClick={() => onOpen('worlds')} data-testid="title-bring">{t('menu.bring')}</Line>}
           {way && !visiting() && <Line icon="to-home" onClick={() => location.assign(way.href)} data-testid="title-move">{t(way.say, { to: way.to })}</Line>}
           {notice && <p role="alert" data-testid="title-notice" className="title-note">{t(notice)}</p>}
         </m.nav>
+        {inside && !visiting() && <Suspense fallback={null}><InsideAppOffer inside={inside} /></Suspense>}
         {offers && <Suspense fallback={null}><HomeScreenOffer onOpen={() => onOpen('homeScreen')} /></Suspense>}
       </div>
       <div className="title-corner">

@@ -1,4 +1,5 @@
 // hero.ts: the player's level, their health and their mana, and what a blow does to them.
+import { safeMs, spares } from '../game/newcomer.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { fightHurts } from '../fight/hurts.ts';
 import { formHide } from '../game/beasts.ts';
@@ -8,6 +9,7 @@ import { emit, EVENTS } from '../game/eventBus.ts';
 import { hurtStopMs } from '../game/hurtFeel.ts';
 import { playerPoint } from '../game/playerPoint.ts';
 import { deriveMaxStats, xpForLevel } from '../game/progression.ts';
+import { FLASK } from '../game/flasks.ts';
 import { glassTaken } from '../game/relics.ts';
 import { worldNow } from '../game/clock.ts';
 import { atLevel } from '../powers/book.ts';
@@ -27,6 +29,10 @@ export interface HeroFields {
   lastHitDir: { angle: number | null; t: number } | null;
   lastHurtAt: number | null;
   damageLockouts: Record<string, number>;
+  /** The flasks still full (game/flasks.ts), and until when one is being drunk, world; how often each great one has beaten them since they last won. */
+  flasks: number;
+  drinkingUntil: number;
+  fellTo: Readonly<Record<string, number>>;
 }
 export interface HeroTakes {
   grantXP: [xp: number, reason?: string];
@@ -91,14 +97,19 @@ export const hero = (set: SetState, get: GetState) => ({
     return false;
   },
 
-  // When they last rose, or came in from the title: nothing hurts them for five seconds after.
+  flasks: FLASK.most,
+  drinkingUntil: 0,
+  fellTo: {},
+
+  // When they last rose, or came in from the title: nothing hurts them for a while after (game/newcomer.ts).
   _spawnTime: Date.now(),
   respawn: () => {
     const state = get();
     set({
       playerHealth: state.maxHealth,
       mana: state.maxMana,
-      isAlive: true
+      isAlive: true,
+      flasks: FLASK.most, // they rise at a fire
     });
     set({ _spawnTime: Date.now() });
   },
@@ -124,7 +135,7 @@ export const hero = (set: SetState, get: GetState) => ({
     }
 
     const now = Date.now();
-    if (now - get()._spawnTime < 5000) return;
+    if (now - get()._spawnTime < safeMs()) return;
     const key = sourceKey || source;
     const lockouts = state.damageLockouts || {};
     if (now - (lockouts[key] || 0) < (source === 'melee' ? SWIPE_LOCKOUT_MS : DAMAGE_LOCKOUT_MS)) return;
@@ -135,7 +146,7 @@ export const hero = (set: SetState, get: GetState) => ({
     if (through === 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
 
     const effective = state.getEffectiveAttributes();
-    const wound = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+    const wound = mitigateDamage(effective, amount * spares(state.level) * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
     const finalDamage = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
     // All of it met the shield (powers/ward.ts).
     if (wound > 0 && finalDamage <= 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }

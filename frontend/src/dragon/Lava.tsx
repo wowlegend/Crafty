@@ -3,6 +3,7 @@ import { useLayoutEffect, useState } from 'react';
 import type { Vector3 } from 'three';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { tierDamage } from '../game/bossTier.ts';
+import { hurts } from './hurts.ts';
 import { DRAGON_MOVES, lavaBurns } from '../game/dragonMoves.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -39,7 +40,7 @@ export function stepLava(d: Self, { now, delta, clock, tier, did }: Frame) {
     }
     if (!forming && lavaBurns(l.position, did.player) && now - l.lastDamageTime > TICK_MS) {
       l.lastDamageTime = now;
-      useGameStore.getState().damagePlayer?.(tierDamage(TICK_DAMAGE, tier), 'Burning Lava AOE', [l.position.x, l.position.y, l.position.z]);
+      useGameStore.getState().damagePlayer?.(hurts(tierDamage(TICK_DAMAGE, tier)), 'Burning Lava AOE', [l.position.x, l.position.y, l.position.z]);
     }
     if (l.life <= 0) gone = true;
   }

@@ -2,7 +2,7 @@
 // the shade has come, as the sun's own width makes it. three's own filter turns five taps by a noise at every pixel,
 // which leaves a shadow's edge in crumbs until many frames have settled it; this one lays its taps the same way at every
 // pixel, so a still edge is a smooth line in one frame and does not crawl as the view moves.
-import { Fn, If, float, int, ivec2, vec2, vec3, vec4, max, min, clamp, texture, reference, normalViewGeometry, cameraViewMatrix, interleavedGradientNoise, screenCoordinate, cos, sin, smoothstep } from 'three/tsl';
+import { Fn, If, Loop, array, float, int, ivec2, vec2, vec3, vec4, max, min, clamp, texture, reference, normalViewGeometry, cameraViewMatrix, interleavedGradientNoise, screenCoordinate, cos, sin, smoothstep } from 'three/tsl';
 import * as THREE from 'three';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- three's TSL types do not cover a shadow filter's arguments */
@@ -18,6 +18,7 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const disk = Array.from({ length: TAPS }, (_, i) => [Math.sqrt((i + 0.5) / TAPS) * Math.cos(i * GOLDEN), Math.sqrt((i + 0.5) / TAPS) * Math.sin(i * GOLDEN)]);
 /** Where the shade's caster is looked for: the point itself and a ring. */
 const RING = [[0, 0], ...Array.from({ length: 5 }, (_, i) => [Math.cos((i / 5) * 2 * Math.PI) * 0.7, Math.sin((i / 5) * 2 * Math.PI) * 0.7])];
+const points = (of: number[][], by = 1): N => (array as N)(of.map(([x, y]) => vec2(x! * by, y! * by))), RINGS = points(RING, WIDE), DISK = points(disk);
 
 /** For leaves and tufts, whose own shapes are smaller than a shadow's edge: one near step off a cross, no search. */
 const CROSS = [[0, 0], [1.7, 0.6], [-0.6, 1.7], [-1.7, -0.6], [0.6, -1.7]];
@@ -46,15 +47,16 @@ export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { dept
 
   const near = float(0).toVar(), found = float(0).toVar();
   const size: N = ivec2(mapSize);
-  for (const [x, y] of RING) {
-    const o = vec2(x * WIDE, y * WIDE);
+  // Written once and gone round, here and below: tap by tap it was a third of every lit program's text, and a Mac takes as much longer to build it.
+  Loop(RING.length, ({ i }: { i: N }) => {
+    const o: N = RINGS.element(i).toVar();
     const c: N = (clamp as N)(ivec2(at.add(o.mul(texels)).mul(mapSize)), ivec2(0), size.sub(int(1)));
     const d: N = (texture(depthTexture) as N).load(c).r;
     const gap: N = z.add(dotted(fall, o)).sub(d).mul(deep);
     const is = smoothstep(0.03, 0.09, gap);
     near.addAssign(max(gap, 0).mul(is));
     found.addAssign(is);
-  }
+  });
   // Most of the land stands in the open with nothing over it: that is known here, for a third of the reads.
   const share = float(1).toVar();
   If(found.greaterThan(0), () => {
@@ -65,10 +67,10 @@ export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { dept
     const turn: N = (interleavedGradientNoise as N)(screenCoordinate.xy).sub(0.5).mul(smoothstep(2.5, WIDE, radius)).mul(0.3).toVar();
     const c: N = cos(turn).mul(radius).toVar(), s: N = sin(turn).mul(radius).toVar();
     const lit = float(0).toVar();
-    for (const [x, y] of disk) {
-      const o: N = vec2(c.mul(x).sub(s.mul(y)), s.mul(x).add(c.mul(y)));
+    Loop(TAPS, ({ i }: { i: N }) => {
+      const tap: N = DISK.element(i).toVar(), o: N = vec2(c.mul(tap.x).sub(s.mul(tap.y)), s.mul(tap.x).add(c.mul(tap.y))).toVar();
       lit.addAssign((texture(depthTexture, at.add(o.mul(texels))) as N).compare(z.add(dotted(fall, o))));
-    }
+    });
     share.assign(lit.div(TAPS));
   });
   // The kernel's own ramp is straight; an edge reads as light when it eases in and out.

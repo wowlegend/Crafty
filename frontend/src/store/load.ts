@@ -13,6 +13,7 @@ import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liv
 import { isDayAtUnit } from '../game/dayNight.ts';
 import { hydrateBossState } from '../game/bossPersistence.ts';
 import { liveSquad } from '../game/squadRoster.ts';
+import { liveFalls, liveFlasks } from '../game/flasks.ts';
 import { liveGuide } from '../game/fieldGuide.ts';
 import { emberFromSave, readBuildDay } from '../game/ember.ts';
 import { liveGear } from '../travel/gear.ts';
@@ -23,12 +24,12 @@ import { BLOCK_ID } from '../world/blockIds.ts';
 import { lanternsIn, NO_WAIT } from '../world/lanternIndex.ts';
 import type { GameState } from './gameState.ts';
 
-export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnType<typeof migrateRetired>, state: GameState, worldSeed: number) {
+export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnType<typeof migrateRetired>, state: GameState, { worldSeed, landKept }: { worldSeed: number; landKept: boolean }) {
   const { game_state: game, player_data: player, progression: prog } = save;
 
   // The land. A save from before the great ring, or the caves' mouths, names no place for them: they keep clear of what it built.
   const worldBlocks = save.world_data?.blocks ? new Map(liveBlocks(save.world_data.blocks)) : state.worldBlocks;
-  const { ringAt, cavesShut } = savedLand(game, worldBlocks, player?.position ?? null);
+  const { ringAt, cavesShut } = savedLand(game, worldBlocks, player?.position ?? null, worldSeed !== game?.worldSeed);
 
   // The clock says whether it is day. 0 is dawn, a real time of day, so only a missing one keeps the session's.
   const gameTime = game?.gameTime ?? state.gameTime;
@@ -57,7 +58,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     _tombstone: { ...splitTombstone(save, owed.claimedQuestIds), migrated: owed.migrated },
     worldLoadedAt: (state.worldLoadedAt || 0) + 1,
 
-    worldSeed, worldBlocks, ringAt, cavesShut,
+    worldSeed, landKept, worldBlocks, ringAt, cavesShut,
     lanterns: lanternsIn(worldBlocks, BLOCK_ID.lantern, state.lanterns), lanternsWait: NO_WAIT,
     _worldEditsPending: !state.terrainWorker,
     selectedBlock: game?.selectedBlock || state.selectedBlock,
@@ -73,6 +74,9 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     inventory: liveInventory(player?.inventory || state.inventory),
     chests: save.chests ? new Map(liveChests(save.chests)) : state.chests,
     coins: prog?.coins ?? state.coins,
+    flasks: liveFlasks(prog?.flasks),
+    fellTo: liveFalls(prog?.fellTo),
+    drinkingUntil: 0,
     equipment,
     relicTiers: normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers),
     crates: liveCrates(prog ? prog.crates : state.crates),

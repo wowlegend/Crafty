@@ -39,7 +39,7 @@ interface Aim {
   camera: THREE.Camera;
   body: { translation(): Point };
   /** The game store's state. */
-  store: Pick<GameState, 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor'>;
+  store: Pick<GameState, 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor' | 'building'>;
   methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone' | 'castBuildRay' | 'mission'>;
   /** performance.now(), the string's clock. */
   now: number;
@@ -107,6 +107,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
       chestTargeted: !!(hit && hit.chestTargeted),
       chestHasItems: !!(hit && hit.chestHasItems),
       forcePlace,
+      building: store.building > 0,
       ore: !!hit?.ore,
       fighting: store.beastFormActive || fighting((hit?.normal?.y ?? 0) > 0.6),
     },

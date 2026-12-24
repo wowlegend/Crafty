@@ -9,7 +9,7 @@ from _beast import Beast
 from build import Character
 from fur import Fur
 from rig import back, bake, ease, ease_in, ease_out, keys, wave
-from sdf import Shell, V, ball, both, box, cone, curve, ell, plane, rot
+from sdf import Shell, V, ball, both, box, cone, curve, ell, plane, rot, srgb
 
 EYE, NAVY, MAW, TONGUE, IVORY = '#15131F', '#1D1A26', '#5E2432', '#D9707C', '#F6EFDC'
 
@@ -20,11 +20,11 @@ TAIL = [(0, .850, -.590), (0, .790, -.730), (0, .670, -.850), (0, .530, -.950), 
 FINE = {'head': .42, 'ears': .5, 'paws': .5, 'nose': .5}  # short hair on the face
 
 
-def look(back, side, belly, face, sock, eye, mane=None, coat=1.0, bulk=1.0, count=3300, tint=1.18, head=1.0, leg=1.0, long=1.0, paw=1.0, ear=1.0, muzzle=1.0, slim=1.0, sweet=0.0, neck=1.0, flop=0.0, curl=0.0, **more):
+def look(back, side, belly, face, sock, eye, mane=None, coat=1.0, bulk=1.0, count=3300, tint=1.18, head=1.0, leg=1.0, long=1.0, paw=1.0, ear=1.0, muzzle=1.0, slim=1.0, sweet=0.0, neck=1.0, flop=0.0, curl=0.0, fine=1.0, **more):
     """head, leg, long, paw, ear, muzzle: the build, 1 for a grown wolf (a pup has a big head and paws on short legs). slim: how
     thick the legs are. sweet: a friend's face: round wet eyes in place of lit ones, no glower, no fangs. neck: how high the head is carried. flop: how far the ears fold. curl: how far the tail
-    curls over the back."""
-    return NS(sweet=sweet, neck=neck, flop=flop, curl=curl, head=head, leg=leg, long=long, paw=paw, ear=ear, muzzle=muzzle, slim=slim, back=back, side=side, belly=belly, face=face, sock=sock, eye=eye, mane=mane or back, coat=coat, bulk=bulk, count=count, tint=tint, **more)
+    curls over the back. fine: how wide a lock is, of the usual: a giant's hair is no coarser than another's."""
+    return NS(fine=fine, sweet=sweet, neck=neck, flop=flop, curl=curl, head=head, leg=leg, long=long, paw=paw, ear=ear, muzzle=muzzle, slim=slim, back=back, side=side, belly=belly, face=face, sock=sock, eye=eye, mane=mane or back, coat=coat, bulk=bulk, count=count, tint=tint, **more)
 
 
 def grain(p):
@@ -51,10 +51,11 @@ def hunter(L, H, C, at):
     head.add(ell(at(.60, -.30, .05), H * V(.52, .62, .72)), L.belly, 'head', H * .3, sym=True)          # cheeks
     head.add(cone(at(0, -.12, .55), at(0, -.26, 2.30), H * .66, H * .37, flat=((0, 1, 0), .90)), L.face, 'head', H * .34)
     head.add(cone(at(0, .16, .72), at(0, .02, 2.32), H * .28, H * .20), L.back, 'head', H * .20)        # the bridge of the nose
-    head.add(cone(at(.30, .42, .80), at(.74, .34, .42), H * .20, H * .16), L.back, 'head', H * .20, sym=True)   # brows that glower
+    head.add(cone(at(.24, .33, .95), at(.80, .43, .44), H * .19, H * .17), L.back, 'head', H * .14, sym=True)   # brows that glower
     head.add(ell(at(0, .60, .10), H * V(.55, .36, .80)), L.back, 'head', H * .3)
     head.add(ell(at(.26, -.44, 1.75), H * V(.24, .26, .72)), L.belly, 'head', H * .14, sym=True)        # flews
-    head.cut(ell(at(.50, .16, .99), H * V(.255, .17, .26)), H * .10, EYE, sym=True)
+    head.cut(ell(at(.51, .12, .99), H * V(.250, .135, .26), rot(0, 0, 16)), H * .08, EYE, sym=True)
+    head.add(cone(at(.27, .185, 1.10), at(.76, .300, .80), H * .095, H * .085), L.back, 'head', H * .05, sym=True)   # a heavy lid: it glowers
     head.cut(both(box(at(0, -1.10, 1.70), H * V(2.0, .50, 1.04), H * .05), plane(at(0, -.565, 0), (0, 1, .05))), H * .05, MAW)
     head.paint(ell(at(0, .75, .1), H * V(.70, .62, 1.3)), L.back, H * .5)
     head.paint(ell(at(0, .06, 1.7), H * V(.26, .22, 1.1)), L.back, H * .25, .85)
@@ -72,8 +73,9 @@ def hunter(L, H, C, at):
         y = -.52 if bone == 'head' else -.60
         teeth.add(cone(at(x, y, z), at(x * .98, y - l, z + (.05 if abs(l) > .2 else 0)), H * w, H * .012), IVORY, bone, 0, sym=True)
     eyes = Shell('eyes', .0032, 420, 'glow', ao=0)
-    eyes.add(ell(at(.485, .150, .90), H * V(.17, .125, .13)), L.eye, 'eyes', 0, sym=True)
-    eyes.paint(ell(at(.545, .150, 1.02), H * V(.036, .115, .12)), '#120608', H * .02, sym=True)
+    eyes.add(ell(at(.490, .115, .90), H * V(.175, .118, .13), rot(0, 0, 16)), srgb(L.eye) * .22, 'eyes', 0, sym=True)   # dark at the rim, alight round the slit
+    eyes.paint(ell(at(.535, .118, 1.00), H * V(.098, .098, .12)), L.eye, H * .05, sym=True)
+    eyes.paint(ell(at(.545, .118, 1.02), H * V(.032, .100, .12)), '#120608', H * .025, sym=True)
 
     ear = Shell('ears', .0055, 1500, soft=.02, edge=.006)
     e0 = at(.58, .62, -.22)
@@ -226,9 +228,9 @@ def make_wolf(name, L, scale=1.0, lift=-.6, **kw):
     lay = lambda p, w: grain(grown(p))  # noqa: E731
     pale = lambda c: np.clip(c * L.tint + .02, 0, 1)  # noqa: E731
     coat = [
-        Fur('coat', s, L.count, long, lay, width=.46, lift=24, droop=20, seed=1, tip=pale),
-        Fur('ruff', head, int(L.count * .11), ruff, lay, width=.42, lift=34, droop=22, seed=2, tip=pale),
-        Fur('brush', tail, int(L.count * .16), lambda p, w: .135 * L.coat + 0 * p[:, 0], lay, width=.40, lift=30, droop=20, seed=3, tip=pale),
+        Fur('coat', s, L.count, long, lay, width=.46 * L.fine, lift=24, droop=20, seed=1, tip=pale),
+        Fur('ruff', head, int(L.count * .11), ruff, lay, width=.42 * L.fine, lift=34, droop=22, seed=2, tip=pale),
+        Fur('brush', tail, int(L.count * .16), lambda p, w: .135 * L.coat + 0 * p[:, 0], lay, width=.40 * L.fine, lift=30, droop=20, seed=3, tip=pale),
         Fur('tufts', ear, int(L.count * .03), lambda p, w: .045 * (p[:, 1] < at(0, 1.1, 0)[1]), lambda p, w: np.tile([0, 1.0, -.2], (len(p), 1)), width=.35, lift=20, droop=8, seed=4, tip=pale),
     ]
     sh = [head, jaw, nose, teeth, eyes, ear, s, paws, claws, tail, *(coat if L.count else ())]

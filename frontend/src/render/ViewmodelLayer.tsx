@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { getViewmodel, mirrorSkyLight, mirrorPointLights, easeKeyVisibility, HAND_SHADE } from './viewmodel.ts';
 import { worldPointLights } from './lightPool.tsx';
 import { skyFrameRef, lightningFlashRef } from './mood.ts';
-import { heldSky } from './heldLook.ts';
+import { heldSky, paintHeldSky } from './heldLook.ts';
 import { eyeLight } from '../world/caves/eyeLight.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { worldDelta } from '../game/worldClock.ts';
@@ -26,7 +26,7 @@ export function ViewmodelLayer({ children }: { children: ReactNode }) {
   const q = useMemo(() => new THREE.Quaternion(), []);
   // What polished metal and ice in the hands mirror: the sky, turned against the head so it stays with the world.
   const sky = useMemo(heldSky, []);
-  useEffect(() => () => { sky.texture.dispose(); }, [sky]);
+  useEffect(() => () => { sky.dispose(); }, [sky]);
   const shade = useMemo(() => ({ visibility: 1, open: true, sinceProbe: Infinity, ray: null as Ray | null, eye: new THREE.Vector3() }), []);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -61,7 +61,7 @@ export function ViewmodelLayer({ children }: { children: ReactNode }) {
     vm.rig.ambient.intensity *= eyeLight.open; vm.rig.key.intensity *= eyeLight.open; // the sky's own light does it itself (skyLightNode.ts)
     mirrorPointLights(worldPointLights(), cam, vm.rig.points);
     vm.rig.hemi.userData.toWorld.makeRotationFromQuaternion(q);
-    sky.paint(f, SKY_ROWS, eyeLight.open); // a friend's weapons and the fallback renderer mirror it
+    paintHeldSky(f, SKY_ROWS, eyeLight.open); // a friend's weapons and the fallback renderer mirror it
     vm.scene.environmentRotation.setFromQuaternion(q.invert());
   });
   return createPortal(children, vm.hands);

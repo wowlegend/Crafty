@@ -1,13 +1,13 @@
 // hallNode.ts — a hall's stone: a photograph, the colour and the light its mason worked out for each corner, and the light the water
 // throws on the walls over it.
-import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { MeshStandardNodeMaterial, type Node, type TextureNode } from 'three/webgpu';
 import { Fn, abs, attribute, exp, float, mix, normalLocal, normalize, positionGeometry, positionWorld, select, smoothstep, texture, time, transformNormalToView, uniform, varying, vec2, vec3, clamp } from 'three/tsl';
-import { DoubleSide, FrontSide, type Texture } from 'three';
+import { DoubleSide, FrontSide } from 'three';
 import { FULL } from './bake.ts';
 import type { Water } from './look.ts';
 import { water as sea } from '../../render/waterNodes.ts';
 
-export interface Cut { map: Texture; relief: Texture; tile: number; bump: number; rough: number; metal: number; /** Seen from both sides: a leaf. */ thin?: boolean }
+export interface Cut { map: TextureNode; relief: TextureNode; tile: number; bump: number; rough: number; metal: number; /** Seen from both sides: a leaf. */ thin?: boolean }
 
 /** Light through moving water, on a plane: two of the sea's own webs that slide over each other. */
 const caustic = (at: Node<'vec2'>, t: Node<'float'>) => {

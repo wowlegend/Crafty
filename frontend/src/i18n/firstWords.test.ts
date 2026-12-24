@@ -4,7 +4,7 @@ const line = vi.hoisted(() => ({ carries: Promise.resolve() }));
 vi.mock('../i18n/zhStrings.ts', async (real) => { await line.carries; return real(); });
 const keeps = (settings: object) => vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(settings) });
 /** A page that has fetched no Chinese yet. */
-const page = async () => { vi.resetModules(); return { ...await import('../i18n/i18n.ts'), ...await import('./firstWords.ts'), ...await import('./useGameStore.tsx') }; };
+const page = async () => { vi.resetModules(); return { ...await import('../i18n/i18n.ts'), ...await import('./firstWords.ts'), ...await import('../store/useGameStore.tsx') }; };
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout'] }); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
