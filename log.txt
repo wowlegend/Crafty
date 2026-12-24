@@ -1,0 +1,42 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... first fight, 45 s: 1413 steps, {"at":[11,52.7,-11.5],"health":"210/210","alive":true,"level":3,"coins":51,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 14.9 m","zombie 17 m"],"panel":[]}
+ok   first fight (58 s played in 54 s) {"weapon":"Tidepiercer","dug":0} {"steps":1759,"swings":22,"casts":12,"dodges":2,"roars":2,"jumps":5,"metres":205}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  ... first errand, 45 s: 2722 steps, {"at":[-7.9,53,10.2],"health":"260/260","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned sideways while Old Pike talks: nothing wrong, 1.25 dots a pixel
+ok   first errand (79 s played in 47 s) {"level":4,"coins":69,"at":"13","left":16} {"steps":571,"metres":49}
+       192s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (16 s played in 20 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Tidepiercer"} {"steps":472,"metres":58}
+  ... works, 45 s: 4577 steps, {"at":[22.4,54.5,-7.7],"health":"265/265","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 70 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":664,"metres":29}
+ok   watchtower (13 s played in 6 s) {"metres":29,"steps":61,"health":265} {"steps":379,"jumps":3,"metres":82}
+  ... first night, 45 s: 8978 steps, {"at":[-13.7,54,-5.1],"health":"249/305","alive":true,"level":6,"coins":189,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 1.2 m","zombie 1.8 m","zombie 2.8 m"],"panel":[]}
+ok   first night (129 s played in 56 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":3906,"swings":87,"casts":21,"dodges":23,"heavies":1,"roars":3,"jumps":6,"metres":389}
+ok   save and reload (20 s played in 15 s) {"moved":0} {}
+ok   death (3 s played in 3 s) {"fellAt":[7,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       19s fell: {"at":[7.3,52.8,8.6],"health":"0/305","alive":false,"level":6,"coins":247,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 5801 steps, {"at":[3,53,3],"health":"305/305","alive":true,"level":6,"coins":247,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 90 s: 7056 steps, {"at":[3.2,53,0.9],"health":"276/305","alive":true,"level":6,"coins":262,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["spider 3.5 m","spider 4.4 m","duskhound 6.4 m"],"panel":[]}
+ok   powers (1458 s played in 122 s) {"casts":34,"lit":12,"blows":0,"grown":2,"greats":0,"burst":1,"felled":6} {"steps":7806,"casts":34,"falls":2,"metres":125}
+       1426s put away for 20 minutes in a fight, and all stood as it was left
+       1429s fell: {"at":[5.6,53,2.6],"health":"0/305","alive":false,"level":6,"coins":247,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 0.5 m","zombie 2.4 m","zombie 3.3 m","zombie 5.4 m"],"panel":[]}
+       1485s fell: {"at":[-5,53.3,-15],"health":"0/325","alive":false,"level":7,"coins":334,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 1.4 m","zombie 2.3 m","zombie 2.6 m"],"panel":[]}
+ok   shrine (77 s played in 33 s) {"metres":104,"level":8} {"steps":2324,"swings":11,"casts":5,"dodges":2,"jumps":1,"metres":339}
+ok   bell (1313 s played in 30 s) {"walked":143,"level":8,"picks":4,"falls":3} {"steps":3431,"swings":4,"casts":2,"jumps":11,"metres":417}
+       1611s walked 143 m to the bell
+       2847s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (52 s played in 16 s) {"walked":168,"level":9,"falls":3} {"steps":1573,"swings":2,"casts":4,"jumps":6,"metres":317}
+       2938s walked 168 m to the mirror
+ok   pup (121 s played in 35 s) {"metres":387,"rode":457,"rodeFor":28} {"steps":3659,"swings":8,"casts":7,"dodges":1,"heavies":1,"roars":2,"jumps":12,"metres":1096}
+  ... tower, 45 s: 26115 steps, {"at":[-191.9,50.6,351.3],"health":"385/385","alive":true,"level":10,"coins":1548,"day":true,"night":3,"story":{"index":4,"accepted":false,"done":false},"missionHere":"tower","goal":null,"local":[30.9,-8.3,36.7],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":true,"hall":true,"keeper":true,"done":true,"stone":{"ix":4,"iz":4},"turns":8,"from":"down"},"foes":["duskhound 4.1 m"],"panel":[]}
+ok   tower (155 s played in 46 s) {"walked":396,"level":10,"falls":3} {"steps":4686,"swings":66,"casts":21,"dodges":21,"heavies":2,"roars":3,"jumps":8,"metres":910}
+       3182s walked 396 m to the tower
+  ... captain, 45 s: 32796 steps, {"at":[15.7,52.9,-8],"health":"385/385","alive":true,"level":10,"coins":1551,"day":false,"night":4,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":["emberhusk 4.8 m"],"panel":[]}
+ok   captain (274 s played in 68 s) {"night":4,"level":10,"flameLow":0,"lit":true,"lost":0} {"steps":8316,"swings":81,"casts":19,"dodges":16,"heavies":3,"roars":1,"jumps":20,"falls":1,"metres":860}
+       3523s fell: {"at":[-19.9,51.1,1.1],"health":"0/385","alive":false,"level":10,"coins":1648,"day":false,"night":4,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 0.6 m","zombie 2.3 m"],"panel":[]}
