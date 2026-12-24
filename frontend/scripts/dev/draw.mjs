@@ -286,7 +286,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     if (film) {
       const from = performance.now(), begun = t;
       const clip = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', String(film.fps), '-i', '-', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', film.out], { stdio: ['pipe', 'inherit', 'inherit'] });
-      const closed = new Promise((done, failed) => { clip.on('close', (code) => (code ? failed(new Error(`draw: ffmpeg ${code}`)) : done())); clip.on('error', failed); });
+      const closed = new Promise((done, failed) => { clip.on('close', (code) => (code === 0 ? done() : failed(new Error(`draw: ffmpeg ${code}`)))); clip.on('error', failed); });
       performance.now = () => from + (t - begun) * 1000;
       renderer.render = onScreen; // every step is drawn: what the world builds as it goes is only there once it has been
       globalThis.__filming = true;

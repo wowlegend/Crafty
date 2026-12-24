@@ -58,4 +58,4 @@ const codes = await Promise.all(who.map(async (name) => {
   console.log(`\n${name}\n${readFileSync(log, 'utf8')}`);
   return code;
 }));
-process.exit(codes.some(Boolean) ? 1 : 0);
+process.exit(codes.every((code) => code === 0) ? 0 : 1); // null is one that was killed
