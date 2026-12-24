@@ -10,4 +10,5 @@ small thing goes by its own distance (`propLists.ts`), and afar a head is one sm
 
 A head was first as broad as a hand, of hairs a centimetre wide, and looked like torn paper close up and like a stake further off; it is a slim brush now.
 On a phone's size (two rented Macs, four runs each, medium) the flowers cost at most 0.8 ms of 13 in the open meadow and nothing elsewhere,
-so a touch screen draws petals only within six tenths of the distance (`listProps` `fine`).
+so a touch screen draws petals only within six tenths of the distance (`listProps` `fine`). With that, main and both
+changes cost the same there (six runs each, ms: field 13.3 and 12.7, open meadow 12.6 and 12.8, a crowded night 15.6 and 16.1).
