@@ -1,0 +1,145 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 3.069,
+   "real": 22.025600000000004,
+   "did": {
+    "steps": 93,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 27.159,
+   "real": 17.9255,
+   "did": {
+    "steps": 823,
+    "swings": 17,
+    "casts": 8,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 138
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "9",
+    "left": 16
+   },
+   "game": 70.131,
+   "real": 3.2674000000000234,
+   "did": {
+    "steps": 307,
+    "metres": 53
+   },
+   "said": [
+    "109s put away for 1 minutes on open ground, and all stood as it was left",
+    "113s talking to the smith opened showTradingInterface",
+    "116s talking to the smith opened showTradingInterface"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Tidepiercer"
+   },
+   "game": 7.524000000000014,
+   "real": 2.486899999999994,
+   "did": {
+    "steps": 228,
+    "metres": 38
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 25.872,
+   "real": 4.631399999999994,
+   "did": {
+    "steps": 784,
+    "jumps": 1,
+    "metres": 41
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 33,
+    "steps": 61,
+    "health": 245
+   },
+   "game": 15.84,
+   "real": 3.819,
+   "did": {
+    "steps": 480,
+    "jumps": 3,
+    "metres": 97
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 4,
+    "lit": 2,
+    "blows": 0,
+    "grown": 1,
+    "greats": 1,
+    "burst": 2,
+    "felled": 1
+   },
+   "game": 1321.374,
+   "real": 19.8805,
+   "did": {
+    "steps": 3678,
+    "casts": 4,
+    "jumps": 1,
+    "metres": 62
+   },
+   "said": [
+    "1519s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
