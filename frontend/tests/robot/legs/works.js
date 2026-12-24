@@ -43,7 +43,7 @@ export const works = {
     // Cut through at the height of a chest, nothing of it may hang above: a blow there meets air.
     const hangs = [];
     for (const up of [2.6, 3.5]) if (await p.dig({ x: tree.x, y: tree.y + up, z: tree.z })) hangs.push(`${up} m`);
-    if (hangs.length) p.known(`the ${tree.kind} was cut through at 1.35 m, and wood of it still hangs at ${hangs.join(' and ')}`);
+    if (hangs.length) p.fail(`the ${tree.kind} was cut through at 1.35 m, and wood of it still hangs at ${hangs.join(' and ')}`);
     Object.assign(out, { tree: tree.kind, chops, wood: wood() - had });
 
     // ---- a pit ----
