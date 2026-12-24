@@ -34,7 +34,7 @@ import { withSolids } from './coverSolids.ts';
 import { cactusRecord, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
 import { generateMesh } from './mesher.ts';
 import { TREE_KIND } from './treeKinds.ts';
-import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withStumps, type TreeRecord } from './treeSpots.ts';
+import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withTrunks, type TreeRecord } from './treeSpots.ts';
 import { packMesh, packIndices } from './chunkPayload.ts';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
 import { BLOCK_ID } from './blockIds.ts';
@@ -420,19 +420,19 @@ function brokenBlock(cx: number, cz: number, x: number, y: number, z: number, pr
   };
 }
 
-/** The blocks standingTrees splits a chunk with trees into, for the chunk being meshed. */
-const treeScratch = { drawn: new Uint8Array(VOLUME), shape: new Uint8Array(VOLUME) };
+/** The blocks of a chunk without its trees, for the chunk being meshed (standingTrees). */
+const treeScratch = new Uint8Array(VOLUME);
 
 /** A chunk's mesh, with its ground cover (an edit regrows it as generation grows it) and its trees where the game does not
  *  hold them already, stamped with the last placement seq applied. */
 function postChunkMesh(cx: number, cz: number, key: string) {
   // A tree is drawn as a grown one, and a felled one as its stump (render/TreeField.tsx), so its cells leave the blocks the
-  // mesher draws and collide as a trimesh of their own (`treeShape`). On smooth land a cactus does the same.
+  // mesher draws, and what of it is solid is in a trimesh of its own (`treeShape`). On smooth land a cactus does the same.
   const all = chunkBlocks(cx, cz, key);
-  const { drawn: treeless, spots: trees, shape: trunks } = standingTrees(all, treeChunks.get(key), {
+  const { drawn: treeless, spots: trees, tall } = standingTrees(all, treeChunks.get(key), {
     originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), edits: chunkModifications.get(key), scratch: treeScratch,
   });
-  const { spots: cacti, drawn, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless, trunks), blocks = lanterns.drawn(drawn, key);
+  const { spots: cacti, drawn, shape } = standingCacti(all, smoothGround ? cactusChunks.get(key) : null, treeless), blocks = lanterns.drawn(drawn, key);
   const ground = smoothGround ? groundChunks.get(key) : undefined;
   const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const cover = chunkCover(cx, cz, key, blocks, cacti);
@@ -446,7 +446,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   if (holdsTrees(key)) payload.kept.push('trees'); else payload.trees = trees;
   if (holdsTrees(key) && held?.props === props) payload.kept.push('treeShape');
   else {
-    const grown = withStumps(shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null, trees, cx, cz);
+    const grown = withTrunks(shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null, trees, tall, cx, cz);
     const treeShape = cover ? withSolids(grown, cover.props, cx, cz) : grown;
     payload.treeShape = treeShape ? { positions: treeShape.positions, indices: packIndices(treeShape.indices, treeShape.positions.length / 3) } : null;
   }

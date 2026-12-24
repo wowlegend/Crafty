@@ -94,14 +94,15 @@ beforeAll(async () => {
   act(() => { for (let k = 0; k < 40; k++) step(); });
 });
 
-/** The land round a point, `m` metres each way. */
-function land(x, z, m) {
+/** The land round a point, `m` metres each way; what grows there goes into `trees`. */
+function land(x, z, m, trees = []) {
   const r = Math.ceil(m / CHUNK_SIZE);
   for (let cx = chunkOf(x) - r; cx <= chunkOf(x) + r; cx++) for (let cz = chunkOf(z) - r; cz <= chunkOf(z) + r; cz++) io.post({ type: 'generate', payload: { cx, cz } });
-  for (const { payload: { cx, cz, positions, indices, treeShape } } of io.received.splice(0).filter((q) => q.type === 'chunk_mesh')) {
+  for (const { payload: { cx, cz, positions, indices, treeShape, trees: grown } } of io.received.splice(0).filter((q) => q.type === 'chunk_mesh')) {
     const rb = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE));
     h.world.createCollider(RAPIER.ColliderDesc.trimesh(positions, indices), rb);
     if (treeShape) h.world.createCollider(RAPIER.ColliderDesc.trimesh(treeShape.positions, treeShape.indices), rb);
+    for (let i = 0; i < (grown?.length ?? 0); i += 5) trees.push({ x: grown[i], z: grown[i + 2], kind: grown[i + 3] });
   }
 }
 
@@ -292,4 +293,35 @@ it('and a roof lets nobody in who is hauled, flies, leaps or rolls at it', async
   }
   expect(did.haul > 12 && did.glide > 12 && did.on > 25, `SETUP: hauled, flown and landed on a roof: ${JSON.stringify(did)}`).toBe(true);
   expect(through, 'went through a roof').toEqual([]);
+}, 60000);
+
+it('nobody who runs straight at a tree is held by it', () => {
+  // Firs, saplings and what lies under trees stood in the way as blocks do: a hero who ran for five minutes and never steered was held for 82 seconds of them.
+  const HOME = { x: 72, z: 72 }, trees = [];
+  land(HOME.x, HOME.z, 40, trees);
+  h.world.step();
+  const level = (t, a) => { const y = [-4, -2, 2, 4].map((m) => top(t.x + Math.cos(a) * m, t.z + Math.sin(a) * m)); return Math.max(...y) - Math.min(...y) < 1.2; };
+  const held = [];
+  let ran = 0;
+  for (const t of trees) {
+    const a = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k * Math.PI) / 4).find((way) => level(t, way));
+    if (a === undefined || ran >= 40 || Math.hypot(t.x - HOME.x, t.z - HOME.z) > 28) continue; // and not where the land made here ends
+    ran += 1;
+    const from = { x: t.x - Math.cos(a) * 3.5, z: t.z - Math.sin(a) * 3.5 };
+    stand({ ...from, y: top(from.x, from.z) + 1.2 });
+    act(() => {
+      for (let k = 0; k < 150; k++) {
+        const p = h.body.translation();
+        h.camera.position.set(p.x, p.y + 0.67, p.z);
+        h.camera.lookAt(p.x + Math.cos(a), p.y + 0.67, p.z + Math.sin(a));
+        h.camera.updateMatrixWorld();
+        setIntent('moveF', true);
+        step();
+      }
+    });
+    const p = h.body.translation(), past = (p.x - t.x) * Math.cos(a) + (p.z - t.z) * Math.sin(a);
+    if (past < 2) held.push(`kind ${t.kind} at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}: ${past.toFixed(1)} m past it`);
+  }
+  expect(ran, 'SETUP: trees on level land').toBeGreaterThan(12);
+  expect(held).toEqual([]);
 }, 60000);
