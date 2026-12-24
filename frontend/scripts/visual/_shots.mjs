@@ -360,15 +360,15 @@ const rolls = async ({ S, store, clock, use }) => {
 };
 
 /** The end of a night: a lord of the dark (night/lords) comes up by the fire, the hero fights it with blade, guard and spell till it falls, and the sun
- *  rises. It has a third of the health it has in play, so that one film holds the whole of it. */
+ *  rises. It has a fifth of the health it has in play, so that one film holds the whole of it. */
 const lord = async ({ S, store, use, clock }) => {
   const [{ HALF_CYCLE_UNITS }, { lordOf }, { mobsQuery, ecs }, { playerFight }, { loadNight }] = await Promise.all(['/src/game/dayNight.ts', '/src/night/lords/rules.ts', '/src/ecs/world.ts', '/src/fight/playerFight.ts', '/src/night/nightLoader.ts'].map(use));
   await loadNight();
-  const n = 5, type = 'pyrehorn', at = { x: 4, z: 9 }, rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
+  const n = 5, type = 'pyrehorn', at = { x: -3, z: -7 }, rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
   store.setState((s) => ({ hearthLit: true, hearthFlame: 1, nightCount: n - 1, lords: { coming: { ...lordOf({ seed: 12345, night: n }), natures: ['unburnt'], type }, marks: [], tally: {} },
     level: 9, equipment: { ...s.equipment, weapon: 'Iron Sword' }, maxHealth: 420, playerHealth: 420, mana: s.maxMana }));
   rb.setTranslation({ x: at.x, y: S().getMobGroundLevel(at.x, at.z) + 1.6, z: at.z }, true);
-  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.06, 0.4, 0);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.06, -2.6, 0);
   S().setGameTime(HALF_CYCLE_UNITS - 1);
   S().setGameTime((t) => t + 2);
   for (let i = 0; i < 8; i++) await clock.step(33);
@@ -382,8 +382,20 @@ const lord = async ({ S, store, use, clock }) => {
 const lordling = `(o) => {
   const F = window.__fight, s = o.S();
   if (o.ms < 1) return;
-  for (const e of F.mobs.entities) if (!e.isNPC && !e.passive && e.health > 0 && !F.foes.some(([m]) => m === e)) { if (e.missionLord) e.health = e.maxHealth *= 0.33; F.foes.push([e, e.position.x, e.position.z]); }
+  for (const e of F.mobs.entities) if (!e.isNPC && !e.passive && e.health > 0 && !F.foes.some(([m]) => m === e)) { if (e.missionLord) e.health = e.maxHealth *= 0.2; F.foes.push([e, e.position.x, e.position.z]); }
   if (s.missionShot) { F.ms = o.ms; return; }
+  // It has fallen: the hero lets go of everything and looks to the fire, where its stone goes up as the sun rises.
+  if (F.foes.some(([e]) => e.missionLord && !(e.health > 0))) {
+    F.fell ??= o.ms;
+    for (const code of F.keys) document.body.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+    F.keys.clear();
+    if (F.down) { s.releasePrimary('mouse'); F.down = false; }
+    const at = s.playerRigidBodyRef.current.translation(), cam = s.gameCamera, way = Math.atan2(at.x - 0.5, at.z + 3.9) - cam.rotation.y, k = Math.min(1, (o.ms - F.ms) / 1000);
+    if (o.ms > F.fell + 1500) cam.rotation.y += Math.atan2(Math.sin(way), Math.cos(way)) * k * 1.3;
+    F.ms = o.ms;
+    if (o.ms > F.fell + 8500) window.__film.over = true;
+    return;
+  }
   (${dueller})(o);
 }`;
 
