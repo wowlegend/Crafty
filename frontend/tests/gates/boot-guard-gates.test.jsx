@@ -100,6 +100,7 @@ async function pageLoad() {
   const saves = await import('../../src/game/worldSaves.js');
   const climate = await import('../../src/world/climate.js');
   const boot = await import('../../src/game/worldBoot.js');
+  await import('../../src/GameScene'); // the App asks for it late, and on a busy machine it came after the look
   globalThis.__pageStore = store;
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, store.getState()._bootAttempt);
   let threw = null;
