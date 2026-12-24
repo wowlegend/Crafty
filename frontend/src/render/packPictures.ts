@@ -130,8 +130,8 @@ export async function packLevels(levels: readonly Level[], depth: number, colour
       queue.writeTexture({ texture, mipLevel }, l.data, { offset: i * l.width * l.height * 4, bytesPerRow: l.width * 4 }, [l.width, l.height]);
     }),
   }));
-  const layers: Packed[] = [], few = Math.ceil(2 ** 21 / (width * height)); // no more than 11 MB of them plain at once
-  for (let i = 0; i < depth; i += few) layers.push(...await pack(use, all.slice(i, i + few)));
+  // A few a buffer, all asked for at once: each answer waits for the frames before it.
+  const few = Math.ceil(2 ** 21 / (width * height)), layers = (await Promise.all(Array.from({ length: Math.ceil(depth / few) }, (_, i) => pack(use, all.slice(i * few, (i + 1) * few))))).flat();
   return { format: use.format, levels: layers[0]!.mips.map((step, m) => {
     const data = new Uint8Array(step.data.length * depth);
     layers.forEach(({ mips }, i) => data.set(mips[m]!.data, i * step.data.length));

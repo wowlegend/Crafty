@@ -57,7 +57,7 @@ export function fetchGround() {
   if (typeof Worker === 'undefined') return;
   readSheets().then(async (sheets) => {
     const laidOut = async (name: keyof Sheets) => { const t = arrayOf(sheets[name], GROUND_TEXELS, name === 'colour'), packed = await packArray(t); return packed !== t ? packed : letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]])); };
-    [colours.value, details.value] = [await laidOut('colour'), await laidOut('detail')];
+    [colours.value, details.value] = await Promise.all([laidOut('colour'), laidOut('detail')]);
     since = performance.now();
   }, (error) => console.warn('ground pictures:', error));
 }

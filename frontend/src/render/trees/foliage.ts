@@ -28,7 +28,7 @@ const readPlain = () => new Promise<FoliageLayers>((resolve) => {
 async function readLayers(): Promise<FoliageLayers> {
   const plain = await readPlain();
   try {
-    const detail = await packLevels(plain.detail, LAYERS.length, false), relief = detail && await packLevels(plain.relief, LAYERS.length, false);
+    const [detail, relief] = await Promise.all([plain.detail, plain.relief].map((levels) => packLevels(levels, LAYERS.length, false)));
     return detail && relief ? { detail: detail.levels, relief: relief.levels, format: detail.format } : plain;
   } catch (error) { console.error('The leaves stay plain:', error); return plain; }
 }
