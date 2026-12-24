@@ -1,5 +1,5 @@
 // The thick grass on a device where it has never been seen to work (a phone's Safari cannot be tried from a workflow): should the page be
-// closed under it, or the card be lost, while its first pictures are drawn, this device goes back to the painted grass by itself.
+// closed under it, or the card be lost, while it is made or its first pictures are drawn, this device goes back to the painted grass by itself.
 const KEY = 'crafty_grass_trying', WEEK = 7 * 86_400_000;
 /** It has stood this long and nothing went wrong: whatever ends the page later is not the grass. */
 export const PROVED_MS = 20_000;

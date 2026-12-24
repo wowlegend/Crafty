@@ -39,3 +39,18 @@ it('a card lost under its first pictures ends it for this visit alone', async ()
   expect(thickOn('med')).toBe(false);
   expect((await visit()).thickOn('med')).toBe(true);
 });
+
+it('and so does a card or a page lost while its lists and programs are being made', async () => {
+  vi.stubGlobal('fetch', () => new Promise(() => {})); // still at it
+  try {
+    const here = await visit(), { Sward } = await import('./sward.ts');
+    let lose = (_: { reason: string }) => {};
+    void new Sward().load({ lost: new Promise((done) => { lose = done; }) } as never);
+    const next = await visit();
+    expect(next.thickOn('med'), 'the page died').toBe(false);
+    lose({ reason: 'unknown' });
+    await Promise.resolve();
+    expect(here.thickOn('med'), 'the card was lost').toBe(false);
+    expect((await visit()).thickOn('med')).toBe(true);
+  } finally { vi.unstubAllGlobals(); }
+});

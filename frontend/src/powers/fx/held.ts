@@ -205,7 +205,7 @@ export function makeStream(looks: Looks) {
       }
       // Where a swung blade turned back the sheet is folded, and where it bends away from the eye it is seen edge on: cut off as if by scissors. It is
       // thrown by the blade's speed, so it is thin where the blade was slow, and each corner says which way it faces for the look to thin it by.
-      let most = 0;
+      let most = 0; // and so it stays for a blade that has not moved: on its first frame, or held still
       for (let c = 0; c < COLS; c++) {
         const b = sheet[Math.max(0, c - 1)], d = sheet[Math.min(COLS - 1, c + 1)];
         most = Math.max(most, sheet[c].pace = b.tip.distanceTo(d.tip) / (long * (c && c < COLS - 1 ? 2 : 1) / (COLS - 1)));
@@ -214,7 +214,7 @@ export function makeStream(looks: Looks) {
       for (let c = 0; c < COLS; c++) {
         const s = sheet[c], slant = side.subVectors(sheet[Math.min(COLS - 1, c + 1)].mid, sheet[Math.max(0, c - 1)].mid).cross(s.along).length();
         if (slant > 1e-6) side.divideScalar(slant); else side.set(0, 1, 0);
-        const thick = slant > 1e-6 ? 1 - swung * (1 - THREE.MathUtils.smoothstep(s.pace / most, 0.12, 0.75)) : 0;
+        const thick = slant > 1e-6 ? 1 - swung * (1 - THREE.MathUtils.smoothstep(s.pace / (most || 1), 0.12, 0.75)) : 0;
         for (let r = 0; r < ROWS; r++) way.setXYZW(r * COLS + c, side.x, side.y, side.z, thick);
       }
       pos.needsUpdate = way.needsUpdate = true;

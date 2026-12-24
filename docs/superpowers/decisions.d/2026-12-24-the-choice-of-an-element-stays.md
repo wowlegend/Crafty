@@ -10,3 +10,6 @@ name, and one is taken by a tap on it or by sliding onto it. It is thrown at onc
 - A held thumb still aims a great spell. The first way it goes says which it means: towards an element, or anywhere else. A flame swept from side to
   side is always aiming (`reaching`, `src/ui/touch/fightPad.ts`).
 - A controller and keys have no such menu: the trigger with four buttons, and 1 to 4, throw each one directly.
+
+On a phone on its side the four stand before the hero in a fight, so there they are see-through. Not lower, over the belt: a thumb that
+sweeps a flame to the left passes there, and would take one.
