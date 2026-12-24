@@ -135,12 +135,12 @@ const untilPainted = async () => {
 const whereItStood = () => { const s = window.useGameStore?.getState?.() ?? {}, g = window.__gaps ?? []; return JSON.stringify({ seen: document.visibilityState, focus: document.hasFocus(), at: Math.round(performance.now()), title: !!document.querySelector('[data-testid="title-screen"]'), waking: !!document.querySelector('[data-testid="world-waking"]'), canvas: !!document.querySelector('canvas'), started: s.gameStarted, land: s.isSpawnChunkLoaded, drawn: s.worldDrawn, lost: s.isWebGLContextLost, marks: window.__built?.marks, unbuilt: window.__built?.programs.filter((p) => !p[3]).map((p) => p[1]), lastGaps: g.slice(-3), says: document.body?.innerText.slice(0, 200), inRoot: document.getElementById('root')?.childElementCount, scripts: performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js')).length }); };
 
 /** The page's longest stops, `trace` as above: what ran in each, and what the card's process did meanwhile. */
-function whatStopped(trace, zero, pressed) {
+function whatStopped(trace, zero, pressed, most = 4) {
   const names = new Map(), key = (e) => `${e.pid}/${e.tid}`;
   for (const e of trace) if (e.name === 'thread_name') names.set(key(e), e.args.name);
   const list = trace.filter((e) => e.ph === 'X' && e.dur > 300).map((e) => ({ who: names.get(key(e)) ?? '?', key: key(e), at: (e.ts - zero) / 1000 - pressed, ms: e.dur / 1000, name: e.name, args: e.args }));
   const main = list.filter((e) => e.who === 'CrRendererMain').sort((a, b) => b.ms - a.ms), stops = [];
-  for (const e of main) if (stops.length < 4 && !stops.some((s) => e.at < s.at + s.ms && e.at + e.ms > s.at)) stops.push(e);
+  for (const e of main) if (stops.length < most && !stops.some((s) => e.at < s.at + s.ms && e.at + e.ms > s.at)) stops.push(e);
   return stops.sort((a, b) => a.at - b.at).map((s) => {
     const within = (e) => e.at < s.at + s.ms && e.at + e.ms > s.at, own = main.filter((e) => e.key === s.key && within(e) && e.ms > s.ms / 12).sort((a, b) => a.at - b.at || b.ms - a.ms).slice(0, 26);
     const card = {};
@@ -190,7 +190,7 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     cdp.on('Network.requestWillBeSent', (e) => { zero ||= e.timestamp; open.set(e.requestId, { name: e.request.url.split('/').slice(3).join('/').slice(0, 60), from: (e.timestamp - zero) * 1000 }); });
     cdp.on('Network.loadingFinished', (e) => { const r = open.get(e.requestId); done.add(e.requestId); if (r) reqs.push({ ...r, done: (e.timestamp - zero) * 1000, bytes: e.encodedDataLength }); });
     const now = () => page.evaluate(() => performance.now());
-    if (traced && !waits) await browser.startTracing(page, { categories: TRACED });
+    if (traced === true && !waits) await browser.startTracing(page, { categories: TRACED });
     await page.goto(url, { waitUntil: 'commit' });
     await wait(() => {
       const b = document.querySelector('[data-testid="title-start"]'), r = b?.getBoundingClientRect();
@@ -198,17 +198,20 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
     }, 45000);
     const start = await now();
     await delay(waits);
-    if (traced && waits) await browser.startTracing(page, { categories: TRACED });
-    const pressed = await page.evaluate(() => { performance.mark('crafty:pressed'); return performance.now(); });
+    const look = async () => { await browser.startTracing(page, { categories: TRACED }); };
+    if (traced && waits) await look();
+    const pressed = await now();
     await page.touchscreen.tap(...await page.evaluate(() => { const r = document.querySelector('[data-testid="title-start"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
     await wait(() => document.querySelector('canvas') && !document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]'));
     const world = await now();
     shownAt = Date.now();
     if (traced) {
-      if (waits) await delay(3000);
+      if (traced === 'after') await look();
+      const zero = await page.evaluate(() => { performance.mark('crafty:zero'); return performance.now(); });
+      if (waits || traced === 'after') await delay(traced === 'after' ? 12000 : 3000);
       const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
-      const mark = trace.find((e) => e.name === 'crafty:pressed'), from = mark.ts - pressed * 1000;
-      return waits ? whatStopped(trace, from, pressed) : whoWasBusy(trace, from, pressed, world);
+      const mark = trace.find((e) => e.name === 'crafty:zero'), from = mark.ts - zero * 1000;
+      return waits || traced === 'after' ? whatStopped(trace, from, pressed, traced === 'after' ? 9 : 4) : whoWasBusy(trace, from, pressed, world);
     }
     await shoot(page, 'world');
     // A thumb on the stick, ahead, as anyone's is.
@@ -264,6 +267,7 @@ try {
   writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify(results, null, 1));
   // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile.
   if (!process.argv.includes('--untraced')) console.log(`Start pressed at once, looked at thread by thread until the world showed:\n${await visit(server.url, 0, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
+  if (!process.argv.includes('--untraced')) console.log(`Start pressed at once, what stopped the page in the twelve seconds after the world showed:\n${await visit(server.url, 0, undefined, 'after').catch((e) => `    not this time: ${e.message}`)}`);
   if (!process.argv.includes('--untraced')) console.log(`Start pressed after ten seconds, what stopped the page after it:\n${await visit(server.url, 10000, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
 } finally { server.close(); }
 process.exit(bad && !MEASURE ? 1 : 0);
