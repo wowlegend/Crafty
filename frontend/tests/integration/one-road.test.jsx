@@ -53,9 +53,9 @@ describe('the line, the compass and the Journal name the same next thing', () =>
       missionViews: { Objective: MissionObjective, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
     missions.tick();
     const line = render(<ObjectiveLine quests={[]} />).container.textContent, to = followed(S(), S().playerPosition, {});
-    const now = render(<QuestLog quests={[]} onClose={() => {}} />).container.querySelector('[data-now]');
+    const box = render(<QuestLog quests={[]} onClose={() => {}} />).container, now = box.querySelector('[data-now]') ?? box.querySelector('.story-now');
     cleanup();
-    return { line, journal: now?.querySelector('em')?.textContent, row: now?.dataset.step, to };
+    return { line, journal: (now?.querySelector('em') ?? now)?.textContent, row: now?.dataset.step, to };
   };
   const mark = (id) => { const { x, z } = missionRuns()[id].mark(); return { kind: 'mission', x, z }; };
   const HOME = { kind: 'home', x: 0, z: 0 };
@@ -80,6 +80,12 @@ describe('the line, the compass and the Journal name the same next thing', () =>
     expect(says(null, 0, { missions: { bell } })).toEqual(rise);
     expect(says('mirror', 70, { missions: { bell } })).toEqual(rise);
     expect(says(null, 0, { missions: { bell, mend: { ring: { bell: true } } } })).toMatchObject({ line: 'Mend the great ring', journal: 'Mend the great ring', row: 'mirror' });
+  });
+  it('with the last piece won: home, and only then is the ring whole', () => {
+    const all = Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'].map((id) => [id, { done: true }]));
+    expect(says(null, 0, { bossTier: 1, missions: all })).toMatchObject({ line: 'Go home and see the ring rise', journal: 'Go home and see the ring rise' });
+    const ring = Object.fromEntries(Object.keys(all).map((id) => [id, true]));
+    expect(says(null, 0, { bossTier: 1, missions: { ...all, mend: { ring } } }).journal).toMatch(/^The ring is whole/);
   });
   it('with a piece won and the dark at the fire: the fire first, and the ring once it is beaten', () => {
     const night = (siege, more = {}) => { const { line, journal, to } = says(null, 0, { missions: { bell: { done: true } }, isDay: false, siege: { night: 3, bearings: [], ...siege }, ...more }); return [line, journal, to]; };
