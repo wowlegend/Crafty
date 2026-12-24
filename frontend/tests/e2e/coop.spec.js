@@ -310,8 +310,8 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await expect.poll(async () => { for (const h of await hounds(guest)) await guest.evaluate((id) => window.GameMethods.damageMob(id, 60, 'physical', 'player'), h.id); return store(host, (s) => !!s.getState().missions.pup.pack); }, { timeout: 60000 }).toBe(true);
     await expect.poll(() => store(guest, (s) => !!s.getState().missions.pup.pack), { timeout: 15000 }).toBe(true);
 
-    // The giant: the friend wakes it, it rises for both, and both break its crystal.
-    await store(host, (s) => { s.setState({ missions: { ...s.getState().missions, maps: { m1: true, m2: true, m3: true, done: true }, giant: { heard: true, seen: true } } }); });
+    // The giant, last in the story, the dragon being slain: the friend wakes it, it rises for both, and both break its crystal.
+    await store(host, (s) => { s.setState({ missions: { ...s.getState().missions, ...Object.fromEntries(['bell', 'mirror', 'pup', 'tower'].map((id) => [id, { done: true }])), maps: { m1: true, m2: true, m3: true, done: true }, giant: { heard: true, seen: true } } }); });
     const chest = await mission(guest, (m) => { const q = m.bodyWorld(m.chestAt()); return { x: q.x, y: q.y, z: q.z }; }, 'giant');
     await go([[guest, { ...chest, y: chest.y + 0.9 }, 0]]);
     await expect.poll(async () => { await guest.evaluate(() => window.GameMethods.mission.use()); return store(host, (s) => s.getState().giantFight?.act ?? null); }, { timeout: 60000 }).not.toBe(null);

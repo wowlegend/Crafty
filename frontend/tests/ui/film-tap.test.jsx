@@ -30,6 +30,17 @@ function tap(el) {
   act(() => { fireEvent.pointerUp(on, { pointerId: 1 }); fireEvent.touchEnd(on, { changedTouches: [finger], touches: [] }); });
 }
 
+it('puts every button away while a film shows, and brings each back after it', () => {
+  const at = { x: 0, y: 0, z: 0 }, live = () => [...document.querySelectorAll('[data-touch-btn]')].filter((b) => getComputedStyle(b).pointerEvents !== 'none').map((b) => b.dataset.testid);
+  render(<div data-app><canvas /><TouchControls /><Shot /></div>);
+  const before = live();
+  expect(before).toEqual(expect.arrayContaining(['touch-jump', 'touch-dodge', 'touch-action', 'touch-use', 'touch-bag', 'touch-pause', 'touch-view']));
+  act(() => { useGameStore.setState({ missionShot: { at: 0, cuts: [{ from: at, look: at, ms: 9000 }] } }); });
+  expect(live()).toEqual([]);
+  act(() => { useGameStore.setState({ missionShot: null }); });
+  expect(live()).toEqual(before);
+});
+
 it.each([
   ['touch-bag', () => useGameStore.getState().showInventory],
   ['touch-pause', () => !getInput().active],

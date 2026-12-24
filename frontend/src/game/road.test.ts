@@ -16,6 +16,7 @@ it('there is one thing to do from the first fight to the giant, and each piece w
   const five = PIECES.slice(0, 5);
   expect(at(3, done(...five))).toBe('home');
   expect(at(3, { ...done(...five), mend: ring(...five) })).toBe('dragon');
+  expect(at(3, { ...done(...PIECES), mend: ring(...PIECES) }), 'a giant beaten before the dragon ends no story').toBe('dragon');
   const slain = { bossTier: 1 };
   expect(at(3, { ...done(...five), mend: ring(...five), giant: { heard: true } }, slain)).toBe('giant');
   expect(at(3, { ...done(...PIECES), mend: ring(...PIECES) }, slain)).toBe('free');

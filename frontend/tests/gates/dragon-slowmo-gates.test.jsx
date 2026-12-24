@@ -120,7 +120,7 @@ describe('the kill', () => {
     }
     expect(died, 'the slain dragon was taken away before its death had played').toBeGreaterThan(DRAGON_CLIP_S.death * 1000);
     expect(gone, 'the slain dragon was never taken away').toBe(true);
-    expect(useGameStore.getState().missionCard?.id, 'the first kill was never told').toBe('mission.dragon.fellFirst');
+    expect(useGameStore.getState().missionCard?.id, 'the first kill was never told').toBe('mission.dragon.fellEarly');
     expect(dragonMounted(useGameStore.getState())).toBe(false);
   });
 
@@ -130,7 +130,7 @@ describe('the kill', () => {
     expect(useGameStore.getState()).toMatchObject({ dragonDying: true, missionCard: null });
     tickWorldClock(performance.now());
     act(() => { vi.advanceTimersByTime(100); });
-    expect(useGameStore.getState()).toMatchObject({ dragonDying: false, missionCard: { id: 'mission.dragon.fellFirst' } });
+    expect(useGameStore.getState()).toMatchObject({ dragonDying: false, missionCard: { id: 'mission.dragon.fellEarly' } });
   });
 
   it('a hit that costs the dragon health stamps its flinch clock on the shared record', () => {

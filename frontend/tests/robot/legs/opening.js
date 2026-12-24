@@ -17,9 +17,9 @@ export const title = {
     await p.until(() => S().gameStarted && body(), 5, 'the game to begin');
     if (S().hearthLit === false) { // a new player is told where they are first (night/opening.ts)
       // Its hours pass faster than the network's: what the film needs may still be on its way when the game goes on without it.
-      await p.until(() => S().missionShot || S().coach, 30, 'the opening film, or the game without it');
-      if (S().missionShot) await p.until(() => !S().missionShot, 20, 'the end of the opening film');
-      else p.log('the opening film was not ready in time');
+      const seen = p.tally.films;
+      await p.until(() => S().opened, 50, 'the opening film, or the game without it');
+      if (p.tally.films === seen) p.log('the opening film was not ready in time');
     }
     await p.show('stat-health');
     await p.show('hud-compass');
