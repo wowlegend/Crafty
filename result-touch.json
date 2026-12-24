@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1145,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.237,
+   "real": 20.872199999999996,
+   "did": {
+    "steps": 189,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 31.944,
+   "real": 12.507400000000024,
+   "did": {
+    "steps": 968,
+    "swings": 24,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 146
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 347,
+    "buttons": 22,
+    "panels": "Inventory",
+    "falls": 1
+   },
+   "game": 228.65699999999998,
+   "real": 58.361300000000014,
+   "did": {
+    "steps": 6929,
+    "falls": 1,
+    "metres": 1325
+   },
+   "said": [
+    "66s presses anything at bell",
+    "180s fell: {\"at\":[124.2,46.4,13.6],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":61,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.dig\",\"local\":[-43.4,15.5,14.8],\"record\":{\"tide\":2,\"heard\":false,\"seen\":false,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[\"spider 5.6 m\",\"skeleton 9.1 m\",\"skeleton 10.8 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.848,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

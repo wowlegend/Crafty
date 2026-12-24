@@ -1,0 +1,9 @@
+ok   title (6 s played in 21 s) {} {"steps":189,"films":1}
+ok   first fight (32 s played in 13 s) {"weapon":"Bramble Blade","dug":0} {"steps":968,"swings":24,"casts":9,"dodges":4,"roars":1,"jumps":2,"metres":146}
+  ... anything goes, 45 s: 6861 steps, {"at":[-45.1,45.3,35.1],"health":"214/220","alive":true,"level":3,"coins":65,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (229 s played in 58 s) {"where":"bell","acts":347,"buttons":22,"panels":"Inventory","falls":1} {"steps":6929,"falls":1,"metres":1325}
+       66s presses anything at bell
+       180s fell: {"at":[124.2,46.4,13.6],"health":"0/220","alive":false,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-43.4,15.5,14.8],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["spider 5.6 m","skeleton 9.1 m","skeleton 10.8 m"],"panel":[]}
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1145): 4 of 4 legs, 5 min of play in 1.7 min
