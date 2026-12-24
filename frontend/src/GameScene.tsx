@@ -8,6 +8,7 @@ import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
 import { LightningDriver } from './render/LightningDriver.ts';
 import { Physics } from '@react-three/rapier';
+import './game/goneBodies.ts'; // before the first body is made
 import { filmCovers, isRecorded, useRecorded } from './night/recorded/recorded.ts';
 import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
