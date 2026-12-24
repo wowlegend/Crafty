@@ -137,6 +137,21 @@ describe('the action button is press-and-hold: the light swing at the press, the
   });
   const action = () => screen.getByTestId('touch-action');
 
+  it('a thumb that is down on it aims by sliding, and one that only trembles does not', () => {
+    const rotation = { x: 0, y: 0 };
+    useGameStore.setState({ gameCamera: { rotation }, lookSensitivity: 1 });
+    render(<TouchControls />);
+    const at = (x, y, id = 7) => ({ pointerId: id, clientX: x, clientY: y, buttons: 1 });
+    fireEvent.pointerDown(action(), at(600, 300));
+    fireEvent.pointerMove(action(), at(607, 303));
+    expect(rotation).toEqual({ x: 0, y: 0 });
+    fireEvent.pointerMove(action(), at(620, 300));
+    fireEvent.pointerMove(action(), at(720, 300));
+    expect([rotation.x, rotation.y]).toEqual([0, expect.closeTo(-0.2)]);
+    expect(calls, 'and the hold went on').toEqual([['press', 0, 'touch']]);
+    useGameStore.setState({ gameCamera: null });
+  });
+
   it('the press calls pressPrimary(0, "touch") AT ONCE — the light swing is never delayed to the release', () => {
     render(<TouchControls />);
     fireEvent.pointerDown(action(), { pointerId: 3 });

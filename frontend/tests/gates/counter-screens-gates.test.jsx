@@ -133,6 +133,13 @@ describe('renaming a world', () => {
     expect([readWorld('w1').name, useGameStore.getState().continueWorld]).toEqual(['Emberfall', { id: 'w1', name: 'Emberfall', level: 7, savedAt: null }]);
     useGameStore.setState({ continueWorld: null });
   });
+  it('a world is named without a letter typed, as a controller has to: the line begins with a name, and the die has another', () => {
+    render(<WorldManager onClose={NOOP} />);
+    fireEvent.click(screen.getByTestId('world-create-new'));
+    const name = () => screen.getByTestId('world-name-field').value, first = name();
+    fireEvent.click(screen.getByTestId('world-name-another'));
+    expect([first.length > 3, name().length > 3, name() !== first, screen.getByTestId('world-name-done').disabled]).toEqual([true, true, true, false]);
+  });
 });
 
 describe('the Worlds page', () => {

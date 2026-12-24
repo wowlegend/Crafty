@@ -35,6 +35,11 @@ export const DENIED = {
   // In another's world: the village of one open to strangers, and what its leader put back (net/worldSync.ts).
   village: 'deny.village',
   'went-back': 'deny.wentBack',
+  // V in a body, or with something in hand, that is seen one way only (fight/viewPick.ts).
+  'view-shut': 'deny.viewShut',
+  // The potion's key (player/useUp.ts): nothing that a potion would mend, and none in the bag.
+  full: 'deny.alreadyFull',
+  'no-potion': 'deny.noPotion',
   // The talk verb (input/talk.ts) with no villager and no chest in reach.
   'no-talk': 'deny.noTalk',
 } as const;

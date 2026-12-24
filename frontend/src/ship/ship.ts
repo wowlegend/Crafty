@@ -279,8 +279,10 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     if (hers) come({ x: _d.x, y: Math.max(_d.y, floorAt(_d.x, _d.z, DECK.quarter + 1)), z: _d.z }, body);
   }
 
-  // Anything that has put the player elsewhere has taken them off her: a rise from the dead, a load, a fall out of the world.
-  if (rider.on && (!body || !ready || s.isAlive === false || s.resumeSpawn || far(body.translation(), rider.put))) getOff();
+  // Anything that has put the player elsewhere has taken them off her: a rise from the dead, a load, a fall out of the world. One who fell on her
+  // deck lies there while she sails on.
+  if (s.isAlive === false) leaveWheel();
+  if (rider.on && (!body || !ready || s.resumeSpawn || far(body.translation(), rider.put))) getOff();
 
   let keys: HelmKeys | null = null;
   if (rider.steering) {

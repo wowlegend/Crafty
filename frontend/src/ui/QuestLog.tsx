@@ -13,7 +13,8 @@ import { missionRuns } from '../missions/live.ts';
 import { worldHears } from '../net/role.ts';
 import { questRewards } from '../game/questRewards.ts';
 import { getItemRarity } from '../data/items.ts';
-import { Coin, Icon } from './primitives/index.ts';
+import { Button, Coin, Icon } from './primitives/index.ts';
+import { applyPanelWrites, panelWrites } from './panelGroups.ts';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 import { itemName } from './menu/names.ts';
 import { ItemIcon } from './panels/itemUi.tsx';
@@ -57,6 +58,7 @@ function Path() {
         ))}
       </ol>
       {!at && (goal === 'free' || now) && <p className="story-now">{t(goal === 'free' ? 'path.end' : now!)}</p>}
+      {game.missions?.maps?.seen && <Button variant="secondary" data-testid="quest-sea-map" onClick={() => applyPanelWrites(panelWrites('showSeaMap'), useGameStore.getState())}><Icon name="map" size={22} />{t('maps.chart.title')}</Button>}
     </section>
   );
 }

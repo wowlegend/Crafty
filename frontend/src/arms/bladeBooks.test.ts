@@ -21,7 +21,7 @@ import { damageBy } from './bladeBooks.ts';
 const body = { current: { translation: () => ({ x: 0, y: 1, z: 0 }) } };
 const books = damageBy(body as never, (_d: unknown, r: number) => r);
 const way = { x: 0, y: 0, z: -1 };
-const heavy = { clip: 'charged', live: [[100, 200]], edge: [0, 1], path: [[0, 0, 1, 0, 1, 0, 0], [300, 0, 1, 0, -1, 0, 0]], blow: { least: 'stagger', damage: 2, dir: way } } as unknown as Move;
+const heavy = { clip: 'charged', held: 1, live: [[100, 200]], edge: [0, 1], path: [[0, 0, 1, 0, 1, 0, 0], [300, 0, 1, 0, -1, 0, 0]], blow: { least: 'stagger', damage: 2, dir: way } } as unknown as Move;
 const light = { clip: 'light1', live: [[100, 200]], edge: [0, 1], path: [[0, 0, 1, 0, 1, 0, 0], [300, 0, 1, 0, -1, 0, 0]], blow: { damage: 1, dir: way } } as unknown as Move;
 let calls: string[] = [];
 let id = 0;

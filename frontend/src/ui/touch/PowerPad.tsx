@@ -9,13 +9,13 @@ import { useT } from '../../i18n/i18n.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { getInput } from '../../input/inputState.ts';
-import { applyLook } from '../../input/touchMath.ts';
 import { castOf } from '../../powers/elements.ts';
 import { useHudMode } from '../hudLayout.ts';
 import { Icon } from '../primitives/index.ts';
 import { ELEMENTS, ELEMENT_LOOK, type ElementId } from '../powers/roster.ts';
 import { THUMB_CLUSTER } from '../thumbCluster.js';
 import { FANS, REST_PX, petalAt, reaching } from './fightPad.ts';
+import { turnBy } from './slideLook.ts';
 
 /** A thumb already on its way to another element by now has not asked for this one. */
 const PICK_MS = 90;
@@ -93,8 +93,7 @@ export function PowerPad({ live }: { live: boolean }) {
       }
       return;
     }
-    const { gameCamera, lookSensitivity } = useGameStore.getState(), turn = gameCamera?.rotation;
-    if (turn) { const { yaw, pitch } = applyLook(turn.y, turn.x, dx, dy, lookSensitivity ?? 1); turn.y = yaw; turn.x = pitch; }
+    turnBy(dx, dy);
   };
   const end = (e: PointerEvent) => {
     const p = press.current;

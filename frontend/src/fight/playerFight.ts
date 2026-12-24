@@ -2,6 +2,7 @@
 // the blows either side lands (ourBlows.ts, theirBlows.ts), put together and stepped. The controller (player/stride.ts) steps it once a frame
 // and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
 import { fightLine } from '../audio/fightLine.ts';
+import { reshaped } from '../powers/form.ts';
 import type { Vec3 } from './types.ts';
 import { SHOULDER_M } from './contact.ts';
 import { Edge } from './edge.ts';
@@ -11,11 +12,12 @@ import { Hand } from './hand.ts';
 import { Hero } from './hero.ts';
 import { fightHurts } from './hurts.ts';
 import { OurBlows } from './ourBlows.ts';
+import { heldBack } from './shoulders.ts';
 import { TheirBlows } from './theirBlows.ts';
 
 /** How far off anyone is fought; and how far what runs on past the blade is followed. */
 const REACH_M = 7.5, RUNS_M = 14;
-/** Faster ahead than this is a run: near a foe the hero goes no faster than 6.5. */
+/** Faster than this is a run: near a foe the hero goes no faster than 6.5. */
 const RUNS_MPS = 4.6;
 /** A dodge's own length is the game's (game/dodge.js); its clip is played to match. */
 const DODGE_MS = 400;
@@ -27,6 +29,7 @@ export class PlayerFight extends Hero {
   readonly hand = new Hand(this, this.foes, this.edge);
   readonly theirs = new TheirBlows(this, this.foes, this.hand);
   private readonly out = { x: 0, z: 0, walk: 1, yaw: 0 };
+  private readonly held = { x: 0, z: 0 };
   /** The stage of a held blow that the view was told of last. */
   private reached = 0;
 
@@ -72,7 +75,8 @@ export class PlayerFight extends Hero {
     this.pitch = pitch; this.look = yaw;
     me.poise = Math.max(0, me.poise - dt * 18);
     this.airborne = this.grounded ? 0 : this.airborne + dt;
-    this.ran = vx * Math.sin(yaw) + vz * Math.cos(yaw) > RUNS_MPS && this.grounded ? this.ran + dt : Math.max(0, this.ran - dt * 3);
+    // Seen from behind the body turns the way it runs, whichever that is; through its own eyes it runs only ahead.
+    this.ran = (this.behind ? Math.hypot(vx, vz) : vx * Math.sin(yaw) + vz * Math.cos(yaw)) > RUNS_MPS && this.grounded ? this.ran + dt : Math.max(0, this.ran - dt * 3);
     me.x = at.x; me.y = at.y; me.z = at.z;
     me.tilt = this.tilt(at, pitch);
     out.x = out.z = 0; out.walk = 1; out.yaw = 0;
@@ -81,7 +85,9 @@ export class PlayerFight extends Hero {
     this.hand.step(kit);
     // While a blow is on its way the body turns to whom it is for, a little: the eye stays the player's. A guard turns to whoever strikes next.
     this.going = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : null;
-    const t = this.guardHeld && foes.comer() || foes.target, faced = this.behind && t && Math.hypot(t.x - at.x, t.z - at.z) < 5 ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
+    // With nobody near, to who shoots.
+    const near = this.guardHeld && foes.comer() || foes.target, t = near && Math.hypot(near.x - at.x, near.z - at.z) < 5 ? near : this.behind && this.guardHeld ? foes.shooter()?.position : null;
+    const faced = this.behind && t ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
     if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
     const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
     me.vx = vx * c - vz * s; me.vz = vx * s + vz * c;
@@ -108,6 +114,14 @@ export class PlayerFight extends Hero {
     for (const { f, e } of foes.all.values()) foes.spend(e, f);
     this.wears = me.guard.up && !m ? 'guard' : null;
     return out;
+  }
+
+  /** What the monsters who stand in the way take from a walk of (vx, vz). A giant wades through them, and a blow carries its owner where it goes. */
+  heldBy(vx: number, vz: number) {
+    const { me, held } = this, m = me.move;
+    held.x = held.z = 0;
+    if (!reshaped() && !(m?.live.length && me.ms < m.out)) heldBack(me, vx, vz, this.foes.solid, held);
+    return held;
   }
 
   /** How far a swing leans up or down: to the middle of whom it is for (a low one from where the lunge ends), else a good part of where the eye looks. */

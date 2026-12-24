@@ -96,12 +96,16 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.doing = f.swimming ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
   if (!fights) return;
   playerFight.hand.charge(live && isHeavyHeld() && performance.now() - p.lastAttackTime > 240);
-  if (!live) playerFight.hand.forget();
+  if (live) playerFight.resumes(); else playerFight.hand.forget();
   const cap = f.body.collider(0), soles = at.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
   if (live && dt > 0) camera.rotation.y += p.follow.step(camera.rotation, playerFight.foes.opponent(), padHeld() !== null || byFinger(), dt);
   const step = playerFight.step(isWorldPaused() ? 0 : dt, { x: at.x, y: soles, z: at.z }, camera.rotation.y + Math.PI, camera.rotation.x, f.vx, f.vz,
     dt > 0 ? f.bodyDt / dt : 1); // what freezes the world, the dragon struck, holds the swing with it
-  if (!p.dodge.isActive) { f.vx *= step.walk; f.vz *= step.walk; }
+  if (!p.dodge.isActive) {
+    f.vx *= step.walk; f.vz *= step.walk;
+    const { x, z } = playerFight.heldBy(f.vx, f.vz); // a roll goes through them
+    f.vx += x; f.vz += z;
+  }
   if (dt > 0) { f.vx += step.x / dt; f.vz += step.z / dt; }
 }
 

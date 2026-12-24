@@ -5,7 +5,7 @@ import { aheadOnScreen } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { COYOTE_TIME, JUMP_BUFFER, bufferOk, coyoteOk } from '../game/gameFeel.ts';
 import { HAUL_OUT_RAD, HAUL_OUT_S, MAX_SLOPE_CLIMB_RAD, groundUnder } from '../game/grounding.ts';
-import { GLUE_VELOCITY, VAULT_VELOCITY, applyGravity, jumpVelocity } from '../game/locomotion.ts';
+import { GLUE_VELOCITY, VAULT_VELOCITY, applyGravity, jumpVelocity, moveVector } from '../game/locomotion.ts';
 import { noteRide, stepCarriers } from '../game/movingGround.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { divesNow, isDiving, isSwimming, openWaterVelocity, swimVelocity } from '../game/swim.ts';
@@ -87,13 +87,16 @@ export function stepWater(p: Self, f: Frame) {
   p.haulUntil = now + HAUL_OUT_S;
 }
 
-/** In the air and going ahead at a ledge, chest against it and nothing before the head: up and over. Every form does it alike. */
+/** In the air and going at a ledge, whichever way that is on the screen, chest against it and nothing before the head: up and over. Every form
+ *  does it alike. Under the kite and on the hook the way is the look's. */
 export function climbLedge(p: Self, f: Frame) {
   const { at, body } = f;
-  if (f.grounded || f.aboard || !f.live || !f.input.moveF || p.velocityY > 2.0 || !p.controller) return;
+  if (f.grounded || f.aboard || !f.live || p.velocityY > 2.0 || !p.controller) return;
   const way = new THREE.Vector3();
   aheadOnScreen(p.camera.getWorldDirection(way));
-  way.setY(0).normalize();
+  const goes = p.travel.mode ? { x: way.x, z: way.z, moving: f.input.moveF } : moveVector(way.x, way.z, f.input);
+  if (!goes.moving) return;
+  way.set(goes.x, 0, goes.z).normalize();
   const meets = (up: number, far: number) => p.world.castRay(new p.rapier.Ray({ x: at.x, y: at.y + up, z: at.z }, { x: way.x, y: 0, z: way.z }), far, true,
     p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, p.others); // what moves by itself is no ledge
   if (!meets(-0.2, 0.8) || meets(0.8, 1.0)) return;

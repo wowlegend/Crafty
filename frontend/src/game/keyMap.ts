@@ -21,6 +21,8 @@ export interface KeyRow {
   readonly code?: string;
   readonly label: string;
   readonly labelKey: Line;
+  /** The line where a controller does it, if it does it another way. */
+  readonly padKey?: Line;
   readonly group: KeyGroup;
   readonly power?: 'glider' | 'hook' | 'map';
   readonly verb?: AspectVerb;
@@ -37,10 +39,11 @@ export const KEY_MAP: readonly KeyRow[] = [
   // --- Combat ---
   { key: 'LMB',   label: 'Attack (hold: heavy) / mine', labelKey: 'controls.attack', group: 'Combat' },
   { key: 'RMB',   label: 'Cast / place / interact',  labelKey: 'controls.use',    group: 'Combat' },
-  { key: 'C',     code: 'KeyC', label: 'Hold with RMB: place at a chest or a mob', labelKey: 'controls.forcePlace', group: 'Combat' },
+  { key: 'C',     code: 'KeyC', label: 'Hold with RMB: place at a chest or a mob', labelKey: 'controls.forcePlace', padKey: 'controls.forcePlace.pad', group: 'Combat' },
   { key: 'E',     code: 'KeyE', label: 'Guard, held; raised just in time: parry', labelKey: 'controls.guard', group: 'Combat' },
   { key: 'V',     code: 'KeyV', label: 'Look from behind the hero, or through their eyes', labelKey: 'controls.view', group: 'Combat' },
   { key: 'T',     code: 'KeyT', label: 'Melee (hold: heavy)', labelKey: 'controls.melee', group: 'Combat' },
+  { key: 'Z',     code: 'KeyZ', label: 'Drink the potion you need', labelKey: 'controls.drink', group: 'Combat' },
   { key: 'Wheel', label: 'Cycle block',             labelKey: 'controls.wheel',  group: 'Combat', panelHide: true },
   // --- Powers (powers/) ---
   { key: '1–4', label: 'Fire, frost, storm, void (hold: the great one)', labelKey: 'controls.elements', group: 'Aspects' },

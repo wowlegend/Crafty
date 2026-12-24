@@ -1,7 +1,6 @@
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { atTheEar } from '../../audio/atTheEar.ts';
-import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
@@ -15,7 +14,8 @@ import { QUICK_SHARE, castOf } from '../../powers/elements.ts';
 import { spellLabelKey } from '../../input/spellPicker.js';
 import { CRATE } from '../../game/crates.ts';
 import { idForBlock } from '../../world/blockIds.ts';
-import { isConsumable, consumeEffect } from '../../game/consumables.ts';
+import { consumeEffect, isConsumable } from '../../game/consumables.ts';
+import { useUp, wasted } from '../../player/useUp.ts';
 import type { GameState, Slot as WornSlot } from '../../store/gameState.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { MenuPage, Heading } from './MenuPage.jsx';
@@ -33,26 +33,6 @@ interface Act { label: string; run: () => void; off?: boolean }
 const shelfOf = (name: string): Shelf => (getItemSlot(name) ? 'gear' : name === CRATE ? 'use' : isConsumable(name) ? 'use' : idForBlock(name) !== null ? 'block' : 'part');
 const SHELVES = ['gear', 'use', 'part', 'block'] as const;
 type Shelf = (typeof SHELVES)[number];
-
-/** A potion whose every effect the cap would clamp away now: it is kept, not spent for nothing. */
-const wasted = (item: string) => {
-  const fx = consumeEffect(item);
-  const s = useGameStore.getState();
-  return !!fx && !fx.xp && (!fx.heal || s.playerHealth >= s.maxHealth) && (!fx.mana || s.mana >= s.maxMana);
-};
-
-/** Drink, eat or cash in one of `item`, and hear it: a draught, a blue one lighter than a red; what a star or a gem holds let go. */
-function consume(item: BagKey) {
-  const fx = consumeEffect(item);
-  if (!fx) return;
-  if (wasted(item)) { atTheEar('uiClose', 0.8); return; }
-  const s = useGameStore.getState();
-  if (fx.heal) s.healPlayer?.(fx.heal);
-  if (fx.mana) s.restoreMana?.(fx.mana);
-  if (fx.xp) GameMethods.grantXP?.(fx.xp, item);
-  s.removeFromInventory(item, 1);
-  if (fx.xp) atTheEar('rareDrop', 1.3); else atTheEar('drink', fx.mana ? 1.14 : 1);
-}
 
 const openCrates = () => { const s = useGameStore.getState(); s.setShowInventory(false); s.setShowCrates(true); };
 
@@ -101,7 +81,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
     const slot = getItemSlot(name);
     if (slot) return { label: t('gear.wear'), run: () => { useGameStore.getState().equipItem?.(slot, name as ItemName); atTheEar('grab'); } };
     // The refusal is the button's own words: a notice would wait under the menu until it closed.
-    if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => consume(name), off: wasted(name) };
+    if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => { if (!useUp(name)) atTheEar('uiClose', 0.8); }, off: wasted(name) };
     if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name as BlockKey) };
     return null;
   };
@@ -121,7 +101,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const shown = look && (worn(look) || blocks[look]) ? look : null;
   const act = shown && (worn(shown) && !(blocks[shown] && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)!), off: true } : actOn(shown));
   // A crown can be worn or cashed in: the card offers the second as well, and says that the crown goes.
-  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.giveUp', { n: consumeEffect(shown)?.xp ?? 0 }), run: () => consume(shown) } : null;
+  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.giveUp', { n: consumeEffect(shown)?.xp ?? 0 }), run: () => { useUp(shown); } } : null;
 
   return (
     <MenuPage testId="inventory-modal" label={t('ui.inventory')} onClose={onClose}>

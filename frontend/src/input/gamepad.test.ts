@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // A controller plays by the same presses the keys and the mouse send, and walks a menu by where things lie.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
 import { getInput, resetInput, setActive, setStick } from './inputState.ts';
@@ -19,7 +20,7 @@ beforeEach(() => {
   setActive(true);
   read();
 });
-afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); useGameStore.setState({ missionShot: null }); padPlay.look = padPlay.heavy = padPlay.fight = null; document.body.innerHTML = ''; });
+afterEach(() => { for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup']) window.removeEventListener(t, hear); reader.letGo(); resetInput(); setPadHeld(null); useGameStore.setState({ missionShot: null }); padPlay.look = padPlay.heavy = padPlay.fight = null; delete GameMethods.fishing; document.body.innerHTML = ''; });
 
 describe('in play', () => {
   it('a button is its key, for as long as it is held', () => {
@@ -42,10 +43,17 @@ describe('in play', () => {
     read([B.west]); read([B.west], undefined, 300); read();
     expect(heard()).toBe('+KeyX -KeyX');
   });
+  it('with a line in the water X is the reel for as long as it is held', () => {
+    GameMethods.fishing = { out: () => true } as unknown as typeof GameMethods.fishing;
+    read([B.west]); read([B.west], undefined, 900);
+    expect(heard()).toBe('+KeyG');
+    read();
+    expect(heard()).toBe('-KeyG');
+  });
   it('every hint of a key names the buttons that send it', () => {
-    padPlay.fight = { ready: true, foes: { target: { x: 1, z: 0 } }, me: { x: 0, z: 0 } } as unknown as typeof padPlay.fight; // near a foe the left bumper guards
+    padPlay.fight = { ready: true, foes: { threatens: () => true } } as unknown as typeof padPlay.fight; // near a foe the left bumper guards
     const SENDS: Record<string, string> = { Space: 'Space', Shift: 'ShiftLeft', Tab: 'Tab', LMB: 'mouse0', RMB: 'mouse2' };
-    for (const key of ['Space', 'Shift', 'G', 'X', 'Q', 'LMB', 'E', 'RMB', 'T', 'F', '1', '2', '3', '4', 'R', 'Tab', 'V', 'O', 'Y', 'N']) {
+    for (const key of ['Space', 'Shift', 'G', 'X', 'Q', 'LMB', 'E', 'RMB', 'T', 'F', '1', '2', '3', '4', 'R', 'Tab', 'V', 'O', 'Y', 'N', 'Z', 'M', 'C']) {
       if (key === 'RMB') padPlay.fight = null;
       const held = padForKey(key)!.filter((b) => b !== '+').map((b) => B[b as keyof typeof B]);
       const press = (ms: number) => { held.forEach((_, i) => read(held.slice(0, i + 1))); read(held, undefined, ms); read(); };
@@ -81,6 +89,16 @@ describe('in play', () => {
       expect(heard(), `button ${button}, the film over`).toBe('');
     }
   });
+  it('a guard held through a film is up again after it', () => {
+    padPlay.fight = { ready: true, foes: { threatens: () => true } } as unknown as typeof padPlay.fight;
+    read([B.l1]);
+    setActive(false); read([B.l1]);
+    expect(heard()).toBe('+KeyE -KeyE');
+    setActive(true); read([B.l1]); read([B.l1]);
+    expect(heard()).toBe('+KeyE');
+    read();
+    expect(heard()).toBe('-KeyE');
+  });
   it('lets everything go when a panel comes up, and what is still held then does nothing there', () => {
     document.body.innerHTML = '<button>x</button>';
     read([B.r1, B.south]); heard();
@@ -100,6 +118,16 @@ describe('a menu', () => {
     expect([from(0, 'right'), from(0, 'down'), from(3, 'left'), from(3, 'up'), from(3, 'down'), from(0, 'left')]).toEqual([1, 2, 2, 1, 4, -1]);
   });
   it('B goes back', () => { setActive(false); read(); setPadHeld('xbox'); read([B.east]); expect(heard()).toBe('+Escape -Escape'); });
+  it('stays by the button that went away under it: the last of a pile sold, the next one is in hand', () => {
+    document.body.innerHTML = '<div role="dialog"><button id="close"></button><button id="sold"></button><button id="next"></button></div>';
+    const buttons = [...document.querySelectorAll('button')];
+    buttons.forEach((el, i) => { el.getBoundingClientRect = () => at_(0, i * 100 - (i > 1 ? 60 : 0)).r; });
+    document.elementFromPoint = (_, y) => buttons.find((el) => { const r = el.getBoundingClientRect(); return el.isConnected && y >= r.top && y <= r.bottom; }) ?? null;
+    setActive(false); setPadHeld('xbox');
+    buttons[1].focus(); read();
+    buttons[1].remove(); read();
+    expect(document.activeElement?.id).toBe('next');
+  });
 });
 
 it('a stick is still in its middle and whole at its end', () => {

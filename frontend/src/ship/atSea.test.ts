@@ -5,7 +5,7 @@ import { GameMethods } from '../GameMethods';
 import { setActive, setIntent } from '../input/inputState.ts';
 import { buildSaveData } from '../game/saveSchema.ts';
 import { shipDoor } from './ship.ts';
-import { DECK, MAST } from './shipShape.ts';
+import { DECK, HELM, MAST } from './shipShape.ts';
 import { NEST } from './deck.ts';
 import { travelPose } from '../travel/travel.ts';
 import { buildsInWater } from './builds.ts';
@@ -169,4 +169,28 @@ it('a wall that players built in the water stops her, a bridge over her sailors\
   blocks = new Map([[`5_${SEA_LEVEL - 1}_5`, 0], [`5_${SEA_LEVEL - 2}_5`, 0], [`5_${SEA_LEVEL - 4}_5`, 0]]);
   expect([ground(5.5, 5.5, shoal), ground(5.5, 5.5, { ...shoal, isWater: false }), ground(6.5, 5.5, shoal)]).toEqual([SEA_LEVEL - 2, SEA_LEVEL - 0.6, SEA_LEVEL - 0.6]);
   clock.mockRestore();
+});
+
+it('who falls on her deck under way lies there while she sails on, and is off her once they rise', () => {
+  shipDoor.moor({ ...shipDoor.hull() });
+  frame();
+  const helm = shipDoor.onShip({ ...HELM, y: DECK.quarter }, new THREE.Vector3());
+  Object.assign(at, { x: helm.x, y: helm.y + 0.9, z: helm.z });
+  useGameStore.setState({ worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+  setIntent('moveF', false);
+  frame(); frame();
+  expect(shipDoor.aboard(), 'SETUP: nobody is aboard').toBe(true);
+  expect(shipDoor.use(), 'SETUP: nobody has the wheel').toBe(true);
+  setIntent('moveF', true);
+  for (let i = 0; i < 90; i++) frame();
+  expect(shipDoor.headway(), 'SETUP: she never sailed').toBeGreaterThan(8);
+  useGameStore.setState({ isAlive: false });
+  for (let i = 0; i < 40; i++) frame();
+  expect([shipDoor.steering(), shipDoor.aboard()]).toEqual([false, true]);
+  expect(Math.hypot(at.x - shipDoor.hull().x, at.z - shipDoor.hull().z)).toBeLessThan(9);
+  setIntent('moveF', false);
+  Object.assign(at, { x: 0, y: 90, z: 0 });
+  useGameStore.setState({ isAlive: true });
+  frame();
+  expect(shipDoor.aboard()).toBe(false);
 });

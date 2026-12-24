@@ -1,6 +1,7 @@
 // gamepad.ts: a controller plays the whole game. In play a button does what its key or its side of the mouse does (input/pad.ts says which),
 // by the very events those send, so nothing downstream knows the difference; the sticks walk and look by themselves. In a menu the
 // D-pad and the left stick move from control to control, A presses, B goes back. It is asked once a frame, and only once one is plugged in.
+import { GameMethods } from '../GameMethods.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { playerFight } from '../fight/playerFight.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -18,7 +19,7 @@ const COUNT = 16;
 export const padPlay: {
   look: ((px: number, py: number) => void) | null;
   heavy: ((at: number) => void) | null;
-  fight: Pick<typeof playerFight, 'ready' | 'foes' | 'me'> | null;
+  fight: Pick<typeof playerFight, 'ready' | 'foes'> | null;
   /** Tiles are up over the play (the friends' greetings), and this puts them away: till then the D-pad goes over them, south takes one and east
    *  is this. The sticks and the rest are still the fight's. */
   tiles: (() => void) | null;
@@ -29,9 +30,9 @@ export const padPlay: {
 /** Pressed on its own, held as long as the button is. */
 const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
 const WAYS: Readonly<Record<number, Way>> = { [B.up]: 'up', [B.down]: 'down', [B.left]: 'left', [B.right]: 'right' };
-/** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose. */
-const ELEMENT: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4' };
-const TAP_MS = 230, GUARD_M = 7.5;
+/** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose; up is a potion and down the treasure map. */
+const SECOND: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4', [B.up]: 'KeyZ', [B.down]: 'KeyM' };
+const TAP_MS = 230;
 /** How fast a stick held right over turns the view, pixels of a mouse a second; and how much more once it has been held there a while. */
 const TURN = 1700, TILT = 1050, SPIN = 0.45, SPIN_S = 0.45;
 const REPEAT_FIRST_MS = 380, REPEAT_MS = 120;
@@ -60,12 +61,16 @@ export class PadReader {
   private playing = false;
   private since: number[] = Array<number>(COUNT).fill(0);
   private cast = false;
+  /** The left bumper that is down raised the guard. */
+  private guards = false;
   /** Its own stick walks: only then is the walk this reader's, or one lying on the table would hold a thumb's still. */
   private walks = false;
   private bound = false;
   private full = 0;
   private stepAt = 0;
   private stepWay = '';
+  /** The control the ring was on last, the page it is on and where it lay: what is worn, sold or used up takes its button with it. */
+  private ring: { el: HTMLElement; page: Element | null; at: DOMRect } | null = null;
 
   /** One frame. `at` ms, `dt` seconds. */
   read(pad: Pick<Gamepad, 'buttons' | 'axes' | 'id'>, at: number, dt: number, state: Partial<GameState>) {
@@ -73,12 +78,12 @@ export class PadReader {
     const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes, walk = eased(lx, ly, 0.16, 1), look = eased(rx, ry, 0.12, 1.8);
     if (now.some((on, i) => on && !this.down[i]) || walk.far > 0.3 || look.far > 0.3) setPadHeld(makerOf(pad.id));
     const live = isInputLive(state, getInput().active);
-    if (live !== this.playing) { this.letGo(); this.playing = live; now.forEach((on, i) => { if (on && this.down[i]) this.stale.add(i); }); }
+    if (live !== this.playing) { this.letGo(); this.playing = live; now.forEach((on, i) => { if (on && this.down[i]) this.stale.add(i); }); if (live && this.guards && now[B.l1]) { this.stale.delete(B.l1); this.hold(B.l1, 'KeyE'); } } // a film is no reason to stand there with the guard down
     const tiles = live && padHeld() && !now[B.l2] ? padPlay.tiles : null;
     const fresh = (i: number) => now[i] && !this.down[i], up = (i: number) => !now[i] && this.down[i];
     for (let i = 0; i < COUNT; i++) {
       if (fresh(i)) { this.since[i] = at; if (live && !(tiles && choose(i, tiles))) this.press(i, at, now); }
-      if (up(i)) { if (live && !this.stale.has(i)) this.lift(i, at); this.ends.get(i)?.(); this.ends.delete(i); this.stale.delete(i); }
+      if (up(i)) { if (live && !this.stale.has(i)) this.lift(i, at); this.ends.get(i)?.(); this.ends.delete(i); this.stale.delete(i); if (i === B.l1) this.guards = false; }
     }
     if (live) {
       if (walk.far > 0.05 || this.walks) setStick(walk.x, -walk.y);
@@ -94,6 +99,16 @@ export class PadReader {
     this.down = now;
   }
 
+  /** The button in hand went away under the player's thumb: the ring goes to what lies nearest to where it was, on the same page. */
+  private keepRing() {
+    const here = document.activeElement as HTMLElement | null, { ring } = this;
+    if (here && here !== document.body && here.matches(CONTROLS)) this.ring = { el: here, page: here.closest(PAGE), at: here.getBoundingClientRect() };
+    else if (ring) {
+      this.ring = null;
+      if (ring.page ? ring.page.isConnected : !document.querySelector(PAGE)) closest(ring.at)?.focus();
+    }
+  }
+
   /** Everything it holds is let go: the screen changed, or it was unplugged. */
   letGo() {
     for (const end of this.ends.values()) end();
@@ -107,7 +122,14 @@ export class PadReader {
 
   private press(i: number, at: number, now: readonly boolean[]) {
     const store = useGameStore.getState(), { fight } = padPlay;
-    if (now[B.l2] && ELEMENT[i]) { this.cast = true; this.hold(i, ELEMENT[i]); return; }
+    if (now[B.l2] && SECOND[i]) { this.cast = true; this.hold(i, SECOND[i]); return; }
+    // And the bumper beside it builds where a monster or a full chest would take the press.
+    if (now[B.l2] && i === B.l1) {
+      this.cast = true;
+      key('keydown', 'KeyC'); mouse('mousedown', 2);
+      this.ends.set(i, () => { mouse('mouseup', 2); key('keyup', 'KeyC'); });
+      return;
+    }
     if (i === B.r1) { mouse('mousedown', 0); this.ends.set(i, () => mouse('mouseup', 0)); return; }
     if (i === B.r2) {
       // The trigger is the great blow by itself: no light one first, and let go early it still comes round.
@@ -117,13 +139,16 @@ export class PadReader {
       return;
     }
     if (i === B.l1) {
-      const t = fight?.ready && !store.beastFormActive ? fight.foes.target : null;
-      if (fight && t && Math.hypot(t.x - fight.me.x, t.z - fight.me.z) < GUARD_M) { this.hold(i, 'KeyE'); return; }
+      if (fight?.ready && !store.beastFormActive && fight.foes.threatens()) { this.guards = true; this.hold(i, 'KeyE'); return; }
       mouse('mousedown', 2); this.ends.set(i, () => mouse('mouseup', 2));
       return;
     }
     if (i === B.l2) { this.cast = false; return; }
-    if (i === B.west) { this.bound = false; return; }
+    if (i === B.west) {
+      this.bound = false;
+      if (GameMethods.fishing?.out()) this.hold(i, 'KeyG'); // the line has the hands: a press strikes, and held it reels
+      return;
+    }
     if ((i === B.l3 || i === B.r3) && now[B.l3] && now[B.r3]) { tap('KeyR'); return; }
     if (i === B.start) { releasePointerLock(); setActive(false); return; }
     // With the trigger down the D-pad turns through what is in hand.
@@ -138,6 +163,7 @@ export class PadReader {
   }
 
   private menu(now: readonly boolean[], fresh: (i: number) => boolean, stick: { x: number; y: number }, at: number) {
+    this.keepRing();
     if (fresh(B.east) || fresh(B.start)) { tap('Escape'); return; }
     if (fresh(B.l1)) tap('KeyQ');
     if (fresh(B.r1)) tap('KeyE');
@@ -149,6 +175,7 @@ export class PadReader {
 }
 
 type Way = 'up' | 'down' | 'left' | 'right';
+const PAGE = '[role="dialog"], [role="alertdialog"]';
 const CONTROLS = 'button, a[href], input, select, textarea, [role="tab"], [role="slider"], [tabindex="0"]';
 
 /** Whether a player could press it now: it is drawn, on, and nothing lies over it. What is scrolled out of its list counts, for a step brings it in. */
@@ -181,6 +208,12 @@ export function nearest(from: DOMRect, way: Way, all: readonly { r: DOMRect }[])
     if (cost < least) { least = cost; best = i; }
   });
   return best;
+}
+
+/** The control whose middle is nearest to that of `at`. */
+function closest(at: DOMRect): HTMLElement | undefined {
+  const far = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - at.left - at.width / 2, r.top + r.height / 2 - at.top - at.height / 2); };
+  return controls().map((el) => ({ el, d: far(el) })).sort((a, b) => a.d - b.d)[0]?.el;
 }
 
 function step(way: Way) {

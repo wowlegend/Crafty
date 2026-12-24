@@ -16,7 +16,7 @@ import { MenuPage, Heading } from './menu/MenuPage.jsx';
 /** What the touch overlay draws (ui/TouchControlsSurface.jsx, ui/touch), in the same groups. */
 const touchRows = (view: View): readonly (readonly [Line, readonly (readonly [IconName, Line, TravelPower?])[]])[] => [
   ['controls.group.move', [['run', 'touch.stick'], ['eye', 'touch.look'], ['jump', 'a11y.jump'], ['dodge', 'controls.dodge'], ['kite', 'controls.glide', 'glider'], ['hook', 'controls.hook', 'hook']]],
-  ['controls.group.combat', [['sword', 'controls.attack'], ['shield', 'touch.guard'], ['fire', 'controls.cast'], ['book', 'touch.elements'], ['cube', 'a11y.place'], [viewIcon(view), 'controls.view']]],
+  ['controls.group.combat', [['sword', 'controls.attack'], ['shield', 'touch.guard'], ['fire', 'controls.cast'], ['book', 'touch.elements'], ['cube', 'a11y.place'], ['potion', 'touch.drink'], [viewIcon(view), 'controls.view']]],
   ['controls.group.aspects', [['ember', 'controls.awaken'], ['tether', 'touch.bind']]],
   ['controls.group.panels', [['backpack', 'touch.tray'], ['talk', 'controls.talk'], ['pause', 'controls.pause']]],
 ];
@@ -38,7 +38,7 @@ export const ControlsPanel = ({ onClose, onBack }: { onClose: () => void; onBack
             <section key={group} data-controls-group={group}>
               <Heading>{t(KEY_GROUP_LABEL_KEYS[group])}</Heading>
               {rows.map((r) => (
-                <div key={r.key} data-controls-key={r.key} className="control"><span><Key>{r.key}</Key></span><span>{t(r.labelKey)}</span></div>
+                <div key={r.key} data-controls-key={r.key} className="control"><span><Key>{r.key}</Key></span><span>{t(pad && r.padKey || r.labelKey)}</span></div>
               ))}
             </section>
           ))}

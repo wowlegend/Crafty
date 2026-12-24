@@ -51,7 +51,7 @@ export class Hand {
   charge(on: boolean) { this.charging = on; }
 
   /** No hand is at the controls: nothing that was held is held on to. */
-  forget() { this.hero.guard(false); this.charging = this.meant = false; }
+  forget() { this.hero.waits(); this.charging = this.meant = false; }
 
   /** The hand let go before the great blow was ready: a weapon drawn back still comes round. */
   letGo() { if (this.meant || this.hero.me.move?.clip === 'charge') this.press('early'); this.meant = false; }
@@ -81,7 +81,7 @@ export class Hand {
     const { hero, foes } = this, { me, clock, behind, going, look, books } = hero, n = lightsOf(kit.style);
     let name: string, who = foes.best();
     // Held up there by a power, one fights as on the ground.
-    if (hero.airborne > 0.12 && kit.moves.fall && !GameMethods.powers?.floats()) { name = 'fall'; this.nth = 0; }
+    if (hero.airborne > 0.12 && kit.moves.fall && !GameMethods.powers?.floats()) { name = act === 'heavy' && kit.moves[`fall${this.holds}`] ? `fall${this.holds}` : 'fall'; this.nth = 0; }
     else if (act === 'heavy') { name = this.holds > 1 && kit.moves[`charged${this.holds}`] ? `charged${this.holds}` : 'charged'; this.nth = 0; }
     else if (act === 'early') { name = kit.moves.heavy ? 'heavy' : `light${n}`; this.nth = 0; }
     else if (hero.open && hero.opening) { name = hero.open.move; who = hero.open.who; this.nth = 0; }

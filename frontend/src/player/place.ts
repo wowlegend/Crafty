@@ -8,8 +8,9 @@ import { resetStance } from '../game/combatStance.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { fitLoadedSpot } from '../game/formFit.ts';
 import { cancelHeavy } from '../game/heavyAttack.ts';
-import { placeBody } from '../game/kinematicMove.ts';
+import { moveKinematic, placeBody } from '../game/kinematicMove.ts';
 import { litLights } from '../game/lights.ts';
+import { applyGravity } from '../game/locomotion.ts';
 import { endString } from '../game/meleeString.ts';
 import { RESUME_PROBE_MAX_SEC, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
 import { deeds } from '../game/playerDeeds.ts';
@@ -20,10 +21,12 @@ import { resetTravel } from '../travel/travel.ts';
 import type { Point, SavedSpot } from '../types/place.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
 import { endDodge } from './dodge.ts';
-import { unindexed } from './probe.ts';
+import { unindexed, waterAt } from './probe.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
 
 const STILL = { x: 0, y: 0, z: 0 };
+/** How deep under the water's face the back of one who floats there lies, metres. */
+const FLOATS_M = 0.25;
 const eyeOver = (p: Self, at: Point) => { p.camera.position.set(at.x, at.y + EYE_HEIGHT_M, at.z); };
 
 /** A death or a fall out of the world: no run, fall, shove, roll or flight goes on where the player rises. */
@@ -35,18 +38,36 @@ function dropMotion(p: Self) {
   resetTravel(p.travel);
 }
 
+/** The dead come down to whatever is under them: a blow may find its player in a leap, under the kite, on a line or a ladder. In water they float.
+ *  `fell` is how fast they came the frame before, and the answer how fast they come now. */
+function comeDown(p: Self, { body, dt }: Frame, fell: number): number {
+  const collider = body.collider(0), { ship } = GameMethods, deck = ship?.footing(), at = body.translation();
+  if (!collider || !(dt > 0) || isVoidFall(at.y)) return 0;
+  const speed = applyGravity(Math.min(0, fell), 1, dt), y = speed * dt;
+  if (deck) { ship!.move({ x: 0, y, z: 0 }, p.world, body); return ship!.footing()?.grounded ? 0 : speed; }
+  const face = waterAt(p, at);
+  if (!p.controller || face !== null && at.y - collider.halfHeight() - collider.radius() < face - FLOATS_M) return 0;
+  const asked = y + body.nextTranslation().y - at.y;
+  const moved = moveKinematic(body, p.controller, collider, { x: 0, y, z: 0 }, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, 'aloft');
+  return moved.y > asked * 0.3 ? 0 : speed;
+}
+
 /** The dead lie where they fell, and nothing of the fight goes on over their rise. Every dead frame: the blow that killed shoves after it has. */
-export function lieDead(p: Self, { body }: Frame) {
+export function lieDead(p: Self, f: Frame) {
+  const { body } = f, fell = p.velocityY;
+  p.fellAt ??= { ...body.translation() };
   cancelHeavy();
   endString();
   p.blows.length = 0; // and a heavy blade still on its way down
   resetStance();
-  playerFight.hand.forget(); playerFight.afoot(false); // nor the blow that killed, half felt
+  playerFight.guard(false); playerFight.hand.forget(); playerFight.afoot(false); // nor the blow that killed, half felt
   playerFight.doing = 'fallen';
   dropMotion(p);
+  p.velocityY = comeDown(p, f, fell);
   p.formCam.active = false;
+  p.afoot = playerFight.able; // seen lying there, whatever body the blow found them in
   body.setLinvel(STILL, true);
-  const at = body.translation(), eye = p.camera.position;
+  const at = body.nextTranslation(), eye = p.camera.position;
   eye.x = THREE.MathUtils.lerp(eye.x, at.x, 0.85);
   eye.y = THREE.MathUtils.lerp(eye.y, at.y + EYE_HEIGHT_M, 0.85);
   eye.z = THREE.MathUtils.lerp(eye.z, at.z, 0.85);
@@ -65,7 +86,8 @@ export function wakesAt(fell: Point): SavedSpot | null {
 
 /** The fallen rise. The chunks that load follow the camera, so it goes there with the body. */
 export function rise(p: Self) {
-  const body = p.body.current, fell = body?.translation();
+  const body = p.body.current, fell = p.fellAt ?? body?.translation();
+  p.fellAt = null;
   const light = fell ? risesAt(fell) : null;
   // A light that names no floor, a shrine or a mended place, stands on the land.
   const anchor = light && { ...light, y: light.y ?? surfaceBlockAt(light.x, light.z).groundY };
