@@ -1,0 +1,17 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+ok   first fight (30 s played in 8 s) {"weapon":"Hunting Spear"} {"steps":921,"swings":17,"casts":8,"dodges":4,"roars":1,"jumps":3,"metres":123}
+ok   first errand (62 s played in 1 s) {"level":3,"coins":66,"at":"10","left":17} {"steps":69,"metres":8}
+       113s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":325,"metres":54}
+  ... works, 45 s: 2975 steps, {"at":[29.5,54.3,-3.4],"health":"215/215","alive":true,"level":3,"coins":68,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (25 s played in 89 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":5} {"steps":751,"casts":1,"metres":34}
+STOP powers (1357 s played in 33 s) {} {"steps":4762,"casts":12,"falls":1,"metres":66}
+       1520s put away for 20 minutes in a fight, and all stood as it was left
+       1540s fell: {"at":[-6.5,53,-4.7],"health":"0/235","alive":false,"level":4,"coins":103,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 2.1 m","zombie 3.1 m","zombie 3.2 m"],"panel":[]}
+::warning title=The robot stopped at "powers" the first time (touch)::no touch-power on the screen%0AError: no touch-power on the screen%0A    at reach (<anonymous>:2760:18)%0A    at tap (<anonymous>:3009:26)%0A    at Object.cast (<anonymous>:3060:16)%0A    at Object.shoot (<anonymous>:4417:10)%0A    at async Object.play (<anonymous>:5125:5)%0A    at async Object.play (<anonymous>:7714:11)%0A    at async <anonymous>:381:23
+ok   powers (1359 s played in 36 s) {"casts":9,"lit":5,"blows":1,"grown":3,"greats":4,"burst":1} {"steps":4822,"swings":4,"casts":9,"jumps":1,"falls":1,"metres":73}
+       1340s put away for 20 minutes in a fight, and all stood as it was left
+       1359s fell: {"at":[-8.6,52.9,-5],"health":"0/235","alive":false,"level":4,"coins":102,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.9 m","zombie 2.7 m","zombie 3 m","zombie 4.2 m"],"panel":[]}
+ok   watchtower (21 s played in 6 s) {"metres":24,"steps":118,"health":53} {"steps":642,"jumps":11,"metres":75}
+
+robot (touch): 7 of 7 legs, 25 min of play in 2.5 min, "powers" at the second try
