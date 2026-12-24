@@ -67,6 +67,16 @@ describe('the sound of a fight', () => {
     }
   });
 
+  it('starts nothing while a call holds the sound, or every blow of it would land at once when the call ends', () => {
+    const { ctx, hear, started } = bench();
+    ctx.state = 'interrupted';
+    for (let i = 0; i < 5; i++) { hear.swing('sword', 'light'); hear.strikes('zombie', [0, 1, -2]); hear.hurt(3); }
+    expect(started).toEqual([]);
+    ctx.state = 'running';
+    hear.hurt(3);
+    expect(started.length).toBeGreaterThan(0);
+  });
+
   it('stops the air of a swing on the body it meets, and lets a miss blow through', () => {
     const { ctx, hear, started } = bench();
     hear.swing('great', 'light');

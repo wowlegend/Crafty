@@ -335,6 +335,19 @@ describe('the recorded sounds', () => {
   });
 });
 
+describe('the first tap', () => {
+  it('makes its own sound, and none of what the storm behind the title would have sounded while nobody pressed', async () => {
+    ios = installIosDocument({ device: 'iphone' });
+    render(createElement(SoundProvider, null, createElement(Probe)));
+    expect(await whenLoaded(() => api.sounds.heartbeat), 'SETUP: the synth voices are not in').toBeTruthy();
+    const made = vi.spyOn(ios.ctx, 'createBufferSource');
+    for (let i = 0; i < 20; i++) { api.playSound('heartbeat'); await advance(4000); }
+    expect(made).not.toHaveBeenCalled();
+    ios.gesture(() => api.playSound('heartbeat'));
+    expect(made).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a page nobody sees makes no sound', () => {
   async function inPlay() {
     const tracks = bootGame('iphone');
