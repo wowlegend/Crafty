@@ -8,10 +8,10 @@ import { openParcel, packKept, roomBeside, takeHabits, worthTaking, type Parcel 
 import { readHeroAgain } from '../game/heroes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Card } from './messages.ts';
-import { type OpenSelf, become, giveBack, openSelf } from './openSelf.ts';
+import { KEPT, type OpenSelf, heroIs, heroIsOwn, heroLeaves, meetSelf, openSelf, readSelf } from './openSelf.ts';
 import { net } from './role.ts';
 
-const KEY = 'crafty_kept_hero';
+const KEY = KEPT;
 /** The longest code the server takes (cloud/hero.ts LONGEST_SAVE). */
 const LONGEST = 1_500_000;
 /** Worlds go to the server this long after the last time, when something changed. */
@@ -35,8 +35,8 @@ interface Met {
   line: Record<string, string[]>;
   /** Who its player was in the open worlds when it was last left here. */
   self?: OpenSelf | null;
-  /** The same as the server's last save has it; and whether the hero was made in this browser, whose number there is then its own. */
-  told?: string; made?: boolean;
+  /** The same as the server's last save has it. */
+  told?: string;
   /** Deleted on some device. */
   gone: Record<string, string>;
   /** Of a world that was played in two places at once: the other's, as it stands beside it here. */
@@ -62,12 +62,12 @@ function leave() {
   const m = met(), { [m?.hero ?? '']: _, ...others } = before();
   if (m?.hero) try { localStorage.setItem(BEFORE, JSON.stringify(Object.fromEntries([...Object.entries(others), [m.hero, { ...m, self: openSelf() }]].slice(-HEROES)))); } catch { /* full: worlds may come twice */ }
   meet(null);
-  giveBack();
+  heroLeaves();
 }
 function enter(hero: string) {
   leave();
   const m = { ...nothingYet(hero), ...before()[hero] }, had = Object.keys(m.worlds).filter((id) => readWorld(id) !== null);
-  become(m.self, !m.made);
+  heroIs(readSelf(m.self));
   // What was taken out of this browser while the hero was not open was not deleted by its player: it comes in again.
   return meet(had.length < Object.keys(m.worlds).length ? { ...m, rev: 0, worlds: Object.fromEntries(had.map((id) => [id, m.worlds[id]])) } : m);
 }
@@ -285,7 +285,7 @@ async function pull(signal?: AbortSignal): Promise<string[]> {
   for (const id of Object.keys(m.worlds)) if (!theirs.has(id) && (here(id) !== null || parcel.gone?.[id] !== undefined)) delete m.worlds[id];
   for (const id of Object.keys(m.line)) if (here(id) === null) delete m.line[id];
   for (const id of Object.keys(m.copies)) if (here(m.copies[id].id) === null) delete m.copies[id];
-  become(parcel.self, false);
+  meetSelf(readSelf(parcel.self), m.told ?? 'null');
   m.told = JSON.stringify(parcel.self ?? null);
   if (isNew && changed.length) { takeHabits(parcel); readHeroAgain(); }
   if (!meet({ ...m, rev: save.rev, away, gone: parcel.gone ?? {}, sent: {} })) noRoom();
@@ -319,7 +319,7 @@ async function push(): Promise<string[]> {
     const m = met(), ids = listWorlds().filter((w) => look(w, true).worth).map((w) => w.id);
     if (!m) return changed;
     asIfAway(m);
-    const gone = { ...m.gone }, self = JSON.stringify(openSelf());
+    const gone = { ...m.gone }, self = JSON.stringify(openSelf() ?? (JSON.parse(m.told ?? 'null') as unknown));
     for (const id of Object.keys(m.worlds)) if (here(id) === null) gone[id] = m.worlds[id];
     const known = (id: string) => (m.left[id] ?? m.worlds[id]) === here(id);
     if ((m.rev > 0 || !ids.length) && ids.every(known) && Object.keys(gone).every((id) => id in m.gone) && (m.told ?? 'null') === self) return changed;
@@ -404,7 +404,7 @@ export async function arriveWithHero(late?: AbortSignal): Promise<string[]> {
 /** A new hero of its own, kept from now on. */
 export const keepHere = (name: string) => trying(async () => {
   if (!meet(nothingYet())) throw new Refused('room'); // before the passkey is made: nothing would follow it
-  try { await makePasskey(name, true); const m = met(); giveBack(); if (m) meet({ ...m, made: true }); } catch (err) { meet(null); throw err; }
+  try { await makePasskey(name, true); const m = met(); heroIsOwn(Object.values(before()).filter((b) => b.hero !== m?.hero).map((b) => b.self)); } catch (err) { meet(null); throw err; }
   await alone(push);
   return true;
 });
@@ -428,7 +428,7 @@ export const stopAgent = () => trying(async () => { await surely('agent', { make
 /** Every other device, passkey, code and agent is out. */
 export const othersOut = () => trying(() => usePasskey({ out: true, same: true }));
 export const signOut = () => trying(async () => { await alone(push).catch(() => {}); await ask('out'); leave(); set({ state: 'out' }); return true; });
-export const forgetHero = () => trying(async () => { await surely('forget'); meet(null); set({ state: 'out' }); return true; });
+export const forgetHero = () => trying(async () => { await surely('forget'); meet(null); heroLeaves(true); set({ state: 'out' }); return true; });
 /** The saves from before the last one that the server still has, newest first. */
 export const olderSaves = () => trying(async () => (must(await ask('about')).older as { slot: string; at: number }[]));
 /** Bring one of them back: each world of it that is not here as it was then comes in beside the others. */

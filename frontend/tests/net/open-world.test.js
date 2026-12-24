@@ -23,7 +23,7 @@ async function faces(type, tag = {}) {
 it('a player goes by a name here that no friend was ever told', () => {
   const kept = w.ann.page.window.localStorage, { who } = JSON.parse(w.told(w.ann).heard[0]);
   expect(who).toMatch(/^[0-9a-f]{32}$/);
-  expect([kept.getItem('crafty.openWho'), kept.getItem('crafty.friendWho')]).toEqual([who, null]);
+  expect([JSON.parse(kept.getItem('crafty.openSelf')).who, kept.getItem('crafty.friendWho')]).toEqual([who, null]);
 });
 
 describe('a monster and what is done to it', () => {
