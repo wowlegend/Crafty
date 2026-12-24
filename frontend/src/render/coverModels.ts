@@ -13,6 +13,7 @@ import { LAYER } from './trees/leafLayers.ts';
 import { CARD } from './trees/growTree.ts';
 import { twigWords } from './sward/twigs.ts';
 import { CUTS, type Cut } from './cutLeaf.ts';
+import { clamp01, mix, smoothstep } from '../utils/curves.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */
@@ -20,7 +21,6 @@ type V3 = readonly number[];
 /** What a corner carries of the wind, the sun, its own glow and the land's colour (the head of this file). */
 type Fx = readonly number[];
 const lin = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mix3 = (a: V3, b: V3, t: number) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -31,8 +31,6 @@ const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
 const unit = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 /** In aFx's second place, where a leaf says how much sun it lets through: this is stone, painted as stone is. */
 const STONE = -1;
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const UP: V3 = [0, 1, 0];
 
 /** A stream of numbers in [0, 1) of its own for each model. */
@@ -449,7 +447,7 @@ const bananaWide = (t: number) => (t < 0.1 ? 0.25 + 7 * t : t > 0.82 ? Math.max(
 const banana = () => both((m, near) => {
   const r = dice(37);
   for (const [x, z, tall, n] of [[0, 0, 1.5, 8], [0.42, 0.3, 0.8, 5]]) {
-    tube(m, [[x, -0.1, z], [x, tall * 0.5, z], [x + 0.03, tall, z]], (t: number) => 0.105 - 0.05 * t, (t: number, j) => mul(mix3(lin('#7C6A40'), lin('#86A84E'), smooth(0.1, 0.6, t)), 0.85 + 0.12 * (j % 3)), { sides: near ? 8 : 4, fx: (t: number) => [t * t * 0.12, 0.25, 0, 0.3 * (1 - t)] });
+    tube(m, [[x, -0.1, z], [x, tall * 0.5, z], [x + 0.03, tall, z]], (t: number) => 0.105 - 0.05 * t, (t: number, j) => mul(mix3(lin('#7C6A40'), lin('#86A84E'), smoothstep(0.1, 0.6, t)), 0.85 + 0.12 * (j % 3)), { sides: near ? 8 : 4, fx: (t: number) => [t * t * 0.12, 0.25, 0, 0.3 * (1 - t)] });
     for (let k = 0; k < (near ? n : Math.ceil(n * 0.7)); k++) {
       const t = k / n, a = k * 2.4 + x * 9 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = mix(0.35, 2.6, t) + r.in(-0.1, 0.1), long = (tall * 0.55 + 0.85) * r.in(0.85, 1.1);
       leaf(m, { at: [x + 0.03 + out[0] * 0.05, tall * (0.86 + 0.14 * t), z + out[2] * 0.05], way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * 0.3, segs: near ? 8 : 3, droop: 0.42 + 0.32 * r(), fold: 0.34, shape: bananaWide,
@@ -462,7 +460,7 @@ const banana = () => both((m, near) => {
 const treefern = () => both((m, near) => {
   const r = dice(41), tall = 2.3, n = near ? 20 : 11;
   const sides = near ? 9 : 5, shag = Array.from({ length: sides }, () => r.in(0.86, 1.14));
-  tube(m, [[0, -0.15, 0], [0.04, 0.5, 0.02], [0.1, 1.3, 0.05], [0.12, tall, 0.06]], (t: number) => 0.15 - 0.05 * smooth(0, 0.6, t), (t: number, j: number) => mul(mix3(lin('#4A3524'), lin('#7A5C3E'), (shag[j] - 0.86) / 0.28), 0.75 + 0.35 * t), { sides, bark: { layer: LAYER.barkPalm, round: 1, tile: 0.8 }, bumps: (j: number, t: number) => shag[j] * (1 + 0.12 * Math.sin(t * 31 + j * 2.1)), fx: (t: number) => [0, 0, 0, 0.5 * (1 - t)] });
+  tube(m, [[0, -0.15, 0], [0.04, 0.5, 0.02], [0.1, 1.3, 0.05], [0.12, tall, 0.06]], (t: number) => 0.15 - 0.05 * smoothstep(0, 0.6, t), (t: number, j: number) => mul(mix3(lin('#4A3524'), lin('#7A5C3E'), (shag[j] - 0.86) / 0.28), 0.75 + 0.35 * t), { sides, bark: { layer: LAYER.barkPalm, round: 1, tile: 0.8 }, bumps: (j: number, t: number) => shag[j] * (1 + 0.12 * Math.sin(t * 31 + j * 2.1)), fx: (t: number) => [0, 0, 0, 0.5 * (1 - t)] });
   for (let k = 0; k < n; k++) {
     const old = k >= n - (near ? 3 : 1), a = k * 2.4 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = old ? -0.6 : mix(0.6, 3, k / n), long = old ? 0.95 : r.in(1.5, 1.95);
     leaf(m, { at: [0.12 + out[0] * 0.05, tall - 0.04, 0.06 + out[2] * 0.05], way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * 0.42, segs: near ? 7 : 3, droop: old ? 0.3 : 0.6 + 0.12 * rise, fold: near ? 0.26 : 0, shape: frondWide,
@@ -480,7 +478,7 @@ function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V
   // Afar the heart shows between fewer twigs, so it takes some of their light, or the bush is a black dot on the sand.
   const heart = near ? mul(dark, 0.62) : mix3(dark, light, 0.1), over = near ? dark : mix3(dark, light, 0.45), lit = near ? 0 : 0.14;
   for (const l of lumps) {
-    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, l.r * (near ? 0.5 : 0.62)), (v: V3) => mix3(heart, over, smooth(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0], keepNormals: true });
+    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, l.r * (near ? 0.5 : 0.62)), (v: V3) => mix3(heart, over, smoothstep(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0], keepNormals: true });
   }
   const area = lumps.reduce((a, l) => a + l.r * l.r, 0);
   for (const l of lumps) {
@@ -493,16 +491,16 @@ function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V
       const way = unit(add(add(d, UP, 0.35), r.way(), 0.45));
       if (foot[1] + way[1] * long < 0.06 || lumps.some((o) => o !== l && len(sub(add(foot, way, long * 0.6), o.at)) < o.r * 0.7)) continue;
       const right = unit(cross(way, add(UP, r.way(), 0.9))), face = cross(right, way);
-      const shade = clamp01(0.55 * smooth(0, top, foot[1]) + 0.3 * Math.max(0, d[1]) + r.in(-0.05, 0.2) + lit), layer = r.pick(layers), first = m.count;
+      const shade = clamp01(0.55 * smoothstep(0, top, foot[1]) + 0.3 * Math.max(0, d[1]) + r.in(-0.05, 0.2) + lit), layer = r.pick(layers), first = m.count;
       if (near && apart) {
         const p = add(foot, way, long * 0.6);
-        twigWords(apart, { at: foot, stem: way, face, size: long * 1.15, bow: 0.2, col: mix3(dark, light, clamp01(shade + 0.08)), ao: clamp01(0.35 + 0.65 * smooth(0, top, p[1]) * (0.6 + 0.4 * d[1])), crown: unit(add(add(unit(sub(p, mix3(l.at, whole, 0.4))), UP, 0.25), face, 0.2)), hue: r.in(-0.6, 0.6), layer, sway: [Math.max(0, p[1] - lift) * 0.4, 0.2, 0, r()], through: 0.9 });
+        twigWords(apart, { at: foot, stem: way, face, size: long * 1.15, bow: 0.2, col: mix3(dark, light, clamp01(shade + 0.08)), ao: clamp01(0.35 + 0.65 * smoothstep(0, top, p[1]) * (0.6 + 0.4 * d[1])), crown: unit(add(add(unit(sub(p, mix3(l.at, whole, 0.4))), UP, 0.25), face, 0.2)), hue: r.in(-0.6, 0.6), layer, sway: [Math.max(0, p[1] - lift) * 0.4, 0.2, 0, r()], through: 0.9 });
         continue;
       }
       for (const [v, half] of CARD) for (const u of [-1, 1]) {
         const p = add(add(add(foot, way, long * v), right, u * half * long), sub([0, -0.7, 0], mul(face, 0.3)), long * (0.2 * v * v + 0.12 * half));
         m.v(p, unit(add(add(unit(sub(p, mix3(l.at, whole, 0.4))), UP, 0.25), face, 0.2)), mix3(dark, light, clamp01(shade + 0.25 * v - 0.1)), 1,
-          [Math.max(0, p[1] - lift) * 0.14, 0.8, 0, 0.8 * smooth(0, 0.6, d[1])], [0.5 + u * half, v, layer]);
+          [Math.max(0, p[1] - lift) * 0.14, 0.8, 0, 0.8 * smoothstep(0, 0.6, d[1])], [0.5 + u * half, v, layer]);
       }
       for (const o of [first, first + 2]) { m.t(o, o + 1, o + 3); m.t(o, o + 3, o + 2); }
     }
@@ -616,7 +614,7 @@ const log = () => both((m, near) => {
   const r = dice(71), sides = near ? 14 : 7;
   const ridge = Array.from({ length: sides }, () => r.in(0.9, 1.08));
   tube(m, [[-1.25, 0.24, 0.05], [-0.75, 0.25, 0], [-0.2, 0.26, -0.03], [0.35, 0.25, 0], [0.9, 0.24, 0.05], [1.3, 0.22, 0.09]], (t: number) => (0.28 - 0.05 * t) * (1 + 0.05 * Math.sin(t * 17)), (t: number, j: number) => mul(mix3(BARK, BARK_LIGHT, (ridge[j] - 0.9) / 0.18), 0.9 + 0.2 * Math.sin(t * 17 + j)), {
-    sides, cap: WOOD_END, tint: 1, bark: { layer: LAYER.barkOak, round: 2, tile: 0.95 }, bumps: (j: number, t: number) => ridge[j] * (1 + 0.03 * Math.sin(t * 23 + j * 2)), fx: (t: number, d: V3) => [0, 0, 0, smooth(0.1, 0.75, d[1] + 0.22 * Math.sin(t * 13))],
+    sides, cap: WOOD_END, tint: 1, bark: { layer: LAYER.barkOak, round: 2, tile: 0.95 }, bumps: (j: number, t: number) => ridge[j] * (1 + 0.03 * Math.sin(t * 23 + j * 2)), fx: (t: number, d: V3) => [0, 0, 0, smoothstep(0.1, 0.75, d[1] + 0.22 * Math.sin(t * 13))],
   });
   tube(m, [[0.45, 0.4, 0.05], [0.55, 0.66, 0.2], [0.62, 0.8, 0.24]], (t: number) => 0.07 * (1 - t * 0.45), () => BARK, { sides: near ? 7 : 4, cap: WOOD_END, tint: 1, bark: { layer: LAYER.barkOak, round: 1, tile: 0.6 } });
   if (near) {
@@ -627,8 +625,8 @@ const log = () => both((m, near) => {
 });
 const stump = () => both((m, near) => {
   const r = dice(73), sides = near ? 14 : 7, ridge = Array.from({ length: sides }, (_, j: number) => r.in(0.94, 1.06) + 0.1 * Math.max(0, Math.sin((j / sides) * TAU * 3)));
-  tube(m, [[0, -0.12, 0], [0, 0.03, 0], [0, 0.16, 0], [0.01, 0.42, 0]], (t: number) => mix(0.5, 0.3, smooth(0, 0.7, t)), (t: number, j) => mul(mix3(BARK, BARK_LIGHT, ridge[j] - 0.94), 0.7 + 0.35 * t), {
-    sides, cap: WOOD_END, tint: 1, bark: { layer: LAYER.barkOak, round: 3, tile: 0.85 }, bumps: (j, t: number) => mix(ridge[j] * 1.05, ridge[j], t), fx: (t: number, d: V3) => [0, 0, 0, 0.55 * smooth(-0.3, 0.8, Math.sin(d[0] * 4 + 1) * 0.6 + 0.35 - t)],
+  tube(m, [[0, -0.12, 0], [0, 0.03, 0], [0, 0.16, 0], [0.01, 0.42, 0]], (t: number) => mix(0.5, 0.3, smoothstep(0, 0.7, t)), (t: number, j) => mul(mix3(BARK, BARK_LIGHT, ridge[j] - 0.94), 0.7 + 0.35 * t), {
+    sides, cap: WOOD_END, tint: 1, bark: { layer: LAYER.barkOak, round: 3, tile: 0.85 }, bumps: (j, t: number) => mix(ridge[j] * 1.05, ridge[j], t), fx: (t: number, d: V3) => [0, 0, 0, 0.55 * smoothstep(-0.3, 0.8, Math.sin(d[0] * 4 + 1) * 0.6 + 0.35 - t)],
   });
 });
 
@@ -680,11 +678,11 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
     const w = near[i], mean = [w[0] / w[3], w[1] / w[3], w[2] / w[3]];
     const edge = dot(sub(shape[i], mean), n) / (size[0] * (detail > 2 ? 0.03 : 0.07));
     const lit = 0.8 + cutBy[i] + clamp01(edge - 0.25) * 0.24 - clamp01(-edge) * 0.2 + 0.14 * n[1];
-    const low = smooth(0, top * 0.42, v[1] - at[1]);
+    const low = smoothstep(0, top * 0.42, v[1] - at[1]);
     // Shade is cool and light is warm.
     const g = lit * mix(0.62, 1, low);
     return [g * mix(0.92, 1.02, low), g, g * mix(1.1, 0.96, low)];
-  }, { tint, fx: (v: V3, n: V3) => [0, STONE, 0, smooth(0.42, 0.86, n[1] + 0.16 * Math.sin(v[0] * 7 + v[2] * 5 + seed))] });
+  }, { tint, fx: (v: V3, n: V3) => [0, STONE, 0, smoothstep(0.42, 0.86, n[1] + 0.16 * Math.sin(v[0] * 7 + v[2] * 5 + seed))] });
   faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 2.5)); k < 3; k++) m.n[o + k] = u[k]; });
 }
 const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [1.02, 0.8, 0.86], cuts: 17 }));
@@ -722,7 +720,7 @@ function ribbed(m: Mesh, near: boolean, path: readonly V3[], r: number, ribs: nu
   if (round) for (const [y, k] of near ? [[0.45, 0.88], [0.8, 0.58], [0.96, 0.22]] : [[0.8, 0.55]]) { full.push(add(end, way, r * y)); radii.push(r * k); }
   const rows = tube(m, full, (t: number) => radii[Math.round(t * (full.length - 1))], (t: number, j: number) => {
     const crest = near ? j % 2 === 0 : true;
-    return mul(crest ? mix3(CACTUS_LIGHT, SPINE, 0.22) : CACTUS_DARK, mix(0.72, 1.06, smooth(0, 0.4, t)));
+    return mul(crest ? mix3(CACTUS_LIGHT, SPINE, 0.22) : CACTUS_DARK, mix(0.72, 1.06, smoothstep(0, 0.4, t)));
   }, { sides, tint: 1, bark: skin((TAU * r) / ribs, ribs), bumps: near ? (j: number) => (j % 2 === 0 ? 1.07 : 0.8) : null, fx: () => [0.012, 0.12, 0, 0] });
   if (near) for (let j = 0; j < sides; j += 2) spines(m, rows.map(({ ring }) => ring[j]));
   const tip = m.v(add(end, way, r * (round ? 1 : 0.1)), way, CACTUS_LIGHT, 1, [0.012, 0.12, 0, 0]);
@@ -790,24 +788,24 @@ const dryshrub = () => both((m, near) => {
 const BONE = lin('#F1E9D6'), BONE_DARK = lin('#B9AC90');
 const bones = () => both((m, near) => {
   const sides = near ? 7 : 4, bone = (t: number) => mix3(BONE_DARK, BONE, 0.35 + 0.65 * Math.sin(Math.PI * clamp01(t * 0.8 + 0.2)));
-  tube(m, [[-1.1, 0.06, 0], [-0.6, 0.3, 0.02], [0, 0.42, 0], [0.55, 0.34, 0], [1, 0.2, 0.02]], (t: number) => 0.055 * (1 - 0.3 * t), () => BONE, { sides, fx: (t, d: V3) => [0, 0, 0, smooth(0.6, 1, d[1]) * 0.3], bumps: near ? (j, t: number) => 1 + 0.25 * Math.sin(t * 60) : null });
+  tube(m, [[-1.1, 0.06, 0], [-0.6, 0.3, 0.02], [0, 0.42, 0], [0.55, 0.34, 0], [1, 0.2, 0.02]], (t: number) => 0.055 * (1 - 0.3 * t), () => BONE, { sides, fx: (t, d: V3) => [0, 0, 0, smoothstep(0.6, 1, d[1]) * 0.3], bumps: near ? (j, t: number) => 1 + 0.25 * Math.sin(t * 60) : null });
   for (let k = 0; k < 6; k++) {
     const x = -0.62 + k * 0.24, y = 0.4 - Math.abs(k - 2.5) * 0.02, s = 1 - Math.abs(k - 2.2) * 0.13;
     for (const g of [-1, 1]) tube(m, [[x, y, 0], [x + 0.03, y + 0.16 * s, g * 0.24 * s], [x + 0.05, y + 0.02, g * 0.47 * s], [x + 0.03, y - 0.28, g * 0.5 * s], [x, -0.06, g * 0.36 * s]], (t: number) => 0.03 * (1.1 - t * 0.6), bone, { sides: near ? 5 : 3 });
   }
   // The skull, looking down its long nose, with its horns.
   blob(m, near ? 3 : 1, (d: V3) => {
-    const nose = smooth(0, 1, d[0]);
+    const nose = smoothstep(0, 1, d[0]);
     const eye = Math.exp(-((d[0] - 0.28) ** 2 + (Math.abs(d[2]) - 0.75) ** 2 + (d[1] - 0.45) ** 2) * 16);
     const k = 1 - 0.34 * eye;
     return [1.32 + (d[0] * 0.3 + nose * 0.22) * k, 0.2 + d[1] * 0.18 * (1 - 0.42 * nose) * k, d[2] * 0.19 * (1 - 0.45 * nose) * k];
-  }, (v: V3) => { const e = Math.hypot(v[0] - 1.4, v[1] - 0.27, Math.abs(v[2]) - 0.13); return mix3(lin('#4A3F38'), mix3(BONE_DARK, BONE, smooth(0, 0.3, v[1])), smooth(0.035, 0.085, e)); });
+  }, (v: V3) => { const e = Math.hypot(v[0] - 1.4, v[1] - 0.27, Math.abs(v[2]) - 0.13); return mix3(lin('#4A3F38'), mix3(BONE_DARK, BONE, smoothstep(0, 0.3, v[1])), smoothstep(0.035, 0.085, e)); });
   for (const g of [-1, 1]) tube(m, [[1.2, 0.32, g * 0.13], [1.14, 0.46, g * 0.32], [1.2, 0.62, g * 0.44], [1.32, 0.72, g * 0.42]], (t: number) => 0.045 * (1 - t * 0.92), (t: number) => mix3(BONE_DARK, BONE, t), { sides: near ? 6 : 3 });
 });
 
 const driftwood = () => both((m, near) => {
   const wood = lin('#C9BBA6'), grey = lin('#94897A'), sides = near ? 9 : 5;
-  const look = { sides, tint: 1, bumps: (j: number, t: number) => 1 + 0.12 * Math.sin(j * 2.4 + t * 9), fx: (_t: number, d: V3) => [0, 0, 0, 0.35 * smooth(0.4, 1, -d[1])], cap: { rim: grey, ring: wood, heart: grey } };
+  const look = { sides, tint: 1, bumps: (j: number, t: number) => 1 + 0.12 * Math.sin(j * 2.4 + t * 9), fx: (_t: number, d: V3) => [0, 0, 0, 0.35 * smoothstep(0.4, 1, -d[1])], cap: { rim: grey, ring: wood, heart: grey } };
   const paint = (t: number, j: number) => mix3(grey, wood, 0.5 + 0.5 * Math.sin(j * 2.1 + t * 3));
   tube(m, [[-1, 0.03, 0.1], [-0.5, 0.12, 0], [0, 0.11, -0.05], [0.55, 0.16, 0.08], [1, 0.32, 0.2]], (t: number) => 0.11 * (1 - t * 0.55), paint, look);
   tube(m, [[0.1, 0.12, -0.04], [0.35, 0.25, -0.26], [0.5, 0.42, -0.42]], (t: number) => 0.055 * (1 - t * 0.6), paint, look);

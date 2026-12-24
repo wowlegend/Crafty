@@ -41,6 +41,7 @@ export class PlayerFight extends Hero {
     if (on) return;
     const { me } = this;
     me.move = me.reaction = null; me.guard.up = false; me.held = me.slide.x = me.slide.z = 0;
+    this.ran = 0; // or the first cut after a ride is the leap of the run before it
     me.target = this.open = null;
     this.edge.stops();
     // The guard's button may still be down (a pad and a mouse say so once): it goes up again on the feet, and is no fresh one then.
@@ -97,7 +98,7 @@ export class PlayerFight extends Hero {
     // A leap's blow waits over the head for the ground, or for one who is up there too, and the weapon's weight brings the hero down.
     const plunges = m?.clip === 'fall' && me.ms < m.live[0][0];
     this.drop = plunges && !this.grounded && me.ms > 90;
-    if (plunges && !this.grounded && this.airborne < 2.5 && me.ms + dt * 1000 > m.live[0][0] - 12) slow = 0;
+    if (plunges && !this.grounded && this.airborne < 8 && me.ms + dt * 1000 > m.live[0][0] - 12) slow = 0;
     if (m) edge.comes(m, dt, slow);
     const wasMs = me.ms;
     stepFighter(me, dt, foes.near, this.ours.landed, slow);

@@ -13,7 +13,10 @@
 .hud, [data-touch-layer], .hud-edge { transition: opacity 180ms ease-out; }
 /* A menu, the forge, a trade or a chest has the screen: the HUD and the thumb controls step back whole. */
 /* !important: the HUD fades in with an inline opacity, and a mark on the compass says for itself that it is visible */
-:root:has(.menu-frame, .counter-frame, .victory, .over) :is(.hud, .sight, [data-touch-layer], .hud-edge) { opacity: 0 !important; visibility: hidden; }
+:root:has(.menu-frame, .counter-frame, .victory, .over) :is(.hud, .sight, [data-touch-layer], .hud-edge:not(.hud-hurt)) { opacity: 0 !important; visibility: hidden; }
+/* That one is being hurt shows over a page as well: alone the world waits behind it, and with friends in it does not (game/worldClock.ts). */
+:root:has(.menu-frame, .counter-frame) .hud-hurt { z-index: 70 !important; }
+:root:has(.victory, .over) .hud-hurt { visibility: hidden; }
 
 /* A player who stands and only looks has the view to themselves (ui/useHush.ts): it goes slowly and is back at a touch. */
 .hud > :is(.way, .vitals, .belt, .purse, .minimap), .sight { transition: opacity 140ms ease-out; }
@@ -437,3 +440,4 @@ button.sea-map.cut { position: absolute; }
 /* The Ember Rift takes a fall (missions/rift/hud.tsx). */
 .rift-flash { position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgb(255 226 170 / 0.95), rgb(255 106 30 / 0.85)); animation: rift-flash 900ms ease-out; }
 @keyframes rift-flash { from { opacity: 1; } to { opacity: 0; } }
+[data-calm] .rift-flash { background: radial-gradient(circle, rgb(255 226 170 / 0.3), rgb(255 106 30 / 0.25)); }

@@ -1,6 +1,4 @@
-// The MINE verb's executor and the payment for a removed block. Terrain.jsx owns the build ray and the terrain worker and
-// hands the worker's posts in; the rest lives here so the unit suite drives the same function the verb router calls
-// (tests/gates/build-tools-table-gates.test.jsx, tests/gates/build-tools-worker-gates.test.js).
+// mineAtHit.ts: what a mining click does, and the payment for a removed block. Terrain.tsx owns the ray and the worker and hands both in.
 import { useGameStore } from '../store/useGameStore.jsx';
 import { blockForId, idForBlock, type BlockName } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
@@ -19,7 +17,7 @@ import type { BrokenBlock, ToLand } from './landMessages.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 
-/** The break sound, at a place in the world; `block` is what broke (SoundManager.jsx playBlockBreak). */
+/** The break sound, at a place in the world; `block` is what broke. */
 type PlayBreak = (at: Point, block: number) => void;
 
 /**
@@ -40,10 +38,8 @@ const NOTHING = { tree: null, thing: null };
 type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean; ore?: BuildRayHit['ore']; sapling?: BuildRayHit['sapling'] };
 
 /**
- * Takes what the build ray met, by the worker's postMessage and its batched edit (world/cellEdits.ts). `playBreak` is the
- * Delete Tool's break sound (the single mine's is played by creditBrokenBlock, on the worker's block_broken). Answers how
- * many blocks the verb asked the worker to remove: the Delete Tool's, once the worker has said which it took; the single
- * mine's at once, since it is paid when its block_broken arrives, not by this answer.
+ * Takes what the build ray met. `playBreak` is the Delete Tool's sound; a single mine's is played by creditBrokenBlock, on the worker's
+ * block_broken. Answers how many blocks were asked for: the Delete Tool's once the worker has said which it took, the single mine's at once.
  */
 export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(msg: ToLand): void; editCells: EditCells; playBreak?: PlayBreak }): Promise<number> {
     if (!h) return Promise.resolve(0);
@@ -113,11 +109,9 @@ function digSoft(cell: Point, h: Hit, store: GameState, editCells: EditCells, pl
 }
 
 /**
- * The Delete Tool's left-click (DECISIONS 2026-10-31 items 233 and 271): the blocks the player placed in its footprint,
- * grown into the face the ray hit, removed in one batch and each paid back as itself from the worker's answer.
- * Generated ground, ore and water are left: a build tool takes back what was built, and a 64-block harvest a click is
- * the pickaxe's job done 64 times over. A chest is never sent, empty or not: it cost eight wood and pays back one. One
- * break sound and one Miner count per click, none when nothing was taken.
+ * The Delete Tool: the blocks the player placed in its footprint, grown into the face the ray hit, removed in one batch and each paid back as
+ * itself by the worker's answer. Ground, ore and water are left: a build tool takes back what was built. A chest is never sent, empty or not: it
+ * cost eight wood and pays back one. One sound and one Miner count a click, none when nothing was taken.
  */
 function mineFootprint(h: Hit, store: GameState, editCells: EditCells, playBreak?: PlayBreak): Promise<number> {
     const target = { x: h.targetedX, y: h.targetedY, z: h.targetedZ };

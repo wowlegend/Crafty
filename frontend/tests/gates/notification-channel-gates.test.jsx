@@ -132,6 +132,18 @@ describe('the notification channel', () => {
       seconds(10);
       expect(useShownNotices.getState().notices.map((n) => n.key)).toEqual(['save.failed']);
     });
+
+    it('and told again, whole, to whoever opened a page a moment after it came up', () => {
+      say('save.failed', 'warning');
+      seconds(1);
+      page(true);
+      seconds(20);
+      page(false);
+      seconds(10);
+      expect(useShownNotices.getState().notices.map((n) => n.key)).toEqual(['save.failed']);
+      seconds(5);
+      expect(useShownNotices.getState().notices).toEqual([]);
+    });
   });
 
   it.each([['told once after it', ['spell', 'heavy'], ['notice.rune']], ['not told once they are chosen', [], []]])('runes to choose, raised at every level before the first night is over, are %s', (_how, owed, told) => {

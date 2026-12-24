@@ -19,10 +19,10 @@ describe('the recorded bank', () => {
       end = at + length;
     }
     expect(end).toBe(statSync(BANK).size);
-    expect(statSync(BANK).size).toBeLessThan(1_250_000); // one picture's worth, fetched after the first tap while the synth voices play
+    expect(statSync(BANK).size).toBeLessThan(1_250_000); // one picture's worth, fetched after the first tap
   });
 
-  it('puts every sound in the live bank over the synth voice, a short one with its first take out', async () => {
+  it('puts every sound in the live bank, a short one with its first take out', async () => {
     const sounds = { swing: 'synth' };
     const n = await loadRecordedVoices(ctx(async () => buffer(new Float32Array(480).fill(0.5))), sounds, { get: served(file()) });
     expect(n).toBe(Object.keys(manifest.voices).length);
@@ -31,7 +31,7 @@ describe('the recorded bank', () => {
     expect(sounds.swing.takes).toHaveLength(manifest.voices.swing.length);
   });
 
-  it('leaves the synth voices playing when the file is missing, is another file, or a voice does not decode', async () => {
+  it('says that it is to be asked for again when the file is missing or another file, and does without a take that does not decode', async () => {
     const sounds = { swing: 'synth', slam: 'synth' };
     expect(await loadRecordedVoices(ctx(), sounds, { get: async () => ({ ok: false }) })).toBe(0);
     expect(await loadRecordedVoices(ctx(), sounds, { get: served(new ArrayBuffer(10)) })).toBe(0);

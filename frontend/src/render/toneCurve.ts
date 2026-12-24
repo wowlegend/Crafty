@@ -1,4 +1,4 @@
-// How the frame's light becomes the screen's, for the WebGPU chain (render/nodePostFx.jsx). One curve for everything.
+// How the frame's light becomes the screen's. One curve for everything.
 import * as THREE from 'three';
 import { moodRef, skyFrameRef } from './mood.js';
 import { Fn, clamp, smoothstep, uniform, vec3, float, max, mix, exp, dot, select, pow } from 'three/tsl';
@@ -15,10 +15,9 @@ const TO_WHITE = 0.06;
 const BURN = 0.7;
 
 /**
- * Light to screen: as it is up to the shoulder, then bent over so that nothing clips, most of its hue kept and its colour
- * let go a little as it nears white. Picked by eye on one noon frame of the Hearth: AgX drew the sky and the grass as milk,
- * ACES paled the sky and the leaves but had the best fire, and Khronos Neutral kept the colours, turned fire pink and took
- * up to 0.04 off every dark colour, which is most of what open shade holds.
+ * Light to screen: as it is up to the shoulder, then bent over so that nothing clips, most of its hue kept and its colour let go a little as
+ * it nears white. Picked by eye: AgX drew sky and grass as milk, ACES paled the sky and the leaves, and Khronos Neutral turned fire pink and
+ * darkened every dark colour, which is most of what open shade holds.
  */
 export const toneCurveNode: N = Fn(([color]: [N]) => {
   const c: N = max(color, 0).toVar();
@@ -36,11 +35,12 @@ export const toneCurveNode: N = Fn(([color]: [N]) => {
  *  deeper shade and not on brighter light. */
 const PIVOT_NIGHT = 0.18, PIVOT_DAY = 0.42, CONTRAST_DAY = 0.45, TOE = 0.06;
 
-/** The moon's colour over its own light, and in w how far the night has the eye to itself. */
+/** The moon's colour over its own light, and in w how far the night has the eye to itself: not at all until the sun has set,
+ *  where a ninth of the daylight is left, for the key light has the sun's colour up to there and the moon's from there on. */
 const moon: N = uniform(new THREE.Vector4(1, 1, 1, 0)).onRenderUpdate((_: unknown, self: N) => {
   const { keyColor: m, daylight } = skyFrameRef.current;
   const light = Math.max(0.2126 * m.r + 0.7152 * m.g + 0.0722 * m.b, 1e-3);
-  return self.value.set(m.r / light, m.g / light, Math.min(m.b / light, 1.4), (1 - Math.min(1, daylight * 3)) * (1 - Math.min(1, Math.max(0, moodRef.current - 1))));
+  return self.value.set(m.r / light, m.g / light, Math.min(m.b / light, 1.4), (1 - Math.min(1, daylight * 9)) * (1 - Math.min(1, Math.max(0, moodRef.current - 1))));
 });
 /** How much of the day's light there is: by day the script's contrast goes further. */
 const daytime: N = uniform(1).onRenderUpdate((_: unknown, self: N) => { self.value = Math.min(1, skyFrameRef.current.daylight * 3); });

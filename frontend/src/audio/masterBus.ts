@@ -1,26 +1,20 @@
-// SFX overhaul: a single MASTER BUS so the whole mix (music pad/arp + every SFX) routes through ONE limiter
-// before the speakers, instead of each voice connecting straight to ctx.destination -- which lets peaks SUM
-// and clip when many sounds fire at once (no global headroom point today). Signature:
-//   input (GainNode) -> air (lowpass, open but under water) -> limiter (DynamicsCompressor, brickwall-ish) -> ctx.destination
-// Pure over a caller-supplied AudioContext (mirrors audio/synthVoices.js) -> unit-testable with a fake ctx.
-// A fight's own sounds enter at `input`; everything else enters at `world`, and the soundtrack at `music`, which are the two
-// gains a heavy blow dips for a blink (audio/fightMixer.ts). The soundtrack stays beside the limiter, not through it.
-// Returns null for a nullish ctx. The caller (SoundManager) creates it once on the shared ctx and routes
-// every voice's final node into `world`.
+// masterBus.ts: the one way out. Everything meets in one limiter before the speakers, because sounds that each went there alone
+// would sum past full scale:
+//   world -> input -> air (lowpass, open but under water) -> limiter -> the speakers;  music -> the speakers
+// A fight's own sounds enter at `input`, everything else at `world`, the soundtrack at `music`; a heavy blow dips those two
+// gains for a blink (audio/fightMixer.ts).
 /** Where the mix is cut, Hz: with the head in the air nothing is, under water all but the low end. */
 export const AIR_HZ = 20000;
 export const UNDER_WATER_HZ = 620;
 
-export function createMasterBus(ctx: BaseAudioContext | null | undefined) {
-  if (!ctx) return null;
+export function createMasterBus(ctx: BaseAudioContext) {
   const input = ctx.createGain();
   const air = ctx.createBiquadFilter();
   const limiter = ctx.createDynamicsCompressor();
-  const t = ctx.currentTime || 0;
+  const t = ctx.currentTime;
   air.type = 'lowpass';
   air.frequency.setValueAtTime(AIR_HZ, t);
-  // Brickwall-ish limiter: catch peaks just below 0 dBFS, hard knee, high ratio, fast attack, musical release.
-  // Stops the summed mix from clipping while leaving normal levels untouched.
+  // Close to a brick wall just under full scale: what is no louder than usual passes untouched.
   limiter.threshold.setValueAtTime(-3, t);
   limiter.knee.setValueAtTime(0, t);
   limiter.ratio.setValueAtTime(20, t);

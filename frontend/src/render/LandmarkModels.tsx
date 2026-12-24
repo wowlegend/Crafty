@@ -1,11 +1,7 @@
-// LandmarkModels.tsx: the landmarks, drawn. One mesh to a landmark in sight, all of them on one shared material. Over the
-// last of its reach a landmark grows from nothing, a few pixels high in the haze: dithered out, it was a column of black
-// specks against the sky. So three culls each against the view and a turn of the
-// camera costs what it shows. A model's file loads the first time a landmark of its kind comes into sight; the full
-// model is drawn near and the simple one far (world/landmarkDesigns.ts `near`), and the near ones are walls.
-//
-// COST: about 40 in sight all round, a dozen of them in view: 12 draws and some 15,000 triangles for the horizon, and
-// 4,000 to 19,000 more for each one near; the far lights are one more draw of at most STARS quads. The list is remade when the player crosses a REBUILD_M cell, never on a frame.
+// LandmarkModels.tsx: the landmarks, drawn: one mesh to a landmark in sight, all on one material, so that a turn of the camera
+// costs what it shows (some 12 draws). A kind's file loads the first time one comes into sight; near, the full model is drawn
+// and is a wall, far the simple one. Over the last of its reach a landmark grows from nothing: dithered out, it is a column of
+// black specks against the sky. The list is remade when the player crosses a REBUILD_M cell, never on a frame.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';

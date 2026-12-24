@@ -130,7 +130,11 @@ it('has the king over the Sunken Bell ask his riddles too, but not of a player i
   useGameStore.setState({ missionCard: null });
   stand(fromStatue(king, { x: 1, z: 6 })); net.at.y -= 24; run(3000);
   expect(card()).toBeUndefined();
-  net.at.y += 24; run(3000);
+  net.at.y += 24;
+  const bell = { id: 'mission.bell.card.seen', at: clock } as never;
+  useGameStore.setState({ missionCard: bell }); run(3000);
+  expect(useGameStore.getState().missionCard, 'the mission has its say first').toBe(bell);
+  useGameStore.setState({ missionCard: null }); run(3000);
   expect(card()).toBe('secret.king.1');
   cast('fire', king);
   expect(secrets.found(king.key)).toBe(1);
@@ -189,6 +193,9 @@ it('tells a story that begins with Old Pike, turns at the owl and ends with him'
   expect([secrets.tales.talk('guide'), said]).toEqual([false, []]); // the first mission comes first
   state.missions = { ...state.missions, bell: { done: true } }; run(500);
   expect(said).toEqual(['tale.guide.heard']);
+  state.siege = {};
+  expect(secrets.tales.talk('guide'), 'nobody tells one in a siege').toBe(false);
+  state.siege = null;
   expect(secrets.tales.talk('guide')).toBe(true);
   expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, to: null }]);
   expect(secrets.tales.talk('guide')).toBe(true); // asked again, he says when to go
@@ -240,8 +247,11 @@ it('bows to the knight, meets his guard, opens it, and is paid once for beating 
   expect(frame(), 'his blow is spent').toBe(false);
   run(1000);
   expect(frame()).toBe(true);
-  secrets.swing({ ...front, y: 0 }, { x: Math.sin(knight.yaw + Math.PI), y: 0, z: Math.cos(knight.yaw + Math.PI) }, true);
-  expect(frame(), 'a great blow breaks it, near enough').toBe(Math.hypot(front.x - he.position.x, front.z - he.position.z) > 4.4);
+  const dir = { x: Math.sin(knight.yaw + Math.PI), y: 0, z: Math.cos(knight.yaw + Math.PI) }, off = (m: number) => ({ x: he.position.x - dir.x * m, y: 0, z: he.position.z - dir.z * m });
+  secrets.swing(off(2.5), dir, false); secrets.swing(off(5), dir, true);
+  expect(frame(), 'neither a light blow nor one from too far').toBe(true);
+  secrets.swing(off(2.5), dir, true);
+  expect(frame(), 'a great blow breaks it').toBe(false);
   he.health = 1; run(250);
   expect(he.missionLit).toBe(true);
   he.dyingUntil = 1; secrets.killed(he); secrets.killed(he); mobs = [];

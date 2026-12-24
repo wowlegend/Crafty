@@ -1,13 +1,7 @@
-// FrameCap — a frame-rate ceiling for the game canvas (plan docs/superpowers/plans/2026-09-23-crafty-perf-heat-ipad.md,
-// Task 4). On a 120 Hz display (an M3 Max's ProMotion panel, an iPad Pro) the render loop ran at 120 frames a second
-// with the full post-processing chain: twice the GPU work of 60, for a difference few players can see in a voxel
-// game — and Kevin measured the result as fans at full speed. PerformanceMonitor could not help: it samples FRAME
-// RATE, and a GPU pinned at 100% while holding its frame rate sits in the governor's dead zone forever.
-//
-// How: GameScene switches the Canvas to R3F's 'demand' loop while the cap is active (R3F's own loop then renders only
-// when invalidated), and one rAF loop here renders at most `fps` times a second, on vsync, so frames stay even (every
-// other vsync at 120 Hz). The simulation is unaffected: every system already steps by its frame delta. `fps` 0 =
-// uncapped ('always', the old loop).
+// FrameCap.ts: a ceiling on the game canvas's frame rate. On a 120 Hz screen a loop left to itself draws twice as often as at 60,
+// which few players see and a laptop's fans tell of. GameScene puts R3F on its 'demand' loop while the cap is active, and one
+// loop here draws at most `fps` times a second, on vsync, so that frames stay even. The simulation steps by its frame's delta
+// and does not care. `fps` 0 is no cap: R3F's own 'always' loop.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { registerTestHook } from '../devtest/testBridge.ts';
@@ -15,16 +9,10 @@ import { claimHudTick, emitHudTick } from '../ui/hudTicker.js';
 import { beat, feelBeat } from './browserBeat.ts';
 
 /**
- * PURE: one rAF tick of the cap. `last` is the cap's own clock (the time the last rendered frame was DUE, not when it
- * rendered), so the average holds at `fps` on any refresh rate: 120 Hz renders every 2nd tick; 144 Hz renders 5 of
- * every 12 ticks (60 fps), where resetting to the tick time would give every 3rd (48). 1 ms slack keeps a 60 Hz
- * display from skipping on timer jitter; a stall longer than two intervals resynchronises instead of bursting.
- *
- * The clock never runs AHEAD of the tick: `min(last + interval, t)`. Without that, a display a hair faster than the cap
- * (60.05 Hz, 60.5 Hz — real panels run there, and a 120 Hz ProMotion panel drifts the same way) let the due-time creep
- * past the ticks until one fell inside the slack and was skipped: a dropped frame every 20 s at 60.05 Hz, every 2 s
- * at 60.5 Hz, and 25 ms gaps at 120.2 Hz (review #9, simulated). The cap may then draw a hair over its rate on such
- * a display — the right side to err on: a dropped frame is visible judder, 60.5 fps is not.
+ * One tick of the cap. `last` is when the last drawn frame was due, not when it was drawn, so the average holds at `fps` on any
+ * screen: counted from the tick, a 144 Hz screen would draw 48 a second. 1 ms of slack forgives jitter, and a stall longer than
+ * two intervals starts over and does not burst. The due time never runs ahead of the tick, or a screen a hair faster than the
+ * cap (60.05 Hz) would skip one now and then.
  */
 export function stepCap(t: number, last: number, fps: number): { render: boolean; last: number } {
   if (!(fps > 0)) return { render: true, last: t };
@@ -34,14 +22,10 @@ export function stepCap(t: number, last: number, fps: number): { render: boolean
 }
 
 /**
- * PURE: the tier governor's bounds (drei PerformanceMonitor) — [decline below, incline above], in frames a second.
- * drei's `refreshrate` is the HIGHEST rate it has seen this session and is never reset, so it cannot tell the governor
- * a cap is on: a player who tried Unlimited on a 120 Hz panel for a moment and came back to 60 kept the [50, 90]
- * bounds, which a capped 60 can never exceed — after any decline the tier could never climb back (review #4). Under
- * the cap the loop IS a 60 Hz display, so it gets a 60 Hz display's bounds whatever was seen before.
- * `halved` (browserBeat.ts): the browser gives thirty a second. A card that keeps up with that is not slow, one that misses
- * every other beat is, and thirty kept is no proof of room for more.
- * @returns {[below: number, above: number]}
+ * The tier governor's bounds (drei PerformanceMonitor): decline below, incline above, in frames a second. drei's `refreshrate`
+ * is the highest rate it has seen and never comes down, so it cannot say that a cap is on: under one the loop is a 60 Hz
+ * screen, and has that screen's bounds. `halved` (browserBeat.ts): the browser gives thirty a second. A card that keeps up with
+ * that is not slow, one that misses every other beat is, and thirty kept is no proof of room for more.
  */
 export function governorBounds(refreshrate: number, frameCap: number, halved = false): [decline: number, incline: number] {
   if (frameCap > 0 && halved) return [20, Infinity];
@@ -51,10 +35,8 @@ export function governorBounds(refreshrate: number, frameCap: number, halved = f
 
 type SetFrameloop = RootState['setFrameloop'];
 /**
- * PURE: switch R3F's frame loop WITHOUT moving the clock. R3F's setFrameloop stops the clock and zeroes elapsedTime
- * on every switch — and the player's state machines read `state.clock.elapsedTime` against stored start times
- * (the attack cooldown, the snare and fuse channels), so a reset to 0 after twenty minutes of play would leave every
- * `now - start` negative for twenty minutes. The clock resumes from where it stood.
+ * Switch R3F's frame loop and leave its clock where it stood. setFrameloop zeroes elapsedTime, and everything that stands in the
+ * world has start times by that clock: each `now - start` would be negative for as long as the game had run.
  */
 export function switchKeepingClock(clock: { elapsedTime: number }, setFrameloop: SetFrameloop, mode: Parameters<SetFrameloop>[0]) {
   const t = clock.elapsedTime;
@@ -63,23 +45,10 @@ export function switchKeepingClock(clock: { elapsedTime: number }, setFrameloop:
 }
 
 /**
- * Paces a 'demand' loop: while `active`, renders at most `fps` times a second on vsync. The loop MODE is the
- * <Canvas frameloop> prop (GameScene) — R3F re-applies that prop on every Canvas render, so this component must not
- * set it (a setFrameloop from here was overwritten by the next re-render).
- *
- * It renders with advance(), synchronously inside its own rAF tick. It first called invalidate(), and the e2e measured
- * HALF the uncapped frame rate: invalidate() from outside R3F's loop only schedules that loop for the NEXT vsync, and
- * the loop stops after each render, so the next tick's invalidate landed on the pending frame and every other vsync
- * went undrawn — a 60 Hz display would have run at 30. advance() also consumes a pending invalidation (it decrements
- * R3F's frame count), so a React commit on a rendered tick does not draw twice.
- * The demand loop is NOT idle here: @react-three/rapier invalidates from inside its step for every awake body, and the
- * player's body never sleeps — so once anything starts R3F's own loop (a React commit: applyProps invalidates), rapier
- * keeps it drawing at the display rate. The e2e measured it: under a 1 fps cap the loop drew 2.7 fps, because each
- * commit bought a full second of uncapped frames until the cap's next advance() reset the count. So a SKIPPED tick
- * clears R3F's pending frame count (`internal.frames`, R3F 9.5's own field for exactly this; invalidate() sets it and
- * its loop draws only while it is above 0). A loop started by a commit registers its rAF after this tick's, so from the
- * vsync after the switch on, this tick runs first: the loop finds nothing to draw and stops, and the commit's change is
- * drawn by the next capped frame, at most one interval later. A commit landing on a render tick is drawn by advance().
+ * Paces a 'demand' loop: while `active`, draws at most `fps` times a second on vsync. It draws with advance() inside its own
+ * tick, since invalidate() from outside R3F's loop asks for the next vsync, and every other one would go undrawn. A tick that
+ * skips clears R3F's count of frames owed: Rapier asks for another for every body awake, the player's never sleeps, and R3F's
+ * own loop would go on at the screen's rate. A commit's change is drawn by the next capped frame.
  */
 export function FrameCap({ fps, active, testHooks = false, drivesHud = false, asksBeat = false }: { fps: number; active: boolean; testHooks?: boolean; drivesHud?: boolean; asksBeat?: boolean }) {
   const advance = useThree((s) => s.advance);
@@ -103,15 +72,14 @@ export function FrameCap({ fps, active, testHooks = false, drivesHud = false, as
     // Only the game canvas registers the test hooks: the title canvas mounts a FrameCap too, and one hook name
     // registered from two canvases would answer for whichever mounted last.
     if (!import.meta.env.DEV || !testHooks) return;
-    // DEV-only: the frame-cap e2e reads the live mode, the count of R3F frames drawn (the world clock is no proof of
-    // drawing: it advances with no frame drawn at all), how many of them this cap drew, and the R3F clock, which must
-    // not jump back on a loop switch. `fps` is the pace DECLARED; `paced` is what the cap actually drew.
+    // What the frame-cap spec reads: the loop's mode, the frames R3F drew, those of them this cap drew, and the clock, which must
+    // not jump back on a switch.
     registerTestHook('readFrameloop', () => ({ loop: get().frameloop, frames: frames.current, paced: paced.current, clock: get().clock.elapsedTime, fps: fpsRef.current }));
     registerTestHook('invalidateCanvas', () => get().invalidate()); // stands in for a React commit inside the Canvas
   }, [get, testHooks]);
   useEffect(() => {
     if (!active || !(fps > 0)) return undefined;
-    // THE HUD FOLLOWS THE CANVAS (ui/hudTicker.js): while this loop paces the game canvas it owns the HUD's clock and
+    // THE HUD FOLLOWS THE CANVAS (ui/hudTicker.ts): while this loop paces the game canvas it owns the HUD's clock and
     // ticks it once per RENDERED frame; on cleanup (Unlimited, unmount) the ticker falls back to its own rAF (F10).
     const release = drivesHud ? claimHudTick() : null;
     let last = -Infinity;

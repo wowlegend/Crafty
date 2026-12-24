@@ -1,6 +1,6 @@
 // The things on the land a body must not pass through: the bigger boulders, fallen logs and stumps, each as a closed
 // eight-sided shape close to its model (render/coverModels.ts). They join the chunk's tree collider, so nothing new is
-// simulated; every face winds outward, which the ground probes rely on (world/mobFloorProbe.ts). Pure.
+// simulated; every face winds outward, which the ground probes rely on (groundIndex.ts).
 import { COVER_KIND as K, PROP_STRIDE } from './coverKinds.ts';
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { CoverThings } from './coverProps.ts';

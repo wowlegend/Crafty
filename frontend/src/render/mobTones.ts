@@ -1,10 +1,5 @@
-// mobTones.js — identity and threat on a mob (feedback-grammar plan M4).
-//
-// Every bright thing on a mob means something, and a hostile's eyes are the only part of it that glows: red lifted past
-// the bloom threshold (render/hdrGain.js), so they read as a threat's tell at night, while a settler's eyes stay plain.
-// Each mob also wears two more tones on parts it already has, a lighter head (a face read at a glance) and darker legs
-// (extremities), so identity costs no part, draw or program: the plan's flush plate and strap would each have added a
-// mesh and its ink hull.
+// mobTones.ts: what tells one mob from another and a threat from a neighbour: a hostile's eyes are the only part of it that glows, red
+// past the bloom's threshold, a settler's are plain, and every mob has a lighter head and darker legs.
 import * as THREE from 'three';
 import { BLOOM_THRESHOLD, hdrGain } from './hdrGain.js';
 
@@ -18,6 +13,6 @@ export function mobTones(hex: string) {
   return { head: `#${c.clone().lerp(WHITE, HEAD_LIFT).getHexString()}`, leg: `#${c.multiplyScalar(LEG_SHADE).getHexString()}` };
 }
 
-/** A hostile's eyes: red at 1.25x the bloom threshold's luminance. Through the Neutral tone map the core reads hot
- *  red-pink, about sRGB (0.99, 0.58, 0.58), with a red halo. */
+/** A hostile's eyes: red at 1.25x the bloom threshold's luminance. So hot a red burns out like a flame (render/toneCurve.ts): the
+ *  core is a pale gold, about sRGB (1, 0.85, 0.7), and the red is its halo's. */
 export const HOSTILE_EYE = new THREE.Color('#ff0000').multiplyScalar(hdrGain('#ff0000', BLOOM_THRESHOLD, 1.25));

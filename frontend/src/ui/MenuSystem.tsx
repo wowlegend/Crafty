@@ -28,6 +28,7 @@ import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, type Pane
 import { ACHIEVEMENTS, statsOr } from '../quests/journal.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
+import { inSession } from '../net/role.ts';
 import { fillForPlay, watchFullScreen } from '../input/fullScreen.ts';
 import { isInputLive } from '../input/inputLive.ts';
 import { getInput } from '../input/inputState.ts';
@@ -391,8 +392,8 @@ export function MenuSystem({
           the ONE thing that can restore pointer lock), and the button's click, a key's included, bubbles to it. Before play was
           ever live no control was lost: it asks for the click that begins it, and comes in late, since App asks for the mouse
           itself as the world is built and is usually given it. */}
-      {resumeOverlayVisible && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? 'ui.paused' : 'ui.awake')}
-        text={t(played ? 'ui.resume_hint' : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
+      {resumeOverlayVisible && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? (inSession() ? 'ui.goes_on' : 'ui.paused') : 'ui.awake')}
+        text={t(played ? (inSession() ? 'ui.goes_on_hint' : 'ui.resume_hint') : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
       {resumeOverlayVisible && played && <FullScreenButton className="pause-fill" />}
     </>
   );

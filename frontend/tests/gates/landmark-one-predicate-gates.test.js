@@ -6,25 +6,7 @@ import { onStrand } from '../../src/world/landmarkGrade.js';
 import { seaClearHere } from '../../src/sea/seaClear.js';
 import { trodden } from '../../src/world/trails.ts';
 
-/**
- * ONE FACT, ONE PREDICATE: WHERE IS A LANDMARK? (AUDIT:ultra:ultra-player-world-6)
- *
- * Two producers answered it. The renderer (Terrain.jsx LandmarksRender) drew a hashed landmark chunk only on land: not
- * on a water column, and not below surface 32, so no tower rises from the seabed. The finder (shrines.js
- * nearestLandmark) used the bare hash. 22% of hashed chunks lie in ocean, so the cyan beam, the compass, the minimap
- * dot, the objective arrow and the Pilgrimage reach test led to a shrine nobody could see, under up to 19 blocks of water.
- *
- * This drives the finder over the whole landmark census of a 501x501 chunk window, at two seeds, and holds it against
- * the renderer's rule restated from the climate sampler alone. `standsOnLand` below is that rule as the renderer
- * applied it (Terrain.jsx: `isWater || surfaceY < 32` skips the chunk); it is spelled out here on purpose, so that
- * retuning the rule in the finder and not the renderer, or the reverse, reds this gate. The renderer's own use of the
- * shared predicate is pinned by landmarks-gates (its LandmarksRender takes landmarkAt).
- *
- * NOT CHECKED: that the tower is drawn at the right height (baseY is the sampler's surfaceY, as it always was), and the
- * view from a loaded chunk set (the renderer reads only chunks the streamer has loaded; the rule is per chunk).
- *
- * Mutation-Proof: see the commit trailer.
- */
+// Where is a landmark? What is drawn and what the beam, the compass and the map point at must be the same stones, none of them under the sea.
 
 const SEEDS = [12345, 777];
 const R = 250; // chunks each side of the origin: 501 x 501, wide enough to hold chunks AT the surface-32 line at both seeds

@@ -5,22 +5,7 @@ import { render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/**
- * HELD C MAKES A RIGHT CLICK A PLACEMENT, THROUGH THE REAL PLAYER (src/player/keys.ts: the keydown and keyup, and the
- * click's performVerb; input/verbRouter.js; registry QUEUE:Q26/b).
- *
- * The router's ladder is verbRouter.test.js's. This is the seam it cannot see: the window's real keydown and keyup on C
- * reaching the `forcePlace` intent, and performVerb handing that intent to the router. It mounts the real Player with the
- * real Rapier, as tests/gates/player-view-hold-gates.test.jsx does (R3F stubbed), opens the input gate, and stands in
- * for Terrain's build ray (GameMethods.castBuildRay: a chest 3 m ahead) and its verbs (GameMethods.terrainVerbs, which
- * count what they are handed). A right click is the store's performVerb(2), the call the mouse pair and the touch cast
- * button make.
- *
- * PRESENCE: without C the same click opens the chest. BLIND SPOT: the real mouse pair, the real ray and the worker's
- * placement are the e2e's (tests/e2e/build-placement.spec.js, "hold C with a right click"). The held-C escapes are
- * driven as the event sequence a Mac delivers (no C keyup under Cmd); that a given browser delivers exactly that is a
- * device fact, cited, not measured here.
- */
+// Held C makes a right click a placement: the window's real keys through the real Player to the click's verb.
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
 vi.mock('@react-three/fiber', () => ({

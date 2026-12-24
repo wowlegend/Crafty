@@ -89,13 +89,13 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
   };
 
   /** Where a sourced spawn is refused before any ground is probed: the budget and the cap. */
-  const refusedUpFront = (source: SpawnSource, store: GameState) => {
+  const refusedUpFront = (source: SpawnSource, store: GameState, tag?: SpawnOptions['tag']) => {
     if (!UNBUDGETED.has(source)) {
       refill();
       if (tokens < 1) return true;
     }
-    // A mission's own few, for a player who has come for them (missions/), a new player's first fight, a legendary.
-    if (source === 'mission' || source === 'kindle' || source === 'legend') return false;
+    // A mission's own few, for a player who has come for them (missions/), a new player's first fight, a legendary, and the one whose fall ends the night.
+    if (source === 'mission' || source === 'kindle' || source === 'legend' || tag?.siegeRole === 'captain') return false;
     const p = player();
     const tier = zoneTier(p.x, p.z);
     const { maxMobs } = siegeParams(store.isDay ? 0 : store.nightCount, tier);
@@ -141,7 +141,7 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
   function spawnMob(x: number, z: number, forceType: string | null = null, explicitY: number | null = null, opts: SpawnOptions | null = null): number | null {
     const store = getState();
     const source = opts?.source ?? null;
-    if (source && refusedUpFront(source, store)) return null;
+    if (source && refusedUpFront(source, store, opts?.tag)) return null;
     if (source && source !== 'mission' && onGiantsIsle(x, z)) return null;
     if (NATURAL.has(source) && (riftCalmHere(x, z) || whaleCalm(x, z)) || source && !INDOORS.has(source) && surfaceBlockAt(x, z).isWater) return null;
     const creature = opts?.creatureOnly ? pickCreature(store, x, z) : null;

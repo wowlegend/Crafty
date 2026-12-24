@@ -161,7 +161,9 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
     }
     if (next) { location.replace(next); return true; }
     if (!window.__home) return false;
-    return (await import('./game/newHome.ts')).moveHome(fromIcon());
+    const went = await import('./game/newHome.ts').then(({ moveHome }) => moveHome(fromIcon()));
+    if (went === 'tooBig') useGameStore.setState({ titleNotice: 'menu.tooBig' });
+    return went === true;
   };
   /** The title's way to worlds of theirs at another address; it comes when it is known, and holds nothing up. */
   const others = () => {

@@ -27,6 +27,9 @@ const EN = {
     // The pointer-lock recovery surface. The browser refuses to re-lock the mouse right after the
     // player presses ESC, so the game cannot silently take control back — it has to ASK.
     'ui.paused': 'Paused',
+    // The same, in a world with friends in it, which nobody stops.
+    'ui.goes_on': 'The world goes on',
+    'ui.goes_on_hint': 'Your friends are in it, so it does not wait for you, and monsters can still hurt you.',
     'ui.resume': 'Resume',
     'ui.resume_hint': 'Your browser released the mouse. Click to take control again.',
     // The same surface when Start was pressed before the world was ready: nothing was lost, one click begins.
@@ -68,7 +71,7 @@ const EN = {
     'story.open.fire': 'Now the last fire has gone out.',
     'notice.tip.loop': 'You keep the last fire. The dark comes for it every night: be home, and hold it until dawn.',
     'notice.tip.goal': 'Mend the great ring, a piece at a time, and end the Shadow Dragon’s dark. The compass shows the way.',
-    'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: it staggers, and your next hits land harder.',
+    'notice.tip.dodge': 'Dodge ({Shift}) just as a foe lunges: it staggers, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
     // The quest, loot and weather news. A list var (rewards, items) is joined with notice.listSep; an item keeps the name
@@ -170,6 +173,7 @@ const EN = {
     'ui.respawn': 'Respawn',
     'overlay.deathLine': 'The fire still needs its keeper.',
     'notice.formEnding': 'The change is wearing off',
+    'notice.watch': 'It is behind you. Press {key} to keep your eyes on it',
     'overlay.fellBy': 'Struck down by {who}',
     'overlay.fellGreat': 'Now you know how it strikes. You lost nothing, and your flasks are full.', 'overlay.fellAgain': 'It is tiring of you: it hits softer now. Your flasks are full.',
     // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
@@ -240,6 +244,7 @@ const EN = {
     'menu.brought': 'Your worlds came along.',
     'menu.moved': 'Crafty lives here now. Your worlds came along.',
     'menu.noRoom': 'Some of your worlds did not fit in this browser. They are still where they came from.',
+    'menu.tooBig': 'One of your worlds is too big to be taken along by itself. Under Worlds, take it as a file, and bring that in at the new address.',
     'menu.badLink': 'That link did not carry a whole world. Copy it again where the world is.',
     'menu.move': 'Take my worlds to {to}',
     'menu.goHome': 'Your newest worlds are at {to}',
@@ -336,14 +341,14 @@ const EN = {
     'controls.move': 'Move', 'controls.jump': 'Jump', 'controls.glide': 'In the air: open or fold the Ember Kite',
     'controls.hook': 'Throw the Ember Hook (hold, then let go to swing)', 'a11y.hook': 'Throw the hook',
     'notice.swim': 'The water holds you up. Look down and swim forward to dive; stop, and you float back to the air.',
-    'notice.power.hook': 'The Ember Hook is yours! Look at a cliff or a tower and press Q to zip to it. Hold Q and let go halfway to swing. Hanging there, Space leaps and S drops.',
+    'notice.power.hook': 'The Ember Hook is yours! Look at a cliff or a tower and press {Q} to zip to it. Hold {Q} and let go halfway to swing. Hanging there, {Space} leaps and a step back drops.',
     'kite.word.climb': 'Something glows at the top. Walk into the ladder to climb.',
     'kite.word.leap': 'The Ember Kite is yours! Run off the end of the board.',
-    'kite.word.fly': 'Turn by looking. Look down to dive. Press Space to fold the kite.',
-    'kite.word.again': 'To fly again, jump from somewhere high and press Space in the air.',
-    'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then press Space again to sail. Look down to dive, up to climb.',
+    'kite.word.fly': 'Turn by looking. Look down to dive. Press {Space} to fold the kite.',
+    'kite.word.again': 'To fly again, jump from somewhere high and press {Space} in the air.',
+    'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then press {Space} again to sail. Look down to dive, up to climb.',
     'controls.drink': 'Drink a flask: any lit fire fills all three',
-    'controls.dodge': 'Dodge-roll (at a lunge: perfect)', 'controls.guard': 'Guard, held; raised just in time: parry', 'controls.view': 'Look from behind the hero, or through their eyes',
+    'controls.dodge': 'Dodge-roll (at a lunge: perfect)', 'controls.guard': 'Guard, held; raised just in time: parry', 'controls.watch': 'Keep your eyes on the great one you fight, or let go', 'controls.view': 'Look from behind the hero, or through their eyes',
     'controls.attack': 'Attack (hold: heavy) / mine', 'controls.use': 'Cast; with a block in hand, place it; open what is before you', 'controls.cast': 'Throw the last element again',
     'controls.forcePlace': 'Take a block in hand, or put it back',
     'controls.wear': 'Put on what you have just won', 'prize.wear': 'Put it on', 'prize.later': 'Later', 'prize.over': 'against your {worn}', 'prize.instead': 'in place of {worn}',
@@ -370,7 +375,7 @@ const EN = {
     'deny.bindFull': 'Your squad is full, {n} of {n}. Press again to let one go', 'deny.bindNone': 'Nobody to bind here: strike a monster until its bar turns green',
     'notice.safariForgets': 'Safari can delete your worlds after a week away. To keep them: Settings, Worlds',
     'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Press {key}',
-    'deny.noFlask': 'Your flasks are empty. Any lit fire fills them', 'deny.notHurt': 'You are not hurt. Save it',
+    'deny.noFlask': 'Your flasks are empty. Any lit fire fills them', 'deny.notHurt': 'You are not hurt. Save it', 'deny.beastDrink': 'A beast cannot hold a flask: take your own shape first',
     'flask.filled': 'The fire fills your flasks', 'flask.low': 'You are hurt: {how} drinks a flask',
     'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody to talk to here, and nothing to open', 'deny.planted': 'Your feet are planted. Raise your guard instead!',
     'deny.talkLater': 'Not yet! First do what the line at the top says', 'deny.fireLater': 'Not in a fight! Get clear of it, then light the Hearth',

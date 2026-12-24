@@ -25,6 +25,7 @@ import { rollOn } from './dodge.ts';
 import { unindexed } from './probe.ts';
 import { slipRound } from './slip.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
+import { greatFrom, watch } from '../fight/watch.ts';
 
 const NO_KEYS = Object.freeze({});
 /** How long a walker is stopped before they climb what stops them, seconds. */
@@ -97,12 +98,18 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.afoot(fights);
   playerFight.grounded = f.grounded; playerFight.shell = travel.ride.on; playerFight.rises = p.velocityY;
   playerFight.pool = f.swimming ? f.roomFace : null;
-  playerFight.doing = f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
+  playerFight.afloat = f.swimming; // a rider in the sea keeps the saddle: the mount swims
+  playerFight.doing = mounted && !trip?.on ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : ''; // with no mode, a ladder
   if (!fights) return;
   playerFight.hand.charge(live && isHeavyHeld() && performance.now() - p.lastAttackTime > 240);
   if (live) playerFight.resumes(); else playerFight.hand.forget();
   const cap = f.body.collider(0), soles = at.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
-  if (live && dt > 0) camera.rotation.y += p.follow.step(camera.rotation, playerFight.foes.opponent(), padHeld() !== null || byFinger(), dt);
+  if (live && dt > 0) {
+    const great = greatFrom(camera.position), eased = padHeld() !== null || byFinger();
+    if (watch.on) watch.step(camera.rotation, great, dt);
+    else camera.rotation.y += p.follow.step(camera.rotation, playerFight.foes.opponent() ?? (eased ? great : null), eased, dt);
+    if (watch.asks(camera.rotation, byFinger() ? null : great, dt)) useGameStore.getState().addNotification?.('notice.watch', 'quest', { vars: { key: 'L' } });
+  }
   const step = playerFight.step(isWorldPaused() ? 0 : dt, { x: at.x, y: soles, z: at.z }, camera.rotation.y + Math.PI, camera.rotation.x, f.vx, f.vz,
     dt > 0 ? f.bodyDt / dt : 1); // what freezes the world, the dragon struck, holds the swing with it
   if (!p.dodge.isActive) {

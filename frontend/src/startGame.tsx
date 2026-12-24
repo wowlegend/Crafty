@@ -9,7 +9,7 @@ import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game
 import { invitedTo, toOpenWorld } from './net/invited.ts';
 
 /**
- * The page's start: load the world this tab plays into the store, then render (game/worldBoot.js says why the load comes
+ * The page's start: load the world this tab plays into the store, then render (game/worldBoot.ts says why the load comes
  * first). `root` is a React root, or anything with its `render`. A page opened from a friend's invite plays that friend's
  * world instead (net/boot.tsx), unless this tab is on its way to a world of the player's own.
  */

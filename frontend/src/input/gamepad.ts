@@ -171,6 +171,7 @@ export class PadReader {
     if (i === B.l2 && held < PULL_MS && !this.cast) tap('KeyF'); // the last element again
     if (i === B.west && held < TAP_MS && !this.bound && !this.ends.has(i)) tap('KeyG');
     if (i === B.r3 && held < TAP_MS && !this.down[B.l3]) tap('KeyZ'); // a drink; with the other stick it is the Heart
+    if (i === B.l3 && held < TAP_MS && !this.down[B.r3]) tap('KeyL'); // eyes on the great one
   }
 
   private menu(now: readonly boolean[], fresh: (i: number) => boolean, stick: { x: number; y: number }, at: number) {

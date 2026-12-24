@@ -11,7 +11,7 @@ type N = any;
 /** How fast the edge widens with the way the shade has come: the sun's half width, five times over life, as a painter softens it. */
 const SPREAD = 0.05;
 /** The kernel's radius in texels, at the caster and at its widest. */
-export const TIGHT = 1.15;
+const TIGHT = 1.15;
 export const WIDE = 8;
 const TAPS = 12;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));

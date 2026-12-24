@@ -34,7 +34,7 @@ const DOWN = { x: 0, y: -1, z: 0 };
  *  their body does. In water they are on it. */
 export const high = () => {
   const b = me();
-  if (!b || feet.grounded || playerFight.doing === 'swim') return 0;
+  if (!b || feet.grounded || playerFight.afloat || playerFight.doing === 'swim') return 0;
   const g = floorAt(b.x, b.z, b.y), under = GameMethods.castWorldRay?.(b, DOWN, 9);
   return Math.min(g === null ? 9 : b.y - g, under?.toi ?? 9.9) - 0.9;
 };

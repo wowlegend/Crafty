@@ -8,6 +8,7 @@ export const DENIED = {
   // A drink (game/flasks.ts) with none left, and one nobody needs.
   'no-flask': 'deny.noFlask',
   'not-hurt': 'deny.notHurt',
+  'beast-drink': 'deny.beastDrink',
   // An element, and the binding, before the level it comes at.
   'element-shut': 'deny.elementShut',
   'bind-shut': 'deny.bindShut',

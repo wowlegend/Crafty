@@ -4,9 +4,7 @@ import {
 } from '../../src/world/smoothMesher.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 
-// SMOOTH LAND (World W2 U1; brief docs/superpowers/plans/2026-12-13-world-w2-smooth-land-brief.md). Driven on synthetic
-// worlds whose ground height is known everywhere, so each property is checked against the truth and not against the
-// mesher's own arithmetic.
+// The smooth ground's mesh on made worlds whose height is known everywhere, so that it is held to the truth and not to its own arithmetic.
 const HEIGHT = 96;
 const GRASS = 1, STONE = 3, WOOD = 6;
 

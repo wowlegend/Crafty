@@ -1,9 +1,7 @@
-// flatBones.ts: a crowd's bones, placed without three's walk over the scene. three keeps each bone as an object with two matrices, an
-// Euler angle and a callback, walks them all once a frame and again for whatever asks where a hand is, and then multiplies them all once
-// more for the skin. Here a body's bones are one array: one pass from the hips out places each, swings the loose ones (springBones.ts) on
-// the way, and writes the skin's matrices, in the body's own space, so that a body that moves without changing its pose costs nothing.
-// The bones stay where they were for those who read them now and then: `getWorldPosition` works a place out from the turns when asked,
-// though a loose bone is then where its clip has it.
+// flatBones.ts: a crowd's bones, placed without three's walk over the scene, which costs two matrices, an Euler angle and a callback
+// a bone. A body's bones are one array: one pass from the hips out places each, swings the loose ones (springBones.ts) and writes
+// the skin's matrices in the body's own space, so that a body that moves without changing its pose costs nothing. The bones stay for
+// those who read them now and then: `getWorldPosition` works a place out when asked, a loose bone's where its clip has it.
 import { DetachedBindMode, type Matrix4, type Object3D, type Skeleton, type SkinnedMesh } from 'three';
 import type { Spring } from './springBones.ts';
 

@@ -81,18 +81,22 @@ describe('the mounted MobModel wears the contact sequence', () => {
     await h.unmount();
   });
 
-  it('a hit whitens the lit band and the edge, then the edge returns to ink', async () => {
+  it('a hit whitens the lit band and the edge; at rest no line is drawn round a body', async () => {
     const { h, entity, parts, hulls } = await mount('zombie');
     expect(parts.length, 'the denominator: toon parts mounted').toBeGreaterThanOrEqual(8);
     expect(hulls.length, 'the denominator: ink hulls mounted').toBe(parts.length);
+    const drawn = () => hulls.filter((o) => o.material.visible).length;
+    await h.step(1);
+    expect(drawn(), 'black lines round a body at rest').toBe(0);
     entity.lastHit = T;
     await h.step(1);
+    expect(drawn(), 'white edges on contact').toBe(hulls.length);
     for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'a part\'s lit-band flash on contact').toBe(FLASH_SHARE);
     for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'an ink hull on contact').toBe(hex(CONTACT));
     T += FLASH_MS + SQUASH_MS + 100;
     await h.step(3);
     for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'the flash after its window').toBe(0);
-    for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'the hull after the flash').toBe(hex(OUTLINE.color));
+    expect(drawn(), 'black lines round a body after the flash').toBe(0);
     await h.unmount();
   });
 

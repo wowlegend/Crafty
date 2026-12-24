@@ -7,7 +7,7 @@ import { tickWorldClock } from '../game/worldClock.ts';
 import { holes, pillars, stepFields } from '../powers/fields.ts';
 import { forget, shows, theirs } from '../powers/mirror.ts';
 import { NOTE } from '../powers/notes.ts';
-import { clearSpells, stepFlights } from '../powers/spells.ts';
+import { clearSpells, stepFlights, stepPatches } from '../powers/spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from '../powers/stage.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { setFriends } from './players.ts';
@@ -31,7 +31,7 @@ function storm(ms: number, notes: (i: number) => number[][], lit: () => unknown 
     vi.advanceTimersByTime(25);
     if (i % 2 === 0) for (const id of [2, 3, 4]) shows(id, { o: [0, 1, 0], a: notes(i) });
     for (const p of [pictures, armsPictures]) for (let j = p.length - 1; j >= 0; j--) if (performance.now() - p[j].at > p[j].life) p.splice(j, 1);
-    stepFlights(0.025); stepArms(0.025, { x: 0, y: 1.6, z: 0 }); stepFields(0.025); stepCataclysms(0.025); runDue();
+    stepFlights(0.025); stepArms(0.025, { x: 0, y: 1.6, z: 0 }); stepFields(0.025); stepPatches(); stepCataclysms(0.025); runDue();
     const now = !!lit();
     if (now && !on) begun += 1;
     on = now;
@@ -61,9 +61,14 @@ it.each(PICTURES)('%s that other pages show again and again lights up less than 
   expect(n / 4).toBeLessThan(3);
 });
 
-it('what they stand up and take away again stands a second each time', () => {
-  const near = () => [...pillars, ...holes, ...patches].some((p) => Math.hypot(p.x, p.z) < 5);
-  const n = storm(6000, (i) => { const x = i % 4 ? 900 : 0; return [[NOTE.pillar, 0, x, 0, 0, 0, 1], [NOTE.hole, x, 0, 0, 30, 0, 1], [NOTE.patch, 0, x, 0, 0, 60, 0]]; }, near);
+const STANDING: [string, (x: number) => number[], { x: number; z: number }[]][] = [
+  ['a pillar', (x) => [NOTE.pillar, 0, x, 0, 0, 0, 1], pillars],
+  ['a black hole', (x) => [NOTE.hole, x, 0, 0, 30, 0, 1], holes],
+  ['a patch of fire', (x) => [NOTE.patch, 0, x, 0, 0, 60, 0], patches],
+];
+it.each(STANDING)('%s that they stand up and take away again stands a second each time', (_name, note, all) => {
+  const n = storm(6000, (i) => [note(i % 4 ? 900 : 0)], () => all.some((p) => Math.hypot(p.x, p.z) < 5));
+  expect(n).toBeGreaterThan(0);
   expect(n / 6).toBeLessThan(1);
 });
 
@@ -126,5 +131,6 @@ it('a page that begins a move ten times a second shows its blade four times', ()
   let begun = 0, n = -1;
   for (let i = 0; i < 60; i++) { vi.advanceTimersByTime(50); const s = f.step({ act: 1, acts: Math.floor(i / 2), actMs: 0 }, { x: 0, y: 0, z: 0 }, 0, false); if (s && s.n !== n) { n = s.n; begun += 1; } f.rest(); }
   off();
+  expect(begun / 3).toBeGreaterThan(3);
   expect(begun / 3).toBeLessThanOrEqual(4.4);
 });

@@ -2,28 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { POOL_SIZE, poolFrame, registerPooledLight, pooledLightCount, makeLightRequest } from '../../src/render/lightPool.jsx';
 
-/**
- * DYNAMIC POINT LIGHTS COME FROM A FIXED POOL (plan 2026-10-27-crafty-steady-cool, item i; refute F3).
- *
- * Every treasure chest carried a beacon pointLight, the cast hand mounted one per cast, every spell projectile and every
- * impact mounted one, the beast core and the boss (and each boss fireball) another — each mount and unmount changes
- * three's NUM_POINT_LIGHTS, which re-links EVERY lit shader program: a hitch at every cast, chest spawn and chest open,
- * and ~5 beacon lights in every lit fragment for the whole session. Now those sites register a REQUEST (an anchor, a
- * colour, an intensity, a reach) and a fixed number of always-mounted lights per tier (low 2, med 4, high 6) is assigned
- * each frame to the requests whose light reaches nearest the camera. The light count never changes with play.
- * This drives the real per-frame job (poolFrame) over real three Object3D anchors and real PointLights.
- * BLIND SPOT: that every site now mounts a PooledLight and no raw pointLight is tests/e2e/gl-churn.spec.js's: the light
- * count and the lit shaders constant across casts and chests.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/render/lightPool.jsx, receipts in the commit:
- *   L1 plausible-wrong: ranked by plain distance, not distance minus reach  -> RED expected
- *   L2 a dark (intensity 0) request still takes a slot                      -> RED expected
- *   L3 an unused pool light keeps its last intensity                        -> RED expected
- *   L4 plausible-wrong: the anchor's LOCAL position used, not its world one  -> RED expected
- *   L5 plausible-wrong: ranked farthest first                               -> RED expected
- *   L6 an unregistered request stays in the registry                       -> RED expected
- *   L0 identity (a comment edit)                                           -> must SURVIVE
- */
+// Point lights come from a fixed pool (render/lightPool.tsx): the number of lights never changes with play, or every lit shader is built again.
 const at = (x, y, z, parent) => {
   const o = new THREE.Object3D();
   o.position.set(x, y, z);

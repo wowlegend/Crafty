@@ -7,7 +7,7 @@ import { CHUNK_SIZE, voxelIndex } from './chunkLayout.ts';
 import { BIOME_NAMES, type BiomeName } from './biomeTable.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { brokenAt, COVER_KIND as K, COVER_KINDS, PROP_STRIDE } from './coverKinds.ts';
-import { smoothstep } from './coverBiomes.ts';
+import { smoothstep } from '../utils/curves.ts';
 import { columnHeight, GRASS_MAX, type WholeTile } from './coverTile.ts';
 import type { CactusSpot } from './cactusSpots.ts';
 import type { Columns } from './smoothChunk.ts';

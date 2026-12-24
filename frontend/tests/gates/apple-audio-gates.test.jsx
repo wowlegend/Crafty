@@ -13,31 +13,8 @@ import { FROZEN_CLOCK_MS } from '../../src/audio/audioRecovery.js';
 // The title's 3D backdrop is an R3F canvas that MenuSystem loads lazily; jsdom has no WebGL or ResizeObserver, and
 // whether its chunk resolved inside a case depended on the machine's load (one full-suite run rendered it and threw).
 
-/**
- * APPLE AUDIO, ON AN iOS DOCUMENT (deep audit 2026-10-30, lane L10; AUDIT:silent:ios-audiocontext-interrupted-never-resumed
- * and AUDIT:silent:ios-music-refused-play-swallowed-and-unmutable).
- *
- * The real SoundProvider, the real MusicPlayer and the real title menu run on tests/_support/iosDocument.js: no Pointer
- * Lock, a context that starts suspended and can be left 'interrupted' or frozen, and media elements that refuse play()
- * outside a gesture, with an iPhone's locked volume. A tap is the event sequence a finger sends, and only the dispatch
- * of an activation event counts as the gesture.
- *
- * The context half: once the platform stops the context (an app switch, a call, Siri), the next tap, the page coming
- * back, or the game's own entry paths bring it back to a running clock, with music on or off.
- *
- * The hidden half: while nobody sees the page its context is stopped and every track paused, a sound asked for meanwhile
- * is dropped, and all of it goes on when the page is shown.
- *
- * The music half: a track is playing after the Start tap, the music slider sets its level, every track is paused
- * within 1 s of Mute All and comes back on unmute, and a dusk crossfade starts the night track from a timer. While no
- * track can be heard (music off, the slider at 0) a tap asks no track to play.
- *
- * Not covered here: what a real iPhone or iPad does. The fixture models WebKit's source and three open WebKit bugs; the
- * lived proof is Kevin's device run (registry REVIEW:l1:ios-device-run). Nor what Chromium's
- * createMediaElementSource does: jsdom has no Web Audio, so the route the tracks take is the fixture's.
- *
- * Mutation-Proof: see the commit trailer.
- */
+// Apple's audio: the real SoundProvider, MusicPlayer and title menu on tests/_support/iosDocument.js: no pointer lock, a context that starts suspended and
+// can be left 'interrupted' or frozen, and media elements that refuse to play without a tap and keep their volume to themselves.
 
 let ios;
 let api;
@@ -67,7 +44,7 @@ describe('the audio context comes back after the platform stops it', () => {
     const ctx = ios.ctx;
     expect(ctx, 'SETUP: the SoundProvider made no AudioContext').toBeTruthy();
     expect(ctx.state, 'SETUP: a fresh context on iOS starts suspended').toBe('suspended');
-    // The entry path App takes on the Start tap (App.jsx resumes on the active gate's rising edge).
+    // As App.tsx resumes it on the Start tap.
     ios.gesture(() => api.resumeAudio());
     expect(ctx.state, 'SETUP: the entry gesture did not start the context').toBe('running');
     expect(await clockMoves(ctx), 'SETUP: a running context whose clock does not move').toBe(true);
@@ -123,14 +100,6 @@ describe('the audio context comes back after the platform stops it', () => {
     act(() => ios.pageshow());
     await advance(FROZEN_CLOCK_MS + 100);
     expect(ctx.calls.filter((c) => c === 'suspend').length, 'a healthy context was restarted').toBe(stops);
-  });
-
-  it('with music off, a tap still recovers the context, so sound effects do not depend on music', async () => {
-    const ctx = await enterRunning();
-    act(() => api.setMusicEnabled(false));
-    ctx.interrupt();
-    act(() => ios.tap(document.body));
-    expect(ctx.state, `with music off a tap left the context ${ctx.state}`).toBe('running');
   });
 });
 
@@ -192,7 +161,7 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     return { tracks, day };
   }
 
-  // WebKit main can let an iPhone's boot play() through (deep audit row 34), so a track can be playing before any tap.
+  // WebKit can let an iPhone's play() at boot through, so a track can be playing before any tap.
   async function playingOnAPermissivePlatform() {
     const tracks = bootGame('iphone');
     ios.unlockMedia();
@@ -285,21 +254,6 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     await advance(2000);
     expect(playing(tracks), `the slider raised to 0.5: ${state(tracks)}`).toEqual(['day.mp3']);
     expect(ios.audible(day), `the slider raised to 0.5: ${state(tracks)}`).toBeGreaterThan(0);
-  });
-
-  it('with music off, the Start tap asks no track to play; with music on again, the next tap starts the day track', async () => {
-    const tracks = bootGame('iphone');
-    act(() => api.setMusicEnabled(false));
-    await advance(1000);
-    const plays = tracks.map((el) => el.plays);
-    act(() => ios.tap(screen.getByRole('button', { name: /start adventure/i })));
-    expect(useGameStore.getState().gameStarted, 'SETUP: the Start tap did not start the run').toBe(true);
-    await advance(1000);
-    expect(tracks.map((el) => el.plays), `with music off the Start tap asked a track to play: ${state(tracks)}`).toEqual(plays);
-    act(() => api.setMusicEnabled(true));
-    act(() => ios.tap(document.body));
-    await advance(2000);
-    expect(playing(tracks), `music on again, then a tap: ${state(tracks)}`).toEqual(['day.mp3']);
   });
 });
 

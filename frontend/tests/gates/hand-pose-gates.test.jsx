@@ -8,8 +8,7 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  *
  * The swing and the charge were authored in metres for the world camera at 75 degrees; the viewmodel draws at 60, and
  * the window runs from a phone in portrait to 32:9. This projects the fist's own box
- * (FIST) through the viewmodel camera at every step of each light-string sweep (slashSweep 1, 2 and the
- * finisher) and at every level of the charge, from the anchors handAnchors gives each aspect, and measures how much of
+ * (FIST) through the viewmodel camera at every step of every cut the weapons have and at every level of the charge, from the anchors handAnchors gives each aspect, and measures how much of
  * each box's projected extent is inside the frame. A gesture fitted to nothing would pass that, so each one must also
  * still move: the sweeps cross a stated share of the frame and the charge draws the fist toward the camera.
  * The second half mounts StableMagicHands through R3F (tests/gates/_r3f.jsx) at an iPad's portrait aspect and reads
@@ -27,13 +26,16 @@ const CAST_MID_S = 0.075;
 const { slashSweep, pressSwing, _resetStringForTest } = await import('../../src/game/meleeString.js');
 const { pressHeavy, cancelHeavy, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } = await import('../../src/game/heavyAttack.js');
 const { StableMagicHands, HELD_REST } = await import('../../src/render/playerRender.jsx');
-const { installLookbookSeam, _resetLookbookForTest } = await import('../../src/render/lookbookSeam.js');
+const { setLookbookHandPose } = await import('../../src/render/lookbookState.ts');
 const { act } = await import('react');
 const { useGameStore } = await import('../../src/store/useGameStore');
+const { ALL_WEAPONS, weaponMoves } = await import('../../src/game/weapons.ts');
 
 const REST = HAND_REST_ROT.right;
 const PARTS = [FIST];
 const SWEEPS = [1, 2, 3].map((step) => ({ step, sweep: slashSweep(step) }));
+/** One sweep of each cut that any weapon makes. */
+const CUTS = [...new Map(ALL_WEAPONS.flatMap((w) => weaponMoves(w.name).sweeps).map((sweep) => [sweep.cut, sweep])).values()];
 const STEPS = 48;
 
 const corners = ({ pos, size }) => {
@@ -76,23 +78,35 @@ const ASPECTS = [PHONE, IPAD_PORTRAIT, 0.75, 1.0, 4 / 3, 1.6, 2.4, 3.56];
 const minShare = (aspect) => (aspect < 0.6 ? 0.85 : 0.9);
 
 describe('every step of every swing, and every level of the charge, keeps the fist in frame', () => {
-  it('the three sweeps of the light string, at every aspect from a phone in portrait to 32:9', () => {
-    let checked = 0;
+  it('every cut of every weapon, at every aspect from a phone in portrait to 32:9, and the fist still goes somewhere', () => {
+    expect(CUTS.map((c) => c.cut).sort()).toEqual(['across', 'back', 'down', 'slam', 'thrust']);
     for (const aspect of ASPECTS) {
       const cam = camAt(aspect);
       const anchor = handAnchors(aspect).right;
-      for (const { step, sweep } of SWEEPS) {
-        const fit = swingFit(sweep, anchor, aspect, REST);
+      for (const sweep of CUTS) {
+        const fit = swingFit(sweep, anchor, aspect);
+        let worst = 1, turned = 1, far = 0;
         for (let i = 0; i <= STEPS; i++) {
-          const pose = swingPose(i / STEPS, sweep, anchor, aspect, fit, undefined, REST);
-          const share = worstShare(pose, cam);
-          expect(share, `aspect ${aspect.toFixed(2)}, step ${step}, t ${(i / STEPS).toFixed(2)}: ${(share * 100).toFixed(0)}% in frame`)
-            .toBeGreaterThanOrEqual(minShare(aspect));
-          checked += 1;
+          const pose = swingPose(i / STEPS, sweep, anchor, aspect, fit);
+          worst = Math.min(worst, worstShare(pose, cam));
+          far = Math.max(far, pose.position.distanceTo(anchor));
+          turned = Math.min(turned, worstShare({ position: anchor, rotation: pose.rotation }, cam));
         }
+        const at = `aspect ${aspect.toFixed(2)}, ${sweep.cut}`;
+        // A hammer over the shoulder is partly out of an upright screen by its turn alone; the swing may not make it worse.
+        expect(worst, `${at}: ${(worst * 100).toFixed(0)}% in frame`).toBeGreaterThanOrEqual(Math.min(minShare(aspect), turned));
+        expect(far, `${at}: the fist only goes ${far.toFixed(2)} m`).toBeGreaterThan(0.3);
       }
     }
-    expect(checked).toBe(ASPECTS.length * SWEEPS.length * (STEPS + 1));
+  });
+
+  it('the blade turns with the hand: it leads the cut through the middle and ends where the cut goes', () => {
+    const ENDS = { across: [-1, 0, 0], back: [1, 0, 0], down: [-0.85, -0.5, 0], thrust: [0, 0.2, -1], slam: [0, -0.4, -0.9] };
+    for (const sweep of CUTS) {
+      const blade = (t) => new THREE.Vector3(0, 1, 0).applyEuler(new THREE.Euler(...swingPose(t, sweep, handAnchors(1.6).right, 1.6).rotation));
+      expect(blade(0.45).z, `${sweep.cut}: points away from the eye`).toBeLessThan(-0.7);
+      expect(blade(1).dot(new THREE.Vector3(...ENDS[sweep.cut]).normalize()), `${sweep.cut}: its end`).toBeGreaterThan(0.95);
+    }
   });
 
   it('the heavy charge from its first level to full, at every aspect', () => {
@@ -332,9 +346,6 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
   });
 
   it('a lookbook still holds each pose in place of the clock: step 2, the cast with its orb, the full charge, then rest', async () => {
-    const win = { location: { search: '?lookbook=1' } };
-    installLookbookSeam(win, { store: useGameStore, setActive: () => {}, getActive: () => true, cycleOf: () => 0, glInfo: () => null, contextLosses: () => 0 });
-    const seam = win.__craftyLookbook;
     try {
       r = await mountR3F(<StableMagicHands selectedBlock={null} attackType={null} attackStartTime={{ current: 0 }} />, { width: 820, height: 1180 });
       await r.step(2);
@@ -346,27 +357,27 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
       expect(orbs().length, 'SETUP: no cast, no orb').toBe(0);
 
       const sweep = slashSweep(2);
-      await act(async () => { seam.handPose({ kind: 'swing', step: 2, t: 0.5 }); });
+      await act(async () => { setLookbookHandPose({ kind: 'swing', step: 2, t: 0.5 }); });
       await r.step(1);
       const want = swingPose(0.5, sweep, anchor, aspect, swingFit(sweep, anchor, aspect, REST), undefined, REST);
       expect(right().position.distanceTo(want.position), 'the held swing is not step 2 at its apex').toBeLessThan(0.012);
 
-      await act(async () => { seam.handPose({ kind: 'cast', t: 0.5 }); });
+      await act(async () => { setLookbookHandPose({ kind: 'cast', t: 0.5 }); });
       await r.step(1);
       expect(orbs().length, 'the held cast shows no orb in the left hand').toBe(1);
       expect(right().position.distanceTo(castPose(0.5, anchor, aspect, undefined, REST).position), 'the held cast is not at its peak').toBeLessThan(0.016);
 
-      await act(async () => { seam.handPose({ kind: 'charge', level: 1 }); });
+      await act(async () => { setLookbookHandPose({ kind: 'charge', level: 1 }); });
       await r.step(1);
       const charged = chargePose(1, anchor, aspect, chargeFit(anchor, aspect, REST), undefined, REST);
       expect(right().position.distanceTo(charged.position), 'the held charge is not the full charge').toBeLessThan(0.007);
       expect(orbs().length, 'the orb outlived the cast').toBe(0);
 
-      await act(async () => { seam.handPose(null); });
+      await act(async () => { setLookbookHandPose(null); });
       await r.step(1);
       expect(right().position.distanceTo(anchor), 'released, the hand did not return to rest').toBeLessThan(1e-9);
     } finally {
-      _resetLookbookForTest();
+      setLookbookHandPose(null);
     }
   });
 });

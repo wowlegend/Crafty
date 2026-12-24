@@ -18,7 +18,7 @@ import { sight } from './seeThroughNode.ts';
 export const PUFF = Object.freeze({ matter: 0, tongue: 1, ball: 2, burst: 3, ember: 4 });
 
 /** What the system writes each frame: the hazards' clock, and what falls on dust and smoke. */
-export interface PuffUniforms {
+interface PuffUniforms {
   uTime: { value: number };
   uLight: { value: THREE.Vector3 };
 }

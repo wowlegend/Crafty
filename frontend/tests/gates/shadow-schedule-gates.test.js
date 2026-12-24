@@ -3,7 +3,8 @@ import {
   cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, SHADOW_MAX_HZ, markShadowWorldChanged, shadowWorldEpoch,
 } from '../../src/render/shadowSchedule.js';
 import { aimShadow, makeShadowAim } from '../../src/render/shadowAim.js';
-import { sunArcDirection, MOOD_SCALARS } from '../../src/render/mood.js';
+import { NOON_SUNS } from '../../src/render/mood.ts';
+import { sunArcDirection } from '../../src/render/sunArc.ts';
 import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
 
 /**
@@ -80,7 +81,7 @@ describe('shadowDue', () => {
   });
 
   it("with nothing moving, the REAL sun arc's 0.25 deg steps over the game's day are about 3 renders a second", () => {
-    const noon = MOOD_SCALARS.explore.sunPos;
+    const noon = NOON_SUNS[0];
     const s = createShadowSchedule(), aim = makeShadowAim();
     let renders = 0;
     const FPS = 60, CYCLE_S = DAY_LENGTH_SECONDS;
@@ -89,7 +90,6 @@ describe('shadowDue', () => {
       if (shadowDue(s, frame({ now, aim: aimShadow(aim, { x: 0, y: 0, z: 0 }, sunArcDirection(noon, i / (CYCLE_S * FPS)), 40, 512) }))) renders += 1;
     }
     const hz = renders / CYCLE_S;
-    console.log(`[shadow-schedule] ${renders} sun-step renders over a ${CYCLE_S} s day: ${hz.toFixed(2)} Hz`);
     expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeGreaterThan(1100);
     expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeLessThan(1600);
     expect(hz, `${renders} renders over a ${CYCLE_S} s day`).toBeLessThan(3.5);

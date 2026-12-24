@@ -7,7 +7,7 @@ import { airOf, makeAir, AIR_BETA, CLEAR, MIST_FLOOR, MIST_RISE } from './air.ts
 import { skyFrameRef, moodRef } from './mood.ts';
 import { horizonAirNode } from './skyDomeNodeMaterial.ts';
 
-// render/air.js drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
+// render/air.ts drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
 // the same air.
 
 const air = makeAir();

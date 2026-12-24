@@ -58,7 +58,7 @@ const { BEAST_FORMS } = await import('../../src/game/beasts.js');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { ROAR_COST } = await import('../../src/game/ember.js');
-const seamMod = await import('../../src/render/lookbookSeam.js');
+const { setLookbookPose } = await import('../../src/render/lookbookState.ts');
 
 beforeAll(async () => {
   await RAPIER.init();
@@ -99,7 +99,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  seamMod._resetLookbookForTest();
+  setLookbookPose(null);
   _resetShake();
   resetInput();
   useGameStore.setState({
@@ -176,11 +176,7 @@ describe('the Player\'s loop marks the frames its follow places the camera', () 
 
   it('under a lookbook hero pose, which pins the camera before the controller runs, the mark is clear', () => {
     standPlayer();
-    const win = { location: { search: '?lookbook=1' } };
-    seamMod.installLookbookSeam(win, {
-      store: useGameStore, setActive: () => {}, getActive: () => true, cycleOf: () => 0, glInfo: () => null, contextLosses: () => 0,
-    });
-    win.__craftyLookbook.pose({ position: [-4.5, 53.2, 0], lookAt: [0, 51.6, 0] });
+    setLookbookPose({ position: [-4.5, 53.2, 0], lookAt: [0, 51.6, 0], fov: 75, hands: false });
     frame();
     expect(h.camera.position.toArray(), 'SETUP: the pose did not pin the camera').toEqual([-4.5, 53.2, 0]);
     expect(followHoldsView(), 'a posed frame is marked as the follow, so the reveal\'s hero shot would hide the beast').toBe(false);

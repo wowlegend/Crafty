@@ -295,7 +295,7 @@ export const powers = [
     async play(_p, _s, t) {
       for (const [el, holds, words] of [['fire', (e) => t.holds(e, 'burn'), 'fire'], ['frost', (e) => (e.chill ?? 0) > 0 || t.holds(e, 'frozen'), 'ice']]) {
         t.alone();
-        t.look(Math.PI, -0.9); await t.cast(el); await t.seconds(0.5); // into the ground behind: what it leaves there is far from whom the blow goes for
+        t.look(Math.PI, -0.9); await t.step(2); await t.cast(el); await t.seconds(0.5); // into the ground behind: what it leaves there is far from whom the blow goes for
         t.look(0, 0);
         const e = post(t, { d: 5.8 });
         await t.strike(2.3);
@@ -517,7 +517,7 @@ export const powers = [
     },
   },
   {
-    id: 'powers-heart-void', proves: ['powers-heart-void-circle', 'powers-heart-void-throw'], from: heart('void'),
+    id: 'powers-heart-void', proves: ['powers-heart-void-circle', 'powers-heart-void-throw'], from: heart('void', { at: 'floor', half: 24 }), // up the meadow's slope who is thrown comes down sooner
     does: 'the Void awake: who is near is taken up and circles the hero, and a swing throws one',
     async play(_p, _s, t) {
       const e = post(t, { d: 5 }), f = post(t, { d: 5, side: 4 });

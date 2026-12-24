@@ -1,6 +1,7 @@
 // The controller's pictures: which button does what a key does, and how each maker draws it. Every hint in the game is a <Key>
 // (ui/primitives/Key.tsx), so a button that moves is one line here.
 import { useSyncExternalStore } from 'react';
+import { callKeys } from '../i18n/i18n.ts';
 
 export type PadButton = 'south' | 'east' | 'west' | 'north' | 'l1' | 'r1' | 'l2' | 'r2' | 'l3' | 'r3' | 'up' | 'down' | 'left' | 'right' | 'start' | 'select' | 'lstick' | 'rstick';
 export type PadMaker = 'xbox' | 'playstation' | 'nintendo';
@@ -13,7 +14,7 @@ export type PadPress = readonly (PadButton | '+' | '\u2192')[];
 const PAD_FOR_KEY: Record<string, PadPress> = {
   WASD: ['lstick'], Space: ['south'], 'Space, Space': ['south', '\u2192', 'south'], Shift: ['east'], G: ['west'], X: ['west'], Q: ['north'], LMB: ['r1'], T: ['r2'], RMB: ['l1'], E: ['l1'],
   F: ['l2'], 1: ['l2', '+', 'south'], 2: ['l2', '+', 'west'], 3: ['l2', '+', 'north'], 4: ['l2', '+', 'east'], '1\u20134': ['l2', '+', 'south', 'west', 'north', 'east'],
-  R: ['l3', '+', 'r3'], Z: ['r3'], Tab: ['select'], K: ['select', '\u2192', 'r1'], ESC: ['start'], V: ['up'], U: ['l2', '+', 'up'], M: ['l2', '+', 'down'], C: ['l2', '+', 'l1'], O: ['down'], Y: ['left'], N: ['right'],
+  R: ['l3', '+', 'r3'], Z: ['r3'], L: ['l3'], Tab: ['select'], K: ['select', '\u2192', 'r1'], ESC: ['start'], V: ['up'], U: ['l2', '+', 'up'], M: ['l2', '+', 'down'], C: ['l2', '+', 'l1'], O: ['down'], Y: ['left'], N: ['right'],
 };
 
 /** Xbox letters, PlayStation shapes (drawn in Pad.tsx), Nintendo's letters the other way round. */
@@ -49,6 +50,6 @@ export const makerOf = (id: string): PadMaker => (/054c|playstation|dualsense|du
  *  controller each frame says so here on its first press, and says null on the next key, click or touch. */
 let held: PadMaker | null = null;
 const heard = new Set<() => void>();
-export const setPadHeld = (maker: PadMaker | null) => { if (maker === held) return; held = maker; document.documentElement.toggleAttribute('data-pad-held', maker !== null); for (const tell of heard) tell(); };
+export const setPadHeld = (maker: PadMaker | null) => { if (maker === held) return; held = maker; document.documentElement.toggleAttribute('data-pad-held', maker !== null); callKeys(keyName); for (const tell of heard) tell(); };
 export const padHeld = () => held;
 export const usePad = () => useSyncExternalStore((tell) => { heard.add(tell); return () => { heard.delete(tell); }; }, padHeld, () => null);

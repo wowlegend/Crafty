@@ -25,7 +25,7 @@ type Recorded = keyof typeof recorded.voices;
 type Added = keyof typeof NIGHT_VOICES | keyof typeof LORD_VOICES | keyof typeof BLOOD_VOICES | keyof typeof MISSION_VOICES | keyof typeof TRAVEL_VOICES | keyof typeof FISHING_VOICES | keyof typeof DROP_VOICES
   | keyof typeof bell | keyof typeof mirror | keyof typeof pup | keyof typeof tower | keyof typeof maps | keyof typeof ship | keyof typeof rift | keyof typeof secrets | keyof typeof STAR_VOICES;
 
-/** What it is made of, or who makes it: one with no take of its own plays the synth voice before the colon (voicePick.js pickVoice). */
+/** What it is made of, or who makes it: one with no take of its own plays the voice before the colon (voicePick.ts pickVoice). */
 type Of = 'footstep' | 'land' | 'hit' | 'blockBreak' | 'blockPlace' | 'aggroGrowl';
 
 export type VoiceName = Synth | Recorded | Added | `${Of}:${string}`;

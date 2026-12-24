@@ -21,9 +21,9 @@ const spokenOver = (n: Notification, card: unknown) => !!card && !!n.key && n.ty
 
 const tabUp = () => document.visibilityState !== 'hidden';
 const followTab = (changed: () => void) => { document.addEventListener('visibilitychange', changed); return () => document.removeEventListener('visibilitychange', changed); };
-/** Whether the lines can be seen: they are drawn in play alone (ui/HUD.tsx), so not behind a page, a pause or the death screen, nor in a tab
- *  that is put away. */
-const inSight = (s: GameState, active: boolean) => s.isSpawnChunkLoaded && gameIsUp(s, active);
+/** Whether the lines can be seen: they are drawn in play alone (ui/HUD.tsx), so not behind a page, a pause or the death screen, nor in a film
+ *  (index.css, data-shot) or a tab that is put away. */
+const inSight = (s: GameState, active: boolean) => s.isSpawnChunkLoaded && gameIsUp(s, active) && !s.missionShot;
 
 const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard, !settled(s)) || spokenOver(n, s.spineCard); };
 
@@ -74,6 +74,17 @@ export function useNotices() {
     const calm = useGameStore(settled);
     useEffect(() => {
         if (inPlay) begun.current = true;
+        else {
+            // Whoever opened a page over it may not have read it, and it is said once: it comes again, whole.
+            const up = useShownNotices.getState().notices.find(grave);
+            if (up) {
+                clearTimeout(leaving.current.get(up.id));
+                leaving.current.delete(up.id);
+                recentNotifications.current.delete('save.failed');
+                useShownNotices.setState((s) => ({ notices: s.notices.filter((x) => x !== up) }));
+                waiting.current.push({ args: ['save.failed', up.type], at: Date.now() });
+            }
+        }
         if (!inPlay || coached) return undefined;
         // One after another: together they would share the one four seconds.
         const next = () => {

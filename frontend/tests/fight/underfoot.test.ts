@@ -13,7 +13,7 @@ function deck(mps: number, spin: number) {
   return {
     sail() { yaw += spin * DT; turn.setFromAxisAngle(UP, yaw); at.add(new Vector3(0, 0, -mps * DT).applyQuaternion(turn)); },
     place: (x: number, z: number) => new Vector3(x, 1, z).applyQuaternion(turn).add(at),
-    shell: { translation: () => at, rotation: () => turn } as unknown as RigidBody,
+    shell: { isValid: () => true, translation: () => at, rotation: () => turn } as unknown as RigidBody,
     ship: { aboard: () => true, turn, hull: () => at } as unknown as typeof GameMethods.ship,
   };
 }
@@ -46,4 +46,10 @@ it('stepping aboard is no step, and on the ground every one is', () => {
   under.step(new Vector3(0, 1, 0), null);
   expect([under.step(new Vector3(0, 1, 0.1), null), under.z]).toEqual([true, 0.1]);
   expect([under.step(d.place(0, 0), d.shell), under.x, under.z]).toEqual([false, 0, 0]);
+});
+
+it('a shell that was taken out of the world under them is asked for nothing', () => {
+  const d = deck(20, 0), under = new Underfoot(), gone = () => { throw new Error('gone'); };
+  under.step(d.place(0, 0), d.shell);
+  expect([under.step(new Vector3(0, 1, 0), { isValid: () => false, translation: gone, rotation: gone } as unknown as RigidBody), under.x, under.carried]).toEqual([false, 0, false]);
 });

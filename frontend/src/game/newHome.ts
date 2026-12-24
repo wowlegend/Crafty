@@ -42,13 +42,14 @@ export async function inLinks(ids: readonly string[], most = LINK_HOLDS): Promis
  * At an old address: go to the new one with everything. True when the page is on its way. Not with a friend's invitation, whose door is
  * at the address it was sent from; not on the way to another world here; not from the home screen icon, which would show the browser's bars
  * from then on; not with `?stay`. `?move` goes whatever the new address says: the title's own way there, and a try before it is open.
+ * 'tooBig': one of the worlds fits no link, and none of them goes without it.
  */
-export async function moveHome(byIcon = false): Promise<boolean> {
+export async function moveHome(byIcon = false): Promise<boolean | 'tooBig'> {
   const asked = new URLSearchParams(location.search), from = OLD.indexOf(location.hostname);
   if (from < 0 || ['stay', 'join', 'open'].some((k) => asked.has(k))) return false;
   if (!asked.has('move') && (byIcon || bootNoteWaits(sessionStore()) || !await isOpen())) return false;
   const links = await inLinks(worldsWorthTaking());
-  if (!links) return false; // all of them, or the player stays where they are
+  if (!links) return 'tooBig'; // all of them, or the player stays where they are
   const trip = Math.min(Math.max(1, Number(asked.get('move')) || 1), links.length);
   asked.delete('move');
   if (links.length) { asked.set('moved', `${trip}.${links.length}.${from}`); write(TAKEN, '1'); }

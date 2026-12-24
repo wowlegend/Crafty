@@ -3,7 +3,7 @@
 import { landmarkFloors } from './landmarkGround.ts';
 import { villageClear } from './villageWays.ts';
 import { chunkOf } from './chunkLayout.ts';
-import { smoothstep } from './coverBiomes.ts';
+import { smoothstep } from '../utils/curves.ts';
 
 /** How far from a landmark's floor the grass is back to its height, metres. */
 const RUN = 2.5;

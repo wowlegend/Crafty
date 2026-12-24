@@ -2,4 +2,4 @@
 import { serveWorks } from '../../utils/serveWorks.ts';
 import { WORKS } from './makers.ts';
 
-serveWorks(WORKS);
+serveWorks(WORKS, self);

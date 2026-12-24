@@ -29,6 +29,7 @@ import { notifyDenied } from '../store/denyToast.ts';
 import type { Self } from './self.ts';
 import { swing } from './swing.ts';
 import { drink } from './drink.ts';
+import { greatFrom, watch } from '../fight/watch.ts';
 
 const live = () => isInputLive(useGameStore.getState(), getInput().active);
 
@@ -39,6 +40,8 @@ const HELD: Readonly<Record<string, Intent>> = { KeyW: 'moveF', KeyS: 'moveB', K
 export function installKeys(p: Self): () => void {
   let castHeld = false; // the second button's own press began a spell, so its release ends one
 
+  /** Eyes on the great one they fight, or off it again (fight/watch.ts): the key's, and the wheel's own button's. */
+  const look = () => { if (watch.toggle(greatFrom(p.camera.position) !== null)) useGameStore.getState().playSpatialSound?.('bowNote', [p.camera.position.x, p.camera.position.y, p.camera.position.z], watch.on ? 2 : 1.33, 4); };
   const onDown = (e: KeyboardEvent) => {
     const first = !e.repeat, { code } = e;
     if (/^Key[WASD]$/.test(code)) setIntent(HELD[code], true);
@@ -60,13 +63,14 @@ export function installKeys(p: Self): () => void {
       // Only the press itself rolls, since Windows repeats a held Shift, and only in play, or a Shift pressed in a panel rolls as it closes.
       if (code === 'ShiftLeft' || code === 'ShiftRight') setIntent('dodge', true);
       else if (code === 'KeyV' && playerFight.able) turnView();
+      else if (code === 'KeyL') look();
       else if (code === 'KeyR') GameMethods.powers?.awaken();
       else if (code === 'KeyZ' && !e.metaKey && !e.ctrlKey) drink();
       else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
     }
     if (code === 'KeyX') setIntent('snare', true);
     if (titleViewOn()) return;
-    if (code === 'KeyE' && live()) playerFight.guard(true);
+    if (code === 'KeyE' && live()) playerFight.guard(true, first);
     const express = routeExpressVerb(code, useGameStore.getState(), getInput().active);
     if (!express || !first || GameMethods.ship?.verb()) return;
     if (express === 'cast') GameMethods.powers?.press();
@@ -155,6 +159,7 @@ export function installKeys(p: Self): () => void {
   };
   // A lock refused (Chrome's rest after Esc, a click that was no click) would leave input live with nothing to turn the view by.
   const onLockRefused = () => setActive(false);
+  const onWheelDown = (e: MouseEvent) => { if (e.button === 1 && live()) { e.preventDefault(); look(); } };
   const onSecondUp = (e: MouseEvent) => {
     if (e.button !== 2) return;
     if (castHeld) { castHeld = false; GameMethods.powers?.release(); }
@@ -165,6 +170,7 @@ export function installKeys(p: Self): () => void {
   window.addEventListener('keydown', onDown);
   window.addEventListener('keyup', onUp);
   window.addEventListener('mouseup', onSecondUp);
+  window.addEventListener('mousedown', onWheelDown);
   document.addEventListener('pointerlockchange', onLock);
   document.addEventListener('pointerlockerror', onLockRefused);
   const stay = onAway(letGo);
@@ -172,6 +178,7 @@ export function installKeys(p: Self): () => void {
     window.removeEventListener('keydown', onDown);
     window.removeEventListener('keyup', onUp);
     window.removeEventListener('mouseup', onSecondUp);
+    window.removeEventListener('mousedown', onWheelDown);
     document.removeEventListener('pointerlockchange', onLock);
     document.removeEventListener('pointerlockerror', onLockRefused);
     stay();

@@ -4,12 +4,8 @@ import { STUMP } from '../../src/world/treeCut.ts';
 import { TREE_STRIDE, TREE_KINDS } from '../../src/world/treeKinds.js';
 import { loadTerrainWorker, workerVerbIo, readVoxel } from '../_support/terrainWorker.js';
 
-// A TREE IS DRAWN AS ITS MODEL, AND A FELLED ONE AS ITS STUMP, NEVER AS BLOCKS (world/treeSpots.ts, world/treeCut.ts, render/trees). The
-// real terrain worker grows a chunk on cube ground; each tree it grew rides the chunk_mesh as a spot, and its cells leave the
-// drawn mesh for a trimesh of their own (`treeShape`).
-//
-// WHAT THIS DOES NOT CHECK: how the trees look (npm run draw), which draw holds each (tests/render/trees.test.js) or the smooth
-// ground's foot (smooth-ground-physics-gates builds a chunk's tree collider).
+// A tree is drawn as its model and a felled one as its stump, never as blocks (world/treeSpots.ts, world/treeCut.ts): the real worker grows a chunk, each tree
+// rides its mesh as a spot, and its cells collide as a mesh of their own.
 
 const CX = 5, CZ = 2, WOOD = 6;
 let io;

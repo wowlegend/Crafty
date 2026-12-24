@@ -7,6 +7,7 @@ import { floorAt, insideOf, outOf } from './shape.ts';
 import type { Cave } from './where.ts';
 import type { Glow } from './light.ts';
 import type { Point, Triple } from '../../types/place.ts';
+import { mulberry32 } from '../../game/seededRandom.ts';
 
 /** A tuft of fungi: where it is rooted, the way out of the rock there, how big its biggest is (metres high), and its own dice. */
 export interface Fungus extends Point { n: Point; tall: number; /** It grows out of the wall, and not up from the floor. */ shelf: boolean; seed: number }
@@ -19,12 +20,7 @@ export const glowOf = (tier: number): Triple => FUNGUS_GLOW[Math.min(FUNGUS_GLOW
 export function diceOf(cave: Pick<Cave, 'id' | 'salt'>, of: number) {
   let s = Math.imul(Math.floor(cave.salt * 65536) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(of + 1, 0xc2b2ae35);
   for (let i = 0; i < cave.id.length; i++) s = Math.imul(s ^ cave.id.charCodeAt(i), 0x01000193);
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let h = Math.imul(s ^ (s >>> 15), 1 | s);
-    h = (h + Math.imul(h ^ (h >>> 7), 61 | h)) ^ h;
-    return ((h ^ (h >>> 14)) >>> 0) / 4294967296;
-  };
+  return mulberry32(s);
 }
 
 /** The rock met from `from` along a unit vector, or null within `most` metres. */

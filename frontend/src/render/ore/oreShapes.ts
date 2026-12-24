@@ -6,7 +6,7 @@ import type { Triple } from '../../types/place.ts';
 
 /** `color` is the paint; `aOre` how much a point gives light, how metallic it is (below nought: it is rock), and how far along its spear it is, 0 at
  *  the foot; `aEdge` how far it is from each side of its face, metres, so that the nearest edge is the least of the three. */
-export type OreShape = THREE.BufferGeometry;
+type OreShape = THREE.BufferGeometry;
 
 const paint = (hex: string): Triple => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 interface Coat { from: Triple; to: Triple; glow: [foot: number, tip: number]; metal: number }

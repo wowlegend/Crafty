@@ -10,21 +10,7 @@ import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { generateMesh } from '../../src/world/mesher.js';
 import { snapMob } from '../../src/game/localPath.js';
 
-/**
- * A FORCED BLOCK AIMED AT A MOB'S FEET IS PLACED, AND THE MOB STANDS ON IT (registry QUEUE:Q26/b; DECISIONS 2026-11-01
- * (W3-A PR B) item 450).
- *
- * Held C changes the right click only where the build ray meets terrain at or beyond the aimed mob: nearer terrain
- * already places. So the block a forced click lays at a mob's feet goes into the cell the mob stands in. This drives what
- * happens through the functions the game calls: the router (input/verbRouter.js), the place executor (world/placeAtHit.js,
- * which refuses only the player's own capsule), the cuboid that holds a placed cell solid from the click
- * (world/placedCellColliders.js), and the snap AIWorkerSystem makes on the real ground index (game/localPath.js
- * snapMob over world/groundIndex.js), in a real Rapier world over the real mesher's ground, before the chunk re-meshes
- * (the cuboid) and after (the block in the trimesh).
- *
- * PRESENCE: before the block the same snap stands the mob on the ground, and without C the same click casts.
- * BLIND SPOT: the worker's own A* and the mob's render; the click's e2e is tests/e2e/build-placement.spec.js (a chest).
- */
+// A forced block (held C) aimed at a mob's feet goes into the cell the mob stands in, and the mob stands on it.
 
 const GROUND = 50;
 const CELL = { x: 10, y: GROUND, z: 10 };

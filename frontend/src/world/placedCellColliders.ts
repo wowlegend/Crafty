@@ -1,40 +1,19 @@
-// A placed block is solid to the player from the click, not from its chunk's trimesh rebuild. That trimesh arrives after
-// three hops (terrain.worker.js re-meshes the chunk, Terrain.jsx sets the chunk, @react-three/rapier 2.2 rebuilds the
-// TrimeshCollider in a passive effect), and a player running into the cell meanwhile was inside it when it landed: held,
-// with the eye inside a block whose faces all point away (DECISIONS 2026-10-30 item 132). So every placed cell gets a fixed
-// 1 m cuboid collider at the click, kept until its chunk's trimesh with that edit is in the broad phase.
+// placedCellColliders.ts: a placed block is solid to the player from the click, by a 1 m cuboid of its own, until its chunk's new mesh comes a few
+// frames later: someone running into the cell meanwhile would be inside that when it lands.
 //
-// Rapier (rapier3d-compat 0.19.2) answers the character controller's sweep and every ray from a broad-phase BVH that only
-// a world step updates, and the API has no call that updates it without stepping. A collider created between steps is
-// found only where the leaf its reused slot inherited happens to lie: a lone chunk rebuilt in place gets its own old leaf
-// back, but two chunks rebuilt in one React commit swap leaves, and a player pressed against a two-high step walked through
-// it (tests/integration/place-clear-of-player-rapier.test.jsx). Hence:
-//  - a cuboid made since the last step, and a chunk trimesh created since then, are listed by `unindexed()`, and
-//    game/kinematicMove.js cuts the controller's swept movement at each one. @react-three/rapier's stepper runs before
-//    the Player loop, so on a frame that steps the new collider is indexed before the sweep; the cut is for the sweep of
-//    a frame that takes no step, which no click or rebuild can then slip past. That is every other frame at 120 Hz, and
-//    at any rate a frame whose accumulator is still under 1/60 s, which frame jitter makes at 60 Hz too;
-//  - a cuboid whose chunk trimesh has landed is removed after the next step, when that trimesh is indexed; removed at once,
-//    the cell would be open to the controller for the frame before the step;
-//  - a chunk whose mesh has landed, an empty one too, has answered while nothing is unindexed (`answered`): its trimesh, if
-//    it has one, is in the broad phase, so a ray that misses there misses ground that is not there. A column's own ray
-//    cannot tell that from a chunk not streamed in yet, and a load's hold read a corner column dug through the world as one
-//    (game/spawnPlacement.ts cornersAnswer). Any unindexed collider holds every chunk back until the step: a frame at most.
-// Retirement goes by sequence: the click's update_block carries `seq`, the worker stamps every chunk_mesh with the last seq
-// it has applied (`editSeq`), and a mesh retires only its own chunk's cuboids with seq <= editSeq, so a mesh made for an
-// earlier message still in flight never retires a later cell. The worker keeps its last seq for as long as it lives, so
-// the numbering must too: Terrain.jsx makes it with the worker, at module scope, and hands it to each registry a world
-// mount makes. Numbered from 1 again by a remount, a new cell would go on the stamp of a mesh made before it.
-//
-// Cost: at most buildFootprint's MAX_CELLS cuboids a click, each alive from the click until one step after its chunk
-// re-meshes. The cut costs one pairwise cast per unindexed collider, on a frame that has any: every placement and every
-// chunk mount or rebuild makes one. Each cast allocates in Rapier's JS binding (two velocity vectors it frees, and a hit
-// object when it hits); a frame with no unindexed collider allocates nothing here.
+// Rapier answers the character controller's sweep and every ray from a tree that only a world step updates. Hence:
+// - what was made since the last step is listed by `unindexed()`, and game/kinematicMove.ts cuts the player's move at each one: every other frame
+//   at 120 Hz takes no step;
+// - a cuboid whose chunk's mesh has landed is removed after the next step: at once, the cell would be open for a frame;
+// - a chunk whose mesh has landed, an empty one too, has answered while nothing is unindexed (`answered`): a ray that misses there misses ground
+//   that is not there, which a ray alone cannot tell from a chunk not loaded yet.
+// A click's update_block carries `seq`, the worker stamps every mesh with the last it has applied (`editSeq`), and a mesh retires only its own
+// chunk's cuboids up to that. The worker lives as long as the page, and so must the numbering: Terrain.tsx makes it at module scope.
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CHUNK_HEIGHT, chunkOf } from './chunkLayout.ts';
 import type { Point, Triple } from '../types/place.ts';
 
-/** The ground index (world/groundIndex.js), told of each cuboid as it is made and removed, so a mob's floor and the
+/** The ground index (world/groundIndex.ts), told of each cuboid as it is made and removed, so a mob's floor and the
  *  collider under it never part. */
 interface Ground { addCell(x: number, y: number, z: number): void; removeCell(x: number, y: number, z: number): void }
 /** A placed cell's cuboid, until the trimesh of its chunk has `landed`. */
@@ -81,12 +60,9 @@ export function createPlacedCellColliders(world: RAPIER.World, rapier: typeof RA
       for (const c of cells) if (c.cx === cx && c.cz === cz && c.seq <= editSeq) c.landed = true;
       chunks.add(`${cx}_${cz}`);
       if (!trimesh) return;
-      // A chunk's first trimesh is made on a body @react-three/rapier 2.2 creates at the origin and only then moves to
-      // the chunk's place, and Rapier carries a body's move to its colliders at a step: until then the trimesh lies over
-      // chunk 0_0, where the player spawns, and the cut would sweep against it there. The RigidBody's effect has moved
-      // the body by now (it runs before this, its parent's), so this puts the trimesh where its body is. It moves no
-      // collider whose body has not been set since the last step: not the player's, which a pending kinematic move
-      // leaves at the stepped position.
+      // A chunk's first trimesh is made on a body that stands at the origin and moves to the chunk's place only after, and Rapier
+      // carries a body's move to its colliders at a step: until then the trimesh lies over chunk 0_0, where the player spawns, and
+      // the cut would sweep against it there. The body has moved by now, so this puts the trimesh where it is.
       world.propagateModifiedBodyPositionsToColliders();
       unindexed.push(trimesh);
     },
