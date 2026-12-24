@@ -12,6 +12,7 @@ import type { CoverName } from '../world/coverKinds.ts';
 import { LAYER } from './trees/leafLayers.ts';
 import { CARD } from './trees/growTree.ts';
 import { twigWords } from './sward/twigs.ts';
+import { CUTS, type Cut } from './cutLeaf.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */
@@ -75,11 +76,13 @@ class Mesh {
  * toward `droop` as it goes (a share of its length by the tip), creased by `fold`. `from` and `to` colour its two ends;
  * `round` a point it is lit as part of a ball about (a leaf in a bush is lit as the bush is).
  */
-function leaf(m: Mesh, { at, way, side, long, wide, segs = 2, belly = 0.45, droop = 0, fold = 0, from, to, tint = 0, sap = 0.8, bend = 0, bendTo = bend, glow = 0, round = null, blunt = 0, moss = 0 }: {
+function leaf(m: Mesh, { at, way, side, long, wide, segs = 2, belly = 0.45, droop = 0, fold = 0, from, to, tint = 0, sap = 0.8, bend = 0, bendTo = bend, glow = 0, round = null, blunt = 0, moss = 0, cut = null, own = 0.5, shape: outline = null }: {
   at: V3; way: V3; side?: V3; long: number; wide: number; segs?: number; belly?: number; droop?: number; fold?: number; from: V3; to: V3;
   tint?: number; sap?: number; bend?: number; bendTo?: number; glow?: number; round?: V3 | null; blunt?: number; moss?: number;
+  /** Which great leaf is cut from it (cutLeaf.ts), its own dice, and how wide it stands along its length, for one that is not widest at a belly. */
+  cut?: Cut | null; own?: number; shape?: ((t: number) => number) | null;
 }) {
-  const w = unit(way);
+  const w = unit(way), place = (u: number, t: number) => (cut ? [u, t, -CUTS[cut] - 0.05 - 0.9 * own] : NO_LEAF);
   let s: V3 = side ?? cross(w, UP);
   if (len(s) < 1e-3) s = [1, 0, 0];
   s = unit(s);
@@ -102,18 +105,18 @@ function leaf(m: Mesh, { at, way, side, long, wide, segs = 2, belly = 0.45, droo
     const c = add(add(at, w, long * t), [0, -1, 0], long * droop * t * t);
     const tangent = unit(add(w, [0, -1, 0], 2 * droop * t));
     const shape = t < belly ? Math.sin((t / belly) * Math.PI / 2) ** 0.7 : Math.cos(((t - belly) / (1 - belly)) * Math.PI / 2) ** 0.8;
-    const half = (wide / 2) * (k === segs ? blunt : k === 0 ? Math.max(0.18, blunt * 0.4) : shape);
+    const full = outline ? outline(t) : k === segs ? blunt : k === 0 ? Math.max(0.18, blunt * 0.4) : shape, half = (wide / 2) * full;
     let n = unit(cross(s, tangent));
     if (n[1] < 0) n = mul(n, -1);
     if (round) n = unit(add(n, unit(sub(c, round)), 2.2));
     const col = mix3(from, to, t);
     const fx = [mix(bend, bendTo, t), sap, glow, moss];
     const lift = mul(up, fold * half);
-    if (half < 1e-4) ring.push([m.v(c, n, col, tint, fx)]);
+    if (half < 1e-4) ring.push([m.v(c, n, col, tint, fx, place(0.5, t))]);
     else if (fold) {
       const l = add(add(c, s, -half), lift), r = add(add(c, s, half), lift);
-      ring.push([m.v(l, unit(add(n, s, fold * 0.8)), col, tint, fx), m.v(c, n, mul(col, 0.9), tint, fx), m.v(r, unit(add(n, s, -fold * 0.8)), col, tint, fx)]);
-    } else ring.push([m.v(add(c, s, -half), n, col, tint, fx), m.v(add(c, s, half), n, col, tint, fx)]);
+      ring.push([m.v(l, unit(add(n, s, fold * 0.8)), col, tint, fx, place(0.5 - full / 2, t)), m.v(c, n, mul(col, cut ? 1 : 0.9), tint, fx, place(0.5, t)), m.v(r, unit(add(n, s, -fold * 0.8)), col, tint, fx, place(0.5 + full / 2, t))]);
+    } else ring.push([m.v(add(c, s, -half), n, col, tint, fx, place(0.5 - full / 2, t)), m.v(add(c, s, half), n, col, tint, fx, place(0.5 + full / 2, t))]);
   }
   for (let k = 0; k < segs; k++) {
     const a = ring[k], b = ring[k + 1];
@@ -123,26 +126,30 @@ function leaf(m: Mesh, { at, way, side, long, wide, segs = 2, belly = 0.45, droo
 }
 
 /** A tube through `path`, its radius and colour by share along it, open at both ends unless `cap`. */
-function tube(m: Mesh, path: readonly V3[], radius: (t: number) => number, colour: (t: number, side: number) => V3, { sides = 5, tint = 0, fx = () => [0, 0, 0, 0], cap = null, bumps = null }: {
+function tube(m: Mesh, path: readonly V3[], radius: (t: number) => number, colour: (t: number, side: number) => V3, { sides = 5, tint = 0, fx = () => [0, 0, 0, 0], cap = null, bumps = null, bark = null }: {
   sides?: number; tint?: number; fx?: (t: number, out: V3) => Fx; cap?: { rim: V3; ring: V3; heart: V3 } | null; bumps?: ((side: number, t: number) => number) | null;
+  /** The bark it wears (render/trees/leafLayers.ts): how often that goes round it, and how many metres of it one picture covers. */
+  bark?: { layer: number; round: number; tile: number } | null;
 } = {}) {
   let s = unit(cross(unit(sub(path[1], path[0])), Math.abs(sub(path[1], path[0])[1]) > 0.9 * len(sub(path[1], path[0])) ? [1, 0, 0] : UP));
+  let run = 0;
   const rings = path.map((c: V3, k: number) => {
     const t = k / (path.length - 1);
+    if (k) run += len(sub(c, path[k - 1]));
     const w = unit(sub(path[Math.min(path.length - 1, k + 1)], path[Math.max(0, k - 1)]));
     s = unit(sub(s, mul(w, dot(s, w))));
     const u = cross(w, s), r = radius(t);
     const ring: number[] = [];
-    for (let j = 0; j < sides; j++) {
+    for (let j = 0; j < (bark ? sides + 1 : sides); j++) { // the seam of its bark has two edges
       const a = (j / sides) * TAU, d = add(mul(s, Math.cos(a)), u, Math.sin(a));
-      const k2 = bumps ? bumps(j, t) : 1;
-      ring.push(m.v(add(c, d, r * k2), d, colour(t, j), tint, fx(t, d)));
+      const k2 = bumps ? bumps(j % sides, t) : 1;
+      ring.push(m.v(add(c, d, r * k2), d, colour(t, j % sides), tint, fx(t, d), bark ? [(j / sides) * bark.round, run / bark.tile, bark.layer] : NO_LEAF));
     }
     return { ring, c, w, r };
   });
   for (let k = 0; k + 1 < rings.length; k++) {
     for (let j = 0; j < sides; j++) {
-      const a = rings[k].ring[j], b = rings[k].ring[(j + 1) % sides], c = rings[k + 1].ring[j], d = rings[k + 1].ring[(j + 1) % sides];
+      const e = bark ? j + 1 : (j + 1) % sides, a = rings[k].ring[j], b = rings[k].ring[e], c = rings[k + 1].ring[j], d = rings[k + 1].ring[e];
       m.t(a, b, c); m.t(b, d, c);
     }
   }
@@ -413,49 +420,53 @@ const lupin = () => posy(23, 3, 0.26, (m, near, r, x, z) => {
   }
 });
 
+/** How wide a fern's frond stands along its length: longest leaflets a third of the way. */
+const frondWide = (t: number) => Math.max(0.1, Math.min(1, 1.15 * Math.sin(Math.PI * Math.min(1, t * 0.84 + 0.17)) ** 0.7 * (1 - 0.22 * t)));
 const fern = () => both((m, near) => {
-  const r = dice(29), n = near ? 10 : 7;
+  const r = dice(29), n = near ? 13 : 7;
   for (let k = 0; k < n; k++) {
-    const a = (k / n) * TAU + r.in(-0.25, 0.25), long = r.in(0.62, 0.95), rise = r.in(0.75, 1.25);
-    const out = [Math.cos(a), 0, Math.sin(a)], side = [-Math.sin(a), 0, Math.cos(a)];
-    const at = (t: number) => add([0, long * (rise * t - 0.78 * t * t * (0.6 + rise * 0.5)), 0], out, long * t * 0.92);
-    if (!near) {
-      const steps = 3;
-      let last = null;
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps, half = 0.13 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.18)) * (s === steps ? 0 : 1), c = at(t);
-        const col = mix3(mul(DEEP, 0.8), PALE, t * 0.8), fx = [t * t * 0.4, 0.9, 0, 0], nrm = unit(add(UP, out, t * 0.7));
-        const row = [m.v(add(c, side, -half), nrm, col, 1, fx), m.v(add(c, side, half), nrm, col, 1, fx)];
-        if (last) { m.t(last[0], last[1], row[0]); m.t(last[1], row[1], row[0]); }
-        last = row;
-      }
-      continue;
-    }
-    // The leaflets run up both sides of the frond, longest a third of the way, each a blade swept toward the tip.
-    const pairs = 11;
-    for (let s = 1; s <= pairs; s++) {
-      const t = s / (pairs + 0.6), c = at(t), ahead = unit(sub(at(Math.min(1, t + 0.06)), c));
-      const size = 0.2 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.14)) ** 0.8 * (1 - t * 0.35);
-      for (const sgn of [-1, 1]) {
-        leaf(m, {
-          at: c, way: unit(add(mul(side, sgn), ahead, 0.5)), side: ahead, long: size, wide: 0.078 * (1 - t * 0.45), segs: 1, belly: 0.2, droop: 0.14,
-          from: mix3(mul(DEEP, 0.85), GREEN, t), to: mix3(GREEN, PALE, t), tint: 1, sap: 0.9, moss: 0.7, bend: t * t * 0.4, blunt: 0.22,
-        });
-      }
-    }
-    leaf(m, { at: at(0.88), way: sub(at(1), at(0.88)), long: 0.12, wide: 0.05, segs: 1, from: GREEN, to: PALE, tint: 1, bend: 0.34 });
-    tube(m, [0, 0.35, 0.7, 1].map(at), (t: number) => 0.009 * (1 - t * 0.7), () => lin('#6B7F45'), { sides: 3, fx: (t: number) => [t * t * 0.4, 0.3, 0, 0] });
+    const a = (k / n) * TAU + r.in(-0.25, 0.25), long = r.in(0.72, 1.05), rise = r.in(0.8, 2.3), out = [Math.cos(a), 0, Math.sin(a)];
+    leaf(m, { at: mul(out, 0.02), way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * (near ? 0.42 : 0.5), segs: near ? 6 : 2, droop: 0.36 + 0.22 * rise, fold: near ? 0.3 : 0, shape: frondWide,
+      from: mul(DEEP, 0.85), to: PALE, tint: 1, sap: 0.95, moss: 0.7, bend: 0.02, bendTo: 0.42, cut: 'frond', own: r() });
   }
 });
 
+/** A monstera: great cut leaves, each on a stalk of its own, hanging from where the stalk meets them. */
+const heartWide = (t: number) => (t < 0.24 ? 0.55 + 0.45 * Math.sin((t / 0.24) * Math.PI / 2) : Math.cos(((t - 0.24) / 0.76) * Math.PI / 2) ** 0.7);
 const broadleaf = () => both((m, near) => {
-  const r = dice(31), n = near ? 9 : 6;
+  const r = dice(31), n = near ? 9 : 5;
   for (let k = 0; k < n; k++) {
-    const a = k * 2.4 + r.in(-0.3, 0.3), long = r.in(0.5, 0.82), out = [Math.cos(a), 0, Math.sin(a)];
-    const foot = mul(out, 0.05), rise = r.in(0.7, 1.3), stalk = 0.36 * long;
-    const hub = add(foot, unit([out[0], rise * 1.4, out[2]]), stalk);
-    tube(m, [foot, hub], () => 0.013, () => lin('#6E9A4E'), { sides: 3, fx: (t: number) => [t * 0.1, 0.4, 0, 0] });
-    leaf(m, { at: hub, way: unit([out[0], rise * 0.7, out[2]]), side: [-out[2], 0, out[0]], long: long * 0.8, wide: long * 0.36, segs: near ? 5 : 2, belly: 0.36, droop: 0.55, fold: 0.38, from: mul(DEEP, 0.95), to: lin('#9CCB66'), tint: 1, sap: 1, bend: 0.1, bendTo: 0.42 });
+    const a = k * 2.4 + r.in(-0.3, 0.3), high = r.in(0.35, 1), long = r.in(0.5, 0.72) * (near ? 1 : 1.15), out = [Math.cos(a), 0, Math.sin(a)], reach = 0.24 + 0.3 * (1 - high) + 0.12 * r();
+    const knee = [out[0] * reach * 0.45, high * 0.7, out[2] * reach * 0.45], hub = [out[0] * reach, high, out[2] * reach];
+    tube(m, [[0, 0, 0], knee, hub], (t: number) => 0.016 - 0.006 * t, () => lin('#5F8C45'), { sides: near ? 4 : 3, fx: (t: number) => [t * 0.2 * high, 0.4, 0, 0] });
+    leaf(m, { at: add(hub, out, -0.08 * long), way: unit([out[0], r.in(-0.1, 0.35), out[2]]), side: [-out[2], r.in(-0.25, 0.25), out[0]], long, wide: long * 0.95, segs: near ? 6 : 3, droop: 0.32, fold: 0.2, shape: heartWide,
+      from: mul(DEEP, 0.95), to: lin('#86BC58'), tint: 1, sap: 0.9, bend: 0.2 * high, bendTo: 0.2 * high + 0.16, cut: 'monstera', own: r() });
+  }
+});
+
+/** A banana: a green stem taller than a man, and leaves as long as one, torn by the wind. */
+const bananaWide = (t: number) => (t < 0.1 ? 0.25 + 7 * t : t > 0.82 ? Math.max(0.12, Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2))) : 1);
+const banana = () => both((m, near) => {
+  const r = dice(37);
+  for (const [x, z, tall, n] of [[0, 0, 1.5, 8], [0.42, 0.3, 0.8, 5]]) {
+    tube(m, [[x, -0.1, z], [x, tall * 0.5, z], [x + 0.03, tall, z]], (t: number) => 0.105 - 0.05 * t, (t: number, j) => mul(mix3(lin('#7C6A40'), lin('#86A84E'), smooth(0.1, 0.6, t)), 0.85 + 0.12 * (j % 3)), { sides: near ? 8 : 4, fx: (t: number) => [t * t * 0.12, 0.25, 0, 0.3 * (1 - t)] });
+    for (let k = 0; k < (near ? n : Math.ceil(n * 0.7)); k++) {
+      const t = k / n, a = k * 2.4 + x * 9 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = mix(0.35, 2.6, t) + r.in(-0.1, 0.1), long = (tall * 0.55 + 0.85) * r.in(0.85, 1.1);
+      leaf(m, { at: [x + 0.03 + out[0] * 0.05, tall * (0.86 + 0.14 * t), z + out[2] * 0.05], way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * 0.3, segs: near ? 8 : 3, droop: 0.42 + 0.32 * r(), fold: 0.34, shape: bananaWide,
+        from: lin('#6E9C3E'), to: lin('#9CCB57'), tint: 1, sap: 1, bend: 0.1, bendTo: 0.55, cut: 'banana', own: r() });
+    }
+  }
+});
+
+/** A tree fern: a shaggy trunk and a crown of arching fronds, with the dead ones hanging under it. */
+const treefern = () => both((m, near) => {
+  const r = dice(41), tall = 2.3, n = near ? 20 : 11;
+  const sides = near ? 9 : 5, shag = Array.from({ length: sides }, () => r.in(0.86, 1.14));
+  tube(m, [[0, -0.15, 0], [0.04, 0.5, 0.02], [0.1, 1.3, 0.05], [0.12, tall, 0.06]], (t: number) => 0.15 - 0.05 * smooth(0, 0.6, t), (t: number, j: number) => mul(mix3(lin('#4A3524'), lin('#7A5C3E'), (shag[j] - 0.86) / 0.28), 0.75 + 0.35 * t), { sides, bark: { layer: LAYER.barkPalm, round: 1, tile: 0.8 }, bumps: (j: number, t: number) => shag[j] * (1 + 0.12 * Math.sin(t * 31 + j * 2.1)), fx: (t: number) => [0, 0, 0, 0.5 * (1 - t)] });
+  for (let k = 0; k < n; k++) {
+    const old = k >= n - (near ? 3 : 1), a = k * 2.4 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = old ? -0.6 : mix(0.6, 3, k / n), long = old ? 0.95 : r.in(1.5, 1.95);
+    leaf(m, { at: [0.12 + out[0] * 0.05, tall - 0.04, 0.06 + out[2] * 0.05], way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * 0.42, segs: near ? 7 : 3, droop: old ? 0.3 : 0.6 + 0.12 * rise, fold: near ? 0.26 : 0, shape: frondWide,
+      from: old ? lin('#6B4A2A') : mul(DEEP, 0.95), to: old ? lin('#9A7142') : PALE, tint: old ? 0 : 1, sap: old ? 0.4 : 1, bend: 0.03, bendTo: 0.5, cut: 'frond', own: r() });
   }
 });
 
@@ -595,10 +606,10 @@ const WOOD_END = { rim: lin('#8D6E50'), ring: lin('#D9B98A'), heart: lin('#B98F6
 const log = () => both((m, near) => {
   const r = dice(71), sides = near ? 14 : 7;
   const ridge = Array.from({ length: sides }, () => r.in(0.9, 1.08));
-  tube(m, [[-1.25, 0.24, 0.05], [-0.75, 0.25, 0], [-0.2, 0.26, -0.03], [0.35, 0.25, 0], [0.9, 0.24, 0.05], [1.3, 0.22, 0.09]], (t: number) => 0.28 - 0.05 * t, (t: number, j: number) => mul(mix3(BARK, BARK_LIGHT, (ridge[j] - 0.9) / 0.18), 0.9 + 0.2 * Math.sin(t * 17 + j)), {
-    sides, cap: WOOD_END, tint: 1, bumps: (j: number, t: number) => ridge[j] * (1 + 0.03 * Math.sin(t * 23 + j * 2)), fx: (t: number, d: V3) => [0, 0, 0, smooth(0.1, 0.75, d[1] + 0.22 * Math.sin(t * 13))],
+  tube(m, [[-1.25, 0.24, 0.05], [-0.75, 0.25, 0], [-0.2, 0.26, -0.03], [0.35, 0.25, 0], [0.9, 0.24, 0.05], [1.3, 0.22, 0.09]], (t: number) => (0.28 - 0.05 * t) * (1 + 0.05 * Math.sin(t * 17)), (t: number, j: number) => mul(mix3(BARK, BARK_LIGHT, (ridge[j] - 0.9) / 0.18), 0.9 + 0.2 * Math.sin(t * 17 + j)), {
+    sides, cap: WOOD_END, tint: 1, bark: { layer: LAYER.barkOak, round: 2, tile: 0.95 }, bumps: (j: number, t: number) => ridge[j] * (1 + 0.03 * Math.sin(t * 23 + j * 2)), fx: (t: number, d: V3) => [0, 0, 0, smooth(0.1, 0.75, d[1] + 0.22 * Math.sin(t * 13))],
   });
-  tube(m, [[0.45, 0.4, 0.05], [0.55, 0.66, 0.2], [0.62, 0.8, 0.24]], (t: number) => 0.07 * (1 - t * 0.45), () => BARK, { sides: near ? 7 : 4, cap: WOOD_END, tint: 1 });
+  tube(m, [[0.45, 0.4, 0.05], [0.55, 0.66, 0.2], [0.62, 0.8, 0.24]], (t: number) => 0.07 * (1 - t * 0.45), () => BARK, { sides: near ? 7 : 4, cap: WOOD_END, tint: 1, bark: { layer: LAYER.barkOak, round: 1, tile: 0.6 } });
   if (near) {
     // A few brackets and brown caps where it is damp.
     for (const [x, y, z] of [[-0.55, 0.3, 0.26], [-0.42, 0.22, 0.27], [-0.68, 0.2, 0.26]]) blob(m, 1, (d: V3) => [x + d[0] * 0.09, y + d[1] * 0.02, z + Math.max(-0.02, d[2]) * 0.09], (v, n: V3) => mix3(lin('#D9A86A'), CREAM, n[1] * 0.5 + 0.5));
@@ -608,7 +619,7 @@ const log = () => both((m, near) => {
 const stump = () => both((m, near) => {
   const r = dice(73), sides = near ? 14 : 7, ridge = Array.from({ length: sides }, (_, j: number) => r.in(0.94, 1.06) + 0.1 * Math.max(0, Math.sin((j / sides) * TAU * 3)));
   tube(m, [[0, -0.12, 0], [0, 0.03, 0], [0, 0.16, 0], [0.01, 0.42, 0]], (t: number) => mix(0.5, 0.3, smooth(0, 0.7, t)), (t: number, j) => mul(mix3(BARK, BARK_LIGHT, ridge[j] - 0.94), 0.7 + 0.35 * t), {
-    sides, cap: WOOD_END, tint: 1, bumps: (j, t: number) => mix(ridge[j] * 1.05, ridge[j], t), fx: (t: number, d: V3) => [0, 0, 0, 0.55 * smooth(-0.3, 0.8, Math.sin(d[0] * 4 + 1) * 0.6 + 0.35 - t)],
+    sides, cap: WOOD_END, tint: 1, bark: { layer: LAYER.barkOak, round: 3, tile: 0.85 }, bumps: (j, t: number) => mix(ridge[j] * 1.05, ridge[j], t), fx: (t: number, d: V3) => [0, 0, 0, 0.55 * smooth(-0.3, 0.8, Math.sin(d[0] * 4 + 1) * 0.6 + 0.35 - t)],
   });
 });
 
@@ -683,49 +694,67 @@ const pebbles = () => both((m, near) => {
 
 const CACTUS_DARK = lin('#3E7A4C'), CACTUS_LIGHT = lin('#8FC07A'), SPINE = lin('#F0E8C0');
 /** A ribbed trunk through `path`: every second side stands out as a rib, pale along its spines; its end is a dome. */
+/** A cactus's skin on a tube of so many ribs, each so wide (cutLeaf.ts). */
+const skin = (wide: number, round: number) => ({ layer: -CUTS.cactus - Math.min(0.95, wide * 5), round, tile: 1 });
+/** The spines off a crest, whose corners are `crest`: a ribbon of them standing out of it. */
+function spines(m: Mesh, crest: readonly number[]) {
+  let run = 0, last: number[] = [];
+  const at = crest.map((v) => m.p.slice(v * 3, v * 3 + 3)), out = crest.map((v) => m.n.slice(v * 3, v * 3 + 3)), code = -CUTS.spines - 0.05 - 0.9 * ((crest[0] * 0.618) % 1);
+  at.forEach((p, k) => {
+    if (k) run += len(sub(p, at[k - 1]));
+    const pair = [0, 1].map((e) => m.v(add(p, out[k], e * 0.036 - 0.002), out[k], mul(SPINE, 0.75), 0, [0.012, 0.5, 0, 0], [e, run, code]));
+    if (k) { m.t(last[0], pair[0], last[1]); m.t(last[1], pair[0], pair[1]); }
+    last = pair;
+  });
+}
 function ribbed(m: Mesh, near: boolean, path: readonly V3[], r: number, ribs: number, { round = true } = {}) {
   const sides = near ? ribs * 2 : ribs, way = unit(sub(path[path.length - 1], path[path.length - 2])), end = path[path.length - 1];
   const full = [...path], radii = path.map((_, k: number) => (k === 0 ? r * 0.86 : r));
   if (round) for (const [y, k] of near ? [[0.45, 0.88], [0.8, 0.58], [0.96, 0.22]] : [[0.8, 0.55]]) { full.push(add(end, way, r * y)); radii.push(r * k); }
-  tube(m, full, (t: number) => radii[Math.round(t * (full.length - 1))], (t: number, j: number) => {
+  const rows = tube(m, full, (t: number) => radii[Math.round(t * (full.length - 1))], (t: number, j: number) => {
     const crest = near ? j % 2 === 0 : true;
     return mul(crest ? mix3(CACTUS_LIGHT, SPINE, 0.22) : CACTUS_DARK, mix(0.72, 1.06, smooth(0, 0.4, t)));
-  }, { sides, tint: 1, bumps: near ? (j: number) => (j % 2 === 0 ? 1.07 : 0.8) : null, fx: () => [0.012, 0.12, 0, 0] });
+  }, { sides, tint: 1, bark: skin((TAU * r) / ribs, ribs), bumps: near ? (j: number) => (j % 2 === 0 ? 1.07 : 0.8) : null, fx: () => [0.012, 0.12, 0, 0] });
+  if (near) for (let j = 0; j < sides; j += 2) spines(m, rows.map(({ ring }) => ring[j]));
   const tip = m.v(add(end, way, r * (round ? 1 : 0.1)), way, CACTUS_LIGHT, 1, [0.012, 0.12, 0, 0]);
-  const last = m.count - 1 - sides;
-  for (let j = 0; j < sides; j++) m.t(last + j, last + ((j + 1) % sides), tip);
+  for (let j = 0; j < sides; j++) m.t(rows[rows.length - 1].ring[j], rows[rows.length - 1].ring[j + 1], tip);
   return add(end, way, r);
 }
 const blossom = (m: Mesh, near: boolean, at: V3, way: V3, size: number, colour: V3) => head(m, { at, way, petals: near ? 7 : 4, long: size, wide: size * 0.7, open: 0.6, from: mul(colour, 0.8), to: mix3(colour, PETAL_WHITE, 0.25), eye: near ? lin('#FFD85A') : null, eyeSize: size * 0.25, tint: 0, bend: 0.012, near, segs: 1 });
 const PINK = lin('#FF6FA8'), CORAL = lin('#FF7F5A');
 const saguaro = () => both((m, near) => {
   const top = ribbed(m, near, [[0, -0.12, 0], [0, 0.4, 0], [0.01, 1.1, 0], [0, 1.8, 0.01], [0, 2.3, 0]], 0.25, 9);
-  const arms = [[[0.16, 0.95, 0.05], [0.42, 1.0, 0.1], [0.55, 1.18, 0.12], [0.56, 1.7, 0.12]], [[-0.15, 1.25, -0.06], [-0.38, 1.29, -0.12], [-0.48, 1.44, -0.15], [-0.49, 1.86, -0.15]]].map((a) => ribbed(m, near, a, 0.13, 7));
+  const arms = [[[0.16, 0.95, 0.05], [0.3, 0.955, 0.08], [0.43, 1, 0.1], [0.52, 1.09, 0.115], [0.555, 1.22, 0.12], [0.56, 1.7, 0.12]], [[-0.15, 1.25, -0.06], [-0.28, 1.255, -0.095], [-0.39, 1.3, -0.12], [-0.46, 1.38, -0.14], [-0.488, 1.5, -0.15], [-0.49, 1.86, -0.15]]].map((a) => ribbed(m, near, a, 0.13, 7));
   blossom(m, near, add(top, [0.09, -0.05, 0.03]), unit([0.5, 1, 0.2]), 0.09, PETAL_WHITE);
   blossom(m, near, add(top, [-0.07, -0.04, 0.06]), unit([-0.5, 1, 0.4]), 0.08, PETAL_WHITE);
   for (const a of arms) blossom(m, near, a, UP, 0.085, PETAL_WHITE);
 });
 const barrel = () => both((m, near) => {
   const ribs = near ? 14 : 8, sides = ribs * (near ? 2 : 1), rows = near ? 8 : 4;
-  let last: number[] = [];
+  let last: number[] = [], run = 0;
+  const all: number[][] = [], { layer } = skin(0.15, ribs);
   for (let k = 0; k <= rows; k++) {
     const t = k / rows, a = mix(-0.75, Math.PI / 2 - 0.12, t), rad = 0.34 * Math.cos(a), y = 0.3 + 0.36 * Math.sin(a), ring: number[] = [];
-    for (let j = 0; j < sides; j++) {
+    if (k) run += 0.35 * ((Math.PI / 2 + 0.63) / rows);
+    for (let j = 0; j <= sides; j++) {
       const u = (j / sides) * TAU, crest = !near || j % 2 === 0, d = [Math.cos(u), 0, Math.sin(u)], b = near ? (crest ? 1.05 : 0.84) : 1;
-      ring.push(m.v([d[0] * rad * b, y, d[2] * rad * b], unit([d[0] * Math.cos(a), Math.sin(a), d[2] * Math.cos(a)]), mul(crest ? mix3(CACTUS_LIGHT, SPINE, near ? 0.35 : 0.1) : CACTUS_DARK, mix(0.7, 1.08, t)), 1, [0, 0.12, 0, 0]));
+      ring.push(m.v([d[0] * rad * b, y, d[2] * rad * b], unit([d[0] * Math.cos(a), Math.sin(a), d[2] * Math.cos(a)]), mul(crest ? mix3(CACTUS_LIGHT, SPINE, near ? 0.2 : 0.1) : CACTUS_DARK, mix(0.7, 1.08, t)), 1, [0, 0.12, 0, 0], [(j / sides) * ribs, run, layer]));
     }
-    if (k > 0) for (let j = 0; j < sides; j++) { const q = (j + 1) % sides; m.t(last[j], ring[j], last[q]); m.t(last[q], ring[j], ring[q]); }
-    last = ring;
+    if (k > 0) for (let j = 0; j < sides; j++) { const q = j + 1; m.t(last[j], ring[j], last[q]); m.t(last[q], ring[j], ring[q]); }
+    last = ring; all.push(ring);
   }
+  if (near) for (let j = 0; j < sides; j += 2) spines(m, all.map((ring) => ring[j]));
   const c = m.v([0, 0.64, 0], UP, SPINE, 0, [0, 0.1, 0, 0]);
-  for (let j = 0; j < sides; j++) m.t(last[j], c, last[(j + 1) % sides]);
+  for (let j = 0; j < sides; j++) m.t(last[j], c, last[j + 1]);
   for (let k = 0; k < (near ? 7 : 4); k++) { const a = (k / (near ? 7 : 4)) * TAU; blossom(m, near, [Math.cos(a) * 0.12, 0.62, Math.sin(a) * 0.12], unit([Math.cos(a), 1.4, Math.sin(a)]), 0.1, k % 2 ? CORAL : PINK); }
 });
 const pricklypear = () => both((m, near) => {
   const r = dice(151);
   const pad = (at: V3, way: V3, face: V3, size: number, depth: number) => {
     const w = unit(way), s = unit(cross(w, face)), n = cross(s, w), c = add(at, w, size * 0.5);
+    const first = m.count;
     blob(m, near ? 1 : 0, (d: V3) => add(add(add(c, w, d[1] * size * 0.55), s, d[0] * size * 0.4 * (1 + d[1] * 0.18)), n, d[2] * size * 0.09), (v: V3, q: V3) => mix3(CACTUS_DARK, mix3(CACTUS_LIGHT, SPINE, 0.12), clamp01(0.3 + 0.9 * (Math.hypot(dot(sub(v, c), w) / 0.55, dot(sub(v, c), s) / 0.4) / size) ** 3 * 0.8 + 0.25 * q[1])), { tint: 1, fx: () => [0.02, 0.2, 0, 0] });
+    for (let v = first; v < m.count; v++) { const q = sub(m.p.slice(v * 3, v * 3 + 3), c); m.l.splice(v * 3, 3, dot(q, s) / 0.05 + 40, dot(q, w), -CUTS.cactus - 0.25); }
     if (depth === 0) { if (r() < 0.75) blossom(m, near, add(c, w, size * 0.54), w, 0.075, r() < 0.5 ? CORAL : lin('#FFD34A')); return; }
     const kids = depth === 2 ? 3 : 2;
     for (let k = 0; k < kids; k++) {
@@ -829,7 +858,7 @@ const lilypads = () => both((m, near) => {
 
 const BUILDERS: Record<CoverName, () => CoverModel> = {
   daisy, poppy, bluebell, buttercup, lupin, crocus, moonbell, fern, broadleaf, bush, rosebush, sapling, clover, litter, toadstool, browncap, log, stump,
-  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion,
+  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion, banana, treefern,
 };
 export type CoverModel = ReturnType<typeof both>;
 /** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */

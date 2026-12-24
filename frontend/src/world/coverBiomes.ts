@@ -55,7 +55,7 @@ const GRASS: Record<BiomeName, { tip: string; ground: string; height: number; de
   forest:  { tip: '#92B766', ground: '#6D9552', height: 0.52, density: 0.86, clump: 0.45, dry: 0 },
   meadow:  { tip: '#A2CB70', ground: '#86B858', height: 0.8, density: 1, clump: 0.2, dry: 0.05 },
   swamp:   { tip: '#B9BF80', ground: '#7C8354', height: 0.72, density: 0.6, clump: 0.7, dry: 0.3 },
-  jungle:  { tip: '#9CCB78', ground: '#5F9A50', height: 0.66, density: 0.95, clump: 0.35, dry: 0 },
+  jungle:  { tip: '#9CCB78', ground: '#5F9A50', height: 0.42, density: 0.72, clump: 0.6, dry: 0 },
   savanna: { tip: '#F0DC9A', ground: '#CDB26A', height: 0.86, density: 0.94, clump: 0.4, dry: 0.85 },
   desert:  { tip: '#F4E8BC', ground: '#EAD6A2', height: 0.44, density: 0.2, clump: 1, dry: 1 },
   mesa:    { tip: '#F0D8A2', ground: '#D39A68', height: 0.4, density: 0.2, clump: 1, dry: 1 },
