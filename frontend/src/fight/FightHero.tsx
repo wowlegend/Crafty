@@ -68,7 +68,7 @@ const HELD_SIZE = 1.15;
 const DRAGON_GLINT_MS = 420;
 /** The soles are this far under the body's middle, and the eye this far over them. */
 const SOLES_M = 0.95, EYE_M = SOLES_M + EYE_HEIGHT_M;
-const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _e = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _e = new THREE.Vector3(), _eye = new THREE.Vector3();
 const IDENTITY = new THREE.Matrix4();
 
 interface Props { body: React.RefObject<RapierRigidBody | null>; wallAt: Stance['wallAt']; feel?: Feel }
@@ -262,6 +262,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     hero.fistR.getWorldPosition(handsNow.R); hero.fistL.getWorldPosition(handsNow.L);
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
     handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
+    hero.intent = speed > 0.5; hero.watch = foe && _eye.set(foe.x, foe.y + foe.shape[1].b[1], foe.z); hero.shut = alive ? 0 : 0.85;
     stepLoose(hero, own_dt);
     for (const r of [whole, arms]) lightHero(r.current!.material);
 

@@ -136,6 +136,8 @@ def write(path, name, joints, meshes, clips, extras=None, textures=None, cut=Fal
         }
         if 'c' in m:
             at['COLOR_0'] = w.add(np.round(np.clip(m['c'], 0, 1) * 65535).astype(np.uint16), True, 34962)
+        if 'm' in m and m['m'].any():
+            at['_MATTER'] = w.add(np.round(np.clip(m['m'], 0, 1) * 255).astype(np.uint8), True, 34962)
         if 'uv' in m:
             at['TEXCOORD_0'] = w.add(np.round(np.clip(m['uv'], 0, 1) * 65535).astype(np.uint16), True, 34962)
         wide = np.uint16 if len(m['v']) < 65536 else np.uint32

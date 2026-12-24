@@ -1,18 +1,14 @@
 /**
- * WHAT IS LIVE, AND WHEN MAIN GOES LIVE NEXT. Vercel's free plan makes 100 deployments in 24 hours, for the whole account, and
- * counts one it cancels or skips. With a deployment per landing they were gone by noon on 23 Dec 2026. Room comes back one at
- * a time, about every fourteen minutes (a hundredth of a day: 11:19:52 taken, six refused, 11:34:32 taken again).
+ * WHAT IS LIVE, AND WHEN MAIN GOES LIVE NEXT. The game is at crafty.neondrop.gg, where Cloudflare builds the branch `live`. That branch follows
+ * main once an hour (`mirror`), and always to a commit that has passed. Two do not wait for their hour: the guard's, which undoes a broken
+ * game, and a car with a PR that says so (`land.mjs go --now`).
  *
- * So a push to main deploys only when vercel.json says so in the very commit it ends on. Every car of the train (train.mjs)
- * ends in two commits, one that deploys and one that does not. When a car has passed and a version is due, main is moved to the
- * first and then to the second; when none is due, straight to the second. So what goes live has always passed, and no PR that
- * fails can hold it back.
- *
- * It keeps every version for 30 days, too, and the free plan holds 10 GB of them (vercel.com/docs/deployment-storage). A version is
- * 88 MB, two thirds of it models, so at one in twenty minutes that was full on 24 Dec 2026. Over it Vercel deletes the old
- * ones, all but the last three, and may refuse new ones. So this address gets one in three hours, until
- * crafty.neondrop.gg takes its place (Kevin, the same day) and it needs only the one that hands players' worlds over. Two do not wait for their hour: the
- * guard's, which undoes a broken game, and a car with a PR that says so (`land.mjs go --now`).
+ * The address before it, crafty-game.vercel.app, stays up and sends players on with their worlds (src/game/newHome.ts). Vercel's free plan
+ * holds 10 GB of versions (vercel.com/docs/deployment-storage), 88 MB each, and that was full on 24 Dec 2026: over it Vercel deletes the old
+ * ones, all but the last three, and may refuse new ones. So it gets a version only when what it does for players changed (`owes`),
+ * and from the guard when the one it has is broken. A push to main deploys there only when vercel.json says so in the very commit
+ * it ends on. Every car of the train (train.mjs) ends in two commits, one that deploys and one that does not: main is moved to the first and
+ * then to the second when Vercel is to have it, and straight to the second when not.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,9 +16,9 @@ import { execFileSync } from 'node:child_process';
 import { REPO, api, git, replaced, tryGit } from './_gh.mjs';
 import { marked, today } from '../dev/names.mjs';
 
-/** Which address is Crafty's main one, so what "live" means. It becomes `cloudflare` once Vercel's hands players' saved worlds over
- *  (Kevin, 24 Dec 2026: "Yes, move it"). From then on Vercel gets a version only for a PR that asks (`land.mjs go --now`). */
-export const HOME = 'vercel';
+/** Which address is Crafty's main one, so what "live" means (Kevin, 24 Dec 2026: "Yes, move it"). With `vercel` that one gets a version in
+ *  three hours, and `go --now` hurries it: the way back, should players ever stay there again. */
+export const HOME = 'cloudflare';
 const SITES = { vercel: 'https://crafty-game.vercel.app/', cloudflare: 'https://crafty.neondrop.gg/' };
 export const SITE = SITES[HOME];
 const MIN = Number(process.env.LIVE_MINUTE || 60_000); // a rehearsal's is shorter
@@ -122,7 +118,7 @@ export function ledger() {
     if (!good || whole(verdict.description)) break;
   }
   // One whose build failed is listed too, but no player has it: what it was to bring is still owed.
-  const last = all.find((d) => !refusal(d.sha === asked ? said : vercel(d.sha)))?.sha;
+  const last = today(all.find((d) => !refusal(d.sha === asked ? said : vercel(d.sha)))?.sha);
   const heard = !!said || all.some((d) => d.sha === asked); // Vercel missed one it was asked for on 24 Dec 2026, and said nothing
   return { made: all.map((d) => Date.parse(d.created_at)), last, asked, heard, refused, why: refused ? said.description : '', good };
 }
@@ -131,15 +127,17 @@ export function ledger() {
 const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'tailwind.config.cjs', 'postcss.config.cjs', 'scripts/assets/first-programs.mjs'].map((f) => `:/frontend/${f}`);
 const served = (sha) => (tryGit('show', `${sha}:frontend/vercel.json`) || '').replace(SWITCH, '');
 const differ = (a, b, files) => tryGit('diff', '--quiet', a, b, '--', ...files, ':(exclude,top)frontend/src/**/*.test.*') === null;
-/** Whether a player would get anything new from `sha` that `last` does not have, or get it in another way (vercel.json's headers). */
-export const owes = (last, sha) => !last || served(last) !== served(sha) || differ(last, sha, GAME);
+/** What the old address still does for a player: send them on. */
+const HANDS_OVER = [':/frontend/src/game/newHome.ts'];
+/** Whether Vercel is to have `sha` after `last`: when a player would get anything new from it, or get it in another way (vercel.json's headers). */
+export const owes = (last, sha, home = HOME) => !last || served(last) !== served(sha) || differ(last, sha, home === 'vercel' ? GAME : HANDS_OVER);
 
 /** PURE. The landing that a commit of the guard's takes back, in its own words, or undefined. */
 export const takesBack = (subject) => /^Revert (\S+): it broke the game on main$/.exec(subject)?.[1];
 
-/** The branch Cloudflare builds the second address from (wrangler.jsonc). It counts building: 3000 minutes a month on the free plan, 6000
+/** The branch Cloudflare builds crafty.neondrop.gg from (wrangler.jsonc). It counts building: 3000 minutes a month on the free plan, 6000
  *  on the paid one and money past them, and a version takes about two. So it gets one an hour, only when that changes what it serves,
- *  and each has passed. Only what takes a broken landing back does not wait for its hour. */
+ *  and each has passed. Only what mends the live game does not wait for its hour. */
 const MIRROR = 'refs/heads/live';
 const MIRROR_GAP = 60 * MIN;
 const WORKER = [':/wrangler.jsonc', ':/frontend/cloud', ':/frontend/scripts/cloud/bundle.mjs'];
@@ -180,7 +178,7 @@ export async function watch(log) {
   return how === 'building';
 }
 
-/** Whether a word on main is on its way that the second address can wait for: a full suite's, or the guard's on one that ended red, which it is
+/** Whether a word on main is on its way that crafty.neondrop.gg can wait for: a full suite's, or the guard's on one that ended red, which it is
  *  called to before that suite ends. Nothing starts the train again when the guard has spoken. */
 function judging() {
   try { return ['full.yml', 'guard.yml'].some((w) => api(`repos/${REPO}/actions/workflows/${w}/runs?branch=main&per_page=5`).workflow_runs.some((r) => r.status !== 'completed')); } catch { return false; }
@@ -190,16 +188,17 @@ function mends(range) {
   const words = (tryGit('log', '--format=%s', range) || '').split('\n');
   return words.map(takesBack).some((pr) => pr && !words.some((w) => w.startsWith(`Land ${pr}:`)));
 }
-/** Bring the second address to `sha`, a commit of main, when it is its turn. True while it still waits: for its hour, or with `good` false,
- *  when the game there is known to be broken, for a full suite or the guard, who may call it good. What takes a landing back waits for neither.
+/** Bring crafty.neondrop.gg to `sha`, a commit of main, when it is its turn. True while it still waits: for its hour, or with `good` false,
+ *  when the game there is known to be broken, for a full suite or the guard, who may call it good. What takes a landing back waits for neither, nor does one
+ *  that is `urgent`.
  *  Never throws: what did not go after three tries is said, and the next time asks again. */
-export function mirror(sha, log, { good = true, now = Date.now() } = {}) {
+export function mirror(sha, log, { good = true, now = Date.now(), urgent = false } = {}) {
   tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);
   const was = tryGit('rev-parse', '-q', '--verify', 'refs/live/mirror') || '';
   if (was) {
     // It can have a later one: the guard's, while the train still had the main of before.
     if (tryGit('merge-base', '--is-ancestor', sha, was) !== null || !differ(was, sha, [...GAME, ...WORKER])) return false;
-    if (!mends(`${was}..${sha}`)) {
+    if (!urgent && !mends(`${was}..${sha}`)) {
       if (now - moved(was, now) < MIRROR_GAP) return true;
       if (!good) return judging();
     }
@@ -208,12 +207,12 @@ export function mirror(sha, log, { good = true, now = Date.now() } = {}) {
     // By force, since a main whose history was written anew does not go on from what is there; and only over what was seen there, so
     // that when the train and the guard push at once the later version is not lost.
     git('push', '--quiet', `--force-with-lease=${MIRROR}:${was}`, 'origin', `${sha}:${MIRROR}`);
-    log(`${sha.slice(0, 10)} goes to the second address`);
+    log(`${sha.slice(0, 10)} goes to crafty.neondrop.gg`);
     return false;
   } catch (e) {
     const said = String(e.stderr || e.message).trim().split('\n').map((l) => l.trim());
     if (left && !said.some((l) => l.includes('stale info'))) { execFileSync('sleep', ['2']); continue; }
-    log(`${sha.slice(0, 10)} DID NOT GO to the second address: ${said.find((l) => /^(!|fatal|error)/.test(l)) ?? said[0]}`);
+    log(`${sha.slice(0, 10)} DID NOT GO to crafty.neondrop.gg: ${said.find((l) => /^(!|fatal|error)/.test(l)) ?? said[0]}`);
     return false;
   }
 }
