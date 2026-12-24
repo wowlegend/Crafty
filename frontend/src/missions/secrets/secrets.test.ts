@@ -27,6 +27,12 @@ vi.mock('../../net/role.ts', () => {
   return { leadsWorld: () => net.leads, onAct: (name: string, fn: () => void) => { does[name] = fn; }, act: (name: string, args: unknown) => { does[name](args, net.at); return true; } };
 });
 vi.mock('../../net/players.ts', () => ({ me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
+/** How often the land has been looked over for a mile about: some ms each, longer than a frame has to spare on a phone. */
+const far = vi.hoisted(() => ({ looks: 0 }));
+vi.mock('./statues.ts', async (load) => {
+  const real = await load<typeof import('./statues.ts')>();
+  return { ...real, statuesNear: (...a: Parameters<typeof real.statuesNear>) => { if (a[1] > 1000) far.looks++; return real.statuesNear(...a); } };
+});
 
 const owls = () => statuesNear({ x: 0, z: 0 }, 1500, ['owl']);
 let mobs: any[] = [];
@@ -168,6 +174,12 @@ it('tells a story that begins with Old Pike, turns at the owl and ends with him'
   stand({ x: 0, z: 0 }); const had = state.coins;
   expect(secrets.tales.talk('guide')).toBe(true);
   expect([state.spineCard.mode, state.coins > had, secrets.tales.leads(), secrets.tales.talk('guide')]).toEqual(['done', true, null, false]);
+});
+
+it('looks the land over once for a story that waits to be heard, and not at every tick', () => {
+  state.missions = { bell: { done: true } };
+  stand({ x: 0, z: 0 }); far.looks = 0; run(10000);
+  expect([said, far.looks]).toEqual([['tale.guide.heard'], 1]);
 });
 
 it('bows to the knight, meets his guard, opens it, and is paid once for beating him', () => {
