@@ -59,7 +59,7 @@ export const night = (set: SetState, get: GetState) => ({
       set({ gameTime: newTime, isDay, nightCount: night, dawnRush: null, lastNightfall: { night, gameTime: newTime } });
       emit(EVENTS.nightfall, night, newTime);
     } else {
-      set({ gameTime: newTime, isDay, ember: 0, dawnRush: null });
+      set({ gameTime: newTime, isDay, ember: 0, dawnRush: null, ...(state.hearthFlame > 0 && { hearthFlame: 1 }) }); // a fire that held burns up whole
       emit(EVENTS.dawn, state.nightCount, newTime);
     }
   },
