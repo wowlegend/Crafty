@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { climateNoise, seedClimate } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { homeCaves, floorAt } from '../../src/world/caves/where.ts';
+import { insideOf } from '../../src/world/caves/shape.ts';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';
 
 // The dark under the ground is worked out with a chunk's mesh (world/caves/light.ts) and packed into its corners' shade.
@@ -10,6 +11,9 @@ const io = workerVerbIo({});
 const mesh = (cx, cz) => { io.post({ type: 'generate', payload: { cx, cz } }); return last(cx, cz); };
 const last = (cx, cz) => io.received.findLast((m) => m.type === 'chunk_mesh' && m.payload.cx === cx && m.payload.cz === cz).payload;
 const dark = (m, v) => Math.floor(m.ao[v] / 4) % 64, glows = (m) => m.ao.reduce((n, a) => n + (a >= 256), 0);
+/** What an eye at a place in the world is told. */
+const told = (x, y, z) => { const cx = x >> 4, cz = z >> 4; io.post({ type: 'light_at', payload: { cx, cz, x: x - cx * 16, y, z: z - cz * 16 } }); return io.received.findLast((m) => m.type === 'light_is').payload; };
+const mesh3 = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) mesh((x >> 4) + dx, (z >> 4) + dz); };
 
 describe('the light under the ground', () => {
   beforeAll(async () => { await loadTerrainWorker(); seedClimate(SEED); sendToWorker('init', { seed: SEED, ground: 'smooth' }); });
@@ -41,13 +45,31 @@ describe('the light under the ground', () => {
     // The first place where the land goes up more than a cell in one step towards +x, and stays up.
     const place = () => { for (let wz = 0; wz < 1600; wz += 5) for (let wx = 0; wx < 1600; wx += 1) if ((wx & 15) < 11 && [1, 2, 3, 4, 5].every((i) => top(wx + i, wz) > top(wx, wz) + 1)) return [wx, wz]; };
     const [wx, wz] = place(), cx = wx >> 4, cz = wz >> 4, x = wx & 15, z = wz & 15;
-    const y = top(wx, wz) + 1, light = (at) => { io.post({ type: 'light_at', payload: { cx, cz, x: at, y, z } }); return io.received.findLast((m) => m.type === 'light_is').payload.bright; };
+    const y = top(wx, wz) + 1, light = (at) => told(cx * 16 + at + 0.5, y + 0.5, wz + 0.5).bright;
     mesh(cx, cz);
     io.post({ type: 'friend_edits', payload: { cells: [1, 2, 3, 4].map((i) => [wx + i, y, wz, 0]) } });
     const all = [0, 1, 2, 3, 4].map((i) => light(x + i));
     expect(all[0]).toBe(1);
     expect(all[1]).toBeGreaterThan(0.8);
     for (let i = 1; i < 5; i++) expect(all[i]).toBeLessThan(all[i - 1]);
+  });
+
+  it('is no darker by the wall of an open way in than in its middle', () => {
+    let asked = 0;
+    for (const c of homeCaves(climateNoise())) {
+      mesh3(c.nodes[1].x, c.nodes[1].z);
+      const a = c.nodes[0], b = c.nodes[c.roof - 1], ax = c.into.x, az = c.into.z;
+      for (let t = 0; t < 1; t += 0.05) for (const side of [-1, 1]) {
+        const mx = a.x + (b.x - a.x) * t, mz = a.z + (b.z - a.z) * t, y = floorAt(c, mx, a.y + (b.y - a.y) * t + 1.4, mz) + 1.57;
+        let d = 0; // as near to the wall as a body comes
+        while (d < 8 && insideOf(c, mx - az * (d + 0.05) * side, y, mz + ax * (d + 0.05) * side) > 0.45) d += 0.05;
+        const x = mx - az * d * side, z = mz + ax * d * side;
+        if (d >= 8 || y >= columnSurface(climateNoise(), Math.floor(x), Math.floor(z)).surfaceY || told(mx, y, mz).bright < 1) continue;
+        asked++;
+        expect(told(x, y, z).bright, `${c.id}, ${d.toFixed(1)} m off its middle`).toBeGreaterThan(0.5);
+      }
+    }
+    expect(asked, 'SETUP: such places').toBeGreaterThan(20);
   });
 
   it('a lantern its host would not have shines no more', () => {

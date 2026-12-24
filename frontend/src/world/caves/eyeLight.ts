@@ -23,8 +23,8 @@ export function askEyeLight(post: (msg: ToLand) => void, now: number) {
   const p = playerPoint(null);
   if (!p || now - asked < ASK_EVERY_MS) return;
   asked = now;
-  const x = Math.floor(p.x), y = Math.floor(p.y), z = Math.floor(p.z), cx = chunkOf(x), cz = chunkOf(z);
-  post({ type: 'light_at', payload: { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE } });
+  const cx = chunkOf(p.x), cz = chunkOf(p.z);
+  post({ type: 'light_at', payload: { cx, cz, x: p.x - cx * CHUNK_SIZE, y: p.y, z: p.z - cz * CHUNK_SIZE } });
 }
 
 /** Follows it, `delta` seconds on; answers what the sky's light is times. */
