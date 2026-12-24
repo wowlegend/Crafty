@@ -42,7 +42,11 @@ async function serves(site) {
   } catch { return null; }
 }
 /** The commit the main address serves, or null when nothing says so. */
-export const liveCommit = async (home = HOME) => (await serves(SITES[home])) ?? (home === 'cloudflare' ? tryGit('ls-remote', 'origin', SERVED)?.split('\t')[0] || null : null);
+export const liveCommit = async (home = HOME) => (await serves(SITES[home])) ?? (home === 'cloudflare' ? noted() : null);
+/** What the train wrote down, or null. It is the message of an empty commit: the token of a workflow may not point a ref at any old commit
+ *  of main, one with other workflows than main's now. */
+const noted = () => (tryGit('fetch', '--quiet', 'origin', `+${SERVED}:${SERVED}`) === null ? null : tryGit('log', '-1', '--format=%s', SERVED));
+
 
 /** PURE. May a version go live now? `made` are the deployments' times, `refused` when Vercel last said no, `good` whether the
  *  game can be played by the last full suite: a version known not to waits for its repair, two hours at most. `urgent`: this one repairs
@@ -161,8 +165,11 @@ let missing = ''; // the version that was last said not to have come
 /** Look at what crafty.neondrop.gg serves and write it down for whoever cannot open it. True while its last version may still come. */
 export async function watch(log) {
   const page = await serves(SITES.cloudflare);
-  if (!page) return false;
-  if ((tryGit('ls-remote', 'origin', SERVED) || '').split('\t')[0] !== page) tryGit('push', '--quiet', '--force', 'origin', `${page}:${SERVED}`);
+  if (!page) { log('crafty.neondrop.gg does not say which commit it serves'); return false; }
+  if (noted() !== page) {
+    const note = git('commit-tree', git('hash-object', '-t', 'tree', '/dev/null'), '-m', page);
+    if (tryGit('push', '--quiet', '--force', 'origin', `${note}:${SERVED}`) !== null) log(`crafty.neondrop.gg serves ${page.slice(0, 10)}`);
+  }
   const { asked, at } = turn();
   if (!asked) return false;
   const how = standing(tryGit('merge-base', '--is-ancestor', asked, page) !== null || !differ(page, asked, [...GAME, ...WORKER]), Date.now() - at);
