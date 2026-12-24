@@ -39,6 +39,7 @@ export const DENIED = {
   // In another's world: the village of one open to strangers, and what its leader put back (net/worldSync.ts).
   village: 'deny.village',
   'village-way': 'deny.village.way',
+  'village-both': 'deny.village.both',
   'went-back': 'deny.wentBack',
   // The talk verb (input/talk.ts) with no villager and no chest in reach.
   'no-talk': 'deny.noTalk',
@@ -49,6 +50,6 @@ export type DenyKind = keyof typeof DENIED;
 export function deniedReason(kind: DenyKind, ctx: string | number = ''): string {
   if (kind === 'element-shut' || kind === 'bind-shut' || kind === 'bind-full') return t(DENIED[kind], { level: ctx });
   if (kind === 'no-block' || kind === 'no-block-forge') return t(DENIED[kind], { item: ctx || t('deny.block') });
-  if (kind === 'village' || kind === 'village-way') return t(DENIED[kind], { m: ctx });
+  if (kind === 'village' || kind === 'village-way' || kind === 'village-both') return t(DENIED[kind], { m: ctx });
   return t(DENIED[kind]);
 }

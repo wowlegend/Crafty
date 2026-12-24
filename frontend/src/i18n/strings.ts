@@ -370,6 +370,7 @@ const EN = {
     'deny.alreadyFull': 'Already full: keep it for later',
     'deny.noRoom': 'No room to change shape here',
     'deny.village': 'The village is everybody\'s. Go {m} m further from the fire, and it is yours to build and dig',
+    'deny.village.both': 'The village is everybody\'s. Go {m} m further from the fire, and off this straight way out, to build and dig',
     'deny.village.way': 'This way out of the village is everybody\'s. Step {m} m aside, and build and dig there',
     'deny.wentBack': 'It went back: too near somebody\'s house, or too much at once',
     'deny.oldStone': 'Old stone. No pick will mark it.',

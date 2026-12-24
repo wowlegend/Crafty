@@ -330,6 +330,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'deny.alreadyFull': '已经满了，留着以后用吧',
   'deny.noRoom': '这里太窄，变不了身',
   'deny.village': '村庄属于大家。离炉火再远 {m} 米，就可以建造和挖掘了。',
+  'deny.village.both': '村庄属于大家。离炉火再远 {m} 米，再离开这条笔直的路，就可以建造和挖掘了。',
   'deny.village.way': '这条出村的路属于大家。往旁边走 {m} 米，就可以建造和挖掘了。',
   'deny.wentBack': '没能保留：离别人的房子太近，或者一次改动太多。',
   'deny.oldStone': '古老的石头，镐子留不下一点痕迹。',

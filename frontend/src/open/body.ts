@@ -224,9 +224,9 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
 
   /** What stands on the straight line from it to `goal`, for whoever asks why there is no way. */
   function blockAt(goal: Flat) {
-    const n = Math.ceil(flat(at, goal) * 2);
+    const n = Math.ceil(flat(at, goal) * 2), most = Math.min(n, 80); // the way itself was looked for no farther
     let y = at.y;
-    for (let i = 1; i <= n; i++) {
+    for (let i = 1; i <= most; i++) {
       const x = at.x + (goal.x - at.x) * i / n, z = at.z + (goal.z - at.z) * i / n, next = stepTo(land, Math.floor(x), Math.floor(z), y), here = `at (${Math.floor(x)}, ${Math.floor(z)})`;
       if (next !== null) { y = next; continue; }
       const low = land.floor(x, z, y + STEP_UP, 0.5, 6), tall = land.floor(x, z, y + STEP_UP, 1.8, 6);

@@ -37,6 +37,7 @@ function think(world, mind) {
   const person = players.find((p) => !p.agent && p.alive);
   if (person && !mind.met.has(person.player)) { mind.met.add(person.player); return ['sign', { sign: 'wave' }]; }
   if (person?.sign === 'help' || person?.sign === 'follow') return ['follow', { player: person.player }];
+  if (time.night) return ['look']; // it stays by the fire till day
   const dark = places.find((p) => p.lit === false && p.away < 14), tries = dark ? mind.tries.get(`${dark.x} ${dark.z}`) ?? 0 : 9;
   if (tries < 4) { mind.tries.set(`${dark.x} ${dark.z}`, tries + 1); return ['build', { cells: [{ x: Math.floor(you.x) + 2 - tries, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) + 2, block: 'lantern' }] }]; } // it has a light again
   if (mind.tower >= 8 && !time.night && time.turnsIn > 60 && places.length) return ['go', { x: places[0].x, z: places[0].z }];
