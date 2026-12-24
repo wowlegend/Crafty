@@ -5,7 +5,6 @@
 // as ever.
 import { useGameStore } from '../store/useGameStore.tsx';
 import { askDevice } from './askDevice.ts';
-import { openingTier } from './deviceTier.ts';
 import type { Tier } from './tierGovernor.ts';
 
 /** What makes a thing on the card and of what. In a description, a thing that was made before stands as `{ $: Made }`. */
@@ -65,13 +64,7 @@ export function handOut(device: object, canvas: string) {
   return { ahead, told, over };
 }
 
-/** PURE. Which to ask for at once: the tier's own, or while the card's speed is still being measured only those that the tier above draws with too. */
-export function sure({ at }: Programs, tier: Tier, measured: boolean) {
-  const above = { low: at.med, med: at.high, high: at.high }[tier];
-  return measured ? at[tier] : at[tier].filter((i) => above.includes(i));
-}
-
-/** How many of what comes after the first picture are built at once: a core is left for the frames (render/stagedDraws.ts COMPILING). */
+/** How many of what comes after the first picture are built at once, beside what the frames ask for themselves (render/stagedDraws.ts COMPILING). */
 const AFTER = 2;
 /** Milliseconds after which nobody comes for them any more. */
 const KEPT = 60_000;
@@ -85,14 +78,13 @@ export async function askAhead() {
     const { ahead, told, over } = handOut(device, navigator.gpu.getPreferredCanvasFormat()), asked = new Map<number, Promise<unknown>>();
     const ask = (which: number[]) => { for (const i of which) if (!asked.has(i)) asked.set(i, ahead(first.programs[i]!).catch(() => {})); };
     window.__askedAhead = told;
-    let open = true;
-    setTimeout(() => { open = false; over(); }, KEPT);
-    const { tier, measured } = openingTier(), tierNow = () => useGameStore.getState().qualityTier;
-    ask(sure(first, tier, measured));
-    await askDevice();
+    const tierNow = () => useGameStore.getState().qualityTier;
+    await askDevice(); // on a first visit the card is being timed, and is not to be kept busy meanwhile: its answer is kept for a month
     ask(first.at[tierNow()]);
-    // The card's answer may still come while the title is up.
-    useGameStore.subscribe((now, was) => { if (open && now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(first.at[now.qualityTier]); });
+    // It may still answer while the title is up.
+    const still = useGameStore.subscribe((now, was) => { if (now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(first.at[now.qualityTier]); });
+    let open = true;
+    setTimeout(() => { open = false; still(); over(); }, KEPT);
     const next = await fetch('/next-programs.json').then((r) => r.json() as Promise<Programs>), begun = new Set<number>();
     await Promise.all(asked.values());
     const follow = async () => {

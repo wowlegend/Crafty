@@ -32,7 +32,9 @@ else {
   const lists = await Promise.all(Object.keys(TIERS).map((tier) => new Promise((done) => {
     execFile(process.execPath, ['--no-warnings', HERE, '--one', tier], { cwd: APP, timeout: PATIENCE + 20_000, maxBuffer: 1e8 }, (e, said, errors) => {
       if (e) console.log(`first programs, ${tier}: NOT WRITTEN, a first visit waits longer for its world. ${(errors || e.message).trim().split('\n').slice(0, 12).join('\n')}`);
-      done([tier, e ? { at: [], after: [] } : JSON.parse(said)]);
+      let list = { at: [], after: [] };
+      if (!e) try { list = JSON.parse(said); } catch { console.log(`first programs, ${tier}: NOT WRITTEN, something else was printed: ${said.slice(0, 300)}`); }
+      done([tier, list]);
     });
   })));
   const label = (program) => JSON.parse(program)[1].label, longest = (a, b) => b.length - a.length;
@@ -191,7 +193,7 @@ async function one(tier) {
   await page(card(() => (store?.getState().worldDrawn ? after : at)));
   const load = await modules();
   const said = new Set();
-  for (const k of ['warn', 'error']) console[k] = (...a) => said.add(a.map((x) => x?.stack ?? String(x)).join(' ').slice(0, 400));
+  for (const k of ['log', 'info', 'warn', 'error']) console[k] = (...a) => said.add(a.map((x) => x?.stack ?? String(x)).join(' ').slice(0, 400));
   // What this page lacks, some corner of the game trips over, as it would in a poor browser: the rest goes on.
   for (const k of ['unhandledRejection', 'uncaughtException']) process.on(k, (e) => said.add(String(e?.stack ?? e).slice(0, 400)));
   localStorage.setItem('crafty_device', JSON.stringify({ speed: TIERS[tier], at: Date.now() }));
