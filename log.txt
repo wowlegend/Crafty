@@ -1,0 +1,24 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       9s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 11 s) {"metres":28,"level":7} {"steps":1652,"swings":6,"casts":4,"dodges":4,"metres":191}
+ok   bell (1315 s played in 28 s) {"walked":184,"level":8,"picks":3,"falls":1} {"steps":3471,"swings":4,"casts":2,"jumps":9,"metres":451}
+       104s walked 184 m to the bell
+       1342s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (51 s played in 14 s) {"walked":172,"level":8,"falls":1} {"steps":1557,"swings":7,"casts":3,"dodges":1,"jumps":7,"metres":332}
+       1435s walked 172 m to the mirror
+  ... pup, 45 s: 13662 steps, {"at":[8.6,51,37],"health":"365/365","alive":true,"level":9,"coins":1984,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":"mission.pup.go.home","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   pup (179 s played in 46 s) {"metres":372,"rode":456,"rodeFor":27} {"steps":5417,"swings":108,"casts":20,"dodges":29,"heavies":2,"roars":1,"jumps":14,"metres":1507}
+STOP tower (96 s played in 20 s) {} {"steps":2910,"casts":2,"dodges":1,"jumps":28,"metres":463}
+       1714s walked 400 m to the tower
+       1738s turned the library from the wrong place: {"copy":"up","x":-3.4544219970703125,"n":42.94990005493164,"z":-4.02294921875}
+::warning title=The robot stopped at "tower" the first time (touch)::walking to (0.8, -, 0.5) of the tower (-162, 388) took over 20 s | {"at":[-159.9,45.9,387.5],"health":"365/365","alive":true,"level":9,"coins":2186,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":"mission.tower.go.drop","local":[-1.1,-13,0.5],"record":{"heard":true,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":3,"from":"up"},"foes":[],"panel":[]}
+STOP tower (107 s played in 26 s) {} {"steps":3236,"swings":1,"casts":1,"roars":1,"jumps":24,"metres":517}
+       45s walked 400 m to the tower
+       61s turned the library from the wrong place: {"copy":"up","x":-1.5540313720703125,"n":42.950209045410155,"z":-0.698638916015625}
+       88s turned the library from the wrong place: {"copy":"up","x":-3.486083984375,"n":42.949869537353514,"z":-4.0970458984375}
+::error title=The robot stopped at "tower" (touch)::walking to (0.8, -, 0.5) of the tower (-162, 388) took over 20 s | {"at":[-159.9,45.9,387.5],"health":"365/365","alive":true,"level":9,"coins":2188,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":"mission.tower.go.drop","local":[-1.1,-13,0.5],"record":{"heard":true,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":5,"from":"up"},"foes":[],"panel":[]}
+ok   dragon (115 s played in 32 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3496,"swings":59,"casts":7,"dodges":3,"heavies":2,"roars":1,"jumps":10,"metres":1199}
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+
+robot (touch): 8 of 9 legs, 31 min of play in 2.9 min; stopped at "tower"
