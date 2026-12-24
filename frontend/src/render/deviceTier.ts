@@ -76,8 +76,16 @@ function tierOf(k: Kept | null, now: number, screen = readScreen()): { tier: Tie
   return { tier: lost ? lower(tier, below[lost]) : tier, measured: true };
 }
 
-/** The governor stepped down from `tier` in play. */
+let strain: boolean | null = null;
+/** Whether play here had to leave the middle tier or was too slow at the lowest: then the lowest is the cheapest there is, thin grass and all (sward/crowns.ts thickOn). */
+export function strained(storage = own(), now = Date.now()): boolean {
+  if (strain === null) { const k = kept(storage); strain = (!!k?.left && k.left !== 'high' && now < (k.until ?? 0)) || (graphicsLostAt() ?? 'high') !== 'high'; }
+  return strain;
+}
+
+/** The governor stepped down from `tier` in play, or would have where it is the lowest: that is for the next visit. */
 export function leftTier(tier: Tier, storage = own(), now = Date.now()) {
+  if (tier === 'med') strain = true;
   const k = kept(storage);
   if (!k) return; // a guess, and the governor's own memory of the session is enough
   const still = k.left && now < (k.until ?? 0) ? lower(k.left, tier) : tier;
