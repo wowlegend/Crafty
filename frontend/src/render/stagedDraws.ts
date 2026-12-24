@@ -11,6 +11,9 @@
 
 /** Milliseconds of a frame that may go to building what it has never drawn. One object is built whatever it costs. */
 export const BUILD_MS = 4;
+/** Things whose programs the browser may be compiling at once, once there is a picture. Each keeps a core busy: handed all sixty of a first visit
+ *  together, a phone had none left for the frames. */
+export const COMPILING = 2;
 
 /** three's renderer, as far as this reaches into it. */
 export interface StagedRenderer {
@@ -76,7 +79,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
       // Out of sight, what was built is looked at again: a step of the tier behind the title brings other lights to all of it.
       if (!known || warming) {
         if (warming && mine && !known && only && !only(object)) return;
-        if (left <= 0 && !known && !quad) { missed.add(what); return; }
+        if (!known && !quad && (left <= 0 || (left !== Infinity && !only && compiling.size >= COMPILING))) { missed.add(what); return; }
         const o = this._objects.get(object, material, scene, camera, lights, this._currentRenderContext, clipping, pass);
         if (left !== Infinity && !this._pipelines.get(o).pipeline) {
           if (left <= 0 && !quad) { missed.add(what); return; }

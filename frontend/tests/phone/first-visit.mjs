@@ -21,10 +21,10 @@ const yardstick = () => Math.min(...[1, 2, 3, 4, 5].map(() => { const t = perfor
 /** An ordinary mobile line. */
 const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThroughput: (5 * 1e6) / 8, latency: 60 };
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
- *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those. They are the worst
- *  of three runs on this rented Mac on 2026-12-24 and half as much again, as much as one run differs from the next: bring them down as it gets
- *  quicker. AIM is what a player puts up with. */
-const LIMITS = { 'at once': { start: 3500, world: 20000, stop: 4700, lost: 42000 }, 'after ten seconds': { start: 3500, world: 3800, stop: 2500, lost: 17500 } };
+ *  seconds of play; `lost` is all the time over a tenth of a second that it stood still in those. A fifth over the worst of four runs on this
+ *  rented Mac on 2026-12-24: bring them down as it gets quicker. (After ten seconds the world had 3.8 s before: half of those runs were on
+ *  WebGL, which had given up on the card.) AIM is what a player puts up with. */
+const LIMITS = { 'at once': { start: 3500, world: 9000, stop: 2800, lost: 14000 }, 'after ten seconds': { start: 3500, world: 5500, stop: 3000, lost: 17500 } };
 const AIM = { start: 3000, world: 4000, stop: 500, lost: 3000 };
 
 /** macOS keeps every program it has built for the card, for each app and for good, so a second visit on this Mac was never a first
@@ -105,12 +105,8 @@ const ANY_PAGE = `<!doctype html><style>body{margin:0;font:16px system-ui;color:
 .a{backdrop-filter:blur(8px)}.b{background:radial-gradient(circle,#fa0,#0000 70%);filter:drop-shadow(0 2px 4px #000)}.c{opacity:.7;transform:rotate(3deg) scale(1.1);will-change:transform}.d{mask-image:linear-gradient(#000,#0000);-webkit-mask-image:linear-gradient(#000,#0000);filter:blur(3px)}.e{clip-path:circle(40%);background:conic-gradient(red,blue,red)}
 h1{font:700 40px serif;text-shadow:0 2px 6px #000;letter-spacing:2px}@keyframes m{to{transform:translateX(40px);opacity:.3}}.f{animation:m .5s infinite alternate}</style><h1>Any page</h1><div class=a>glass <b>bold</b> <i>slanted</i></div><div class=b>glow</div><div class=c>turned</div><div class=d>faded</div><div class=e>round</div><div class=f>moving</div>
 <svg width=120 height=60><circle cx=30 cy=30 r=20 fill=#fc6 stroke=#000 stroke-width=3 /><path d="M60 50q20-60 40 0z" fill=#6cf /></svg><canvas width=64 height=64></canvas><img width=80 style="border-radius:50%"><script>const c=document.querySelector('canvas'),x=c.getContext('2d');x.fillStyle='#4a8';x.fillRect(8,8,40,40);document.querySelector('img').src=c.toDataURL()</script>`;
-async function lookAtAnyPage(browser, held) {
-  const context = await browser.newContext(held), page = await context.newPage();
-  await page.setContent(ANY_PAGE);
-  await delay(3000);
-  await context.close();
-}
+/** Why a visit went no further, from the page itself: is it drawn at all, and how far had it come. */
+const whereItStood = () => { const s = window.useGameStore?.getState?.() ?? {}, g = window.__gaps ?? []; return JSON.stringify({ seen: document.visibilityState, focus: document.hasFocus(), at: Math.round(performance.now()), title: !!document.querySelector('[data-testid="title-screen"]'), waking: !!document.querySelector('[data-testid="world-waking"]'), canvas: !!document.querySelector('canvas'), started: s.gameStarted, land: s.isSpawnChunkLoaded, drawn: s.worldDrawn, lost: s.isWebGLContextLost, marks: window.__built?.marks, unbuilt: window.__built?.programs.filter((p) => !p[3]).map((p) => p[1]), lastGaps: g.slice(-3) }); };
 
 async function visit(url, waits, shoot = async () => {}, traced = false) {
   console.log(`the programs this Mac has built: ${forgetPrograms()}`);
@@ -118,9 +114,11 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
   const browser = await launch({ free: false });
   try {
     const held = { viewport: { width: 956, height: 330 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
-    await lookAtAnyPage(browser, held);
     const context = await browser.newContext({ ...held, serviceWorkers: 'block', ignoreHTTPSErrors: true });
     const page = await context.newPage(), cdp = await context.newCDPSession(page), errors = [];
+    await page.setContent(ANY_PAGE);
+    await delay(3000);
+    const wait = (yes) => page.waitForFunction(yes, null, { timeout: 90000 }).catch(async (e) => { throw new Error(`${e.message.split('\n')[0]} ${await page.evaluate(whereItStood).catch(() => 'and the page does not answer')} ${errors.join('; ')}`); });
     let shownAt = Infinity;
     page.on('pageerror', (e) => errors.push(e.message));
     // Playwright keeps the offline copy from being made and says so: made by now, it took the line from the world.
@@ -136,15 +134,15 @@ async function visit(url, waits, shoot = async () => {}, traced = false) {
     const now = () => page.evaluate(() => performance.now());
     if (traced) await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline', 'v8', 'gpu', 'gpu.dawn', 'viz', 'cc', 'loading', 'disabled-by-default-gpu.dawn', 'blink', 'media', 'audio', 'ipc', 'blink.user_timing'] });
     await page.goto(url, { waitUntil: 'commit' });
-    await page.waitForFunction(() => {
+    await wait(() => {
       const b = document.querySelector('[data-testid="title-start"]'), r = b?.getBoundingClientRect();
       return r && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) && b.checkVisibility({ opacityProperty: true });
-    }, null, { timeout: 90000 });
+    });
     const start = await now();
     await delay(waits);
     const pressed = await page.evaluate(() => { performance.mark('crafty:pressed'); return performance.now(); });
     await page.touchscreen.tap(...await page.evaluate(() => { const r = document.querySelector('[data-testid="title-start"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
-    await page.waitForFunction(() => document.querySelector('canvas') && !document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]'), null, { timeout: 90000 });
+    await wait(() => document.querySelector('canvas') && !document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]'));
     const world = await now();
     shownAt = Date.now();
     if (traced) {
