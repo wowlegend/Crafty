@@ -129,3 +129,26 @@ export const VOICES = {
     });
   },
 } satisfies Voices;
+
+/** A star that falls, and one that is taken: heard wherever it comes down, so made on a night that has one in sight. */
+export const STAR_VOICES = {
+  // A star on its way down: air torn along a long line, falling in pitch, bells caught in it.
+  starFall: (ctx) => {
+    const bell = [1, 1.5, 2.02, 2.76].map(() => makePhaseAccumulator(ctx.sampleRate));
+    let low = 0, band = 0;
+    return synth(ctx, 3.1, (t, k) => {
+      const swell = Math.min(1, t / 1.9) ** 2 * Math.min(1, (3.1 - t) * 3), f = 0.05 + 0.3 * (1 - k) ** 1.4;
+      low += (noise() - low) * f; band += (low - band) * f * 0.6;
+      const ring = bell.reduce((sum, p, i) => sum + Math.sin(p((2350 - 1250 * k) * [1, 1.5, 2.02, 2.76][i]!)) / (i + 1.6), 0);
+      return ((low - band) * 2.6 + ring * 0.11 * (0.7 + 0.3 * Math.sin(TAU * 11 * t))) * swell * 0.8;
+    });
+  },
+  // And taken up in the hand: five small bells run upward, the last left ringing.
+  starTaken: (ctx) => {
+    const NOTES = [1047, 1319, 1568, 2093, 2637], tones = NOTES.map(() => makePhaseAccumulator(ctx.sampleRate)), over = NOTES.map(() => makePhaseAccumulator(ctx.sampleRate));
+    return synth(ctx, 2.2, (t) => NOTES.reduce((sum, f, i) => {
+      const u = t - i * 0.085;
+      return u < 0 ? sum : sum + (Math.sin(tones[i]!(f)) + 0.3 * Math.sin(over[i]!(f * 2.76)) * Math.exp(-u * 9)) * Math.exp(-u * (i === 4 ? 2.4 : 6)) * Math.min(1, u * 400) * 0.2;
+    }, 0));
+  },
+} satisfies Voices;

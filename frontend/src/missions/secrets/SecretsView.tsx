@@ -10,6 +10,7 @@ import { SkullSecret } from './SkullView.tsx';
 import { SleeperSecret } from './SleeperView.tsx';
 import { SpiritSecret } from './SpiritView.tsx';
 import { StandsScene } from './StandsView.tsx';
+import { FallingStars } from './StarsView.tsx';
 import type { Secrets } from './secrets.ts';
 
 const VIEWS = { owl: OwlSecret, king: KingSecret, head: SleeperSecret, guardian: KnightSecret, gate: LionsSecret, spirit: SpiritSecret, skull: SkullSecret, loft: LoftSecret } as const;
@@ -17,5 +18,5 @@ const VIEWS = { owl: OwlSecret, king: KingSecret, head: SleeperSecret, guardian:
 export function SecretsScene({ secrets }: { secrets: Secrets }) {
   const [near, setNear] = useState(secrets.near);
   useFrame(() => { if (secrets.near() !== near) setNear(secrets.near()); });
-  return <><StandsScene stands={secrets.stands} />{near.map((s) => { const View = VIEWS[s.kind as keyof typeof VIEWS]; return <View key={`${s.key} ${s.x} ${s.y}`} at={s} secrets={secrets} />; })}</>;
+  return <><FallingStars stars={secrets.stars} /><StandsScene stands={secrets.stands} />{near.map((s) => { const View = VIEWS[s.kind as keyof typeof VIEWS] as (typeof VIEWS)[keyof typeof VIEWS] | undefined; return View && <View key={`${s.key} ${s.x} ${s.y}`} at={s} secrets={secrets} />; })}</>;
 }
