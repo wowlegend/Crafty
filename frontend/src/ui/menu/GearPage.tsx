@@ -1,5 +1,6 @@
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { atTheEar } from '../../audio/atTheEar.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
@@ -39,15 +40,17 @@ const wasted = (item: string) => {
   return !!fx && !fx.xp && (!fx.heal || s.playerHealth >= s.maxHealth) && (!fx.mana || s.mana >= s.maxMana);
 };
 
-/** Drink, eat or cash in one of `item`. */
+/** Drink, eat or cash in one of `item`, and hear it: a draught, a blue one lighter than a red; what a star or a gem holds let go. */
 function consume(item: BagKey) {
   const fx = consumeEffect(item);
-  if (!fx || wasted(item)) return;
+  if (!fx) return;
+  if (wasted(item)) { atTheEar('uiClose', 0.8); return; }
   const s = useGameStore.getState();
   if (fx.heal) s.healPlayer?.(fx.heal);
   if (fx.mana) s.restoreMana?.(fx.mana);
   if (fx.xp) GameMethods.grantXP?.(fx.xp, item);
   s.removeFromInventory(item, 1);
+  if (fx.xp) atTheEar('rareDrop', 1.3); else atTheEar('drink', fx.mana ? 1.14 : 1);
 }
 
 const openCrates = () => { const s = useGameStore.getState(); s.setShowInventory(false); s.setShowCrates(true); };
@@ -87,13 +90,13 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const noFocus = (e: React.MouseEvent) => { if (touch) e.preventDefault(); };
 
   const worn = (name: string) => { const slot = getItemSlot(name); return !!slot && equipment[slot] === name; };
-  const takeOff = (slot: WornSlot) => useGameStore.getState().unequipItem?.(slot);
+  const takeOff = (slot: WornSlot) => { useGameStore.getState().unequipItem?.(slot); atTheEar('grab', 0.85); };
   const build = (name: BlockKey) => { useGameStore.getState().setSelectedBlock(name); onClose(); };
   // What a press on a thing in the bag does. Anything else (a forge part) has nothing to do but be looked at.
   const actOn = (name: BagKey): Act | null => {
     if (name === CRATE) return { label: t('crate.open'), run: openCrates };
     const slot = getItemSlot(name);
-    if (slot) return { label: t('gear.wear'), run: () => useGameStore.getState().equipItem?.(slot, name as ItemName) };
+    if (slot) return { label: t('gear.wear'), run: () => { useGameStore.getState().equipItem?.(slot, name as ItemName); atTheEar('grab'); } };
     // The refusal is the button's own words: a notice would wait under the menu until it closed.
     if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => consume(name), off: wasted(name) };
     if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name as BlockKey) };

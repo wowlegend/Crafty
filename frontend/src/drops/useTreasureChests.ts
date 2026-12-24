@@ -192,6 +192,11 @@ export const useTreasureChests = () => {
             addNotification(paid ? 'notice.looted' : 'notice.chestDropped', 'loot', { vars: { items: loot.map(l => l.item) }, each: true });
         }
 
+        // The latch and the lid; and out of a shrine's, whose things go straight into the bag, its light a moment behind them.
+        const play = () => useGameStore.getState().playSpatialSound;
+        play()?.('crate', position, 1, 16);
+        if (paid) setTimeout(() => play()?.('rareDrop', position, 1, 30, false), 380);
+
         // Notify quest system
         useGameStore.getState().onChestOpen?.();
 
