@@ -515,7 +515,9 @@ export const foes = [
       t.is(S().lanterns.length, 1, 'lanterns in the world');
       besiege(t, 2);
       const goes = () => besiegers().filter((m) => !m.hunts);
-      if (!t.ok(await t.soon(() => { whole(t); return goes().length > 1; }, 16), 'in the first two waves nobody goes for the fire')) return;
+      // Whoever hunts the hero is taken away as they come: their blows drove them back, and past sixty metres from the Hearth, two from here, the whole night comes for the hero
+      // and nobody for the fire (src/night/siegeRun.ts ROAM.away).
+      if (!t.ok(await t.soon(() => { whole(t); for (const m of besiegers()) if (m.hunts) eyes().mobs.world.remove(m); return goes().length > 1; }, 16), `nobody goes for the fire of a night that ${far(body(), { x: 0, z: 0 }).toFixed(1)} m from it has the hero`)) return;
       const two = goes().slice(0, 2);
       two.forEach((e, i) => { stood(e, light.x + 2, light.z + i * 2 - 1); e.health = e.maxHealth = 9000; });
       await t.watch(() => { for (const m of besiegers()) if (!two.includes(m)) eyes().mobs.world.remove(m); whole(t); }, 13);

@@ -779,10 +779,13 @@ export const powers = [
   },
   {
     id: 'powers-r-at-dawn', proves: ['powers-mix-dawn-r'], from: { ember: 100, heart: 'beast', time: 1180, night: 2 },
-    does: 'R at the last moment of the night gives the beast or says why not, and after sunrise the fire is out and R says so',
+    does: 'R at the last moment of the night gives the beast or says why not, and after sunrise the fire is out and R says so, or its button is gone from under the thumb',
     async play(_p, _s, t) {
       const spare = () => t.set({ playerHealth: S().maxHealth }), no = /not full yet/i;
-      if (!t.ok(await t.soon(() => { spare(); return S().gameTime > 1199.4; }, 14), 'the night never came to its end')) return;
+      // The clock goes by whole seconds, two and a half units each (src/game/dayNight.ts): the night's last is 1197.5, and the next is day.
+      if (!t.ok(await t.soon(() => { spare(); return S().gameTime >= 1197.5; }, 14), 'the night never came to its end')) return;
+      await t.seconds(0.75);
+      t.is([S().isDay, S().ember], [false, 100], 'day, and the fire, a quarter of a second before sunrise');
       const said = await t.heard(() => t.wake(), 1.6);
       t.ok(S().beastFormActive || said.some((w) => no.test(w)), `R on the edge of day gave no beast and said ${said.join(' / ') || 'nothing'}`);
       t.is(S().isDay, true, 'day after it');
@@ -791,7 +794,9 @@ export const powers = [
       await t.seconds(1.2);
       const told = await t.heard(() => t.wake(), 1.2);
       t.ok(!S().beastFormActive, 'a beast came of no fire');
-      t.ok(told.some((w) => no.test(w)), `R by day with no fire said ${told.join(' / ') || 'nothing'}`);
+      // A thumb has the button while the fire is full and no other time (src/ui/touch/PowerPad.tsx).
+      if (t.hands.kind === 'touch') t.ok(!t.byId('touch-awaken'), 'the fire is out, and its button stands under the thumb still');
+      else t.ok(told.some((w) => no.test(w)), `R by day with no fire said ${told.join(' / ') || 'nothing'}`);
     },
   },
   {

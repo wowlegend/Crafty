@@ -455,16 +455,20 @@ export const world = [
       const guards = () => mobs().filter((m) => !m.isNPC && !m.isAlly && m.health > 0 && !m.dyingUntil && far(m.position, at) < 8 && Math.abs(m.position.y - DUNGEON_FLOOR_Y) < 5);
       if (!t.ok(await t.soon(() => guards().length > 0, 8), 'nobody guards it')) return;
       await t.seconds(2.5);
-      const were = guards().length, crates = () => (S().cratesOut ?? 0) + count('Weapon Crate'), had = crates(), won = () => Object.keys(S().missions.rooms ?? {}).length;
+      let were = guards().length;
+      const crates = () => (S().cratesOut ?? 0) + count('Weapon Crate'), had = crates(), won = () => Object.keys(S().missions.rooms ?? {}).length;
       t.is(won(), 0, 'rooms won before a blow');
-      for (let i = 0; i < 60 && guards().length; i++) {
+      // The world lets in three monsters a second, whoever asks for them (src/systems/spawnMob.ts): one of the group may come after the first have fallen.
+      for (let i = 0, quiet = 0; i < 90 && !won() && quiet < 12; i++) {
         const e = guards().sort((a, b) => far(a.position, body()) - far(b.position, body()))[0];
+        if (!e) { quiet += 1; await t.seconds(0.5); continue; }
+        quiet = 0; were = Math.max(were, guards().length);
         t.set({ playerHealth: S().maxHealth }); e.health = Math.min(e.health, 5);
         t.lookAt(t.chest(e));
         if (far(e.position, body()) > 2.4) await t.run({ f: 1 }, 0.25); else { await t.strike(); await t.seconds(0.4); }
       }
-      if (!t.ok(!guards().length, `${guards().length} of ${were} guards stand after sixty steps and blows`)) return;
-      t.ok(await t.soon(() => won() > 0, 6), 'with its guards beaten the room is not won');
+      if (!t.ok(!guards().length, `${guards().length} of ${were} guards stand after ninety steps and blows`)) return;
+      t.ok(won() > 0, 'six seconds after the last of its guards the room is not won');
       t.ok(await t.soon(() => crates() > had, 4), 'its altar gave no crate');
       return { were };
     },
