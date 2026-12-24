@@ -226,6 +226,30 @@ describe('Riser', () => {
     for (let i = 0; i < 5; i++) { swing(false); run(300); }
     expect(GameMethods.loft).not.toHaveBeenCalled();
   });
+
+  it('a greater one leaves them longer in the air, and its slam reaches further and strikes harder', () => {
+    riser();
+    const does = (n) => {
+      useGameStore.setState((s) => ({ runeBook: gain({ ...s.runeBook, worn: {}, owned: {} }, 'steel-heavy', 9, n) }));
+      const e = mob('zombie', 0, -2);
+      look(0, 1, -2);
+      swing(true);
+      const hangs = e.liftedUntil - worldNow();
+      ecs.remove(e);
+      inAir(3.95);
+      run(700);
+      const near = mob('zombie', 0, -3), far = mob('zombie', 5.9, 0);
+      swing(true);
+      Object.assign(at, { y: 0.95 }); feet.grounded = true;
+      run(100);
+      const took = [1e4 - near.health, 1e4 - far.health];
+      ecs.remove(near); ecs.remove(far);
+      return [hangs, ...took];
+    };
+    const [one, three] = [does(1), does(3)];
+    expect(one[1], 'SETUP: the slam came').toBeGreaterThan(0);
+    expect([three[0] > one[0] + 400, three[1] > one[1] * 1.2, one[2], three[2] > 0]).toEqual([true, true, 0, true]);
+  });
 });
 
 describe('a rune taken off ends what it had under way', () => {

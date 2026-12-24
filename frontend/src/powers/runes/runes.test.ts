@@ -10,6 +10,7 @@ import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { build, wear } from '../build.ts';
 import { clearFields, fooled, shade, shades } from '../fields.ts';
+import { eye } from '../eye.ts';
 import { done, down, meets } from '../moments.ts';
 import { clearStage, flights, runDue } from '../stage.ts';
 import type { Blow } from './kit.ts';
@@ -67,6 +68,20 @@ it('Decoy: other shades coming up leave it standing', () => {
   for (let i = 0; i < 6; i++) shade({ x: i, y: 20, z: 0, act: 'strike', yaw: 0, el: 'fire', ms: 500 });
   expect(shades).toContain(bait);
   expect(shades).toHaveLength(4);
+});
+
+it('Chorus: each time it is greater one more casts, and none stands inside another', () => {
+  const e = fallen();
+  ecs.add(e);
+  stand(3, 20.5, 14);
+  eye.at.set(3, 21.5, 14); eye.dir.set(0, 0, -1);
+  for (const n of [1, 2, 3]) {
+    clearFields();
+    many.spell.thrown!('fire', n);
+    const at = shades.map((s) => Math.round(s.x * 10));
+    expect([at.length, new Set(at).size]).toEqual([1 + n, 1 + n]);
+  }
+  ecs.remove(e);
 });
 
 it('Echo: the shade strikes once whom the heavy struck, though that broke what they held', () => {

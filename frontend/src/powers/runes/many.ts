@@ -69,13 +69,13 @@ export const many: Record<Place, Deed> = {
     },
     clear() { again = null; },
   },
-  /** Chorus: up to three of yours cast it too, only to light. */
+  /** Chorus: two of yours cast it too, only to light, and one more for each time it is greater. */
   spell: {
     thrown(el, n) {
       const near = aimed(34, 0.5), all = near ? [near, ...nearest(near.position, 12, near, 6)] : [];
       const pets = [...alliesQuery.entities].filter((a) => a.health > 0).slice(0, 1 + n).map((a) => a.position as { x: number; y: number; z: number }), p = me();
-      while (p && pets.length < Math.min(3, 1 + n)) {
-        const side = pets.length % 2 ? 1 : -1, x = p.x + (-eye.dir.z * side * 1.6), z = p.z + eye.dir.x * side * 1.6;
+      while (p && pets.length < 1 + n) {
+        const side = (pets.length % 2 ? 1 : -1) * (pets.length > 1 ? 2.9 : 1.6), x = p.x - eye.dir.z * side, z = p.z + eye.dir.x * side;
         const at = { x, y: p.y - 0.9, z };
         shade({ ...at, act: 'cast', yaw: face(at, { x: at.x + eye.dir.x, z: at.z + eye.dir.z }), el, ms: 620 });
         pets.push(at);
