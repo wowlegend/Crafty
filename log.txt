@@ -1,0 +1,12 @@
+ok   title (3 s played in 13 s) {} {"steps":94,"films":1}
+ok   first fight (32 s played in 13 s) {"weapon":"Sunsplitter","dug":0} {"steps":983,"swings":27,"casts":8,"heavies":1,"roars":1,"metres":162}
+ok   first errand (65 s played in 1 s) {"level":3,"coins":63,"at":"7","left":16} {"steps":137,"metres":28}
+       112s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 1 s) {"stone":15,"bought":"goods:chest","weapon":"Sunsplitter"} {"steps":229,"metres":40}
+ok   works (21 s played in 3 s) {"tree":"oak","chops":4,"wood":3,"dug":11,"built":3,"broken":3} {"steps":643,"metres":33}
+ok   watchtower (9 s played in 2 s) {"metres":44,"steps":61,"health":260} {"steps":280,"jumps":3,"metres":90}
+ok   powers (1350 s played in 17 s) {"casts":13,"lit":5,"blows":1,"grown":1,"greats":0,"burst":2,"felled":3} {"steps":4560,"casts":13,"jumps":1,"falls":1,"metres":101}
+       1516s put away for 20 minutes in a fight, and all stood as it was left
+       1543s fell: {"at":[-7.5,52.7,-2],"health":"0/280","alive":false,"level":4,"coins":98,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.8 m","zombie 3.3 m","zombie 3.5 m","zombie 3.8 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 0.8 min
