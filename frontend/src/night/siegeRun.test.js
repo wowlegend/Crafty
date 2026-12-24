@@ -546,6 +546,13 @@ describe('a night with a lord', () => {
     expect(w.foes().filter((e) => e.siegeRole === 'captain')).toHaveLength(1);
   });
 
+  it('it stands where it asks to, and else where a captain would', () => {
+    const lord = Object.assign(lordOf(), { where: () => ({ x: 9, z: 9 }) }), w = world({ lord });
+    lord.late = true;
+    w.run(FIRST_WAVE_S + 20);
+    expect(up(w).position).toMatchObject({ x: 9, z: 9 });
+  });
+
   it('it is not waited for once the night is far gone', () => {
     const lord = lordOf(), w = world({ lord });
     w.run(FIRST_WAVE_S + 5);

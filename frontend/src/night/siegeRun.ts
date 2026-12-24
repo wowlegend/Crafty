@@ -61,6 +61,8 @@ const nearestOf = (x: number, z: number, list: readonly Flat[]) => {
 export interface NightLord {
   /** The kind of the one that comes on night `night`, or null: the captain it always was. */
   who: (night: number) => string | null;
+  /** Where it comes up, near who it comes for; null where there is no room, and it comes from the dark as the rest do. */
+  where?: (prey: Flat) => Flat | null;
   /** What it carries into the world, and how strong it then stands there. */
   tag: () => Partial<Mob>;
   stand: (mob: Mob, night: number, might: Might) => void;
@@ -189,9 +191,10 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const hunts = member.hunts || roaming;
     const centre = hunts && far(prey, HOME) > ROAM.out ? prey : HOME;
     const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite, ...(hunts ? { hunts: true } : null), ...(member.role === 'captain' && lord?.who(night) ? lord.tag() : null) };
-    const own = sectors[member.side];
+    const own = sectors[member.side], up = member.role === 'captain' && lord?.who(night) ? lord.where?.(prey) : null, risen = up ? spawn(up.x, up.z, member.type, tag) : null;
     const other = sectors[(member.side + 1) % sectors.length];
-    const got = (group.angle !== null && standIn(centre, group.angle, GROUP_SPREAD, member, tag, list))
+    const got = (up && risen ? { mob: risen, angle: Math.atan2(up.x - centre.x, centre.z - up.z) } : null)
+      || (group.angle !== null && standIn(centre, group.angle, GROUP_SPREAD, member, tag, list))
       || standIn(centre, own.bearing, own.halfAngle, member, tag, list)
       || standIn(centre, other.bearing, other.halfAngle, member, tag, list)
       || standIn(centre, 0, Math.PI, member, tag, list);

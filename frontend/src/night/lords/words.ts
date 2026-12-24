@@ -10,7 +10,7 @@ export const LORD_STRINGS = {
     'lord.last': 'jaw|maw|horn|hide|back|claw|tooth|brow|mantle|wake|root|knuckle|heart|song|shank|mane|gullet|crown',
     'lord.name': '{a}{b}',
     'lord.titled': '{name} {natures}',
-    'lord.and': ', ',
+    'lord.and': ' and ',
     'lord.fell': '{name}, who felled you',
     'lord.fire': '{name}, who put out the fire',
     'mission.lord': '', // its name while it stands (nameNow)
@@ -121,6 +121,9 @@ export const titleOf = (t: Say, l: Pick<Lord, 'name' | 'natures'>) => t('lord.ti
 export const calledOf = (t: Say, l: Pick<Lord, 'name' | 'natures' | 'how'>) => (l.how ? t(`lord.${l.how}`, { name: nameOf(t, l.name) }) : titleOf(t, l));
 /** What to know about it, a line for each nature; the one it wears because of the player says so first. */
 export const linesOf = (t: Say, l: Pick<Lord, 'natures' | 'saw'>) => [...(l.saw ? [t(`lord.${l.saw}.saw`)] : []), ...l.natures.map((n) => t(`lord.${n}.is`))];
+
+/** The one thing to know, for a line that has room for no more. */
+export const hintOf = (t: Say, l: Pick<Lord, 'natures' | 'saw'>) => t(`lord.${l.saw ?? l.natures[0]}.is`);
 
 /** The lord that stands now is called this on its tag, on its film and wherever else a name is a line of its own (`mission.lord`). */
 export function nameNow(l: Pick<Lord, 'name' | 'natures' | 'how'>) {

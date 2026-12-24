@@ -4,6 +4,7 @@
 import { Color } from 'three';
 import type { Ally, Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
+import type { Flat, Point } from '../../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobsQuery } from '../../ecs/world.ts';
@@ -28,7 +29,7 @@ import type { MobLook } from '../../render/feedbackGrammar.ts';
 import type { NightLord } from '../siegeRun.ts';
 import { BODIES, FRESH, isGreat, lordOf, MOST_MARKS, NATURES, returned, sanitize, strengthOf, type Book, type Lean, type Lord, type Mark, type Nature } from './rules.ts';
 import { forgetFight, isLord, lampsUp, lordsUp, naturesOf, stepFight, strikes } from './fight.ts';
-import { calledOf, linesOf, nameNow, nameOf } from './words.ts';
+import { calledOf, hintOf, nameNow, nameOf } from './words.ts';
 import { SIGNS } from './signs.ts';
 
 export interface LordDoor {
@@ -165,11 +166,24 @@ export function installLords(): NightLord {
     s.triggerCameraShake?.(1.2);
     show('ring', 'void', { x: p.x, y: p.y - 0.3, z: p.z }, 1100, 9);
     show('burst', 'dust', { x: p.x, y: p.y + 0.6, z: p.z }, 700, 4);
+    const lands = { x: p.x, y: p.y - 0.3, z: p.z };
+    setTimeout(() => { show('ring', 'dust', lands, 620, 6); get().triggerCameraShake?.(1.6); get().playSpatialSound?.('slam', [lands.x, lands.y + 1, lands.z], 0.6, 80); }, 860);
     const q = me(), away = Math.hypot(q.x - p.x, q.z - p.z);
     if (s.isAlive === false || away > 45) return;
     // From low before it, on the side the player stands, up to its face.
-    const ux = (q.x - p.x) / (away || 1), uz = (q.z - p.z) / (away || 1), at = (out: number, side: number, up: number) => ({ x: p.x + ux * out + uz * side, y: p.y + up, z: p.z + uz * out - ux * side });
-    film([{ from: at(5.2 + 2.2 * k, 3.4, 0.35), to: at(3.4 + 2 * k, 1.5, 0.5 + 0.35 * k), look: { x: p.x, y: p.y + 0.3 * k, z: p.z }, lookTo: { x: p.x, y: p.y + 0.85 * k, z: p.z }, ms: 2700, title: 'mission.lord' }]);
+    // And when the player has their own eyes back, they look at it.
+    s.gameCamera?.rotation.set(0.04, Math.atan2(q.x - p.x, q.z - p.z), 0, 'YXZ');
+    const look = { x: p.x, y: p.y + 0.3 * k, z: p.z }, lookTo = { x: p.x, y: p.y + 0.85 * k, z: p.z }, toward = Math.atan2(q.x - p.x, q.z - p.z);
+    const floor = (x: number, z: number) => s.getMobFloor?.(x, z, p.y + 9) ?? p.y - 0.5;
+    const from = { x: 0, y: 0, z: 0 }, to = { x: 0, y: 0, z: 0 };
+    // Wherever the land leaves the eye room: first on the player's side, then round it.
+    for (const turn of [0.35, -0.35, 1, -1, 1.8, -1.8, 2.7, -2.7]) {
+      const place = (o: Point, out: number, a: number, up: number) => { o.x = p.x + Math.sin(a) * out; o.z = p.z + Math.cos(a) * out; o.y = Math.max(p.y + up, floor(o.x, o.z) + 0.55); };
+      place(from, 5.2 + 2.2 * k, toward + turn, 0.35); place(to, 3.4 + 2 * k, toward + turn * 0.6, 0.5 + 0.35 * k);
+      const sees = (o: Point) => (GameMethods.wallBetween?.(o, { x: p.x, y: p.y + 0.6 * k, z: p.z }) ?? null) === null && [0.25, 0.5, 0.75].every((u) => floor(o.x + (p.x - o.x) * u, o.z + (p.z - o.z) * u) < o.y + (p.y + 0.4 * k - o.y) * u);
+      if (from.y < p.y + 3 && to.y < p.y + 3 && sees(from) && sees(to)) break;
+    }
+    film([{ from, to, look, lookTo, ms: 2700, title: 'mission.lord' }]);
   };
 
   /** The leader's part, four times a second while one stands: its lamps, its other halves, and whether it has won. */
@@ -214,7 +228,7 @@ export function installLords(): NightLord {
     if (isDuskApproaching(s.gameTime, s.isDay) && dusk !== night) {
       dusk = night;
       const first = night <= 1;
-      s.addNotification?.(first ? 'lord.seen.first' : 'lord.near', 'warn', first ? {} : { vars: { who: calledOf(t, lord), what: linesOf(t, lord)[0] } });
+      s.addNotification?.(first ? 'lord.seen.first' : 'lord.near', 'warn', first ? {} : { vars: { who: calledOf(t, lord), what: hintOf(t, lord) } });
     }
   };
 
@@ -263,6 +277,7 @@ export function installLords(): NightLord {
       const { coming } = book();
       return coming && coming.night === night ? (MOB_TYPES[coming.type] ? coming.type : 'moss_brute') : null;
     },
+    where: (prey) => roomFor(prey),
     tag() {
       const lord = book().coming!, body = BODIES[lord.type];
       lampsLeft = lord.natures.includes('tethered') ? LAMP.most : 0;
@@ -280,6 +295,7 @@ export function installLords(): NightLord {
       mob.missionFull = health;
       mob.speed = (MOB_TYPES[mob.type]?.speed ?? 2) * BODIES[lord.type].pace;
       if (mob.elite === 'bloodlord') mob.missionSize = BODIES[lord.type].size / 1.25; // the red moon has made it bigger already (night/eliteLook.ts)
+      mob.toss = { at: worldNow() + 120, h: 2.4, ms: 760 }; // up out of the ground
       mob.staggerUntil = worldNow() + 2500; // it is looked at first
       mob.readyAt = worldNow() + 3200;
     },
@@ -303,6 +319,29 @@ export function installLords(): NightLord {
     bind(d) { door = d; },
   };
 }
+/** How far from the player a lord comes up, metres, the best first; how much room it wants about it, and how much a step up or down spoils a place. */
+const COMES = Object.freeze({ out: [13, 10.5, 16], room: 2.6, step: 1.3, hill: 2.4, fire: 5.5 });
+/** Open ground before `prey`, in sight of them and with room for a big body: first where they look, then further and further round. */
+function roomFor(prey: Flat): Flat | null {
+  const s = useGameStore.getState(), floorAt = s.getMobFloor, foot = floorAt?.(prey.x, prey.z, me().y + 1.5) ?? me().y - 0.9, eyeY = foot + 1.7, yaw = s.gameCamera?.rotation.y ?? 0;
+  if (!floorAt) return null;
+  const floor = (x: number, z: number) => floorAt(x, z, foot + 4) ?? NaN, wall = (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => (GameMethods.wallBetween?.({ x: ax, y: ay, z: az }, { x: bx, y: by, z: bz }) ?? null) !== null;
+  for (const out of COMES.out) {
+    for (let i = 0; i < 20; i++) {
+      const a = yaw + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 10), x = prey.x + Math.sin(a) * out, z = prey.z + Math.cos(a) * out, y = floor(x, z);
+      if (!(Math.abs(y - foot) < COMES.hill) || Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < COMES.fire || wall(prey.x, eyeY, prey.z, x, y + 1.6, z)) continue;
+      let clear = true;
+      for (let k = 1; k < 5 && clear; k++) clear = floor(prey.x + (x - prey.x) * k / 5, prey.z + (z - prey.z) * k / 5) < eyeY + (y + 1.2 - eyeY) * k / 5;
+      for (let k = 0; k < 8 && clear; k++) {
+        const bx = x + Math.sin(k * Math.PI / 4) * COMES.room, bz = z + Math.cos(k * Math.PI / 4) * COMES.room;
+        clear = Math.abs(floor(bx, bz) - y) < COMES.step && !wall(x, y + 1.3, z, bx, y + 1.3, bz);
+      }
+      if (clear) return { x, z };
+    }
+  }
+  return null;
+}
+
 const lastNight = (b: Book) => b.marks.at(-1)?.night ?? 0;
 const nightShare = (s: Pick<GameState, 'gameTime' | 'isDay'>) => (s.isDay ? 0 : ((s.gameTime % HALF_CYCLE_UNITS) + HALF_CYCLE_UNITS) % HALF_CYCLE_UNITS / HALF_CYCLE_UNITS);
 

@@ -55,6 +55,16 @@ describe('who comes', () => {
     expect(night.who(2)).toBeNull();
   });
 
+  it('comes up on open ground in sight of the player, and where there is none comes as the rest do', () => {
+    const at = night.where!({ x: 60, z: 0 })!;
+    expect(Math.hypot(at.x - 60, at.z)).toBeCloseTo(13);
+    GameMethods.wallBetween = (_a, b) => (b.x > 55 ? 1 : null); // a wall on every side but the west
+    expect(night.where!({ x: 60, z: 0 })!.x).toBeLessThan(55);
+    GameMethods.wallBetween = () => 1;
+    expect(night.where!({ x: 60, z: 0 })).toBeNull();
+    delete GameMethods.wallBetween;
+  });
+
   it('is told once as the dusk nears', () => {
     useGameStore.setState({ gameTime: 560 });
     go(4000);

@@ -53,7 +53,7 @@ const RISE = Object.freeze({ liesMs: 2500, share: 0.45, lightM: 11 });
 /** What the body's own browser remembers of it. */
 interface Own {
   at: number; openUntil: number; brittleUntil: number; chill: number; wear: number; fed: number; size: number; damage: number;
-  angry: boolean; thrownAt: number; digAt: number; digEnd: number; rises: number; riseAt: number; bumped: boolean; free: Flat | null;
+  readyFrom: number; angry: boolean; thrownAt: number; digAt: number; digEnd: number; rises: number; riseAt: number; bumped: boolean; free: Flat | null;
   litUntil: number; thirstAt: number; thirstEnd: number; sipAt: number; aloneAt: number;
   hits: Record<string, number>; stoleAt: number; tossAt: number; lamps: number; due: number;
 }
@@ -95,7 +95,7 @@ function ownOf(e: Mob, now: number): Own {
   if (!o) {
     own.set(e.id, (o = {
       at: now, openUntil: 0, brittleUntil: 0, chill: 0, wear: 0, fed: Number(e.missionFed) || 0, size: Number(e.missionSize) || 1, damage: e.damage,
-      angry: false, thrownAt: 0, digAt: now + DIG.firstMs, digEnd: 0, rises: 0, riseAt: 0, bumped: false, free: null,
+      readyFrom: Math.max(now, e.staggerUntil ?? 0), angry: false, thrownAt: 0, digAt: now + DIG.firstMs, digEnd: 0, rises: 0, riseAt: 0, bumped: false, free: null,
       litUntil: 0, thirstAt: now + THIRST.firstMs, thirstEnd: 0, sipAt: 0, aloneAt: 0, hits: {}, stoleAt: 0, tossAt: 0, lamps: Number(e.missionLamps) || 0, due: 0,
     }));
   }
@@ -223,7 +223,7 @@ function step(e: Mob, o: Own, now: number, dt: number) {
   if (angry && !e.act && (e.readyAt ?? 0) > now + ANGRY.breathMs) e.readyAt = now + ANGRY.breathMs;
   if (e.missionOpen && now > o.openUntil) { e.missionOpen = false; sound('rune', chest(e), 0.7); }
   // Whatever makes it reel, a parry or its poise, brings its guard down with it.
-  if (reeling && !e.missionOpen && (has('mirrored') || has('stone')) && (e.staggerUntil ?? 0) - now > 600) opens(e, o, now);
+  if (reeling && now > o.readyFrom && !e.missionOpen && (has('mirrored') || has('stone')) && (e.staggerUntil ?? 0) - now > 600) opens(e, o, now);
   if (e.missionBrittle && now > o.brittleUntil) e.missionBrittle = false;
   o.chill = Math.max(0, o.chill - dt * 0.06);
   if (has('tethered')) {
