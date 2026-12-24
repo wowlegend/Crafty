@@ -121,6 +121,16 @@ describe('the giant', () => {
       expect(shown, JSON.stringify(missions)).toBe(times);
       if (times) { act(() => closeEnding()); expect(p.run.record().owed).toBe(false); }
     }
+    // A treasure that stood open before the giant waited for the dragon: the ending comes when that has fallen too.
+    shown = 0;
+    p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 4, open: true, beaten: 1 } }, bossTier: 0, endingPending: false });
+    act(() => p.run.ask('treasure', 3));
+    p.seconds(12);
+    expect([shown, p.run.record()], 'the ring is whole and the dragon lives').toEqual([0, expect.objectContaining({ done: true, owed: true })]);
+    p.store.setState({ bossTier: 1 });
+    p.seconds(10);
+    act(() => closeEnding());
+    expect([shown, p.run.record().owed]).toEqual([1, false]);
     p.run.onWin(null);
   });
   it('never closes round someone a world opens on, who was left standing on its back', () => {

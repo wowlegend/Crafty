@@ -5,11 +5,13 @@ import type { LinesOf } from '../i18n/strings.ts';
 export const MISSION_STRINGS = {
   en: {
     'mission.open': 'open the chest: Talk (G)',
-    // The first dragon's fall (world/bossSystem.js), once the giant's treasure is what ends the story.
+    // The first dragon's fall (world/bossSystem.ts): in its turn, before all the places are mended, and with the ring already whole.
     'mission.dragon.fellFirst': 'The dragon has fallen',
-    'mission.dragon.fellFirst.text': 'Nothing is left to break the ring again. One piece is still missing: it lies on the sleeping island.',
+    'mission.dragon.fellFirst.text': 'The ring is safe from it. One piece is still missing: it lies on the sleeping island.',
+    'mission.dragon.fellEarly': 'The dragon has fallen',
+    'mission.dragon.fellEarly.text': 'It broke the great ring, and now it is beaten. Mend what it broke.',
     'mission.dragon.fell': 'The dragon has fallen',
-    'mission.dragon.fell.text': 'The land is safe, and nothing on the frontier is left to fear. For now.',
+    'mission.dragon.fell.text': 'The ring is whole, and the one who broke it is beaten.',
     'mission.byFriend': 'A friend won this for your world, and the reward is yours too.',
     'mission.new': 'Piece {n} of 6',
     'mend.done': 'What was broken is mended',
@@ -36,9 +38,11 @@ export const MISSION_STRINGS = {
   'zh-CN': {
     'mission.open': '打开宝箱：对话（G）',
     'mission.dragon.fellFirst': '巨龙倒下了',
-    'mission.dragon.fellFirst.text': '再没有什么能毁掉巨环了。还缺最后一块：它在沉睡之岛上。',
+    'mission.dragon.fellFirst.text': '巨环不用再怕它了。还缺最后一块：它在沉睡之岛上。',
+    'mission.dragon.fellEarly': '巨龙倒下了',
+    'mission.dragon.fellEarly.text': '打碎巨环的巨龙已经被打败。现在，去修好它毁掉的地方。',
     'mission.dragon.fell': '巨龙倒下了',
-    'mission.dragon.fell.text': '这片土地安全了，边境上再没有什么可怕的东西。至少现在没有。',
+    'mission.dragon.fell.text': '巨环完整了，打碎它的巨龙也被打败了。',
     'mission.byFriend': '朋友替你的世界赢下了这一关，奖励也有你一份。',
     'mission.new': '第 {n}/6 块',
     'mend.done': '破碎之处，重归完整',

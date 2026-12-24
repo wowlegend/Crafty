@@ -4,7 +4,7 @@
 // The great ring kept the dark away until the Shadow Dragon broke it. The player keeps the last fire: they light it, hold it
 // one night, mend the five old places that feed the ring, end the dragon, and win the last piece from the sleeping giant.
 import type { GameState } from '../store/gameState.ts';
-import { dragonFell, pieceWaits, STORY, type Step } from './story.ts';
+import { pieceWaits, stepDone, STORY, type Step } from './story.ts';
 
 /** What comes before the first mission, in order: Old Pike hands over the fire, Mara a shield, and then the first night. */
 export const BEATS = Object.freeze(['pike', 'shield', 'night'] as const);
@@ -13,11 +13,9 @@ export type Beat = (typeof BEATS)[number];
  *  of yet; `free` the story is told. */
 export type Goal = 'fight' | Beat | 'home' | 'ring' | Step | 'free';
 
-export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'hearthLit' | 'coach'>>;
+export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bossTier' | 'bossDefeated' | 'hearthLit' | 'coach'>>;
 
 const record = (s: Traveller, id: string) => (s.missions?.[id] ?? {}) as { heard?: boolean; seen?: boolean; done?: boolean };
-/** Whether a step is behind them. */
-export const stepDone = (s: Traveller, id: Step): boolean => (id === 'dragon' ? dragonFell(s) : record(s, id).done === true);
 
 /** Whether the first night is behind them: until then the game brings up nothing but the road. */
 export const settled = (s: Pick<Traveller, 'questSpine'>): boolean => (s.questSpine?.index ?? 0) >= BEATS.length;

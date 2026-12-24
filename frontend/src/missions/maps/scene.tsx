@@ -317,8 +317,8 @@ export function MapsScene({ run }: RunProps) {
   const r = useMemo(() => sanitize(raw), [raw]);
   const night = useNight();
   const whole = joined(r), both = r.eyes === 3;
-  // Where the giant sleeps under it, what is left of the X is its story to tell.
-  const giant = r.done && 'giant' in missionRuns();
+  // Once the giant's own story has come, what is left of the X is its to tell; till then the pirates' chest stands there, open.
+  const giant = useGameStore(() => missionRuns().giant?.mapped?.() === false) && r.done;
   // Each hoard's sails go straight up on the player's own ship.
   useEffect(() => { shipLook.sails = r.sail; }, [r.sail]);
   useFrame((_, delta) => run.frame(worldDelta(delta)));

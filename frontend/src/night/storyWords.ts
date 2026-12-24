@@ -17,7 +17,6 @@ export const STORY_STRINGS = {
     'story.dawn.over.out': 'You came through the night',
     'story.dawn': 'Now mend the great ring',
     'story.dawn.text': 'Until it is whole, the dark comes back every night. Six old places gave the ring its light, and the dragon broke them all. Mend one, and a piece of the ring rises.',
-    'story.dragon.over': 'Five of six pieces are mended',
     'story.dragon': 'The ring has found the dragon',
     'story.dragon.text': 'Its light falls on the lair where the Shadow Dragon sleeps. End it, or it will break everything again. Follow the compass.',
     // The one thing to do now, under the compass.
@@ -77,7 +76,6 @@ export const STORY_STRINGS = {
     'story.dawn.over.out': '你熬过了这一夜',
     'story.dawn': '现在，去修复巨环',
     'story.dawn.text': '巨环一天不完整，黑暗每晚都会回来。六处古老的地方曾给它光，都被巨龙毁了。修好一处，巨环就会升起一块。',
-    'story.dragon.over': '六块已修好五块',
     'story.dragon': '巨环照出了巨龙',
     'story.dragon.text': '光落在暗影巨龙沉睡的巢穴上。结束它，不然它会再次毁掉一切。跟着罗盘走。',
     'road.pike': '去塔边找老派克说话',

@@ -77,7 +77,7 @@ describe('C3 — a kill makes the next dragon a tier stronger', () => {
     expect(s.bossDefeated).toBe(true);
     expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward, 'Shadow Dragon Defeated!');
     act(() => { vi.advanceTimersByTime(DYING_MS + 100); }); // the dragon's death plays first
-    expect(useGameStore.getState().missionCard?.id, 'nothing said it fell').toBe('mission.dragon.fellFirst');
+    expect(useGameStore.getState().missionCard?.id, 'nothing said it fell').toBe('mission.dragon.fellEarly');
   });
 
   it('the TIER step itself throwing still says it fell', () => {
@@ -91,7 +91,7 @@ describe('C3 — a kill makes the next dragon a tier stronger', () => {
       const r = hook.result.current;
       expect(r.bossTier, 'the tier step did not actually fail — this case tested nothing').toBe(0);
       act(() => { vi.advanceTimersByTime(DYING_MS + 100); });
-      expect(useGameStore.getState().missionCard?.id, 'the dragon died and nothing said so').toBe('mission.dragon.fellFirst');
+      expect(useGameStore.getState().missionCard?.id, 'the dragon died and nothing said so').toBe('mission.dragon.fellEarly');
     } finally {
       useGameStore.setState({ setBossEncounter });
     }
