@@ -3,6 +3,7 @@
 // (render/skyDriver.ts) and the air over the land (render/air.ts), and eased in as the player walks. Pure but for `countryNow`.
 import type { Color } from 'three';
 import type { BiomeName } from '../world/biomeTable.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import type { SkyFrame } from './mood.ts';
 
 type Tint = readonly [r: number, g: number, b: number];
@@ -27,7 +28,12 @@ export interface CountryAir {
 const PLAIN: CountryAir = { light: [1, 1, 1], fill: [1, 1, 1], haze: [1, 1, 1], much: 0, sky: 0.3, thick: 0, mist: 0, deck: 0, wet: 0, colour: 0, wings: 0, wisps: 0, glint: 0, skim: 0 };
 const air = (of: Partial<CountryAir>): CountryAir => ({ ...PLAIN, ...of });
 
-export const COUNTRY_AIR: Readonly<Record<BiomeName, CountryAir>> = {
+/** A land by its climate, or open water: a lake among jungles has the jungle's climate and none of its breath, and what stands beyond it is seen across it. */
+export type Country = BiomeName | 'sea';
+export const countryAt = ({ biome, groundY }: { biome: BiomeName; groundY: number }): Country => (groundY < SEA_LEVEL - (biome === 'swamp' ? 5 : 2) ? 'sea' : biome);
+
+export const COUNTRY_AIR: Readonly<Record<Country, CountryAir>> = {
+  sea: air({}),
   plains: air({ wings: 0.5 }),
   meadow: air({ light: [1.03, 1, 0.95], wings: 1 }),
   forest: air({ light: [1.05, 1, 0.88], fill: [0.94, 1.04, 0.95], haze: [0.9, 1.05, 0.8], much: 0.55, thick: 0.0016, mist: 0.5, wings: 0.3 }),
@@ -46,7 +52,7 @@ export const countryNow = { light: [1, 1, 1], fill: [1, 1, 1], haze: [1, 1, 1], 
 const EASE_S = 5;
 
 /** One step toward the mean of the countries round the player. */
-export function breathe(biomes: readonly BiomeName[], ground: number, valley: number, delta: number, out = countryNow) {
+export function breathe(biomes: readonly Country[], ground: number, valley: number, delta: number, out = countryNow) {
   const k = delta === Infinity ? 1 : 1 - Math.exp(-delta / EASE_S), n = biomes.length;
   for (const f of ['light', 'fill', 'haze'] as const) for (let c = 0; c < 3; c++) {
     let sum = 0;

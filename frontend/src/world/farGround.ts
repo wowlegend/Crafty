@@ -4,6 +4,7 @@ import {
 import { TOPS, cloths } from './farLandMaps.js';
 import { ROOF_SPAN } from './farTextures.js';
 import { cliffMacro, laid, rockColour } from './groundLook.ts';
+import { bedAt, mesaBy, painted } from './paintedHills.ts';
 import { farSward, flowering } from './farSward.ts';
 import { FAR_SEA_Y } from './farLevels.js';
 import { hexLinear, FAR_BIOME } from './farPalette.js';
@@ -88,9 +89,11 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // GRASS AND SOIL. Hue wanders between a yellower and a bluer green, and value a little, in patches.
   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
-  const turf0 = g.mul(turfDrift(g, broad, mid)).mul(mix(0.88, 1.1, fine.r));
+  const red = mesaBy(arid).toVar('red') as Node<'float'>, ddx = dFdx(p).toVar('acrossX'), ddy = dFdy(p).toVar('acrossY');
+  const strata = Fn(() => { const s = vec3(0).toVar(); If(red.greaterThan(0.01), () => { s.assign(bedAt(p, ddx, ddy)); }); return s; })().toVar('strata');
+  const turf0 = painted(g.mul(turfDrift(g, broad, mid)), strata, red, slope).mul(mix(0.88, 1.1, fine.r)) as Node<'vec3'>;
   // Worn earth shows where the turf thins on a slope.
-  const soil = mix(c3('#987B61'), c3('#BE8A5E'), arid);
+  const soil = painted(mix(c3('#987B61'), c3('#BE8A5E'), arid), strata, red, slope) as Node<'vec3'>;
   const turf = mix(turf0, soil, smoothstep(0.075, 0.2, slope.add(fine.g.sub(0.5).mul(0.12))).mul(0.42).mul(float(1).sub(snow))).toVar('turf');
 
   // ROCK. Read on the two upright planes it faces, so nothing smears down a cliff: ledges level across the face, a few
@@ -112,7 +115,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // The cliff's photograph, as large as the near ground lays it far off (world/groundLook.ts), so a face keeps its cracks
   // and ledges where the loaded land gives out.
   const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far), fine);
-  const bareRock = rockColour(rockBed(p, broad), arid).mul(photo.rel).mul(mix(0.78, 1.1, smoothstep(0.22, 0.72, streak.g)))
+  const bareRock = (painted(rockColour(rockBed(p, broad), arid), strata, red.mul(0.85), slope) as Node<'vec3'>).mul(photo.rel).mul(mix(0.78, 1.1, smoothstep(0.22, 0.72, streak.g)))
     .mul(mix(1, mix(0.78, 1.06, smoothstep(0.02, 0.42, ledge)), bedded))
     .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near)).toVar('bareRock');
   // Moss and lichen on the kinder faces.
@@ -132,7 +135,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const stony = max(stony0, crest).toVar('stony');
   // SCREE: a pale apron of broken stone below the rock, in tongues.
   const scree = smoothstep(0.105, 0.17, slope.add(rough.mul(1.3))).mul(float(1).sub(stony)).mul(smoothstep(0.46, 0.62, streak.r.mul(0.6).add(fine.g.mul(0.4)))).mul(0.65);
-  const rubble = mix(c3('#A89F90'), c3('#D3AE80'), arid).mul(mix(0.85, 1.12, fine.b));
+  const rubble = (painted(mix(c3('#A89F90'), c3('#D3AE80'), arid), strata, red, slope) as Node<'vec3'>).mul(mix(0.85, 1.12, fine.b));
 
   const high = mix(rock, c3('#77716F').mul(photo.rel).mul(mix(0.8, 1.15, streak.g)), alpine.mul(arid.oneMinus()).mul(0.7));
   const land = mix(mix(turf, rubble, scree), high, stony);

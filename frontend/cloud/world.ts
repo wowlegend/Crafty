@@ -554,7 +554,7 @@ export class World extends DurableObject<Env> {
       }
       if (!on) { this.#end('spent'); return; }
       if (on === 'people' && this.#agents.size === people) for (const key of [...this.#agents.keys()]) this.#agentGone(key);
-      for (const c of [...this.#callers.values()]) if (c.key && over.includes(c.payer)) this.#world?.remove(c.key, 'spent');
+      for (const c of [...this.#callers.values()]) if (c.key && over.includes(c.payer)) this.#world?.remove(c.key, 'used');
       for (const [key, a] of [...this.#agents]) if (over.includes(a.payer)) this.#agentGone(key);
     }, (err) => { // it hears it the next time
       console.error('the hall did not hear', err);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Group, Mesh } from 'three';
-import { stageDraws, stillToCome, untilBuilt, BUILD_MS, type StagedRenderer } from '../../src/render/stagedDraws.ts';
+import { Group, Material, Mesh } from 'three';
+import { meanwhile, stageDraws, stillToCome, untilBuilt, BUILD_MS, type StagedRenderer } from '../../src/render/stagedDraws.ts';
 
 /** three's renderer: a draw shows its object once its pipeline is compiled, and builds what it lacks on the spot. */
 function fake(costMs: number) {
@@ -81,6 +81,18 @@ describe('things seen for the first time', () => {
     _geometries.deleteNodeAttributes({ ...thing('in line'), _nodeBuilderState: null } as never);
     _geometries.deleteNodeAttributes({ ...thing('drawn'), _nodeBuilderState: {} } as never);
     expect(three.freed).toEqual(['drawn']);
+  });
+
+  it('are drawn by another material until the card has their own program, which it is asked for once nothing else waits', async () => {
+    const world = {}, three = fake(0), stand = new Material(), own = meanwhile(new Material(), stand), house = thing('house'), kept = thing('kept'), drawnBy: unknown[] = [];
+    three.renderer._objects.get = ((object: object, material: object) => (material === own ? kept : object)) as never;
+    const draw = three.renderer._renderObjectDirect;
+    three.renderer._renderObjectDirect = function by(...of) { drawnBy.push(of[1]); draw.apply(this, of); };
+    const { play } = stageDraws(three.renderer, [world], three.now), other = thing('other');
+    const frame = async (...of: object[]) => { play(); drawnBy.length = 0; three.frame(world, of, own); three.compiled(); await new Promise((r) => { setTimeout(r); }); return [...new Set(drawnBy)]; };
+    expect(await frame(house, other)).toEqual([stand]); // first in line: what stands in for it
+    expect(await frame(house, other)).toEqual([stand]); // now its own is asked for
+    expect(await frame(house)).toEqual([own]);
   });
 
   it('leaves the full-screen passes and other scenes alone', () => {

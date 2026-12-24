@@ -215,11 +215,11 @@ it('a program that plays goes on from what it did before: the nights it kept, an
   S().setGameTime(half * 1.5); pass();
   useGameStore.setState({ hearthLit: true, hearthFlame: 0.4 });
   S().setGameTime(half * 2.1); pass();
-  expect(body.deeds()).toMatchObject({ nights: 5, felled: 2, built: 9, places: 7 });
+  expect(body.deeds(), 'a night far from the Hearth is kept by others').toMatchObject({ nights: 4, felled: 2, built: 9, places: 7 });
   S().setGameTime(half * 3.5); pass();
   useGameStore.setState({ hearthFlame: 0 });
   S().setGameTime(half * 4.1); pass();
-  expect(body.deeds().nights, 'a night the fire went out in is not kept').toBe(5);
+  expect(body.deeds().nights, 'a night the fire went out in is not kept').toBe(4);
   expect(news.filter((n) => /Hearth/.test(n))).toHaveLength(4);
   const { you, ground } = body.look(), cell = { x: Math.floor(you.x) + 3, y: Math.floor(ground.here) + 4, z: Math.floor(you.z), block: 'stone' };
   body.take({ do: 'build', cells: Array(5).fill(cell) });
