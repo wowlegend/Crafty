@@ -1,0 +1,16 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       7s fell: {"at":[272.5,95,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8.1,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 8 s) {"metres":28,"level":7} {"steps":1652,"swings":5,"casts":4,"dodges":4,"metres":191}
+ok   bell (1310 s played in 20 s) {"walked":184,"level":8,"picks":3,"falls":1} {"steps":3339,"swings":4,"casts":3,"heavies":1,"jumps":9,"metres":436}
+       102s walked 184 m to the bell
+       1340s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (56 s played in 12 s) {"walked":168,"level":8,"falls":1} {"steps":1706,"swings":4,"casts":2,"jumps":6,"metres":334}
+       1428s walked 168 m to the mirror
+ok   pup (171 s played in 33 s) {"metres":372,"rode":457,"rodeFor":28} {"steps":5174,"swings":91,"casts":18,"dodges":20,"heavies":5,"roars":1,"jumps":12,"metres":1416}
+ok   tower (117 s played in 21 s) {"walked":400,"level":10,"falls":1} {"steps":3544,"swings":12,"casts":6,"dodges":2,"roars":2,"jumps":9,"metres":690}
+       1696s walked 400 m to the tower
+ok   dragon (122 s played in 23 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3693,"swings":46,"casts":13,"dodges":3,"heavies":1,"roars":1,"jumps":4,"metres":1139}
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+
+robot (touch): 9 of 9 legs, 31 min of play in 2.2 min
