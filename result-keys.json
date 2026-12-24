@@ -1,0 +1,60 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 838,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 1.945100000000035,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/title-keys.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 377,
+    "buttons": 103,
+    "panels": "Inventory Controls Settings QuestLog BuildingTools FieldGuide Powers Achievements Credits WorldManager",
+    "falls": 1
+   },
+   "game": 260.073,
+   "real": 60.544199999999954,
+   "did": {
+    "steps": 7881,
+    "falls": 1,
+    "metres": 442
+   },
+   "said": [
+    "18s presses anything at home",
+    "117s taken out of rock at 299.4, 65.0, -167.5",
+    "267s fell: {\"at\":[310.3,51.1,-203.6],\"health\":\"0/285\",\"alive\":false,\"level\":7,\"coins\":1473,\"day\":false,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-92.6,-35.8,-42.3],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[\"emberhusk 1.1 m\",\"zombie 1.6 m\",\"zombie 2.7 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 17.017,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}
