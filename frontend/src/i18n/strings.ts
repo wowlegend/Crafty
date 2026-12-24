@@ -42,6 +42,8 @@ const EN = {
     'noCard.nowTitle': 'The graphics did not start',
     'noCard.nowText': 'This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser\'s settings.',
     'noCard.again': 'Try again',
+    'noCard.worlds': 'Your worlds are safe in this browser, and you can take them along to another one.',
+    'noCard.take': 'Take my worlds along',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
     // The dragon's own chunk (dragon/loader.ts): retried, then the fight is suspended with its HP kept.
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',

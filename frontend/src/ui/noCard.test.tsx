@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { whenLoaded } from '../../tests/_support/whenLoaded.js';
 
 const page = vi.hoisted(() => ({ worlds: 0, loads: 0, card: Promise.resolve(false), scene: (): null => null }));
@@ -9,20 +9,27 @@ vi.mock('../GameScene.tsx', () => ({ GameScene: () => { page.worlds += 1; return
 vi.mock('../game/pageReload.ts', () => ({ reloadPage: () => { page.loads += 1; } }));
 vi.mock('../render/rendererBackend.ts', () => ({ get cardFound() { return page.card; } }));
 
+const save = { version: 1, saved_at: '2026-12-24T01:00:00.000Z', name: 'Foxholm', id: 'local_1', player_data: {}, game_state: { worldSeed: 5, hearthLit: true }, world_data: { blocks: [] }, progression: { level: 7, nightCount: 3, totalXP: 900 } };
 beforeEach(() => { vi.resetModules(); Object.assign(page, { worlds: 0, loads: 0, card: Promise.resolve(false), scene: () => null }); });
-afterEach(() => { cleanup(); delete (navigator as { gpu?: GPU }).gpu; sessionStorage.clear(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); delete (navigator as { gpu?: GPU }).gpu; sessionStorage.clear(); localStorage.clear(); vi.restoreAllMocks(); });
 
-/** The page as it opens, and what stands where the scene would. */
+/** The page as it opens, with the world it goes on with, and what stands where the scene would. */
 async function opened(inside: (scene: ReactNode) => ReactNode = (scene) => scene) {
-  const { GameScene } = await import('./lazyScene.ts');
-  return render(inside(<GameScene {...({} as Parameters<typeof GameScene>[0])} />));
+  const { GameScene } = await import('./lazyScene.ts'), { useGameStore } = await import('../store/useGameStore.tsx');
+  const { bootWorld, leaveTabNote } = await import('../game/worldBoot.ts'), saves = await import('../game/worldSaves.ts');
+  const boot = () => bootWorld({ store: useGameStore, session: sessionStorage, saves });
+  const began = boot(), shown = render(inside(<GameScene {...({} as Parameters<typeof GameScene>[0])} />));
+  return { ...shown, began, store: useGameStore, buttons: () => shown.queryAllByRole('button').map((b) => b.textContent),
+    /** App at pagehide, and the page that opens next. */
+    next() { leaveTabNote(useGameStore.getState(), sessionStorage); useGameStore.setState(useGameStore.getInitialState(), true); return boot(); } };
 }
 
 it('a browser with no card to draw with is told so over the title, and nothing of the world runs', async () => {
-  const { queryByTestId, getByRole } = await opened();
+  const { queryByTestId, getByRole, buttons } = await opened();
   const note = await whenLoaded(() => queryByTestId('no-card'));
   expect(note.textContent).toMatch(/newer browser/);
   expect(note.className, 'the title lies over it').toContain('standstill-first');
+  expect(buttons(), 'a first visit has no worlds to take along').toEqual(['Try again']);
   getByRole('button').click();
   expect([page.worlds, page.loads]).toEqual([0, 1]);
 });
@@ -33,6 +40,19 @@ it('one that has WebGPU and no card now is not sent to look for a newer browser'
   const note = await whenLoaded(() => queryByTestId('no-card'));
   expect(note.textContent).toMatch(/try again/i);
   expect(note.textContent).not.toMatch(/newer/);
+});
+
+it('somebody who played here reaches the worlds of this browser, and goes on with theirs once there is a card again', async () => {
+  localStorage.setItem('crafty_world_save_local_1', JSON.stringify(save));
+  localStorage.setItem('crafty_world_saves', JSON.stringify([{ id: 'local_1', name: 'Foxholm', saved_at: save.saved_at, created_at: save.saved_at, is_owner: true }]));
+  const { queryByTestId, getByTestId, began, next, store } = await opened();
+  expect(began, 'SETUP: the world opens').toMatchObject({ kind: 'world', id: 'local_1' });
+  await whenLoaded(() => queryByTestId('no-card'));
+  act(() => { getByTestId('no-card-worlds').click(); });
+  expect([store.getState().showWorldManager, queryByTestId('no-card')], 'it lies over the page it opened').toEqual([true, null]);
+  act(() => { store.getState().setShowWorldManager(false); });
+  expect(queryByTestId('no-card')).not.toBeNull();
+  expect(next(), 'after "Try again"').toMatchObject({ kind: 'world', id: 'local_1' });
 });
 
 it('a card that goes for good while the scene is set up leaves the same word, and any other fault the crash screen', async () => {
