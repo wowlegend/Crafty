@@ -1,0 +1,14 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (57 s played in 10 s) {"weapon":"Militia Sword"} {"steps":1717,"swings":20,"casts":13,"dodges":5,"roars":2,"jumps":1,"metres":290}
+ok   first errand (63 s played in 0 s) {"level":3,"coins":65,"at":"11","left":18} {"steps":96,"metres":12}
+       137s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 1 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":296,"metres":56}
+ok   works (22 s played in 23 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":5,"broken":4} {"steps":655,"metres":28}
+::warning title=A known fault (keys)::180s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   powers (1334 s played in 15 s) {"casts":7,"lit":4,"blows":3,"grown":2,"greats":3,"burst":3} {"steps":4048,"casts":7,"jumps":1,"metres":41}
+       1524s put away for 20 minutes in a fight, and all stood as it was left
+STOP watchtower (52 s played in 9 s) {} {"steps":1584,"swings":42,"casts":8,"dodges":11,"roars":2,"jumps":11,"metres":223}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-16.5,52.7,-1],"health":"140/275","alive":true,"level":6,"coins":205,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3.8 m","zombie 3.8 m","emberhusk 6.2 m"],"panel":[]}
+ok   watchtower (30 s played in 7 s) {"metres":19,"steps":61,"health":255} {"steps":900,"swings":20,"casts":9,"dodges":7,"heavies":1,"jumps":5,"metres":174}
+
+robot (keys): 7 of 7 legs, 25 min of play in 1.0 min, "watchtower" at the second try
