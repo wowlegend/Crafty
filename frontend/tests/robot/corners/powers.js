@@ -170,15 +170,16 @@ export const powers = [
     id: 'powers-hand-dies', proves: ['powers-void-held-dies'], from: {},
     does: 'when the held one dies in the hand, the hand is empty and takes no more mana for itself',
     async play(_p, _s, t) {
-      const e = post(t, { d: 5 }), other = post(t, { d: 7, side: 1 });
+      const e = post(t, { d: 5 });
       t.lookAt(t.chest(e)); await t.step(2);
-      await t.hands.spell(3, true, t.step); await t.seconds(0.6);
-      const mana = S().mana;
+      await t.hands.spell(3, true, t.step); await t.seconds(2); // until the star that went before has closed: it lifts whoever is there
+      t.ok(t.holds(e, 'lifted') && far(e.position, body()) < 5.5, 'the hand took nobody');
+      const other = post(t, { d: 6, side: 0.5 }), mana = S().mana;
       e.health = 1; e.burnUntil = t.now() + 3000; e.burnBy = 'player'; // it burns to its end
       t.ok(await t.soon(() => !t.up(e), 4), 'it does not burn in the hand');
-      const least = Math.min(...await t.watch(() => S().mana, 1));
+      const all = await t.watch(() => ({ mana: S().mana, up: t.holds(other, 'lifted') }), 1), least = Math.min(...all.map((a) => a.mana));
       t.ok(least > mana - 3, `mana went from ${mana.toFixed(0)} to ${least.toFixed(0)} by itself`);
-      t.ok(!(other.position.y > t.spot.y + 1.4), 'the hand took the next one by itself');
+      t.ok(!all.some((a) => a.up), 'the hand took the next one by itself');
       await t.hands.spell(3, false, t.step);
     },
   },
@@ -335,9 +336,9 @@ export const powers = [
     async play(_p, _s, t) {
       const e = post(t, { d: 8 });
       t.lookAt(t.chest(e)); await t.step(2);
-      await t.cast('fire'); await t.seconds(1);
+      const least = Math.min(...await t.during(() => S().mana, () => t.cast('fire'), 1)); // ten a second come back by themselves
       t.is(lost(e), 0, 'lost to the cast itself');
-      t.ok(S().mana < t.was.mana - 5, 'the spell cost nothing');
+      t.ok(least < t.was.mana - 5, 'the spell cost nothing');
       const each = [];
       for (let i = 0; i < 4; i++) { const had = e.health; e.burnUntil = 0; await t.strike(); await t.seconds(0.7); each.push(Math.round(had - e.health)); }
       t.ok(each.slice(0, 3).every((n) => n > 5), `the three swings threw ${each.slice(0, 3).join(', ')}`);
@@ -403,10 +404,10 @@ export const powers = [
     id: 'powers-rune-pounce', proves: ['powers-wild-heavy'], from: { runes: { 'wild-heavy': 1 } },
     does: 'Pounce: a heavy at one 8 m off leaps onto them',
     async play(_p, _s, t) {
-      const e = post(t, { d: 8 });
+      const e = post(t, { d: 8 }), stood = { ...t.chest(e) }; // the leap throws it on
       t.lookAt(t.chest(e)); await t.step(2);
       await t.strike(1.1); await t.seconds(1);
-      t.ok(far(body(), e.position) < 4, `the hero is still ${far(body(), e.position).toFixed(1)} m off`);
+      t.ok(far(body(), stood) < 3, `the hero is still ${far(body(), stood).toFixed(1)} m from where it stood`);
       t.ok(lost(e) > 10, `it took ${lost(e).toFixed(0)}`);
     },
   },
@@ -502,13 +503,17 @@ export const powers = [
     id: 'powers-heart-prism', proves: ['powers-heart-prism-spell', 'powers-heart-prism-ring'], from: heart('prism'),
     does: 'the Prism awake: rings touch who is near, and one spell brings two more',
     async play(_p, _s, t) {
-      const e = post(t, { d: 3 }), f = post(t, { d: 14 });
-      await t.wake(); await t.seconds(1.5);
+      await t.wake();
+      const e = post(t, { d: 3 }); // after the wave of the waking, which strikes all near by itself
+      await t.seconds(1.5);
       t.ok(lost(e) > 0, 'the rings touch nobody 3 m off');
+      t.alone();
+      const f = post(t, { d: 8 }); // out of the rings, with nobody in the way
       t.lookAt(t.chest(f)); await t.step(2);
-      const hp = await t.during(() => f.health, () => t.cast('fire'), 1.5);
-      const falls = hp.slice(1).map((v, i) => hp[i] - v).filter((v) => v > 1);
-      t.ok(falls.length >= 2, `one press hurt it ${falls.length} times`);
+      const blasts = t.met('blast');
+      await t.cast('fire');
+      t.ok(await t.soon(() => t.met('blast') > blasts, 1.2), 'no lightning came with the fire to go up in it');
+      t.ok(await t.soon(() => t.holds(f, 'lifted'), 2.5), 'no star came after them to lift it');
     },
   },
   {
