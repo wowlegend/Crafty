@@ -3,7 +3,8 @@
  * crowd.mjs: a world that leads itself (src/open/) with a crowd in it: how long the server thinks for each tick, what goes out, and
  * whether everybody sees the same. Every player is a whole copy of the game's own friend, walking and fighting.
  *   node scripts/cloud/crowd.mjs --players 16 --seconds 30              all in this process: the server's own work, and nothing else's
- *   node scripts/cloud/crowd.mjs --players 16 --at ws://127.0.0.1:8788  against a server that runs (npx wrangler dev)
+ *   node scripts/cloud/crowd.mjs --players 16 --at ws://127.0.0.1:8788  against a server that runs (npx wrangler dev --var OPEN_WORLDS:yes --var CROWD:yes)
+ * With --check it fails unless everybody sees everybody and all hold the same cells (cloudflare.yml).
  */
 import { bundleGame } from './bundle.mjs';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -53,7 +54,7 @@ for (let i = 0; i < N; i++) {
     const [a, b] = pair();
     link = g.makeLink(b);
     const theirs = host.makeLink(a);
-    theirs.onMessage = (hello) => { theirs.onMessage = null; const no = world.join(theirs, hello, { key: `crowd-${i}`, card: { name: [i % 20, (i * 7) % 20], colour: i % 8 } }); if (no) theirs.send({ t: 'no', why: no }); };
+    theirs.onMessage = (hello) => { theirs.onMessage = null; const no = world.refuses(hello, {}); if (no) theirs.send({ t: 'no', why: no }); else world.join(theirs, { key: `crowd-${i}`, card: hello.card }); };
   }
   link.every = 100;
   const p = await g.enter(link, { name: [i % 20, (i * 7) % 20], colour: i % 8 }, `crowd-${String(i).padStart(12, '0')}`);
@@ -91,4 +92,6 @@ const seen = guests.map((p) => p.friends().filter((f) => f.seen).length), blocks
 const off = guests.flatMap((p) => p.friends().map((f) => { const q = guests.find((g) => g.id === f.id); return q && f.seen ? Math.hypot(f.x - q.at.x, f.z - q.at.z) : NaN; })).filter(Number.isFinite).sort((a, b) => a - b);
 console.log(`each sees ${Math.min(...seen)} to ${Math.max(...seen)} others, ${off[Math.floor(off.length / 2)]?.toFixed(2)} m from where they are; monsters in sight ${Math.min(...guests.map((p) => p.mobs().length))} to ${Math.max(...guests.map((p) => p.mobs().length))}; cells ${Math.min(...blocks)} to ${Math.max(...blocks)}`);
 console.log(`this process: ${((process.cpuUsage(cpu).user) / 1e6 / s * 100).toFixed(0)} % of a core, ${Math.round(process.memoryUsage().rss / 1e6)} MB`);
+const same = Math.min(...seen) === N - 1 && Math.min(...blocks) === Math.max(...blocks) && (off[Math.floor(off.length / 2)] ?? 9) < 3;
+if (process.argv.includes('--check') && !same) { console.error('the world is not the same for everybody'); process.exit(1); }
 process.exit(0);

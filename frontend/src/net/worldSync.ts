@@ -5,7 +5,6 @@
 // end the same on every screen. The game's own verbs know nothing of this: it watches the store for what they wrote.
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from '../world/blockIds.js';
-import { recordPlaced } from '../world/blockRecord.js';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
 import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
@@ -142,10 +141,10 @@ export function createWorldSync({ host, send, friends, hands }: { host: boolean;
     const s = store.getState();
     const news = cells.filter(([k, v]) => s.worldBlocks.get(k) !== v);
     if (!news.length) return;
-    let next = s.worldBlocks;
-    for (const [k, v] of news) if (v !== null) next = recordPlaced(next, [k], v);
-    // Null is a cell nobody changed: the ground as it was made.
-    if (news.some(([, v]) => v === null)) { next = new Map(next); for (const [k, v] of news) if (v === null) next.delete(k); }
+    // One copy for them all: a copy for each froze a big world for seconds. The last one written is the last in the record
+    // (world/blockRecord.ts), and null is a cell nobody changed: the ground as it was made.
+    const next = new Map(s.worldBlocks);
+    for (const [k, v] of news) { next.delete(k); if (v !== null) next.set(k, v); }
     applying = true;
     s.setWorldBlocks(next);
     applying = false;

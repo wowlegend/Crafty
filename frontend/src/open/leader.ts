@@ -67,7 +67,7 @@ export function openWorld(kept: Kept | null, seed: number) {
   land.heard([...S().worldBlocks].map(([k, v]) => { const [x, y, z] = k.split('_').map(Number); return [x, y, z, v]; }));
   leadWithNoBody();
   const wild = runWild(land);
-  startSiegeDirector();
+  const stopSiege = startSiegeDirector();
   onAct('night.relight', (_, by) => { if (Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < 12 && relightHearth(store)) net.tell?.(RELIT_NOTICE, 'success'); });
 
   const play = createPlay({
@@ -89,11 +89,15 @@ export function openWorld(kept: Kept | null, seed: number) {
     agents: () => [...here.values()].filter((h) => h.agent).length,
     monsters: wild.alive,
     size: () => S().worldBlocks.size,
-    /** Let somebody in who has said hello over `link`; why not, when not. */
-    join(link: Link, hello: unknown, who: Comer): 'version' | 'full' | null {
-      if (!isObject(hello) || hello.v !== SPEAKS || hello.g !== this.mark()) return 'version';
+    /** Why whoever says `hello` may not come in, or null. `key` is theirs when they were here before. */
+    refuses(hello: unknown, { key, agent }: { key?: string; agent?: boolean }): 'version' | 'full' | null {
+      if (!isObject(hello) || hello.v !== SPEAKS || hello.g !== this.mark() || !isObject(hello.card)) return 'version';
+      const others = [...here.values()].filter((h) => h.key !== key);
+      return others.length >= SEATS || (agent && others.filter((h) => h.agent).length >= AGENT_SEATS) ? 'full' : null;
+    },
+    /** Let somebody in who was not refused. */
+    join(link: Link, who: Comer) {
       for (const [id, h] of here) if (h.key === who.key) { h.link.close(); here.delete(id); } // back, by another door
-      if (here.size >= SEATS || (who.agent && this.agents() >= AGENT_SEATS)) return 'full';
       const card: Card = { name: cleanName(who.card.name), colour: isInt(who.card.colour) && COLOURS[who.card.colour] ? who.card.colour : 0 };
       const a = Math.random() * Math.PI * 2, to = who.at ?? { x: Math.cos(a) * 7, y: HEARTH_Y + 2, z: Math.sin(a) * 7 };
       const f = play.let(narrowed(link), card, (w) => {
@@ -102,7 +106,6 @@ export function openWorld(kept: Kept | null, seed: number) {
       here.set(f.id, { ...who, f, link });
       const leave = link.onClose;
       link.onClose = () => { here.delete(f.id); leave?.(); };
-      return null;
     },
     tick() {
       const now = performance.now(), dt = Math.min(0.25, (now - at) / 1000);
@@ -116,16 +119,17 @@ export function openWorld(kept: Kept | null, seed: number) {
     places: () => [...here.values()].filter((h) => h.f.seen).map((h) => ({ key: h.key, x: h.f.x, y: h.f.y, z: h.f.z })),
     /** The cells and chests changed since the last call, and the rest that is one of a kind. */
     changes() {
-      const { chests, gameTime, nightCount, hearthFlame, worldBlocks } = S(), moved = chests !== chestsSaid;
-      chestsSaid = chests;
+      const { chests, gameTime, nightCount, hearthFlame, worldBlocks } = S(), was = chestsSaid;
       return {
         cells: rules.changed().map((k): Placed => [k, worldBlocks.get(k) ?? null, rules.whose(k)]),
-        chests: moved ? [...chests].map(([k, c]): Kept['chests'][number] => [k, c, rules.whoseChest(k)]) : null,
+        chests: chests === was ? [] : [...new Set([...was.keys(), ...chests.keys()])].filter((k) => was.get(k) !== chests.get(k)).map((k): [string, Chest | null, string] => [k, chests.get(k) ?? null, rules.whoseChest(k)]),
         state: { gameTime, nightCount, hearthFlame },
       };
     },
-    /** Goodbye to everybody, who go on alone. */
-    close(why: 'spent' | 'update') { for (const h of here.values()) { h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
+    /** What `changes` last answered is kept. */
+    kept() { rules.kept(); chestsSaid = S().chests; },
+    /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
+    stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
     remove(key: string) { for (const h of here.values()) if (h.key === key) { h.link.send({ t: 'bye', r: 'removed' }); setTimeout(h.link.close, 200); } },
   };
 }
