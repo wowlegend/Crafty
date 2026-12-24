@@ -34,27 +34,32 @@ const BIG = { outside: 'outside', up: 'inside', thorns: 'thorns', tortoise: 'tor
 
 const built: Models = {}, fired: Partial<Record<ClayName, Lumps>> = {};
 let pieces = 0, kiln: Worker | null = null, cold = typeof Worker === 'undefined';
+/** What the worker is making now. */
 const asked = new Set<ClayName>();
-/** The shapes of a big one, null while they are being made. */
+/** The shapes of a big one, handed over to be built; null while they are being made. */
 function clayFor(name: ClayName): Lumps | null {
-  if (cold) return fired[name] ??= CLAY[name]() as Lumps;
+  const made = fired[name];
+  if (made) { delete fired[name]; return made; }
+  if (cold) return CLAY[name]() as Lumps;
   if (!asked.has(name)) {
     asked.add(name);
     if (!kiln) {
       kiln = new ClayWorker();
       kiln.onmessage = ({ data }: MessageEvent<{ name: ClayName; lumps: Lumps }>) => {
         fired[data.name] = data.lumps;
-        if (Object.keys(fired).length === Object.keys(BIG).length) { kiln?.terminate(); kiln = null; }
+        asked.delete(data.name);
+        if (!asked.size) coolDown(); // it holds 60 MB, and most players never come near enough to ask for more
       };
       // With no worker to be had, the page makes them.
-      kiln.onerror = () => { cold = true; };
+      kiln.onerror = () => { cold = true; coolDown(); };
     }
     kiln.postMessage(name);
   }
-  return fired[name] ?? null;
+  return null;
 }
+function coolDown() { kiln?.terminate(); kiln = null; asked.clear(); }
 export const models = (): Models => built;
-/** How many of them there are yet: a scene that has stood fewer has some to stand. */
+/** How many have been built so far, those given back too: a scene that has stood fewer has some to stand. */
 export const builtSoFar = () => pieces;
 /** Build the next piece there is not yet, up to `last` in the order above. False when there is none, or it is still in the
  *  worker's hands. */
