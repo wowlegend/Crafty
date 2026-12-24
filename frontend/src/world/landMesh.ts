@@ -12,9 +12,9 @@ import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { packMesh } from './chunkPayload.ts';
 
 const MAX_RANGES = 512;
-/** Whether the models that stand over blocks are here (missions/rift/scene.tsx). Until then the blocks are drawn near by, for a
- *  game that was saved standing on them, and from afar there is nothing: bare steps of stone in the sky were the first thing a new player saw. */
-export const clothes = { on: false };
+/** Whether the models that stand over blocks are here (missions/rift/scene.tsx). Until then the blocks are drawn for an eye `from` this height up, for a
+ *  game that was saved standing on them, and from below there is nothing: bare steps of stone in the sky were the first thing a new player saw. */
+export const clothes = { on: false, from: 90 };
 /** Rings of chunks round the camera whose caves are drawn from outside: past them, 48 m off, a cave mouth is small. */
 const CAVE_RINGS = 3;
 const LAYOUT = [['position', 3, 'positions'], ['normal', 3, 'normals'], ['uv', 2, 'uvs'], ['color', 3, 'colors'], ['aAO', 1, 'ao']] as const;
@@ -212,7 +212,7 @@ export class LandMesh extends Batch {
     let n = 0;
     for (const c of seen) {
       const close = !sun && (this.under || Math.max(Math.abs(c.cx - this.eyeCx), Math.abs(c.cz - this.eyeCz)) <= CAVE_RINGS);
-      const count = close ? (clothes.on ? c.drawn : c.count) : c.surface;
+      const count = close ? (clothes.on || _eye.y < clothes.from ? c.drawn : c.count) : c.surface;
       if (!count || n === MAX_RANGES) continue;
       this._multiDrawStarts[n] = this._mergedDrawStarts[n] = c.index * bytes;
       this._multiDrawCounts[n] = this._mergedDrawCounts[n] = count;

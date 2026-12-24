@@ -10,7 +10,7 @@ function chunk(n, surface = n) {
   for (let q = 0; q < n; q++) indices.set([0, 1, 2, 0, 2, 3].map((k) => q * 4 + k), q * 6);
   return {
     positions, normals: new Float32Array(v * 3), uvs: new Float32Array(v * 2), colors: new Float32Array(v * 3).fill(n), ao: new Float32Array(v).fill(3),
-    indices, surfaceIndexCount: surface * 6, sphere: [8, 50, 8, 14],
+    indices, surfaceIndexCount: surface * 6, drawnIndexCount: indices.length, sphere: [8, 50, 8, 14],
   };
 }
 const eye = (x, y, z, tx, ty, tz) => {
@@ -79,11 +79,11 @@ describe('the land as one object', () => {
     expect(counts().sort()).toEqual([2, 3]);
   });
 
-  it('draws blocks a model stands over only near by, and only until the model is here', () => {
+  it('draws blocks a model stands over only for an eye up there with them, and only until the model is here', () => {
     const land = new LandMesh(new THREE.MeshBasicMaterial(), 5000, 5000);
     land.setChunk(0, 0, { ...chunk(10, 4), drawnIndexCount: 6 * 6 });
-    const counts = (cz) => { land.look(0, cz, false); land._updateDrawParameters(eye(8, 60, 40, 8, 50, -40)); return drawn(land).map(([, count]) => count / 6); };
-    expect([counts(0), counts(9)]).toEqual([[10], [4]]);
+    const counts = (cz, y = 100) => { land.look(0, cz, false); land._updateDrawParameters(eye(8, y, 40, 8, 50, -40)); return drawn(land).map(([, count]) => count / 6); };
+    expect([counts(0), counts(0, 60), counts(9)]).toEqual([[10], [6], [4]]);
     clothes.on = true;
     try { expect(counts(0)).toEqual([6]); } finally { clothes.on = false; }
   });
