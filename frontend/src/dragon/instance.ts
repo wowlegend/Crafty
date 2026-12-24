@@ -1,5 +1,4 @@
-// The Shadow Dragon's loaded model as a drawable instance (dragon/Body.tsx): its loops (idle, walk, glide, flap, hover),
-// and its held clips (a tell, a strike, the flinch, the stagger, the death) laid over them at the fight's own time.
+// instance.ts: the dragon's model as a drawable instance: its loops, and its held clips laid over them at the fight's own time.
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeLayers, stepLayers, type Layers } from '../render/clipLayers.ts';
 import type { DragonPose } from './pose.ts';

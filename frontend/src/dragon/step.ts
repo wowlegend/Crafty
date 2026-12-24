@@ -1,6 +1,6 @@
-// step.ts: one step of the Shadow Dragon with nothing drawn: its body flown, its record kept, its machine asked what it does next, and
-// what the leader's dragon does to the world. The component (dragon/Dragon.tsx) steps it each frame and draws what came of it; while the
-// leader's page is out of sight with friends in the fight, no frame is drawn and it is stepped all the same (net/heartbeat.ts).
+// step.ts: one step of the Shadow Dragon with nothing drawn: its body flown, its record kept, its machine asked what it does next, and what
+// the leader's dragon does to the world. Dragon.tsx draws what came of it. With the leader's page out of sight and friends in the fight it
+// is stepped all the same (net/heartbeat.ts).
 import * as THREE from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import { followDragon } from '../net/dragonFeed.ts';

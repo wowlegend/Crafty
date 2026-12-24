@@ -3,37 +3,7 @@ import { worldTimeScale, stackHitstop, hitstopForHit, HITSTOP_BURST_CAP_MS } fro
 import { HITSTOP } from '../../src/game/trauma.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
-/**
- * THE WORLD FREEZES ON A HEAVY HIT, NOT ONLY THE PLAYER (EXTERNAL-BASELINE #3; plan Task 2).
- *
- * `hitstopUntil` had one reader — the player's movement — so the mob you hit, and everything else, kept
- * moving through the freeze. Now there is one writer (the store's `triggerHitstop`, which caps a burst) and
- * the world's frame-rate consumers read one scale (`worldTimeScale`) — since R2.6 through ONE function,
- * `game/worldClock.worldDelta`, which a lint rule (oxlint.config.ts) requires of every delta-taking useFrame.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
- *   M1 hitstop.js: the scale is always 1                                     -> scale RED
- *   M2 hitstop.js: plausible-wrong — the cap ignored on stacking             -> burst-cap RED
- *   M3 hitstop.js: a new burst keeps the old start                           -> new-burst RED
- *   M4 hitstop.js: plausible-wrong — `<=` at the boundary (stuck for a frame) -> boundary RED
- *   M5 hitstop.js: plausible-wrong — a single beat cut to the cap            -> long-beat RED
- *   M6 hitstop.js: plausible-wrong — a hit may SHORTEN the freeze in force   -> long-beat RED
- *   M7 MobModel: the damp ignores the scale                                  -> wiring RED (structural)
- *   M8 AIWorkerSystem: knockback drained on a frozen frame (the lost shove)  -> hold RED (structural)
- *   M9 AIWorkerSystem: the AI clock ignores the scale                        -> hold RED (structural)
- *   M10 CombatSystem: writes hitstopUntil directly again                     -> one-writer RED
- *   M11 store: triggerHitstop writes now + ms, skipping the stacking rule    -> store-cap RED
- *   (R2.6 re-pointed the structural checks at the worldDelta shape; re-proven there:)
- *   M12 AIWorkerSystem: the drain guard dropped (`if (true)`)               -> hold RED (structural)
- *   M13 a second, private reader of worldTimeScale in a world consumer       -> one-definition RED
- *   M14 Dragon: the frozen early-return deleted (it attacks through the freeze — R4.1) -> boss RED
- *   M15 plausible-wrong: the frozen return moved BELOW the attack timers                  -> boss RED
- *
- * BLIND SPOT (the integration seam): MobModel / AIWorkerSystem / the player are R3F frame loops, not
- * rendered here, so their use of the scale is asserted structurally — the weak kind — and nothing here
- * proves a frozen frame actually happens in the running game, or that the held shove lands afterwards.
- * Whether a 90 ms world freeze FEELS right is a person-playing question.
- */
+// A heavy hit freezes the world and not only the player: the store's triggerHitstop writes it, and everything that moves reads worldDelta.
 describe('worldTimeScale', () => {
   it('is 0 inside the freeze and exactly 1 from the instant it ends', () => {
     expect(worldTimeScale(100, 150)).toBe(0);
@@ -58,9 +28,8 @@ describe('stackHitstop — a burst extends the freeze, but never past the cap', 
   });
 
   it('ONE deliberate long freeze is honoured, and a later hit never SHORTENS a freeze', () => {
-    // The boss entrance holds 220 ms on purpose ("a held breath", dragon/entrance.ts) — longer than the
-    // burst cap. The cap bounds STACKING, not a single authored beat. And a light hit landing inside that
-    // held breath must not cut it to start + cap: extending is the only direction a hit may move `until`.
+    // The dragon's arrival holds 220 ms on purpose. The cap bounds blows that stack, not one long beat, and a light hit inside it does not cut
+    // it short.
     const s = stackHitstop({ until: 0, start: 0 }, 1000, 220);
     expect(s).toEqual({ until: 1220, start: 1000 });
     expect(stackHitstop(s, 1100, 45)).toEqual({ until: 1220, start: 1000 });
@@ -76,8 +45,7 @@ describe('the store is the ONE writer, and it caps', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('triggerHitstop stacks and caps like the pure rule, on the clock it reads', () => {
-    // The clock is PINNED: two hits in the same instant can never exceed the cap, so an unpinned version of
-    // this test passed a store that ignored the stacking rule entirely.
+    // The clock is pinned: two hits in the same instant can never exceed the cap.
     const clock = vi.spyOn(performance, 'now');
     clock.mockReturnValue(1000);
     useGameStore.getState().triggerHitstop(160);
@@ -88,9 +56,6 @@ describe('the store is the ONE writer, and it caps', () => {
 
 });
 
-// Review follow-up 2026-09-22: a hit on the BOSS — the biggest enemy in the game — froze nothing at all. The
-// boss is not in the ECS, so melee and spells reach it through damageBoss and never touched damageMob's
-// hitstop. The weight rule is now ONE function, read by the mob path and both boss paths.
 describe('every hit the player lands has weight — the boss too', () => {
   it('hitstopForHit tiers by the damage dealt and scales by the juice dial', () => {
     expect(hitstopForHit(45)).toBe(HITSTOP.crit);

@@ -1,5 +1,4 @@
-// The Shadow Dragon's terrain smash: the ground blocks inside a sphere broken, up to a count, in the worker and in the
-// store's record.
+// smash.ts: the ground blocks inside a sphere broken, up to a count, in the worker and in the store's record.
 import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';

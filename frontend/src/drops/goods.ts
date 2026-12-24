@@ -58,6 +58,7 @@ export class Goods {
       const mesh = new THREE.InstancedMesh(shape, this.material, ROOM);
       mesh.name = `drop-${slug}`;
       mesh.frustumCulled = false;
+      // It casts none: one that did had the sun's whole shadow map drawn again for as long as anything lay there.
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       this.group.add(mesh);

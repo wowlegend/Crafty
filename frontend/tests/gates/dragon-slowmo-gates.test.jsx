@@ -17,17 +17,7 @@ import { bossCombat } from '../../src/game/bossCombat.js';
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
 
-/**
- * THE SLOW-MOTION KILLING BLOW (Shadow Dragon plan, Unit 6), through the real world clock, the real store and the real
- * boss hook: the kill holds the world for the boss hitstop, then runs it at 0.15x rising to 1x over 600 ms; the world
- * clock never runs backwards across it and loses exactly the freeze plus the ramp; no hitstop cuts the ramp short; the
- * slain dragon stays mounted, dying, through it; and a second kill within 10 s, or the juice dial at 0, takes none.
- *
- * Mutation-Proof: see the commit trailer.
- *
- * BLIND SPOT: the collapse pose itself (dragon/Dragon.tsx, game/slowMo.js dragonFalls) is drawn only in a browser;
- * its numbers are slowMo.test.js's.
- */
+/** The kill holds the world for its hitstop, then runs it at 0.15x rising to 1x over 600 ms, through the real world clock, store and hook. */
 const lair = blightHeartSite();
 const atLair = { x: lair.x, y: 40, z: lair.z };
 const poll = () => act(() => { vi.advanceTimersByTime(1600); });

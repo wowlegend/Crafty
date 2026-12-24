@@ -1,8 +1,6 @@
-// What the Shadow Dragon's authored body (render/models/boss-dragon.glb, dragon/Body.tsx) shows each frame, read
-// from the fight's own record (game/bossCombat.ts, game/dragonMoves.ts) and where the body moved: a loop on the clock
-// (idle, walk, glide, flap, hover) and, over it on the bones it keys, a held clip scrubbed from the fight's timers. The
-// record is read, never written; what it does not keep (that a windup ran out rather than being dodged, that a hit
-// landed, how fast the body moves) this module remembers in its own `mem`. Pure: no three, no React.
+// pose.ts: what the dragon's body (Body.tsx) shows each frame, read from the fight's record and where it moved: a loop on the clock and,
+// over it on the bones it keys, a held clip scrubbed from the fight's timers. What the record does not keep (that a windup ran out rather
+// than being dodged, that a hit landed, how fast it moves) is remembered in `mem`. Pure.
 import type { BossCombat } from '../game/bossCombat.ts';
 import { tellMs, type DragonMove } from '../game/dragonMoves.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
