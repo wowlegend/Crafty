@@ -161,7 +161,7 @@ export const AIWorkerSystem = () => {
         // Apply updates
         const entityMap = new Map<number, Mob>();
         for (const entity of mobsQuery.entities) {
-          if (entity.health <= 0 || entity.remote) continue;
+          if (entity.health <= 0 || entity.remote || entity.missionSleeps) continue; // it lay down while the mind was at work
           entityMap.set(entity.id, entity);
         }
 
@@ -266,7 +266,7 @@ export const AIWorkerSystem = () => {
     const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW }, tickDelta));
     _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
-    const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote).map((e) => {
+    const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps).map((e) => {
       const { x, y, z } = e.position;
       // One held or thrown (powers/bodies.ts) does nothing at all.
       const slow = e.gripped ? 0 : spellSlowFactor(e, now);
