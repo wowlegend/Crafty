@@ -1,6 +1,6 @@
 // The pictures of the powers page: thirty-five runes (family-place), the Hearts and the five families' marks. Drawn as the game's
 // other icons are (ui/primitives/glyphs.ts says how), and kept out of the boot: only the powers page loads them.
-import type { Glyph } from '../primitives/glyphs.ts';
+import type { Glyph } from '../ui/primitives/glyphs.ts';
 
 export const RUNE_GLYPHS = {
  'steel-blow': [['m9.5 6.6c.8-.7 1.7-1.3 2.8-1.8 6.2-2.7 13.5.1 16.2 6.3l-6.4 2.8c-2.2-5-7.4-7.9-12.6-7.3',2],['m28.5 11.1c2.8 6.2 0 13.4-6.2 16.2-1 .5-2.1.8-3.2.9 3.9-3.5 5.3-9.2 3-14.3',1],['m4.4 15.8 10.1-5.2 1 2.3m-13.1 8.4 16.1-7.5 1.3 2.8m-10.1 8.8 8.7-5.9 1.1 2.3',2]],

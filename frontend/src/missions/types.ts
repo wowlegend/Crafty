@@ -119,7 +119,8 @@ export interface MissionRun {
   /** They rise there now. `riseAt` only answers: a save asks it too, of one who still lies there. */
   rose?(fell: Point): void;
   /** The blow that would fell the player: true when the mission takes the fall instead, and answers for their health. */
-  catches?(): boolean;
+  /** `key` is whose blow it was (game/mobDamage.ts). */
+  catches?(key: string): boolean;
   mark?(): CompassMark | null;
   killed?(mob: Mob): void;
   /** The sunstone's flash went off (missions/sunstone.ts): wake what it falls on. */

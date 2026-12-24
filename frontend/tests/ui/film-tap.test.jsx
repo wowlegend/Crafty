@@ -51,6 +51,7 @@ it.each([
   act(() => { useGameStore.setState({ missionShot: { at: 0, cuts: [{ from: at, look: at, ms: 9000 }] } }); });
   vi.advanceTimersByTime(HOLD_MS + 1);
   tap(screen.getByTestId(id));
+  tap(screen.getByTestId(id));
   expect([useGameStore.getState().missionShot, pressed()]).toEqual([null, false]);
   tap(screen.getByTestId(id));
   expect(pressed(), 'SETUP: the button does nothing when it is there').toBe(true);

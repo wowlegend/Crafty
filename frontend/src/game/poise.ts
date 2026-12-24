@@ -13,6 +13,9 @@ const STEADY_AFTER_MS = 2600;
 const FIRM_MS = 2600;
 const FIRM = 0.45;
 
+/** A lord of the dark's (night/lords), whatever body it wears: it reels, and seldom. */
+const LORDLY = 250;
+
 /** The light blow of someone on their first day: what the numbers above are counted in. */
 const LIGHT = 25;
 
@@ -22,8 +25,8 @@ const COMMITTED = 0.4;
 const HEAVY = 62;
 
 /** What breaks `e`, in the damage of a first day's blows: its kind's own, half its health for a kind with none, more for a captain. */
-export function poiseOf(e: Pick<Mob, 'type' | 'elite'> & { maxHealth?: number }) {
-  return (POISE[e.type] ?? (MOB_TYPES[e.type]?.health ?? e.maxHealth ?? 60) * 0.5) * (e.elite ? 1.8 : 1);
+export function poiseOf(e: Pick<Mob, 'type' | 'elite'> & { maxHealth?: number; missionLord?: unknown }) {
+  return (e.missionLord ? LORDLY : POISE[e.type] ?? (MOB_TYPES[e.type]?.health ?? e.maxHealth ?? 60) * 0.5) * (e.elite ? 1.8 : 1);
 }
 
 /**

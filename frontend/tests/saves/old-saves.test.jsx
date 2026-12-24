@@ -140,6 +140,7 @@ const DAYS_LATER = {
   pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'], landKept: true,
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
   cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6, flasks: 1, fellTo: { dragon: 2 },
+  lords: { coming: { night: 7, type: 'pyrehorn', name: [8, 3], natures: ['veiled', 'stone'], saw: null, beat: 1, how: 'fell' }, marks: [{ name: [1, 5], natures: ['twice'], night: 4, beat: 0 }], tally: { blade: 12 } },
 };
 /** What the visit itself moved on, the world it stands in, and the two maxima a load works out again. */
 const PLAYED = ['_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState', 'worldSeed', 'maxHealth', 'maxMana'];

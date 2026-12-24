@@ -169,6 +169,8 @@ const EN = {
     // The death overlay (ui/hud/Over.jsx) and the quest log.
     'ui.respawn': 'Respawn',
     'overlay.deathLine': 'The fire still needs its keeper.',
+    'notice.formEnding': 'The change is wearing off',
+    'overlay.fellBy': 'Struck down by {who}',
     'overlay.fellGreat': 'Now you know how it strikes. You lost nothing, and your flasks are full.', 'overlay.fellAgain': 'It is tiring of you: it hits softer now. Your flasks are full.',
     // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
     'ending.unloaded': 'You beat Crafty! The frontier is yours, and everything in it stays. Keep exploring.',
@@ -370,7 +372,7 @@ const EN = {
     'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Press {key}',
     'deny.noFlask': 'Your flasks are empty. Any lit fire fills them', 'deny.notHurt': 'You are not hurt. Save it',
     'flask.filled': 'The fire fills your flasks', 'flask.low': 'You are hurt: {how} drinks a flask',
-    'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody to talk to here, and nothing to open',
+    'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody to talk to here, and nothing to open', 'deny.planted': 'Your feet are planted. Raise your guard instead!',
     'deny.talkLater': 'Not yet! First do what the line at the top says', 'deny.fireLater': 'Not in a fight! Get clear of it, then light the Hearth',
     'deny.block': 'block', 'deny.noBlock': 'No {item} left', 'deny.noBlockForge': 'No {item} left. Mara\'s Forge makes more.',
     'deny.inTheWay': 'No room: you\'re standing there',

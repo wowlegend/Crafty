@@ -50,7 +50,7 @@ describe('what a level gives', () => {
       b = offered(b, 60, r);
       if (!b.offer) break;
       expect(new Set(b.offer).size).toBe(b.offer.length);
-      for (const o of b.offer) expect(b.owned[o] ?? 0).toBeLessThan(TIERS);
+      for (const o of b.offer) expect((b.owned as Record<string, number>)[o] ?? 0).toBeLessThan(TIERS);
       b = choose(b, b.offer[i % b.offer.length], 60);
     }
   });

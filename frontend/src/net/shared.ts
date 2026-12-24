@@ -11,7 +11,7 @@
 import type { GameState } from '../store/gameState.ts';
 
 export const SHARED_STATE = Object.freeze([
-  'hearthLit', 'hearthFlame', 'siege', 'shrineHold', 'dawnRush', 'nightCount',
+  'hearthLit', 'hearthFlame', 'siege', 'shrineHold', 'dawnRush', 'nightCount', 'lords',
   'reachedShrines', 'litShrines', 'gameWon', 'missions', 'ship', 'helm',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled', 'dragonDying',
   'duel', 'giantFight', 'riftToCome', 'nightsHeld',

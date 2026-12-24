@@ -22,7 +22,10 @@ import { me, players } from '../net/players.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { bladeHolds, bladeLit, BORN } from './caster.ts';
 import { CAST, TINTS, type Cast, type Element, type Tint } from './elements.ts';
-import { holes, idols, mantle, orbs, pillars, shades, shade, type Shade } from './fields.ts';
+import { holes, idols, mantle, orbs, pillars, shades, shade, twisters, type Shade } from './fields.ts';
+import { BONDS, type Bond } from './bonds.ts';
+import { coat } from './bondDeeds.ts';
+import { build } from './build.ts';
 import { great } from './runes/steel.ts';
 import { NOTE, VOICES } from './notes.ts';
 import { hand, held, spikes } from './spells.ts';
@@ -34,7 +37,7 @@ export type Note = readonly number[];
 export interface Told { o: Triple; a: Note[] }
 
 const PICTURES = ['bolt', 'ring', 'flash', 'burst', 'steam', 'shards', 'splash', 'implode', 'arrive', 'depart', 'crescent', 'spike', 'grow', 'motes'] as const satisfies readonly Picture['kind'][];
-const FLIGHTS = ['ball', 'spear', 'star', 'crescent', 'rock', 'seed', 'beast'] as const satisfies readonly Flight['kind'][];
+const FLIGHTS = ['ball', 'spear', 'star', 'crescent', 'rock', 'seed', 'beast', 'wheel'] as const satisfies readonly Flight['kind'][];
 const ACTS = ['stand', 'strike', 'cast', 'leap'] as const satisfies readonly Shade['act'][];
 const SKIES = ['burning', 'frozen', 'conductive', 'resonant'] as const satisfies readonly CataclysmKind[];
 const ARMS = ['burst', 'nova', 'quake', 'whirl', 'flash', 'gust', 'thrust'] as const satisfies readonly PictureKind[];
@@ -55,6 +58,9 @@ export interface Worn {
   great: { el: Tint; at: number; side: 1 | -1; dir: THREE.Vector3; reach: number; over: number } | null;
   /** What the blade in their hand is alight with, how brightly, and since when. */
   lit: { el: Cast; glow: number; since: number } | null;
+  /** The bonds awake in them, and the element they have caught (bondDeeds.ts coat). */
+  bonds: readonly Bond[];
+  coat: Cast | null;
 }
 export const theirs = new Map<PlayerId, Worn>();
 
@@ -74,7 +80,7 @@ export function bearer(id: PlayerId): typeof _at | null {
 
 // ---- told
 
-const said = { held: '', worn: '', great: 0, lit: 0, blades: 0 };
+const said = { held: '', worn: '', great: 0, lit: 0, blades: 0, bonds: '0' };
 const ten = (v: number) => Math.round(v * 10), hundred = (v: number) => Math.round(v * 100);
 const tint = (el: Tint) => TINTS.indexOf(el);
 
@@ -99,6 +105,7 @@ export function tells(): Told | null {
   each(spikes, (s) => [90, [NOTE.spike, ...p(s), hundred(s.yaw), ten(s.h), ten((s.until - now) / 1000)]]);
   each(pillars, (s) => [90, [NOTE.pillar, tint(s.el), ...p(s), ten((s.until - now) / 1000), s.n]]);
   each(holes, (h) => [90, [NOTE.hole, ...p(h), ten(h.r), ten((h.until - now) / 1000), h.end ? 1 : 0]]);
+  each(twisters, (w) => [90, [NOTE.twister, CAST.indexOf(w.el), ...p(w), ten((w.until - now) / 1000)]]);
   each(idols, (d) => [90, [NOTE.idol, tint(d.el), ...p(d), ten((d.until - now) / 1000), d.n]]);
   each(shades, (s) => [60, [NOTE.shade, ACTS.indexOf(s.act), tint(s.el), ...p(s), hundred(s.yaw), hundred((s.until - now) / 1000)]]);
   each(sky, (c) => [90, [NOTE.sky, SKIES.indexOf(c.kind), ...p(c)]]);
@@ -125,6 +132,8 @@ export function tells(): Told | null {
   if (alight * 2 + born !== said.lit) { said.lit = alight * 2 + born; out.push([99, [NOTE.lit, alight, born]]); }
   const { n: turning, wide } = circling.own, blades = wide ? -turning : turning;
   if (blades !== said.blades) { said.blades = blades; out.push([99, [NOTE.blades, turning, wide ? 1 : 0]]); }
+  const mask = build.bonds.reduce((m, b) => m | (1 << BONDS.indexOf(b)), 0), caught = coat.el ? CAST.indexOf(coat.el) + 1 : 0, sworn = caught ? `${mask},${caught}` : `${mask}`;
+  if (sworn !== said.bonds) { said.bonds = sworn; out.push([99, [NOTE.bonds, mask, caught]]); }
   if (great.el && great.at !== said.great) { said.great = great.at; out.push([99, [NOTE.great, tint(great.el), great.side, hundred(great.dir.x), hundred(great.dir.y), hundred(great.dir.z), ten(great.reach), ten(great.over)]]); }
 
   ROOM.left = Math.min(AT_ONCE, ROOM.left + Math.max(0, now - ROOM.at) / 1000 * PER_S);
@@ -147,9 +156,9 @@ function asideOf(a: Note, p: (at: Point) => number[]): [number, number[]] {
 }
 /** Everything that stands and is worn is told again, for a friend who has just come. */
 export function tellAgain() {
-  for (const list of [spikes, pillars, holes, idols] as Mirrored[][]) for (const it of list) it.told = false;
+  for (const list of [spikes, pillars, holes, idols, twisters] as Mirrored[][]) for (const it of list) it.told = false;
   for (const f of patches) delete f.toldTill;
-  said.held = said.worn = '';
+  said.held = said.worn = said.bonds = '';
   said.lit = -1;
   said.blades = NaN;
 }
@@ -222,6 +231,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     case NOTE.hole: standOnce(holes, 4, { ...p(1), r: num(4, 10, 0.5, REACH_M), from: now, until: stands(5), power: 0, end: n[6] ? 1 : 0, seed: Math.random(), ...mark }); return;
     case NOTE.shade: Object.assign(shade({ act: pick(ACTS, n[1]), el: pick(TINTS, n[2]), ...p(3), yaw: num(6, 100, -7, 7), ms: num(7, 0.1, 300, 5000), theirs: id }), mark); return;
     case NOTE.idol: { const el = pick(CAST, n[1]); standOnce(idols, 1, { el, ...p(2), from: now, until: stands(5), next: Infinity, n: num(6, 1, 1, 3), ...mark }); return; }
+    case NOTE.twister: standOnce(twisters, 2, { el: pick(CAST, n[1]), ...p(2), from: now, until: stands(5), next: Infinity, vx: 0, vz: 0, seed: Math.random(), ...mark }); return;
     case NOTE.spike: standOnce(spikes, 26, { ...p(1), yaw: num(4, 100, -7, 7), h: num(5, 10, 0.3, 4), from: now, until: stands(6), seed: Math.random(), ...mark }); return;
     case NOTE.sea: { const at = p(1); freezeSea(at.x, at.z, num(4, 10, 1, REACH_M)); return; }
     case NOTE.sky: callsDown(id, pick(SKIES, n[1]), p(2)); return;
@@ -244,7 +254,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     case NOTE.flash: { const at = p(1), dir = new THREE.Vector3(num(4, 100, -1, 1), num(5, 100, -1, 1), num(6, 100, -1, 1)); if (dir.lengthSq() < 0.5 || !mayFlash(at, FLASH.reach)) return; flashSeen(theirFlash, at, dir.normalize(), now); heard('sunFlash', at, 0.6); return; }
     case NOTE.pounds: pounds(p(2), num(1, 1, 1, 5) as Force); return;
   }
-  if (!theirs.has(id)) theirs.set(id, { held: null, mantle: null, orbs: [], great: null, lit: null });
+  if (!theirs.has(id)) theirs.set(id, { held: null, mantle: null, orbs: [], great: null, lit: null, bonds: [], coat: null });
   // Put on and off again without end it would flicker: what was told too soon after the last waits, and the last word stands.
   const key = `${id} ${n[0]}`, was = worn.get(key);
   if (was && now - was.at < WORN_MS) {
@@ -279,6 +289,7 @@ function wear(id: PlayerId, n: Note, told: number) {
       w.orbs = n.slice(4, 14).map((k, i) => { const was = w.orbs[i], rock = k === STONE, el = rock ? 'void' : pick(CAST, k); return was?.el === el && was.rock === rock ? was : { el, rock, since: now }; });
       return;
     case NOTE.blades: { const many = num(1, 1, 0, 10); if (many) circling.theirs.set(id, { n: many, wide: !!n[2] }); else circling.theirs.delete(id); return; }
+    case NOTE.bonds: w.bonds = BONDS.filter((_, i) => n[1] & (1 << i)); w.coat = n[2] ? pick(CAST, n[2] - 1) : null; return;
     case NOTE.great: if (mayFlash(bearer(id)?.body, num(6, 10, 1, 14))) w.great = { el: pick(TINTS, n[1]), at: now, side: n[2] < 0 ? -1 : 1, dir: new THREE.Vector3(num(3, 100, -1, 1), num(4, 100, -1, 1), num(5, 100, -1, 1)), reach: num(6, 10, 1, 14), over: num(7, 10, -2, 4) };
   }
 }
@@ -290,10 +301,10 @@ export const inHandOf = (w: Worn): Mob | undefined => (w.held?.mob ? mobsQuery.e
 
 /** Friend `id` left, or with none named every friend did: what they stood up goes with them. */
 export function forget(id?: PlayerId) {
-  for (const list of [flights, patches, spikes, pillars, holes, idols, shades, sky, thrown] as Mirrored[][]) {
+  for (const list of [flights, patches, spikes, pillars, holes, idols, twisters, shades, sky, thrown] as Mirrored[][]) {
     for (let i = list.length - 1; i >= 0; i--) if (list[i].theirs !== undefined && (id === undefined || list[i].theirs === id)) list.splice(i, 1);
   }
-  if (id === undefined) { theirs.clear(); circling.theirs.clear(); asides.open = false; asides.list.length = 0; said.held = said.worn = ''; said.lit = said.blades = 0; ROOM.left = AT_ONCE; ROOM.at = Infinity; } else { theirs.delete(id); circling.theirs.delete(id); }
+  if (id === undefined) { theirs.clear(); circling.theirs.clear(); asides.open = false; asides.list.length = 0; said.held = said.worn = ''; said.lit = said.blades = 0; said.bonds = '0'; ROOM.left = AT_ONCE; ROOM.at = Infinity; } else { theirs.delete(id); circling.theirs.delete(id); }
   for (const k of worn.keys()) if (id === undefined || k.startsWith(`${id} `)) worn.delete(k);
 }
 

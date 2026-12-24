@@ -20,7 +20,7 @@ const ITEM_ZH = {
   'Iron Sword': '铁剑', 'Iron Shield': '铁盾', 'Iron Helmet': '铁盔', 'Iron Chestplate': '铁甲', 'Iron Boots': '铁靴',
   'Diamond Sword': '钻石剑', 'Diamond Shield': '钻石盾', 'Diamond Helmet': '钻石盔', 'Diamond Chestplate': '钻石甲', 'Diamond Boots': '钻石靴',
   'Crown of the Dragon King': '龙王之冠', 'Ember Fang': '余烬之牙', Lodestone: '磁石', 'Snare Knot': '缚兽结', 'Prism Shard': '棱光碎片', 'Dragon Scale': '龙鳞',
-  'Storm Anklet': '风暴脚环', 'Last Word': '最后一言', 'Blood Cup': '血之杯', 'Echo Bell': '回响之钟', 'Winter Heart': '寒冬之心', 'Glass Fang': '琉璃之牙', 'Thorn Heart': '荆棘之心', 'Ghost Blades': '幽灵之刃',
+  'Storm Anklet': '风暴脚环', 'Last Word': '最后一言', 'Blood Cup': '血之杯', 'Echo Bell': '回响之钟', 'Winter Heart': '寒冬之心', 'Glass Fang': '琉璃之牙', 'Unburnt Coal': '不焚之炭', 'Mirror Shard': '镜之碎片', 'Stone Face': '石头脸', 'Hollow Seed': '空心种子', 'Dry Gullet': '干渴之喉', 'Borrowed Lamps': '借来的灯', 'Burrow Claw': '掘地之爪', 'Night Lamp': '夜灯', 'Light Fingers': '巧手', 'Second Skin': '第二层皮', 'Thorn Heart': '荆棘之心', 'Ghost Blades': '幽灵之刃',
 };
 const BLOCK_ZH = {
   grass: '草方块', dirt: '泥土', stone: '石头', wood: '橡木', birch_wood: '桦木', leaves: '树叶', glass: '玻璃', water: '水', lava: '熔岩', diamond: '钻石矿', gold: '金矿',

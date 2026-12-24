@@ -12,6 +12,8 @@ import { dropCarry } from './carry.ts';
 import { breakIt, grow, lightUp, mayHold, melt, nearest, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
+import { BOND_DEEDS } from './bondDeeds.ts';
+import { CURSE_DEEDS } from './curseDeeds.ts';
 import { FAMILIES, PLACES, familyOf, placeOf, runeOf, type Family, type Place, type Rune } from './runes.ts';
 import { S, me, shake, type Blow, type Deed } from './runes/kit.ts';
 import type { Quarry } from './spells.ts';
@@ -42,6 +44,8 @@ function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: num
   // The relic's rune answers too; over the same rune worn, it makes that one greater (build.ts wears).
   const r = build.relic;
   if (r && build.worn[placeOf(r[0])] !== familyOf(r[0])) { const f = DEEDS[familyOf(r[0])][placeOf(r[0])][k]; if (f) call(f as NonNullable<Deed[K]>, r[1]); }
+  for (const b of build.bonds) { const f = BOND_DEEDS[b][k]; if (f) call(f as NonNullable<Deed[K]>, 1); }
+  for (const c of build.curses) { const f = CURSE_DEEDS[c]?.[k]; if (f) call(f as NonNullable<Deed[K]>, 1); }
   const h = woken() ? HEARTS_DO[awake.heart!]?.[k] : undefined;
   if (h) call(h as NonNullable<Deed[K]>, 3);
 }
@@ -49,8 +53,10 @@ function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: num
 const answers = (r: Rune) => build.worn[placeOf(r)] === familyOf(r) || build.relic?.[0] === r;
 /** `change` what is worn: a rune taken off ends what it has under way, the Riser's flight or the orbs, for nothing else will. */
 export function dress(change: () => void) {
-  const was = FAMILIES.flatMap((f) => PLACES.map((p) => runeOf(f, p))).filter(answers);
+  const was = FAMILIES.flatMap((f) => PLACES.map((p) => runeOf(f, p))).filter(answers), { bonds, curses } = build;
   change();
+  for (const b of bonds) if (!build.bonds.includes(b)) BOND_DEEDS[b].clear?.();
+  for (const c of curses) if (!build.curses.includes(c)) CURSE_DEEDS[c]?.clear?.();
   for (const r of was) if (!answers(r)) DEEDS[familyOf(r)][placeOf(r)].clear?.();
 }
 
@@ -102,6 +108,7 @@ export function done(landed: boolean, b = now_) {
 /** A quick spell is thrown: true when a rune throws it in its own way. */
 export function thrown(el: Cast): boolean {
   if (woken()) HEARTS_DO[awake.heart!]?.thrown?.(el, 3);
+  for (const b of build.bonds) BOND_DEEDS[b].thrown?.(el, 1);
   const w = worn('spell');
   return !!w?.[0].thrown?.(el, w[1]);
 }
@@ -173,6 +180,7 @@ export function stepMoments(dt: number) {
 }
 export function clearMoments() {
   for (const f of Object.values(DEEDS)) for (const p of PLACES) f[p].clear?.();
+  for (const d of [...Object.values(BOND_DEEDS), ...Object.values(CURSE_DEEDS)]) d.clear?.();
   if (awake.heart) HEARTS_DO[awake.heart]?.clear?.();
   clearFields();
   dropCarry();

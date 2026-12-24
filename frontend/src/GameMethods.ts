@@ -9,7 +9,8 @@ import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
 import type { Scatter } from './scatter/scatter.ts';
 import type { ShipDoor } from './ship/ship.ts';
-import type { Point, SavedSpot, Triple } from './types/place.ts';
+import type { LordDoor } from './night/lords/run.ts';
+import type { Flat, Place, Point, SavedSpot, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
 import type { FelledTree } from './world/landMessages.ts';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
@@ -74,6 +75,8 @@ interface Methods {
   wallBetween(a: Point, b: Point): number | null;
   terrainVerbs: { mine(hit: BuildHit): void; place(hit: BuildHit): void; open(hit: BuildHit): void };
 
+  /** powers/stones/stones.ts: a rune's stone that a press of Talk would take. */
+  stones: { here(): boolean; take(): boolean };
   // powers/PowersRig.tsx: the elements, the runes and the Heart. Missing until its chunk is in, and then a blow is a blow.
   powers: PowersDoor;
   /** The hand's gesture for a spell (player/Player.tsx). */
@@ -98,6 +101,11 @@ interface Methods {
   /** A thing picked up in the Ember Rift, told with the rest of its wave (missions/rift/run.ts). */
   riftLoot(item: ItemName): void;
   hasPower(name: Power): boolean;
+
+  // night/lords/run.ts: whoever ends the night, and what a blow does to it
+  lords: LordDoor;
+  // arms/lordGifts.ts: what a lord's gift leaves of a wound, and whether it keeps its wearer from a fall
+  gifts: { bears(wound: number, source: string, from: Place | null): number; catches(): boolean; parried(from: Flat | null): void };
 
   // ship/ship.ts
   ship: ShipDoor;

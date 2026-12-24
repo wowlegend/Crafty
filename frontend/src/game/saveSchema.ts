@@ -365,7 +365,7 @@ export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
-  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'siege', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
+  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'siege', 'lords', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -505,6 +505,8 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       hearthFlame: state.hearthFlame,
       // How far tonight's siege had come (game/cutSiege.ts).
       siege: keptSiege(state.siege),
+      // The lords of the dark (night/lords/rules.ts Book): who comes tonight, and whose stones stand by the fire. The night's chunk checks it.
+      lords: state.lords ?? undefined,
       // The frontier shrines this world has reached, and those whose reward chest has been opened (drops/useTreasureChests.ts).
       shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
       firstChestOpened: state.firstChestOpened,

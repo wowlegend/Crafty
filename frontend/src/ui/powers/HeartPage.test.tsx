@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { HeartPage, RuneChoice } from './HeartPage.tsx';
 import { newBook } from '../../powers/book.ts';
+import { bonds } from '../../powers/on.ts';
+import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { PowersPanel } from './PowersPanel.tsx';
 import { ELEMENTS, PLACES, type PowersView } from './roster.ts';
@@ -57,6 +59,29 @@ describe('the powers page', () => {
     expect(screen.getByTestId('choice-weave-spell')).toBeTruthy();
     expect(useGameStore.getState().runeBook).toMatchObject({ owed: ['spell', 'any'], offer: ['weave-spell', 'pull-spell', 'wild-spell'] });
     useGameStore.setState({ level: was.level, runeBook: was.runeBook });
+  });
+
+  it('says which bonds are awake and what the nearest wants, changes to the other way in one press, and lays a price down only at the Hearth', () => {
+    const was = useGameStore.getState();
+    bonds.on = true;
+    const owned = { 'steel-blow': 1, 'steel-heavy': 1, 'many-spell': 1, 'many-dodge': 1, 'pull-blow': 1, 'pull-heavy': 1 } as const, worn = { blow: 'steel-blow', heavy: 'steel-heavy', spell: 'many-spell', dodge: 'many-dodge' } as const;
+    useGameStore.setState({ level: 9, runeBook: { ...newBook(), owned, worn, curses: ['ash'], known: ['steel-many'] } });
+    setPlayerPoint({ x: 90, y: 50, z: 0 });
+    const { unmount } = render(<PowersPanel onClose={() => {}} />);
+    expect(screen.getByTestId('bond-row-steel-many').dataset.awake).toBe('true');
+    expect(screen.getByTestId('bond-row-steel-pull').dataset.awake).toBeUndefined();
+    expect(screen.queryByTestId('lay-ash')).toBeNull();
+    fireEvent.click(screen.getByTestId('swap-runes'));
+    expect(useGameStore.getState().runeBook.worn).toMatchObject({ blow: 'pull-blow', heavy: 'pull-heavy' });
+    expect(useGameStore.getState().runeBook.aside!.worn).toEqual(worn);
+    unmount();
+    setPlayerPoint({ x: 2, y: 50, z: 0 });
+    render(<PowersPanel onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('lay-ash'));
+    expect(useGameStore.getState().runeBook).toMatchObject({ curses: [], owed: ['any'] });
+    bonds.on = false;
+    useGameStore.setState({ level: was.level, runeBook: was.runeBook });
+    clearPlayerPoint();
   });
 
   it('every element\'s name is in the page\'s own lines, not only in the creatures\', which come later', () => {

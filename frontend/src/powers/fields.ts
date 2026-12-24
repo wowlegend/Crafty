@@ -10,7 +10,7 @@ import { bossCombat } from '../game/bossCombat.ts';
 import type { Cast, Element, Tint } from './elements.ts';
 import { clearOwn, later, middle, show, stage, stand, type Mirrored } from './stage.ts';
 import { heightOf } from './bodies.ts';
-import { QUICK, playerBody } from './spells.ts';
+import { QUICK, floorAt, playerBody } from './spells.ts';
 import { goesOff, sound } from './weight.ts';
 
 /** `n`: how great the rune that made it is. */
@@ -68,6 +68,40 @@ export function fooled(at: readonly [number, number, number]) {
 export interface Idol extends Point, Mirrored { el: Cast; from: number; until: number; next: number; n: number }
 export const idols: Idol[] = [];
 
+/** A whirlwind of an element, that goes from one body to the next and takes them up. */
+export interface Twister extends Point, Mirrored { el: Cast; from: number; until: number; next: number; vx: number; vz: number; seed: number }
+export const twisters: Twister[] = [];
+export function whirl(el: Cast, at: Point, ms: number) {
+  const now = worldNow();
+  stand(twisters, 2, { x: at.x, y: at.y, z: at.z, el, from: now, until: now + ms, next: now + 250, vx: 0, vz: 0, seed: Math.random() });
+  show('ring', el, at, 520, 3);
+  sound('rune', at, 0.6, 40);
+}
+const TWISTER_MPS = 6.5, TAKEN_MS = 2600;
+/** When one last took each up: it goes on to whoever it has not had. */
+const taken = new WeakMap<Mob, number>();
+/** A friend's walks here as it does there, near enough, and harms nobody. */
+function stepTwisters(dt: number, now: number) {
+  for (let i = twisters.length - 1; i >= 0; i--) {
+    const w = twisters[i], own = w.theirs === undefined;
+    if (now > w.until) { twisters.splice(i, 1); ends(w, () => show('burst', w.el, { ...w, y: w.y + 1 }, 420, 2)); continue; }
+    const near = nearest(w, 16, undefined, 5), to = near.find((e) => now - (taken.get(e) ?? -Infinity) > TAKEN_MS) ?? near[0];
+    const x = to ? to.position.x - w.x : Math.cos(now / 900 + w.seed * 9), z = to ? to.position.z - w.z : Math.sin(now / 700 + w.seed * 9), d = Math.hypot(x, z) || 1, k = 1 - Math.exp(-dt * 3.5), v = to ? Math.min(TWISTER_MPS, 1.5 + d * 2) : 2;
+    w.vx += ((x / d) * v - w.vx) * k; w.vz += ((z / d) * v - w.vz) * k;
+    const nx = w.x + w.vx * dt, nz = w.z + w.vz * dt, g = floorAt(nx, nz, w.y + 0.8);
+    if (g === null || Math.abs(g - w.y) > 1.4) { w.vx *= -0.6; w.vz *= -0.6; } else { w.x = nx; w.z = nz; w.y += (g + 0.03 - w.y) * Math.min(1, dt * 10); }
+    if (!own || now < w.next) continue;
+    w.next = now + 420;
+    for (const e of nearest(w, 2, undefined, 3.5)) {
+      world.hurt(e, world.blow('player') * 0.26, { el: w.el, by: 'player', quiet: true });
+      lightUp(e, w.el, 'player', 0.7);
+      taken.set(e, now);
+      if (!isLoose(e)) hang(e, 900, 'player', false, 2.4);
+    }
+    sound('swing:heavy', w, 0.6, 22);
+  }
+}
+
 /** Everyone within `r` of a place comes nearer, faster the nearer, `dt` world seconds. */
 export function gather(at: Point, r: number, power: number, dt: number) {
   const now = worldNow();
@@ -112,6 +146,7 @@ export function stepFields(dt: number) {
     }
     if (h.theirs === undefined) gather(h, h.r, h.power, dt);
   }
+  if (twisters.length) stepTwisters(dt, now);
   if (me) {
     orbs.forEach((o, i) => {
       Object.assign(o, orbit(me, i, orbs.length, o.since, now));
@@ -148,4 +183,4 @@ export function stepFields(dt: number) {
   }
 }
 export { hang, later };
-export function clearFields() { for (const list of [pillars, holes, shades, idols]) clearOwn(list); orbs.length = 0; mantle.el = null; }
+export function clearFields() { for (const list of [pillars, holes, shades, idols, twisters]) clearOwn(list); orbs.length = 0; mantle.el = null; }

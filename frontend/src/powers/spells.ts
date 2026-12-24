@@ -33,7 +33,7 @@ import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
 import { along, grow, inOpen, lightUp, mayHold, nearDragon, nearest, opens, rings, setsOut, woundDragon, world } from './deeds.ts';
 import { bites, goesOff, pounds, slash, sound, stop } from './weight.ts';
-import { build, woken } from './build.ts';
+import { build, cursed, woken } from './build.ts';
 import { ELEMENT_AT } from './book.ts';
 import { clearOwn, flights, later, lay, middle, patches, show, stage, stand, type Flight, type Mirrored } from './stage.ts';
 
@@ -42,7 +42,15 @@ export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Ob
   fire: { quick: 10, great: 15 }, frost: { quick: 8, great: 18 }, storm: { quick: 12, great: 14 }, void: { quick: 14, great: 10 },
 });
 /** An awakened Heart casts for nothing. */
-const pay = (n: number) => woken() || !!S().useMana?.(n);
+const pay = (n: number) => woken() || (cursed('blood') ? payInBlood(n) : !!S().useMana?.(n));
+/** Blood Price: a spell costs life, a share of it for each mana, and the last of it is not for sale. */
+const LIFE_A_MANA = 0.0032;
+function payInBlood(n: number) {
+  const { playerHealth: hp, maxHealth } = S(), cost = maxHealth * n * LIFE_A_MANA;
+  if (hp <= cost + 1) return false;
+  useGameStore.setState({ playerHealth: Math.max(1, Math.round(hp - cost)) });
+  return true;
+}
 /** Whom a rune's great spell falls on: a monster, or the nearest of the dragon. */
 export interface Quarry { position: Point }
 /** What the runes make of a spell (moments.ts, which builds on this and so hands itself in). */
@@ -381,7 +389,9 @@ function castQuick(el: Cast) {
   if (!pay(COST[el].quick)) { notifyDenied('no-mana'); return false; }
   nextQuick = now + PACE_MS;
   setsOut();
-  if (!hooks.thrown(el)) QUICK[el]();
+  const sends = () => { if (!hooks.thrown(el)) QUICK[el](); };
+  sends();
+  if (cursed('blood')) later(190, sends);
   cast(el);
   return true;
 }
@@ -439,7 +449,7 @@ function letGo(el: Cast) {
   if (el === 'void' && held.own) { throwHeld(eye.dir); return; }
   if (!pay(COST[el].great)) { notifyDenied('no-mana'); return; }
   setsOut();
-  if (!held.own) hooks.sent(el, quarry()); else if (el === 'frost') ridge(); else stormStep();
+  if (!held.own) { const sends = () => hooks.sent(el, quarry()); sends(); if (cursed('blood')) later(420, sends); } else if (el === 'frost') ridge(); else stormStep();
   cast(el);
 }
 
@@ -590,6 +600,15 @@ function meetsMe(f: Flight) {
   return Math.hypot(p.x - f.x, p.y - 0.6 - f.y, p.z - f.z) <= f.r + 0.8;
 }
 
+/** What a bond lets go does not fly straight (bondDeeds.ts steers this player's own): a friend's wheel goes out and comes back, and their hounds go from one to the next. */
+function roams(f: Flight, dt: number, now: number) {
+  if (f.kind === 'wheel') { f.out ??= { x: f.vx, z: f.vz }; const k = Math.cos(Math.min(1, (now - f.born) / 1000) * Math.PI); f.vx = f.out.x * k; f.vz = f.out.z * k; }
+  if (f.kind !== 'beast' || f.life < 2000) return;
+  const a = now * 0.0016 + f.born, to = nearest(f, 14, undefined, 5).find((e) => !f.hit.has(e.id)), v = Math.hypot(f.vx, f.vz) || 1, x = to ? to.position.x - f.x : Math.cos(a), z = to ? to.position.z - f.z : Math.sin(a), d = Math.hypot(x, z) || 1, k = 1 - Math.exp(-dt * 6);
+  if (!to) f.hit.clear();
+  f.vx += ((x / d) * v - f.vx) * k; f.vz += ((z / d) * v - f.vz) * k;
+}
+
 export function stepFlights(dt: number) {
   followFlights(dt);
   stage.hush = stage.theirs = false;
@@ -606,6 +625,7 @@ function followFlights(dt: number) {
     if (f.kind === 'ball' || f.kind === 'seed') f.vy -= 5 * dt;
     if (f.kind === 'rock') f.vy -= 13 * dt;
     if (f.kind === 'beast') { const g = floorAt(f.x + f.vx * 0.06, f.z + f.vz * 0.06, f.y + 1.2); if (g === null || g > f.y + 1.3) { endHeavy(f); flights.splice(i, 1); continue; } f.y += (g + 0.55 - f.y) * Math.min(1, dt * 14); }
+    if (f.theirs !== undefined) roams(f, dt, now);
     if (f.kind === 'star') { const k = Math.exp(-0.9 * dt); f.vx *= k; f.vy *= k; f.vz *= k; }
     const wall = GameMethods.wallBetween?.(f, { x: f.x + f.vx * dt, y: f.y + f.vy * dt, z: f.z + f.vz * dt }) ?? Infinity, one = (Math.hypot(f.vx, f.vy, f.vz) * dt) / n;
     for (let k = 0; k < n && !f.over; k++) {
@@ -630,7 +650,7 @@ function followFlights(dt: number) {
         Object.assign(f, { x, y, z });
         if (f.kind === 'ball') endBall(f);
         else if (f.kind === 'rock' || f.kind === 'seed') endHeavy(f);
-        else if (f.el !== 'frost' || f.kind === 'crescent') { f.over = true; show('burst', f.el, f, 260, 0.9); } else {
+        else if (f.kind === 'crescent' || f.kind === 'wheel' || f.el === 'steel') { f.over = true; show('burst', f.el, f, 260, 0.9); } else {
           f.over = true;
           show('burst', 'frost', f, 380, 1);
           sound('freezeShatter', f, 1.6, 20);
@@ -639,7 +659,7 @@ function followFlights(dt: number) {
         }
         break;
       }
-      for (const e of nearest(f, f.r, undefined, 2.2, f.kind === 'crescent' || f.kind === 'beast' ? wideMeets : canPlayerDamage)) {
+      for (const e of nearest(f, f.r, undefined, 2.2, f.kind === 'crescent' || f.kind === 'beast' || f.kind === 'wheel' ? wideMeets : canPlayerDamage)) {
         if (f.hit.has(e.id) || Math.abs(chest(e).y - f.y) > heightOf(e) * 0.75 + f.r || !opens(f, e)) continue;
         f.hit.add(e.id);
         if (f.kind === 'ball') { endBall(f, e); break; }
@@ -661,7 +681,7 @@ function followFlights(dt: number) {
           show('burst', f.el, chest(e), 260, 1);
           bites(e, 'blunt', f.kind === 'rock' ? 4 : 3);
           if (f.kind === 'rock') { f.vx *= 0.75; f.vz *= 0.75; }
-        } else if (f.kind === 'crescent') {
+        } else if (f.kind === 'crescent' || f.kind === 'wheel') {
           const el = f.el === 'steel' || f.el === 'dust' ? null : f.el;
           world.hurt(e, world.blow(f.by) * f.worth, { el, by: f.by, force: 3, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz }, stagger: 400 });
           bites(e, 'edge', f.r > 2.4 ? 4 : 3);

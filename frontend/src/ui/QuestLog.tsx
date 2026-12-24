@@ -63,6 +63,12 @@ function Path() {
   );
 }
 
+/** Who comes tonight (night/lords/hud.tsx), over the bounties: the road scrolls to where the player is on it. */
+function Tonight() {
+  const Card = useGameStore((s) => s.lordViews?.Tonight);
+  return Card ? <Card /> : null;
+}
+
 function Bounty({ quest: q }: { quest: Quest }) {
   const t = useT();
   const locale = useGameStore((s) => s.locale) || 'en';
@@ -101,6 +107,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }: { quests?: readonl
       <div className="menu-cols quests">
         <div className="quests-told menu-scroll"><Path /></div>
         <div className="menu-col">
+          <Tonight />
           <Heading note={quests.length || null}>{t('quests.bounties')}</Heading>
           <div className="menu-scroll bounties">
             {quests.map((q) => <Bounty key={q.id} quest={q} />)}

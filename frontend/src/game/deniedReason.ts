@@ -46,6 +46,8 @@ export const DENIED = {
   'village-way': 'deny.village.way',
   'village-both': 'deny.village.both',
   'went-back': 'deny.wentBack',
+  // A dodge with Planted Feet on (powers/curses.ts).
+  planted: 'deny.planted',
   // V in a body, or with something in hand, that is seen one way only (fight/viewPick.ts).
   'view-shut': 'deny.viewShut',
   // The talk verb (input/talk.ts) with no villager and no chest in reach.

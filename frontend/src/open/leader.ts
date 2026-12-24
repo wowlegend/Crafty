@@ -124,7 +124,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       if (over || flat(e.position, to) < 3 || !play.friends.some((f) => f.seen && flat(f, e.position) < OUT_OF_REACH_M)) { flees.delete(e); retireMob(e, now); } else Object.assign(e, { routed: true, isAggro: false, marchX: to.x, marchZ: to.z });
     }
   }
-  const stopSiege = startSiegeDirector(true), shows = makeShows();
+  const stopSiege = startSiegeDirector({ strangers: true }), shows = makeShows();
   onAct('night.relight', (_, by) => { if (Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < 12 && relightHearth(store)) net.tell?.(RELIT_NOTICE, 'success'); });
 
   const play = createPlay({

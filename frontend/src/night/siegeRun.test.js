@@ -27,7 +27,7 @@ const bearingFrom = (c, p) => deg(Math.atan2(p.x - c.x, -(p.z - c.z)));
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const HOME = { x: 0, z: 0 };
 
-function world({ night = 1, away, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null } = {}) {
+function world({ night = 1, away, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null, lord } = {}) {
   let roll = 7;
   const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: seed, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [],
     worldBlocks, notes: [], addNotification: (m) => state.notes.push(m), rushes: 0, startDawnRush: () => { state.rushes += 1; } };
@@ -56,6 +56,7 @@ function world({ night = 1, away, refuse = () => false, landScore = () => 3, day
     landScore,
     emit: (name, ...args) => sent.push([name, ...args]),
     lend: (n) => lends.push([n, state.siege.wave]),
+    lord,
   });
   const w = {
     director, state, mobs, sent, lends, flames, players,
@@ -640,5 +641,69 @@ describe('the Hearth\'s flame', () => {
     w.state.hearthFlame = 1;
     w.run(6);
     expect(w.state.hearthFlame).toBe(1);
+  });
+});
+
+// With a lord of the dark (night/lords) for its end.
+describe('a night with a lord', () => {
+  const lordOf = (parts = 1) => {
+    const l = { left: parts, up: false, late: false, door: null, who: () => 'moss_brute', tag: () => ({ missionLord: 'stone' }), stand: (e) => { l.up = true; e.maxHealth = e.health = 5000; }, hurries: () => l.late, stands: () => l.up, fell: () => { l.left -= 1; if (!l.left) l.up = false; return !l.left; }, bind: (d) => { l.door = d; } };
+    return l;
+  };
+  const up = (w) => w.mobs.find((e) => e.missionLord);
+
+  it('it comes by itself, after the last wave is thinned out, and there is no other captain', () => {
+    const lord = lordOf(), w = world({ lord });
+    w.fight(240, () => Boolean(up(w)));
+    expect(up(w)).toMatchObject({ type: 'moss_brute', siegeRole: 'captain', elite: 'ember', health: 5000 });
+    expect(w.foes().filter((e) => e.siegeRole === 'captain')).toHaveLength(1);
+  });
+
+  it('it stands where it asks to, and else where a captain would', () => {
+    const lord = Object.assign(lordOf(), { where: () => ({ x: 9, z: 9 }) }), w = world({ lord });
+    lord.late = true;
+    w.run(FIRST_WAVE_S + 20);
+    expect(up(w).position).toMatchObject({ x: 9, z: 9 });
+  });
+
+  it('it is not waited for once the night is far gone', () => {
+    const lord = lordOf(), w = world({ lord });
+    w.run(FIRST_WAVE_S + 5);
+    expect(up(w)).toBeUndefined();
+    lord.late = true;
+    w.run(20);
+    expect(up(w)).toBeTruthy();
+  });
+
+  it('while it stands the rest draw back about the fight, and turn on nobody', () => {
+    const lord = lordOf(), w = world({ lord });
+    w.run(FIRST_WAVE_S + 12);
+    lord.late = true;
+    w.run(12);
+    const rest = w.standing().filter((e) => !e.missionLord);
+    expect(rest.length).toBeGreaterThan(0);
+    for (const e of rest) { expect(e.isAggro).toBe(false); expect(e.routed).toBe(true); expect(Math.hypot(e.marchX, e.marchZ)).toBeGreaterThan(8); }
+  });
+
+  it('its last body is the end of the night, and one of its halves is not', () => {
+    const lord = lordOf(2), w = world({ lord });
+    lord.late = true;
+    w.run(FIRST_WAVE_S + 20);
+    const half = { ...up(w), id: 5000, position: { x: 3, y: 50, z: 3 } };
+    w.mobs.push(half); lord.door.adopt(half);
+    w.kill(up(w));
+    expect(w.state.siege.broken).toBeFalsy();
+    w.kill(half);
+    expect(w.state.siege.broken).toBe(true);
+    expect(w.state.rushes).toBe(1);
+  });
+
+  it('when it wins the night ends too', () => {
+    const lord = lordOf(), w = world({ lord });
+    lord.late = true;
+    w.run(FIRST_WAVE_S + 20);
+    lord.door.lose();
+    expect(w.state.siege.broken).toBe(true);
+    expect(w.state.rushes).toBe(1);
   });
 });

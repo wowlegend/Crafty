@@ -32,7 +32,7 @@ describe('the card at the end of a run', () => {
     run.use();
     pass(3000);
     expect(run.view()?.wave).toBe(1);
-    run.catches();
+    run.catches('mob:1');
     expect(card()).toMatchObject({ id: 'mission.rift.card.fell', vars: { wave: 1, best: 0 } });
     run.reset();
     run.use();
@@ -40,7 +40,7 @@ describe('the card at the end of a run', () => {
     act('missions.rift.ready');
     pass(4000);
     expect(run.view()?.wave).toBe(2);
-    run.catches();
+    run.catches('mob:1');
     expect(card()).toMatchObject({ id: 'mission.rift.card.best', vars: { wave: 1, best: 1 } });
   });
 });
@@ -106,7 +106,7 @@ it('begins a run at a blow that meets the burning heart, and not at one struck p
 it('is as strong as those who are up there, wherever the host is: a mean one\'s health, and a beginner\'s blows', () => {
   const weigh = (host: { level: number; z: number }, friend: number) => {
     const made: { health: number; damage: number }[] = [];
-    useGameStore.setState({ level: host.level, missions: {}, playerPosition: { x: 0, y: 99.8, z: host.z }, spawnMob: ((_x: number, _z: number, _type: string, _y: number, { tag }: { tag: { health: number; damage: number } }) => { made.push(tag); return ++id; }) } as never);
+    useGameStore.setState({ level: host.level, maxHealth: 150 + host.level * 20, missions: {}, playerPosition: { x: 0, y: 99.8, z: host.z }, spawnMob: ((_x: number, _z: number, _type: string, _y: number, { tag }: { tag: { health: number; damage: number } }) => { made.push(tag); return ++id; }) } as never);
     run.reset();
     setFriends([{ id: 2, self: false, x: 3, y: 99.8, z: 8, alive: true, level: friend }]);
     act('missions.rift.wake', null, { id: 2, x: 3, y: 99.8, z: 8 });

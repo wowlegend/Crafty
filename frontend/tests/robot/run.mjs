@@ -16,6 +16,7 @@
  *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
  *   --browser brave|chrome|firefox plays in that one, on the machine's own card (browsers.yml)
  *   --line drops  every file of the game is cut off halfway the first time it is asked for, but the page's own first ones
+ *   --query "&lords=1" adds to the address, for a piece that is still behind a flag
  *   --site http://localhost:8787  plays what is served there, and not the build from here (cloudflare.yml)
  *   --storage full  nothing can be kept, as in a private window or on a phone that is full
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
@@ -251,7 +252,7 @@ async function main() {
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
-    const start = `${server.url}/?${save || from ? '' : `seed=${seed}`}`;
+    const start = `${server.url}/?${save || from ? '' : `seed=${seed}`}${arg('query', '')}`;
     /** Two fingers that part, and two quick taps, where there is nothing to press: the page stays the size it is. */
     const pinched = async () => {
       const cdp = await page.context().newCDPSession(page), { width, height } = page.viewportSize(), faults = [];

@@ -9,11 +9,11 @@ import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { Point } from '../types/place.ts';
 import { fling, heightOf } from './bodies.ts';
-import { awake, woken } from './build.ts';
+import { awake, cursed, woken } from './build.ts';
 import { bladeHolds } from './caster.ts';
 import { along, breakIt, grow, lightUp, nearest, rings, woundDragon, world } from './deeds.ts';
 import { eye } from './eye.ts';
-import { TALL, flight, form } from './form.ts';
+import { TALL, THIMBLE, flight, form } from './form.ts';
 import { me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
 import { GREAT_MS, great } from './runes/steel.ts';
 import { QUICK, aimed, floorAt } from './spells.ts';
@@ -185,7 +185,7 @@ export function flies(yaw: number, pitch: number, live: boolean, wet: boolean, d
 
 /** The body goes to what the Heart makes of it, and comes back. */
 export function stepForm(dt: number) {
-  const tall = woken('giant') ? Math.max(1.5, Math.min(TALL, room / 1.9)) : 1, winged = woken('dragon') ? 1 : 0;
+  const tall = woken('giant') ? Math.max(1.5, Math.min(TALL, room / 1.9)) : cursed('small') ? THIMBLE : 1, winged = woken('dragon') ? 1 : 0;
   form.tall += (tall - form.tall) * (1 - Math.exp(-dt * (tall > form.tall ? 5.5 : 7)));
   if (Math.abs(tall - form.tall) < 0.01) form.tall = tall;
   form.dragon += (winged - form.dragon) * (1 - Math.exp(-dt * 7));
