@@ -13,3 +13,8 @@ took more than a few milliseconds.
   of a language's dates loads them), the font of the name plates, and the compass asking how wide it is before the rest of the screen was in.
 - `tests/phone/first-visit.mjs` says when each body came, and for each model when it was asked for, had its turn, was read and packed. The marks come
   from the game itself (`performance.mark('a body')`, `measure('a model')`).
+
+Later that day: a picture of more than a million points goes to the card in pieces, and each piece but the first waited behind the whole line, not in
+a body's place. The dragon's three pictures went there nine times and the hero's six, some ten seconds, and since the pictures of one model go at a
+time, every body behind them waited too. They keep a body's place now. The opening film waits for that dragon, so `tests/phone/first-visit.mjs` says
+when the film begins and when its words, its ring and its dragon were there.
