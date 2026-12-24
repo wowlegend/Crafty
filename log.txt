@@ -1,0 +1,6 @@
+ok   title (22 s played in 29 s) {} {"steps":652}
+ok   first fight (30 s played in 14 s) {"weapon":"Stormcaller","dug":0} {"steps":920,"swings":22,"casts":8,"dodges":3,"roars":1,"jumps":1,"metres":129}
+ok   first errand (65 s played in 5 s) {"level":3,"coins":65,"at":"12","left":16} {"steps":154,"metres":38}
+       135s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Stormcaller"} {"steps":216,"metres":32}
+  ... works, 45 s: 3204 steps, {"at":[22.6,54.6,-7.8],"health":"260/260","alive":true,"level":3,"coins":65,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
