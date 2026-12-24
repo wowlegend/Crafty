@@ -9,6 +9,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'ui.settings': '设置',
   'ui.close': '关闭',
   'ui.paused': '已暂停',
+  'ui.goes_on': '世界仍在继续',
+  'ui.goes_on_hint': '朋友还在这个世界里，它不会为你停下，怪物仍然会伤到你。',
   'ui.resume': '继续游戏',
   'ui.resume_hint': '浏览器已释放鼠标控制，点击画面重新接管角色。',
   'ui.awake': '世界已经苏醒',

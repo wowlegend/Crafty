@@ -37,7 +37,7 @@ export function stepGround(p: Self, f: Frame) {
   const ground = under ?? (hauling ? standsOn(HAUL_OUT_RAD) : null);
   const moved = worldDelta(f.raw);
   // Hanging from the hook, on a ladder, flying or in the water is no jam: only who is about nothing of the kind should be falling.
-  const falls = !f.aboard && !walkable && ground === null && !p.dodge.isActive && p.velocityY < 0 && (playerFight.doing === '' || playerFight.doing === 'ride');
+  const falls = !f.aboard && !walkable && ground === null && !p.dodge.isActive && p.velocityY < 0 && !p.wet.on && (playerFight.doing === '' || playerFight.doing === 'ride');
   f.grounded = p.wedge.held(f.at, moved, falls) || walkable || ground !== null;
   if (ground !== null && !walkable) p.haulUntil = now + HAUL_OUT_S;
   if (hauling !== p.hauls) {

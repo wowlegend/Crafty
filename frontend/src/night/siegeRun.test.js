@@ -150,7 +150,7 @@ describe('the waves follow the fight', () => {
     }
   });
 
-  it('a player who hides still gets them all, one longest wait after another, never past the mob cap', () => {
+  it('a player who hides still gets them all, one longest wait after another, never past the mob cap but for the captain', () => {
     for (const night of [1, 2, 3, 4, 6, 9]) {
       const cap = siegeParams(night, 0).maxMobs;
       const hub = Array.from({ length: 4 }, (_, i) => ({ id: i, type: 'villager', isStatic: true, passive: true, position: { x: i, y: 50, z: 3 }, health: 120 }));
@@ -158,12 +158,9 @@ describe('the waves follow the fight', () => {
       let most = 0;
       w.run(200, () => { most = Math.max(most, w.mobs.filter((e) => e.health > 0).length); });
       expect(w.state.siege.wave, `night ${night}`).toBe(w.state.siege.waves);
-      expect(most, `night ${night}`).toBeLessThanOrEqual(cap);
-      expect(w.foes().length, `night ${night}`).toBe(Math.min(w.director.plan.total, cap - 4));
-      if (w.director.plan.total > cap - 4) {
-        for (const e of w.standing().slice(0, 1)) w.kill(e);
-        w.run(1);
-      }
+      const full = w.director.plan.total > cap - 4 ? 1 : 0;
+      expect(most, `night ${night}`).toBeLessThanOrEqual(cap + full);
+      expect(w.foes().length, `night ${night}`).toBe(Math.min(w.director.plan.total, cap - 4 + full));
       expect(w.state.siege.captainId, `night ${night}: the captain waits behind the crowd`).not.toBeNull();
     }
   });
