@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aboard, atWheel, floorAt, NEST, PLACES, walkDeck, type Footing } from './deck.ts';
 import { DECK, HELM, MAST, RAIL, STERN_Z } from './shipShape.js';
+import { SOLIDS } from './shipRig.js';
 
 /** Her deck is walked, not swept: whoever is aboard stays aboard but by the gangway or over the rail, and reaches every deck. */
 const at = (x: number, y: number, z: number): Footing => ({ x, y, z, grounded: true });
@@ -48,5 +49,16 @@ describe('her deck', () => {
     walk(p, MAST.x, MAST.z - 3, 2);
     expect(Math.hypot(p.x - MAST.x, p.z - MAST.z)).toBeGreaterThan(0.4);
     expect(floorAt(MAST.x + 0.5, MAST.z, NEST.y + 0.2)).toBe(NEST.y);
+  });
+
+  it('whoever comes down close beside the mast, or steps off a barrel and stops, walks away from it', () => {
+    const barrel = SOLIDS[0]!;
+    for (const [x, nz, into, why] of [[MAST.x + 0.6, MAST.z, -1, 'the mast'], [barrel.x[0] - 0.2, (barrel.z[0] + barrel.z[1]) / 2, 1, 'the barrel']] as const) {
+      const p = at(x, DECK.waist, nz);
+      walk(p, x + into, nz, 0.5);
+      expect(Math.abs(p.x - x), `not through ${why}`).toBeLessThan(0.02);
+      const away = [0, 1, 2, 3].map((k) => { const q = at(x, DECK.waist, nz); walk(q, x + Math.cos(k * 1.57) * 2, nz + Math.sin(k * 1.57) * 2, 1); return Math.hypot(q.x - x, q.z - nz); });
+      expect(Math.max(...away), `held fast by ${why}`).toBeGreaterThan(0.5);
+    }
   });
 });
