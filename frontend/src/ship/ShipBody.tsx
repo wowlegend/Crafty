@@ -14,7 +14,7 @@ import type { Object3D } from 'three';
 import { worldNow } from '../game/worldClock.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import type { look as shipLook } from './ship.ts';
-import { loadShip, makeShip } from './shipModel.js';
+import { ghostOf, loadShip, makeShip } from './shipModel.js';
 import glb from './models/ship.glb?url';
 import color from './textures/ship-color.webp?url';
 import normal from './textures/ship-normal.webp?url';
@@ -44,7 +44,12 @@ export function ShipBody({ look, ghost = false }: { look: Readonly<ShipLook>; gh
   const lamp = useRef<Object3D & { intensity: number }>(null);
   useEffect(() => {
     let gone = false, made: Ship | null = null;
-    preloadShip().then((a) => { if (gone) return; made = makeShip(a, { ghost }); setShip(made); }).catch((err) => console.warn('the ship did not load', err));
+    preloadShip().then(async (a) => {
+      const pale = ghost ? await ghostOf(a) : null;
+      if (gone) { pale?.dispose(); return; }
+      made = makeShip(a, { ghost: pale });
+      setShip(made);
+    }).catch((err) => console.warn('the ship did not load', err));
     return () => { gone = true; made?.dispose(); };
   }, [ghost]);
   const frame = useRef(0);

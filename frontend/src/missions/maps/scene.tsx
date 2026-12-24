@@ -106,7 +106,14 @@ function Cave({ at, open, taken }: { at: Places; open: boolean; taken: boolean }
 
 // ---- The ghost ship ---------------------------------------------------------------------------------------------------------
 
-function GhostShip({ run }: RunProps) {
+/** She is made when she first sails here, and gone from the page too once she has gone under. */
+export function GhostShip({ run }: RunProps) {
+  const [here, setHere] = useState(false);
+  useFrame(() => { const shown = run.ghost.shown(); if (shown ? !here : here && run.record().ghost >= BLOWS) setHere(shown); });
+  return here && <Duchess run={run} />;
+}
+
+function Duchess({ run }: RunProps) {
   const root = useRef<THREE.Group>(null), light = useRef<THREE.PointLight>(null), puffs = useRef<THREE.Group>(null);
   const soft = useMemo(softDot, []);
   useEffect(() => () => soft.dispose(), [soft]);
