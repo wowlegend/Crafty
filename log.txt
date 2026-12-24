@@ -1,0 +1,15 @@
+ok   title (19 s played in 15 s) {} {"steps":580,"films":1}
+ok   first fight (40 s played in 12 s) {"weapon":"Emberbrand","dug":0} {"steps":1216,"swings":45,"casts":10,"dodges":7,"roars":1,"jumps":10,"metres":84}
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[0.3,52.7,9.6],"health":"240/240","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (65 s played in 9 s) {"level":3,"coins":67,"at":"10","left":16} {"steps":152,"metres":33}
+       67s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":245,"jumps":1,"metres":37}
+ok   works (22 s played in 9 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":4,"broken":4} {"steps":675,"metres":33}
+STOP watchtower (28 s played in 11 s) {} {"steps":860,"jumps":15,"metres":109}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-10.8,53,10.5],"health":"245/245","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (27 s played in 14 s) {"metres":179,"steps":537,"health":245} {"steps":814,"jumps":1,"metres":231}
+ok   powers (1300 s played in 20 s) {"casts":4,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3028,"casts":4,"jumps":20,"metres":196}
+       1330s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.4 min, "first errand","watchtower" at the second try
