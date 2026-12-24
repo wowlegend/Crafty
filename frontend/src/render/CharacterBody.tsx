@@ -136,7 +136,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const crustRef = useRef<THREE.SkinnedMesh>(null);
   const realRef = useRef<(Skinned | null)[]>([]), glowRef = useRef<THREE.MeshBasicMaterial>(null), lit = useRef(entity?.missionSleeps ? ASLEEP : 1);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
-  const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
+  const bound = ally && !entity.hybridId && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours, and a hybrid is made in the bind's
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
