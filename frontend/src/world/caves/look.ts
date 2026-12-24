@@ -1,9 +1,10 @@
 // look.ts: how the land's materials wear a cave's light (world/caves/light.ts packLight), for both of them: the node material reads the
 // numbers, the classic one the GLSL.
+import { GLOW_MOST } from './light.ts';
 import type { Triple } from '../../types/place.ts';
 
 /** What the eye still makes out where no light comes, times the rock's own colour. */
-export const CAVE_DARK: Triple = [0.05, 0.066, 0.095];
+export const CAVE_DARK: Triple = [0.062, 0.08, 0.112];
 /** How strong a glow of 1 lights the rock. */
 export const CAVE_GLOW = 2.4;
 /** The sun itself is let in where the sky's light is between these. */
@@ -14,11 +15,11 @@ const v3 = ([r, g, b]: Triple) => `vec3(${r}, ${g}, ${b})`;
 export const CAVE_GLSL = {
   decl: 'varying vec4 vCave;',
   vertex: `
-            float caveBits = floor(aAO / 4.0);
-            float caveHues = floor(caveBits / 64.0);
-            vec3 caveGlow = vec3(mod(caveHues, 16.0), mod(floor(caveHues / 16.0), 16.0), floor(caveHues / 256.0)) / 15.0;
-            vCave = vec4(caveGlow * caveGlow, 1.0 - mod(caveBits, 64.0) / 63.0);
-            vAO = aAO - caveBits * 4.0;`,
+            float caveBits = floor(aAO / 4.0), caveHue = floor(color.g / 32.0), caveRed = mod(caveHue, 128.0) / 127.0, caveGreen = floor(caveHue / 128.0) / 127.0;
+            float caveRoot = floor(caveBits / 64.0) / 255.0;
+            vCave = vec4(vec3(caveRed, caveGreen, max(0.0, 1.0 - caveRed - caveGreen)) * caveRoot * caveRoot * ${GLOW_MOST.toFixed(1)}, 1.0 - mod(caveBits, 64.0) / 63.0);
+            vAO = aAO - caveBits * 4.0;
+            vBiome = mod(color.g, 32.0);`,
   // The lamps in a cave shine among the direct lights here, so the sun is thinned and not put out.
   lights: `
         reflectedLight.indirectDiffuse *= vCave.a;

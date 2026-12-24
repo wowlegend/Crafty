@@ -133,20 +133,23 @@ export function brightAt(light: Uint8Array, open: (x: number, y: number, z: numb
   return weight > 0 ? sum / weight : 0;
 }
 
-// ONE NUMBER A VERTEX carries both lights and the shade in its corner, which was there first: ao (0 to 3) + 4 * dark (0 to 63) + 256 * red + 4096 * green
-// + 65536 * blue (0 to 15 each, a glow's root). Lit land's number is the ao it always was.
-export const DARK_STEPS = 63, GLOW_STEPS = 15;
-export function packLight(ao: number, bright: number, r: number, g: number, b: number) {
-  const q = (v: number) => Math.min(GLOW_STEPS, Math.round(Math.sqrt(Math.max(0, v)) * GLOW_STEPS));
-  return ao + 4 * Math.round((1 - bright) * DARK_STEPS) + 256 * (q(r) + 16 * (q(g) + 16 * q(b)));
+// A VERTEX CARRIES BOTH LIGHTS in the two numbers it had already. The shade in its corner, ao (0 to 3), + 4 * dark (0 to 63) + 256 * strength (0 to 255, a
+// glow's root); and the biome (0 to 31) + 32 * the glow's share of red + 4096 * its share of green (0 to 127 each; the rest is blue). Lit land's
+// numbers are the ao and the biome they always were.
+export const DARK_STEPS = 63, GLOW_STEPS = 255, HUE_STEPS = 127, BIOMES_ROOM = 32;
+/** What `strength` is of, at its most. */
+export const GLOW_MOST = 1.5;
+export function packLight(ao: number, bright: number, glow: number) {
+  return ao + 4 * Math.round((1 - bright) * DARK_STEPS) + 256 * Math.round(Math.sqrt(Math.min(1, glow / GLOW_MOST)) * GLOW_STEPS);
 }
+export const packHue = (biome: number, red: number, green: number) => biome + BIOMES_ROOM * (Math.round(red * HUE_STEPS) + (HUE_STEPS + 1) * Math.round(green * HUE_STEPS));
 
-interface Lit { positions: Float32Array; normals: Float32Array; ao: Float32Array }
+interface Lit { positions: Float32Array; normals: Float32Array; ao: Float32Array; colors: Float32Array }
 /**
  * Lights a chunk's mesh. `topAt` is a column's natural top cell and `openAt` whether a cell is air, both in cells from the chunk's corner, apron included;
  * the glows' places are the chunk's own metres.
  */
-export function lightMesh({ positions, normals, ao }: Lit, sky: SkyLight, glows: readonly Glow[], topAt: (x: number, z: number) => number, openAt: (x: number, y: number, z: number) => boolean) {
+export function lightMesh({ positions, normals, ao, colors }: Lit, sky: SkyLight, glows: readonly Glow[], topAt: (x: number, z: number) => number, openAt: (x: number, y: number, z: number) => boolean) {
   for (let v = 0; v < ao.length; v++) {
     const p = v * 3, nx = normals[p], ny = normals[p + 1], nz = normals[p + 2];
     // A little off the wall, in the air it faces.
@@ -158,11 +161,13 @@ export function lightMesh({ positions, normals, ao }: Lit, sky: SkyLight, glows:
     for (const glow of glows) {
       const dx = glow.x - positions[p], dy = glow.y - positions[p + 1], dz = glow.z - positions[p + 2], d2 = dx * dx + dy * dy + dz * dz;
       if (d2 > glow.r * glow.r) continue;
-      const d = Math.sqrt(d2) || 1, fade = 1 - d / glow.r, toward = (dx * nx + dy * ny + dz * nz) / d;
+      const d = Math.sqrt(d2) || 1, edge = 1 - d2 / (glow.r * glow.r), toward = (dx * nx + dy * ny + dz * nz) / d;
       // The wall a vein is in is lit by it too, though it does not face it.
-      const k = fade * fade * Math.max(0, 0.4 + 0.6 * toward);
+      const k = (edge * edge * Math.max(0, 0.42 + 0.58 * toward)) / (1 + d2 * 0.3);
       r += glow.colour[0] * k; g += glow.colour[1] * k; b += glow.colour[2] * k;
     }
-    ao[v] = packLight(ao[v], bright, Math.min(1, r), Math.min(1, g), Math.min(1, b));
+    const all = r + g + b;
+    ao[v] = packLight(ao[v], bright, all);
+    if (all > 0.002) colors[p + 1] = packHue(colors[p + 1], r / all, g / all);
   }
 }
