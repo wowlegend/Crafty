@@ -18,6 +18,7 @@ import { npcName } from '../i18n/npcName.js';
 import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
+import { chestInReach } from '../game/chestBoard.ts';
 import { chunkOf } from '../world/chunkLayout.ts';
 
 /** How near a villager must stand, in metres on the ground plane, to be talked to. */
@@ -145,9 +146,6 @@ export function talkToNearest(store: GameState): Told | null {
   return 'trade';
 }
 
-/** How near a chest must be for the prompt to offer it, metres: the reach openNearbyChest opens one from. */
-const CHEST_RANGE = 4.5;
-
 /** `act` is what a press does, a mission's own word for it among them; `line` the words that say it, where it is no villager's. */
 interface Offer { act: string; line?: string; vars?: { boss: CallStone['name']; n: number }; role?: NeighbourRole; who?: string }
 /** What the talk verb would do from here, in talkToNearest's own order, without doing it: { act: 'kindle' | 'talk' | 'chest' |
@@ -164,8 +162,7 @@ export function actNear(store: GameState): Offer | null {
   if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
   const v = nearestVillager(p.x, p.z);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
-  const at = store.playerPosition;
-  if (at && store.treasureChestsList?.some(({ position: q }) => Math.hypot(q[0] - at.x, q[1] - at.y, q[2] - at.z) < CHEST_RANGE)) return { act: 'chest' };
+  if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
   return store.fishPrompt ? { act: 'fish' } : null;
 }
