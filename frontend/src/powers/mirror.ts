@@ -14,7 +14,7 @@ import { thud } from '../fight/thuds.ts';
 import type { Force } from '../audio/fightSound.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { PlayerId } from '../net/messages.ts';
-import { mayAgain, mayFlash, mayShake } from '../net/gentle.ts';
+import { mayFlash, mayShake } from '../net/gentle.ts';
 import { me, players } from '../net/players.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { bladeHolds, bladeLit, BORN } from './caster.ts';
@@ -163,12 +163,24 @@ function standOnce<T extends Mirrored & Point & { until: number }>(list: T[], mo
 
 /** Stand up what friend `id` told. Notes that make no sense are nothing. */
 export function shows(id: PlayerId, { o, a }: Told) {
+  const seen = !me().away;
+  asTheirs(() => { for (const n of a) if (seen || !PASSES.has(n[0])) try { showOne(id, o, n); } catch (err) { if (!(err instanceof RangeError)) throw err; } });
+}
+function asTheirs(act: () => void) {
   const was = { ...stage };
   Object.assign(stage, { hush: true, theirs: true });
-  const seen = !me().away;
-  try {
-    for (const n of a) if (seen || !PASSES.has(n[0])) try { showOne(id, o, n); } catch (err) { if (!(err instanceof RangeError)) throw err; }
-  } finally { Object.assign(stage, was); }
+  try { act(); } finally { Object.assign(stage, was); }
+}
+/** What is called down on a place comes no oftener than this, whoever calls; the next waits its turn, and no more than so many wait. */
+const SKY_MS = 500, SKIES_WAIT = 3;
+let skyAt = -Infinity;
+function callsDown(id: PlayerId, kind: CataclysmKind, at: Point) {
+  if (sky.filter((c) => c.theirs !== undefined).length >= SKIES.length) return;
+  const now = worldNow(), wait = Math.max(0, Math.min(skyAt, now + SKY_MS * (SKIES_WAIT + 1)) - now);
+  if (wait > SKY_MS * SKIES_WAIT) return;
+  skyAt = now + wait + SKY_MS;
+  if (!wait) startCataclysm(kind, at, id);
+  else later(wait, () => { if (players().some((q) => q.id === id)) asTheirs(() => { startCataclysm(kind, at, id); }); });
 }
 function showOne(id: PlayerId, o: Triple, n: Note) {
   const now = worldNow();
@@ -196,7 +208,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     case NOTE.idol: { const el = pick(CAST, n[1]); standOnce(idols, 1, { el, ...p(2), from: now, until: stands(5), next: Infinity, n: num(6, 1, 1, 3), ...mark }); return; }
     case NOTE.spike: standOnce(spikes, 26, { ...p(1), yaw: num(4, 100, -7, 7), h: num(5, 10, 0.3, 4), from: now, until: stands(6), seed: Math.random(), ...mark }); return;
     case NOTE.sea: { const at = p(1); freezeSea(at.x, at.z, num(4, 10, 1, REACH_M)); return; }
-    case NOTE.sky: if (sky.filter((c) => c.theirs !== undefined).length < SKIES.length && mayAgain('sky', 500)) startCataclysm(pick(SKIES, n[1]), p(2), id); return;
+    case NOTE.sky: callsDown(id, pick(SKIES, n[1]), p(2)); return;
     case NOTE.arms: {
       if (armsPictures.length > 36) return;
       const kind = pick(ARMS, n[1]), at = p(2), r = num(6, 10, 0, REACH_M), color = `#${within(pick(n, 7), 0, 0xffffff).toString(16).padStart(6, '0')}`, way = { dx: num(8, 100, -1, 1), dz: num(10, 100, -1, 1) };
@@ -216,16 +228,17 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
   }
   if (!theirs.has(id)) theirs.set(id, { held: null, mantle: null, orbs: [], great: null, lit: null });
   // Put on and off again without end it would flicker: what was told too soon after the last waits, and the last word stands.
-  const key = `${id} ${n[0]}`, was = worn.get(key), wall = performance.now();
-  if (was && wall - was.at < WORN_MS) {
-    if (!was.next) later(WORN_MS - (wall - was.at), () => { const { next } = was; was.next = null; if (next && theirs.has(id)) { was.at = performance.now(); wear(id, next, now); } });
+  const key = `${id} ${n[0]}`, was = worn.get(key);
+  if (was && now - was.at < WORN_MS) {
+    if (!was.next) later(WORN_MS - (now - was.at), () => { const { next } = was; was.next = null; if (next && theirs.has(id)) { was.at = worldNow(); wear(id, next, now); } });
     was.next = n;
     return;
   }
-  worn.set(key, { at: wall, next: null });
+  if (was) was.next = null; // what still waits is older than this
+  worn.set(key, { at: now, next: null });
   wear(id, n, now);
 }
-/** When each friend last changed each thing they hold or wear, and what they have changed it to since. */
+/** When each friend last changed each thing they hold or wear, on the world's clock, and what they have changed it to since. */
 const worn = new Map<string, { at: number; next: Note | null }>();
 const WORN_MS = 360;
 function wear(id: PlayerId, n: Note, told: number) {
