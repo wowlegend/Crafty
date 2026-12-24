@@ -60,6 +60,8 @@ export function worldSeen(yes: boolean | null, pressed = false) {
   if (yes === null) { clearTimeout(rest); rest = undefined; all(idle); }
   next();
 }
+/** Whether a player still looks at the title or waits behind it: what the first picture can do without need not be made yet. */
+export const unseen = () => seen === false;
 export const turn = () => (seen || held !== undefined ? new Promise<void>((go) => { wanted.push(go); next(); }) : Promise.resolve());
 export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());
 export const spare = () => (seen === null ? Promise.resolve() : new Promise<void>((go) => { idle.push(go); next(); }));
