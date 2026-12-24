@@ -21,9 +21,13 @@ export const tower = missionLeg('tower', {
     await s.go(0, 12, { limit: 30 });
     await s.go(0, 3.4, { limit: 15 });
     await p.until(() => s.record().seen, 3, 'the tower to be seen from inside');
-    await turn('great');
-    // The attic's hole, the library, its plate from under the gallery.
-    await go(-3.5, 0.5, { within: 0.35 }); await p.seconds(1.5);
+    // The attic's hole, once its ceiling is above: whoever is still up there has turned it back, or missed the hole.
+    for (let i = 0; i < 4 && feet().n > 36; i++) {
+      if (feet().copy === 'up') await turn('great');
+      await go(-3.5, 0.5, { within: 0.35 }); await p.seconds(1.5);
+    }
+    if (feet().n > 36) p.fail(`no way down the attic's hole: ${JSON.stringify(feet())}`);
+    // The library, its plate from under the gallery.
     // A turn in the wrong place comes down in the thorns, and back by the other glass: anyone may need a second go.
     for (let i = 0; i < 4 && !s.record().library; i++) {
       await go(0.8, 0.5); await go(0.6, 1); await go(-3, -1.2); await go(-3, -3.4, { within: 0.5 });
@@ -32,6 +36,7 @@ export const tower = missionLeg('tower', {
       if (s.record().library) break;
       p.log(`turned the library from the wrong place: ${JSON.stringify(feet())}`);
       await p.seconds(4);
+      await go(2.6, 4.2, { within: 1, limit: 15 }); // a glass is struck from four metres at most
       await turn('l3');
     }
     await p.until(() => s.record().library, 1, 'the library\'s plate to go down');
@@ -72,14 +77,25 @@ export const tower = missionLeg('tower', {
     await s.use(() => s.record().done, 'the hook to be taken');
     await go(0, -7); await go(5, -2.6);
     await turn('h1');
-    await go(0, 1);
-    await p.face(spot({ x: 0, n: 5.6, z: 9 }));
-    p.hands.hook(true); await p.step(3); p.hands.hook(false);
-    await p.seconds(2.5);
-    if (Math.abs(feet().n - plan.FRONT.n[1]) > 0.5) p.fail(`the hook did not carry the player to the front door: ${JSON.stringify(feet())}`);
-    await go(0, 14.6);
-    // Off by the way in, and round: straight home is back through the door.
-    for (const [x, z] of [[0, 40], [44, 30]]) await p.walk(s.at(x, 0, z), { within: 5, limit: 60, reach: 8, what: 'the way off the tower\'s terrace' });
+    // Up to the front door by the hook, off by the way in, and round: straight home is back through the door. Whoever is met out there can
+    // push the player in again, and down: then once more.
+    const up = () => Math.abs(feet().n - plan.FRONT.n[1]) < 0.5;
+    for (let i = 0; ; i++) {
+      await go(0, 1);
+      await p.face(spot({ x: 0, n: 5.6, z: 9 }));
+      p.hands.hook(true); await p.step(3); p.hands.hook(false);
+      await p.seconds(2.5);
+      if (!up()) p.fail(`the hook did not carry the player to the front door: ${JSON.stringify(feet())}`);
+      try {
+        await go(0, 14.6);
+        for (const [x, z] of [[0, 40], [44, 30]]) await p.walk(s.at(x, 0, z), { within: 5, limit: 60, reach: 8, what: 'the way off the tower\'s terrace' });
+        break;
+      } catch (e) {
+        const at = feet();
+        if (i || Math.hypot(at.x, at.z) > 12 || up()) throw e;
+        p.log('back inside and down from the front door: up by the hook again');
+      }
+    }
     return { falls: p.tally.falls };
   },
 });

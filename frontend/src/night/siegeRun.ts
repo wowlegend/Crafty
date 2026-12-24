@@ -1,8 +1,8 @@
 // siegeRun.ts: the siege, run. The rules are night/siegeDirector.ts's, pure; this runs them on the world clock, so a
 // pause or a hit-stop holds the night. At nightfall it plans the night and clears room with the horn; then once a second
 // it launches the wave that is due, places its members as they come, moves every marcher's anchor (the AI worker walks to
-// it) and lets those at the brazier drain the Hearth's flame. At dawn the siege ends and its marchers are let go. Nothing
-// is saved: a load mid-night carries no siege, and the director drops its plan when it sees that.
+// it) and lets those at the brazier drain the Hearth's flame. At dawn the siege ends and its marchers are let go. A night
+// a reload cut off comes back with the save (game/cutSiege.ts) and goes on, with no horn: whoever had not fallen comes again.
 import type { StoreApi } from 'zustand';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState, Siege } from '../store/gameState.ts';
@@ -20,7 +20,7 @@ import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.ts';
 import {
-  type HornRow, type March, type Member, type NightPlan, type Pace, type Wave,
+  type HornRow, type March, type Member, type NightPlan, type Pace, type Wave, FIRST_WAVE_S,
   planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness, nextPress, PRESS,
 } from './siegeDirector.ts';
 import { type Might, NOVICE, mightOf } from './might.ts';
@@ -78,6 +78,8 @@ export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
 /** Some of a wave that come together: whose turn it is to have them come, and the bearing the first of them stood on. */
 interface Company { angle: number | null; turn: number }
 interface Queued { wave: Wave; member: Member; group: Company; at: number }
+/** A member of the plan by number, the same after a reload: the plan is the seed's and the night's. */
+const numberOf = ({ wave, member }: Pick<Queued, 'wave' | 'member'>) => wave.index * 100 + wave.members.indexOf(member);
 
 /** A siege director over `deps`. Each thing it does is idempotent where the clock can repeat it. */
 export function createSiegeDirector(deps: SiegeDeps) {
@@ -94,6 +96,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
   let flame: number | null = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
   let flameAt: number | null = null; // the world time of the last drain
   const tracks = new Map<EntityId, March | null>(); // the night's marchers alive, null for a fresh one
+  const numbers = new Map<EntityId, number>(); // which of the plan's members each of them is
 
   const unrout = (e: Mob) => {
     delete e.routed;
@@ -110,6 +113,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
       unrout(e);
     }
     tracks.clear();
+    numbers.clear();
     queue = [];
     plan = pace = build = flame = flameAt = null;
     lostFor = 0;
@@ -198,6 +202,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
       if (!mob) continue;
       budget -= 1;
       queue.splice(queue.indexOf(item), 1);
+      numbers.set(mob.id, numberOf(item));
       const { index } = item.wave;
       const { role } = item.member;
       if (role === 'captain') captainId = mob.id;
@@ -215,7 +220,18 @@ export function createSiegeDirector(deps: SiegeDeps) {
     }
   };
 
-  /** Launch the wave that is due: its members join the queue. */
+  /** A wave's members join the queue, all but those who fell before a reload. */
+  const call = (wave: Wave, t: number) => {
+    const felled = getState().siege?.felled ?? [];
+    const groups = new Map<number, Company>();
+    for (const member of wave.members) {
+      const group = groups.get(member.group) ?? { angle: null, turn: turn++ };
+      groups.set(member.group, group);
+      if (!felled.includes(numberOf({ wave, member }))) queue.push({ wave, member, group, at: t + member.afterS * 1000 });
+    }
+  };
+
+  /** Launch the wave that is due. */
   const launch = (plan: NightPlan, was: Pace, t: number) => {
     let standing = 0;
     for (const e of mobs()) if (tracks.has(e.id) && e.health > 0 && e.siegeWave === was.launched - 1) standing++;
@@ -225,13 +241,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const left = worst();
     if (was.launched > 0) press = nextPress(press, { had, low, left, waves: plan.waves.length - was.launched, late: was.thinnedAt === null });
     had = low = left;
-    const wave = plan.waves[pace.launched - 1];
-    const groups = new Map<number, Company>();
-    for (const member of wave.members) {
-      const group = groups.get(member.group) ?? { angle: null, turn: turn++ };
-      groups.set(member.group, group);
-      queue.push({ wave, member, group, at: t + member.afterS * 1000 });
-    }
+    call(plan.waves[pace.launched - 1], t);
     writeSiege({ wave: pace.launched });
     readBuild();
   };
@@ -318,32 +328,43 @@ export function createSiegeDirector(deps: SiegeDeps) {
     if (next === 0) { s.addNotification?.(DOUSED_NOTICE, 'warning'); net.tell?.(DOUSED_NOTICE, 'warning'); }
   };
 
+  /** Night `night` from its horn, or from the wave where a reload cut it off. */
+  const begin = (night: number, { wave, felled }: Pick<Siege, 'wave' | 'felled'>) => {
+    retire([...tracks.keys()]);
+    release();
+    const seed = getState().worldSeed ?? 0;
+    plan = planNight({ night, seed, blood: isBloodNight(seed, night), landScore });
+    const come = plan.waves.slice(0, wave);
+    lent = come.length >= LEND_WAVE;
+    pace = { ...hornPace(now()), launched: come.length };
+    press = 1 + (press - 1) * PRESS.kept;
+    low = 1;
+    setState({ siege: {
+      night, theme: plan.theme, blood: plan.blood,
+      bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
+      wave: come.length, waves: plan.waves.length, felled, alive: 0, members: [], captainId: null,
+      // The night's monsters are this director's alone: the ambient refill waits for dawn (systems/SpawnerSystem.jsx).
+      placing: true,
+    } });
+    const p = atHome();
+    retire(hornSweep(rows(), { px: p.x, pz: p.z }));
+    for (const w of come) call(w, now() + FIRST_WAVE_S * 1000);
+    clearRoom(queue.length || plan.waves[0].members.length);
+    readBuild();
+  };
+
   return {
-    nightfall(night: number) {
-      release();
-      lent = false;
-      const seed = getState().worldSeed ?? 0;
-      plan = planNight({ night, seed, blood: isBloodNight(seed, night), landScore });
-      pace = hornPace(now());
-      press = 1 + (press - 1) * PRESS.kept;
-      low = 1;
-      setState({ siege: {
-        night, theme: plan.theme, blood: plan.blood,
-        bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
-        wave: 0, waves: plan.waves.length, alive: 0, members: [], captainId: null,
-        // The night's monsters are this director's alone: the ambient refill waits for dawn (systems/SpawnerSystem.jsx).
-        placing: true,
-      } });
-      const p = atHome();
-      retire(hornSweep(rows(), { px: p.x, pz: p.z }));
-      clearRoom(plan.waves[0].members.length);
-      readBuild();
-    },
+    nightfall(night: number) { begin(night, { wave: 0, felled: [] }); },
     dawn() {
       release();
       setState({ siege: null });
     },
     tick() {
+      const { siege, isDay, nightCount } = getState();
+      if (siege?.cut) {
+        if (isDay || siege.night !== nightCount) setState({ siege: null });
+        else begin(siege.night, siege);
+      }
       if (!plan || !pace) return;
       const s = getState();
       if (!s.siege || s.siege.night !== plan.night || s.isDay) {
@@ -369,7 +390,10 @@ export function createSiegeDirector(deps: SiegeDeps) {
      */
     kill(entity: Pick<Mob, 'id'> | null | undefined) {
       const s = getState();
-      if (!plan || !s.siege || s.siege.broken || entity?.id == null || !tracks.delete(entity.id)) return;
+      if (!plan || !s.siege || s.siege.broken || entity?.id == null) return;
+      const number = numbers.get(entity.id);
+      if (number !== undefined) { numbers.delete(entity.id); writeSiege({ felled: [...s.siege.felled, number] }); }
+      if (!tracks.delete(entity.id)) return;
       writeSiege({ alive: tracks.size });
       if (entity.id !== s.siege.captainId) return;
       const { night } = plan;
@@ -440,6 +464,10 @@ export function startSiegeDirector() {
       if (litLights(store.getState()).some((l) => Math.hypot(l.x - x, l.z - z) < SHRINE_RISE_M + 2)) director.rout(x, z);
     }),
   ];
+  // Dusk may have come before this chunk did. A load keeps no nightfall, so one that is there is this visit's, and told to nobody. A siege
+  // that came with a save waits for the first tick.
+  const { isDay, siege, nightCount, lastNightfall } = store.getState();
+  if (!isDay && !siege && lastNightfall?.night === nightCount && leadsWorld()) director.nightfall(nightCount);
   const timer = setInterval(() => {
     if (isWorldFrozenNow() || !leadsWorld()) return;
     director.tick();

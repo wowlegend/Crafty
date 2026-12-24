@@ -6,7 +6,8 @@ import TAAUNode from 'three/addons/tsl/display/TAAUNode.js';
 // @ts-expect-error -- three ships no types for its temporal helpers
 import { clipAABB, flickerReduction, sampleCurrentDepth } from 'three/addons/tsl/utils/TAAUtils.js';
 import { Fn, context, convertToTexture, float, ivec2, mix, nodeObject, safeHalfFloat, uv, vec2, vec4 } from 'three/tsl';
-import type { Camera, NodeBuilder } from 'three/webgpu';
+import { Matrix4, Vector2, type Camera, type NodeBuilder, type NodeFrame, type WebGPURenderer } from 'three/webgpu';
+import { TaauTiles, UNCOVERED, writable } from './taauTiles.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's Fn and three's own node are not typed that far */
 type N = any;
@@ -14,9 +15,42 @@ type N = any;
 const TAPS = [[0, 0], [-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 /** How far history may stand from what is round the pixel now, in its spread: held still, and on the move. */
 const STILL = 1.2, MOVING = 0.6;
+const _size = new Vector2();
 
 class SteadyTAAU extends (TAAUNode as unknown as new (...args: N[]) => N) {
   static get type() { return 'SteadyTAAU'; }
+  /** The same step, a tile at a time. */
+  tiles = new TaauTiles(STILL, MOVING);
+  again = new Matrix4();
+
+  updateBefore(frame: NodeFrame) {
+    const me = this as N, renderer = frame.renderer as WebGPURenderer, { _reprojection: past, camera } = me;
+    const { width, height } = renderer.getDrawingBufferSize(_size), ready = this.tiles.ready(renderer);
+    me.setSize(width, height);
+    // of another size, or a card that came back: what is remembered is no use, and both ways begin anew
+    if ([me._historyRenderTarget, me._resolveRenderTarget].map((target) => writable(renderer, target)).includes(true)) past.previousDepthNode.value.image.width = 0;
+    if (!ready) { super.updateBefore(frame); return; }
+    // three draws what a picture is made of as that is drawn, and this one is not: so ask for it.
+    (frame as N).updateBeforeNode(me.beautyNode.passNode ?? me.beautyNode);
+    const picture = me.beautyNode.value, depth = me.depthNode.value;
+    if (picture.image.width > width || picture.image.height > height) { super.updateBefore(frame); return; } // more than a tile has room for
+    const { _historyRenderTarget: into, _resolveRenderTarget: history } = me, fresh = past.needsHistoryReset();
+    me._historyRenderTarget = history;
+    me._resolveRenderTarget = into;
+    me._historyTextureNode.value = history.texture;
+    me._textureNode.value = into.texture;
+    this.again.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(past.previousCameraWorldMatrix.value).multiply(past.previousCameraProjectionMatrixInverse.value);
+    this.tiles.run(renderer, {
+      picture, depth, motion: me.velocityNode.value, history: history.texture, depthBefore: fresh ? depth : past.previousDepthNode.value, into: into.texture,
+      jitter: me._jitterOffset.value, edge: me.edgeDepthDiff, gone: me.depthThreshold, weight: me.currentFrameWeight, longest: me.maxVelocityLength, fresh, again: this.again,
+    });
+    past.update(renderer);
+  }
+
+  dispose() {
+    this.tiles.dispose();
+    super.dispose();
+  }
 
   setup(builder: NodeBuilder) {
     const out = super.setup(builder);
@@ -52,7 +86,7 @@ class SteadyTAAU extends (TAAUNode as unknown as new (...args: N[]) => N) {
       const spread: N = two.div(TAPS.length).sub(mean.mul(mean)).max(0).sqrt().mul(mix(float(MOVING), float(STILL), moved.oneMinus().pow(2)));
       const kept = (clipAABB as N)(mean, safeHalfFloat(history.sample(was)), mean.sub(spread), mean.add(spread));
       const share: N = covered.select(weight.mul(scale.x.mul(scale.y)), 0).mul(this.currentFrameWeight).add(moved).saturate();
-      return (flickerReduction as N)(now, kept, valid.select(share, 1));
+      return (flickerReduction as N)(now, valid.select(kept, mean), valid.select(share, UNCOVERED));
     });
     // oxlint-disable-next-line crafty/never -- a quad over the whole frame, as three draws it, and not a thing in the scene
     (this as N)._resolveMaterial.fragmentNode = (resolve as N)();

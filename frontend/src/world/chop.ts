@@ -18,8 +18,8 @@ export const grownColliders = new Set<number>();
 /** A tree or a stump a blow would land on. */
 export interface Standing extends Point { kind: TreeKind; seed: number; stump: boolean }
 
-/** How far a crown's cells lie from its trunk, and a stump's side from its middle, in cells. */
-const CROWN = 4;
+/** How far a crown's cells lie from its trunk at most (world/treePlanting.ts HEAD). */
+const CROWN = 2;
 
 /** The tree whose trunk, crown or stump holds the cell a ray met on what grows, or null: a boulder's, a cactus's. */
 export function treeAtCell(x: number, y: number, z: number, trees = loadedTrees.chunks.get(`${chunkOf(x)}_${chunkOf(z)}`)): Standing | null {

@@ -94,7 +94,7 @@ const planar = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
-  ...closed, endingPending: false, isWebGLContextLost: false, isAlive: true,
+  ...closed, endingPending: false, graphicsLost: false, isAlive: true,
   beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
 const allies = [];
@@ -170,7 +170,7 @@ const VERBS = {
 const SURFACES = [
   ...PANEL_FLAGS.map((f) => ({ name: f, write: { [f]: true } })),
   { name: 'endingPending', write: { endingPending: true } },
-  { name: 'isWebGLContextLost', write: { isWebGLContextLost: true } },
+  { name: 'graphicsLost', write: { graphicsLost: true } },
 ];
 
 /** One mount: stand, raise the gate, put the surface up (or none), drive the verb. */

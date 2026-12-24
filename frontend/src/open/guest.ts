@@ -1,0 +1,55 @@
+// guest.ts: a player with no screen, for the crowd that tries a world (scripts/cloud/crowd.mjs, player.mjs). It is the game's own friend
+// (net/play.ts): what it says is what a page would, and it is held to the same. An AI agent has a door of its own (src/open/body.ts).
+import { mobsQuery } from '../ecs/world.ts';
+import { isHostile } from '../combat/targeting.ts';
+import { setActive } from '../input/inputState.ts';
+import { tickWorldClock } from '../game/worldClock.ts';
+import { deeds } from '../game/playerDeeds.ts';
+import { readWorldPart } from '../net/guestSave.ts';
+import { makeLink, type Link } from '../net/link.ts';
+import { SPEAKS, type Card } from '../net/messages.ts';
+import { createPlay, EYE_OVER_SOLES_M, listsTold } from '../net/play.ts';
+import { act, net } from '../net/role.ts';
+import { gameMark } from '../net/sameGame.ts';
+import { SHARED_STATE } from '../net/shared.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { makeLand } from './land.ts';
+
+export { makeLink, act };
+export type { Link };
+
+/** Say hello over `link` and stand in the world. `who` is this player's own, and told to nobody. */
+export async function enter(link: Link, card: Card, who: string) {
+  const store = useGameStore, S = store.getState;
+  const w = await new Promise<Record<string, any>>((done, no) => { link.onMessage = (m) => { link.onMessage = null; done(m); }; link.onClose = () => no(new Error('the door closed')); link.send({ t: 'hello', v: SPEAKS, g: gameMark(listsTold()), who, card }); });
+  if (w.t !== 'welcome') throw new Error(`not let in: ${w.why}`);
+  const world = readWorldPart(w.world, SHARED_STATE)!;
+  const land = makeLand(world.game_state.worldSeed);
+  const at = { ...w.at } as { x: number; y: number; z: number };
+  const place = () => ({ position: { x: at.x, y: at.y + EYE_OVER_SOLES_M, z: at.z }, rotation: { x: 0, y: 0, z: 0 }, getWorldDirection: () => ({ x: 0, y: 0, z: -1 }) });
+  const camera = place();
+  store.setState({
+    worldSeed: world.game_state.worldSeed, worldBlocks: new Map(world.world_data.blocks), chests: new Map(world.chests), gameStarted: true, gameCamera: camera as never,
+    getMobFloor: land.floor, getMobGroundLevel: land.top, getGroundRev: land.rev,
+    terrainWorker: { postMessage: (m: { type: string; payload: { cells: [number, number, number, number | null][] } }) => { if (m.type === 'friend_edits') land.heard(m.payload.cells); } } as unknown as Worker,
+  });
+  land.heard(world.world_data.blocks.map(([k, v]) => { const [x, y, z] = k.split('_').map(Number); return [x, y, z, v]; }));
+  setActive(true);
+  let unseen: ReadonlySet<number> = new Set();
+  const play = createPlay({ host: false, card, changed(_, hidden) { unseen = hidden; }, led: {} });
+  play.enter(link, { id: w.id, players: w.players, state: w.state });
+  play.here();
+  return {
+    id: w.id as number, at, S, land, play,
+    friends: () => play.friends,
+    hides: (id: number) => unseen.has(id),
+    mobs: () => mobsQuery.entities.filter((e) => e.health > 0),
+    foes: () => mobsQuery.entities.filter((e) => e.health > 0 && isHostile(e)),
+    /** Move the body to (x, z), feet on the ground. */
+    stand(x: number, z: number) { at.x = x; at.z = z; const y = land.floor(x, z, at.y); if (y !== null && Number.isFinite(y)) at.y = y; camera.position.x = x; camera.position.z = z; camera.position.y = at.y + EYE_OVER_SOLES_M; },
+    swing() { deeds.swings = ((deeds.swings ?? 0) + 1) & 255; },
+    strike(id: number, damage: number) { const e = mobsQuery.entities.find((m) => m.id === id); if (e) net.hit?.(e, damage, 'physical', 'player', false); },
+    set(key: string, block: number) { const next = new Map(S().worldBlocks); next.set(key, block); S().setWorldBlocks(next); },
+    tick() { tickWorldClock(); play.tick(); },
+  };
+}

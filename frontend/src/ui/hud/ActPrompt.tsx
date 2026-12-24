@@ -10,9 +10,10 @@ import type { IconName } from '../primitives/Icon.tsx';
 import { npcName } from '../../i18n/npcName.ts';
 import { Icon, Key } from '../primitives/index.ts';
 import { useHudMode } from '../hudLayout.ts';
+import { ACT_AT } from '../touch/fightPad.ts';
 
 const LOOK_MS = 200;
-const ICON: Readonly<Record<string, IconName | undefined>> = { kindle: 'ember', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship', stone: 'skull', hoard: 'chest-open', dig: 'pickaxe', whistle: 'ship' };
+const ICON: Readonly<Record<string, IconName | undefined>> = { kindle: 'ember', night: 'moon', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship', stone: 'skull', hoard: 'chest-open', dig: 'pickaxe', whistle: 'ship' };
 type Named = Line | { key: Line; vars?: Vars };
 /** What a press would do: `line` says it, but for what every place offers, which `act.<act>` says. */
 interface Near { act: string; line?: Line; vars?: { boss: Named; n: number }; role?: string; who?: string }
@@ -21,7 +22,7 @@ const named = (t: Say, v: Named) => (typeof v === 'string' ? t(v) : t(v.key, v.v
 
 export const ActPrompt = React.memo(() => {
   const t = useT();
-  const keys = useHudMode() === 'keys';
+  const mode = useHudMode(), keys = mode === 'keys';
   const [near, setNear] = useState<Near | null>(null);
   useEffect(() => {
     const look = () => setNear((was) => {
@@ -37,7 +38,7 @@ export const ActPrompt = React.memo(() => {
   const away = near.line === 'ship.word.wheel' ? '' : undefined; // at the wheel the sea ahead is what matters
   if (keys) return <div data-testid="act-prompt" data-act={near.act} data-away={away} className="act halo"><Key>G</Key>{line}</div>;
   return (
-    <button type="button" data-touch-btn data-testid="act-prompt" data-act={near.act} data-away={away} className="act cut" {...onTap(() => { if (talkOpenedPanel(talk(useGameStore.getState()))) setActive(false); })}>
+    <button type="button" data-touch-btn data-testid="act-prompt" data-act={near.act} data-away={away} className="act cut" style={ACT_AT[mode]} {...onTap(() => { if (talkOpenedPanel(talk(useGameStore.getState()))) setActive(false); })}>
       <Icon name={ICON[near.act] ?? 'talk'} size={24} />{line}
     </button>
   );

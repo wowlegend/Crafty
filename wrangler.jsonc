@@ -1,0 +1,31 @@
+{
+  // The game on Cloudflare: its files, and cloud/worker.ts for what a file cannot do. Cloudflare's own link to this repository builds it
+  // from the branch `live` (docs/superpowers/decisions.d/2026-12-24-a-rush-of-visitors.md); no key is kept anywhere. It stands at the
+  // top, where Cloudflare looks, so that whoever connects the two has one field to fill in: the branch.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "crafty",
+  "main": "frontend/cloud/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // Its address. The other one Cloudflare gives every Worker is off: there would be two, each with saves of its own.
+  "workers_dev": false,
+  "routes": [{ "pattern": "crafty.neondrop.gg", "custom_domain": true }],
+  "preview_urls": false,
+  "send_metrics": false,
+  "build": { "command": "cd frontend && npm ci --no-audit --no-fund && npm run --silent build && node scripts/cloud/bundle.mjs" },
+  // The game as a server runs it (scripts/cloud/bundle.mjs makes it), and whether strangers may come into the worlds it leads.
+  "alias": { "crafty-game": "./frontend/cloud/made/leader.js" },
+  "vars": { "OPEN_WORLDS": "no", "HEROES_KEPT": "no", "AGENTS": "no", "CROWD": "no" },
+  "assets": { "directory": "frontend/build", "binding": "ASSETS", "run_worker_first": ["/api/*", "/music/*"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "DOORS", "class_name": "Door" },
+      { "name": "PAIRS", "class_name": "Pair" },
+      { "name": "DAYS", "class_name": "Day" },
+      { "name": "HALLS", "class_name": "Hall" },
+      { "name": "WORLDS", "class_name": "World" },
+      { "name": "HEROES", "class_name": "Hero" },
+      { "name": "SLIPS", "class_name": "Slip" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Door", "Pair", "Day"] }, { "tag": "v2", "new_sqlite_classes": ["Hall", "World"] }, { "tag": "v3", "new_sqlite_classes": ["Hero", "Slip"] }]
+}

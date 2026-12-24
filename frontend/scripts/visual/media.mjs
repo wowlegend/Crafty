@@ -25,8 +25,9 @@ import { hearInit } from './_hear.mjs';
 import { holdActive, info, initArgs, initScript, restingBody } from './_lookbookPage.mjs';
 import { probePort, serveVite } from './_serve.mjs';
 import { groundAt, llvmpipeChromium, localChromium, softwareLaunch } from './local-eyes.mjs';
+import { takeSoftCard } from '../../tests/_support/softCard.js';
 
-const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+const arg = (k, d = null) => { const i = process.argv.lastIndexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = resolve(arg('out', '/tmp/crafty-media'));
 const FPS = Number(arg('fps', 24));
 /** The game steps at least fifty times a second, whatever is kept of it. */
@@ -40,7 +41,7 @@ const say = (m) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`)
 function launch() {
   if (process.platform === 'darwin') return { channel: 'chromium', headless: true, args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] };
   const bin = localChromium(), mesa = llvmpipeChromium(bin);
-  return softwareLaunch(mesa ?? bin, 'webgpu', mesa ? 'llvmpipe' : 'swiftshader');
+  return softwareLaunch(mesa ?? bin, mesa ? 'llvmpipe' : 'swiftshader');
 }
 
 /** The camera at `t`, its height over the ground made a height. A shot with no camera is the player's own eyes. */
@@ -54,6 +55,7 @@ function poseAt(shot, t, place) {
 async function open(browser, url, [width, height], query = '') {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: Number(arg('scale', TRY ? 0.4 : 2)) });
   page.on('pageerror', (e) => say(`page error ${String(e.stack ?? e).slice(0, 400)}`));
+  if (process.platform !== 'darwin') await page.addInitScript(takeSoftCard);
   await page.addInitScript(installSteppedClock);
   await page.addInitScript(grabInit);
   if (SOUND) await page.addInitScript(hearInit, 300);
@@ -61,7 +63,7 @@ async function open(browser, url, [width, height], query = '') {
   await page.addInitScript((seed) => { let a = seed; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }, Number(arg('chance', 1)));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await page.addInitScript(initScript, initArgs());
-  await page.goto(`${url}/?lookbook=1&renderer=webgpu&seed=12345${query}seed=12345${query}${arg('page', '')}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${url}/?lookbook=1&seed=12345${query}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 60000, polling: 200 });
   await page.evaluate(() => window.__craftyLookbook.pinTier('high'));
   await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 120000, polling: 500 });
@@ -77,8 +79,9 @@ async function open(browser, url, [width, height], query = '') {
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F13', bubbles: true }));
       await new Promise((r) => { setTimeout(r, 6000); });
     }
+    (await use('/src/utils/turns.ts')).worldSeen(null); // what comes in takes a frame each of a game that runs by itself; this one stands until all of it is there
     clock.take({ hide: false });
-    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl), see: () => gl.userData?.seeAgain?.() };
+    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl, L.three().scene, () => L.three().camera), see: () => gl.userData?.seeAgain?.() };
   });
   say('standing in the world');
   return page;
@@ -93,26 +96,31 @@ const step = (page, o) => page.evaluate(async ({ pose, cycle, at, t, ms, take })
     const [from, look] = [pose.position, pose.lookAt].map(([x, y, z]) => ({ x, y, z }));
     f.L.pose(pose);
     f.tools.store.setState({ missionShot: { at: 0, cuts: [{ from, look, ms: 1e12 }] } });
-  } else if (f.tools.S().missionShot) { f.L.clear(); f.tools.store.setState({ missionShot: null }); }
+  } else if (f.tools.S().missionShot?.cuts[0].ms === 1e12) { f.L.clear(); f.tools.store.setState({ missionShot: null }); }
   f.each?.({ t, ms: at, ...f.tools });
   await window.__hear?.step(ms / 1000);
   return take ? window.__grabStep(() => f.clock.step(ms)) : f.clock.step(ms).then(() => null);
 }, o);
 
 /** Draw again. The clouds marched while nothing was drawn are not in the sky's picture, so it starts over; on a card in small parts, since every tree
- *  and rock goes to it in the same frame, and a card held too long may drop its work with all that was sent for it. */
+ *  and rock goes to it in the same frame, and a card held too long may drop its work with all that was sent for it. In play what is new joins a few frames late, when its
+ *  program is made (render/stagedDraws.ts): a film's steps are few for the time they take, and it would go on without the hero, so each frame is whole. */
 const see = (page) => page.evaluate(async ([columns, bare]) => {
-  const f = window.__film, { cloudMap } = await f.tools.use('/src/render/cloudMapNode.ts');
+  const f = window.__film, { gl } = f.L.three(), [{ cloudMap }, { stageDraws }] = await Promise.all(['/src/render/cloudMapNode.ts', '/src/render/stagedDraws.ts'].map(f.tools.use));
   f.see();
+  stageDraws(gl, []).play = () => { stageDraws(gl, []); };
   cloudMap.fresh = true;
   Object.defineProperty(cloudMap, 'marching', bare ? { configurable: true, get: () => true, set() {} } : { configurable: true, writable: true, value: false });
   Object.defineProperty(cloudMap, 'slice', { configurable: true, get: () => columns, set() {} });
 }, [process.platform === 'darwin' ? 32 : 256, TRY]);
-/** Whether the sky's picture is whole: a film begun before that has a bare sky until the clouds jump in. From then on it is the film's: the clouds
- *  drift, and no new picture of them is marched, which is most of a frame's work on a processor. */
-const skyDrawn = (page) => page.evaluate(async () => {
-  const { cloudMap } = await window.__film.tools.use('/src/render/cloudMapNode.ts');
-  if (cloudMap.fresh || cloudMap.hurry) return false;
+/** Whether all of it is on the screen: the sky's picture whole, and the grass by the blade in place of the painted patches, where this machine draws it.
+ *  A film begun sooner has clouds or a meadow that jump in. From then on the sky's picture is the film's: the clouds drift, and no new one is marched,
+ *  which is most of a frame's work on a processor. */
+const allDrawn = (page) => page.evaluate(async () => {
+  const { tools } = window.__film;
+  const [{ cloudMap }, { crowns, thickOn }] = await Promise.all(['/src/render/cloudMapNode.ts', '/src/render/sward/crowns.ts'].map(tools.use));
+  if (cloudMap.fresh || cloudMap.hurry || (thickOn(tools.S().qualityTier) && !crowns.on)) return false;
+  cloudMap.rise.value = 1; // gathered, as over a land that has stood a while
   Object.defineProperty(cloudMap, 'marching', { configurable: true, get: () => true, set() {} });
   return true;
 });
@@ -140,9 +148,15 @@ async function stage(page, shot, t) {
   await page.evaluate(async () => { const f = window.__film; await f.ready?.(f.tools); f.each = f.next; });
   for (let ms = 0; ms < (shot.wait ?? 0); ms += 100) { await step(page, still); await new Promise((r) => { setTimeout(r, 100); }); }
   await see(page);
+  // A processor draws the wait small, since only the sky's picture and the programs matter in it, and gives them its time: it is asked once a second.
+  let whole = TRY;
+  const small = !whole && process.platform !== 'darwin' && shot.size;
+  if (small) await page.setViewportSize({ width: 240, height: 120 });
+  for (let i = 0; i < 600 && !whole; i++) { await step(page, { ...still, ms: 1000 / 30 }); whole = await allDrawn(page); if (!whole) await new Promise((r) => { setTimeout(r, i < 20 ? 0 : 1000); }); }
+  if (small) await page.setViewportSize({ width: shot.size[0], height: shot.size[1] });
   // What eases in (light, leaves, the frames laid one over another) has settled before the first picture.
-  for (let i = 0; i < Number(arg('settle', TRY || process.argv.includes('--look') ? 12 : 170)); i++) await step(page, { ...still, ms: 1000 / 30 });
-  for (let i = 0; !TRY && i < 300 && !(await skyDrawn(page)); i++) await step(page, { ...still, ms: 1000 / 30 });
+  for (let i = 0; i < Number(arg('settle', TRY || process.argv.includes('--look') ? 12 : 60)); i++) await step(page, { ...still, ms: 1000 / 30 });
+  say(`drawn ${whole ? 'whole' : 'WITHOUT all of its sky or grass'} at ${await page.evaluate(async () => { const { tools } = window.__film; const { crowns } = await tools.use('/src/render/sward/crowns.ts'); return `${tools.S().qualityTier}, grass by the blade ${crowns.on ? 'on' : 'off'}`; })}`);
   await page.evaluate(() => { const f = window.__film; return f.begin?.(f.tools); });
   return { still, place };
 }
@@ -154,15 +168,16 @@ async function film(page, name, shot) {
   mkdirSync(join(OUT, name), { recursive: true });
   const total = Math.round((shot.seconds + (shot.loop ?? 0)) * FPS), from = await page.evaluate(() => window.__hear?.now() ?? 0);
   let n = 0;
-  if (TRY) await page.evaluate(() => window.__film.blind());
+  // The game steps twice for a picture and is drawn once: only what is kept.
+  await page.evaluate(() => window.__film.blind());
   for (let k = 0; k < total; k++) {
-    if (k / FPS > TO) break;
+    if (k / FPS > TO || (k % FPS === 0 && await page.evaluate(() => window.__film.over))) break;
     const wanted = k % SHEET === 0 && k / FPS >= FROM;
     for (const half of HALVES) {
       const t = (k + half) / (shot.seconds * FPS), take = half === HALVES.at(-1) && wanted;
-      if (TRY && take) await page.evaluate(() => window.__film.see());
+      if (take) await page.evaluate(() => window.__film.see());
       const data = await step(page, { pose: poseAt(shot, t, place), cycle: shot.at, at: ((k + half) * 1000) / FPS, t, ms: 1000 / FPS / HALVES.length, take });
-      if (TRY && take) await page.evaluate(() => window.__film.blind());
+      if (take) await page.evaluate(() => window.__film.blind());
       if (data) save(join(OUT, name, `${String(n++).padStart(4, '0')}.jpg`), data);
     }
   }

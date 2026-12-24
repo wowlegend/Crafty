@@ -48,6 +48,20 @@ export function slantOf(move: Move): number {
   return lean;
 }
 
+/** When `m`'s edge is furthest out in front while it cuts, or at its lowest, ms. */
+const furthests = new WeakMap<Move, number>();
+export function furthest(m: Move, low = false) {
+  const known = low ? undefined : furthests.get(m);
+  if (known !== undefined) return known;
+  let at = m.live[0][0], best = -Infinity;
+  for (const k of m.path) {
+    const v = low ? -(k[2] + k[5] * m.edge[1]) : k[3] + k[6] * m.edge[1];
+    if (k[0] >= m.live[0][0] && k[0] <= m.live[m.live.length - 1][1] && v > best) { best = v; at = k[0]; }
+  }
+  if (!low) furthests.set(m, at);
+  return at;
+}
+
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 const near = { d: 0, s: 0, t: 0 };

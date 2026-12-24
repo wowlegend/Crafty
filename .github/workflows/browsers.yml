@@ -2,14 +2,13 @@ name: browsers
 
 # The opening, a fight, a save and a reload in the browsers players bring, on GitHub's Mac: Brave with its shields as they come,
 # Firefox, and Chrome beside them to say what differs (frontend/tests/robot/run.mjs --browser). Chrome plays the long run too: what
-# the page holds with WebGPU, which no machine without a card can say. Once a day on main, and on a pull
+# the page holds with WebGPU, which no machine without a card can say. Once a day on main, with a landing, and on a pull
 # request that asks by the label `browsers`.
 # The logs and the pictures: git fetch origin refs/robot/<sha>-<browser> && git show FETCH_HEAD:log.txt
 on:
   pull_request:
     types: [labeled]
-  schedule: [{ cron: '40 9 * * *' }]
-  workflow_dispatch:
+  workflow_dispatch: # by the train (frontend/scripts/ci/train.mjs)
 
 permissions:
   contents: read
@@ -26,6 +25,7 @@ jobs:
   play:
     if: github.event_name != 'pull_request' || github.event.label.name == 'browsers'
     name: Brave, Firefox and Chrome
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 45
     permissions:

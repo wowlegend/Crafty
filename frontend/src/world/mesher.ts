@@ -26,6 +26,8 @@ export interface LandMesh {
   indices: Uint32Array;
   /** The indices before it draw what is on air joined to the sky, the rest the caves' (caveCull.ts). */
   surfaceIndexCount?: number;
+  /** And the indices from here on are solid and not drawn: blocks a model stands over (the Rift's island). */
+  drawnIndexCount?: number;
 }
 
 // 32-bit: the key needs 26 bits (8 type + 2 dir + 8 AO + 8 biome). It was 16-bit while the key was only
@@ -207,7 +209,7 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
     // Slice boundary q between voxel coordinate q and q+1 along axis d
     for (let q = qFrom; q < qTo; q++) {
       // 1. The slice's faces: a solid cell at q against air or water at q + 1 faces +d, one at q + 1 against air or water
-      // at q faces -d (Ocean.jsx owns the water's own surface, so water emits none; a seabed cell under water does). The
+      // at q faces -d (render/WaterSurface.tsx owns the water's own surface, so water emits none; a seabed cell under water does). The
       // mask holds a key exactly where a face is, and the greedy pass zeroes every cell it takes, so it is all zeros here.
       let rows = 0;
       const put = (cv: number, u0: number, a: number, b: number) => {

@@ -21,7 +21,10 @@ export interface Crates {
   rare: number;
   legendary: number;
   mythic: number;
+  /** Weapons won outright (the Ember Rift's prizes) and not had yet: each raises one crate, whatever the counts come to. */
+  owed?: readonly Prize[];
 }
+export type Prize = 'legendary' | 'mythic';
 type Kept = 'rare' | 'legendary' | 'mythic';
 
 /** The crate's name in the bag. */
@@ -42,7 +45,8 @@ const whole = (v: unknown) => { const n = Math.floor(Number(v)); return Number.i
 export function liveCrates(saved: unknown): Crates {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return EMPTY_CRATES;
   const s: { [K in keyof Crates]?: unknown } = saved;
-  return { opened: whole(s.opened), gift: s.gift !== false, rare: whole(s.rare), legendary: whole(s.legendary), mythic: whole(s.mythic) };
+  const owed = Array.isArray(s.owed) ? s.owed.filter((r): r is Prize => r === 'legendary' || r === 'mythic').slice(0, 9) : [];
+  return { opened: whole(s.opened), gift: s.gift !== false, rare: whole(s.rare), legendary: whole(s.legendary), mythic: whole(s.mythic), ...(owed.length && { owed }) };
 }
 
 /** Saved tempers, each a giant's name and a whole number up to TEMPER_MAX; anything else is dropped. */
@@ -53,10 +57,18 @@ export function liveTempers(saved: unknown): Record<string, number> {
     .filter(([name, n]) => n > 0 && weaponByName(name)?.giant));
 }
 
-/** How many more crates until each guarantee comes due, at least 1. */
-export const cratesUntil = (crates: Crates) => Object.fromEntries(KEPT.map((k) => [k, Math.max(1, GUARANTEE[k] - crates[k])])) as Record<Kept, number>;
-
 const rank = (rarity: Rarity) => CRATE_RARITIES.indexOf(rarity);
+
+/** The record with a weapon won: a crate that would have held less holds one of `prize`. */
+export const owePrize = (crates: Crates, prize: Prize): Crates => ({ ...crates, owed: [...(crates.owed ?? []), prize] });
+/** The prize the next crate has, the best of them first. */
+const nextOwed = ({ owed }: Crates): Prize | null => (owed?.includes('mythic') ? 'mythic' : owed?.[0] ?? null);
+
+/** How many more crates until one at least this good is certain, at least 1. */
+export const cratesUntil = (crates: Crates) => {
+  const prize = nextOwed(crates);
+  return Object.fromEntries(KEPT.map((k) => [k, prize && rank(prize) >= rank(k) ? 1 : Math.max(1, GUARANTEE[k] - crates[k])])) as Record<Kept, number>;
+};
 
 /** The rarity a roll of `u` (0 to 1) gives this record: the odds', raised to any guarantee that is due. */
 export function rollRarity(crates: Crates, u: number): Rarity {
@@ -69,10 +81,12 @@ export function rollRarity(crates: Crates, u: number): Rarity {
 
 /** Open one crate: `rarityU` and `pickU` are two rolls. Returns the weapon and the record after it. */
 export function rollCrate(crates: Crates, rarityU: number, pickU: number): { weapon: Weapon; crates: Crates } {
-  const rarity = rollRarity(crates, rarityU);
+  // A prize is spent only where the crate would have held less: what luck or a guarantee gives is not it.
+  const rolled = rollRarity(crates, rarityU), prize = nextOwed(crates), spent = !!prize && rank(prize) > rank(rolled), rarity = spent ? prize : rolled;
   const pool = CRATE_WEAPONS.filter((w) => w.rarity === rarity);
   const weapon = pool[Math.min(pool.length - 1, Math.floor(pickU * pool.length))];
-  const next = { ...crates, opened: crates.opened + 1 };
+  const { owed = [], ...counts } = crates, left = spent ? owed.filter((_, i) => i !== owed.indexOf(prize)) : owed;
+  const next: Crates = { ...counts, opened: crates.opened + 1, ...(left.length && { owed: left }) };
   for (const k of KEPT) next[k] = rank(rarity) >= rank(k) ? 0 : crates[k] + 1;
   return { weapon, crates: next };
 }

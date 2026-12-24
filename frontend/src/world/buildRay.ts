@@ -13,6 +13,7 @@
 // Cost: one pairwise ray cast per unindexed collider, on a frame that has any (a placement or a chunk landing makes one);
 // none otherwise.
 import { grownColliders } from './chop.ts';
+import { oreOnRay, type OreSpot } from './caves/strike.ts';
 import { LAND_ONLY } from './structureColliders.ts';
 import { movesAbout } from '../game/movingGround.ts';
 import * as THREE from 'three';
@@ -49,6 +50,9 @@ export function castRayNearest(
   return best;
 }
 
+/** The ore a ray that meets the ground at `toi` meets first: it stands out of the wall, and has no collider of its own. */
+export const oreAhead = (from: Point, way: Point, toi: number) => oreOnRay(from, way, Math.min(BUILD_REACH, toi + 0.35));
+
 /** The player's own body is never in the way of their ray. */
 function excludingPlayer(playerHandle: number | undefined) {
   return (collider: RAPIER.Collider) => {
@@ -72,6 +76,8 @@ export interface BuildRayHit {
   targetCoords: string;
   /** It met what grows (world/chop.ts), not the ground or a build. */
   onGrown: boolean;
+  /** The ore it met, which stands out of the wall behind it (world/caves/strike.ts). */
+  ore: OreSpot | null;
   /** The cell a right click fills. */
   placeCell: Point;
   chestTargeted: boolean;
@@ -100,13 +106,14 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
 
   const hit = castRayNearest(world, ray, BUILD_REACH, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, excludingPlayer(playerRigidBody?.handle), unindexed, LAND_ONLY);
   if (!hit || movesAbout(hit.collider)) return null; // no cell stands in a ship's deck or a giant's shell: it moves on
+  const met = oreAhead(rayStart, direction, hit.timeOfImpact);
 
   // This rapier build exposes `timeOfImpact`; the legacy `hit.toi` is undefined at runtime and gave NaN coordinates.
-  const toi = hit.timeOfImpact;
+  const toi = met?.toi ?? hit.timeOfImpact;
   const hitPoint = rayStart.clone().add(direction.multiplyScalar(toi));
 
   const store = useGameStore.getState();
-  const { x: targetedX, y: targetedY, z: targetedZ } = mineTarget(hitPoint, direction, store, hit.normal);
+  const { x: targetedX, y: targetedY, z: targetedZ } = met?.ore.cell ?? mineTarget(hitPoint, direction, store, hit.normal);
   const targetCoords = `${targetedX}_${targetedY}_${targetedZ}`;
   const placeCell = placeTarget(hitPoint, hit.normal, direction, store.worldBlocks);
 
@@ -119,7 +126,8 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
     targetedY,
     targetedZ,
     targetCoords,
-    onGrown: !!hit.collider && grownColliders.has(hit.collider.handle),
+    onGrown: !met && !!hit.collider && grownColliders.has(hit.collider.handle),
+    ore: met?.ore ?? null,
     placeCell,
     chestTargeted: !!(store.chests && store.chests.has(targetCoords)),
     chestHasItems: chestHasItems(store.chests && store.chests.get(targetCoords)),

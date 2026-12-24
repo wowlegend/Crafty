@@ -5,8 +5,9 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { blockForId, type BlockName } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
-import { chop, treeAtCell } from './chop.ts';
-import { breakThing, thingAt } from './breakThings.ts';
+import { chop } from './chop.ts';
+import { strikeOre } from './caves/strike.ts';
+import { breakThing, grownAt } from './breakThings.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.ts';
 import { notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -45,7 +46,8 @@ export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak
     store.onBlockBreak?.();
 }
 
-type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean };
+const NOTHING = { tree: null, thing: null };
+type Hit = Pick<BuildRayHit, 'hitPoint' | 'normal' | 'targetedX' | 'targetedY' | 'targetedZ' | 'targetCoords'> & { onGrown?: boolean; ore?: BuildRayHit['ore'] };
 
 /**
  * Takes what the build ray met, by the worker's postMessage and its batched edit (world/cellEdits.ts). `playBreak` is the
@@ -71,12 +73,15 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     }
     if (ward) return digSoft({ x: tx, y: ty, z: tz }, h, store, editCells, playBreak);
 
-    const tree = h.onGrown ? treeAtCell(tx, ty, tz) : null;
+    if (h.ore) {
+        strikeOre(h.ore, h.hitPoint, { post, play: playBreak });
+        return Promise.resolve(1);
+    }
+    const { tree, thing } = h.onGrown ? grownAt({ x: tx, y: ty, z: tz }, h.hitPoint, h.normal) : NOTHING;
     if (tree) {
         chop(tree, h.hitPoint, { post, play: playBreak });
         return Promise.resolve(1);
     }
-    const thing = h.onGrown ? thingAt(h.hitPoint) : null;
     if (thing) {
         breakThing(thing, h.hitPoint, { post, play: playBreak });
         return Promise.resolve(1);

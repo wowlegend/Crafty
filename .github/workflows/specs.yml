@@ -2,7 +2,8 @@ name: changed specs
 
 # A BROWSER SPEC IS RUN BEFORE IT LANDS. The whole suite runs on main, after a landing, so a spec that was wrong used to be
 # found there, as a game that broke. A pull request that changes a spec, or a helper that specs import, runs those specs
-# here, on the same machines with a real GPU that will judge them on main. It is information for whoever wrote it, not a landing check.
+# here, on the kind of machine that will judge them on main: a Mac's real GPU for what draws, a Linux machine for what draws
+# nothing, which does not wait for a Mac. It is information for whoever wrote it, not a landing check.
 on:
   pull_request:
     paths: ['frontend/tests/e2e/**', '.github/workflows/specs.yml']
@@ -19,37 +20,43 @@ defaults:
     working-directory: frontend
 
 jobs:
-  play:
-    name: changed specs
-    concurrency: { group: mac-other, queue: max } # look.yml says why
-    runs-on: macos-26
-    timeout-minutes: 30
-    permissions:
-      contents: write # what the specs saw goes to refs/specs/<sha>, outside refs/heads
-    env:
-      E2E_GPU: '1'
-      E2E_WORKERS: '2'
-      SCREENS: screens # every-screen.spec.js leaves a picture of each
+  pick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { blind: '${{ steps.changed.outputs.blind }}', drawn: '${{ steps.changed.outputs.drawn }}' }
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 2 } # the merge commit's first parent is main
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - id: changed
+        run: node scripts/ci/changed-specs.mjs HEAD^1 | tee -a "$GITHUB_OUTPUT"
+
+  blind:
+    name: changed specs
+    needs: pick
+    if: needs.pick.outputs.blind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: &permissions
+      contents: write # what the specs saw goes to refs/specs/<sha>, outside refs/heads
+    env:
+      SPECS: ${{ needs.pick.outputs.blind }}
+      REF: refs/specs/${{ github.event.pull_request.head.sha }}
+      SCREENS: screens # every-screen.spec.js leaves a picture of each
+    steps: &steps
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install chromium webkit
-      - name: Play what changed
-        run: |
-          specs=$(node scripts/ci/changed-specs.mjs HEAD^1)
-          echo "$specs"
-          [ -z "$specs" ] || npx playwright test $specs --retries=1
+      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      - run: npx playwright test $SPECS --retries=1
       # A cloud session cannot download artifacts but can fetch refs: git fetch origin refs/specs/<sha>
       - name: Publish the pictures
         if: always()
-        env:
-          REF: refs/specs/${{ github.event.pull_request.head.sha }}
         run: |
           mkdir -p screens
           find test-results -name '*.png' 2>/dev/null | while read -r f; do cp "$f" "screens/$(basename "$(dirname "$f")")-$(basename "$f")"; done
@@ -58,3 +65,18 @@ jobs:
           cd screens && git read-tree --empty && git --work-tree=. add -A -f .
           commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "$REF")
           git push --quiet --force origin "$commit:$REF"
+
+  drawn:
+    name: changed specs, drawn
+    needs: pick
+    if: needs.pick.outputs.drawn
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions: *permissions
+    env:
+      SPECS: ${{ needs.pick.outputs.drawn }}
+      REF: refs/specs/${{ github.event.pull_request.head.sha }}-drawn
+      E2E_GPU: '1'
+      E2E_WORKERS: '2'
+    steps: *steps

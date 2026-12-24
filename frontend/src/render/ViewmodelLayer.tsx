@@ -25,11 +25,7 @@ export function ViewmodelLayer({ children }: { children: ReactNode }) {
   const q = useMemo(() => new THREE.Quaternion(), []);
   // What polished metal and ice in the hands mirror: the sky, turned against the head so it stays with the world.
   const sky = useMemo(heldSky, []);
-  useEffect(() => {
-    if (vm.rig.skyLit) return () => { sky.texture.dispose(); };
-    vm.scene.environment = sky.texture;
-    return () => { vm.scene.environment = null; sky.texture.dispose(); };
-  }, [vm, sky]);
+  useEffect(() => () => { sky.texture.dispose(); }, [sky]);
   const shade = useMemo(() => ({ visibility: 1, open: true, sinceProbe: Infinity, ray: null as Ray | null, eye: new THREE.Vector3() }), []);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -62,7 +58,7 @@ export function ViewmodelLayer({ children }: { children: ReactNode }) {
     shade.visibility = easeKeyVisibility(shade.visibility, shade.open, dt);
     mirrorSkyLight(f, q, vm.rig, shade.visibility, lightningFlashRef.current);
     mirrorPointLights(worldPointLights(), cam, vm.rig.points);
-    if (vm.rig.skyLit) vm.rig.hemi.userData.toWorld.makeRotationFromQuaternion(q);
+    vm.rig.hemi.userData.toWorld.makeRotationFromQuaternion(q);
     sky.paint(f, SKY_ROWS); // a friend's weapons and the fallback renderer mirror it
     vm.scene.environmentRotation.setFromQuaternion(q.invert());
   });

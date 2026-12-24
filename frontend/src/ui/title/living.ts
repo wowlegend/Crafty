@@ -114,14 +114,26 @@ const RAW: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha
 /**
  * Draws into the canvas until the function it answers with is called, which gives back all it holds. `first` is called when its
  * first frame, the still itself, stands there; `tired` when this machine is too slow for it, or its card was lost. It rests while
- * the page is hidden, slows after half a minute with nobody there and stands still after five.
+ * the page is hidden and once whoever looks is `leaving`, slows after half a minute with nobody there and stands still after five.
  */
-export async function living(canvas: HTMLCanvasElement, shot: Shot, first: () => void, tired: () => void): Promise<() => void> {
+export async function living(canvas: HTMLCanvasElement, shot: Shot, first: () => void, tired: () => void, leaving: () => boolean = () => false): Promise<() => void> {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
   if (!gl) throw new Error('no graphics card');
+  const pictures: Promise<ImageBitmap>[] = [];
+  try { return await setUp(gl, pictures, canvas, shot, first, tired, leaving); } catch (e) {
+    // It leaves nothing behind, whatever stopped it: 23 MB of pictures lay about on a phone in the very seconds when its memory is fullest.
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    for (const one of pictures) one.then((b) => b.close(), () => {});
+    throw e;
+  }
+}
+
+async function setUp(gl: WebGL2RenderingContext, pictures: Promise<ImageBitmap>[], canvas: HTMLCanvasElement, shot: Shot, first: () => void, tired: () => void, leaving: () => boolean): Promise<() => void> {
   // Chrome started with its software card allowed hands that one out all the same, and it would draw on the game's own time.
-  if (isSoftwareRasteriser(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))) { gl.getExtension('WEBGL_lose_context')?.loseContext(); throw new Error('no graphics card'); }
-  const [pic, map, sky] = await Promise.all([open(shot.picture), open(shot.map, RAW), open(shot.sky)]);
+  if (isSoftwareRasteriser(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))) throw new Error('no graphics card');
+  pictures.push(open(shot.picture), open(shot.map, RAW), open(shot.sky));
+  const [pic, map, sky] = await Promise.all(pictures);
+  if (leaving()) throw new Error('nobody is left to look');
   gl.bindVertexArray(gl.createVertexArray());
 
   const grey = texture(gl, 2, map), size: [number, number] = [map.width, map.height / 4], joined = texture(gl, 1, size), into = gl.createFramebuffer();
@@ -177,6 +189,7 @@ export async function living(canvas: HTMLCanvasElement, shot: Shot, first: () =>
   const giveUp = () => { if (!stopped) { stop(); tired(); } };
 
   const frame = (now: number) => {
+    if (leaving()) return;
     raf = requestAnimationFrame(frame);
     const away = now - seen, every = 1000 / (away > IDLE_MS ? IDLE_FPS : FPS);
     if (away > STILL_MS || now - last < every - 3) return;

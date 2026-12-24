@@ -91,6 +91,7 @@ export function createChunkStreamer({ request, unload, publish }: {
   let count = 0;
   const asked = new Set<string>(); // asked for and not standing: in the worker's hands, or here waiting to land
   const landing = new Map<string, ChunkMesh>(); // key -> payload, in the order they came
+  const threw = new Set<string>(); // the worker has thrown on it
   let waiting = 0; // asked for and not yet answered
   let order: [cx: number, cz: number][] = [];
   let at: { x: number; z: number; hx: number; hz: number; radius: number } | null = null; // what the order was made for
@@ -155,8 +156,19 @@ export function createChunkStreamer({ request, unload, publish }: {
       }
       ask();
     },
-    /** The worker threw on a request: it answers no more to it, so its place in the queue goes to the next chunk. */
-    lost() { waiting = Math.max(0, waiting - 1); ask(); },
+    /** The worker threw on a request, which is the oldest it has not answered: it answers no more to it. That chunk is asked for
+     *  once more at once, and one that throws again when the order is next made, so its place goes to the next. */
+    lost() {
+      waiting = Math.max(0, waiting - 1);
+      for (const key of asked) {
+        if (landing.has(key)) continue;
+        asked.delete(key);
+        if (!threw.has(key)) next = 0;
+        threw.add(key);
+        break;
+      }
+      ask();
+    },
     /** One frame of play: lands what this frame can carry. */
     landFrame() {
       if (landing.size === 0) return;
@@ -198,6 +210,7 @@ export function createChunkStreamer({ request, unload, publish }: {
      *  worker still held of the old world was answered before the wipe that calls this. */
     wipe() {
       asked.clear();
+      threw.clear();
       landing.clear();
       waiting = 0;
       count = 0;

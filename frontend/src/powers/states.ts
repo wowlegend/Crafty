@@ -39,6 +39,8 @@ export const BURN_MS = 6500, CHARGE_MS = 9000, WET_MS = 14000, ICE_MS = 3200, HA
 /** After ice or hanging a body is safe from both for this long. */
 const FIRM_MS = 5000;
 const SLOW_MS = 2600;
+/** One that has just steamed dry stays dry in the others' steam for this long, or a wet pack would wet each other for ever and never burn. */
+const DRY_MS = 2000;
 /** Each step of a chain comes this long after the last, so the eye can follow it. */
 export const STEP_MS = 130;
 /** The most bodies one run of lightning reaches, and how far it leaps. */
@@ -135,9 +137,11 @@ function blast(e: Mob, w: World, by: By) {
 
 /** Steam from it: it hurts, hides who stands in it, and wets everything there. */
 function steam(e: Mob, w: World, by: By, share: number, r = 3.2) {
+  const now = w.now();
+  e.steamedAt = now;
   w.show('steam', e, { r, by });
   w.hurt(e, w.blow(by) * share, { el: 'fire', by, force: 2 });
-  for (const m of w.near(e.position, r, e)) if (!iced(m, w.now())) soak(m, w);
+  for (const m of w.near(e.position, r, e)) if (!iced(m, now) && now - (m.steamedAt ?? -Infinity) > DRY_MS) soak(m, w);
 }
 const soak = (e: Mob, w: World) => { e.wetUntil = Math.max(e.wetUntil ?? 0, w.now() + WET_MS); w.show('soak', e); };
 
@@ -324,5 +328,8 @@ export function smoulder(e: Mob, w: World, dt: number) {
   if (holds(e.burnUntil, now) && bornOf(e) !== 'fire' && e.burnBy !== 'friend' && !(e.remote && (e.burnBy ?? 'world') === 'world')) w.hurt(e, w.blow(e.burnBy ?? 'world') * 0.22 * sizeOf(e) * dt, { el: 'fire', by: e.burnBy ?? 'world', quiet: true });
   // Rule one, on legs: what burns lights what it brushes against. An Emberhusk's own fire does not: it burnt its pack to death on the way to
   // the player, who was paid nothing for it. Where it is run and nowhere else, or two screens would each set it off.
-  if (!e.remote && holds(e.burnUntil, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) touch(m, 'fire', w, e.burnBy ?? 'world', 0.35);
+  if (!e.remote && holds(e.burnUntil, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) {
+    // Caught here from a friend's fire, no friend's screen counts it: it is the world's.
+    if (touch(m, 'fire', w, e.burnBy ?? 'world', 0.35) === 'lit' && m.burnBy === 'friend') m.burnBy = 'world';
+  }
 }

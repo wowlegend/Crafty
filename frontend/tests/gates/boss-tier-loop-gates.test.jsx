@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
-import { DYING_MS, useBossSystem } from '../../src/world/bossSystem';
+import { DYING_MS, useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
@@ -25,7 +25,7 @@ const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [
  * what a tier IS; this says the fight actually becomes one: the kill bumps the tier, the win still lands, the
  * dragon does not wake early, and when it does it has the tier's health.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh against src/world/bossSystem.js, each observed RED:
+ * Mutation-Proof: via scripts/dev/mutate.sh against src/dragon/encounter.ts, each observed RED:
  *   B1 the kill never bumps the tier                    B2 plausible-wrong: the return ignores the nights
  *   B3 plausible-wrong: the return ignores the level     B4 the return spawns at tier 0's health
  *   B5 the tier bump placed AFTER a throwing reward, un-isolated (the win-strand shape)
@@ -77,7 +77,7 @@ describe('C3 — a kill makes the next dragon a tier stronger', () => {
     expect(s.bossDefeated).toBe(true);
     expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward, 'Shadow Dragon Defeated!');
     act(() => { vi.advanceTimersByTime(DYING_MS + 100); }); // the dragon's death plays first
-    expect(useGameStore.getState().missionCard?.id, 'nothing said it fell').toBe('mission.dragon.fellFirst');
+    expect(useGameStore.getState().missionCard?.id, 'nothing said it fell').toBe('mission.dragon.fellEarly');
   });
 
   it('the TIER step itself throwing still says it fell', () => {
@@ -91,7 +91,7 @@ describe('C3 — a kill makes the next dragon a tier stronger', () => {
       const r = hook.result.current;
       expect(r.bossTier, 'the tier step did not actually fail — this case tested nothing').toBe(0);
       act(() => { vi.advanceTimersByTime(DYING_MS + 100); });
-      expect(useGameStore.getState().missionCard?.id, 'the dragon died and nothing said so').toBe('mission.dragon.fellFirst');
+      expect(useGameStore.getState().missionCard?.id, 'the dragon died and nothing said so').toBe('mission.dragon.fellEarly');
     } finally {
       useGameStore.setState({ setBossEncounter });
     }

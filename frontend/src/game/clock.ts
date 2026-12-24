@@ -54,7 +54,7 @@ export function worldDelta(delta: number) {
   return frameStep(delta) * scale;
 }
 
-/** Is the world frozen this frame? For a frame consumer whose timers are not delta-driven (BossEntity's attacks, the spawner). */
+/** Is the world frozen this frame? For a frame consumer whose timers are not delta-driven (Dragon's attacks, the spawner). */
 export function isWorldFrozen() {
   return scale === 0;
 }

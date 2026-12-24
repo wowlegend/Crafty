@@ -11,10 +11,16 @@ import type { GameState, Chest } from '../store/gameState.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
 import type { Triple } from '../types/place.ts';
 
+/** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
+ *  else must agree is worked out from the game itself (net/sameGame.ts). */
+export const SPEAKS = 5;
+
 /** A player: 0 leads the world, a friend is 1 to 255. */
 export type PlayerId = number;
 export type NamePair = [adjective: number, noun: number];
 export interface Card { name: NamePair; colour: number }
+/** Somebody in the world; `a`: a program plays them (src/open/body.ts), and everybody is shown so. */
+export type Named = { id: PlayerId; a?: true } & Card;
 /** A cell of the world, 'x_y_z', and the block now there; null for the ground as it was made. */
 export type CellEntry = [key: string, block: number | null];
 /** A mob as another browser needs it, to draw it or to run it (net/mobSync.ts packMob). */
@@ -25,12 +31,12 @@ export type SharedState = Pick<GameState, typeof SHARED_STATE[number]>;
 export interface Messages {
   // Coming in and going out
   /** The friend's: what it speaks, and the game it holds (net/sameGame.ts). */
-  hello: { v: number; g: string };
-  welcome: { v: number; id: PlayerId; colour: number; players: ({ id: PlayerId } & Card)[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number };
+  hello: { v: number; g: string; /** To a world that leads itself (src/open/), which has no door that asked: whose they are, told to nobody, and their card. */ who?: string; card?: Card };
+  welcome: { v: number; id: PlayerId; colour: number; players: Named[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean };
   no: { why: 'version' | 'full' };
   /** Their world stands and they are in it. */
   here: object;
-  join: { f: { id: PlayerId } & Card };
+  join: { f: Named };
   left: { i: PlayerId };
   bye: { r: string };
 
@@ -39,19 +45,22 @@ export interface Messages {
   emote: { i?: PlayerId; k: string };
   ping: { i?: PlayerId; p: Triple };
   pack: { i: PlayerId; a: PackMember[] };
+  /** In a world open to strangers, to its server alone: what this player does about another. From it, 'hide': somebody they hid is back. */
+  about: { i: PlayerId; y: 'hide' | 'show' | 'report' };
   /** Somebody has just come in: say again what stands and is worn. */
   again: object;
   /** What this player's powers and weapons put on stage (powers/mirror.ts): the notes, and the place they are counted from. */
   fx: { i: PlayerId; o: Triple; a: (readonly number[])[] };
 
   // The world
+  // `p`: where the friend stood, by a line that may bring it late (net/relay.ts).
   /** Do `n` to it, on the leader (net/role.ts act). */
-  act: { n: string; a: unknown };
-  dig: { c: CellEntry[] };
+  act: { n: string; a: unknown; p?: Triple };
+  dig: { c: CellEntry[]; p?: Triple };
   /** Cells as the leader has them; `b` is whose change it was. */
   cells: { c: CellEntry[]; b: PlayerId };
   /** A chest put down, `r`, taken away, null, or what each item in it changed by, `d`. */
-  stow: { k: string; r?: Chest | null; d?: Record<string, number> };
+  stow: { k: string; r?: Chest | null; d?: Record<string, number>; p?: Triple };
   /** The chest as the leader has it. `x`, to the friend `b` alone: what their bag gave for each item that the chest did not
    *  take, or, below 0, took that the chest did not hold. */
   chest: { k: string; r: Chest | null; b: PlayerId; x?: Record<string, number> };

@@ -1,4 +1,4 @@
-import { test, expect } from './_fixtures.js';
+import { test, expect, lendCard } from './_fixtures.js';
 import { bootDev } from './_boot.js';
 import { readFileSync } from 'node:fs';
 // Reads the page and its storage, never a pixel (_fixtures.js lean).
@@ -62,6 +62,7 @@ test('where a browser gives none, a player who comes back is shown the icon once
   const icon = await browser.newContext({ baseURL, viewport: { width: 956, height: 440 }, isMobile: true, hasTouch: true });
   try {
     const there = await icon.newPage();
+    await lendCard(there);
     await there.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true }); });
     const worlds = () => there.evaluate(() => ({ ids: JSON.parse(localStorage.getItem('crafty_world_saves') ?? '[]').map((w) => w.id), hash: location.hash.length }));
     for (const time of ['first time', 'second time', 'time it is pasted over the open game']) {

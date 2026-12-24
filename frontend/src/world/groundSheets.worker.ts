@@ -22,10 +22,10 @@ self.onmessage = async () => {
   const colour = new Uint8Array(size * GROUND_LAYERS), detail = new Uint8Array(size * GROUND_LAYERS);
   try {
     await Promise.all([
-      rows('/ground/colour.webp', 1, (p, layer) => {
+      rows('/ground/colour.avif', 1, (p, layer) => {
         for (let i = 0, o = layer * size; i < size; i += 4, o += 4) { colour[o] = p[i]!; colour[o + 1] = p[i + 1]!; colour[o + 2] = p[i + 2]!; }
       }),
-      rows('/ground/detail.webp', 5, (p, layer) => {
+      rows('/ground/detail.avif', 5, (p, layer) => {
         for (let y = 0; y < N; y++) {
           for (let x = 0; x < N; x++) {
             const o = layer * size + (y * N + x) * 4, at = (tile: number) => p[(y * N * 5 + tile * N + x) * 4]!;

@@ -112,10 +112,12 @@ export function useInputManager(isAlive: boolean) {
       const nth = /^Digit[1-4]$/.test(event.code) ? Number(event.code[5]) : 0;
       if (live && nth && GameMethods.powers && !digitsTaken()) { if (!event.repeat) GameMethods.powers.press(nth - 1); }
       else if (live && !digitsTaken()) {
+        // The powers' own file is still on its way: the choice waits for it, of those the player has.
+        const { open } = state.runeBook;
         if (event.code === 'Digit1') state.setActiveSpell('fireball');
-        if (event.code === 'Digit2') state.setActiveSpell('iceball');
-        if (event.code === 'Digit3') state.setActiveSpell('lightning');
-        if (event.code === 'Digit4') state.setActiveSpell('arcane');
+        if (event.code === 'Digit2' && open.includes('frost')) state.setActiveSpell('iceball');
+        if (event.code === 'Digit3' && open.includes('storm')) state.setActiveSpell('lightning');
+        if (event.code === 'Digit4' && open.includes('void')) state.setActiveSpell('arcane');
       }
 
       if (event.key === 'F3') {

@@ -19,6 +19,7 @@ import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
 import { t, type Line } from '../i18n/i18n.ts';
 import { itemName } from '../ui/menu/names.js';
+import { inSession } from '../net/role.ts';
 import { reached, dragonOnLine, lightning, show, strikeLater } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 
@@ -96,8 +97,9 @@ function thorns(from: string, amount: number, times: number) {
   if (s.riftPowers?.bloodthorn) s.healPlayer?.(Math.max(1, Math.round(amount * 0.6)));
 }
 
+// What lies in a chest is theirs too, but with friends in the world it may be anyone's.
 const owns = (s: GameState, name: RelicName) => s.equipment?.relic === name || (s.inventory?.blocks?.[name] ?? 0) > 0
-  || [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[name] ?? 0) > 0);
+  || !inSession() && [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[name] ?? 0) > 0);
 
 /** The relic the next one is, for `roll` in 0 to 1: one they have not got, or else one that can still grow. */
 export function pickRelic(s: GameState, roll: number): RelicName {

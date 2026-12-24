@@ -1,0 +1,7 @@
+# Read by Cloudflare (wrangler.jsonc); vercel.json says the same for Vercel.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=2592000
+/music/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000

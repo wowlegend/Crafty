@@ -7,12 +7,13 @@ import type { RimUniforms } from './characterStyle.ts';
 import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, crowdNumbers } from './crowdNodeMaterial.ts';
 import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
 import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
-import { MobRealNodeMaterial } from './mobToonNodeMaterial.ts';
-import { drawsPieces } from './quickDraws.ts';
+import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
 
 /** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its
  *  far copy: a grown man at some twenty metres on a small screen. */
 export const NEAR_PX = 60;
+/** The first bodies of a visit leave a mark in the page's own list of times: tests/phone/first-visit.mjs says when the people came. */
+const MET = 24;
 
 /** What each mesh was seen by before the crowd took it in. */
 const layers = new WeakMap<Object3D, number>();
@@ -38,6 +39,7 @@ export class Crowd {
   private readonly kinds = new Map<object, Map<object, Kind>>(); // by shape, then by the glTF's material
   private readonly held = new Map<CrowdMember, Placed>();
   private frame = 0;
+  private met = 0;
   /** Whether the last frame's bones went to the card: with nobody in the picture nothing asks for them. */
   private sent = false;
 
@@ -73,10 +75,10 @@ export class Crowd {
     return kind;
   }
 
-  /** Whether `m` can be drawn with the others: it stands in this scene, in the realistic body's own material, and is not one that thins out before the lens. */
+  /** Whether `m` can be drawn with the others: it stands in this scene, in the realistic body's own material. */
   private takes({ mesh, root }: CrowdMember): boolean {
     const { material } = mesh;
-    if (!(material instanceof MobRealNodeMaterial) || material.transparent || material.alphaHash || !mesh.geometry.index || !isStill(mesh.bindMatrix)) return false;
+    if (!(material instanceof MobRealNodeMaterial) || material.transparent || !mesh.geometry.index || !isStill(mesh.bindMatrix)) return false;
     let top: Object3D = root;
     while (top.parent) top = top.parent;
     return top === this.scene;
@@ -89,7 +91,6 @@ export class Crowd {
 
   /** Before the world is drawn, once everything in it stands where it does. `tall`: how many pixels the picture of it has, top to bottom. */
   gather(camera: Camera, tall: number) {
-    if (!drawsPieces) return; // three's own drawing, on a browser that turned WebGPU down, draws each body by itself
     const { held } = this, now = ++this.frame, data = crowdNumbers.array as Float32Array;
     for (const m of held.keys()) if (!crowdMembers.has(m)) this.drop(m);
     for (const by of this.kinds.values()) for (const kind of by.values()) kind.placed.length = 0;
@@ -108,6 +109,7 @@ export class Crowd {
       let shown = mesh.visible;
       for (let o: Object3D | null = root; o && shown; o = o.parent) shown = o.visible;
       if (!shown) continue;
+      if (mine.frame < 0 && this.met < MET) { this.met += 1; performance.mark('a body'); }
       mine.sphere.copy(m.sphere).applyMatrix4(root.matrixWorld);
       const { center, radius } = mine.sphere, away = Math.hypot(center.x - e[12]!, center.y - e[13]!, center.z - e[14]!);
       // Its sphere is a generous one (CharacterBody): the body fills about half of it. It keeps the shape it has a little past the edge.

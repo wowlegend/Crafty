@@ -2,10 +2,12 @@
 // ghost ship (ghost.ts), the fog about Sleeper's Isle, the X and what lies under it, and the secret islands. The story's record
 // is the store's `missions.maps` (rules.ts moves it); the parchment that shows it is ui/SeaMapPanel.tsx.
 import { BLOWS, FRESH, HOARDS, PIECES, has, joined, objective, sanitize, step, suits, type MapsStory, type Piece } from './rules.ts';
+import { survey, surveyOf } from './chart.ts';
 import { placesOf, type Flat, type Isle, type MapsSite, type Vec } from './places.ts';
 import { makeGhost, type GhostGame } from './ghost.ts';
 import { missionKit } from '../kit.ts';
 import { missionRuns } from '../live.ts';
+import { dueIn } from '../../game/story.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { CardId, CompassMark, MissionDeps } from '../types.ts';
 import type { Hull } from '../../ship/sail.ts';
@@ -13,6 +15,7 @@ import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
 import { onBlast, setTargets, type Target } from '../../ship/gun.ts';
 import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
+import { whileAway } from '../../net/heartbeat.ts';
 import { isHostile } from '../../combat/targeting.ts';
 import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
@@ -21,7 +24,7 @@ import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { GameState } from '../../store/gameState.ts';
 
-type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'giantFight' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated' | 'gameWon'>>;
+type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'giantFight' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated'>>;
 interface Foe { missionAt?: string; health: number; position: Vec }
 
 export const REWARD = Object.freeze({ piece: { xp: 160, coins: 60 }, done: { xp: 900, coins: 600 }, woke: { xp: 500, coins: 200 }, hoard: { xp: 60, coins: 120 } });
@@ -61,7 +64,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       default: return false;
     }
   };
-  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step, fresh: FRESH, leads: ['heard'], reaches }, deps, changedTo);
+  // Whoever leads the world says whether its giant's time has come: a friend's older page always asks for it.
+  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step: (s, event, arg) => step(s, event, arg === 'giant' && !wakes() ? null : arg), fresh: FRESH, leads: ['heard'], reaches }, deps, changedTo);
   const { record, ask, site } = kit;
   const ship = () => methods.ship ?? null;
   const at = () => placesOf(site()!);
@@ -170,7 +174,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     if (!b) return at().drift;
     return kit.world({ x: b.x, h: 0, z: b.z });
   };
-  const giant = () => missionRuns().giant != null;
+  /** Whether the last spade here wakes what sleeps under the X: this is all its story still waits for. Else it finds the pirates' own chest. */
+  const wakes = () => { const { missions, bossTier, bossDefeated } = getState(); return missionRuns().giant != null && dueIn('giant', { missions: { ...missions, maps: { done: true } }, bossTier, bossDefeated }); };
   /** Whether a place is in one of the skull's sockets (skull.ts), from its brow to the lamp at its back, `more` metres about it. */
   const inSocket = (p: Vec, i: number, more: number) => {
     const s = at().skull, c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = p.x - s.x, dz = p.z - s.z;
@@ -254,10 +259,18 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     }
   };
 
+  // Out of sight this page ticks once a second, and she would sail a quarter of it.
+  whileAway.add((dt) => {
+    if (!site()) return;
+    framedAt = now();
+    for (let left = Math.min(dt, 2); left > 1e-4; left -= 0.25) ghost.step(Math.min(left, 0.25));
+    if (kit.here()) fog(Math.min(dt, 0.25));
+  });
+
   const guards = () => {
     const r = record(), p = at();
-    // One that found its way up onto the rock can be neither fought nor waited for.
-    kit.sweep((e) => (e as Foe).missionAt === 'skull' && Math.abs((e as Foe).position.y - p.caveMiddle.y) > 6);
+    // One that found its way up onto the rock can be neither fought nor waited for. One that came down the path after a player can.
+    kit.sweep((e) => (e as Foe).missionAt === 'skull' && (e as Foe).position.y - p.caveMiddle.y > 6);
     for (const where of ['wreck', 'skull'] as const) {
       const open = where === 'wreck' ? r.wreck && now() - wrecked > 1200 : r.eyes === 3;
       const middle: Vec = where === 'wreck' ? p.wreck : p.caveMiddle;
@@ -280,6 +293,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
   const tick = () => {
     if (!site()) return;
     const r = record(), t = now(), p = me();
+    if (r.heard || kit.here()) survey(surveyOf(site()!), 2); // sounded by the time the map is opened, which would stand still for it
     if (chartAt && t > chartAt) {
       if (!kit.here() || blockingSurfaceUp(getState()) || t > chartAt + 15000) chartAt = 0;
       else if (!ghost.fighting() && !beset()) { chartAt = 0; getState().setShowSeaMap?.(true); }
@@ -361,7 +375,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       }
       if (h.what === 'x') {
         if (t - dugAt < DIG_REST_MS || (r.dig && t - chestAt < 1600)) return true;
-        return r.dig ? ask('chest') : ask('dig', giant() ? 'giant' : null);
+        return r.dig ? ask('chest') : ask('dig', wakes() ? 'giant' : null);
       }
       if (h.what === 'hoard') return ask('hoard', h.i);
       sound('whistle', p, 1, 60);

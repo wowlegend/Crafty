@@ -3,12 +3,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, render, screen, cleanup } from '@testing-library/react';
 import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
+import { useShownNotices } from '../../src/ui/useNotices.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { TOAST_MS } from '../../src/ui/notifications.js';
 import DuskWarning from '../../src/ui/DuskWarning.jsx';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { useSurvivalMode } from '../../src/world/survivalSystem.js';
+import { setActive } from '../../src/input/inputState.ts';
 import { EVENTS, emit } from '../../src/game/eventBus.js';
+import { newBook } from '../../src/powers/book.ts';
+import { giveLessons } from '../../src/powers/lessons.ts';
 
 // ONE NOTIFICATION CHANNEL, driven through the REAL hook that publishes addNotification to the store (the HUD lane's
 // task script, decision 5): the same news twice inside one toast's life shows once, and a dictionary key renders in the
@@ -21,7 +25,7 @@ import { EVENTS, emit } from '../../src/game/eventBus.js';
 // (tests/e2e/dusk-warning.spec.js).
 describe('the notification channel', () => {
   beforeEach(() => { useGameStore.setState({ questState: null, locale: 'en' }); vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] }); });
-  afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState({ locale: 'en' }); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); setActive(false); useGameStore.setState({ locale: 'en', coach: null, showPowers: false, gameStarted: false }); });
 
   it('the dusk key twice inside the window shows one toast; after the window, a second', () => {
     const { result } = renderHook(() => useQuestSystem());
@@ -57,6 +61,85 @@ describe('the notification channel', () => {
     act(() => useGameStore.setState({ locale: 'zh-CN' }));
     rerender(<NotificationStack notifications={result.current.notifications} />);
     expect(screen.getByTestId('notification').textContent).toBe('黄昏将至。火焰积满即可唤醒你的心。');
+  });
+
+  it('what waited for the first fight to end waits for a page to close too, though on touch the game keeps the input behind it', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
+    useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, coach: 'coach.roar', questSpine: { index: 3 }, runeBook: { ...newBook(), owed: ['spell'] } });
+    setActive(true); // a finger's play: nothing lowers it for a page
+    const { result } = renderHook(() => useQuestSystem());
+    act(() => { for (const key of ['notice.element.frost', 'notice.rune']) useGameStore.getState().addNotification(key, 'quest', { vars: { key: '2' } }); });
+    const shown = () => result.current.notifications.map((n) => n.key);
+    act(() => useGameStore.setState({ coach: null }));
+    expect(shown()).toEqual(['notice.element.frost']);
+    act(() => useGameStore.setState({ showPowers: true }));
+    act(() => { vi.advanceTimersByTime(12000); });
+    act(() => useGameStore.setState({ showPowers: false }));
+    expect(shown(), 'the second line was told behind the page').toEqual(['notice.rune']);
+  });
+
+  it.each([['told once after it', ['spell', 'heavy'], ['notice.rune']], ['not told once they are chosen', [], []]])('runes to choose, raised at every level before the first night is over, are %s', (_how, owed, told) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
+    useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, questSpine: { index: 2 }, runeBook: { ...newBook(), owed: ['spell', 'heavy'] } });
+    setActive(true);
+    renderHook(() => useQuestSystem());
+    const said = [], off = useShownNotices.subscribe((s, was) => { for (const n of s.notices) if (!was.notices.includes(n)) said.push(n.key); });
+    const seconds = (n) => { for (let i = 0; i < n; i++) act(() => { vi.advanceTimersByTime(1000); }); };
+    for (let level = 2; level < 7; level++) { act(() => useGameStore.getState().addNotification('notice.rune', 'reward', { vars: { key: 'K' } })); seconds(30); }
+    expect(said).toEqual([]);
+    act(() => useGameStore.setState({ questSpine: { index: 3 }, runeBook: { ...newBook(), owed } }));
+    seconds(30);
+    off();
+    expect(said).toEqual(told);
+  });
+
+  it.each([['in one visit', false], ['when the page was closed in the night', true]])('what a level brings before the first night is over is taught after it, %s', (_how, closed) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
+    useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, questSpine: { index: 2 }, spineTalk: () => null, level: 2, runeBook: newBook() });
+    setActive(true);
+    const open = () => { const log = renderHook(() => useQuestSystem()), end = giveLessons(); return () => { end(); log.unmount(); }; };
+    let close = open();
+    act(() => { useGameStore.setState({ level: 5 }); emit(EVENTS.levelUp, 5); });
+    if (closed) { close(); close = open(); }
+    const said = [], off = useShownNotices.subscribe((s, was) => { for (const n of s.notices) if (!was.notices.includes(n)) said.push(n.key); });
+    const night = () => { for (let i = 0; i < 30; i++) act(() => { vi.advanceTimersByTime(1000); }); };
+    night();
+    expect(said).toEqual([]);
+    act(() => useGameStore.setState({ questSpine: { index: 3 } }));
+    night();
+    close();
+    expect(said).toEqual(['notice.element.storm', 'notice.element.void', 'notice.bind']);
+    // Whoever comes back later has learnt them, and so has an old save, which the night's chunk puts past its first night as it comes in.
+    for (const saved of [3, 2]) {
+      said.length = 0;
+      useGameStore.setState({ questSpine: { index: saved }, spineTalk: null });
+      close = open();
+      act(() => { useGameStore.setState({ questSpine: { index: 3 } }); useGameStore.setState({ spineTalk: () => null }); });
+      night();
+      close();
+      expect(said).toEqual([]);
+    }
+    off();
+  });
+
+  it('on an upright phone the news waits for what a villager says, which stands in its place; elsewhere both are up', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
+    useGameStore.setState({ isSpawnChunkLoaded: true, isAlive: true });
+    setActive(true);
+    const { result } = renderHook(() => useQuestSystem());
+    const levelInTheCard = () => {
+      act(() => { useGameStore.setState({ spineCard: { mode: 'done', index: 0, at: 0 } }); useGameStore.getState().addNotification('notice.element.frost', 'success', { vars: { key: '2' } }); });
+      const beside = result.current.notifications.length;
+      act(() => { vi.advanceTimersByTime(12000); useGameStore.setState({ spineCard: null }); });
+      return { beside, after: result.current.notifications.length };
+    };
+    expect(levelInTheCard()).toEqual({ beside: 1, after: 0 });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+    const { innerWidth: w, innerHeight: h } = window;
+    act(() => { Object.assign(window, { innerWidth: 390, innerHeight: 844 }); window.dispatchEvent(new Event('resize')); });
+    expect(levelInTheCard()).toEqual({ beside: 0, after: 1 });
+    Object.assign(window, { innerWidth: w, innerHeight: h });
+    delete navigator.maxTouchPoints;
   });
 
   it('the dusk watcher sends the dusk KEY once on the edge, and again only after a night', () => {

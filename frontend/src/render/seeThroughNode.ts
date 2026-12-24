@@ -1,24 +1,34 @@
-// seeThroughNode.ts: seeThrough.ts's hole as nodes, for what three's WebGPURenderer draws (it never runs onBeforeCompile). Thrown away where the
+// seeThroughNode.ts: seeThrough.ts's hole as a shader draws it. Thrown away where the
 // surface is painted, not as a mask: its shadow stays whole.
 import type { Node, NodeBuilder, NodeMaterial } from 'three/webgpu';
 import { cameraViewMatrix, clamp, dot, float, fract, length, max, mix, positionView, screenCoordinate, smoothstep, uniform, vec2, vec4 } from 'three/tsl';
-import { FLOOR, HOLE, sightline } from './seeThrough.ts';
+import { cutaway, FLOOR, HOLE, sightline } from './seeThrough.ts';
 
 export const sight = uniform(sightline.value);
-/** True where a body or a place between the lens and the hero is not drawn; `stands`: what the hero stands on is kept. */
-export function gone(stands = false): Node<'bool'> {
-  const to = sight.xyz, far = max(length(to), 0.001), along = dot(positionView, to).div(far), wide = mix(HOLE.lens, HOLE.hero, clamp(along.div(far), 0, 1));
+/** An even noise over the screen's dots, 0 to 1: a share of them is thrown away. */
+const grain = () => fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189));
+const cut = uniform(0).onFrameUpdate(() => cutaway.value);
+/**
+ * True where what stands between the lens and the hero is not drawn. `stands`: what the hero stands on is kept. `short`: how far before the
+ * hero the hole ends. `size`: how much of its width it takes. `cuts`: a wall in the way opens it into a cutaway. `near`: how close to the lens nothing is drawn.
+ * `ghost`: how much of what is in the hole can still be told. `own`: the hero's own body, which has no hole: only what of it comes near the lens goes, the nearer the closer the lens stands.
+ */
+export function gone({ stands = false, short = HOLE.short, size = 1, cuts = false, own = false, near: nearest = HOLE.near, ghost = HOLE.ghost }: { stands?: boolean; short?: number; size?: number; cuts?: boolean; own?: boolean; near?: number; ghost?: number } = {}): Node<'bool'> {
+  const to = sight.xyz, far = max(length(to), 0.001), along = dot(positionView, to).div(far), by = clamp(along.div(far), 0, 1);
+  const wide = cuts ? mix(cut.mul(HOLE.lensCut).add(HOLE.lens), cut.mul(HOLE.heroCut).add(HOLE.hero * size), by) : mix(HOLE.lens, HOLE.hero * size, by);
   const off = length(positionView.sub(to.mul(along.div(far))));
-  const hole = float(1).sub(smoothstep(wide.mul(0.75), wide.mul(1.2), off)).mul(float(1).sub(smoothstep(far.sub(HOLE.short + 0.6), far.sub(HOLE.short), along))).mul(1 - HOLE.ghost);
-  const near = float(1).sub(smoothstep(HOLE.near, HOLE.near * 1.5, length(positionView)));
-  const out = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).lessThan(max(hole, near).mul(sight.w));
+  const ends = far.sub(cuts ? mix(short, HOLE.shortCut, cut) : short), soft = cuts ? mix(0.6, 0.2, cut) : float(0.6); // a wall they lean on from the other side goes too
+  const rim = cuts ? smoothstep(wide.mul(mix(0.75, 0.9, cut)), wide.mul(mix(1.2, 1.08, cut)), off) : smoothstep(wide.mul(0.75), wide.mul(1.2), off);
+  const hole = float(1).sub(rim).mul(float(1).sub(smoothstep(ends.sub(soft), ends, along))).mul(cuts ? cut.oneMinus().mul(ghost).oneMinus() : 1 - ghost); // nothing of a wall is left over the picture
+  const reach = own ? clamp(far.mul(0.26), 0.5, 1.6) : float(nearest), near = float(1).sub(smoothstep(reach, reach.mul(1.5), length(positionView)));
+  const out = grain().lessThan((own ? near : max(hole, near)).mul(sight.w));
   return (stands ? out.and(dot(positionView.sub(to), cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz).greaterThan(FLOOR)) : out) as Node<'bool'>;
 }
 
 /** A place that opens round the hero: a pillar, a wall's end, a banner; never its floor. */
 export function opens<M extends NodeMaterial>(material: M): M {
   const paint = material.setupDiffuseColor, key = material.customProgramCacheKey();
-  material.setupDiffuseColor = function (this: M, builder: NodeBuilder) { gone(true).discard(); paint.call(this, builder); };
+  material.setupDiffuseColor = function (this: M, builder: NodeBuilder) { gone({ stands: true, cuts: true }).discard(); paint.call(this, builder); };
   material.customProgramCacheKey = () => `${key}|opens`;
   return material;
 }

@@ -33,7 +33,7 @@ const ROWS = [
     // Beginner quests
     // No first-kill quest: the first kill is the story's gate beat (night/questSpine.js), told and paid by Old Pike once.
     { id: 'hunter', title: 'Hunter', icon: 'bow', description: 'Defeat 5 mobs', type: 'kill', target: 5, xpReward: 75, tier: 1, itemReward: { item: 'Iron Sword', count: 1 } },
-    { id: 'miner', title: 'Miner', icon: 'pickaxe', description: 'Break 30 blocks', type: 'block_break', target: 30, xpReward: 60, tier: 1, itemReward: { item: 'Iron Helmet', count: 1 } },
+    { id: 'ore_heart', title: 'A Heart of Ore', icon: 'pickaxe', description: 'Beat the giant that guards a cave', type: 'cave_won', target: 1, xpReward: 100, tier: 1, itemReward: { item: 'Iron Helmet', count: 1 } },
     { id: 'spellcaster', title: 'Spellcaster', icon: 'magic', description: 'Land 10 spells on enemies', type: 'spell_hit', target: 10, xpReward: 40, tier: 1 },
 
     // Intermediate quests

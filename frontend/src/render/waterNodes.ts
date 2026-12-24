@@ -12,7 +12,7 @@ import { windTime } from './windNode.ts';
 import type { Float, Tint, Vec2, Vec3 } from '../types/nodes.ts';
 
 // What every water shader shares: the maps of the ground under the water (world/waterMap.js), the light of the hour, the
-// swell and the wash on the shore. WebGPU path only (three/tsl stays out of the boot bundle).
+// swell and the wash on the shore.
 
 const mapTexture = (type: typeof THREE.HalfFloatType | typeof THREE.UnsignedByteType) => {
   const n = WATER_MAP_SIZE * WATER_MAP_SIZE * 4;
@@ -91,7 +91,6 @@ export const waterKind = Fn(([xz]: [Vec2]) => {
 });
 
 /** The most the swell can lift or drop the sheet in a full storm: it must stay over the far field's water. */
-export const SWELL_MAX = SWELL.reduce((s, w) => s + w.amp, 0) * (1 + STORM_SWELL);
 
 /** How high the swell runs here: the open sea's in deep water, hardly any on a pond, gone where the bed comes up, and
  *  little in the harbour the ship keeps calm. world/waterSwell.ts swellShare is this sum on the page. */

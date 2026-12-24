@@ -4,9 +4,12 @@ import type { RefObject } from 'react';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { Mob } from '../ecs/entity.ts';
 import { GameMethods } from '../GameMethods.ts';
-import { playerFight, type Books } from '../fight/playerFight.ts';
+import type { Books } from '../fight/hero.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { GIVES } from '../fight/charge.ts';
 import type { Move } from '../fight/types.ts';
-import { blowLands, feetOf } from '../combat/blowPath.ts';
+import { blowLands, feetOf, lineOpen } from '../combat/blowPath.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { net } from '../net/role.ts';
 import type { Point } from '../types/place.ts';
@@ -14,22 +17,24 @@ import { slantOf } from '../fight/contact.ts';
 import { wrap } from '../fight/fighter.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
-import { weaponMoves } from '../game/weapons.ts';
+import { weaponMoves, type Moves } from '../game/weapons.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { solveMeleeDamage } from '../combat/damage.js';
 import type { Great } from '../fight/dragonFoe.ts';
 import { callAxe } from './armsWorld.ts';
-import { bladeMeets, bladeOnDragon, bladeRuns, bladeSwings, landNova, type Stance, type Strike } from './strike.ts';
+import { bladeMeets, bladeOnDragon, bladeRuns, bladeSwings, echoRings, landNova, type Stance, type Strike } from './strike.ts';
 
 /** A full charge, which is the weapon's own great blow; and any that throws whom it meets off their feet. */
 const charged = (m: Move) => m.clip === 'charged', great = (m: Move) => !!m.blow.least;
 
+/** What leaves the hand has left the blow too, so it takes with it what holding for it gave. */
+const kept = (h: Moves['heavy'], { held }: Move) => (h.kind === 'throw' && held ? { ...h, mult: h.mult * GIVES[held].damage, width: h.width * GIVES[held].reach } : h);
 /** The blow as the game's strike has it. */
 function strikeOf(move: Move): Strike {
   const st = useGameStore.getState(), moves = weaponMoves(st.equipment?.weapon);
   const { damage, isCrit } = solveMeleeDamage(st.getEffectiveAttributes?.() ?? { strength: 10, agility: 10 }, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper));
-  return { moves, shape: moves.shapes[great(move) ? moves.steps : 1], heavy: charged(move) ? moves.heavy : null, dealt: damage, isCrit, sparkType: 'physical', last: true, step: Number(/^light(\d)/.exec(move.clip)?.[1] ?? 1), slant: slantOf(move) };
+  return { moves, shape: moves.shapes[great(move) ? moves.steps : 1], heavy: charged(move) ? kept(moves.heavy, move) : null, dealt: damage, isCrit, sparkType: 'physical', last: true, step: Number(/^light(\d)/.exec(move.clip)?.[1] ?? 1), slant: slantOf(move) };
 }
 
 export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books & { dragon: NonNullable<Great['hurt']> } {
@@ -40,6 +45,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       const reeled = isStaggered(e, worldNow()), s = strikeOf(move);
       s.first = fresh;
       if (!bladeMeets(s, e, Math.round(s.dealt * share * s.moves.might), great(move), blow.dir)) return e.crusted ? 'immune' : null;
+      if (fresh && !met) echoRings(s);
       met = true;
       if (fresh) { fresh = false; GameMethods.blowLanded?.(e); }
       if (!(e.health > 0)) return 'killed';
@@ -48,6 +54,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
     dragon(share, _blow, move) {
       const reeled = isStaggered(bossCombat, worldNow()), s = strikeOf(move);
       if (!bladeOnDragon(s, Math.round(s.dealt * share * s.moves.might), great(move))) return null;
+      if (fresh && !met) echoRings(s);
       met = true; fresh = false;
       if (!(useGameStore.getState().bossHealth > 0)) return 'killed';
       return !reeled && isStaggered(bossCombat, worldNow()) ? 'broke' : null;
@@ -57,6 +64,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       return e.health > 0 && e.health <= e.maxHealth * 0.4 && e.health <= getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * share * m.might;
     },
     reaches: (e, from) => blowLands(useGameStore.getState().getMobFloor, from, from.y, e.position, feetOf(e)),
+    sees: (e, from) => lineOpen(useGameStore.getState().getMobFloor, from.x, from.y + 0.95 + EYE_HEIGHT_M, from.z, e.position.x, feetOf(e) + 1.5, e.position.z),
     toward(from, way, wide) {
       let yaw: number | null = null, least = Infinity;
       const tried = (p: Point, r: number) => {
@@ -71,18 +79,19 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       fresh = true;
       open = met = false;
       if (!body.current || !camera) return false;
-      s.felt = playerFight.felt;
+      s.felt = playerFight.ours.felt;
+      const stance = { camera, body: body.current, wallAt, way: playerFight.behind ? playerFight.me.yaw : undefined };
       // A full charge of Everfrost freezes everything about the player.
-      if (s.heavy && s.moves.art === 'freeze' && (st.frostCharge ?? 0) >= 1) { landNova(s, { body: body.current }); return true; }
+      if (s.heavy && s.moves.art === 'freeze' && (st.frostCharge ?? 0) >= 1) { landNova(s, stance); return true; }
       // A flurry's many cuts are one to what no blade of this kind meets.
       if (s.heavy?.kind === 'flurry') s.dealt *= s.heavy.blows;
-      const landing = bladeSwings(s, { camera, body: body.current, wallAt, way: playerFight.behind ? playerFight.me.yaw : undefined });
+      const landing = bladeSwings(s, stance);
       open = landing !== 'taken';
       met = landing === 'met';
       return !open;
     },
     takes: callAxe,
-    runs: (move, at, way, soles) => bladeRuns(strikeOf(move), at, way, soles),
+    runs: (move, at, way, soles) => bladeRuns(strikeOf(move), at, way, soles, move.held ? GIVES[move.held].reach : 1),
     over() {
       if (open) GameMethods.powers?.done(met);
       open = false;

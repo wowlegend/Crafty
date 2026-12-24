@@ -17,12 +17,14 @@ const STILL_MS = 250;
 const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>> = {
   cardinal: { color: 'rgb(var(--ui-text))' },
   siege: { color: 'rgb(var(--ui-danger))', icon: 'skull' },
+  foe: { color: 'rgb(var(--ui-danger))', icon: 'skull' },
   hearth: { color: 'rgb(var(--ui-ember))', icon: 'ember' },
   boss: { color: 'rgb(var(--ui-danger))', icon: 'dragon' },
   home: { color: 'rgb(var(--ui-accent-raise))', icon: 'hearth' },
   mission: { color: 'rgb(var(--ui-ember))', icon: 'scroll' },
   tale: { color: 'rgb(var(--ui-accent-raise))', icon: 'rune' },
   shrine: { color: 'rgb(var(--ui-magic))', icon: 'shrine' },
+  cave: { color: 'rgb(var(--ui-warn))', icon: 'pickaxe' },
   blight: { color: '#C89BFF', icon: 'dragon' },
   npc: { color: 'rgb(var(--ui-accent-raise))', icon: 'talk' },
   chest: { color: 'rgb(var(--ui-warn))', icon: 'chest-closed' },
@@ -30,7 +32,7 @@ const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>
 const SLOTS: readonly { id: string; kind: MarkerKind }[] = [
   ...CARDINALS.map(([key]) => ({ id: `cardinal:${key}`, kind: 'cardinal' as const })),
   ...Array.from({ length: SIEGE_SLOTS }, (_, i) => ({ id: `siege:${i}`, kind: 'siege' as const })),
-  ...(['hearth', 'boss', 'home', 'mission', 'tale', 'shrine', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
+  ...(['foe', 'hearth', 'boss', 'home', 'mission', 'tale', 'shrine', 'cave', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
   ...Array.from({ length: CHEST_SLOTS }, (_, i) => ({ id: `chest:${i}`, kind: 'chest' as const })),
 ];
 
@@ -75,10 +77,9 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
   useEffect(() => {
     const cache: CompassCache = {};
     const written: Record<string, Written> = {};
-    let strip = trackRef.current?.clientWidth || 0;
+    let strip = 0; // asked for at the first tick: here, with half the screen still to be put in, the browser laid all of it out twice
     let ticksAt: string | null = null;
     const spaceTicks = () => ticksRef.current?.style.setProperty('--tick', `${strip / TICKS}px`);
-    spaceTicks();
     // Read on the next frame: a resize can also change the layout, which React applies after this listener runs.
     let measure = 0;
     const onResize = () => {

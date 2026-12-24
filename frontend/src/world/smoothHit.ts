@@ -29,7 +29,7 @@ const AXIS = 0.999;
 const ON_BOUNDARY = 1e-3;
 
 /** Whether the hit lies on a cell face: an axis-aligned normal at a whole coordinate along that axis. */
-function onFace(p: Point, n: Point) {
+export function onFace(p: Point, n: Point) {
   for (const axis of ['x', 'y', 'z'] as const) {
     if (Math.abs(n[axis]) > AXIS) return Math.abs(p[axis] - Math.round(p[axis])) < ON_BOUNDARY;
   }

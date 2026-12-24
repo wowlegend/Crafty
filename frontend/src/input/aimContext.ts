@@ -44,10 +44,12 @@ interface Aim {
   /** performance.now(), the string's clock. */
   now: number;
   forcePlace: boolean;
+  /** Whether a fight is on (a beast has come to fight whoever is about), for a press that would dig the `floor` or something that stands on it (fight/foes.ts). */
+  fighting: (floor: boolean) => boolean;
 }
 
 /** The router's ctx, and the build ray's hit the terrain verbs act on. */
-export function aimContext({ camera, body, store, methods, now, forcePlace }: Aim): { ctx: ClickAim; hit: BuildHit } {
+export function aimContext({ camera, body, store, methods, now, forcePlace, fighting }: Aim): { ctx: ClickAim; hit: BuildHit } {
   const lookDir = new THREE.Vector3();
   camera.getWorldDirection(lookDir);
   const aimDir = lookDir.clone();              // true aim (vertical kept) for the aim cone
@@ -105,6 +107,8 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }: Ai
       chestTargeted: !!(hit && hit.chestTargeted),
       chestHasItems: !!(hit && hit.chestHasItems),
       forcePlace,
+      ore: !!hit?.ore,
+      fighting: store.beastFormActive || fighting((hit?.normal?.y ?? 0) > 0.6),
     },
   };
 }

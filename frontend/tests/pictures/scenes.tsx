@@ -43,7 +43,21 @@ const mission = (id, eye, look, hour = 11) => async ({ world }) => {
   return world({ eye: at(eye), look: at(look), hour, store: { missionHere: id } });
 };
 
+/** The cave nearest home, from one point of its line towards another; `up` over its floor. */
+const cave = (from, to, up = 1.7) => async ({ world, THREE }) => {
+  const at = (p) => import(/* @vite-ignore */ p);
+  const [{ homeCaves }, { floorAt }, { climateNoise }, { CavesScene }, { heartOf, postOf, registerOreheart }, { mobEntity }, { MobModel }, { characterModelUrl, loadCharacterModel }] = await Promise.all(['/src/world/caves/where.ts', '/src/world/caves/shape.ts', '/src/world/climate.ts', '/src/missions/caves/CavesView.tsx', '/src/missions/caves/caves.ts', '/src/game/mobTypes.ts', '/src/render/MobModel.tsx', '/src/render/characterModels.ts'].map(at));
+  registerOreheart();
+  const near = [homeCaves(climateNoise())[0]], [c] = near, a = c.nodes[from], b = c.nodes[to], p = postOf(c);
+  const land = world({ eye: [a.x, floorAt(c, a.x, a.y + 2, a.z) + up, a.z], look: [b.x, b.y + 1.7, b.z], hour: 11 });
+  const guard = Object.assign(mobEntity('oreheart', 1, new THREE.Vector3(p.x, p.y + 0.5, p.z), p.turn), { missionOre: heartOf(c).ore, missionSleeps: true, missionSize: 1.5 });
+  await loadCharacterModel(characterModelUrl(guard));
+  return <>{land}<CavesScene caves={{ near: () => near }} /><MobModel entity={guard} /></>;
+};
+
 const SCENES = {
+  mouth: cave(0, 5, 2.4),
+  hall: cave(18, 20),
   morning: ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 9 }),
   wood: ({ world }) => world({ x: 30, z: 60, look: [-200, 60, 60], hour: 16, tier: 'med' }),
   night: ({ world }) => world({ x: 24, z: 26, look: [-10, 52, -40], hour: 22 }),
@@ -63,7 +77,7 @@ const SCENES = {
     return <>{types.map((type, i) => { const p = at(i); p.y += 1; return <group key={type} name={`the ${type}`}><MobModel entity={mobEntity(type, i + 1, p, 0.4)} /></group>; })}</>;
   },
   dragon: async (s) => {
-    const { Body, gltf } = await (await import('/src/render/dragonModel.ts')).loadDragonModel();
+    const { Body, gltf } = await (await import('/src/dragon/model.ts')).loadDragonModel();
     s.day();
     s.camera.position.set(9, 5, 14); s.camera.lookAt(0, 2, 0);
     return <group name="the dragon"><Body gltf={gltf} edgeColor="#b05cff" bossPhase={1} glowIntensity={1} headMatRef={{ current: null }} holdRamp={{ current: 0 }} /></group>;

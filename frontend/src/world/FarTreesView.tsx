@@ -10,10 +10,11 @@ import TreeModelsWorker from '../render/trees/treeModels.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
 import { foliageLayers, type FoliageLayers } from '../render/trees/foliage.ts';
 import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.ts';
-import { ATLAS_KINDS, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
+import { ATLAS_KINDS, atlasLeaves, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
 import { createFarTreeNodeMaterial } from './farTreeNodeMaterial.ts';
 import { setCrownTones } from './farGround.ts';
 import { onGraphicsBack } from '../render/graphicsBack.ts';
+import { canDraw } from '../render/letGo.ts';
 import type { FarSource } from './FarLand.tsx';
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 
@@ -94,20 +95,25 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
     if (b) { b.atlas.colour.dispose(); b.atlas.shape.dispose(); b.material.dispose(); baked.current = null; }
   }, [mesh]);
 
-  const gone = useRef(false);
+  const gone = useRef(false), baking = useRef(false), left = useRef(false);
+  useEffect(() => { left.current = false; return () => { left.current = true; }; }, []);
   useEffect(() => onGraphicsBack(() => { gone.current = true; }), []);
 
   useFrame(({ camera }) => {
     const size = pictureSize(full);
-    if (grown.current && (baked.current?.size !== size || gone.current)) {
+    if (grown.current && !baking.current && (baked.current?.size !== size || gone.current) && canDraw(atlasLeaves(grown.current.layers, size))) {
       gone.current = false;
-      const old = baked.current;
-      const atlas = bakeTreeAtlas(gl, grown.current.shapes, grown.current.layers, size);
-      baked.current = { size, atlas, material: createFarTreeNodeMaterial({ atlas, reach: uReach, cut }) };
-      setCrownTones(atlas.tones);
-      mesh.material = baked.current.material;
-      mesh.visible = mesh.geometry.instanceCount > 0;
-      if (old) { old.atlas.colour.dispose(); old.atlas.shape.dispose(); old.material.dispose(); }
+      baking.current = true;
+      bakeTreeAtlas(gl, grown.current.shapes, grown.current.layers, size).then((atlas) => {
+        baking.current = false;
+        if (left.current || gone.current) { atlas.colour.dispose(); atlas.shape.dispose(); return; } // drawn on a card that is gone, it is drawn again
+        const old = baked.current;
+        baked.current = { size, atlas, material: createFarTreeNodeMaterial({ atlas, reach: uReach, cut }) };
+        setCrownTones(atlas.tones);
+        mesh.material = baked.current.material;
+        mesh.visible = mesh.geometry.instanceCount > 0;
+        if (old) { old.atlas.colour.dispose(); old.atlas.shape.dispose(); old.material.dispose(); }
+      }, (error) => console.error('The far forest has no pictures:', error));
     }
     if (source.world === null) return;
     uReach.value.set(full, thin);

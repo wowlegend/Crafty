@@ -2,6 +2,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { HOME_RING, RING_AHEAD } from '../../world/hubLayout.ts';
 import { standRing } from '../../world/ringSpot.ts';
+import { MISSION_STRINGS } from '../strings.ts';
+import { WORDS as MIRROR } from '../mirror/words.ts';
+import { WORDS as TOWER } from '../tower/words.ts';
 import { JOIN, makeRing, PARTS, wayAt } from './ring.ts';
 
 vi.mock('../../net/role.ts', () => { const does: Record<string, (args: object) => void> = {}; return { leadsWorld: () => true, act: (name: string, args: object) => does[name](args), onAct: (name: string, fn: () => void) => { does[name] = fn; } }; });
@@ -30,6 +33,14 @@ it('joins the pieces of what is done, one after another, when the player is home
   expect(ring.age('pup')).toBe(-1);
 });
 
+it('waits for a night\'s fight to be won, and not for the sun', () => {
+  const ring = ringOf({ bell: { done: true } });
+  state.siege = { night: 3 }; run(ring, 8000);
+  expect(state.missions.mend).toBeUndefined();
+  state.siege = { night: 3, broken: true }; run(ring, 2000);
+  expect(state.missions.mend.ring).toEqual({ bell: true });
+});
+
 it('leads to a place whose mission is done, and home again from it', () => {
   const ring = ringOf({ bell: { done: true }, mend: { ring: { bell: true } } });
   const bell = wayAt(PARTS.indexOf('bell')), mirror = wayAt(PARTS.indexOf('mirror'));
@@ -44,6 +55,13 @@ it('leads to a place whose mission is done, and home again from it', () => {
   Object.assign(at, { x: 200, y: 61, z: 44 }); state.resumeSpawn = null; run(ring, 500);
   expect([state.journey, ring.offer()]).toEqual([null, 'act.go.home']);
   expect(ring.onWay()).toBe(false);
+});
+
+it('calls the places by the names the rest of the game has for them', () => {
+  for (const at of ['en', 'zh-CN'] as const) {
+    expect(MISSION_STRINGS[at]['act.go.mirror']).toContain(MIRROR[at]['mission.mirror.title'].replace('The ', ''));
+    expect(MISSION_STRINGS[at]['act.go.tower']).toContain(TOWER[at]['mission.tower.title'].replace('The ', ''));
+  }
 });
 
 it('turns with its front to the Hearth where it stands elsewhere: the ways, the steps and coming home', () => {

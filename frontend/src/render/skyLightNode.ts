@@ -3,7 +3,8 @@
 // sun's side of the sky, and whose mirror half is the dome's own colours in the direction a surface reflects, so metal,
 // wet stone, eyes and ice show the hour and the weather they stand under. Nothing is rendered or filtered for it: the
 // sky is a handful of uniforms the dome already has.
-import { HemisphereLightNode, LightsNode, type NodeBuilder } from 'three/webgpu';
+import { HemisphereLightNode, LightsNode, NodeUtils, type Light, type Node, type NodeBuilder, type PointLight } from 'three/webgpu';
+import { LampsNode, isLamp } from './lampsNode.ts';
 import { uniform, vec3, vec4, float, mix, dot, max, normalize, normalWorld, smoothstep, property, positionView } from 'three/tsl';
 import * as THREE from 'three';
 import { skyFrameRef } from './mood.js';
@@ -71,6 +72,25 @@ const luma = vec3(0.2126, 0.7152, 0.0722);
 
 class ShareLightsNode extends LightsNode {
   static get type() { return 'ShareLightsNode'; }
+  /** Its point lights, read in a loop; the others are each written into the shader, as three has them. */
+  private lamps = new LampsNode();
+  private others: Light[] = [];
+
+  override setLights(lights: Light[]) {
+    const { others, lamps } = this;
+    others.length = lamps.lamps.length = 0;
+    for (const light of lights) if (isLamp(light)) lamps.lamps.push(light as PointLight); else others.push(light);
+    lamps.any ||= lamps.lamps.length > 0;
+    return super.setLights(lights);
+  }
+  override getBuiltinLights() { return this.others; }
+  override get hasLights() { return this.others.length > 0 || this.lamps.any; }
+  override customCacheKey() { return NodeUtils.hashArray([super.customCacheKey(), this.lamps.any ? 1 : 0]); }
+  override setupLightsNode(builder: NodeBuilder) {
+    const nodes = super.setupLightsNode(builder) as unknown as Node[];
+    if (this.lamps.any) nodes.push(this.lamps);
+    return nodes as never;
+  }
 
   override setup(builder: NodeBuilder) {
     const model = (builder.context as any).lightingModel;

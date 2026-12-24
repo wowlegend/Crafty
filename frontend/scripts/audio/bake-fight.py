@@ -91,7 +91,7 @@ def main(folder, app, wavs=None):
             ogg = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', '72k', '-frame_duration', '20',
                                   '-application', 'audio', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags', '+bitexact', '-f', 'ogg', '-'], input=y.astype('f4').tobytes(), capture_output=True, check=True).stdout
             voices[name].append([len(bank), len(ogg)]); bank += ogg
-    open(os.path.join(app, 'public/sfx/fight.bin'), 'wb').write(bank)
+    open(os.path.join(app, 'src/audio/fight.bin'), 'wb').write(bank)
     with open(os.path.join(app, 'src/audio/fightManifest.json'), 'w') as f:
         f.write('{\n  "bytes": %d,\n  "voices": {\n%s\n  }\n}\n' % (len(bank), ',\n'.join(f'    {json.dumps(k)}: {json.dumps(v)}' for k, v in voices.items())))
     print(len(bank), 'bytes', sum(map(len, voices.values())), 'takes', len(voices), 'grains')

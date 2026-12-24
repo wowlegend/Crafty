@@ -31,9 +31,10 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
 const { begin, crystalFoot, nextAct, wakeFight } = await import('../../src/missions/giant/brain.ts');
-const { shellTop } = await import('../../src/missions/giant/plan.ts');
+const { BARNACLES, heightAt, shellPoint, shellTop } = await import('../../src/missions/giant/plan.ts');
 
 const { act: request } = await import('../../src/net/role.ts');
+const { missionRuns } = await import('../../src/missions/live.ts');
 const { answered, closeEnding } = await import('../../src/ui/ending/ending.ts');
 const { pet, resetPet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { newPup } = await import('../../src/pets/pup.ts');
@@ -112,13 +113,42 @@ describe('the giant', () => {
     const saved = { ...p.run.record(), owed: true };
     for (const [missions, times] of [[{ giant: saved }, 1], [{ giant: { ...saved, owed: false } }, 0], [{ giant: { heard: true, seen: true, woke: true, done: true, beaten: 1 } }, 0]]) {
       shown = 0;
-      p.giant({ missions, endingPending: false });
+      p.giant({ missions, endingPending: false, gameStarted: false });
       p.place({ x: 20, y: GROUND, z: 60 });
+      p.seconds(10);
+      expect(shown, 'behind the title, where it would be answered unseen').toBe(0);
+      p.store.setState({ gameStarted: true });
       p.seconds(10);
       expect(shown, JSON.stringify(missions)).toBe(times);
       if (times) { act(() => closeEnding()); expect(p.run.record().owed).toBe(false); }
     }
+    // A treasure that stood open before the giant waited for the rest of the story: the ending comes when that is done too.
+    shown = 0;
+    missionRuns().bell = {}; // a place still to mend
+    p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 4, open: true, beaten: 1 } }, bossTier: 0, endingPending: false });
+    act(() => p.run.ask('treasure', 3));
+    p.seconds(12);
+    expect([shown, p.run.record()], 'the ring is whole and the dragon lives').toEqual([0, expect.objectContaining({ done: true, owed: true })]);
+    p.store.setState({ bossTier: 1 });
+    p.seconds(10);
+    expect(shown, 'the ring is still broken').toBe(0);
+    p.store.setState((s) => ({ missions: { ...s.missions, bell: { done: true } } }));
+    p.seconds(10);
+    act(() => closeEnding());
+    delete missionRuns().bell;
+    expect([shown, p.run.record().owed]).toEqual([1, false]);
     p.run.onWin(null);
+  });
+  it('films a rematch\'s prize by its own name, and the last piece of the ring once', () => {
+    const titles = [{ beaten: 1 }, { beaten: 2, done: true }].map((more) => {
+      p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 4, open: true, ...more } }, bossTier: 1, endingPending: false, missionShot: null });
+      p.place({ x: 0, y: GROUND + 15, z: 0 });
+      p.seconds(0.2);
+      act(() => p.run.ask('treasure', 5));
+      return p.S().missionShot?.cuts.map((c) => c.title).find(Boolean);
+    });
+    expect(titles).toEqual(['mission.giant.treasure', 'mission.giant.treasure.again']);
+    act(() => p.store.setState({ missionShot: null }));
   });
   it('never closes round someone a world opens on, who was left standing on its back', () => {
     for (const [missions, x] of [[{}, 9], [{ giant: { heard: true, seen: true, woke: true, broken: 4, open: true, beaten: 1 } }, 1], [{ giant: { heard: true, seen: true, woke: true, done: true, beaten: 1 } }, 24]]) {
@@ -241,6 +271,34 @@ describe('the giant', () => {
       expect(p.hurts, `${back} m behind its tip`).toHaveLength(1);
       expect(inIt(), `${back} m behind its tip, in the claw`).toBe(0);
     }
+  });
+  it('throws nobody who rolled through its rock', () => {
+    p.giant({});
+    const at = { x: 0, z: 50 }, far = () => Math.hypot(p.feet().x - at.x, p.feet().z - at.z);
+    for (const [rolls, least, most] of [[true, 0, 0.3], [false, 1.5, 99]]) {
+      p.place({ x: 70, y: GROUND, z: 0 });
+      hold('stand', 99);
+      p.seconds(1);
+      p.place({ ...at, y: GROUND });
+      p.store.setState({ isPlayerInvincible: () => rolls });
+      hold('volley', 9, { spots: [at] });
+      p.seconds(2.75);
+      expect(far(), `rolls ${rolls}`).toBeGreaterThanOrEqual(least);
+      expect(far(), `rolls ${rolls}`).toBeLessThan(most);
+    }
+  });
+  it('a barnacle about to spit forgets a rider who has left the back', () => {
+    p.giant({});
+    p.place({ x: 70, y: GROUND, z: 0 });
+    hold('stand', 99);
+    p.seconds(1);
+    const a = BARNACLES[0].a + 0.15;
+    p.place(p.fromBody(p.shell(), shellPoint(16, heightAt(16) + 0.2, a)));
+    for (let i = 0; i < 600 && !p.run.swell.some(Boolean); i++) p.frames(1);
+    expect(p.run.swell.some(Boolean), on()).toBe(true);
+    p.place({ x: 70, y: GROUND, z: 0 });
+    p.seconds(0.1);
+    expect(p.run.swell.some(Boolean), on()).toBe(false);
   });
   it('takes a spell on whatever side of its stuck claw it stops', () => {
     p.giant({});

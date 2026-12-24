@@ -1,7 +1,6 @@
 # Grass and leaves by the blade, chosen by the card itself
 
-The high tier's grass and near leaves on a machine with a mouse; phones, tablets and the tiers below keep the painted patches and the twigs on cards until this fits them, and then
-those go (`grassPatch`, `grassNodeMaterial`). `?grass=thick` shows it on every tier, `?grass=plain` on none.
+The grass and near leaves of medium and high; the low tier keeps the painted patches and the twigs on cards (`grassPatch`, `grassNodeMaterial`). `?grass=thick` shows it on every tier, `?grass=plain` on none.
 
 - **What it is** (`frontend/src/render/sward/`). Tufts that grew in Blender (`tufts.bin`, fourteen of them, up to 800 blades each) stand
   where the cover map says grass grows; twigs of trees and bushes carry leaves of their own. Each frame the card picks the tufts and
@@ -15,6 +14,5 @@ those go (`grassPatch`, `grassNodeMaterial`). `?grass=thick` shows it on every t
   before the lens; they bend in arcs that keep their length now).
 - **The script does nothing for a blade:** near trees and bushes are told once and again only when one comes or goes.
 - **To price it:** `play-perf.mjs --only grass` takes it, the old grass and none in turn within one page, then each part nine times over.
-- **What it holds:** 24 MB of lists and 16 bytes a shaded point: some 45 MB on a phone at high, 70 on a big laptop. An iPhone's browser closes a page that
-  holds too much, and the game was near that line, so touch screens keep the painted grass until there is room.
+- **What it holds:** 24 MB of lists, 16 on a touch screen (`2026-12-24-thick-grass-on-phones.md`), and 16 bytes a shaded point.
 - **It takes over only once it is on the screen:** its shaders build off the page, and until its first picture is drawn the patches and the leaves on cards stay.

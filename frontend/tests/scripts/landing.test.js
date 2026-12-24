@@ -1,25 +1,47 @@
-import { describe, it, expect } from 'vitest';
-import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
-import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
+import { describe, it, expect, vi } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import { fixtureGit } from './_isolatedGit.js';
+import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs';
+import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, isSwitch, next, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room, standing } from '../../scripts/ci/live.mjs';
+import { health, landingLines } from '../../scripts/dev/land.mjs';
+import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
-import { broke, firstBad, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
+import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
 
 describe('the train', () => {
   const job = (name, conclusion) => ({ name, conclusion });
+  it('starts a long check on main when its last run is over and old enough, and never a second one beside it', () => {
+    const at = Date.parse('2026-12-24T03:00:00Z'), run = (status, time) => ({ status, created_at: `2026-12-24T${time}:00Z` });
+    expect(isDue(undefined, 3, at)).toBe(true);
+    expect(isDue(run('completed', '00:00'), 3, at)).toBe(true);
+    expect(isDue(run('completed', '00:01'), 3, at)).toBe(false);
+    expect(isDue(run('queued', '00:00'), 1, at)).toBe(false);
+  });
   it('calls a car red at its first failed job, slow when only time limits were hit, and green only whole', () => {
     expect(word({ status: 'completed', conclusion: 'success' })).toBe('green');
     expect(word({ status: 'in_progress' }, [job('logic', 'failure'), job('play', null)])).toBe('red');
     expect(word({ status: 'completed', conclusion: 'cancelled' }, [job('play', 'cancelled'), job('ci ok', 'failure')])).toBe('slow');
+    // An install that failed says nothing of the change; whatever its own steps say does.
+    const at = (step) => [{ name: 'logic 1/3', conclusion: 'failure', steps: [{ name: 'Set up job', conclusion: 'success' }, { name: step, conclusion: 'failure' }] }, job('ci ok', 'failure')];
+    for (const step of ['Run npm install --no-audit --no-fund', 'Run npx playwright install chromium', 'Run actions/checkout@v7']) expect(word({ status: 'completed', conclusion: 'failure' }, at(step)), step).toBe('slow');
+    for (const step of ['Run npx vitest run --shard=1/3', 'Play', 'Run npm run --silent build']) expect(word({ status: 'completed', conclusion: 'failure' }, at(step)), step).toBe('red');
     expect(word({ status: 'in_progress' }, [job('play', null)])).toBe(null);
     expect(word(undefined)).toBe(null);
-    const all = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => job(`play ${i}`, 'success'));
+    // ci.yml's own jobs: when all have passed, the one that adds them up is not waited for.
+    const all = ['lint · build · boots', 'logic 1/3', 'logic 2/3', 'logic 3/3', 'play · boot, save'].map((name) => job(name, 'success'));
     expect(word({ status: 'in_progress' }, [...all, job('ci ok', null)])).toBe('green');
-    expect(word({ status: 'in_progress' }, [...all.slice(1), job('play 1', null)])).toBe(null);
+    for (const { name } of all) {
+      const others = all.filter((j) => j.name !== name);
+      expect(word({ status: 'in_progress' }, [...others, job(name, null)]), name).toBe(null);
+      expect(word({ status: 'in_progress' }, others), name).toBe(null);
+    }
   });
   it('moves main to the furthest green car, past a red one it holds', () => {
     expect(reach([null, 'green', 'red'])).toBe(1);
@@ -63,6 +85,12 @@ describe('the full suite\'s machines', () => {
     expect(pieces(['a', 'b', 'new'], took).flat().sort()).toEqual(['a', 'b', 'new']);
     expect(pieces(['a', 'b'], new Map())).toEqual([['a'], ['b']]);
   });
+  it('never share a piece between a spec that draws, for a Mac, and one that draws nothing, for any machine', () => {
+    const took = new Map([['a', 20], ['b', 10], ['c', 9], ['d', 8]]);
+    expect(pieces(['a', 'b', 'c', 'd'], took, new Set(['b', 'd']))).toEqual([['a', 'c'], ['b', 'd']]);
+    expect(isBlind("test.use({ e2eDprCap: SHOTS ? null : 0.5, lean: SHOTS ? false : 'blind' });")).toBe(true);
+    expect(isBlind("test.use({ lean: true }); // a 'blind' one would draw nothing")).toBe(false);
+  });
   it('counts a retried test with its retry', () => {
     expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(13);
   });
@@ -82,18 +110,60 @@ describe('the guard', () => {
     expect(broke(['a'], { suites: [], errors: [{ message: 'Error: No tests found' }] })).toEqual([]);
     expect(broke(['a'], { suites: [], errors: [{ message: 'the web server exited early' }] })).toEqual(['a']);
   });
-  it('looks for a break since the newest run that saw the spec pass, and leaves one that failed there too', () => {
+  it('looks for a break since the newest run that saw the spec pass, and leaves only one that a verdict since has named', () => {
     const ran = (o) => new Map(Object.entries(o));
-    const before = [{ sha: 'c', ran: ran({ a: false }) }, { sha: 'b', ran: ran({ a: true, x: true }) }];
-    expect(history('a', before)).toEqual({ old: true });
+    const said = (description, state = 'failure') => [{ sha: 'c', ran: ran({ a: false }), verdict: { state, description } }, { sha: 'b', ran: ran({ a: true, x: true }) }];
+    for (const old of ['still failing: b, a', '#1 broke the game (a), not reverted: it is red', '#1 broke b: fix the game or the spec; #2 broke a, c: fix the game or the spec', `still failing: ${'b-long-one, '.repeat(12)}`.slice(0, 138)]) expect(history('a', said(old)), old).toEqual({ old: true });
+    // Its guard never came, did not come to this spec, or could not finish taking the landing back.
+    const before = said('still failing: b');
+    for (const no of [before, [{ ...before[0], verdict: undefined }, before[1]], said('broke, and no landing to look in: a'), said(`#1 broke the game, not reverted yet (a, b): ${'fatal: '.repeat(20)}`.slice(0, 138)), said('#1 broke the game (b), not reverted: src/a.ts: patch does not apply')]) expect(history('a', no), no[0].verdict?.description).toEqual({ since: 'b' });
+    expect(history('a', said('nothing broke; unsteady: a', 'success'))).toEqual({ since: 'c' });
+    expect(history('a', said('still failing: b; unsteady: x, a'))).toEqual({ since: 'c' });
     expect(history('x', before)).toEqual({ since: 'b' });
     expect(history('new', before)).toEqual({ since: null });
     expect(verdicts([{ suites: [{ file: 'a', specs: [{ ok: true }], suites: [{ specs: [{ ok: false }] }] }] }]).get('a')).toBe(false);
   });
+  it('calls no break old whose landing was taken back since, or that nobody judged, and no crash that was a moved expectation', () => {
+    const run = (sha, ok, description, crashed) => ({ sha, ran: new Map([['a', ok]]), crashed: new Set(crashed ? ['a'] : []), verdict: { state: 'failure', description } });
+    const good = run('good', true, ''), all = 'b-long-one, '.repeat(12);
+    const holds = (id) => (id === 'mended' ? 'mended-whole' : null);
+    const crash = (...before) => history('a', [...before, good], true, holds);
+    // Taken back: named, one of more than a status can name, met again before that, or sound on a later main.
+    for (const said of ['#1 broke the game, reverted in mended (b, a)', `#1 broke the game, reverted in mended (${all}`.slice(0, 138), '#1 broke the game, not reverted, main is past it at mended (a)']) {
+      expect(crash(run('b', false, said, true)), said).toEqual({ since: 'mended-whole', gone: { since: 'good' } });
+      expect(crash(run('c', false, 'the game still cannot be played: a', true), run('b', false, said, true)), said).toEqual({ since: 'mended-whole', gone: { since: 'good' } });
+      expect(crash(run('b', false, said.replace('mended', 'later'), true)), said).toEqual({ old: true });
+    }
+    // A crash hid what fails now: nobody has looked for that yet, whoever is said to have broken the game.
+    for (const said of ['#1 broke the game (a), not reverted: it is red', 'the game still cannot be played: a']) expect(history('a', [run('b', false, said, true), good]), said).toEqual({ since: 'good' });
+    // What was red before that landing too is still that.
+    const moved = run('b', false, '#1 broke a: fix the game or the spec');
+    expect(history('a', [run('c', false, '#2 broke the game, reverted in mended (a)', true), moved, good], false, holds)).toEqual({ since: 'mended-whole', gone: { old: true } });
+    expect(crash(moved)).toEqual({ since: 'b', known: true });
+    expect(history('a', [moved, good])).toEqual({ old: true });
+    for (const said of [`not every spec was judged (31 of 40 pieces reported): ${all}`, `broke the game, and no landing to look in: ${all}`, `#1 broke ${all}`]) expect(crash(run('b', false, said.slice(0, 138), true)), said).toEqual({ since: 'good' });
+  });
+  it('asks about a crash by the test that crashed, and takes no other failure for it', () => {
+    const spec = (title, message) => ({ ok: false, title, tests: [{ results: [{ errors: [{ message }] }] }] });
+    const report = (...specs) => ({ suites: [{ file: 'a', specs }] });
+    const both = report(spec('counts', 'expect(9).toBe(8)'), spec('plays', 'pageerror: boom'));
+    expect(failedSpecs([both])[0].first).toBe('plays');
+    expect(broke(['a'], both, new Set(['a']))).toEqual(['a']);
+    expect(broke(['a'], report(spec('plays', 'expect(9).toBe(8)')), new Set(['a']))).toEqual([]);
+  });
   it('reverts for a game that cannot be played, never for a moved expectation', () => {
     expect(unplayable('pageerror: x is not defined')).toBe(true);
+    expect(unplayable(`Error: ${UNPLAYABLE} the WebGPU renderer drew a blank world`)).toBe(true);
     expect(unplayable('SETUP: the world never built (isSpawnChunkLoaded) within 90000 ms')).toBe(true);
     expect(unplayable('expect(received).toBe(expected) // Expected: 9, Received: 8')).toBe(false);
+  });
+  it('says again of an old break that it stops play, first and in the words that hold the next version back', () => {
+    const old = [{ file: 'panels.spec.js', errors: 'expect(9).toBe(8)' }, { file: 'missions.spec.js', errors: 'pageerror: boom' }];
+    const said = summary(['#2 broke fight: fix the game or the spec'], old);
+    expect(said).toMatch(/^the game still cannot be played: missions; #2 broke fight.*still failing: panels$/);
+    expect([said, summary([], old.slice(0, 1)), '#1 broke the game (missions), not reverted: it is red', '#1 broke the game, not reverted yet (missions): main kept moving', '#1 broke the game, reverted in 1234567890 (missions)'].map(playable)).toEqual([false, true, false, false, false]);
+    const before = [{ sha: 'b', ran: new Map([['missions.spec.js', false]]), verdict: { state: 'failure', description: said } }];
+    expect(history('missions.spec.js', before)).toEqual({ old: true });
   });
   it('takes a landing back only when its specs fail on it again, pass before it again, and still fail on main', () => {
     const unit = { before: 'a', after: 'b' };
@@ -135,15 +205,172 @@ describe('what goes live', () => {
   const now = Date.parse('2026-12-23T12:00:00Z');
   const ago = (minutes) => now - minutes * 60_000;
 
-  it('is one version every twenty minutes, later when Vercel refused or the game is broken', () => {
-    expect(room({ made: [ago(19), ago(40)] }, now)).toBe(false);
-    expect(room({ made: [ago(21), ago(40)] }, now)).toBe(true);
-    expect(room({ made: [ago(90)], refused: ago(5) }, now)).toBe(false);
-    expect(room({ made: [ago(90)], refused: ago(21) }, now)).toBe(true);
-    expect(room({ made: [ago(30)], good: false }, now)).toBe(false);
-    expect(room({ made: [ago(61)], good: false }, now)).toBe(true);
-    expect(next({ made: [ago(90)], refused: ago(5) })).toBe(now + 15 * 60_000);
+  it('leaves its time between two versions, more when Vercel refused or the game is broken, and none for a repair', () => {
+    const gaps = (n) => now - n * GAP, room_ = (books, urgent) => room(books, now, urgent);
+    expect(room_({ made: [gaps(0.9), gaps(2)] })).toBe(false);
+    expect(room_({ made: [gaps(1.1), gaps(2)] })).toBe(true);
+    expect(room_({ made: [gaps(3)], refused: gaps(0.1) })).toBe(false);
+    expect(room_({ made: [gaps(3)], refused: gaps(1.1) })).toBe(true);
+    expect(room_({ made: [gaps(1.5)], good: false })).toBe(false);
+    expect(room_({ made: [gaps(2.1)], good: false })).toBe(true);
+    expect(room_({ made: [gaps(0.1)], good: false }, true)).toBe(true);
+    expect(room_({ made: [gaps(3)], refused: gaps(0.1) }, true)).toBe(false);
+    expect(next({ made: [gaps(3)], refused: gaps(0.1) })).toBe(gaps(-0.9));
   });
+
+  it('gives a build of the second address its time before it says that none came', () => {
+    expect([standing(true, 60 * 60_000), standing(false, 5 * 60_000), standing(false, 16 * 60_000)]).toEqual(['served', 'building', 'missing']);
+  });
+
+  it('counts a version as refused when Vercel says no, or says nothing more for longer than a build takes', () => {
+    const said = (state, minutes) => refusal({ state, updated_at: new Date(ago(minutes)).toISOString() }, now);
+    expect([said('failure', 1), said('error', 1), said('pending', 16)]).toEqual([true, true, true]);
+    expect([said('success', 90), said('pending', 2), refusal(undefined, now)]).toEqual([false, false, false]);
+  });
+
+  // A repository of its own and a `gh` that reads its answers from files, for what the scripts ask of the two themselves.
+  const standIn = (use) => {
+    const top = mkdtempSync(join(tmpdir(), 'landing-')), work = join(top, 'work');
+    try {
+      mkdirSync(join(work, 'frontend/src/b'), { recursive: true });
+      fixtureGit(work, 'init', '-q');
+      fixtureGit(work, 'remote', 'add', 'origin', work);
+      const says = (path) => join(top, path.replace(/[^\w]/g, '_'));
+      writeFileSync(join(top, 'gh'), `#!/bin/sh\nfor a; do :; done\ncat "${top}/$(printf %s "\${a#repos/*/*/}" | tr -c 'A-Za-z0-9_' _)" 2>/dev/null || echo '{"statuses":[],"workflow_runs":[]}'\n`, { mode: 0o755 });
+      vi.stubEnv('PATH', `${top}${delimiter}${process.env.PATH}`);
+      vi.stubEnv('GIT_DIR', join(work, '.git'));
+      vi.stubEnv('GIT_WORK_TREE', work);
+      use({
+        answer: (path, what) => writeFileSync(says(path), JSON.stringify(what)),
+        git: (...a) => fixtureGit(work, ...a),
+        commit: (files, words = 'x') => {
+          for (const [name, text] of Object.entries(files)) writeFileSync(join(work, 'frontend', name), text);
+          fixtureGit(work, 'add', '.');
+          fixtureGit(work, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgSign=false', 'commit', '-qm', words);
+          return fixtureGit(work, 'rev-parse', 'HEAD');
+        },
+        ask: (sha) => fixtureGit(work, 'update-ref', 'refs/live/asked', sha),
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(top, { recursive: true, force: true });
+    }
+  };
+
+  it('is still owed when Vercel could not build it, whatever became of the next try', () => standIn(({ answer, commit, ask }) => {
+    const up = commit({ 'src/a': '1' }), failed = commit({ 'src/a': '2' }), refused = commit({ 'src/c': '1' });
+    const made = (...shas) => answer('deployments?per_page=100', shas.map((sha) => ({ sha, created_at: '2026-12-24T01:00:00Z' })));
+    const vercel = (sha, state) => answer(`commits/${sha}/status`, { statuses: [{ context: 'Vercel', state, updated_at: '2026-12-24T01:02:00Z' }] });
+    made(failed, up);
+    vercel(up, 'success');
+    vercel(failed, 'failure');
+    ask(failed);
+    expect(ledger()).toMatchObject({ last: up, refused: Date.parse('2026-12-24T01:02:00Z') });
+    vercel(refused, 'failure');
+    ask(refused);
+    expect(ledger().last).toBe(up);
+    vercel(failed, 'success');
+    expect(ledger().last).toBe(failed);
+  }));
+
+  // As GitHub answers of a job that reached its limit (scripts/ci/_gh.mjs): nothing in it says `timed_out`.
+  const ended = (sha, conclusion, minutes = 31) => ({ id: 1, status: 'completed', conclusion, head_sha: sha.repeat(12), run_started_at: '2026-12-24T01:00:00Z', updated_at: new Date(Date.parse('2026-12-24T01:00:00Z') + minutes * 60_000).toISOString() });
+  const limit = (answer) => {
+    answer('actions/runs/1/jobs?per_page=50', { jobs: [{ id: 5, name: 'phone, long', conclusion: 'cancelled' }, { id: 6, name: 'keys', conclusion: 'success' }] });
+    answer('check-runs/5/annotations', [{ annotation_level: 'failure', title: '', message: 'The job has exceeded the maximum execution time of 45m0s' }]);
+  };
+  it('waits for a game that is known to be broken by a suite that was cut off by its time limit, or cut off since', () => standIn(({ answer }) => {
+    const runs = (...list) => { for (const q of ['branch=main&status=completed', 'branch=main']) answer(`actions/workflows/full.yml/runs?${q}&per_page=20`, { workflow_runs: list }); };
+    const said = (sha, state, description) => answer(`commits/${sha.repeat(12)}/status`, { statuses: [{ context: 'full suite', state, description }] });
+    limit(answer);
+    answer('deployments?per_page=100', []);
+    said('a', 'success', 'every spec passed');
+    said('b', 'failure', '#12 broke the game (fight), not reverted: it is red');
+    runs(ended('b', 'cancelled'), ended('a', 'success'));
+    expect(ledger().good).toBe(false);
+    expect(health()).toContain('BROKEN at bbbbbbbbbb');
+    // What did not see every spec clears nothing, whatever else it names.
+    for (const words of ['28 of 30 pieces reported, and none named a failed spec', '28 of 30 pieces reported; #14 broke b: fix the game or the spec', 'the full suite tested nothing: its machines stopped before the game ran, though it builds']) {
+      said('c', 'failure', words);
+      runs(ended('c', 'cancelled'), ended('b', 'failure'), ended('a', 'success'));
+      expect(ledger().good, words).toBe(false);
+    }
+    // Not judged yet, and one that never began.
+    runs(ended('e', 'cancelled', 3), ended('d', 'cancelled'), ended('a', 'success'));
+    expect(ledger().good).toBe(true);
+    expect(health()).toMatch(/good at aaaaaaaaaa: every spec passed; CUT OFF by its time limit at dddddddddd, not judged yet$/);
+  }));
+  it('never calls a robot good that ran into its time limit since', () => standIn(({ answer }) => {
+    const robots = (...list) => { answer('actions/workflows/robot.yml/runs?branch=main&status=completed&per_page=20', { workflow_runs: list }); return landingLines().find((l) => l.startsWith('robots')); };
+    answer('pulls?state=open&base=main&per_page=100', []);
+    limit(answer);
+    expect(robots(ended('b', 'cancelled', 46), ended('a', 'success'))).toBe('robots      RED at bbbbbbbbbb: phone, long: stopped at its time limit');
+    expect(robots(ended('b', 'cancelled', 4), ended('a', 'success'))).toBe('robots      good at aaaaaaaaaa');
+    answer('check-runs/5/annotations', [{ annotation_level: 'failure', title: '', message: 'Canceling since a higher priority waiting request for robot exists' }]);
+    expect(robots(ended('b', 'cancelled', 46), ended('a', 'success'))).toBe('robots      good at aaaaaaaaaa');
+  }));
+
+  it('is whatever changes what a player gets: the game, its styles and how it is served, but not a test or the switch', () => standIn(({ commit }) => {
+    const vercel = (on, age) => `{ "main": ${on}, "Cache-Control": "max-age=${age}" }`;
+    const up = commit({ 'src/a': '1', 'src/b/a.test.ts': '1', 'vercel.json': vercel(true, 60) });
+    const same = commit({ 'src/b/a.test.ts': '2', 'vercel.json': vercel(false, 60) });
+    expect(owes(up, same)).toBe(false);
+    const header = commit({ 'vercel.json': vercel(false, 0) });
+    expect(owes(same, header)).toBe(true);
+    expect(owes(header, commit({ 'tailwind.config.cjs': '1' }))).toBe(true);
+  }));
+
+  const later = (minutes) => ({ now: Date.now() + minutes * 60_000 });
+  it('comes to the second address once an hour, as main stands then, and at once when it takes a broken landing back', () => standIn(({ answer, commit, git }) => {
+    const there = () => git('rev-parse', 'refs/heads/live'), said = [], to = (sha, at, more) => mirror(sha, (s) => said.push(s), { ...later(at), ...more });
+    const one = commit({ 'src/a': '1' });
+    to(one, 0);
+    const two = commit({ 'src/a': '2' });
+    expect([to(two, 20), there()]).toEqual([true, one]);
+    expect([to(two, 61), there()]).toEqual([false, two]);
+    // It waited an hour for its turn: the next one's hour begins when it went, not when it was made.
+    answer('activity?ref=refs/heads/live&per_page=1', [{ timestamp: new Date(later(61).now).toISOString() }]);
+    const three = commit({ 'src/a': '3' });
+    expect([to(three, 90), there()]).toEqual([true, two]);
+    expect([to(three, 122), there()]).toEqual([false, three]);
+    // One from before, and one with nothing new in it, are no version.
+    expect([to(two, 500), to(commit({ 'src/b/a.test.ts': '1' }), 500), there()]).toEqual([false, false, three]);
+    // Nor is a game known to be broken; what takes a landing back goes whatever the hour.
+    expect([to(commit({ 'src/a': 'throws' }), 500, { good: false }), there()]).toEqual([false, three]);
+    const back = commit({ 'src/a': '4' }, 'Revert #4: it broke the game on main');
+    expect([to(back, 0, { good: false }), there()]).toEqual([false, back]);
+    expect(said).toHaveLength(4);
+  }));
+  it('has the second address wait for the suite that may call a broken main good, and for GitHub when it will not say', () => standIn(({ answer, commit, git }) => {
+    const there = () => git('rev-parse', 'refs/heads/live'), to = (sha, at, good) => mirror(sha, () => {}, { ...later(at), good }), one = commit({ 'src/a': '1' });
+    to(one, 0);
+    // Taken back before the second address ever had it: that is no hurry there.
+    commit({ 'src/a': 'throws' }, 'Land #7: x');
+    commit({ 'src/a': '1' }, 'Revert #7: it broke the game on main');
+    const two = commit({ 'src/a': 'throws again' });
+    expect([to(two, 20, false), to(two, 61, false), there()]).toEqual([true, false, one]);
+    answer('actions/workflows/full.yml/runs?branch=main&per_page=5', { workflow_runs: [{ status: 'in_progress' }] });
+    expect([to(two, 61, false), there()]).toEqual([true, one]);
+    answer('activity?ref=refs/heads/live&per_page=1', null);
+    expect([to(two, 61, true), there()], 'it may have moved a minute ago').toEqual([true, one]);
+  }));
+  it('comes to the second address from a main whose history was written anew, and what did not go is said', () => standIn(({ commit, git }) => {
+    const there = () => git('rev-parse', 'refs/heads/live'), said = [], to = (sha) => mirror(sha, (s) => said.push(s), later(61));
+    to(commit({ 'src/a': '1' }));
+    git('checkout', '-q', '--orphan', 'anew');
+    const anew = commit({ 'src/a': '2' });
+    to(anew);
+    expect(there()).toBe(anew);
+    // Somebody else moved it after it was looked at: fetched from a copy of before, pushed to what is there now.
+    const next = commit({ 'src/a': '3' });
+    git('clone', '-q', '--bare', '.', '../before.git');
+    git('config', 'remote.origin.pushurl', git('config', 'remote.origin.url'));
+    git('config', 'remote.origin.url', '../before.git');
+    git('update-ref', 'refs/heads/live', next);
+    to(commit({ 'src/a': '4' }));
+    expect(there()).toBe(next);
+    expect(said.at(-1)).toMatch(/DID NOT GO to the second address: ! \[rejected\]/);
+  }));
 
   it('is read from the page', () => {
     expect(builtFrom('<head><meta name="build" content="5dda4063010b4789f32ed6ccf876344a60fb08d7 2026-12-23T11:35:00Z"></head>')).toBe('5dda4063010b4789f32ed6ccf876344a60fb08d7');

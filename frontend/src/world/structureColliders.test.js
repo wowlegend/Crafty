@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { modelCollider, wallCollider, inWall, inStone, makeStructureProbe, LAND_ONLY } from './structureColliders.js';
+import { modelCollider, wallCollider, inWall, inStone, bodyInStone, makeStructureProbe, LAND_ONLY } from './structureColliders.js';
 import { villageColumns, WALL_FOOT_M, WALL_TOP_M } from '../render/villageGeometry.js';
 import { createGroundIndex } from './groundIndex.js';
 import { HUB_BUILDINGS, standsAt } from './hubLayout.js';
@@ -12,6 +12,7 @@ import { makeChaseWays } from '../game/chaseWays.ts';
 import { blowLands, feetUnderEye } from '../combat/blowPath.ts';
 import { spawnGroundAt, floorUnderPoint } from '../game/mobFloor.js';
 import { castRayNearest } from './buildRay.js';
+import { pointSolid } from '../game/formFit.ts';
 
 beforeAll(() => RAPIER.init());
 
@@ -39,10 +40,14 @@ describe('landmarks and houses are solid to the player, and not ground', () => {
     expect(down(tip.x, tip.z, LAND_ONLY)).toBeCloseTo(10, 3);
     const ray = new RAPIER.Ray({ x: tip.x, y: 300, z: tip.z }, { x: 0, y: -1, z: 0 });
     expect(300 - castRayNearest(world, ray, 400, undefined, undefined, undefined, undefined, LAND_ONLY).timeOfImpact).toBeCloseTo(10, 3);
-    // A player stood inside it is known to be, and one beside, over or before it is not.
-    const at = (x, y, z) => { const p = new THREE.Vector3(x, y, z).applyMatrix4(drawn.matrixWorld); return inStone(turnedBox, [20, 10, -8], 0.7, p); };
+    // A player stood inside it is known to be, and one beside, over or before it is not: by what stands it up, and by what takes a body out of rock.
+    const at = (x, y, z) => { const p = new THREE.Vector3(x, y, z).applyMatrix4(drawn.matrixWorld), is = inStone(turnedBox, [20, 10, -8], 0.7, p); expect(pointSolid(world, RAPIER, p.x, p.y, p.z)).toBe(is); return is; };
     expect(at(5.5, 1, 0.1)).toBe(true);
     expect([at(5.5, 5, 0.1), at(5.5, 1, 0.9), at(-0.5, 1, 0)]).toEqual([false, false, false]);
+  });
+  it('a stone closes round nobody: it waits for the whole body, and not for the eye alone', () => {
+    const stone = new THREE.BoxGeometry(2, 6, 2), eye = (x) => ({ x: 20 + x, y: 12.6, z: -8 }), round = (x) => bodyInStone(stone, [20, 13, -8], 0, eye(x));
+    expect([inStone(stone, [20, 13, -8], 0, eye(1.2)), round(0), round(1.2), round(1.6)]).toEqual([false, true, true, false]);
   });
   it('a wall is where its box is, and says who stands in it', () => {
     const w = { p: new THREE.Vector3(5, 11, 5), q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.6), half: [3, 1, 0.2] };
@@ -67,6 +72,9 @@ describe('the buildings at home stand in everyone\'s way', () => {
     expect(met(eye, { x: 30, y: 53, z: 0.5 })).toBeCloseTo(18, 1);
     expect(met(eye, { x: -0.9, y: 53, z: 0 })).toBeNull();
     expect(met(eye, eye)).toBeNull();
+    // Whether a crate has come down in a house is asked the same way, from the spot to just over it (systems/LootSystem.tsx).
+    expect(met({ x: -2, y: 53, z: 0.5 }, { x: -2, y: 53.1, z: 0.5 })).toBe(0);
+    expect(met({ x: -4, y: 53, z: 0.5 }, { x: -4, y: 53.1, z: 0.5 })).toBeNull();
   });
 
   const TOP = 52;
@@ -148,6 +156,22 @@ describe('the buildings at home stand in everyone\'s way', () => {
     }
     expect(trod.size, 'SETUP: it never walked').toBeGreaterThan(2);
     expect([...trod].filter((c) => walls.has(c))).toEqual([]);
+  });
+
+  it('a house that goes up over a monster sets it down outside, where it can walk and be struck', () => {
+    for (const b of HUB_BUILDINGS) for (const type of ['zombie', 'spider']) for (const footed of [true, false]) {
+      const { x, z } = standsAt(b), bare = home(), e = { type, position: { x: x - 0.3, y: TOP + 0.5, z: z + 0.2 } };
+      if (bare.floorAt(e.position.x, e.position.z, TOP) !== Infinity) continue; // the lodge's hall is open
+      if (footed) { bare.setWalls([], 0, 0); snapMob(e, bare.floorAt, bare.topAt, 0); }
+      const index = home();
+      snapMob(e, index.floorAt, index.topAt, 1);
+      expect(index.floorAt(e.position.x, e.position.z, TOP), `${type} in the ${b.kind}`).toBe(TOP);
+      expect(Math.hypot(e.position.x - x, e.position.z - z), 'no further than beside it').toBeLessThan(6);
+      const from = { ...e.position };
+      e.position.x += (e.position.x > x ? 1 : -1) * 0.3;
+      expect(snapMob(e, index.floorAt, index.topAt, 2), 'and goes on from there').toBe(false);
+      expect(e.position.x).not.toBe(from.x);
+    }
   });
 
   it('a cellar dug under a house is open, and a drop in a house lies on its floor, not on the roof built over it', () => {

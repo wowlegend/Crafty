@@ -5,6 +5,7 @@ import type { Mob } from '../../ecs/entity.ts';
 import { MOB_TYPES, type MobType } from '../../game/mobTypes.ts';
 import { me, players } from '../../net/players.ts';
 import { kindOf } from '../../game/mobMoves.ts';
+import { chestInReach } from '../../game/chestBoard.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { worldNow } from '../../game/worldClock.ts';
 import { film } from '../shot.ts';
@@ -30,6 +31,7 @@ const YOURS_M = 4.5;
 export function makeKnight({ found, since, ask, last, away, say, sound, once, later, mobs, remove, spawn, level }: Shared) {
   const opens = new Map<number, number>(); // until when each is open after his last blow, on this browser's clock
   const seen = new Set<number>(); // whose rising this browser has shown
+  const bare = new Set<string>(); // the statues whose man this browser has no body for yet
   const foe = (s: Statue): Mob | null => { for (const e of mobs()) if (e.missionSworn === s.key && e.health > 0 && !e.dyingUntil) return e; return null; };
   const at = (s: Statue, p: Flat & { up: number }) => ({ ...fromStatue(s, p), y: s.y + p.up });
   const over = (e: Mob, up = 0.8): Point => ({ x: e.position.x, y: e.position.y + up, z: e.position.z });
@@ -92,11 +94,18 @@ export function makeKnight({ found, since, ask, last, away, say, sound, once, la
       });
     },
     use(s) { return !!kind.offer!(s) && ask(s, 'bow'); },
-    offer(s): Line | null { return away(me(), s) < BOW_M && !foe(s) && since(s.key) > 9000 ? (found(s.key) >= OPEN ? 'secret.knight.again' : 'secret.knight.bow') : null; },
+    offer(s): Line | null {
+      if (away(me(), s) >= BOW_M || foe(s) || bare.has(s.key) || since(s.key) <= 9000) return null;
+      const { treasureChestsList, playerPosition } = useGameStore.getState();
+      if (chestInReach(treasureChestsList, playerPosition)) return null; // the one on his altar: Talk opens it only where no mission wants the press
+      return found(s.key) >= OPEN ? 'secret.knight.again' : 'secret.knight.bow';
+    },
   };
 
   return {
     ...kind, foe,
+    /** His view says whether his body is here (KnightView.tsx): until it is nobody bows, or he would get up unseen and strike. */
+    drawable(key: string, yes: boolean) { if (yes) bare.delete(key); else bare.add(key); },
     /** Whether this one is still in the world. */
     up: (e: Mob) => mobs().includes(e),
     /** Each frame, on every browser: whether his guard meets this player's blow. What he is open for after a blow is read off the

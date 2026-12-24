@@ -29,6 +29,9 @@ import stormGrownUrl from './models/pet-storm-grown.glb?url';
 import stormMotherUrl from './models/pet-storm-mother.glb?url';
 import settlerAUrl from './models/mob-settler-a.glb?url';
 import settlerBUrl from './models/mob-settler-b.glb?url';
+import golemUrl from './models/form-golem.glb?url';
+import { heartUrl } from './heartUrl.ts';
+import type { Rank } from '../utils/turns.ts';
 import { askAgain } from '../utils/askAgain.ts';
 
 /** The model of each hub NPC role (world/npcSpawn.js HUB_NPCS) that has one. */
@@ -69,6 +72,7 @@ export function characterModelUrl(entity: Mob | Ally | null | undefined): string
   if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role as Neighbour['role']] || null;
   if (entity.warden) return WARDEN_MODEL_URL;
   if (entity.keeper) return GLOAM_MODEL_URL;
+  if (entity.missionOre) return heartUrl(golemUrl, String(entity.missionOre));
   if (entity.bodySize) return null;
   if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2];
   return MOB_MODEL_URLS[entity.type] || CREATURE_MODEL_URLS[entity.type] || null;
@@ -79,7 +83,9 @@ export interface CharacterModel { gltf: GLTF; motion?: Motion | null; /** It goe
 interface Load { model: CharacterModel | null; promise: Promise<CharacterModel | null> }
 const cache = new Map<string, Load>();
 
-const fetchModel = (url: string): Promise<CharacterModel> => askAgain(async () => (await import('./CharacterBody.tsx')).loadCharacter(url));
+const fetchModel = (url: string, rank?: Rank): Promise<CharacterModel> => askAgain(async () => (await import('./CharacterBody.tsx')).loadCharacter(url, rank));
+/** A hero's, for loadCharacterModel: the player looks at their own back from the first moment. */
+export const fetchHero = (url: string) => fetchModel(url, 'first');
 
 /** The loaded model at `url`, or null while it loads or after it failed. */
 export function characterModel(url: string): CharacterModel | null {
@@ -90,7 +96,7 @@ export function characterModel(url: string): CharacterModel | null {
  * Load the model at `url` once for the session; every character drawing it shares the load. Resolves to the model,
  * or to null if it would not come (a warning, and the box body stays); the next body that wants it asks anew.
  */
-export function loadCharacterModel(url: string, load = fetchModel): Promise<CharacterModel | null> {
+export function loadCharacterModel(url: string, load: (url: string) => Promise<CharacterModel> = fetchModel): Promise<CharacterModel | null> {
   let entry = cache.get(url);
   if (!entry) {
     const started: Load = { model: null, promise: Promise.resolve()

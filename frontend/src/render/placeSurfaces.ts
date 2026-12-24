@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { askAgain } from '../utils/askAgain.ts';
 import { dataCopy, letGo } from './letGo.ts';
+import { packArray } from './packPictures.ts';
 
 const LAYERS = 10;
 const base = import.meta.env.BASE_URL;
@@ -27,7 +28,7 @@ const waiting = new Set<() => void>();
 let asked = false;
 
 async function pixels(name: 'color' | 'relief') {
-  const res = await fetch(`${base}surfaces/places.${name}.webp`);
+  const res = await fetch(`${base}surfaces/places.${name}.avif`);
   if (!res.ok) throw new Error(`${res.status}`);
   const bitmap = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const { width, height } = bitmap;
@@ -43,8 +44,8 @@ async function pixels(name: 'color' | 'relief') {
   return { data, width };
 }
 async function fetchStrip(name: 'color' | 'relief') {
-  const { data, width } = await pixels(name), t = strip(data, width, name === 'color');
-  placeSurfaces[name] = letGo(t, dataCopy([t.image], async () => [(await askAgain(() => pixels(name))).data]));
+  const { data, width } = await pixels(name), t = strip(data, width, name === 'color'), packed = await packArray(t);
+  placeSurfaces[name] = packed !== t ? packed as THREE.DataArrayTexture : letGo(t, dataCopy([t.image], async () => [(await askAgain(() => pixels(name))).data]));
 }
 
 /** Calls `then` once the photographs have come, asking for them the first time. */

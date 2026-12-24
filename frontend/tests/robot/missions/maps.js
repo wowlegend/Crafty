@@ -1,5 +1,6 @@
 // maps.js: the Pirate's Three Maps, as anyone would: the captain, his ship, the wreck opened with her gun, the skull's eyes, the
-// ghost ship, the bottle, and the X on the last island, whose third spade wakes what sleeps under it.
+// ghost ship, the bottle, and the X on the last island, whose third spade wakes what sleeps under it. Where a place is still
+// broken or the dragon alive, that sleeps on, and the third spade finds the pirates' own chest.
 import { SEA_LEVEL } from '../../../src/world/oceanProfile.js';
 import { makeSailor } from './_sea.js';
 import { climbUp } from './giant.js';
@@ -27,12 +28,13 @@ export const maps = {
       for (let i = 0; i < 10 && barred(); i++) { if (!S().isAlive) await p.rise(); await p.walk(at, { within: 5, limit: 90, reach: 9 }); await p.fight({ m: 22, limit: 40 }); }
       if (barred()) p.fail(`${what} would not fall: ${crew().map((e) => `${e.type} ${far(e.position, body()).toFixed(0)} m`)}`);
     };
-    const box = async (at, got, what) => { await p.walk(at, { within: 2.4, limit: 60, reach: 7, what }); await p.talk(); await p.until(got, 3, `a piece of the map from ${what}`); await chart(); };
+    const box = async (at, got, what) => { await p.walk(at, { within: 2.4, limit: 60, reach: 7, what }); await p.press(got, `a piece of the map from ${what}`); await chart(); };
 
     await p.walk(w.captain, { within: 3.2, limit: 1200, reach: 8, what: 'the pirate captain' });
     await p.talk();
     await p.until(() => rec().seen, 3, 'the captain to give his ship');
     await p.seconds(0.6);
+    await p.fight({ m: 22, limit: 60, done: () => S().showSeaMap }); // by night they come to the cove as well, and a page stops nobody
     await p.turn('while the captain talks');
     await chart(); lap('captain');
 
@@ -94,7 +96,8 @@ export const maps = {
     await p.until(() => rec().island, 4, 'the island to be known');
     await climbUp(p, see, () => far(body(), w.x) < 2.6 && body().feet > SEA_LEVEL + 12, 'the X on the hill\'s crown');
     for (let k = 1; k <= 3; k++) { await p.talk(); await p.until(() => rec().digs >= k || rec().done, 3, `spade ${k} of sand`); await p.seconds(1.1); }
-    await p.until(() => rec().done, 3, 'the last spade to end this story'); lap('the X');
+    if (/chest$/.test(run().goal() ?? '')) { await p.seconds(1); await p.talk(); }
+    await p.until(() => rec().done, 3, 'the last spade, or the chest it found, to end this story'); lap('the X');
     return { ...took, level: S().level };
   },
 };

@@ -1,9 +1,11 @@
 // counterStrings.ts: the lines only the counters read (the Forge, a trade, a chest, the crate), with the worlds and the
 // controls. Merged with the menu's when their chunk arrives (ui/panels/panelBundle.ts).
+import { HERO_STRINGS } from './heroStrings.ts';
 import type { LinesOf } from './strings.ts';
 
 export const COUNTER_STRINGS = {
   en: {
+    ...HERO_STRINGS.en,
     'forge.who': 'Mara works iron, hide and stone into something better.', 'forge.doForge': 'Forge it', 'forge.doTemper': 'Temper it',
     'trade.title': 'Merchant', 'trade.who': 'Coins for potions, and a fair price for what the night left behind.', 'trade.wares': 'For sale', 'trade.yours': 'Wants from you',
     'trade.bought': 'Bought 1 {item} for {price} coins', 'trade.sellAll': 'Sell all', 'trade.soldMany': 'Sold {n} {item} for {price} coins',
@@ -21,8 +23,11 @@ export const COUNTER_STRINGS = {
     'worlds.bring': 'Bring a world', 'worlds.bringWhat': 'From another browser or the other address: copy its link there, then paste it here.', 'worlds.paste': 'Paste', 'worlds.pasteHere': 'Paste the link here', 'worlds.fromFile': 'From a file',
     'worlds.brought': 'It is here now', 'worlds.hadIt': 'That world is here already', 'worlds.notOne': 'There was no whole world in that. Copy the link again.', 'worlds.noRoom': 'This browser has no room for it. Delete a world here and try again.',
     'touch.stick': 'Left thumb: walk, push further to run', 'touch.look': 'Drag anywhere at the right: look', 'touch.tray': 'Gear, journal and building',
+    'touch.guard': 'While a foe is near. Hold: guard. Raise it just in time: parry', 'touch.bind': 'Tap it at a weakened monster: it joins you',
+    'touch.elements': 'Tap the power button, then tap an element, or slide onto it. Hold: the great one',
   },
   'zh-CN': {
+    ...HERO_STRINGS['zh-CN'],
     'forge.who': '玛拉能把铁、皮革和石头变成更好的东西。', 'forge.doForge': '锻造', 'forge.doTemper': '淬炼',
     'trade.title': '商人', 'trade.who': '用金币买药水，夜里的战利品也能卖个好价钱。', 'trade.wares': '出售中', 'trade.yours': '收购',
     'trade.bought': '花 {price} 金币买下 1 瓶{item}', 'trade.sellAll': '全部出售', 'trade.soldMany': '卖出 {n} 个{item}，得 {price} 金币',
@@ -40,6 +45,8 @@ export const COUNTER_STRINGS = {
     'worlds.bring': '带来一个世界', 'worlds.bringWhat': '从另一个浏览器或另一个地址带来：先在那里复制链接，再粘贴到这里。', 'worlds.paste': '粘贴', 'worlds.pasteHere': '把链接粘贴到这里', 'worlds.fromFile': '从文件',
     'worlds.brought': '它已经在这里了', 'worlds.hadIt': '这个世界本来就在这里', 'worlds.notOne': '里面没有完整的世界。请重新复制链接。', 'worlds.noRoom': '浏览器放不下它。请先删除这里的一个世界再试。',
     'touch.stick': '左手拇指：行走，推远一些则奔跑', 'touch.look': '在右侧任意处拖动：环顾', 'touch.tray': '装备、日志与建造',
+    'touch.guard': '敌人靠近时出现。按住格挡；在挨打前一刻举起：弹反', 'touch.bind': '对着虚弱的怪物点一下：让它加入你',
+    'touch.elements': '点力量键，再点一种元素，或滑到它上面。按住：大法术',
   },
 };
 export type CounterLine = LinesOf<typeof COUNTER_STRINGS>;

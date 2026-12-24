@@ -19,7 +19,7 @@ export const FIRST_BARK = LAYER.barkOak;
 /** One size of an array: every layer's texels, one layer after another. */
 export interface LeafLevel { data: Uint8Array<ArrayBuffer>; width: number; height: number }
 /** The two arrays, mips and all. */
-export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[] }
+export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[]; /** What they are packed as (render/packPictures.ts); plain without. */ format?: number; /** Why the pictures could not be had, where the plain ones stand in. */ lost?: string }
 
 /** A small seeded generator (mulberry32). */
 export function rng(seed: number) {
@@ -106,18 +106,19 @@ export async function fetchLeafLayers(at = '/foliage/') {
   const read = async (name: string) => {
     for (let tries = 0; ; tries++) {
       try {
-        const reply = await fetch(`${at}${name}.webp`);
+        const reply = await fetch(`${at}${name}.avif`);
         if (!reply.ok) throw new Error(`${name}: ${reply.status}`);
-        const picture = await createImageBitmap(await reply.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-        const board = new OffscreenCanvas(picture.width, picture.height).getContext('2d', { willReadFrequently: true });
+        const picture = await createImageBitmap(await reply.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), { width, height } = picture;
+        const board = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
         if (!board) throw new Error('no 2D canvas');
         board.drawImage(picture, 0, 0);
-        return board.getImageData(0, 0, picture.width, picture.height).data;
+        picture.close(); // 40 MB, and unpacking wants as much again
+        return board.getImageData(0, 0, width, height).data;
       } catch (e) {
         if (tries === 2) throw e;
         await new Promise((r) => { setTimeout(r, 800 * (tries + 1)); });
       }
     }
   };
-  try { const [detail, relief] = await Promise.all([read('detail'), read('relief')]); return unpackLayers(detail, relief); } catch { return plainLayers(); }
+  try { const [detail, relief] = await Promise.all([read('detail'), read('relief')]); return unpackLayers(detail, relief); } catch (e) { return { ...plainLayers(), lost: String(e) }; }
 }

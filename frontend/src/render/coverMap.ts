@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
-import type { CoverTile } from '../world/coverTile.ts';
+import { GRASS_MAX, type CoverTile } from '../world/coverTile.ts';
 import type { Cover, loadedCover } from '../world/loadedCover.ts';
 
 // The loaded chunks' cover tiles (world/coverTile.ts) side by side in a few textures a metre a texel, wrapped: world
@@ -11,6 +11,9 @@ export const COVER_SIZE = 256;
 /** The textures' own grid of grass patches (render/grassPatch.ts PATCH), each with the span of heights its grass stands at. */
 const SQUARE = 4;
 const SQUARES = COVER_SIZE / SQUARE;
+
+/** Cut grass lies for so long, s, and takes so long to come up to where it was: a fight leaves its mark, and the meadow gets over it. */
+const RESTS_S = 50, GROWS_S = 30;
 
 const PAINTED = ['shape', 'tip', 'root', 'mat', 'wild'] as const;
 
@@ -36,18 +39,33 @@ export function createCoverMap() {
     mat: texture(data.mat, THREE.RGBAFormat, THREE.UnsignedByteType),
     wild: texture(data.wild, THREE.RGBAFormat, THREE.UnsignedByteType),
   };
+  /** Where grass has been cut: how tall it was, as its byte, and how long ago, s. */
+  const cuts = new Map<number, { was: number; ago: number }>();
+  let since = 0;
   const held = new Map<string, { cover: Cover; slot: number }>();
   const slots = new Map<number, string>();
   const low = new Float32Array(SQUARES * SQUARES).fill(Infinity), high = new Float32Array(SQUARES * SQUARES).fill(-Infinity);
   let seen = -1;
   const wrap = (v: number) => ((v % COVER_SIZE) + COVER_SIZE) % COVER_SIZE;
 
-  function write(cx: number, cz: number, tile: CoverTile) {
+  const stands = new Uint8Array(CHUNK_SIZE);
+  /** The height of grass that was cut, as its byte: where it `stands`, or as far as it has come up again. */
+  const grown = ({ was, ago }: { was: number; ago: number }, at: number) => Math.min(was, Math.max(at, Math.round(was * Math.min(1, (ago - RESTS_S) / GROWS_S))));
+
+  /** `again`: the same chunk, dug or built on: what was cut there stays cut. */
+  function write(cx: number, cz: number, tile: CoverTile, again: boolean) {
     const x0 = wrap(cx * CHUNK_SIZE), z0 = wrap(cz * CHUNK_SIZE);
     for (let z = 0; z < CHUNK_SIZE; z++) {
       const at = (z0 + z) * COVER_SIZE + x0, from = z * CHUNK_SIZE;
       data.height.set(tile.height.subarray(from, from + CHUNK_SIZE), at);
+      if (cuts.size) for (let x = 0; x < CHUNK_SIZE; x++) stands[x] = data.shape[(at + x) * 4 + 2];
       for (const k of PAINTED) data[k].set(tile[k].subarray(from * 4, (from + CHUNK_SIZE) * 4), at * 4);
+      if (cuts.size) for (let o = at; o < at + CHUNK_SIZE; o++) {
+        const cut = cuts.get(o);
+        if (!cut) continue;
+        cut.was = data.shape[o * 4 + 2];
+        if (again) data.shape[o * 4 + 2] = grown(cut, stands[o - at]); else cuts.delete(o);
+      }
     }
     span(x0, z0, tile);
   }
@@ -104,12 +122,50 @@ export function createCoverMap() {
         const [cx, cz] = key.split('_').map(Number);
         const slot = wrap(cx * CHUNK_SIZE) * COVER_SIZE + wrap(cz * CHUNK_SIZE);
         slots.set(slot, key);
+        write(cx, cz, cover.tile, held.has(key));
         held.set(key, { cover, slot });
-        write(cx, cz, cover.tile);
         changed = true;
       }
       if (changed) for (const t of Object.values(textures)) t.needsUpdate = true;
       return changed;
+    },
+    /** How tall the grass stands at world (x, z), metres; 0 where there is none. */
+    tall(x: number, z: number) {
+      const o = (wrap(Math.floor(z)) * COVER_SIZE + wrap(Math.floor(x))) * 4;
+      return data.shape[o + 3] ? (data.shape[o + 2] / 255) * GRASS_MAX : 0;
+    },
+    /** How high the ground is there. */
+    ground: (x: number, z: number) => data.height[wrap(Math.floor(z)) * COVER_SIZE + wrap(Math.floor(x))],
+    /** The colour of its tips there, into `out`. */
+    tipAt(x: number, z: number, out: THREE.Color) {
+      const o = (wrap(Math.floor(z)) * COVER_SIZE + wrap(Math.floor(x))) * 4;
+      return out.setRGB(data.tip[o] / 255, data.tip[o + 1] / 255, data.tip[o + 2] / 255, THREE.SRGBColorSpace);
+    },
+    /** What stands within `r` metres of (x, z) is cut down to `to` metres. True when any was taller. */
+    mow(x: number, z: number, r: number, to: number) {
+      const cap = Math.round((to / GRASS_MAX) * 255);
+      let cut = false;
+      for (let j = Math.floor(z - r); j <= Math.floor(z + r); j++) for (let i = Math.floor(x - r); i <= Math.floor(x + r); i++) {
+        const o = (wrap(j) * COVER_SIZE + wrap(i)) * 4;
+        if (Math.hypot(i + 0.5 - x, j + 0.5 - z) > r || !data.shape[o + 3] || data.shape[o + 2] <= cap + 3) continue;
+        cuts.set(o / 4, { was: cuts.get(o / 4)?.was ?? data.shape[o + 2], ago: 0 });
+        data.shape[o + 2] = cap; cut = true;
+      }
+      if (cut) textures.shape.needsUpdate = true;
+      return cut;
+    },
+    /** Cut grass comes up again: call it as time goes by, `dt` in seconds. */
+    grow(dt: number) {
+      if (!cuts.size || (since += dt) < 1.5) return;
+      let up = false;
+      for (const [o, cut] of cuts) {
+        cut.ago += since;
+        const at = o * 4 + 2, to = grown(cut, data.shape[at]);
+        if (to !== data.shape[at]) { data.shape[at] = to; up = true; }
+        if (to >= cut.was) cuts.delete(o);
+      }
+      since = 0;
+      if (up) textures.shape.needsUpdate = true;
     },
     dispose() { for (const t of Object.values(textures)) t.dispose(); },
   };

@@ -2,11 +2,9 @@
 // have been shown of the controls.
 import { motionIntensity } from '../game/a11y.ts';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.ts';
+import { surely } from '../utils/late.ts';
 import { readControlsCardDone, readControlsSeen, writeControlsCardDone, writeControlsSeen } from '../game/controlsSeen.ts';
 import type { GetState, SetState, Slice } from './gameState.ts';
-
-// The locale last asked for: a flip to Chinese waits for its lines, and a flip back meanwhile must win.
-let wantLocale = 'en';
 
 export interface SettingsFields {
   /** The player's own say on it; null follows the device. */
@@ -28,14 +26,15 @@ export interface SettingsTakes {
 export const settings = (set: SetState, get: GetState) => ({
   // The Chinese faces load by themselves at the first Chinese character drawn (theme/cjkFonts.css).
   locale: 'en',
+  // The one last asked for, which is saved: a flip to Chinese waits for its lines, and a flip back meanwhile must win.
+  localeChoice: 'en',
   setLocale: (loc) => {
     const next = loc === 'zh-CN' ? 'zh-CN' : 'en';
+    set({ localeChoice: next });
     if (next === 'zh-CN' && !zhStringsLoaded()) {
-      wantLocale = next;
-      loadZhStrings().then(() => { if (wantLocale === 'zh-CN') get().setLocale('zh-CN'); }, () => {});
+      void surely(() => loadZhStrings().then(() => { if (get().localeChoice === 'zh-CN') get().setLocale('zh-CN'); }))();
       return;
     }
-    wantLocale = next;
     set({ locale: next });
     if (typeof document !== 'undefined') document.documentElement.lang = next;
   },

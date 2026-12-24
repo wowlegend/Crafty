@@ -11,6 +11,7 @@ test.use({ lean: 'blind' });
 
 const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'radial-minimap', 'coin-readout'];
 const THUMBS = ['touch-pause', 'touch-bag', 'touch-view', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
+const PETALS = ['pad-petal-fire', 'pad-petal-frost', 'pad-petal-storm', 'pad-petal-void'];
 const CENTRE = 48; // the crosshair's keep-out, px on a side
 
 async function enter(page) {
@@ -26,7 +27,7 @@ async function enter(page) {
     s.addCoins(120);
     s.triggerHitstop(600000);
     window.useGameStore.setState({ ember: 100, playerHealth: 38, mana: 40, setTargetEntity: () => {}, targetEntity: null,
-      binds: 2,
+      binds: 2, questSpine: { index: 3 }, // a thumb has its last button after the first night
       runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], owed: ['spell', 'heavy'] },
       powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }, { id: 'glide', icon: 'stamina', label: 'Glide' }] });
   });
@@ -73,6 +74,16 @@ async function walk(page, sizes, controls) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(400);
     await check(page, 'at rest', [...HUD, ...controls]);
+    // The choice of an element lies over nothing, but on a screen with room under the thumb over the belt of blocks: so it can stay up in a fight, and beside
+    // somebody to talk to.
+    const choosing = async (state, ids) => {
+      if (!cdp) return;
+      const thumb = await page.getByTestId('touch-power').boundingBox(), onItsSide = width > height && height < 560;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 }] });
+      await check(page, state, [...ids.filter((id) => onItsSide || id !== 'hotbar'), ...PETALS]);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await choosing('while an element is chosen', [...HUD, ...controls]);
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       window.useGameStore.setState({ targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 } });
@@ -98,6 +109,7 @@ async function walk(page, sizes, controls) {
     }, { at: { x, y, z }, here });
     await stand(11.5, 33, -461, 'maps');
     await check(page, 'by the pirate\'s dock', [...HUD, ...controls, 'sea-map-open', 'act-prompt']);
+    await choosing('by the pirate\'s dock, while an element is chosen', [...HUD, ...controls, 'sea-map-open', 'act-prompt']);
     await stand(0, 60, 0, null);
     await expect(page.locator('[data-testid="sea-map-open"]')).toHaveCount(0);
   }
@@ -126,8 +138,8 @@ test.describe('under the thumbs', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test('nothing meets on an iPad or a phone, either way up', async ({ page }) => {
     test.setTimeout(300000);
-    // An iPhone 16 Pro Max from the home screen, both ways up, that phone and two smaller ones sideways inside Safari's bars,
+    // An iPhone 17 Pro Max from the home screen, both ways up, and in Safari, both ways up, two smaller ones sideways inside its bars,
     // then browsers' own pages and an iPad.
-    await walk(page, [[440, 956, { top: 62, bottom: 34 }], [956, 440, { left: 62, right: 62, bottom: 21 }], [956, 330, { left: 62, right: 62 }], [812, 320, { left: 50, right: 50 }], [667, 331], [874, 402, { left: 62, right: 62, bottom: 21 }], [390, 664], [375, 667], [844, 390], [820, 1180], [1180, 820]], THUMBS);
+    await walk(page, [[440, 956, { top: 62, bottom: 34 }], [956, 440, { left: 62, right: 62, bottom: 21 }], [440, 834], [956, 330, { left: 62, right: 62 }], [812, 320, { left: 50, right: 50 }], [667, 331], [874, 402, { left: 62, right: 62, bottom: 21 }], [390, 664], [375, 667], [844, 390], [820, 1180], [1180, 820]], THUMBS);
   });
 });

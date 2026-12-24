@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { holdVoice, makeVoicesWhenIdle } from './voiceBank.js';
+import { createVoiceMaker } from './voiceMaker.ts';
 import { pickVoice } from './voicePick.js';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -81,5 +82,15 @@ describe('the voice bank', () => {
     expect(bank.roar).toBe(take);
     await idle();
     expect(there.stop, 'the worker outlived its work').toHaveBeenCalledTimes(1);
+  });
+
+  it('makes every voice here where the worker\'s script never comes', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('Worker', class { constructor() { setTimeout(() => this.onerror?.({}), 1); } postMessage() {} terminate() {} });
+    const bank = {}, bell = maker('bell'), horn = maker('horn'), ctx = { sampleRate: 48000, state: 'running' };
+    holdVoice(bank, 'bell', bell, ctx); holdVoice(bank, 'horn', horn, ctx);
+    makeVoicesWhenIdle(bank, createVoiceMaker(ctx));
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect([bell, horn].map((m) => m.mock.calls.length)).toEqual([1, 1]);
   });
 });

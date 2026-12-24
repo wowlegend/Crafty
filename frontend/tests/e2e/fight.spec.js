@@ -112,4 +112,22 @@ test('a string of cuts, a great one, the guard, and both views', async ({ page }
   });
   expect(guard.open, 'a blow hurts').toBeGreaterThan(5);
   expect(guard.behind, 'and hurts little behind the guard').toBeLessThan(guard.open * 0.4);
+
+  // On the lodge's porch a wall, a post or a roof is behind the hero whichever way they turn: the lens goes through (tests/fight/lens.test.ts says how well).
+  const porch = await page.evaluate(async () => {
+    const F = window.__fight, rb = F.S().playerRigidBodyRef.current, c = window.__threeCamera;
+    F.alone();
+    rb.setTranslation({ x: -8.5, y: rb.translation().y + 1, z: 6 }, true);
+    for (let i = 0; i < 30; i++) await F.frame();
+    const seen = { out: 1, near: 99 };
+    for (let i = 0; i < 48; i++) {
+      c.rotation.y += Math.PI / 24;
+      await F.frame();
+      const p = rb.translation(), e = c.matrixWorld.elements;
+      seen.out = Math.min(seen.out, F.call('readFight').out); seen.near = Math.min(seen.near, Math.hypot(e[12] - p.x, e[14] - p.z));
+    }
+    return seen;
+  });
+  expect(porch.out, 'no wall puts the camera in the hero\'s head').toBe(1);
+  expect(porch.near, 'nor against their back').toBeGreaterThan(1.8);
 });

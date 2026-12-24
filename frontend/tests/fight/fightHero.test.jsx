@@ -14,7 +14,12 @@ const { default: FightHero } = await import('../../src/fight/FightHero.tsx');
 const { fightLook } = await import('../../src/fight/fightView.ts');
 const { setView } = await import('../../src/fight/viewPick.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
+const { thud } = await import('../../src/fight/thuds.ts');
+const { begin } = await import('../../src/fight/fighter.ts');
+const { Dust } = await import('../../src/fight/dust.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
+const { ecs } = await import('../../src/ecs/world.ts');
+const { form } = await import('../../src/powers/form.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 
@@ -72,6 +77,56 @@ it('on a screen faster than the world steps, the body stands where the picture i
   expect(scene.getObjectByName('fight-hero').position.z).toBeCloseTo(-0.2);
 });
 
+it('a great blow breaks the ground it falls on into earth, and not a deck or a roof over it', async () => {
+  const broken = () => scene.getObjectByName('fight-effects').children.filter((m) => m.geometry.type === 'PlaneGeometry' && m.visible && m.geometry.drawRange.count > 0).map((m) => m.position.y);
+  useGameStore.setState({ getMobFloor: () => -6 }); // the bed of the sea
+  thud({ at: { x: 0, y: 2.4, z: 0 }, weight: 2, rolls: 3 });
+  await step(0.1);
+  expect(broken()).toEqual([]);
+  useGameStore.setState({ getMobFloor: () => 2.2 });
+  thud({ at: { x: 0, y: 2.4, z: 0 }, weight: 2, rolls: 3 });
+  await step(0.1);
+  expect(broken()).toEqual([2.2]);
+});
+
+describe('what a blow that was held for does to the land it goes over', () => {
+  /** How far over the ground (Infinity: over none) each corner of the earth it tore lies, and each billow it threw more than two metres ahead. */
+  async function over(weapon, style, floor, soles = 0) {
+    useGameStore.setState({ getMobFloor: floor, isSpawnChunkLoaded: true, worldDrawn: true, equipment: { ...saved.equipment, weapon } });
+    at.set(0, soles + 0.95, 0);
+    await whenDrawn(() => playerFight.kit?.style === style, () => step(0.1));
+    await step(10); // what an earlier blow tore has closed
+    const billows = vi.spyOn(Dust.prototype, 'throw').mockClear(), { me, kit } = playerFight, height = (x, y, z) => { const g = floor(x, z, y); return g === null ? Infinity : y - g; };
+    Object.assign(me, { x: 0, y: soles, z: 0, yaw: 0 });
+    begin(me, kit.moves.charged3, null);
+    await step(0.8, () => { me.ms += 1000 / 60; });
+    me.move = null;
+    const torn = scene.getObjectByName('fight-effects').children.filter((m) => m.geometry.type === 'PlaneGeometry' && m.visible && m.geometry.drawRange.count > 0).flatMap((m) => {
+      const p = m.geometry.attributes.position;
+      return Array.from({ length: p.count }, (_, i) => height(m.position.x + p.getX(i), m.position.y + p.getY(i), m.position.z + p.getZ(i)));
+    });
+    return { torn, dust: billows.mock.calls.map(([b]) => b).filter((b) => b.z > 2).map((b) => height(b.x, b.y, b.z)) };
+  }
+  const hill = (_x, z) => -z / 4, deck = () => -6, cliff = (_x, z) => (z < 5 ? 0 : -20);
+
+  it('an axe\'s tear lies on the hillside it goes down, with its dust, and ends where the land does', async () => {
+    for (const land of [hill, cliff]) {
+      const { torn, dust } = await over('Wood Axe', 'axe', land);
+      expect(torn.length, land.name).toBeGreaterThan(0);
+      expect(dust.length, land.name).toBeGreaterThan(0);
+      expect(Math.max(...dust), `${land.name}: the highest billow over the ground`).toBeLessThan(0.3);
+      if (land === hill) expect(Math.max(...torn), 'the highest corner over the ground').toBeLessThan(0.3);
+    }
+    expect(await over('Wood Axe', 'axe', deck, 2.4), 'on a deck').toEqual({ torn: [], dust: [] });
+  });
+  it('a sword\'s cut that flies on throws up the ground under it, and nothing past a ship\'s rail', async () => {
+    const { dust } = await over('Wood Sword', 'sword', hill);
+    expect(dust.length).toBeGreaterThan(0);
+    expect(Math.max(...dust)).toBeLessThan(0.3);
+    expect((await over('Wood Sword', 'sword', deck, 2.4)).dust).toEqual([]);
+  });
+});
+
 describe('whoever has the picture', () => {
   /** What of the hero is drawn: the whole body, the two arms before their own eyes, or nothing. */
   const drawn = () => { const g = scene.getObjectByName('fight-hero'), [whole, arms] = g.children.filter((o) => o.isSkinnedMesh); return !g.visible ? 'nothing' : whole.visible ? 'whole' : arms.visible ? 'arms' : 'nothing'; };
@@ -99,4 +154,18 @@ describe('whoever has the picture', () => {
     await step(0.05);
     expect(drawn()).toBe('arms');
   });
+});
+
+it('the poses a slipped blow leaves go out, whatever body the player puts on meanwhile', async () => {
+  const lit = () => scene.getObjectByName('fight-ghosts').children.filter((m) => m.visible && m.material.color.r + m.material.color.g + m.material.color.b > 0.02).length;
+  const e = ecs.add({ isMob: true, id: 870, type: 'zombie', position: new THREE.Vector3(0, 0.55, 1.4), rotation: Math.PI, health: 100, maxHealth: 100 });
+  try {
+    playerFight.step(1 / 60, { x: 0, y: 0, z: 0 }, 0, 0, 0, 0);
+    playerFight.theirs.slipped(e);
+    await step(0.3, () => { at.x += 0.12; }); // the roll
+    expect(lit(), 'SETUP: it leaves some').toBeGreaterThan(0);
+    form.dragon = 1; // the Heart is woken, and the dragon has the picture
+    await step(1);
+    expect(lit()).toBe(0);
+  } finally { form.dragon = 0; ecs.remove(e); }
 });

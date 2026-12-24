@@ -2,13 +2,17 @@
 // the browser, a page with every animation-frame callback timed, and that page in play. It reads no arguments and prints
 // nothing. The scenes are in _scenes.mjs, the arithmetic in _playPerf.mjs and _speed.mjs.
 import { chromium } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { createSecureServer } from 'node:http2';
+import { tmpdir } from 'node:os';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { standInPointerLock } from '../visual/_probe.mjs';
 import { profileSeed, seedStorage } from '../visual/_profile.mjs';
 import { classifyRenderer, WEBGPU_LAUNCH_ARGS } from '../visual/_lookbook.mjs';
+import { takeSoftCard } from '../../tests/_support/softCard.js';
 import { stampPasses } from './_gpuPasses.mjs';
 
 export const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,11 +22,22 @@ export const LINE = Object.freeze({ downMbps: 50, upMbps: 10, latencyMs: 20 });
 // A page of the host's own to ask the browser for its GPU: navigator.gpu needs a secure context, which about:blank is not.
 const BLANK = '/__blank';
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
-const SQUEEZED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.wasm']);
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
+const SQUEEZED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.wasm', '.glb', '.bin']); // as the live site answered on 2026-12-24
 
-/** The build over HTTP, brotli where the live host sends brotli. Compressed once, before the browser opens. */
-export async function serveBuild(BUILD, port = 0) {
+/** A key and its certificate, for this once: a browser speaks HTTP/2 only over TLS. */
+function ownCertificate() {
+  const dir = mkdtempSync(join(tmpdir(), 'crafty-tls-')), key = join(dir, 'key'), cert = join(dir, 'cert');
+  try {
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', key, '-out', cert], { stdio: 'ignore' });
+    return { key: readFileSync(key), cert: readFileSync(cert) };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+/** The build over HTTP, brotli where the live host sends brotli. Compressed once, before the browser opens. `many` serves it over
+ *  HTTP/2, as the live host does: a hundred small files at a time and not six, which a line's own delay makes a second of. The
+ *  page then has to take the certificate as it is (ignoreHTTPSErrors). `sent` hears of each answer: the file, the bytes, and its size as it is. */
+export async function serveBuild(BUILD, port = 0, { many = false, sent = (_path, _bytes, _raw) => {} } = {}) {
   if (!existsSync(join(BUILD, 'index.html'))) throw new CouldNotMeasure(`no build at ${BUILD}: run npm run build first`);
   const packed = new Map();
   const read = (path) => {
@@ -32,22 +47,23 @@ export async function serveBuild(BUILD, port = 0) {
     const ext = extname(file);
     const raw = readFileSync(file);
     const br = SQUEEZED.has(ext);
-    const entry = { type: TYPES[ext] ?? 'application/octet-stream', br, body: br ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }) : raw };
+    const entry = { type: TYPES[ext] ?? 'application/octet-stream', br, raw: raw.length, body: br ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }) : raw };
     packed.set(path, entry);
     return entry;
   };
-  const server = createServer((req, res) => {
+  const server = (many ? (on) => createSecureServer({ ...ownCertificate(), allowHTTP1: true }, on) : createServer)((req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === BLANK) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>play-perf</title>'); return; }
     const e = read(pathname);
-    if (!e) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'content-type': e.type, 'content-length': e.body.length, 'cache-control': 'public, max-age=0, must-revalidate', ...(e.br ? { 'content-encoding': 'br' } : {}) });
+    if (!e) { sent(pathname, 0, 0); res.writeHead(404); res.end(); return; }
+    sent(pathname, e.body.length, e.raw);
+    res.writeHead(200, { 'content-type': e.type, 'content-length': e.body.length, 'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate', ...(e.br ? { 'content-encoding': 'br' } : {}) });
     res.end(e.body);
   });
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   const html = readFileSync(join(BUILD, 'index.html'), 'utf8');
   for (const m of html.matchAll(/"(\/assets\/[^"]+)"/g)) read(m[1]);
-  return { url: `http://localhost:${server.address().port}`, close: () => server.close() };
+  return { url: `http${many ? 's' : ''}://localhost:${server.address().port}`, close: () => server.close() };
 }
 
 /** IN THE PAGE, before its scripts: every animation-frame callback timed, by frame, and the page's milestones. */
@@ -130,7 +146,7 @@ export async function launch({ custom = null, free = true } = {}) {
   if (custom) {
     const { softwareLaunch } = await import('../visual/local-eyes.mjs');
     const { args, ...how } = softwareLaunch(custom);
-    return chromium.launch({ ...how, headless: true, args: [...args, ...memory] });
+    return Object.assign(await chromium.launch({ ...how, headless: true, args: [...args, ...memory] }), { soft: true });
   }
   return chromium.launch({ channel: 'chromium', headless: true, args: [...WEBGPU_LAUNCH_ARGS, ...(free ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []), ...memory] });
 }
@@ -159,6 +175,7 @@ export async function openPage(browser, { viewport, dpr = 1, line = false, slow 
   cdp.on('Network.loadingFinished', (e) => { net.bytes += e.encodedDataLength; net.files += 1; });
   if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: (line === true ? LINE.downMbps : line) * 125000, uploadThroughput: LINE.upMbps * 125000 });
   await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
+  if (browser.soft) await page.addInitScript(takeSoftCard);
   await page.addInitScript(instrument);
   if (passes) await page.addInitScript(stampPasses);
   for (const script of [before ?? []].flat()) await page.addInitScript(script);
@@ -190,11 +207,11 @@ function neverLeft() {
 
 /** The game in play at noon, its tier pinned, nobody able to hurt the player. `cap`: the game's own frame cap (0 is none).
  *  `search`: more for the address, as '&powers=steel'. */
-export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 0, search = '', before = null, ...page }) {
+export async function openPlay(browser, url, { tier, cap = 0, search = '', before = null, ...page }) {
   const p = await openPage(browser, { ...page, before: [neverLeft, ...[before ?? []].flat()] });
   const errors = [];
   p.page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
-  await p.page.goto(`${url}/?lookbook=1&renderer=${renderer}${search}`, { waitUntil: 'commit' });
+  await p.page.goto(`${url}/?lookbook=1${search}`, { waitUntil: 'commit' });
   await p.page.waitForFunction(() => window.__craftyLookbook && window.useGameStore, null, { timeout: 60000 });
   await p.page.evaluate(([t, frameCap]) => { window.__craftyLookbook.pinTier(t); window.useGameStore.setState({ frameCap, renderDistancePin: null }); window.useGameStore.getState().markGameStarted(); }, [tier, cap]);
   await p.page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 120000, polling: 100 });

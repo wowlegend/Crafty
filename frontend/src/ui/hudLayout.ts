@@ -25,9 +25,10 @@ export const subscribeResize = (onChange: () => void) => {
   window.addEventListener('resize', onChange);
   return () => window.removeEventListener('resize', onChange);
 };
-const snapshot = () => hudMode(window.innerWidth, window.innerHeight, isTouchUIMode());
+/** The layout for this window now. */
+export const hudModeNow = () => hudMode(window.innerWidth, window.innerHeight, isTouchUIMode());
 
 /** The layout for this window, re-rendering only when it changes (a rotation or a resize: a rare event, never a frame). */
 export function useHudMode() {
-  return useSyncExternalStore(subscribeResize, snapshot, snapshot);
+  return useSyncExternalStore(subscribeResize, hudModeNow, hudModeNow);
 }

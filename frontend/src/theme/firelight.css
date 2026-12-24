@@ -67,6 +67,7 @@
 .pad[data-pad-kind='bumper'] { padding: 0 7px; height: 22px; border-radius: 10px 10px 4px 4px; font-size: 13px; }
 .pad[data-pad-kind='trigger'] { padding: 0 7px; height: 26px; border-radius: 13px 13px 5px 5px; font-size: 13px; }
 .pad[data-pad-kind='cross'] { background: none; box-shadow: none; } .pad[data-pad-kind='cross'] svg { width: 28px; height: 28px; }
+.pad-press { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; } .pad-press > i { font: 800 14px/1 theme('fontFamily.body'); color: rgb(var(--ui-text)); }
 .pad[data-pad-maker='xbox'][data-pad='south'] { color: #8BE05A; } .pad[data-pad-maker='xbox'][data-pad='east'] { color: #FF6F61; }
 .pad[data-pad-maker='xbox'][data-pad='west'] { color: #5DB8FF; } .pad[data-pad-maker='xbox'][data-pad='north'] { color: #FFD24A; }
 .pad[data-pad-maker='playstation'][data-pad='south'] { color: #8FB6FF; } .pad[data-pad-maker='playstation'][data-pad='east'] { color: #FF7F78; }
@@ -136,9 +137,13 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 @keyframes spark {
   0% { transform: translate(0, 0) rotate(0); opacity: 0; }
   8% { opacity: 1; }
-  60% { opacity: 0.75; background: rgb(var(--ui-ember)); }
-  100% { transform: translate(var(--dx, 20px), var(--dy, -240px)) rotate(200deg); opacity: 0; background: rgb(var(--ui-accent-deep)); }
+  60% { opacity: 0.75; }
+  100% { transform: translate(var(--dx, 20px), var(--dy, -240px)) rotate(200deg); opacity: 0; }
 }
+/* It cools to ember by a second colour over the first: a colour that is animated itself is painted anew every frame, which took the page nearly half its
+   time while a first visit's game was loading. */
+.spark::after { content: ''; position: absolute; inset: 0; background: rgb(var(--ui-ember)); opacity: 0; animation: spark-cools var(--t, 4s) linear infinite; animation-delay: var(--d, 0s); }
+@keyframes spark-cools { 0%, 8% { opacity: 0; } 60%, 100% { opacity: 1; } }
 
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
 [data-calm] .flame-tongue, [data-calm] .fire-breath { animation: none; }

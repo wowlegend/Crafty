@@ -8,14 +8,15 @@ const known = (v: string | null): View | null => (v === 'eyes' || v === 'behind'
 function kept(): View {
   try { return known(new URLSearchParams(location.search).get('fight')) ?? known(localStorage.getItem(KEY)) ?? 'behind'; } catch { return 'behind'; }
 }
-let view = kept();
+// Read when first asked: a link that carries worlds (game/worldArrival.ts) may bring it after this file was read.
+let view: View | null = null;
 const told = new Set<() => void>();
 
-export const viewNow = () => view;
+export const viewNow = () => (view ??= kept());
 export function setView(next: View) {
   view = next;
   try { localStorage.setItem(KEY, next); } catch { /* a private window keeps it for the visit */ }
   for (const f of told) f();
 }
-export const otherView = () => setView(view === 'eyes' ? 'behind' : 'eyes');
+export const otherView = () => setView(viewNow() === 'eyes' ? 'behind' : 'eyes');
 export const useView = () => useSyncExternalStore((f) => { told.add(f); return () => { told.delete(f); }; }, viewNow);

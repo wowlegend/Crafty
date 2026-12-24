@@ -26,7 +26,7 @@ export type Told = Fighter & { happyUntil?: number; howlUntil?: number };
 
 export interface Recorded {
   body: BodyMotion; root: Object3D; blows: string[]; thrown: number;
-  windup: number; hit: number; struck: number; howl: number; stamped: number; reeling: boolean; dead: boolean; ahead: number; carried: boolean;
+  windup: number; hit: number; struck: number; howl: number; stamped: number; reeling: boolean; asleep: boolean; dead: boolean; ahead: number; carried: boolean;
   /** A person's: its feet stay where they are put down, and step round when it is to face another way. */
   life: LivingBody | null;
   /** Where that one stands and is to face, in the world, and the way its root is drawn facing already. */
@@ -36,7 +36,7 @@ export interface Recorded {
 /** `person`: whoever draws it tells it every frame where it `stands`, so that its feet can keep their places, if its moves have the steps for it. */
 export function makeRecorded(root: Object3D, motion: Motion, person = false): Recorded {
   const life = person && motion.clips.has('turnL') ? new LivingBody(root, motion) : null, body = life ?? new BodyMotion(root, motion), blows = BLOWS.filter((b) => body.has(b));
-  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, hit: 0, struck: 0, howl: 0, stamped: 0, reeling: false, dead: false, ahead: 0, carried: false, life, stands: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true }, drawn: 0 };
+  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, hit: 0, struck: 0, howl: 0, stamped: 0, reeling: false, asleep: false, dead: false, ahead: 0, carried: false, life, stands: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true }, drawn: 0 };
 }
 
 /** From which of its own sides a blow going (x, z) in the world came to a body facing `turn`, and the way it goes in its space. */
@@ -51,8 +51,13 @@ export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps:
   const { body } = me;
   if (entity?.dyingUntil) {
     if (!me.dead) { me.dead = true; body.play('die', { blend: 90, stays: true }); }
+  } else if (entity?.missionSleeps) {
+    // A cave's giant (missions/caves/caves.ts) is a heap of rock on its knees until it wakes.
+    if (!me.asleep) { me.asleep = true; body.stand('kneel'); if (body.clip) body.play(null, { blend: 500 }); }
+    me.hit = entity.lastHit ?? 0;
   } else if (entity) {
     me.dead = false;
+    if (me.asleep) { me.asleep = false; me.reeling = true; body.stand('idle'); body.play('wake', { blend: 220 }); }
     if (entity.lastHit && entity.lastHit !== me.hit) {
       const fresh = me.hit !== 0 || now - entity.lastHit < 200;
       me.hit = entity.lastHit;

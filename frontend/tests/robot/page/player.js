@@ -1,7 +1,8 @@
 // player.js: the robot as a player. It turns, walks, fights, digs, builds and talks through its hands (hands.js) on what
 // it sees (see.js), a step of game time at a time. Every wait has a limit in game time and says what it waited for, so a
 // run stops at the first thing a player could not get past, and names it.
-import { S, body, eye, eyes, far, foes, openPanel, state, villager } from './see.js';
+import { S, body, eye, eyes, far, foes, mobs, openPanel, state, villager } from './see.js';
+import { isHostile } from '../../../src/combat/targeting.js';
 import { byId } from './hands.js';
 import { villageWay } from './village.js';
 
@@ -34,7 +35,7 @@ function sight(state) {
 export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const k = SKILLS[skill];
   const rng = rngFrom(seed);
-  const tally = { steps: 0, swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, kills: 0, falls: 0, metres: 0 };
+  const tally = { steps: 0, swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, kills: 0, falls: 0, films: 0, metres: 0 };
   const said = [];
   const log = (text) => { said.push(`${(performance.now() / 1000).toFixed(0)}s ${text}`); };
   const fail = (what) => { hands.rest(); throw new Stuck(`${what} | ${JSON.stringify(state())}`); };
@@ -44,10 +45,61 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   let last = null, wasAlive = true;
   const crumbs = []; // the way that was walked, for whoever has to go back by it
 
+  // Whoever comes to stand in a house's wall is out of every blow's reach: what they did just before is said, and more than a moment of it stops the robot.
+  const was = new WeakMap();
+  function walled() {
+    const p = body(), floor = S().getMobFloor, t = performance.now();
+    if (!p || !floor) return;
+    for (const e of mobs()) {
+      if (!isHostile(e) || !(e.health > 0) || e.gripped || far(e.position, p) > 40) continue;
+      const w = was.get(e) ?? { since: 0, last: 'was not seen before' };
+      if (floor(e.position.x, e.position.z, e.position.y - 0.5) !== Infinity) { w.since = 0; w.last = `came from ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}, ${e.act || 'no act'} ${e.actPhase ?? ''}${e.slide ? ', thrown' : ''}${e.toss ? ', tossed' : ''}${e.liftedUntil > 0 ? ', lifted' : ''}`; }
+      else if (!w.since) { w.since = t; log(`a ${e.type} stands in a wall at ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}: ${w.last}`); }
+      else if (t - w.since > 5000) { const line = `a ${e.type} has stood in a wall for 5 s, at ${e.position.x.toFixed(1)}, ${e.position.z.toFixed(1)}: ${w.last}`; was.set(e, { since: 0, last: line }); fail(line); }
+      was.set(e, w);
+    }
+  }
+
+  // A hero taken out of rock once had land come down round them. Over and over, the game holds them where they stand: a shrine's stone was read
+  // unturned, and whoever walked in there neither walked nor jumped out.
+  let freed = null, freedAt = [];
+  function unheld() {
+    const n = eyes().freed(), t = performance.now(), p = body();
+    if (p && n > (freed ?? n)) { freedAt.push(t); log(`taken out of rock at ${p.x.toFixed(1)}, ${p.feet.toFixed(1)}, ${p.z.toFixed(1)}`); }
+    freed = n;
+    freedAt = freedAt.filter((at) => t - at < 6000);
+    if (freedAt.length > 3) fail(`the game took the hero out of rock ${freedAt.length} times in 6 s: they are held`);
+  }
+
+  /** What stands under the thumb, by where: nothing on a keyboard. */
+  const thumbs = () => ['pause', 'bag', 'jump', 'dodge', 'action', 'power'].map((n) => byId(`touch-${n}`)).filter(Boolean);
+  /** A filmed moment has the screen (missions/shot.ts): nobody walks, and no button is there to press. It is watched to its end, or ended by a tap as
+   *  soon as one may, just where a button lies unseen: that tap is the film's alone. Then every button is back under the thumb. */
+  let filming = false, alone = true; // whoever plays by hand sees to a film themselves
+  async function film() {
+    hands.rest(); tally.films += 1;
+    const shotAt = S().missionShot.at, cut = rng() < 0.6, at = thumbs()[Math.floor(rng() * 6)]?.getBoundingClientRect(), since = performance.now(), open = openPanel().length;
+    const x = at ? at.left + at.width / 2 : innerWidth / 2, y = at ? at.top + at.height / 2 : innerHeight / 2;
+    while (S().missionShot && !(cut && performance.now() - since > 900)) {
+      if (performance.now() - since > 60_000) fail('a film has gone on for a minute');
+      await step();
+    }
+    if (S().missionShot) {
+      hands.at(x, y, true); await step(2); hands.at(x, y, false); await step(2);
+      if (S().missionShot?.at === shotAt) fail(`a tap at ${Math.round(x)}, ${Math.round(y)} did not end the film`);
+      if (openPanel().length > open) fail(`the tap that ended a film, at ${Math.round(x)}, ${Math.round(y)}, opened ${openPanel()}`);
+    }
+    const away = () => (openPanel().length || !S().isAlive || S().missionShot ? [] : thumbs().filter((b) => !hands.free(b)).map((b) => b.dataset.testid));
+    for (let i = 0; i < 30 && away().length; i++) await step();
+    if (away().length) fail(`a film is over, and ${away()} cannot be pressed`);
+  }
   async function step(n = 1) {
     for (let i = 0; i < n; i++) {
       await clock.step(STEP_MS);
+      if (S().missionShot && alone && !filming) { filming = true; try { await film(); } finally { filming = false; } }
       tally.steps += 1;
+      if (tally.steps % 15 === 0) walled();
+      if (tally.steps % 3 === 0) unheld();
       const p = body();
       // Land is meshed on real time in a worker: the ground round the player is waited for, as a slow clock would.
       if (p) {
@@ -61,7 +113,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const alive = S().isAlive;
       if (wasAlive && !alive) { tally.falls += 1; log(`fell: ${JSON.stringify(state())}`); }
       wasAlive = alive;
-      if (S().isWebGLContextLost) fail('the browser took the graphics away');
+      if (S().graphicsLost) fail('the browser took the graphics away');
       if (byId('error-boundary')) fail(`the game crashed: ${byId('error-stack')?.textContent?.slice(0, 600) ?? byId('error-boundary').textContent.slice(0, 200)}`);
       if (clock.realNow() > stopAt) fail('this leg ran out of real time');
     }
@@ -121,7 +173,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const b = body(), g = goal();
       const d = far(b, g);
       if (d < within && (y === null || Math.abs(b.feet - y) < 1)) { still(); return true; }
-      if (fights && foes(reach).some((f) => !f.boss)) { still(); await fight({ m: reach + 5, limit: 45 }); from = null; bestAt = stallAt = now(); best = Infinity; continue; }
+      if (S().showCrates) { still(); await shut(); continue; }
+      if (fights && foes(reach).some((f) => !f.boss)) { still(); await fight({ m: reach + 5, limit: 45, done: () => S().showCrates }); from = null; bestAt = stallAt = now(); best = Infinity; continue; }
       if (via && (far(b, via) < (back ? 1 : 2) || now() > viaUntil)) {
         via = back?.pop() ?? null; viaUntil = now() + 1500;
         if (!via) back = null;
@@ -159,11 +212,12 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   let held = false;
   const drop = () => { if (held) hands.primary(false); held = false; };
   /** Fight what is within `m` metres until none has been there for a second, `done()` holds, or `limit` seconds pass. */
-  async function fight({ m = 14, limit = 60, done = () => false, home = null, leash = 22, up = 5 } = {}) {
-    let quiet = 0, click = 0, err = 0, errAt = 0, dodgeAt = 0, side = 1, strafe = 1, strafeAt = 0, holdUntil = 0, castAt = 0, roarUntil = 0;
+  async function fight({ m = 14, limit = 60, done = () => false, home = null, leash = 22, up = 5, spells = true } = {}) {
+    let missed = 0, dug = 0, hurt = 0, quiet = 0, click = 0, err = 0, errAt = 0, dodgeAt = 0, side = 1, strafe = 1, strafeAt = 0, holdUntil = 0, castAt = 0, roarUntil = 0;
     const seen = new Map();
     for (let t = 0; t < limit; t += DT) {
       if (done()) break;
+      if (S().showCrates) { drop(); hands.rest(); await shut(); continue; }
       if (!S().isAlive) { drop(); hands.rest(); if (home) await rise(); else return false; }
       const ms = now(), world = eyes().now(), b = body();
       if (ms > errAt) { err = (rng() * 2 - 1) * k.aimDeg; errAt = ms + 500; }
@@ -200,10 +254,20 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       if (held) { if (ms >= holdUntil && f.d < 4.3 && off < 0.6) { drop(); tally.heavies += 1; click = ms + 260; } }
       else if (ms >= click && off < 0.6) {
         if (f.d < 4.4 && !(f.up > 4)) {
+          // A sword that digs while someone is before it ends in a pit where neither can strike the other; and so does one that meets nobody.
+          const ground = S().worldBlocks.size, now = list.reduce((a, o) => a + o.e.health, list.length);
+          missed = now === hurt || S().missionHere ? missed + 1 : 0; hurt = now;
+          if (missed > 80 && !S().missionHere) fail(`${missed} blows in a row at a ${f.e.type} ${f.d.toFixed(1)} m off, ${f.up.toFixed(1)} m up, and nobody was hurt`);
           hands.primary(true); tally.swings += 1; held = true;
           click = ms + k.clickMs * (0.85 + rng() * 0.3);
           if (rng() < k.heavy * 0.3 && !s.beastFormActive) holdUntil = ms + 760; else { await step(); drop(); }
-        } else if (f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
+          if (S().worldBlocks.size > ground) {
+            const at = `at a ${f.e.type} ${f.d.toFixed(1)} m off, ${f.up.toFixed(1)} m up, with ${Math.round(f.e.health)} left`;
+            log(`a blow dug the ground, ${at}`);
+            // One under a ledge is often behind it.
+            if (f.up > -1.8 && (dug += 1) > 5) fail(`${dug} blows of one fight dug the ground, the last ${at}`);
+          }
+        } else if (spells && f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
         else click = ms + 120;
       }
       await step();
@@ -225,15 +289,26 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
 
   // ---- one thing at a time ----
   const within = (v) => (typeof v === 'function' ? v() : v);
-  async function strike(p, holdS = 0) { await face(p); hands.primary(true); if (holdS) for (let t = 0; t < holdS; t += DT) { aim(within(p)); await step(); } else await step(2); hands.primary(false); await seconds(0.45); }
+  /** Whoever fell while they took aim stands up first, and strikes no blow this time. */
+  const lives = async () => S().isAlive || (await rise(), false);
+  async function strike(p, holdS = 0) { await face(p); if (!(await lives())) return; hands.primary(true); if (holdS) for (let t = 0; t < holdS; t += DT) { aim(within(p)); await step(); } else await step(2); hands.primary(false); await seconds(0.45); }
   const hit = (p) => strike(p);
   const heavy = (p) => strike(p, 1.15);
-  async function shoot(p) { await face(p, { within: 0.008 }); hands.cast(); tally.casts += 1; await seconds(0.8); }
+  async function shoot(p) { await face(p, { within: 0.008 }); if (!(await lives())) return; hands.cast(); tally.casts += 1; await seconds(0.8); }
+  /** A dragon digs nothing and opens nothing: whoever roared in the fight before waits until they are themselves again. */
+  async function oneself() { for (let t = 0; t < 40 && S().beastFormActive; t += DT) await step(); }
   /** A click at a point of the ground or a block; whether the world changed. */
-  async function dig(p) { const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
+  async function dig(p) { await oneself(); const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
   async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
   /** Talk, once the prompt is up: whoever has just come down beside a box waits for it. A villager's words lie over a keyboard's. */
-  async function talk() { for (let i = 0; i < 60 && !byId('act-prompt'); i++) await step(); await hands.talk(step); await seconds(0.3); }
+  async function talk() { await oneself(); for (let i = 0; i < 60 && !byId('act-prompt'); i++) await step(); const said = byId('act-prompt')?.textContent; await hands.talk(step); await seconds(0.3); return said; }
+  /** Press until `want()`, three times at most: the first press may be somebody else's, like a pet's or a trader's who has just walked up: `nearer` goes round them. */
+  async function press(want, what, nearer = () => seconds(4)) {
+    const said = [];
+    for (let i = 0; i < 3 && !want(); i++) { said.push(await talk()); for (let k = 0; k < 50 && !want(); k++) await step(); if (!want()) { if (openPanel().length) await close(); await nearer(); } }
+    if (said.length > 1) log(`${what} took ${said.length} presses: ${said.map((x) => `"${x}"`).join(', ')}`);
+    if (!want()) fail(`${what}: pressed ${said.map((x) => `"${x}"`).join(', ')} and nothing came`);
+  }
   /** Walk up to a villager and talk until `done()`: the first Talk reads the offer, the second takes it. */
   async function talkTo(role, done, what) {
     for (let i = 0; i < 6; i++) {
@@ -253,6 +328,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function play() {
     for (let i = 0; i < 40; i++) {
       const back = byId('resume-button');
+      if (!S().isAlive) { await rise(); return; } // somebody came while a page was open
       if (back) hands.tap(back, 'Resume');
       else if (hands.kind === 'touch' ? byId('touch-action') : document.pointerLockElement) return;
       else if (hands.kind === 'keys' && i % 8 === 7) hands.primary(true), hands.primary(false);
@@ -265,7 +341,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     for (let i = 0; i < 4 && openPanel().length; i++) {
       if (hands.kind === 'keys') hands.key('Escape');
       else {
-        const x = [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
+        // The three runes lie over the page and its close button, and have a way out of their own.
+        const x = byId('choice-later') ?? [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
         if (!x) fail('an open panel has no close button');
         hands.tap(x, 'the close button');
       }
@@ -274,6 +351,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     if (openPanel().length) fail('a panel would not close');
     await play();
   }
+  /** A crate that fell on the way opens over the game by itself. */
+  const shut = async () => { await seconds(0.2); if (S().showCrates) await close(); };
   const show = (id, limit = 5) => until(() => byId(id), limit, `${id} on the screen`);
   async function tap(id, limit = 5) { hands.tap(await show(id, limit), id); await step(2); }
 
@@ -343,7 +422,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
 
   return {
     turn, away, picture,
-    hands, tally, said, log, fail, known, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, close, show, tap, still,
-    limit: (ms) => { stopAt = clock.realNow() + ms; },
+    hands, tally, said, log, fail, known, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, press, talkTo, play, close, show, tap, still,
+    limit: (ms) => { stopAt = clock.realNow() + ms; }, byHand: () => { alone = false; },
   };
 }

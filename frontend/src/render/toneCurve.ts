@@ -42,14 +42,26 @@ const moon: N = uniform(new THREE.Vector4(1, 1, 1, 0)).onRenderUpdate((_: unknow
   const light = Math.max(0.2126 * m.r + 0.7152 * m.g + 0.0722 * m.b, 1e-3);
   return self.value.set(m.r / light, m.g / light, Math.min(m.b / light, 1.4), (1 - Math.min(1, daylight * 3)) * (1 - Math.min(1, Math.max(0, moodRef.current - 1))));
 });
-/** How much of the day's light there is: by day the script's contrast (which the WebGL chain takes as it stands) goes further. */
+/** How much of the day's light there is: by day the script's contrast goes further. */
 const daytime: N = uniform(1).onRenderUpdate((_: unknown, self: N) => { self.value = Math.min(1, skyFrameRef.current.daylight * 3); });
+/** What a night makes of the land, each over its own light: the shade a deep blue and what the moon falls on silver; on a blood moon's night wine and rose. */
+const byNight = (pale: readonly number[], red: readonly number[]): N => uniform(new THREE.Vector3()).onRenderUpdate((_: unknown, self: N) => {
+  const k = skyFrameRef.current.blood;
+  return self.value.set(...pale.map((v, i) => v + (red[i]! - v) * k));
+});
+const nightShade: N = byNight([0.42, 0.86, 2.3], [1.75, 0.72, 1.45]), nightLit: N = byNight([0.94, 1, 1.06], [1.9, 0.75, 0.62]);
+/** Under this much light a night's shade goes a little deeper than it was lit; no further, since one fights in it. */
+const NIGHT_KNEE = 0.3;
 /** By moonlight the eye loses colour, but not a flame's: greens and browns go most of the way to the moon's own silver,
  *  what is blue or violet hardly, and what burns not at all. A flame is redder than it is green (in `seen`, the light before the
  *  saturation): a leaf with the moon behind it has as little blue, and was let through as a burning green. */
 const moonlit = (c: N, seen: N): N => {
   const warm = smoothstep(2, 3.2, c.r.div(max(c.b, 1e-4))).mul(smoothstep(1.1, 1.5, seen.r.div(max(seen.g, 1e-4)))), blue = smoothstep(1, 1.6, c.b.div(max(c.g, 1e-4)));
-  return mix(c, moon.xyz.mul(dot(c, LUMA)), moon.w.mul(0.55).mul(float(1).sub(warm)).mul(float(1).sub(blue.mul(0.75))));
+  const cold = moon.w.mul(float(1).sub(warm)).toVar(), light = dot(c, LUMA).toVar();
+  // Silver where the moon falls and blue where it does not: greens left as they were made a night look like a day under frost.
+  const lit = smoothstep(0.02, 0.34, light), silver = mix(nightShade, moon.xyz.mul(nightLit), lit).mul(light);
+  const deep = pow(clamp(light.div(NIGHT_KNEE), 0.02, 1), 0.1).mul(0.97);
+  return mix(c, silver, cold.mul(mix(float(0.8), 0.62, lit)).mul(float(1).sub(blue.mul(0.75)))).mul(mix(float(1), deep, cold.mul(float(1).sub(blue.mul(0.5)))));
 };
 
 /**

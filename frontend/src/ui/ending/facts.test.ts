@@ -13,6 +13,7 @@ describe('what the ending tells of a journey', () => {
       ]);
     expect(ids({})).toEqual([]);
     expect(ids({ level: 3, nightCount: NaN, questState: { stats: { kills: -4 } }, squad: [] })).toEqual(['level']);
+    expect(ids({ level: 3, nightCount: 1, isDay: false }), 'the first night is not held yet').toEqual(['level']);
   });
   it('five at most, the friend among them', () => {
     const all = { nightCount: 1, level: 2, litShrines: ['0_1'], questState: { stats: { kills: 3 } }, missions: { bell: { done: true } }, squad: [{ type: 'frostkit' }] };

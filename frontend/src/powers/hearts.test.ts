@@ -10,8 +10,11 @@ import { GameMethods } from '../GameMethods.ts';
 import { setNetRole } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { raiseFallen } from '../world/squadPersistence.ts';
+import { stepBodies } from './bodies.ts';
 import { heartsOf, liveBook, newBook } from './book.ts';
 import { awake, build } from './build.ts';
+import { world } from './deeds.ts';
+import { eye } from './eye.ts';
 import { flight, form } from './form.ts';
 import { HEARTS_DO } from './hearts.ts';
 import { clearMoments, down, stepMoments } from './moments.ts';
@@ -21,7 +24,7 @@ import { bears, drink, dropWard, ward } from './ward.ts';
 import { claim } from './won.ts';
 
 const S = () => useGameStore.getState();
-const pass = (seconds: number) => { for (let t = 0; t < seconds; t += 0.05) { vi.advanceTimersByTime(50); tickWorldClock(); runDue(); stepMoments(0.05); } };
+const pass = (seconds: number) => { for (let t = 0; t < seconds; t += 0.05) { vi.advanceTimersByTime(50); tickWorldClock(); runDue(); stepMoments(0.05); stepBodies(0.05, world); } };
 const wake = (heart: typeof build.heart) => { build.heart = heart; Object.assign(awake, { heart, from: worldNow(), until: worldNow() + 20000 }); };
 let id = 0;
 const husk = (z: number): Mob => ecs.add(mobEntity('zombie', ++id, new THREE.Vector3(0, 20.5, z)));
@@ -99,6 +102,22 @@ it('the pack: the squad comes as giants, falls on who is near, and is its own si
   pass(0.2);
   expect(pet.missionSize).toBeUndefined();
   expect(rosterOf(alliesQuery.entities)).toEqual([{ type: 'zombie' }]);
+});
+
+it('the void: who is near goes round the hero, a swing throws one of them away, and a heavy all that are left', () => {
+  const ring = [husk(-3), husk(3), husk(-3.5)], far = () => ring.filter((e) => Math.hypot(e.position.x, e.position.z) > 8).length;
+  for (const e of ring) e.maxHealth = e.health = 500;
+  eye.at.set(0, 21.5, 0); eye.dir.set(0, 0, -1);
+  wake('void');
+  HEARTS_DO.void!.wakes!();
+  pass(1.5);
+  expect([ring.every((e) => e.gripped), far()]).toEqual([true, 0]);
+  down(blow(false));
+  pass(0.6);
+  expect(far()).toBe(1);
+  down(blow(true));
+  pass(0.6);
+  expect(far()).toBe(3);
 });
 
 it('the dragon goes where it looks, climbs on the jump key, hangs over the ground let alone, and comes down as its time ends', () => {

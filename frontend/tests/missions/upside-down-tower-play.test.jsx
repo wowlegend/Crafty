@@ -254,7 +254,22 @@ describe('the Upside-Down Tower, start to finish', () => {
     go(0, 14.6);
     seconds(0.3);
     expect(Math.abs(feet().n - plan.BALCONY.n[0]), 'on the balcony').toBeLessThan(0.3);
+    const column = here({ x: 3.15, n: 0, z: 11.9 });
+    expect(p.walkTo(column.x, column.z, { limit: 2, jump: false }), 'the columns by the door are stone').toBe(false);
+    expect(feet().z).toBeGreaterThan(12.4);
     delete p.methods.hasPower;
+  });
+
+  it('with reduced motion a turn stands the player on the furniture that is under them, not in it', () => {
+    const up = plan.toCopy('up', { x: 6.5, n: 35, z: 2.42 });
+    p.teleport(at(up.x, up.h + 1, up.z));
+    useGameStore.setState({ juiceIntensity: 0 });
+    seconds(2.5);
+    p.press(spot(glass('l3'))); p.lift();
+    seconds(1.5);
+    useGameStore.setState({ juiceIntensity: 1 });
+    expect(feet().copy).toBe('down');
+    expect(Math.abs(feet().n - 28.05), `on the bookcase, at ${JSON.stringify(feet())}`).toBeLessThan(0.2);
   });
 
   it('a fall in the tower rises at its door, and nothing can be built in it', () => {

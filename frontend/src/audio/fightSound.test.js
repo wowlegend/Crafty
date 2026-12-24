@@ -4,9 +4,9 @@ import manifest from './fightManifest.json';
 import { materialOf, sizeOf } from './bodies.ts';
 import { createHearFight, loadGrains } from './fightAudio.ts';
 import { createFightMixer } from './fightMixer.ts';
-import { contactSound, HOLD_MS } from './fightSound.ts';
+import { contactSound, HOLD_MS, swingSound } from './fightSound.ts';
 
-const BANK = readFileSync(new URL('../../public/sfx/fight.bin', import.meta.url));
+const BANK = readFileSync(new URL('./fight.bin', import.meta.url));
 
 /** A context that keeps what was started and what each gain was told, on a clock the test turns. */
 function bench() {
@@ -65,6 +65,16 @@ describe('the sound of a fight', () => {
       expect(buffer.take).not.toBe(last[buffer.grain]);
       last[buffer.grain] = buffer.take;
     }
+  });
+
+  it('starts nothing while a call holds the sound, or every blow of it would land at once when the call ends', () => {
+    const { ctx, hear, started } = bench();
+    ctx.state = 'interrupted';
+    for (let i = 0; i < 5; i++) { hear.swing('sword', 'light'); hear.strikes('zombie', [0, 1, -2]); hear.hurt(3); }
+    expect(started).toEqual([]);
+    ctx.state = 'running';
+    hear.hurt(3);
+    expect(started.length).toBeGreaterThan(0);
   });
 
   it('stops the air of a swing on the body it meets, and lets a miss blow through', () => {
@@ -130,6 +140,16 @@ describe('the sound of a fight', () => {
     expect(thumps(3)).toHaveLength(1);
     expect(thumps(4)).toEqual([1, HOLD_MS[4]]);
     expect(thumps(5)).toEqual([1, HOLD_MS[5]]);
+  });
+
+  it('a blade alight adds to the air it cuts and to a hit that bites, and nothing to one that is turned aside', () => {
+    for (const lit of ['fire', 'frost', 'storm', 'void']) {
+      expect(swingSound('sword', 'light', lit).layers.length).toBeGreaterThan(swingSound('sword').layers.length);
+      const hit = (answer, l) => contactSound({ kind: 'edge', force: 2 }, 'flesh', answer, 1, l).layers;
+      expect(hit('hit', lit).slice(0, hit('hit').length), 'the steel is all still there').toEqual(hit('hit'));
+      expect(hit('hit', lit).length).toBeGreaterThan(hit('hit').length);
+      expect(hit('guarded', lit)).toEqual(hit('guarded'));
+    }
   });
 
   it('knows what a mob is made of and how big it is', () => {

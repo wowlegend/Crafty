@@ -2,7 +2,7 @@
 /**
  * ui-eyes.mjs: photograph every screen a player reads (the title, the panels, the HUD; `title-world` is the title once the world behind it is drawn) at desktop, iPad and phone sizes
  * and in both languages, on a machine with no GPU. The dev server's test bridge opens the screens; the world behind them
- * is drawn on WebGL in software, so judge layout, type and colour here and the world's light in look.yml.
+ * is not drawn, so judge layout, type and colour here and the world in look.yml.
  *
  * Usage: node scripts/visual/ui-eyes.mjs [--out dir] [--devices desktop,ipad,phone,phone-side] [--locales en,zh-CN]
  *          [--screens title,settings,...] [--url http://host:port] [--profile fresh|returning]
@@ -13,6 +13,8 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { serveVite, probePort } from './_serve.mjs';
 import { localChromium, softwareLaunch } from './local-eyes.mjs';
+import { noPicture } from '../../tests/_support/noPicture.js';
+import { takeSoftCard } from '../../tests/_support/softCard.js';
 import { initArgs, initScript } from './_lookbookPage.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -37,7 +39,7 @@ const STOCK = {
 
 const PROGRESS = {
   binds: 2,
-  questSpine: { index: 2, accepted: true, done: false }, missions: { bell: { heard: true, done: true }, mirror: { heard: true } },
+  questSpine: { index: 3 }, missions: { bell: { heard: true, done: true }, mirror: { heard: true } },
   fieldGuide: { seen: ['scorchnewt', 'slagrunner', 'coalkid', 'pyrehorn'], bound: ['scorchnewt'] }, pup: { name: 'Biscuit', stage: 2 },
 };
 
@@ -144,7 +146,7 @@ const SCREENS = {
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       window.useGameStore.setState({ playerHealth: 100, ember: 100, setTargetEntity: () => {}, targetEntity: null, bossActive: true, bossHealth: Math.round(s.bossHealth * 0.7), litShrines: ['1_1', '2_2'],
-        spineCard: { index: 1, mode: 'offer' } });
+        spineCard: { index: 1, mode: 'done' } });
       s.addNotification?.('The dragon dives', 'danger');
     });
     await page.waitForTimeout(1500);
@@ -201,7 +203,7 @@ const SCREENS = {
     return true;
   },
   resume: async (page) => { await store(page, { ...CLOSED, gameStarted: true, isAlive: true }); await page.waitForTimeout(900); },
-  'context-loss': async (page) => { await store(page, { ...CLOSED, isWebGLContextLost: true }); await page.waitForTimeout(600); await shot(page, 'context-loss'); await store(page, { isWebGLContextLost: false }); return true; },
+  'context-loss': async (page) => { await store(page, { ...CLOSED, graphicsLost: true }); await page.waitForTimeout(600); await shot(page, 'context-loss'); await store(page, { graphicsLost: false }); return true; },
   death: async (page) => { await store(page, { ...CLOSED, isAlive: false, playerHealth: 0 }); await page.waitForTimeout(1500); await shot(page, 'death'); await store(page, { isAlive: true, playerHealth: 100 }); return true; },
   // The ending as a player who finished everything reads it, once it has been told; `-opening` is a second in, `-ask` the
   // question Play again asks.
@@ -232,7 +234,9 @@ const SCREENS = {
     await coop(page, { role: 'host', status: 'open', code: 'HEARTH', requests: [{ id: 'k', name: [7, 9], colour: 1 }], friends: MATES });
     await page.waitForSelector('[data-testid="coop-knock"]', { timeout: 60000 });
     await page.waitForTimeout(700); await shot(page, 'coop-knock');
-    await coop(page, { requests: [] });
+    await coop(page, { requests: [], mending: [1] });
+    await page.waitForSelector('[data-testid="coop-mending"]'); await page.waitForTimeout(300); await shot(page, 'coop-mending');
+    await coop(page, { mending: [] });
     if (await page.locator('.coop-say').count()) await page.locator('.coop-say').dispatchEvent('click'); else await page.keyboard.press('KeyY');
     await page.waitForSelector('[data-testid="coop-emotes"]'); await page.waitForTimeout(500); await shot(page, 'coop-emotes');
     const duel = { in: [0, 1], at: [0, 0, 0], wins: { 0: 1, 1: 0 }, hearts: { 0: 74, 1: 38 }, n: 2, won: null, hit: null };
@@ -292,7 +296,7 @@ async function main() {
   try {
     await server?.waitReady();
     // The machine's own fonts where it has any: the unpacked browser brings three faces and a config that finds none of them.
-    const launch = softwareLaunch(localChromium(), 'webgl');
+    const launch = softwareLaunch(localChromium());
     if (existsSync('/etc/fonts/fonts.conf')) launch.env.FONTCONFIG_PATH = '/etc/fonts';
     browser = await chromium.launch(launch);
     const screens = arg('--screens', Object.keys(SCREENS).join(',')).split(',');
@@ -303,13 +307,15 @@ async function main() {
         const context = await browser.newContext({ viewport: d.viewport, deviceScaleFactor: d.dpr ?? 1, isMobile: !!d.touch, hasTouch: !!d.touch });
         const page = await context.newPage();
         page.on('pageerror', (e) => say(`page error: ${e.message.slice(0, 200)}`));
+        await page.addInitScript(takeSoftCard);
+        await page.addInitScript(noPicture, 'the world alone');
         await page.addInitScript(initScript, initArgs({ touch: !!d.touch, profile: arg('--profile', 'returning') }));
         // No pointer lock: a headless browser grants the world-ready request, and the title would be gone before its shot.
         await page.addInitScript(() => {
           window.__craftyE2eDprCap = 0.6;
           Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('ui-eyes', 'NotAllowedError'));
         });
-        await page.goto(`${given || server.url}/?renderer=webgl&seed=12345`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${given || server.url}/?seed=12345`, { waitUntil: 'domcontentloaded' });
         await page.addStyleTag({ content: '.fixed.bottom-4.left-4.z-50.rounded-full{display:none!important}' });
         await page.waitForFunction(() => window.useGameStore && window.__craftyTest?.ready?.(), null, { timeout: 40000 });
         if (locale !== 'en') await page.evaluate((l) => window.useGameStore.getState().setLocale(l), locale);

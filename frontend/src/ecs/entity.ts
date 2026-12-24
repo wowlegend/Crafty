@@ -54,12 +54,17 @@ interface Body extends Marks {
   headSize?: Triple;
   /** Drawn at its exact place this frame, not eased to it. */
   snapSync?: boolean;
+  /** Set down in another place then, world: a word on it from before says where it was (game/mobStateSync.ts). */
+  setDownAt?: number;
   /** Its death's dissolve ends then, now; it is dead from the kill on and leaves the world after. */
   dyingUntil?: number;
-  /** A blow of the player's holds it still until then, on the wall's clock; its slide waits as long (fight/playerFight.ts). */
+  /** A blow of the player's holds it still until then, on the wall's clock; its slide waits as long (fight/ourBlows.ts). */
   heldUntil?: number;
+  /** It stands where it is and begins nothing until then, world: a blow slipped at the last moment (fight/theirBlows.ts). */
+  stillUntil?: number;
   /** How the blow that killed it threw it: its body falls that way (fight/rag.ts). */
-  felled?: { dir: Point; away: Point; at: Point; force: number };
+  /** `y`: how high its middle is while it falls. */
+  felled?: { dir: Point; away: Point; at: Point; force: number; y?: number };
 
   // A fight
   hitDirection?: Vector3;
@@ -111,6 +116,8 @@ interface Body extends Marks {
   iceShare?: number;
   /** When lightning last ran through it. */
   ranAt?: number;
+  /** When it last steamed. */
+  steamedAt?: number;
   spellSlowMult?: number;
   spellSlowUntil?: number;
   /** What it is doing in a fight (game/mobBrain.ts): a move of game/mobMoves.ts, 'close' on its way in, '' for nothing. */
@@ -206,6 +213,8 @@ interface Body extends Marks {
   missionLit?: boolean;
   /** How far a mission's big creature strikes, where that is past its kind's own reach (m). */
   missionReach?: number;
+  /** When somebody last struck what it sleeps by, world (missions/caves/caves.ts). */
+  missionRung?: number;
   /** The height of the ground it never steps down from of its own will (game/localPath.ts floorsFor). */
   missionFloor?: number;
   warden?: boolean;
@@ -242,7 +251,7 @@ export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
 
 /** What one step of a pickup came to: `expired` is banked from out of reach, `landed` the one step it came down in. */
 export interface Stepped { collected: boolean; expired?: boolean; landed?: boolean }
-export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; groundYAt: (x: number, z: number, y: number) => number | null }) => Stepped;
+export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; groundYAt: (x: number, z: number, y: number) => number | null; /** Whether a house stands there at that height, which no ground tells of. */ wallAt?: (x: number, z: number, y: number) => boolean }) => Stepped;
 
 /** What lies on the ground or hangs over it to be picked up; game/xpOrbStepper.ts moves it. */
 type Pickup = {

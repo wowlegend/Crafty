@@ -3,8 +3,8 @@
 // 480 draws a frame made, and most of the main thread's frame. Here every chunk's vertices lie in one shared set of buffers
 // and the object draws a range for each chunk a camera sees, which costs the renderer one object a pass.
 //
-// It is a THREE.BatchedMesh to the renderers, for the one thing they give no other mesh: many index ranges from one object
-// (three r188, WebGPUBackend.draw and WebGLRenderer.renderBufferDirect). Its own bookkeeping is not used. It gives each item
+// It is a THREE.BatchedMesh to the renderer, for the one thing it gives no other mesh: many index ranges from one object
+// (three r188, WebGPUBackend.draw). Its own bookkeeping is not used. It gives each item
 // a matrix, where the chunks' vertices are written in world metres and share the identity; and it hands out buffer space it
 // takes back only by repacking everything, where chunks come and go for as long as the player walks.
 import * as THREE from 'three';
@@ -12,11 +12,14 @@ import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { packMesh } from './chunkPayload.ts';
 
 const MAX_RANGES = 512;
+/** Whether the models that stand over blocks are here (missions/rift/scene.tsx). Until then the blocks are drawn for an eye `from` this height up, for a
+ *  game that was saved standing on them, and from below there is nothing: bare steps of stone in the sky were the first thing a new player saw. */
+export const clothes = { on: false, from: 90 };
 /** Rings of chunks round the camera whose caves are drawn from outside: past them, 48 m off, a cave mouth is small. */
 const CAVE_RINGS = 3;
 const LAYOUT = [['position', 3, 'positions'], ['normal', 3, 'normals'], ['uv', 2, 'uvs'], ['color', 3, 'colors'], ['aAO', 1, 'ao']] as const;
 /** A chunk's mesh as the worker sent it (world/chunkPayload.js). */
-type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'sphere'>;
+type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'drawnIndexCount' | 'sphere'>;
 
 type Space = ReturnType<typeof createSpace>;
 /** Space in a buffer of `capacity` items, handed out first fit and joined up again as it comes back. */
@@ -59,9 +62,10 @@ const _frustum = new THREE.Frustum();
 const _eye = new THREE.Vector3();
 const nearer = (a: Chunk, b: Chunk) => a.order - b.order;
 
-/** A chunk's place in the buffers, and how many of its indices are drawn: `surface` of them without the caves. */
+/** A chunk's place in the buffers, and how many of its indices are drawn: `surface` of them without the caves, and `count` while
+ *  the model over its blocks is not here. */
 interface Chunk {
-  cx: number; cz: number; vertex: number; vertexRoom: number; index: number; indexRoom: number; count: number; surface: number;
+  cx: number; cz: number; vertex: number; vertexRoom: number; index: number; indexRoom: number; count: number; drawn: number; surface: number;
   sphere: THREE.Sphere; order: number;
 }
 /** What both renderers read the ranges from, which three's types leave out. */
@@ -149,7 +153,7 @@ export class LandMesh extends Batch {
     if (!c) {
       const vertexRoom = roomFor(vertices), indexRoom = roomFor(indices);
       const vertex = this.room(this.vertexSpace, vertexRoom, false), index = this.room(this.indexSpace, indexRoom, true);
-      c = { cx, cz, vertex, vertexRoom, index, indexRoom, count: 0, surface: 0, sphere: new THREE.Sphere(), order: 0 };
+      c = { cx, cz, vertex, vertexRoom, index, indexRoom, count: 0, drawn: 0, surface: 0, sphere: new THREE.Sphere(), order: 0 };
       this.chunks.set(key, c);
     }
     const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
@@ -167,6 +171,7 @@ export class LandMesh extends Batch {
     index.needsUpdate = true;
     c.count = indices;
     c.surface = mesh.surfaceIndexCount;
+    c.drawn = mesh.drawnIndexCount;
     const [x, y, z, r] = mesh.sphere;
     c.sphere.center.set(x + x0, y, z + z0);
     c.sphere.radius = r;
@@ -206,8 +211,8 @@ export class LandMesh extends Batch {
     const bytes = Uint32Array.BYTES_PER_ELEMENT;
     let n = 0;
     for (const c of seen) {
-      const caves = !sun && (this.under || Math.max(Math.abs(c.cx - this.eyeCx), Math.abs(c.cz - this.eyeCz)) <= CAVE_RINGS);
-      const count = caves ? c.count : c.surface;
+      const close = !sun && (this.under || Math.max(Math.abs(c.cx - this.eyeCx), Math.abs(c.cz - this.eyeCz)) <= CAVE_RINGS);
+      const count = close ? (clothes.on || _eye.y < clothes.from ? c.drawn : c.count) : c.surface;
       if (!count || n === MAX_RANGES) continue;
       this._multiDrawStarts[n] = this._mergedDrawStarts[n] = c.index * bytes;
       this._multiDrawCounts[n] = this._mergedDrawCounts[n] = count;
@@ -219,17 +224,9 @@ export class LandMesh extends Batch {
   }
 
   // WebGPURenderer asks for the ranges from inside the material (three's nodes/accessors/Batch.js), after any shadow map the
-  // draw waited for, and only where it sees the object changed: this texture's version is what it looks at. WebGLRenderer
-  // has the ranges here.
-  override onBeforeRender(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
-    if (renderer.isWebGPURenderer) this._indirectTexture.needsUpdate = true;
-    else this._updateDrawParameters(camera);
-  }
-
-  override onBeforeShadow(renderer: THREE.WebGLRenderer, object: unknown, camera: THREE.Camera, shadowCamera: THREE.Camera) {
-    if (renderer.isWebGPURenderer) this._indirectTexture.needsUpdate = true;
-    else this._updateDrawParameters(shadowCamera);
-  }
+  // draw waited for, and only where it sees the object changed: this texture's version is what it looks at.
+  override onBeforeRender() { this._indirectTexture.needsUpdate = true; }
+  override onBeforeShadow() { this._indirectTexture.needsUpdate = true; }
 
   /** Nothing picks the land by its triangles here: every ray is Rapier's or the ground index's. */
   override raycast() {}

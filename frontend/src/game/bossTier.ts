@@ -5,7 +5,7 @@
 // player has survived RETURN_NIGHTS more nights AND gained LEVEL_STEP more levels, then fights harder and pays
 // more. A tier dimension over the existing encounter — derived from BOSS_CONFIG, never a second copy of it.
 //
-// Pure: no React, no store. bossSystem, BossEntity, BossHealthBar and the persistence read it.
+// Pure: no React, no store. bossSystem, Dragon, BossHealthBar and the persistence read it.
 import { BOSS_CONFIG, BOSS_LOOT, type BossPhase, type Loot } from './bossConfig.ts';
 import type { DragonMove } from './dragonMoves.ts';
 import { shrineWard, SHRINE_WARD_HP } from './frontier.ts';

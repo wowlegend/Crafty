@@ -7,6 +7,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { BufferGeometry, Quaternion } from 'three';
 import type { Point, Triple } from '../types/place.ts';
+import { shells, structures } from '../game/kinematicMove.ts';
 
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
@@ -15,22 +16,41 @@ export const STRUCTURE_GROUPS = ((STRUCTURE_BIT << 16) | ALL) >>> 0;
 /** A creature's body to walk on: no pick or block is for it, and a spell asks the creature, not makeStructureProbe. */
 export const CREATURE_GROUPS = ((STRUCTURE_BIT << 16) | (ALL - 1)) >>> 0;
 export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;
-export const isStructure = (c: RAPIER.Collider) => c.collisionGroups() >>> 16 === STRUCTURE_BIT;
+/** What is made of timber, and who is flesh: a blade that meets them strikes no spark (fight/scrape.ts). A body says so in its userData. */
+export const TIMBER = { made: 'wood' } as const, FLESH = { made: 'flesh' } as const;
+const timbered = new WeakSet<RAPIER.Collider>();
+/** The village and the old stones: what is drawn of them opens before the lens behind the hero (render/seeThroughNode.ts opens), so the lens may go through. */
+export const opensForLens = (c: RAPIER.Collider) => structures.has(c);
+export const madeOf = (c: RAPIER.Collider) => (timbered.has(c) ? 'wood' : (c.parent()?.userData as { made?: 'wood' | 'flesh' } | undefined)?.made ?? null);
 
 const turned = (rot: number) => ({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) });
 
 /** A model's own shape as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. */
-export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: Triple, rot: number) {
+export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: Triple, rot: number, timber = false) {
   const p = geometry.getAttribute('position');
   const index = geometry.index ? Uint32Array.from(geometry.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i);
-  return world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)
+  const c = world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)
     .setTranslation(pos[0], pos[1], pos[2]).setRotation(turned(rot)).setCollisionGroups(STRUCTURE_GROUPS));
+  structures.add(c);
+  if (timber) timbered.add(c);
+  return c;
+}
+
+/** The village's roofs (render/villageGeometry.ts villageRoofs), in the world's own metres. */
+export function roofCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry) {
+  const c = modelCollider(world, rapier, geometry, [0, 0, 0], 0, true);
+  geometry.computeBoundingBox();
+  shells.set(c, geometry.boundingBox!.min.y);
+  return c;
 }
 
 /** A wall as a box (render/villageGeometry.js villageWalls): its middle, how it is turned and its half sizes. */
 export interface Wall { p: Point; q: Quaternion; half: Triple }
 export function wallCollider(world: RAPIER.World, rapier: typeof RAPIER, w: Wall) {
-  return world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q).setCollisionGroups(STRUCTURE_GROUPS));
+  const c = world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q).setCollisionGroups(STRUCTURE_GROUPS));
+  structures.add(c);
+  timbered.add(c);
+  return c;
 }
 
 const BODY_M = 0.5;
@@ -62,6 +82,12 @@ export function inStone(geometry: BufferGeometry, pos: Triple, rot: number, p: P
   }
   return over > 0;
 }
+
+/** What of a body is asked about, metres off its eye: its middle and its sides, from the knee up. */
+const ROUND_EYE: readonly Triple[] = [0.15, -0.5, -1.15].flatMap((y) => [[0, y, 0] as const, ...Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * 0.5, y, Math.sin((i * Math.PI) / 4) * 0.5] as const)]);
+/** Whether any of a body whose eye is at `eye` stands in it, or against it. A stone that closed as soon as the eye was out shut the rest of the hero in. */
+export const bodyInStone = (geometry: BufferGeometry, pos: Triple, rot: number, eye: Point) =>
+  ROUND_EYE.some(([x, y, z]) => inStone(geometry, pos, rot, { x: eye.x + x, y: eye.y + y, z: eye.z + z }));
 
 /** The ground columns whose middle stands inside one of `walls` between the heights `foot` and `top`, [[x, z]]: what a
  *  monster walks round (world/groundIndex.js setWalls). */

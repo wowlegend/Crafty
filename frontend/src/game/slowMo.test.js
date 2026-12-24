@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SLOWMO, slowMoScale, slowMoLost, slowMoAllowed, slowMoBlocksHitstop, dragonCollapse } from './slowMo.js';
+import { SLOWMO, slowMoScale, slowMoLost, slowMoAllowed, slowMoBlocksHitstop, dragonFalls } from './slowMo.js';
 
 describe('slowMo', () => {
   it('scale: 1 before, the floor at the start, halfway at mid, 1 at the end', () => {
@@ -34,14 +34,11 @@ describe('slowMo', () => {
   });
 });
 
-describe('dragonCollapse', () => {
-  it('starts at the stagger pose and ends nose down, wings folded, on the ground', () => {
-    expect(dragonCollapse(0)).toEqual({ pitch: 0.3, wingZ: 1.0, fall: 0 });
-    const end = dragonCollapse(SLOWMO.ms);
-    expect(end.pitch).toBeCloseTo(0.9);
-    expect(end.wingZ).toBeCloseTo(1.4);
-    expect(end.fall).toBe(1);
-    expect(dragonCollapse(10 * SLOWMO.ms)).toEqual(end);
-    expect(dragonCollapse(SLOWMO.ms / 2).fall).toBeGreaterThan(0.5);
+describe('dragonFalls', () => {
+  it('starts where it was slain and ends on the ground', () => {
+    expect(dragonFalls(0)).toBe(0);
+    expect(dragonFalls(SLOWMO.ms)).toBe(1);
+    expect(dragonFalls(10 * SLOWMO.ms)).toBe(1);
+    expect(dragonFalls(SLOWMO.ms / 2)).toBeGreaterThan(0.5);
   });
 });

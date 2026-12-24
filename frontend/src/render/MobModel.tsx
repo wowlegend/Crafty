@@ -1,6 +1,6 @@
-import React, { useRef, useState, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from '@react-three/drei/web/Html.js';
 import { Outlines } from './Outlines.tsx';
 import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
@@ -23,10 +23,9 @@ import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGra
 import { mobTones, HOSTILE_EYE } from './mobTones.ts';
 import { rankStature } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
-import { VILLAGER_GREETINGS } from '../game/villagerGreetings.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
-import { shadersBuiltBefore } from './useShadersBuilt.js';
+import { settlerLine } from '../game/road.ts';
 
 // MobModel + HealthBar — the mob render cluster, extracted BYTE-EXACT from SimplifiedNPCSystem.jsx
 // (S3-M6 NPC de-monolith). NPCSystem imports MobModel.
@@ -87,8 +86,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   }, []);
 
   // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
-  // loaded and its shaders are built; until then it is not drawn and does nothing, and then it rises out of the
-  // ground. The box is for a kind with no body yet, and for one whose body failed to load.
+  // loaded; until then it is not drawn and does nothing, and then a monster rises out of the ground. The box is for a kind with
+  // no body yet, and for one whose body failed to load.
   const bodyModelUrl = characterModelUrl(entity);
   const [bodyModel, setBodyModel] = useState<CharacterModel | null>(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
   const [failed, setFailed] = useState(false);
@@ -98,12 +97,10 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     loadCharacterModel(bodyModelUrl).then((model) => { if (!live) return; if (model) setBodyModel(model); else setFailed(true); });
     return () => { live = false; };
   }, [bodyModelUrl, bodyModel]);
-  // A model whose body has built before is drawn at once, and the box never shows (render/useShadersBuilt.js).
-  const [bodyReady, setBodyReady] = useState(() => !!bodyModel && shadersBuiltBefore(bodyModel.gltf));
-  const markBodyReady = useCallback(() => setBodyReady(true), []);
+  const bodyReady = !!bodyModel;
   const unmade = !!bodyModelUrl && !failed && !bodyReady && !entity.missionBody;
-  const risen = useRef(unmade && !bodyModel ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
-  if (bodyModel?.crawls) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), so it is simply there
+  const risen = useRef(unmade ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
+  if (bodyModel?.crawls || entity.passive) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
   const riseRef = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     if (!unmade) return undefined;
@@ -120,8 +117,6 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   useEffect(() => {
     if (entity.type !== 'villager') return undefined;
 
-    const myGreeting = VILLAGER_GREETINGS[Math.floor(Math.random() * VILLAGER_GREETINGS.length)];
-
     const interval = setInterval(() => {
       const playerPos = useGameStore.getState().playerPosition;
       if (!playerPos) return;
@@ -133,11 +128,12 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
       const near = dist < 3.5;
       if (!entity.isNPC) entity.met = near; // a settler waves with its greeting; a neighbour's is the systems' to say (AIWorkerSystem)
-      setDialogue(near && !useGameStore.getState().spineCard ? myGreeting : null); // not over what they are telling
+      const s = useGameStore.getState();
+      setDialogue(near && !entity.isNPC && !s.spineCard && !s.missionCard && !s.missionShot ? settlerLine(s) : null); // a neighbour has their Talk, and nobody speaks over the story
     }, 250);
 
     return () => clearInterval(interval);
-  }, [entity.position, entity.type]);
+  }, [entity.position, entity.type, entity.isNPC]);
 
   const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || 1);
   useFrame((state, frameDelta) => {
@@ -209,7 +205,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // Written into the hulls and the rim materials before the pose: a dying mob's pose returns early, and the killing
     // blow is the one hit that must still show its contact. Uniforms only, never a colour or an emissive, so every part
     // keeps its authored tone and the toon bands stay readable.
-    groupRef.current.traverse(look.visit);
+    groupRef.current.traverseVisible(look.visit); // not down the bones, which are hidden
 
     // 2. Squash & Tilt Flinch Animation
     if (modelRef.current) {
@@ -331,8 +327,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity}
-            onReady={markBodyReady} />
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity} />
         </>)}
         {!bodyReady && (!bodyModelUrl || failed) && (<>
         {/* Body */}

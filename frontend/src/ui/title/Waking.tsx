@@ -1,9 +1,15 @@
+import { useLayoutEffect } from 'react';
+import { useGameStore } from '../../store/useGameStore.tsx';
 import { useT } from '../../i18n/i18n.ts';
 import { TitleBackdrop } from './TitleBackdrop.tsx';
 
-/** What a player who pressed Play first waits on: the title's picture and one line. */
+/** What a player who pressed Play first waits on: the title's picture and one line. The world stands still under it. */
 export function Waking() {
   const t = useT();
+  useLayoutEffect(() => {
+    useGameStore.setState({ worldWaking: true });
+    return () => useGameStore.setState({ worldWaking: false });
+  }, []);
   return (
     <div className="absolute inset-0 z-50 pointer-events-none" data-testid="world-waking">
       <TitleBackdrop />

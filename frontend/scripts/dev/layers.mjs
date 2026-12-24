@@ -12,21 +12,21 @@ const LAYERS = [
   'game combat ecs',
   'store',
   'input audio motion world sea render net ui/primitives',
-  'player fight arms powers missions night creatures quests drops scatter ship travel fishing pets systems speedTest',
+  'player fight dragon arms powers missions night creatures quests drops scatter ship travel fishing pets systems speedTest',
   'ui net/ui',
-  'App GameScene index startGame robotEyes',
+  'open App GameScene index startGame robotEyes',
 ].map((folders) => folders.split(' '));
 /** Threads of their own, the tests' bridge, the service worker, and the list of doors: anyone may ask, and they may ask anyone. */
 const OUTSIDE = new Set(['devtest', 'workers', 'pwa', 'GameMethods']);
 /** How many go up, from > to. Never raise one. */
 export const KNOWN = {
-  'world > missions': 10, 'world > night': 1, 'world > creatures': 1, 'world > travel': 3, 'store > world': 16, 'store > fight': 1,
-  'store > powers': 4, 'store > travel': 1, 'store > fishing': 1, 'store > pets': 1, 'store > missions': 2, 'store > net': 2,
-  'speedTest > ui': 1, 'sea > missions': 5, 'sea > ship': 1, 'render > ui': 1, 'render > fight': 9, 'render > missions': 2,
-  'render > night': 2, 'render > systems': 2, 'render > travel': 1, 'render > fishing': 1, 'quests > ui': 1, 'net > fight': 3,
+  'world > missions': 9, 'world > creatures': 1, 'world > travel': 2, 'store > world': 14, 'store > fight': 1,
+  'store > powers': 4, 'store > travel': 1, 'store > fishing': 1, 'store > pets': 1, 'store > missions': 1, 'store > net': 2,
+  'speedTest > ui': 1, 'sea > missions': 4, 'sea > ship': 1, 'render > ui': 1, 'render > fight': 5, 'render > missions': 2,
+  'render > night': 2, 'render > systems': 1, 'render > travel': 1, 'render > fishing': 1, 'quests > ui': 1, 'net > fight': 3,
   'net > travel': 2, 'net > powers': 1, 'net > missions': 2, 'net > net/ui': 2, 'missions > ui': 3, 'input > arms': 1, 'input > ui': 3,
-  'input > night': 1, 'i18n > game': 3, 'i18n > store': 1, 'i18n > world': 1, 'game > net': 10, 'game > render': 4, 'game > store': 5,
-  'game > world': 8, 'game > input': 3, 'data > game': 1, 'data > world': 1, 'audio > fight': 1, 'arms > ui': 2,
+  'input > night': 1, 'i18n > game': 3, 'i18n > store': 1, 'i18n > world': 1, 'game > net': 8, 'game > render': 4, 'game > store': 4,
+  'game > world': 5, 'game > input': 3, 'data > game': 1, 'data > world': 1, 'audio > fight': 1, 'arms > ui': 2,
 };
 
 const homeOf = (file) => {

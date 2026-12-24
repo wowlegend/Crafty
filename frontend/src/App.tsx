@@ -9,7 +9,7 @@ import { selectHudState } from './store/hudState.ts';
 import type { GameState } from './store/gameState.ts';
 import { QuestKeeper } from './quests/useQuestSystem.ts';
 import { useTreasureChests } from './drops/useTreasureChests.ts';
-import { useBossSystem } from './world/bossSystem.ts';
+import { useBossSystem } from './dragon/encounter.ts';
 import { useSurvivalMode } from './world/survivalSystem.ts';
 import { useEmberAccrual } from './world/accrualHooks.ts';
 
@@ -28,7 +28,6 @@ import { lazySlot } from './utils/late.ts';
 import { initSettingsPersistence } from './game/settingsPersist.ts';
 import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
 import { readPrologueEligible } from './game/prologueFlags.ts';
-import { loadNight } from './night/nightLoader.ts';
 import { ContextLossPanel } from './ui/ContextLossPanel.tsx';
 import { SlotConflictPanel } from './ui/SlotConflictPanel.tsx';
 import { askDevice } from './render/askDevice.ts';
@@ -41,8 +40,7 @@ import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
 import { leadsWorld } from './net/role.ts';
 
-// The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
-// lost a throwaway context on every boot (DECISIONS 2026-11-01 (W3-A PR C) item 480).
+// The DEV debug overlay is a lazy import a production build drops.
 const DebugOverlay = import.meta.env.DEV
   ? lazySlot(() => import('./ui/DebugOverlay.tsx').then((m) => ({ default: m.DebugOverlay })))
   : () => null;
@@ -117,17 +115,10 @@ function GameApp() {
     try {
       if (localStorage.getItem('crafty_onboarded')) return;
       const say = (...line: Parameters<NonNullable<GameState['addNotification']>>) => useGameStore.getState().addNotification?.(...line);
-      // A cold Hearth's profile is marked onboarded by its kindle (night/kindle.js), so a reload before it still
-      // meets the cold Hearth; Old Pike's first line sends the player to it, and the compass marks it.
-      if (COLD_HEARTH_AT_BOOT && useGameStore.getState().hearthLit === false) {
-        // Pike's line is the night chunk's (night/nightStrings.js): it waits for the chunk, which loadNight fetches
-        // again if the world-build fetch failed. The campaign's goal is said once the first fight is over (night/firstFight.js).
-        setTimeout(() => { loadNight().then(() => say('notice.lightHearth', 'quest')).catch(() => {}); }, 1600);
-        return;
-      }
+      // A cold Hearth's profile is marked onboarded by its kindle (night/kindle.ts), so a reload before it still meets the cold
+      // Hearth. What the game is about it is told by the opening film (night/opening.ts) and the first fight.
+      if (COLD_HEARTH_AT_BOOT && useGameStore.getState().hearthLit === false) return;
       localStorage.setItem('crafty_onboarded', '1');
-      // S10: the CAMPAIGN goal after the loop, so a new player knows the point. The compass already shows the SHRINE +
-      // BLIGHT HEART markers it names.
       setTimeout(() => say(ONBOARDING_TIPS[0].text, ONBOARDING_TIPS[0].type), 1600);
       setTimeout(() => say(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type), 8600);
     } catch { /* localStorage blocked -> skip onboarding (non-fatal) */ }
@@ -300,7 +291,7 @@ function GameApp() {
         />
       </Suspense>
 
-      {/* A lost WebGL context gets a way back: save, reload into the same world (ui/ContextLossPanel.jsx). */}
+      {/* Lost graphics get a way back: save, reload into the same world (ui/ContextLossPanel.jsx). */}
       <ContextLossPanel />
 
       {/* Another tab saved this world: this tab stops saving, and offers the reload (ui/SlotConflictPanel.jsx). */}

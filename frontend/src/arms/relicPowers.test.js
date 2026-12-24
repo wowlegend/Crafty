@@ -10,6 +10,7 @@ import { ALL_RELICS, glassDealt, glassTaken, relicByName } from '../game/relics.
 import { isFrozen } from '../game/frost.js';
 import { worldNow } from '../game/worldClock.js';
 import { relicEffectText } from '../ui/relicText.js';
+import { company } from '../net/company.ts';
 import { t } from '../i18n/i18n.js';
 import '../ui/crates/armsStrings.js';
 import { resetArms, stepArms } from './armsWorld.js';
@@ -142,5 +143,16 @@ describe('where relics come from and go', () => {
     takeRelic('Echo Bell');
     expect(s().equipment.relic).toBe('Blood Cup');
     expect(s().inventory.blocks['Echo Bell']).toBe(1);
+  });
+
+  it('one that lies in a friend\'s chest is not this player\'s, and one in their own is', () => {
+    useGameStore.setState({ chests: new Map([['5,10,5', { inventory: { 'Blood Cup': 1 } }]]) });
+    company.friends = 1;
+    takeRelic('Blood Cup');
+    company.friends = 0;
+    expect([s().equipment.relic, s().relicTiers['Blood Cup']]).toEqual(['Blood Cup', undefined]);
+    useGameStore.setState({ equipment: { ...s().equipment, relic: null } });
+    takeRelic('Blood Cup');
+    expect([s().equipment.relic, s().relicTiers['Blood Cup']]).toEqual([null, 2]);
   });
 });

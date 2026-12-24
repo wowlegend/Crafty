@@ -17,8 +17,7 @@ const { skyFrameRef } = await import('./mood.js');
 const { useGameStore } = await import('../store/useGameStore.jsx');
 const { GAME_UNITS_PER_SECOND } = await import('../game/dayNight.js');
 const { ecs } = await import('../ecs/world');
-const { CASCADE_SPLITS, setSunCascadeFactory } = await import('./sunCascades.js');
-const { makeSunCascades } = await import('./sunCascadesNode.js');
+const { CASCADE_SPLITS } = await import('./sunCascades.js');
 
 const DT = 1 / 60;
 const configOf = (tier) => {
@@ -33,7 +32,6 @@ const configOf = (tier) => {
 let r = null, mob = null, wall = null;
 afterEach(async () => {
   if (r) await r.unmount();
-  setSunCascadeFactory(null);
   if (mob) ecs.remove(mob);
   wall?.mockRestore();
   r = mob = wall = null;
@@ -42,14 +40,13 @@ afterEach(async () => {
 /**
  * Mount the sun at `tier` and `gameTime`, the player at `at(seconds)`. `frames(n)` steps n frames and returns the matrix
  * the world is shadowed by after each redraw, with the second it happened at. `cascades: true` draws
- * them as the WebGPU renderer does, and reads the farthest.
+ * them in cascades, and reads the farthest.
  */
 async function sunAt(tier, gameTime, at, { cascades = false } = {}) {
   let clock = 1000;
   wall = vi.spyOn(performance, 'now').mockImplementation(() => clock);
   useGameStore.setState({ gameTime, isDay: true, dangerLevel: 0, weatherMoodBoost: 0, playerPosition: at(0) });
   mob = ecs.add({ id: 'm', isMob: true, type: 'zombie', position: { x: 0, y: 50, z: 0 } });
-  if (cascades) setSunCascadeFactory(makeSunCascades);
   const config = configOf(tier);
   r = await mountR3F(<Atmosphere shadowConfig={config} cascadeSplits={cascades ? CASCADE_SPLITS[tier] : null} />);
   const { scene, camera } = r.three();

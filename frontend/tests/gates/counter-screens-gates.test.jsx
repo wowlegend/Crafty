@@ -4,9 +4,11 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import '../../src/ui/panels/panelBundle.js'; // merges the counters' lines
 import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
-import { EMPTY_CRATES, ODDS, forgeable } from '../../src/game/crates.js';
+import { CRATE, EMPTY_CRATES, ODDS, forgeable } from '../../src/game/crates.js';
 import { CRATE_WEAPONS, TEMPER_MAX, giantOf } from '../../src/game/weapons.ts';
+import { TradingInterface } from '../../src/ui/TradingInterface.tsx';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
+import { WorldManager } from '../../src/ui/menu/WorldManager.tsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { listWorlds, readWorld, renameWorld } from '../../src/game/worldSaves.js';
 
@@ -15,7 +17,32 @@ beforeEach(() => { localStorage.clear(); });
 afterEach(cleanup);
 
 describe('the crate', () => {
-  const state = (o) => useGameStore.setState({ coins: 0, inventory: { blocks: {} }, crates: { ...EMPTY_CRATES }, ...o });
+  const state = (o) => useGameStore.setState({ coins: 0, inventory: { blocks: {} }, crates: { ...EMPTY_CRATES }, questSpine: { index: 3 }, ...o });
+
+  it('a new player\'s first one shows what it held, with no chances and no shop, and Equip closes it', () => {
+    const close = vi.fn();
+    state({ inventory: { blocks: { [CRATE]: 1 } }, questSpine: { index: 0 }, equipment: { weapon: null } });
+    render(<SoundProvider><CratePanel onClose={close} /></SoundProvider>);
+    fireEvent.click(screen.getByTestId('crate-open'));
+    if (screen.queryByTestId('crate-lid')) fireEvent.click(screen.getByTestId('crate-lid'));
+    fireEvent.click(screen.getByTestId('crate-reel'));
+    expect([screen.queryByTestId('crate-odds'), screen.queryByTestId('crate-open')]).toEqual([null, null]);
+    fireEvent.click(screen.getByTestId('crate-equip'));
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('the free one Bram offers can be opened before the first night is over too', () => {
+    state({ questSpine: { index: 2 }, equipment: { weapon: null }, selectedVillager: { role: 'merchant', npcName: 'Bram' }, showTradingInterface: true });
+    const stall = render(<SoundProvider><TradingInterface villager={useGameStore.getState().selectedVillager} onClose={NOOP} /></SoundProvider>);
+    fireEvent.click(screen.getByTestId('merchant-see-crates'));
+    expect(useGameStore.getState().showCrates).toBe(true);
+    stall.unmount();
+    render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
+    expect(screen.getByTestId('crate-odds')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('crate-open'));
+    expect(useGameStore.getState().crates).toMatchObject({ opened: 1, gift: false });
+    useGameStore.setState({ showCrates: false });
+  });
 
   it('shows every chance before a coin is spent, and only opens one the purse can pay for', () => {
     state({ crates: { ...EMPTY_CRATES, gift: false }, coins: 3 });
@@ -78,5 +105,13 @@ describe('renaming a world', () => {
     expect(readWorld('w1').name).toBe('Skyhold');
     expect(readWorld('w1').progression).toEqual({ level: 7 });
     expect(listWorlds().find((w) => w.id === 'w1').name).toBe('Skyhold');
+    // From the title, whose line under Continue says it.
+    useGameStore.setState({ continueWorld: { id: 'w1', name: 'Skyhold', level: 7, savedAt: null } });
+    render(<WorldManager onClose={NOOP} />);
+    fireEvent.click(screen.getByTestId('world-rename-w1'));
+    fireEvent.change(screen.getByTestId('world-rename-field'), { target: { value: 'Emberfall' } });
+    fireEvent.click(screen.getByTestId('world-name-done'));
+    expect([readWorld('w1').name, useGameStore.getState().continueWorld]).toEqual(['Emberfall', { id: 'w1', name: 'Emberfall', level: 7, savedAt: null }]);
+    useGameStore.setState({ continueWorld: null });
   });
 });

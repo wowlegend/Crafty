@@ -84,6 +84,32 @@ describe('the kneeling knight, with the host at home', () => {
   });
 });
 
+describe('a cave, with the host at home', () => {
+  it('has one sleeper for both, who wakes at a friend\'s feet, and pays whoever was there', async () => {
+    const { cavesNear } = await import('../../src/world/caves/where.ts'), { GUARD, WON, postOf, prizeOf } = await import('../../src/missions/caves/caves.ts'), { climateNoise } = await import('../../src/world/climate.ts');
+    const c = cavesNear(climateNoise(), 0, 0, 400).find((k) => k.id === 'home0'), post = postOf(c), way = c.nodes[c.hall - 2], ore = c.veins.find((v) => v.heart).ore;
+    g.guest.stand(way.x, way.y + 1.6, way.z);
+    g.run(2000);
+    expect(g.host.living('caves')).toHaveLength(1);
+    const [e] = g.guest.living('caves');
+    expect(e).toMatchObject({ type: 'oreheart', missionSleeps: true, passive: true, nameKey: `mission.cave.${ore}` });
+    expect(Math.hypot(e.position.x - post.x, e.position.z - post.z)).toBeLessThan(0.6);
+    g.guest.stand(post.x + 3.5, post.y + 1.6, post.z);
+    g.run(1000);
+    expect(e).toMatchObject({ missionSleeps: false, passive: false });
+    expect(e.staggerUntil - g.guest.now(), 'it strikes before it stands').toBeGreaterThan(GUARD.wakeMs - 1600);
+    expect(g.host.living('caves')[0].missionSleeps).toBe(false);
+    g.guest.GameMethods.damageMob(e.id, 50000, 'physical', 'player');
+    g.run(1500);
+    for (const b of [g.host, g.guest]) expect(b.store.getState().missions.caves[c.id]).toBe(WON);
+    const prize = prizeOf(c.tier, ore);
+    expect(g.guest.got.coins).toBe(prize.coins);
+    expect(g.host.got.coins ?? 0, 'the host was at home').toBe(0);
+    g.run(4000);
+    expect(g.guest.living('caves'), 'another came in its place').toHaveLength(0);
+  });
+});
+
 describe('the stands at home, with the host away', () => {
   it('bring a statue home for a friend who is there, once, for both', async () => {
     const { statuesNear } = await import('../../src/missions/secrets/statues.ts'), { HOME_RING } = await import('../../src/world/hubLayout.ts');
@@ -255,5 +281,44 @@ describe('the Ember Rift with the host at home', () => {
     g.run(15000);
     expect(run()).toMatchObject({ wave: 2, phase: 'fight' });
     expect(g.guest.living('rift')).toHaveLength(waveOf(2).foes.length);
+  });
+
+  it('counts the same number left on both their screens, those still to come among them', () => {
+    for (const [b, z] of [[g.host, 8], [g.guest, 12]]) b.stand(SITES.rift.x, SITES.rift.floor + 1.6, z);
+    g.run(1000);
+    expect(g.guest.run('rift').use()).toBe(true);
+    g.run(1000);
+    g.host.store.setState({ missions: { rift: { heard: true, seen: true, best: 5, run: { id: 7, wave: 6, phase: 'fight' } } } });
+    g.run(400);
+    const left = () => [g.host, g.guest].map((b) => b.run('rift').view()?.left), all = waveOf(6, 2).foes.length;
+    const seen = [left()];
+    for (let i = 0; i < 6; i++) { g.run(1500); seen.push(left()); }
+    expect(seen).toEqual(seen.map(() => [all, all]));
+    expect(g.guest.living('rift').length).toBeLessThan(all);
+    for (const e of g.host.living('rift').slice(0, 3)) g.host.GameMethods.damageMob(e.id, 1e6, 'physical', 'player');
+    g.run(1500);
+    expect(left()).toEqual([all - 3, all - 3]);
+  });
+
+  it('leaves the compass and the sun alone for whoever only walks under it, once they have been up', () => {
+    g.guest.stand(SITES.rift.x, SITES.rift.floor + 1.6, 12);
+    g.host.store.setState({ isDay: true, missions: { bell: { heard: true }, rift: { heard: true, seen: true } } });
+    const asked = () => { g.run(500); const { mission } = g.host.GameMethods, s = g.host.store.getState(); return [s.missionHere, mission.mark()?.key ?? null, mission.holdsDay()]; };
+    g.host.stand(SITES.rift.x, SITES.rift.floor + 1.6, 0);
+    expect(asked()).toEqual(['rift', null, true]);
+    g.host.stand(SITES.rift.x, 40, 0);
+    expect(asked()).toEqual(['rift', 'compass.bell', false]);
+  });
+
+  it('gives them both a weapon the world has once, when the friend wins it', () => {
+    const fight = { heard: true, seen: true, best: 14, run: { id: 5, wave: 15, phase: 'fight' } };
+    g.guest.stand(SITES.rift.x, SITES.rift.floor + 1.6, 12);
+    g.run(1000);
+    g.host.store.setState({ missions: { rift: fight } });
+    g.run(500);
+    g.host.store.setState({ missions: { rift: { ...fight, best: 15, run: { ...fight.run, phase: 'rest' } } } });
+    g.run(500);
+    for (const b of [g.host, g.guest]) expect([b.store.getState().crates.owed, b.got.items]).toEqual([['legendary'], ['Weapon Crate']]);
+    expect([g.host.said.includes('mission.byFriend'), g.guest.said.includes('mission.byFriend')]).toEqual([true, false]);
   });
 });

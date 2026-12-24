@@ -9,6 +9,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { surfaceBlockAt } from '../../world/climate.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
+import { TIMBER } from '../../world/structureColliders.ts';
 import { Burst } from '../Burst.tsx';
 import { Block, GILT, type Look } from '../pieces.tsx';
 import { Chest } from '../props.tsx';
@@ -178,7 +179,7 @@ export function OwlSecret({ at: owl, secrets }: { at: Statue; secrets: Secrets }
       {n >= HOME && (
         <group position={[burrow.x, floor, burrow.z]} rotation={[0, owl.yaw, 0]}>
           <group ref={chest}><Chest at={{ x: 0, h: 0, z: 0 }} open={n >= OPEN} glow={GOLD} prize={<Block size={[0.34, 0.48, 0.1]} look={GILT} />} /></group>
-          {up && <RigidBody type="fixed" colliders={false}><CuboidCollider args={[0.68, 0.45, 0.5]} position={[0, 0.45, 0]} /></RigidBody>}
+          {up && <RigidBody type="fixed" colliders={false} userData={TIMBER}><CuboidCollider args={[0.68, 0.45, 0.5]} position={[0, 0.45, 0]} /></RigidBody>}
           <Burst when={() => (n === HOME ? worldNow() - secrets.since(owl.key) : -1)} n={26} ring={0.9} up={5} out={1.4} size={0.16} secs={1.5} look={EARTH} />
         </group>
       )}

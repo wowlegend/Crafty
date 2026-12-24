@@ -7,20 +7,24 @@ import { buildSaveData, savePosition } from '../game/saveSchema.js';
 import { deeds } from '../game/playerDeeds.js';
 import { tickWorldClock } from '../game/worldClock.js';
 import type { Point, Triple } from '../types/place.ts';
-import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, lendRelay, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
+import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
+import { openLink, openToAll } from './openLink.ts';
+import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
-import { cleanName, colourHex, randomName, COLOURS } from './names.ts';
-import { isInt, isObject, isPlace } from './messages.ts';
-import type { Card, Heard, PlayerId } from './messages.ts';
+import { HEARTH_Y } from '../world/homeAnchor.ts';
+import { CARD_KEY, readCard } from './card.ts';
+import { cleanName, colourHex, COLOURS } from './names.ts';
+import { isInt, isObject, isPlace, SPEAKS } from './messages.ts';
+import type { Card, Heard, Message, PlayerId } from './messages.ts';
 import { gameMark } from './sameGame.ts';
 import { EMOTES } from './ui/emotes.js';
-import { createPlay, MAX_PLAYERS } from './play.ts';
+import { createPlay, listsTold, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
 import { heartbeat, whileAway } from './heartbeat.ts';
 import { inSession, leadsWorld, setNetRole } from './role.ts';
@@ -28,32 +32,23 @@ import { GameMethods } from '../GameMethods';
 import type { Role } from './role.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
-/** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
- *  else must agree is worked out from the game itself (net/sameGame.ts). */
-export const SPEAKS = 5;
+const ourGame = () => gameMark(listsTold());
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
 const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
 const LINK_MS = 20000;
-const AGAIN_MS = 60_000; // how long a friend let in may take to come back by the relay
+/** An answer older than this finds the host's straight end gone, or about to be; one older than the next, the host gone from the relay
+ *  too (LINK_MS after the answer, and net/relay.ts MEET_MS). */
+const FRESH_MS = 15_000, STANDS_MS = 45_000;
+const RELAY_MS = 40_000; // the two come to the relay up to half a minute apart (net/relay.ts)
 const WAIT_MS = 5 * 60_000;
 const WAIT_POLL_MS = 2000;
 /** Checks at the door that may fail in a row: a phone in a lift, or a class behind one address asking too often. */
 const MISSES = 6;
-const CARD_KEY = 'crafty.friendCard';
 const WHO_KEY = 'crafty.friendWho';
 
 const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
-const within = <T>(promise: Promise<T>, ms: number, why: string): Promise<T> => Promise.race([promise, sleep(ms).then(() => { throw new Error(why); })]);
 const whyOf = (err: unknown) => (err instanceof SignalError ? err.kind : null);
-
-function readCard(): Card {
-  try {
-    const c = JSON.parse(localStorage.getItem(CARD_KEY) || 'null');
-    if (c) return { name: cleanName(c.name), colour: isInt(c.colour) && COLOURS[c.colour] ? c.colour : 0 };
-  } catch { /* unreadable: a new one */ }
-  return { name: randomName(), colour: Math.floor(Math.random() * COLOURS.length) };
-}
 
 /** This browser at a friend's door, so that a host can turn it away for good (rooms.js knock). Nobody else is told it. */
 function readWho(): string {
@@ -66,10 +61,10 @@ function readWho(): string {
   return who;
 }
 
-/** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is all lent;
+/** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
  *  'noanswer': nobody came to the door. */
 export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
-export type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
+export type NewsKind = 'join' | 'left' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
 export interface Coop {
@@ -81,15 +76,21 @@ export interface Coop {
   link: string | null;
   /** This player's own. */
   card: Card;
+  /** The world is open to strangers and leads itself (src/open/). */
+  open: boolean;
   /** Who is at the door; `refused`: turned away once already, so the next no is for good. */
   requests: ({ id: string; refused: boolean } & Card)[];
-  friends: ({ id: PlayerId; level: number; here: boolean } & Card)[];
+  friends: ({ id: PlayerId; level: number; here: boolean; /** A program plays them. */ agent: boolean } & Card)[];
+  /** In a world open to strangers: whom this player does not want to see. */
+  hidden: ReadonlySet<PlayerId>;
+  /** Whose line is broken, and being mended. */
+  mending: readonly PlayerId[];
   /** Grows whenever that list changes. */
   version: number;
-  news: { id: number; kind: NewsKind; name: Card['name']; colour: string; at: Triple | null; emote: string | null } | null;
+  news: { id: number; kind: NewsKind; name: Card['name']; agent?: boolean; colour: string; at: Triple | null; emote: string | null } | null;
 }
 export const useCoop = create<Coop>(() => ({
-  role: 'solo', status: 'idle', problem: null, code: null, link: null, card: readCard(), requests: [], friends: [], version: 0, news: null,
+  role: 'solo', status: 'idle', problem: null, code: null, link: null, card: readCard(), open: false, requests: [], friends: [], hidden: new Set<PlayerId>(), mending: [], version: 0, news: null,
 }));
 const set = (p: Partial<Coop>) => useCoop.setState(p);
 const get = () => useCoop.getState();
@@ -132,9 +133,10 @@ export function setCard({ name, colour }: Partial<Card>) {
 }
 
 let newsId = 0;
-const say = (kind: NewsKind, f: Said) => set({ news: { id: (newsId += 1), kind, name: f.name, colour: colourHex(f.colour), at: f.at ?? null, emote: f.emote?.kind ?? null } });
-const changed = (friends: Friend[]) => set({
-  friends: friends.map((f) => ({ id: f.id, name: f.name, colour: f.colour, level: f.level, here: f.seen })), version: get().version + 1,
+const say = (kind: NewsKind, f: Said) => (f.id !== undefined && get().hidden.has(f.id) ? undefined : set({ news: { id: (newsId += 1), kind, name: f.name, agent: f.agent, colour: colourHex(f.colour), at: f.at ?? null, emote: f.emote?.kind ?? null } }));
+const changed = (friends: Friend[], hidden: ReadonlySet<PlayerId>) => set({
+  hidden: new Set(hidden),
+  friends: friends.map((f) => ({ id: f.id, name: f.name, colour: f.colour, level: f.level, here: f.seen, agent: f.agent })), version: get().version + 1,
 });
 
 /** The page draws nothing while it is hidden, so a beat of its own keeps the world and its clock going between friends. */
@@ -163,6 +165,8 @@ function keepGoing(p: Play) {
   const timer = setInterval(() => {
     if (play !== p) { clearInterval(timer); stop?.(); stop = null; document.removeEventListener('visibilitychange', seen); return; }
     seen();
+    const mending = p.mending();
+    if (String(mending) !== String(get().mending)) set({ mending });
     if (stop && performance.now() - beatAt > 400) beat(); // where the worker's beat does not come
     if (get().role === 'host') footing();
   }, 250);
@@ -180,7 +184,7 @@ export async function openWorld() {
     set({ status: 'idle', problem: whyOf(err) ?? 'offline' });
     return;
   }
-  gameMark(); // now, not while a friend is let in and the world runs
+  ourGame(); // now, not while a friend is let in and the world runs
   play = createPlay({ host: true, card: get().card, changed, said: say });
   set({ role: 'host', status: 'open', code: room.code, link: inviteLink(room.code) });
   keepGoing(play);
@@ -206,11 +210,7 @@ async function answerDoor(r: Room) {
         if (known?.taken) continue;
         if (shutOut(k)) refuse(k);
         else if (full(play, k)) refuse(k, 'full');
-        else if (!known) {
-          doors.set(k.id, k);
-          // Let in once, and the two could not connect: they come back by the relay, and the host is not asked again.
-          if (k.again && !cameBack.has(k.again) && letInAt.get(k.again)! > Date.now() - AGAIN_MS - LINK_MS) { cameBack.add(k.again); letIn(k.id); }
-        }
+        else if (!known) doors.set(k.id, k);
       }
       showDoor();
       if (get().problem === 'offline') set({ problem: null });
@@ -224,7 +224,7 @@ async function answerDoor(r: Room) {
 
 const showDoor = () => {
   const requests = [...doors.values()].filter((k) => !k.taken).map((k) => ({ id: k.id, ...cardOf(k), refused: !!k.who && refusals.has(k.who) }));
-  if (requests.length > get().requests.length) say('knock', requests[requests.length - 1]);
+  if (requests.length > get().requests.length) { const { name, colour } = requests[requests.length - 1]; say('knock', { name, colour }); }
   if (requests.length || get().requests.length) set({ requests });
 };
 
@@ -262,9 +262,29 @@ function footing() {
   return stood;
 }
 
-/** Knocks let in, and when; those of them who came back to try by the relay. */
-const letInAt = new Map<string, number>();
-const cameBack = new Set<string>();
+/** Whether it opens in `ms`. */
+const opened = (link: Link, ms: number) => Promise.race([
+  link.open.then(() => true), sleep(ms).then(() => false), new Promise<boolean>((done) => { link.onClose = () => done(false); }),
+]);
+
+/** The relay's links that are not open yet: whoever gives up or shuts the door takes them along. */
+const onTheWay = new Set<Link>();
+function byRelay(code: string, id: string, side: 'host' | 'friend') {
+  const link = relayLink(code, id, side);
+  onTheWay.add(link);
+  link.open.then(() => onTheWay.delete(link));
+  setTimeout(() => onTheWay.delete(link), RELAY_MS);
+  return link;
+}
+const turnBack = () => { for (const link of onTheWay) link.close(); onTheWay.clear(); };
+
+/** The host's end of a link just made, with the friend's first word on it; null when it does not open. */
+async function greeted(link: Link, ms: number): Promise<({ t: string } & Heard<'hello'>) | null> {
+  const hello = new Promise<{ t: string } & Heard<'hello'>>((done) => { link.onMessage = (m) => { link.onMessage = null; done(m); }; });
+  const said = await opened(link, ms) ? await Promise.race([hello, sleep(10_000).then(() => null)]) : null;
+  if (!said) link.close();
+  return said;
+}
 
 export async function letIn(id: string) {
   const k = doors.get(id);
@@ -273,20 +293,20 @@ export async function letIn(id: string) {
   if (full(p, k)) { refuse(k, 'full'); return; }
   if (k.who) refusals.delete(k.who); // welcome after all: a later no is a first one again
   k.taken = true;
-  letInAt.set(id, Date.now());
   showDoor();
-  const card = cardOf(k);
+  const card = cardOf(k), ghost = ghosts(p, k)[0];
   let link: Link | null = null;
   try {
-    const relay = k.again ? (await lendRelay(r.code, k.again)).servers : null;
-    const made = await answerLink(relay ?? STRAIGHT, k.offer);
-    const to = link = made.link;
+    const made = await answerLink(STRAIGHT, k.offer);
+    link = made.link;
     await answerKnock(r, k, made.answer);
-    await within(to.open, LINK_MS, 'link');
-    letInAt.delete(id); // they are linked: this knock brings nobody back
-    const hello = await within(new Promise<{ t: string } & Heard<'hello'>>((done) => { to.onMessage = (m) => { to.onMessage = null; done(m); }; }), 10_000, 'link');
+    let hello = await greeted(link, LINK_MS);
+    // The two networks let no straight link through: both sides go to the relay, which knows this knock.
+    if (!hello && play === p) hello = await greeted(link = byRelay(r.code, id, 'host'), RELAY_MS);
+    const to = link;
     if (play !== p) { to.close(); return; }
-    const no = hello.v !== SPEAKS || hello.g !== gameMark() ? 'version' : full(p, k) ? 'full' : null;
+    if (!hello) throw new Error('link');
+    const no = hello.v !== SPEAKS || hello.g !== ourGame() ? 'version' : full(p, k) ? 'full' : null;
     if (no) {
       say(no === 'full' ? 'noRoom' : no, card);
       to.send({ t: 'no', why: no });
@@ -306,9 +326,9 @@ export async function letIn(id: string) {
     if (k.who) inside.set(f.id, k.who);
   } catch (err) {
     link?.close();
-    if (whyOf(err) === 'gone') { if (play === p) say('wentAway', card); }
-    // Not news while they may still come back by the relay.
-    else setTimeout(() => { if (play === p && !cameBack.has(id)) say('missed', card); }, k.again ? 0 : 25_000);
+    // One who was in another app meanwhile has knocked again, or is in by now: nothing is wrong.
+    const again = !!k.who && [...doors.values()].some((d) => d !== k && d.who === k.who);
+    if (play === p && !again && ghosts(p, k)[0] === ghost) say(link?.spent ? 'spent' : link?.alone || whyOf(err) === 'gone' ? 'wentAway' : 'missed', card);
     console.warn('coop: a friend could not be let in', err);
   } finally { doors.delete(id); }
 }
@@ -342,6 +362,7 @@ export function closeWorld() {
   inside.clear();
   play?.stop('closed');
   play = null;
+  turnBack();
   set({ role: 'solo', status: 'idle', problem: null, code: null, link: null, requests: [] });
   const { _sessionWorldId, addNotification } = useGameStore.getState();
   if (visited && _sessionWorldId && keptBeforeVisit()?.id === _sessionWorldId) addNotification?.('coop.putBack', 'info');
@@ -361,7 +382,8 @@ export interface Visit {
   at: Point;
   /** The host's own save of it, to know the host's other tab by. */
   slot: string | null;
-  host: Card;
+  /** Whose it is: null for a world that is open to all. */
+  host: Card | null;
   /** Go in, once the page has loaded the world. */
   enter(): void;
   leave(): void;
@@ -381,21 +403,28 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
   const leave = leaveTheDoor = () => { if (ticket) leaveDoor(ticket); ticket = null; };
   window.addEventListener('pagehide', leave);
   try {
-    gameMark(); // now, while there is a wait anyway
-    let ice = STRAIGHT;
-    let again: string | null = null;
+    ourGame(); // now, while there is a wait anyway
+    let link: Link | null = null;
     let misses = 0;
-    for (let until = Date.now() + WAIT_MS; ; await sleep(WAIT_POLL_MS)) {
+    // When the host had surely not answered yet: a page that stands still in another app hears of an answer long after it was given.
+    let unanswered = 0;
+    let until = Date.now() + WAIT_MS, lookedAt = Date.now(), back = false;
+    const since = () => Date.now() - unanswered;
+    for (;; await sleep(WAIT_POLL_MS)) {
       if (!still()) { leave(); made?.link.close(); return null; }
-      if (Date.now() >= until) { leave(); made?.link.close(); return fail('noanswer'); }
+      const asked = Date.now();
+      if (asked >= until && asked - lookedAt > LINK_MS && !back) { back = true; until = asked + WAIT_MS; } // it did not wait: it was away
+      lookedAt = asked;
+      if (asked >= until) { leave(); made?.link.close(); return fail('noanswer'); }
       const first = !made;
       let said;
       try {
         // A knock stands two minutes, and can be lost to another friend's at the same moment: one that is gone is made again.
         if (!ticket) {
           made?.link.close();
-          made = await offerLink(ice);
-          ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer, who, again });
+          made = await offerLink(STRAIGHT);
+          ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer, who });
+          unanswered = asked;
           continue;
         }
         said = await waitAnswer(ticket);
@@ -405,53 +434,30 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
         if (first || !why || why === 'gone' || ++misses > MISSES) throw err; // else the knock still stands
         continue;
       }
-      if (said.state === 'waiting') continue;
+      if (said.state === 'waiting') { unanswered = asked; continue; }
       const id = ticket?.id;
       ticket = null;
       if (said.state === 'gone') continue;
       if (said.state === 'refused') { made!.link.close(); return fail(said.why === 'full' ? 'full' : 'refused'); }
       if (!still() || !id) { made!.link.close(); return null; }
+      if (since() > FRESH_MS) continue; // the host has waited for this knock and given it up: another
       set({ status: 'linking' });
       await made!.accept(said.sdp);
-      if (await within(made!.link.open.then(() => true), LINK_MS, 'link').catch(() => false)) break;
-      // The two networks let no straight link through: once more by the relay, if it is to be had.
-      made!.link.close();
-      if (!still()) return null;
-      if (again) return fail('link');
-      const { servers, spent } = await lendRelay(code, id);
-      if (!servers) return fail(spent ? 'relay' : 'link');
-      ice = servers;
-      again = id;
-      until = Date.now() + AGAIN_MS;
-    }
-    const { link } = made!;
-    const reply = new Promise<({ t: string } & Heard<'welcome'> & Heard<'no'>) | null>((done) => {
-      link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
-      link.onClose = () => done(null); // the host's page went away
-    });
-    link.send({ t: 'hello', v: SPEAKS, g: gameMark() });
-    const w = await Promise.race([reply, sleep(120_000).then(() => null)]); // a big world over a slow line
-    if (!still()) { link.close(); return null; }
-    if (!w) { link.close(); return fail('lost'); }
-    const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
-    const { id, players, state } = w;
-    const { x, y, z } = isObject(w.at) ? w.at : {};
-    const at = [x, y, z];
-    if (!world || !isInt(id) || !isPlace(at)) {
+      link = made!.link;
+      if (await opened(link, LINK_MS)) break;
       link.close();
-      return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version');
+      if (!still()) return null;
+      if (since() > STANDS_MS) { set({ status: 'asking' }); continue; }
+      // The two networks let no straight link through: both sides go to the relay, which knows this knock.
+      link = byRelay(code, id, 'friend');
+      if (await opened(link, RELAY_MS)) break;
+      link.close();
+      if (!still()) return null;
+      if (since() > STANDS_MS + RELAY_MS) { set({ status: 'asking' }); continue; }
+      return fail(link.spent ? 'relay' : link.alone ? 'lost' : 'link');
     }
-    if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { name, colour: w.colour } });
-    set({ status: 'loading', role: 'guest' });
-    const enter = () => {
-      const p = play = createPlay({ host: false, card: get().card, changed, said: say, ended: end });
-      p.enter(link, { id, players, state });
-      link.onClose = () => end('lost');
-      keepGoing(p);
-      window.addEventListener('pagehide', leaveWorld);
-    };
-    const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
-    return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+    if (!still()) { link.close(); return null; }
+    return await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame() }, still, fail);
   } catch (err) {
     leave();
     made?.link.close();
@@ -460,13 +466,73 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
   } finally { window.removeEventListener('pagehide', leave); }
 }
 
+/** Say hello over a link that is up, and take what whoever leads the world sends. */
+async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (problem: Problem) => null): Promise<Visit | null> {
+  const reply = new Promise<({ t: string } & Heard<'welcome'> & Heard<'no'>) | null>((done) => {
+    link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
+    link.onClose = () => done(null); // the host's page went away
+  });
+  link.send(hello);
+  const w = await Promise.race([reply, sleep(120_000).then(() => null)]); // a big world over a slow line
+  if (!still()) { link.close(); return null; }
+  if (!w) { link.close(); return fail('lost'); }
+  const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
+  const { id, players, state } = w, open = w.led === true;
+  const { x, y, z } = isObject(w.at) ? w.at : {};
+  const at = [x, y, z];
+  if (!world || !isInt(id) || !isPlace(at)) {
+    link.close();
+    return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version');
+  }
+  if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
+  set({ status: 'loading', role: 'guest', open });
+  const enter = () => {
+    const p = play = createPlay({ host: false, led: open ? {} : undefined, card: get().card, changed, said: say, ended: end });
+    p.enter(link, { id, players, state });
+    link.onClose = () => end(link.spent ? 'relay' : 'lost');
+    keepGoing(p);
+    window.addEventListener('pagehide', leaveWorld);
+  };
+  const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
+  return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: open ? null : { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
+}
+
+/** Into a world open to strangers, whichever has room. Null when it did not happen; `useCoop` says why. */
+export async function joinOpenWorld(): Promise<Visit | null> {
+  const mine = (attempt += 1);
+  const still = () => mine === attempt;
+  const fail = (problem: Problem) => { if (still()) set({ status: 'idle', problem }); return null; };
+  set({ status: 'asking', problem: null, open: true, hidden: new Set() });
+  try {
+    ourGame();
+    if (!await openToAll()) return fail('closed');
+    const link = await openLink();
+    if (!link) return fail('full');
+    if (!still()) { link.close(); return null; }
+    return await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: readWho(), card: get().card }, still, fail);
+  } catch (err) {
+    console.warn('coop: no way into the open world', err);
+    return fail('offline');
+  }
+}
+
 /** The world came and could not be opened here. */
 export const failJoin = (problem: Problem) => set({ status: 'idle', role: 'solo', problem });
+
+/** In a world open to strangers: see and hear nothing of a player from now on, or again. An agent also stops following. */
+export function hide(id: PlayerId, on = true) {
+  play?.about(id, on ? 'hide' : 'show');
+}
+/** Tell the world's server of somebody who spoils it. Whoever enough players report is put out for a day. */
+export function report(id: PlayerId) { play?.about(id, 'report'); hide(id); }
+/** Back to the village and its fire, from wherever this player is stuck. */
+export const toHearth = () => useGameStore.setState({ resumeSpawn: { x: 0.5, y: HEARTH_Y + 2, z: 6.5 } });
 
 /** Stop knocking. */
 export function giveUp() {
   attempt += 1;
   leaveTheDoor();
+  turnBack();
   set({ status: 'idle', problem: null });
 }
 
@@ -500,6 +566,9 @@ export function goHome() {
   leaveWorld();
   location.assign(location.pathname);
 }
+
+/** To the same friend's door, which the address still names. */
+export const knockAgain = () => location.reload();
 
 /* ---------- both ---------- */
 

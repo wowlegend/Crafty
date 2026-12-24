@@ -83,6 +83,8 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const { blocks, equipment, coins } = useGameStore(useShallow((s) => ({ blocks: s.inventory.blocks, equipment: s.equipment ?? {}, coins: s.coins })));
   const [look, setLook] = React.useState<BagKey | null>(null);
   const touch = isTouchDevice();
+  // Chrome gives a tapped button the focus before its click: the first tap would look and act at once. Safari gives none.
+  const noFocus = (e: React.MouseEvent) => { if (touch) e.preventDefault(); };
 
   const worn = (name: string) => { const slot = getItemSlot(name); return !!slot && equipment[slot] === name; };
   const takeOff = (slot: WornSlot) => useGameStore.getState().unequipItem?.(slot);
@@ -117,7 +119,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
               return (
                 <button key={slot} type="button" className="worn-row" disabled={!name} data-testid={`${slot}-slot`} aria-current={!!name && shown === name}
                   aria-label={`${t(`slot.${slot}`)}: ${name ? itemName(t, name) : t('gear.empty')}`}
-                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)}
+                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)} onMouseDown={noFocus}
                   onClick={() => (touch && shown !== name ? setLook(name) : takeOff(slot))}>
                   <Slot rarity={name ? getItemRarity(name) : undefined}>
                     {name ? <ItemIcon itemName={name} size={32} /> : <Icon name={icon} size={26} className="opacity-25" />}
@@ -139,7 +141,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
                 <div className="bag">
                   {items.map(([name, n]) => (
                     <button key={name} type="button" className="bag-item" title={itemName(t, name)} aria-label={`${itemName(t, name)}${n > 1 ? `, ${n}` : ''}`} data-item={name} aria-current={shown === name}
-                      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)}
+                      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)} onMouseDown={noFocus}
                       onClick={() => { if (touch && shown !== name) setLook(name); else (actOn(name)?.run ?? (() => setLook(name)))(); }}>
                       <Slot rarity={getItemRarity(name)}><ItemIcon itemName={name} size={38} /></Slot>
                       {id !== 'block' && <RarityPips rarity={getItemRarity(name)} />}

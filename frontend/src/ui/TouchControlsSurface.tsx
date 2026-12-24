@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ComponentProps, type CSSProperties } from 'react';
+import { settled } from '../game/road.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { chargeRingDeg, cooldownFraction, CHARGE_SWEEPS } from '../input/touchHold.ts';
@@ -11,6 +12,7 @@ import { useFoeNear, useOpening } from './touch/fightNow.ts';
 import type { IconName } from './primitives/Icon.tsx';
 import { viewIcon } from './viewChoice.tsx';
 import { useView } from '../fight/viewPick.ts';
+import { playerFight } from '../fight/playerFight.ts';
 import { readReticle, subscribeReticle } from '../input/reticle.ts';
 
 /** One drawn button (theme/fightPad.css .fp): a round of dark glass with a glyph of ours. Its place is the hit-area's own. */
@@ -46,7 +48,7 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
  * listeners: the live layer (TouchControls.jsx) lays its hit-areas over these, from the same rectangles.
  */
 export default function TouchControlsSurface() {
-  const binds = useGameStore((s) => s.binds > 0);
+  const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const mode = useHudMode(), viewAt = viewButtonAt(mode);
   const hookAt = useHookButton(), view = useView(), open = useOpening(), foe = useFoeNear();
   const gun = useGameStore((s) => s.shipState === 'wheel'); // at the wheel this button fires the ship's gun
@@ -75,8 +77,11 @@ export default function TouchControlsSurface() {
           if (deg) el.style.background = `conic-gradient(rgb(7 13 18 / 0.74) ${deg}deg, transparent 0)`;
         }
       }
-      // heavyAttack's own state, never the touch: it stays 0 through the tap window, so a tap never flashes a ring.
-      const heavy = heavyChargeLevel(performance.now());
+      // What is in the great blow that is held for; in the saddle, the water or the beast's body heavyAttack's own state, 0 through a tap. One or the other: they count
+      // from different moments, and a ring that went from one to the other would fall back.
+      const heavy = playerFight.ready ? playerFight.filled : heavyChargeLevel(performance.now());
+      const ring = heavyRingRef.current, full = String(playerFight.stage === 3);
+      if (ring && ring.dataset.full !== full) ring.dataset.full = full;
       paintRing(heavyRingRef.current, heavy > 0 ? chargeRingDeg(heavy) : -1, heavyRing.current);
     };
     tick();
@@ -88,7 +93,7 @@ export default function TouchControlsSurface() {
       {/* data-touch-zone: the place the drawn stick sends the thumb, so no control may sit on it. The knob's position is
           TouchControls' to write, never a prop's. On an upright phone two lines of what Talk would do fit under it. */}
       <div data-touch-zone="joystick" className="stick"
-        style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), var(--stick-in, 7%))', bottom: mode === 'phone' ? 'max(13%, 120px, calc(env(safe-area-inset-bottom,0px) + 112px))' : 'var(--stick-up, 13%)', width: 'var(--stick, 148px)', height: 'var(--stick, 148px)' }}>
+        style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), var(--stick-in, 7%))', bottom: mode === 'phone' ? 'max(11% + 42px, 120px, env(safe-area-inset-bottom,0px) + 112px)' : 'var(--stick-up, 13%)', width: 'var(--stick, 148px)', height: 'var(--stick, 148px)' }}>
         <div data-touch-knob className="stick-knob" style={{ transform: 'translate(-50%, -50%)' }} />
       </div>
       <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={gun ? 'cannon' : open ? 'finisher' : 'sword'} size={50} kind={open ? 'fp-main fp-finish' : 'fp-main'}>

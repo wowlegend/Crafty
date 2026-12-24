@@ -5,7 +5,7 @@ import { playerFight } from '../../fight/playerFight.ts';
 import { GuardPad } from './GuardPad.tsx';
 
 let ready = true;
-const foe = (there: boolean) => { playerFight.target = there ? ({} as typeof playerFight.target) : null; };
+const foe = (there: boolean) => { playerFight.foes.target = there ? ({} as typeof playerFight.foes.target) : null; };
 beforeEach(() => { vi.useFakeTimers(); ready = true; vi.spyOn(playerFight, 'ready', 'get').mockImplementation(() => ready); playerFight.guard(false); });
 afterEach(() => { cleanup(); foe(false); vi.restoreAllMocks(); vi.useRealTimers(); });
 const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
@@ -38,12 +38,12 @@ describe('the guard under a thumb', () => {
     expect(shield()).toBeNull();
   });
 
-  it('is up again under the same thumb once a wave or a film has let go of the hero', () => {
+  it('is up again under the same thumb once a film has let go of the hero', () => {
     foe(true);
     render(<GuardPad live />);
     pass(200);
     fireEvent.pointerDown(shield()!, { pointerId: 5 });
-    playerFight.guard(false); // what the controller does meanwhile (player/stride.ts), and the water (playerFight.afoot)
+    playerFight.guard(false); // what the controller does meanwhile (player/stride.ts)
     pass(150);
     expect(playerFight.guardHeld).toBe(true);
     fireEvent.pointerUp(shield()!, { pointerId: 5 });
