@@ -23,7 +23,8 @@ world does; the others show it. Alone, every helper below is the single player's
    A world open to strangers (`src/open/`) hears only `LED_ACTS` (`net/shared.ts`): what offers a press asks `worldHears(name)` first.
    What a page says of a blow goes there in one `blows` word a tenth of a second, since that server shuts a page that says too much.
 5. **There is no "the player" in the world's rules.** A trigger, target or spawn reads `players()`, `nearestPlayer(x, z)`
-   or `anyPlayerWithin(x, z, r)` (`net/players.ts`), not `playerPosition` or the camera.
+   or `anyPlayerWithin(x, z, r)` (`net/players.ts`), not `playerPosition` or the camera. How strong a boss is made reads `levelsOf` those
+   who are there, never the store's `level`, which is the leader's own.
 6. **Mobs:** enter through `store.spawnMob` with a source, are hurt only through `GameMethods.damageMob`, and keep their state as
    plain fields on the entity. No mob holds a reference to a player or a closure. A friend's browser may be the one running it
    (`remote: true` here): a field crosses only if `FACTS` in `net/mobSync.ts` names it, or its name starts with `quest` or
@@ -44,10 +45,13 @@ world does; the others show it. Alone, every helper below is the single player's
     told of the windup and judges the strike against its own player (`net/dragonFeed.ts` and `dragon/Dragon.tsx`). A page
     nobody looks at draws no frame, so what the leader decides may not hang on one: step it from `whileAway`
     (`net/heartbeat.ts`) as well, as `dragon/step.ts` is.
-12. A notice the leader raises for everyone goes to them too: `net.tell?.(key, kind)` beside `addNotification`.
-13. **Effects and sounds take a place in the world,** not "in front of the camera". A one-off moment every friend should see
-    is an event listed in `SHARED_MOMENTS`.
-14. **What powers and weapons put on stage, friends see by itself:** `powers/mirror.ts` reads the stage (`powers/stage.ts`,
+12. A visit comes through the host's page loading again (`net/leftOpen.ts`): what a friend needs to go on is in the host's save or in
+    `SHARED_STATE`, since everything else of the world is made anew.
+13. A notice the leader raises for everyone goes to them too: `net.tell?.(key, kind)` beside `addNotification`.
+14. **Effects and sounds take a place in the world,** not "in front of the camera". A one-off moment every friend should see
+    is an event listed in `SHARED_MOMENTS`. One that any player may cause goes by the leader: `act` at the press, `emit` in its handler, with
+    whose it was (`world/blows.ts`).
+15. **What powers and weapons put on stage, friends see by itself:** `powers/mirror.ts` reads the stage (`powers/stage.ts`,
     `fields.ts`, `arms/armsWorld.ts`) and stands it up on their pages as `theirs`, which harms nothing and is worth nothing. So
     what steps a list of those asks `theirs === undefined` before it hurts, heals, rings or pays, and a new kind of thing on
     stage gets a note in `powers/notes.ts`. What every page makes for itself (a mission's own) is `told: true`.

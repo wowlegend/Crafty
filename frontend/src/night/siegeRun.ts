@@ -479,17 +479,18 @@ export function startSiegeDirector() {
     rng: simStream('siege'),
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
     emit,
-    lend: (night) => {
-      const s = store.getState();
-      if (!lendsRoar({ ...s, night })) return;
-      const { ember } = lendPatch();
-      store.setState({ ember });
-      s.addNotification?.(LEND_NOTICE, 'success');
-    },
+    lend: (night) => emit(EVENTS.hearthLends, night),
   });
   const offs = [
     on(EVENTS.nightfall, (night) => { if (leadsWorld()) director.nightfall(night); }),
     on(EVENTS.dawn, () => { if (leadsWorld()) director.dawn(); }),
+    // Each player's fire is their own, so each browser lends to its own.
+    on(EVENTS.hearthLends, (night) => {
+      const s = store.getState();
+      if (!lendsRoar({ ...s, night })) return;
+      store.setState(lendPatch());
+      s.addNotification?.(LEND_NOTICE, 'success');
+    }),
     on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
     on(EVENTS.mobBound, (id) => director.bound(id)),
     on(EVENTS.risen, (kind, x, z) => { act('night.risen', { x, z }); }),

@@ -18,7 +18,7 @@ import { usePad } from '../../input/pad.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { colourHex, nameText, whoText } from '../names.ts';
-import { arrive, currentPlay, emote, goHome, knockAgain, letIn, ping, toHearth, turnAway, useCoop, type NewsKind } from '../session.ts';
+import { arrive, comeBack, currentPlay, emote, goHome, knockAgain, letIn, ping, toHearth, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';
 import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
 import { sayWhy } from './whyLine.ts';
@@ -30,6 +30,7 @@ import { hushShutIn, useShutIn } from '../shutIn.ts';
 import { me } from '../players.ts';
 import type { Friend } from '../play.ts';
 import type { PlayerId } from '../messages.ts';
+import { lent } from '../../travel/gear.ts';
 import { gazeOf } from '../../render/playerEye.ts';
 import { MENDING_AT } from '../../ui/touch/fightPad.ts';
 
@@ -146,11 +147,18 @@ export function CoopLayer() {
   const mode = useHudMode();
   const [picking, setPicking] = useState(false);
   const [own, setOwn] = useState<EmoteKind | null>(null);
-  const knock = requests[0] ?? null, shutIn = useShutIn((s) => s.asks);
+  const askedNow = useGameStore((s) => askedToDuel(s.duel)), shutIn = useShutIn((s) => s.asks);
+  // One question at a time, since both are answered by the same two keys: the battle's first, which nobody waits long for.
+  const knock = askedNow ? null : requests[0] ?? null;
   const together = role !== 'solo' && status !== 'ended';
   const { playUIOpen } = useGameSounds();
 
-  useEffect(() => { if (started && built) arrive(); }, [started, built, status]);
+  useEffect(() => { comeBack(); }, []);
+  useEffect(() => {
+    if (!started || !built || !arrive()) return;
+    const s = useGameStore.getState(), gifts = lent(s);
+    if (gifts.length) s.addNotification?.('coop.lent', 'info', { vars: { gifts: gifts.map((name) => t(`coop.gift.${name}`)).join(t('notice.listSep')) } });
+  }, [started, built, status, t]);
   useEffect(() => { if (status === 'ended') { setPicking(false); } }, [status]);
 
   useEffect(() => {
@@ -190,7 +198,7 @@ export function CoopLayer() {
     // A phone that slept or changed networks: the host's world may be open still, and the address holds its code.
     const again = problem === 'lost';
     return (
-      <Standstill solid role="alertdialog" testId="coop-ended" title={t('coop.ended')} text={`${problem ? sayWhy(t, problem, open) : ''} ${t('coop.ended.body')}`}
+      <Standstill solid role="alertdialog" testId="coop-ended" title={t(problem === 'back' ? 'coop.holdOn' : 'coop.ended')} text={`${problem ? sayWhy(t, problem, open) : ''} ${t('coop.ended.body')}`}
         action={t(again ? (open ? 'coop.world.again' : 'coop.again') : 'coop.leave')} onAction={again ? knockAgain : goHome} actionTestId={again ? 'coop-again' : 'coop-home'}>
         {again && <Button size="lg" variant="secondary" onClick={goHome} data-testid="coop-home">{t('coop.leave')}</Button>}
       </Standstill>

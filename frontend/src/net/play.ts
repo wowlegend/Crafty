@@ -173,8 +173,8 @@ interface Deps {
   /** Someone came, left or changed how they look. */
   changed: (friends: Friend[], hidden: ReadonlySet<PlayerId>) => void;
   said?: (what: 'join' | Gone | 'emote' | 'ping', by: Said) => void;
-  /** The host said goodbye. */
-  ended?: (why: 'closed' | 'removed' | 'spent') => void;
+  /** The host said goodbye; 'back': for a moment, and may be at the door `code` again. */
+  ended?: (why: 'closed' | 'removed' | 'spent' | 'back', code?: unknown) => void;
 }
 
 const isColour = (c: unknown): c is number => isInt(c) && c >= 0 && c < COLOURS.length;
@@ -521,7 +521,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     ping(from, { i, p }) { const f = friend(i); if (f && !hides(i) && isPlace(p) && mayAgain('ping', PINGS_APART_MS)) said('ping', { ...f, at: p }); },
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
     dragon(from, { m, a, w }) { if (isWord(m) && isPlace(a) && typeof w === 'number' && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
-    bye(from, { r }) { ended(r === 'removed' || r === 'spent' ? r : 'closed'); },
+    bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'back' ? r : 'closed', c); },
   };
 
   function hear(from: PlayerId, msg: { t: string }) {
@@ -633,13 +633,13 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       if (host) for (const f of friends) send(f.id, { t: 'ping', i: 0, p }); else send(0, { t: 'ping', p });
     },
     duel,
-    /** End it for this browser. `why` is what the others are told; a guest's is 'lost' or 'closed' when its host is gone. */
-    stop(why = 'closed') {
+    /** End it for this browser. `why` is what the others are told, and `code` the door they may wait at; a guest's is 'lost' or 'closed' when its host is gone. */
+    stop(why = 'closed', code?: string) {
       if (over) return;
       // One who goes by choice still has what they last did heard. However else it ends, the line is dead already.
       const cut = !host && !!links.get(0)?.link.mending;
       if (!host) world.giveBack((why === 'left' || why === 'removed') && !cut ? DEAD_LINE_MS : 0);
-      for (const { link } of links.values()) { link.onClose = null; link.send({ t: 'bye', r: why }); }
+      for (const { link } of links.values()) { link.onClose = null; link.send({ t: 'bye', r: why, ...(code && { c: code }) }); }
       over = true;
       const open = [...links.values()];
       const close = () => { for (const { link } of open) link.close(); };

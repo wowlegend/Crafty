@@ -24,6 +24,10 @@ const givenBy = (missions: Missions, name: Power) => { const [id, flag] = PRIZES
 /** Whether the player has the power `name`: won by them in any world, or by this world's players. */
 export const holds = ({ travelGear, missions }: { travelGear?: Gear; missions?: Missions }, name: Power) => !!travelGear?.won?.includes(name) || givenBy(missions, name);
 
+/** The powers that are this world's alone: a guest has them here, and not at home. */
+export const lent = ({ travelGear, missions }: { travelGear?: Gear; missions?: Missions }): Power[] =>
+  POWERS.filter((name) => givenBy(missions, name) && !travelGear?.won?.includes(name) && !(name === 'glider' && travelGear?.glider));
+
 /** `gear` with every power that `missions` has given, or only mission `id`'s: the same object when that is no more than it held. */
 export function withPrizes(gear: Gear, missions: Missions, id: string | null = null): Gear {
   const won = gear.won ?? [];

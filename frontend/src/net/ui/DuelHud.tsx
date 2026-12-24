@@ -9,9 +9,10 @@ import { Asks } from './Asks.tsx';
 import { colourHex, nameText } from '../names.ts';
 import { act, worldHears } from '../role.ts';
 import { me } from '../players.ts';
+import { GameMethods } from '../../GameMethods.ts';
 import { currentPlay, useCoop } from '../session.ts';
 import { mayDuel, nearby } from '../duelRun.ts';
-import { COUNT_MS, RING_M, WINS, type Duel } from '../duel.ts';
+import { COUNT_MS, WINS, isOut, type Duel } from '../duel.ts';
 import type { PlayerId } from '../messages.ts';
 
 /** Ask the friends beside this player for a battle, or say why not. */
@@ -60,7 +61,7 @@ export function DuelHud({ keys }: { keys: boolean }) {
   const age = currentPlay()?.duel.age() ?? 0;
   const count = Math.ceil((COUNT_MS - age) / 1000);
   const fighting = d.in.includes(self.id);
-  const out = d.phase === 'fight' && fighting && Math.hypot(self.x - d.at[0], self.z - d.at[2]) > RING_M;
+  const out = d.phase === 'fight' && fighting && isOut(d, { x: self.x, z: self.z, aboard: !!GameMethods.ship?.bears(self) });
   return (
     <>
       <div className="duel" data-testid="duel-score">
@@ -80,8 +81,8 @@ export function DuelHud({ keys }: { keys: boolean }) {
         </Banner>
       )}
       {d.phase === 'fight' && age < 900 && <Banner>{t('coop.duel.go')}</Banner>}
-      {out && <Banner small>{t('coop.duel.back')}</Banner>}
-      {d.phase === 'over' && <Banner crown={d.won !== null}>{d.won === null ? t('coop.duel.none') : t('coop.duel.won', { name: name(d.won) })}</Banner>}
+      {out && <Banner small>{t(d.aboard ? 'coop.duel.deck' : 'coop.duel.back')}</Banner>}
+      {d.phase === 'over' && <Banner crown={d.won !== null}>{d.off ? t('coop.duel.off') : d.won === null ? t('coop.duel.none') : t('coop.duel.won', { name: name(d.won) })}</Banner>}
     </>
   );
 }

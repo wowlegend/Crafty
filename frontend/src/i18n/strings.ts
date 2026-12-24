@@ -105,7 +105,7 @@ const EN = {
     'notice.bossPhase3': 'It burns, and fire rains. Keep off the red marks!',
     'notice.dragonLeaves': 'The dragon goes back to its lair, and waits.',
     'notice.dragonSleeps': 'The dragon is fast asleep. Come back at level {level}, and it will wake!',
-    'notice.dragonSleeps.friend': 'The dragon is fast asleep. It wakes once the friend whose world this is has grown stronger.',
+    'notice.dragonFell': 'The {boss} has fallen to your friends.',
     'notice.bossDefeated': 'You have slain the {boss}! +{xp} XP',
     // The dragon's bar: its phase line and numbers (ui/BossHealthBar.jsx). Its attacks are read from the ground
     // (dragon/Dragon.tsx decals), not from toasts.

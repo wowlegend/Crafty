@@ -423,6 +423,30 @@ describe('the world is one', async () => {
     }
   });
 
+  it('a friend whose first game this is reads what to do, one line at a time and while a monster is near, until they have done it', async () => {
+    const { host, friend } = w, { deeds } = friend.game.deeds, line = () => friend.S().coach;
+    expect([line(), host.S().coach]).toEqual([null, null]);
+    const foe = host.spawn('zombie', 9, 0);
+    expect(await w.until(() => line() === 'coach.strike', 3)).toBe(true);
+    deeds.swings += 1;
+    expect(await w.until(() => line() === 'coach.cast', 5)).toBe(true);
+    friend.hit(foe, 9999);
+    expect(await w.until(() => line() === null, 3), 'nothing to throw it at').toBe(true);
+    host.spawn('zombie', 9, 0);
+    expect(await w.until(() => line() === 'coach.cast', 3)).toBe(true);
+    deeds.casts += 1;
+    await w.seconds(4);
+    expect([line(), host.S().coach], 'and nothing of it for the host').toEqual([null, null]);
+  });
+
+  it('a tree, a boulder and an ore take the blows of both, and none that a friend claims from afar', async () => {
+    const { host, friend } = w, at = { x: 3, y: 60, z: 3 }, blows = await Promise.all([host, friend].map((p) => p.page.load('/src/world/blows.ts')));
+    const strike = async (i, what, cell) => { const n = blows[i].strikes(what, cell); await w.seconds(0.3); return n; };
+    for (const what of ['tree', 'lying', 'ore']) expect([await strike(0, what, at), await strike(1, what, at), await strike(0, what, at)], what).toEqual([1, 2, 3]);
+    await strike(1, 'tree', { x: 90, y: 60, z: 3 });
+    expect(await strike(0, 'tree', { x: 90, y: 60, z: 3 })).toBe(1);
+  });
+
   it('a hole and a block are in the other\'s ground at once, and not only in their record', async () => {
     for (const [me, z] of [[w.host, 20], [w.friend, 24]]) {
       const other = me.other, y = me.page.ground.top(20, z);
@@ -976,6 +1000,22 @@ describe('one crowd of monsters', () => {
     expect(friend.mob(id).gripped).toBeFalsy();
   });
 
+  it.each([['host', 14], ['friend', 70]])('one the %s\'s browser runs, bound by both in the same moment, is in the squad of whoever runs it, and the other is told', async (runs, x) => {
+    const { host, friend } = w, first = w[runs], late = first.other;
+    host.go({ x: x - 4, z: 0 }); friend.go({ x: x + 4, z: 0 });
+    if (runs === 'friend') host.go({ x: 0, z: 0 });
+    const id = host.spawn('zombie', x, 0), squad = (p) => p.game.ecs.alliesQuery.entities.filter((e) => e.id === id).length;
+    expect(await w.until(() => first.mob(id) && !first.mob(id).remote && late.mob(id)?.remote, 6), 'SETUP').toBe(true);
+    const said = [];
+    late.store.setState({ addNotification: (key) => said.push(key) });
+    for (const p of w.both) p.game.methods.GameMethods.captureMob(id);
+    expect([squad(host), squad(friend)]).toEqual([1, 1]);
+    await w.seconds(1);
+    expect([squad(first), squad(late), said]).toEqual([1, 0, ['coop.bindLost']]);
+    expect([host.mob(id), friend.mob(id)]).toEqual([undefined, undefined]);
+    for (const e of [...first.game.ecs.alliesQuery.entities]) first.game.ecs.ecs.remove(e);
+  });
+
   it('a friend\'s squad walks beside them here, and is no monster or ally of this player\'s', async () => {
     const { host, friend } = w;
     const shown = host.game.ecs.companionsQuery.entities;
@@ -998,7 +1038,7 @@ describe('one crowd of monsters', () => {
 describe('what the leader\'s world does, the friend\'s does', () => {
   it('nightfall, the siege and the moments they share', async () => {
     const { host, friend } = w;
-    const heard = [], moments = [['siegeWave', 1, 2, [3, 4]], ['siegeBroken', 1, 7], ['kindle'], ['dragonSlain', 0]];
+    const heard = [], moments = [['siegeWave', 1, 2, [3, 4]], ['siegeBroken', 1, 7], ['hearthLends', 1], ['kindle'], ['dragonSlain', 0]];
     const offs = moments.map(([name]) => friend.game.bus.on(name, (...a) => heard.push([name, ...a.filter((v) => v !== undefined)])));
     const night = host.S().nightCount;
     host.S().setGameTime(599);
@@ -1065,7 +1105,7 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     expect(friend.friends()[0].x).toBeCloseTo(0, 0);
   });
 
-  it('a friendly battle: asked, agreed to, fought and won on both screens, with nobody hurt', async () => {
+  it('a friendly battle: asked, agreed to, fought and won on both screens, with nobody hurt; a wolf breaks it off', async () => {
     const { host, friend } = w;
     const duel = (p) => p.S().duel;
     friend.go({ x: 3, z: 0 });
@@ -1081,8 +1121,6 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     await w.seconds(4);
     expect(duel(friend).phase).toBe('fight');
     const real = friend.S().playerHealth;
-    friend.S().damagePlayer(30, 'a wolf');
-    expect(friend.S().playerHealth).toBe(real);
     const swing = (way, kind = 'heavy') => { const at = friend.at(); return friend.game.role.net.swing({ x: at.x, y: at.y - 1, z: at.z }, { x: way, y: 0, z: 0 }, 4.5, 1.6, kind); };
     expect([swing(1), swing(-1)], 'away from them, and at them').toEqual([false, true]);
     await w.seconds(0.4);
@@ -1106,6 +1144,16 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     await w.seconds(8);
     expect([duel(host), duel(friend)]).toEqual([null, null]);
     expect(friend.S().playerHealth).toBe(real);
+
+    // In the Rift or before the Warden the battle was a shield: nothing could hurt the two for as long as it lasted.
+    host.act('duel.ask');
+    await w.seconds(0.3);
+    friend.act('duel.answer', true);
+    await w.seconds(0.3);
+    friend.S().damagePlayer(30, 'a wolf');
+    expect(friend.S().playerHealth).toBeLessThan(real);
+    await w.seconds(0.3);
+    expect(w.both.map((p) => [duel(p).phase, duel(p).won, duel(p).off, p.S().sparring])).toEqual(Array(2).fill(['over', null, true, false]));
   });
 });
 
@@ -1169,6 +1217,42 @@ describe('one leaves the other playing', () => {
       expect(await stopped(w, w.friend)).toEqual([]);
     }
     expect(new Set(numbers).size).toBe(4);
+  });
+
+  it('the host loads the page again: the friend waits a moment at the door, is let in with no question, and both play on', async () => {
+    const { host, friend } = w, { code } = host.coop(), said = [];
+    friend.give('Iron Sword', 2);
+    const had = friend.bag()['Iron Sword'];
+    host.save();
+    host.page.close();
+    await w.seconds(1);
+    expect([friend.coop().status, friend.coop().problem, friend.page.wentTo]).toEqual(['ended', 'back', `?join=${code}`]);
+    // Their page is up first, and stands at a door nobody answers.
+    const back = await w.openInvite(friend.page.wentTo);
+    await w.seconds(8);
+    expect(friend.coop()).toMatchObject({ status: 'asking', waits: true });
+    await host.open();
+    host.game.session.useCoop.subscribe(({ requests }) => { if (requests.length) said.push(requests); });
+    expect(await w.until(() => back.playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen), 20)).toBe(true);
+    await back.playing;
+    expect([host.coop().code, said, host.page.notices.map(([key]) => key).filter((key) => key.startsWith('coop.'))]).toEqual([code, [], ['coop.openAgain']]);
+    expect(friend.bag()['Iron Sword']).toBe(had);
+    for (const p of w.both) expect(await stopped(w, p)).toEqual([]);
+  });
+
+  it.each([
+    ['does not come back', 75, () => {}],
+    ['comes back to another world', 10, async ({ host }) => { host.page.tab.setItem('crafty.boot', JSON.stringify({ fresh: true })); await host.open(); }],
+  ])('a friend whose host %s reads that the world is closed, within %i s', async (_, limit, then) => {
+    const { host, friend } = w;
+    host.save();
+    host.page.close();
+    await w.seconds(1);
+    const back = await w.openInvite(friend.page.wentTo);
+    await then(w);
+    expect(await w.until(() => friend.coop().status === 'idle', limit)).toBe(true);
+    expect([friend.coop().problem, back.playing]).toEqual(['closed', null]);
+    if (host.page.closed) await host.open();
   });
 
   it('the host closes the world: the friend is told, keeps what they earned, and can come again', async () => {

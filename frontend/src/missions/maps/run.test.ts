@@ -140,3 +140,41 @@ it('a crew that has fallen is not back after a walk to the ship or a load; one o
   run.reset();
   expect(back()).toBe(0);
 });
+
+it('a fall elsewhere leaves her at the beach of a friend who is ashore there; one from whom she is whistled away is told how to get her back', () => {
+  const hull = shipDoor.hull(), mine = w.isle('wreck').land, theirs = w.isle('reef').land, lies = (at: Flat) => Math.hypot(hull.x - at.x, hull.z - at.z) < 1;
+  const friend = { id: 1, self: false, x: theirs.shore.x, y: theirs.shore.y + 1.6, z: theirs.shore.z, alive: true };
+  load({ m1: true }, true);
+  stand(mine.shore);
+  shipDoor.moor(theirs);
+  setFriends([friend]);
+  const fell = { x: w.isle('wreck').x, y: 34, z: w.isle('wreck').z };
+  expect(run.riseAt(fell)).toMatchObject({ x: mine.shore.x });
+  expect(lies(theirs)).toBe(true);
+  setFriends([{ ...friend, x: 0, z: 0 }]);
+  run.riseAt(fell);
+  expect(lies(mine), 'nobody else needs her').toBe(true);
+
+  // The other way about: she lies by this player, and goes.
+  seconds(1);
+  s.said.length = 0;
+  shipDoor.moor(theirs);
+  seconds(1);
+  expect(s.said).toEqual(['mission.maps.said.gone']);
+});
+
+it('the crew of the wreck wakes for whoever steps ashore, and for nobody who sails by', () => {
+  const hull = shipDoor.hull(), placed: string[] = [], friend = { id: 1, self: false, x: 0, y: 0, z: 0, alive: true };
+  Object.assign(s, { spawnMob: (_x: number, _z: number, type: string) => { placed.push(type); return placed.length; } });
+  load({ wreck: true }, true);
+  stand({ x: w.wreck.x + 200, z: w.wreck.z });
+  shipDoor.moor({ x: w.wreck.x + 12, z: w.wreck.z, yaw: 0 });
+  setFriends([Object.assign(friend, { x: hull.x, y: hull.y + 4, z: hull.z })]);
+  seconds(3);
+  expect(placed).toEqual([]);
+  Object.assign(friend, { x: w.wreck.x + 3, y: w.wreck.y + 1.6 });
+  shipDoor.moor(site.cove.berth);
+  seconds(1);
+  expect(placed.length).toBeGreaterThan(0);
+  delete (s as { spawnMob?: unknown }).spawnMob;
+});

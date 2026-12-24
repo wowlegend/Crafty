@@ -2,7 +2,7 @@
 // (store/dragon.ts); this hook, mounted once in App, moves it on. The dragon itself is Dragon.tsx.
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { DamageSource } from '../GameMethods.ts';
-import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
+import type { GameState, NoticeKind, NoticeVars } from '../store/gameState.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
@@ -19,8 +19,8 @@ import { bossEntranceBeat, ENTRANCE } from './entrance.ts';
 import { DRAGON_HEARD_M } from '../audio/dragonVoice.ts';
 import { phaseForHealth, enteredBefore } from '../game/bossPersistence.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
-import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
-import { anyPlayerWithin, me, players } from '../net/players.ts';
+import { act, inSession, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
+import { anyPlayerWithin, players, type Player } from '../net/players.ts';
 import { blowsOf } from '../night/might.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import { bossCombat, bossDamage, bossHide, den, dragonPrey, hearsTheDragon, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
@@ -63,22 +63,6 @@ function overLair(): Triple {
 /** This near the lair's heart a player has arrived; this far from it they have gone again. */
 const LAIR_M = 24, LEFT_M = 60;
 
-/** Too weak a world for the dragon yet: whoever comes to its lair is told that it sleeps, and until when. Returns the end. */
-function saysItSleeps() {
-    const lair = blightHeartSite();
-    let told = false;
-    const interval = setInterval(() => {
-        if (isWorldFrozenNow() || !leadsWorld()) return;
-        if (!anyPlayerWithin(lair.x, lair.z, LEFT_M)) told = false;
-        if (told || useGameStore.getState().bossActive) return;
-        const here = players().filter((p) => p.alive && Math.hypot(p.x - lair.x, p.z - lair.z) <= LAIR_M), mine = me().id;
-        told = here.length > 0;
-        if (here.some((p) => p.id === mine)) bossCall('notice.dragonSleeps', 'info', { level: BOSS_BASE_LEVEL });
-        if (here.some((p) => p.id !== mine)) net.tell?.('notice.dragonSleeps.friend', 'info'); // the leader's level counts, not theirs
-    }, 1500);
-    return () => clearInterval(interval);
-}
-
 /** With nobody at its lair for this long, world ms, the dragon goes back to it and the fight waits there. */
 export const LEAVES_MS = 8000;
 
@@ -107,26 +91,38 @@ function entrance(tier: number) {
     }));
 }
 
-/** The kill on this screen, and this player's share of it: every browser in the world plays it for its own player. */
+/** How far from the lair a player is still in the fight, m. */
+const IN_IT_M = 120;
+const inIt = ({ playerPosition: p }: Pick<GameState, 'playerPosition'>) => { const lair = blightHeartSite(); return Math.hypot(p.x - lair.x, p.z - lair.z) < IN_IT_M; };
+
+/** The kill on this screen, and this player's share of it: every browser whose player was in the fight plays it. The leader is paid wherever
+ *  they are, as for a mission a friend wins: it is their world's dragon. */
 function slain(tier: number): Effect[] {
     const stats = bossTierStats(tier);
     const store = useGameStore.getState();
     // The first: a card across the sky says it fell, and what is left to do (game/story.ts).
     const first = tier === 0;
-    return [
-        ['notify', () => !first && bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],
+    // One who is far away, in a fight or a house of their own, is told in a line: their own game neither stops nor is covered.
+    const here = !inSession() || inIt(store);
+    const share: Effect[] = [
         ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward, `${stats.name} Defeated!`)],
         ['heart', () => GameMethods.powers?.won('dragon')],
         ['loot', () => {
             for (const [item, qty] of stats.loot) store.addToInventory(item, qty);
             store.addNotification?.('notice.mobDropped', 'loot', { vars: { items: stats.loot.flatMap(([item, qty]) => Array<string>(qty).fill(item)) }, each: true });
         }],
+    ];
+    if (!here) return [['notify', () => { fellToFriends(tier); if (leadsWorld()) store.addNotification?.('mission.byFriend', 'quest'); }], ...share];
+    return [
+        ['notify', () => !first && bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],
+        ...share,
         // A freeze, then the slow motion from its end (game/slowMo.js), at most once per 10 s, and a flash.
         ['hitstop', () => useGameStore.getState().triggerHitstop(HITSTOP.boss)],
         ['slowmo', () => {
             const st = useGameStore.getState();
             const now = performance.now();
-            if (slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(Math.max(now, st.hitstopUntil || 0));
+            // With friends in, nobody else's clock would slow with this one.
+            if (!inSession() && slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(Math.max(now, st.hitstopUntil || 0));
         }],
         ['bloom', () => store.triggerBloomSpike && store.triggerBloomSpike(450)],
         // The dragon's fall is told once its death has played.
@@ -137,6 +133,8 @@ function slain(tier: number): Effect[] {
         }],
     ];
 }
+
+const fellToFriends = (tier: number) => bossCall('notice.dragonFell', 'info', { boss: bossNameKey(tier) });
 
 // The leader hears the blows and the staggers its friends land.
 const nearDragon = (by: Flat) => Math.hypot(by.x - bossCombat.position.x, by.z - bossCombat.position.z) < 120;
@@ -159,16 +157,21 @@ onAct('dragon.stagger', (a, by) => {
     bossCombat.immuneUntil = bossCombat.knockdownUntil + RECOVER_IMMUNE_MS;
 });
 // A friend's browser pays its own player for the kill.
-// The tier is the one this browser saw it fight at, and it pays once for each fight: the word came from another's browser.
-let fought: number | null = null;
+// The tier is the one this browser saw it fight at, and it pays once for each fight: the word came from another's browser. Only one who has
+// been in the fight since it began is paid.
+let fight: { tier: number; joined: boolean } | null = null;
 useGameStore.subscribe((s) => {
-    if (leadsWorld()) fought = null;
-    else if (s.bossActive) fought = s.bossTier || 0;
+    if (leadsWorld()) { fight = null; return; }
+    if (!s.bossActive) return;
+    const tier = s.bossTier || 0;
+    if (fight?.tier !== tier) fight = { tier, joined: false };
+    fight.joined ||= inIt(s);
 });
 on(EVENTS.dragonSlain, (tier) => {
-    if (leadsWorld() || tier !== fought) return;
-    fought = null;
-    runBossKillEffects(slain(tier));
+    if (leadsWorld() || tier !== fight?.tier) return;
+    const { joined } = fight;
+    fight = null;
+    if (joined) runBossKillEffects(slain(tier)); else fellToFriends(tier);
 });
 
 export const useBossSystem = (playerLevel: number) => {
@@ -210,7 +213,8 @@ export const useBossSystem = (playerLevel: number) => {
     const stopDying = useRef<(() => void) | null>(null);
     useEffect(() => () => stopDying.current?.(), []);
     const bossKilledRef = useRef(false); // idempotency latch: kill side-effects fire EXACTLY once even if damageBoss is called twice in a frame (melee + spell) or the updater double-invokes under StrictMode
-    const returnAnnounced = useRef(false);
+    const announced = useRef(0); // the tier whose return has been told of
+    const toldItSleeps = useRef(false);
 
     // A world loaded into the mounted game (store loadWorldData bumps worldLoadedAt): the refs above are the loaded
     // world's, as a mount gives them, and the arrival poll re-arms. Every switch is a boot since lane L2, so at a boot the
@@ -222,7 +226,7 @@ export const useBossSystem = (playerLevel: number) => {
         loadSeen.current = worldLoadedAt;
         bossSpawned.current = false;
         lairDisarmed.current = false;
-        returnAnnounced.current = false;
+        announced.current = 0;
         bossKilledRef.current = false;
         bossPositionRef.current = null;
         resumeQuietly.current = enteredBefore(useGameStore.getState());
@@ -239,30 +243,45 @@ export const useBossSystem = (playerLevel: number) => {
     // C3 TIERS. Tier 0 keeps that rule exactly (level 5, and a won game never re-arms it). A slain tier
     // (defeated, tier >= 1) waits until bossCanReturn — RETURN_NIGHTS nights since the kill AND LEVEL_STEP
     // more levels — is announced ONCE when it becomes due, and wakes when the player walks back to the lair.
+    //
+    // WITH FRIENDS the level asked is that of whoever stands at the lair: a strong friend wakes it in a new host's world, and the
+    // host alone does not. Each browser tells its own player that it is due.
     useEffect(() => {
         if (bossSpawned.current) return;
         if (bossTier === 0 && bossDefeated) return;
-        if (bossTier === 0 && playerLevel < BOSS_BASE_LEVEL) return saysItSleeps();
-        // The player qualifies for a fight, so its code downloads now, usually minutes before the arrival. A slain
+        const returns = bossTier > 0 && bossDefeated;
+        /** Whether `p` is strong enough for it, and for one that was slain, whether its nights are over. */
+        const meets = (p: Player) => {
+            const s = useGameStore.getState(), level = p.self ? playerLevel : p.level ?? 1;
+            // Its stone calls it at once (missions/rematch.ts); on its own it comes when its nights and levels are due.
+            if (returns) return s.dragonCalled || bossCanReturn({ tier: bossTier, killNight: s.bossKillNight, nightCount: s.nightCount, level });
+            return bossTier > 0 || level >= BOSS_BASE_LEVEL;
+        };
+        // A player qualifies for a fight, so its code downloads now, usually minutes before the arrival. A slain
         // tier waits for its return to be due, below; a disarmed lair waits for the player to walk out.
-        if (!(bossTier > 0 && bossDefeated) && !lairDisarmed.current) preloadDragon();
+        let fetched = false;
+        const fetch = () => { if (!fetched && !returns && !lairDisarmed.current && players().some(meets)) { fetched = true; preloadDragon(); } };
+        fetch();
         const lair = blightHeartSite();
         const interval = setInterval(() => {
-            if (bossSpawned.current || isWorldFrozenNow() || !leadsWorld()) return;
-            if (bossTier > 0 && bossDefeated) {
-                const s = useGameStore.getState();
-                // Its stone calls it at once (missions/rematch.ts); on its own it comes when its nights and levels are due.
-                if (!s.dragonCalled && !bossCanReturn({ tier: bossTier, killNight: s.bossKillNight, nightCount: s.nightCount, level: playerLevel })) return;
-                if (!returnAnnounced.current && !s.dragonCalled) {
-                    returnAnnounced.current = true;
+            if (bossSpawned.current || isWorldFrozenNow()) return;
+            fetch();
+            if (returns) {
+                if (!players().some(meets)) return;
+                if (announced.current !== bossTier && !useGameStore.getState().dragonCalled) {
+                    announced.current = bossTier;
                     preloadDragon();
                     bossNotice('notice.bossReturns', { boss: bossNameKey(bossTier) });
                 }
             }
-            const atLair = anyPlayerWithin(lair.x, lair.z, LAIR_M);
+            const there = players().filter((p) => p.alive && Math.hypot(p.x - lair.x, p.z - lair.z) <= LAIR_M), atLair = there.some(meets);
+            // Whoever comes too early is told by their own page that it sleeps and until when, once each time they come.
+            if (atLair || !players().some((p) => p.self && Math.hypot(p.x - lair.x, p.z - lair.z) <= LEFT_M)) toldItSleeps.current = false;
+            else if (!toldItSleeps.current && !useGameStore.getState().bossActive && there.some((p) => p.self)) { toldItSleeps.current = true; bossCall('notice.dragonSleeps', 'info', { level: BOSS_BASE_LEVEL }); }
+            if (!leadsWorld()) return;
             if (lairDisarmed.current) {
                 // Walking out re-arms it, and the chunk is fetched again then, ahead of the return.
-                if (!atLair) { lairDisarmed.current = false; preloadDragon(); }
+                if (!anyPlayerWithin(lair.x, lair.z, LAIR_M)) { lairDisarmed.current = false; preloadDragon(); }
                 return;
             }
             if (!atLair) return;
@@ -276,7 +295,6 @@ export const useBossSystem = (playerLevel: number) => {
             // (review 2026-09-22: keyed on the tier alone, a reload refilled every wounded return fight).
             if (bossTier > 0 && bossDefeated) {
                 bossKilledRef.current = false;
-                returnAnnounced.current = false;
                 writeEncounter({ health: stats.health, defeated: false, active: true });
             } else {
                 writeEncounter({ active: true });

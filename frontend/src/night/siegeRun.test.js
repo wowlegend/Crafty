@@ -3,11 +3,13 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { createSiegeDirector, startSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M, LURED_MS } from './siegeRun.js';
 import { asByDay } from './encounters.ts';
 import { NIGHTS, FIRST_WAVE_S, PRESS, ROUT, fierceness, nextPress, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
-import { LEND_WAVE } from './hearthLend.js';
+import { LEND_NOTICE, LEND_WAVE } from './hearthLend.js';
+import { EMBER_MAX } from '../game/ember.ts';
+import { setNetRole } from '../net/role.ts';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
-import { EVENTS } from '../game/eventBus.js';
+import { EVENTS, emit } from '../game/eventBus.js';
 import { keptSiege, liveSiege } from '../game/cutSiege.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
@@ -556,6 +558,17 @@ describe('the Hearth\'s lend', () => {
     v.state.siege = { ...v.state.siege, broken: true };
     v.run(120);
     expect(v.lends).toEqual([]);
+  });
+
+  it('fills the fire of a friend at whose page it is heard, as it does the host\'s', () => {
+    const said = [], stop = startSiegeDirector();
+    setNetRole('guest', () => true);
+    useGameStore.setState({ hearthLit: true, hearthFlame: 5, ember: 0, addNotification: (key) => said.push(key) });
+    emit(EVENTS.hearthLends, 1);
+    expect([useGameStore.getState().ember, said]).toEqual([EMBER_MAX, [LEND_NOTICE]]);
+    stop();
+    setNetRole('solo');
+    useGameStore.setState(useGameStore.getInitialState(), true);
   });
 });
 

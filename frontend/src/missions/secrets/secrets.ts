@@ -57,7 +57,6 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     spawn: (x, z, type, tag) => { getState().spawnMob?.(x, z, type, null, { source: 'mission', group: 'secrets', tag }); },
     look: () => { const e = getState().gameCamera?.matrixWorld.elements, x = -(e?.[8] ?? 0), z = -(e?.[10] ?? 1), l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; },
     push: (by) => { getState().playerRigidBodyRef?.current?.applyImpulse?.(by, true); },
-    level: () => Math.max(1, getState().level ?? 1),
   };
   const { found, away, say } = shared;
   const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared);

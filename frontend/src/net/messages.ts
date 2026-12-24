@@ -38,7 +38,8 @@ export interface Messages {
   here: object;
   join: { f: Named };
   left: { i: PlayerId };
-  bye: { r: string };
+  /** Why; 'back': the host's page goes and may be here again in a moment, at the door `c` (net/leftOpen.ts). */
+  bye: { r: string; c?: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
   look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number };
@@ -96,7 +97,10 @@ export interface Messages {
   hazard: { k: HazardKind; p: Triple; r?: number; w?: number; d?: number; o: number | null; f: Triple | null; l?: number; i?: number; h?: number; b?: number };
   /** All that a page has to say of blows for a moment, to a server that leads the world and counts every word. */
   blows: { a: ({ t: 'hit' } & Messages['hit'] | { t: 'holds' } & Messages['holds'])[] };
-  bound: { id: number };
+  /** It was bound into the squad of whoever says so, or of `b` when the leader passes it on. */
+  bound: { id: number; b?: PlayerId };
+  /** Not so: somebody else had bound it first. To its runner's leader, `b` is whose word that answers. */
+  lost: { id: number; b?: PlayerId };
   /** A player's hand is to carry it, so give it to them: `b` whose, when the leader passes it on. */
   take: { id: number; b?: PlayerId };
 }
