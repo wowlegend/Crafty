@@ -1,0 +1,10 @@
+ok   title (16 s played in 28 s) {} {"steps":479,"films":1}
+ok   first fight (33 s played in 18 s) {"weapon":"Mason's Maul","dug":0} {"steps":1007,"swings":24,"casts":7,"dodges":4,"heavies":1,"roars":1,"jumps":2,"metres":171}
+  ... anything goes, 45 s: 4199 steps, {"at":[113,55.7,77.4],"health":"220/220","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[20.4,24.8,26],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 8897 steps, {"at":[23.7,55,-7.2],"health":"240/240","alive":true,"level":4,"coins":82,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 17.6 m","zombie 19.2 m"],"panel":[]}
+ok   anything goes (255 s played in 95 s) {"where":"bell","acts":372,"buttons":30,"panels":"Inventory","falls":1} {"steps":7738,"falls":1,"metres":1516}
+       76s presses anything at bell
+       294s fell: {"at":[120.6,55,47.7],"health":"0/240","alive":false,"level":4,"coins":82,"day":false,"night":1,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-9.3,24.1,18.4],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 0.6 m","zombie 0.8 m","zombie 3.3 m","zombie 3.3 m"],"panel":[]}
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 978): 4 of 4 legs, 5 min of play in 2.5 min
