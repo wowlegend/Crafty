@@ -79,6 +79,11 @@ export class BodyGlowNodeMaterial extends MeshBasicNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|body`; }
   override setupDiffuseColor(builder: NodeBuilder) { gone(BODY).discard(); super.setupDiffuseColor(builder); }
 }
+/** What a rank wears on such a body (RankWear.tsx): a crown, a banner on its pole. */
+export class BodyWearNodeMaterial extends MeshStandardNodeMaterial {
+  override customProgramCacheKey() { return `${super.customProgramCacheKey()}|body`; }
+  override setupDiffuseColor(builder: NodeBuilder) { gone(BODY).discard(); super.setupDiffuseColor(builder); }
+}
 export class GreatGlowNodeMaterial extends MeshBasicNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|seeThrough`; }
   override setupDiffuseColor(builder: NodeBuilder) { gone().discard(); super.setupDiffuseColor(builder); }

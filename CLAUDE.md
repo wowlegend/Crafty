@@ -1,22 +1,23 @@
 # Crafty: agent instructions
 
 Crafty is an action RPG in the browser, live at crafty-game.vercel.app. **First run `cd frontend && npm run orient`**: main, what is
-live, the open PRs, what is waiting to land and whether main is healthy.
+live, the open PRs, what is waiting to land and whether main is healthy. **New here?** Read [docs/HANDOVER.md](docs/HANDOVER.md) next: what
+each line of work is doing, on which branch, what comes next and what not to do again.
 
 ## Standing principle (Kevin)
 
 **Nothing is locked.** The game, its architecture, its design, these rules and any past decision, Kevin's included, may
 be changed or deleted as you judge best (2026-12-23: "you have full autonomy to enhance anything and everything including
 any of my past decisions . You can rewrite the entire game if you want"). Ask him nothing unless only he can answer.
-The aim is a SOTA game: visuals first, then gameplay, performance, sound. History and old plans are background, written
-by weaker models; use the best tools there are today.
+The aim is a SOTA game: visuals first, then gameplay, performance, sound. Use the best tools there are today.
 
 Judge work by what the player gets. Run it, look at it, play it. A test, a document or a rule that does not protect
 something a player would notice is a cost: delete it.
 
 ## Landing: a PR, then one command
 
-1. Branch, commit, push, open a PR. Its own checks (`ci.yml`) take about two minutes: lint, types, the build, the shipped
+1. Branch, commit, push, open a PR. A branch is named by where the work runs, then the job in a few plain words: `cloud/caves-grown`, `mac/…`.
+   One job to a branch, and it goes once it is merged. Its own checks (`ci.yml`) take about two minutes: lint, types, the build, the shipped
    bundle booting, and the logic tests. The car that lands it also has the robot play the build: the title, the first fight, a
    reload. Every play spec runs on main, minutes after.
 2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a
@@ -48,7 +49,7 @@ with no browser and no graphics card: a model, a mission's hall, the whole land 
 **Looks:** a visual PR with the label `look` (`gh api repos/wowlegend/Crafty/issues/<n>/labels -f 'labels[]=look'`) is
 shot on a real GPU in about ten minutes, again at every push; main is shot once an hour. `git fetch origin refs/look/<sha>`
 has the frames. It holds nothing. Read them, before or after landing, and fix what looks wrong. Label only what you will
-read: these machines are few, and the full suite needs them.
+read: these machines are few, and the full suite needs them. Your own workflow asks for a Mac in a lane (`scripts/dev/lanes.mjs`; the hook checks).
 
 ## Bright lines
 
@@ -106,11 +107,12 @@ session's own current model.
 
 ## Where things are written down
 
-- **Decisions:** `docs/superpowers/decisions.d/`, one short dated file per change that a later session would wonder about:
-  what was decided and why. Nothing is numbered or folded. `docs/superpowers/DECISIONS.md` is the record up to 2026-12-23.
+- **What is going on:** `docs/HANDOVER.md`, one page: each line of work, where its unfinished work is, what comes next, what was settled and what was
+  tried in vain. Change your line on it when a big piece of yours lands or stops half done.
+- **Why a thing is so,** where the code cannot say it: `docs/superpowers/decisions.d/`, a short dated file. How a thing works belongs at the top of its
+  source file, what must hold in a rule file. A document that stopped being true is deleted, not marked.
 - **Open work:** `memory/registry.jsonl`, one row per thing a player would notice. `npm run orient -- --registry` counts
   it by area; add an area or a word to list rows. Fixed means the row is deleted.
-- **Kevin's page:** the Command Record (`docs/superpowers/command-record.html`), refreshed when he asks or a day's work ends.
 - **These instructions** are reviewed twice a week by `.claude/skills/harness-review/SKILL.md`. Found one wrong? Fix it in
   your PR.
-- Plans, specs and audits under `docs/` are history: background for a decision, never a description of today.
+- No plans, specs, audits or status files in the repository: a plan is a PR's text, and the git history keeps what was.

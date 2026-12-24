@@ -16,7 +16,12 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
   `smooth-ground-*`, `cell-solid-smooth` and `hearth-ground` gates.
 - **A height or a hit on smooth ground is not a cell.** The surface runs up to half a cell either side of a block's top.
   Ask `smoothHitCell` or `groundCellUnder` (`smoothHit.ts`), never `floor(y)` (`smooth-ground-physics-gates`).
-- **The look** is `terrainNodeMaterial.ts` and what it lays over the ground, `groundLook.ts`.
+- **The look** is `terrainNodeMaterial.ts` and what it lays over the ground, `groundLook.ts`. It has no room for another picture: we ask the
+  card for no more than WebGPU's least, 16 pictures and 16 varyings a stage. So a new surface is a layer of the arrays in `groundLook.ts`, and what
+  is not needed at every point is read in the vertex stage.
+- **Raising, lowering or hollowing the land moves the ground under every saved world.** A save holds only the player's edits, as absolute cells,
+  and all else is made again, so what people built is buried or left in the air. What needs new ground asks the save's edits first, and the save
+  remembers the answer (`savedLand` in `settleLand.ts`); then play `tests/saves`.
 - **A stamp of a block the rock is made of must clear its cells in `terrainPass`,** as `stampStructures` does, or its walls
   count as ground and are rounded off (`smooth-ground-worker-gates`, the dungeon case).
 - **A tree stands whole or is down** (`treeCut.ts`). What grew is settled from the edits after every one (`fell`, `settleGrown` in the

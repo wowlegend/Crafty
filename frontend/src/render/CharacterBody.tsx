@@ -32,8 +32,8 @@ import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
 import { joinCrowd } from './crowdMembers.ts';
-import { WARDEN_MODEL_URL } from './characterModels.ts';
-import { heartOfUrl } from './heartUrl.ts';
+import { loadCharacterModel, WARDEN_MODEL_URL } from './characterModels.ts';
+import { golemOfUrl, heartOfUrl } from './heartUrl.ts';
 import { heartMoves, oreheartOf } from './oreheart.ts';
 import type { Rank } from '../utils/turns.ts';
 
@@ -136,7 +136,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const crustRef = useRef<THREE.SkinnedMesh>(null);
   const realRef = useRef<(Skinned | null)[]>([]), glowRef = useRef<THREE.MeshBasicMaterial>(null), lit = useRef(entity?.missionSleeps ? ASLEEP : 1);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
-  const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
+  const bound = ally && !entity.hybridId && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours, and a hybrid is made in the bind's
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
@@ -277,8 +277,9 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
 export async function loadCharacter(url: string, rank?: Rank) {
   const ore = heartOfUrl(url);
   if (ore) {
-    const [gltf, motion] = await Promise.all([loadModel(url), recordingOf(WARDEN_MODEL_URL)]);
-    return { gltf: foldFar(oreheartOf(gltf, ore)), motion: motion && heartMoves(motion), crawls: false, Body: CharacterBody };
+    const [golem, motion] = await Promise.all([loadCharacterModel(golemOfUrl(url)), recordingOf(WARDEN_MODEL_URL)]);
+    if (!golem) throw new Error('no golem to make it of');
+    return { gltf: oreheartOf(golem.gltf, ore), motion: motion && heartMoves(motion), crawls: false, Body: CharacterBody };
   }
   const [gltf, motion] = await Promise.all([loadModel(url, rank), recordingOf(url)]);
   return { gltf: foldFar(gltf), motion, crawls: canCrawl(gltf.scene), Body: CharacterBody };

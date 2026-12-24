@@ -32,6 +32,8 @@ export const BONES = Object.freeze(Object.fromEntries(JOINTS.map((n, i) => [n, i
 export const HIP_M = 0.915, SHIN_M = 0.51, THIGH_M = HIP_M - SHIN_M;
 const HIPS_OVER_HIP_M = 0.04;
 
+/** Whether the body of `hero` can be drawn. */
+export const heroHere = (hero: number) => !!characterModel(MODELS[HEROES[hero].id]);
 /** The hero `hero` (game/heroes.ts), or null while it loads. */
 export function useHero(hero: number): GLTF | null {
   const url = MODELS[HEROES[hero].id];
@@ -126,6 +128,9 @@ export function makeHero(gltf: GLTF, colour: string) {
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
     far: false, flash: 0, light: 1,
 
+    /** Shuts both hands on a rod, the left one as far as `left`, 0 to 1. */
+    clasp(left: number) { R.shut(FIST); if (left > 0.05) L.shut(EASY + (FIST - EASY) * left); },
+
     /** After the body is posed: hair and cloth follow through, `dt` seconds of its own time on. */
     loose(dt: number) {
       for (const s of springs) s.bone.quaternion.identity();
@@ -184,7 +189,7 @@ const _identity = new THREE.Matrix4();
 type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: Record<'uFlash' | 'uRimOwn' | 'uRimStrength', { value: number }> } };
 
 /** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty). */
-export function HeroBody({ hero, weapon }: { hero: Hero; weapon?: () => unknown }) {
+export function HeroBody({ hero, weapon, away }: { hero: Hero; weapon?: () => unknown; /** Something else is in the hands. */ away?: () => boolean }) {
   const { geometry } = hero;
   const body = useRef<THREE.SkinnedMesh>(null);
   useFrame(() => {
@@ -202,7 +207,7 @@ export function HeroBody({ hero, weapon }: { hero: Hero; weapon?: () => unknown 
         onUpdate={(m) => m.bind(hero.skeleton, _identity)}>
         <MobRealMaterial like={hero.like} vertexColors emissiveIntensity={hero.glow} />
       </skinnedMesh>
-      {weapon && <HeldOutside weapon={weapon} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
+      {weapon && <HeldOutside weapon={weapon} away={away} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
     </>
   );
 }

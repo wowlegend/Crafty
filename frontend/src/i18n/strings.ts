@@ -36,10 +36,14 @@ const EN = {
     // Lost graphics (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
     'ui.graphicsReturning': 'Your device reset the graphics. Bringing the picture back…',
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
-    // No graphics card to draw the world with (ui/NoCard.tsx).
+    // No graphics card to draw the world with (ui/NoCard.tsx): `now` where the browser has WebGPU and gives none.
     'noCard.title': 'Crafty needs a newer browser',
     'noCard.text': 'It is drawn with WebGPU, and this browser offers none here. The newest Chrome, Edge, Safari or Firefox has it, on phones, tablets and computers of the last few years.',
+    'noCard.nowTitle': 'The graphics did not start',
+    'noCard.nowText': 'This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser\'s settings.',
     'noCard.again': 'Try again',
+    'noCard.worlds': 'Your worlds are safe in this browser, and you can take them along to another one.',
+    'noCard.take': 'Take my worlds along',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
     // The dragon's own chunk (dragon/loader.ts): retried, then the fight is suspended with its HP kept.
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',
@@ -56,8 +60,10 @@ const EN = {
     'notice.siege.ferocious': 'Night {n}. A ferocious siege descends.',
     'notice.siege.relentless': 'Night {n}. The siege is relentless.',
     // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
-    // The opening's first line (ui/Curtain.tsx, night/opening.ts).
+    // The opening (night/opening.ts, night/recorded, ui/Curtain.tsx).
     'story.open.ring': 'A great ring of light held back the dark.',
+    'story.open.dragon': 'The Shadow Dragon broke it.',
+    'story.open.fire': 'Now the last fire has gone out.',
     'notice.tip.loop': 'You keep the last fire. The dark comes for it every night: be home, and hold it until dawn.',
     'notice.tip.goal': 'Mend the great ring, a piece at a time, and end the Shadow Dragon’s dark. The compass shows the way.',
     'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: it staggers, and your next hits land harder.',
@@ -146,7 +152,7 @@ const EN = {
     'diag.dpr': 'DPR',
     'diag.frameCap': 'Frame cap',
     'diag.gpu': 'GPU',
-    'diag.contextLosses': 'GL context losses',
+    'diag.contextLosses': 'Graphics lost',
     'panel.soundEffects': 'Sound Effects',
     'a11y.soundEffects': 'Sound effects volume',
     'ui.music': 'Music',
@@ -222,9 +228,12 @@ const EN = {
     'menu.openAnyway': 'Open it anyway',
     'menu.bring': 'Bring my worlds here',
     'menu.brought': 'Your worlds came along.',
+    'menu.moved': 'Crafty lives here now. Your worlds came along.',
     'menu.noRoom': 'Some of your worlds did not fit in this browser. They are still where they came from.',
     'menu.badLink': 'That link did not carry a whole world. Copy it again where the world is.',
     'menu.move': 'Take my worlds to {to}',
+    'menu.goHome': 'Your newest worlds are at {to}',
+    'menu.leftBehind': 'Some worlds had no room here. They are at {to}',
     'full.enter': 'Full screen', 'full.leave': 'Leave full screen',
     'notice.fullLeft': 'Full screen is off. The button for it is in the menu.',
     'save.otherTab': 'This world was saved in another tab, so this tab no longer saves it. Reload to play on from that save.',
