@@ -72,14 +72,25 @@ export const tower = missionLeg('tower', {
     await s.use(() => s.record().done, 'the hook to be taken');
     await go(0, -7); await go(5, -2.6);
     await turn('h1');
-    await go(0, 1);
-    await p.face(spot({ x: 0, n: 5.6, z: 9 }));
-    p.hands.hook(true); await p.step(3); p.hands.hook(false);
-    await p.seconds(2.5);
-    if (Math.abs(feet().n - plan.FRONT.n[1]) > 0.5) p.fail(`the hook did not carry the player to the front door: ${JSON.stringify(feet())}`);
-    await go(0, 14.6);
-    // Off by the way in, and round: straight home is back through the door.
-    for (const [x, z] of [[0, 40], [44, 30]]) await p.walk(s.at(x, 0, z), { within: 5, limit: 60, reach: 8, what: 'the way off the tower\'s terrace' });
+    // Up to the front door by the hook, off by the way in, and round: straight home is back through the door. Whoever is met out there can
+    // push the player in again, and down: then once more.
+    const up = () => Math.abs(feet().n - plan.FRONT.n[1]) < 0.5;
+    for (let i = 0; ; i++) {
+      await go(0, 1);
+      await p.face(spot({ x: 0, n: 5.6, z: 9 }));
+      p.hands.hook(true); await p.step(3); p.hands.hook(false);
+      await p.seconds(2.5);
+      if (!up()) p.fail(`the hook did not carry the player to the front door: ${JSON.stringify(feet())}`);
+      try {
+        await go(0, 14.6);
+        for (const [x, z] of [[0, 40], [44, 30]]) await p.walk(s.at(x, 0, z), { within: 5, limit: 60, reach: 8, what: 'the way off the tower\'s terrace' });
+        break;
+      } catch (e) {
+        const at = feet();
+        if (i || Math.hypot(at.x, at.z) > 12 || up()) throw e;
+        p.log('back inside and down from the front door: up by the hook again');
+      }
+    }
     return { falls: p.tally.falls };
   },
 });

@@ -67,6 +67,9 @@ describe('the buildings at home stand in everyone\'s way', () => {
     expect(met(eye, { x: 30, y: 53, z: 0.5 })).toBeCloseTo(18, 1);
     expect(met(eye, { x: -0.9, y: 53, z: 0 })).toBeNull();
     expect(met(eye, eye)).toBeNull();
+    // Whether a crate has come down in a house is asked the same way, from the spot to just over it (systems/LootSystem.tsx).
+    expect(met({ x: -2, y: 53, z: 0.5 }, { x: -2, y: 53.1, z: 0.5 })).toBe(0);
+    expect(met({ x: -4, y: 53, z: 0.5 }, { x: -4, y: 53.1, z: 0.5 })).toBeNull();
   });
 
   const TOP = 52;
