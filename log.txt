@@ -1,0 +1,11 @@
+ok   title (10 s played in 11 s) {} {"steps":305,"films":1}
+ok   first fight (56 s played in 21 s) {"weapon":"Mason's Maul","dug":1} {"steps":1703,"swings":39,"casts":10,"dodges":5,"roars":1,"jumps":7,"metres":126}
+       19s a blow dug the ground, at a zombie 3.7 m off, -1.0 m up, with 80 left
+STOP first errand (62 s played in 0 s) {} {"steps":59}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: the hero is 3.5 m from where they were left | {"at":[20.1,53.7,20.4],"health":"220/220","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (79 s played in 27 s) {"level":4,"coins":75,"at":"7","left":16} {"steps":574,"swings":4,"casts":1,"dodges":1,"roars":1,"metres":79}
+       70s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":250,"metres":47}
+ok   works (26 s played in 12 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":3,"broken":3} {"steps":801,"swings":5,"casts":1,"metres":61}
+ok   watchtower (12 s played in 6 s) {"metres":36,"steps":64,"health":245} {"steps":362,"jumps":1,"metres":88}
+  ... powers, 45 s: 5961 steps, {"at":[2.7,52.9,5],"health":"54/245","alive":true,"level":4,"coins":78,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 9.2 m"],"panel":[]}
