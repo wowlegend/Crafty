@@ -2,11 +2,11 @@
 // case the card is lost, so everything drawn took its size twice: about 400 MB of a phone's memory, and a phone ends a page
 // that holds too much. Here a picture goes the moment the card has it. When three asks for it again (another card, a second
 // texture of the same picture) the texture is blank until it has come back, from its file or from what the browser keeps
-// beside the page.
+// beside the page. So nobody reads a texture's own picture: who paints from one asks `lendPicture`.
 import type { Texture } from 'three';
 
-/** One picture's copy in the page: whether it is `here`, `drop` lets it go, `bring` puts it back. */
-export interface Copy { here(): boolean; drop(): void; bring(): Promise<unknown> }
+/** One picture's copy in the page: whether it is `here`, `drop` lets it go, `bring` puts it back, and `read` unpacks it for somebody else. */
+export interface Copy { here(): boolean; drop(): void; bring(): Promise<unknown>; read?(): Promise<unknown> }
 interface Held { copy: Copy; coming: Promise<void> | null }
 
 const held = new WeakMap<object, Held>();
@@ -45,6 +45,14 @@ export function installLetGo(backend: Backend) {
   };
 }
 
+/** Lends `use` the picture of `texture` to paint from: at once where the page has it, else unpacked anew and closed after. */
+export async function lendPicture(texture: Texture, use: (picture: HTMLImageElement | ImageBitmap) => void): Promise<void> {
+  const h = held.get(texture.source);
+  if (!h || h.copy.here()) { use(texture.image as HTMLImageElement); return; }
+  const picture = await h.copy.read!() as ImageBitmap;
+  try { use(picture); } finally { picture.close(); }
+}
+
 /** The copy of a texture whose image is one unpacked picture. `again` unpacks it once more. */
 export function pictureCopy({ source }: Pick<Texture, 'source'>, again: () => Promise<unknown>): Copy {
   let gone: unknown = null;
@@ -56,6 +64,7 @@ export function pictureCopy({ source }: Pick<Texture, 'source'>, again: () => Pr
       picture.close?.();
     },
     async bring() { source.data = await again(); },
+    read: again,
   };
 }
 
