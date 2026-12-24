@@ -1,7 +1,7 @@
 // Two whole copies of the game in one world (tests/_support/twoPlayers.js): what one player does, the other must see, and
 // nothing may be made, lost or done twice on the way.
 import { Vector3 } from 'three';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { twoPlayers } from '../_support/twoPlayers.js';
 import { dice } from '../_support/browserPage.js';
 import { ITEMS } from '../../src/data/items.js';
@@ -925,6 +925,29 @@ describe('one crowd of monsters', () => {
     expect(host.mob(id).health).toBe(host.mob(id).maxHealth);
   });
 
+  it('a hole that a friend opens draws in what the host\'s browser runs as the host\'s own does, in few words', async () => {
+    const { host, friend } = w;
+    /** How near a hole five metres off has drawn it in a second and a half, and how many words of it went out. */
+    const draws = async (who) => {
+      const id = host.spawn('zombie', 6, 0), e = host.mob(id), { gather } = await who.page.load('/src/powers/fields.ts');
+      e.staggerUntil = Infinity; // it does not walk by itself
+      await w.seconds(0.6);
+      expect(!!friend.mob(id).remote, 'SETUP: the host runs it').toBe(true);
+      const { x, y, z } = e.position, said = vi.spyOn(friend.game.session.currentPlay().link(0), 'send');
+      await w.seconds(1.5, () => gather({ x: x + 5, y, z }, 6.5, 1.1, 1 / 60));
+      await w.seconds(0.5);
+      const words = said.mock.calls.filter(([m]) => m.t === 'hit').length;
+      said.mockRestore();
+      host.game.ecs.ecs.remove(e);
+      return [Math.hypot(e.position.x - x - 5, e.position.z - z), words];
+    };
+    friend.go({ x: 2, z: 0 });
+    const [own] = await draws(host), [theirs, words] = await draws(friend);
+    expect(own, 'SETUP: it draws').toBeLessThan(1.3);
+    expect(theirs).toBeLessThan(1.3);
+    expect(words, 'for a second and a half of it').toBeLessThan(24);
+  });
+
   it('fire a friend pours on a crowd of sixteen wounds every one of them for all of it', async () => {
     const { host, friend } = w;
     friend.go({ x: 10, z: 0 });
@@ -1057,18 +1080,22 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     const { host, friend } = w;
     const [{ bossCombat, resetBossCombat }, { dragonFeed }] = [await host.page.load('/src/game/bossCombat.ts'), await friend.page.load('/src/net/dragonFeed.ts')];
     host.store.setState({ bossActive: true, bossHealth: 420 });
-    Object.assign(bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.game.clock.worldNow() + 900 });
+    Object.assign(bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.game.clock.worldNow() + 900, strain: 0.6, strainAt: host.game.clock.worldNow() });
     Object.assign(bossCombat.position, { x: 12.5, y: 33.25, z: -4 });
     await w.seconds(0.4);
     expect(friend.S()).toMatchObject({ bossActive: true, bossHealth: 420 });
     expect(dragonFeed.pose).toMatchObject({ x: 12.5, y: 33.25, z: -4 });
     expect(dragonFeed.pose.yaw).toBeCloseTo(1.2, 2);
     expect(dragonFeed.pose.stagger).toBeGreaterThan(300);
+    expect(dragonFeed.pose.strain, 'how near it is to falling').toBeCloseTo(0.6, 2);
     host.game.role.net.dragonMove('roar', [1, 2, 3], 900);
     await w.seconds(0.2);
     expect(dragonFeed.moves).toMatchObject([{ m: 'roar', a: [1, 2, 3], w: 900 }]);
     resetBossCombat(bossCombat);
     host.store.setState({ bossActive: false, bossHealth: 0 });
+    await w.seconds(0.2);
+    expect(dragonFeed.pose, 'the next dragon would come lying where this one fell').toBe(null);
+    dragonFeed.reset();
   });
 
   it('what the powers put on stage reaches the other, and a flood of it does not', async () => {

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ecs, mobsQuery } from '../../src/ecs/world.ts';
 import { decodeState, encodeState, P } from '../../src/net/codec.ts';
 import { makeLink, openWorld } from '../../src/open/leader.ts';
+import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.ts';
 import { NOTE } from '../../src/powers/notes.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 
@@ -199,4 +200,29 @@ it('a program that plays is told the signs of the game and no word of a player\'
   bob.say({ t: 'emote', k: 'wave' });
   expect([sign(), ann.of('emote').length]).toEqual(['wave', 1]);
   expect(useGameStore.getState().worldBlocks.size).toBeGreaterThan(0); // it was a real world all along
+});
+
+it('a program that plays goes on from what it did before: the nights it kept, and the old places it has not seen', () => {
+  const S = useGameStore.getState, half = HALF_CYCLE_UNITS, before = { nights: 4, felled: 2, fallen: 1, built: 9, places: 6, found: [] };
+  const first = w.body({ key: 'again', card: { name: [2, 3], colour: 1 }, deeds: before }).look().places[0], chunk = `${Math.floor(first.x / 16)}_${Math.floor(first.z / 16)}`;
+  w.remove('again');
+  run(200);
+  const body = w.body({ key: 'again', card: { name: [2, 3], colour: 1 }, at: { x: first.x + 5, y: 60, z: first.z }, deeds: before });
+  const news = [];
+  const pass = () => { run(700); news.push(...body.look().happened); };
+  S().setGameTime(half * 0.5); pass();
+  expect([body.deeds().found, body.look().places.some((p) => p.x === first.x && p.z === first.z)]).toEqual([[chunk], false]);
+  S().setGameTime(half * 1.5); pass();
+  useGameStore.setState({ hearthLit: true, hearthFlame: 0.4 });
+  S().setGameTime(half * 2.1); pass();
+  expect(body.deeds()).toMatchObject({ nights: 5, felled: 2, built: 9, places: 7 });
+  S().setGameTime(half * 3.5); pass();
+  useGameStore.setState({ hearthFlame: 0 });
+  S().setGameTime(half * 4.1); pass();
+  expect(body.deeds().nights, 'a night the fire went out in is not kept').toBe(5);
+  expect(news.filter((n) => /Hearth/.test(n))).toHaveLength(4);
+  const { you, ground } = body.look(), cell = { x: Math.floor(you.x) + 3, y: Math.floor(ground.here) + 4, z: Math.floor(you.z), block: 'stone' };
+  body.take({ do: 'build', cells: Array(5).fill(cell) });
+  body.take({ do: 'build', cells: [cell] });
+  expect(body.deeds().built, 'one block, however often it is asked for').toBe(10);
 });

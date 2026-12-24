@@ -5,6 +5,7 @@ import { settled } from '../game/road.ts';
 import { useT } from '../i18n/i18n.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
 import { setIntent, setStick, setActive, getInput } from '../input/inputState.ts';
+import { onFingerLost, onTurned } from '../input/letGo.ts';
 import { TAP_HOLD_MS, makePointerClaim } from '../input/touchHold.ts';
 import { cancelHeavy } from '../game/heavyAttack.ts';
 import { makeTouchRouter } from '../input/touchMath.ts';
@@ -96,21 +97,9 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     if (active && !panelOpen) return;
     dropHolds(actionClaim);
   }, [active, panelOpen, actionClaim]);
-  // The page losing focus or going away (review round 2): an app switch, the multitasking gesture or a navigation can
-  // take the finger with no pointerup, cancel or lost capture reaching the control. The heavy kept charging, and its
-  // claim refused every later press on the action button.
-  useEffect(() => {
-    const drop = () => dropHolds(actionClaim);
-    const onVisibility = () => { if (document.visibilityState === 'hidden') drop(); };
-    window.addEventListener('blur', drop);
-    window.addEventListener('pagehide', drop);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.removeEventListener('blur', drop);
-      window.removeEventListener('pagehide', drop);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [actionClaim]);
+  // An app switch, a system gesture or a turn of the phone can take the finger with no pointerup, cancel or lost capture reaching
+  // the control. The heavy kept charging, and its claim refused every later press on the action button.
+  useEffect(() => onFingerLost(() => dropHolds(actionClaim)), [actionClaim]);
   useEffect(() => () => dropHolds(actionClaim), [actionClaim]);
 
   useEffect(() => {
@@ -158,15 +147,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       nubRafRef.current = 0;
       placeKnob(null);
     };
-    // A device turned in the hand: a thumb still down is now somewhere else on the screen, and its lift may never come.
-    let wide = window.innerWidth > window.innerHeight;
-    const onTurn = () => {
-      if (window.innerWidth > window.innerHeight === wide) return;
-      wide = !wide;
-      router.keep([]);
-      rest();
-      dropHolds(actionClaim);
-    };
+    const stopTurn = onTurned(() => { router.keep([]); rest(); });
 
     const onStart = (e: TouchEvent) => {
       if (router.keep(e.touches)) rest();
@@ -213,18 +194,17 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     window.addEventListener('touchmove', onMove, { passive: false });
     window.addEventListener('touchend', onEnd, { passive: false });
     window.addEventListener('touchcancel', onEnd, { passive: false });
-    window.addEventListener('resize', onTurn);
     return () => {
       window.removeEventListener('touchstart', onStart);
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onEnd);
       window.removeEventListener('touchcancel', onEnd);
-      window.removeEventListener('resize', onTurn);
+      stopTurn();
       cancelAnimationFrame(nubRafRef.current);
       setStick(0, 0); // clear on unmount
       if (isTouchDevice()) setActive(false); // or the gate stays open with nothing to close it; the hands that took over play on (input/hands.ts)
     };
-  }, [actionClaim]);
+  }, []);
 
   const atWheel = useGameStore((s) => s.shipState === 'wheel'); // both hands are full: the gun is the big button's
   const binds = useGameStore((s) => s.binds > 0 && settled(s));

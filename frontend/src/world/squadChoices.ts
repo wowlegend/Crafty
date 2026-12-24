@@ -19,11 +19,12 @@ const members = (): Ally[] => bound(alliesQuery.entities).filter((a) => rosterOf
 
 /** The one in place `at` of the roster goes back to the wild. False when nobody of that `type` stands there any more. */
 export function letGo(store: Store, at: number, type: string): boolean {
-  const one = members()[at];
-  if (one?.type !== type) return false;
+  const s = store.getState(), wins = s.squad?.[at]?.wins || 0;
+  // Not by its place among the bodies: when one leaves, the last body takes its place there.
+  const one = members().find((a) => a.type === type && (a.creatureWins || 0) === wins) ?? members().find((a) => a.type === type);
+  if (!one) return false;
   ecs.remove(one);
   fireBindCeremony(one.position);
-  const s = store.getState();
   s.playSpatialSound?.('bind', [one.position.x, one.position.y, one.position.z], 0.6, 25);
   s.addNotification?.('notice.squad.gone', 'info', { vars: { name: named(type) }, each: true });
   return true;

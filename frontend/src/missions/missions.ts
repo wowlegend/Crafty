@@ -37,7 +37,7 @@ import { WORDS as caveWords } from './caves/words.ts';
 import { makeSecrets } from './secrets/secrets.ts';
 import { registerSworn } from './secrets/knight.ts';
 import { WORDS as secretWords } from './secrets/words.ts';
-import { VOICES as secretVoices } from './secrets/voices.ts';
+import { STAR_VOICES, VOICES as secretVoices } from './secrets/voices.ts';
 import { sealShapes } from './mend/Seal.tsx';
 import { skullShapes } from './maps/skull.ts';
 import { ringShapes } from './mend/RingView.tsx';
@@ -143,7 +143,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     offer: () => { if (!awake()) return petOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
     stones: again.stones,
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
-    air: secrets.air,
+    air: secrets.air, lift: secrets.lift, soft: secrets.soft,
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
     tale: secrets.tales.leads,
     mend, ring, secrets, caves,
@@ -152,9 +152,10 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     catches: () => all.some((run) => run.catches?.()) || (secrets.stands.catches() && (risen(me()), true)),
     riseAt(fell) {
       for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; }
-      for (const run of all) { const a = run.riseLate?.(fell); if (a) return a; }
       return null;
     },
+    riseLate(fell) { for (const run of all) { const a = run.riseLate?.(fell); if (a) return a; } return null; },
+    rose(fell) { for (const run of all) if (run.riseAt?.(fell)) { run.rose?.(fell); return; } },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
      *  Nothing else calls while they are in the middle of one. */
     mark() {
@@ -238,6 +239,7 @@ const voicesByPlace = () => makeVoicesNear([
     const run = missionRuns()[id], c = run?.middle();
     return c ? Math.min(...players().map((p) => Math.hypot(p.x - c.x, p.z - c.z))) - (run?.wake ?? WAKE_M) : Infinity;
   } })),
+  { voices: STAR_VOICES, off: () => (GameMethods.mission?.secrets.stars.near().length ? 0 : Infinity) },
   { voices: secretVoices, off: () => { const p = me(); return Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M; } },
 ]);
 
@@ -252,6 +254,7 @@ export function installMissions() {
   mergeStrings(secretWords);
   mergeStrings(caveWords);
   registerVoices(secretVoices);
+  registerVoices(STAR_VOICES);
   for (const m of MISSIONS) {
     if (m.words) mergeStrings(m.words);
     if (m.voices) registerVoices(m.voices);

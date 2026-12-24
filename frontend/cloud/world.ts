@@ -1,7 +1,7 @@
 // world.ts: one world open to whoever comes, in one place of Cloudflare's, awake while somebody is in it. The game itself is
 // src/open/leader.ts; this holds the sockets, the clock it is ticked by, and what outlives a sleep.
 import { DurableObject } from 'cloudflare:workers';
-import newGame, { type KeptChest, type Pipe, type Placed, type State, type World as Game } from 'crafty-game';
+import newGame, { type Deeds, type KeptChest, type Pipe, type Placed, type State, type World as Game } from 'crafty-game';
 import { A_HOUSE, AWAKE_MS, cost, HOUSE_USD, PRICE, SEATS, STILL_MS, WORTH_A_ROW, type Use } from './budget.ts';
 import { ENDS } from '../api/_coop/relayEnds.js';
 import type { Env } from './env.ts';
@@ -61,8 +61,8 @@ export class World extends DurableObject<Env> {
   #world: Game | null = null;
   #clock: ReturnType<typeof setInterval> | null = null;
   #callers = new Map<WebSocket, Caller>();
-  /** The agents in it: when each last asked for something, and the name of its key, by which it pays. */
-  #agents = new Map<string, { at: number; payer: string }>();
+  /** The agents in it: when each last asked for something, the name of its key, by which it pays, and what it does here. */
+  #agents = new Map<string, { at: number; payer: string; body: ReturnType<Game['body']> }>();
   #savedAt = 0;
   #placedAt = 0;
   #name = '';
@@ -307,12 +307,12 @@ export class World extends DurableObject<Env> {
 
   /** An agent's hero does `order` here, coming in for it when it is not in yet, and the agent is told what is round it once that is done,
    * or after `ms`. `full`: there is no room for it here. */
-  async agent(name: string, who: { key: string; card: unknown; slip: string }, order: { do?: string; forget?: boolean } | null, ms: number): Promise<object> {
+  async agent(name: string, who: { key: string; card: unknown; slip: string; deeds?: Deeds }, order: { do?: string; forget?: boolean } | null, ms: number): Promise<object> {
     if (this.#ending) return { error: 'this world is closing: try again in a moment' };
     this.#rise(name);
     try { return await this.#agent(name, who, order, ms); } finally { this.#rest(); }
   }
-  async #agent(name: string, { key: theirs, card, slip }: { key: string; card: unknown; slip: string }, order: { do?: string; forget?: boolean } | null, ms: number): Promise<object> {
+  async #agent(name: string, { key: theirs, card, slip, deeds }: { key: string; card: unknown; slip: string; deeds?: Deeds }, order: { do?: string; forget?: boolean } | null, ms: number): Promise<object> {
     this.#use.words += A_CALL;
     this.#does(slip, A_CALL * PRICE.words);
     const was = this.#sql<Row>('SELECT id, x, y, z, out, played FROM people WHERE key = ?', `agent-${theirs}`)[0];
@@ -334,9 +334,9 @@ export class World extends DurableObject<Env> {
     if (!world.room(key, true)) return { full: true };
     if (!was) this.#sql('INSERT OR IGNORE INTO people (key, seen) VALUES (?, ?)', `agent-${theirs}`, Date.now()); // an assistant may call two tools at once
     const mine = key ?? String(this.#sql<{ id: number }>('SELECT id FROM people WHERE key = ?', `agent-${theirs}`)[0].id);
-    const body = world.body({ key: mine, card, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, played: was?.played ?? 0, home: '' });
+    const body = world.body({ key: mine, card, deeds, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, played: was?.played ?? 0, home: '' });
     const came = !this.#agents.has(mine);
-    this.#agents.set(mine, { at: Date.now(), payer: slip });
+    this.#agents.set(mine, { at: Date.now(), payer: slip, body });
     this.#ran.add(slip);
     if (came || Date.now() - this.#toldAt > UNTOLD_MS) this.#tell();
     if (came) await this.#alarmAt(Date.now() + UP_MS);
@@ -344,8 +344,8 @@ export class World extends DurableObject<Env> {
     const here = () => this.#agents.has(mine) && this.#world === world;
     while (order && !body.idle() && Date.now() < until && here()) await new Promise((done) => { setTimeout(done, 100); });
     if (!here()) return { error: 'you left the world' };
-    this.#agents.set(mine, { at: Date.now(), payer: slip });
-    return { ...(result && { result }), ...body.look() };
+    this.#agents.set(mine, { at: Date.now(), payer: slip, body });
+    return { ...(result && { result }), ...body.look(), deeds: body.deeds() };
   }
   /** No later than `at`. */
   async #alarmBy(at: number) { const is = await this.ctx.storage.getAlarm(); if (is === null || is > at) await this.#alarmAt(at); }
@@ -369,9 +369,19 @@ export class World extends DurableObject<Env> {
     return Math.max((this.ctx.storage.kv.get<number>('forgot') ?? 0) + DAY_MS, Math.min((gone ?? Infinity) + FORGOTTEN_MS, unknown + UNKNOWN_MS)) + 1000;
   }
   /** All of them at once; the world hears nothing of it, for it ends. */
-  #agentsOut() { this.#place([...this.#agents.keys()]); this.#agents.clear(); }
+  #agentsOut() { this.#place([...this.#agents.keys()]); for (const a of this.#agents.values()) this.#deedsOf(a); this.#agents.clear(); }
+  /** What it did since it was last told goes with it. */
+  #deedsOf({ payer, body }: { payer: string; body: ReturnType<Game['body']> }) {
+    this.#use.asks += 1;
+    this.#use.rows += 1;
+    this.#does(payer, PRICE.asks + PRICE.rows);
+    this.ctx.waitUntil(this.env.SLIPS.get(this.env.SLIPS.idFromName(payer)).mend({ deeds: body.deeds() }).catch(() => {}));
+  }
   #agentGone(key: string) {
-    if (!this.#agents.delete(key)) return;
+    const was = this.#agents.get(key);
+    if (!was) return;
+    this.#deedsOf(was);
+    this.#agents.delete(key);
     this.#place([key]);
     this.#world?.remove(key);
     if (!this.#here()) this.#rest();

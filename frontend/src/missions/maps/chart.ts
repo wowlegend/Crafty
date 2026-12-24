@@ -259,11 +259,9 @@ function scrawl(c: Ctx, s: Survey, story: MapsStory) {
   if (!joined(story)) { const p = toLocal(s.site, s.site.islands[3].x, s.site.islands[3].z); c.fillText('? ? ?', px(p.x), px(p.z) + 20); }
 }
 
-/**
- * The map as it is now, over a whole `sheet` (drawSheet): the pieces won, each moved `apart` units out from the others as they
- * come together, over the captain's scrawl; then what is on it today.
- */
-export function drawChart(c: Ctx, sheet: CanvasImageSource, s: Survey, { story, ship, me, labels, mates = [] }: Shown, apart = 0, t = 0) {
+/** The paper, from a whole `sheet` (drawSheet): the pieces won, each moved `apart` units out from the others as they come together, over
+ *  the captain's scrawl. Together they lie still, and one painting of them lasts. */
+export function drawPaper(c: Ctx, sheet: CanvasImageSource, s: Survey, story: MapsStory, apart = 0) {
   c.clearRect(0, 0, SHEET, SHEET);
   const won = [story.m1, story.m2, story.m3], whole = joined(story);
   c.save();
@@ -284,8 +282,11 @@ export function drawChart(c: Ctx, sheet: CanvasImageSource, s: Survey, { story, 
     c.restore();
   });
   c.restore();
-  if (apart > 1) return;
+}
 
+/** What is on it today, `t` seconds after it was opened. */
+export function drawMarks(c: Ctx, s: Survey, { story, ship, me, labels, mates = [] }: Shown, t = 0) {
+  const whole = joined(story);
   const spot = (p: Flat): P => { const l = toLocal(s.site, p.x, p.z); return [px(l.x), px(l.z)]; };
   c.lineCap = 'round';
   // What is behind the player is crossed off.

@@ -82,8 +82,9 @@
 .potion { pointer-events: auto; cursor: pointer; border: 0; padding: 0; color: #fff; --brew: var(--ui-danger); background: radial-gradient(circle at 50% 118%, rgb(var(--brew) / 0.85), transparent 72%), rgb(var(--ui-ink) / 0.62); box-shadow: inset 0 0 0 2px rgb(var(--brew)), 0 0 14px rgb(var(--brew) / 0.5); -webkit-tap-highlight-color: transparent; }
 .potion-mana { --brew: var(--ui-spell-ice); }
 .potion i { position: absolute; left: -4px; top: -4px; min-width: 16px; font: 700 12px/16px theme('fontFamily.body'); border-radius: 8px; background: rgb(var(--ui-text)); color: rgb(var(--ui-ink)); text-align: center; }
-/* a finger's, in a hurry: bigger than what only shows, and it takes a press beside it */
-.hud:not([data-hud='keys']) .potion { width: 36px; height: 36px; } .hud:not([data-hud='keys']) .potion::before { content: ''; position: absolute; inset: -5px; }
+/* it lies on the end of the health bar, and takes a press beside it */
+.vitals-bars { position: relative; } .vitals-bars > .potion { position: absolute; left: 182px; bottom: -2px; } .potion::before { content: ''; position: absolute; inset: -6px; }
+.hud:not([data-hud='keys']) .potion { bottom: auto; top: -3px; left: 156px; } .hud[data-hud='short'] .potion { top: 0; left: 94px; } .hud[data-hud='phone'] .potion { top: 0; left: 70px; }
 .power-key { position: absolute; right: -5px; bottom: -5px; font: 700 14px/1 theme('fontFamily.body'); color: rgb(var(--ui-text)); }
 .pad.power-key { right: -8px; bottom: -8px; transform: scale(0.7); } [data-pad-held] .hud[data-hud='keys'] .powers { max-width: 260px; } /* the belt is beside them */
 .power-sweep { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: conic-gradient(rgb(var(--ui-ink) / 0.78) calc(var(--sweep, 0) * 1turn), transparent 0); }

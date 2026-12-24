@@ -175,6 +175,26 @@ function climb(tr: Travel, now: Now, press: boolean) {
   return CLIMBING;
 }
 
+const borneBy = { x: 0, y: 0, z: 0 }, BORNE: Trip = { on: true, vel: borneBy, opened: false, closed: null, hook: null, borne: true };
+let borneNow = false, borneFor = false; // this frame, and the one before
+/** How fast they go about in a wind that carries them, and leave the ground in it, m/s. */
+const DRIFT_MPS = 5, LIFTS_OFF = 3;
+/** The frame of a player with no kite open whom the air itself carries, or lets down softly (missions/secrets/loft.ts), or null. */
+function borne(tr: Travel, now: Now) {
+  if (tr.mode || tr.next) return null;
+  const up = GameMethods.mission?.lift?.(now.pos) ?? 0, soft = up || now.grounded || now.vy > -1 ? Infinity : GameMethods.mission?.soft?.(now.pos) ?? Infinity;
+  if (!up && now.vy > -soft * 0.96) return null;
+  now.camera.rotation.order = 'YXZ';
+  const yaw = now.camera.rotation.y, wish = moveVector(-Math.sin(yaw), -Math.cos(yaw), now.input, 1), pace = wish.moving && now.live ? DRIFT_MPS : 0, ease = Math.min(1, now.dt * 3);
+  borneBy.x = now.vx + (wish.x * pace - now.vx) * ease;
+  borneBy.z = now.vz + (wish.z * pace - now.vz) * ease;
+  // Gravity has had its share of the speed they come in with: the air's own is kept from one frame to the next. Off the floor at once, or the floor holds them.
+  const vy = Math.max(borneFor ? borneBy.y : now.vy, now.grounded && up > LIFTS_OFF ? LIFTS_OFF : -Infinity);
+  borneBy.y = up ? vy + (up - vy) * Math.min(1, now.dt * 2.6) : -soft;
+  borneNow = true;
+  return BORNE;
+}
+
 let now_: Now | null = null; // the frame being answered, for the closures below: stepTravel is all that calls them
 const frame: TravelFrame = {
   dt: 0, grounded: false, live: false, down: false, jumped: false, allowed: false, hookAllowed: false, hookDown: false,
@@ -224,6 +244,7 @@ export function handsFull(tr: Travel, input: Readonly<Input>) {
 
 /** This frame's travel, or null when nothing of it is on and nothing carries over. */
 export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
+  borneFor = borneNow; borneNow = false;
   const kite = hasPower('glider'), hook = hasPower('hook');
   const { pos, camera, input } = now;
   const press = noteKite(tr, input.kite, takePress('kite'));
@@ -239,6 +260,10 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
     if (rungs) { hookCue.on = false; tr.pressed = false; return rungs; }
   }
   if (kite && own && now.live && !tr.mode && !now.grounded && opensItself(pos, now.vy, s.travelGear.flown)) tr.pressed = true;
+  if (own && !(kite && tr.pressed) && !(hook && thrown)) {
+    const air = borne(tr, now);
+    if (air) { hookCue.on = false; tr.pressed = tr.hookPressed = false; return air; }
+  }
   cueHook(tr, now, hook && own);
   if (!tr.mode && !tr.guard && !tr.next && !(kite && tr.pressed) && !(hook && thrown) && !anyHolds() && !tossDue()) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;

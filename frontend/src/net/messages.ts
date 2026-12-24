@@ -89,8 +89,8 @@ export interface Messages {
    *  `a` when it was made to turn on someone. */
   hit: { id: number; d: number; y: DamageKind; o?: boolean; q?: boolean; a?: boolean; k: [x: number, z: number] | null; g?: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
   /** What its body holds: ms left of each element (net/holdSync.ts HELD), its size, the share of its health its ice takes when it
-   *  breaks, and which way it was thrown, if it was. */
-  holds: { id: number; h: number[]; z: number; i: number; f: [x: number, z: number, size: number] | null };
+   *  breaks, which way it was thrown, if it was, and `u` when what lifted it was a blade and not the void. */
+  holds: { id: number; h: number[]; z: number; i: number; f: [x: number, z: number, size: number] | null; u?: boolean };
   /** It died: `b` killed it, -1 for nobody. */
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */

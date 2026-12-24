@@ -6,21 +6,21 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
 const KEEL = SEA_LEVEL - 2, HEADS = SEA_LEVEL + 6;
 /** How far down a dug bed is looked at: a bit for each cell. */
 const BED = SEA_LEVEL - 16;
-/** A record that keeps changing is read again no oftener than this, ms. */
+/** A record that keeps changing is read again no oftener than this, ms, and only with somebody `near` her: a much-built world takes a frame or two. */
 const REST_MS = 500;
 
 /** What the land is by itself at a place: its height, its top cell, and whether water stands there. */
 interface Land { groundY: number; surfaceY: number; isWater: boolean }
 const at = (x: number, z: number) => x * 1048576 + z;
 
-export function buildsInWater(blocks: () => ReadonlyMap<string, number>, now: () => number) {
+export function buildsInWater(blocks: () => ReadonlyMap<string, number>, now: () => number, near: () => boolean = () => true) {
   let read: ReadonlyMap<string, number> | null = null, readAt = -Infinity;
   const tops = new Map<number, number>(), dug = new Map<number, number>();
 
   /** The record once through, kept by the column. A post is as wide as the hull's feelers are apart, so none slips between two. */
   const look = () => {
     const record = blocks();
-    if (record === read || now() - readAt < REST_MS) return;
+    if (record === read || now() - readAt < REST_MS || !near()) return;
     read = record; readAt = now();
     tops.clear(); dug.clear();
     for (const [key, block] of record) {

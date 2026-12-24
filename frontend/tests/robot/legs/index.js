@@ -12,6 +12,8 @@ import { giant } from '../missions/giant.js';
 import { anything } from './anything.js';
 import { cave } from './cave.js';
 import { haul } from './haul.js';
+import { loft } from './loft.js';
+import { star } from './star.js';
 import { works } from './works.js';
 
 export const LEGS = [
@@ -37,4 +39,4 @@ export const LEGS = [
   giant,
 ];
 /** Legs of their own, played when they are asked for by name. */
-export const ASKED = [haul, anything];
+export const ASKED = [haul, anything, loft, star];

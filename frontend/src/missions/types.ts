@@ -112,8 +112,10 @@ export interface MissionRun {
   /** The line for what `use` would do from here, or null: a thumb screen's only button for it (ui/hud/ActPrompt.jsx). */
   offer?(): Line | null;
   riseAt?(fell: Point): Rise | null;
-  /** The same, asked once no mission has said that the fall was on its own ground. */
+  /** The same, asked once no mission has said that the fall was on its own ground, and no light but the Hearth's is near. */
   riseLate?(fell: Point): Rise | null;
+  /** They rise there now. `riseAt` only answers: a save asks it too, of one who still lies there. */
+  rose?(fell: Point): void;
   /** The blow that would fell the player: true when the mission takes the fall instead, and answers for their health. */
   catches?(): boolean;
   mark?(): CompassMark | null;
@@ -164,7 +166,7 @@ export type BuildHit = ReturnType<typeof castBuildRay>;
 export type PlacedBlocks = ReadonlyMap<string, number>;
 
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
-export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt' | 'catches'>> {
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt' | 'riseLate' | 'rose' | 'catches'>> {
   ward(x: number, y: number, z: number): Ward | null;
   /** Whether its stone or sand stands at this point. */
   fills(x: number, y: number, z: number): boolean;
@@ -189,7 +191,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   /** This player cast a spell of `el` from `at` along `dir`. */
   cast: Secrets['cast'];
   /** How fast the air rises at a point, m/s, where something of the missions breathes. */
-  air: Secrets['air'];
+  air: Secrets['air']; lift: Secrets['lift']; soft: Secrets['soft'];
   /** The villager of `role` was talked to: true when a story of theirs was the whole of it (missions/secrets/tales.ts). */
   tell: Secrets['tales']['talk'];
   /** Where the village story under way leads. */

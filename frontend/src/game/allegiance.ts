@@ -32,7 +32,7 @@ const LEFT = 0.1;
 const isCatch = (e: Mob) => canBind(e) && (!!e.passive || isCreatureType(e.type));
 
 /** Whether the squad leaves `e` alone: the thread is on it (`held`), or it is a catch that is weak enough and has been for less than SPARED_MS. */
-export const isSpared = (e: Mob, now: number, held: EntityId | null) => e.id === held || (isCatch(e) && snareTakes(e) && now - (e.ripeAt ?? now) < SPARED_MS);
+export const isSpared = (e: Mob, now: number, held: EntityId | null) => e.id === held || (isCatch(e) && snareTakes(e) && now - (e.ripeAt ??= now) < SPARED_MS);
 
 /**
  * What a blow of `damage` takes of `e` where the player can bind. No sword is so good that one blow takes a catch from healthy to dead, and neither

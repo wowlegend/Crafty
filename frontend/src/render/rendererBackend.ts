@@ -34,5 +34,11 @@ export async function findCard(gpu: Gpu, waitMs = ADAPTER_WAIT_MS) {
   return await whenGraphicsAreBack(async () => { const said = await answerOf(gpu, waitMs); return said !== 'none' && said; }) === 'card';
 }
 
+/** Whether there is a card now, for a page that was told of none. */
+export async function cardAgain(gpu: Gpu, waitMs = ADAPTER_WAIT_MS) {
+  delete window.__card;
+  return await answerOf(gpu, waitMs) === 'card';
+}
+
 /** Whether a real card draws, asked as the page opens. */
 export const cardFound = typeof window === 'undefined' || typeof navigator === 'undefined' ? Promise.resolve(false) : findCard(navigator.gpu);

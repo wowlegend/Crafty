@@ -35,6 +35,8 @@ export interface Player extends Point {
   ways?: Ways;
   /** This player does not want to see them. */
   hidden?: boolean;
+  /** False for a friend whose page has not said yet where they are: it is still loading the world. */
+  seen?: boolean;
 }
 /** A friend as a map shows them. */
 export type Mate = Player & Card;
@@ -71,7 +73,7 @@ export function players(): readonly Player[] {
 }
 
 /** The friends a map shows, wherever they are. */
-export const mates = () => (company.friends ? players().filter((p): p is Mate => !p.self && !p.hidden && p.name !== undefined && p.colour !== undefined) : NOBODY);
+export const mates = () => (company.friends ? players().filter((p): p is Mate => !p.self && !p.hidden && p.seen !== false && p.name !== undefined && p.colour !== undefined) : NOBODY);
 const NOBODY: Mate[] = [];
 
 /** The living player nearest (x, z) on the ground plane, and how far; null when none lives. */
@@ -86,6 +88,8 @@ export function nearestPlayer(x: number, z: number): { player: Player | null; di
   return { player, dist };
 }
 
+/** Nobody counts as more than this over the least of them, for a level is only what a friend's page says. */
+const APART_LEVELS = 20;
 /**
  * What the levels of `here`, whoever is in a fight, ask of it: it takes as much as suits their mean, and strikes as hard as suits the least
  * of them, so a friend on their first day is not killed by what suits their host. With nobody there it is made for everyone.
@@ -93,7 +97,8 @@ export function nearestPlayer(x: number, z: number): { player: Player | null; di
 export function levelsOf(here: readonly Pick<Player, 'level'>[]): { mean: number; least: number } {
   const levels = (here.length ? here : players()).map((p) => Math.max(1, p.level || 1));
   if (!levels.length) return { mean: 1, least: 1 };
-  return { mean: Math.round(levels.reduce((n, l) => n + l, 0) / levels.length), least: Math.min(...levels) };
+  const least = Math.min(...levels), most = least + APART_LEVELS;
+  return { mean: Math.round(levels.reduce((n, l) => n + Math.min(l, most), 0) / levels.length), least };
 }
 
 /** Whether a friend is in this world, or on their way into it. */

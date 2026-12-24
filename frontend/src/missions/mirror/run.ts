@@ -15,6 +15,7 @@ import {
 import { aimFrom, traceBeam, type Beam, type Hall, type Holder, type Solid } from './beam.ts';
 import { AIR, UNTOUCHED, cellAt, planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
+import { STORY, stepDone } from '../../game/story.ts';
 import { hasPower } from '../powers.ts';
 import { UNVEIL_MS } from '../shot.ts';
 import { strength } from '../rematch.ts';
@@ -87,7 +88,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
   /** The treasure is lifted once its light has been seen, and the great mirror throws the sun over the land to the next one. */
   function blaze() {
     fx.blaze = now() + BLAZE.afterMs;
-    const next = Object.entries(sites()).find(([of, at]) => at && of !== id && !getState().missions?.[of]?.done)?.[1];
+    const ahead = STORY.find((of) => of !== id && sites()[of] && !stepDone(getState(), of)), next = ahead && sites()[ahead];
     const p = next ? local(next.x, 0, next.z) : { x: 60, z: 90 };
     // Out of the glass's near face, no further aside than its frame lets it.
     const out = p.z < 7.5 ? -1 : 1, aside = Math.max(-0.75, Math.min(0.75, (p.x - 0.5) / Math.max(1, Math.abs(p.z - 7.5))));
@@ -201,13 +202,15 @@ export function makeMirror(deps: MissionDeps<Game>) {
     const lit = (['b', 'c', 'd'] as const).filter((k) => ends.some((e) => Math.hypot(e.x - MIRRORS[k].at.x, e.z - MIRRORS[k].at.z) < 0.5));
     return MIRRORS[lit.at(-1) ?? 'a'].at;
   };
+  /** The first room's mirror has been turned away since its door opened: no light comes into the long room, or to anybody in it. */
+  const dark = () => beams.length > 0 && !beams[0].segments.some(({ from, to }) => Math.min(from.z, to.z) < 1);
   /** Where the step `goal` is done, for a player who has not found it (missions/guide.ts). */
   const whereOf = (goal: Line) => {
     switch (goal) {
       case 'mission.mirror.go.one': return MIRRORS.a.at;
       case 'mission.mirror.go.three': return nextMirror();
       case 'mission.mirror.go.chest': return POWER_CHEST;
-      case 'mission.mirror.go.high': return { x: 0.5, z: -1 };
+      case 'mission.mirror.go.high': return dark() ? MIRRORS.a.at : { x: 0.5, z: -1 };
       case 'mission.mirror.go.keeper': return { x: SPOTS[spotOf(keeper())], z: SHAFT.at.z };
       case 'mission.mirror.go.treasure': return TREASURE;
       default: return null;

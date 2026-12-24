@@ -90,6 +90,15 @@ describe('each kind of weapon reaches its own way', () => {
     expect(1000 - e.health).toBe(2 * Math.round(20 * weaponMoves('Wood Axe').heavy.mult));
     expect(beyond.health).toBe(100);
   });
+
+  it('a thrown axe is heard in the hand it comes back to, wherever that has gone meanwhile', () => {
+    const heard = [], was = useGameStore.getState().playSpatialSound;
+    useGameStore.setState({ playSpatialSound: (name, at) => heard.push([name, ...at]) });
+    landStrike(swing('Wood Axe', { heavy: true }), env());
+    for (let i = 0; i < 300 && flights.length; i++) stepArms(1 / 60, { x: 0, y: 1, z: 15 });
+    useGameStore.setState({ playSpatialSound: was });
+    expect(heard.filter(([name]) => name === 'pickup')).toEqual([['pickup', 0, 1, 15]]);
+  });
 });
 
 describe('a wall stops every weapon', () => {

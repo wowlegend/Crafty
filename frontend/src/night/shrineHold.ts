@@ -12,6 +12,7 @@
 
 import type { GameState, ShrineHold, ShrineKey } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
+import { inDragonFight } from '../game/bossCombat.ts';
 import { SHRINE_START_M } from '../game/frontier.ts';
 
 export const HOLD = Object.freeze({
@@ -71,14 +72,14 @@ export function waveSpawnPoints(key: ShrineKey, waveIndex: number, n: number, x:
 
 /**
  * Whether a hold can start at `site` ({ key, x, z }) for a player at (px, pz) in `state` (the store's). The reasons:
- * 'dead', 'busy' (a hold is live), 'lit' (already lit), 'dragon' (the dragon is awake:
+ * 'dead', 'busy' (a hold is live), 'lit' (already lit), 'dragon' (it fights there:
  * its fight is not to be split), 'far'.
  */
 export function canStartHold(state: Pick<GameState, 'isAlive' | 'shrineHold' | 'litShrines' | 'bossActive'>, site: ShrineSite, px: number, pz: number): { ok: true } | { ok: false; reason: Refusal } {
   if (state.isAlive === false) return { ok: false, reason: 'dead' };
   if (state.shrineHold) return { ok: false, reason: 'busy' };
   if ((state.litShrines || []).includes(site.key)) return { ok: false, reason: 'lit' };
-  if (state.bossActive) return { ok: false, reason: 'dragon' };
+  if (state.bossActive && inDragonFight(site.x, site.z)) return { ok: false, reason: 'dragon' };
   if (Math.hypot(px - site.x, pz - site.z) > HOLD.startRadius) return { ok: false, reason: 'far' };
   return { ok: true };
 }

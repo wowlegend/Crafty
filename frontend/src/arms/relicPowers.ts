@@ -20,8 +20,10 @@ import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
 import { t, type Line } from '../i18n/i18n.ts';
 import { itemName } from '../ui/menu/names.js';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+import { players } from '../net/players.ts';
 import { inSession } from '../net/role.ts';
-import { reached, dragonOnLine, lightning, show, strikeLater } from './armsWorld.ts';
+import { circling, reached, dragonOnLine, lightning, show, strikeLater, type Circling } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 
 /** Of the player's health, percent. */
@@ -31,6 +33,9 @@ const BURST_M = 4.5;
 const WINTER_M = 8;
 const BLADES_M = 2.4;
 const BLADES_RAD_S = 3.1;
+const TURN_MS = Math.PI * 2 / BLADES_RAD_S * 1000;
+/** How near a blade cuts, and no body oftener than this. */
+const CUTS_M = 0.75, CUTS_MS = 320;
 /** What a relic nobody needs any more is worth. */
 export const SPARE_COINS = 60;
 /** The chance that a kill brings a relic, by who fell, and the kill by which one always has. */
@@ -38,11 +43,14 @@ const CHANCE: Record<string, number> = Object.freeze({ captain: 1, bloodlord: 0.
 const FIRST_BY = 16;
 const NEXT_BY = 35;
 
-/** The blades of light about the player: `{ x, y, z, a }`, for ArmsVfx to draw. */
-export const blades: { x: number; y: number; z: number; a: number }[] = [];
+type Blade = Point & { a: number };
+/** The blades of light about the player, and those about friends, for ArmsVfx to draw. */
+export const blades: Blade[] = [], theirBlades: Blade[] = [];
 let turn = 0;
 const cutAt = new Map<EntityId, number>();
-let dry = 0;
+/** Kills since the last relic; null until the first of this visit. Whoever has never had one has gone without since their first kill ever, however short their
+ *  sittings: the save counts those. */
+let dry: number | null = null;
 
 const body = () => useGameStore.getState().playerRigidBodyRef?.current?.translation?.() ?? null;
 const hostile = (p: Point, r: number, up?: number) => [...reached(p.x, p.y, p.z, r, up)].filter((e) => isHostile(e));
@@ -101,8 +109,8 @@ function thorns(from: string, amount: number, times: number) {
 }
 
 // What lies in a chest is theirs too, but with friends in the world it may be anyone's.
-const owns = (s: GameState, name: RelicName) => s.equipment?.relic === name || (s.inventory?.blocks?.[name] ?? 0) > 0
-  || !inSession() && [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[name] ?? 0) > 0);
+const inChest = (s: GameState, name: RelicName) => [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[name] ?? 0) > 0);
+const owns = (s: GameState, name: RelicName) => s.equipment?.relic === name || (s.inventory?.blocks?.[name] ?? 0) > 0 || !inSession() && inChest(s, name);
 
 /** The relic the next one is, for `roll` in 0 to 1: one they have not got, or else one that can still grow. */
 export function pickRelic(s: GameState, roll: number): RelicName {
@@ -155,8 +163,9 @@ export function startRelics() {
       const blood = wornPower(s, 'blood') + (weaponMoves(s.equipment?.weapon).art === 'leech' ? LEECH : 0), share = wornPower(s, 'burst');
       if (blood) s.healPlayer?.(Math.round(s.maxHealth * blood / 100));
       if (share) burst(s, at, entity, share);
-      dry += 1;
-      if (!bringsRelic(type, entity, dry, (Object.keys(ALL_RELICS) as RelicName[]).some((r) => owns(s, r)), Math.random())) return;
+      const all = Object.keys(ALL_RELICS) as RelicName[], has = all.some((r) => owns(s, r));
+      dry = (dry ?? (has || all.some((r) => inChest(s, r)) ? 0 : s.questState?.stats?.kills ?? 0)) + 1;
+      if (!bringsRelic(type, entity, dry, has, Math.random())) return;
       dry = 0;
       GameMethods.spawnLootDrop?.(pickRelic(s, Math.random()), 0, at);
       s.playSpatialSound?.('rune', at, 0.8, 30);
@@ -169,35 +178,45 @@ export function startRelics() {
   return () => { for (const off of offs) off(); delete GameMethods.takeRelic; };
 }
 
+const reach = (c: Circling) => (c.wide ? BLADES_M * 1.5 : BLADES_M);
+/** Lays the blades of `c` round the middle of a body at `p`. */
+function circle(out: Blade[], p: Point, c: Circling) {
+  for (let i = 0; i < c.n; i++) {
+    const a = turn + (i / c.n) * Math.PI * 2;
+    out.push({ x: p.x + Math.cos(a) * reach(c), y: p.y + 0.1 + Math.sin(turn * 1.7 + i) * 0.12, z: p.z + Math.sin(a) * reach(c), a });
+  }
+}
+
 /** One frame, `dt` world seconds: the Ghost Blades go round. */
 export function stepRelics(dt: number) {
-  const s = useGameStore.getState();
-  const n = s.isAlive ? wornPower(s, 'blades') : 0;
-  const p = n ? body() : null;
-  blades.length = 0;
-  if (!p) return;
+  const s = useGameStore.getState(), { own, theirs } = circling;
+  own.n = s.isAlive ? wornPower(s, 'blades') : 0;
+  own.wide = !!s.riftPowers?.bladestorm;
+  const { n } = own, p = n ? body() : null, wide = reach(own);
+  blades.length = theirBlades.length = 0;
   turn += dt * BLADES_RAD_S;
-  const wide = s.riftPowers?.bladestorm ? BLADES_M * 1.5 : BLADES_M;
-  for (let i = 0; i < n; i++) {
-    const a = turn + (i / n) * Math.PI * 2;
-    blades.push({ x: p.x + Math.cos(a) * wide, y: p.y + 0.1 + Math.sin(turn * 1.7 + i) * 0.12, z: p.z + Math.sin(a) * wide, a });
-  }
+  if (theirs.size) for (const q of players()) { const c = q.self || !q.alive ? undefined : theirs.get(q.id); if (c) circle(theirBlades, { x: q.x, y: q.y - EYE_HEIGHT_M, z: q.z }, c); }
+  if (!p) return;
+  circle(blades, p, own);
   if (dt <= 0) return;
-  const now = worldNow();
+  const now = worldNow(), hurt = Math.max(3, Math.round(blow(s) * (s.riftPowers?.bladestorm ? 0.9 : 0.4)));
+  // The dragon is so great that one is always in it: each cuts it once a turn, as it does a monster.
+  if (now - (cutAt.get(BOSS_TARGET_ID) ?? -Infinity) >= Math.max(CUTS_MS, TURN_MS / n) && blades.some((b) => dragonOnLine(b.x, b.y, b.z, 0, 0, 0, CUTS_M))) {
+    cutAt.set(BOSS_TARGET_ID, now);
+    GameMethods.damageMob?.(BOSS_TARGET_ID, hurt, 'arcane', 'player-dot');
+  }
   const near = hostile(p, wide + 0.7, 2.5);
   if (!near.length) { if (cutAt.size > 40) cutAt.clear(); return; }
-  let hurt = 0;
   for (const e of near) {
-    if (now - (cutAt.get(e.id) ?? -Infinity) < 320) continue;
-    if (!blades.some((b) => Math.hypot(e.position.x - b.x, e.position.z - b.z) < 0.75 + bodyRadius(e))) continue;
+    if (now - (cutAt.get(e.id) ?? -Infinity) < CUTS_MS) continue;
+    if (!blades.some((b) => Math.hypot(e.position.x - b.x, e.position.z - b.z) < CUTS_M + bodyRadius(e))) continue;
     cutAt.set(e.id, now);
-    hurt ||= Math.max(3, Math.round(blow(s) * (s.riftPowers?.bladestorm ? 0.9 : 0.4)));
     GameMethods.damageMob?.(e.id, hurt, 'arcane', 'player-dot');
   }
 }
 
 export function resetRelics() {
-  blades.length = 0;
+  blades.length = theirBlades.length = 0;
   cutAt.clear();
-  dry = 0;
+  dry = null;
 }

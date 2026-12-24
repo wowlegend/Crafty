@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import '../../theme/fightPad.css';
 import { playerFight } from '../../fight/playerFight.ts';
 import { useT } from '../../i18n/i18n.ts';
+import { onFingerLost } from '../../input/letGo.ts';
 import { Icon } from '../primitives/index.ts';
 import { THUMB_CLUSTER } from '../thumbCluster.ts';
 import { useFoeNear } from './fightNow.ts';
@@ -13,12 +14,8 @@ export function GuardPad({ live }: { live: boolean }) {
   const finger = useRef<number | null>(null);
   const [held, setHeld] = useState(false), [look] = useState(slideLook);
   const drop = () => { if (finger.current === null) return; finger.current = null; playerFight.guard(false); setHeld(false); };
-  // It comes down however its control goes away: a panel, death, the page left.
-  useEffect(() => {
-    if (!live) drop();
-    for (const gone of ['blur', 'pagehide']) window.addEventListener(gone, drop);
-    return () => { for (const gone of ['blur', 'pagehide']) window.removeEventListener(gone, drop); };
-  }, [live]);
+  // It comes down however its control goes away: a panel, death, the page left, the phone turned.
+  useEffect(() => { if (!live) drop(); return onFingerLost(drop); }, [live]);
   useEffect(() => () => { if (finger.current !== null) playerFight.guard(false); }, []);
   if (!live || (!foe && !held)) return null; // the last foe falls, and the thumb is still down
   const end = (e: PointerEvent) => { if (e.pointerId === finger.current) drop(); };

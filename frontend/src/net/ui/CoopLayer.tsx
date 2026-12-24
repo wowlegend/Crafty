@@ -178,7 +178,7 @@ export function CoopLayer() {
   useEffect(() => {
     if (!together) return undefined;
     const down = (e: KeyboardEvent) => {
-      if (e.repeat || !isInputLive(useGameStore.getState(), getInput().active)) return;
+      if (e.repeat || e.metaKey || e.ctrlKey || !isInputLive(useGameStore.getState(), getInput().active)) return;
       const digit = /^Digit([1-9])$/.exec(e.code);
       if (picking && digit && digitsTaken()) { pick(EMOTE_KINDS[Number(digit[1]) - 1] ?? 'duel'); setPicking(false); }
       else if (e.code === 'KeyY') setPicking((v) => !v);

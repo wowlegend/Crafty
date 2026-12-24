@@ -122,7 +122,7 @@ const DIVE: Stand = { back: 2.8, side: 0.4, up: 0.12, round: 0, fov: -2, nod: 0.
 const DRY = 0.3, STRIDE = 1;
 const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
-let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, under = 0, lastYaw = 0; // `under`: metres of its height a ceiling keeps from it
+let boom = WALK.back, tight = false, lay = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, under = 0, lastYaw = 0; // `under`: metres of its height a ceiling keeps from it
 /** How far over the hero the eye has gone up from what is behind them, radians; where it is going; and what it tries. */
 let climb = 0, wantClimb = 0, angled = false, clears = 0; // `clears`: metres it is held up off the ground under it
 /** What it takes to have both of them in the picture from their feet to their heads, where a hill or a giant's height has them out of it: a tilt, radians, and metres further back. */
@@ -170,6 +170,8 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
   if (Math.abs(want - fightLook.out) < 0.002) fightLook.out = want;
   playerFight.behind = fightLook.out > 0.5;
   if (!on && !fightLook.out) { fightLook.round = roundV = 0; tight = false; sightline.value.w = 0; moveSight(0, 0); camera.updateProjectionMatrix(); return; }
+  if (lay && !fallen) fightLook.round = roundV = 0; // they rise somewhere else: nothing has to turn back what it went round them while they lay
+  lay = fallen;
   const k = fightLook.out, near = 1 - k, cp = Math.cos(rotation.x), sp = Math.sin(rotation.x);
   drawnIn += (playerFight.filled ** 1.3 - drawnIn) * (1 - Math.exp(-dt * (playerFight.filled > drawnIn ? 7 : 11)));
   let right = o.x - h.x * near, up = o.y + h.y * near + lift, ahead = o.z + h.z * near, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);

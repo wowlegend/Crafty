@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { maySound } from '../net/gentle.ts';
 import { soon, turned, type Ways } from '../net/ways.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { HoundBody, type HoundAt } from './HoundBody.tsx';
@@ -36,12 +37,12 @@ export default function FriendHounds({ f, seat }: { f: Rider; seat: Readonly<{ o
     if (bit) mind.lastAttackTime = now;
     if (howled) {
       mind.howlUntil = now + 900;
-      s.playSpatialSound?.('stormHowl', [pup.x, pup.y + 1, pup.z], 1, 60);
+      if (maySound()) s.playSpatialSound?.('stormHowl', [pup.x, pup.y + 1, pup.z], 1, 60);
       s.triggerGPUSparks?.({ x: pup.x, y: pup.y + 1.2, z: pup.z }, '#8FD8FF', 40, 'lightning');
     }
     if (glad) {
       mind.happyUntil = now + 1600;
-      s.playSpatialSound?.('pupYip', [pup.x, pup.y + 0.5, pup.z], 1.15 - w[0] * 0.15, 20);
+      if (maySound()) s.playSpatialSound?.('pupYip', [pup.x, pup.y + 0.5, pup.z], 1.15 - w[0] * 0.15, 20);
       s.triggerGPUSparks?.({ x: pup.x, y: pup.y + 0.6, z: pup.z }, '#FF9BC2', 24, 'arcane');
     }
   });

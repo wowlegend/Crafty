@@ -83,16 +83,16 @@ async function page({ webgpu, sharp, paper }, width, height) {
   };
   globalThis.Request = class extends Request { constructor(at, how) { super(typeof at === 'string' ? new URL(at, 'http://localhost/').href : at, how); } };
   const webFetch = globalThis.fetch;
-  globalThis.fetch = window.fetch = async (input, init) => {
+  globalThis.fetch = window.fetch = awaited(async (input, init) => {
     const url = String(input?.url ?? input);
     if (/^(blob|data):/.test(url)) return webFetch(input, init);
     const file = onDisk(url);
     return file ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
-  };
-  globalThis.createImageBitmap = window.createImageBitmap = async (blob) => {
+  });
+  globalThis.createImageBitmap = window.createImageBitmap = awaited(async (blob) => {
     const { data, info } = await sharp(Buffer.from(await blob.arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     return { width: info.width, height: info.height, data, close() {} };
-  };
+  });
   // A canvas the game writes a name or a rune on, and the one the ground's worker cuts its pictures with.
   const papers = new WeakMap();
   const paperOf = (el) => {
@@ -152,6 +152,9 @@ async function page({ webgpu, sharp, paper }, width, height) {
   return { canvas, read };
 }
 
+/** What the page has asked for and not yet got: files, and pictures being unpacked. A slow machine's last two monsters were once missing from the cast. */
+const coming = new Set();
+const awaited = (ask) => (...a) => { const got = ask(...a), done = () => coming.delete(got); coming.add(got); got.then(done, done); return got; };
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 export async function draw(file, { width = 960, height = 540, time = 0, drawn = 0, wgsl = false, finish = false, film = null, parts = [], packed = false } = {}) {
@@ -221,10 +224,11 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     const settle = async () => {
       for (let still = 0, was = -1; still < 5;) {
         await wait(16);
+        await Promise.allSettled([...coming]);
         await Promise.all([...busy].map((w) => w.done));
         let n = modules;
         scene.traverse(() => { n++; });
-        still = loading || n !== was ? 0 : still + 1;
+        still = loading || coming.size || n !== was ? 0 : still + 1;
         was = n;
       }
     };

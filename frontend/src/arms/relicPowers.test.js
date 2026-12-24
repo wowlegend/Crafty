@@ -7,7 +7,7 @@ import { useGameStore } from '../store/useGameStore';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { getItemSlot } from '../game/equipment.js';
 import { ALL_RELICS, glassDealt, glassTaken, relicByName } from '../game/relics.js';
-import { BOSS_TARGET_ID, bossCombat } from '../game/bossCombat.js';
+import { bossCombat, BOSS_TARGET_ID, resetBossCombat } from '../game/bossCombat.ts';
 import { isFrozen } from '../game/frost.js';
 import { worldNow } from '../game/worldClock.js';
 import { relicEffectText } from '../ui/relicText.js';
@@ -123,6 +123,22 @@ describe('what a battle relic does', () => {
     expect(cuts).toBeLessThanOrEqual(6);
     expect(away.health).toBe(100);
   });
+
+  it('the Ghost Blades: each cuts the dragon beside them once a turn, and none does while it flies', () => {
+    wear('Ghost Blades');
+    const cut = vi.fn();
+    GameMethods.damageMob = cut;
+    const turns = (y) => {
+      cut.mockClear();
+      Object.assign(bossCombat, { active: true, health: 500 });
+      for (const at of [bossCombat.position, ...bossCombat.hitPoints]) Object.assign(at, { x: 0, y, z: 2.5 });
+      for (let i = 0; i < 250; i++) { vi.advanceTimersByTime(16); stepRelics(0.016); } // two turns
+      return cut.mock.calls.map(([who]) => who);
+    };
+    expect(turns(12)).toEqual([]);
+    expect(turns(1)).toEqual([BOSS_TARGET_ID, BOSS_TARGET_ID, BOSS_TARGET_ID, BOSS_TARGET_ID]);
+    resetBossCombat(bossCombat);
+  });
 });
 
 describe('where relics come from and go', () => {
@@ -142,6 +158,19 @@ describe('where relics come from and go', () => {
     expect(relicByName(GameMethods.spawnLootDrop.mock.calls[0][0])).toBeTruthy();
     expect(bringsRelic('zombie', { elite: 'captain' }, 1, true, 0.99)).toBe(true);
     expect(bringsRelic('zombie', {}, 34, true, 0.99)).toBe(false);
+  });
+
+  it('the first comes by the sixteenth kill of all their sittings together, and is not owed to who has one', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const brings = (kills, more) => {
+      resetRelics(); // the game loads
+      GameMethods.spawnLootDrop.mockClear();
+      useGameStore.setState({ questState: { stats: { kills } }, ...more });
+      for (let i = 0; i < 3; i++) kill(stand(0, 3));
+      return GameMethods.spawnLootDrop.mock.calls.length;
+    };
+    expect([brings(4), brings(14), brings(500)], 'one, wherever it lies').toEqual([0, 1, 1]);
+    expect(brings(500, { chests: new Map([['5,10,5', { inventory: { 'Blood Cup': 1 } }]]) })).toBe(0);
   });
 
   it('they get each once before any comes again, and the snare\'s only once they have one', () => {

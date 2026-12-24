@@ -7,7 +7,8 @@ import type { playerFight } from '../fight/playerFight.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { isInputLive } from './inputLive.ts';
 import { getInput, setActive, setStick } from './inputState.ts';
-import { makerOf, padHeld, setPadHeld } from './pad.ts';
+import { onAway } from './letGo.ts';
+import { makerOf, padHeld, padPresses, setPadHeld } from './pad.ts';
 import { releasePointerLock, requestGameLock } from './pointerLock.ts';
 
 /** The buttons as the browser numbers them on every controller it knows ("standard" mapping). */
@@ -25,7 +26,9 @@ export const padPlay: {
   tiles: (() => void) | null;
   /** Whether a friend asks something: the D-pad's up then says no, as its down says yes. */
   asked: (() => boolean) | null;
-} = { look: null, heavy: null, fight: null, tiles: null, asked: null };
+  /** Whether the talk key would do something from here: someone to talk to, a chest, the fire, a line in the water. */
+  near: (() => boolean) | null;
+} = { look: null, heavy: null, fight: null, tiles: null, asked: null, near: null };
 
 /** Pressed on its own, held as long as the button is. */
 const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
@@ -33,6 +36,8 @@ const WAYS: Readonly<Record<number, Way>> = { [B.up]: 'up', [B.down]: 'down', [B
 /** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose; up is a potion and down the treasure map. */
 const SECOND: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4', [B.up]: 'KeyZ', [B.down]: 'KeyM' };
 const TAP_MS = 230;
+/** The left trigger, let go this soon with no element chosen, throws the last one again: a trigger pulled calmly takes half a second. Held longer it was for a choice. */
+const PULL_MS = 600;
 /** How fast a stick held right over turns the view, pixels of a mouse a second; and how much more once it has been held there a while. */
 const TURN = 1700, TILT = 1050, SPIN = 0.45, SPIN_S = 0.45;
 const REPEAT_FIRST_MS = 380, REPEAT_MS = 120;
@@ -42,7 +47,7 @@ function key(type: 'keydown' | 'keyup', code: string) {
   (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(type, { code, key: NAMES[code] ?? code.slice(-1).toLowerCase(), bubbles: true, cancelable: true }));
 }
 const tap = (code: string) => { key('keydown', code); key('keyup', code); };
-const mouse = (type: 'mousedown' | 'mouseup', button: number) => { window.dispatchEvent(new MouseEvent(type, { button, bubbles: true, cancelable: true })); };
+const mouse = (type: 'mousedown' | 'mouseup', button: number) => { const e = new MouseEvent(type, { button, bubbles: true, cancelable: true }); padPresses.add(e); window.dispatchEvent(e); };
 
 /** A stick without its middle, where none rests quite still, and slow near it. */
 export function eased(x: number, y: number, dead: number, power: number): { x: number; y: number; far: number } {
@@ -91,7 +96,7 @@ export class PadReader {
       this.full = look.far > 0.97 ? this.full + dt : 0;
       const spin = 1 + SPIN * Math.min(1, Math.max(0, this.full - 0.12) / SPIN_S);
       if (look.far) padPlay.look?.(look.x * TURN * spin * dt, look.y * TILT * dt);
-      // Held on a weakened monster it binds; let go sooner it talks and opens.
+      // Held where nothing is at hand, or on a weakened monster, it binds and braids; let go sooner it talks and opens.
       if (now[B.west] && !this.stale.has(B.west) && !this.bound && !this.ends.has(B.west) && at - this.since[B.west] >= TAP_MS) { this.bound = true; this.hold(B.west, 'KeyX'); }
     } else if (state.missionShot) {
       if (fresh(B.south) || fresh(B.east) || fresh(B.start)) tap('Space'); // go on: a film hears keys, a click and a finger (missions/ShotView.tsx)
@@ -146,7 +151,8 @@ export class PadReader {
     if (i === B.l2) { this.cast = false; return; }
     if (i === B.west) {
       this.bound = false;
-      if (GameMethods.fishing?.out()) this.hold(i, 'KeyG'); // the line has the hands: a press strikes, and held it reels
+      // A line in the water has the hands: a press strikes, and held it reels. What the screen offers to do here it does at once too, however slowly the button is pressed.
+      if (GameMethods.fishing?.out() || (!store.targetEntity?.binds && padPlay.near?.())) this.hold(i, 'KeyG');
       return;
     }
     if ((i === B.l3 || i === B.r3) && now[B.l3] && now[B.r3]) { tap('KeyR'); return; }
@@ -157,9 +163,9 @@ export class PadReader {
   }
 
   private lift(i: number, at: number) {
-    const short = at - this.since[i] < TAP_MS;
-    if (i === B.l2 && short && !this.cast) tap('KeyF'); // the last element again
-    if (i === B.west && short && !this.bound && !this.ends.has(i)) tap('KeyG');
+    const held = at - this.since[i];
+    if (i === B.l2 && held < PULL_MS && !this.cast) tap('KeyF'); // the last element again
+    if (i === B.west && held < TAP_MS && !this.bound && !this.ends.has(i)) tap('KeyG');
   }
 
   private menu(now: readonly boolean[], fresh: (i: number) => boolean, stick: { x: number; y: number }, at: number) {
@@ -255,10 +261,14 @@ export function startPads(): () => void {
   const reader = new PadReader();
   let raf = 0, last = 0;
   // A wheel or a flight stick lays its axes out its own way, and one that rests at its end would spin the view.
-  const pick = () => { const all = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard'); return all.find((p) => p.buttons.some((b) => b.pressed)) ?? all.find((p) => p.index === held?.index) ?? all[0] ?? null; };
+  const pressed = (p: Gamepad) => p.buttons.some((b) => b.pressed);
+  const pick = () => { const all = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard'); return all.find(pressed) ?? all.find((p) => p.index === held?.index) ?? all[0] ?? null; };
   const frame = (at: number) => {
+    const was = held;
     held = pick();
-    if (!held) { raf = 0; reader.letGo(); rest(); setPadHeld(null); return; }
+    // The one in the hands is gone: play stops, though another lies on the sofa, till that one is taken up.
+    if (!held || was && held.index !== was.index && !pressed(held)) { reader.letGo(); rest(); setPadHeld(null); }
+    if (!held) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (at - last) / 1000);
     last = at;
@@ -277,7 +287,7 @@ export function startPads(): () => void {
   };
   const opts = { capture: true, passive: true };
   window.addEventListener('gamepadconnected', begin);
-  window.addEventListener('blur', rest);
+  const stay = onAway(rest);
   window.addEventListener('keydown', other, opts);
   window.addEventListener('pointerdown', other, opts);
   if (navigator.getGamepads().some(Boolean)) begin();
@@ -285,7 +295,7 @@ export function startPads(): () => void {
     cancelAnimationFrame(raf);
     reader.letGo();
     window.removeEventListener('gamepadconnected', begin);
-    window.removeEventListener('blur', rest);
+    stay();
     window.removeEventListener('keydown', other, opts);
     window.removeEventListener('pointerdown', other, opts);
   };

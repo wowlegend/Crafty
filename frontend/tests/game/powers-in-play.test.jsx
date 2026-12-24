@@ -33,16 +33,17 @@ const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { weaponMoves } = await import('../../src/game/weapons.ts');
 const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
-const { MANA } = await import('../../src/powers/caster.ts');
+const { MANA, lightBlade } = await import('../../src/powers/caster.ts');
 const { canLift } = await import('../../src/powers/bodies.ts');
 const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
 const { playerBlow } = await import('../../src/combat/damage.ts');
 const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
-const { burning, iced } = await import('../../src/powers/states.ts');
+const { burning, charged, hanging, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
-const { flights } = await import('../../src/powers/stage.ts');
+const { plant, seeds } = await import('../../src/powers/runes/wild.ts');
+const { flights, patches } = await import('../../src/powers/stage.ts');
 const { awake } = await import('../../src/powers/build.ts');
 const { deeds: feet } = await import('../../src/game/playerDeeds.ts');
 const { bossCombat } = await import('../../src/game/bossCombat.ts');
@@ -238,6 +239,30 @@ describe('Riser', () => {
     GameMethods.loft.mockClear();
     for (let i = 0; i < 5; i++) { swing(false); run(300); }
     expect(GameMethods.loft).not.toHaveBeenCalled();
+  });
+
+  it('a greater one leaves them longer in the air, and its slam reaches further and strikes harder', () => {
+    riser();
+    const does = (n) => {
+      useGameStore.setState((s) => ({ runeBook: gain({ ...s.runeBook, worn: {}, owned: {} }, 'steel-heavy', 9, n) }));
+      const e = mob('zombie', 0, -2);
+      look(0, 1, -2);
+      swing(true);
+      const hangs = e.liftedUntil - worldNow();
+      ecs.remove(e);
+      inAir(3.95);
+      run(700);
+      const near = mob('zombie', 0, -3), far = mob('zombie', 5.9, 0);
+      swing(true);
+      Object.assign(at, { y: 0.95 }); feet.grounded = true;
+      run(100);
+      const took = [1e4 - near.health, 1e4 - far.health];
+      ecs.remove(near); ecs.remove(far);
+      return [hangs, ...took];
+    };
+    const [one, three] = [does(1), does(3)];
+    expect(one[1], 'SETUP: the slam came').toBeGreaterThan(0);
+    expect([three[0] > one[0] + 400, three[1] > one[1] * 1.2, one[2], three[2] > 0]).toEqual([true, true, 0, true]);
   });
 });
 
@@ -619,4 +644,71 @@ it('another Heart put on in the middle of a flight leaves the dragon its body un
   run(2000);
   act(() => useGameStore.setState({ mana: 50 })); // any change of the store: in play there is one every few frames
   expect([GameMethods.powers.body(), body()]).toEqual([null, false]);
+});
+
+it.each([['wild-heavy', () => { swing(true); }], ['steel-heavy', () => { at.y = 3.95; feet.grounded = false; swing(true); at.y = 0.95; feet.grounded = true; }]])('Seed: what the leap or the slam of %s breaks sets off every seed there is, though the blow fells it', (heavy, strike) => {
+  GameMethods.loft = vi.fn();
+  wear('wild-spell', heavy);
+  const z = heavy === 'wild-heavy' ? -8 : -3, e = mob('zombie', 0, z), far = mob('zombie', 12, z);
+  plant(far, 'frost', 1);
+  lightUp(e, 'fire');
+  look(0, 0.9, z);
+  e.health = 1.2 * playerBlow(S());
+  act(strike);
+  run(900);
+  expect(e.dyingUntil, 'SETUP: it was struck').toBeGreaterThan(0);
+  expect([seeds.size, iced(far, worldNow())]).toEqual([0, true]);
+  delete GameMethods.loft;
+});
+
+it.each([['Orbit', 'pull-spell', 'wild'], ['Orbit', 'pull-spell', 'giant'], ['Sheathe', 'steel-spell', 'wild'], ['Sheathe', 'steel-spell', 'giant']])('%s: the spell that waits (%s) goes with a heavy that %s takes for its own', (_name, rune, taker) => {
+  wear(rune, 'wild-heavy');
+  mob('zombie', 0, -8);
+  look(0, 0.9, -8);
+  press(FIRE); release(FIRE);
+  run(500);
+  expect(flights, 'SETUP: it waits').toEqual([]);
+  if (taker === 'giant') Object.assign(awake, { heart: 'giant', from: worldNow(), until: worldNow() + 5000 });
+  swing(true);
+  run(80);
+  expect(flights.map((f) => f.kind)).toEqual(['ball']);
+  run(800);
+  expect(at.z < -4, 'only one of them has it, and who leaps has leapt').toBe(taker === 'wild');
+});
+
+it('a kill that a friend made alone is paid here too, and sets off no rune for a kill', () => {
+  wear('pull-kill');
+  const near = mob('zombie', 0, -20, { remote: true }), own = mob('zombie', 0, -3, { health: 1 });
+  act(() => GameMethods.killMob(near, 'player')); // what net/mobSync.ts makes of a friend's kill within 40 m
+  expect(orbs).toHaveLength(0);
+  act(() => { GameMethods.damageMob(own.id, 5, 'physical', 'player'); });
+  expect(orbs).toHaveLength(1);
+});
+
+describe('what a rune throws is of the element it was made of', () => {
+  it('Orbit: lightning that circled is lightning still when the heavy sends it, and lays no fire', () => {
+    wear('pull-spell');
+    press(STORM); release(STORM);
+    run(400);
+    const e = mob('zombie', 0, -9);
+    swing(true);
+    run(1400);
+    expect(e.health, 'SETUP: it reached them').toBeLessThan(1e4);
+    expect([charged(e, worldNow()), burning(e, worldNow()), patches.map((p) => p.el)]).toEqual([true, false, []]);
+  });
+
+  it('Bearers: the blades a parry sends carry what the sword holds, and ice only when it is ice', () => {
+    wear('many-guard');
+    const meet = (el) => {
+      const e = mob('zombie', 0, -6);
+      act(() => { lightBlade(el); GameMethods.powers.parried(e); });
+      run(700);
+      const now = worldNow(), holds = [burning(e, now) && 'fire', charged(e, now) && 'storm', hanging(e, now) && 'void', (iced(e, now) || e.spellSlowUntil > now) && 'frost'].filter(Boolean);
+      expect(e.health, 'SETUP: they reached them').toBeLessThan(1e4);
+      ecs.remove(e);
+      return holds;
+    };
+    look(0, 0.9, -6);
+    expect(['fire', 'storm', 'void', 'frost'].map(meet)).toEqual([['fire'], ['storm'], ['void'], ['frost']]);
+  });
 });

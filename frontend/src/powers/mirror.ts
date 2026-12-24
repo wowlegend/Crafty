@@ -6,17 +6,18 @@ import * as THREE from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
-import { flights as thrown, pictures as armsPictures, show as armsShow, type PictureKind } from '../arms/armsWorld.ts';
+import { circling, flights as thrown, pictures as armsPictures, show as armsShow, type PictureKind } from '../arms/armsWorld.ts';
 import { sky, startCataclysm, type CataclysmKind } from '../arms/cataclysm.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { thud } from '../fight/thuds.ts';
+import { FLASH } from '../missions/sunstone.ts';
 import { flashSeen, ringSeen, theirFlash } from '../missions/thrown.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Force } from '../audio/fightSound.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { PlayerId } from '../net/messages.ts';
-import { mayFlash, mayShake } from '../net/gentle.ts';
+import { mayFlash, mayShake, maySound } from '../net/gentle.ts';
 import { me, players } from '../net/players.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { bladeHolds, bladeLit, BORN } from './caster.ts';
@@ -73,7 +74,7 @@ export function bearer(id: PlayerId): typeof _at | null {
 
 // ---- told
 
-const said = { held: '', worn: '', great: 0, lit: 0 };
+const said = { held: '', worn: '', great: 0, lit: 0, blades: 0 };
 const ten = (v: number) => Math.round(v * 10), hundred = (v: number) => Math.round(v * 100);
 const tint = (el: Tint) => TINTS.indexOf(el);
 
@@ -122,6 +123,8 @@ export function tells(): Told | null {
   // A weapon that was made with an element only glows with it; one that a spell has lit burns.
   const lit = bladeHolds(), alight = lit ? CAST.indexOf(lit) + 1 : 0, born = lit && !bladeLit() ? 1 : 0;
   if (alight * 2 + born !== said.lit) { said.lit = alight * 2 + born; out.push([99, [NOTE.lit, alight, born]]); }
+  const { n: turning, wide } = circling.own, blades = wide ? -turning : turning;
+  if (blades !== said.blades) { said.blades = blades; out.push([99, [NOTE.blades, turning, wide ? 1 : 0]]); }
   if (great.el && great.at !== said.great) { said.great = great.at; out.push([99, [NOTE.great, tint(great.el), great.side, hundred(great.dir.x), hundred(great.dir.y), hundred(great.dir.z), ten(great.reach), ten(great.over)]]); }
 
   ROOM.left = Math.min(AT_ONCE, ROOM.left + Math.max(0, now - ROOM.at) / 1000 * PER_S);
@@ -148,6 +151,7 @@ export function tellAgain() {
   for (const f of patches) delete f.toldTill;
   said.held = said.worn = '';
   said.lit = -1;
+  said.blades = NaN;
 }
 
 // ---- and shown
@@ -168,9 +172,9 @@ function standOnce<T extends Mirrored & Point & { until: number }>(list: T[], mo
 /** A friend's Toll or flash is heard where it was made, and shakes this player's view less than theirs, the less the further off. */
 function heard(name: 'toll' | 'sunFlash', at: Point, shakes: number) {
   const s = useGameStore.getState(), m = me();
-  s.playSpatialSound?.(name, [at.x, at.y, at.z], 1, 40);
+  if (maySound()) s.playSpatialSound?.(name, [at.x, at.y, at.z], 1, 40);
   const near = 1 - Math.hypot(at.x - m.x, at.y - m.y, at.z - m.z) / 24;
-  if (near > 0) s.triggerCameraShake?.(shakes * near * 0.45);
+  if (near > 0 && mayShake()) s.triggerCameraShake?.(shakes * near * 0.45);
 }
 
 /** Stand up what friend `id` told. Notes that make no sense are nothing. */
@@ -237,7 +241,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     case NOTE.sound: sound(pick(VOICES, n[1]), p(2), num(5, 10, 0.2, 3), num(6, 1, 5, 80)); return;
     case NOTE.goesOff: goesOff(pick(TINTS, n[1]), num(5, 10, 1, 3), p(2)); return;
     case NOTE.toll: { const at = p(1); ringSeen(at, now); heard('toll', at, 1.2); return; }
-    case NOTE.flash: { const at = p(1), dir = new THREE.Vector3(num(4, 100, -1, 1), num(5, 100, -1, 1), num(6, 100, -1, 1)); if (dir.lengthSq() < 0.5) return; flashSeen(theirFlash, at, dir.normalize(), now); heard('sunFlash', at, 0.6); return; }
+    case NOTE.flash: { const at = p(1), dir = new THREE.Vector3(num(4, 100, -1, 1), num(5, 100, -1, 1), num(6, 100, -1, 1)); if (dir.lengthSq() < 0.5 || !mayFlash(at, FLASH.reach)) return; flashSeen(theirFlash, at, dir.normalize(), now); heard('sunFlash', at, 0.6); return; }
     case NOTE.pounds: pounds(p(2), num(1, 1, 1, 5) as Force); return;
   }
   if (!theirs.has(id)) theirs.set(id, { held: null, mantle: null, orbs: [], great: null, lit: null });
@@ -274,6 +278,7 @@ function wear(id: PlayerId, n: Note, told: number) {
       w.mantle = n[2] ? { el: pick(CAST, n[2] - 1), until: till(1), n: num(3, 1, 1, 3) } : null;
       w.orbs = n.slice(4, 14).map((k, i) => { const was = w.orbs[i], rock = k === STONE, el = rock ? 'void' : pick(CAST, k); return was?.el === el && was.rock === rock ? was : { el, rock, since: now }; });
       return;
+    case NOTE.blades: { const many = num(1, 1, 0, 10); if (many) circling.theirs.set(id, { n: many, wide: !!n[2] }); else circling.theirs.delete(id); return; }
     case NOTE.great: if (mayFlash(bearer(id)?.body, num(6, 10, 1, 14))) w.great = { el: pick(TINTS, n[1]), at: now, side: n[2] < 0 ? -1 : 1, dir: new THREE.Vector3(num(3, 100, -1, 1), num(4, 100, -1, 1), num(5, 100, -1, 1)), reach: num(6, 10, 1, 14), over: num(7, 10, -2, 4) };
   }
 }
@@ -288,7 +293,7 @@ export function forget(id?: PlayerId) {
   for (const list of [flights, patches, spikes, pillars, holes, idols, shades, sky, thrown] as Mirrored[][]) {
     for (let i = list.length - 1; i >= 0; i--) if (list[i].theirs !== undefined && (id === undefined || list[i].theirs === id)) list.splice(i, 1);
   }
-  if (id === undefined) { theirs.clear(); asides.open = false; asides.list.length = 0; said.held = said.worn = ''; said.lit = 0; ROOM.left = AT_ONCE; ROOM.at = Infinity; } else theirs.delete(id);
+  if (id === undefined) { theirs.clear(); circling.theirs.clear(); asides.open = false; asides.list.length = 0; said.held = said.worn = ''; said.lit = said.blades = 0; ROOM.left = AT_ONCE; ROOM.at = Infinity; } else { theirs.delete(id); circling.theirs.delete(id); }
   for (const k of worn.keys()) if (id === undefined || k.startsWith(`${id} `)) worn.delete(k);
 }
 

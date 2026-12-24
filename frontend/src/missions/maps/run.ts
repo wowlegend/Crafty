@@ -217,8 +217,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
 
   // ---- The ship, called or brought back -------------------------------------------------------------------------------------
 
-  /** Whether anybody but player `id` is sailing her or standing on her: she is never taken from under them. */
-  const held = (id: number) => (helm() !== NOBODY && helm() !== id) || players().some((p) => p.id !== id && p.alive && !!ship()?.bears(p));
+  /** Whether anybody but player `id` is sailing her or standing on her: she is never taken from under them, unless their page is out of sight. */
+  const held = (id: number) => (helm() !== NOBODY && helm() !== id) || players().some((p) => p.id !== id && p.alive && !p.away && !!ship()?.bears(p));
   onAct('missions.mapsShip', (where: unknown, by) => {
     const door = ship(), s = site();
     if (!door || !s || held(by.id)) return;
@@ -229,6 +229,16 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
 
   /** She lies at the beach of another player who is ashore: a fall elsewhere does not take her from them, though a whistle does. */
   const theirs = () => { const h = ship()?.hull(); return !!h && players().some((p) => !p.self && p.alive && by(h, p, STRANDED_M)); };
+  /** Where the sea carries whoever fell at `fell`; null where the fall is not the sea's. */
+  const washedTo = (fell: Vec) => {
+    const s = site();
+    if (!s || !kit.here() || Math.hypot(fell.x - s.x, fell.z - s.z) > 520) return null;
+    // The sea reaches in under a coast that is the world's own land: a fall there is the nearest light's.
+    const hull = ship()?.hull();
+    if (!seaCalm(fell.x, fell.z) && !(hull && by(fell, hull, 12))) return null;
+    const isle = s.islands.reduce((a, b) => (Math.hypot(fell.x - b.x, fell.z - b.z) < Math.hypot(fell.x - a.x, fell.z - a.z) ? b : a));
+    return Math.hypot(fell.x - s.cove.x, fell.z - s.cove.z) < Math.hypot(fell.x - isle.x, fell.z - isle.z) - isle.r ? 'cove' as const : isle;
+  };
   let lay: Flat | null = null;
   /** She is gone from the beach of the player who is ashore: a friend had her come to theirs. */
   const missed = () => {
@@ -417,20 +427,17 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       const k = at().kegs, dx = k.x - from.x, dz = k.z - from.z, d = Math.hypot(dx, dz) || 1;
       return d < 4 && (dx * dir.x + dz * dir.z) / (d * (Math.hypot(dir.x, dir.z) || 1)) > 0.8;
     },
-    /** A fall on the sea washes up on the nearest island's landing, or at the cove, and the ship with it unless a friend ashore needs her. */
+    /** A fall on the sea washes up on the nearest island's landing, or at the cove. */
     riseAt(fell: Vec) {
-      const s = site();
-      if (!s || !kit.here() || Math.hypot(fell.x - s.x, fell.z - s.z) > 520) return null;
-      // The sea reaches in under a coast that is the world's own land: a fall there is the nearest light's.
-      const hull = ship()?.hull();
-      if (!seaCalm(fell.x, fell.z) && !(hull && by(fell, hull, 12))) return null;
-      const isle = s.islands.reduce((a, b) => (Math.hypot(fell.x - b.x, fell.z - b.z) < Math.hypot(fell.x - a.x, fell.z - a.z) ? b : a));
-      if (Math.hypot(fell.x - s.cove.x, fell.z - s.cove.z) < Math.hypot(fell.x - isle.x, fell.z - isle.z) - isle.r) {
-        if (!theirs()) request('missions.mapsShip', 'cove');
-        return { kind: 'mission', x: s.cove.oldMan.x, y: s.cove.oldMan.y, z: s.cove.oldMan.z };
-      }
-      if (!theirs()) request('missions.mapsShip', isle.id);
-      return { kind: 'mission', x: isle.land.shore.x, y: isle.land.shore.y, z: isle.land.shore.z };
+      const to = washedTo(fell);
+      if (!to) return null;
+      const p = to === 'cove' ? site()!.cove.oldMan : to.land.shore;
+      return { kind: 'mission', x: p.x, y: p.y, z: p.z };
+    },
+    /** The ship goes there with them, unless a friend ashore needs her. */
+    rose(fell: Vec) {
+      const to = washedTo(fell);
+      if (to && !theirs()) request('missions.mapsShip', to === 'cove' ? to : to.id);
     },
     mark(): CompassMark | null {
       const s = site(), r = record();

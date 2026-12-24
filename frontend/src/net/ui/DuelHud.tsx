@@ -21,7 +21,7 @@ export function askForDuel() {
   const near = nearby(me(), currentPlay()?.friends ?? []);
   if (!worldHears('duel')) s.addNotification?.('coop.duel.notHere', 'info');
   else if (!near.length) s.addNotification?.('coop.duel.nobody', 'info');
-  else if (!mayDuel(s)) s.addNotification?.('coop.duel.busy', 'info');
+  else if (!mayDuel(s, me())) s.addNotification?.('coop.duel.busy', 'info');
   else act('duel.ask', null, me());
 }
 export const answerDuel = (yes: boolean) => act('duel.answer', yes, me());

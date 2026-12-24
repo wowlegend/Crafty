@@ -17,7 +17,8 @@ import { burning, charged, touch, wet, type By, type Way, type World } from './s
 import { isMighty } from '../game/eliteRank.ts';
 import { show } from './stage.ts';
 
-const HANG_M = 1.5;
+/** How high the void hangs one, and how high and how fast a blade throws it. */
+const HANG_M = 1.5, UP_M = 2.5, UP_MPS = 11;
 const FALL = 20;
 const FLING_MPS = 26;
 /** On the caster's light blow: what one it meets takes, what each costs it, and where it ends. */
@@ -38,15 +39,17 @@ const groundAt = (x: number, z: number, y: number) => {
   return floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y) ?? -Infinity;
 };
 
-export function hang(e: Mob, ms: number, by: By, high = HANG_M) {
-  // The browser that runs it hangs it up, once it hears (net/holdSync.ts).
-  if (e.remote) return light(e);
-  if (!canLift(e) || (e.gripped && !loose.has(e))) return false;
+/** `up`: a blade throws it up, and nothing of the void is in it. A friend's page has said so of one it lifted (net/holdSync.ts). */
+export function hang(e: Mob, ms: number, by: By, up = !!e.thrownUp && (e.liftedUntil ?? 0) > worldNow()) {
+  // The browser that runs it hangs it up, once it hears.
+  if (e.remote ? !light(e) : !canLift(e) || (e.gripped && !loose.has(e))) return false;
+  e.thrownUp = up;
+  if (e.remote) return true;
   e.gripped = true;
   e.slide = null;
   e.toss = undefined;
   e.windupUntil = 0;
-  loose.set(e, { e, vx: 0, vy: 2.5, vz: 0, flying: false, until: worldNow() + ms, by, hit: new Set([e.id]), size: 1, dragon: false, phase: Math.random() * 6, high });
+  loose.set(e, { e, vx: 0, vy: up ? UP_MPS : 2.5, vz: 0, flying: false, until: worldNow() + ms, by, hit: new Set([e.id]), size: 1, dragon: false, phase: Math.random() * 6, high: up ? UP_M : HANG_M });
   return true;
 }
 
@@ -98,11 +101,6 @@ export function again(e: Mob, ms: number, x: number, z: number) {
   l.vx = (x / d) * 1.6;
   l.vz = (z / d) * 1.6;
   l.vy = Math.max(l.vy, 1.8);
-}
-/** Throw a hanging one up at once: it goes higher than it hangs, and settles there. */
-export function dash(e: Mob, x: number, y: number, z: number) {
-  const l = loose.get(e);
-  if (l) { l.vx = x; l.vy = y; l.vz = z; }
 }
 
 export function fling(e: Mob, way: Way, by: By, size: number) {

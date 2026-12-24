@@ -40,7 +40,8 @@ export interface BagTakes {
   buyForgeOffer: [offer: { id: string }];
   setFrostCharge: [charge: number];
   forgeGiant: [weapon: WeaponName];
-  sellSpareWeapon: [weapon: string];
+  /** `away`: in a friend's world, whose chests are not theirs. */
+  sellSpareWeapon: [weapon: string, away?: boolean];
   equipItem: [slot: Slot, item: ItemName];
   unequipItem: [slot: Slot];
   addToInventory: [item: BagKey, quantity?: number];
@@ -196,8 +197,8 @@ export const bag = (set: SetState, get: GetState) => ({
     emit(EVENTS.forgeBought);
     return r.offer;
   },
-  sellSpareWeapon: (name) => {
-    const r = sellSpare(get(), name);
+  sellSpareWeapon: (name, away = false) => {
+    const r = sellSpare(get(), name, away);
     if (r) set(r);
     return !!r;
   },

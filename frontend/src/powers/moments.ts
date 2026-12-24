@@ -61,10 +61,9 @@ let now_: Blow | null = null;
 export function down(b: Blow): boolean {
   now_ = b;
   if (woken('blade')) crescent(b, b.heavy ? 3.4 : 2.7, b.heavy ? 1.5 : 1);
-  // No rune is quicker than a giant's arm.
-  if (woken('giant') && HEARTS_DO.giant!.down!(b, 3)) { now_ = null; return true; }
-  let taken = false;
-  each('down', (f, n) => { if (!taken && f(b, n)) taken = true; });
+  // No rune is quicker than a giant's arm. What circles or waits in the blade goes with every blow, whoever has taken it.
+  let taken = woken('giant') && !!HEARTS_DO.giant!.down!(b, 3, false);
+  each('down', (f, n) => { if (f(b, n, taken)) taken = true; });
   if (taken) now_ = null;
   return taken;
 }
@@ -127,7 +126,7 @@ export function parried(by: Mob | null, from?: Flat | null) {
   each('parried', (f, n) => f(by, n, from));
 }
 export function hurt(by: Mob | BossCombat | null, amount: number) { each('hurt', (f, n) => f(by, amount, n)); }
-/** Something fell to the player's own hand. */
+/** Something fell that the player had a hand in. */
 export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
 
 /** The Heart is full, and wakes; full again while one is awake, that one goes on. */

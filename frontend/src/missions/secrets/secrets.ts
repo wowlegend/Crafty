@@ -1,4 +1,4 @@
-// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts, knight.ts, lions.ts, spirit.ts, skull.ts). No
+// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts, knight.ts, lions.ts, spirit.ts, skull.ts, loft.ts). No
 // needle on the compass points at one: a player finds it by looking. How far each has been found is the world's, in the
 // missions' records' `secrets` by the statue's place; what it gives is each player's own.
 import { act, leadsWorld, onAct } from '../../net/role.ts';
@@ -15,6 +15,8 @@ import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import { foundOf, OPEN, type Kind, type Shared } from './kind.ts';
 import { makeKing } from './king.ts';
 import { makeKnight } from './knight.ts';
+import { makeLoft } from './loft.ts';
+import { carries, softAt } from './loftAir.ts';
 import { makeOwl } from './owl.ts';
 import { makeLions } from './lions.ts';
 import { makeSkull } from './skull.ts';
@@ -22,6 +24,7 @@ import { airAt, makeSleeper } from './sleeper.ts';
 import { makeSpirit } from './spirit.ts';
 import { makeStands } from './stands.ts';
 import { statueAt, statuesNear, type Statue } from './statues.ts';
+import { makeStars } from './stars.ts';
 import { makeTales } from './tales.ts';
 
 /** How far off one is drawn; how near a player must be for the leader to watch it; and to be told of it and paid. */
@@ -59,8 +62,8 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     push: (by) => { getState().playerRigidBodyRef?.current?.applyImpulse?.(by, true); },
   };
   const { found, away, say } = shared;
-  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared);
-  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head, guardian: knight, gate: lions, spirit, skull };
+  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), loft = makeLoft(shared), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared), stars = makeStars({ getState, setState, now }, shared);
+  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head, guardian: knight, gate: lions, spirit, skull, loft };
   const names = Object.keys(kinds) as LandmarkKind[], of = (s: Statue) => kinds[s.kind]!;
 
   onAct('missions.secrets', (args, by) => {
@@ -81,7 +84,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
   };
 
   return {
-    owl, king, head, knight, lions, spirit, skull, tales, stands, found, since: shared.since, night: shared.night,
+    owl, king, head, knight, lions, spirit, skull, tales, stands, stars, found, since: shared.since, night: shared.night,
     /** The statues with a secret in sight: a new list when one comes or goes. */
     near: () => near,
     use: () => near.some((s) => of(s).use?.(s)) || stands.use(),
@@ -94,6 +97,10 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     killed(e: Mob) { if (e.missionSworn) knight.killed(e, statueAt(e.missionSworn)); },
     /** How fast the air rises at `p` over a sleeping head, m/s. */
     air(p: Point) { let best = 0; for (const s of near) if (s.kind === 'head') best = Math.max(best, airAt(s, p, now())); return best; },
+    /** How fast a hill that hangs in the air carries a body at `p` up its well, m/s: 0 outside one. */
+    lift(p: Readonly<Point>) { for (const s of near) if (s.kind === 'loft') { const up = carries(s, p); if (up) return up; } return 0; },
+    /** The fastest anything falls at `p`, m/s. */
+    soft(p: Readonly<Point>) { let least = Infinity; for (const s of near) if (s.kind === 'loft') least = Math.min(least, softAt(s, p)); return least; },
     /** Four times a second. */
     tick() {
       const p = me();
@@ -110,6 +117,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
       for (const s of near) of(s).tick(s, away(p, s));
       tales.tick();
       stands.tick();
+      stars.tick();
       if (!leadsWorld()) return;
       const led = new Set<string>();
       for (const who of players()) {
@@ -135,13 +143,14 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
       }
       tales.changed();
       stands.changed(before);
+      stars.changed(before);
     },
     /** Another world was loaded: what it has already given is not given again. */
     reset() {
       once.clear(); from = null; near = []; due = [];
       told = Object.fromEntries(Object.keys(record()).map((k) => [k, found(k)]));
       moved = {};
-      tales.reset(); knight.reset(); stands.reset();
+      tales.reset(); knight.reset(); stands.reset(); stars.reset();
     },
   };
 }

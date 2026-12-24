@@ -9,6 +9,8 @@ export interface Gear {
   flown?: true;
   /** The powers they won, in any world. */
   won?: readonly Power[];
+  /** How many fallen stars they have picked up (missions/secrets/stars.ts). */
+  stars?: number;
 }
 type Missions = GameState['missions'] | null | undefined;
 
@@ -37,7 +39,7 @@ export function withPrizes(gear: Gear, missions: Missions, id: string | null = n
 
 /** A saved record made safe. */
 export function liveGear(raw: unknown): Gear {
-  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won;
+  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, stars = Number(saved.stars);
   const won = Array.isArray(had) ? POWERS.filter((name) => had.includes(name)) : [];
-  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }) };
+  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...(Number.isInteger(stars) && stars > 0 && { stars }) };
 }

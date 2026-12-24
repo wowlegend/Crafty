@@ -244,7 +244,7 @@ async function main() {
       const offered = await page.evaluate(() => !!document.querySelector('[data-testid="title-continue"]'));
       const played = offered && await page.evaluate(() => window.__robot.play('title'));
       const after = await page.evaluate(() => ({ ...window.__robot.keep(), at: window.__robot.at() }));
-      const lost = Object.keys(before).filter((k) => k !== 'at' && k !== 'from' && JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => `${k}: ${JSON.stringify(before[k])} came back as ${JSON.stringify(after[k])}`);
+      const lost = Object.keys(before).filter((k) => k !== 'at' && k !== 'from' && k !== 'xpLies' && !(k === 'level' && before.xpLies && after.level > before.level) && JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => `${k}: ${JSON.stringify(before[k])} came back as ${JSON.stringify(after[k])}`);
       const moved = Math.hypot(before.at.x - after.at.x, before.at.z - after.at.z);
       const spot = (p) => `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`;
       if (moved > 4) lost.push(`the player stood ${moved.toFixed(0)} m from where they left: at ${spot(after.at)}, and was at ${spot(before.at)}, twenty seconds after ${spot(before.from)}`);

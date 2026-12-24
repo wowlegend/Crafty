@@ -6,6 +6,8 @@ import { AIR, UNTOUCHED, planCell } from '../blueprint.js';
 import { missionSites, toWorld } from '../sites.ts';
 import { makeWorldNoise } from '../../world/worldNoise.js';
 import { computeHeight, landBeforeMissions } from '../../world/heightAt.js';
+import { makeMirror } from './run.ts';
+import { setPlayerPoint } from '../../game/playerPoint.js';
 
 const cell = (x, h, z) => planCell(mirrorPlan(), x, h, z);
 const wall = (x, h, z) => { const c = cell(x, h, z); return c !== AIR && c !== UNTOUCHED; };
@@ -107,5 +109,37 @@ describe('the gold sun over the summit', () => {
       }
     }
     expect(seen / asked).toBeGreaterThan(0.9);
+  });
+});
+
+describe('the shrine in play', () => {
+  const site = { x: 0, z: 0, turn: 0, floor: 50 };
+  const s = {}, clock = { now: 1000 };
+  let sites = {};
+  const run = makeMirror({ getState: () => s, setState: (p) => Object.assign(s, p), sites: () => ({ mirror: site, ...sites }), mobs: () => [], remove() {}, now: () => clock.now });
+  const play = (mirror, others = {}) => {
+    Object.assign(s, { worldBlocks: new Map(), isAlive: true, level: 5, missionHere: 'mirror', missions: { bell: { done: true }, mirror: { ...FRESH, heard: true, seen: true, first: true, hand: true, power: true, ...mirror } } });
+    sites = others;
+    run.reset();
+  };
+
+  it('its great mirror throws the sun toward the story\'s next place, and not the next in the list of what is built', () => {
+    play({ court: true, keeper: true }, { bell: { x: 500, z: 0, turn: 0 }, tower: { x: -300, z: 400, turn: 0 }, pup: { x: 200, z: 400, turn: 0 } });
+    run.ask('treasure');
+    const { x, z } = run.fx.over, m = SUN_MIRROR.at, to = toWorld(site, x, z), from = toWorld(site, m.x, m.z);
+    expect(Math.atan2(to.x - from.x, to.z - from.z)).toBeCloseTo(Math.atan2(200 - from.x, 400 - from.z), 1);
+  });
+
+  it('whoever finds no light for the hand mirror is led to the one that was turned away, and else into the light', () => {
+    const led = (a) => {
+      const p = toWorld(site, 3, -5);
+      play({ turns: { ...FRESH.turns, a } });
+      setPlayerPoint({ x: p.x, y: site.floor + 1.6, z: p.z });
+      run.shine({ x: 1, y: 0, z: 0 });
+      run.mark(); clock.now += 60_000;
+      const { x, z } = run.mark(), a0 = toWorld(site, MIRRORS.a.at.x, MIRRORS.a.at.z), ray = toWorld(site, 0.5, -1);
+      return Math.hypot(x - a0.x, z - a0.z) < 1 ? 'mirror' : Math.hypot(x - ray.x, z - ray.z) < 1 ? 'light' : `${x}, ${z}`;
+    };
+    expect([0, 1, 2, 3].map(led)).toEqual(['mirror', 'light', 'mirror', 'mirror']);
   });
 });

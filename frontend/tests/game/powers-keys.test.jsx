@@ -43,7 +43,7 @@ const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const FLOOR = 30, S = () => useGameStore.getState();
 let t = 1;
 const run = (s, dt = 1 / 60) => { for (let left = s; left > 1e-6; left -= dt) act(() => { h.world.step(); t += dt; tickWorldClock(t * 1000); for (const f of [...h.frames]) f({ camera: h.camera, clock: { elapsedTime: t } }, dt); }); };
-const key = (type, code) => act(() => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true })));
+const key = (type, code, mods) => act(() => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, ...mods })));
 const button = (type, n) => act(() => window.dispatchEvent(new MouseEvent(type, { button: n, bubbles: true })));
 const Keys = () => { useInputManager(true); return null; };
 
@@ -117,6 +117,13 @@ it('at the ship\'s wheel no key casts, and what was held is called off', () => {
   key('keyup', 'Digit3');
   for (const code of ['Digit1', 'Digit3']) { key('keydown', code); run(0.5); key('keyup', code); run(0.3); }
   expect([held.el, S().mana >= mana, Math.abs(h.body.translation().z) < 0.1]).toEqual([null, true, true]);
+});
+
+it('a shortcut of the browser\'s is no key of the game: Cmd+R leaves a full fire, and Ctrl+F and Cmd+1 throw nothing', () => {
+  useGameStore.setState({ ember: 100 });
+  key('keydown', 'KeyR', { metaKey: true });
+  for (const [code, mods] of [['KeyF', { ctrlKey: true }], ['Digit1', { metaKey: true }]]) { key('keydown', code, mods); run(0.6); expect(held.el, code).toBeNull(); }
+  expect([S().ember, S().beastFormActive]).toEqual([100, false]);
 });
 
 it('R wakes the beast on a machine of two frames a second, and R again leaves it before its time', () => {

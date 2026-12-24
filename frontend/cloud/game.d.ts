@@ -14,7 +14,9 @@ declare module 'crafty-game' {
   export type KeptChest = [key: string, chest: object, whose: string];
   export interface State { gameTime: number; nightCount: number; hearthFlame: number; /** What each household built today (src/open/rules.ts Book). */ book?: object }
   /** Who comes in. `played`: how long they have played here before, ms; `home`: a mark of the household they come from, '' for a program. */
-  export interface Who { key: string; card: unknown; agent?: boolean; at?: { x: number; y: number; z: number } | null; world?: string; played?: number; home?: string }
+  /** What an agent has done (src/open/body.ts); `found`: old places of the world it is in. */
+  export interface Deeds { nights: number; felled: number; fallen: number; built: number; places: number; found: string[] }
+  export interface Who { key: string; card: unknown; agent?: boolean; deeds?: Deeds; at?: { x: number; y: number; z: number } | null; world?: string; played?: number; home?: string }
   export interface World {
     people(): number;
     agents(): number;
@@ -23,7 +25,7 @@ declare module 'crafty-game' {
     refuses(hello: unknown, key?: string): 'version' | 'full' | null;
     room(key?: string, agent?: boolean): boolean;
     /** A body for a program (src/open/body.ts), which it orders about and which tells what is round it. */
-    body(who: Who): { take(order: object): object; look(): object; idle(): boolean };
+    body(who: Who): { take(order: object): object; look(): object; idle(): boolean; deeds(): Deeds };
     join(link: Link, who: Who): void;
     tick(): void;
     places(): { key: string; x: number; y: number; z: number }[];

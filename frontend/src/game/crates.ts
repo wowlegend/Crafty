@@ -186,12 +186,12 @@ export function spares(state: Holder) {
 }
 
 /** Sell one spare: the bag, the coins and the tempers after it, or null. A giant's temper goes with the last of it, so the next one Mara
- *  makes is new. */
-export function sellSpare(state: Pick<GameState, 'inventory' | 'coins' | 'equipment' | 'weaponTemper'> & Partial<Pick<GameState, 'chests'>>, name: string): { inventory: Inventory; coins: number; weaponTemper: Record<string, number> } | null {
+ *  makes is new; one who is `away` from their own chests may have another there. */
+export function sellSpare(state: Pick<GameState, 'inventory' | 'coins' | 'equipment' | 'weaponTemper'> & Partial<Pick<GameState, 'chests'>>, name: string, away = false): { inventory: Inventory; coins: number; weaponTemper: Record<string, number> } | null {
   const w = weaponByName(name);
   const inventory = w ? take(state.inventory, w.name) : null;
   if (!w || !inventory) return null;
-  const left = copiesOf({ inventory, equipment: state.equipment }, w.name) > 0 || [...state.chests?.values() ?? []].some((c) => whole(c.inventory?.[w.name]) > 0);
+  const left = away || copiesOf({ inventory, equipment: state.equipment }, w.name) > 0 || [...state.chests?.values() ?? []].some((c) => whole(c.inventory?.[w.name]) > 0);
   const weaponTemper = left ? state.weaponTemper : Object.fromEntries(Object.entries(state.weaponTemper).filter(([giant]) => giant !== w.name));
   return { inventory, coins: whole(state.coins) + w.resale, weaponTemper };
 }

@@ -9,6 +9,7 @@ import { useT } from '../../i18n/i18n.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { getInput } from '../../input/inputState.ts';
+import { onFingerLost } from '../../input/letGo.ts';
 import { castOf } from '../../powers/elements.ts';
 import { useHudMode } from '../hudLayout.ts';
 import { Icon } from '../primitives/index.ts';
@@ -106,12 +107,11 @@ export function PowerPad({ live }: { live: boolean }) {
     setUp((was) => (was ? 'after' : null));
   };
 
-  // A press ends however its control goes away: a panel, death, the page left.
+  // A press ends however its control goes away: a panel, death, the page left, the phone turned.
   useEffect(() => {
     const lose = () => { if (press.current) { forget(); GameMethods.powers?.releaseAll(); } setUp(null); };
     if (!live) lose();
-    for (const gone of ['blur', 'pagehide']) window.addEventListener(gone, lose);
-    return () => { for (const gone of ['blur', 'pagehide']) window.removeEventListener(gone, lose); };
+    return onFingerLost(lose);
   }, [live]);
   // Nobody took one: they go with time, or at once with a touch on anything else at this hand. The other thumb only walks.
   useEffect(() => {

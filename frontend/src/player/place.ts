@@ -73,9 +73,12 @@ export function lieDead(p: Self, f: Frame) {
   eye.z = THREE.MathUtils.lerp(eye.z, at.z, 0.85);
 }
 
-/** Where one who fell at `fell` rises: the lit light nearest there, or the door of the mission they fell in. Null is home, and so it always is among
+/** Where one who fell at `fell` rises: the door of the mission they fell in, or the lit light nearest there, or, where that is the Hearth and they have the pup to bring to it, a little way back. Null is home, and so it always is among
  *  strangers: a page does not know whose a lantern is, and one may stand at the foot of a pit. */
-export const risesAt = (fell: Point) => (net.common ? null : GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())));
+export const risesAt = (fell: Point) => {
+  const { mission } = GameMethods;
+  return net.common ? null : mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) ?? mission?.riseLate?.(fell) ?? null;
+};
 
 /** The same place as a spot a save can hold, for whoever closes the page while they lie there: half a metre over its floor, since a load
  *  stands them on the nearest clear one. Null for home. */
@@ -89,6 +92,7 @@ export function rise(p: Self) {
   const body = p.body.current, fell = p.fellAt ?? body?.translation();
   p.fellAt = null;
   const light = fell ? risesAt(fell) : null;
+  if (fell && light?.kind === 'mission') GameMethods.mission?.rose?.(fell);
   // A light that names no floor, a shrine or a mended place, stands on the land.
   const anchor = light && { ...light, y: light.y ?? surfaceBlockAt(light.x, light.z).groundY };
   returnToSpawn(p.world, body, p.camera, EYE_HEIGHT_M, p.spawn, anchor);
@@ -128,11 +132,13 @@ export function place(p: Self, f: Frame): boolean {
 }
 
 const FLOOR_M = 2;
+/** A body stands with its middle past the edge of what holds it: the floor is asked for under all of it. */
+const UNDER: readonly (readonly [x: number, z: number])[] = [[0, 0], [0.38, 0], [-0.38, 0], [0, 0.38], [0, -0.38]];
 /** Whether what the player stood on there is still to come. The village, the old stones and a mission's rooms are made solid seconds after
  *  the land, and a player stood on a roof before that fell through where it would be. One that never comes is waited for no longer. */
 function floorToCome({ world, rapier, floorWait, others }: Self, { body, dt }: Frame, r: SavedSpot) {
   if (!r.stood || floorWait + dt >= RESUME_PROBE_MAX_SEC) return false;
-  return !world.castRay(new rapier.Ray(r, { x: 0, y: -1, z: 0 }), FLOOR_M, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, others);
+  return !UNDER.some(([x, z]) => world.castRay(new rapier.Ray({ x: r.x + x, y: r.y, z: r.z + z }, { x: 0, y: -1, z: 0 }), FLOOR_M, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, others));
 }
 
 /**

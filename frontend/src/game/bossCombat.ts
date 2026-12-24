@@ -7,7 +7,7 @@
 // perfect dodge that zeroes windupUntil between frames is the cancel. Read transiently; React never subscribes to it.
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
-import type { Flat, Point } from '../types/place.ts';
+import type { Point } from '../types/place.ts';
 import type { DragonMove, Strike } from './dragonMoves.ts';
 import { STAGGER_MS, riposteDamage } from './perfectDodge.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
@@ -160,8 +160,9 @@ export const bossCombat = createBossCombat();
  *  further, or has fallen, is not followed. `y` is below any ground: over the den it flies at the land's own height. */
 export const den = { x: 0, y: -Infinity, z: 0 };
 export const FIGHT_M = 100;
-/** Whether the fight is this one's at all, by where they are: its music, its sky and its bar are no business of a friend's who digs at home. */
-export const hearsTheDragon = (p: Readonly<Flat> | null | undefined) => !p || Math.hypot(p.x - den.x, p.z - den.z) < FIGHT_M + 40;
+/** Whether somebody at (x, z) is in its fight while there is one: past that it is news to them, and no more. Who is `in` it is not out again at the first
+ *  step over the line. */
+export const inDragonFight = (x: number, z: number, isIn = true) => Math.hypot(x - den.x, z - den.z) <= FIGHT_M + (isIn ? 20 : 0);
 
 /** The living player it fights: of those within FIGHT_M of its den, the nearest to (x, z). Null when nobody is there, or
  *  nobody whose page is in sight. */

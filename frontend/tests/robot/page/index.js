@@ -24,7 +24,7 @@ let player = null, byHand = null;
 export const playing = () => player;
 /** What a save must bring back: a crate that lay in the open is in the bag (night/spoils.ts), and a round of the Ember Rift ends with the visit
  *  (missions/rift/run.ts reset). */
-const bagged = ({ inventory, cratesOut }) => ({ ...inventory, blocks: { ...inventory?.blocks, 'Weapon Crate': (inventory?.blocks?.['Weapon Crate'] ?? 0) + (cratesOut ?? 0) } });
+const bagged = ({ inventory, cratesOut }) => ({ ...inventory, blocks: Object.fromEntries(Object.entries({ ...inventory?.blocks, 'Weapon Crate': (inventory?.blocks?.['Weapon Crate'] ?? 0) + (cratesOut ?? 0) }).filter(([, n]) => n > 0).sort(([a], [b]) => (a < b ? -1 : 1))) });
 const kept = (missions) => ({ ...missions, ...(missions?.rift && { rift: { ...missions.rift, run: null } }) });
 const told = (l) => ({ name: l.name, does: l.does, limit: l.limit ?? 120, reload: !!l.reload });
 window.__robot = {
@@ -54,6 +54,11 @@ window.__robot = {
   state: () => see.state(),
   pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),
-  keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: kept(see.S().missions), equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: bagged(see.S()) }),
+  /** What a page that closes now has to bring back. What lies about counts as theirs (src/ecs/lying.ts): it is in the bag when they return. */
+  keep() {
+    const s = see.S(), l = window.__craftyEyes.lying(), blocks = { ...s.inventory?.blocks };
+    for (const it of l.items) blocks[it] = (blocks[it] ?? 0) + 1;
+    return { level: s.level, xpLies: l.xp, coins: s.coins + l.coins, blocks: s.worldBlocks.size, story: s.questSpine, missions: kept(s.missions), equipment: s.equipment, night: s.nightCount, hearthLit: s.hearthLit, litShrines: s.litShrines, bossDefeated: s.bossDefeated, bag: bagged({ ...s, inventory: { ...s.inventory, blocks } }) };
+  },
   at: () => see.body(),
 };

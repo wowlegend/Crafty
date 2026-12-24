@@ -4,6 +4,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { useGameSounds } from '../audio/SoundManager.jsx';
 import { Button, RarityPips, Slot, Coin } from './primitives/index.ts';
+import { inSession, leadsWorld } from '../net/role.ts';
 import { useT } from '../i18n/i18n.ts';
 import { getItemRarity, type ItemName } from '../data/items.ts';
 import { consumeEffect } from '../game/consumables.ts';
@@ -65,7 +66,7 @@ export const TradingInterface = React.memo(({ villager, onClose }: { villager: G
   const sellSpare = (row: ReturnType<typeof spares>[number]) => {
     if (row.prized && asking !== row.name) { setAsking(row.name); rest('sell'); return; }
     setAsking(null);
-    if (!s.sellSpareWeapon(row.name)) return;
+    if (!s.sellSpareWeapon(row.name, inSession() && !leadsWorld())) return;
     if (row.have === 1) rest('sell');
     playPickup();
     say(true, t('merchant.sold', { item: itemName(t, row.name), price: row.price }));

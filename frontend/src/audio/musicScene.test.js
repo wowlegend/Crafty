@@ -1,25 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { den } from '../game/bossCombat.ts';
 import { FIGHT_LINGER_MS, MUSIC, countHunters, fightSize, musicAhead, musicScene } from './musicScene.js';
 
 describe('which music plays', () => {
   it('puts a boss over a fight, a fight over a place, a place over the hour', () => {
-    expect(musicScene({ bossActive: true, fightSize: 2, missionHere: 'bell', isDay: true }).track).toBe('boss');
+    expect(musicScene({ dragonHere: true, fightSize: 2, missionHere: 'bell', isDay: true }).track).toBe('boss');
     expect(musicScene({ fightSize: 1, missionHere: 'bell', isDay: true }).track).toBe('fight');
     expect(musicScene({ missionHere: 'bell', isDay: true }).track).toBe('temple');
     expect(musicScene({ missionHere: null, isDay: false }).track).toBe('night');
-    expect(musicScene({ endingPending: true, bossActive: true, fightSize: 3, isDay: false }), 'the ending over them all').toEqual({ track: 'day', level: 1 });
+    expect(musicScene({ endingPending: true, dragonHere: true, fightSize: 3, isDay: false }), 'the ending over them all').toEqual({ track: 'day', level: 1 });
     // At the wheel of the ship: the shanty was made for it, and no mission is called 'pirate'.
     expect(musicScene({ missionHere: null, shipState: 'wheel', isDay: true }).track).toBe('pirate');
     expect(musicScene({ missionHere: null, shipState: 'near', isDay: true }).track).toBe('day');
-  });
-
-  it('the dragon\'s is for whoever is at its fight, not for a friend who digs at home', () => {
-    Object.assign(den, { x: 725, z: 725 });
-    const at = (x, z) => musicScene({ bossActive: true, missionHere: null, isDay: true, playerPosition: { x, y: 60, z } }).track;
-    expect([at(700, 800), at(0, 0)]).toEqual(['boss', 'day']);
-    Object.assign(den, { x: 0, z: 0 });
   });
 
   // 600 KB that began to come when they were wanted: the entrance played over nothing.

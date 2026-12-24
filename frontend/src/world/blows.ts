@@ -4,6 +4,7 @@ import { EVENTS, emit, on } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { breakVoice } from '../audio/voicePick.ts';
+import { maySound } from '../net/gentle.ts';
 import { act, inSession, isNumber, onAct } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
 import type { Point } from '../types/place.ts';
@@ -52,5 +53,5 @@ on(EVENTS.struck, (w, [x, y, z], by) => {
   if (!chips) return;
   const { block, colour, at } = chips;
   GameMethods.scatter?.breakUp(block, colour, at.x - 0.5, at.y - 0.5, at.z - 0.5, 0.5);
-  useGameStore.getState().playSpatialSound?.(breakVoice(block), [at.x, at.y, at.z], 1, 40);
+  if (maySound()) useGameStore.getState().playSpatialSound?.(breakVoice(block), [at.x, at.y, at.z], 1, 40);
 });

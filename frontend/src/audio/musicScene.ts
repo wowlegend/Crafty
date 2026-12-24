@@ -1,6 +1,5 @@
 // musicScene.ts: which music plays, and how loud, from where the player is and what is after them.
 import type { Mob } from '../ecs/entity.ts';
-import { hearsTheDragon } from '../game/bossCombat.ts';
 import type { Step } from '../game/story.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
@@ -17,9 +16,9 @@ const FIGHT_LEVEL = [0, 0.65, 0.85, 1];
 const PLACE: Readonly<Partial<Record<Step, Track>>> = { bell: 'temple', mirror: 'temple', tower: 'temple', maps: 'pirate' };
 
 /** PURE. `{ track, level }` for the store's state. */
-export function musicScene({ endingPending, bossActive, giantFight = null, fightSize = 0, missionHere, shipState, isDay, playerPosition }: Partial<Pick<GameState, 'endingPending' | 'bossActive' | 'giantFight' | 'fightSize' | 'missionHere' | 'shipState' | 'isDay' | 'playerPosition'>>): { track: Track; level: number } {
+export function musicScene({ endingPending, dragonHere, giantFight = null, fightSize = 0, missionHere, shipState, isDay }: Partial<Pick<GameState, 'endingPending' | 'dragonHere' | 'giantFight' | 'fightSize' | 'missionHere' | 'shipState' | 'isDay'>>): { track: Track; level: number } {
   if (endingPending) return { track: 'day', level: 1 }; // it is morning in the ending's picture, whatever the hour was
-  if ((bossActive && hearsTheDragon(playerPosition)) || fightSize > 3 || (giantFight && missionHere === 'giant')) return { track: 'boss', level: 1 };
+  if (dragonHere || fightSize > 3 || (giantFight && missionHere === 'giant')) return { track: 'boss', level: 1 };
   if (fightSize > 0) return { track: 'fight', level: FIGHT_LEVEL[Math.min(3, fightSize)] };
   return { track: PLACE[missionHere as Step] ?? (shipState === 'wheel' ? 'pirate' : isDay ? 'day' : 'night'), level: 1 };
 }

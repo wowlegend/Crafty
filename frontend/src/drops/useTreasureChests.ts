@@ -4,15 +4,17 @@
 // nobody comes too late. The browser that fills the land with monsters (net/mobSync.ts spawnsHere) puts them down there.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHEST_LOOT, type ChestLoot } from '../data/lootTables.ts';
+import { landmarkStanding } from '../world/landmarkField.ts';
 import { resolveChestHeights } from './chestHeights.ts';
-import { CHEST_CAP, CHEST_REACH_M, countNearChests, retireFarChests } from '../game/chestBoard.ts';
+import { CHEST_BOARD_MAX, CHEST_CAP, CHEST_REACH_M, countNearChests, retireFarChests } from '../game/chestBoard.ts';
 import { simStream } from '../game/simRandom.ts';
 import { isWorldFrozenNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
-import { act, inSession, isNumber, net, onAct } from '../net/role.ts';
+import { mayAgain } from '../net/gentle.ts';
+import { act, inSession, isNumber, net, onAct, worldHears } from '../net/role.ts';
 import { me } from '../net/players.ts';
 import type { Triple } from '../types/place.ts';
 import { outpostDistance } from '../world/homeAnchor.ts';
@@ -22,9 +24,18 @@ import { zoneTier } from '../world/zoneTier.ts';
 
 /** Which chests are told of, and heard of, m. */
 const TOLD_M = 90;
+/** How often one comes up, ms. */
+const EVERY_MS = 30000;
+const laid = new Set<string>();
 onAct('drops.chest', (a, by) => {
     const { x, z } = a ?? {};
-    if (isNumber(x) && isNumber(z) && Number.isInteger(x) && Number.isInteger(z) && Math.hypot(x - by.x, z - by.z) < TOLD_M * 2) emit(EVENTS.chestLies, x, z, by.id);
+    if (!isNumber(x) || !isNumber(z) || !Number.isInteger(x) || !Number.isInteger(z) || Math.hypot(x - by.x, z - by.z) >= TOLD_M * 2) return;
+    // Told again it is no new one. New ones come no faster than the game lays them, whatever a friend's page says.
+    const key = `${x}_${z}`;
+    if (!laid.has(key) && !mayAgain(`chest ${by.id}`, EVERY_MS * CHEST_CAP * 0.9, CHEST_CAP)) return;
+    if (laid.size > 400) laid.clear();
+    laid.add(key);
+    emit(EVENTS.chestLies, x, z, by.id);
 });
 
 type Chest = GameState['treasureChestsList'][number];
@@ -51,7 +62,7 @@ export const useTreasureChests = () => {
     const known = useRef(new Set<string>());
     useEffect(() => on(EVENTS.chestLies, (x, z, by) => {
         const p = useGameStore.getState().playerPosition, key = `${x}_${z}`;
-        if (by === me().id || known.current.has(key) || Math.hypot(x - p.x, z - p.z) > TOLD_M * 2) return;
+        if (by === me().id || known.current.has(key) || Math.hypot(x - p.x, z - p.z) > TOLD_M * 2 || countNearChests(chestsRef.current, openedRef.current, p) >= CHEST_BOARD_MAX) return;
         known.current.add(key);
         const { y, resolved } = standsAt(x, z);
         setChests(prev => [...prev, { id: chestId.current++, position: [x, y, z], opened: false, resolved }]);
@@ -66,7 +77,7 @@ export const useTreasureChests = () => {
             // A friend may have come since they were put down: said again, and heard once.
             const tell = ([x, , z]: Triple) => { if (inSession() && Number.isInteger(x) && Number.isInteger(z)) act('drops.chest', { x, z }, me()); };
             for (const c of chestsRef.current) if (!c.shrine && !openedRef.current.has(c.id) && Math.hypot(c.position[0] - playerPos.x, c.position[2] - playerPos.z) < TOLD_M) tell(c.position);
-            if (net.spawnsHere?.() === false) return; // a friend beside this player puts them down for both
+            if (worldHears('drops.chest') && net.spawnsHere?.() === false) return; // a friend beside this player puts them down for both
 
             // Max CHEST_CAP chests at a time IN REACH: one the player walked away from does not hold a slot (game/chestBoard.js)
             if (countNearChests(chestsRef.current, openedRef.current, playerPos) >= CHEST_CAP) return;
@@ -90,7 +101,7 @@ export const useTreasureChests = () => {
             known.current.add(`${x}_${z}`);
             setChests(prev => [...prev, newChest]);
             tell(newChest.position);
-        }, 30000); // New chest every 30 seconds
+        }, EVERY_MS);
 
         return () => clearInterval(interval);
     }, []); // mount-once: the 30s cadence must NOT reset on every chest spawn/open (live counts via refs above)
@@ -140,7 +151,7 @@ export const useTreasureChests = () => {
             if (!playerPos) return;
             const s = nearestLandmark(playerPos.x, playerPos.z);
             if (!s) return;
-            if (Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) > 12) return;
+            if (Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) > 12 || landmarkStanding(s).kind === 'loft') return; // that one's stands on top (missions/secrets/loft.ts)
             const key = `${s.cx}_${s.cz}`;
             if (shrineChestsSpawned.current.has(key) || useGameStore.getState().rewardedShrines.includes(key)) return;
             shrineChestsSpawned.current.add(key);
