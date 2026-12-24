@@ -16,6 +16,7 @@ import { Way } from './hud/Way.tsx';
 import { News } from './hud/News.tsx';
 import { ActPrompt } from './hud/ActPrompt.tsx';
 import { DeathScreen } from './hud/Over.tsx';
+import { Curtain } from './Curtain.tsx';
 import { Crosshair } from './Crosshair.tsx';
 import { ControlsCardUntilSeen } from './CombatInstructions.tsx';
 import { EndingSlot } from './ending/EndingSlot.tsx';
@@ -204,6 +205,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
       <EndingSlot />
 
       {isPointerLocked && <Crosshair />}
+      <Curtain />
     </>
   );
 }

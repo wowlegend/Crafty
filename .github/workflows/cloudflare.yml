@@ -29,18 +29,24 @@ jobs:
   serves:
     if: github.event.action != 'labeled'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    permissions:
+      contents: write # pushes the pictures to refs/robot/<sha>-open, outside refs/heads
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - name: Serve it, built as Cloudflare builds it
         run: |
-          npx --yes wrangler@4.177.0 dev --port 8787 --var OPEN_WORLDS:yes --var CROWD:yes > "$RUNNER_TEMP/served.txt" 2>&1 &
+          npx --yes wrangler@4.177.0 dev --port 8787 --host localhost:8787 --var OPEN_WORLDS:yes --var HEROES_KEPT:yes --var AGENTS:yes --var CROWD:yes > "$RUNNER_TEMP/served.txt" 2>&1 &
           for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:8787/ && exit 0; sleep 3; done
           tail -50 "$RUNNER_TEMP/served.txt"; exit 1
       - name: An open world, with a crowd in it and with those who do not behave
         run: cd frontend && node scripts/cloud/crowd.mjs --players 12 --seconds 10 --check --at ws://localhost:8787 && node scripts/cloud/rude.mjs --at http://localhost:8787
+      - name: A hero is kept, and found again from another device
+        run: cd frontend && node scripts/cloud/keep.mjs --at http://localhost:8787
+      - name: An AI agent comes in by its own door, plays by the rules, is seen for what it is, and is stopped
+        run: cd frontend && node scripts/cloud/agent.mjs --at http://localhost:8787
       - run: cd frontend && npx playwright install chromium
       - name: Two friends meet at the door and talk by the relay
         run: cd frontend && COOP_SITE=http://localhost:8787 node scripts/dev/coop-relay.mjs
@@ -48,6 +54,18 @@ jobs:
         run: '[ "$(curl -s -r 100-199 -o /dev/null -w "%{http_code} %{size_download}" http://localhost:8787/music/day.mp3)" = "206 100" ]'
       - name: The robot plays from it
         run: cd frontend && node tests/robot/run.mjs --site http://localhost:8787 --hands touch --pictures stops --legs 'title,first fight,save and reload'
+      - name: A page goes into an open world where others are, and publishes what it saw (git fetch origin refs/robot/<sha>-open)
+        env: { SHA: "${{ github.event.pull_request.head.sha || github.sha }}" }
+        run: |
+          set -o pipefail; bad=0
+          (cd frontend && node scripts/cloud/see-open.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open" 2>&1) | tee "$RUNNER_TEMP/open.txt" || bad=1
+          cp "$RUNNER_TEMP/open.txt" "$RUNNER_TEMP/open/log.txt"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/open-index"
+          git read-tree --empty
+          (cd "$RUNNER_TEMP/open" && git --work-tree=. add -A -f .)
+          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "open, $SHA")
+          git push --quiet --force origin "$commit:refs/robot/$SHA-open"
+          exit $bad
       - if: failure()
         run: tail -100 "$RUNNER_TEMP/served.txt"
 
@@ -72,6 +90,33 @@ jobs:
       - run: node tests/robot/run.mjs --site "$SITE" --browser chrome --pictures stops --legs 'title,first fight,first errand,save and reload'
       - if: always()
         run: node tests/robot/run.mjs --site "$SITE" --browser firefox --pictures stops --legs 'title,first fight,save and reload'
+
+  there-safari:
+    if: github.event.action == 'labeled' && github.event.label.name == 'there'
+    name: there, in Safari
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 25
+    permissions:
+      contents: write # pushes the pictures to refs/robot/<sha>-there, outside refs/heads
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: cd frontend && npm install --no-audit --no-fund
+      - run: sudo safaridriver --enable || true
+      - name: A stranger comes in the Mac's Safari and in an iPhone's, plays, and comes back
+        env: { SHA: "${{ github.event.pull_request.head.sha }}" }
+        run: |
+          set -o pipefail; bad=0; out="$RUNNER_TEMP/there"; mkdir -p "$out"
+          (cd frontend && node scripts/visual/safari-there.mjs --site https://crafty.neondrop.gg --out "$out" 2>&1) | tee "$RUNNER_TEMP/there.txt" || bad=1
+          cp "$RUNNER_TEMP/there.txt" "$out/log.txt"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/there-index"
+          git read-tree --empty
+          (cd "$out" && git --work-tree=. add -A -f .)
+          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "there, $SHA")
+          git push --quiet --force origin "$commit:refs/robot/$SHA-there"
+          exit $bad
 
   cost:
     if: github.event.action == 'labeled' && github.event.label.name == 'cost'

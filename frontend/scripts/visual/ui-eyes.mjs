@@ -37,7 +37,7 @@ const STOCK = {
 
 const PROGRESS = {
   binds: 2,
-  questSpine: { index: 2, accepted: true, done: false }, missions: { bell: { heard: true, done: true }, mirror: { heard: true } },
+  questSpine: { index: 3 }, missions: { bell: { heard: true, done: true }, mirror: { heard: true } },
   fieldGuide: { seen: ['scorchnewt', 'slagrunner', 'coalkid', 'pyrehorn'], bound: ['scorchnewt'] }, pup: { name: 'Biscuit', stage: 2 },
 };
 
@@ -144,7 +144,7 @@ const SCREENS = {
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       window.useGameStore.setState({ playerHealth: 100, ember: 100, setTargetEntity: () => {}, targetEntity: null, bossActive: true, bossHealth: Math.round(s.bossHealth * 0.7), litShrines: ['1_1', '2_2'],
-        spineCard: { index: 1, mode: 'offer' } });
+        spineCard: { index: 1, mode: 'done' } });
       s.addNotification?.('The dragon dives', 'danger');
     });
     await page.waitForTimeout(1500);

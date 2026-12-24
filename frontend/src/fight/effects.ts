@@ -11,6 +11,7 @@ import type { Stuff } from './scrape.ts';
 import { behind, type Landed } from './strike.ts';
 import type { Material, Move, Vec3 } from './types.ts';
 import { FLIES, SPLITS, type Stage } from './charge.ts';
+import { CutMarks } from './cutMarks.ts';
 import { CutsInAir, SENDS, type Shears } from './cutInAir.ts';
 import { Dust } from './dust.ts';
 import { Gather, type Easel, type Held, type RGB } from './gather.ts';
@@ -35,6 +36,8 @@ const COLOURS: Record<Material, { bits: number[]; dust: number; sparks: number; 
   ice: { bits: [0xe6f6ff, 0xbfe6ff], dust: 0xe8f6ff, sparks: 0.5, cells: [SHRED] },
   spirit: { bits: [0xb9a8ff, 0x8d7dd0], dust: 0xc8c0f0, sparks: 0.3, cells: [SHRED] },
 };
+/** What a claw leaves, and a blade that has no light of its own. */
+const CORAL: RGB = [1.5, 0.4, 0.3], PALE: RGB = [0.85, 0.95, 1.1];
 const GRASS: Earth = { dust: 0xb8a67e, crumbs: 0x8a744e, under: 0x40342a };
 const _c = new THREE.Color();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _v = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3();
@@ -80,7 +83,8 @@ export class Effects {
   readonly lamp = { anchor: new THREE.Object3D(), world: new THREE.Vector3(), color: new THREE.Color('#fff1dc'), intensity: 0, distance: 5, decay: 1.8, score: 0, lightsHands: true };
   lit: Lit = { level: 1 };
   private random: () => number;
-  private readonly eye = new THREE.Vector3();
+  private readonly cutMarks = new CutMarks();
+  private readonly eye = new THREE.Vector3(); private readonly ahead = new THREE.Vector3(0, 0, 1);
 
   constructor(random: () => number = Math.random) {
     this.random = random;
@@ -150,8 +154,8 @@ export class Effects {
   }
   /** A cut blade of grass, in the colour that `_c` holds. */
   private clipping(x: number, y: number, z: number, vx: number, vy: number, vz: number) {
-    const R = this.random, k = 0.75 + R() * 0.6;
-    this.bits.push({ floor: this.ground, x, y, z, vx, vy, vz, age: 0, life: 0.8 + R() * 0.7, size: 0.045 + R() * 0.06, cell: BLADE, r: _c.r * k, g: _c.g * k, b: _c.b * k, a: 1, drag: 2.6, fall: 7, spin: (R() - 0.5) * 16, turn: R() * 6.3, tilt: R() * 6, kind: 'bit' });
+    const R = this.random, k = 0.34 + R() * 0.42;
+    this.bits.push({ floor: this.ground, x, y, z, vx, vy, vz, age: 0, life: 0.8 + R() * 0.7, size: 0.032 + R() * 0.05, cell: BLADE, r: _c.r * k, g: _c.g * k, b: _c.b * k, a: 1, drag: 2.6, fall: 7, spin: (R() - 0.5) * 16, turn: R() * 6.3, tilt: R() * 6, kind: 'bit' });
   }
   /** What the art leaves in whom it struck. */
   private marked(l: Landed, t: Trail) {
@@ -233,19 +237,19 @@ export class Effects {
   /** A blow landed: what it shows. */
   landed(l: Landed, earth: Earth = GRASS) {
     this.ground = l.to.y;
-    const R = this.random, { at, dir, force } = l.blow, k = COLOURS[l.to.material];
+    const R = this.random, { dir, force } = l.blow, own = l.to === this.shown.of, at = own ? this.sights(l.by) : l.blow.at, k = COLOURS[l.to.material];
     const f = 0.7 + force * 0.24, claw = l.blow.kind === 'claw';
     if (l.answer === 'dodged') {
-      this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: RING, age: 0, life: 0.34, size: 1.1, wide: 1, r: 0.55, g: 0.95, b: 0.85, face: true });
+      this.slips(l.to, own ? at : { x: l.to.x, y: l.to.y + 1.05, z: l.to.z }, earth);
       return;
     }
     if (l.answer === 'parried' || l.answer === 'guarded' || l.answer === 'immune') {
       const w = behind(l.by), big = l.answer === 'parried' ? 1 : l.answer === 'guarded' ? 0.3 + 0.24 * w : 0.42 + 0.1 * force;
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.2 * (0.6 + big * 0.5), size: 0.72 * big, wide: 1, r: 3, g: 3.5, b: 4.2, face: true });
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: GLOW, age: 0, life: 0.1, size: 0.4 * big, wide: 1, r: 1.3, g: 1.6, b: 2.1, face: true });
-      if (big === 1) this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: RING, age: 0, life: 0.24, size: 0.95, wide: 1, r: 0.55, g: 0.75, b: 1, face: true });
       this.spark(at, { x: -dir.x * 0.4, y: 0.5, z: -dir.z * 0.4 }, 6 * big + 1, 7, Math.round(34 * big), false);
       this.lamp.color.set('#cfe8ff'); this.lamp.anchor.position.set(at.x, at.y + 0.2, at.z); this.lamp.intensity = 5 * big;
+      if (big === 1) this.rings(at, l.to, earth);
       if (l.answer === 'guarded') this.ploughs(l.to, l.by, w, earth);
       return;
     }
@@ -267,7 +271,67 @@ export class Effects {
     for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, dir.x * (1.2 + R() * 1.8) + (R() - 0.5), 0.3 + R() * 0.5, dir.z * (1.2 + R() * 1.8) + (R() - 0.5), 0.24 + R() * 0.2 * f, k.dust, 0.6, 0.6);
     const blade = this.trails.get(l.by);
     if (blade) this.marked(l, blade);
+    if (l.blow.kind !== 'blunt') this.cutMarks.add(l.to, own ? { ...l.blow, at } : l.blow, 0.2 + force * 0.075, claw ? CORAL : blade ? [blade.colour.r, blade.colour.g, blade.colour.b] : PALE);
+    if (l.to.side === 0 && force > 3) this.staggers(at, l.to, force, earth);
     this.lamp.color.set('#ffdcb0'); if (blade?.sheds && !blade.sheds.solid) this.lamp.color.lerp(blade.colour, 0.7); this.lamp.anchor.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 1.2 + force * 0.7;
+  }
+
+  /** Where the one who looks out of the hero's own eyes sees a blow of `by`'s land on them: it meets them under their chin, where nobody looks. */
+  private sights(by: Fighter): Vec3 {
+    const { eye, ahead } = this, way = new THREE.Vector3(by.x - eye.x, by.y + 1.25 - eye.y, by.z - eye.z), far = way.length();
+    way.divideScalar(far || 1);
+    const off = way.dot(ahead);
+    if (off < 0.9) way.addScaledVector(ahead, Math.min(3, 1.1 - off + 0.6)).normalize(); // one from the side is seen at the edge of the view
+    return { x: eye.x + way.x * Math.min(1.5, far * 0.8), y: eye.y + way.y * Math.min(1.5, far * 0.8), z: eye.z + way.z * Math.min(1.5, far * 0.8) };
+  }
+  /** A blow turned aside: steel rings on steel, and the air goes out from it over the ground to either side. */
+  private rings(at: Vec3, by: Fighter, earth: Earth) {
+    const R = this.random, calm = 0.4 + 0.6 * this.bright;
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: 0, life: 0.24, size: 0.95, wide: 1, r: 0.55, g: 0.75, b: 1, face: true });
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: -0.04, life: 0.42, size: 2.3 * calm, wide: 1, r: 0.3, g: 0.45, b: 0.7, face: true });
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: STAR, age: 0, life: 0.3, size: 1.25 * calm, wide: 1, r: 1.5, g: 1.9, b: 2.6, face: true });
+    this.rays(at, 9, 1.05 * calm, 0.2, [1.4, 1.9, 2.6]);
+    // The big drops fly further than the rest, and fall.
+    this.spark(at, { x: 0, y: 0.9, z: 0 }, 5.5, 9, 16, false);
+    const y = this.lies.floor(by.x, by.z, by.y);
+    if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.2) blow(at.x, at.z, 2.2);
+    this.dust(at.x, y, at.z, 0.38, 14, earth.dust);
+    this.lamp.intensity = 5 + 4 * R() * calm;
+  }
+  /** A great blow on the hero or a friend: it goes right through them, and the ground they stand on takes the rest. */
+  private staggers(at: Vec3, to: Fighter, force: number, earth: Earth) {
+    const y = this.lies.floor(to.x, to.z, to.y), calm = 0.4 + 0.6 * this.bright, big = force > 4 ? 1.3 : 1;
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: 0, life: 0.3, size: 1.5 * big * calm, wide: 1, r: 1.3, g: 0.36, b: 0.24, face: true });
+    this.rays(at, 8, 0.8 * big * calm, 0.18, [2.6, 0.9, 0.6]);
+    if (Math.abs(coverMap.ground(to.x, to.z) - y) < 1.2) blow(to.x, to.z, 1.8 * big);
+    this.dust(to.x, y, to.z, 0.4 * big, 14, earth.dust);
+  }
+  /** A blow slipped at the last moment: the air shuts where the hero was. */
+  private slips(to: Fighter, at: Vec3, earth: Earth) {
+    const y = this.lies.floor(to.x, to.z, to.y), calm = 0.4 + 0.6 * this.bright;
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: 0, life: 0.36, size: 1.2, wide: 1, r: 0.5, g: 1, b: 1.25, face: true });
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: -0.06, life: 0.55, size: 2.8 * calm, wide: 1, r: 0.25, g: 0.55, b: 0.75, face: true });
+    this.rays(at, 12, 0.9, 0.34, [0.5, 1.15, 1.5]);
+    if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.2) blow(at.x, at.z, 2.6);
+    this.dust(to.x, y, to.z, 0.42, 16, earth.dust);
+    this.lamp.color.set('#9fe0ff'); this.lamp.anchor.position.set(at.x, at.y, at.z); this.lamp.intensity = 4 * calm;
+  }
+  /** The last of a fight falls to a blow at `at`: its cut stands through them, and the air goes out over the whole field. */
+  finale(at: Vec3, dir: Vec3, glow: RGB = PALE) {
+    const calm = 0.4 + 0.6 * this.bright, y = this.lies.floor(at.x, at.z, at.y - 1);
+    this.flashes.push({ ...at, a: new THREE.Vector3(dir.x, dir.y, dir.z), cell: LENS, age: 0, life: 0.5, size: 1.7, wide: 0.05, r: 1.2 + glow[0] * 2, g: 1.2 + glow[1] * 2, b: 1.2 + glow[2] * 2, face: false });
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: STAR, age: 0, life: 0.34, size: 1.5 * calm, wide: 1, r: 1 + glow[0], g: 1 + glow[1], b: 1 + glow[2], face: true });
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: RING, age: 0, life: 0.6, size: 3.4 * calm, wide: 1, r: glow[0] * 0.9, g: glow[1] * 0.9, b: glow[2] * 0.9, face: true });
+    this.rays(at, 14, 1.3 * calm, 0.3, glow);
+    if (Math.abs(coverMap.ground(at.x, at.z) - y) < 1.5) blow(at.x, at.z, 4.5);
+  }
+  /** Thin lines out of `at`, every way. */
+  private rays(at: Vec3, n: number, long: number, life: number, [r, g, b]: RGB) {
+    const R = this.random;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.283 + R() * 0.5, up = R() * 1.6 - 0.6, way = new THREE.Vector3(Math.cos(a), up, Math.sin(a)).normalize(), size = long * (0.45 + R() * 0.55), off = 0.35 + size * 0.7;
+      this.flashes.push({ x: at.x + way.x * off, y: at.y + way.y * off, z: at.z + way.z * off, a: way, cell: LENS, age: -R() * 0.03, life: life * (0.7 + R() * 0.6), size, wide: 0.035, r, g, b, face: false });
+    }
   }
 
   /** The blade met the world: what it is made of flies. */
@@ -414,6 +478,11 @@ export class Effects {
       if (f === this.without) continue;
       const space = f === this.shown.of ? this.shown.space : null, m = f.move;
       this.shed(f, t, dt, space); this.mows(f, dt, space);
+      // The last cut of a string stands in the air a moment too.
+      if (m && !m.held && m.blow.least && m.clip !== 'finish' && f.ms >= m.live[0][0]) {
+        if (!t.left && f.ms >= m.live[m.live.length - 1][1]) { t.left = 3; this.cuts.leave(m, 1, f, space, t.colour.toArray() as [number, number, number], WHITE); }
+        continue;
+      }
       if (!m?.held || f.ms < m.live[0][0] - 20) { t.left = 0; continue; }
       const h = this.holding.get(f), glow = h?.glow ?? (t.colour.toArray() as [number, number, number]), core = h?.core ?? WHITE;
       if (!t.left) { t.left = 1; this.unleashed(f, m.held); if (m.held > 1 && m.id.startsWith('axe.')) this.tears(f, m.held as 2 | 3, glow); }
@@ -421,7 +490,8 @@ export class Effects {
       if (t.left === 2 && f.ms >= m.live[m.live.length - 1][1]) { t.left = 3; this.cuts.leave(m, m.held, f, space, glow, core); }
     }
     if (this.splits.length) this.stepSplits(dt);
-    camera.matrixWorld.extractBasis(_r, _u, _f);
+    this.cutMarks.step(dt, light, camera.getWorldPosition(this.eye));
+    camera.matrixWorld.extractBasis(_r, _u, _f); this.ahead.copy(_f).negate();
     this.stepHolding(dt, { light, thing, clouds: this.clouds, eye: camera.getWorldPosition(this.eye), right: _r, up: _u, across: 1 / camera.projectionMatrix.elements[0], tall: 1 / camera.projectionMatrix.elements[5], day, bright: this.bright });
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const s = this.flashes[i];

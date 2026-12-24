@@ -52,8 +52,10 @@ const EN = {
     'notice.siege.ferocious': 'Night {n}. A ferocious siege descends.',
     'notice.siege.relentless': 'Night {n}. The siege is relentless.',
     // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
-    'notice.tip.loop': 'Build by day, hold the Hearth by night. Beating foes unlocks new powers.',
-    'notice.tip.goal': 'The compass leads from one adventure to the next, and to the dragon at the end.',
+    // The opening's first line (ui/Curtain.tsx, night/opening.ts).
+    'story.open.ring': 'A great ring of light kept the dark away.',
+    'notice.tip.loop': 'You keep the last fire. The dark comes for it every night: be home, and hold it until dawn.',
+    'notice.tip.goal': 'Mend the great ring, a piece at a time, and the dark stays away for good. The compass shows the way.',
     'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: it staggers, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
@@ -76,7 +78,7 @@ const EN = {
     'notice.weather.rain': 'Rain begins to fall.',
     'notice.weather.clear': 'The sky clears.',
     'notice.healed': '{who} mends your wounds.',
-    'notice.guideHint': '{who}: follow the light on the horizon.',
+    'notice.guideHint': '{who}: mend the ring, keeper. It is all under Quests, in your bag.',
     'loot.dawn.rare': 'Health Potion',
     'loot.dawn.epic': 'Emerald',
     'loot.dawn.legendary': 'Diamond',
@@ -150,7 +152,7 @@ const EN = {
     // half-English result the ratchet exists to prevent.
     // The death overlay (ui/hud/Over.jsx) and the quest log.
     'ui.respawn': 'Respawn',
-    'overlay.deathLine': 'The frontier claims another wanderer.',
+    'overlay.deathLine': 'The fire still needs its keeper.',
     // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
     'ending.unloaded': 'You beat Crafty! The frontier is yours, and everything in it stays. Keep exploring.',
     'panel.questLog': 'Quest Log',
@@ -201,7 +203,7 @@ const EN = {
 
     'inspect.noUse': 'Nothing in the game uses it yet.',
     // The title screen's tagline and control hints (MenuSystem). Key names stay Latin; only the verb translates.
-    'menu.tagline': 'Keep the fire. Hold the night.',
+    'menu.tagline': 'Keep the last fire. Mend the great ring.',
     // The title's world choice (MenuSystem): Start on a first visit; Continue, its world, and New World once one is saved.
     'menu.start': 'Start adventure',
     'menu.continue': 'Continue',
@@ -317,12 +319,6 @@ const EN = {
     'controls.short.journal': 'Journal', 'controls.short.all': 'All controls',
     'panel.tab.gear': 'Gear', 'panel.tab.powers': 'Powers', 'panel.tab.quests': 'Quests', 'panel.tab.feats': 'Achievements', 'panel.tab.creatures': 'Creatures',
     // The keys a panel's footer and a hint name are keys KEY_MAP binds (tests/gates/taught-keys-gates.test.jsx).
-    'villager.greet.attack': 'Greetings traveler! Left-click attacks, right-click throws your magic!',
-    'villager.greet.talents': 'A storm is brewing. New levels bring runes: choose yours with K!',
-    'villager.greet.chests': 'Unopened chests hold rich loot. Stand close and press G to unlock!',
-    'villager.greet.ocean': 'The deep ocean hides many secrets... Sand beaches are safe!',
-    'villager.greet.dragon': 'I heard rumors of a Shadow Dragon... Train and prepare!',
-    'villager.greet.dodge': 'Keep practicing your dodge-rolls. Snapping up voxel blocks is easy now!',
     'hud.distance': '{m}m',
     'compass.n': 'N', 'compass.ne': 'NE', 'compass.e': 'E', 'compass.se': 'SE',
     'compass.s': 'S', 'compass.sw': 'SW', 'compass.w': 'W', 'compass.nw': 'NW',

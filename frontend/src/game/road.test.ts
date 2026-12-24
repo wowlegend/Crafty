@@ -1,0 +1,22 @@
+import { expect, it } from 'vitest';
+import { goalOf, type Traveller } from './road.ts';
+import { PIECES } from './story.ts';
+
+const done = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, { heard: true, done: true }]));
+const ring = (...ids: string[]) => ({ ring: Object.fromEntries(ids.map((id) => [id, true])) });
+const at = (index: number, missions: Traveller['missions'] = {}, more: Traveller = {}) => goalOf({ questSpine: { index }, missions, hearthLit: true, ...more });
+
+it('there is one thing to do from the first fight to the giant, and each piece won is seen rising before the next is looked for', () => {
+  expect(goalOf({})).toBeNull();
+  expect([at(0, {}, { hearthLit: false }), at(0, {}, { coach: 'coach.brute' }), at(0), at(1), at(2)]).toEqual(['fight', 'fight', 'pike', 'shield', 'night']);
+  expect([at(3), at(3, { bell: { heard: true } }), at(3, { bell: { seen: true } })]).toEqual(['ring', 'bell', 'bell']);
+  expect(at(3, done('bell'))).toBe('home');
+  expect(at(3, { ...done('bell'), mirror: { heard: true } })).toBe('mirror'); // they never went home, and were told of the next all the same
+  expect(at(3, { ...done('bell'), mend: ring('bell') })).toBe('ring');
+  const five = PIECES.slice(0, 5);
+  expect(at(3, done(...five))).toBe('home');
+  expect(at(3, { ...done(...five), mend: ring(...five) })).toBe('dragon');
+  const slain = { bossTier: 1 };
+  expect(at(3, { ...done(...five), mend: ring(...five), giant: { heard: true } }, slain)).toBe('giant');
+  expect(at(3, { ...done(...PIECES), mend: ring(...PIECES) }, slain)).toBe('free');
+});
