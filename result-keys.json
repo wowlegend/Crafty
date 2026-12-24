@@ -1,0 +1,82 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 4,
+ "of": 20,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 15.774,
+   "real": 31.757400000000008,
+   "did": {
+    "steps": 478
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 28.446,
+   "real": 21.3935,
+   "did": {
+    "steps": 862,
+    "swings": 14,
+    "casts": 10,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 153
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 62,
+    "at": "9",
+    "left": 17
+   },
+   "game": 66.402,
+   "real": 2.756799999999988,
+   "did": {
+    "steps": 194,
+    "metres": 47
+   },
+   "said": [
+    "124s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Galewing Knives"
+   },
+   "game": 6.006,
+   "real": 2.7184000000000235,
+   "did": {
+    "steps": 182,
+    "metres": 33
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/mine-and-forge-keys.jpg"
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,18 @@
+ok   title (16 s played in 32 s) {} {"steps":478}
+ok   first fight (28 s played in 21 s) {"weapon":"Galewing Knives","dug":0} {"steps":862,"swings":14,"casts":10,"dodges":5,"roars":1,"metres":153}
+ok   first errand (66 s played in 3 s) {"level":3,"coins":62,"at":"9","left":17} {"steps":194,"metres":47}
+       124s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":182,"metres":33}
+  ... works, 45 s: 2964 steps, {"at":[22.6,54.6,-7.8],"health":"245/245","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3267 steps, {"at":[28.5,54.7,-3.2],"health":"245/245","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 3396 steps, {"at":[28.5,54.6,-3.2],"health":"245/245","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 180 s: 3490 steps, {"at":[22.6,54.6,-7.5],"health":"245/245","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP works (20 s played in 206 s) {} {"steps":615,"metres":29}
+::warning title=The robot stopped at "works" the first time (keys)::this leg ran out of real time | {"at":[22.6,54.6,-7.5],"health":"245/245","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[22.6,54.6,-7.5],"health":"245/245","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:35055/nothing.txt
+Call log:
+  - navigating to "http://127.0.0.1:35055/nothing.txt", waiting until "load"
+
+
+robot (keys, dice 1): 4 of 20 legs, 2 min of play in 1.0 min; stopped at the start
