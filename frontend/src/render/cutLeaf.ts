@@ -45,9 +45,9 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
     }).ElseIf(which.greaterThan(4.5), () => {
       const rib = floor(at.x.add(0.5)).toVar(), wide = own.mul(0.2), pitch = 0.05, v = t.div(pitch).add(chance(rib)).toVar();
       const d = vec2(at.x.sub(rib).mul(wide), fract(v).sub(0.5).mul(pitch)).toVar(), far = length(d).toVar(), px = fwidth(t).toVar(), by = float(1).sub(smoothstep(0.004, 0.012, px)).toVar();
-      const turn = fract(atan(d.y, d.x).mul(9 / 6.2832).add(chance(floor(v).add(rib.mul(7))))).sub(0.5).abs(), ray = float(0.0011).add(px.mul(0.4)).sub(turn.mul(6.2832 / 9).mul(far)).greaterThan(0).and(far.lessThan(0.024));
+      const turn = fract(atan(d.y, d.x).mul(9 / 6.2832).add(chance(floor(v).add(rib.mul(7))))).sub(0.5).abs(), ray = float(0.0009).add(px.mul(0.18)).sub(turn.mul(6.2832 / 9).mul(far)).greaterThan(0).and(far.lessThan(0.024));
       const felt = float(1).sub(smoothstep(max(px.mul(0.5), 0.0035), max(px, 0.006), far)), crest = float(1).sub(smoothstep(0, 0.014, abs(d.x))).mul(0.3);
-      told.z.assign(mix(crest, max(felt.mul(0.9), select(ray, float(0.85), float(0))), by));
+      told.z.assign(mix(crest, max(felt.mul(0.9), select(ray, float(0.6), float(0))), by));
       told.y.assign(sin(t.mul(47).add(sin(at.x.mul(9)).mul(2))).mul(0.05).add(1));
     }).Else(() => {
       // A monstera's: fingers with deep bays between them, and holes by the rib.
