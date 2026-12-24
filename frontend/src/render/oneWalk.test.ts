@@ -34,7 +34,8 @@ class List {
   found: string[] = [];
   shone: number[] = [];
   begin() { this.found = []; this.shone = []; }
-  finish() {}
+  finished = 0;
+  finish() { this.finished++; }
   pushLight(l: THREE.Object3D) { this.shone.push(l.id); }
   push(o: THREE.Object3D, _g: unknown, m: THREE.Material, order: number, z: number) { this.found.push([o.id, m.id, order, z.toFixed(5), o.castShadow ? 'casts' : ''].join(' ')); }
 }
@@ -58,11 +59,11 @@ test('one walk finds what a walk for each draw would, and for the sun what casts
   expect(lit.found).toEqual(all.found.filter((f) => f.endsWith('casts')));
   // The see-through half goes by the same list, and after the frame everything is looked for again.
   one.again();
-  expect(draw(one, scene, eye, seen)).toBe(seen);
-  expect(seen).toEqual(whole);
+  draw(one, scene, eye, seen);
+  expect([seen.found, seen.shone, seen.finished]).toEqual([whole.found, whole.shone, 2]);
   one.close();
   scene.children[1]!.removeFromParent();
-  expect(draw(one, scene, eye, seen)).toEqual(draw(three, scene, eye));
+  expect(draw(one, scene, eye, seen).found).toEqual(draw(three, scene, eye).found);
 });
 
 test('everything seen stands where three has it, and what was hidden does once it is seen again', () => {

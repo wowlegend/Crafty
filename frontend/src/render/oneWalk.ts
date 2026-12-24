@@ -46,8 +46,8 @@ export class OneWalk extends StandardDrawingPipeline {
   /** The next draw is of what the first one found, for the same camera. */
   again() { this.same = this.walked; }
 
+  // It is finished again all the same: that says which lights the world has, and a map of the sun's has said it since, by a list of its own that is emptied sooner.
   override beginRenderList(list: RenderList) { if (!this.same || list !== this.full) super.beginRenderList(list); }
-  override finishRenderList(list: RenderList) { if (!this.same || list !== this.full) super.finishRenderList(list); }
 
   override project(object: Object3D, camera: Camera, order: number, list: RenderList, clip: Clip) {
     if (object !== this.world) { super.project(object, camera, order, list, clip); return; }
