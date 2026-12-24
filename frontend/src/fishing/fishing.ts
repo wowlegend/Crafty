@@ -7,7 +7,7 @@ import { Vector3 } from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
-import type { Point, Triple } from '../types/place.ts';
+import type { Flat, Point, Triple } from '../types/place.ts';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { registerVoices } from '../audio/SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
@@ -21,6 +21,7 @@ import { getInput } from '../input/inputState.js';
 import { eyeOf, gazeOf } from '../render/playerEye.ts';
 import { thunders } from '../render/skyWeather.ts';
 import { riding } from '../pets/ride.ts';
+import { BOW_Z, HALF_BEAM, STERN_Z } from '../ship/shipShape.ts';
 import { travelPose } from '../travel/travel.ts';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
@@ -56,6 +57,9 @@ let at: (Point & { dx: number; dz: number }) | null = null; // where it was made
 let deck: { place: Vector3; turn: number } | null = null;
 let held = false, keyHeld = false, looked = 0;
 let spot: Spot | null = null;
+/** Whether the player looks down at the water a cast would reach, and how far down, a sine: let go of a little higher than it is taken up. */
+let eyed = false;
+const DOWN = -0.24, UP = -0.16;
 /** Line come in since the reel last clicked, metres. */
 let wound = 0;
 const CLICK_M = 0.3;
@@ -64,13 +68,23 @@ const state = () => useGameStore.getState();
 const say = (voice: VoiceName, where: Triple, rate = 1, reach = 30) => state().playSpatialSound?.(voice, where, rate, reach);
 const floatPlace = (): Triple => [fishPose.fx, fishPose.fy, fishPose.fz];
 
-const _dir = new Vector3();
+const _dir = new Vector3(), _on = new Vector3();
 /** The hero's eye, wherever the picture is taken from. */
 const eyeNow = () => { const cam = state().gameCamera; return cam && eyeOf(cam); };
 function clear(eye: Point, to: Point) {
   const dx = to.x - eye.x, dy = to.y - eye.y, dz = to.z - eye.z, d = Math.hypot(dx, dy, dz);
   const hit = GameMethods.castWorldRay?.({ x: eye.x, y: eye.y, z: eye.z }, { x: dx / d, y: dy / d, z: dz / d }, d);
   return !hit || hit.toi > d - 0.5;
+}
+
+/** Whether the ship lies between the angler and the water at `to`: then she is what they look at. */
+function shipOn(from: Point, to: Flat) {
+  const ship = GameMethods.ship;
+  for (let k = 0.05; ship && k <= 1; k += 0.05) {
+    ship.fromShip({ x: from.x + (to.x - from.x) * k, y: SEA_LEVEL, z: from.z + (to.z - from.z) * k }, _on);
+    if (Math.abs(_on.x) < HALF_BEAM && _on.z > BOW_Z && _on.z < STERN_Z) return true;
+  }
+  return false;
 }
 
 /** Whether the player has the hands to fish, and (free) the peace. */
@@ -134,7 +148,6 @@ function press(hold = true) {
 const HEARD: Partial<Record<LineWord, VoiceName>> = { splash: 'splash', nibble: 'nibble', bite: 'biteDown', run: 'fishRun', snapped: 'lineSnap', land: 'fishCatch', rear: 'wyrmRear', slam: 'wyrmSlam', away: 'lineIn' };
 const TOLD: Partial<Record<LineWord, FishingLine>> = { snapped: 'fish.snapped', away: 'fish.away' };
 
-const _on = new Vector3();
 /** Where the angler stands on her now, or false: she has carried the float ashore. */
 function troll(from: NonNullable<typeof at>) {
   const ship = GameMethods.ship;
@@ -152,8 +165,10 @@ function step(dt: number) {
     looked -= dt;
     if (looked <= 0) {
       looked = LOOK_S;
-      spot = getInput().active && !s.fishCard && !talkIsTaken(s) ? look() : null;
-      if (!!spot !== !!s.fishPrompt) useGameStore.setState({ fishPrompt: !!spot });
+      spot = getInput().active ? look() : null;
+      eyed = !!spot && _dir.y < (eyed ? UP : DOWN) && !shipOn(p, spot);
+      const offers = !!spot && !s.fishCard && !talkIsTaken(s);
+      if (offers !== !!s.fishPrompt) useGameStore.setState({ fishPrompt: offers });
     }
     return;
   }
@@ -190,6 +205,7 @@ export function installFishing() {
       return true;
     },
     out: () => !!line,
+    eyed: () => eyed,
     step,
   };
   // The use key held is the rod's button held: its verb is a press alone (input/talk.js).

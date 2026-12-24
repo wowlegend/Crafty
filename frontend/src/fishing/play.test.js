@@ -14,6 +14,7 @@ const { deeds } = await import('../game/playerDeeds.js');
 const { setActive } = await import('../input/inputState.js');
 const { fishPose } = await import('./fishPose.js');
 const { FISH_BY_ID, TIDEWYRM } = await import('./fish.js');
+const { actNear, talkToNearest } = await import('../input/talk.ts');
 const { WEATHER } = await import('../game/weather.ts');
 const { skyWeather } = await import('../render/skyWeather.ts');
 const { SEA_LEVEL } = await import('../world/oceanProfile.js');
@@ -72,6 +73,26 @@ describe('fishing by the key and the button, as the game drives it', () => {
     };
     expect(['overcast', 'rain', 'storm'].map(bites)).toEqual([false, false, true]);
     roll.mockRestore();
+  });
+  it('beside the ship or on a shore she can be called from, a look down at the water fishes and a look up is hers', () => {
+    const use = vi.fn(() => true);
+    const lies = { x: 0, z: -400 };
+    GameMethods.ship = { use, steering: () => false, aboard: () => false, fromShip: (p, out) => out.set(p.x - cam.position.x - lies.x, 0, p.z - cam.position.z - lies.z) };
+    const look = (pitch) => { cam.rotation.x = pitch; cam.updateMatrixWorld(); GameMethods.fishing.step(0.3); return actNear(state())?.act; };
+    for (const shipState of ['call', 'board']) {
+      useGameStore.setState({ shipState });
+      expect([look(0), look(-0.3), look(-0.2), look(-0.1), look(-0.2)]).toEqual(['ship', 'fish', 'fish', 'ship', 'ship']);
+      expect([talkToNearest(state()), use.mock.calls.length]).toEqual(['ship', 1]);
+      look(-0.3);
+      expect([talkToNearest(state()), use.mock.calls.length, GameMethods.fishing.out()]).toEqual(['fish', 1, true]);
+      cam.position.x += 50; GameMethods.fishing.step(0.1); cam.position.x -= 50;
+      use.mockClear();
+    }
+    lies.z = -6; // she lies across the water they look at
+    look(0);
+    expect(look(-0.3)).toBe('ship');
+    useGameStore.setState({ shipState: null });
+    delete GameMethods.ship;
   });
   it('the reel clicks as line comes in, and is still while it is let go', () => {
     const before = state().playSpatialSound, heard = [];
