@@ -97,8 +97,10 @@ export default {
       const to = searchParams.get('to') ?? '';
       if (request.headers.get('upgrade') !== 'websocket') return new Response(null, { status: 426, headers: { 'cache-control': 'no-store' } });
       if (!sameOrigin(new Request(request, { method: 'POST' })) || !/^[\w-]{43}$/.test(to) || !limit(callerOf(request), 4)) return new Response(null, { status: 403 });
-      if (!await pay(env, 'friends', DIALS, await houseOf(env, callerOf(request)))) return new Response(null, { status: 503 });
-      return env.PAIRS.get(env.PAIRS.idFromName(to)).fetch(request);
+      const house = await houseOf(env, callerOf(request)), on = new Request(request);
+      if (!await pay(env, 'friends', DIALS, house)) return new Response(null, { status: 503 });
+      on.headers.set('x-house', house);
+      return env.PAIRS.get(env.PAIRS.idFromName(to)).fetch(on);
     }
     if (pathname === '/api/world') return world(request, env);
     if (pathname === '/api/agent') {
