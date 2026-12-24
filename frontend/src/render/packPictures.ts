@@ -14,11 +14,12 @@ const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emi
 const A_FRAME = 2 ** 20; // texels handed over in one: more, and the page waits until the card's process has taken them in
 type Kit = { device: GPUDevice; format: THREE.CompressedPixelFormat; halve: GPUComputePipeline; pack: GPUComputePipeline };
 type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice, rank?: Rank): void | Promise<void>; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
-const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }, rank) => {
+/** `flipY` as a texture has it: its first row lies at the foot. A model's never are. */
+const ofImage = (image: ImageBitmap, colour: boolean, flipY = false): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }, rank) => {
   const { width, height } = image, wide = Math.max(4, Math.floor(A_FRAME / height)); // a panorama goes a piece a frame
   for (let x = 0; x < width; x += wide) {
     if (x) await turn(rank); // behind all the ground's pictures, the dragon's twelve pieces took ten seconds, and every body after it waited
-    queue.copyExternalImageToTexture({ source: image, origin: [x, 0] }, { texture, origin: [x, 0] }, [Math.min(wide, width - x), height]);
+    queue.copyExternalImageToTexture({ source: image, origin: [x, 0], flipY }, { texture, origin: [x, 0] }, [Math.min(wide, width - x), height]);
   }
 } });
 type Packed = { mips: { data: Uint8Array<ArrayBuffer>; width: number; height: number }[] };
@@ -194,7 +195,7 @@ export async function packPhoto(t: THREE.Texture<ImageBitmap>, colour = t.colorS
   try {
     const { image } = t;
     if (image.width % 4 || image.height % 4) return t;
-    const packed = await onTheCard(async (use) => ({ mips: (await pack(use, [ofImage(image, colour)]))[0]!.mips, format: use.format }));
+    const packed = await onTheCard(async (use) => ({ mips: (await pack(use, [ofImage(image, colour, t.flipY)]))[0]!.mips, format: use.format }));
     if (!packed) return t;
     const { mips, format } = packed, p = new THREE.CompressedTexture(mips, image.width, image.height, format);
     Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, needsUpdate: true });
