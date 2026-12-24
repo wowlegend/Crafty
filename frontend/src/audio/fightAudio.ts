@@ -9,6 +9,7 @@ import { materialOf, sizeOf } from './bodies.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { fightLine } from './fightLine.ts';
 import { trimLead } from './recordedVoices.js';
+import { packedTakes } from './takes.ts';
 import { createFightMixer, type Desk, type FightMixer, type Grains, type Playing } from './fightMixer.ts';
 import {
   burstSound, contactSound, dodgeSound, effortSound, fallSound, finishSound, huskSound, hurtSound, slashSound, staggerSound, swingSound, tellSound, wallSound,
@@ -70,17 +71,17 @@ export function createHearFight(mixer: FightMixer, clock: { readonly currentTime
 }
 export type HearFight = ReturnType<typeof createHearFight>;
 
-/** Fetches and decodes the bank. A take that does not decode is left out, and a grain with none is silent in its blow. */
+/** Fetches the bank, and unpacks the first take of each grain. A take that does not decode is left out, and a grain with none is silent in its blow. */
 export async function loadGrains(ctx: Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>, get: typeof fetch = fetch): Promise<Grains | null> {
   const res = await get(bankUrl);
   const bytes = res.ok ? await res.arrayBuffer() : null;
   if (bytes?.byteLength !== manifest.bytes) return null; // a host's fallback page, or another build's bank
   const grains: Grains = {};
   await Promise.all((Object.entries(manifest.voices) as [Grain, [number, number][]][]).map(async ([name, takes]) => {
-    const made = await Promise.all(takes.map(([at, length]) => ctx.decodeAudioData(bytes.slice(at, at + length)).then((b) => trimLead(ctx, b), () => null)));
-    grains[name] = { takes: made.filter((b) => b !== null) };
+    const made = await packedTakes(takes.length, (i) => ctx.decodeAudioData(bytes.slice(takes[i]![0], takes[i]![0] + takes[i]![1])).then((b) => trimLead(ctx, b), () => null), true);
+    if (made) grains[name] = made;
   }));
-  return Object.values(grains).some((g) => g.takes.length) ? grains : null;
+  return Object.keys(grains).length ? grains : null;
 }
 
 /** SoundManager calls this once a context, with its gains, and again when it throws: the bank did not come. `health` is the player's full health, to know a scratch from a blow. */
