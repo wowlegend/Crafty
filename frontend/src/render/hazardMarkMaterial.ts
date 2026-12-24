@@ -119,7 +119,9 @@ const fragmentShader = /* glsl */ `
     }
     // It lies over the grass, higher than a foot: round the feet of the hero one sees, the ground is left as it is.
     a = min(a, 1.0) * vMark.w * mix(1.0, smoothstep(0.32, 0.74, length(vStep)), uSight.w);
-    if (a < 0.004) discard;
+    // A lens low in the grass is under the sheet, and from there it stood across the picture as a wall. (A lane's corners run the other way about.)
+    bool lane = abs(vMark.x - ${MARK_LOOK.lane}.0) < 0.5;
+    if (a < 0.004 || (vCell.z < 0.001 && gl_FrontFacing != lane)) discard;
     gl_FragColor = vec4(color * a, cover * a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -153,7 +155,7 @@ export function markSlots() {
 /** The marks' WebGL material. Its uniforms are written each frame by the system. */
 function makeClassicHazardMarkMaterial(): HazardMaterial<MarkUniforms> {
   const uniforms: MarkUniforms = { uSight: sightline, uTime: { value: 0 }, uMark: { value: markSlots() }, uMore: { value: markSlots() } };
-  return Object.assign(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...uniforms }, ...PREMULTIPLIED }), { uniforms });
+  return Object.assign(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...uniforms }, ...PREMULTIPLIED, forceSinglePass: true }), { uniforms });
 }
 
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin before the scene mounts.

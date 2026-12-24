@@ -13,10 +13,10 @@ const EYE = 1.62, BALL = 0.25, DT = 1 / 60;
 let camera: PerspectiveCamera, mobs: Mob[] = [], picture = { x: 0, y: 0, z: 0, yaw: 0 };
 const husk = (x: number, z: number, y = 0) => { const e = ecs.add({ isMob: true, id: 700 + mobs.length, type: 'zombie', position: new Vector3(x, y + 0.55, z), rotation: 0, health: 100, maxHealth: 100 } as Mob) as Mob; mobs.push(e); return e; };
 /** Rock as the ground's mesh is: a face that stops what comes to it, and nothing for what begins beyond it. */
-const rock = ({ roof = 99, back = 99, aside = 99, face = null as number | null } = {}): Room => ({
+const rock = ({ roof = 99, floor = -99, back = 99, aside = 99, face = null as number | null } = {}): Room => ({
   sweep: (p, d, far) => {
     const to = (at: number, from: number, way: number) => (way > 1e-6 && from <= at - BALL + 1e-6 ? (at - BALL - from) / way : 99);
-    const near = Math.min(to(roof, p.y, d.y), to(back, p.z, d.z), to(aside, p.x, d.x), to(aside, -p.x, -d.x));
+    const near = Math.min(to(roof, p.y, d.y), to(-floor, -p.y, -d.y), to(back, p.z, d.z), to(aside, p.x, d.x), to(aside, -p.x, -d.x));
     return near < far ? near : null;
   },
   ahead: () => null,
@@ -168,6 +168,17 @@ describe('on a hill', () => {
       expect(high(0, 0.7, 0), `the hero's belt, looking ${look}`).toBeGreaterThan(-1);
     }
   });
+});
+
+it('stays out of the grass when the hero looks up, and where the land rises behind them', () => {
+  for (const [look, floor] of [[0.6, 0], [0, 1.15]]) {
+    camera.rotation.x = look;
+    see(3, { room: rock({ floor }) });
+    expect(picture.y - floor, `looking ${look} up, the land at ${floor}`).toBeGreaterThan(0.8);
+  }
+  camera.rotation.x = 0.6;
+  see(3, { room: rock({ floor: 0, roof: 1.9 }) });
+  expect(picture.y, 'under a low roof').toBeLessThanOrEqual(1.9 - BALL + 1e-6);
 });
 
 it('what the hero looks at is asked of their own eye, in a frame and between two', () => {
