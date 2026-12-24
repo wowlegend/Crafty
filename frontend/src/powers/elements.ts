@@ -10,6 +10,10 @@ export type Tint = Element | 'steel' | 'dust';
 export const TINTS = ['fire', 'frost', 'storm', 'void', 'water', 'steel', 'dust'] as const satisfies readonly Tint[];
 export const CAST = ['fire', 'frost', 'storm', 'void'] as const;
 export type Cast = (typeof CAST)[number];
+/** What each costs to cast, in mana. A stream's is a second of it; a great one's is on top of the quick one that began it. */
+export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Object.freeze({
+  fire: { quick: 10, great: 15 }, frost: { quick: 8, great: 18 }, storm: { quick: 12, great: 14 }, void: { quick: 14, great: 10 },
+});
 
 /** What damageMob calls a blow of it (GameMethods DAMAGE_KINDS). */
 export const KIND: Readonly<Record<Tint, DamageKind>> = Object.freeze({ steel: 'physical', dust: 'physical', fire: 'fireball', frost: 'iceball', storm: 'lightning', void: 'arcane', water: 'physical' });

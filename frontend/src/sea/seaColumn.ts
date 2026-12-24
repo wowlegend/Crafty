@@ -54,8 +54,6 @@ export interface SeaPlace extends Readonly<Flat> {
   readonly turn: number;
   /** The Hearth in its frame. */
   readonly hearth: Readonly<Flat>;
-  /** How much of it was sea already, 0..1. */
-  readonly share: number;
   /** Metres of water on the walk to it. */
   readonly wet: number;
 }
@@ -68,8 +66,8 @@ export function seaPlace(noise2D: Noise, landAt: LandAt): SeaPlace {
   if (lastSea && noise2D === lastNoise) return lastSea;
   let sea = byNoise.get(noise2D);
   if (!sea) {
-    const { x, z, turn, share, wet } = findSea(noise2D, landAt);
-    sea = Object.freeze({ x, z, turn, share, wet, hearth: Object.freeze(toLocal({ x, z, turn }, 0, 0)) });
+    const { x, z, turn, wet } = findSea(noise2D, landAt);
+    sea = Object.freeze({ x, z, turn, wet, hearth: Object.freeze(toLocal({ x, z, turn }, 0, 0)) });
     byNoise.set(noise2D, sea);
   }
   lastNoise = noise2D;

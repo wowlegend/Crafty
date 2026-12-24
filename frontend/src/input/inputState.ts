@@ -46,7 +46,7 @@ export function setStick(x: number, y: number) {
   const rests = Math.hypot(x, y) < 0.05;
   if (rests && !_state.stick) return;
   _state.stick = rests ? null : { x, y };
-  const ways = joystickToMove(x, -y, 0.05);
+  const ways = joystickToMove(x, -y);
   for (const k of ['moveF', 'moveB', 'moveL', 'moveR'] as const) setIntent(k, ways[k]);
 }
 

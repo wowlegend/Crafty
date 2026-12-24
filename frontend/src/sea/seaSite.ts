@@ -41,8 +41,6 @@ const missionReach = ({ box, blend }: SitePlan) => {
 
 /** Where a world's sea lies, and how good a place that is. */
 interface FoundSea extends Frame {
-  /** How much of its disc was sea already. */
-  share: number;
   /** Metres of water on the straight walk from the Hearth to the cove. */
   wet: number;
   cost: number;
@@ -105,7 +103,7 @@ export function findSea(noise2D: Noise, landAt: LandAt): FoundSea {
       const cold = Math.max(0, 0.46 - (noise2D((cove.x + 500) * 0.005, (cove.z + 500) * 0.005) * 0.5 + 0.5));
       cost += cold * 160;
       for (let i = 0; i < shrines.length; i += 2) if (Math.hypot(shrines[i] - x, shrines[i + 1] - z) < SEA_R) cost += 3;
-      if (!best || cost < best.cost) best = { x, z, turn, share, wet: water * 20, cost };
+      if (!best || cost < best.cost) best = { x, z, turn, wet: water * 20, cost };
     }
   }
   return best!;

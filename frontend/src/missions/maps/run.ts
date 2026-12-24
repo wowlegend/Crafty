@@ -73,7 +73,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
 
   // This browser's own, none of it saved.
   let focus: Piece = 'wreck';
-  let fuse = -Infinity, dugAt = -Infinity, chestAt = -Infinity, talkedAt = -Infinity, chartAt = 0, foggedAt = -Infinity, framedAt = -Infinity, wrecked = -Infinity, gateAt = -Infinity;
+  let fuse = -Infinity, dugAt = -Infinity, chestAt = -Infinity, talkedAt = -Infinity, chartAt = 0, foggedAt = -Infinity, framedAt = -Infinity, wrecked = -Infinity;
   let taken: { piece: Piece; at: number } | null = null, waiting: { card: CardId; at: number } | null = null;
   const guard: Record<'wreck' | 'skull', 'none' | 'up' | 'beaten'> = { wreck: 'none', skull: 'none' };
 
@@ -98,8 +98,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     if (after.eyes !== before.eyes && here) {
       const lit = after.eyes & ~before.eyes;
       at().eyes.forEach((e, i) => { if (lit & (1 << i)) sound('eyeLit', e, i ? 1.12 : 1, 220); });
-      if (after.eyes === 3) { gateAt = now() + 1100; kit.card('mission.maps.card.gate'); } else kit.say('mission.maps.said.eye');
-    } else if (after.eyes === 3 && before.eyes !== 3) gateAt = now();
+      if (after.eyes === 3) kit.card('mission.maps.card.gate'); else kit.say('mission.maps.said.eye');
+    }
     if (after.ghost !== before.ghost) {
       ghost.struck(after.ghost >= BLOWS);
       if (here && after.ghost >= BLOWS) soon('mission.maps.card.sunk', 3200);
@@ -342,7 +342,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     piece, barred, bottleAt,
     /** When things happened here, for what draws them (world ms, or -Infinity). */
-    times: () => ({ fuse, dug: dugAt, chest: chestAt, talked: talkedAt, wrecked, gate: gateAt, taken }),
+    times: () => ({ fuse, chest: chestAt, talked: talkedAt, wrecked, taken }),
     goal(): Line | null {
       if (!site()) return null;
       const k = piece();
@@ -439,7 +439,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     },
     away() { setTargets([]); },
     reset() {
-      fuse = dugAt = chestAt = talkedAt = foggedAt = framedAt = wrecked = gateAt = -Infinity;
+      fuse = dugAt = chestAt = talkedAt = foggedAt = framedAt = wrecked = -Infinity;
       chartAt = 0; taken = waiting = null; guard.wreck = guard.skull = 'none'; focus = 'wreck';
       quiet(); quiet = onBlast((p, r) => { burst(p, r); });
       ghost.reset();

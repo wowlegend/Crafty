@@ -176,26 +176,8 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     return mob.id;
   }
 
-  /**
-   * The door's verdict on a hostile at (x, z) for `source`, placing nothing and spending no budget: [x, z] when a game
-   * spawn there would stand a hostile (ground under it, a hostile picked as the door picks, and not kept out by the
-   * ward or the kindle calm), else null. The budget and the cap are left out because they say when, not where. The DEV
-   * hook ambientAttempts reads it (systems/SpawnerSystem.jsx), so beat (g) reads the ward the door applies.
-   */
-  function hostileAt(x: number, z: number, source: SpawnSource = 'ambient'): [number, number] | null {
-    const store = getState();
-    if (!store.getMobGroundLevel) return null;
-    const y = spawnGroundAt(store.getMobFloor, landTop(store.getMobGroundLevel, store.getMobFloor), x, z);
-    if (y === null || Number.isNaN(y)) return null;
-    const type = pickCreature(store, x, z) || pickType(store, x, z);
-    const config = type && MOB_TYPES[type];
-    if (!config || config.passive || wardedFromNature(store, x, z, source)) return null;
-    return [x, z];
-  }
-
   return {
     spawnMob,
-    hostileAt,
     /** An id from the same series, for an entity placed another way (the hub NPCs). */
     takeId: () => idBase() + nextId++,
     /** The last 64 game spawns, oldest first. */
