@@ -1,26 +1,30 @@
 // scrape.ts: a blade that meets the world on its way: a tree, a boulder, a wall. It goes on through, as every great game's does, and what it met
 // shows it, sounds it and throws what it is made of.
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { movesAbout } from '../game/movingGround.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { blockForId } from '../world/blockIds.ts';
+import { thingAt } from '../world/breakThings.ts';
 import { grownColliders, treeAtCell, type Standing } from '../world/chop.ts';
-import { isStructure } from '../world/structureColliders.ts';
-import { movesAbout } from '../game/movingGround.ts';
+import { COVER_KIND } from '../world/coverKinds.ts';
+import { madeOf } from '../world/structureColliders.ts';
 import { edgeAt, type Stand } from './contact.ts';
 import type { Move, Vec3 } from './types.ts';
 
 /** What the blade met: where, which way is out of it, and what it is made of. */
 export interface Stuff { at: Vec3; out: Vec3; of: 'wood' | 'stone' | 'earth'; tree?: Standing }
-export type Feel = (from: Vec3, to: Vec3) => Stuff | null;
+/** What lies between the hand, the first three numbers, and the blade's point, the last three. */
+export type Feel = (blade: readonly number[]) => Stuff | null;
 
-const _e = [0, 0, 0, 0, 0, 0], STEP_MS = 14;
+const STEP_MS = 14, _e = [0, 0, 0, 0, 0, 0], _whole: [number, number] = [0, 0];
 /** The first of the world that the blade of `m` meets between two moments of it. */
 export function scrape(m: Move, from: number, to: number, s: Stand, feel: Feel): Stuff | null {
   if (!m.live.length) return null; // a dodge, a parry: no edge
-  const a = Math.max(from, m.live[0][0]), b = Math.min(to, m.live[m.live.length - 1][1]);
-  for (let ms = a; ms < b; ms += STEP_MS) {
-    edgeAt(m.path, [0, m.edge[1]], ms, s, _e);
-    const met = feel({ x: _e[0], y: _e[1], z: _e[2] }, { x: _e[3], y: _e[4], z: _e[5] });
+  _whole[1] = m.edge[1];
+  const b = Math.min(to, m.live[m.live.length - 1][1]);
+  for (let ms = Math.max(from, m.live[0][0]); ms < b; ms += STEP_MS) {
+    edgeAt(m.path, _whole, ms, s, _e);
+    const met = feel(_e);
     if (met) return met;
   }
   return null;
@@ -29,23 +33,25 @@ export function scrape(m: Move, from: number, to: number, s: Stand, feel: Feel):
 const WOODEN = /wood|log|plank|chest|fence|door|table|bed/;
 /** Feels for the world with Rapier's rays. The ground underfoot is not it: a blow that means the ground says so itself. */
 export function feeler(world: RAPIER.World, rapier: typeof RAPIER): Feel {
-  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
-  return (p, q) => {
-    const x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, far = Math.hypot(x, y, z) || 1;
-    ray.origin.x = p.x; ray.origin.y = p.y; ray.origin.z = p.z; ray.dir.x = x / far; ray.dir.y = y / far; ray.dir.z = z / far;
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }), { origin: o, dir: d } = ray;
+  return (e) => {
+    d.x = e[3] - e[0]; d.y = e[4] - e[1]; d.z = e[5] - e[2];
+    const far = Math.hypot(d.x, d.y, d.z) || 1;
+    o.x = e[0]; o.y = e[1]; o.z = e[2]; d.x /= far; d.y /= far; d.z /= far;
     const hit = world.castRayAndGetNormal(ray, far, false, rapier.QueryFilterFlags.ONLY_FIXED);
     if (!hit || hit.normal.y > 0.5 || movesAbout(hit.collider)) return null;
-    const t = hit.timeOfImpact, at = { x: p.x + ray.dir.x * t, y: p.y + ray.dir.y * t, z: p.z + ray.dir.z * t }, n = hit.normal;
+    const made = madeOf(hit.collider);
+    if (made === 'flesh') return null;
+    const { timeOfImpact: t, normal: n } = hit, at = { x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t };
     // The way out is towards who struck it, whichever way its triangles were wound.
-    const back = n.x * x + n.y * y + n.z * z > 0 ? -1 : 1, out = { x: n.x * back, y: n.y * back, z: n.z * back };
+    const back = n.x * d.x + n.y * d.y + n.z * d.z > 0 ? -1 : 1, out = { x: n.x * back, y: n.y * back, z: n.z * back };
+    if (made) return { at, out, of: made };
     const cell = (deep: number) => [Math.floor(at.x - out.x * deep), Math.floor(at.y - out.y * deep), Math.floor(at.z - out.z * deep)] as const;
     if (grownColliders.has(hit.collider.handle)) {
       // Close to, the hand itself may be in the trunk: then the wood is on this side of where the blade comes out.
-      const tree = treeAtCell(...cell(0.2)) ?? treeAtCell(...cell(-0.2));
-      return { at, out, of: tree ? 'wood' : 'stone', ...(tree && { tree }) };
+      const tree = treeAtCell(...cell(0.2)) ?? treeAtCell(...cell(-0.2)), kind = tree ? null : thingAt(at)?.kind;
+      return { at, out, of: kind === COVER_KIND.boulderA || kind === COVER_KIND.boulderB ? 'stone' : 'wood', ...(tree && { tree }) };
     }
-    // A building's walls are boxes, of timber; a statue and a ruin are their own shape, of stone.
-    if (isStructure(hit.collider)) return { at, out, of: hit.collider.shapeType() === rapier.ShapeType.Cuboid ? 'wood' : 'stone' };
     const block = blockForId(useGameStore.getState().worldBlocks.get(cell(0.2).join('_')) ?? 0);
     return { at, out, of: block ? (WOODEN.test(block) ? 'wood' : 'stone') : n.y > 0.12 ? 'earth' : 'stone' };
   };
