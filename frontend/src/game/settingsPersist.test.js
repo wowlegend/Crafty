@@ -114,6 +114,10 @@ describe('initSettingsPersistence guards', () => {
     initSettingsPersistence(store); // node test env has no localStorage
     expect(store.setState).not.toHaveBeenCalled();
   });
+  it('lets the game open where the browser blocks site data, and the name itself throws', () => {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('denied', 'SecurityError'); } });
+    try { expect(() => initSettingsPersistence(fakeStore())).not.toThrow(); } finally { delete globalThis.localStorage; }
+  });
 });
 
 // A minimal zustand-shaped store: getState/setState (merge) + a real subscribe so the persist glue can fire.
