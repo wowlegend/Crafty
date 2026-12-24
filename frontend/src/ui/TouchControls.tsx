@@ -209,6 +209,8 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
   const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), foe = useFoeNear();
+  // Under the waking painting nobody sees them, and the browser would build twenty small programs of its own to draw them, just as the game asks for the card.
+  const waking = useGameStore((s) => s.worldWaking);
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
   const hit: CSSProperties = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
   return (
@@ -222,7 +224,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
         // tap aimed at the HUD beneath it — the hotbar could not be clicked at all on touch. Its own
         // controls opt back in via `hit` above, and the touch listeners moved to `window` so routing still
         // sees everything. Do not "tidy" this back to auto.
-        pointerEvents: 'none',
+        pointerEvents: 'none', visibility: waking ? 'hidden' : undefined,
         WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
       }}
     >
