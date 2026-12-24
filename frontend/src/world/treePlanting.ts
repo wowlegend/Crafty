@@ -170,7 +170,8 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
     const h = hash(x, z, 1);
     if (h >= DENSEST) continue;
     const { y, block } = surfaceAt(x, z);
-    if (y <= SEA_LEVEL || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
+    // A swamp's trees stand in the shallows too.
+    if (y <= (block === DIRT ? SEA_LEVEL - 2 : SEA_LEVEL) || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
     if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
     const s = columnSurface(noise2D, x, z);
     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)

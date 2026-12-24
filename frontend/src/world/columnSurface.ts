@@ -9,7 +9,7 @@ import { HOME_RING } from './hubLayout.ts';
 import { inMissionBowl, missionIsle, underSeal } from '../missions/sites.ts';
 import { BLOCK_ID, type BlockId } from './blockIds.ts';
 import { smooth01 } from './wilds.ts';
-import type { Noise } from './worldNoise.ts';
+import { isCarved, type Noise } from './worldNoise.ts';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
 // as a bump, not a mountain. Above the tree line nothing grows; above the rock line the slopes are bare stone; above
@@ -72,7 +72,7 @@ export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): C
   if (block !== 0) {
     surfaceBlock = block; // the pirate sea's sand, rock and paths (sea/seaLand.ts)
     secondaryBlock = block;
-  } else if (surfaceY < BEACH_BAND_TOP || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
+  } else if ((surfaceY < BEACH_BAND_TOP && !(biome.name === 'swamp' && isCarved(noise2D))) || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = SAND;
     secondaryBlock = SAND;
   } else if (Math.hypot(worldX + 0.5 - HOME_RING.x, worldZ + 0.5 - HOME_RING.z) < HOME_RING.bare || underSeal(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {

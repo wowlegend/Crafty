@@ -104,7 +104,7 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   out.wood = 0;
   if (grows > 0 && y > SEA_LEVEL && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
     const biome = pickBiome(cap > 0.5 ? 0 : temperature, moisture, continent);
-    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
+    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP && biome.name !== 'swamp' ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
   }
   // Neighbours thin a dense wood to about one tree in ROOM_MOST metres' round; what is left spreads its crown.
   const stand = (1 - Math.exp(-out.wood * ROOM)) / ROOM, crown = CROWN_R + (CONIFER_R - CROWN_R) * out.conifer;
