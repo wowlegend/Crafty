@@ -110,7 +110,7 @@ describe('service worker — install and activate', () => {
     const w = worker({ precache, files });
     await w.lifecycle('install');
     const held = w.caches.stores.get('crafty-precache-v2').entries;
-    expect([...held.keys()].map((u) => new URL(u).pathname).sort()).toEqual([...precache].sort());
+    expect([...held.keys()].map((u) => new URL(u).pathname)).toEqual(expect.arrayContaining(precache));
   });
 
   it('copies a built chunk an older version already holds, and fetches the page and icons fresh', async () => {
@@ -244,6 +244,36 @@ describe('service worker — serving', () => {
         w.online.answers = 1500;
         expect(await after(w, 5), 'a slow line is waited for').toBe('page v3');
       } finally { files['/'] = 'page v2'; }
+    });
+
+    // It would open the world the newer one saved: whoever played the day's new version once got the one before it at every slow opening.
+    it('and is only slow never opens a game older than the last one seen here; one that fails does', async () => {
+      const w = await installed();
+      files['/'] = 'page v3';
+      try {
+        expect(await text(await w.request('/', { mode: 'navigate' }))).toBe('page v3');
+        vi.useFakeTimers();
+        w.online.answers = 3500;
+        expect([await after(w, 3.4), await after(w, 3.6)]).toEqual([null, 'page v3']);
+        w.online.up = false;
+        expect(await after(w, 1)).toBe('page v2');
+        // The version that has installed since is the newest again.
+        const next = worker({ version: 'v3', precache, files, caches: w.caches });
+        await next.lifecycle('install');
+        await next.lifecycle('activate');
+        next.online.answers = 60_000;
+        expect(await after(next, 4)).toBe('page v3');
+      } finally { files['/'] = 'page v2'; }
+    });
+
+    it.each([['cannot be opened', () => Promise.reject(new Error('UnknownError'))], ['never answers', () => new Promise(() => {})]])('is not lost where the store of the kept files %s', async (_, open) => {
+      const w = await installed();
+      w.caches.open = open;
+      vi.useFakeTimers();
+      w.online.answers = 3500;
+      expect(await after(w, 4)).toBe('page v2');
+      Object.assign(w.online, { answers: 0, status: 503 });
+      expect(await after(w, 4), "the host's own words").toBe('come back tomorrow');
     });
 
     it('and holds nothing here to open is waited for as long as it takes', async () => {

@@ -35,6 +35,7 @@ const keep = (cacheName, request, res) => caches.open(cacheName).then((cache) =>
 // took the line and the disk from the world that was coming in.
 async function install() {
   const cache = await caches.open(PRECACHE), left = precache.slice();
+  await cache.put(NEWEST, new Response(''));
   const one = async (url) => {
     const held = hashed(url) ? await caches.match(url, ANYONE) : undefined;
     if (held) return cache.put(url, held);
@@ -76,13 +77,34 @@ const PATIENCE_MS = 3000;
 // What a host says when it turns everybody away: too many have come, its month is used up, or what stands there is broken.
 const turnsAway = (res) => res.status >= 500 || res.status === 402 || res.status === 429;
 
+// The kept page is the newest this browser has seen: a mark beside it says so while that is true. On the first visit after a deploy the line's page
+// runs under the last version's worker, whose own page is then the older game, and it stays that where the new version's install broke off or found no
+// room. An older game is not opened because a line is slow, only where it fails; what it may do with a world the newer one saved is
+// src/store/newerSave.ts's. The mark is taken away and not made at that moment, for a full disk still takes away.
+const NEWEST = '/the-kept-page-is-the-newest';
+const buildOf = (html) => /<meta name="build" content="([^"]*)/.exec(html)?.[1] ?? html;
+async function seen(res) {
+  const now = buildOf(await res.text());
+  for (const name of await caches.keys()) {
+    if (!name.startsWith('crafty-precache-')) continue;
+    const cache = await caches.open(name), held = await cache.match(PAGE, ANYONE);
+    if (held && buildOf(await held.text()) !== now) await cache.delete(NEWEST);
+  }
+}
+
+// A store that is broken, or never answers, holds nothing up.
+const kept = (path) => Promise.race([
+  caches.open(PRECACHE).then((cache) => cache.match(path, ANYONE)).catch(() => undefined),
+  new Promise((go) => { setTimeout(go, PATIENCE_MS); }),
+]);
+
 /** `patient`: a friend's invitation, or worlds on their way from another address, want the line anyway, and the newest game. */
 async function page(request, { early, patient, waitUntil }) {
   const asked = (async () => (await early) ?? fetch(request))();
-  waitUntil(asked.catch(() => {})); // the browser's own request is let go only once it has ended
+  waitUntil(asked.then((res) => (res.ok ? seen(res.clone()) : undefined)).catch(() => {})); // the browser's own request is let go only once it has ended
   const came = asked.then((res) => !turnsAway(res), () => false);
-  const late = new Promise((go) => { if (!patient) setTimeout(go, PATIENCE_MS, false); });
-  return (await Promise.race([came, late]) ? undefined : await (await caches.open(PRECACHE)).match(PAGE, ANYONE)) ?? asked;
+  const late = new Promise((go) => { if (!patient) setTimeout(async () => { if (await kept(NEWEST)) go(false); }, PATIENCE_MS); });
+  return (await Promise.race([came, late]) ? undefined : await kept(PAGE)) ?? asked;
 }
 
 // A file lost on the way is asked for again here, before the page hears of it. Chrome and Firefox keep a lost module as lost
