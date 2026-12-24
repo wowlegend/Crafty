@@ -13,8 +13,8 @@ HAIR, HAIR2, HAIR3 = '#6A3119', '#8E4524', '#B36A3A'
 LINEN, TROUSER, BOOT, BOOT2, SOLE = '#E2D4B8', '#5D5145', '#6B432B', '#83583A', '#2A1F1A'
 LEATHER, LEATHER2, STEEL, BRASS = '#7A4A2D', '#54331F', '#A9B0B5', '#A9853F'
 CLOTH = DYE or '#E4E4E6'
-TRIM = '#D9C7A0'
 DYED = ('tunic', 'cowl')
+THREAD, BORDER = '#E6CD94', '#A6A7AE'
 
 
 def body():
@@ -56,8 +56,8 @@ def make():
     sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=1600, follow=4, hide=covered(tunic, above=A['hips'][1] - 0.03)))
     sh.append(Cloth(m, 'shirt', linen, LINEN, relief=creased(m, linen, 1.46), tris=2400, hide=covered(tunic, margin=0.022), follow=30))
     t = Cloth(m, 'tunic', tunic, CLOTH, relief=creased(m, tunic), tris=3600, thick=0.007, follow=30, both=0.10)
-    t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.016, (0, 1, 0), 1.2), TRIM if DYE else '#FFFFFF', 0.002, 0.9)
-    sh.append(t)
+    t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.026, (0, 1, 0), 1.2), BORDER, 0.002, 0.95)
+    sh += [t, Cord(t, 'cord', THREAD).hemmed(0.026, where=lambda p: p[:, 1] < neck - 0.12)]
 
     # The cowl: a tube of cloth let fall round the neck.
     def tube(u, v):
@@ -174,5 +174,5 @@ COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.80, {'hairs': 70, 'wid
 FACE_SHARE, SHARES, CHARTS = 2.8, {'tunic': 0.85, 'cowl': 0.8}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'tunic': 0.5, 'cowl': 0.5, 'shirt': 0.5, 'head': 0.8}
-MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#3E7A5C': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#6B3820': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth',
-          TROUSER: 'cloth', CLOTH: 'wool', TRIM: 'cloth', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', BRASS: 'metal', STEEL: 'steel', '#1C1412': 'skin', '#E4DCCB': 'smooth', '*': 'wet'}
+MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#3E7A5C': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#6B3820': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth', BORDER: 'cloth', THREAD: 'cloth',
+          TROUSER: 'cloth', CLOTH: 'wool', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', BRASS: 'metal', STEEL: 'steel', '#1C1412': 'skin', '#E4DCCB': 'smooth', '*': 'wet'}

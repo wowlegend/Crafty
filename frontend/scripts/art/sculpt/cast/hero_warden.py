@@ -17,6 +17,7 @@ LEATHER, LEATHER2, STEEL, IRON = '#7A5238', '#5A3E2C', '#A9B0B5', '#5B5A5C'
 PELT = '#6B635C'
 CLOTH = DYE or '#E4E4E6'
 DYED = ('cape', 'sash')
+THREAD, BORDER = '#E6CD94', '#A6A7AE'
 
 
 def body():
@@ -120,7 +121,8 @@ def make():
     cl = cape(m, length=1.06, half=98, flare=0.16, wear=[coat], key='ward2')
     cp = Cloak(m, 'cape', cl, CLOTH, r, neck, (0.13, 0.40, 0.70, 1.05), relief=stitches, tris=4200, thick=0.008, follow=40, deep=9.0, bone='skin', hide=lambda p: p[:, 1] > neck - 0.03)
     cp.paint(shift(ell((0, neck - 1.06, -0.2), (0.7, 0.16, 0.5)), lambda p: 0.05 * noise(p, 0.05, 5)), '#8A7F72' if not DYE else '#4A4438', 0.10, 0.45)
-    sh.append(cp)
+    cp.paint(Prim(lambda p: cl.cloud.near(p, cl.hem)[2] - 0.034, (0, 1, -0.2), 1.3), BORDER, 0.002, 0.95)
+    sh += [cp, Cord(cp, 'cord', THREAD).spiral((0, neck - 0.43), 0.105).hemmed(0.034, where=lambda p: p[:, 1] < neck - 0.12)]
     ruff = Worn(m, 'ruff', 0.0065, 700, follow=60)
 
     def roll(p):
@@ -171,4 +173,4 @@ FACE_SHARE, SHARES, CHARTS = 2.8, {'cape': 0.62}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'cape': 0.5, 'coat': 0.5, 'head': 0.8}
 MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#6B4A2A': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#1C1412': 'skin', '#FFFFFF': 'wet', BROW: 'skin', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', COAT: 'cloth', COAT2: 'cloth',
-          TROUSER: 'cloth', CLOTH: 'wool', '#8A7F72': 'wool', '#4A4438': 'wool', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', STEEL: 'steel', IRON: 'metal', PELT: 'hair', '#E4DCCB': 'smooth', '*': 'wet'}
+          TROUSER: 'cloth', CLOTH: 'wool', BORDER: 'wool', THREAD: 'cloth', '#8A7F72': 'wool', '#4A4438': 'wool', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', STEEL: 'steel', IRON: 'metal', PELT: 'hair', '#E4DCCB': 'smooth', '*': 'wet'}

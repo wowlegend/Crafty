@@ -12,8 +12,10 @@ const BLEED = vec3(0.42, 0.13, 0.06);
 const SKIN_SHINE = 0.7;
 interface Lit { directDiffuse: Vec3; directSpecular: Vec3; indirectDiffuse: Vec3; indirectSpecular: Vec3 }
 
-const alive = (builder: NodeBuilder) => !!(builder as unknown as { geometry?: { hasAttribute(n: string): boolean } }).geometry?.hasAttribute('_matter');
-const matter = () => attribute<'vec4'>('_matter', 'vec4').toVarying('vMatter');
+/** Whether this body says at its corners what it is made of. */
+export const alive = (builder: NodeBuilder) => !!(builder as unknown as { geometry?: { hasAttribute(n: string): boolean } }).geometry?.hasAttribute('_matter');
+/** Skin, cloth and hair, a share each. */
+export const matter = () => attribute<'vec4'>('_matter', 'vec4').toVarying('vMatter');
 /** The way a lock runs: where its picture goes up. */
 function strand(): Vec3 {
   const p = positionView, t = uv(), x = dFdx(p), y = dFdy(p);
