@@ -1,0 +1,69 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1145,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 11.319,
+   "real": 11.786399999999993,
+   "did": {
+    "steps": 343,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 32.472,
+   "real": 14.084699999999982,
+   "did": {
+    "steps": 984,
+    "swings": 26,
+    "casts": 6,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 194
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     2,
+     22
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.399,
+   "real": 1.3351000000000057,
+   "did": {
+    "steps": 103,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "63s fell: {\"at\":[1.7,49.9,22.4],\"health\":\"0/240\",\"alive\":false,\"level\":3,\"coins\":53,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
