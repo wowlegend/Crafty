@@ -201,11 +201,12 @@ export function talk(store: GameState): Told | null {
   return result;
 }
 
+/** A mission's things that the button takes too. Not a mirror: the spell it throws turns whichever mirror is aimed at. */
+const HANDS = new Set(['hoard', 'glass', 'captain', 'hand']);
 /** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
-const HANDS = new Set(['hoard', 'mirror', 'glass', 'captain', 'hand']);
 const AHEAD = 0.72, UNDERFOOT_M = 1.4;
 /**
- * The second button on what the talk key would open or greet, where the player looks at it: a chest, a neighbour, a mission's own chest or mirror. A
+ * The second button on what the talk key would open or greet, where the player looks at it: a chest, a neighbour, a mission's own chest. A
  * press meant for a chest once put blocks of grass on it, eight in a row, and the chest never said why (playtest, 24 Dec 2026). True when it was that.
  */
 export function takeAhead(store: GameState, camera: Camera): boolean {
