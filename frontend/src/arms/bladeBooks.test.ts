@@ -12,6 +12,9 @@ import * as moments from '../powers/moments.ts';
 import { clearStage } from '../powers/stage.ts';
 import { burning } from '../powers/states.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { marks } from '../fight/numbers.ts';
+import { bossCombat } from '../game/bossCombat.ts';
+import { company } from '../net/company.ts';
 import { damageBy } from './bladeBooks.ts';
 
 const body = { current: { translation: () => ({ x: 0, y: 1, z: 0 }) } };
@@ -55,4 +58,20 @@ it('a blow that a rune takes for its own goes through nobody besides', () => {
   expect(books.swung(heavy)).toBe(true);
   books.over();
   expect(calls).toEqual([]);
+});
+
+it('what the blade takes off the dragon is shown, on a friend\'s page too, where its health is not counted', () => {
+  const shown: number[] = [];
+  Object.assign(bossCombat, { active: true, health: 500 });
+  for (const role of ['solo', 'guest'] as const) {
+    company.role = role; marks.length = 0;
+    useGameStore.setState({ bossActive: true, bossHealth: 500, getBossPosition: () => [0, 1, -2], damageBoss: (n: number) => { if (role === 'solo') useGameStore.setState({ bossHealth: 500 - n / 9 }); } } as never);
+    books.swung(light);
+    books.dragon(1, light.blow as never, light);
+    shown.push(marks.filter((m) => m.of === bossCombat && m.amount > 0).length);
+  }
+  company.role = 'solo'; marks.length = 0;
+  Object.assign(bossCombat, { active: false, health: 0 });
+  useGameStore.setState({ bossActive: false, bossHealth: 0, damageBoss: null, getBossPosition: null } as never);
+  expect(shown).toEqual([1, 1]);
 });
