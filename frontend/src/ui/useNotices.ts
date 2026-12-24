@@ -37,7 +37,12 @@ export function useNotices() {
         const n = toNotification(message, type, opts);
         const state = useGameStore.getState(), { coach, atTitle, gameStarted } = state;
         if (hushed(n, coach, !settled(state))) return;
-        if (tellLater(n) || (!begun.current && (atTitle || gameStarted))) { waiting.current.push([message, type, opts]); return; }
+        if (tellLater(n) || (!begun.current && (atTitle || gameStarted))) {
+            // The same news twice in the wait is one line, in its latest words.
+            if (n.dedupe != null) waiting.current = waiting.current.filter((w) => toNotification(...w).dedupe !== n.dedupe);
+            waiting.current.push([message, type, opts]);
+            return;
+        }
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
         if (n.dedupe != null) recentNotifications.current.set(n.dedupe, now);
@@ -64,6 +69,8 @@ export function useNotices() {
         if (!inPlay || coached) return undefined;
         // One after another: together they would share the one four seconds.
         const next = () => {
+            // A rune chosen in the meantime (the menu's page is open to anyone) is no longer one to choose.
+            if (!useGameStore.getState().runeBook.owed.length) waiting.current = waiting.current.filter(([message]) => message !== 'notice.rune');
             const i = waiting.current.findIndex(([message, type, opts]) => !tellLater(toNotification(message, type, opts)));
             if (i < 0) return false;
             addNotification(...waiting.current.splice(i, 1)[0]!);
