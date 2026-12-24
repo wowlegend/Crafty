@@ -1,9 +1,6 @@
-// The picture the title stands on, and what a player waits on when they start before their world is drawn: the meadow by
-// day, with the frost wolf and the mended giant. One picture for a wide screen and one for a tall, each framed for where the
-// wordmark and the list stand (firelight.css turns at the same shape). index.html asks for the one that fits before any
-// script runs; until it is here a picture of a few dots, carried in this file, holds its colours.
-// On the title it comes alive once it stands there and all behind it is built (living.ts, utils/turns.ts atRest), so it takes nothing from it, and holds still from the press on Start: a phone set it up as
-// its player left it, a second in which nothing else moved. Alive, leaves, clouds and gold move over it, from the still itself on.
+// The picture the title stands on, and what a player waits on who starts before their world is drawn: one for a wide screen and one for a tall. index.html
+// asks for the one that fits before any script runs; until it is here a few dots, carried in this file, hold its colours. It comes alive once all behind
+// it is built (living.ts), and holds still from the press on Start.
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import wide from './meadow-wide.avif';

@@ -26,9 +26,7 @@ const Round = ({ at, icon, size, kind = '', children, ...props }: ComponentProps
 // The radial CHARGE RING drawn round the action button: a mask keeps only the outer band
 // of a conic sweep. Only the sweep changes, written by the tick below as a whole-degree index into CHARGE_SWEEPS
 // (input/touchHold.js).
-/** Write a ring only when its sweep (`deg`, -1 = hidden) differs from what THIS element last got, so an idle tick writes
- *  nothing. Keyed by the element too: a ring re-mounted mid-charge is a new element and must be painted. NO ALLOCATION (review F5): it compares two numbers and an element, and writes a prebuilt string — this
- *  used to build a style object, its template string and a key string per ring per frame. */
+/** Written only when its sweep (`deg`, -1 = hidden) is another than this very element last got: one that came back mid-charge is new. */
 interface Painted { el: HTMLElement | null; deg: number | null }
 function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
   if (!el) return;
@@ -43,10 +41,7 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
   el.style.background = CHARGE_SWEEPS[deg];
 }
 
-/**
- * What the touch layer draws: the stick at the left thumb, the fight at the right, the bag and the pause in the corner. No
- * listeners: the live layer (TouchControls.jsx) lays its hit-areas over these, from the same rectangles.
- */
+/** What the touch layer draws. What a finger lands on is TouchControls.tsx's, on the same rectangles. */
 export default function TouchControlsSurface() {
   const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const mode = useHudMode(), viewAt = viewButtonAt(mode);

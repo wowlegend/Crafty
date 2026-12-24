@@ -13,10 +13,8 @@ import { loadCreatures } from '../creatures/creatureLoader.ts';
 import { FishCount, FishGrid, FishLook } from '../fishing/FishPage.tsx';
 import { adoptCreature } from '../world/squadPersistence.ts';
 
-// The Journal's Creatures tab: the roster as a field guide. A creature the world has not shown the player is a shadow
-// with no name; a seen one has its name, portrait and story; a bound one is marked so. An on-demand panel, so it rides
-// the lazy panel chunk (ui/panels/lazyPanels.js). Its words come with the creature chunk (creatures/creatureChunk.js),
-// which it fetches on open in case the world has not brought it yet.
+// The journal's Creatures page. One the player has not met is a shadow with no name. Its words come with the creatures' chunk, which it asks for as it
+// opens.
 const ELEMENTS: readonly Element[] = ['fire', 'ice', 'lightning', 'arcane'];
 const FISH_TAB = 'fish'; // beside the elements: what the player has pulled out of the water
 const ELEMENT_TEXT: Readonly<Record<Element, string>> = { fire: 'text-spell-fire', ice: 'text-spell-ice', lightning: 'text-spell-lightning', arcane: 'text-spell-arcane' };

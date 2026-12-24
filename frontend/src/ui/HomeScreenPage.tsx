@@ -1,7 +1,5 @@
-// The way to the whole screen on a phone whose browser gives none (input/fullScreen.ts needsIcon): the game's own icon on the
-// home screen. The title offers it once; the steps stay in the settings. iOS gives that icon a storage of its own, so
-// while this page is open the game's address carries the player's worlds (game/worldCode.ts), and an icon made of it opens
-// with them (game/worldArrival.ts).
+// The way to the whole screen on a phone whose browser gives none (input/fullScreen.ts needsIcon): the game's icon on the home screen. iOS gives that
+// icon a storage of its own, so while this page is open the game's address carries the player's worlds (game/worldCode.ts, game/worldArrival.ts).
 import { useEffect, useState, type ReactNode } from 'react';
 import { m } from 'framer-motion';
 import { useT } from '../i18n/i18n.ts';

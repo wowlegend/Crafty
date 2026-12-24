@@ -7,16 +7,7 @@ import type { Line } from '../i18n/i18n.ts';
 import type { NoticeVars } from '../store/gameState.ts';
 import { isTouchDevice } from '../input/touchDevice';
 
-/**
- * DuskWarning — the actionable "night is coming" pre-warning that completes the siege loop:
- *   PREPARE (this warning) -> the siege horn + 'Night has fallen' AT nightfall -> survive -> dawn chime + reward.
- * The onboarding promises "build by day, survive the night siege", but until now nothing warned the player
- * BEFORE dusk ('Night has fallen' only fires AT the nightfall edge — too late to build defenses).
- *
- * Game-Loop-safe: gameTime changes every tick, so this POLLS on a 1s interval (a reactive subscription to
- * gameTime would re-render every frame). Fires ONE notification on the rising edge into the dusk window, then
- * re-arms once night has fallen (one warning per day). Renders nothing.
- */
+/** Tells the player, once a day, that the night is coming while there is still time to build for it. */
 export default function DuskWarning() {
   const armed = useRef(true); // ready to warn for the current day; consumed on warn, re-armed at night
 

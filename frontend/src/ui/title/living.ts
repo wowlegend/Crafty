@@ -1,7 +1,5 @@
-// The title's meadow, alive: the picture that stands there already, moved. Beside it lies a small map that says of every point how
-// far off it is, how easily the wind bends it and how much sky shows through. One pass over the screen then sways each leaf and
-// blade, lets the clouds and their shadows drift, breathes, and pours light through the gold; nothing of the scene itself is drawn,
-// so a phone hardly notices. Its first frame is the still, point for point.
+// The title's meadow, alive. A small map beside the still says of every point how far off it is, how easily the wind bends it and how much sky shows
+// through, and one pass over the screen moves the picture by it. Its first frame is the still, point for point.
 import { isSoftwareRasteriser } from '../../render/softwareCard.ts';
 
 export type Shot = { picture: string; map: string; sky: string; lens: number; shift: [number, number]; eye: [number, number, number]; right: number[]; up: number[]; on: number[]; near: number; giant: number[]; wolf: number[]; fit: [number, number] };
@@ -111,11 +109,8 @@ function texture(gl: WebGL2RenderingContext, unit: number, from: ImageBitmap | [
 const open = async (url: string, opt?: ImageBitmapOptions) => createImageBitmap(await (await fetch(url, { priority: 'low' })).blob(), opt);
 const RAW: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
 
-/**
- * Draws into the canvas until the function it answers with is called, which gives back all it holds. `first` is called when its
- * first frame, the still itself, stands there; `tired` when this machine is too slow for it, or its card was lost. It rests while
- * the page is hidden and once whoever looks is `leaving`, slows after half a minute with nobody there and stands still after five.
- */
+/** Draws into the canvas until the function it answers with is called. `first` is called when its first frame stands there, `tired` when this machine is
+ *  too slow for it or its card was lost. It rests while the page is hidden or being left, slows after half a minute with nobody there and stops after five. */
 export async function living(canvas: HTMLCanvasElement, shot: Shot, first: () => void, tired: () => void, leaving: () => boolean = () => false): Promise<() => void> {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
   if (!gl) throw new Error('no graphics card');

@@ -1,9 +1,8 @@
 import { Flame, Sparks } from './Flame.tsx';
 
-// The CRAFTY wordmark (scripts/assets/wordmark.py draws it): carved letters under a night sky, the light the fire throws on
-// them as a second picture whose strength breathes, and the fire itself, which stands in for the bar of the A. The
-// percentages are where the script says the fire stands in the picture. The shadow is the stone's alone: round all of it, it was blurred anew for every
-// flicker of the flame.
+// The wordmark (scripts/assets/wordmark.py draws it): carved letters, the light the fire throws on them as a second picture whose strength breathes, and
+// the fire itself for the bar of the A, at the percentages where the script says it stands. The shadow is the stone's alone: round all of it, it was
+// blurred anew for every flicker.
 export function Wordmark({ className }: { className?: string }) {
   return (
     <h1 className={`relative select-none ${className || ''}`} style={{ aspectRatio: '1240 / 393' }}>

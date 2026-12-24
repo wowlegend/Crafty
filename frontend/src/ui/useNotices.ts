@@ -28,9 +28,8 @@ export function useNotices() {
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
     // same one showed inside one toast's life.
     const recentNotifications = useRef(new Map<string, number>());
-    // What waits its turn. The stack is drawn in play alone (HUD.jsx), so a notice raised before play's first moment, at the
-    // title or over the waking world, waits for it: it lived its four seconds unseen, and what a load owes is said once. So does
-    // what a new player's first fight holds back.
+    // What waits its turn. They are drawn in play alone, so one raised before play's first moment waits for it, and so does what a new player's first
+    // fight holds back.
     const waiting = useRef<Parameters<AddNotification>[]>([]);
     const begun = useRef(false);
     const addNotification: AddNotification = useCallback((message: string, type: NoticeKind = 'info', opts: NoticeOptions = {}) => {

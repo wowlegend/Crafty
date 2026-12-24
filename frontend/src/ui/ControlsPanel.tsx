@@ -10,8 +10,7 @@ import { useView, type View } from '../fight/viewPick.ts';
 import { viewIcon } from './viewChoice.tsx';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 
-// The controls page H opens: every KEY_MAP row a player is taught (the binding single source of truth), in KEY_GROUPS
-// order, or on a touch device the buttons on the screen. The first-run card is ui/CombatInstructions.jsx's.
+// The controls page: every row of KEY_MAP a player is taught, or on a touch device the buttons on the screen.
 
 /** What the touch overlay draws (ui/TouchControlsSurface.jsx, ui/touch), in the same groups. */
 const touchRows = (view: View): readonly (readonly [Line, readonly (readonly [IconName, Line, TravelPower?])[]])[] => [

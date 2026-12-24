@@ -1,5 +1,3 @@
-// Icon: the game's own set, drawn for it (glyphs.js), in the colour of the text around it. Each glyph is cut in planes lit
-// from the fire's side: tone 1 is the text's colour, 2 and 3 the same colour turned away from the light.
 import type { ComponentProps } from 'react';
 import { GLYPHS, ALIAS, type Glyph } from './glyphs.ts';
 

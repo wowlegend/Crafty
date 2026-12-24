@@ -1,9 +1,6 @@
-// Firelight: Crafty's own icon set, every shape drawn for this game. It is night, and the Hearth's fire is the light.
-// Each icon is a solid silhouette chiselled from stone or wood on a 32 x 32 grid (about 27 units filled): straight
-// cuts, square cubes for ornament, a true curve only where a thing is round. No outlines and no strokes: a gap of
-// about 1.5 units parts the pieces, so they still read at 16 px. An icon is a list of [path, tone], painted in order
-// in currentColor, evenodd: tone 1 (opacity 1) is the plane facing the fire, left and below; tone 2 (.56) is the plane
-// turned away; tone 3 (.3) is glass, or a part at rest. Where a dim plane runs under a lit one, that hides the seam.
+// Firelight: the game's own icons. Each is a solid shape cut from stone or wood on a 32 x 32 grid: straight cuts, cubes for ornament, a curve only where a
+// thing is round, and a gap of about 1.5 units between its parts, so that it reads at 16 px. A list of [path, tone], painted in order, evenodd: tone 1 is
+// the side to the fire, left and below, 2 the side turned away, 3 glass or a part at rest. A dim plane that runs on under a lit one hides the seam.
 export type Glyph = readonly (readonly [path: string, tone: 1 | 2 | 3])[];
 
 export const GLYPHS = {
