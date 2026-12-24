@@ -9,3 +9,7 @@ anyone hurt on either side. About one first fight in four left a hole somewhere.
 - **Now a press is a blow with anyone who means harm in plain sight within seven metres before the eye** (`PlayerFight.fights`), whether
   the blade gets there or not. The crosshair says the same (`ClickAim.fighting`). To dig in a fight, look at your feet or turn away.
 - The robot stops when six blows of one fight dig, or eighty in a row hurt nobody.
+
+The same sixty fights found the first crate inside the healer's cottage, twice: thrown out of a brute that fell against the wall, it went
+through, and a new player was told to walk over what no one can walk to. The land runs on under a house, so nothing told the crate of the
+walls. It stops at them now, and what fell in one is laid beside it (`night/spoils.ts`).
