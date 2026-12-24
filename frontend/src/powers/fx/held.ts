@@ -45,7 +45,7 @@ function makeSheath(looks: Looks) {
 
 /** Draws them; called each frame between the fx's own step and its send. */
 export function useHeldPowers(looks: Looks) {
-  const kit = useMemo(() => ({ ...makeSheath(looks), on: null as THREE.Object3D | null }), [looks]);
+  const kit = useMemo(() => ({ ...makeSheath(looks), on: null as THREE.Object3D | null, tongues: [] as THREE.Vector3[] }), [looks]);
   useEffect(() => () => { kit.mesh.removeFromParent(); kit.mesh.geometry.dispose(); kit.look.dispose(); }, [kit]);
 
   return (fx: Fx, dt: number) => {
@@ -67,8 +67,10 @@ export function useHeldPowers(looks: Looks) {
       kit.mesh.rotation.x = grip.R ? Math.PI / 2 : 0;
       kit.mesh.position.set(0, grip.R ? 0 : from, grip.R ? from * k : 0);
       // Wider seen from behind, where the blade is a tenth of the picture.
-      const long = (to - from) * (big ? 1.75 : 1.22), wide = (g.el === 'fire' ? 0.3 : 0.2) * (big ? 1.7 : 1) * (1 + 0.6 * fightLook.out);
+      const long = (to - from) * (big ? 1.75 : 1.22), burns = g.el === 'fire' && !!grip.R;
+      const wide = burns ? 0.2 * (big ? 1.5 : 1) : (g.el === 'fire' ? 0.3 : 0.2) * (big ? 1.7 : 1) * (1 + 0.6 * fightLook.out);
       kit.mesh.scale.set(wide * k, long * k, wide * k);
+      if (burns) licks(fx, kit.tongues, grip.R!, from * k, (to + (big ? 0.5 : 0.05)) * k, g.glow, big ? 1.5 : 1, dt); else kit.tongues.length = 0;
     }
 
     for (const b of breaths) fx.pour(b.from, b.dir, dt, 3);
@@ -86,6 +88,23 @@ export function useHeldPowers(looks: Looks) {
       if (w.great && !swings(fx, w.great, at?.body ?? null, now, dt)) w.great = null;
     }
   };
+}
+
+const TONGUES = 7;
+/** Fire on a blade seen from outside goes up from it and not along it, and trails behind its swing. `was`: where each tongue's foot was. */
+function licks(fx: Fx, was: THREE.Vector3[], hand: THREE.Object3D, from: number, to: number, glow: number, size: number, dt: number) {
+  const lens = useGameStore.getState().gameCamera?.position;
+  if (!lens) return;
+  hand.updateWorldMatrix(true, false);
+  for (let i = 0; i < TONGUES; i++) {
+    const t = (i + 0.5) / TONGUES, s = (Math.sin(i * 12.99) * 0.5 + 0.5) * 0.5 + 0.75;
+    _p.set(0, 0, from + (to - from) * t).applyMatrix4(hand.matrixWorld);
+    const w = was[i] ??= _p.clone(), x = lens.x - _p.x, z = lens.z - _p.z, far = Math.hypot(x, z) || 1;
+    // How fast its foot goes across the picture: its top is left behind that far.
+    const lean = dt > 0 ? Math.max(-0.4, Math.min(0.4, (-((_p.x - w.x) * z - (_p.z - w.z) * x) / far / dt) * 0.045)) : 0;
+    w.copy(_p);
+    fx.flame(_p.x, _p.y - 0.07 * size, _p.z, 0.21 * s * size, (0.4 - 0.12 * t) * s * size, glow, i * 0.37 + 0.1, 'fire', lean);
+  }
 }
 
 /** The great spell of `el`, `age` ms in the hand at `hand` of the body at `b`; `to` where its bolt would strike. */
