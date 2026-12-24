@@ -1,11 +1,11 @@
 # The open worlds before they open (2026-12-24)
 
 Two readers who had not written them found 30 faults in the open worlds; seven would have hurt somebody. Two more read what mended those and
-found 19. What they changed for good:
+found 19, and the two after them 17. What they changed for good:
 
 - **The bill ends in dollars.** `cloud/budget.ts` had limits on hours, words and rows written, and none on rows read, on kept heroes, or on
-  friends' doors. Now everything that wakes an object is priced from Cloudflare's own list and taken out of a purse: 5 dollars a day for the
-  worlds, 1.50 for kept heroes, 1 for friends' private worlds, 0.50 for the agents' door, and 50 a month for all of it. Kept heroes also have
+  friends' doors. Now everything that wakes an object is priced from Cloudflare's own list and taken out of a purse: 4.50 dollars a day for
+  people in the worlds, 1.50 for kept heroes, 1 for friends' private worlds, 1 for AI agents, and 50 a month for all of it. Kept heroes also have
   fifty gigabytes between them, ten dollars a month. The paid plan's own share is not subtracted, so the real bill is lower. A server takes a
   small share of a purse at once and what it forgets counts as spent. `tests/cloud/bill.test.js` attacks every door from hundreds of addresses
   and counts the cost a second time by itself. A world tells what it used once a minute, so up to four cents a day may come on top; one that
@@ -14,10 +14,16 @@ found 19. What they changed for good:
   anything: else eight empty requests a second would close saving for everybody.
 - **What no code here can end** is a request to the worker itself: 30 cents a million, billed before a line of ours runs. A rate rule or a
   spending limit in Cloudflare can, and both are Kevin's: the limit stops every Worker of the account, not only this one.
+- **A goodbye is not an end.** A server that closes a socket goes on hearing it until the other end hangs up. Such a line is counted, and cut
+  off by ending the whole object (`ctx.abort`), which is the only way there is. In a world the others come in again a moment later, and whoever
+  held the line is out for the day.
+- **Agents pay for themselves:** what they do in a world, and the world while no person is in it, comes out of their purse, each key a
+  twentieth of it, and one home makes five keys a day. When it is empty the agents go and people play on.
 - **When a purse is empty** the open worlds say they are closed for today and the player goes on in their own; a hero is saved in the browser
   and goes to the server the next day; deleting a hero and signing out always work.
-- **One household has a part of every purse** (20 cents of the worlds'), eight seats in a world and sixteen in all, and may bring twelve new
-  players a day into a world. It is one IPv4 address, or a /48 of IPv6, for homes are given up to that. A school meets that limit first. Many
+- **One household has a part of every purse** (20 cents of the worlds'), eight seats in a world and sixteen in all, thirty shares of the relay,
+  and may bring twelve new players a day into a world. It is one IPv4 address, or a /56 of IPv6; money goes by the /48, since some homes are given
+  that much, and seats do not, since phones of strangers share one. A school meets that limit first. Many
   households together can still use a day up: that is what the day is for.
 - **A browser has two names,** one for friends' doors and one for the open worlds. The first is told to the friend who hosts, and with the
   second anybody would be that player there.

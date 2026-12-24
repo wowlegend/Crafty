@@ -1,7 +1,7 @@
 // hall.ts: which open world a newcomer goes to, what the whole server has spent today and this month, and how much room kept heroes take
 // (budget.ts). One object for all.
 import { DurableObject } from 'cloudflare:workers';
-import { A_HOUSE, AWAKE_MS, aloneSpent, BLOCKS, cost, count, dayOf, fullAgain, HOUSE_USD, pick, PRICE, seemsFull, spent, takesAgent, today, type Known, type Purse, type Use, type Used } from './budget.ts';
+import { A_HOUSE, AWAKE_MS, BLOCKS, cost, count, dayOf, fullAgain, HOUSE_USD, pick, PRICE, seemsFull, spent, takesAgent, today, type Known, type Purse, type Use, type Used } from './budget.ts';
 import type { Env } from './env.ts';
 
 /** What a question here costs: itself and the row it writes; and what a household's line in the book does, to write and to take out again. */
@@ -9,8 +9,10 @@ const ASKED = PRICE.asks + PRICE.rows, A_LINE = 2 * PRICE.rows;
 /** A knock at a world's door is dearer to its household than to the day: it may wake a world for nothing. */
 const A_KNOCK = 2e-5;
 
-/** What a world used since it last said so, how many seats each household has there, and what each used, dollars. */
-export interface Told { people: number; agents: number; use: Use; seats: Record<string, number>; houses: Record<string, number> }
+/** What a world used since it last said so, and dollars of it that were `byAgents`; how many seats each household has there; and what each payer used. */
+export interface Told { people: number; agents: number; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
+/** An agent pays by its key's name (cloud/keep.ts passName), everybody else by their net's. */
+const purseOf = (payer: string): Purse => (payer.startsWith('agent ') ? 'agents' : 'worlds');
 
 export class Hall extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
@@ -24,33 +26,36 @@ export class Hall extends DurableObject<Env> {
     if (!was || was.day === dayOf(now)) return was;
     // Another day: nobody has used anything of it, and who used what yesterday is nobody's business.
     sql.exec('DELETE FROM houses');
-    const used = today(was, now);
+    const used = this.#newDay(was, now);
     kv.put('used', used);
     return used;
   }
+  /** At the end of it the book is thrown away, whether anybody comes or not. */
+  #newDay(was: Used | undefined, now: number) { void this.ctx.storage.setAlarm(fullAgain(undefined, now) + 60_000); return today(was, now); }
   /** So much more was used, and by whom. */
-  #count(purse: Purse, usd: number, now: number, houses: Record<string, number> = {}, alone = 0): Used {
-    const { kv, sql } = this.ctx.storage, lines = Object.entries(houses), before = this.#used(now);
-    if (before?.day !== dayOf(now)) void this.ctx.storage.setAlarm(fullAgain(undefined, now) + 60_000);
-    const used = count(before, purse, usd + ASKED + lines.length * A_LINE, now, alone);
+  #count(purse: Purse, usd: number, now: number, payers: Record<string, number> = {}): Used {
+    const { kv } = this.ctx.storage, before = this.#used(now) ?? this.#newDay(undefined, now), used = count(before, purse, usd + ASKED + Object.keys(payers).length * A_LINE, now);
     kv.put('used', used);
-    for (const [house, more] of lines) sql.exec('INSERT INTO houses VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET usd = usd + excluded.usd', house, purse, more);
+    this.#lines(purse, payers);
     return used;
   }
+  #lines(purse: Purse | null, payers: Record<string, number>) { for (const [who, usd] of Object.entries(payers)) this.ctx.storage.sql.exec('INSERT INTO houses VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET usd = usd + excluded.usd', who, purse ?? purseOf(who), usd); }
   #over(purse: Purse, house: string) { return (this.ctx.storage.sql.exec<{ usd: number }>('SELECT usd FROM houses WHERE house = ? AND purse = ?', house, purse).toArray()[0]?.usd ?? 0) >= HOUSE_USD[purse]; }
-  /** Yesterday's book is not kept until somebody comes. */
-  override async alarm() { const now = Date.now(); this.#used(now); if (this.ctx.storage.sql.exec('SELECT 1 FROM houses LIMIT 1').toArray().length) await this.ctx.storage.setAlarm(fullAgain(undefined, now) + 60_000); }
+  override alarm() {
+    const { kv, sql } = this.ctx.storage; // and no new day begins until somebody comes
+    if (kv.get<Used>('used')?.day !== dayOf(Date.now())) sql.exec('DELETE FROM houses');
+  }
 
   /** The world for whoever asks, or why there is none: the day is used up, `all` of it or this household's part, or the house is full. */
-  async place({ agent = false, house = '', wants }: { agent?: boolean; house?: string; wants?: string } = {}): Promise<{ world: string } | { none: 'spent' | 'full'; until: number; all: boolean }> {
-    const { kv } = this.ctx.storage, now = Date.now(), was = this.#used(now), all = spent(was, 'worlds', now);
-    if (all || (house && this.#over('worlds', house))) return { none: 'spent', until: fullAgain(was, now), all };
+  async place({ agent = false, house = '', payer = '', wants }: { agent?: boolean; house?: string; payer?: string; wants?: string } = {}): Promise<{ world: string } | { none: 'spent' | 'full'; until: number; all: boolean }> {
+    const { kv } = this.ctx.storage, now = Date.now(), was = this.#used(now), purse = agent ? 'agents' : 'worlds', all = spent(was, 'worlds', now) || spent(was, purse, now);
+    if (all || (payer && this.#over(purse, payer))) return { none: 'spent', until: fullAgain(was, now), all };
     // A new version of the game cuts every line and tells nobody here: a world that looks full is asked before somebody is sent past it.
     const said = wants !== undefined && seemsFull(this.#worlds(), wants, house, now) ? await this.env.WORLDS.get(this.env.WORLDS.idFromName(wants)).here() : null;
     const worlds = this.#worlds(), kept = said && worlds.get(wants!);
     if (kept) worlds.set(wants!, { ...kept, people: said.people, houses: said.seats, at: now });
-    const name = pick(worlds, now, { house, wants, ...(agent && { agent: { mayWake: !aloneSpent(was, now) } }) });
-    this.#count('worlds', PRICE.rows + (said ? PRICE.asks : 0), now, house ? { [house]: A_KNOCK } : {});
+    const name = pick(worlds, now, { house, wants, agent });
+    this.#count(purse, PRICE.rows + (said ? PRICE.asks : 0), now, payer ? { [payer]: A_KNOCK } : {});
     if (name) {
       const w = worlds.get(name), fresh: Omit<Known, 'at'> = w && now - w.at < AWAKE_MS * 2.5 ? w : { people: 0 };
       // On their way, until the world says how many it has.
@@ -60,24 +65,27 @@ export class Hall extends DurableObject<Env> {
     return name ? { world: name } : { none: 'full', until: 0, all: false };
   }
 
-  /** Why somebody at `house` was not let in just now, or null when nothing stands against it. */
-  async why(house: string): Promise<{ until: number } | null> {
+  /** Why somebody was not let in just now, or null when nothing stands against it. */
+  async why(payer: string): Promise<{ until: number } | null> {
     const now = Date.now(), used = this.#used(now);
-    return spent(used, 'worlds', now) || this.#over('worlds', house) ? { until: fullAgain(used, now) } : null;
+    return spent(used, 'worlds', now) || this.#over('worlds', payer) ? { until: fullAgain(used, now) } : null;
   }
 
   /** Whether an agent may come back into world `name`, where it was before. */
-  async agentMay(name: string): Promise<boolean> {
+  async agentMay(name: string, payer: string): Promise<boolean> {
     const now = Date.now(), used = this.#used(now);
-    return !spent(used, 'worlds', now) && takesAgent(this.#worlds(), name, now, !aloneSpent(used, now));
+    return !spent(used, 'worlds', now) && !spent(used, 'agents', now) && !this.#over('agents', payer) && takesAgent(this.#worlds(), name, now);
   }
 
-  /** A world says who is in it and what it used. Whether it may stay awake ('people': only for them), and the households that had their part. */
-  async heard(name: string, { people, agents, use, seats, houses }: Told): Promise<{ on: boolean | 'people'; over: string[] }> {
-    const now = Date.now(), used = this.#count('worlds', cost(use) + PRICE.rows, now, houses, agents > 0 && agents === people ? use.ms : 0), worlds = this.#worlds();
+  /** A world says who is in it and what it used. Whether it may stay awake ('people': only for them), and which payers had their part. */
+  async heard(name: string, { people, agents, use, byAgents, seats, paid }: Told): Promise<{ on: boolean | 'people'; over: string[] }> {
+    const now = Date.now(), worlds = this.#worlds();
+    let used = this.#count('worlds', Math.max(0, cost(use) - byAgents) + (1 + 2 * Object.keys(paid).length) * PRICE.rows, now);
+    if (byAgents) this.ctx.storage.kv.put('used', used = count(used, 'agents', byAgents + PRICE.rows, now));
+    this.#lines(null, paid);
     worlds.set(name, { people, at: now, agents, houses: seats });
     this.ctx.storage.kv.put('worlds', [...worlds]);
-    return { on: spent(used, 'worlds', now) ? false : aloneSpent(used, now) ? 'people' : true, over: Object.keys(seats).filter((h) => this.#over('worlds', h)) };
+    return { on: spent(used, 'worlds', now) ? false : spent(used, 'agents', now) ? 'people' : true, over: Object.keys(paid).filter((p) => this.#over(purseOf(p), p)) };
   }
 
   /** A share of a purse, for a server to spend; not when the purse is empty. `houses`: who used what of the ones before; `over`, who of them had their part. */

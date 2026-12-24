@@ -109,7 +109,7 @@ async function friends(n) {
 
 it('hundreds of machines, each doing its worst at every door, cost no more than a day may', async () => {
   // A three hundredth of the real day, for a day like that has millions of steps.
-  for (const k of Object.keys(B.DAY_USD)) { B.DAY_USD[k] /= 300; B.HOUSE_USD[k] /= 300; }
+  for (const k of Object.keys(B.DAY_USD)) { B.DAY_USD[k] /= 300; B.HOUSE_USD[k] /= k === 'agents' ? 1 : 300; } // few agents do here what many would
   const most = Object.values(B.DAY_USD).reduce((a, b) => a + b, 0);
   let address = '', ms = 0;
   globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, { ...init, headers: { ...init.headers } }, address);

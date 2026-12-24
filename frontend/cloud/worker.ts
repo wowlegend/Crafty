@@ -27,12 +27,12 @@ const callerOf = (request: Request) => callerAt(request.headers.get('cf-connecti
 /** The rooms as api/_coop/rooms.js has them, each behind its own door. */
 function doors(env: Env, caller: string) {
   const ask = async (code: unknown, op: Op, args: object) => {
-    const house = await houseOf(env, caller);
-    if (!await pay(env, 'friends', LOOKS, house)) throw new Refusal('down', 503);
+    const { payer } = await houseOf(env, caller);
+    if (!await pay(env, 'friends', LOOKS, payer)) throw new Refusal('down', 503);
     const named = typeof code === 'string' ? code.slice(0, 16) : '';
     const said = await env.DOORS.get(env.DOORS.idFromName(named)).ask(named, op, args);
     if ('error' in said) throw new Refusal(said.error, said.status);
-    if (op !== 'poll' && op !== 'wait') await pay(env, 'friends', WRITES, house);
+    if (op !== 'poll' && op !== 'wait') await pay(env, 'friends', WRITES, payer);
     return said.ok;
   };
   return new Proxy({}, { get: (_, op: Op) => async (args: { code?: unknown }) => {
@@ -69,22 +69,23 @@ async function world(request: Request, env: Env): Promise<Response> {
   if (request.headers.get('upgrade') !== 'websocket') {
     if (over) return spent(closed.until);
     if (!url.searchParams.has('why') || !limit(callerOf(request), 2)) return none(426);
-    const house = await houseOf(env, callerOf(request)), ok = !isShut('worlds', house) && await pay(env, 'worlds', 2 * PRICE.asks, house), why = ok ? await hall.why(house) : { until: fullAgain(undefined, now) };
+    const { payer } = await houseOf(env, callerOf(request)), ok = !isShut('worlds', payer) && await pay(env, 'worlds', 2 * PRICE.asks, payer), why = ok ? await hall.why(payer) : { until: fullAgain(undefined, now) };
     return why ? spent(why.until) : none(426);
   }
   if (!sameOrigin(new Request(request, { method: 'POST' })) || !limit(callerOf(request), env.CROWD === 'yes' ? 0 : 5)) return none(403);
   if (over) return spent(closed.until);
-  const crowd = env.CROWD === 'yes', house = await houseOf(env, callerOf(request)), wants = /^open-\d{1,4}$/.exec(url.searchParams.get('world') ?? '')?.[0];
-  if (isShut('worlds', house)) return spent(fullAgain(undefined, now)); // its part of the day is, as the hall said a moment ago
-  const place = await hall.place({ ...(!crowd && { house }), wants });
+  const crowd = env.CROWD === 'yes', { house, payer } = await houseOf(env, callerOf(request)), wants = /^open-\d{1,4}$/.exec(url.searchParams.get('world') ?? '')?.[0];
+  if (isShut('worlds', payer)) return spent(fullAgain(undefined, now)); // its part of the day is, as the hall said a moment ago
+  const place = await hall.place({ ...(!crowd && { house, payer }), wants });
   if ('none' in place) { // they play alone
     if (place.none === 'full') return none(503);
-    if (place.all) closed = { until: place.until, at: now }; else shut('worlds', house);
+    if (place.all) closed = { until: place.until, at: now }; else shut('worlds', payer);
     return spent(place.until);
   }
   url.searchParams.set('world', place.world);
   const on = new Request(url, request);
   on.headers.set('x-house', house);
+  on.headers.set('x-payer', payer);
   on.headers.set('x-keeper', await isKeeper(env, request) ? 'yes' : 'no');
   return env.WORLDS.get(env.WORLDS.idFromName(place.world)).fetch(on);
 }
@@ -97,8 +98,8 @@ export default {
       const to = searchParams.get('to') ?? '';
       if (request.headers.get('upgrade') !== 'websocket') return new Response(null, { status: 426, headers: { 'cache-control': 'no-store' } });
       if (!sameOrigin(new Request(request, { method: 'POST' })) || !/^[\w-]{43}$/.test(to) || !limit(callerOf(request), 4)) return new Response(null, { status: 403 });
-      const house = await houseOf(env, callerOf(request)), on = new Request(request);
-      if (!await pay(env, 'friends', DIALS, house)) return new Response(null, { status: 503 });
+      const { house, payer } = await houseOf(env, callerOf(request)), on = new Request(request);
+      if (!await pay(env, 'friends', DIALS, payer)) return new Response(null, { status: 503 });
       on.headers.set('x-house', house);
       return env.PAIRS.get(env.PAIRS.idFromName(to)).fetch(on);
     }

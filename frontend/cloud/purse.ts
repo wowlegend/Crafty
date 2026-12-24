@@ -15,13 +15,19 @@ let day = 0;
 
 /** A purse, or a household's part of it, is empty for now. */
 export const isShut = (purse: Purse, house = '') => (empty.get(`${purse} ${house}`) ?? 0) > Date.now();
-export function shut(purse: Purse, house = '') { if (empty.size > MANY) empty.clear(); empty.set(`${purse} ${house}`, Date.now() + EMPTY_MS); }
+export function shut(purse: Purse, house = '', ms = EMPTY_MS) { if (empty.size > MANY) empty.clear(); empty.set(`${purse} ${house}`, Date.now() + ms); }
 
 /** More of `purse` in hand, and the hall hears who used what there was. */
 async function refill(env: Env, purse: Purse, usd: number) {
   const more = Math.max(SHARE_USD, usd), front = `${purse} `, tell: Record<string, number> = {};
   for (const [key, u] of used) if (key.startsWith(front) && u.all - u.told >= WORTH_A_ROW) { tell[key.slice(front.length)] = u.all - u.told; u.told = u.all; }
-  const { ok, over } = await env.HALLS.get(env.HALLS.idFromName('open')).share(purse, more, tell);
+  let said;
+  try { said = await env.HALLS.get(env.HALLS.idFromName('open')).share(purse, more, tell); } catch (err) { // nobody can count it now: nothing is spent for a moment
+    console.error('a purse was not reached', err);
+    shut(purse, '', 2000);
+    return;
+  }
+  const { ok, over } = said;
   for (const house of over) shut(purse, house);
   if (ok) left.set(purse, (left.get(purse) ?? 0) + more); else { console.warn('a purse is empty for today', { purse }); shut(purse); }
 }
