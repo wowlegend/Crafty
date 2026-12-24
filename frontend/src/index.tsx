@@ -69,10 +69,12 @@ import { loadCreatures } from './creatures/creatureLoader.ts';
 import { robotEyes } from './robotEyes.ts';
 import { surely } from './utils/late.ts';
 import { sheetsComeAgain } from './utils/sheetAgain.ts';
+import { keepPageAtTop } from './ui/pageAtTop.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.ts';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
 sheetsComeAgain(window);
+keepPageAtTop();
 
 // The page's start. `installSeam` opens the lookbook probe's door into the PRODUCTION build (render/lookbookInstall.js) or
 // is undefined: that module is its own chunk, fetched only for a `?lookbook=1` page, so no player downloads it. Everything
