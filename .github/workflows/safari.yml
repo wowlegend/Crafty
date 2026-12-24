@@ -29,6 +29,7 @@ jobs:
   play:
     name: play in Safari
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[safari]') || contains(github.event.head_commit.message, '[icon]') || github.event.label.name == 'safari' || github.event.label.name == 'speed-test'
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 48
     env: { QUERY: "${{ inputs.query || (contains(github.event.head_commit.message, '[icon]') && 'icon-probe') || (github.event.label.name == 'speed-test' && 'speed') || '' }}", MINUTES: "${{ (inputs.query || github.event.label.name == 'speed-test') && 6 || 3 }}" }

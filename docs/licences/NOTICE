@@ -25,10 +25,6 @@ Alibaba PuHuiTi 3.0 (阿里巴巴普惠体), puhuiti-core.woff2 and puhuiti-rest
   Offered by Alibaba free of charge for commercial and non-commercial use under its Alibaba PuHuiTi 3.0
   legal statement, published with the font at https://fonts.alibabagroup.com
 
-Mob nametags are drawn with a font that the troika-three-text library chooses and loads from
-cdn.jsdelivr.net (lojjic/unicode-font-resolver) while the game runs. That font is not stored here.
-
-
 MODELS
 
 The Duskhound (frontend/src/render/models/mob-duskhound.glb) is made from the wolf of Quaternius's Animated Animal Pack
@@ -62,7 +58,7 @@ https://huggingface.co/datasets/Linzhan/Mixamo-Animations-Characters. Which reco
 frontend/scripts/art/motion/moves. The `finish` moves alone were made with NVIDIA's Kimodo motion model
 (https://huggingface.co/nvidia), from words and key poses of our own.
 
-How the Duskhound, the boar, the ox and the storm hounds move comes from a real dog: it is made with the quadruped controller of
+How the Duskhound, the boar, the ox, the storm hounds, the Gloam, the bull and eleven of the wild creatures move comes from a real dog: it is made with the quadruped controller of
 AI4AnimationPy, by Sebastian Starke and others, which learned it from the motion capture of "Mode-Adaptive Neural Networks for Quadruped
 Motion Control" (Zhang, Starke, Komura, Saito, 2018). It was read from the copy at
 https://huggingface.co/datasets/introvoyz041/ai4animationpy. Its code and weights are
@@ -81,13 +77,13 @@ The ground (frontend/public/ground: turf, earth, pebbles, rock, moss, sand, snow
 
 
 The wood, stone, plaster, cloth, iron, bark, moss and gravel of the village, the watchtower, the chests and the landmarks
-(frontend/public/surfaces/places.color.webp and places.relief.webp) are made from surfaces of ambientCG
+(frontend/public/surfaces/places.color.avif and places.relief.avif) are made from surfaces of ambientCG
 (https://ambientcg.com), CC0 1.0. CC0 asks for no credit; it is given anyway.
 
 
 ICONS
 
-The icons in frontend/src/ui/primitives/glyphs.js are Crafty's own.
+The icons in frontend/src/ui/primitives/glyphs.ts are Crafty's own.
 
 
 SOUND EFFECTS
@@ -96,13 +92,16 @@ The recorded sound effects, frontend/src/audio/bank.bin, are mixed from the soun
   Copyright (c) 2026 Leon Lin (https://github.com/Leonxlnx/earshot), MIT License
   taken from the npm package @storytype/sounds-earshot 1.6.1. The licence and the people whose public-domain
   recordings those sounds were made from are in frontend/public/sfx/CREDITS.md.
-  Some monster voices are synthesised with soundgen 1.7.1 (PyPI, Apache-2.0), parts of which derive from Klang by
-  Chris Nash (Klang Open License 1.0). Powered by Klang.
+  The voices nobody has recorded, a dragon's and a stone giant's among them, were made with Woosh by Sony AI
+  (https://github.com/SonyResearch/Woosh), whose weights are CC BY-NC 4.0: they are for non-commercial use.
+The sounds of the fights, frontend/src/audio/fight.bin, are mixed from public-domain (CC0) recordings, earshot's, and the
+  Husk's voices, which Woosh made. frontend/public/sfx/FIGHT-CREDITS.md thanks each of the people who recorded them.
 
 
 MUSIC
 
-The tracks in frontend/public/music were generated with ElevenLabs.
+The day's and the boss's tracks in frontend/public/music were generated with ElevenLabs; the night's, the fight's, the temple's and
+the pirates' with ACE-Step 1.5 (https://huggingface.co/ACE-Step, MIT).
 
 
 LIBRARIES
