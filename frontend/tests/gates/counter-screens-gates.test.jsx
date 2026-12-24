@@ -69,6 +69,17 @@ describe('the crate', () => {
     state({ inventory: { blocks: Object.fromEntries(giants.map((g) => [g, 1])) }, equipment: { weapon: null }, weaponTemper: Object.fromEntries(giants.map((g) => [g, TEMPER_MAX])) });
     render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
     fireEvent.click(screen.getByTestId('crate-open'));
+  it('the key that opened it skips on, for whoever plays by keys or a controller, and the weapon\'s own button is next under it', () => {
+    state({ equipment: { weapon: null } });
+    render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
+    const press = () => act(() => document.activeElement.click());
+    screen.getByTestId('crate-open').focus();
+    press(); press();
+    expect(document.activeElement).toBe(screen.getByTestId('crate-reel'));
+    press();
+    expect(document.activeElement).toBe(screen.getByTestId('crate-equip'));
+  });
+
     if (screen.queryByTestId('crate-lid')) fireEvent.click(screen.getByTestId('crate-lid'));
     fireEvent.click(screen.getByTestId('crate-reel'));
     expect(forgeable(useGameStore.getState())).toEqual([]);
