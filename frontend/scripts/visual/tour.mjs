@@ -1,0 +1,55 @@
+#!/usr/bin/env node
+// tour.mjs: a walk through the running game on a real graphics card, place by place and hour by hour, a picture at each stop: for finding what
+// looks weakest. Run by vista.yml for a commit that says [tour]; the pictures go to refs/vista/tour-<sha>.
+//   node scripts/visual/tour.mjs <dir> [--build build] [--only dawn,lane] [--tier high] [--screen laptop]
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { delay, launch, openPlay, serveBuild } from '../perf/_page.mjs';
+
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+const out = process.argv[2], only = arg('--only', '').split(',').filter(Boolean), phone = arg('--screen', 'laptop') === 'phone';
+mkdirSync(out, { recursive: true });
+
+/** `at` the hour: 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight. `stand` [x, z, compass heading, pitch] is the player's own eye; `eye` and `look` a camera, `over` metres over the ground there. */
+const STOPS = [
+  // The first look, round the clock.
+  { name: 'first-dawn', at: 0.01, stand: [8, 34, 340, 2] }, { name: 'first-morning', at: 0.08, stand: [8, 34, 340, 2] }, { name: 'first-noon', at: 0.25, stand: [8, 34, 340, 2] }, { name: 'first-late', at: 0.42, stand: [8, 34, 340, 2] },
+  { name: 'first-dusk', at: 0.5, stand: [8, 34, 340, 2] }, { name: 'first-blue', at: 0.56, stand: [8, 34, 340, 2] }, { name: 'first-midnight', at: 0.75, stand: [8, 34, 340, 2] },
+  // The village.
+  { name: 'lane', at: 0.12, eye: [14, 52.1, 30], look: [0, 52.5, 0] }, { name: 'lane-night', at: 0.62, eye: [14, 52.1, 30], look: [0, 52.5, 0] }, { name: 'square', at: 0.2, stand: [0, 10, 0, 0] }, { name: 'square-back', at: 0.45, stand: [0, -10, 180, 0] },
+  { name: 'village-west', at: 0.3, stand: [-22, 4, 80, 2] },
+  // Round home.
+  { name: 'glade', at: 0.2, eye: [52, 50.02, 88], look: [70, 49, 60] }, { name: 'glade-late', at: 0.46, eye: [52, 50.02, 88], look: [70, 49, 60] }, { name: 'open', at: 0.1, eye: [0, 53.2, -22], look: [0, 51.6, -60] }, { name: 'hills', at: 0.45, eye: [0, 62, 75], look: [0, 50, 0] },
+  { name: 'coast', at: 0.2, over: true, eye: [-84, 2.2, 10], look: [-140, 0, -20] }, { name: 'coast-dusk', at: 0.495, over: true, eye: [-84, 2.2, 10], look: [-140, 0, -20] }, { name: 'rainforest', at: 0.3, eye: [88, 48.4, -250], look: [76, 49, -275] },
+  { name: 'snow', at: 0.12, eye: [20, 52, 300], look: [60, 46, 350] }, { name: 'snow-night', at: 0.7, eye: [20, 52, 300], look: [60, 46, 350] }, { name: 'swamp', at: 0.03, eye: [590, 56, -250], look: [604, 57, -268] }, { name: 'desert', at: 0.44, eye: [-453, 54, -452], look: [-430, 53, -470] },
+  // Weather.
+  { name: 'rain', at: 0.2, sky: 'rain', stand: [8, 34, 340, 2] }, { name: 'storm', at: 0.4, sky: 'storm', eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'fog', at: 0.04, sky: 'fog', eye: [52, 50.02, 88], look: [70, 49, 60] },
+  // Far out.
+  { name: 'glide', at: 0.35, eye: [0, 95, 40], look: [250, 60, -150] }, { name: 'ranges', at: 0.12, eye: [355, 190, 2080], look: [-568, 140, 712], wait: 12000 }, { name: 'lake', at: 0.46, over: true, eye: [530, 14, -880], look: [600, -25, -1078], wait: 12000 },
+  { name: 'canyon', at: 0.1, over: true, eye: [2440, 16, 930], look: [2400, -70, 600], wait: 12000 }, { name: 'firs', at: 0.08, over: true, eye: [660, 16, -720], look: [680, -60, -930], wait: 12000 }, { name: 'range-night', at: 0.66, over: true, eye: [-500, 16, -720], look: [-758, -60, -958], wait: 12000 },
+];
+
+const server = await serveBuild(resolve(arg('--build', 'build')));
+let browser;
+try {
+  browser = await launch({});
+  const p = await openPlay(browser, server.url, { viewport: phone ? { width: 956, height: 440 } : { width: 1440, height: 810 }, dpr: phone ? 2 : 1, tier: arg('--tier', phone ? 'med' : 'high') });
+  for (const s of STOPS) {
+    if (only.length && !only.includes(s.name)) continue;
+    try {
+      await p.page.evaluate(({ stand, eye, look, over, sky }) => {
+        const b = window.__craftyLookbook, up = ([x, y, z]) => [x, over ? Math.max(28.4, b.groundAt({ x, z }) ?? 40) + y : y, z];
+        b.weather(sky ?? 'fair');
+        if (stand) { b.clear(); b.stand({ position: [stand[0], (b.groundAt({ x: stand[0], z: stand[1] }) ?? 52) + 2.2, stand[1]] }); b.look({ heading: stand[2], pitch: stand[3] }); } else b.pose({ position: up(eye), lookAt: up(look) });
+      }, s);
+      await p.page.evaluate((at) => window.__craftyLookbook.setCycle(at), s.at);
+      await delay(s.wait ?? 5000);
+      await p.page.evaluate(({ at, stand }) => { const b = window.__craftyLookbook; b.setCycle(at); b.clearHostiles({ radius: 30 }); if (stand) b.look({ heading: stand[2], pitch: stand[3] }); }, s);
+      await delay(1200);
+      await p.page.screenshot({ path: join(out, `${s.name}.jpg`), type: 'jpeg', quality: 88, timeout: 60000 });
+      console.log(s.name);
+    } catch (e) { console.log(s.name, 'failed:', String(e.message).slice(0, 200)); }
+  }
+  if (p.errors.length) console.log('errors', JSON.stringify(p.errors));
+} finally { await browser?.close(); server.close(); }
+process.exit(0);

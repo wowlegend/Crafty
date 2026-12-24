@@ -140,3 +140,27 @@ jobs:
           (cd ../vista-out && git --work-tree=. add -A .)
           commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "game pictures for $GITHUB_SHA")
           git push origin "$commit:refs/vista/price-$GITHUB_SHA"
+  # A walk through the running game, a picture at each stop (scripts/visual/tour.mjs).
+  tour:
+    if: contains(github.event.head_commit.message, '[tour]')
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run build
+      - run: node scripts/visual/tour.mjs ../tour-out
+      - name: Publish the pictures
+        if: always()
+        run: |
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/tour-index"
+          git read-tree --empty
+          (cd ../tour-out && git --work-tree=. add -A .)
+          commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "a walk through $GITHUB_SHA")
+          git push origin "$commit:refs/vista/tour-$GITHUB_SHA"

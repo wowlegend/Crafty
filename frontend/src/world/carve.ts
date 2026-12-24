@@ -8,7 +8,7 @@ import { REGION_FREQ, smooth01 } from './wilds.ts';
 import type { Noise } from './worldNoise.ts';
 
 /** How high the ranges stand over the plain at their crests, metres, before they are cut, and how the land swells between them. */
-const CREST_M = 152, BROAD_M = 22, SWELL_M = 18;
+const CREST_M = 188, BROAD_M = 22, SWELL_M = 18;
 /** The widest gullies: how far apart, metres, how deep as a share of that, and how many sizes of them there are, each half the last. */
 const APART_M = 135, DEEP = 0.21, FINER = 0.5, SIZES = 4;
 /** A wave to a cell, about; and how much each size of them turns the slope the next runs down. */
@@ -63,7 +63,7 @@ function gullies(x: number, z: number, gx: number, gz: number, wx: number, wz: n
 const SHARP = 0.06;
 /** How far the greatest blocks of a steep face stand out of it, metres. */
 const CRAG_M = 6.5;
-const FIRST = 0.0017, SECOND = 0.0039;
+const FIRST = 0.0015, SECOND = 0.0036;
 /** The two noises whose zero lines are the crests, where `mass` was last asked. */
 const q = { a: 0, b: 0 };
 const crest = (v: number) => { const r = 1 - Math.sqrt(v * v + SHARP); return r * r; };
@@ -95,7 +95,7 @@ export function carvedRelief(noise2D: Noise, x: number, z: number) {
   const c = gx * gx - gz * gz + (ax * ax - az * az) * ka + (bx * bx - bz * bz) * kb, s = 2 * (gx * gz + ax * az * ka + bx * bz * kb), turn = Math.atan2(s, c) / 2;
   const cut = Math.max(smooth01(0.12, 1.05, slope), onA, onB), off = smooth01(0, 30, Math.min(offA, offB * 1.6));
   // Where the slope is too steep for soil the rock has split into blocks and buttresses.
-  const split = smooth01(0.45, 1, slope) * off, broken = split === 0 ? 0 : split * crags(noise2D, x, z) * CRAG_M;
+  const split = smooth01(0.45, 1, slope) * smooth01(3, 14, Math.min(offA, offB * 1.6)), broken = split === 0 ? 0 : split * crags(noise2D, x, z) * CRAG_M;
   return m + swell + (gullies(x, z, gx, gz, Math.cos(turn), Math.sin(turn), cut, Math.min(0.12, Math.max(-0.5, m / 90 - 0.6)), off) + broken) * smooth01(0, 30, m);
 }
 
