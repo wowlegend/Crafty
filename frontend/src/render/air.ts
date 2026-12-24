@@ -50,8 +50,9 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
   out.clear = 1 / (thin + country.thick * (1 - boss) + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss);
   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
   out.mist = MIST_FULL * (hour + country.mist * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5);
-  // A country's own mist lies on its own ground, however high that is.
-  out.floor = MIST_FLOOR + (country.floor - MIST_FLOOR) * Math.min(1, country.mist / (country.mist + hour + 0.001));
+  // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
+  const valley = Math.max(MIST_FLOOR, country.valley), slope = Math.max(0, country.floor - valley);
+  out.floor = valley + slope * Math.min(1, country.mist / (country.mist + hour + 0.001));
   // By day the sky's palest band lies along the horizon; the air over the land is lit by the blue above it, or hills go to milk;
   // by night still more of it, or they stand paler than the sky behind them.
   // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.
