@@ -217,10 +217,11 @@ export class World extends DurableObject<Env> {
     this.#ending = true;
     console.warn('a line was held after its goodbye', { world: this.#name });
     if (payer) this.#owes[payer] = HOUSE_USD.worlds;
-    this.#agentsOut();
-    for (const [ws, c] of [...this.#callers]) { shut(ws, ENDS.again); c.link.close(); }
-    await this.#rest();
-    this.ctx.abort('a line was held after its goodbye');
+    try {
+      this.#agentsOut();
+      for (const [ws, c] of [...this.#callers]) { shut(ws, ENDS.again); c.link.close(); }
+      await this.#rest();
+    } finally { this.ctx.abort('a line was held after its goodbye'); }
   }
 
   /** A socket is done with, whoever ended it and whatever its page still says. */
