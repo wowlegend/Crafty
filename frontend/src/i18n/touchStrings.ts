@@ -17,6 +17,7 @@ export const TOUCH_STRINGS = {
     // The names on the elements round the power button (ui/touch/PowerPad.tsx), before the powers page has brought its own.
     'element.fire': 'Fire', 'element.frost': 'Frost', 'element.storm': 'Storm', 'element.void': 'Void',
     'bind.tag': '{name}',
+    'notice.watch': 'It is behind you',
     'notice.bind': 'You can bind monsters: strike one until its bar turns green, then tap the new button, and it fights for you',
     'deny.bindFull': 'Your squad is full, {n} of {n}. Tap again to let one go',
     'notice.squad.fuse': '{a} and {b} can become one: {name}! When the fight is over, tap the bind button',
@@ -55,6 +56,7 @@ export const TOUCH_STRINGS = {
     'notice.element.void': '虚空归你了：按力量键，再点“空”；按住抓起怪物扔出去',
     'element.fire': '火', 'element.frost': '霜', 'element.storm': '雷', 'element.void': '空',
     'bind.tag': '{name}',
+    'notice.watch': '它在你身后',
     'notice.bind': '你能收服怪物了：把它打到血条变绿，再点新按钮，它就会为你而战',
     'deny.bindFull': '队伍满了：{n} / {n}。再点一次，放走一个',
     'notice.squad.fuse': '{a}和{b}能合为一体：{name}！战斗结束后点收服按钮',

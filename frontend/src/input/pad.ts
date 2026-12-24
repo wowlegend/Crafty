@@ -13,7 +13,7 @@ export type PadPress = readonly (PadButton | '+' | '\u2192')[];
 const PAD_FOR_KEY: Record<string, PadPress> = {
   WASD: ['lstick'], Space: ['south'], 'Space, Space': ['south', '\u2192', 'south'], Shift: ['east'], G: ['west'], X: ['west'], Q: ['north'], LMB: ['r1'], T: ['r2'], RMB: ['l1'], E: ['l1'],
   F: ['l2'], 1: ['l2', '+', 'south'], 2: ['l2', '+', 'west'], 3: ['l2', '+', 'north'], 4: ['l2', '+', 'east'], '1\u20134': ['l2', '+', 'south', 'west', 'north', 'east'],
-  R: ['l3', '+', 'r3'], Z: ['r3'], Tab: ['select'], K: ['select', '\u2192', 'r1'], ESC: ['start'], V: ['up'], U: ['l2', '+', 'up'], M: ['l2', '+', 'down'], C: ['l2', '+', 'l1'], O: ['down'], Y: ['left'], N: ['right'],
+  R: ['l3', '+', 'r3'], Z: ['r3'], L: ['l3'], Tab: ['select'], K: ['select', '\u2192', 'r1'], ESC: ['start'], V: ['up'], U: ['l2', '+', 'up'], M: ['l2', '+', 'down'], C: ['l2', '+', 'l1'], O: ['down'], Y: ['left'], N: ['right'],
 };
 
 /** Xbox letters, PlayStation shapes (drawn in Pad.tsx), Nintendo's letters the other way round. */

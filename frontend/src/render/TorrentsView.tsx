@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getClimateSeed } from '../world/climate.ts';
-import { CELL, type Shape, type Torrent } from '../world/torrents.ts';
+import { CELL, falls, type Shape, type Torrent } from '../world/torrents.ts';
 import type { AskedSquare, FoundThere } from '../world/torrents.worker.ts';
 import TorrentsWorker from '../world/torrents.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
@@ -29,7 +29,7 @@ export function TorrentsView() {
   const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), seed: NaN, cells: new Map<string, Found | null>(), worker: null as Worker | null, looking: false }), []);
   const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); } };
   const rest = () => { kit.worker?.terminate(); kit.worker = null; kit.looking = false; };
-  useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
+  useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
 
   const look = (all: THREE.Group, square: AskedSquare) => {
     const worker = kit.worker ??= sureWorker(() => new TorrentsWorker());
@@ -43,6 +43,7 @@ export function TorrentsView() {
         water.name = 'torrent'; spray.name = 'torrent-spray'; water.renderOrder = 1; spray.renderOrder = 3;
         found = { torrent: fall.torrent, group: new THREE.Group().add(water, spray), spray, foot: new THREE.Vector3(foot.x, foot.y, foot.z) };
         all.add(found.group);
+        falls.set(`${cx}_${cz}`, fall.torrent);
       }
       kit.cells.set(`${cx}_${cz}`, found);
     };
@@ -52,7 +53,7 @@ export function TorrentsView() {
   useFrame(({ camera }, delta) => {
     const all = group.current, seed = getClimateSeed();
     if (!all || seed == null) return;
-    if (kit.seed !== +seed) { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); rest(); kit.seed = +seed; }
+    if (kit.seed !== +seed) { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); rest(); kit.seed = +seed; }
     const dt = realDelta(delta);
     lightTorrents(dt);
     if ((kit.heard += dt) > LISTEN) {
@@ -72,7 +73,7 @@ export function TorrentsView() {
         if (d < best && !kit.cells.has(k)) { best = d; key = k; bx = cx + i; bz = cz + j; }
       }
       if (key && typeof Worker !== 'undefined') look(all, { seed: kit.seed, cx: bx, cz: bz }); else if (kit.worker) rest();
-      for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); } }
+      for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); falls.delete(k); } }
     }
     for (const f of kit.cells.values()) if (f) f.spray.visible = f.torrent.spray.length > 0 && f.foot.distanceTo(camera.position) < SPRAY;
   });
