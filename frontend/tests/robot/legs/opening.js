@@ -180,24 +180,28 @@ export const nightAtHearth = (name, first) => ({
 
 export const glide = {
   name: 'watchtower', does: 'the ladder is climbed, the kite opens off the board, and lands', limit: 90,
-  async play(p, { S, body }) {
-    const T = WATCHTOWER;
-    await p.walk({ x: T.ladder.x, z: T.ladder.z - 1.6 }, { within: 0.7, limit: 60, what: 'the ladder\'s foot' });
-    await p.walk({ x: T.x, z: T.z }, { within: 1.2, y: T.y + T.floor, limit: 25, what: 'the watchtower\'s floor', fight: false });
-    await p.walk(T.tip, { within: 0.5, limit: 15, what: 'the end of the board', fight: false });
-    const start = body();
+  async play(p, { S, body, eyes }) {
+    const T = WATCHTOWER, foot = { x: T.ladder.x, z: T.ladder.z - 1.6 };
+    // Up the ladder nobody jumps, since a jump lets go of it; whoever walked past it goes back to its foot. Then to the middle of the floor: from the
+    // ladder's head the straight way to the board goes through the corner post. And on the board nobody hops: the wind there opens the kite at one press.
+    for (let i = 0; ; i++) {
+      await p.walk(foot, { within: 0.5, limit: 60, what: 'the ladder\'s foot' });
+      p.still();
+      await p.face({ x: T.x, y: T.y + 2, z: T.z }, { within: 0.1 });
+      try { await p.walk({ x: T.x, z: T.z }, { within: 0.45, y: T.y + T.floor, limit: 12, what: 'the watchtower\'s floor', fight: false, jump: false }); break; } catch (e) { if (i > 1) throw e; p.log(e.message.slice(0, 120)); }
+    }
+    await p.walk(T.tip, { within: 0.5, limit: 15, what: 'the end of the board', fight: false, jump: false });
+    // Jump, and press again in the air, as the game teaches it.
+    const start = body(), t0 = p.now(), down = () => { const h = eyes().hero(); return h.grounded || h.doing === 'swim'; };
     p.hands.move({ f: 1 }); p.hands.jump(true); await p.step(4); p.hands.jump(false); await p.step(6);
     p.hands.jump(true); await p.step(3); p.hands.jump(false);
-    let air = 0, far = 0;
-    for (let i = 0; i < 900; i++) {
-      await p.step();
-      const b = body(); far = Math.hypot(b.x - start.x, b.z - start.z);
-      if (b.y < start.y - 1 || i < 30) air = i;
-      if (i > 60 && Math.abs(b.y - (glide.y ?? b.y)) < 0.005) break;
-      glide.y = b.y;
-    }
+    let far = 0;
+    for (let i = 0; i < 1500 && !(i > 10 && down()); i++) { await p.step(); far = Math.hypot(body().x - start.x, body().z - start.z); }
     p.still();
-    if (far < 18) p.fail(`the kite carried the player ${far.toFixed(0)} m from the board`);
-    return { metres: Math.round(far), steps: air, health: Math.round(S().playerHealth) };
+    const air = (p.now() - t0) / 1000;
+    if (!down()) p.fail('fifty seconds under the kite, and no ground');
+    // A fall from there is over in a second and a half, twenty metres out.
+    if (far < 40 || air < 3) p.fail(`the kite carried the player ${far.toFixed(0)} m from the board in ${air.toFixed(1)} s`);
+    return { metres: Math.round(far), seconds: +air.toFixed(1), health: Math.round(S().playerHealth) };
   },
 };
