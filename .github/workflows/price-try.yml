@@ -1,0 +1,36 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        set: ['lair phone A B B A A B', 'lair phone B A A B B A', 'ruins phone A C C A A C', 'ruins phone C A A C C A', 'ruins laptop A C C A']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 200 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - name: A main, B the lair, C all three
+        run: |
+          i=0; for sha in 08b3c3b0434933ccf34b8e4a42ded5d7b968d403 5df24abd13b006c4b7ac41395c00362355335f31 05fa498463d0644693e04ff26248e431eeca29b7; do
+            i=$((i+1)); n=$(echo ABC | cut -c$i); git worktree add -q --detach ../$n $sha; ln -s "$PWD/node_modules" ../$n/frontend/node_modules; (cd ../$n/frontend && npm run -s build | tail -1)
+          done
+      - shell: bash --noprofile --norc {0}
+        run: |
+          set -- ${{ matrix.set }}; what=$1; screen=$2; shift 2; sleep 30
+          places=lair,lair-floor,lair-gate; [ $what = ruins ] && places=cherry,temple,crimson,bridge,tower
+          for n in "$@"; do echo "== $n"; node scripts/perf/card-parts.mjs --build ../$n/frontend/build --screens $screen --tiers med --places $places --rounds 3 --cases 'all points'; done
