@@ -8,17 +8,26 @@ import { noPicture } from '../../tests/_support/noPicture.js';
 
 const watch = /addInitScript\((\(\) => \{\n {4}const text[\s\S]*?\n {2}\})\);/.exec(readFileSync(new URL('tiers.mjs', import.meta.url), 'utf8'))[1];
 const server = serveVite(4197, { preview: true, outDir: resolve('build-e2e') }), t0 = Date.now(), say = (...m) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...m);
-for (const [first, delay] of [['low', 0], ['low', 1500], ['high', 1500], ['med', 1500]]) {
+for (const [first, delay] of [['high', 1500], ['high', 1500], ['high', 700], ['high', 3000]]) {
   const browser = await chromium.launch(softCard());
   try {
     await server.waitReady();
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    page.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' || t.startsWith('say')) && !/SURVEY/.test(t)) say(t.slice(0, 1500)); });
+    page.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' || t.startsWith('say')) && !/SURVEY/.test(t)) say(t.slice(0, 5000)); });
     page.on('pageerror', (e) => say('page error', e.message.slice(0, 300)));
     await page.addInitScript(takeSoftCard);
     await page.addInitScript(noPicture);
     await page.addInitScript(`(${watch})()`);
     await page.addInitScript((ms) => { window.__craftyE2eDprCap = 0.5; const D = GPUDevice.prototype, aside = D.createRenderPipelineAsync; if (ms) D.createRenderPipelineAsync = async function (d) { const p = await aside.call(this, d); await new Promise((ok) => setTimeout(ok, ms)); return p; }; }, delay);
+    await page.addInitScript(() => {
+      Error.stackTraceLimit = 60;
+      const D = GPUDevice.prototype, module = D.createShaderModule;
+      D.createShaderModule = function (d) {
+        const outs = (/struct OutputStruct\s*\{([^}]*)/.exec(d.code)?.[1].match(/@location/g) ?? []).length;
+        if (/@fragment/.test(d.code) && /vCoverAlbedo/.test(d.code) && outs === 1) console.log(`say GRASS alone ${d.label} ${window.useGameStore?.getState().qualityTier} ${new Error().stack.split('\n').slice(2).map((l) => l.replace(/\s+at /, '').replace(/https?:[^)]*\//, '')).join(' < ')}`);
+        return module.call(this, d);
+      };
+    });
     await page.goto(`${server.url}/?seed=12345`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.useGameStore === 'function' && window.__craftyTest?.ready?.(), null, { timeout: 60000 });
     await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 60000 });
