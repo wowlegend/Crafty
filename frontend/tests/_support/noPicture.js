@@ -17,7 +17,9 @@ export function noPicture(on = true) {
     const nothing = Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Pass.prototype)).filter(([, how]) => typeof how.value === 'function').map(([name]) => [name, () => {}]));
     Encoder.prototype.beginRenderPass = function begin(how) {
       const view = [...how.colorAttachments][0]?.view;
-      if (!on || smaller.has(view) && !drawnTo.has(of.get(view)) || on === 'what was drawn before' && of.has(view) && !drawn.has(of.get(view))) {
+      // So are the far trees, from every side: a picture that has smaller sizes. Without them a wood afar is a wall of grey slabs.
+      const once = of.has(view) && of.get(view).mipLevelCount > 1 && !drawn.has(of.get(view));
+      if (!on || once || smaller.has(view) && !drawnTo.has(of.get(view)) || on === 'what was drawn before' && of.has(view) && !drawn.has(of.get(view))) {
         quiet.delete(this);
         if (of.has(view)) drawn.add(of.get(view));
         return beginRenderPass.call(this, how);
@@ -139,10 +141,16 @@ export function noPicture(on = true) {
     Device.prototype.createRenderPipelineAsync = async function createRenderPipelineAsync(how) { return waits(how) ? putOff(this, how) : makeAside.call(this, how); };
     Pass.prototype.setPipeline = function set(it) { setPipeline.call(this, later.get(it)?.() ?? it); };
   }
+  // Nor is a picture packed twice (render/packPictures.ts): left out, whoever wears it stands there black.
+  const packs = new WeakSet();
+  if (Pass) {
+    const { beginComputePass } = Encoder.prototype;
+    Encoder.prototype.beginComputePass = function begin(how) { const pass = beginComputePass.call(this, how); if (this.label === 'pack a picture') { packs.add(pass); quiet.delete(this); } return pass; };
+  }
   const mute = (what, names) => {
     for (const name of names) {
       const real = what?.prototype[name];
-      if (real) what.prototype[name] = function draw(...a) { if (!on) real.apply(this, a); };
+      if (real) what.prototype[name] = function draw(...a) { if (!on || packs.has(this)) real.apply(this, a); };
     }
   };
   mute(window.GPUComputePassEncoder, ['dispatchWorkgroups', 'dispatchWorkgroupsIndirect']);
