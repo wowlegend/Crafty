@@ -42,16 +42,17 @@ export function fetchFilm() { if (film && !film.src && files[0]) film.src = file
 export const isRecorded = () => (recorded() === 'none' ? files.length > 0 && !useGameStore.getState().gameStarted : recorded() !== 'missing');
 
 let late: ReturnType<typeof setTimeout> | undefined, stuck: ReturnType<typeof setTimeout> | undefined;
-/** Within the press on Start. */
-export function playRecorded(loud: boolean) {
+/** Within the press on Start. True when it is there to be seen at once. */
+export function playRecorded(loud: boolean): boolean {
   const el = film;
-  if (!el || !files.length || recorded() !== 'none') return;
+  if (!el || !files.length || recorded() !== 'none') return false;
   fetchFilm();
   go(el.readyState >= 3 ? 'rolling' : 'plays'); // there already, it needs no word of its own, which would stand in line behind the page's work
   const missed = (coming: boolean) => { if (el.currentTime > 0) filmRolls(); else if (coming) late = setTimeout(missed, SLOW_MS - LATE_MS, false); else if (recordingRuns()) go('missing'); };
   late = setTimeout(() => missed(el.networkState === el.NETWORK_LOADING), LATE_MS);
   el.muted = !loud;
   play(el);
+  return recorded() === 'rolling';
 }
 /** With its sound where the browser lets it, or without. */
 const play = (el: HTMLVideoElement) => { el.play().catch(() => { el.muted = true; return el.play(); }).catch(() => {}); };
