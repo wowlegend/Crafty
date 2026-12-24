@@ -308,10 +308,14 @@ async function main() {
     }
     if (arg('storage') === 'full' && !await page.evaluate(() => window.useGameStore.getState()._saveFailing)) { console.log('STOP nothing could be kept, and the game does not know it'); process.exitCode = 1; }
     if (drops) {
-      const needing = () => server.lost().filter((p) => /\.(js|glb|css|wasm)$/.test(p) && !p.includes('/clay.worker')); // what that one shapes, the page then shapes itself
+      // What clay.worker shapes and block-texels holds, the page then makes itself. The .bin are the moves and the sounds, the .gz a giant.
+      const needing = () => server.lost().filter((p) => /\.(js|glb|css|wasm|bin|gz)$/.test(p) && !/\/(clay\.worker|block-texels)/.test(p));
       for (let i = 0; i < 6 && needing().length; i++) await page.evaluate(() => window.__robot.wait(5)); // what was cut a moment ago is asked for in some seconds
       const lost = server.lost(), needed = needing();
       console.log(`  the line cut ${server.cut.size} files, and ${lost.length} never came: ${lost.join(', ')}`);
+      // On 24 Dec 2026 no picture is asked for a second time (src/render/surface.ts), and the place stays bare. Fixed, they join the list above.
+      const bare = lost.filter((p) => /\.(avif|webp|png|jpg)$/.test(p));
+      if (bare.length) console.log(`${process.env.GITHUB_ACTIONS ? '::warning title=A known fault (line)::' : '  KNOWN '}${bare.length} pictures that the line cut were never asked for again: ${bare.join(', ')}`);
       if (needed.length) { console.log(`STOP the game never asked again for ${needed.join(', ')}`); process.exitCode = 1; }
     }
     if (theirs) console.log(`  drawn by ${await page.evaluate(() => (window.__gpuMemory?.held.size ? 'WebGPU' : 'WebGL'))}`);

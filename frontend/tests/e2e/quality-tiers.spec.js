@@ -86,9 +86,10 @@ test('slow frames step the tier down; low gives the chunks back; every tier draw
       return settled;
     }, LOW_BOX, { timeout: 90000, polling: 1000 }).catch(() => {});
     const high = await chunks();
-    // The reclaim can only be seen from above its floor. A machine that streams fewer chunks than that says so aloud and the
-    // rest of the test still runs; the Macs this runs on stream the whole 81.
-    if (high <= LOW_BOX) {
+    // The reclaim can only be seen from above its floor. A machine without a card may stream fewer chunks than that: it says so aloud and
+    // goes on. The Macs stream the whole 81, every time: there, it is the far land that no longer comes.
+    if (process.env.E2E_GPU === '1') expect(high, 'the far land did not come in 90 s at high').toBeGreaterThan(LOW_BOX);
+    else if (high <= LOW_BOX) {
       test.info().annotations.push({ type: 'not measured', description: `only ${high} chunks at high, no more than low keeps` });
       console.log(`[quality-tiers] chunks: NOT MEASURED, only ${high} at high`);
       return;
