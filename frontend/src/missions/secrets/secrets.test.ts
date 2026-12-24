@@ -14,6 +14,10 @@ import { DUEL, registerSworn } from './knight.ts';
 import { makeSecrets } from './secrets.ts';
 import { NOSE } from './skull.ts';
 import { statuesNear, type Statue } from './statues.ts';
+import { FALLEN_KING } from '../bell/site.ts';
+import { toWorld } from '../sites.ts';
+import { sitesHere } from '../ward.ts';
+import type { BuiltSite } from '../types.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 
 vi.mock('../../game/worldClock.ts', async (load) => ({ ...await load<object>(), worldNow: () => clock }));
@@ -34,7 +38,7 @@ beforeEach(() => {
   secrets = makeSecrets({ getState: () => state, setState: (p) => { const was = state.missions; Object.assign(state, p); if (state.missions !== was) secrets.changed(); }, now: () => clock, mobs: () => mobs, remove: (e) => { mobs = mobs.filter((m) => m !== e); } });
 });
 const run = (ms: number) => { for (const end = clock + ms; clock < end; clock += 250) secrets.tick(); };
-const stand = (p: { x: number; z: number }) => Object.assign(net.at, { x: p.x, z: p.z });
+const stand = (p: { x: number; z: number }) => Object.assign(net.at, { x: p.x, y: surfaceBlockAt(p.x, p.z).groundY + 2, z: p.z });
 
 it('sleeps by day, and by night leads a player to a rune in three runs', () => {
   const [owl] = owls(), [a, b, c] = hidesOf(owl);
@@ -104,6 +108,18 @@ it('is answered by the right magic, said to his face, and pays at once, but says
   run(FLY.to + 1500);
   expect(card()).toBe('secret.king.won');
   expect([state.runeBook.owed, said.filter((k) => k === 'secret.king.rune').length]).toEqual([['spell'], 1]);
+});
+
+it('has the king over the Sunken Bell ask his riddles too, but not of a player in the halls under him', () => {
+  const at = toWorld(sitesHere().bell as BuiltSite, FALLEN_KING.x, FALLEN_KING.z), [king] = statuesNear(at, 1, ['king']);
+  const card = () => useGameStore.getState().missionCard?.id;
+  useGameStore.setState({ missionCard: null });
+  stand(fromStatue(king, { x: 1, z: 6 })); net.at.y -= 24; run(3000);
+  expect(card()).toBeUndefined();
+  net.at.y += 24; run(3000);
+  expect(card()).toBe('secret.king.1');
+  cast('fire', king);
+  expect(secrets.found(king.key)).toBe(1);
 });
 
 it('breathes a wind that carries a kite past every dream in one flight', () => {
