@@ -18,6 +18,7 @@ import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
 import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
+import { countryNow } from '../render/countryAir.ts';
 import { skyWeather } from '../render/skyWeather.ts';
 import { SMOOTH_CUT, SMOOTH_MARK, UNLIT } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
@@ -51,7 +52,7 @@ export function createTerrainNodeMaterial() {
     uSunDir: uniform(sunDirRef.current.clone()),
     uCloudCover: uniform(cloudCoverRef.current),
   };
-  const wetness = uniform(0).onFrameUpdate(() => skyWeather.wetness);
+  const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
   // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there.
   const veil = uniform(0).onFrameUpdate(() => skyWeather.deck);
   const biomeCount = BIOME_TINT.length / 3;

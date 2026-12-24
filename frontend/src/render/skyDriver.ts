@@ -7,6 +7,7 @@ import type { skyUniforms } from './skyDomeNodeMaterial.ts';
 import type { SkyFrame } from './mood.ts';
 import type { Tier } from './tierGovernor.ts';
 import { solarPhase } from './colourScript.ts';
+import { countryNow, hazed, litBy, shownAt } from './countryAir.ts';
 import { skyWeather, strikeNow } from './skyWeather.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { LAIR_SITE } from '../world/heightAt.ts';
@@ -48,7 +49,7 @@ export class SkyDriver {
     advanceClouds(delta);
     const st = this.state;
     st.eye.copy(eye);
-    st.cover = w.cover; st.deck = Math.max(w.deck, w.snow * 0.9, w.dust * 0.6); st.anvil = w.anvil; st.rain = Math.max(w.rain, w.snow * 0.5);
+    st.cover = w.cover; st.deck = Math.max(w.deck, countryNow.deck, w.snow * 0.9, w.dust * 0.6); st.anvil = w.anvil; st.rain = Math.max(w.rain, w.snow * 0.5);
     st.cirrus = w.cirrus; st.boss = boss;
     st.spin = (st.spin + delta * 0.05) % (Math.PI * 2);
     cloudLive.cover = st.cover; cloudLive.deck = st.deck; cloudLive.shade = (1 - boss) * cloudMap.rise.value;
@@ -71,6 +72,10 @@ export class SkyDriver {
     const grey = Math.min(1, Math.max(w.deck * 0.85, w.storm));
     const p = (this.palette = sampleSkyPalette(cycle, { exposure: sky.exposure, grey, boss, blood: sky.blood * (1 - boss) }, this.palette));
     for (const k in p) u[k as keyof SkyPalette].value.copy(p[k as keyof SkyPalette]);
+    const here = shownAt(sky.daylight, sky.blood) * (1 - boss) * (1 - grey * 0.6);
+    for (const k of ['near0', 'near1', 'far1'] as const) hazed(u[k].value, here);
+    for (const k of ['near2', 'far2'] as const) hazed(u[k].value, here * countryNow.sky);
+    litBy(u.sunlit.value, countryNow.light, here * 0.6);
     const dark = Math.max(w.storm - 0.1, 0) * (1 - boss);
     u.sunlit.value.multiplyScalar(1 - dark * 0.55);
     u.shade.value.multiplyScalar(1 - dark * 0.52);
