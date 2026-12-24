@@ -19,7 +19,7 @@ it('a shrine\'s hold is as far along on a friend\'s bar as on the host\'s, howev
   expect(g.host.leaderNow()).toBe(g.host.now());
 });
 
-it('a friend who rises at a light scatters the siege round it, and one who rises where none burns does not', async () => {
+it('a friend who rises at a light scatters the siege round it, and one who rises where none burns, or did not fall near it, does not', async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   const stops = [g.host, g.guest].map((b) => b.startSiege());
   try {
@@ -31,6 +31,13 @@ it('a friend who rises at a light scatters the siege round it, and one who rises
     const [a, b] = marchers();
     a.position.set(83, 30, 0);
     b.position.set(-83, 30, 0);
+    g.guest.stand(0, 31, 8); // by the Hearth
+    g.run(300);
+    g.guest.emit('risen', 'lantern', 80, 0);
+    g.run(300);
+    expect(a.routed, 'on the word of one who is at the Hearth').toBeUndefined();
+    g.guest.stand(60, 31, 0);
+    g.run(300);
     g.guest.emit('risen', 'lantern', -80, 0);
     g.guest.emit('risen', 'lantern', 80, 0);
     g.run(300);

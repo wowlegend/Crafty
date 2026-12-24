@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Mob } from '../../ecs/entity.ts';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { DEATH_DISSOLVE_MS } from '../../game/deathFx.ts';
+import { mayLightHere } from '../../net/gentle.ts';
 import { swornMoves } from '../../motion/sworn.ts';
 import type { Motion } from '../../motion/pack.ts';
 import { makeHero, useHero, type Hero } from '../../render/heroBody.tsx';
@@ -107,7 +108,7 @@ function Body({ e, hero, geometry, like, moves, secrets, onGone }: { e: Mob; her
     const rising = (e.staggerUntil ?? 0) > worldNow() + 1000; // one met in the middle of a fight is on his feet
     if (rising) rec.body.play('kneel', { blend: 1 });
     showsAs(e, hero.root, () => rec.body.clip?.name ?? null);
-    return { rec, born: worldNow(), rose: !rising, dust: rising ? worldNow() : -1, x: e.position.x, z: e.position.z, yaw: e.rotation, ahead: 0, left: 0, lit: !rising && e.missionLit ? 1 : 0, fell: 0 };
+    return { rec, born: worldNow(), rose: !rising, dust: rising ? worldNow() : -1, x: e.position.x, z: e.position.z, yaw: e.rotation, ahead: 0, left: 0, lit: !rising && e.missionLit ? 1 : 0, fell: 0, hit: e.lastHit, whiteAt: -Infinity };
   }, [e, hero, moves]);
   useEffect(() => { hero.fistR.add(edge.current!); const own = edge.current!; return () => { own.removeFromParent(); }; }, [hero]);
   useFrame(({ camera }, delta) => {
@@ -139,7 +140,8 @@ function Body({ e, hero, geometry, like, moves, secrets, onGone }: { e: Mob; her
     hero.far = Math.hypot(camera.position.x - me.x, camera.position.z - me.z) > 24;
     const mat = m.material as THREE.MeshStandardMaterial & { userData: { rim?: { uFlash: { value: number } } } };
     mat.envMapIntensity = skyLevel.value * 0.42;
-    if (mat.userData.rim) mat.userData.rim.uFlash.value = Math.max(0, 1 - (performance.now() - (e.lastHit || -1e9)) / 90) * 0.7;
+    if (e.lastHit !== me.hit) { me.hit = e.lastHit; if (mayLightHere('glint', e.position, 1)) me.whiteAt = performance.now(); }
+    if (mat.userData.rim) mat.userData.rim.uFlash.value = Math.max(0, 1 - (performance.now() - me.whiteAt) / 90) * 0.7;
     const ends = me.fell ? smooth((now - me.fell - 900) / 600) : 0;
     g.scale.setScalar(TALL * Math.max(0.001, 1 - ends));
     glow.opacity = me.lit ? smooth((now - me.lit) / 600) * (1 - ends) * (0.85 + 0.15 * Math.sin(now / 60)) : 0;

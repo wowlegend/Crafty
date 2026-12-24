@@ -41,7 +41,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
   const room = roomForView(radius);
   const mesh = new LandMesh(material, room.vertices, room.indices);
   const held = new Map<string, { meshData: ChunkMesh; solid: RAPIER.Collider | null; trees: RAPIER.Collider | null }>();
-  const soft = new Map<string, At>(); // the chunks that stand and are not solid yet
+  const soft = new Map<string, At & { grown?: boolean }>(); // the chunks that stand and are not solid yet, and whether their trees are
   let at = from, landed = false, turn = 0;
   const away = ({ cx, cz }: At) => (at ? Math.max(Math.abs(cx - at.cx), Math.abs(cz - at.cz)) : 0);
 
@@ -61,13 +61,17 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
   const isEmpty = (meshData: ChunkMesh) => !(meshData.positions?.length && meshData.indices?.length);
   const settled = ({ cx, cz, editSeq }: ChunkMesh, solid: RAPIER.Collider | null) => placedCells.landed(cx, cz, editSeq ?? 0, solid);
 
-  /** Makes a standing chunk solid. */
-  function harden(key: string) {
+  /** Makes a standing chunk solid: its trees and its ground, or for `half` the one in this frame and the other in the next it is asked for. */
+  function harden(key: string, half = false) {
     const now = held.get(key), where = soft.get(key);
-    soft.delete(key);
-    if (!now || !where) return;
+    if (!now || !where) { soft.delete(key); return; }
     const { meshData } = now, { cx, cz } = where;
-    now.trees = grown(meshData, cx, cz);
+    if (!where.grown) {
+      now.trees = grown(meshData, cx, cz);
+      where.grown = true;
+      if (half && now.trees) return;
+    }
+    soft.delete(key);
     now.solid = isEmpty(meshData) ? null : trimesh(meshData, cx, cz);
     settled(meshData, now.solid);
   }
@@ -78,8 +82,8 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
     held.set(key, now);
     landed = true;
     if (!was && away({ cx, cz }) > FIRM_NOW) soft.set(key, { cx, cz });
-    const later = soft.has(key);
-    if (!later && was?.meshData.treeShape !== meshData.treeShape) {
+    const waits = soft.get(key), later = !!waits;
+    if ((!waits || waits.grown) && was?.meshData.treeShape !== meshData.treeShape) {
       remove(was?.trees);
       now.trees = grown(meshData, cx, cz);
     }
@@ -152,7 +156,7 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
         else if (d < least) { least = d; nearest = key; }
       }
       turn += 1;
-      if (nearest !== null && !busy && (least <= FIRM_SOON || turn % FAR_EVERY === 0)) harden(nearest);
+      if (nearest !== null && !busy && (least <= FIRM_SOON || turn % FAR_EVERY === 0)) harden(nearest, true);
     },
     dispose() {
       for (const key of [...held.keys()]) drop(key);
