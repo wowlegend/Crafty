@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 15.048,
+   "real": 25.117199999999983,
+   "did": {
+    "steps": 456
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 27.852,
+   "real": 19.807099999999977,
+   "did": {
+    "steps": 844,
+    "swings": 17,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 156
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 6,
+      "run": {
+       "page": 308,
+       "card": 668,
+       "cardMost": 668,
+       "models": 64
+      },
+      "dawn": {
+       "page": 317,
+       "card": 662,
+       "cardMost": 669,
+       "models": 64
+      }
+     },
+     {
+      "minutes": 10,
+      "crowd": 9,
+      "run": {
+       "page": 327,
+       "card": 689,
+       "cardMost": 689,
+       "models": 70
+      },
+      "dawn": {
+       "page": 324,
+       "card": 685,
+       "cardMost": 689,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 4,
+      "run": {
+       "page": 327,
+       "card": 705,
+       "cardMost": 705,
+       "models": 72
+      },
+      "dawn": {
+       "page": 327,
+       "card": 730,
+       "cardMost": 731,
+       "models": 72
+      }
+     }
+    ],
+    "most": 731,
+    "mobs": 16
+   },
+   "game": 1190.97,
+   "real": 485.0994,
+   "did": {
+    "steps": 36090,
+    "swings": 334,
+    "casts": 98,
+    "dodges": 77,
+    "heavies": 9,
+    "roars": 10,
+    "jumps": 106,
+    "metres": 6784
+   },
+   "said": [
+    "1231s a blow dug the ground, at a duskhound 3.3 m off, -1.3 m up, with 239 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
