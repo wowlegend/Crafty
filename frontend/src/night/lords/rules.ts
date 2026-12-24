@@ -128,7 +128,7 @@ export function returned(lord: Lord, how: 'fell' | 'fire', { seed, tally = {} }:
 
 /** How much of a body each nature leaves it: what takes the player time some other way needs less of it. */
 const LEAVES: Readonly<Record<Nature, number>> = { unburnt: 1, mirrored: 0.95, stone: 0.72, many: 0.82, thirsting: 0.95, tethered: 0.7, digging: 0.78, veiled: 0.85, thieving: 0.95, twice: 0.72 };
-const STANDS = Object.freeze({ health: 6800, damage: 20, firstHealth: 0.78, meetsHit: 0.92, meetsHold: 0.35, aNightHealth: 0.04, nights: 14 });
+const STANDS = Object.freeze({ health: 6800, damage: 20, firstHealth: 0.95, meetsHit: 0.92, meetsHold: 0.35, aNightHealth: 0.04, nights: 14 });
 /**
  * What a lord has of health, and what its blows cost, before players this many times a beginner. A world's first has less health, for
  * whoever has held a sword for ten minutes. A later one lasts longer and strikes no harder: its natures are what is hard about it. Nor does one that has won

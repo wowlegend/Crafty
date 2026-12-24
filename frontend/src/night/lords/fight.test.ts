@@ -105,6 +105,13 @@ describe('struck', () => {
     expect(home.health).toBeLessThan(0);
   });
 
+  it('no one blow takes more than a twelfth of it, till little is left', () => {
+    const e = lord('veiled');
+    expect(strikes(e, 600, 'physical', 'player', false, worldNow())).toBe(80);
+    e.health = 150;
+    expect(strikes(e, 600, 'physical', 'player', false, worldNow())).toBe(600);
+  });
+
   it('a friend\'s blow was judged where it was struck: here it hurts as told, and still cracks the mirror', () => {
     const e = lord('mirrored');
     expect(strikes(e, light() * 3, 'physical', 'friend', false, worldNow())).toBe(light() * 3);

@@ -37,6 +37,8 @@ const BRITTLE_MS = 6500;
 /** Great blows on its face that bring the stone down. */
 const STONE_WEARS = 3;
 const FED_MOST = 6;
+/** The most of a whole lord that one blow takes. */
+const MOST_AT_ONCE = 0.08;
 /** How often a spell comes back, at most, and how a thrown one flies. */
 const THROW = Object.freeze({ everyMs: 420, mps: 15, lifeMs: 2600, reach: 0.95, share: 0.75 });
 /** Dives: the first, then between two; how long it goes under, how fast, the tell and how far it strikes as it comes up. */
@@ -166,7 +168,9 @@ export function strikes(e: Mob, damage: number, type: DamageKind, source: Damage
   const by = friend ? players().find((p) => p.id === e.hitBy) ?? me() : me();
   const mood: Mood = { open: !!e.missionOpen, lamps: Number(e.missionLamps) || 0, stolen: String(e.missionStolen ?? ''), brittle: !!e.missionBrittle, gone: !!e.missionGone };
   const front = (friend || isPlayerSource(source)) && natures.includes('stone') && atItsFace(e.position, e.rotation, by.x, by.z);
-  const { damage: left, deeds } = judge(natures, mood, { damage, type, light, front, seeps });
+  const { damage: judged, deeds } = judge(natures, mood, { damage, type, light, front, seeps });
+  // Nor is it cut down in a breath by a player whose Heart is awake: no one blow has more of it than this, till little is left.
+  const left = e.health > e.maxHealth * MOST_AT_ONCE * 2 ? Math.min(judged, e.maxHealth * MOST_AT_ONCE) : judged;
   const at = chest(e);
   for (const d of deeds) {
     if (source === 'ally' && (d === 'feeds' || d === 'throws')) continue; // a pet that breathes fire does no harm to anyone
