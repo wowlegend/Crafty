@@ -56,6 +56,8 @@ try {
     const { zero, worn } = await p.page.evaluate(() => ({ zero: window.__pressed, worn: window.__uploads.filter(([, , , what]) => /astc|bc7/.test(what)).map(([at]) => at) })), s = (at) => ((at - zero) / 1000).toFixed(1);
     console.log(`models after Start: ${models.length}, the last fetched at ${s(models.at(-1)[0])} s, the last one's pictures on the card at ${worn.length ? s(worn.at(-1)) : '?'} s\n    ${models.map(([at, name]) => `${s(at)} ${name}`).join(', ')}`);
   }
+  const land = (await p.page.evaluate(() => { const m = {}; for (const [at, , , what] of window.__uploads) if (/^\d{3,}x\d{3,}x([2-9]|\d\d)/.test(what)) m[what.replace(/ mip \d+/, '')] = at - window.__pressed; return m; }));
+  console.log(`the land's pictures, seconds after Start: ${Object.entries(land).map(([what, ms]) => `${(ms / 1000).toFixed(1)} ${what}`).join(', ')}`);
   const late = shown ? await p.page.evaluate(() => window.__late.slice(1)) : [], over = (ms) => late.filter((n) => n > ms).length;
   console.log(`once it shows: ${late.length} frames, ${over(34)} over 34 ms, ${over(100)} over 100, ${over(250)} over 250, the longest ${Math.round(Math.max(0, ...late))} ms`);
   const each = [];
