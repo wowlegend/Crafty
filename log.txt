@@ -1,0 +1,34 @@
+ok   title (0 s played in 1 s) {} {"steps":15}
+ok   first fight (28 s played in 8 s) {"weapon":"Wood Axe"} {"steps":840,"swings":13,"casts":8,"dodges":6,"roars":1,"metres":160}
+ok   first errand (79 s played in 3 s) {"level":3,"coins":62,"at":"10","left":17} {"steps":576,"jumps":8,"metres":77}
+       108s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":300,"metres":54}
+ok   works (23 s played in 36 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":685,"jumps":1,"metres":31}
+ok   watchtower (13 s played in 2 s) {"metres":31,"steps":65,"health":215} {"steps":390,"jumps":4,"metres":83}
+ok   first night (167 s played in 26 s) {"night":1,"level":6,"flameLow":0.25,"lit":true} {"steps":5065,"swings":128,"casts":11,"dodges":25,"heavies":2,"roars":3,"jumps":12,"metres":378}
+ok   save and reload (21 s played in 7 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[7,8],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":104,"falls":1,"metres":3}
+       17s fell: {"at":[6.7,52.9,8.1],"health":"0/275","alive":false,"level":6,"coins":240,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1447 s played in 36 s) {"casts":21,"lit":9,"blows":0,"grown":1,"greats":0,"burst":0,"felled":8} {"steps":7475,"casts":21,"jumps":5,"falls":1,"metres":135}
+       1409s put away for 20 minutes in a fight, and all stood as it was left
+       1434s fell: {"at":[-3.9,53,-0.8],"health":"0/275","alive":false,"level":6,"coins":249,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 1.1 m","spider 1.6 m","zombie 5.7 m","zombie 6.2 m"],"panel":[]}
+ok   shrine (259 s played in 33 s) {"metres":147,"level":8} {"steps":7862,"swings":58,"casts":17,"dodges":12,"roars":3,"metres":645}
+ok   bell (1314 s played in 17 s) {"walked":143,"level":8,"picks":3,"falls":2} {"steps":3460,"swings":6,"casts":3,"jumps":16,"metres":388}
+       1784s walked 143 m to the bell
+       3016s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (59 s played in 10 s) {"walked":169,"level":9,"falls":2} {"steps":1790,"swings":7,"casts":5,"roars":1,"jumps":9,"metres":321}
+       3106s walked 169 m to the mirror
+ok   pup (145 s played in 26 s) {"metres":512,"rode":456,"rodeFor":34} {"steps":4389,"swings":16,"casts":11,"dodges":5,"roars":2,"jumps":17,"metres":1314}
+ok   tower (202 s played in 34 s) {"walked":396,"level":10,"falls":2} {"steps":6116,"swings":164,"casts":25,"dodges":33,"heavies":1,"roars":3,"jumps":19,"metres":1167}
+       3424s walked 396 m to the tower
+  ... captain, 45 s: 42616 steps, {"at":[4.4,53,-9.5],"health":"188/355","alive":true,"level":10,"coins":1834,"day":false,"night":4,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":["moss_brute 2.1 m"],"panel":[]}
+ok   captain (291 s played in 47 s) {"night":4,"level":11,"flameLow":0,"lit":true} {"steps":8810,"swings":128,"casts":41,"dodges":39,"heavies":3,"roars":1,"jumps":14,"metres":1008}
+ok   dragon (141 s played in 24 s) {"tries":1,"level":11,"weapon":"Wood Axe"} {"steps":4276,"swings":68,"casts":20,"dodges":6,"heavies":1,"roars":1,"jumps":13,"metres":1311}
+  ... maps, 45 s: 54610 steps, {"at":[-221.3,30.5,-602.8],"health":"375/375","alive":true,"level":11,"coins":2046,"day":false,"night":5,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.box","record":{"heard":true,"seen":true,"wreck":true,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  ... maps, 90 s: 60833 steps, {"at":[-151.8,31.2,-851.8],"health":"375/375","alive":true,"level":11,"coins":2360,"day":true,"night":5,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.sleeper","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":true,"m3":true,"island":false,"dig":false,"done":false,"eyes":3,"ghost":5,"bottle":{"x":-183,"z":53},"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   maps (1663 s played in 99 s) {"captain":195,"kegBalls":1,"wreck":1462,"eyeBalls":2,"skull":1545,"shown":1,"ghostBalls":9,"ghost ship":1608,"bottle":1626,"the X":1663,"level":11} {"steps":14025,"swings":140,"casts":27,"dodges":37,"heavies":1,"roars":2,"jumps":27,"metres":5202}
+       5390s put away for 20 minutes at the ship's wheel, and all stood as it was left
+ok   giant (134 s played in 32 s) {"acts":{"stomp":3,"stand":25,"walk":4,"buck":12,"reel":3,"swat":7},"falls":0,"thrown":1,"level":12} {"steps":4048,"swings":103,"jumps":1,"metres":818}
+       5778s the giant lies down: {"acts":{"stomp":3,"stand":25,"walk":4,"buck":12,"reel":3,"swat":7},"falls":0,"thrown":1}
+
+robot (keys): 19 of 19 legs, 100 min of play in 7.4 min
