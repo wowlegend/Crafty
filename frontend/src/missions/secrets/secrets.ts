@@ -24,6 +24,7 @@ import { airAt, makeSleeper } from './sleeper.ts';
 import { makeSpirit } from './spirit.ts';
 import { makeStands } from './stands.ts';
 import { statueAt, statuesNear, type Statue } from './statues.ts';
+import { makeStars } from './stars.ts';
 import { makeTales } from './tales.ts';
 
 /** How far off one is drawn; how near a player must be for the leader to watch it; and to be told of it and paid. */
@@ -62,7 +63,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     level: () => Math.max(1, getState().level ?? 1),
   };
   const { found, away, say } = shared;
-  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), loft = makeLoft(shared), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared);
+  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), loft = makeLoft(shared), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared), stars = makeStars({ getState, setState, now }, shared);
   const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head, guardian: knight, gate: lions, spirit, skull, loft };
   const names = Object.keys(kinds) as LandmarkKind[], of = (s: Statue) => kinds[s.kind]!;
 
@@ -84,7 +85,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
   };
 
   return {
-    owl, king, head, knight, lions, spirit, skull, tales, stands, found, since: shared.since, night: shared.night,
+    owl, king, head, knight, lions, spirit, skull, tales, stands, stars, found, since: shared.since, night: shared.night,
     /** The statues with a secret in sight: a new list when one comes or goes. */
     near: () => near,
     use: () => near.some((s) => of(s).use?.(s)) || stands.use(),
@@ -117,6 +118,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
       for (const s of near) of(s).tick(s, away(p, s));
       tales.tick();
       stands.tick();
+      stars.tick();
       if (!leadsWorld()) return;
       const led = new Set<string>();
       for (const who of players()) {
@@ -142,13 +144,14 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
       }
       tales.changed();
       stands.changed(before);
+      stars.changed(before);
     },
     /** Another world was loaded: what it has already given is not given again. */
     reset() {
       once.clear(); from = null; near = []; due = [];
       told = Object.fromEntries(Object.keys(record()).map((k) => [k, found(k)]));
       moved = {};
-      tales.reset(); knight.reset(); stands.reset();
+      tales.reset(); knight.reset(); stands.reset(); stars.reset();
     },
   };
 }
