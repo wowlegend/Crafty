@@ -4,7 +4,7 @@ import { packedTakes } from './takes.ts';
 import type { Bank } from './voicePick.ts';
 
 // recordedVoices.ts: the recorded sound bank (scripts/audio/bake-sfx.py), fetched whole after the player's first gesture and
-// put into the live bank sound by sound. A lazy chunk: boot carries none of it.
+// put into the live bank sound by sound, over the plain ones made here (synthVoices.ts). A lazy chunk: boot carries none of it.
 
 /**
  * A take from the sample it starts at. Every take was baked to start on its onset, but an MP3 decoder may put up to about

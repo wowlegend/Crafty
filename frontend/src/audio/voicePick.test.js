@@ -3,6 +3,7 @@ import manifest from './sfxManifest.json';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { pickVoice, roomFor, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice } from './voicePick.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
+import { VOICES } from './synthVoices.ts';
 
 describe('pickVoice', () => {
   it('never plays the same recorded take twice running, and plays them all', () => {
@@ -28,6 +29,12 @@ it('one blow through twelve husks is three blows to the ear, and the next blow i
   expect(struck('death:zombie', 1010), 'another sound at the same moment has its own room').toBe(3);
   expect(struck('hit:flesh', 1040)).toBe(0);
   expect(struck('hit:flesh', 1100)).toBe(3);
+});
+
+it('what hands and feet do is heard before the recordings have come, and at the title, where they are not asked for', () => {
+  for (const name of ['uiOpen', 'uiClose', 'footstep:grass', 'land:stone', 'jump', 'blockBreak:wood', 'blockPlace:stone', 'pickup', 'craft', 'swing', 'swing:heavy', 'hit:flesh', 'parry', 'magicCast', 'magicHit', 'aggroGrowl:zombie']) {
+    expect(pickVoice(VOICES, name), name).toBeTruthy();
+  }
 });
 
 describe('the recorded bank answers for what the game asks', () => {

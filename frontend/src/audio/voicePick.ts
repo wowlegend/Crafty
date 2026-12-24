@@ -3,7 +3,7 @@ import { nextTake, type Takes } from './takes.ts';
 import type { VoiceName } from './voiceNames.ts';
 
 // voicePick.ts: which take of a sound plays. The game asks for a voice by name, with what it is made of after a colon
-// ('hit:bone', 'footstep:snow'); one the bank has not got falls back to the name before the colon.
+// ('hit:bone', 'footstep:snow'); one the bank has not got, or not yet, falls back to the name before the colon.
 
 /** A synth voice is its buffer; a recorded one its takes, and which of them played last. */
 export type Bank = Record<string, AudioBuffer | Takes | undefined>;
@@ -26,7 +26,7 @@ export function pickVoice(bank: Bank | null | undefined, name: string, random = 
   if (base === name) return null;
   const cry = base === 'death' && pickVoice({ hurt: bank?.[`hurt:${name.slice(6)}`] }, 'hurt', random); // no last breath of its own: its cry, lower
   if (cry) return { ...cry, rate: 0.8 };
-  return pickVoice(bank, base, random);
+  return pickVoice(bank, base === 'land' ? 'footstep' : base, random);
 }
 
 /** One blow through a pack starts the same sound at every body at once, and a pile of motes chimes as one. Past three

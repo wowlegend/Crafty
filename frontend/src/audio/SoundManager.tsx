@@ -246,7 +246,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   };
 
   // The recorded bank comes after the first gesture and the world's first picture: its megabyte would share the line with that.
-  // Without it nobody cries out and no step is heard, so it is asked for until it comes.
+  // Without it nobody cries out and all else sounds plain, so it is asked for until it comes.
   const primeRecordedVoices = (wait = 5000) => {
     const ctx = audioContext.current;
     if (!ctx || recordedFor.current === ctx) return;

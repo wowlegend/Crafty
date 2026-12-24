@@ -1,7 +1,8 @@
 import { limitPeak } from './headroom.ts';
 import { makePhaseAccumulator, sawFromPhase as saw, triangleFromPhase as triangle } from './phase.ts';
 
-// synthVoices.ts: the sounds that are made here, sample by sample, because no recording of them is in the bank (sfxManifest.json).
+// synthVoices.ts: the sounds that are made here, sample by sample: those no recording is of (sfxManifest.json), and plain ones for what hands and
+// feet do until the recordings are here, which on a slow line is the first half minute.
 
 const TAU = 2 * Math.PI;
 const noise = () => Math.random() * 2 - 1;
@@ -26,7 +27,35 @@ const brass = (f: number, t: number, hold: number, fade: number, buzz: number) =
   : (triangle(TAU * f * t) * 0.4 + saw(TAU * f * t) * buzz) * Math.min(t * 30, 1) * Math.exp(-Math.max(t - hold, 0) * 8));
 const [C5, E5, G5, C6] = [523.25, 659.25, 783.99, 1046.5];
 
+/** One tone that dies away. */
+const tone = (f: number, seconds: number, wave: (phase: number) => number) => (ctx: BaseAudioContext) => synth(ctx, seconds, (t) => wave(TAU * f * t) * Math.exp(-t * 5) * 0.3);
+
+/** Heard until the recorded ones have come, and at the title, where they are not asked for yet. */
+const STAND_INS = {
+  uiOpen: (ctx: BaseAudioContext) => synth(ctx, 0.13, (t, k, turn) => Math.sin(turn(480 + 260 * k)) * Math.min(t * 60, 1) * Math.exp(-t * 9) * 0.22),
+  uiClose: (ctx: BaseAudioContext) => synth(ctx, 0.13, (t, k, turn) => Math.sin(turn(620 - 220 * k)) * Math.min(t * 60, 1) * Math.exp(-t * 10) * 0.2),
+  footstep: (ctx: BaseAudioContext) => synth(ctx, 0.05, (_, k) => noise() * Math.exp(-k * 10) * 0.1),
+  jump: tone(300, 0.2, Math.sin),
+  blockPlace: tone(200, 0.1, (p) => (Math.sin(p) > 0 ? 1 : -1)),
+  pickup: tone(400, 0.1, Math.sin),
+  craft: tone(350, 0.3, triangle),
+  swing: (ctx: BaseAudioContext) => synth(ctx, 0.3, (t, k, turn) => (noise() * 0.8 + Math.sin(turn(80 + t * 200)) * 0.2) * Math.sin(Math.PI * k) * 0.2),
+  heavyReady: (ctx: BaseAudioContext) => synth(ctx, 0.18, (t, k, turn) => {
+    const p = turn(900 + 1400 * k);
+    return (Math.sin(p) + Math.sin(p * 1.5) * 0.35) * Math.min(t * 300, 1) * Math.exp(-t * 18) * 0.3;
+  }),
+  parry: (ctx: BaseAudioContext) => synth(ctx, 0.4, (t) => (
+    Math.sin(TAU * 1760 * t) + Math.sin(TAU * 2793 * t) * 0.6 + Math.sin(TAU * 4410 * t) * 0.25 * Math.exp(-t * 20)) * Math.min(t * 400, 1) * Math.exp(-t * 7) * 0.28 + Math.max(0, 1 - t / 0.004) * 0.3),
+  magicCast: (ctx: BaseAudioContext) => synth(ctx, 0.6, (t, k, turn) => Math.sin(turn(440 + Math.sin(t * 30) * 150)) * Math.sin(Math.PI * k) * Math.exp(-t * 1.5) * 0.2),
+  magicHit: (ctx: BaseAudioContext) => synth(ctx, 0.3, (t, _, turn) => (noise() * 0.4 + Math.sin(turn(300 + Math.sin(t * 50) * 200)) * 0.6) * Math.exp(-t * 8) * 0.3),
+  aggroGrowl: (ctx: BaseAudioContext) => synth(ctx, 0.34, (t, k, turn) => {
+    const p = turn(130 + 60 * Math.exp(-k * 6) - 40 * k);
+    return (saw(p) * 0.55 + Math.sin(p * 1.5) * 0.4 + noise() * Math.exp(-t * 10) * 0.4) * Math.min(t * 60, 1) * Math.exp(-t * 5.5) * 0.42;
+  }),
+};
+
 export const VOICES = {
+  ...STAND_INS,
   motifWildheart: motif([110, 130.81, 164.81], 0.11, 0.352, saw), // the beast wakes
   motifSoulbind: motif([196, 246.94, 293.66, 392], 0.09, 0.288, triangle), // a soul joins
   motifElemancer: motif([261.63, 329.63, 369.99, 493.88], 0.09, 0.288, (p, t) => Math.sin(p) + Math.sin(p * 2) * 0.25 * Math.exp(-t * 8)), // the day's first burning ground
