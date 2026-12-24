@@ -59,7 +59,7 @@ jobs:
         env:
           REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.who }}
           HANDS: ${{ matrix.who == 'save' && 'touch' || contains(fromJSON('["long", "line", "full"]'), matrix.who) && 'phone' || matrix.who }}
-          LEGS: ${{ matrix.who == 'long' && 'title,first fight,long haul' || matrix.who == 'line' && 'title,first fight,first errand,mine and forge,powers' || matrix.who == 'full' && 'title,first fight,death' || matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,works,powers,watchtower' || '' }}
+          LEGS: ${{ matrix.who == 'long' && 'title,first fight,long haul' || matrix.who == 'line' && 'title,first fight,first errand,mine and forge,powers' || matrix.who == 'full' && 'title,first fight,death' || matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,works,watchtower,powers' || '' }}
           MORE: ${{ matrix.who == 'line' && '--line drops' || matrix.who == 'full' && '--storage full' || '' }}
           SAVE: ${{ matrix.who == 'save' && 'tests/saves/2026-12-20-before-missions.json' || '' }}
         run: |
