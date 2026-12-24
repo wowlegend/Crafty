@@ -1,9 +1,10 @@
 // secondAct.ts: at half its life a great one (game/greatOnes.ts) roars, and the fight asks something new. A cave's giant brings the roof down where the
 // player stands; the Silt Warden's wave comes twice (missions/bell/warden.ts reads `missionAct2`); the Gloam comes apart, and two of its shades hunt too; a
 // shrine's keeper calls lightning. The kneeling knight has a second half of his own (missions/secrets/knight.ts). Stepped a few times a second on whoever runs it.
-import type { Mob } from '../ecs/entity.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { castHazard } from '../game/mobHazards.ts';
+import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 import { holdGreat, isDown } from '../game/greatOnes.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { players, type Player } from '../net/players.ts';
@@ -34,7 +35,7 @@ function turns(e: Mob, now: number) {
   if (e.great === 'mirror') for (const side of [-1, 1]) {
     const full = Math.round(e.maxHealth * 0.07);
     s.spawnMob?.(x + Math.cos(e.rotation) * side * 2, z - Math.sin(e.rotation) * side * 2, 'duskhound', null, { source: 'mission', group: 'shades', tag: {
-      mission: e.mission, health: full, maxHealth: full, damage: Math.round(e.damage * 0.55), missionSize: 0.8, isAggro: true, readyAt: now + ROAR_MS + side * 300,
+      mission: e.mission, shadeOf: e.id, health: full, maxHealth: full, damage: Math.round(e.damage * 0.55), missionSize: 0.8, isAggro: true, readyAt: now + ROAR_MS + side * 300,
     } });
   }
   e.speed *= QUICKER;
@@ -52,9 +53,12 @@ function rocks(e: Mob, now: number) {
   });
 }
 
+const stands = (id: EntityId) => { for (const m of mobsQuery.entities) if (m.id === id) return m.health > 0; return false; };
+
 export function stepActs() {
   const now = worldNow();
   for (const e of mobsQuery.entities) {
+    if (e.shadeOf !== undefined && !e.remote && e.health > 0 && !stands(e.shadeOf)) { e.health = 0; e.dyingUntil = now + DEATH_DISSOLVE_MS; continue; } // it goes with what it was torn from
     if (!e.great || e.great === 'knight' || e.remote || e.missionSleeps || e.dyingUntil || !(e.health > 0)) continue;
     const left = e.health / (e.maxHealth || 1);
     if (!e.missionAct2) { if (left < HALF && !e.crusted) turns(e, now); continue; }
