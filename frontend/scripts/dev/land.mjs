@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
 import { HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, turn } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
-import { putRight, setNames } from './names.mjs';
+import { putRight, setNames, today } from './names.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const REPO = 'wowlegend/Crafty';
@@ -87,7 +87,7 @@ function watcher([file, name]) {
 
 /** What the live address serves, read from the page itself, and whether `sha` is in it. */
 export async function liveLine(sha = 'origin/main') {
-  const live = await liveCommit();
+  const live = today(await liveCommit());
   if (!live) return `live        ${SITE} does not say which commit it is, or cannot be reached from here`;
   git('fetch', '--quiet', 'origin', 'main');
   const since = tryGit('log', '--first-parent', '--format=%s', `${live}..origin/main`);
