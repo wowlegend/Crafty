@@ -305,9 +305,12 @@ describe('service worker — what a build precaches', () => {
   });
 
   it('lists the models apart from what a first visit fetches', () => {
-    const { precache, models } = emit([...BUILT, 'assets/husk-k.glb']);
-    expect(precache).not.toContain('/assets/husk-k.glb');
-    expect(models).toEqual(['/assets/husk-k.glb']);
+    // The giant's are packed, and its pictures are nobody else's.
+    const met = ['assets/giant.glb-CKKZ0KIx.gz', 'assets/gold.bin-D9bTYY4U.gz', 'assets/grain-nSXhfMWH.webp', 'assets/husk-k.glb', 'assets/land.color-s8zPureE.webp'];
+    const { precache, models } = emit([...BUILT, ...met, 'assets/grain-1xjC4kKm.js', 'assets/golden-crown-BWwW2tOn.webp']);
+    expect(models).toEqual(met.map((f) => `/${f}`));
+    expect(precache).toEqual(expect.arrayContaining(['/assets/grain-1xjC4kKm.js', '/assets/golden-crown-BWwW2tOn.webp']));
+    expect(precache.filter((f) => models.includes(f))).toEqual([]);
   });
 
   it("precaches the renderer's code and Rapier's WebAssembly, without which nothing starts offline", () => {

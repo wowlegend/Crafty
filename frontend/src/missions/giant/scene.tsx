@@ -11,7 +11,7 @@ import { stepCarriers } from '../../game/movingGround.ts';
 import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';
 import { Chest } from '../props.jsx';
 import { Jewel } from './treasure.tsx';
-import { loadGiantBody, type GiantBody, type LimbName } from './body.ts';
+import { bringGiant, loadGiantBody, type GiantBody, type LimbName } from './body.ts';
 import { ALL_CRYSTALS } from './rules.ts';
 import { BARNACLES } from './plan.ts';
 import type { GiantRun } from './run.ts';
@@ -28,6 +28,14 @@ const FOLLOW = 0.85;
 const CROWN = [0, 1, 2, 3] as const;
 
 let body: Promise<GiantBody> | null = null;
+/** The map that leads here is found, so its body is brought ahead: three megabytes that no other visit pays for (vite.config.js MET), and who
+ *  sails without a line meets it all the same. */
+let brought = false;
+function bringAhead() {
+  if (brought || useGameStore.getState().missions?.maps?.seen !== true) return;
+  brought = true;
+  bringGiant().catch(() => { setTimeout(() => { brought = false; }, 60_000); });
+}
 /** Its pictures and its shapes are some hundred megabytes, more than all the rest of its sea: whoever has sailed away or gone home gives them back. */
 function letGo() {
   void body?.then((g) => g.dispose(), () => {});
@@ -42,6 +50,7 @@ export function GiantFar({ run }: RunProps) {
     if (painting.current) painting.current = !paintAhead();
     if (wait.current-- > 0) return;
     wait.current = 30;
+    bringAhead();
     const s = run.site();
     const d = s ? Math.hypot(camera.position.x - s.x, camera.position.z - s.z) : Infinity;
     if (d < SEEN_M + 300 && !near) painting.current = true;

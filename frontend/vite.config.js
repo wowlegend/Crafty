@@ -176,8 +176,9 @@ const iconInPage = () => ({
 // index.html and vite:build-import-analysis rewrites each chunk's preload list in plain generateBundle hooks, so only an
 // ordered hook digests the bytes shipped.
 const PUBLIC = new URL('./public', import.meta.url);
-// A model, the recorded moves of one (src/motion/packs; the hero's own moves are needed from the first step), or a film.
-const MET = /\.(glb|mp4)$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$/;
+// A model, the recorded moves of one (src/motion/packs; the hero's own moves are needed from the first step), a film, or what the giant at the end
+// of the story is made of (src/missions/giant/model), which is asked for once its map is found.
+const MET = /\.(glb|mp4)$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$|\/((chitin|land|leaf|light)\.(color|normal|orm)-[^/]+\.webp|grain-[^/]+\.webp|(giant\.glb|gold\.bin)-[^/]+\.gz)$/;
 // `three` in the build is its core, which three/webgpu stands on too. Its front door also brings WebGLRenderer, 350 KB that nothing here draws with and that
 // React Three Fiber, which holds on to all of `three`, would keep. three-stdlib (the physics takes one function of it) names more, and is shaken out.
 const THREE_CORE = fileURLToPath(new URL('./node_modules/three/build/three.core.js', import.meta.url));
