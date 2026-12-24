@@ -49,8 +49,6 @@ html[data-shot] body[data-shot-title]::after {
 /* The opening as it was filmed (night/recorded), over the waking painting and the curtain. */
 .recorded { position: fixed; inset: 0; z-index: 55; background: #000; visibility: hidden; pointer-events: none; }
 .recorded[data-seen] { visibility: visible; }
-/* Under it the ring went on glowing, painted and blurred anew for each of the film's pictures. */
-body:has(.recorded[data-seen]) :is(.curtain, [data-testid='world-waking']) > * { visibility: hidden; }
 .recorded > video { width: 100%; height: 100%; object-fit: cover; }
 .recorded::after, .recorded > span { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 16vh; }
 .recorded::after { background: linear-gradient(transparent, #000 44%); }
