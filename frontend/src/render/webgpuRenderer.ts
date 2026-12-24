@@ -10,6 +10,9 @@ import { createGrassNodeMaterial } from './grassNodeMaterial.ts';
 import { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
 import { setSkyDomeMaterialFactory } from './skyDome.ts';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
+import { shown } from '../utils/turns.ts';
+import { buildAhead } from './buildAhead.ts';
+import { skyLight } from './skyLight.ts';
 import { setSkyLife } from './skyLifeSlot.ts';
 import { SkyLife, createSunNodeMaterial } from './SkyLife.tsx';
 import { setMobToonMaterialClass } from './MobToonMaterial.tsx';
@@ -97,7 +100,15 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setSkyLightInstaller(installSkyLight);
   shareSkyLight(renderer);
   setSurfaceFactory(surfaceNodeMaterial);
+  if (backend?.isWebGPUBackend) void shown().then(() => readyMirrors(renderer));
   return renderer;
+}
+
+/** The first body with metal on it has three blur the sky for it, with programs of its own: built before one comes, or the card stands still for them. */
+function readyMirrors(renderer: WebGPURenderer) {
+  const generator = (renderer as unknown as { getPMREMGenerator(): { fromEquirectangular(sky: unknown): { dispose(): void } } }).getPMREMGenerator();
+  let blurred: { dispose(): void } | null = null;
+  return buildAhead(renderer, () => { blurred = generator.fromEquirectangular(skyLight()); }).then(() => blurred?.dispose());
 }
 
 /** What the game puts over three's own drawing, once the backend has its device. */
