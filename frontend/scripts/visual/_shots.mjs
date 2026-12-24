@@ -80,12 +80,13 @@ const horde = async ({ S, store, use }) => {
   const [{ mobsQuery, ecs }, { FIRST_BLOOD_NIGHT }] = await Promise.all(['/src/ecs/world.ts', '/src/game/bloodMoon.ts'].map(use));
   store.setState({ nightCount: FIRST_BLOOD_NIGHT, hearthLit: true, hearthFlame: 1 });
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
-  window.__horde = [['moss_brute', 0, 0], ['zombie', -3.4, 1.5], ['skeleton', 3.2, 0.6], ['duskhound', -1.9, -2.4], ['duskhound', 2.1, -2.9], ['spider', 5.4, -1.2], ['zombie', 5.9, 4], ['skeleton', -5.8, 3.6], ['emberhusk', -7.4, 0.4], ['moss_brute', -4.4, 7.6], ['zombie', 1.8, 5.2], ['zombie', 8.4, 6.5], ['skeleton', -9, 6.8], ['emberhusk', 3.6, 8.8]].map(([type, x, z]) => {
-    const id = S().spawnMob(x - 2, -36 - z, type);
-    return [...mobsQuery.entities].find((e) => e.id === id);
-  }).filter(Boolean);
-  for (const m of window.__horde) m.rotation = Math.atan2(-4 - m.position.x, -20 - m.position.z);
+  window.__horde = [['moss_brute', 2.4, -37], ['emberhusk', -2.8, -38], ['skeleton', -6.4, -38], ['duskhound', -5, -35.5], ['duskhound', 0.6, -41], ['zombie', -0.4, -39.5], ['spider', -9.5, -39], ['moss_brute', -7.5, -43], ['duskhound', -2.4, -43], ['skeleton', -0.6, -45], ['zombie', 2.4, -46], ['zombie', -5, -47], ['emberhusk', 5.5, -48], ['duskhound', -10, -48], ['skeleton', 8, -45]].map(([type, x, z]) => {
+    const id = S().spawnMob(x, z, type);
+    return [[...mobsQuery.entities].find((e) => e.id === id), x, z];
+  }).filter(([m]) => m);
 };
+/** They stand where they are until the film begins, and then come. */
+const nearing = ({ ms }) => { if (ms < 1) for (const [m, x, z] of window.__horde) { m.position.x = x; m.position.z = z; m.rotation = Math.atan2(-4 - x, -20 - z); } };
 
 /** The great stone by the Upside-Down Tower: broken, then joined in gold, and its tree in leaf. */
 const stone = async ({ store, S, use, clock }) => {
@@ -248,8 +249,8 @@ export const SHOTS = {
     camera: (t, p) => ({ eye: inPlace(p, [10.5 - t * 2.5, 9.5, 7.5]), look: inPlace(p, [-0.5, 13.6, 0]), fov: 58 }) },
   mend: { size: [1280, 640], at: 0.34, weather: 'fair', seconds: 7, loop: 0.8, where: stone, begin: mend,
     camera: (t, p) => ({ eye: inPlace(p, lerp([-5.2, 1.5, 9], [1.2, 2.6, 11], ease(t))), look: inPlace(p, lerp([0.8, 2.2, 0], [2, 3.4, 0], ease(t))), fov: 52 }) },
-  'blood-moon': { size: [1280, 600], at: 0.7, weather: 'clear', seconds: 5, loop: 0.8, ready: horde, wait: 600, camera: (t) => ({ eye: [-1.2 + sway(t, 0.6), 1.5, -27.6], look: [-3, 52.6, -42], fov: 56 }) },
-  family: { size: [1280, 600], at: 0.08, weather: 'fair', seconds: 6, loop: 1, ready: family, each: stay, wait: 5000, camera: (t) => ({ eye: [-4 + sway(t, 0.8), 2.5, 30], look: [-2.6 + sway(t, 0.3), 50.3, 18], fov: 48 }) },
+  'blood-moon': { size: [1280, 600], at: 0.7, weather: 'clear', seconds: 5, loop: 0.8, ready: horde, each: nearing, begin: () => {}, wait: 3000, camera: (t) => ({ eye: [-1.2 + sway(t, 0.6), 1.5, -27.6], look: [-3, 52.6, -42], fov: 56 }) },
+  family: { size: [1280, 600], at: 0.08, weather: 'fair', seconds: 6, loop: 1, ready: family, each: stay, wait: 5000, camera: (t) => ({ eye: [-4 + sway(t, 0.8), 2.5, 30], look: [-2.6 + sway(t, 0.3), 51.15, 18], fov: 40 }) },
   heroes: { size: [1280, 640], at: 0.08, weather: 'fair', seconds: 6, loop: 0.8, ready: heroes, each: showing, begin: () => {}, wait: 3000, camera: (t) => ({ eye: [-3.3 + sway(t, 0.4), 2.1, 29.9], look: [-3, 49.8, 24.6], fov: 34 }) },
   'home-day': { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 7, loop: 1, each: calm, camera: WIDE },
   'home-day-tall': { size: [640, 800], at: 0.17, weather: 'clear', seconds: 7, loop: 1, each: calm, camera: TALL },

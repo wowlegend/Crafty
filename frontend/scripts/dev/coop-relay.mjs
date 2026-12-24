@@ -79,16 +79,19 @@ const onlyRelay = () => {
 
 async function played() {
   const { chromium } = await import('@playwright/test');
-  const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ channel: 'chromium', args: process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const pages = {};
   try {
-    let bytes = 0; // what the two sent the relay
-    const open = async () => {
+    let bytes = 0, places = 0; // what the two sent the relay, and how often the friend has told the host where they are
+    const open = async (who) => {
       const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+      pages[who] = page;
       await page.addInitScript(onlyRelay);
-      page.on('websocket', (ws) => { if (ws.url().endsWith('/api/relay')) ws.on('framesent', ({ payload }) => { bytes += payload.length; }); });
+      page.on('console', (m) => { if (/coop/.test(m.text())) console.log(`[${who}] ${m.text().slice(0, 300)}`); });
+      page.on('websocket', (ws) => { if (ws.url().endsWith('/api/relay')) ws.on('framesent', ({ payload }) => { bytes += payload.length; if (who === 'friend' && typeof payload !== 'string') places += 1; }); });
       return page;
     };
-    const host = await open(), guest = await open();
+    const host = await open('host'), guest = await open('friend');
     const play = (page, ms) => page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: ms });
     await host.goto(`${SITE}/`);
     await host.getByTestId('title-friends').click({ timeout: 60000 });
@@ -100,12 +103,20 @@ async function played() {
     await guest.getByTestId('join-knock').click({ timeout: 60000 });
     await host.getByTestId('coop-knock').waitFor({ timeout: 60000 });
     await host.locator('body').press('KeyO');
-    try { await play(guest, 120000); } catch { throw new Error(`the friend never got in: ${await guest.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => guest.locator('body').innerText()).then((s) => s.replace(/\s+/g, ' ').slice(-300))}`); }
-    await host.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 150000 });
+    await play(guest, 120000);
+    // A friend says where they are from the moment they stand in the host's world, and not before.
+    const looks = async () => { for (const [who, page] of Object.entries(pages)) console.log(`${Math.round((Date.now() - began) / 1000)} s [${who}] shows:`, (await page.locator('body').innerText().catch(String)).replace(/\s+/g, ' ').slice(0, 200)); };
+    const began = Date.now();
+    for (let i = 0; places < 20; i++) { if (i === 30) throw new Error('the friend never stood in the host\'s world'); await sleep(5000); if (i % 3 === 0) await looks(); }
     const landing = bytes;
     await sleep(30_000);
+    await looks();
+    if (process.env.COOP_SHOTS) for (const [who, page] of Object.entries(pages)) await page.screenshot({ path: `${process.env.COOP_SHOTS}-${who}.png` });
     if (!(bytes > landing)) throw new Error('nothing goes through the relay');
     console.log(`CARRIED: the two stand in one world. ${Math.round(landing / 1000)} KB to get in, then ${((bytes - landing) / 30_000).toFixed(1)} KB a second, both ways together.`);
+  } catch (e) {
+    for (const [who, page] of Object.entries(pages)) console.log(`[${who}] shows:`, (await page.locator('body').innerText({ timeout: 5000 }).catch(String)).replace(/\s+/g, ' ').slice(-400));
+    throw e;
   } finally { await browser.close(); }
 }
 
