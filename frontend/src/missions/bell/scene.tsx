@@ -20,6 +20,9 @@ import { siteYaw, toWorld } from '../sites.ts';
 import { placeLandmark, removeLandmark } from '../../world/landmarkDesigns.ts';
 import { FALLEN_KING } from './site.ts';
 import { Stonework } from '../StoneworkView.tsx';
+import { HallView } from '../halls/HallView.tsx';
+import { BELL_SOLIDS } from './hall.ts';
+import { WEBGPU } from '../../render/rendererBackend.js';
 import { weathered } from '../stonework.ts';
 import { Burst } from '../Burst.tsx';
 import type { Shade } from '../stonework.ts';
@@ -81,6 +84,7 @@ const SWORD = (
   </group>
 );
 const SHED: Look = { kind: 'rock', color: '#FF8A73' }, SILT: Look = { kind: 'rock', color: '#6E6A52', rough: 1 };
+const SEA_LIGHT = { face: -0.6, strength: 1.7, dry: true };
 const RUNG: Look = { ...GILT, glow: '#FFB347', glowing: 0.9 };
 function GreatBell({ run, tolled }: RunProps & { tolled: boolean }) {
   const swing = useRef<THREE.Group>(null);
@@ -90,12 +94,9 @@ function GreatBell({ run, tolled }: RunProps & { tolled: boolean }) {
   return (
     <group position={[at.x, at.h, at.z]}>
       <group ref={swing} position={[0, top, 0]}>
-        <Post r={0.16} h={top - height} look={IRON} position={[0, -(top - height) / 2, 0]} />
+        <group position={[0, height - top + 0.1, 0]}>{WEBGPU ? <HallView name="bellChain" water={SEA_LIGHT} /> : <Post r={0.16} h={top - height} look={IRON} position={[0, (top - height) / 2, 0]} />}</group>
         <group position={[0, -top, 0]}>
-          <Bell height={height} radius={radius} look={tolled ? BRONZE : VERDIGRIS} />
-          {[0.18, 0.62].map((k) => (
-            <Ring key={k} r={radius * (k < 0.5 ? 0.86 : 0.67)} thick={0.08} look={tolled ? RUNG : GILT} position={[0, height * k, 0]} rotation={[Math.PI / 2, 0, 0]} />
-          ))}
+          {WEBGPU ? <HallView name="greatBell" water={SEA_LIGHT} /> : <Bell height={height} radius={radius} look={tolled ? BRONZE : VERDIGRIS} />}
           {!tolled && CLUMPS.map(([x, y, z, s], i) => <Coral key={i} seed={i % 4} position={[x * 0.86, y, z * 0.86]} scale={s} />)}
           <Post r={0.1} h={3} look={IRON} position={[0, 1.6, 0]} />
           <Rock position={[0, 0.1, 0]} scale={0.5} look={IRON} />
@@ -279,13 +280,15 @@ export function BellScene({ run }: RunProps) {
     run.frame(worldDelta(delta), p ? { x: p.x, y: p.y - 0.9, z: p.z } : null);
   });
   const face = run.face;
+  useFrame(() => { SEA_LIGHT.face = (site?.floor ?? 0) + face(); SEA_LIGHT.dry = face() < 0.2; });
   const west = () => (face() > MID ? Math.min(face(), MID + 3.6) : null);
   const joined = () => (run.dug() ? face() : null);
   if (!site) return null;
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
-        <Stonework plan={bellPlan()} ground={LAND_H} shade={tideShade} wall={TIDE_WALL} floor={TIDE_FLOOR} />
+        {WEBGPU ? <HallView name="bell" water={SEA_LIGHT} /> : <Stonework plan={bellPlan()} ground={LAND_H} shade={tideShade} wall={TIDE_WALL} floor={TIDE_FLOOR} />}
+        <RigidBody type="fixed" colliders={false}>{BELL_SOLIDS.map(([half, at, turn], i) => <CuboidCollider key={i} args={[...half]} position={[...at]} rotation={[0, turn, 0]} />)}</RigidBody>
         <RoomWater box={WATER.hall} faceAt={face} />
         <RoomWater box={WATER.west} faceAt={west} floor={MID} />
         <RoomWater box={WATER.shaft} faceAt={joined} />
