@@ -8,6 +8,8 @@ import { film, type Cut } from '../shot.ts';
 import type { PupStory } from './rules.ts';
 import { stonesOf, type Spot } from './trail.ts';
 import type { PupSite } from './where.ts';
+import type { GameState } from '../../store/gameState.ts';
+import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import { leadsWorld } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { groundForMover } from '../../game/mobFloor.js';
@@ -17,11 +19,7 @@ import { pet, playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts'
 import { dismount, mount, riding } from '../../pets/ride.ts';
 
 /** What the story reads of the store past what the pup does. */
-interface PupGame extends PetGame {
-  playerRigidBodyRef?: { current?: { applyImpulse?(by: { x: number; y: number; z: number }): void } | null };
-  setWeatherMoodBoost?(by: number, owner: string): void;
-  exitBeastForm?(): void;
-}
+type PupGame = PetGame & Partial<Pick<GameState, 'playerRigidBodyRef' | 'setWeatherMoodBoost' | 'exitBeastForm'>>;
 interface Place extends Spot { y: number }
 /** A body the story moves: its mother, or the pup before it is anyone's. */
 interface Body { x: number; y: number; z: number; yaw: number; mps: number }
@@ -290,7 +288,8 @@ export function makePup(deps: MissionDeps<PupGame>) {
     tick() {
       if (!site()) return;
       const s = getState(), r = record(), t = now();
-      if (nameAt && t > nameAt) { nameAt = 0; if (s.pup && !s.pup.name && s.isAlive !== false) s.setShowPupName?.(true); }
+      // With friends in the world this ticks behind an open page too: the question waits till it closes, or the page's close would take both.
+      if (nameAt && t > nameAt && !blockingSurfaceUp(s)) { nameAt = 0; if (s.pup && !s.pup.name) s.setShowPupName?.(true); }
       // Each player in this world has the pup they saved, whenever they came: there on the trail, or later.
       if (r.pet && !s.pup) {
         setState({ pup: newPup() });

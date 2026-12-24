@@ -4,7 +4,7 @@ import { biomeShares } from '../../src/world/coverBiomes.js';
 import { pickBiome, BIOME_NAMES } from '../../src/world/biomeTable.js';
 import { COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
-import { withSolids } from '../../src/world/coverSolids.js';
+import { SOLIDS, withSolids } from '../../src/world/coverSolids.js';
 import { coverModel } from '../../src/render/coverModels.js';
 import { propLists, listProps } from '../../src/render/propLists.js';
 import { createCoverMap, COVER_SIZE } from '../../src/render/coverMap.js';
@@ -52,6 +52,46 @@ const tileOf = (level, density) => {
 };
 
 describe('the cover map', () => {
+  it('is mown where a blade goes, once, and stands as it was everywhere else', () => {
+    const map = createCoverMap(), tile = tileOf(50, 200);
+    tile.shape.forEach((_, i) => { if (i % 4 === 2) tile.shape[i] = 160; });
+    map.sync({ version: 1, chunks: new Map([['-1_2', { tile }]]) });
+    const before = map.textures.shape.version, stood = map.tall(-9, 40);
+    expect(stood).toBeCloseTo(1, 1);
+    expect(map.mow(-8.5, 40.5, 0.75, 0.2)).toBe(true);
+    expect(map.tall(-8.5, 40.5)).toBeCloseTo(0.2, 1);
+    expect(map.tall(-6.5, 40.5)).toBe(stood);
+    expect(map.textures.shape.version).toBe(before + 1);
+    expect(map.mow(-8.5, 40.5, 0.75, 0.2), 'the card is sent nothing for grass that is down already').toBe(false);
+    expect(map.textures.shape.version).toBe(before + 1);
+    expect(map.tall(300, 300), 'none grows where nothing is loaded').toBe(0);
+    // Dug beside, the chunk is written again, and what was cut stays cut; gone and come back, it has grown.
+    map.sync({ version: 2, chunks: new Map([['-1_2', { tile }]]) });
+    expect(map.tall(-8.5, 40.5)).toBeCloseTo(0.2, 1);
+    map.sync({ version: 3, chunks: new Map() });
+    map.sync({ version: 4, chunks: new Map([['-1_2', { tile }]]) });
+    expect(map.tall(-8.5, 40.5)).toBe(stood);
+  });
+  it('comes up again a while after it was cut, a little at a time, and then costs nothing', () => {
+    const map = createCoverMap(), tile = tileOf(50, 200), pass = (s) => { for (let t = 0; t < s; t += 0.5) map.grow(0.5); };
+    tile.shape.forEach((_, i) => { if (i % 4 === 2) tile.shape[i] = 160; });
+    map.sync({ version: 1, chunks: new Map([['-1_2', { tile }]]) });
+    const stood = map.tall(-8.5, 40.5);
+    map.mow(-8.5, 40.5, 0.75, 0);
+    pass(40);
+    expect(map.tall(-8.5, 40.5), 'the mark of the fight lies there').toBe(0);
+    pass(25);
+    const half = map.tall(-8.5, 40.5);
+    expect(half).toBeGreaterThan(stood * 0.3);
+    expect(half).toBeLessThan(stood * 0.7);
+    map.sync({ version: 2, chunks: new Map([['-1_2', { tile }]]) }); // dug beside
+    expect(map.tall(-8.5, 40.5)).toBeCloseTo(half, 1);
+    pass(30);
+    expect(map.tall(-8.5, 40.5)).toBe(stood);
+    const sent = map.textures.shape.version;
+    pass(30);
+    expect(map.textures.shape.version).toBe(sent);
+  });
   it('holds a chunk where every shader looks for it, and forgets its grass when it goes, unless another took its place', () => {
     const map = createCoverMap();
     const loaded = { version: 1, chunks: new Map([['-1_2', { tile: tileOf(50, 200) }]]) };
@@ -165,5 +205,24 @@ describe('what a body cannot walk through', () => {
     for (const e of edges.keys()) expect(edges.has(e.split('_').reverse().join('_')), `open at ${e}`).toBe(true);
     const box = new THREE.Box3().setFromArray(p);
     expect(box.getCenter(new THREE.Vector3()).distanceTo(new THREE.Vector3(4, 50.4, 8))).toBeLessThan(0.6);
+  });
+
+  it('stops a body where it is seen to stand, and holds one up at its top', () => {
+    const drawn = (position, index) => new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(position), 3)).setIndex([...index]), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    /** How far out from (0, y, 0) it reaches, the mean of both ways along an axis. */
+    const reach = (mesh, axis, y, ways = [1, -1]) => ways.reduce((sum, w) => {
+      const from = axis.clone().multiplyScalar(5 * w).setY(axis.y ? 5 : y);
+      return sum + 5 - (new THREE.Raycaster(from, axis.clone().multiplyScalar(-w)).intersectObject(mesh)[0]?.distance ?? 5);
+    }, 0) / ways.length;
+    const x = new THREE.Vector3(1, 0, 0), up = new THREE.Vector3(0, 1, 0), z = new THREE.Vector3(0, 0, 1);
+    const sizes = (m) => ({ top: reach(m, up, 0, [1]), footX: reach(m, x, 0.1), footZ: reach(m, z, 0.1), middleX: reach(m, x, 0.4), middleZ: reach(m, z, 0.4) });
+    for (const { kind } of SOLIDS) {
+      const { name } = COVER_KINDS[kind], { near } = coverModel(name), data = new Float32Array(PROP_STRIDE);
+      data.set([8, 0, 8, 1]);
+      const solid = withSolids(null, { data, starts: COVER_KINDS.map((_, k) => +(k > kind)).concat(1) }, 0, 0);
+      const met = drawn(solid.positions, solid.indices), seen = sizes(drawn(near.position, near.index));
+      met.geometry.translate(-8, 0, -8);
+      for (const [where, m] of Object.entries(sizes(met))) expect(Math.abs(m - seen[where]), `${name}, ${where}: ${seen[where].toFixed(2)} m seen, ${m.toFixed(2)} m met`).toBeLessThan(0.1);
+    }
   });
 });

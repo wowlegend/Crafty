@@ -5,7 +5,7 @@ import {
   Fn, attribute, dot, instanceIndex, int, materialColor, materialEmissive, normalGeometry, normalLocal, positionGeometry, positionPrevious, storage, varying, vec3, vec4,
 } from 'three/tsl';
 import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
-import { MobRealNodeMaterial, type Edge } from './mobToonNodeMaterial.ts';
+import { MobRealNodeMaterial, type Edge } from './mobNodeMaterials.ts';
 
 /** Bodies in a crowd, and the bones they may have between them: more than either are drawn one by one. */
 export const BODIES = 192, BONES = 7168;

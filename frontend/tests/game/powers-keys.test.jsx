@@ -93,6 +93,15 @@ it.each([['F', () => key('keydown', 'KeyF'), () => key('keyup', 'KeyF')], ['the 
   expect(held.el).toBeNull();
 });
 
+it('before the powers have loaded a number takes an element in hand only if it is the player\'s', () => {
+  delete GameMethods.powers;
+  act(() => useGameStore.setState((s) => ({ runeBook: { ...s.runeBook, open: ['fire', 'storm'] } })));
+  key('keydown', 'Digit2');
+  expect(S().activeSpell).toBe('fireball');
+  key('keydown', 'Digit3');
+  expect(S().activeSpell).toBe('lightning');
+});
+
 it('at the ship\'s wheel no key casts, and what was held is called off', () => {
   key('keydown', 'Digit3');
   run(0.6);

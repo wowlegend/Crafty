@@ -35,13 +35,13 @@ const OUT_DIR = join(process.env.BUNDLE_BUDGET_DIR ? resolve(process.env.BUNDLE_
 const BUDGETS = [
   // Rapier's script alone; its WebAssembly is a file beside it (vite.config.js streamRapier), checked below.
   { name: 'rapier', max: 154_000, actualAtWrite: 142_451 },
-  // React Three Fiber, drei and @react-three/rapier. The WebGL post chain is not here (checked below).
+  // React Three Fiber, drei and @react-three/rapier.
   { name: 'r3f', max: 227_000, actualAtWrite: 210_390 },
-  // The app code a page loads unasked: every app chunk of the title set and the scene set (both below).
-  { name: 'index', max: 730_000, actualAtWrite: 681_840 },
-  // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
-  // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
-  { name: 'three', max: 805_000, actualAtWrite: 744_971 },
+  // The app code a page loads unasked: every app chunk of the title set and the scene set (both below). On 2026-12-24 the node materials and the post
+  // chain, chunks of their own until then, joined it: one way of drawing needs no choice at load, and all the game's scripts together are half a megabyte less.
+  { name: 'index', max: 1_160_000, actualAtWrite: 1_093_900 },
+  // three's core alone (vite.config.js threeCore), without its WebGLRenderer.
+  { name: 'three', max: 440_000, actualAtWrite: 406_939 },
 ];
 
 // These must never end up in the same chunk as each other, or every app edit busts the vendor cache.
@@ -78,7 +78,7 @@ const textOf = (c) => {
 // (src/ui/lazyScene.js), which index.html asks for beside it at low priority. Every "absent from the BOOT chunk" check
 // below reads both, since a player waits for both before playing. A dynamic `import(` is not followed (a paren comes
 // between the keyword and the path).
-const VENDOR_CHUNKS = ['three', 'rapier', 'r3f'];
+const VENDOR_CHUNKS = ['three', 'three.webgpu', 'rapier', 'r3f'];
 // terrain.worker.js and the AI worker, each bundled to `<name>.worker-<hash>.js`.
 const MIN_WORKER_CHUNKS = 2;
 const staticSet = (from) => {
@@ -95,27 +95,34 @@ const staticSet = (from) => {
   return seen;
 };
 const isVendor = (c) => VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`));
-const titleSet = staticSet(findChunk('index'));
+// The page says which chunk it starts: any module called index that is loaded on demand makes another index-*.
+const html = join(OUT_DIR, '..', 'index.html');
+const entry = /<script\b[^>]*\ssrc="[^"]*\/([\w.-]+\.js)"/.exec(existsSync(html) ? readFileSync(html, 'utf8') : '')?.[1];
+const titleSet = staticSet(chunks.find((c) => c.file === entry));
 const bootSet = new Set([...titleSet, ...staticSet(findChunk('GameScene'))]);
 const bootApp = [...bootSet].filter((c) => !isVendor(c) && !c.file.startsWith('react-'));
 const inBoot = (holders) => holders.filter((c) => bootSet.has(c));
+const inTitle = (holders) => holders.filter((c) => titleSet.has(c));
 
 let failed = false;
-let titleWaits = false; // the one finding that holds a landing
+let holds = false; // what a player would meet holds a landing: a title behind the 3D engine, a test's door, a copy that does not start offline
 // The scene imports the three vendor chunks statically, so a walk that did not reach all three has stopped matching the
 // import syntax the bundler writes, and every boot-set figure below would read too little.
 const unreached = VENDOR_CHUNKS.filter((v) => ![...bootSet].some((c) => c.file.startsWith(`${v}-`)));
 if (unreached.length) {
   console.error(`✘ boot set: the walk from the entry and the scene did not reach ${unreached.join(', ')}; its import matcher no longer fits the build's output`);
-  failed = true;
+  holds = true; // it cannot say that the title does not wait for them
 }
 // THE TITLE WAITS FOR ITS OWN CODE ALONE. One static import of three, Rapier or React Three Fiber from anything the entry
 // reaches puts their four megabytes back in front of the first word.
 const titleVendors = [...titleSet].filter(isVendor);
-if (titleVendors.length) {
+if (!titleSet.size) {
+  console.error('✘ title: build/index.html starts no chunk of build/assets, so nothing says what the title waits for');
+  holds = true;
+} else if (titleVendors.length) {
   console.error(`✘ title: it waits for ${titleVendors.map((c) => c.file).join(', ')}; a module the entry imports statically reaches the scene's libraries`);
   console.error('  Import it as a type and let the scene lend the thing itself when it is up (input/gamepad.ts padPlay), or fetch it late (src/utils/late.ts).');
-  titleWaits = true;
+  holds = true;
 } else {
   console.log(`✓ title: ${(([...titleSet].reduce((n, c) => n + c.bytes, 0)) / 1024).toFixed(1)}KB in ${titleSet.size} chunks, none of ${VENDOR_CHUNKS.join(', ')}`);
 }
@@ -198,16 +205,16 @@ if (panelChunks.size > 1) {
 }
 
 // THE LAZY DRAGON (DECISIONS 2026-10-30 item 121): the Shadow Dragon's code is its own chunk, downloaded when a fight
-// is due. Its outer group's name is an inline, unexported literal in render/BossEntity.jsx: ABSENT from the boot chunk
+// is due. Its outer group's name is an inline, unexported literal in dragon/Dragon.tsx: ABSENT from the boot chunk
 // proves no static import pulled the dragon back in; PRESENT in exactly one other chunk proves the split happened
-// rather than the dragon having been deleted. Unexported on purpose: render/dragonLoader.js hands the whole module
+// rather than the dragon having been deleted. Unexported on purpose: dragon/loader.ts hands the whole module
 // namespace on, so Rollup keeps every export of the lazy module, and an exported constant would keep the string in the
 // chunk after its one use was gone.
 const DRAGON_MARKERS = ['crafty:dragon-chunk'];
 for (const marker of DRAGON_MARKERS) {
   const holders = quotedHoldersOf(marker);
   if (inBoot(holders).length) {
-    console.error(`✘ dragon: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — render/BossEntity.jsx is statically imported again`);
+    console.error(`✘ dragon: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — dragon/Dragon.tsx is statically imported again`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ dragon: "${marker}" found in ${holders.length} chunk(s) — expected exactly one lazy dragon chunk`);
@@ -260,7 +267,7 @@ for (const marker of NIGHT_MARKERS) {
 // proves the table is built rather than deleted.
 const ZH_MARKERS = ['\u57fa\u4e8e React \u4e0e Three.js \u6784\u5efa\u3002'];
 for (const marker of ZH_MARKERS) {
-  const holders = quotedHoldersOf(marker);
+  const holders = quotedHoldersOf(marker).filter((c) => !/\.worker-/.test(c.file)); // the voices' worker reads the same line aloud
   if (inBoot(holders).length) {
     console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.ts is statically imported`);
     failed = true;
@@ -272,22 +279,20 @@ for (const marker of ZH_MARKERS) {
   }
 }
 
-// EACH RENDERER'S OWN CODE. three's WebGPU build (three.webgpu.js and the TSL module it imports) is a dynamic import only a
-// page that draws with WebGPU makes; pmndrs' post chain is one only a page that draws with WebGL makes. Each marker is a
+// THE RENDERER'S CODE (three.webgpu.js and the TSL module it imports) comes with the scene and not with the title. Each marker is a
 // string only that code carries, which survives minification. PRESENT in some chunk proves the import is built (the check
-// is not reading an app without it); ABSENT from the boot set proves no vendor group or static import pulled it into what
-// every player downloads (the `three` group once took three.tsl.js: +201 KB at boot); PRESENT in the built service
-// worker's precache proves the game starts offline on either.
+// is not reading an app without it); ABSENT from the title's set proves that the first word does not
+// wait for it; PRESENT in the built service
+// worker's precache proves the game starts offline.
 const RENDERER_MARKERS = [
   { renderer: 'webgpu', markers: ['WGSLNodeBuilder:', 'TSL: Invalid layout type.'] },
-  { renderer: 'webgl', markers: ['GodRaysMaterial', 'BrightnessContrastEffect'] },
 ];
 {
   const swFile = join(OUT_DIR, '..', 'sw.js');
   const precache = existsSync(swFile) ? JSON.parse(readFileSync(swFile, 'utf8').split('\n')[0].replace(/^self\.__CRAFTY_SW__ = /, '').replace(/;$/, '')).precache : null;
   if (!precache) {
     console.error('✘ renderers: build/sw.js is missing or has no precache line, so the offline copy cannot be checked');
-    failed = true;
+    holds = true;
   } else for (const { renderer, markers } of RENDERER_MARKERS) {
     let bad = 0;
     const seen = new Set();
@@ -297,16 +302,18 @@ const RENDERER_MARKERS = [
       if (holders.length === 0) {
         console.error(`✘ ${renderer}: "${marker}" is in no chunk; its code is not built, so nothing here reads it`);
         bad += 1;
-      } else if (inBoot(holders).length) {
-        console.error(`✘ ${renderer}: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); every player would download it`);
+        holds = true;
+      } else if (inTitle(holders).length) {
+        console.error(`✘ ${renderer}: "${marker}" is in the TITLE's set (${inTitle(holders).map((c) => c.file).join(', ')}); nothing would show before it is in`);
         bad += 1;
       } else if (holders.some((c) => !precache.includes(`/assets/${c.file}`))) {
         console.error(`✘ ${renderer}: the offline copy lacks "${marker}" (${holders.map((c) => c.file).join(', ')}), so the game would not start offline`);
         bad += 1;
+        holds = true;
       }
     }
     if (bad) failed = true;
-    else console.log(`✓ ${renderer}: its own code only in ${[...seen].join(', ')}, not at boot, and kept offline`);
+    else console.log(`✓ ${renderer}: its own code only in ${[...seen].join(', ')}, not in the title's set, and kept offline`);
   }
 
   // RAPIER'S WEBASSEMBLY streams from one file the page asks for beside the scene; no script carries it as base64.
@@ -318,6 +325,7 @@ const RENDERER_MARKERS = [
   if (wasm.length !== 1 || inlined.length || size > RAPIER_WASM_MAX || !page.includes(`/assets/${wasm[0]}`) || !precache?.includes(`/assets/${wasm[0]}`)) {
     console.error(`✘ rapier wasm: want one .wasm of at most ${kb(RAPIER_WASM_MAX)}, asked for by index.html, kept offline, and in no script; got ${wasm.map((f) => f).join(', ') || 'none'} (${kb(size)}), inlined in ${inlined.map((c) => c.file).join(', ') || 'none'}`);
     failed = true;
+    if (!wasm.length || !wasm.every((f) => precache?.includes(`/assets/${f}`))) holds = true;
   } else console.log(`✓ rapier wasm: ${wasm[0]} ${kb(size)}, asked for by the page and kept offline, in no script`);
 }
 
@@ -335,11 +343,10 @@ const ON_DEMAND_MARKERS = [
   { module: 'render/FrameStats.tsx', marker: 'frame-stats' },
   { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
   { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
-  // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.jsx); its marker is
-  // the mesh name only its module carries.
-  { module: 'world/FarFieldView.tsx', marker: 'far-field' },
+  // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.tsx); its marker is the material's name.
+  { module: 'world/farLandNodeMaterial.ts', marker: 'far land' },
 ];
-const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.tsx', marker: 'experimental-webgl' }];
+const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.tsx', marker: 'Ground level at (0,0):' }];
 let onDemandSeen = 0;
 for (const { module, marker } of ON_DEMAND_MARKERS) {
   const holders = quotedHoldersOf(marker);
@@ -361,20 +368,6 @@ for (const { module, marker } of DEV_ONLY_MARKERS) {
   } else if (onDemandSeen === ON_DEMAND_MARKERS.length) {
     console.log(`✓ room in index: ${ON_DEMAND_MARKERS.length} on-demand markers each in one lazy chunk, none at boot; ${DEV_ONLY_MARKERS.length} DEV-only marker in none of ${chunks.length} chunks`);
   }
-}
-
-// NO N8AO (DECISIONS 2026-10-28 item 29): the ambient-occlusion pass was deleted on its measured GPU cost. Two
-// strings only n8ao's own code carries, an internal transparency mode and a line of its shader, so any chunk that has
-// either ships the pass again, whoever imports it (our code, or a vendor's wrapper pulled into the r3f chunk). The
-// third is the architecture name inside the network weights n8ao 2.x parses at module scope (checked against 2.1.0):
-// they ship without the pass unless vite.config.js marks the package free of side effects.
-const N8AO_MARKERS = ['transparencyDWTrueDepth', 'uniform sampler2D bluenoise', 'attention-v3-pilot'];
-const n8aoHolders = chunks.filter((c) => N8AO_MARKERS.some((m) => textOf(c).includes(m)));
-if (n8aoHolders.length) {
-  console.error(`✘ n8ao: its code is in ${n8aoHolders.map((c) => c.file).join(', ')}; the deleted ambient-occlusion pass ships again`);
-  failed = true;
-} else {
-  console.log(`✓ n8ao: ${N8AO_MARKERS.length} markers absent from all ${chunks.length} chunks`);
 }
 
 // NO FULL MOTION (DECISIONS 2026-10-30 items 140 and 144). Every animated element renders `m` under one LazyMotion
@@ -442,17 +435,17 @@ const shippedHooks = chunks.flatMap((c) => [...hookNames].filter((n) => quotedFi
 const bridgeHolders = chunks.filter((c) => textOf(c).includes('__craftyTest'));
 if (computedHooks.length) {
   console.error(`✘ test hooks: ${computedHooks.length} registered under a computed name the census cannot read: ${computedHooks.join('; ')}`);
-  failed = true;
+  holds = true;
 } else if (hookNames.size < MIN_HOOK_NAMES) {
   console.error(`✘ test hooks: the census found ${hookNames.size} hook names in src (expected at least ${MIN_HOOK_NAMES})`);
-  failed = true;
+  holds = true;
 } else if (!hookControl) {
   console.error(`✘ test hooks: the control \`addEventListener("keydown",\` is not in the boot chunk, so the matcher cannot see a registration`);
-  failed = true;
+  holds = true;
 } else if (shippedHooks.length || bridgeHolders.length) {
   console.error(`✘ test hooks: the production build registers ${shippedHooks.join(', ') || 'no hook name'}` +
     `${bridgeHolders.length ? ` and sets window.__craftyTest in ${bridgeHolders.map((c) => c.file).join(', ')}` : ''}`);
-  failed = true;
+  holds = true;
 } else {
   console.log(`✓ test hooks: none of ${hookNames.size} registered names, nor window.__craftyTest, in ${chunks.length} chunks (control matched)`);
 }
@@ -486,8 +479,10 @@ if (!consoleControl) {
   console.log(`✓ console drop: no console call in the ${appChunks.length} app chunks, ${workerChunks.length} of them workers (control matched)`);
 }
 
-// A landing is held by what a player would notice at once: a title behind the 3D engine is that, a few kilobytes are not.
-if (titleWaits) process.exit(1);
+if (holds) {
+  console.error('\n✘ bundle-budget: the ✘ about the title, the offline copy or the test hooks holds this landing');
+  process.exit(1);
+}
 if (failed) {
   console.log('::warning title=bundle size::over its budget (this holds no landing). Find what grew; if it is meant, raise the budget in its own commit and say what grew.');
   process.exit(0);

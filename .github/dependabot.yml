@@ -1,7 +1,6 @@
-# Dependency updates. There was no scanning of any kind before 2026-08-12: `npm install --no-audit`, no
-# audit step, no Dependabot — so a CVE in a transitive dep shipped to the live demo on the next push and
-# nothing was looking. The CI job now FAILS on a high/critical advisory; this is the other half, the part
-# that opens the fix.
+# Dependency updates: the part that opens the fix. The other half says that one is needed (frontend/scripts/ci/known-faults.mjs):
+# `npm run orient` names every library with a serious known fault at the start of a session, and ci.yml stops a change to the
+# lockfile that brings one in. A fault made public later stops no landing.
 #
 # TWO-LEVEL REPO: the app manifest is in `frontend/`, not at the root. A `directory: "/"` entry here would
 # find no package.json and silently do nothing — a config that looks like coverage and provides none.
@@ -45,7 +44,7 @@ updates:
     # changelog to read and a peer graph to check, and this repo's owner reviews asynchronously — so an
     # unrequested major PR costs attention at a moment nobody chose. The old list named three packages;
     # the reasoning applied to all of them. Majors stay discoverable via `npm outdated`, and SECURITY
-    # updates bypass this block entirely, which is the whole point of the audit gate in ci.yml.
+    # updates bypass this block entirely: known-faults.mjs says when one is needed.
     #
     # To re-enable majors for a package, delete its wildcard from this list. It is one line, on purpose.
     ignore:
@@ -84,26 +83,6 @@ updates:
       # @react-three/rapier moves, together, or not at all. `supply-chain.test.js` fails if they diverge.
       - dependency-name: '@dimforge/rapier3d-compat'
         update-types: [version-update:semver-minor, version-update:semver-patch]
-      # postprocessing is held at PATCH as well, and the reason is three lines below in this same file,
-      # written for its NEIGHBOUR and never applied here. The minor-only rule let PR #18 through on
-      # 2026-09-01: `6.39.1 -> 6.39.4`, a PATCH, of the exact version measured 2026-08-13 as removing the
-      # sun from the sky. It sat OPEN and 8/8 GREEN for three weeks, one click from the live demo,
-      # because nothing in the pre-push hook or CI compares pixels — so every check in the pipeline is
-      # structurally incapable of seeing a missing sun. Closed 2026-09-22.
-      #
-      # Crafty's sun is not ordinary scene geometry: it is a camera-locked billboard that GodRaysEffect
-      # reparents into its own `lightScene` each frame, the effect owning a `renderTargetLight` with its
-      # own DepthTexture. That is why upstream's god-rays demo renders fine on a version that breaks ours
-      # (pmndrs/postprocessing#750). A patch of this package is a render change, not a dependency change.
-      - dependency-name: postprocessing
-        update-types: [version-update:semver-minor, version-update:semver-patch]
-      # @react-three/postprocessing is held at PATCH too, which the minor rule alone did not cover.
-      # Measured 2026-08-13: 3.0.5 declares peer `three >= 0.182.0`, and three is pinned at 0.172.0 by
-      # the rule above — so `npm install` refuses with ERESOLVE and the PR fails every check. A patch of
-      # this package silently demands a thirteen-minor jump of the renderer. Without this line Dependabot
-      # regenerates that unmergeable PR every month, each one a failed build and an email.
-      - dependency-name: '@react-three/postprocessing'
-        update-types: [version-update:semver-patch]
       - dependency-name: lucide-react
         update-types: [version-update:semver-minor]
       # react / react-dom are held at MINOR because the RENDERER's peer range, not ours, is the binding
@@ -111,8 +90,7 @@ updates:
       # upgrade out of this — still declares `react >=19 <19.3`, and react 19.3.0 published 2026-09-09.
       # react sits in the production-minor-patch group and was NOT ignored, so the next monthly run
       # generates a grouped PR that ERESOLVEs on install and fails every check, then regenerates forever.
-      # This is the same shape as the @react-three/postprocessing rule above: a dependency whose bump is
-      # gated by somebody else's peer range. Revisit when fiber widens the range, not on a schedule.
+      # Revisit when fiber widens the range, not on a schedule.
       - dependency-name: react
         update-types: [version-update:semver-minor]
       - dependency-name: react-dom

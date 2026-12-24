@@ -6,7 +6,7 @@
 // already in their bag: each wave pays as it falls.
 import type { Camera, Vector3 } from 'three';
 import { EVENTS, on } from '../../game/eventBus.ts';
-import { CRATE, GUARANTEE } from '../../game/crates.ts';
+import { CRATE, owePrize, type Prize } from '../../game/crates.ts';
 import { ELITE_RANKS } from '../../game/eliteRank.js';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { placeBody } from '../../game/kinematicMove.js';
@@ -18,11 +18,13 @@ import { show } from '../../arms/armsWorld.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.js';
+import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { dismount, riding } from '../../pets/ride.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
+import { leaveTravel } from '../../travel/travel.ts';
 import { missionKit } from '../kit.ts';
+import { mended } from '../../game/story.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { BEAM, overRock, type RiftSite } from './site.ts';
 import { nextPrize, PRIZES, FRESH, crowdOf, payOf, sanitize, step, strengthOf, waveOf, type Foe, type RiftStory } from './rules.ts';
@@ -93,8 +95,17 @@ export function makeRift(deps: MissionDeps<GameState>) {
   function changedTo(before: RiftStory, after: RiftStory) {
     const a = after.run, b = before.run;
     if (after.heard && !before.heard && !after.seen) getState().addNotification?.('mission.rift.heard', 'quest');
-    if (a && (!b || b.id !== a.id || b.wave !== a.wave)) { wavedAt = now(); offers = []; vents = []; ventAt = now() + 6000; if (upThere(me())) sound('riftOpens', { x: 0, h: 3, z: 0 }, waveOf(a.wave).boss ? 0.7 : 1); }
-    if (a && b && a.id === b.id && a.phase === 'rest' && b.phase === 'fight' && fighting() && upThere(me())) cleared(a.wave, after.best > before.best);
+    if (a && (!b || b.id !== a.id || b.wave !== a.wave)) { if (leadsWorld()) muster(a.wave); wavedAt = now(); offers = []; vents = []; ventAt = now() + 6000; if (upThere(me())) sound('riftOpens', { x: 0, h: 3, z: 0 }, waveOf(a.wave).boss ? 0.7 : 1); }
+    if (a && b && a.id === b.id && a.phase === 'rest' && b.phase === 'fight') {
+      const first = after.best > before.best, prize = first ? PRIZES.find(([w]) => w === a.wave)?.[1] ?? null : null;
+      if (fighting() && upThere(me())) cleared(a.wave, first, prize);
+      // The world has it once, so it is the leader's own player's too when a friend wins it without them.
+      else if (prize && leadsWorld()) {
+        getState().addToInventory?.(CRATE, 1);
+        if (inSession()) getState().addNotification?.('mission.byFriend', 'quest');
+        win(prize);
+      }
+    }
     if (b && !a) { if (part && !part.over) finish('left'); part = null; setState({ riftPowers: null }); offers = []; vents = []; }
   }
 
@@ -108,17 +119,15 @@ export function makeRift(deps: MissionDeps<GameState>) {
   }
 
   /** The wave fell: pay this player, heal them a little, and set three powers before them. */
-  function cleared(wave: number, first: boolean) {
+  function cleared(wave: number, first: boolean, prize: Prize | null) {
     const p = part!, pay = payOf(wave, first), s = getState();
     p.cleared = wave;
     p.coins += pay.coins;
     kit.pay({ xp: pay.xp, coins: pay.coins });
     if (pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); s.addNotification?.('mission.rift.said.crate', 'reward'); }
-    const prize = first ? PRIZES.find(([w]) => w === wave)?.[1] : null;
     if (prize) {
       if (!pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); }
-      setState({ crates: { ...s.crates, [prize]: Math.max(s.crates[prize], GUARANTEE[prize] - 1) } });
-      s.addNotification?.(`mission.rift.said.${prize}`, 'reward');
+      win(prize);
     }
     if (pay.relic) { p.relics += 1; GameMethods.takeRelic?.(pickRelic(s, Math.random())); }
     s.healPlayer?.(Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
@@ -128,6 +137,10 @@ export function makeRift(deps: MissionDeps<GameState>) {
     for (const e of [...lootDropsQuery.entities, ...xpOrbsQuery.entities]) if (kit.near(e.position, 40)) e.called = true;
     tellAt = now() + 2200;
     offer();
+  }
+  function win(prize: Prize) {
+    setState({ crates: owePrize(getState().crates, prize) });
+    getState().addNotification?.(`mission.rift.said.${prize}`, 'reward');
   }
   /** Everything the wave left, on one line. */
   function tellLoot() {
@@ -165,9 +178,10 @@ export function makeRift(deps: MissionDeps<GameState>) {
     powers.took(o.id);
     show('nova', 700, { x: o.x, y: o.y + 0.2, z: o.z, r: 5 });
     getState().playSpatialSound?.('powerTaken', [o.x, o.y + 1, o.z], 1, 40);
-    request('missions.rift.ready');
+    // A power taken in the middle of a fight is a latecomer's, and says nothing of the rest after it.
+    if (record().run?.phase === 'rest') request('missions.rift.ready');
   }
-  onAct('missions.rift.ready', (_args, by) => { ready.add(by.id); });
+  onAct('missions.rift.ready', (_args, by) => { if (record().run?.phase === 'rest') ready.add(by.id); });
   onAct('missions.rift.wake', (_args, by) => { if (!record().run && upThere(by)) { clearAway(); ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
 
   /** The run is over for this player, whichever way: what they carry off, said once. */
@@ -178,12 +192,17 @@ export function makeRift(deps: MissionDeps<GameState>) {
     tellLoot();
     offers = []; vents = [];
     setState({ riftPowers: null });
-    const best = record().best, next = nextPrize(best);
-    setState({ missionCard: { id: `mission.rift.card.${p.cleared > p.before ? 'best' : way}`, at: now(), vars: { wave: p.cleared, coins: p.coins, crates: p.crates, kills: p.kills, best, next: next?.[0] ?? 0 }, ...(next ? { over: `mission.rift.next.${next[1]}` } : {}) } });
+    const best = record().best, next = nextPrize(best), first = p.cleared > p.before;
+    // The record is of waves beaten; a fall is told by the wave the screen said they were in.
+    setState({ missionCard: { id: `mission.rift.card.${first ? 'best' : way}`, at: now(), vars: { wave: first ? p.cleared : p.wave, coins: p.coins, crates: p.crates, kills: p.kills, best, next: next?.[0] ?? 0 }, ...(next ? { over: `mission.rift.next.${next[1]}` } : {}) } });
   }
 
+  /** Those still to come, and how many as every friend's screen counts them. */
+  const setQueue = (foes: Foe[]) => { queue = foes; if (getState().riftToCome !== foes.length) setState({ riftToCome: foes.length }); };
+  /** The wave that has just been called, before any of it stands. */
+  const muster = (wave: number) => { setQueue([...waveOf(wave, Math.max(1, inside().length)).foes]); sentAt = now() + BREATH_MS; ready.clear(); restAt = 0; readyAt = 0; };
   /** Nothing of the last run is left for the next. */
-  const clearAway = () => { queue = []; sentAt = 0; restAt = 0; readyAt = 0; emptyAt = 0; ready.clear(); };
+  const clearAway = () => { setQueue([]); sentAt = 0; restAt = 0; readyAt = 0; emptyAt = 0; ready.clear(); };
   /** The leader's part in the waves. */
   function lead() {
     const r = record(), run = r.run, t = now();
@@ -193,10 +212,11 @@ export function makeRift(deps: MissionDeps<GameState>) {
     else if (!emptyAt) emptyAt = t;
     else if (t - emptyAt > EMPTY_MS) { clearAway(); kit.sweep(() => true); ask('end'); return; }
     if (run.phase === 'fight') {
-      if (!sentAt) { queue = [...waveOf(run.wave, Math.max(1, here.length)).foes]; sentAt = t + BREATH_MS; ready.clear(); restAt = 0; readyAt = 0; }
+      if (!sentAt) muster(run.wave);
       const up = mine().length;
       if (queue.length && t > sentAt && up < crowdOf(run.wave, here.length)) {
-        for (let i = 0; i < 3 && queue.length; i++) send(queue.shift()!, run.wave, here);
+        for (const foe of queue.slice(0, 3)) send(foe, run.wave, here);
+        setQueue(queue.slice(3));
         sentAt = t + 400;
       }
       if (!queue.length && !up && t > sentAt) { sentAt = 0; restAt = t; ask('clear', run.wave); }
@@ -268,7 +288,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   function stepRide({ world, body }: Stage) {
     if (!body) return;
     const t = now(), p = kit.me(), ground = footY();
-    const place = (l: Local) => placeBody(world as never, body as never, kit.world(l));
+    const place = (l: Local) => { placeBody(world as never, body as never, kit.world(l)); leaveTravel(); };
     if (thrown) {
       // Fallen up there: set down by the beam's foot, on their feet; at the land's own height where that ground is not loaded.
       const w = kit.world({ x: BEAM.x, h: 0, z: DOWN_Z });
@@ -309,6 +329,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     wake: WAKE_M,
     /** On the island nothing else has the player, however near another mission's ground comes under it. */
     claims: () => upThere(me()),
+    inside: upThere,
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     near: (m: number) => !!site() && kit.near(me(), m),
     upHere: () => upThere(me()),
@@ -323,14 +344,14 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const run = record().run;
       if (!run || !part || part.over || !upThere(me())) return null;
       const all = mine(), boss = all.find((e) => e.missionBoss);
-      return { wave: run.wave, phase: run.phase, left: all.length + queue.length, boons: part.boons, offers: offers.map((o) => o.id), seen: seenStone(), prize: nextPrize(record().best), boss: boss ? { type: boss.type, health: boss.health / boss.maxHealth } : null };
+      return { wave: run.wave, phase: run.phase, left: all.length + getState().riftToCome, boons: part.boons, offers: offers.map((o) => o.id), seen: seenStone(), prize: nextPrize(record().best), boss: boss ? { type: boss.type, health: boss.health / boss.maxHealth } : null };
     },
     goal() {
       if (!site()) return null;
       const p = me();
       if (upThere(p)) return record().run ? null : 'mission.rift.go.heart';
       const l = kit.me();
-      return Math.hypot(l.x - BEAM.x, l.z - BEAM.z) < 34 ? 'mission.rift.go.beam' : null;
+      return Math.hypot(l.x - BEAM.x, l.z - BEAM.z) < 10 ? 'mission.rift.go.beam' : null;
     },
     sheds: (x: number, y: number, z: number) => { if (!site() || y < site()!.floor || y > site()!.floor + 24) return false; const l = kit.local(x + 0.5, y, z + 0.5); return overRock(l.x, l.z, -2) && 'rift-sheds'; },
     /** A swing at the heart begins a run; at a power's stone, takes it. */
@@ -378,7 +399,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     tick() {
       if (!site()) return;
       const s = getState(), r = record(), run = r.run;
-      if (!r.heard && leadsWorld() && s.hearthLit && (s.level ?? 1) >= 2 && s.isDay !== false && !s.siege) ask('heard');
+      if (!r.heard && leadsWorld() && mended(s.missions) > 0 && s.isDay !== false && !s.siege) ask('heard');
       const up = s.isAlive !== false && upThere(me());
       if (run) {
         if (up && !ride && !thrown && (!part || part.id !== run.id || part.over)) join(run);
@@ -395,7 +416,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       }
       if (tellAt && now() > tellAt) tellLoot();
       if (leadsWorld()) lead();
-      if (met.size > 200) met.clear();
+      if (met.size > 200) { const up = new Set<number | string>(mine().map((e) => e.id)); for (const e of met) if (!up.has(e)) met.delete(e); }
     },
 
     /** Every drawn frame, before anything else in it has looked at where the player is. */

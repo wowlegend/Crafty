@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, cleanup, act } from '@testing-library/react';
-import { useBossSystem, bossCall } from '../../src/world/bossSystem';
+import { useBossSystem, bossCall } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { blightHeartSite } from '../../src/world/blightHeart';
-import { ENTRANCE } from '../../src/game/bossEntrance';
+import { ENTRANCE } from '../../src/dragon/entrance.ts';
 import { tIn } from '../../src/i18n/i18n.js';
 import { notificationText, toNotification } from '../../src/ui/notifications.js';
 import { STRINGS } from '../../src/i18n/strings.js';
@@ -62,6 +62,17 @@ describe('E4 — arriving at the lair lands a beat, not just a toast', () => {
     const n = toNotification(k, ty, o);
     expect([n.key, n.type, !!n.boss]).toEqual(['notice.bossPhase2', 'danger', true]);
     expect(STRINGS.en[k], `${k} is not in the dictionary, so its toast would show the key`).toEqual(expect.any(String));
+  });
+
+  it('ROARS from over its lair, deeper than in any of its moves', () => {
+    const played = vi.fn();
+    useGameStore.setState({ playSpatialSound: played });
+    spawn();
+    useGameStore.setState({ playSpatialSound: null });
+    const [name, from, rate] = played.mock.calls[0];
+    expect(name).toBe('roar');
+    expect(from[0]).toBe(lair.x);
+    expect(rate).toBeLessThan(0.8);
   });
 
   it('FREEZES on arrival — the entrance had no hitstop at all', () => {

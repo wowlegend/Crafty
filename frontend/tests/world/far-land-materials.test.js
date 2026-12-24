@@ -28,7 +28,7 @@ async function build(geometry, names, material) {
   for (const name of names) geometry.setAttribute(name, new W.InstancedBufferAttribute(new Float32Array(PATCH_STRIDE * 2), PATCH_STRIDE));
   const mesh = new W.Mesh(geometry, material);
   mesh.receiveShadow = true;
-  return buildNodeMesh(W.WGSLNodeBuilder, mesh, scene(), undefined, { fogNode: createHeightFogNode() });
+  return buildNodeMesh(mesh, scene(), undefined, { fogNode: createHeightFogNode() });
 }
 const textures = (wgsl) => (wgsl.match(/var\s+\w+\s*:\s*texture_/g) ?? []).length;
 
@@ -45,7 +45,7 @@ describe('the far land\'s shaders', () => {
   });
 
   const trees = () => createFarTreeNodeMaterial({
-    atlas: { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
+    atlas: { colour: { picture: W.TSL.texture(new W.Texture()) }, shape: { picture: W.TSL.texture(new W.Texture()) }, bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
     reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(),
   });
   it('trees', async () => {

@@ -4,7 +4,8 @@ name: robot player
 #   on a pull request that touches the game: the first minutes, title to watchtower, about two minutes
 #   on main, and on a pull request with the label `robot`: the whole journey, by keys, on a tablet, on a phone, and on from
 #   an old save, about ten; a long and busy run that weighs what the page holds; and the first minutes over a line that
-#   cuts every file off halfway once (`line`), and with a storage that is full (`full`)
+#   cuts every file off halfway once (`line`), and with a storage that is full (`full`); and two who press anything (`wild`, `mash`).
+#   Most of them in a new world each time
 # It is information and not a landing check. A part that stops it is played once more from the save before it, so red is a stop
 # that came twice; one that came once is a warning in the log. When it stops, its log names the leg, what the player could not get past and
 # where they stood; the picture shows it. On a pull request that is for whoever wrote it. On main it is for the landings
@@ -22,9 +23,9 @@ on:
 permissions:
   contents: read
 
-# On main the newest landing waits for the run under way; on a branch it takes its place. Another label stops nothing.
+# On main the newest landing waits for the run under way, whoever started it; on a branch it takes its place. Another label stops nothing.
 concurrency:
-  group: robot-${{ github.event_name }}-${{ github.head_ref || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'robot' && github.run_id || '' }}
+  group: robot-${{ github.head_ref || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'robot' && github.run_id || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
@@ -42,7 +43,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys", "touch", "phone", "save", "long", "line", "full"]' || '["keys", "touch"]') }}
+        # Who shares a machine (scripts/ci/robot-players.mjs), a whole journey with short ones: two whole ones side by side took each other twice the
+        # time. The landings need the other machines.
+        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys save", "touch line", "phone long full", "wild mash"]' || '["keys touch"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -53,28 +56,10 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run --silent build
       - run: npx playwright install chromium
-      # A cloud session cannot download artifacts but can fetch refs:
-      #   git fetch origin refs/robot/<sha>-<hands> && git show FETCH_HEAD:log.txt    (also while it plays)
-      - name: Play, and publish the log and the pictures
+      # git fetch origin refs/robot/<sha>-<player> && git show FETCH_HEAD:log.txt    (also while it plays)
+      - name: Play, and publish the logs and the pictures
         env:
-          REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.who }}
-          HANDS: ${{ matrix.who == 'save' && 'touch' || contains(fromJSON('["long", "line", "full"]'), matrix.who) && 'phone' || matrix.who }}
-          LEGS: ${{ matrix.who == 'long' && 'title,first fight,long haul' || matrix.who == 'line' && 'title,first fight,first errand,mine and forge,powers' || matrix.who == 'full' && 'title,first fight,death' || matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,works,watchtower,powers' || '' }}
-          MORE: ${{ matrix.who == 'line' && '--line drops' || matrix.who == 'full' && '--storage full' || '' }}
-          SAVE: ${{ matrix.who == 'save' && 'tests/saves/2026-12-20-before-missions.json' || '' }}
-        run: |
-          mkdir -p robot-out
-          publish() (
-            export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/robot-index"
-            git read-tree --empty
-            cp "$RUNNER_TEMP/log.txt" robot-out/ # a file still being written cannot be added
-            cd robot-out && git --work-tree=. add -A -f .
-            commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "robot player, $REF")
-            git push --quiet --force origin "$commit:$REF"
-          )
-          node tests/robot/run.mjs --hands "$HANDS" --keep-going ${LEGS:+--legs "$LEGS"} ${SAVE:+--save "$SAVE"} $MORE > "$RUNNER_TEMP/log.txt" 2>&1 & robot=$!
-          tail -n +1 -F --pid=$robot "$RUNNER_TEMP/log.txt" &
-          while kill -0 $robot 2>/dev/null; do sleep 25; publish || true; done
-          ok=0; wait $robot || ok=$?
-          publish
-          exit $ok
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SEED: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && github.run_number || '' }}
+          LEGS: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,works,watchtower,powers' || '' }}
+        run: node scripts/ci/robot-players.mjs ${{ matrix.who }} ${LEGS:+--legs "$LEGS"}

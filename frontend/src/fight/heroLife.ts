@@ -1,12 +1,15 @@
 // heroLife.ts: the hero's own body. It lives by motion/life.ts, as a friend's does: it stands, runs, leaps, swims, hangs, rides, casts and digs. A
 // fight's move has it whole for as long as it lasts, on the fighter's own clock, which a blow stops.
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { LivingBody, type Told } from '../motion/life.ts';
 import type { Motion } from '../motion/pack.ts';
 import { bonesOf, type Bend, type Bones } from './bend.ts';
 import type { Fighter } from './fighter.ts';
-import type { Deed } from './playerFight.ts';
+import { filled } from './charge.ts';
+import type { Deed } from './hero.ts';
 import type { Move } from './types.ts';
+
+const _q = new THREE.Quaternion(), _e = new THREE.Euler();
 
 export class HeroLife {
   readonly body: LivingBody;
@@ -22,6 +25,20 @@ export class HeroLife {
     this.body = new LivingBody(root, motion, root.scale.x);
     this.bend = bend;
     this.bones = bonesOf(root);
+  }
+
+  private wound = 0;
+  private quivers = 0;
+  /** A great blow that is held for draws the body further round and down the more there is in it, and it shakes with it; let go, all of that is in the swing. */
+  private windsUp(full: number, real: number) {
+    this.wound += (full - this.wound) * (1 - Math.exp(-real * (full ? 12 : 24)));
+    const w = this.wound, { bones } = this;
+    if (w < 0.01) { this.wound = 0; return; }
+    this.quivers += real;
+    const t = this.quivers, shake = Math.max(0, w - 0.3) * 0.014, turn = (b: THREE.Object3D | undefined, x: number, y: number, z: number) => b?.quaternion.premultiply(_q.setFromEuler(_e.set(x, y, z, 'YXZ')));
+    turn(bones.spine, 0.07 * w, -0.13 * w + Math.sin(t * 61) * shake * 0.5, 0);
+    turn(bones.chest, 0.05 * w + Math.sin(t * 73 + 1) * shake, -0.16 * w + Math.sin(t * 67) * shake, 0);
+    turn(bones.neck, -0.04 * w, 0.11 * w, 0); turn(bones.head, -0.06 * w, 0.14 * w, 0); // the eyes stay on whom it is for
   }
 
   /** One frame. `dt`: seconds of the fighter's own clock, `real` of the world's; `now` the world's, ms. */
@@ -51,5 +68,6 @@ export class HeroLife {
     body.go(dt, told);
     this.bend.step(dt, real);
     this.bend.lay(this.bones, 1);
+    this.windsUp(m?.clip === 'charge' ? filled(me.ms) : 0, real);
   }
 }

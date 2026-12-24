@@ -21,6 +21,7 @@ import { whenLoaded } from '../_support/whenLoaded.js';
 // tests/e2e/gameplay-flow.spec.js, Respawn) do that in Chromium. The control case is a touch on the world, which the
 // router must still own and cancel.
 
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 const reload = vi.hoisted(() => vi.fn());
 vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: reload }));
@@ -84,11 +85,11 @@ describe('touch on the controls over the live game, through the real App', () =>
 
     // The lost-context panel is a covering surface (ui/panelState.js coveringSurfaceUp), so the router stands down for it
     // before it asks touchOwnership's selector, and the selector's `[aria-modal]` is its second guard.
-    await act(async () => { useGameStore.setState({ isWebGLContextLost: true }); });
+    await act(async () => { useGameStore.setState({ graphicsLost: true }); });
     const lostPanel = await whenLoaded(() => screen.queryByTestId('context-loss-panel'));
     act(() => { tap(lostPanel.querySelector('p'), 0, 0); });
     cancelled.contextLossPanel = !reload.mock.calls.length;
-    await act(async () => { useGameStore.setState({ isWebGLContextLost: false }); });
+    await act(async () => { useGameStore.setState({ graphicsLost: false }); });
 
     await act(async () => { useGameStore.setState({ _spawnTime: 0 }); useGameStore.getState().damagePlayer(100000, 'gate-mob'); });
     expect(useGameStore.getState().isAlive, 'SETUP: the lethal hit did not kill').toBe(false);

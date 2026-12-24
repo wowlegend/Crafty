@@ -1,8 +1,8 @@
 name: full suite
 
 # THE WHOLE BROWSER SUITE, AFTER A CHANGE IS LIVE. ci.yml holds a landing for about two minutes, on whether
-# the game boots, plays and saves; this runs everything on main, on the macOS runners' real GPU (Apple M1, ANGLE Metal),
-# where a test takes a third of its time on a software renderer. One run at a time with one waiting, so landings that
+# the game boots, plays and saves; this runs everything on main: what draws on the macOS runners' real GPU (Apple M1, ANGLE
+# Metal), what draws nothing on Linux machines, of which there are plenty (scripts/ci/full-suite.mjs). One run at a time with one waiting, so landings that
 # arrive together share a run. A failure goes to the guard (scripts/ci/guard.mjs): it compares with the last good
 # commit, finds the landing that did it, reverts it when the game cannot be played, and otherwise names it.
 on:
@@ -22,20 +22,16 @@ defaults:
   run:
     working-directory: frontend
 
-env:
-  E2E_GPU: '1'
-  E2E_WORKERS: '2'
-
 jobs:
   play:
-    name: full ${{ matrix.machine }}/3
-    runs-on: macos-26
+    name: full · ${{ matrix.machine }}
+    runs-on: ${{ startsWith(matrix.machine, 'mac') && 'macos-26' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     permissions: { contents: write, actions: read } # a piece is taken by creating a ref; the last run's times
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3] # of the account's five Macs; look.yml has the other two
+        machine: [mac 1, mac 2, linux 1, linux 2, linux 3, linux 4] # two of the account's five Macs
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,10 +40,12 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install chromium webkit
+      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
       - run: node scripts/ci/full-suite.mjs
         env:
           GH_TOKEN: ${{ github.token }}
+          E2E_GPU: ${{ runner.os == 'macOS' && '1' || '' }}
+          E2E_WORKERS: ${{ runner.os == 'macOS' && '2' || '1' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

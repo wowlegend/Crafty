@@ -2,8 +2,8 @@
 // twenty-three reads a point, the finest of them for a blur that a quarter of the canvas holds as well: 57 MB of targets on a big laptop and 12 on a phone.
 // This is the same glow, five rings of the same widths and weights each half as wide as the next, every one kept only as finely as its
 // blur can show: a quarter of the memory and of the reads.
-import { RenderTarget, Vector2, Node, QuadMesh, NodeMaterial, NodeUpdateType, RendererUtils, HalfFloatType, type NodeBuilder, type NodeFrame, type Texture } from 'three/webgpu';
-import { uniform, vec2, vec3, vec4, uv, texture, passTexture, context, luminance, smoothstep } from 'three/tsl';
+import { RenderTarget, Vector2, Vector3, Node, QuadMesh, NodeMaterial, NodeUpdateType, RendererUtils, HalfFloatType, type NodeBuilder, type NodeFrame, type Texture } from 'three/webgpu';
+import { uniform, vec2, vec4, uv, texture, passTexture, context, luminance, smoothstep } from 'three/tsl';
 
 // three's TSL types do not follow a chain of swizzles.
 type N = any;
@@ -22,7 +22,12 @@ export function readsOf(wide: number, singly = false): [at: number, weight: numb
   return reads.map(([at, w]) => [at, w / all]);
 }
 
-interface Ring { across: RenderTarget; down: RenderTarget; texel: N; draws: [NodeMaterial, RenderTarget][] }
+/** One way of a ring's blur: where its reads lie in texels, and the same as the shader takes them, (x, y, weight) in shares of the picture. */
+interface Blur { material: NodeMaterial; to: RenderTarget; reads: [number, number][]; slots: { value: Vector3 }[] }
+interface Ring { across: Blur; down: Blur }
+/** The widest reads of the rings past the first: they are given as many, the spare ones weightless, so that all of them are one program and the card
+ *  builds four in place of ten before the first picture. At an eighth of the canvas and less nobody can time a read. */
+const MOST = [true, false].map((singly) => readsOf(RINGS.at(-1)![1], singly).length);
 
 export class GlowNode extends Node {
   strength;
@@ -37,7 +42,11 @@ export class GlowNode extends Node {
   private _pick = named('pick');
   private _join = named('join');
   /** Every pass's, for whoever builds them ahead. */
-  private _materials: NodeMaterial[];
+  materials: NodeMaterial[];
+  /** How much of it shows: none until all its passes are built, for the frame to take. */
+  shown = uniform(0);
+  /** Not drawn, nor its passes asked for. */
+  held = false;
   private _out: N;
   private _state: unknown;
 
@@ -48,14 +57,19 @@ export class GlowNode extends Node {
     this.threshold = uniform(threshold);
     this.updateBeforeType = NodeUpdateType.FRAME;
     this._rings = RINGS.map((_, i) => {
-      const across = target(`across ${i}`), down = target(`down ${i}`);
-      return { across, down, texel: uniform(new Vector2()), draws: [[named(`across ${i}`), across], [named(`down ${i}`), down]] };
+      const way = (name: string, singly: boolean): Blur => {
+        const reads = readsOf(RINGS[i]![1], singly);
+        while (i > 0 && reads.length < MOST[singly ? 0 : 1]!) reads.push([1, 0]);
+        return { material: named(`${name} ${i}`), to: target(`${name} ${i}`), reads, slots: reads.map(() => uniform(new Vector3()) as unknown as { value: Vector3 }) };
+      };
+      return { across: way('across', i > 0), down: way('down', false) };
     });
-    this._materials = [this._pick, ...this._rings.flatMap((r) => r.draws.map(([m]) => m)), this._join];
-    this._out = passTexture(this as N, this._rings[0].across.texture);
+    this.materials = [this._pick, ...this._rings.flatMap(({ across, down }) => [across.material, down.material]), this._join];
+    this._out = passTexture(this as N, this._rings[0].across.to.texture);
   }
 
   override updateBefore(frame: NodeFrame): undefined {
+    if (this.held) return;
     const renderer = frame.renderer!;
     this._state = RendererUtils.resetRendererState(renderer, this._state as never);
     renderer.getDrawingBufferSize(canvas);
@@ -63,14 +77,15 @@ export class GlowNode extends Node {
     const sized = (t: RenderTarget, share: number) => t.setSize(Math.max(1, Math.round(canvas.width * share)), Math.max(1, Math.round(canvas.height * share)));
     sized(this._bright, RINGS[0][0]);
     RINGS.forEach(([share], i) => {
-      const { across, down, texel } = this._rings[i]!;
-      sized(across, share); sized(down, share);
-      texel.value.set(1 / across.width, 1 / across.height);
+      const { across, down } = this._rings[i]!;
+      sized(across.to, share); sized(down.to, share);
+      across.reads.forEach(([at, w], k) => across.slots[k]!.value.set(at / across.to.width, 0, w));
+      down.reads.forEach(([at, w], k) => down.slots[k]!.value.set(0, at / across.to.height, w));
     });
     const draw = (material: NodeMaterial, to: RenderTarget) => { quad.material = material; quad.name = material.name; renderer.setRenderTarget(to); quad.render(renderer); };
     draw(this._pick, this._bright);
-    for (const { draws } of this._rings) for (const [material, to] of draws) draw(material, to);
-    draw(this._join, this._rings[0]!.across); // which nobody reads any more this frame
+    for (const { across, down } of this._rings) for (const { material, to } of [across, down]) draw(material, to);
+    draw(this._join, this._rings[0]!.across.to); // which nobody reads any more this frame
     RendererUtils.restoreRendererState(renderer, this._state as never);
   }
 
@@ -89,24 +104,24 @@ export class GlowNode extends Node {
     };
     paints(this._pick, vec4(([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(seen).reduce((a, b) => a.add(b)).mul(0.25), 1));
     let from: Texture = this._bright.texture;
-    this._rings.forEach(({ across, down, texel, draws }, i) => {
-      const blur = (what: Texture, along: N, reads: [number, number][]): N => {
-        const map: N = texture(what);
-        return reads.reduce((sum: N, [far, w]) => (far ? sum.add(map.sample(at.add(along.mul(far))).rgb.add(map.sample(at.sub(along.mul(far))).rgb).mul(w)) : sum.add(map.sample(at).rgb.mul(w))), vec3(0));
+    for (const { across, down } of this._rings) {
+      const blur = (what: Texture, { slots }: Blur): N => {
+        const map: N = texture(what), [middle, ...pairs] = slots as unknown as N[];
+        return pairs.reduce((sum: N, one) => sum.add(map.sample(at.add(one.xy)).rgb.add(map.sample(at.sub(one.xy)).rgb).mul(one.z)), map.sample(at).rgb.mul(middle.z));
       };
-      paints(draws[0]![0], vec4(blur(from, vec2(texel.x, 0), readsOf(RINGS[i]![1], i > 0)), 1));
-      paints(draws[1]![0], vec4(blur(across.texture, vec2(0, texel.y), readsOf(RINGS[i]![1])), 1));
-      from = down.texture;
-    });
-    paints(this._join, vec4(this._rings.map(({ down }, i): N => (texture(down.texture) as N).sample(at).rgb.mul(RINGS[i]![2])).reduce((a, b) => a.add(b)).mul(this.strength), 1));
+      paints(across.material, vec4(blur(from, across), 1));
+      paints(down.material, vec4(blur(across.to.texture, down), 1));
+      from = down.to.texture;
+    }
+    paints(this._join, vec4(this._rings.map(({ down }, i): N => (texture(down.to.texture) as N).sample(at).rgb.mul(RINGS[i]![2])).reduce((a, b) => a.add(b)).mul(this.strength), 1));
     return this._out;
   }
 
   override dispose() {
     super.dispose();
     this._bright.dispose();
-    for (const { across, down } of this._rings) { across.dispose(); down.dispose(); }
-    for (const m of this._materials) m.dispose();
+    for (const { across, down } of this._rings) { across.to.dispose(); down.to.dispose(); }
+    for (const m of this.materials) m.dispose();
   }
 }
 

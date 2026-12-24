@@ -2,7 +2,8 @@
 //
 // Only the seed and the edits cross to a friend: each page makes the ground from its own code. The game is deployed many times
 // a day, so a build's number would keep out friends whose games agree. This says what must agree instead: the ground a seed
-// gives, the blocks' numbers and the state packet's layout. Two pages whose marks differ would each stand in the other's hills.
+// gives, the blocks' numbers, the state packet's layout and what is told by its place in a list. Two pages whose marks differ would
+// each stand in the other's hills.
 import { BLOCK_ID } from '../world/blockIds.js';
 import { CHUNK_VOLUME } from '../world/chunkLayout.js';
 import { columnSurface } from '../world/columnSurface.js';
@@ -18,7 +19,7 @@ import { encodeState } from './codec.ts';
 const GRIDS = [[1650, 110], [48, 6]];
 
 /** One world stands for all: the ground is a function of its seed, so code that changes any land changes this one's. */
-function markOf(seed: number): string {
+function markOf(seed: number, lists: string): string {
   let h = 0x811c9dc5;
   const add = (v: number) => { h = Math.imul(h ^ v, 0x01000193); h ^= h >>> 15; };
   const { noise2D } = makeWorldNoise(seed);
@@ -53,9 +54,11 @@ function markOf(seed: number): string {
     boss: { ...at, yaw: 2.7, stagger: 280, down: 290 },
   });
   for (const byte of new Uint8Array(packet)) add(byte);
+  for (const c of lists) add(c.charCodeAt(0));
   return (h >>> 0).toString(36);
 }
 
 let mark: string | null = null;
-/** This page's game, as a friend's must also be. Worked out once, in some tens of milliseconds, so ask early (net/session.ts). */
-export const gameMark = () => (mark ??= markOf(DEFAULT_WORLD_SEED));
+/** This page's game, as a friend's must also be. Worked out once, in some tens of milliseconds, so ask early (net/session.ts).
+ *  `lists`: the names that cross as numbers. */
+export const gameMark = (lists = '') => (mark ??= markOf(DEFAULT_WORLD_SEED, lists));

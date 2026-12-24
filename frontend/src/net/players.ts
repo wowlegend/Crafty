@@ -30,8 +30,10 @@ export interface Player extends Point {
 /** The id of the player at this browser: 0 for whoever leads the world. */
 let selfId = 0;
 const self: Player = { id: 0, self: true, x: 0, y: 0, z: 0, alive: true };
-const alone = [self];
+let alone = [self];
 let all = alone;
+/** Nobody plays at this browser: it is a server that leads a world for others (src/open/leader.ts). */
+export const leadWithNoBody = () => { all = alone = []; };
 
 function readSelf() {
   const s = useGameStore.getState();
@@ -51,7 +53,7 @@ export const setAway = (v: boolean) => { self.away = v; };
 /** The player at this browser. */
 export const me = () => readSelf();
 
-/** Every player in this world, this browser's first. */
+/** Every player in this world, this browser's first when it has one. */
 export function players(): readonly Player[] {
   readSelf();
   return all;
@@ -78,6 +80,6 @@ export const anyPlayerWithin = (x: number, z: number, r: number) => nearestPlaye
 /** The session's friends, records it moves in place, and this browser's own id among them. */
 export function setFriends(friends: Player[], id: PlayerId = 0) {
   selfId = id;
-  all = friends.length ? [self, ...friends] : alone;
+  all = friends.length ? [...alone, ...friends] : alone;
   company.friends = friends.length;
 }

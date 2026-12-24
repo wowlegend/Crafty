@@ -9,6 +9,8 @@ export interface PictureFields {
   /** The player's eye is under the sea or a river. */
   submerged: boolean;
   qualityTier: Tier;
+  /** The tier whose lights the world keeps after a step down in play: another number of lights builds every lit shader again. Null, and they are the tier's own. */
+  litAs: Tier | null;
   /** The best tier this device holds with room to spare (render/deviceTier.ts). */
   qualityCeiling: Tier;
   renderDistancePin: Tier | null;
@@ -18,10 +20,10 @@ export interface PictureFields {
   pictureHeld: boolean;
 }
 export interface PictureTakes {
-  setQualityTier: [tier: Tier];
+  setQualityTier: [tier: Tier, litAs?: Tier | null];
   setDangerLevel: [level: number];
   setWeatherMoodBoost: [boost: number, from?: 'weather' | 'mission'];
-  setIsWebGLContextLost: [lost: boolean];
+  setGraphicsLost: [lost: boolean];
   setGraphicsReturning: [returning: boolean];
 }
 
@@ -29,15 +31,16 @@ export const picture = (set: SetState) => ({
   // The tier in force, and the best one this device's card holds with room to spare (render/deviceTier.ts): the governor never climbs past
   // that. App sets both at startup.
   qualityTier: 'low',
-  setQualityTier: (tier) => set({ qualityTier: tier }),
+  setQualityTier: (tier, litAs = null) => set({ qualityTier: tier, litAs }),
+  litAs: null,
   qualityCeiling: 'high',
   // The tier a phone or an iPad started at, else null: a step of the tier never moves the render distance there
   // (render/tierGovernor.ts renderDistanceFor).
   renderDistancePin: null,
   pointsEased: 1,
   pictureHeld: false,
-  isWebGLContextLost: false,
-  setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
+  graphicsLost: false,
+  setGraphicsLost: (lost) => set({ graphicsLost: lost }),
   graphicsReturning: false,
   setGraphicsReturning: (returning) => set({ graphicsReturning: returning }),
 

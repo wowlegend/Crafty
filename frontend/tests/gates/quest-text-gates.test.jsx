@@ -52,7 +52,7 @@ describe('the completion notice', () => {
   it('names the hunt by the creature on screen', () => {
     GameMethods.grantXP = vi.fn();
     GameMethods.spawnLootDrop = vi.fn();
-    useGameStore.setState({ questState: { quests: [{ ...SAVED_HUNT, progress: 9 }], completedQuestIds: [],
+    useGameStore.setState({ questSpine: { index: 3 }, questState: { quests: [{ ...SAVED_HUNT, progress: 9 }], completedQuestIds: [],
       stats: { kills: 9, kills_by_type: { zombie: 9 } }, unlockedAchievements: ['first_step'] } });
     const { result } = renderHook(() => useQuestSystem());
     act(() => emitMobKill('zombie', [0, 0, 0], 'player'));

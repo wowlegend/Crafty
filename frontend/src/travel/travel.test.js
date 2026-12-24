@@ -21,6 +21,21 @@ it('a line that hauled them to the ship is let go at her wheel, and does not wai
   expect(stepTravel(tr, deck).on).toBe(false);
 });
 
+it('whoever only shakes in one spot on the line, or thrown there, is on their own feet again within two seconds', () => {
+  // Pressed in between a wall and the eave over it, every fourth frame moves them a hand's breadth: that was no stop, and it never ended.
+  const line = () => { const h = throwHook({ x: 0, y: 90, z: -20, nx: 0, ny: 0, nz: 1 }, 22); biteHook(h, base.pos); return Object.assign(makeTravel(), { mode: 'haul', hook: h }); };
+  const thrown = () => { const tr = makeTravel(); tossPlayer({ x: 0, y: 9, z: -20 }); return tr; };
+  for (const tr of [line(), thrown()]) {
+    let on = 0;
+    for (let i = 0; i < 120; i++) {
+      const by = i % 4 ? 0.02 : 0.2;
+      on = stepTravel(tr, f({ pos: { x: by, y: 80, z: 0 }, allowed: false, hookAllowed: true })).on ? on + 1 : 0;
+      movedTravel(tr, { x: by, y: 0, z: 0 }, { x: 0, y: 0.2, z: -0.4 }, 1 / 60);
+    }
+    expect(on).toBe(0);
+  }
+});
+
 describe('opening and folding the kite', () => {
   it('opens on a jump press high in the air, and only then', () => {
     expect(stepTravel(makeTravel(), f({ down: true })).on).toBe(true);

@@ -20,6 +20,10 @@ export interface ClickAim {
   /** That chest currently stores something — the difference between removing a chest you placed and destroying one with
    *  your things in it. */
   chestHasItems: boolean;
+  /** A monster is at arm's length or a few steps off in the open (fight/foes.ts fights): a press is a blow, not a dig. */
+  fighting?: boolean;
+  /** It is at ore that stands out of a wall (world/caves/strike.ts): a blow there is meant for it, whoever is about and whatever shape the hero has. */
+  ore?: boolean;
   /** The player holds the place key (input intent `forcePlace`, C): a right click places on the face the build ray hit
    *  where the ladder would interact with a chest or cast at a mob (QUEUE:Q26/b). Terrain nearer than the mob already
    *  places, so what C adds is a block at or beyond the mob: under its feet, where the mob then stands on it
@@ -51,7 +55,7 @@ export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Ve
 }
 
 export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
-  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace } = ctx;
+  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace, fighting, ore } = ctx;
   if (button === 0) {
     if (meleeHit) return 'attack';
     if (aimedMobDist <= terrainDist) return 'attack'; // through-mob guard; tie -> combat; ALSO the whiff
@@ -64,7 +68,7 @@ export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 
     // Gated on HAS ITEMS, not on being a chest, so removing an empty chest you placed still works (§5-12).
     // Reached only when the chest is nearer than any mob — the through-mob guard above already returned.
     if (chestTargeted && chestHasItems) return 'interact';
-    if (terrainDist < Infinity) return 'mine';
+    if (terrainDist < Infinity) return fighting && !ore ? 'attack' : 'mine';
     return 'attack';                                 // unreachable for well-formed numbers; NaN fallback
   }
   if (button === 2) {

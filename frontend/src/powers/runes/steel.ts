@@ -17,6 +17,7 @@ import { QUICK, floorAt } from '../spells.ts';
 import { flights, later, lay, show } from '../stage.ts';
 import { S, me, shake, type Blow, type Deed } from './kit.ts';
 import type { Place } from '../runes.ts';
+import { hanging } from '../states.ts';
 import { drink } from '../ward.ts';
 import { pounds, slash, sound } from '../weight.ts';
 
@@ -24,6 +25,8 @@ import { pounds, slash, sound } from '../weight.ts';
 const LEAP = 8.4, SLAM = -26, SLAM_M = 5, UP_M = 2.5, UP_MS = 1900;
 /** The player among those a heavy threw up, until their feet are down; `slam` on the way down. */
 export const air = { on: false, slam: false, from: 0 };
+/** The one a heavy is on hung before it: the break has flung that one, and it is not caught again. */
+let hung = false;
 const DOWN = { x: 0, y: -1, z: 0 };
 /** How far the player's feet are off what is under them: the land, which the ground index knows, or a tower, a deck, a giant's back, which only
  *  their body does. In water they are on it. */
@@ -114,20 +117,25 @@ export const steel: Record<Place, Deed> = {
       sound('swing:heavy', b.from, 0.7, 24);
       return true;
     },
-    meets(e, _way, b, burst) {
-      if (!b.heavy || burst || high() > 1.3 || !hang(e, UP_MS, 'player', UP_M)) return;
+    meets(e, _way, _b, burst) { if (!burst) hung = hanging(e, worldNow()); },
+    met(e, _way, b) {
+      // Each light blow that lands up there holds the player up. One at the empty air does not, or it would be flight.
+      if (!b.heavy) { if (air.on && !air.slam) GameMethods.loft?.(3.1); return; }
+      // Up they go after the break, never before it: a break flings whoever hangs.
+      if (hung || high() > 1.3 || !hang(e, UP_MS, 'player', UP_M)) return;
       e.liftedUntil = worldNow() + UP_MS;
       e.thrownUp = true;
       dash(e, 0, 11, 0);
     },
-    // Each light blow that lands up there holds the player up. One at the empty air does not, or it would be flight.
-    met(_e, _way, b) { if (air.on && !air.slam && !b.heavy) GameMethods.loft?.(3.1); },
     done(b, landed) {
       if (!b.heavy || !landed || high() > 1.3) return;
       Object.assign(air, { on: true, slam: false, from: worldNow() });
       GameMethods.loft?.(LEAP);
     },
     step() {
+      // The weight is on its way back over the head: nobody falls out of the slam that comes of it, however slow the weapon.
+      const { move, ms } = playerFight.me;
+      if (air.on && !air.slam && move?.clip === 'charged' && ms < move.live[0][0] && playerFight.rises < 0 && high() > 1.3) GameMethods.loft?.(0);
       if (!air.on || high() >= 0.55 || (!air.slam && worldNow() - air.from < 500)) return; // on a slow machine the first frame of the leap still reads the ground
       if (air.slam) slamDown(); else air.on = false;
     },

@@ -17,7 +17,10 @@ const ANSWER: Record<Reaction, { ms: number; rank: number }> = {
 export interface Landed { blow: Blow; answer: Answer; by: Fighter; to: Fighter; hold: number; reaction: Reaction | null }
 type Hear = (l: Landed) => void;
 const hears = new Set<Hear>();
-export const onLanded = (f: Hear) => { hears.add(f); return () => { hears.delete(f); }; };
+/** Everything that lands, whoever struck. */
+export const onBlow = (f: Hear) => { hears.add(f); return () => { hears.delete(f); }; };
+/** Tells the lights and the sounds of something no edge did. */
+export const tell = (l: Landed) => { for (const h of hears) h(l); };
 
 /** What the struck one can take, and what a blow costs it: the game's own books, or a film's. */
 export interface Rules {
@@ -81,10 +84,10 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
   if (inGuard && to.guard.since <= PARRY_MS) {
     // Turned away: the one who swung is thrown open.
     answer = 'parried'; ms = 170;
-    const back = Math.hypot(by.x - to.x, by.z - to.z) || 1;
+    const arm = armOf(by), back = Math.hypot(by.x - to.x, by.z - to.z) || 1; // which arm, before the move is taken from them
     const far = Math.max(0, 0.95 - react(by, 'reel', { x: 0, y: 0, z: -1 }, 1700));
     by.slide.x += ((by.x - to.x) / back) * far; by.slide.z += ((by.z - to.z) / back) * far;
-    bodies.by?.strike(inBody(by, { x: -hit.dir.x, y: 0.5, z: -hit.dir.z }), { x: 0, y: by.shape[1].a[1], z: 0.4 }, 3.4, armOf(by));
+    bodies.by?.strike(inBody(by, { x: -hit.dir.x, y: 0.5, z: -hit.dir.z }), { x: 0, y: by.shape[1].a[1], z: 0.4 }, 3.4, arm);
     if (turned) begin(to, turned, by); // and the guard stays: another's blow may come in the same moment
   } else if (inGuard && blow.guard !== 'heavy') {
     // Caught: the heels plough back, further the more stands behind it.
@@ -106,8 +109,8 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     const slid = end === 'immune'; // off a crust or a shell: the blade comes back, and what it met stands as it stood
     if (slid) { answer = 'immune'; reaction = null; ms = 80; }
     if (end === 'broke') { answer = 'broke'; if (!reaction || ANSWER[reaction].rank < ANSWER.reel.rank) reaction = 'reel'; }
-    // A light blow does not stop a heavy one on its way, nor any that is already landing. Once it has swung, it is open.
-    const m = to.move, swings = m && to.ms < (m.live[m.live.length - 1]?.[1] ?? 0) && (m.tell === 'heavy' || to.ms > m.live[0][0] - 60);
+    // A light blow does not stop a heavy one on its way, held back for or let go, nor any that is already landing. Once it has swung, it is open.
+    const m = to.move, swings = m && !to.back && (m.clip === 'charge' || to.ms < (m.live[m.live.length - 1]?.[1] ?? 0) && (m.tell === 'heavy' || to.ms > m.live[0][0] - 60));
     // One already out on its feet is not brought back by a lighter blow: it only bends.
     const out = reaction && to.reaction && ANSWER[to.reaction.kind].rank > ANSWER[reaction].rank;
     let gone = 0;

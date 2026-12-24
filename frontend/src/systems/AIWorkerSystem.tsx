@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
 import { makeDay, MEETS, stepDay, type Day } from '../world/villageDay.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
-import { talkAction } from '../night/questSpine.ts';
+import { currentBeat, PAYS } from '../night/questSpine.ts';
 import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
@@ -21,7 +21,6 @@ const friendPrey = (attack: MobAttack) => players().find((p) => !p.self && p.id 
 
 const _days = new WeakMap<Mob, Day>(); // how far each neighbour is with theirs
 const _four: Partial<Record<NeighbourRole, { e: Mob; day: Day }>> = {};
-const NO_STORY = { index: 0, accepted: false, done: false };
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
@@ -147,7 +146,7 @@ export const AIWorkerSystem = () => {
     const worker = workerRef.current = sureWorker(() => new AIWorker(), false);
 
     worker.onmessage = (e: MessageEvent<MindReply>) => {
-      const { type, updates, attacks } = e.data;
+      const { type, now: asked, updates, attacks } = e.data;
       if (type === 'TICK_RESULT') {
         const store = useGameStore.getState();
 
@@ -162,7 +161,7 @@ export const AIWorkerSystem = () => {
         // Apply updates
         const entityMap = new Map<number, Mob>();
         for (const entity of mobsQuery.entities) {
-          if (entity.health <= 0 || entity.remote) continue;
+          if (entity.health <= 0 || entity.remote || entity.missionSleeps) continue; // it lay down while the mind was at work
           entityMap.set(entity.id, entity);
         }
 
@@ -181,7 +180,7 @@ export const AIWorkerSystem = () => {
             // latch only work if they come back next tick, which is what the shared list guarantees.
             const windupBefore = entity.windupUntil;
             const { x: slidX, y: gripY, z: slidZ } = entity.position;
-            applyMobUpdate(entity, update);
+            applyMobUpdate(entity, update, asked);
             // A blow is throwing it (game/mobSlide.js): this reply was computed from where it stood before.
             if (isSliding(entity) || entity.gripped) { entity.position.x = slidX; entity.position.z = slidZ; }
             holdStagger(entity, worldNow()); // a reply from before a perfect dodge must not relight its windup (R8.1)
@@ -220,8 +219,8 @@ export const AIWorkerSystem = () => {
       let day = _days.get(e);
       if (!day) { _days.set(e, day = makeDay()); _four[e.role] = { e, day }; }
       // Each friend is at their own place in the story, so with friends in it keeps nobody home: whoever walks up to a post is met there.
-      const word = inCompany() ? null : talkAction(store.questSpine ?? NO_STORY, e.role), meets = MEETS[e.role];
-      stepDay(day, e, { t, dt: delta, isDay: store.isDay, people, waits: word === 'offer' || word === 'handIn', talks, mate: meets && _four[meets] });
+      const beat = inCompany() ? null : currentBeat(store.questSpine), meets = MEETS[e.role];
+      stepDay(day, e, { t, dt: delta, isDay: store.isDay, people, waits: !!beat && PAYS[beat].giver === e.role, talks, mate: meets && _four[meets] });
       // The floor under their feet (one under an awning stays under it, R7.1), asked as a point, every step or so and now and
       // then at rest: their ways brush the houses, whose columns are a wall to a body (world/groundIndex.ts).
       if (store.getMobGroundLevel && (day.gone > 0.12 || frame % 60 === 0)) {
@@ -267,7 +266,7 @@ export const AIWorkerSystem = () => {
     const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW }, tickDelta));
     _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
-    const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote).map((e) => {
+    const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps).map((e) => {
       const { x, y, z } = e.position;
       // One held or thrown (powers/bodies.ts), or whose body is still on its way (render/MobModel.tsx), does nothing at all.
       const slow = e.gripped || e.unmade ? 0 : spellSlowFactor(e, now);

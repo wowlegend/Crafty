@@ -26,7 +26,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
  *   (R2.6 re-pointed the structural checks at the worldDelta shape; re-proven there:)
  *   M12 AIWorkerSystem: the drain guard dropped (`if (true)`)               -> hold RED (structural)
  *   M13 a second, private reader of worldTimeScale in a world consumer       -> one-definition RED
- *   M14 BossEntity: the frozen early-return deleted (it attacks through the freeze — R4.1) -> boss RED
+ *   M14 Dragon: the frozen early-return deleted (it attacks through the freeze — R4.1) -> boss RED
  *   M15 plausible-wrong: the frozen return moved BELOW the attack timers                  -> boss RED
  *
  * BLIND SPOT (the integration seam): MobModel / AIWorkerSystem / the player are R3F frame loops, not
@@ -58,7 +58,7 @@ describe('stackHitstop — a burst extends the freeze, but never past the cap', 
   });
 
   it('ONE deliberate long freeze is honoured, and a later hit never SHORTENS a freeze', () => {
-    // The boss entrance holds 220 ms on purpose ("a held breath", game/bossEntrance.js) — longer than the
+    // The boss entrance holds 220 ms on purpose ("a held breath", dragon/entrance.ts) — longer than the
     // burst cap. The cap bounds STACKING, not a single authored beat. And a light hit landing inside that
     // held breath must not cut it to start + cap: extending is the only direction a hit may move `until`.
     const s = stackHitstop({ until: 0, start: 0 }, 1000, 220);

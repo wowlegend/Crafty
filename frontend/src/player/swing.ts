@@ -2,6 +2,7 @@
 // here is the blow from a saddle, in the water, in a beast's body, and until the fight's bodies have come.
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
+import { fightLine } from '../audio/fightLine.ts';
 import { blowsOf, landNova, landStrike } from '../arms/strike.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { BEAST_FORMS, formMeleeCooldownMult, resolveFormMelee } from '../game/beasts.ts';
@@ -28,8 +29,7 @@ export function kickView({ camera, kick }: Self, kind: 'melee' | 'cast') {
 function landBlow(p: Self, s: Blow) {
   const body = p.body.current;
   if (!body) return;
-  if (s.nova) { landNova(s, { body }); return; }
-  landStrike(s, { camera: p.camera, body, wallAt: (dir: Point, reach: number) => wallAhead(p, dir, reach) });
+  (s.nova ? landNova : landStrike)(s, { camera: p.camera, body, wallAt: (dir: Point, reach: number) => wallAhead(p, dir, reach) });
 }
 
 export function swing(p: Self, opts?: { heavy?: boolean; bufferedStep?: number }) {
@@ -45,7 +45,7 @@ export function swing(p: Self, opts?: { heavy?: boolean; bufferedStep?: number }
     return;
   }
   if (playerFight.ready && !beastEl) {
-    playerFight.press(heavy ? 'heavy' : 'light');
+    playerFight.hand.press(heavy ? 'heavy' : 'light');
     if (heavy) emit(EVENTS.verbUsed, 'heavy');
     p.lastAttackTime = performance.now();
     return;
@@ -96,7 +96,7 @@ export function settleSwing(p: Self, f: Frame) {
   p.asBeast = f.asBeast;
   if (!f.live || f.asBeast) endString(); // the light string is the human sword's, buffered press and all
   const ready = isHeavyReady(performance.now());
-  if (ready && !p.heavyReady) useGameStore.getState().playSpatialSound?.('heavyReady', f.at, 0.7, 8);
+  if (ready && !p.heavyReady && !(playerFight.ready && fightLine.hear)) useGameStore.getState().playSpatialSound?.('heavyReady', f.at, 0.7, 8);
   p.heavyReady = ready;
 }
 

@@ -13,12 +13,13 @@ const EYE = 1.62, BALL = 0.25, DT = 1 / 60;
 let camera: PerspectiveCamera, mobs: Mob[] = [], picture = { x: 0, y: 0, z: 0, yaw: 0 };
 const husk = (x: number, z: number, y = 0) => { const e = ecs.add({ isMob: true, id: 700 + mobs.length, type: 'zombie', position: new Vector3(x, y + 0.55, z), rotation: 0, health: 100, maxHealth: 100 } as Mob) as Mob; mobs.push(e); return e; };
 /** Rock as the ground's mesh is: a face that stops what comes to it, and nothing for what begins beyond it. */
-const rock = ({ roof = 99, back = 99, aside = 99, face = null as number | null } = {}): Room => ({
+const rock = ({ roof = 99, floor = -99, back = 99, aside = 99, face = null as number | null } = {}): Room => ({
   sweep: (p, d, far) => {
     const to = (at: number, from: number, way: number) => (way > 1e-6 && from <= at - BALL + 1e-6 ? (at - BALL - from) / way : 99);
-    const near = Math.min(to(roof, p.y, d.y), to(back, p.z, d.z), to(aside, p.x, d.x), to(aside, -p.x, -d.x));
+    const near = Math.min(to(roof, p.y, d.y), to(-floor, -p.y, -d.y), to(back, p.z, d.z), to(aside, p.x, d.x), to(aside, -p.x, -d.x));
     return near < far ? near : null;
   },
+  veiled: () => false,
   ahead: () => null,
   face: () => face,
 });
@@ -61,7 +62,7 @@ describe('ahead', () => {
   it('is where the hero looks in a beast\'s body, taken on in the middle of a fight', () => {
     husk(0, -2.4);
     see(3);
-    playerFight.press('light');
+    playerFight.hand.press('light');
     see(0.3);
     see(2, { feet: false, on: false });
     expect([fightLook.out, fightLook.round]).toEqual([0, 0]);
@@ -72,10 +73,26 @@ describe('ahead', () => {
 it('a foe fought on the shore has no hold on the picture of a swimmer', () => {
   husk(0, -2.4);
   see(3);
-  playerFight.press('light');
+  playerFight.hand.press('light');
   see(0.3);
   see(3, { feet: false });
   expect(Math.abs(fightLook.round)).toBeLessThan(0.02);
+});
+
+it('the view turns after one who falls, and not after one who fell long ago', () => {
+  const foe = husk(0, -2.4), swung = (dyingUntil: number) => {
+    foe.position.z = -2.4;
+    see(3);
+    const { yaw } = picture;
+    playerFight.ours.falls = { ...foe, position: new Vector3(9, 0, 1), felled: { dir: foe.position, away: foe.position, at: foe.position, force: 4 }, dyingUntil };
+    foe.position.z = -40; // a step out of reach
+    let most = 0;
+    for (let i = 0; i < 50; i++) { see(DT); most = Math.max(most, Math.abs(picture.yaw - yaw)); }
+    playerFight.ours.falls = null;
+    return most;
+  };
+  expect(swung(performance.now() + 60_000)).toBeGreaterThan(0.1);
+  expect(swung(performance.now() - 60_000)).toBeLessThan(0.02);
 });
 
 describe('under a roof', () => {
@@ -147,11 +164,22 @@ describe('on a hill', () => {
       brute(-3.6, y);
       camera.rotation.set(look, 0, 0);
       see(4);
-      const foe = playerFight.focus()!, top = foe.shape[1].b[1] + foe.shape[1].r;
+      const foe = playerFight.foes.focus()!, top = foe.shape[1].b[1] + foe.shape[1].r;
       expect(high(foe.x, foe.y + top, foe.z), `its head, looking ${look}`).toBeLessThan(1);
       expect(high(0, 0.7, 0), `the hero's belt, looking ${look}`).toBeGreaterThan(-1);
     }
   });
+});
+
+it('stays out of the grass when the hero looks up, and where the land rises behind them', () => {
+  for (const [look, floor] of [[0.6, 0], [0, 1.15]]) {
+    camera.rotation.x = look;
+    see(3, { room: rock({ floor }) });
+    expect(picture.y - floor, `looking ${look} up, the land at ${floor}`).toBeGreaterThan(0.8);
+  }
+  camera.rotation.x = 0.6;
+  see(3, { room: rock({ floor: 0, roof: 1.9 }) });
+  expect(picture.y, 'under a low roof').toBeLessThanOrEqual(1.9 - BALL + 1e-6);
 });
 
 it('what the hero looks at is asked of their own eye, in a frame and between two', () => {

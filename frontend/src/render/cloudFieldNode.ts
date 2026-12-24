@@ -5,6 +5,7 @@ import {
 import * as THREE from 'three';
 import { NodeMaterial, QuadMesh, type Node, type WebGPURenderer } from 'three/webgpu';
 import type { Float, PerChannel, Vec2, Vec3 } from '../types/nodes.ts';
+import { buildAhead } from './buildAhead.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
 import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
 
@@ -123,32 +124,41 @@ function once(size: number, type: THREE.TextureDataType, make: () => Node) {
     type, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false,
   });
   target.texture.colorSpace = THREE.NoColorSpace;
-  let drawn = false;
-  onGraphicsBack(() => { drawn = false; });
+  let drawn = false, building = false, quad: QuadMesh | null = null;
+  onGraphicsBack(() => { drawn = building = false; quad = null; });
   return {
     target,
-    draw(renderer: WebGPURenderer) {
-      if (drawn) return;
-      drawn = true;
-      const material = new NodeMaterial();
-      // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
-      material.fragmentNode = make();
-      const quad = new QuadMesh(material);
-      const was = renderer.getRenderTarget();
-      renderer.setRenderTarget(target);
-      quad.render(renderer);
-      renderer.setRenderTarget(was);
-      material.dispose();
+    /** Whether it is drawn. The first time it is asked for it has its program built, unless it is wanted `now`. */
+    draw(renderer: WebGPURenderer, now: boolean) {
+      if (drawn) return true;
+      if (building && !now) return false;
+      if (!quad) {
+        const material = new NodeMaterial();
+        // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
+        material.fragmentNode = make();
+        quad = new QuadMesh(material);
+      }
+      const mine = quad, paint = () => {
+        const was = renderer.getRenderTarget();
+        renderer.setRenderTarget(target);
+        mine.render(renderer);
+        renderer.setRenderTarget(was);
+      };
+      const finish = () => { if (quad !== mine || drawn) return; drawn = true; paint(); (mine.material as NodeMaterial).dispose(); quad = null; };
+      if (now) { finish(); return true; }
+      building = true;
+      void buildAhead(renderer, paint).then(finish);
+      return false;
     },
   };
 }
 const billows = once(SIZE, THREE.UnsignedByteType, drawBillows);
 const field = once(FIELD_SIZE, THREE.HalfFloatType, drawField);
 
-/** Draw both, the first time it is called. Outside any other render. */
-export function drawCloudField(renderer: WebGPURenderer) {
-  billows.draw(renderer);
-  field.draw(renderer);
+/** Has both drawn, once, and says whether they are. Outside any other render. */
+export function drawCloudField(renderer: WebGPURenderer, now = false) {
+  const heaps = billows.draw(renderer, now), wide = field.draw(renderer, now);
+  return heaps && wide;
 }
 
 const live = (key: keyof typeof cloudLive) => uniform(0).onRenderUpdate(() => cloudLive[key]);

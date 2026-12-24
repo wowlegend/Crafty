@@ -12,6 +12,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { claimHudTick, emitHudTick } from '../ui/hudTicker.js';
+import { beat, feelBeat } from './browserBeat.ts';
 
 /**
  * PURE: one rAF tick of the cap. `last` is the cap's own clock (the time the last rendered frame was DUE, not when it
@@ -38,9 +39,12 @@ export function stepCap(t: number, last: number, fps: number): { render: boolean
  * a cap is on: a player who tried Unlimited on a 120 Hz panel for a moment and came back to 60 kept the [50, 90]
  * bounds, which a capped 60 can never exceed — after any decline the tier could never climb back (review #4). Under
  * the cap the loop IS a 60 Hz display, so it gets a 60 Hz display's bounds whatever was seen before.
+ * `halved` (browserBeat.ts): the browser gives thirty a second. A card that keeps up with that is not slow, one that misses
+ * every other beat is, and thirty kept is no proof of room for more.
  * @returns {[below: number, above: number]}
  */
-export function governorBounds(refreshrate: number, frameCap: number): [decline: number, incline: number] {
+export function governorBounds(refreshrate: number, frameCap: number, halved = false): [decline: number, incline: number] {
+  if (frameCap > 0 && halved) return [20, Infinity];
   if (frameCap > 0) return [40, 55];
   return refreshrate > 90 ? [50, 90] : [40, 55];
 }
@@ -77,7 +81,7 @@ export function switchKeepingClock(clock: { elapsedTime: number }, setFrameloop:
  * vsync after the switch on, this tick runs first: the loop finds nothing to draw and stops, and the commit's change is
  * drawn by the next capped frame, at most one interval later. A commit landing on a render tick is drawn by advance().
  */
-export function FrameCap({ fps, active, testHooks = false, drivesHud = false }: { fps: number; active: boolean; testHooks?: boolean; drivesHud?: boolean }) {
+export function FrameCap({ fps, active, testHooks = false, drivesHud = false, asksBeat = false }: { fps: number; active: boolean; testHooks?: boolean; drivesHud?: boolean; asksBeat?: boolean }) {
   const advance = useThree((s) => s.advance);
   const get = useThree((s) => s.get);
   const set = useThree((s) => s.set);
@@ -89,6 +93,8 @@ export function FrameCap({ fps, active, testHooks = false, drivesHud = false }: 
   const frames = useRef(0);
   const paced = useRef(0); // frames THIS cap drew (its advance() calls) — the e2e tells them from R3F's own loop's
   const fpsRef = useRef(fps);
+  const asks = useRef(asksBeat);
+  asks.current = asksBeat;
   fpsRef.current = fps; // the pace in force, for the DEV hook (the title screen selects a slower one)
   useFrame(() => {
     frames.current += 1; // one per R3F frame drawn, whichever loop drew it (read by the DEV hook below)
@@ -112,6 +118,7 @@ export function FrameCap({ fps, active, testHooks = false, drivesHud = false }: 
     let raf = 0;
     const tick = (t: number) => {
       raf = requestAnimationFrame(tick);
+      if (feelBeat(beat, t, asks.current)) { get().internal.frames = 0; return; }
       const step = stepCap(t, last, fps);
       last = step.last;
       if (step.render) {

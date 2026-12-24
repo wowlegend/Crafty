@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CRATE_WEAPONS, ALL_WEAPONS, CRATE_RARITIES, SWORD_MOVES, weaponMoves, weaponBase, giantOf, TEMPER_MAX } from './weapons.js';
-import { ODDS, GUARANTEE, EMPTY_CRATES, liveCrates, rollCrate, reelStrip, forgeable, forgeCopies, copiesOf, sellSpare, cratesUntil } from './crates.js';
+import { ODDS, GUARANTEE, EMPTY_CRATES, liveCrates, owePrize, rollCrate, reelStrip, forgeable, forgeCopies, copiesOf, sellSpare, cratesUntil } from './crates.js';
 import { makeSeededRandom } from './seededRandom.ts';
 import { getItemSlot, getWeaponBaseDamage } from './equipment.js';
 import { getItemRarity, getItemIcon } from '../data/items.js';
@@ -34,6 +34,16 @@ describe('the crate', () => {
         if (due[k] === 1) expect(last[k]).toBe(i);
       }
     }
+  });
+
+  it('gives every weapon won in the Rift, one a crate, whatever was opened in between', () => {
+    const won = liveCrates(JSON.parse(JSON.stringify(owePrize(owePrize({ ...EMPTY_CRATES, legendary: 12 }, 'legendary'), 'mythic'))));
+    expect(cratesUntil(won)).toMatchObject({ legendary: 1, mythic: 1 });
+    let rec = won;
+    const open = (u) => { const r = rollCrate(rec, u, 0); rec = r.crates; return r.weapon.rarity; };
+    expect([open(0), open(0), open(0)]).toEqual(['mythic', 'legendary', 'common']);
+    rec = won;
+    expect([open(0.9999), open(0), open(0), open(0)], 'one that luck gave first').toEqual(['mythic', 'mythic', 'legendary', 'common']);
   });
 
   it('spins the winner to the stop', () => {

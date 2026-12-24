@@ -14,16 +14,22 @@ const [width, height] = arg('--size', '956x360').split('x').map(Number);
 
 /** IN THE PAGE, before its scripts: sounds decoded and pictures unpacked, until each is let go. */
 function trackPage() {
-  const M = window.__memory = { sound: 0, pictures: 0, wasm: [], workers: 0 };
+  const M = window.__memory = { sound: 0, pictures: 0, most: 0, wasm: [], workers: 0 };
   const count = (key) => { const gone = new FinalizationRegistry((mb) => { M[key] -= mb; }); return (o, mb) => { M[key] += mb; gone.register(o, mb); return o; }; };
-  const sound = count('sound'), picture = count('pictures'), of = (b) => (b.length * b.numberOfChannels * 4) / 1048576;
+  const sound = count('sound'), of = (b) => (b.length * b.numberOfChannels * 4) / 1048576;
   for (const C of [window.BaseAudioContext].filter(Boolean)) {
     const { decodeAudioData, createBuffer } = C.prototype;
     C.prototype.decodeAudioData = function (data, ok, no) { return decodeAudioData.call(this, data).then((b) => { sound(b, of(b)); ok?.(b); return b; }, (e) => { no?.(e); throw e; }); };
     C.prototype.createBuffer = function (...a) { const b = createBuffer.apply(this, a); return sound(b, of(b)); };
   }
   const bitmap = window.createImageBitmap;
-  window.createImageBitmap = async (...a) => { const b = await bitmap(...a); return picture(b, (b.width * b.height * 4) / 1048576); };
+  const shut = (held) => { M.pictures -= held.mb; held.mb = 0; }, gone = new FinalizationRegistry(shut);
+  window.createImageBitmap = async (...a) => {
+    const b = await bitmap(...a), held = { mb: (b.width * b.height * 4) / 1048576 }, close = b.close;
+    M.pictures += held.mb; M.most = Math.max(M.most, M.pictures); gone.register(b, held);
+    b.close = function closed() { shut(held); return close.call(this); };
+    return b;
+  };
   const { instantiate } = WebAssembly;
   WebAssembly.instantiate = async (...a) => { const r = await instantiate.apply(WebAssembly, a), memory = Object.values((r.instance ?? r).exports).find((v) => v instanceof WebAssembly.Memory); if (memory) M.wasm.push(memory); return r; };
   const W = window.Worker;
@@ -33,7 +39,7 @@ const read = (p) => p.page.evaluate(async () => {
   for (let i = 0; i < 3; i++) { globalThis.gc?.(); await new Promise((r) => { setTimeout(r, 60); }); }
   const M = window.__memory, all = await performance.measureUserAgentSpecificMemory?.().catch(() => null);
   const m = window.__craftyLookbook.three()?.gl?.info?.memory ?? {};
-  return { heap: performance.memory.usedJSHeapSize / 1048576, buffers: (performance.memory.totalJSHeapSize) / 1048576, sound: M.sound, pictures: M.pictures, wasm: M.wasm.reduce((a, w) => a + w.buffer.byteLength, 0) / 1048576, workers: M.workers, all: all?.bytes / 1048576, geometries: m.geometries, textures: m.textures };
+  return { heap: performance.memory.usedJSHeapSize / 1048576, buffers: (performance.memory.totalJSHeapSize) / 1048576, sound: M.sound, pictures: M.pictures, 'most pictures': M.most, wasm: M.wasm.reduce((a, w) => a + w.buffer.byteLength, 0) / 1048576, workers: M.workers, all: all?.bytes / 1048576, geometries: m.geometries, textures: m.textures };
 });
 
 const server = await serveBuild(resolve(arg('--build', join(import.meta.dirname, '../../build'))));

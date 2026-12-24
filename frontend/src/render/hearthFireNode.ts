@@ -9,7 +9,7 @@ import { windAt } from './windNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
-// The Hearth's fire (WebGPU only; render/webgpuRenderer.ts installs it): the flame, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
+// The Hearth's fire: the flame, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
 // far off, and the landmarks' lights on the skyline (render/LandmarkModels.tsx).
 
 const flame = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
@@ -78,7 +78,7 @@ function flameMaterial() {
   })();
   m.colorNode = vec4(burn.rgb, 1);
   m.opacityNode = burn.a;
-  m.name = 'hearth flame (node)';
+  m.name = 'hearth flame';
   return m;
 }
 
@@ -104,8 +104,8 @@ function smokeMaterial() {
   const day = smoothstep(-0.05, 0.25, sunY);
   const tone = mix(vec3(0.10, 0.12, 0.2), mix(vec3(0.62, 0.63, 0.68), vec3(1.0, 0.96, 0.9), uv().y), day).mul(mix(vec3(1), skyTone.mul(1.5), 0.35));
   m.colorNode = vec4(tone, 1);
-  m.opacityNode = soft.mul(smoothstep(0, 0.12, vLife)).mul(float(1).sub(vLife).pow(1.4)).mul(0.36);
-  m.name = 'smoke (node)';
+  m.opacityNode = soft.mul(smoothstep(0, 0.12, vLife)).mul(float(1).sub(vLife).max(0).pow(1.4)).mul(0.36);
+  m.name = 'smoke';
   return m;
 }
 
@@ -124,7 +124,7 @@ function emberMaterial() {
   const glow = clamp(float(1).sub(max(abs(uv().x.sub(0.5)), abs(uv().y.sub(0.5))).mul(2)), 0, 1);
   m.colorNode = vec4(mix(vec3(6, 2.6, 0.6), vec3(3, 0.5, 0.1), vLife), 1);
   m.opacityNode = glow.mul(float(1).sub(vLife)).mul(smoothstep(0, 0.08, vLife)).mul(smoothstep(0.05, 0.3, flame));
-  m.name = 'embers (node)';
+  m.name = 'embers';
   return m;
 }
 
@@ -153,7 +153,7 @@ function starMaterial() {
   const rays = max(float(1).sub(abs(q.x.mul(q.y)).mul(90)), 0).mul(max(float(1).sub(d), 0).pow(2)).mul(0.22);
   m.colorNode = vec4(mix(vTint, vec3(1), core.mul(0.6)).mul(core.mul(3).add(halo).add(rays)), 1);
   m.opacityNode = vOn;
-  m.name = 'landmark lights (node)';
+  m.name = 'landmark lights';
   return m;
 }
 

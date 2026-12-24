@@ -22,3 +22,16 @@ export function fakeDevice() {
   const canvas = { width: 800, height: 600, style: {}, setAttribute() {}, addEventListener() {}, removeEventListener() {}, getContext: () => ({ configure() {}, unconfigure() {}, getCurrentTexture: () => texture({ size: { width: 800, height: 600 }, format: 'bgra8unorm' }) }) };
   return { device, canvas, live };
 }
+
+/** IN THE PAGE, before its own scripts and as text, handed the function above: a browser that has no WebGPU, as Safari in a simulator, is lent this
+ *  card. The game plays in it whole, with nothing drawn; its screens are the browser's own. */
+export function lendFakeCard(make) {
+  if (navigator.gpu) return;
+  const { device, canvas } = make(), info = { description: 'lent, and draws nothing' };
+  device.adapterInfo = info;
+  device.features.delete('texture-compression-bc'); // nothing would come back of a picture sent to be packed
+  const adapter = { features: device.features, limits: device.limits, info, requestDevice: async () => device };
+  Object.defineProperty(navigator, 'gpu', { value: { requestAdapter: async () => adapter, getPreferredCanvasFormat: () => 'bgra8unorm' } });
+  const real = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function getContext(kind, ...a) { return kind === 'webgpu' ? canvas.getContext() : real.call(this, kind, ...a); };
+}

@@ -16,6 +16,7 @@ import { worldNow } from '../game/worldClock.ts';
 import type { PlayerId } from '../net/messages.ts';
 import { me, players } from '../net/players.ts';
 import type { Point, Triple } from '../types/place.ts';
+import { bladeHolds, bladeLit, BORN } from './caster.ts';
 import { CAST, TINTS, type Cast, type Element, type Tint } from './elements.ts';
 import { holes, idols, mantle, orbs, pillars, shades, shade, type Shade } from './fields.ts';
 import { great } from './runes/steel.ts';
@@ -48,6 +49,8 @@ export interface Worn {
   mantle: { el: Cast; until: number; n: number } | null;
   orbs: { el: Cast; rock: boolean; since: number }[];
   great: { el: Tint; at: number; side: 1 | -1; dir: THREE.Vector3; reach: number; over: number } | null;
+  /** What the blade in their hand is alight with, how brightly, and since when. */
+  lit: { el: Cast; glow: number; since: number } | null;
 }
 export const theirs = new Map<PlayerId, Worn>();
 
@@ -67,7 +70,7 @@ export function bearer(id: PlayerId): typeof _at | null {
 
 // ---- told
 
-const said = { held: '', worn: '', great: 0 };
+const said = { held: '', worn: '', great: 0, lit: 0 };
 const ten = (v: number) => Math.round(v * 10), hundred = (v: number) => Math.round(v * 100);
 const tint = (el: Tint) => TINTS.indexOf(el);
 
@@ -113,6 +116,9 @@ export function tells(): Told | null {
   if (String(h) !== said.held) { said.held = String(h); out.push([99, h]); }
   const worn = [mantle.el ? CAST.indexOf(mantle.el) + 1 : 0, mantle.n, ...orbs.map((b) => (b.rock ? STONE : CAST.indexOf(b.el)))], key = `${worn} ${mantle.el ? mantle.until : 0}`;
   if (key !== said.worn) { said.worn = key; out.push([99, [NOTE.worn, mantle.el ? ten((mantle.until - now) / 1000) : 0, ...worn]]); }
+  // A weapon that was made with an element only glows with it; one that a spell has lit burns.
+  const lit = bladeHolds(), alight = lit ? CAST.indexOf(lit) + 1 : 0, born = lit && !bladeLit() ? 1 : 0;
+  if (alight * 2 + born !== said.lit) { said.lit = alight * 2 + born; out.push([99, [NOTE.lit, alight, born]]); }
   if (great.el && great.at !== said.great) { said.great = great.at; out.push([99, [NOTE.great, tint(great.el), great.side, hundred(great.dir.x), hundred(great.dir.y), hundred(great.dir.z), ten(great.reach), ten(great.over)]]); }
 
   ROOM.left = Math.min(AT_ONCE, ROOM.left + Math.max(0, now - ROOM.at) / 1000 * PER_S);
@@ -136,6 +142,7 @@ export function tellAgain() {
   for (const list of [spikes, pillars, holes, idols] as Mirrored[][]) for (const it of list) it.told = false;
   for (const f of patches) delete f.toldTill;
   said.held = said.worn = '';
+  said.lit = -1;
 }
 
 // ---- and shown
@@ -205,12 +212,17 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     case NOTE.goesOff: goesOff(pick(TINTS, n[1]), num(5, 10, 1, 3), p(2)); return;
     case NOTE.pounds: pounds(p(2), num(1, 1, 1, 5) as Force); return;
   }
-  const w: Worn = theirs.get(id) ?? { held: null, mantle: null, orbs: [], great: null };
+  const w: Worn = theirs.get(id) ?? { held: null, mantle: null, orbs: [], great: null, lit: null };
   theirs.set(id, w);
   switch (n[0]) {
     case NOTE.held: {
       const el = n[1] ? pick(CAST, n[1] - 1) : null;
       w.held = el && { el, own: !!n[2], rock: !!n[3], mob: pick(n, 4), from: w.held?.el === el ? w.held.from : now };
+      return;
+    }
+    case NOTE.lit: {
+      const el = n[1] ? pick(CAST, n[1] - 1) : null;
+      w.lit = el && { el, glow: n[2] ? BORN : 1, since: w.lit?.el === el ? w.lit.since : now };
       return;
     }
     case NOTE.worn:
@@ -231,7 +243,7 @@ export function forget(id?: PlayerId) {
   for (const list of [flights, patches, spikes, pillars, holes, idols, shades, sky, thrown] as Mirrored[][]) {
     for (let i = list.length - 1; i >= 0; i--) if (list[i].theirs !== undefined && (id === undefined || list[i].theirs === id)) list.splice(i, 1);
   }
-  if (id === undefined) { theirs.clear(); asides.open = false; asides.list.length = 0; said.held = said.worn = ''; ROOM.left = AT_ONCE; ROOM.at = Infinity; } else theirs.delete(id);
+  if (id === undefined) { theirs.clear(); asides.open = false; asides.list.length = 0; said.held = said.worn = ''; said.lit = 0; ROOM.left = AT_ONCE; ROOM.at = Infinity; } else theirs.delete(id);
 }
 
 // DEV-only: what stands on this page's stage of friends' and of the player's own, for tests/e2e/coop.spec.js.

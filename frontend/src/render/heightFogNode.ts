@@ -1,14 +1,14 @@
 import {
-  Fn, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, smoothstep, output, positionWorld, cameraPosition,
+  Fn, If, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, smoothstep, output, positionWorld, cameraPosition,
 } from 'three/tsl';
 import type { Color, Vector3 } from 'three';
 import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
-import { airOf, makeAir, AIR_BETA, MIST_FLOOR, MIST_RISE } from './air.ts';
+import { airOf, makeAir, AIR_BETA, CLEAR, MIST_FLOOR, MIST_RISE } from './air.ts';
 import { skyFrameRef, moodRef } from './mood.ts';
 import { horizonAirNode } from './skyDomeNodeMaterial.ts';
 
-// render/air.js drawn: the scene's fog under WebGPU, so every fogged material (land, trees, water, buildings) stands in
-// the same air. Only the WebGPU path imports this module.
+// render/air.js drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
+// the same air.
 
 const air = makeAir();
 const each = <V extends number | Color | Vector3,>(value: V, read: () => V) => uniform(value as never).onRenderUpdate(() => read() as never) as unknown as UniformOf<V>;
@@ -26,6 +26,8 @@ const u = {
   sunDir: each(air.sunDir, () => air.sunDir),
 };
 
+const FAIR = CLEAR[3];
+
 /** The mist's optical depth from height `y0` to `y1` over `d` metres: its density falls off by e every MIST_RISE. */
 export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float) {
   const a = exp(min(max(y0.sub(MIST_FLOOR).negate().div(MIST_RISE), -40), 0.7));
@@ -34,31 +36,52 @@ export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float) {
   return density.mul(a).mul(d).mul(max(k, 0));
 }
 
+/** How far from the eye the mist starts, and the air some way after it, metres. */
+const MIST_FROM = 12;
+/** The colour of the air itself along `dir`: the sky's own away from the sun, and its glow toward it. And that glow. */
+const airAlong = (dir: Vec3) => {
+  const side = dot(dir, u.sunDir).toVar(), toward = max(side, 0);
+  const glow = pow(toward, 7).mul(0.7).add(pow(toward, 2).mul(0.22)).mul(u.warmth).toVar();
+  return { glow, air: mix(mix(u.color, u.leeward, smoothstep(-0.7, 0.35, side).oneMinus()), u.sunward, glow) };
+};
 /** `rgb` as it reaches the eye at `eye` from `point` through the hour's air. */
 export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   const to = point.sub(eye).toVar();
   const d = to.length().toVar();
-  const dir = to.div(max(d, 0.001));
-  // The first metres are clear, so what the player stands among keeps its own colour.
-  const clear = max(d.sub(24), 0).div(u.clear);
-  const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
-  const side = dot(dir, u.sunDir).toVar();
-  const toward = max(side, 0);
-  const glow = pow(toward, 7).mul(0.7).add(pow(toward, 2).mul(0.22)).mul(u.warmth);
-  const near = mix(mix(u.color, u.leeward, smoothstep(-0.7, 0.35, side).oneMinus()), u.sunward, glow);
-  // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
-  const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open));
-  // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
-  const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
-  const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
-  // The mist lies in banks a few hundred metres across.
-  const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
-  const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, max(d.sub(12), 0)).negate()));
-  return mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94));
+  // Up to where the mist starts all of this comes to nothing, and half of a meadow's points are nearer.
+  const seen = rgb.toVar();
+  If(d.greaterThan(MIST_FROM), () => {
+    const dir = to.div(max(d, 0.001));
+    // The first metres are clear, so what the player stands among keeps its own colour.
+    const clear = max(d.sub(24), 0).div(u.clear);
+    const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
+    const { glow, air: near } = airAlong(dir);
+    // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
+    const lit = mix(near, horizonAirNode(dir), smoothstep(0.5, 2.6, clear).mul(u.open));
+    // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
+    const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
+    const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
+    // The mist lies in banks a few hundred metres across.
+    const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
+    const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, d.sub(MIST_FROM)).negate()));
+    seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
+  });
+  return seen;
 });
 
-/** The scene's fog node. The scene's own FogExp2 still turns fog on in each material; its colour and density are the
- *  WebGL renderer's. */
+/** What stands kilometres off, past the farthest land, by the same air. `clean` is what a fair noon lets through of it, and
+ *  `low` how deep it stands in the haze that lies along the ground, 0..1. Its alpha is how much of it there is to see:
+ *  behind a storm, a fog or a boss's sky it is gone. */
+export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Float]) => {
+  const thick = pow(float(FAIR).div(u.clear), 1.5).toVar();
+  const through = pow(vec3(clean), vec3(...AIR_BETA).mul(thick.add(0.7).add(low.mul(3)))).toVar();
+  const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open));
+  // Rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper.
+  const out = smoothstep(5, 14, thick).oneMinus();
+  return vec4(rgb.mul(through).add(air.mul(vec3(1).sub(through))), smoothstep(0.004, 0.05, pow(clean, thick)).mul(out));
+});
+
+/** The scene's fog node. The scene's own FogExp2 turns fog on in each material; this is what it draws. */
 export function createHeightFogNode() {
   return vec4(throughAirNode(output.rgb, positionWorld, cameraPosition), output.a);
 }

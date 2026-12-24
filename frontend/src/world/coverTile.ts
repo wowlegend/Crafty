@@ -100,7 +100,9 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
       const trail = Math.max(troddenLane(wx + 0.5, wz + 0.5), troddenTrail(wx + 0.5, wz + 0.5));
-      const clear = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * sealClear(noise2D, wx, wz) * (1 - trail);
+      const clear0 = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * sealClear(noise2D, wx, wz), clear = clear0 * (1 - trail);
+      // Blades stand in over a path's edge, thinning as the ground wears bare (world/groundLook.ts lays its earth from about here).
+      const stand = clear0 * (1 - smoothstep(0.4, 0.85, trail));
       groundMix(columns, x, z, mix4);
       // Snow thins into the grass over several metres where the climate turns, not where the grid does.
       const cold = 1 - smoothstep(0.24, 0.36, temperature);
@@ -128,8 +130,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       const stone = columns.top[c] === STONE ? 0.25 : 1;
       // A hollow holds water and grows tall; a crest is grazed short.
       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
-      const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * clear) * (1 - 0.6 * steep);
-      const density = g.density * (1 - 0.7 * frost) * stone * (1 - 0.85 * steep) * Math.min(1, clear * 1.6);
+      const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * stand) * (1 - 0.6 * steep);
+      const density = g.density * (1 - 0.7 * frost) * stone * (1 - 0.85 * steep) * Math.min(1, stand * 1.6);
       shape[o + 2] = byte(tall / GRASS_MAX);
       shape[o + 3] = byte(density);
       if (density > 0) any = true;

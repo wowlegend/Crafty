@@ -128,6 +128,7 @@ describe('B2a save-slot ownership — an autosave may not overwrite a world it n
     // compares the post-reset save blob against a pristine one, key by key. Add a persisted field and
     // forget to reset it, and this goes RED without anyone having to remember to update the test.
     const pristine = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
+    localStorage.setItem('crafty_onboarded', '1'); // they have lit a Hearth: a first one would be cold
 
     useGameStore.setState({
       level: 12, coins: 4321, totalXP: 5000, gameWon: true, nightCount: 7, lastRewardedNight: 6,

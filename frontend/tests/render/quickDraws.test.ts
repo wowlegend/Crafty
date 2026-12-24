@@ -54,7 +54,7 @@ function fake() {
   installQuickDraws(renderer as unknown as QuickRenderer);
   const scene = {}, camera = new THREE.PerspectiveCamera(), lights = {};
   const draw = (mesh: THREE.Mesh) => { frame.renderId += 1; mesh.updateMatrixWorld(); log.sent.length = log.drawn.length = log.laid.length = log.three = 0; (renderer as unknown as QuickRenderer)._renderObjectDirect(mesh as never, mesh.material as never, scene, camera, lights, null, null, null); return { three: log.three, sent: log.sent.length, drawn: log.drawn.length }; };
-  return { draw, log };
+  return { draw, log, recordOf: (mesh: THREE.Mesh) => objects.get(mesh) as { onDispose(): void } };
 }
 const thing = () => new THREE.Mesh(new THREE.BoxGeometry(), Object.assign(new THREE.MeshBasicMaterial(), { strength: 1 }));
 
@@ -92,6 +92,18 @@ describe('a draw that was worked out once', () => {
     settled();
     mesh.receiveShadow = !mesh.receiveShadow;
     expect(draw(mesh).three).toBe(1);
+  });
+
+  // Each time it was worked out anew, what three calls to let its record go was wrapped round the last: none of them was ever let go.
+  it('worked out anew a thousand times, leaves nothing hanging on three\'s record', () => {
+    const { draw, recordOf } = fake(), mesh = thing(), again = () => { mesh.receiveShadow = !mesh.receiveShadow; expect(draw(mesh).three).toBe(1); };
+    draw(mesh);
+    const letGo = recordOf(mesh).onDispose;
+    for (let i = 0; i < 1000; i++) again();
+    expect(recordOf(mesh).onDispose).toBe(letGo);
+    expect(draw(mesh).three).toBe(0);
+    letGo();
+    expect(draw(mesh).three, 'three let its record go').toBe(1);
   });
 
   it('draws the pieces a mesh lists, each with its own places', () => {

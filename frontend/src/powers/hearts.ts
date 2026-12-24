@@ -6,7 +6,7 @@ import { raiseFallen } from '../world/squadPersistence.ts';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { asks, fling, grip, heightOf, heldAt } from './bodies.ts';
+import { asks, fling, grip, heightOf, heldAt, inFlight } from './bodies.ts';
 import { awake } from './build.ts';
 import { bladeHolds, lightBlade } from './caster.ts';
 import { grow, lightUp, mayHold, nearest, world } from './deeds.ts';
@@ -54,7 +54,7 @@ const prism: Woken = {
 const round: Mob[] = [];
 const ROUND_M = 3.1, MOST = 7;
 const take = (e: Mob) => {
-  if (round.length >= MOST || round.includes(e) || !mayHold(e) || e.elite || e.dyingUntil) return;
+  if (round.length >= MOST || round.includes(e) || !mayHold(e) || e.elite || e.dyingUntil || inFlight(e)) return; // what was thrown is gone, though it is still near
   if (!grip(e)) { asks(e); return; }
   round.push(e);
   lightUp(e, 'void', 'player', 0.5);

@@ -18,11 +18,17 @@ const COUNT = 16;
 export const padPlay: {
   look: ((px: number, py: number) => void) | null;
   heavy: ((at: number) => void) | null;
-  fight: Pick<typeof playerFight, 'ready' | 'target' | 'me'> | null;
-} = { look: null, heavy: null, fight: null };
+  fight: Pick<typeof playerFight, 'ready' | 'foes' | 'me'> | null;
+  /** Tiles are up over the play (the friends' greetings), and this puts them away: till then the D-pad goes over them, south takes one and east
+   *  is this. The sticks and the rest are still the fight's. */
+  tiles: (() => void) | null;
+  /** Whether a friend asks something: the D-pad's up then says no, as its down says yes. */
+  asked: (() => boolean) | null;
+} = { look: null, heavy: null, fight: null, tiles: null, asked: null };
 
 /** Pressed on its own, held as long as the button is. */
 const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
+const WAYS: Readonly<Record<number, Way>> = { [B.up]: 'up', [B.down]: 'down', [B.left]: 'left', [B.right]: 'right' };
 /** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose. */
 const ELEMENT: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4' };
 const TAP_MS = 230, GUARD_M = 7.5;
@@ -54,6 +60,8 @@ export class PadReader {
   private playing = false;
   private since: number[] = Array<number>(COUNT).fill(0);
   private cast = false;
+  /** Its own stick walks: only then is the walk this reader's, or one lying on the table would hold a thumb's still. */
+  private walks = false;
   private bound = false;
   private full = 0;
   private stepAt = 0;
@@ -66,19 +74,23 @@ export class PadReader {
     if (now.some((on, i) => on && !this.down[i]) || walk.far > 0.3 || look.far > 0.3) setPadHeld(makerOf(pad.id));
     const live = isInputLive(state, getInput().active);
     if (live !== this.playing) { this.letGo(); this.playing = live; now.forEach((on, i) => { if (on && this.down[i]) this.stale.add(i); }); }
+    const tiles = live && padHeld() && !now[B.l2] ? padPlay.tiles : null;
     const fresh = (i: number) => now[i] && !this.down[i], up = (i: number) => !now[i] && this.down[i];
     for (let i = 0; i < COUNT; i++) {
-      if (fresh(i)) { this.since[i] = at; if (live) this.press(i, at, now); }
+      if (fresh(i)) { this.since[i] = at; if (live && !(tiles && choose(i, tiles))) this.press(i, at, now); }
       if (up(i)) { if (live && !this.stale.has(i)) this.lift(i, at); this.ends.get(i)?.(); this.ends.delete(i); this.stale.delete(i); }
     }
     if (live) {
-      setStick(walk.x, -walk.y);
+      if (walk.far > 0.05 || this.walks) setStick(walk.x, -walk.y);
+      this.walks = walk.far > 0.05;
       this.full = look.far > 0.97 ? this.full + dt : 0;
       const spin = 1 + SPIN * Math.min(1, Math.max(0, this.full - 0.12) / SPIN_S);
       if (look.far) padPlay.look?.(look.x * TURN * spin * dt, look.y * TILT * dt);
       // Held on a weakened monster it binds; let go sooner it talks and opens.
       if (now[B.west] && !this.stale.has(B.west) && !this.bound && !this.ends.has(B.west) && at - this.since[B.west] >= TAP_MS) { this.bound = true; this.hold(B.west, 'KeyX'); }
-    } else if (padHeld() && !state.missionShot) this.menu(now, fresh, walk, at);
+    } else if (state.missionShot) {
+      if (fresh(B.south) || fresh(B.east) || fresh(B.start)) tap('Space'); // go on: a film hears keys, a click and a finger (missions/ShotView.tsx)
+    } else if (padHeld()) this.menu(now, fresh, walk, at);
     this.down = now;
   }
 
@@ -87,7 +99,8 @@ export class PadReader {
     for (const end of this.ends.values()) end();
     this.ends.clear();
     this.cast = this.bound = false;
-    if (getInput().stick) setStick(0, 0);
+    if (this.walks) setStick(0, 0);
+    this.walks = false;
   }
 
   private hold(i: number, code: string) { key('keydown', code); this.ends.set(i, () => key('keyup', code)); }
@@ -104,7 +117,7 @@ export class PadReader {
       return;
     }
     if (i === B.l1) {
-      const t = fight?.ready && !store.beastFormActive ? fight.target : null;
+      const t = fight?.ready && !store.beastFormActive ? fight.foes.target : null;
       if (fight && t && Math.hypot(t.x - fight.me.x, t.z - fight.me.z) < GUARD_M) { this.hold(i, 'KeyE'); return; }
       mouse('mousedown', 2); this.ends.set(i, () => mouse('mouseup', 2));
       return;
@@ -115,7 +128,7 @@ export class PadReader {
     if (i === B.start) { releasePointerLock(); setActive(false); return; }
     // With the trigger down the D-pad turns through what is in hand.
     if (now[B.l2] && (i === B.left || i === B.right)) { this.cast = true; window.dispatchEvent(new WheelEvent('wheel', { deltaY: i === B.right ? 100 : -100 })); return; }
-    if (KEY[i]) this.hold(i, KEY[i]);
+    if (KEY[i]) this.hold(i, i === B.up && padPlay.asked?.() ? 'KeyP' : KEY[i]);
   }
 
   private lift(i: number, at: number) {
@@ -131,10 +144,7 @@ export class PadReader {
     if (fresh(B.select)) tap('Tab');
     const way: Way | '' = now[B.up] || stick.y < -0.55 ? 'up' : now[B.down] || stick.y > 0.55 ? 'down' : now[B.left] || stick.x < -0.55 ? 'left' : now[B.right] || stick.x > 0.55 ? 'right' : '';
     if (way !== this.stepWay) { this.stepWay = way; if (way) { step(way); this.stepAt = at + REPEAT_FIRST_MS; } } else if (way && at >= this.stepAt) { step(way); this.stepAt = at + REPEAT_MS; }
-    if (fresh(B.south)) {
-      const here = document.activeElement as HTMLElement | null;
-      if (here && here !== document.body && reachable(here)) here.click(); else first()?.focus();
-    }
+    if (fresh(B.south)) take();
   }
 }
 
@@ -186,6 +196,17 @@ function step(way: Way) {
   const next = at ? others[nearest(at.getBoundingClientRect(), way, others)]?.el : first();
   next?.focus();
   next?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/** Press the control in hand, or take one in hand first. */
+function take() {
+  const here = document.activeElement as HTMLElement | null;
+  if (here && here !== document.body && reachable(here)) here.click(); else first()?.focus();
+}
+/** Whether button `i` was for the tiles that `close` puts away. */
+function choose(i: number, close: () => void) {
+  if (WAYS[i]) step(WAYS[i]); else if (i === B.south) take(); else if (i === B.east) close(); else return false;
+  return true;
 }
 
 let held: Gamepad | null = null;

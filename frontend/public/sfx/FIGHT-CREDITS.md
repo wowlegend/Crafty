@@ -1,6 +1,6 @@
 # The recordings in Crafty's fights
 
-`fight.bin` is mixed by `frontend/scripts/audio/bake-fight.py` from these. They are in the public domain (CC0) and ask for no
+`src/audio/fight.bin` is mixed by `frontend/scripts/audio/bake-fight.py` from these. They are in the public domain (CC0) and ask for no
 credit, but for earshot's, which are MIT (its text is in CREDITS.md), and the husk's voices, which Woosh made (for non-commercial use). It is given anyway, with thanks.
 
 - **@zaisma/sound 1.8.1**: [twig_snaps](https://www.npmjs.com/package/@zaisma/sound), [break_glass_3](https://www.npmjs.com/package/@zaisma/sound), [break_glass_4](https://www.npmjs.com/package/@zaisma/sound), [break_glass_1](https://www.npmjs.com/package/@zaisma/sound), [rocks_dropping](https://www.npmjs.com/package/@zaisma/sound), [campfire_crackle](https://www.npmjs.com/package/@zaisma/sound), [step_stone](https://www.npmjs.com/package/@zaisma/sound), [step_wood](https://www.npmjs.com/package/@zaisma/sound)

@@ -8,19 +8,21 @@ import type { NeighbourRole } from '../../world/hubLayout.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import type { Flat } from '../../types/place.ts';
 import type { MissionDeps } from '../types.ts';
+import { hasPower } from '../../travel/powers.ts';
+import { mended } from '../../game/story.ts';
 import { OPEN, type Shared } from './kind.ts';
 import { statueAt, statuesNear } from './statues.ts';
 
 export type Teller = NeighbourRole;
-type Game = Pick<GameState, 'questSpine' | 'travelGear' | 'level'>;
+type Game = Pick<GameState, 'questSpine' | 'level' | 'missions'>;
 /** Who tells each, the statue it leads to, when they bring it up, and what it pays at the end. */
 export const TALES: Readonly<Record<Teller, { statue: LandmarkKind; ready: (s: Game) => boolean; xp: number; coins: number }>> = {
-  guide: { statue: 'owl', ready: (s) => (s.questSpine?.index ?? 0) >= 1, xp: 120, coins: 20 },
+  guide: { statue: 'owl', ready: (s) => mended(s.missions) > 0, xp: 120, coins: 20 },
   // Every one can be finished when it is told: the wind wants a kite, the riddles storm.
-  healer: { statue: 'head', ready: (s) => !!s.travelGear?.glider, xp: 120, coins: 20 },
-  merchant: { statue: 'king', ready: (s) => (s.level ?? 1) >= 3, xp: 120, coins: 40 },
+  healer: { statue: 'head', ready: () => hasPower('glider'), xp: 120, coins: 20 },
+  merchant: { statue: 'king', ready: (s) => mended(s.missions) > 0 && (s.level ?? 1) >= 3, xp: 120, coins: 40 },
   // The knight is the hardest of them, and the one furthest off.
-  smith: { statue: 'guardian', ready: (s) => (s.level ?? 1) >= 4, xp: 160, coins: 40 },
+  smith: { statue: 'guardian', ready: (s) => mended(s.missions) > 0 && (s.level ?? 1) >= 4, xp: 160, coins: 40 },
 };
 export const TELLERS = Object.keys(TALES) as Teller[];
 /** A story's record: the statue it leads to, and how far it is: 1 told, 2 found, 3 ended. */
@@ -51,14 +53,15 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
 
   return {
     tale,
-    /** Talk to the villager of `role`: true when their story was the whole of it. */
-    talk(role: NeighbourRole | undefined): boolean {
+    /** Talk to the villager of `role`: true when their story was the whole of it. `brief`: only where it begins or ends, for one who
+     *  has already reminded the player of something else. */
+    talk(role: NeighbourRole | undefined, brief = false): boolean {
       const who = TELLERS.find((x) => x === role);
       if (!who) return false;
       const t = tale(who);
       if (t?.n === 3) return false;
       if (t?.n === 2) { card(who, 'done'); act('missions.tales', { who, step: 'end' }); return true; }
-      if (t) { card(who, 'wait'); return who === 'guide'; }
+      if (t) { if (!brief) card(who, 'wait'); return !brief && who === 'guide'; }
       if (!waiting(who)) return false;
       card(who, 'offer');
       act('missions.tales', { who, step: 'begin' });

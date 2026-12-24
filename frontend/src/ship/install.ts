@@ -5,7 +5,6 @@ import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../audio/SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { preloadShip } from './ShipBody.jsx';
 import { shipDoor } from './ship.ts';
 import { ShipScene } from './ShipScene.tsx';
 import { ShipHud } from './ShipHud.tsx';
@@ -21,5 +20,4 @@ export function installShip() {
   (GameMethods as Record<string, unknown>).ship = shipDoor;
   useGameStore.setState({ shipViews: { Scene, Hud: ShipHud } });
   registerTestHook('ship', () => shipDoor);
-  preloadShip().catch(() => {});
 }

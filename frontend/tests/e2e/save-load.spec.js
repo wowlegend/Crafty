@@ -1,5 +1,5 @@
 import { test, expect } from './_fixtures.js';
-import { bootDev, holdOffMonsters, startPlayActive } from './_boot.js';
+import { UNPLAYABLE, bootDev, holdOffMonsters, startPlayActive } from './_boot.js';
 // Reads the store, the body and the page, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
@@ -122,7 +122,7 @@ test('a returning player continues from the title with what they had, and stands
     const s = window.useGameStore.getState();
     s.grantXP(6000, 'e2e');
     s.addToInventory('Iron Sword', 1);
-    window.useGameStore.setState({ missions: { ...s.missions, giant: { done: true } } }); // its treasure is what wins a world (missions/story.ts)
+    window.useGameStore.setState({ missions: { ...s.missions, giant: { done: true } } }); // its treasure is what wins a world (game/story.ts)
     s.markGameWon();
   });
 
@@ -174,7 +174,7 @@ test('a returning player continues from the title with what they had, and stands
   await page.waitForFunction(
     () => typeof window.useGameStore === 'function' && !!window.__craftyTest && typeof window.__craftyTest.ready === 'function' && window.__craftyTest.ready(),
     null, { timeout: 60000 },
-  ).catch((e) => { throw new Error(`SETUP: the reloaded page never came up (store + test bridge) — ${e.message}`); });
+  ).catch((e) => { throw new Error(`${UNPLAYABLE} the reloaded page never came up (store + test bridge) — ${e.message}`); });
 
   // 4. The title continues the saved world.
   const cont = page.getByTestId('title-continue');

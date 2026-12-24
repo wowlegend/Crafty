@@ -25,7 +25,7 @@ import { spillPurse, spillWisps } from '../drops/spill.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
-import { net } from '../net/role.ts';
+import { leadsWorld, net } from '../net/role.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { showsBlow } from '../fight/friendFight.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
@@ -197,7 +197,7 @@ export const CombatSystem = () => {
       return entity;
     };
 
-    // A hit on the dragon: its damage through damageBoss (the riposte for the player's sources, world/bossSystem.js), and
+    // A hit on the dragon: its damage through damageBoss (the riposte for the player's sources, dragon/encounter.ts), and
     // the player-feel effects a mob's hit gets: a direct hit's freeze, the hit sound and sparks at its body. Returns the
     // record while the dragon fights, else null, so a burn on a dead dragon stops (game/burnManager.js).
     const hitDragon = (damage: number, type: DamageKind, source: DamageSource, seeps: boolean) => {
@@ -205,8 +205,8 @@ export const CombatSystem = () => {
       if (!bossCombat.active || !(bossCombat.health > 0) || typeof store.damageBoss !== 'function') return null;
       const had = store.bossHealth, own = isPlayersBlow(source);
       store.damageBoss(damage, source);
-      // As strong as the blow was: its hide takes most of it, and its bar says how much is left.
-      if (useGameStore.getState().bossHealth < had) showNumber(bossCombat, damage, { type, big: own && damage >= 40, small: !own });
+      // As strong as the blow was: its hide takes most of it, and its bar says how much is left. A friend's count of it is behind.
+      if (!leadsWorld() || useGameStore.getState().bossHealth < had) showNumber(bossCombat, damage, { type, big: own && damage >= 40, small: !own });
       if (isDirectPlayerHit(source)) store.triggerHitstop(hitstopForHit(damage, store.juiceIntensity ?? 1));
       if (seeps) return bossCombat;
       const p = bossCombat.position;

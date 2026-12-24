@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { markersNow, CARDINALS, SIEGE_SLOTS } from '../../src/ui/compassMarkers.js';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 import { bearingTo } from '../../src/ui/compassLayout.js';
-import { nearestShrine } from '../../src/world/shrines.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { ecs } from '../../src/ecs/world.js';
 import { makeNpcEntity, HUB_NPCS } from '../../src/world/npcSpawn.js';
+import { PIECES } from '../../src/game/story.ts';
+import { TOLD } from '../_support/told.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 /**
@@ -18,42 +19,43 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 const byId = (list) => Object.fromEntries(list.map((m) => [m.id, m]));
 const fresh = () => ({});
 const NO_PROPS = { bossActive: false, chests: [], openedChestIds: new Set() };
+const done = Object.fromEntries(PIECES.map((id) => [id, { done: true }])), ring = Object.fromEntries(PIECES.map((id) => [id, true]));
+/** Five pieces mended and the dragon next; and everything done. */
+const TO_DRAGON = { questSpine: { index: 3 }, missions: { ...done, giant: {}, mend: { ring } } };
 const added = [];
 
 beforeEach(() => useGameStore.setState({ locale: 'en' }));
 afterEach(() => { while (added.length) ecs.remove(added.pop()); useGameStore.setState({ locale: 'en' }); });
 
 describe('the compass markers', () => {
-  it('the eight letters, HOME, the nearest shrine and the Blight Heart; only the followed shrine says how far', () => {
-    const pp = { x: 30, y: 50, z: 40 };
-    const list = markersNow({}, pp, NO_PROPS, fresh());
+  it('the eight letters, HOME, the nearest shrine and the Blight Heart; only the place followed says how far', () => {
+    const pp = { x: 30, y: 50, z: 40 }, bh = blightHeartSite(), far = Math.round(Math.hypot(bh.x - pp.x, bh.z - pp.z));
+    const list = markersNow(TO_DRAGON, pp, NO_PROPS, fresh());
     const m = byId(list);
     expect(CARDINALS.every(([key]) => m[`cardinal:${key}`]), 'a cardinal is missing').toBe(true);
     expect(m['cardinal:compass.n'].text).toBe('N');
     expect(m.home.bearing).toBeCloseTo(bearingTo(0, 0, 30, 40), 9);
-    const s = nearestShrine(pp.x, pp.z);
-    expect(s, 'SETUP: no shrine near the test position').toBeTruthy();
-    expect([m.shrine.followed, m.shrine.text]).toEqual([true, `${Math.round(Math.hypot(s.worldX - pp.x, s.worldZ - pp.z))}m`]);
-    expect(list.filter((x) => x.kind !== 'cardinal' && x.text).map((x) => x.id), 'more than one place says how far').toEqual(['shrine']);
-    expect(m.blight.bearing).toBeCloseTo(bearingTo(blightHeartSite().x, blightHeartSite().z, 30, 40), 9);
+    expect([m.blight.followed, m.blight.text]).toEqual([true, `${far}m`]);
+    expect(m.blight.bearing).toBeCloseTo(bearingTo(bh.x, bh.z, 30, 40), 9);
+    expect(m.shrine, 'a shrine near, and no mark for it').toBeTruthy();
+    expect(list.filter((x) => x.kind !== 'cardinal' && x.text).map((x) => x.id), 'more than one place says how far').toEqual(['blight']);
     expect(m.boss, 'a boss marker with no boss up').toBeUndefined();
-  });
-
-  it('a shrine once lit gives its marker to the next dark one, with no wait', () => {
-    const pp = { x: 40, y: 50, z: -80 }, cache = fresh();
-    const metres = (state) => byId(markersNow(state, pp, NO_PROPS, cache)).shrine.text;
-    expect(metres({ litShrines: [] })).toBe('24m');
-    expect(metres({ litShrines: ['2_-7'] })).toBe('64m');
-  });
-
-  it('with a shrine reached the road is the Blight Heart, and in zh-CN it reads in Chinese', () => {
     useGameStore.setState({ locale: 'zh-CN' });
-    const pp = { x: 30, y: 50, z: 40 };
-    const m = byId(markersNow({ reachedShrines: ['1_1'] }, pp, NO_PROPS, fresh()));
-    const bh = blightHeartSite();
-    expect([m.blight.followed, m.shrine.text]).toEqual([true, '']);
-    expect(m.blight.text).toBe(`${Math.round(Math.hypot(bh.x - pp.x, bh.z - pp.z))}米`);
-    expect(m['cardinal:compass.n'].text).toBe('北');
+    const zh = byId(markersNow(TO_DRAGON, pp, NO_PROPS, fresh()));
+    expect([zh.blight.text, zh['cardinal:compass.n'].text]).toEqual([`${far}米`, '北']);
+  });
+
+  it('with the story told, a shrine once lit gives its marker to the next dark one, with no wait', () => {
+    const pp = { x: 40, y: 50, z: -80 }, cache = fresh();
+    const metres = (litShrines) => byId(markersNow({ ...TOLD, litShrines }, pp, NO_PROPS, cache)).shrine.text;
+    expect(metres([])).toBe('24m');
+    expect(metres(['2_-7'])).toBe('64m');
+  });
+
+  it('before the first night is behind them a new player is shown the road and nothing beside it', () => {
+    const chests = [{ id: 'a', position: [0, 50, -20] }];
+    const m = markersNow({ questSpine: { index: 2 }, hearthLit: true }, { x: 30, y: 50, z: 0 }, { ...NO_PROPS, chests }, fresh()).filter((x) => x.kind !== 'cardinal');
+    expect(m.map((x) => [x.id, x.followed])).toEqual([['home', true]]);
   });
 
   it('standing on the Hearth hides HOME; a live boss is marked', () => {
@@ -67,17 +69,16 @@ describe('the compass markers', () => {
     mara.position.set(10, 50, 0);
     added.push(ecs.add(mara));
     const pp = { x: 0, y: 50, z: 30 };
-    const to = (role) => ({ questSpine: {}, spineViews: { open: () => true, target: () => ({ villager: role }) } });
     const at = (state) => markersNow(state, pp, NO_PROPS, fresh()).filter((x) => x.kind === 'npc').map((x) => x.text);
-    expect(at({}), 'a villager is marked with no story sending anyone').toEqual([]);
-    expect(at(to('smith'))).toEqual(['32m']);
+    expect(at({ questSpine: { index: 2 } }), 'a villager is marked with no story sending anyone').toEqual([]);
+    expect(at({ questSpine: { index: 1 } })).toEqual(['32m']);
     mara.health = 0;
-    expect(at(to('smith')), 'a dead villager is marked').toEqual([]);
+    expect(at({ questSpine: { index: 1 } }), 'a dead villager is marked').toEqual([]);
   });
 
   it('unopened chests within 80 m are marked; an opened or a far one is not', () => {
     const chests = [{ id: 'a', position: [0, 50, -20] }, { id: 'b', position: [0, 50, -30] }, { id: 'c', position: [0, 50, -300] }];
-    const list = markersNow({}, { x: 0, y: 50, z: 0 }, { bossActive: false, chests, openedChestIds: new Set(['b']) }, fresh());
+    const list = markersNow(TO_DRAGON, { x: 0, y: 50, z: 0 }, { bossActive: false, chests, openedChestIds: new Set(['b']) }, fresh());
     expect(list.filter((x) => x.kind === 'chest').map((x) => x.bearing)).toEqual([bearingTo(0, -20, 0, 0)]);
   });
 

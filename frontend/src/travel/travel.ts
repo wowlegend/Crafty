@@ -9,6 +9,7 @@ import type { Hold } from './ladder.ts';
 import { openGlide, stepGlide, glideVelocity, GLIDE, type Glide, type GlideKeys } from './glide.ts';
 import { takePress } from '../input/inputState.ts';
 import { stepClimb, facing, CLIMB, type Hold as Strip } from './climb.ts';
+import { Wedge } from '../game/grounding.ts';
 import { makeRide, holdRide, leaveRide, type Ride } from '../game/movingGround.ts';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
 import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf, type Anchor, type Hook } from './hook.ts';
@@ -25,6 +26,7 @@ export type ClimbWord = 'took' | 'over' | 'leapt' | 'off' | 'let';
 export const OPEN_CLEARANCE_M = 3.2;
 const LAND_AFTER_S = 0.25; // a kite opened from the ground in rising air has not landed yet
 const STALL_S = 0.12; // this long stopped by a wall folds it
+const NOWHERE_S = 0.5, NOWHERE_M = 0.35; // hauled or flung this long within this much of a spot is stopped too, though it shakes there
 const STALL_FRAME_S = 1 / 30; // the most one frame can add to that: a single slow one is not a stop
 const HANG_CLEAR_M = 1.1;
 const LOOKAHEAD_S = 0.45;
@@ -59,6 +61,8 @@ export interface Travel {
   t: number;
   /** Seconds stopped by a wall. */
   blocked: number;
+  /** Whether they shake in one spot, as under an eave with a wall on the other side: there every few frames move them, and that is no stop. */
+  nowhere: Wedge;
   vel: Point;
   /** From the first flight until the feet are down again. */
   guard: boolean;
@@ -84,6 +88,9 @@ export function tossPlayer(v: Readonly<Point>, hard = false) { toss = { x: v.x, 
 /** A throw that found the player's hands full comes to nothing. */
 export function dropToss() { toss = null; }
 export const tossDue = () => toss !== null;
+let elsewhere = false;
+/** This browser's player has been set down in another place: the line they hung on, the hook on its way and the kite stay where they were. */
+export function leaveTravel() { elsewhere = true; }
 const NO_LEAN = Object.freeze({ wish: false, wx: 0, wz: 0 });
 
 /** What the Player loop tells of one frame. */
@@ -137,7 +144,7 @@ export interface Trip {
   climb?: ClimbWord | null;
 }
 
-export const makeTravel = (): Travel => ({ tossed: false, hard: false, ride: makeRide(), climb: null, again: 0, mode: null, glide: null, hook: null, next: null, t: 0, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
+export const makeTravel = (): Travel => ({ tossed: false, hard: false, ride: makeRide(), climb: null, again: 0, mode: null, glide: null, hook: null, next: null, t: 0, blocked: 0, nowhere: new Wedge(NOWHERE_S, NOWHERE_M), vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
 
 const HANDS_DOWN: Readonly<GlideKeys> = { yaw: 0, pitch: 0, left: false, right: false, back: false, updraft: 0 };
 
@@ -211,6 +218,7 @@ function stepHook(tr: Travel, f: TravelFrame, jump: boolean): HookWord | null {
     }
   }
   const h = tr.hook!; // read only in the two modes that have one
+  const nowhere = tr.nowhere.held(f.pos, f.dt, tr.mode === 'fling' ? tr.t > 0 : tr.mode === 'haul' && h.t > 0 && !f.back), still = nowhere || tr.blocked > STALL_S;
   if (tr.mode === 'haul') {
     if (f.follow?.(h.anchor) === false || !f.hookAllowed || !f.live) { fling(tr, h.vel); return 'let'; }
     if (jump) { const v = flingFrom(h); v.y += 4; fling(tr, v); return 'leapt'; }
@@ -220,8 +228,8 @@ function stepHook(tr: Travel, f: TravelFrame, jump: boolean): HookWord | null {
     // Back swings on the line, pressed since the bite and off the ground: a player backing away on foot still gets hauled.
     if (!f.back) h.braced = true;
     let end = stepHaul(h, f.pos, f, f.dt, f.back && h.braced && !f.grounded);
-    if (tr.blocked > STALL_S) end = Math.hypot(h.anchor.x - f.pos.x, h.anchor.y - f.pos.y, h.anchor.z - f.pos.z) < 4 ? 'arrived' : 'gave';
-    if (end === 'gave') { fling(tr, tr.blocked > STALL_S ? { x: 0, y: 0, z: 0 } : h.vel); return 'let'; }
+    if (still) end = Math.hypot(h.anchor.x - f.pos.x, h.anchor.y - f.pos.y, h.anchor.z - f.pos.z) < 4 ? 'arrived' : 'gave';
+    if (end === 'gave') { fling(tr, still ? { x: 0, y: 0, z: 0 } : h.vel); return 'let'; }
     if (end === 'arrived') {
       if (h.anchor.ny > 0.7) { fling(tr, { x: h.vel.x * 0.3, y: 3, z: h.vel.z * 0.3 }); return 'arrived'; }
       const rise = f.edge(h.anchor);
@@ -239,7 +247,7 @@ function stepHook(tr: Travel, f: TravelFrame, jump: boolean): HookWord | null {
     if (f.live && f.back && h.braced && !tr.next) { close(tr); return 'let'; }
   } else if (tr.mode === 'fling') {
     tr.t += f.dt;
-    if ((f.grounded && tr.t > 0.12 && tr.vel.y <= 0) || (tr.blocked > STALL_S && !tr.tossed) || f.water || (!stepFling(tr.vel, tr.tossed && tr.hard ? NO_LEAN : f, f.dt) && !tr.tossed)) tr.mode = null;
+    if ((f.grounded && tr.t > 0.12 && tr.vel.y <= 0) || nowhere || (tr.blocked > STALL_S && !tr.tossed) || f.water || (!stepFling(tr.vel, tr.tossed && tr.hard ? NO_LEAN : f, f.dt) && !tr.tossed)) tr.mode = null;
   }
   return said;
 }
@@ -403,9 +411,18 @@ export function foldTravel(tr: Travel) {
   clearPose();
 }
 
+/** At the head of the player's frame: whoever was set down elsewhere since the last one lets go. */
+export function leftBehind(tr: Travel) {
+  if (!elsewhere) return;
+  elsewhere = false;
+  foldTravel(tr);
+  tr.next = null;
+}
+
 /** Death, a respawn, a load: nothing is carried through. */
 export function resetTravel(tr: Travel) {
   tr.next = toss = null;
+  elsewhere = false;
   leaveRide(tr.ride);
   tr.pressed = tr.hookPressed = false;
   takePress('kite'); takePress('hook');

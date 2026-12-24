@@ -90,10 +90,11 @@ export function offered(b: Book, level: number, random?: () => number): Book {
   const offer = offerOf(b, level, random);
   return offer.length ? { ...b, offer } : offered({ ...b, owed: b.owed.slice(1) }, level, random);
 }
-/** One of the three is taken. */
+/** One of the three is taken, and worn: what was in its place is kept, and goes back in with a press. */
 export function choose(b: Book, rune: Rune, level: number): Book {
   if (!b.offer?.includes(rune)) return b;
-  return gain({ ...b, owed: b.owed.slice(1), offer: null }, rune, level);
+  const next = gain({ ...b, owed: b.owed.slice(1), offer: null }, rune, level), p = placeOf(rune);
+  return isOpen(p, level) ? wearRune(next, p, rune) : next;
 }
 
 /**

@@ -87,7 +87,7 @@ export function step(s: MapsStory, event: string, arg?: unknown): MapsStory {
     case 'dig': {
       if (!joined(s) || s.dig) return s;
       const digs = s.digs + 1, dig = digs >= DIGS;
-      // Where the giant sleeps under the sand (missions/giant), waking it is the end of this story and the start of that one.
+      // Where the giant's own story has come (missions/giant), waking it is the end of this one and the start of that.
       return { ...s, island: true, digs, dig, done: s.done || (dig && arg === 'giant') };
     }
     case 'chest': return s.dig ? set(s, 'done') : s;

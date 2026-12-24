@@ -95,7 +95,7 @@ describe('keyboard -> panel -> menu interaction (jsdom)', () => {
  */
 describe('with Show Stats on, gameplay keys still act', () => {
   it('F3 shows the readout; Digit2 selects a spell, J opens the Journal, the wheel scrolls the hotbar', () => {
-    useGameStore.setState({ activeSpell: 'fireball', selectedBlock: 'grass', showQuestLog: false });
+    useGameStore.setState((s) => ({ activeSpell: 'fireball', selectedBlock: 'grass', showQuestLog: false, runeBook: { ...s.runeBook, open: ['fire', 'frost'] } }));
     const { result } = renderHook(() => useInputManager(true));
     // The F3 handler matches event.key (pressKey sets only event.code).
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F3', code: 'F3', bubbles: true })); });

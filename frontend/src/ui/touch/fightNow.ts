@@ -11,7 +11,7 @@ const heard = new Set<() => void>();
 let timer = 0;
 
 function ask() {
-  const near = playerFight.ready && !!playerFight.target, now = performance.now();
+  const near = playerFight.ready && !!playerFight.foes.target, now = performance.now();
   if (near) seenAt = now;
   const f = near || (playerFight.ready && now - seenAt < LINGER_MS), o = near && playerFight.opening;
   if (f === foe && o === open) return;

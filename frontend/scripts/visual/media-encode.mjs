@@ -29,16 +29,16 @@ const beside = { mark: ['mark-tall', 0.44, 'main_w*.54', 'main_h-overlay_h'], sh
  *  where it goes. `poster`: the frame that stands for the film where nothing may move. */
 const PICTURES = {
   'opening-day': { film: 'home-day', width: 1600, crf: 36, ...lettered(0.5) },
-  'opening-night': { film: 'home-night', width: 1600, crf: 34, ...lettered(0.5) },
+  'opening-night': { film: 'home-night', width: 1600, crf: 37, ...lettered(0.5) },
   'opening-day-tall': { film: 'home-day-tall', width: 800, crf: 36, ...lettered(0.8) },
   'opening-night-tall': { film: 'home-night-tall', width: 800, crf: 34, ...lettered(0.8) },
-  mend: { film: 'mend', width: 1200, crf: 46, poster: 90 },
-  fight: { film: 'fight', width: 1200, crf: 50, poster: 44 },
-  family: { film: 'family', width: 1200, crf: 53 },
-  'blood-moon': { film: 'blood-moon', width: 1200, crf: 44 },
+  mend: { film: 'mend', width: 1200, crf: 42, poster: 99 },
+  fight: { film: 'fight', width: 1200, crf: 46, poster: 44 },
+  family: { film: 'family', width: 1200, crf: 44 },
+  'blood-moon': { film: 'blood-moon', width: 1200, crf: 36, poster: 37 },
   ship: { film: 'ship', width: 1200, crf: 46 },
-  heroes: { film: 'heroes', width: 1200, crf: 50 },
-  giant: { film: 'giant', width: 1200, crf: 46, poster: 124 },
+  heroes: { film: 'heroes', width: 1200, crf: 42, poster: 41 },
+  giant: { film: 'giant', width: 1200, crf: 42, poster: 124 },
   // What a link to the game shows (index.html), and what one to this repository does (its Settings, Social preview: uploaded by hand).
   'link-card': { film: 'fight', width: 1260, still: 'crop=1200:630:0:0', to: 'frontend/public/og-image.jpg', ...beside },
   'social-preview': { film: 'fight', width: 1280, still: 'crop=1280:640:0:0', to: 'docs/media/social-preview.jpg', ...beside },

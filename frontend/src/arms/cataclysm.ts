@@ -20,7 +20,7 @@ import type { PlayerId } from '../net/messages.ts';
 import { stage, stand, type Mirrored } from '../powers/stage.ts';
 import { reached, dragonOnLine, lightning, show } from './armsWorld.ts';
 import { freezeSea } from './iceWalk.ts';
-import { stagger } from './strike.ts';
+import { hurtDragon, stagger } from './strike.ts';
 
 /** `mult` on the player's light blow, `r` its reach in metres, `ms` how long it takes. */
 export const CATACLYSMS = Object.freeze({
@@ -63,7 +63,7 @@ function blast(c: Cataclysm, r: number, mult: number, { shove, toss, color }: { 
     slideMob(e, e.position.x - c.x, e.position.z - c.z, shove, worldNow(), toss);
     if (c.kind === 'burning' && e.health > 0) GameMethods.burnMob?.(e.id, 4, Math.max(4, Math.round(blow * 0.08)));
   }
-  if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, r)) s.damageBoss?.(Math.round(blow * 1.4));
+  if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, r)) hurtDragon(Math.round(blow * 1.4), CATACLYSMS[c.kind].spark);
 }
 
 /** One frame, `dt` world seconds. */
@@ -90,7 +90,7 @@ function step() {
       lightning({ x: to.x + (Math.random() - 0.5) * 3, y: c.y + 13, z: to.z + (Math.random() - 0.5) * 3 }, { x: to.x, y: to.y + 0.3, z: to.z }, 2.4);
       const blow = Math.round(playerBlow(s) * k.mult);
       if (!own) { /* their page's */ } else if (e) { GameMethods.damageMob?.(e.id, blow, 'lightning', 'player-dot'); if (e.health > 0) stagger(e, 350); }
-      else if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) s.damageBoss?.(blow, 'player-dot');
+      else if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) hurtDragon(blow, 'lightning', 'player-dot');
       sound('zap', to, 0.8 + Math.random() * 0.4);
     } else if (c.kind === 'resonant') {
       if (own) for (const e of near(c, k.r)) {
@@ -124,7 +124,7 @@ function step() {
         GameMethods.damageMob?.(e.id, blow, 'iceball', 'player-dot');
         if (e.health > 0) freezeMob(e, now, CATACLYSMS.frozen.holdMs);
       }
-      if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) s.damageBoss?.(blow * 2);
+      if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) hurtDragon(blow * 2, 'iceball');
     }
   }
 }

@@ -1,6 +1,7 @@
 // Where the right thumb's buttons stand: the attack under the thumb, four round it close enough that none needs a look, and
 // what comes and goes outside those. No two of the squares a finger lands on meet, at any size (tests/e2e/hud-at-rest.spec.js).
 import type { CSSProperties } from 'react';
+import type { HudMode } from '../hudLayout.ts';
 import type { ElementId } from '../powers/roster.ts';
 
 // The attack's middle. On a screen as low as a phone's on its side inside Safari's bars it goes down towards the edge, so
@@ -23,13 +24,43 @@ export const FIGHT_PAD = {
   bind: at(38, 156, 52),
 } satisfies Record<string, CSSProperties>;
 
-/** The flick that picks an element, and how far the thumb must go for it. */
-export const FLICK: Record<ElementId, readonly [x: number, y: number]> = { fire: [0, -1], frost: [-1, 0], storm: [1, 0], void: [0, 1] };
-export const FLICK_PX = 26;
+/** How far across one of the four elements is, and where each stands while they are up: px right of the power's middle and over it. On a phone
+ *  on its side there is no room under the button, so they stand left of the guard, where a thumb that sweeps a flame from side to side passes
+ *  under them; everywhere else they lie in a row under it, over the belt of blocks. Nothing that fights is ever under one, so they can stay up. */
+export const PETAL = 50;
+export type Fan = Readonly<Record<ElementId, readonly [x: number, y: number]>>;
+export const FANS: Readonly<Record<'beside' | 'under', Fan>> = {
+  beside: { fire: [-117, 59], frost: [-63, 59], storm: [-117, 113], void: [-63, 113] },
+  under: { fire: [-108, -60], frost: [-54, -60], storm: [0, -60], void: [54, -60] },
+};
+export const petalAt = ([x, y]: Fan[ElementId]): CSSProperties => at(-98 + x, -30 + y, PETAL);
 
-/** PURE. The element a thumb that has moved (dx, dy) from where it pressed is asking for, or null while it has not gone far enough. */
-export function flicked(dx: number, dy: number): ElementId | null {
-  if (Math.hypot(dx, dy) < FLICK_PX) return null;
-  if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'frost' : 'storm';
-  return dy < 0 ? 'fire' : 'void';
+/** How far the elements reach from the right edge, px, while they stand beside the guard. */
+const REACH = RIGHT + 98 - Math.min(...Object.values(FANS.beside).map(([x]) => x)) + PETAL / 2;
+/** The button that says what Talk would do here (ui/hud/ActPrompt.tsx), where a phone has no room to spare: it lies over the touch layer, so an element that
+ *  came up under it could not be taken. On its side it hangs over the belt, between the stick and the elements, close under the sight, and grows down when
+ *  its words need a second line; upright it stands on the elements' row, at the left edge. Elsewhere theme/hud.css says where, clear of them all. */
+export const ACT_AT: Partial<Record<HudMode, CSSProperties>> = {
+  short: {
+    right: `calc(env(safe-area-inset-right, 0px) + ${REACH + 7}px)`, bottom: 'auto', top: 'max(50% + 25px, 100% - var(--b) - 123px)',
+    maxWidth: `calc(100vw - env(safe-area-inset-right, 0px) - ${REACH + 7}px - max(env(safe-area-inset-left, 0px), var(--stick-in, 7vw)) - var(--stick, 148px) - 8px)`,
+  },
+  phone: { bottom: `max(var(--b) + 54px, ${FROM_BOTTOM} + ${-30 + FANS.under.fire[1] + PETAL / 2 + 4}px)` },
+};
+
+/** A thumb rests until it has gone this far. */
+export const REST_PX = 12;
+/** Off the way to the outermost of them by more than this, a thumb is not going to any. */
+const WIDE = 0.3;
+
+/** PURE. What a thumb that pressed the power and has moved (dx, dy), y down as the screen has it, is after among the elements in `open`: the one it
+ *  is on, true while it is only on its way to them, false when it goes elsewhere: then it aims. */
+export function reaching(dx: number, dy: number, fan: Fan, open: readonly ElementId[]): ElementId | boolean {
+  let way = false;
+  for (const e of open) {
+    const [x, y] = fan[e], off = Math.abs(Math.atan2(-dy, dx) - Math.atan2(y, x));
+    if (Math.hypot(dx - x, -dy - y) <= PETAL / 2 + 3) return e;
+    if (Math.min(off, 2 * Math.PI - off) < WIDE && Math.hypot(dx, dy) < Math.hypot(x, y)) way = true;
+  }
+  return way;
 }

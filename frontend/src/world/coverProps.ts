@@ -13,7 +13,7 @@ import type { CactusSpot } from './cactusSpots.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
-import { TREE_STRIDE } from './treeKinds.ts';
+import type { TreeRecord } from './treeSpots.ts';
 import { outpostDistance } from './homeAnchor.ts';
 
 const linear = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -37,13 +37,13 @@ type GroundAt = (lx: number, lz: number) => number;
 const RULES = ([
   [K.daisy, { in: { meadow: 1.1, plains: 0.9, forest: 0.12, taiga: 0.15 }, graze: [0.5, 0.3], drift: [26, 0.28], size: [0.8, 1.25], tint: tints('#FFFFFF', '#FFFFFF', '#FFE3EE') }],
   [K.poppy, { in: { meadow: 0.7, plains: 0.8, savanna: 0.3 }, graze: [0.5, 0.42], drift: [34, 0.36], size: [0.85, 1.3], tint: tints('#FF5A36', '#FF4A3A', '#FF7A3C') }],
-  [K.bluebell, { in: { forest: 1, taiga: 0.45, meadow: 0.35, jungle: 0.25 }, graze: [0.5, 0.3], drift: [22, 0.3], size: [0.85, 1.25], tint: tints('#7C8CFF', '#8F7BFF', '#6FA2FF') }],
+  [K.bluebell, { in: { forest: 1, taiga: 0.45, meadow: 0.8, plains: 0.4, jungle: 0.25 }, graze: [0.5, 0.3], drift: [22, 0.3], size: [0.85, 1.25], tint: tints('#6F88FF', '#8478FF', '#6CA4FF') }],
   [K.buttercup, { in: { meadow: 0.9, plains: 1, swamp: 0.3, savanna: 0.25 }, graze: [0.45, 0.3], drift: [19, 0.34], size: [0.8, 1.2], tint: tints('#FFD83A', '#FFE45C') }],
   [K.lupin, { in: { meadow: 0.36, taiga: 0.4, plains: 0.2, forest: 0.12 }, graze: [0.6, 0.5], drift: [40, 0.42], size: [0.8, 1.35], tint: tints('#9A6BF0', '#7E79F5', '#E07BC8', '#F4B6DC') }],
   [K.crocus, { in: { snow: 0.3, taiga: 0.25 }, graze: [0.35, 0.24], drift: [24, 0.42], size: [0.8, 1.2], tint: tints('#B79CFF', '#D9CBFF', '#8FB2FF') }],
   [K.moonbell, { in: { forest: 0.05, swamp: 0.09, jungle: 0.05, meadow: 0.022, taiga: 0.03 }, graze: [0.7, 0.35], drift: [30, 0.4], size: [0.8, 1.3], tint: tints('#7FE8FF', '#9FD0FF') }],
-  [K.fern, { in: { forest: 0.2, jungle: 0.26, taiga: 0.12, swamp: 0.12 }, frost: true, graze: [0.7, 0.34], drift: [15, 0.0], size: [0.7, 1.35], tint: tints('#FFFFFF', '#E4FFD0', '#D8F4D8'), lean: 0.5 }],
-  [K.broadleaf, { in: { jungle: 0.12, swamp: 0.02 }, graze: [0.7, 0.4], drift: [18, 0.05], size: [0.7, 1.4], tint: tints('#FFFFFF', '#E2FFC8') }],
+  [K.fern, { in: { forest: 0.2, jungle: 0.32, taiga: 0.12, swamp: 0.12 }, frost: true, graze: [0.7, 0.34], drift: [15, 0.0], size: [0.7, 1.35], tint: tints('#FFFFFF', '#E4FFD0', '#D8F4D8'), lean: 0.5 }],
+  [K.broadleaf, { in: { jungle: 0.2, swamp: 0.02 }, graze: [0.9, 0.3], drift: [18, -0.1], size: [0.75, 1.5], tint: tints('#FFFFFF', '#E2FFC8', '#D2F0D0') }],
   [K.bush, { in: { forest: 0.011, jungle: 0.012, plains: 0.0045, meadow: 0.004, taiga: 0.007, swamp: 0.008, savanna: 0.006, snow: 0.004 }, graze: [0.7, 0.3], size: [0.7, 1.5], tint: tints('#FFFFFF', '#E6F5C0', '#CFEBC8'), frost: true, sink: 0.08 }],
   [K.rosebush, { in: { meadow: 0.005, plains: 0.0022, forest: 0.0022, jungle: 0.004 }, graze: [0.7, 0.3], size: [0.7, 1.3], tint: tints('#FF9EC4', '#FFFFFF', '#FFC46B', '#FF7D8E'), sink: 0.08 }],
   [K.sapling, { in: { forest: 0.005, plains: 0.0012, meadow: 0.0015, taiga: 0.0015, jungle: 0.003 }, frost: true, graze: [0.4, 0.4], size: [0.7, 1.3], tint: tints('#FFFFFF', '#F2FFC0') }],
@@ -61,6 +61,12 @@ const RULES = ([
   [K.pricklypear, { in: { desert: 0.004, mesa: 0.0016, savanna: 0.001 }, size: [0.8, 1.4], tint: tints('#FFFFFF', '#EAFFF0'), sink: 0.03 }],
   [K.dryshrub, { in: { desert: 0.013, mesa: 0.012, savanna: 0.006 }, size: [0.7, 1.5], tint: tints('#FFFFFF', '#F2DFC0', '#D8C0A0') }],
   [K.bones, { in: { desert: 0.0012, mesa: 0.0006 }, size: [0.9, 1.4], tint: tints('#FFFFFF'), lean: 1, flat: 0.94 }],
+  // Seed heads stand over the tall grass, so nothing is grazed for them.
+  [K.plume, { in: { meadow: 1.1, plains: 1.1, savanna: 0.9, taiga: 0.25, swamp: 0.35 }, drift: [31, 0.2], size: [0.8, 1.2], tint: tints('#FFFFFF', '#FFF7E6', '#F6E9DC') }],
+  [K.campion, { in: { meadow: 0.9, plains: 0.6, forest: 0.35 }, graze: [0.45, 0.3], drift: [23, 0.32], size: [0.85, 1.25], tint: tints('#F0509E', '#FF7CC0', '#D63F92') }],
+  // The jungle's: what stands over a player's head there, under the trees.
+  [K.banana, { in: { jungle: 0.034 }, graze: [1.1, 0.25], drift: [21, 0.02], size: [0.85, 1.45], tint: tints('#FFFFFF', '#F2FFD0', '#DDF5C8') }],
+  [K.treefern, { in: { jungle: 0.014, swamp: 0.002 }, graze: [1, 0.3], drift: [33, -0.2], size: [0.8, 1.5], tint: tints('#FFFFFF', '#E4FFD0') }],
 ] as [number, Rule][]).map(([k, r]) => ({ k, size: [1, 1] as [number, number], tint: tints('#FFFFFF') as Tint[], lean: 0, sink: 0, cap: 0, flat: 0.72, rocky: 0, ...r, in: BIOME_NAMES.map((n) => r.in[n] ?? 0) }));
 
 const STONE_OF: Partial<Record<BiomeName, string>> = { desert: '#E2BE8C', mesa: '#D08A5C', savanna: '#CDB08A', snow: '#B4BCC8', taiga: '#C6C9C4' };
@@ -113,11 +119,11 @@ function packed() {
 
 /**
  * @param {object} p `tile` is coverTile's answer (its height, shape and the worker-side `site`: each column's biome
- *   shares, normal y and clearance); `trees` the chunk's standing trees; `cacti` its saguaros (world/cactusSpots.ts); `edits`
+ *   shares, normal y and clearance); `trees` every tree it grew, gone or not: what a tree kept off does not stand up when its stump is out; `cacti` its saguaros (world/cactusSpots.ts); `edits`
  *   what was changed in it, where a broken boulder or log is an air cell over its column (world/breakThings.ts).
  */
 export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti, edits }: {
-  cx: number; cz: number; noise2D: Noise; columns: Columns; blocks: Uint8Array; tile: WholeTile; trees: Float32Array | null; cacti: readonly CactusSpot[]; edits?: ReadonlyMap<number, number> | null;
+  cx: number; cz: number; noise2D: Noise; columns: Columns; blocks: Uint8Array; tile: WholeTile; trees: readonly TreeRecord[] | undefined; cacti: readonly CactusSpot[]; edits?: ReadonlyMap<number, number> | null;
 }): CoverThings {
   count = 0;
   const { site, height, shape } = tile;
@@ -170,7 +176,7 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         roll = r * 40;
         // The Hearth's marchers and builders keep open ground: nothing solid by it.
         if (COVER_KINDS[rule.k].casts && outpostDistance(wx + 0.5, wz + 0.5) < (SOLID.has(rule.k) ? 14 : 4)) continue;
-        if (trees && nearTree(trees, wx + 0.5, wz + 0.5, rule.k)) continue;
+        if (trees && nearTree(trees, x, z, rule.k)) continue;
         if (SOLID.has(rule.k) && edits?.get(voxelIndex(x, brokenAt(h), z)) === 0) continue;
         while (n-- > 0) {
           const stone = rule.rocky > 0;
@@ -194,10 +200,9 @@ function stoneTint(shares: Float32Array, i: number) {
 }
 
 /** Whether a tree's trunk stands within arm's reach (a stone or a bush through a trunk reads as a fault; a flower does not). */
-function nearTree(trees: Float32Array, x: number, z: number, k: number) {
+function nearTree(trees: readonly TreeRecord[], x: number, z: number, k: number) {
   const room = COVER_KINDS[k].casts ? 1.5 : 0.45;
-  for (let t = 0; t < trees.length; t += TREE_STRIDE) if (Math.abs(trees[t] - x) < room && Math.abs(trees[t + 2] - z) < room) return true;
-  return false;
+  return trees.some((t) => Math.abs(t.x - x) < room && Math.abs(t.z - z) < room);
 }
 
 const SWAMP = BIOME_NAMES.indexOf('swamp'), SNOW = BIOME_NAMES.indexOf('snow');

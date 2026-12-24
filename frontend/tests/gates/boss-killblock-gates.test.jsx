@@ -2,8 +2,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide } from '../../src/game/bossCombat.js';
 import { renderHook, act } from '@testing-library/react';
-import { applyBossDamage, runBossKillEffects } from '../../src/game/bossKill';
-import { useBossSystem } from '../../src/world/bossSystem';
+import { applyBossDamage, runBossKillEffects } from '../../src/dragon/kill.ts';
+import { useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { BOSS_CONFIG } from '../../src/game/bossConfig';
@@ -23,7 +23,7 @@ const BOSS_HIDE = bossHide(1);
 // FIX: `applyBossDamage` is the pure updater (health only); the effects moved to a post-commit runner that
 // runs each in ISOLATION with the win latch LAST, so a throwing reward can't strand the win.
 //
-// MUTATION-PROOF: in game/bossKill.js drop the isolation (`const isolate = (name, fn) => fn?.();`) — the
+// MUTATION-PROOF: in dragon/kill.ts drop the isolation (`const isolate = (name, fn) => fn?.();`) — the
 // "a throwing reward does not void the win" gate goes RED.
 
 describe('B2h applyBossDamage — the pure updater', () => {

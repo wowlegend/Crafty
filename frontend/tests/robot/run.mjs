@@ -10,11 +10,13 @@
  *                                                  which is turned upright and back now and then
  *   node tests/robot/run.mjs --legs "title,first fight,first errand"      some of it (each leg starts where the last ended)
  *   node tests/robot/run.mjs --save tests/saves/2026-12-23-pup-and-glider.json --legs "title,death"    from a save
- *   --pictures stops leaves a picture only where it stopped (drawing the world in software takes longer than playing it)
+ *   --pictures all leaves one after every leg, as it does in somebody else's browser, and stops only where it stopped: a card made of the
+ *   processor takes a minute or more over its first, and it is the game's pictures (tests/pictures, look.yml) that say how it looks
  *   --profile says after each leg where the page's processor time went
  *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
  *   --browser brave|chrome|firefox plays in that one, on the machine's own card (browsers.yml)
  *   --line drops  every file of the game is cut off halfway the first time it is asked for, but the page's own first ones
+ *   --site http://localhost:8787  plays what is served there, and not the build from here (cloudflare.yml)
  *   --storage full  nothing can be kept, as in a private window or on a phone that is full
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
@@ -22,11 +24,13 @@
  */
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { chromium, firefox } from '@playwright/test';
 import { screenFaults } from '../e2e/_screenFaults.js';
+import { softCard, takeSoftCard } from '../_support/softCard.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -65,7 +69,7 @@ export function serve(dir, { drops = false } = {}) {
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = join(dir, path);
-    if (!file.startsWith(dir) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404).end(); return; } file = join(dir, 'index.html'); }
+    if (!file.startsWith(dir) || !existsSync(file) || statSync(file).isDirectory()) { if (extname(path)) { res.writeHead(404, { 'content-type': 'text/plain' }).end('nothing of that name'); /* a browser calls one with no words an error of its own */ return; } file = join(dir, 'index.html'); }
     const bytes = readFileSync(file), type = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' };
     if (drops && extname(path) && !first.includes(path) && !cut.has(path)) {
       cut.add(path);
@@ -82,6 +86,12 @@ export function serve(dir, { drops = false } = {}) {
 /** Another maker's browser with everything at its defaults: what it blocks and what it makes up, a player there gets too. */
 const THEIRS = { brave: '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser', chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' };
 const openTheirs = (name) => (name === 'firefox' ? firefox.launch({ headless: false }) : chromium.launch({ headless: false, executablePath: THEIRS[name], ignoreDefaultArgs: ['--disable-component-update', '--disable-extensions'] }));
+
+/** Where Playwright's own browser is not (a cloud session), the one scripts/visual/local-eyes.mjs unpacked. */
+function eyes() {
+  const own = process.env.CRAFTY_CHROMIUM || join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
+  return existsSync(chromium.executablePath()) || !existsSync(own) ? {} : { executablePath: own };
+}
 
 /** IN THE PAGE: what this browser gives the game, for one line beside the others'. */
 async function offers() {
@@ -136,14 +146,16 @@ async function main() {
   if (!existsSync(join(dir, 'index.html'))) await build({ root: ROOT, logLevel: 'error', build: { outDir: dir } });
   const code = await bundleRobot();
   const drops = arg('line') === 'drops';
-  const server = await serve(dir, { drops });
+  const server = arg('site') ? { url: arg('site'), lost: () => [], cut: new Set(), close() {} } : await serve(dir, { drops });
   const results = [], turned = [], pageErrors = [];
   let browser, reached = 0, names = [];
   const theirs = arg('browser'); // somebody else's, on the machine's own card, as it comes
   try {
-    browser = theirs ? await openTheirs(theirs) : await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+    const soft = softCard(eyes());
+    browser = theirs ? await openTheirs(theirs) : await chromium.launch({ ...soft, args: [...soft.args, '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
     const { page, held, safe, up, upright, edges } = await openPage(browser, hands);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
+    await page.addInitScript(theirs ? () => { window.__robotSees = true; } : takeSoftCard);
     await page.addInitScript(code);
     if (arg('storage') === 'full') await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; });
     const save = arg('save'), from = arg('from');
@@ -172,12 +184,12 @@ async function main() {
       const file = join(out, `${name.replace(/\W+/g, '-')}-${hands}.jpg`);
       try {
         await page.evaluate(async (n) => { if (n) await window.__robot.step(n); window.__robot.blind(false); await window.__robot.step(2); }, wait);
-        await page.screenshot({ path: file, type: 'jpeg', quality: 70, scale: 'css', timeout: 60000 });
+        await page.screenshot({ path: file, type: 'jpeg', quality: 70, scale: 'css', timeout: theirs ? 60000 : 180000 });
         await page.evaluate((on) => window.__robot.blind(on), !theirs);
       } catch (e) { console.error(`  no picture: ${e.message.split('\n')[0]}`); }
       return file;
     };
-    const pictures = arg('pictures', 'all') === 'all';
+    const pictures = arg('pictures', theirs ? 'all' : 'stops') === 'all';
     // What the page holds, once all it let go of is swept up: its own memory, and the card's.
     const memory = theirs === 'firefox' ? null : await page.context().newCDPSession(page);
     if (memory) await page.exposeFunction('__robotWeigh', async (what) => {
@@ -226,19 +238,20 @@ async function main() {
     /** Close the page on a world and open it again: what the title offers and what comes back. */
     const reload = async (name) => {
       const t0 = Date.now(), r = { name, ok: false, error: null, out: {}, game: 0, real: 0, did: {}, said: [] };
-      const before = await page.evaluate(async () => { await window.__robot.wait(20); return { ...window.__robot.keep(), at: window.__robot.at() }; }); // 20 s: an autosave comes every few
+      const before = await page.evaluate(async () => { const from = window.__robot.at(); await window.__robot.wait(20); return { ...window.__robot.keep(), from, at: window.__robot.at() }; }); // 20 s: an autosave comes every few
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       await open();
       const offered = await page.evaluate(() => !!document.querySelector('[data-testid="title-continue"]'));
       const played = offered && await page.evaluate(() => window.__robot.play('title'));
       const after = await page.evaluate(() => ({ ...window.__robot.keep(), at: window.__robot.at() }));
-      const lost = Object.keys(before).filter((k) => k !== 'at' && JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => `${k}: ${JSON.stringify(before[k])} came back as ${JSON.stringify(after[k])}`);
+      const lost = Object.keys(before).filter((k) => k !== 'at' && k !== 'from' && JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => `${k}: ${JSON.stringify(before[k])} came back as ${JSON.stringify(after[k])}`);
       const moved = Math.hypot(before.at.x - after.at.x, before.at.z - after.at.z);
-      if (moved > 4) lost.push(`the player stood ${moved.toFixed(0)} m from where they left`);
+      const spot = (p) => `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`;
+      if (moved > 4) lost.push(`the player stood ${moved.toFixed(0)} m from where they left: at ${spot(after.at)}, and was at ${spot(before.at)}, twenty seconds after ${spot(before.from)}`);
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
-    const start = `${server.url}/?${theirs ? '' : 'renderer=webgl&'}${save || from ? '' : `seed=${seed}`}`;
+    const start = `${server.url}/?${save || from ? '' : `seed=${seed}`}`;
     /** Two fingers that part, and two quick taps, where there is nothing to press: the page stays the size it is. */
     const pinched = async () => {
       const cdp = await page.context().newCDPSession(page), { width, height } = page.viewportSize(), faults = [];
@@ -272,7 +285,7 @@ async function main() {
     if (upright) for (const way of ['upright', 'sideways', 'upright', 'sideways']) { await turnTo(way); await new Promise((ok) => setTimeout(ok, 700)); } // turned while the world loads
     await open();
     if (upright) { const at = await sharp(); if (Math.abs(at.shape / (at.screen[0] / at.screen[1]) - 1) > 0.02) throw new Error(`turned while the world loads, the picture came up ${at.box} on a screen of ${at.screen}`); }
-    if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= was.level, results.kept)) throw new Error('the title does not go on with the save it was given');
+    if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= (was?.level ?? 1), results.kept)) throw new Error('the title does not go on with the save it was given');
     const all = await page.evaluate(() => window.__robot.legs);
     const want = arg('legs')?.split(',').map((s) => s.trim()), asked = await page.evaluate(() => window.__robot.asked);
     const legs = want ? want.map((n) => [...all, ...asked].find((l) => l.name === n) ?? { name: n, missing: true }) : all;
@@ -296,7 +309,7 @@ async function main() {
       for (const s of r.said) console.log(process.env.GITHUB_ACTIONS && / KNOWN /.test(s) ? `::warning title=A known fault (${hands})::${s}` : `       ${s}`);
       const twice = !r.ok && has('keep-going') && good && !first && !leg.reload && !bad.length; // a crash or a lost save is never dice
       if (!r.ok) console.log(process.env.GITHUB_ACTIONS ? `::${twice ? 'warning' : 'error'} title=The robot stopped at "${leg.name}"${twice ? ' the first time' : ''} (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
-      if (!r.ok || arg('pictures', 'all') === 'all') r.picture = await shoot(twice ? `${leg.name} 1` : leg.name, 60);
+      if (!r.ok || pictures) r.picture = await shoot(twice ? `${leg.name} 1` : leg.name, 60);
       if (!twice) { results.push(first ? { ...r, first } : r); reached += r.ok ? 1 : 0; }
       if (r.ok) { first = null; if (has('keep-going') && leg.name !== 'title') await keepGood(leg.name); continue; }
       if (!has('keep-going')) break;
@@ -307,12 +320,16 @@ async function main() {
     }
     if (arg('storage') === 'full' && !await page.evaluate(() => window.useGameStore.getState()._saveFailing)) { console.log('STOP nothing could be kept, and the game does not know it'); process.exitCode = 1; }
     if (drops) {
-      const lost = server.lost();
+      // What clay.worker shapes and block-texels holds, the page then makes itself, and what first-programs asks the card for it asks for later. The .bin are the moves and the sounds, the .gz a giant.
+      const needing = () => server.lost().filter((p) => /\.(js|glb|css|wasm|bin|gz)$/.test(p) && !/\/(clay\.worker|block-texels|first-programs)/.test(p));
+      for (let i = 0; i < 6 && needing().length; i++) await page.evaluate(() => window.__robot.wait(5)); // what was cut a moment ago is asked for in some seconds
+      const lost = server.lost(), needed = needing();
       console.log(`  the line cut ${server.cut.size} files, and ${lost.length} never came: ${lost.join(', ')}`);
-      const needed = lost.filter((p) => /\.(js|glb|css|wasm)$/.test(p) && !p.includes('/clay.worker')); // what that one shapes, the page then shapes itself
+      // On 24 Dec 2026 no picture is asked for a second time (src/render/surface.ts), and the place stays bare. Fixed, they join the list above.
+      const bare = lost.filter((p) => /\.(avif|webp|png|jpg)$/.test(p));
+      if (bare.length) console.log(`${process.env.GITHUB_ACTIONS ? '::warning title=A known fault (line)::' : '  KNOWN '}${bare.length} pictures that the line cut were never asked for again: ${bare.join(', ')}`);
       if (needed.length) { console.log(`STOP the game never asked again for ${needed.join(', ')}`); process.exitCode = 1; }
     }
-    if (theirs) console.log(`  drawn by ${await page.evaluate(() => (window.__gpuMemory?.held.size ? 'WebGPU' : 'WebGL'))}`);
   } catch (e) {
     console.error(e.message); process.exitCode = e.code === 2 ? 2 : 1;
   } finally {
@@ -322,7 +339,7 @@ async function main() {
   writeFileSync(join(out, `result-${hands}.json`), JSON.stringify({ hands, skill, seed, reached, of: names.length, legs: results, turned }, null, 1));
   const again = results.filter((r) => r?.ok && r.first).map((r) => `"${r.name}"`);
   const game = results.reduce((a, r) => a + (r?.game ?? 0), 0), real = results.reduce((a, r) => a + (r?.real ?? 0), 0);
-  console.log(`\nrobot (${hands}): ${reached} of ${names.length} legs, ${(game / 60).toFixed(0)} min of play in ${(real / 60).toFixed(1)} min${again.length ? `, ${again} at the second try` : ''}${reached === names.length && names.length ? '' : `; stopped at ${results.filter((r) => !r?.ok).map((r) => `"${r?.name}"`).join(', ') || 'the start'}`}`);
+  console.log(`\nrobot (${hands}, dice ${seed}): ${reached} of ${names.length} legs, ${(game / 60).toFixed(0)} min of play in ${(real / 60).toFixed(1)} min${again.length ? `, ${again} at the second try` : ''}${reached === names.length && names.length ? '' : `; stopped at ${results.filter((r) => !r?.ok).map((r) => `"${r?.name}"`).join(', ') || 'the start'}`}`);
   process.exit(process.exitCode || (names.length && reached === names.length ? 0 : 1));
 }
 

@@ -3,7 +3,7 @@
  * `npm run draw`: a picture of a piece of the game in a few seconds, with no browser and no graphics card, by the game's own
  * WebGPU renderer (render/webgpuRenderer.js), its materials, its photographed surfaces, its models and its scenes.
  *
- *   npm run draw -- scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--film 4 [--fps 30]] [--finish] [--wgsl]
+ *   npm run draw -- scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--drawn 12] [--film 4 [--fps 30]] [--finish] [--wgsl]
  *
  * scene.tsx is one file, anywhere. It default-exports a function of { THREE, scene, camera, renderer, model, day, world }, which
  * fills the scene and may return a React element that is mounted in it. It imports the game by '/src/...':
@@ -22,9 +22,10 @@
  * (needs ffmpeg; about two frames a second). The scene moves what it likes in a useFrame, the camera too, and may wait for
  * globalThis.__filming, which is true once the film rolls.
  *
- * `await model('hub-smith')` is src/render/models/hub-smith.glb. --time runs that many seconds of frames first. --finish adds
+ * `await model('hub-smith')` is src/render/models/hub-smith.glb. --time runs that many seconds of frames first, and --drawn draws so many
+ * of them: only then are the leaves and blades that others hide left out, without which a dense wood stands half bare. --finish adds
  * the game's own last step (render/nodePostFx.jsx: bloom, grade, anti-aliasing, vignette). --wgsl writes every mesh's
- * shader beside the picture. A shader that does not compile says so and exits 1.
+ * shader beside the picture. DRAW_SEARCH='grass=small' before the command is what the page's address asks for. A shader that does not compile says so and exits 1.
  * It draws on the processor where there is no card, so how long a frame takes says nothing about the game.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -65,7 +66,7 @@ async function tools() {
 /** The parts of a page the game's modules and three look for. */
 async function page({ webgpu, sharp, paper }, width, height) {
   const { JSDOM } = await import('jsdom');
-  const { window } = new JSDOM('<!doctype html><canvas></canvas>', { url: 'http://localhost/?renderer=webgpu', pretendToBeVisual: true });
+  const { window } = new JSDOM('<!doctype html><canvas></canvas>', { url: `http://localhost/?${process.env.DRAW_SEARCH ?? ''}`, pretendToBeVisual: true });
   // Node keeps its own URL, Blob and fetch.
   for (const k of Object.getOwnPropertyNames(window)) if (!(k in globalThis)) Object.defineProperty(globalThis, k, { value: window[k], configurable: true, writable: true });
   Object.assign(globalThis, webgpu.globals, { window, self: globalThis, addEventListener: window.addEventListener.bind(window), removeEventListener: window.removeEventListener.bind(window), dispatchEvent: window.dispatchEvent.bind(window) });
@@ -73,6 +74,7 @@ async function page({ webgpu, sharp, paper }, width, height) {
   Object.defineProperty(window.navigator, 'gpu', { value: gpu, configurable: true });
   Object.defineProperty(globalThis, 'navigator', { value: window.navigator, configurable: true });
   globalThis.matchMedia = window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  window.__craftySkyAtOnce = true; // the clouds whole in the first frame, as local-eyes.mjs has them: a still has too few to gather them in
 
   // A picture or a model by its address on the site, or as a blob a model carries inside it.
   const onDisk = (url) => {
@@ -151,7 +153,7 @@ async function page({ webgpu, sharp, paper }, width, height) {
 
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false, film = null, parts = [], packed = false, shelf = false } = {}) {
+export async function draw(file, { width = 960, height = 540, time = 0, drawn = 0, wgsl = false, finish = false, film = null, parts = [], packed = false } = {}) {
   const kit = await tools();
   const { canvas, read } = await page(kit, width, height);
   const { createServer } = await import('vite');
@@ -201,7 +203,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       return img;
     };
     const { createWebGPURenderer } = await load('/src/render/webgpuRenderer');
-    const renderer = await createWebGPURenderer({ canvas, antialias: !finish });
+    const renderer = await createWebGPURenderer({ canvas, antialias: !finish, depth: !finish });
     // The models' pictures stay plain unless asked: a processor takes seconds to pack one model's, and the picture is the same.
     (await load('/src/render/packer')).packWith(packed ? renderer : {});
     renderer.setSize(width, height, false);
@@ -242,20 +244,20 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
-      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/Ocean', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/audio/SoundManager', '/src/world/climate', '/src/render/WeatherSystem', '/src/render/quality'];
-      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { Ocean }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }, { TIERS }] = await Promise.all(at.map(load));
+      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/WaterSurface', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/audio/SoundManager', '/src/world/climate', '/src/render/WeatherSystem', '/src/render/quality'];
+      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { WaterSurface }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }, { TIERS }] = await Promise.all(at.map(load));
       const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
       (await load('/src/world/groundLook')).fetchGround();
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
       useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
       useGameStore.getState().setTimeOfDay(hour / 24);
-      Object.assign(camera, { fov: 70, far: 1500 });
+      Object.assign(camera, { fov: 70, far: 3000 });
       camera.updateProjectionMatrix();
       camera.position.set(...from);
       camera.lookAt(...look);
       return h(Suspense, { fallback: null },
         h(Atmosphere, { cascadeSplits: CASCADE_SPLITS[tier] ?? null, shadowConfig: { mapSize: [2048, 2048], extent, camera: { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: 400 } } }),
-        h(PointLightPool), h(WeatherSystem), h(Ocean), h(FarFieldSlot, { renderDistance: TIERS[tier].renderDistance }),
+        h(PointLightPool), h(WeatherSystem), h(WaterSurface), h(FarFieldSlot, { renderDistance: TIERS[tier].renderDistance }),
         h(SoundProvider, null, h(Physics, { paused: true }, h(MinecraftWorld))));
     };
 
@@ -272,21 +274,27 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       const [{ createRoot, extend }, React] = await Promise.all([import('@react-three/fiber'), import('react')]);
       const Finish = finish ? (await load('/src/render/nodePostFx')).NodePostFX : null;
       (await load('/src/store/useGameStore')).useGameStore.setState({ gameStarted: true, worldDrawn: true }); // no title to build behind
+      const { TIERS: ROWS } = await load('/src/render/quality'), { useGameStore: S } = await load('/src/store/useGameStore');
+      const Finishing = () => { const tier = S((s) => s.qualityTier); return React.createElement(Finish, { withAmbient: ROWS[tier].ambient }); };
       extend(THREE);
       const root = createRoot(canvas);
       await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });
       renderer.toneMapping = THREE.NeutralToneMapping;
-      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finish, { withAmbient: true })));
+      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finishing)));
       step = shoot = (t) => store.getState().advance(t);
     }
     await settle();
     let t = 0;
     for (; t < time; t += 1 / 60) { step(t); if (Math.round(t * 60) % 15 === 0) await wait(0); }
     await settle();
+    if (drawn) {
+      renderer.render = onScreen;
+      for (let k = 0; k < drawn; k++) { t += 1 / 30; shoot(t); await wait(0); }
+    }
     if (film) {
       const from = performance.now(), begun = t;
       const clip = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', String(film.fps), '-i', '-', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', film.out], { stdio: ['pipe', 'inherit', 'inherit'] });
-      const closed = new Promise((done, failed) => { clip.on('close', (code) => (code ? failed(new Error(`draw: ffmpeg ${code}`)) : done())); clip.on('error', failed); });
+      const closed = new Promise((done, failed) => { clip.on('close', (code) => (code === 0 ? done() : failed(new Error(`draw: ffmpeg ${code}`)))); clip.on('error', failed); });
       performance.now = () => from + (t - begun) * 1000;
       renderer.render = onScreen; // every step is drawn: what the world builds as it goes is only there once it has been
       globalThis.__filming = true;
@@ -305,35 +313,33 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     const px = await read();
     // Which of `parts` the picture holds: `share` of its pixels change when what bears that name is not drawn (its shadow
     // aside), beyond what changes by itself between two frames, `light` is how bright those are, and `dark` how many of them
-    // are as good as black. The clock is held meanwhile, or a creature's own breath would count. On a `shelf`, where the parts stand
-    // side by side, each is drawn alone and held against the shelf with none of them: two dozen models a frame are slow to draw.
+    // are as good as black. The clock is held meanwhile, or a creature's own breath would count.
     const held = performance.now(), clock = performance.now;
     if (parts.length) performance.now = () => held;
     const frame = async () => { shoot(t); await wait(0); return read(); };
+    const later = async () => { for (let i = 0; i < 3 && finish; i++) { shoot(t); await wait(0); } return frame(); };
     const apart = (a, b) => {
       let n = 0, light = 0, dark = 0;
       for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 36) { n++; light += a[k] + a[k + 1] + a[k + 2]; if (Math.max(a[k], a[k + 1], a[k + 2]) < 28) dark++; }
       return { share: n / (width * height), light: n ? light / n / 765 : 0, dark: n ? dark / n : 0 };
     };
-    const seen = {}, itself = parts.length ? apart(await frame(), await frame()).share : 0;
-    const every = parts.map((part) => {
+    const seen = {};
+    for (const part of parts) {
       const its = [];
-      scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (shelf || !c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
-      return its;
-    });
-    const show = (its, on) => { for (const [o, mask] of its) o.layers.mask = on ? mask : 0; };
-    if (shelf) for (const its of every) show(its, false);
-    const bare = shelf ? (await frame(), await frame()) : null;
-    for (const [i, part] of parts.entries()) {
-      const its = every[i];
-      // What answers with nothing is asked again: now and then a frame comes out as the one before it.
-      for (let k = 0; k < 3 && !(seen[part]?.share > 0); k++) {
-        show(its, true);
-        const before = await frame();
-        show(its, false);
-        const by = apart(before, bare ?? await frame());
-        if (!shelf) show(its, true);
-        seen[part] = { share: its.length ? Math.max(0, by.share - itself) : 0, light: by.light, dark: by.dark };
+      scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (!c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
+      // What answers with next to nothing is asked again, and its best answer counts: now and then a frame comes out as the one before
+      // it, and flowers and trunks may drown in the shimmer of a finished picture. What is not drawn at all never answers.
+      for (let k = 0; k < 3 && !(seen[part]?.share > (finish ? 0.01 : 0)); k++) {
+        // What changes by itself is asked anew for each, once the last one's coming back has died down: at first it is as much as
+        // the trunks of a wood. Four frames apart, as a thing taken away fades out of a finished picture over a few.
+        if (finish) await later();
+        const last = await later(), before = await later(), itself = apart(last, before).share;
+        for (const [o] of its) o.layers.mask = 0;
+        const without = await later();
+        for (const [o, mask] of its) o.layers.mask = mask;
+        const by = apart(before, without);
+        const share = its.length ? Math.max(0, by.share - itself) : 0;
+        if (!(seen[part]?.share >= share)) seen[part] = { share, light: by.light, dark: by.dark };
       }
     }
     performance.now = clock;
@@ -357,9 +363,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wgsl = flag('wgsl'), finish = flag('finish');
   const [width, height] = opt('size', '960x540').split('x').map(Number);
   const seconds = Number(opt('film', 0)), fps = Number(opt('fps', 30));
-  const out = opt('out', seconds ? 'draw.mp4' : 'draw.png'), time = Number(opt('time', 0));
-  if (!args[0]) { console.error('usage: node scripts/dev/draw.mjs scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--film 4 [--fps 30]] [--finish] [--wgsl]'); process.exit(2); }
-  const pic = await draw(args[0], { width, height, time, wgsl, finish, film: seconds ? { seconds, fps, out } : null });
+  const out = opt('out', seconds ? 'draw.mp4' : 'draw.png'), time = Number(opt('time', 0)), drawn = Number(opt('drawn', 0));
+  if (!args[0]) { console.error('usage: node scripts/dev/draw.mjs scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--drawn 12] [--film 4 [--fps 30]] [--finish] [--wgsl]'); process.exit(2); }
+  const pic = await draw(args[0], { width, height, time, drawn, wgsl, finish, film: seconds ? { seconds, fps, out } : null });
   if (!seconds) writeFileSync(out, await pic.png());
   if (wgsl) writeFileSync(`${out}.wgsl`, pic.shaders.join('\n\n'));
   console.log(`draw: ${out}${pic.broken.length ? `, but ${pic.broken.length} thing(s) went wrong on the way` : ''}`);

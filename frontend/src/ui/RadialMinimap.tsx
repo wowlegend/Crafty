@@ -7,7 +7,8 @@ import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { shrinePoint } from '../game/frontier.ts';
-import { darkShrine, type ShrineCache } from './following.ts';
+import { darkShrine, followed, type ShrineCache } from './following.ts';
+import { settled } from '../game/road.ts';
 import { makeTile, TILE_PX, PX_M, REACH_M } from '../world/mapTile.js';
 import { getClimateSeed } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
@@ -26,10 +27,10 @@ const RANGE = 56; // metres from the centre to the rim
 const DRAW_MS = 250;
 const ROWS_A_DRAW = 14; // about 2.5 ms of sampling
 type Tile = ReturnType<typeof makeTile>;
-type Place = 'home' | 'shrine' | 'lit' | 'mended' | 'blight' | 'chest';
+type Place = 'home' | 'cave' | 'shrine' | 'lit' | 'mended' | 'blight' | 'chest' | 'goal';
 // What has the old magic back in it is gold: a shrine lit, a mission's place mended.
-const COLOUR = { home: UI.color.accentRaise, shrine: UI.color.magic, lit: GOLD.glow, mended: GOLD.glow, blight: '#C89BFF', chest: '#C99B52', foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' } as const;
-const PLACE_GLYPH: Readonly<Record<Place, keyof typeof GLYPHS>> = { home: 'hearth', shrine: 'shrine', lit: 'shrine', mended: 'landmark', blight: 'dragon', chest: 'chest-closed' };
+const COLOUR = { home: UI.color.accentRaise, cave: '#E9A06B', shrine: UI.color.magic, lit: GOLD.glow, mended: GOLD.glow, blight: '#C89BFF', chest: '#C99B52', goal: UI.color.magic, foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' } as const;
+const PLACE_GLYPH: Readonly<Record<Place, keyof typeof GLYPHS>> = { home: 'hearth', cave: 'pickaxe', shrine: 'shrine', lit: 'shrine', mended: 'landmark', blight: 'dragon', chest: 'chest-closed', goal: 'scroll' };
 
 /** The sun or the moon on the rim. A clock: once a second is smooth at a degree a second. */
 const DayRim = React.memo(() => {
@@ -142,14 +143,19 @@ export const RadialMinimap = React.memo(() => {
         if (m.health > 0) dot(m, pp, m.type === 'villager' ? COLOUR.home : m.passive ? COLOUR.calm : COLOUR.foe, m.type === 'villager' || !m.passive ? 3.2 : 2.2);
       }
       for (const a of alliesQuery.entities) if (a.health > 0) dot(a, pp, COLOUR.friend, 3);
-      for (const chest of s.treasureChestsList || []) place('chest', chest.position[0], chest.position[2], pp, false);
-      const shrine = darkShrine(s, pp, scan);
-      const bh = blightHeartSite();
-      place('blight', bh.x, bh.z, pp);
+      const far = settled(s), shrine = far ? darkShrine(s, pp, scan) : null, to = followed(s, pp, scan);
+      if (far) {
+        for (const chest of s.treasureChestsList || []) place('chest', chest.position[0], chest.position[2], pp, false);
+        for (const c of GameMethods.mission?.caves.near() ?? []) place('cave', c.mouth.x, c.mouth.z, pp, false);
+        const bh = blightHeartSite();
+        place('blight', bh.x, bh.z, pp);
+      }
       for (const at of GameMethods.mission?.mended?.() ?? []) { seams(at.x, at.z, pp); place('mended', at.x, at.z, pp, false); }
       for (const { x, z } of (s.litShrines ?? []).map(shrinePoint).filter((p) => p !== null)) { seams(x, z, pp); place('lit', x, z, pp, false); }
       if (shrine) place('shrine', shrine.worldX, shrine.worldZ, pp);
       place('home', 0, 0, pp);
+      // Where the road leads, as on the compass.
+      if (to && to.kind !== 'home' && to.kind !== 'foe') place('goal', to.x, to.z, pp);
       // The player: an arrow the way the camera looks.
       const el = s.gameCamera?.matrixWorld?.elements;
       ctx.save();

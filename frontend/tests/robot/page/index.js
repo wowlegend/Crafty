@@ -15,11 +15,15 @@ lendPointerLock();
 // would ever end. Without this door it plays them itself, frame by frame.
 delete Element.prototype.animate;
 
-// Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels. The
-// title is, since what the game paints once for good (the light on every material) is painted there.
-const blind = noPicture(false);
+// Nothing is drawn unless a picture is asked for: a card made of the processor would spend nine tenths of the run on pixels. A browser on its own
+// card draws from the first (run.mjs).
+const blind = noPicture(!window.__robotSees);
 
 let player = null, byHand = null;
+/** What a save must bring back: a crate that lay in the open is in the bag (night/spoils.ts), and a round of the Ember Rift ends with the visit
+ *  (missions/rift/run.ts reset). */
+const bagged = ({ inventory, cratesOut }) => ({ ...inventory, blocks: { ...inventory?.blocks, 'Weapon Crate': (inventory?.blocks?.['Weapon Crate'] ?? 0) + (cratesOut ?? 0) } });
+const kept = (missions) => ({ ...missions, ...(missions?.rift && { rift: { ...missions.rift, run: null } }) });
 const told = (l) => ({ name: l.name, does: l.does, limit: l.limit ?? 120, reload: !!l.reload });
 window.__robot = {
   legs: LEGS.map(told), asked: ASKED.map(told), weight: cardWeight,
@@ -48,6 +52,6 @@ window.__robot = {
   state: () => see.state(),
   pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),
-  keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: see.S().missions, equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: see.S().inventory }),
+  keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: kept(see.S().missions), equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: bagged(see.S()) }),
   at: () => see.body(),
 };

@@ -8,7 +8,7 @@
 //   ready     runs in the page before the film, with { S, store, use, clock, step }: what stands in the picture
 //   wait      ms of real time for what `ready` put there to load, `each` keeping its place
 //   begin     runs in the page as the film starts
-//   each      runs in the page before every frame, with { t, ms, ...the same }
+//   each      runs in the page before every frame, with { t, ms, ...the same }; `window.__film.over = true` ends it sooner
 //   loop      the seconds its end is laid over its beginning, so it comes round with no cut (0: it does not)
 
 const TAU = Math.PI * 2;
@@ -80,12 +80,13 @@ const horde = async ({ S, store, use }) => {
   const [{ mobsQuery, ecs }, { FIRST_BLOOD_NIGHT }] = await Promise.all(['/src/ecs/world.ts', '/src/game/bloodMoon.ts'].map(use));
   store.setState({ nightCount: FIRST_BLOOD_NIGHT, hearthLit: true, hearthFlame: 1 });
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
-  window.__horde = [['moss_brute', 0, 0], ['zombie', -3.4, 1.5], ['skeleton', 3.2, 0.6], ['duskhound', -1.9, -2.4], ['duskhound', 2.1, -2.9], ['spider', 5.4, -1.2], ['zombie', 5.9, 4], ['skeleton', -5.8, 3.6], ['emberhusk', -7.4, 0.4], ['moss_brute', -4.4, 7.6], ['zombie', 1.8, 5.2], ['zombie', 8.4, 6.5], ['skeleton', -9, 6.8], ['emberhusk', 3.6, 8.8]].map(([type, x, z]) => {
-    const id = S().spawnMob(x - 2, -36 - z, type);
-    return [...mobsQuery.entities].find((e) => e.id === id);
-  }).filter(Boolean);
-  for (const m of window.__horde) m.rotation = Math.atan2(-4 - m.position.x, -20 - m.position.z);
+  window.__horde = [['moss_brute', 2.4, -37], ['emberhusk', -2.8, -38], ['skeleton', -6.4, -38], ['duskhound', -5, -35.5], ['duskhound', 0.6, -41], ['zombie', -0.4, -39.5], ['spider', -9.5, -39], ['moss_brute', -7.5, -43], ['duskhound', -2.4, -43], ['skeleton', -0.6, -45], ['zombie', 2.4, -46], ['zombie', -5, -47], ['emberhusk', 5.5, -48], ['duskhound', -10, -48], ['skeleton', 8, -45]].map(([type, x, z]) => {
+    const id = S().spawnMob(x, z, type);
+    return [[...mobsQuery.entities].find((e) => e.id === id), x, z];
+  }).filter(([m]) => m);
 };
+/** They stand where they are until the film begins, and then come. */
+const nearing = ({ ms }) => { if (ms < 1) for (const [m, x, z] of window.__horde) { m.position.x = x; m.position.z = z; m.rotation = Math.atan2(-4 - x, -20 - z); } };
 
 /** The great stone by the Upside-Down Tower: broken, then joined in gold, and its tree in leaf. */
 const stone = async ({ store, S, use, clock }) => {
@@ -116,11 +117,11 @@ const sailing = ({ ms }) => {
   h.x = x - Math.sin(yaw) * run; h.z = z - Math.cos(yaw) * run; h.yaw = yaw;
   h.vx = -Math.sin(yaw) * 7.5; h.vz = -Math.cos(yaw) * 7.5; h.set = window.__sails.fill = 1;
 };
-/** The treasure island, whose hill is a giant asleep: it wakes as the film starts. */
+/** The treasure island, whose hill is a giant asleep, last in the story: it wakes as the film starts. */
 const island = async ({ store, S, use, clock }) => {
   const { missionRuns } = await use('/src/missions/live.ts');
   while (!missionRuns().giant?.site?.()) await clock.step(50);
-  store.setState({ missions: { ...S().missions, maps: { ...S().missions?.maps, done: true }, giant: { heard: true, seen: true, woke: true } } });
+  store.setState({ bossTier: 1, missions: { ...S().missions, ...Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps'].map((id) => [id, { ...S().missions?.[id], done: true }])), giant: { heard: true, seen: true, woke: true } } });
   const { x, z, floor } = missionRuns().giant.site();
   return { x, y: floor, z, yaw: 0 };
 };
@@ -232,24 +233,133 @@ const dueller = ({ S, ms }) => {
     F.up = ms + (F.long ? 620 : 60);
   }
 };
+/** The mine nearest home, as a player finds it: up the hillside and in, ore struck from the gallery's walls, the giant woken, beaten, and its vein mined. */
+const mine = async ({ S, store, use, clock }) => {
+  const [{ homeCaves }, { climateNoise, surfaceBlockAt }, { loadedOre }, { setIntent, setActive }, { mobsQuery, ecs }, { makeBot }] = await Promise.all(['/src/world/caves/where.ts', '/src/world/climate.ts', '/src/world/caves/loadedOre.ts', '/src/input/inputState.ts', '/src/ecs/world.ts', '/scripts/play/_bot.js'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 4, equipment: { ...s.equipment, weapon: 'Iron Sword' }, maxHealth: 240, playerHealth: 240, mana: s.maxMana }));
+  const cave = homeCaves(climateNoise())[0], rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
+  const x = cave.nodes[0].x - cave.into.x * 13, z = cave.nodes[0].z - cave.into.z * 13, y = surfaceBlockAt(x, z).groundY + 2;
+  cam.rotation.order = 'YXZ';
+  const at = () => rb.translation();
+  const M = window.__mine = {
+    cave, setIntent, setActive, ms: 0, i: 0, does: 'in', since: 0, next: 0, down: false,
+    bot: makeBot({ skill: 'skilled', seed: 3, tune: { aimDeg: 1, turn: 320, cast: 0.5, great: 0.4, roam: 0.6 } }),
+    guard: () => [...mobsQuery.entities].find((e) => e.missionCave === cave.id && e.missionOre && e.health > 0 && !e.dyingUntil),
+    look: (p, dt, quick) => {
+      const b = at(), dx = p.x - b.x, dz = p.z - b.z, off = Math.atan2(-dx, -dz) - cam.rotation.y, way = Math.atan2(Math.sin(off), Math.cos(off)), k = 1 - Math.exp(-quick * dt);
+      cam.rotation.y += way * k; cam.rotation.x += (Math.atan2(p.y - b.y - 0.67, Math.hypot(dx, dz)) - cam.rotation.x) * k;
+      return Math.abs(way);
+    },
+    /** The nearest lump of ore to `p` a sword reaches from the floor, within `far` metres. */
+    ore: (p, far) => {
+      let best = null;
+      for (const [key, seats] of loadedOre.chunks) for (let [cx, cz] = key.split('_').map(Number), o = 0; o < seats.length; o += 9) {
+        const q = { x: cx * 16 + seats[o] + seats[o + 3] * 0.3, y: seats[o + 1] + seats[o + 4] * 0.3, z: cz * 16 + seats[o + 2] + seats[o + 5] * 0.3 }, d = Math.hypot(q.x - p.x, q.z - p.z), up = q.y - at().y;
+        if (d < far && up < 2.4 && up > -1.4) { far = d; best = q; }
+      }
+      return best;
+    },
+  };
+  M.bot.mind.sight = 17;
+  for (let i = 0; i < 400; i++) { rb.setTranslation({ x, y, z }, true); rb.setLinvel({ x: 0, y: 0, z: 0 }, true); await clock.step(33); }
+  M.look({ x: cave.mouth.x, y: cave.mouth.y + 1.2, z: cave.mouth.z }, 1, 50);
+  window.__film.told = () => `the vein was won at ${M.over ?? 'no time'}`;
+};
+const mining = ({ S, ms }) => {
+  const M = window.__mine, { cave: c, setIntent } = M, dt = Math.max(0, ms - M.ms) / 1000, b = S().playerRigidBodyRef.current.translation(), far = (p) => Math.hypot(p.x - b.x, p.z - b.z), s = S();
+  M.ms = ms;
+  if (ms < 1) return;
+  const lift = () => { if (M.down) s.releasePrimary('mouse'); M.down = false; }, rest = () => { M.bot.release(); s.releasePrimary('mouse'); M.down = false; };
+  const go = (does) => { lift(); for (const k of ['moveF', 'moveB', 'moveL', 'moveR', 'dodge', 'jump']) setIntent(k, false); M.does = does; M.since = ms; };
+  const strike = (o) => {
+    setIntent('moveF', !!o && far(o) > 2.15);
+    if (o) M.look(o, dt, 3);
+    if (M.down && ms > M.next) { lift(); M.next = ms + 400; } else if (!M.down && ms > M.next && o && far(o) < 2.7) { s.pressPrimary(0, 'mouse'); M.down = true; M.next = ms + 60; }
+  };
+  const guard = M.guard();
+  M.setActive(true);
+  if (s.showCrates) s.setShowCrates(false);
+  if (M.does === 'in') {
+    if (guard && !guard.missionSleeps) return go('woken');
+    if (!s.missionShot && M.i < c.hall && M.bot.targets().some((t) => !t.e.missionSleeps && t.d < 9)) { M.bot.tick(performance.now(), dt); M.fought = true; return; }
+    if (M.fought) { M.fought = false; rest(); }
+    const n = c.nodes[M.i], on = c.nodes[Math.min(M.i + 1, c.hall)], d = far(n), w = Math.max(0, Math.min(0.5, 1 - d / 5));
+    if (d < 2.8) { if (M.i === c.gallery && !M.struck) { M.struck = true; return go('ore'); } M.i = Math.min(M.i + 1, c.hall); }
+    setIntent('moveF', M.look({ x: n.x * (1 - w) + on.x * w, y: Math.min(n.y, on.y) + 1.3, z: n.z * (1 - w) + on.z * w }, dt, 5) < 1.2);
+  } else if (M.does === 'ore') {
+    strike(M.ore(c.nodes[c.gallery], 9));
+    if (ms - M.since > 4600) { M.i = c.gallery + 1; go('in'); }
+  } else if (M.does === 'woken') { if (!s.missionShot && ms - M.since > 300) go('fight'); } else if (M.does === 'fight') {
+    if (guard) M.bot.tick(performance.now(), dt); else { rest(); go('won'); }
+  } else if (M.does === 'won') { if (ms - M.since > 1900) go('heart'); } else {
+    const o = M.ore(b, 14);
+    strike(o);
+    if (!o) M.over ??= ms;
+    if (ms > (M.over ?? M.since + 7000) + 1200) window.__film.over = true;
+  }
+};
 const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
+/** The lens behind the hero where something is always behind them: right round on the lodge's porch, about the trunks of the wood, and three husks with the
+ *  house at the hero's back. An upright phone, which has the least room of any. */
+const rounds = async ({ S, store, use, clock }) => {
+  const legs = [
+    { until: 5000, from: [-9.3, 2.5], yaw: 0.6, turn: -1.27 },
+    { until: 10000, from: [25.6, -24.2], yaw: 0, way: [[27, -24.9], [29.2, -26], [28.8, -28.2], [26.6, -28], [26, -25.4], [28.4, -24.2], [30.4, -24.2], [32, -22.2], [30.4, -20.8]] },
+    { until: 15500, from: [-9.2, 3.4], yaw: -1.9, foes: [[-6.4, 2.6], [-6.8, 5], [-7, 0.6]] },
+  ];
+  const [{ setIntent }, { mobsQuery, ecs }, { setView }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, hearthLit: true, hearthFlame: 1, _spawnTime: 0, level: 5, equipment: { ...s.equipment, weapon: 'Iron Sword' }, maxHealth: 400, playerHealth: 400 }));
+  setView('behind');
+  const stand = ([x, z], yaw) => {
+    const s = S(), cam = s.gameCamera;
+    s.playerRigidBodyRef.current.setTranslation({ x, y: s.getMobGroundLevel(x, z) + 1.6, z }, true);
+    cam.rotation.order = 'YXZ'; cam.rotation.set(-0.06, yaw, 0);
+  };
+  window.__rounds = { legs, leg: -1, at: 0, foes: [], stand, setIntent, come: ([x, z]) => { const id = S().spawnMob(x, z, 'zombie'); return [...mobsQuery.entities].find((e) => e.id === id); } };
+  stand(legs[0].from, legs[0].yaw);
+  for (let i = 0; i < 30; i++) await clock.step(33);
+};
+const rounding = ({ S, ms }) => {
+  const R = window.__rounds, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - (R.ms ?? 0)) / 1000, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  R.ms = ms;
+  const n = Math.max(0, R.legs.findIndex((l) => ms < l.until)), leg = R.legs[n];
+  if (n !== R.leg) { R.leg = n; R.at = 0; R.next = ms + 500; if (n) R.stand(leg.from, leg.yaw); R.foes = (leg.foes ?? []).map(R.come); }
+  const at = s.playerRigidBodyRef.current.translation(), toward = (x, z, most) => { const way = wrap(Math.atan2(at.x - x, at.z - z) - cam.rotation.y); cam.rotation.y += Math.max(-most * dt, Math.min(most * dt, way * 6 * dt)); return Math.abs(way); };
+  if (leg.turn) cam.rotation.y += leg.turn * dt;
+  if (leg.way) {
+    const [x, z] = leg.way[Math.min(R.at, leg.way.length - 1)];
+    if (Math.hypot(x - at.x, z - at.z) < 0.7 && R.at < leg.way.length - 1) R.at++;
+    R.setIntent('moveF', toward(x, z, 4.5) < 1.2 && R.at < leg.way.length - 1);
+  } else R.setIntent('moveF', false);
+  const foe = R.foes.filter((e) => e?.health > 0 && !e.dying).sort((a, b) => Math.hypot(a.position.x - at.x, a.position.z - at.z) - Math.hypot(b.position.x - at.x, b.position.z - at.z))[0];
+  if (foe) {
+    toward(foe.position.x, foe.position.z, 3.2);
+    if (ms > R.next) { s.pressPrimary(0, 'mouse'); R.lift = ms + 60; R.next = ms + 420; }
+  }
+  if (R.lift && ms > R.lift) { s.releasePrimary('mouse'); R.lift = 0; }
+};
+
 export const SHOTS = {
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
+  rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
+  mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
   ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 5, loop: 0.8, where: atSea, each: sailing, wait: 1500,
     camera: (t, p) => { const run = t * 5 * SAIL_MS; return { eye: inPlace(p, [15 - ease(t) * 3.4, 3.2, -14 - run]), look: inPlace(p, [0, 5, 1 - run]), fov: 56 }; } },
   dragon: { size: [1280, 640], at: 0.52, seconds: 6, loop: 0.8, wait: 1500,
-    where: async ({ use }) => { const [{ lookbookDragonSpot }, { surfaceBlockAt }] = await Promise.all(['/src/world/bossSystem.ts', '/src/world/climate.ts'].map(use)); const [x, z] = lookbookDragonSpot(); return { x, y: surfaceBlockAt(x, z).groundY, z, yaw: Math.atan2(-x, -z) }; },
+    where: async ({ use }) => { const [{ lookbookDragonSpot }, { surfaceBlockAt }] = await Promise.all(['/src/dragon/encounter.ts', '/src/world/climate.ts'].map(use)); const [x, z] = lookbookDragonSpot(); return { x, y: surfaceBlockAt(x, z).groundY, z, yaw: Math.atan2(-x, -z) }; },
     ready: ({ L }) => { L.dragon({ pose: 'roar' }); },
     camera: (t, p) => ({ eye: inPlace(p, [10.5 - t * 2.5, 9.5, 7.5]), look: inPlace(p, [-0.5, 13.6, 0]), fov: 58 }) },
   mend: { size: [1280, 640], at: 0.34, weather: 'fair', seconds: 7, loop: 0.8, where: stone, begin: mend,
     camera: (t, p) => ({ eye: inPlace(p, lerp([-5.2, 1.5, 9], [1.2, 2.6, 11], ease(t))), look: inPlace(p, lerp([0.8, 2.2, 0], [2, 3.4, 0], ease(t))), fov: 52 }) },
-  'blood-moon': { size: [1280, 600], at: 0.7, weather: 'clear', seconds: 5, loop: 0.8, ready: horde, wait: 600, camera: (t) => ({ eye: [-1.2 + sway(t, 0.6), 1.5, -27.6], look: [-3, 52.6, -42], fov: 56 }) },
-  family: { size: [1280, 600], at: 0.08, weather: 'fair', seconds: 6, loop: 1, ready: family, each: stay, wait: 5000, camera: (t) => ({ eye: [-4 + sway(t, 0.8), 2.5, 30], look: [-2.6 + sway(t, 0.3), 50.3, 18], fov: 48 }) },
+  'blood-moon': { size: [1280, 600], at: 0.7, weather: 'clear', seconds: 5, loop: 0.8, ready: horde, each: nearing, begin: () => {}, wait: 3000, camera: (t) => ({ eye: [-1.2 + sway(t, 0.6), 1.5, -27.6], look: [-3, 52.6, -42], fov: 56 }) },
+  family: { size: [1280, 600], at: 0.08, weather: 'fair', seconds: 6, loop: 1, ready: family, each: stay, wait: 5000, camera: (t) => ({ eye: [-4 + sway(t, 0.8), 2.5, 30], look: [-2.6 + sway(t, 0.3), 51.15, 18], fov: 40 }) },
   heroes: { size: [1280, 640], at: 0.08, weather: 'fair', seconds: 6, loop: 0.8, ready: heroes, each: showing, begin: () => {}, wait: 3000, camera: (t) => ({ eye: [-3.3 + sway(t, 0.4), 2.1, 29.9], look: [-3, 49.8, 24.6], fov: 34 }) },
   'home-day': { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 7, loop: 1, each: calm, camera: WIDE },
   'home-day-tall': { size: [640, 800], at: 0.17, weather: 'clear', seconds: 7, loop: 1, each: calm, camera: TALL },

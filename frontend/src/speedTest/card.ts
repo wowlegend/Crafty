@@ -8,7 +8,7 @@ import type { RootState } from '@react-three/fiber';
 import type { Object3D } from 'three';
 import type { Frames } from './frames.ts';
 
-interface Gpu { _nodes: { nodeFrame: { update(): void } }; backend: { isWebGPUBackend?: boolean; device: GPUDevice } }
+interface Gpu { _nodes: { nodeFrame: { update(): void } }; backend: { device: GPUDevice } }
 
 /** The parts of the picture, by the names their objects go by in the scene, or by the pass that draws them. */
 export const PARTS = {
@@ -68,11 +68,10 @@ const doneAtOnce = (() => ({ then: (done: () => void) => { done(); } })) as unkn
 /** Longer than any frame a player would put up with, thirteen times over. */
 const NO_ANSWER_MS = 45_000;
 
-/** The chip that draws `root`, or null where only WebGL draws: there is nothing to ask there. `left` ends the
+/** The chip that draws `root`. `left` ends the
  *  asking. */
 export function openCard(root: RootState, frames: Frames, left: AbortSignal) {
   const gl = root.gl as unknown as Gpu;
-  if (!gl.backend?.isWebGPUBackend) return null;
   // Asked for each time: a lost device is a new one after (render/graphicsBack.ts).
   const device = () => gl.backend.device;
   let most = 0;

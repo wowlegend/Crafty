@@ -29,8 +29,8 @@ export function freezeMob(e: Mob, now: number, ms: number): boolean {
   return true;
 }
 
-/** The share of its health that breaking the ice on `e` takes, whoever froze it. */
-export const iceShareOf = (e: Mob): number => (e.mission ? GUARDIAN_SHARE : e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : (e.maxHealth || 0) >= GUARDIAN_HEALTH ? GUARDIAN_SHARE : e.iceShare ?? 1);
+/** The share of its health that breaking the ice on `e` takes, whoever froze it. What else a mission places is a monster like any other (powers/elements.ts). */
+export const iceShareOf = (e: Mob): number => (e.missionBoss || e.keeper || e.warden ? GUARDIAN_SHARE : e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : (e.maxHealth || 0) >= GUARDIAN_HEALTH ? GUARDIAN_SHARE : e.iceShare ?? 1);
 
 /** The blow of `damage` that breaks frozen `e`, which is no longer frozen after it. */
 export function shatter(e: Mob, damage: number): number {

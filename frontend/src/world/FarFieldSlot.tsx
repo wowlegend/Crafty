@@ -5,4 +5,4 @@
 // arrive a moment after the canvas mounts, from a chunk the service worker precaches with the rest.
 import { lazySlot } from '../utils/late.ts';
 
-export const FarFieldSlot = lazySlot(() => import('./FarFieldView.tsx').then((m) => ({ default: m.FarField })));
+export const FarFieldSlot = lazySlot(() => import('./FarLand.tsx').then((m) => ({ default: m.FarLand })));

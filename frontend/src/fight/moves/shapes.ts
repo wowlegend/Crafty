@@ -2,6 +2,7 @@
 // one who swings all come from the recording; damage is a share of the weapon's own.
 import type { Shape } from '../recorded.ts';
 import type { Style } from '../../game/weapons.ts';
+import { GIVES, type Stage } from '../charge.ts';
 import type { BlowShape, Force, Reaction } from '../types.ts';
 
 /** The hero's answers to being hit, and its defence: the same with any weapon. */
@@ -40,10 +41,17 @@ export function armShapes(style: Style, long = 1): Record<string, Shape> {
   const weight = (a.lights[a.lights.length - 1] / 1.6) ** 0.55, big = (d: number, more: number, poise: number, push: number, least?: Reaction) => blow(Math.round(d * weight * 100) / 100, more, poise, push, least);
   const blow = (damage: number, more: number, poise: number, push: number, least?: Reaction): BlowShape => ({ damage, force: up(a.force, more), poise: a.poise * poise, kind: a.kind, push: a.push * push, ...(least && { least }) });
   const turn = (t: number) => t / pace;
+  const charged = (held: Stage): Shape => {
+    const g = GIVES[held];
+    return {
+      clip: 'charged', held, turn: turn(8), edge: [a.edge[0], edge[1] * g.reach], tell: 'heavy', blow: { ...big(3.6 * g.damage, 3, 5, 5 * g.push, 'knockdown'), guard: 'heavy' },
+      ...(style === 'sword' && { live: [[285, 410]] }), ...(style === 'great' && { live: [[470, 640]] }),
+    };
+  };
   const out: Record<string, Shape> = {
     heavy: { turn: turn(9), edge, tell: 'heavy', blow: { ...big(2.4, 2, 3, 3, 'stagger'), guard: 'heavy' } },
     charge: { hold: 1e9 },
-    charged: { turn: turn(8), edge, tell: 'heavy', blow: { ...big(3.6, 3, 5, 5, 'knockdown'), guard: 'heavy' }, ...(style === 'sword' && { live: [[285, 410]] }), ...(style === 'great' && { live: [[470, 640]] }) },
+    charged: charged(1), charged2: charged(2), charged3: charged(3),
     dash: { turn: turn(10), edge, blow: big(1.6, 1, 2, 2.6, 'stagger') },
     fall: { turn: turn(8), edge, blow: big(2, 2, 3, 2, 'stagger') },
     counter: { turn: turn(18), edge, blow: big(2.4, 2, 4, 3, 'reel') },
@@ -55,6 +63,7 @@ export function armShapes(style: Style, long = 1): Record<string, Shape> {
   a.lights.forEach((d, i) => { const last = i === a.lights.length - 1; out[`light${i + 1}`] = { turn: turn(last ? 10 : 14), edge, blow: last ? blow(d, 1, 2.2, 2.7, 'stagger') : blow(d, 0, 1, 1) }; });
   return out;
 }
+export const ARM_STYLES = Object.keys(ARMS) as Style[];
 export const lightsOf = (style: Style) => ARMS[style].lights.length;
 
 const CLAW = [-0.1, 0.2] as const;

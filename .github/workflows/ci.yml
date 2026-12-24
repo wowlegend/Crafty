@@ -41,6 +41,11 @@ jobs:
       # The repo is public: nothing about the operator's machine, and no secret, may land in it.
       - run: node scripts/ci/opsec-scan.mjs --all
       - run: npm run --silent lint
+      # Asked only of a change to the lockfile, a second: a fault made public later must not hold up every landing. Nor the guard when it
+      # takes a broken game back (guard.mjs) and an old library with it.
+      - name: No library comes in with a serious known fault
+        if: ${{ !startsWith(github.ref, 'refs/heads/land/revert-') }}
+        run: git fetch --quiet --depth=1 origin main && git diff --quiet FETCH_HEAD -- package-lock.json || node scripts/ci/known-faults.mjs FETCH_HEAD
       - run: npm run --silent build
       # The runner image carries Chrome's system libraries, so the browser needs no apt step.
       - run: npx playwright install chromium
@@ -65,32 +70,25 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx vitest run --shard=${{ matrix.shard }}/3 --reporter=dot
 
-  # What a landing waits for in the browser: the game boots, draws, plays and keeps a save. Six groups of specs used to hold
-  # it; in 47 cars and 168 pushes on 23 Dec 2026 they found no broken game (the ten reds were lint and logic), and the
-  # slowest of them was most of the wait. They all run in full.yml, minutes after.
+  # What a landing waits for in the browser: the robot plays the build that players get (scripts/ci/robot-players.mjs), by keys and by
+  # fingers at once: the title, the first night's fight, and the page closed and opened again on the same world. Two specs held this place;
+  # they never struck a blow, and on 24 Dec 2026 a game that threw at every dodge went live past them, with the robot red. In the
+  # 157 runs before that it had not stopped in these parts once. Every spec runs in full.yml, minutes after.
   play:
-    name: play · boot, save
+    name: play · fight, save
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # Twice the usual. A runner slower than that is replaced: landing runs a job that timed out once more.
     timeout-minutes: 5
-    env:
-      COVERAGE: '0'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: *node
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
-      # One retry: with two, a spec that is really red runs into the time limit and reads as a slow machine.
+      - run: npm run --silent build
       - name: Play
-        run: npx playwright test tests/e2e/smoke.spec.js tests/e2e/save-load.spec.js --retries=1
-      - uses: actions/upload-artifact@v7
-        if: failure() || cancelled()
-        with:
-          name: traces
-          path: frontend/test-results/
-          retention-days: 3
+        run: node scripts/ci/robot-players.mjs keys touch --legs 'title,first fight,save and reload'
 
   # always(), never !cancelled(): a skipped job reads as success to branch protection.
   ci-ok:

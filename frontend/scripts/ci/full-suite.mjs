@@ -5,11 +5,15 @@
  * together. Dealt out beforehand, the slowest of three played for 22 minutes beside one that took 11, and a break stays
  * live until the last is done.
  *
+ * Two kinds of machine share it. A spec that is `blind` (tests/e2e/_fixtures.js `lean`) draws nothing, and GitHub's Linux machines, of which
+ * there are twenty, play it as quickly as its Macs, of which there are five for everything that needs a graphics card. A Mac takes
+ * what is drawn first and helps with the rest; every-screen took a Mac twelve minutes and takes a Linux machine four.
+ *
  * A piece is one long spec file or a few short ones, the longest first, by what each cost in the last full suite. It is
  * taken by creating a ref, which only one machine can: refs/full/claims/<run>/<piece>.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { REPO, api, fullReports, git, sleep, tryGit } from './_gh.mjs';
 
 const OUT = 'full-results';
@@ -18,15 +22,19 @@ const PIECE_S = 45;
 const PORT = '4179'; // playwright.config.js
 const STUCK_MS = 60_000; // after this a piece that cannot be taken is played anyway, twice if need be
 const LAST_S = 24 * 60; // no piece is begun later than this: the job is stopped at thirty minutes
+const CARD = process.env.E2E_GPU === '1';
 
-/** PURE. The pieces, the longest first. `took` maps a file to its seconds; an unknown one counts as an average one. */
-export function pieces(files, took) {
+/** PURE. Whether a spec's pages draw nothing. */
+export const isBlind = (source) => /\blean:[^},]*'blind'/.test(source);
+
+/** PURE. The pieces, the longest first, blind specs and drawn ones never in one. `took` maps a file to its seconds; an unknown one counts as an average one. */
+export function pieces(files, took, blind = new Set()) {
   const known = files.map((f) => took.get(f)).filter(Boolean);
   const mean = known.length ? known.reduce((a, b) => a + b, 0) / known.length : PIECE_S;
   const cost = (f) => took.get(f) || mean;
   const out = [];
   for (const f of [...files].sort((a, b) => cost(b) - cost(a) || a.localeCompare(b))) {
-    const last = out.at(-1);
+    const last = out.findLast((p) => blind.has(p.files[0]) === blind.has(f));
     if (last && last.sum + cost(f) <= PIECE_S) { last.sum += cost(f); last.files.push(f); } else out.push({ sum: cost(f), files: [f] });
   }
   return out.map((p) => p.files);
@@ -60,7 +68,10 @@ function lastCost() {
 async function main() {
   const began = Date.now();
   const mine = `${CLAIMS}/${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
-  const work = pieces(readdirSync('tests/e2e').filter((f) => f.endsWith('.spec.js')), lastCost());
+  const files = readdirSync('tests/e2e').filter((f) => f.endsWith('.spec.js'));
+  const blind = new Set(files.filter((f) => isBlind(readFileSync(`tests/e2e/${f}`, 'utf8'))));
+  const work = pieces(files, lastCost(), blind);
+  const drawn = (i) => !blind.has(work[i][0]);
   mkdirSync(OUT, { recursive: true });
   writeFileSync(`${OUT}/pieces`, String(work.length)); // the guard counts the reports against it
   const refs = () => git('ls-remote', 'origin', `${CLAIMS}/*`).split('\n').filter(Boolean).map((l) => l.split('\t')[1]);
@@ -89,7 +100,7 @@ async function main() {
     const token = git('-c', 'user.name=wowlegend', '-c', 'user.email=36414223+wowlegend@users.noreply.github.com', 'commit-tree', 'HEAD^{tree}', '-m', `${process.env.RUNNER_NAME} ${process.pid} ${n}`);
     while (Date.now() - began < LAST_S * 1000) {
       const taken = new Set(refs());
-      const free = work.map((_, i) => i).filter((i) => !taken.has(`${mine}/${i}`) && !played.has(i));
+      const free = work.map((_, i) => i).filter((i) => !taken.has(`${mine}/${i}`) && !played.has(i) && (CARD || !drawn(i))).sort((a, b) => drawn(b) - drawn(a));
       if (!free.length) return;
       const k = free.find((i) => !refused.has(i)) ?? free[0];
       try {
@@ -121,7 +132,14 @@ async function main() {
     server.kill('SIGKILL');
   }
   console.log(`${bad} pieces failed here, in ${Math.round((Date.now() - began) / 1000)} s`);
-  process.exit(bad ? 1 : 0);
+  // Out of time, with pieces that nobody has taken: main is not good by a suite that left them out. The guard counts them.
+  let left = [];
+  if (Date.now() - began >= LAST_S * 1000) {
+    const taken = new Set(refs());
+    left = work.filter((_, i) => !taken.has(`${mine}/${i}`) && !played.has(i));
+    if (left.length) console.log(`::error::out of time, and nobody has played ${left.flat().join(' ')}`);
+  }
+  process.exit(bad || left.length ? 1 : 0);
 }
 
 if (import.meta.main) await main();

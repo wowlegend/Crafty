@@ -1,5 +1,6 @@
 import type { Mend } from './mend/mend.ts';
 import type { HomeRing } from './mend/ring.ts';
+import type { Caves } from './caves/caves.ts';
 import type { Secrets } from './secrets/secrets.ts';
 import type { ComponentType } from 'react';
 import type { Quaternion, Vector3 } from 'three';
@@ -86,6 +87,8 @@ export interface MissionRun {
   holds?(): boolean;
   /** Whether the player is somewhere only it can have them, whatever other ground is near. */
   claims?(): boolean;
+  /** Whether the ground it sleeps under is still another mission's to tell of. */
+  mapped?(): boolean;
   /** The player left its ground. */
   away?(): void;
   /** Whether a block set down in this cell would not stay there (world/placeAtHit.js). */
@@ -179,6 +182,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   ring: HomeRing;
   /** What the statues between the missions hold. */
   secrets: Secrets;
+  /** Who lives in the caves, and which are won. */
+  caves: Caves;
   /** This player cast a spell of `el` from `at` along `dir`. */
   cast: Secrets['cast'];
   /** How fast the air rises at a point, m/s, where something of the missions breathes. */

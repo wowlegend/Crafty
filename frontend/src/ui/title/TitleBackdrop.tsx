@@ -2,13 +2,16 @@
 // day, with the frost wolf and the mended giant. One picture for a wide screen and one for a tall, each framed for where the
 // wordmark and the list stand (firelight.css turns at the same shape). index.html asks for the one that fits before any
 // script runs; until it is here a picture of a few dots, carried in this file, holds its colours.
-// On the title it comes alive once it stands there and the world behind it is built (living.ts), so it takes nothing from it: leaves, clouds and gold move over it, from the still itself on.
+// On the title it comes alive once it stands there and all behind it is built (living.ts, utils/turns.ts atRest), so it takes nothing from it, and holds still from the press on Start: a phone set it up as
+// its player left it, a second in which nothing else moved. Alive, leaves, clouds and gold move over it, from the still itself on.
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import wide from './meadow-wide.avif';
 import tall from './meadow-tall.avif';
 import { DOTS } from './meadowDots.ts';
+import { atRest } from '../../utils/turns.ts';
 
+const leaving = () => useGameStore.getState().gameStarted;
 const TALLER = '(max-aspect-ratio: 1/1)';
 
 /** The still, moved. It is asked for after everything the title needs, and leaves the still where it cannot run. */
@@ -21,11 +24,12 @@ function Alive() {
     const still = canvas.current.parentElement!.querySelector('img')!;
     const wake = async () => {
       await still.decode();
+      await atRest(left.signal);
       const [{ living }, { WIDE, TALL }] = await Promise.all([import('./living.ts'), import('./meadowShots.ts')]);
-      if (left.signal.aborted) return;
+      if (left.signal.aborted || leaving()) return;
       const shape = matchMedia(TALLER), turned = () => { setUp(false); setTurns((n) => n + 1); };
       shape.addEventListener('change', turned, { signal: left.signal });
-      const stop = await living(canvas.current, shape.matches ? TALL : WIDE, () => { if (!left.signal.aborted) setUp(true); }, () => { if (!left.signal.aborted) setUp(false); });
+      const stop = await living(canvas.current, shape.matches ? TALL : WIDE, () => { if (!left.signal.aborted) setUp(true); }, () => { if (!left.signal.aborted) setUp(false); }, leaving);
       if (left.signal.aborted) stop(); else left.signal.addEventListener('abort', stop);
     };
     wake().catch(() => {});

@@ -23,7 +23,7 @@ import { whenLoaded } from '../_support/whenLoaded.js';
 
 const seen = { showStats: undefined };
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
-vi.mock('../../src/render/postChain.jsx', () => ({}));
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: (p) => { seen.showStats = p.showStats; return null; } }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
@@ -71,7 +71,7 @@ describe('Show Stats on touch, through the real App', () => {
     GameMethods.powers = { press: (n) => thrown.push(n), release() {}, releaseAll() {}, awaken() {} };
     localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
-    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
+    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true, hearthLit: true }); });
     fireEvent.click(await whenLoaded(() => screen.queryByTestId('title-start')));
     await whenLoaded(() => screen.queryByTestId('touch-action'));
     useGameStore.setState({

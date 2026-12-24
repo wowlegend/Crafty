@@ -31,7 +31,7 @@ const server = createServer((req, res) => {
   else res.end(readFileSync(f));
 }).listen(0);
 const bin = localChromium(), lvp = llvmpipeChromium(bin);
-const browser = await chromium.launch(softwareLaunch(lvp ?? bin, o.renderer, lvp ? 'llvmpipe' : 'swiftshader'));
+const browser = await chromium.launch(softwareLaunch(lvp ?? bin, lvp ? 'llvmpipe' : 'swiftshader'));
 try {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   page.on('console', (m) => { if (m.type() !== 'debug' && !/GL Driver/.test(m.text())) console.log('page:', m.text().slice(0, 600)); });

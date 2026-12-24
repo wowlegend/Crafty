@@ -21,6 +21,11 @@ describe('what a level gives', () => {
     expect(b.owed).toEqual([]);
     expect(choose(b, 'steel-kill', 2)).toBe(b); // nothing is on offer
   });
+  it('what is taken for a place that is full goes in too, and what was there is kept', () => {
+    const b = choose({ ...gain(newBook(), 'steel-blow', 9), owed: ['any'], offer: ['wild-blow', 'many-kill', 'pull-guard'] }, 'wild-blow', 9);
+    expect([b.worn.blow, b.owned['steel-blow']]).toEqual(['wild-blow', 1]);
+    expect(gain(b, 'pull-blow', 9).worn.blow).toBe('wild-blow'); // one that is only found waits
+  });
   it('the same three stay on offer until one is taken', () => {
     const b = offered(atLevel(newBook(), 1, 2), 2, seeded());
     expect(offered(b, 2, seeded(99)).offer).toEqual(b.offer);
