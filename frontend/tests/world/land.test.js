@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createLand } from '../../src/world/land.js';
@@ -12,9 +12,9 @@ const slab = (y, more) => ({
   cx: 1, cz: 0, positions: new Float32Array([0, y, 0, 0, y, 16, 16, y, 16, 16, y, 0]), normals: new Float32Array(12), uvs: new Float32Array(8),
   colors: new Float32Array(12), ao: new Float32Array(4), indices: new Uint32Array([0, 1, 2, 0, 2, 3]), surfaceIndexCount: 6, drawnIndexCount: 6, sphere: [8, y, 8, 12], ...more,
 });
-const make = () => {
+const make = (ground = nothing) => {
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
-  const land = createLand({ world, rapier: RAPIER, material: new THREE.MeshBasicMaterial(), placedCells: nothing, ground: nothing });
+  const land = createLand({ world, rapier: RAPIER, material: new THREE.MeshBasicMaterial(), placedCells: nothing, ground });
   const floorAt = (x, z) => { const hit = world.castRay(new RAPIER.Ray({ x, y: 100, z }, { x: 0, y: -1, z: 0 }), 200, true); return hit && 100 - hit.timeOfImpact; };
   return { world, land, floorAt };
 };
@@ -56,6 +56,19 @@ describe('a chunk of land', () => {
     expect(solid()).toEqual([0, 1, 2, 3]);
     land.show({});
     expect(solid()).toEqual([]);
+  });
+
+  it('in another light keeps its body and its floors, and one whose tree fell keeps the land and lets go of the tree', () => {
+    const ground = { setChunk: vi.fn(), dropChunk: () => {} }, { world, land } = make(ground), trunk = slab(20), first = slab(10, { treeShape: trunk });
+    show(land, first);
+    const solids = () => world.colliders.getAll().map((c) => c.handle), stood = solids();
+    const lit = { ...first, ao: new Float32Array(4).fill(260), colors: new Float32Array(12).fill(7) };
+    show(land, lit);
+    expect([solids(), ground.setChunk.mock.calls.length]).toEqual([stood, 1]);
+    const at = land.mesh.chunks.get('1_0').vertex, { aAO, color, position } = land.mesh.geometry.attributes;
+    expect([aAO.array[at], color.array[at * 3], position.array[at * 3 + 1]]).toEqual([260, 7, 10]);
+    show(land, { ...lit, treeShape: null });
+    expect([solids(), ground.setChunk.mock.calls.length, ground.setChunk.mock.lastCall[2].treeShape]).toEqual([[stood[1]], 2, null]);
   });
 
   it('keeps its body when only its meadow changed, and can be put away after the physics world is', () => {

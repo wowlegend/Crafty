@@ -40,7 +40,7 @@ function widen({ camera, velocityY }: Self, { trip }: Frame, pace: number, motio
 /** Footsteps in stride, by what is underfoot, and the thud and the dip of a landing. */
 function tread(p: Self, f: Frame, walks: boolean, pace: number) {
   const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, play = useGameStore.getState().playSpatialSound;
-  const ground = () => (f.aboard ? 'wood' : footstepTypeAt(x, z)), dust = (on: string, speed?: number) => kickUp(f.at.x, f.feetY, f.at.z, on, speed);
+  const ground = () => (f.aboard ? 'wood' : footstepTypeAt(x, z, f.feetY)), dust = (on: string, speed?: number) => kickUp(f.at.x, f.feetY, f.at.z, on, speed);
   if (walks && pace > 1.2 && now - p.lastStep > Math.max(0.28, 0.42 - pace * 0.01)) {
     p.lastStep = now;
     const on = ground();
