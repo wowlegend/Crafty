@@ -1,0 +1,164 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1053,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.038,
+   "real": 15.78529999999993,
+   "did": {
+    "steps": 486,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 32.67,
+   "real": 12.992900000000024,
+   "did": {
+    "steps": 990,
+    "swings": 24,
+    "casts": 11,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 184
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 67,
+    "at": "12",
+    "left": 16
+   },
+   "game": 81.45,
+   "real": 9.9835,
+   "did": {
+    "steps": 650,
+    "metres": 67
+   },
+   "said": [
+    "134s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Watchman's Pike"
+   },
+   "game": 10.263,
+   "real": 4.200400000000023,
+   "did": {
+    "steps": 311,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 6,
+    "lit": 3,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 1,
+    "felled": 1
+   },
+   "game": 1377.837,
+   "real": 42.2845,
+   "did": {
+    "steps": 5389,
+    "casts": 6,
+    "jumps": 1,
+    "falls": 1,
+    "metres": 55
+   },
+   "said": [
+    "1525s put away for 20 minutes in a fight, and all stood as it was left",
+    "1536s fell: {\"at\":[3.9,52.9,-0.6],\"health\":\"0/245\",\"alive\":false,\"level\":4,\"coins\":72,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 1.1 m\",\"zombie 2.2 m\",\"zombie 3.6 m\",\"zombie 4.7 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
