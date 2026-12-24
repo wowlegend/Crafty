@@ -1,0 +1,9 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+  ... anything goes, 45 s: 1241 steps, {"at":[223,79.1,-91.7],"health":"320/320","alive":true,"level":7,"coins":1433,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[19.3,-7.8,45],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 3912 steps, {"at":[224.5,79.4,-138.8],"health":"320/320","alive":true,"level":7,"coins":1433,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-27.8,-7.5,43.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":["showSettings"]}
+ok   anything goes (263 s played in 121 s) {"where":"mirror","acts":385,"buttons":124,"panels":"Controls Settings Powers BuildingTools Inventory QuestLog Achievements FieldGuide WorldManager","falls":0} {"steps":7965,"swings":1,"casts":5,"jumps":15,"metres":1031}
+       61s presses anything at mirror
+       126s taken out of rock at 237.4, 82.2, -139.0
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+
+robot (keys, dice 977): 3 of 3 legs, 5 min of play in 2.4 min
