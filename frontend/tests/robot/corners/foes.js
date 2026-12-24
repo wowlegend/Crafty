@@ -223,16 +223,22 @@ export const foes = [
     async play(_p, _s, t) {
       if (!t.ok(await t.soon(() => eyes().boss.active, 12), 'no dragon came')) return;
       const boss = eyes().boss, falls = { fire: [], frost: [] };
+      // It flies on while a spell is on its way, a ball at 30 m/s and a spear at 52 (src/powers/spells.ts QUICK), and nothing turns after it: whoever throws leads it.
+      const ahead = async (mps) => {
+        const was = { ...boss.position }; await t.step(3);
+        const p = boss.position, c = S().gameCamera.position, k = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) / mps / 0.099;
+        return { x: p.x + (p.x - was.x) * k, y: p.y + (p.y - was.y) * k, z: p.z + (p.z - was.z) * k };
+      };
       await t.seconds(4);
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 10 || (i < 20 && !(falls.fire.length && falls.frost.length)); i++) {
         const el = i % 2 ? 'frost' : 'fire';
         t.set({ playerHealth: S().maxHealth, mana: S().maxMana });
-        t.look(...(() => { const c = S().gameCamera.position, p = boss.position, d = Math.hypot(p.x - c.x, p.z - c.z); return [Math.atan2(-(p.x - c.x), -(p.z - c.z)), Math.atan2(p.y + 1 - c.y, d)]; })());
+        t.lookAt(await ahead(el === 'fire' ? 30 : 52), 1);
         const hp = await t.during(() => S().bossHealth, () => t.cast(el), 1.5);
         const n = hp.slice(1).map((v, k) => hp[k] - v).filter((v) => v > 0.5);
         if (n.length) falls[el].push(n);
       }
-      if (!t.ok(falls.fire.length && falls.frost.length, `of ten spells ${falls.fire.length} balls and ${falls.frost.length} spears met it`)) return;
+      if (!t.ok(falls.fire.length && falls.frost.length, `of all that were thrown ${falls.fire.length} balls and ${falls.frost.length} spears met it`)) return;
       t.ok(falls.fire.every((n) => n.length === 1), `one ball hurt it ${Math.max(...falls.fire.map((n) => n.length))} times`);
       return falls;
     },
@@ -505,14 +511,15 @@ export const foes = [
   },
   {
     id: 'foes-lantern-lures', proves: ['foes-mix-lantern-mid-siege', 'foes-night-lantern-draws'], limit: 200,
-    from: { at: { x: -57.5, z: -3.5, yaw: -Math.PI / 2 }, time: 'night', night: 1, save: (d) => { d.world_data.blocks.push([`-30_${landAt(-29.5, -3.5).y}_-4`, BLOCK_ID.lantern]); } },
+    // From here half the ground round the Hearth is loaded on the lowest setting (two chunks each way), and those who go for the fire can be stood on it.
+    from: { at: { x: -47.5, z: -3.5, yaw: -Math.PI / 2 }, time: 'night', night: 1, save: (d) => { d.world_data.blocks.push([`-30_${landAt(-29.5, -3.5).y}_-4`, BLOCK_ID.lantern]); } },
     does: 'a lantern holds those who go for the fire for some twenty seconds, and then they go on to it: it buys the Hearth time and no more',
     async play(_p, _s, t) {
       const light = { x: -29.5, z: -3.5 }, fire = HEARTH_BRAZIER;
       t.is(S().lanterns.length, 1, 'lanterns in the world');
       besiege(t, 2);
       const goes = () => besiegers().filter((m) => !m.hunts);
-      // Whoever hunts the hero is taken away as they come: their blows drove them back, and past sixty metres from the Hearth, two from here, the whole night comes for the hero
+      // Whoever hunts the hero is taken away as they come: their blows drove them back, and past sixty metres from the Hearth, twelve from here, the whole night comes for the hero
       // and nobody for the fire (src/night/siegeRun.ts ROAM.away).
       if (!t.ok(await t.soon(() => { whole(t); for (const m of besiegers()) if (m.hunts) eyes().mobs.world.remove(m); return goes().length > 1; }, 16), `nobody goes for the fire of a night that ${far(body(), { x: 0, z: 0 }).toFixed(1)} m from it has the hero`)) return;
       const two = goes().slice(0, 2);
