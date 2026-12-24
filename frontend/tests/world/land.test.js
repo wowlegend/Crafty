@@ -58,6 +58,19 @@ describe('a chunk of land', () => {
     expect(solid()).toEqual([]);
   });
 
+  it('out of reach becomes solid in two frames, its trees and then its ground, and a tree that fell between them is gone', () => {
+    const { world, land } = make(), far = { cx: 2, cz: 0 }, whole = slab(10, { cx: 2, treeShape: slab(20) });
+    const show2 = (meshData) => land.show({ '2_0': { ...far, meshData } }), many = () => world.colliders.len();
+    land.firm(0, 0);
+    show2(whole);
+    const seen = [many()];
+    for (let i = 0; i < 2; i++) { land.firm(0, 0); seen.push(many()); }
+    show2({ ...whole, treeShape: null });
+    seen.push(many());
+    for (let i = 0; i < 3; i++) { land.firm(0, 0); seen.push(many()); }
+    expect(seen).toEqual([0, 0, 1, 0, 0, 1, 1]);
+  });
+
   it('in another light keeps its body and its floors, and one whose tree fell keeps the land and lets go of the tree', () => {
     const ground = { setChunk: vi.fn(), dropChunk: () => {} }, { world, land } = make(ground), trunk = slab(20), first = slab(10, { treeShape: trunk });
     show(land, first);
