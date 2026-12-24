@@ -17,7 +17,7 @@ import { TheirBlows } from './theirBlows.ts';
 
 /** How far off anyone is fought; and how far what runs on past the blade is followed. */
 const REACH_M = 7.5, RUNS_M = 14;
-/** Faster ahead than this is a run: near a foe the hero goes no faster than 6.5. */
+/** Faster than this is a run: near a foe the hero goes no faster than 6.5. */
 const RUNS_MPS = 4.6;
 /** A dodge's own length is the game's (game/dodge.js); its clip is played to match. */
 const DODGE_MS = 400;
@@ -75,7 +75,8 @@ export class PlayerFight extends Hero {
     this.pitch = pitch; this.look = yaw;
     me.poise = Math.max(0, me.poise - dt * 18);
     this.airborne = this.grounded ? 0 : this.airborne + dt;
-    this.ran = vx * Math.sin(yaw) + vz * Math.cos(yaw) > RUNS_MPS && this.grounded ? this.ran + dt : Math.max(0, this.ran - dt * 3);
+    // Seen from behind the body turns the way it runs, whichever that is; through its own eyes it runs only ahead.
+    this.ran = (this.behind ? Math.hypot(vx, vz) : vx * Math.sin(yaw) + vz * Math.cos(yaw)) > RUNS_MPS && this.grounded ? this.ran + dt : Math.max(0, this.ran - dt * 3);
     me.x = at.x; me.y = at.y; me.z = at.z;
     me.tilt = this.tilt(at, pitch);
     out.x = out.z = 0; out.walk = 1; out.yaw = 0;

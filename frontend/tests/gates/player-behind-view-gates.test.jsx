@@ -157,6 +157,18 @@ const becomesBeast = () => {
   run(2.5);
   expect(useGameStore.getState().beastFormActive, 'SETUP: no beast').toBe(true);
 };
+it.each([['ahead', 'moveF', 0, -1], ['to the side', 'moveR', 1, 0], ['toward the picture', 'moveB', 0, 1]])('a ledge is climbed by a jump at it %s', (_, key, x, z) => {
+  const { y } = at();
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(12, 1.80, 12).setTranslation(at().x + x * 15, 51.80, at().z + z * 15));
+  run(0.1);
+  setIntent(key, true);
+  setIntent('jump', true);
+  run(0.12);
+  setIntent('jump', false);
+  run(1);
+  expect(at().y - y).toBeCloseTo(3.6, 1);
+});
+
 describe('a hero who is killed', () => {
   const dies = () => act(() => { useGameStore.setState({ isAlive: false }); useGameStore.getState().exitBeastForm(); });
   it('in the air comes down, and rises by where the blow found them', () => {

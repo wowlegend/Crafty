@@ -70,7 +70,7 @@ export class Edge {
       bladeThrough(worldNow());
       if (m.held) GameMethods.powers?.unleashed(m.held, me, { x: Math.sin(me.yaw), z: Math.cos(me.yaw) });
     }
-    else if (m.clip === 'charged') this.runsAt = furthest(m, hero.style === 'hammer');
+    else if (m.held) this.runsAt = furthest(m, hero.style === 'hammer');
   }
   /** After it: `m` is the move it was at, `wasMs` how far into it. */
   goes(m: Move | null, wasMs: number, dt: number) {
