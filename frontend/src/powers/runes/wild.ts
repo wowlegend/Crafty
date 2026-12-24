@@ -45,7 +45,7 @@ const claw = (e: Mob) => {
 };
 
 export const wild: Record<Place, Deed> = {
-  /** Bite: every fourth blow in a row is a leaping bite that heals. */
+  /** Bite: every fourth blow in a row is a leaping bite that heals, and sets off the seeds it meets. */
   blow: {
     done(b, landed, n) {
       const now = worldNow();
@@ -60,7 +60,8 @@ export const wild: Record<Place, Deed> = {
         claw(e);
         sound('aggroGrowl', e.position, 0.75, 30);
         bites(e, 'bite', 4);
-        world.hurt(e, world.blow('player') * (1.3 + 0.35 * n), { el: bladeHolds(), by: 'player', force: 4, stagger: 700 });
+        if (seeds.has(e)) burstSeeds();
+        world.hurt(e, world.blow('player') * (1.7 + 0.35 * n), { el: bladeHolds(), by: 'player', force: 4, stagger: 700 });
         S().healPlayer?.(Math.round(S().maxHealth * (0.05 + 0.02 * n)));
         shake(1.4, true);
       });
@@ -155,7 +156,7 @@ export const wild: Record<Place, Deed> = {
       const e = aimed(13, 1.1) ?? nearest(eye.at, 11)[0];
       if (!e || !carryTo(e, 160, 0.2, () => {
         claw(e);
-        world.hurt(e, world.blow('player') * (1 + 0.3 * n), { el: bladeHolds(), by: 'player', force: 3, stagger: 700 });
+        world.hurt(e, world.blow('player') * (1.3 + 0.3 * n), { el: bladeHolds(), by: 'player', force: 3, stagger: 700 });
         const el = bladeHolds();
         if (el) lightUp(e, el);
         bites(e, 'claw', 4);
