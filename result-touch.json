@@ -1,0 +1,200 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1175,
+ "reached": 9,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.8717999999999884,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     43,
+     -78
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 8.085,
+   "real": 12.694699999999983,
+   "did": {
+    "steps": 245,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "11s fell: {\"at\":[272.5,95,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8.1,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "level": 7
+   },
+   "game": 61.347,
+   "real": 25.215,
+   "did": {
+    "steps": 1859,
+    "swings": 4,
+    "casts": 6,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 274
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 182,
+    "level": 8,
+    "picks": 3,
+    "falls": 1
+   },
+   "game": 1318.14,
+   "real": 55.208300000000015,
+   "did": {
+    "steps": 3580,
+    "swings": 2,
+    "casts": 2,
+    "jumps": 4,
+    "films": 4,
+    "metres": 430
+   },
+   "said": [
+    "110s walked 182 m to the bell",
+    "1347s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "1399s a zombie stands in a wall at 142.9, 56.4: came from 139.9, 56.4, close "
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 173,
+    "level": 8,
+    "falls": 1
+   },
+   "game": 65.373,
+   "real": 35.10210000000002,
+   "did": {
+    "steps": 1981,
+    "swings": 4,
+    "casts": 5,
+    "jumps": 1,
+    "films": 7,
+    "metres": 317
+   },
+   "said": [
+    "1441s walked 173 m to the mirror"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 518,
+    "rode": 457,
+    "rodeFor": 31
+   },
+   "game": 167.772,
+   "real": 82.50510000000004,
+   "did": {
+    "steps": 5084,
+    "swings": 80,
+    "casts": 10,
+    "dodges": 12,
+    "heavies": 2,
+    "jumps": 9,
+    "films": 5,
+    "metres": 1396
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 10,
+    "falls": 1
+   },
+   "game": 140.085,
+   "real": 56.51360000000003,
+   "did": {
+    "steps": 4245,
+    "swings": 17,
+    "casts": 3,
+    "dodges": 2,
+    "jumps": 5,
+    "films": 9,
+    "metres": 701
+   },
+   "said": [
+    "1715s walked 400 m to the tower"
+   ]
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 130.779,
+   "real": 58.47669999999995,
+   "did": {
+    "steps": 3963,
+    "swings": 73,
+    "casts": 19,
+    "dodges": 21,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 1,
+    "metres": 1291
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 15.871,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
