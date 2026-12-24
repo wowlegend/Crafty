@@ -1,0 +1,10 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+ok   death (3 s played in 3 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":6} {"steps":102,"falls":1,"metres":5}
+       12s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 21 s) {"metres":28,"level":7} {"steps":1576,"swings":2,"casts":5,"dodges":2,"roars":1,"jumps":2,"metres":124}
+  ... bell, 45 s: 5341 steps, {"at":[160,32.7,56.4],"health":"325/325","alive":true,"level":7,"coins":1488,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.warden","local":[-0.6,1.8,-21],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 2.2 m"],"panel":[]}
+ok   bell (1309 s played in 52 s) {"walked":182,"level":8,"picks":2,"falls":1} {"steps":3312,"swings":3,"casts":2,"heavies":1,"jumps":8,"metres":423}
+       105s walked 182 m to the bell
+       1343s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (53 s played in 28 s) {"walked":172,"level":8,"falls":1} {"steps":1601,"swings":5,"casts":3,"jumps":7,"metres":319}
+       1430s walked 172 m to the mirror
