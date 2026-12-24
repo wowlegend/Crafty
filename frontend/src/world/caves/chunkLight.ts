@@ -43,8 +43,9 @@ export function brightOf(at: readonly LitChunk[], letIn: ((x: number, z: number)
   return lightHere(skyOver(at, letIn), topAt, (cx, cy, cz) => isOpen(blockAt(cx, cy, cz)), x, y, z);
 }
 
-/** `at(slot)`: the chunk (4) and its neighbours. `field` and `height` are the smooth ground's, just built. Answers where the ore stands out, and the light along each border. */
-export function lightChunk(mesh: LandMesh, at: readonly LitChunk[], letIn: ((x: number, z: number) => boolean) | null, field: Float32Array, height: number) {
+/** `at(slot)`: the chunk (4) and its neighbours. `field` and `height` are the smooth ground's, just built; `growing` what shines in its caves beside ore
+ *  and lamps (world/caves/growth.ts), asked with what tells whether the rock at a cell still stands. Answers where the ore stands out, and the light along each border. */
+export function lightChunk(mesh: LandMesh, at: readonly LitChunk[], letIn: ((x: number, z: number) => boolean) | null, field: Float32Array, height: number, growing: (stands: (x: number, y: number, z: number) => boolean) => readonly Glow[] = () => []) {
   const { blockAt, topAt } = cellsOf(at), open = (x: number, y: number, z: number) => isOpen(blockAt(x, y, z));
   const sky = skyOver(at, letIn);
   const glows: Glow[] = [];
@@ -69,6 +70,7 @@ export function lightChunk(mesh: LandMesh, at: readonly LitChunk[], letIn: ((x: 
     for (const cell of lanterns) { const [x, y, z] = place(cell); if (near(x, z, LANTERN_M)) glows.push({ x: x + 0.5, y: y + 0.5, z: z + 0.5, colour: LANTERN, r: LANTERN_M }); }
     if (hall && near(ox + DUNGEON_CENTRE_OFFSET, oz + DUNGEON_CENTRE_OFFSET, HALL_M)) glows.push({ x: ox + DUNGEON_CENTRE_OFFSET + 0.5, y: DUNGEON_FLOOR_Y + 2, z: oz + DUNGEON_CENTRE_OFFSET + 0.5, colour: HALL, r: HALL_M });
   }
+  glows.push(...growing((x, y, z) => x < -CHUNK_SIZE || z < -CHUNK_SIZE || x >= CHUNK_SIZE * 2 || z >= CHUNK_SIZE * 2 || !open(x, y, z)));
   lightMesh(mesh, sky, glows, topAt, open);
   const own = at[4], stands = (cell: number) => own.blocks[cell] >= 10 && own.blocks[cell] <= 13 && !!own.ground && !!isGround(own.ground, cell);
   const ores = own.ore.length ? oreSpots(own.ore, own.blocks, stands, (x, y, z) => (y < 0 ? 1 : y >= height ? -1 : field[fieldIndex(x, y, z)])) : undefined;

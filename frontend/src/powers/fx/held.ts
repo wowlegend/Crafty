@@ -7,8 +7,6 @@ import { getViewmodel } from '../../render/viewmodel.js';
 import { heldBlade } from '../../render/heldItems.js';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { CAST, LIGHT, type Cast, type Tint } from '../elements.ts';
-import { axeAway } from '../../arms/armsWorld.ts';
-import { weaponMoves } from '../../game/weapons.ts';
 import { players } from '../../net/players.ts';
 import { bearer, theirs } from '../mirror.ts';
 import type { PlayerId } from '../../net/messages.ts';
@@ -103,7 +101,7 @@ export function useHeldPowers(looks: Looks) {
     // In the hero's own fist where the body is drawn, else in the first-person hand.
     const g = bladeGlow(), arm = grip.R ?? getViewmodel().hands.getObjectByName('hand-right-anchor')?.children.find((c: THREE.Object3D) => c.userData.rest) as THREE.Object3D | undefined;
     const weapon = useGameStore.getState().equipment?.weapon;
-    if (arm && g.el) own.burn(arm, axeAway(weaponMoves(weapon).name) ? null : weapon, g.el, g.glow, !!grip.R, woken('blade'), fightLook.out, now); else own.out();
+    if (arm && g.el) own.burn(arm, grip.bare ? null : weapon, g.el, g.glow, !!grip.R, woken('blade'), fightLook.out, now); else own.out();
     // ---- and in friends': one each, for as long as they are in the world.
     for (const [id, { hand, weapon }] of grip.theirs) {
       let f = friends.get(id);

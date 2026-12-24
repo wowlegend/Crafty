@@ -27,6 +27,8 @@ export interface PlayerState {
   /** 0 to 1. */
   health: number;
   swings: number; /** Of the string, up to 15. */ step: number; /** Their guard: 0 down, 1 up, 2 so freshly up that it turns a blow. */ guard: number; casts: number; spell: number; hurts: number;
+  /** Their rod: 0 put away, 1 out over the water, 2 bent by a fish. */
+  rod?: number;
   /** On something that carries them: their feet and the way they look in its own space, which is what is true while it moves. */
   deck?: DeckPlace | null;
   /** The move of a fight they are in, which one it is since they came, and how far into it, ms (fight/friendFight.ts). */
@@ -78,7 +80,7 @@ export function encodeState({ seq, time, world = 0, origin, players, mobs, boss 
     v.setFloat32(o + 12, p.z);
     v.setInt16(o + 16, wrap(p.yaw) * ANGLE);
     v.setInt16(o + 18, clamp(p.pitch, -1.6, 1.6) * ANGLE);
-    v.setUint8(o + 20, (p.step & 15) | ((p.guard & 3) << 6));
+    v.setUint8(o + 20, (p.step & 15) | (((p.rod ?? 0) & 3) << 4) | ((p.guard & 3) << 6));
     v.setUint8(o + 21, p.casts & 255);
     v.setUint8(o + 22, byte(p.spell));
     v.setUint8(o + 23, p.hurts & 255);
@@ -156,7 +158,7 @@ export function decodeState(buf: unknown): State | null {
       id: v.getUint8(o), flags: v.getUint8(o + 1), health: v.getUint8(o + 2) / 255, swings: v.getUint8(o + 3),
       x: v.getFloat32(o + 4), y: v.getFloat32(o + 8), z: v.getFloat32(o + 12),
       yaw: v.getInt16(o + 16) / ANGLE, pitch: v.getInt16(o + 18) / ANGLE,
-      step: v.getUint8(o + 20) & 15, guard: v.getUint8(o + 20) >> 6, casts: v.getUint8(o + 21), spell: v.getUint8(o + 22), hurts: v.getUint8(o + 23),
+      step: v.getUint8(o + 20) & 15, rod: (v.getUint8(o + 20) >> 4) & 3, guard: v.getUint8(o + 20) >> 6, casts: v.getUint8(o + 21), spell: v.getUint8(o + 22), hurts: v.getUint8(o + 23),
       act: v.getUint8(o + 24), acts: v.getUint8(o + 25), actMs: v.getUint8(o + 26) * ACT,
       deck: deckAt(v, o + 28),
     };

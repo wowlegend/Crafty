@@ -1,32 +1,36 @@
 // scene.tsx: fishing as a player sees it. FishingAir is in the world: the line, the float on the waves, the shadow that
 // comes to it, the splashes, and the fish on its way to the hand. FishingView is the rod, in the hands' own scene.
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, type RootState } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
-import { getToonGradient } from '../render/characterStyle.js';
+import { castPoint, fightLook, grip } from '../fight/fightView.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { realMaterial } from '../render/realMaterial.ts';
 import { handAnchors, installValueFloor, VIEWMODEL } from '../render/viewmodel.js';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { FISH_BY_ID } from './fish.ts';
-import { fishGeometry, wriggle } from './fishModel.js';
+import { fishGeometry, fishMaterial, wriggle } from './fishModel.ts';
 import { fishPose } from './fishPose.ts';
 import type { Phase } from './line.ts';
-import Serpent from './SerpentView.tsx';
+import { Rod, stepRod } from './rod.ts';
+import Serpent, { loadWyrm } from './SerpentView.tsx';
 
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
-const LINKS = 26, ROD = 9, ROD_M = 1.5;
+const LINKS = 26;
 const TAUT = new THREE.Color('#FF4A1C');
 const SHOWN_S = 3.6; // a caught fish turns in front of the player this long
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _c = new THREE.Color(), _e = new THREE.Euler();
-const _z = new THREE.Vector3(0, 0, 1), _y = new THREE.Vector3(0, 1, 0);
+const _z = new THREE.Vector3(0, 0, 1);
 
-/** The rod's tip in the world: it is drawn by the hands' own lens, so its place is carried across to the world's. */
+/** The rod's tip in the world. In the first-person hands it is drawn by their own lens, so its place is carried across to the world's. */
 function tipInWorld(camera: THREE.PerspectiveCamera, out: THREE.Vector3) {
+  if (fishPose.tipAt) return out.copy(fishPose.tipAt as THREE.Vector3);
   const k = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(VIEWMODEL.fov) / 2);
   return out.set(fishPose.tip.x * k, fishPose.tip.y * k, fishPose.tip.z).applyMatrix4(camera.matrixWorld);
 }
@@ -53,6 +57,7 @@ function flotsamGeometry(id: string) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2).fill(0.5), 2)); // no scales on it
   return g;
 }
 
@@ -74,19 +79,32 @@ export function FishingAir() {
   const kit = useMemo(() => ({
     float: floatGeometry(),
     disc: new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
-    floatMat: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient() }),
-    fishMat: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient(), side: THREE.DoubleSide }),
+    floatMat: realMaterial(null, { vertexColors: true, roughness: 0.3 }),
+    fishMat: fishMaterial(),
     lineMat: new THREE.MeshBasicMaterial({ toneMapped: false }),
     shadeMat: new THREE.MeshBasicMaterial({ color: '#0A2A3A', transparent: true, opacity: 0, depthWrite: false }),
   }), []);
+  const [held] = useState(() => ({ rod: new Rod((m) => m, 1.8), tip: new THREE.Vector3(), pull: new THREE.Vector3() }));
   const st = useRef<Seen>({ phase: null, model: null, shown: 0, id: null, next: 0 });
+  useEffect(() => () => { held.rod.dispose(); fishPose.tipAt = fishPose.stepAir = null; fishPose.rod = 0; fishPose.shows = false; }, [held]);
   useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); st.current.model?.dispose(); fishPose.cast = null; }, [kit]);
 
-  useFrame((state, delta) => {
+  // The line starts at the hero's own fist, so while there is one the body says when it has been posed: whichever of the two came first.
+  useFrame((state, delta) => { fishPose.stepAir = stepAir; if (!grip.R) stepAir(state, delta); });
+  function stepAir(state: RootState, delta: number) {
     const dt = worldDelta(delta), s = st.current;
     GameMethods.fishing?.step(dt);
     const c = fishPose.cast, cam = state.camera as THREE.PerspectiveCamera, time = worldNow() / 1000;
     if (!line.current || !float.current || !shade.current || !fish.current) return;
+    // The rod is in the hero's own fist, seen from behind and through their eyes alike, wherever their body is drawn.
+    stepRod(dt, time);
+    const { rod } = held, fist = fishPose.rod > 0 ? grip.R : null;
+    if (fist !== rod.group.parent) { rod.group.removeFromParent(); fist?.add(rod.group); }
+    rod.group.visible = !!fist;
+    if (fist) {
+      rod.bend(fishPose.bend, c ? held.pull.set(fishPose.fx, fishPose.fy, fishPose.fz).sub(rod.group.getWorldPosition(_p)) : null, fishPose.turn);
+      fishPose.tipAt = rod.group.localToWorld(held.tip.copy(rod.tip));
+    } else fishPose.tipAt = null;
     const splash = (big: number) => GameMethods.scatter?.splash(fishPose.fx, fishPose.fy, fishPose.fz, big * 0.6);
 
     const on = !!c && c.phase !== 'done';
@@ -100,6 +118,7 @@ export function FishingAir() {
       const face = Math.max(SEA_LEVEL - 0.4, seaFaceAt(x, z));
       if (c.phase !== s.phase) {
         if (c.phase === 'wait' && s.phase === 'out') splash(0.6);
+        if (c.phase === 'wait' && c.prey.monster) void loadWyrm().catch(() => {}); // here before it bites
         if (c.phase === 'bite') splash(1.1);
         if (c.phase === 'land') splash(1.9);
         s.phase = c.phase;
@@ -132,7 +151,7 @@ export function FishingAir() {
       _b.set(fishPose.fx, fishPose.fy + 0.3 * float.current.scale.y, fishPose.fz);
       if (landing) _b.copy(s.fishAt ?? _b);
       const slack = c.phase === 'fight' ? 0.5 * (1 - Math.min(1, c.tension * 2 + (c.running ? 0.6 : 0))) : c.phase === 'out' ? 0.4 : 1;
-      const sag = Math.min(3.2, _a.distanceTo(_b) * 0.13) * slack;
+      const sag = Math.min(3.2, _a.distanceTo(_b) * 0.075) * slack;
       const strain = c.phase === 'fight' ? Math.min(1, c.tension) : 0;
       _p.copy(_a);
       for (let i = 0; i < LINKS; i++) {
@@ -167,8 +186,13 @@ export function FishingAir() {
     // The catch: out of the water in an arc, then turning in the air before the player while the card is read.
     const card = useGameStore.getState().fishCard;
     const prey = c?.phase === 'land' && !c.prey.monster ? c.prey : null;
+    // Nobody holds up a fish who has to fight, swims or is down.
+    const { move, reaction, guard } = playerFight.me;
+    if (!prey && (playerFight.doing || move || reaction || guard.up)) s.shown = SHOWN_S;
     const id = prey?.id ?? (card && card.id !== 'tidewyrm' && s.shown < SHOWN_S ? card.id : null);
     fish.current.visible = !!id;
+    const inHand = !!id && fightLook.out > 0.35 && castPoint('L', _b);
+    fishPose.shows = inHand && (!prey || c!.t > 0.3);
     if (!id) { s.shown = card ? s.shown : 0; return; }
     if (id !== s.id || !s.model) {
       s.model?.dispose();
@@ -179,10 +203,10 @@ export function FishingAir() {
       kit.fishMat.emissive.set(kind?.body.glow ? kind.body.mark : '#000000');
       kit.fishMat.emissiveIntensity = (kind?.body.glow ?? 0) * 0.28;
     }
-    cam.updateMatrixWorld();
-    _b.set(0.02, -0.13, -1.25).applyMatrix4(cam.matrixWorld);
     const cm = prey?.cm ?? card?.cm ?? 0;
-    const size = cm ? 0.6 + 0.6 * Math.min(1, cm / 130) : 0.7;
+    const size = (cm ? 0.6 + 0.6 * Math.min(1, cm / 130) : 0.7) * (inHand ? 0.85 : 1), hangs = inHand && !!s.model!.userData.sway;
+    // Held up by the lip, its side to whoever looks; in the hero's own eyes it turns in the air before them.
+    if (inHand) _b.y -= (hangs ? 0.47 : 0.34) * size; else { cam.updateMatrixWorld(); _b.set(0.02, -0.13, -1.25).applyMatrix4(cam.matrixWorld); }
     if (prey && c) {
       s.shown = 0;
       const u = smooth(c.t / 0.85);
@@ -195,13 +219,15 @@ export function FishingAir() {
       _p.copy(_b);
       const out = smooth((SHOWN_S - s.shown) / 0.3);
       _q2.setFromEuler(_e.set(0.12, Math.PI / 2 + Math.sin(s.shown * 1.7) * 0.75, 0));
-      fish.current.quaternion.copy(cam.quaternion).multiply(_q2);
+      if (inHand) fish.current.quaternion.setFromEuler(_e.set(hangs ? Math.PI / 2 : 0, cam.rotation.y + Math.PI / 2 + Math.sin(s.shown * 2.1) * 0.4, 0, 'YXZ'));
+      else fish.current.quaternion.copy(cam.quaternion).multiply(_q2);
+      _e.order = 'XYZ';
       fish.current.scale.setScalar(Math.max(0.01, size * out * (1 + 0.25 * Math.exp(-s.shown * 7) * Math.sin(s.shown * 26))));
     }
     fish.current.position.copy(_p);
     s.fishAt = fish.current.position;
     if (s.model.userData.sway) wriggle(s.model, time * (prey ? 26 : 9), prey ? 0.2 : 0.09);
-  });
+  }
 
   return (
     <group name="fishing-air">
@@ -214,65 +240,30 @@ export function FishingAir() {
   );
 }
 
+/** The rod in the first-person hands, while the hero has no body of their own to hold it. */
 export function FishingView() {
-  const rod = useRef<THREE.InstancedMesh>(null), reel = useRef<THREE.Group>(null), root = useRef<THREE.Group>(null);
-  const mats = useMemo(() => {
-    const toon = (color: string) => installValueFloor(new THREE.MeshToonMaterial({ color, gradientMap: getToonGradient() }), 0.6);
-    return { cane: installValueFloor(new THREE.MeshToonMaterial({ gradientMap: getToonGradient() }), 0.6), reel: toon('#D9A441') };
-  }, []);
+  const root = useRef<THREE.Group>(null);
+  const [rod] = useState(() => new Rod((m) => installValueFloor(m, 0.6), 2));
   const anchors = useMemo(() => ({ right: new THREE.Vector3(), left: new THREE.Vector3() }), []);
-  const st = useRef({ turn: 0 });
-  useEffect(() => () => { mats.cane.dispose(); mats.reel.dispose(); fishPose.rod = 0; }, [mats]);
+  useEffect(() => () => { rod.dispose(); }, [rod]);
 
-  useFrame((state, delta) => {
-    if (!root.current || !rod.current || !reel.current) return;
-    const dt = worldDelta(delta), c = fishPose.cast;
-    fishPose.rod = c ? Math.min(1, fishPose.rod + dt / 0.16) : Math.max(0, fishPose.rod - dt / 0.22);
-    root.current.visible = fishPose.rod > 0;
-    if (!root.current.visible) return;
-    const time = worldNow() / 1000;
-    // Drawn back and flicked forward as the float leaves; then up, and down toward the water as the fish pulls.
-    let pitch = 0.62, bend = 0.05;
-    if (c?.phase === 'out') { const k = Math.min(1, c.t / Math.min(0.42, c.eta)); pitch = k < 0.35 ? 0.62 + 0.75 * smooth(k / 0.35) : 1.37 - 1.05 * smooth((k - 0.35) / 0.4); bend = k < 0.5 ? -0.18 : 0.1; }
-    if (c?.phase === 'wait') { pitch = 0.5 + 0.02 * Math.sin(time * 1.4); bend = 0.05 + 0.1 * c.dip; }
-    if (c?.phase === 'bite') { pitch = 0.42; bend = 0.26 + 0.05 * Math.sin(c.t * 26); }
-    if (c?.phase === 'fight') { pitch = 0.72 + 0.16 * Math.sin(time * 3) * (c.running ? 0.3 : 1); bend = 0.3 + 0.42 * Math.min(1, c.tension) + (c.running ? 0.14 : 0); st.current.turn += dt * (c.running ? -7 : 9); }
-    if (c?.phase === 'land') { pitch = 1.15; bend = 0.1; }
-    const e = 1 - Math.exp(-dt * (c?.phase === 'out' ? 34 : 9));
-    fishPose.swing += (pitch - fishPose.swing) * e;
-    fishPose.bend += (bend - fishPose.bend) * e;
+  useFrame((state) => {
+    const c = fishPose.cast, shows = fishPose.rod > 0 && !fishPose.tipAt;
+    rod.group.visible = shows;
+    if (!shows || !root.current) return;
     handAnchors(state.size.width / Math.max(1, state.size.height), VIEWMODEL.fov, anchors);
     const side = c?.phase === 'fight' ? Math.sin(c.sway) * 0.16 : 0;
-    const rise = Math.sin(fishPose.swing), ahead = Math.cos(fishPose.swing);
-    _a.set(anchors.right.x - 0.02, anchors.right.y + 0.03 - 0.3 * (1 - fishPose.rod), anchors.right.z + 0.02);
-    const at = (u: number, out: THREE.Vector3) => out.set(
-      _a.x + (-0.2 + side) * u * ROD_M * 0.6,
-      _a.y + rise * u * ROD_M * 0.72 - fishPose.bend * u * u * ROD_M * 0.75,
-      _a.z - ahead * u * ROD_M - Math.max(0, fishPose.bend) * u * u * 0.25,
-    );
-    at(-0.16, _p);
-    for (let i = 0; i < ROD; i++) {
-      at(-0.16 + (1.16 * (i + 1)) / ROD, _n);
-      const seg = _n.distanceTo(_p) || 1e-3, w = 0.034 * (1 - i / ROD) + 0.007;
-      _q.setFromUnitVectors(_y, _d.copy(_n).sub(_p).divideScalar(seg));
-      _b.copy(_p).add(_n).multiplyScalar(0.5);
-      rod.current.setMatrixAt(i, _m.compose(_b, _q, _s.set(w, seg * 1.06, w)));
-      rod.current.setColorAt(i, _c.set(i < 2 ? '#5A3524' : i % 3 === 2 ? '#E8B45A' : '#B5793C'));
-      if (i === 2) { reel.current.position.copy(_b).addScaledVector(_y, -0.045); reel.current.quaternion.copy(_q); reel.current.rotateX(st.current.turn); }
-      _p.copy(_n);
-    }
-    rod.current.instanceMatrix.needsUpdate = true;
-    if (rod.current.instanceColor) rod.current.instanceColor.needsUpdate = true;
-    fishPose.tip.x = _n.x; fishPose.tip.y = _n.y; fishPose.tip.z = _n.z;
+    const { group } = rod;
+    group.scale.setScalar(0.6);
+    group.position.set(anchors.right.x - 0.02, anchors.right.y + 0.03 - 0.3 * (1 - fishPose.rod), anchors.right.z + 0.02);
+    group.quaternion.setFromUnitVectors(_z, _d.set((-0.2 + side) * 0.6, Math.sin(fishPose.swing) * 0.72, -Math.cos(fishPose.swing)).normalize());
+    rod.bend(fishPose.bend, null, fishPose.turn);
+    _p.copy(rod.tip).multiplyScalar(0.6).applyQuaternion(group.quaternion).add(group.position);
+    fishPose.tip.x = _p.x; fishPose.tip.y = _p.y; fishPose.tip.z = _p.z;
+    const a = fishPose.turn;
+    _p.set(-0.15, -0.09 + 0.03 * Math.cos(a), 0.12 + 0.03 * Math.sin(a)).multiplyScalar(0.6).applyQuaternion(group.quaternion).add(group.position);
+    fishPose.crank.x = _p.x; fishPose.crank.y = _p.y; fishPose.crank.z = _p.z;
   });
 
-  return (
-    <group ref={root} visible={false}>
-      <instancedMesh ref={rod} args={[undefined, mats.cane, ROD]} frustumCulled={false}><cylinderGeometry args={[0.5, 0.5, 1, 8]} /></instancedMesh>
-      <group ref={reel}>
-        <mesh material={mats.reel} rotation={[0, 0, Math.PI / 2]} frustumCulled={false}><cylinderGeometry args={[0.036, 0.036, 0.05, 12]} /></mesh>
-        <mesh material={mats.reel} position={[0.04, 0.03, 0]} frustumCulled={false}><boxGeometry args={[0.035, 0.012, 0.012]} /></mesh>
-      </group>
-    </group>
-  );
+  return <group ref={root}><primitive object={rod.group} /></group>;
 }

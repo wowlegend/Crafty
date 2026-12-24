@@ -1,37 +1,26 @@
-// CavesView.tsx: what stands in a cave beside its rock and its ore: the timbers somebody propped its way with long ago, the lantern they left
-// at its mouth, and the light its veins throw on whoever is by them.
+// CavesView.tsx: what stands in a cave beside its rock and its ore: what has grown there and the timbers its way was propped with
+// (render/caves/), the lantern somebody left at its mouth, and the light its veins throw on whoever is by them.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { useRapier } from '@react-three/rapier';
 import { PooledLight } from '../../render/lightPool.tsx';
+import { CaveGrowth } from '../../render/caves/CaveGrowth.tsx';
 import { ORE_GLOW, ORE_ID, SPOT, type Vein } from '../../world/caves/ore.ts';
 import { floorAt, outOf } from '../../world/caves/shape.ts';
 import { loadedOre } from '../../world/caves/loadedOre.ts';
 import { CHUNK_SIZE, chunkOf } from '../../world/chunkLayout.ts';
 import type { Cave } from '../../world/caves/where.ts';
-import { Glow, IRON, Post, Ring, Worn, type Look } from '../pieces.tsx';
+import { Glow, IRON, Post, Ring } from '../pieces.tsx';
 import type { Caves } from './caves.ts';
-import { ASIDE, solidPosts, timbersOf, UP } from './timbers.ts';
+import { ASIDE, solidPosts, UP } from './timbers.ts';
 import { MouthRock } from '../MouthRock.tsx';
 import { wayInto } from '../wayIn.ts';
 import { surfaceBlockUnderfoot } from '../../world/climate.ts';
 
-/** It opens before the lens behind the hero, which goes through its posts (world/structureColliders.ts opensForLens). */
-const TIMBER: Look = { kind: 'wood', color: '#7d5a3c', opens: true }, FLAME = '#FF9A3C';
-/** How far off the timbers are drawn; and the lamps, which only light what is by them. */
+const FLAME = '#FF9A3C';
+/** How far off the lamps are lit, which only light what is by them. */
 const LAMPS_M = 46;
-
-/** The frames of timber down a cave's way, in its mouth's own frame, as one mesh. */
-function timbers(cave: Cave): THREE.BufferGeometry {
-  const { posts, beams } = timbersOf(cave), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
-  const parts = [...posts, ...beams].map(({ size, at, turn, lean }) => new RoundedBoxGeometry(...size, 1, 0.05).applyMatrix4(m.compose(at.sub(cave.mouth as THREE.Vector3), q.setFromEuler(e.set(0, turn, lean, 'YXZ')), one)));
-  const all = mergeGeometries(parts)!;
-  for (const p of parts) p.dispose();
-  return all;
-}
 
 /** The lantern somebody hung at the mouth. */
 function Lantern({ cave }: { cave: Cave }) {
@@ -72,9 +61,8 @@ function VeinLight({ cave, vein }: { cave: Cave; vein: Vein }) {
 }
 
 function CaveView({ cave }: { cave: Cave }) {
-  const wood = useMemo(() => timbers(cave), [cave]), [by, setBy] = useState(false), { x, y, z } = cave.mouth;
+  const [by, setBy] = useState(false), { x, y, z } = cave.mouth;
   const way = useMemo(() => wayInto(cave, (wx, wz) => surfaceBlockUnderfoot(wx, wz).groundY), [cave]);
-  useEffect(() => () => wood.dispose(), [wood]);
   const middle = cave.nodes[cave.gallery];
   useFrame(({ camera }) => {
     const near = Math.hypot(camera.position.x - middle.x, camera.position.z - middle.z) < LAMPS_M;
@@ -82,9 +70,9 @@ function CaveView({ cave }: { cave: Cave }) {
   });
   return (
     <group name={`cave-${cave.id}`}>
-      <Worn geometry={wood} look={TIMBER} position={[x, y, z]} />
       <MouthRock way={way} position={[x, y, z]} />
       <Lantern cave={cave} />
+      <CaveGrowth cave={cave} />
       {by && cave.veins.map((v, i) => <VeinLight key={i} cave={cave} vein={v} />)}
     </group>
   );

@@ -10,6 +10,7 @@ import { ARM_STYLES, HERO_SHAPES, armShapes } from './moves/shapes.ts';
 import { playerFight } from './playerFight.ts';
 import type { Landed } from './strike.ts';
 import type { Move, Vec3 } from './types.ts';
+import { fishPose } from '../fishing/fishPose.ts';
 
 /** What of a fight crosses to a friend: a move by its place in `movesFor`, one more than that, 0 for none; which one since they came; and how far into
  *  it they are, ms. Whether their guard is up is `guard`, 0 for down. */
@@ -24,6 +25,9 @@ export function movesFor(style: Style): readonly string[] {
 }
 /** All of those, as one text: two pages where it differs would show each other's moves as other ones. */
 export const movesTold = () => ARM_STYLES.map((s) => movesFor(s).join()).join(';');
+
+/** How the player is fishing, for the others: 0 not, 1 a line is out, 2 a fish is on it. */
+export const rodNow = () => (!fishPose.cast ? 0 : fishPose.cast.phase === 'fight' ? 2 : 1);
 
 const own: Acting & { of: Move | null } = { act: 0, acts: 0, actMs: 0, of: null };
 /** This player's own, now. */

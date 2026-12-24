@@ -44,6 +44,8 @@ import { holdsBack } from './holding.ts';
 import { kitOf } from './heroKit.ts';
 import { viewNow } from './viewPick.ts';
 import { OwnArms } from './ownArms.ts';
+import { RodArms } from './rodArms.ts';
+import { fishPose } from '../fishing/fishPose.ts';
 import { playerFight } from './playerFight.ts';
 import { onFriendBlow } from './friendFight.ts';
 import type { Whose } from '../game/flashes.ts';
@@ -77,7 +79,8 @@ export default function FightHero({ body, wallAt, feel }: Props) {
 
 /** How much further than its kind the weapon in hand reaches: a giant, and the pike with the longest reach there is. */
 const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.2 : 1);
-const thrown = () => axeAway(weaponMoves(weaponNow()).name);
+/** What is not in the hand now: an axe on its way, or anything while the hand holds a rod. */
+const thrown = () => fishPose.rod > 0 || axeAway(weaponMoves(weaponNow()).name);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
 
 function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; colour: string }) {
@@ -85,7 +88,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   const fx = fightEffects(), ghosts = useMemo(() => new Ghosts(hero.skeleton, hero.geometry), [hero]);
   useEffect(() => () => ghosts.dispose(), [ghosts]);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
-  const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
+  const own = useMemo(() => ({ arms: new OwnArms(hero.root), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
   const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, holds: NaN as unknown as string | undefined });
@@ -199,7 +202,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     g.scale.setScalar(size);
     fx.lit.level = Math.max(0.16, skyLevel.value); fx.bright = st.juiceIntensity ?? 1;
     handsAt(g.visible);
-    grip.R = g.visible ? hero.fistR : null;
+    grip.R = g.visible ? hero.fistR : null; grip.bare = thrown();
     if (!g.visible) { fx.update(real, camera); ghosts.step(real, fx.bright, false); return; }
     whole.current!.visible = outside;
     arms.current!.visible = !outside;
@@ -211,7 +214,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     w.turn += under.turned; rec.body.yaw += under.turned;
     const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, t = playerFight.foes.target, foe = t && !t.dead ? t : null, wnow = worldNow();
     // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
-    const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!deed && wnow - deed.at < 700;
+    const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
     if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = view;
     w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
     // The hook leaves the off hand with a throw.
@@ -231,8 +234,9 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
     hero.root.position.y = own.lift;
     g.rotation.order = 'YXZ';
+    if (outside) own.arms.back();
+    if (outside && own.rod.lay(g, dt, fishPose)) hero.clasp(own.rod.second);
     if (outside) {
-      own.arms.back();
       g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0);
       // In the saddle its eyes are where the rider's are.
       if (doing === 'ride') { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }
@@ -250,7 +254,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       fx.shown.of = me;
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }
-    hero.stow.step(outside && HANDS.test(doing) && !STRIKES.test(rec.body.acting ?? ''), style, real);
+    hero.stow.step(outside && fishPose.rod === 0 && HANDS.test(doing) && !STRIKES.test(rec.body.acting ?? ''), style, real);
     kite.glide += ((outside && travelPose.mode === 'glide' ? 1 : 0) - kite.glide) * (1 - Math.exp(-dt * 9));
     kite.speed = speed; kite.vy = playerFight.rises;
     w.yaw = view; w.pitch = camera.rotation.x;
@@ -283,6 +287,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     }
     fx.update(real, camera); ghosts.step(real, fx.bright, outside);
     grip.posed?.(hero.fistR, dt);
+    const { stepAir } = fishPose;
+    if (stepAir) stepAir(state, frameDelta);
   });
 
   return (

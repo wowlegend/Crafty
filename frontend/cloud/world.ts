@@ -152,8 +152,8 @@ export class World extends DurableObject<Env> {
     const game = this.#game ??= newGame(), now = Date.now(), beats = new Set<string>();
     const pipe = (): Pipe => ({ readyState: 'open', bufferedAmount: 0, binaryType: 'arraybuffer', onmessage: null, onclose: null, onopen: null, send: (data) => {
       if (typeof data === 'string' && data[0] === 'p') {
-        // Six decimals more, which nobody guesses who has not read them.
-        data = `${data.slice(0, 20)}${data.includes('.') ? '' : '.'}${String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0')}`;
+        // Ten decimals more, which nobody guesses who has not read them.
+        data = `${data.slice(0, 20)}${data.includes('.') ? '' : '.'}${String(crypto.getRandomValues(new Uint32Array(1))[0]).padStart(10, '0')}`;
         beats.add(data.slice(1)); for (const b of beats) if (beats.size > BEATS) beats.delete(b); else break;
       }
       ws.send(data);

@@ -33,9 +33,11 @@ import { FriendLife } from './friendLife.ts';
 import { FriendFight } from '../../fight/friendFight.ts';
 import { grip } from '../../fight/fightView.ts';
 import { fightEffects } from '../../fight/effects.ts';
+import { askAgain } from '../../utils/askAgain.ts';
 import { holdsBack } from '../../fight/holding.ts';
 import { kitOf } from '../../fight/heroKit.ts';
 import { weaponMoves } from '../../game/weapons.ts';
+import type { FriendRod } from '../../fishing/friendRod.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
 import { TALL } from '../../powers/form.ts';
 import { theirs } from '../../powers/mirror.ts';
@@ -477,6 +479,8 @@ function Friend({ f }: { f: Known }) {
   useEffect(() => () => { fightEffects().drops(fight.f); grip.theirs.delete(f.id); }, [fight, f.id]);
   const holds = useRef<{ weapon: unknown; hero: typeof hero; style: Style | '' }>({ weapon: undefined, hero: null, style: '' });
   const [element, setElement] = useState<Element | null>(null);
+  const rod = useRef<{ asked: boolean; now: FriendRod | null }>({ asked: false, now: null });
+  const world = useRef<THREE.Group>(null!);
   const beast = useMemo((): BeastRead => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
   const root = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), glow = useRef<Quad>(null!);
   const tag = useRef<THREE.Group>(null!), plate = useRef<Quad>(null!), bar = useRef<Quad>(null!), bubble = useRef<Quad>(null!), marker = useRef<Quad>(null!);
@@ -485,11 +489,13 @@ function Friend({ f }: { f: Known }) {
   const [winged, setWinged] = useState(false); // once seen as a dragon, its body stays at hand
   const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
+  const angles = useCallback(() => f.rod > 0 && f.alive !== false, [f]);
   const weapon = useCallback(() => (axeAway(f.weapon ?? undefined, f.id) ? null : f.weapon), [f]);
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
 
   useEffect(() => () => hero?.skeleton.dispose(), [hero]);
+  useEffect(() => () => { rod.current.now?.dispose(); rod.current = { asked: false, now: null }; }, [hero]);
   useEffect(() => () => label.map.dispose(), [label]);
   // The display face loads with the page, but a first friend can beat it: draw the name again once it is in.
   useEffect(() => {
@@ -504,6 +510,7 @@ function Friend({ f }: { f: Known }) {
     // Aboard, everything about their body is the ship's: their stride is measured on her planks, and she is asked where they
     // are now, after she has moved, so they stand as still on her as she does under them.
     const ship = deckOf(f.deck);
+    if (rod.current.now) rod.current.now.air.visible = false; // unless they are near enough to be posed
     let x = num(f.x), y = num(f.y), z = num(f.z), facing = num(f.yaw);
     if (ship && f.deck) {
       const hull = ship.hull();
@@ -579,18 +586,23 @@ function Friend({ f }: { f: Known }) {
         const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
         if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow);
         else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow);
-        hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
+        hero.stow.step((l.swims || !!f.gliding) && !f.rod, styleOf(f.weapon), dt);
         turnTo(root.current, l.now.body.yaw + (ship ? ship.hull().yaw : 0), !!ship);
         hero.root.position.y = -0.75 * m.sunk;
+        // The rod comes with the first line they cast (fishing/friendRod.ts).
+        const r = rod.current;
+        if (f.rod && !r.asked) { r.asked = true; askAgain(() => import('../../fishing/friendRod.ts')).then((made) => { if (rod.current !== r) return; r.now = new made.FriendRod(hero); world.current.add(r.now.air); }, () => {}); }
+        r.now?.step(alive ? f.rod : 0, root.current, facing, dt);
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
     fight.rest();
     if (hero && dist < DETAIL_M * 3 && alive && root.current.visible && body.current.visible) {
       const mine = grip.theirs.get(f.id);
-      if (mine?.hand === hero.fistR) mine.weapon = weapon(); else grip.theirs.set(f.id, { hand: hero.fistR, weapon: weapon() });
+      const held = angles() ? null : weapon();
+      if (mine?.hand === hero.fistR) mine.weapon = held; else grip.theirs.set(f.id, { hand: hero.fistR, weapon: held });
       grip.posed?.(hero.fistR, dt, f.id);
-      holdsBack(fightEffects(), fight.f, hero.fistR, weapon(), theirs.get(f.id)?.lit?.el ?? null, false, s.size);
+      holdsBack(fightEffects(), fight.f, hero.fistR, held, theirs.get(f.id)?.lit?.el ?? null, false, s.size);
     } else grip.theirs.delete(f.id);
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
@@ -683,10 +695,10 @@ function Friend({ f }: { f: Known }) {
   });
 
   return (
-    <group name="friend" userData={{ friend: f.id }}>
+    <group ref={world} name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body}>
-          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} />}
+          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} away={angles} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}

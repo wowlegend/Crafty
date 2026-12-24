@@ -143,7 +143,7 @@ export function createTerrainNodeMaterial() {
     const wet = wetByShore(vLand.zw, worldPos.y, patches.a).toVar();
     If(smoothV.greaterThan(SMOOTH_MARK), () => {
       const rain = wetness.mul(smoothstep(0.5, 0.8, n.y));
-      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet) }, found);
+      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, found);
       found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
     }).Else(() => {
       const pair = wears.element(int(clamp(blockType.add(0.5), 0, BLOCK_LAYER_COUNT - 1)));
@@ -190,6 +190,11 @@ export function createTerrainNodeMaterial() {
     // Under the ground: the glow on the rock, and the little that is seen of it in the dark, from over it.
     const over = found.normal.y.mul(0.35).add(0.65), relief = dot(found.normal, normalize(vNormal.xyz)).max(0).pow(3);
     e.addAssign(found.albedo.mul(vCave.xyz.mul(CAVE_GLOW).mul(relief).add(vec3(...CAVE_DARK).mul(vCave.w.oneMinus()).mul(over))).mul(found.ao));
+    // And it is wet: along its edges it throws the glow back.
+    If(vCave.w.lessThan(0.5), () => {
+      const edge = pow(float(1).sub(dot(found.normal, normalize(cameraPosition.sub(worldPos))).max(0)), 3);
+      e.addAssign(vCave.xyz.mul(edge).mul(found.rough.oneMinus()).mul(found.ao).mul(0.5));
+    });
     return e;
   });
 

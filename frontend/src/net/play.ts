@@ -34,7 +34,7 @@ import { createWorldSync, type Hands } from './worldSync.ts';
 import { createVesselSync, isVesselPacket } from './vesselSync.ts';
 import { GameMethods } from '../GameMethods';
 import { playerFight } from '../fight/playerFight.ts';
-import { movesTold, ownActing, type Acting } from '../fight/friendFight.ts';
+import { movesTold, ownActing, rodNow, type Acting } from '../fight/friendFight.ts';
 import { eyeOf } from '../render/playerEye.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { heroIndex, useOwnHero } from '../game/heroes.ts';
@@ -107,6 +107,8 @@ export interface Friend extends Player, Acting {
   dodging: boolean;
   /** On a glider (FriendKite.jsx). */
   gliding: boolean;
+  /** How they are fishing (net/codec.ts). */
+  rod: number;
   away: boolean;
   beast: string | null;
   weapon: string | null;
@@ -184,7 +186,7 @@ const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Ma
 function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colour?: unknown; a?: unknown }): Friend {
   return {
     id, agent: a === true, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
-    x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, away: false,
+    x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, rod: 0, away: false,
     beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, litAt: 0, whiteAt: 0, fireAt: 0, act: 0, acts: 0, actMs: 0,
     emote: null, deck: null, seen: false,
     track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity, grewAt: -Infinity, turned: {},
@@ -272,7 +274,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     const r = s.gameCamera && eyeOf(s.gameCamera).rotation; // the picture's own turn round the hero is no turn of theirs
     return {
       id, x: m.x, y: m.y, z: m.z, yaw: playerFight.facing(r?.y ?? 0), pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
-      swings: deeds.swings, step: deeds.step, guard: playerFight.guarding, casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts, act: self.away ? 0 : fight.act, acts: fight.acts, actMs: fight.actMs,
+      swings: deeds.swings, step: deeds.step, guard: playerFight.guarding, rod: rodNow(), casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts, act: self.away ? 0 : fight.act, acts: fight.acts, actMs: fight.actMs,
       deck: GameMethods.ship?.deckPlace() ?? GameMethods.mission?.deck()?.deckPlace() ?? null,
     };
   }
@@ -336,7 +338,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     for (const f of friends) {
       if (!f.seen) continue;
       state(f, [...mine, ...friends.filter((o) => o !== f && o.seen && !veiled(f.id, o.id)).map((o): PlayerState => ({
-        id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, pitch: o.pitch, health: o.health, swings: o.swings ?? 0, step: o.swingStep, guard: o.guard, casts: o.casts ?? 0,
+        id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, pitch: o.pitch, health: o.health, swings: o.swings ?? 0, step: o.swingStep, guard: o.guard, rod: o.rod, casts: o.casts ?? 0,
         spell: spellIndex(o.spell), hurts: o.hurts ?? 0, deck: o.deck, act: o.act, acts: o.acts, actMs: o.actMs,
         flags: (o.alive ? P.alive : 0) | (o.grounded ? P.grounded : 0) | (o.dodging ? P.dodging : 0) | (o.away ? P.away : 0) | (o.heavy ? P.heavy : 0) | (o.gliding ? P.gliding : 0),
       }))]);
@@ -373,6 +375,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     f.dodging = !!(p.flags & P.dodging);
     f.health = p.health;
     f.guard = p.guard;
+    f.rod = p.rod ?? 0;
     if (first) { f.swings = p.swings; f.casts = p.casts; f.hurts = p.hurts; f.spell = SPELLS[p.spell] ?? null; }
     const lights = (r: number) => !hides(f.id) && mayFlash(f, r); // one who is not drawn takes no light from anybody
     if (p.swings !== f.swings && now - f.swingAt >= DEEDS_MS) { f.swings = p.swings; f.swingAt = now; f.swingStep = p.step; f.heavy = !!(p.flags & P.heavy); }

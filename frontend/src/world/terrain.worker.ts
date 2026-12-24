@@ -19,6 +19,7 @@ import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { cavesNear } from './caves/where.ts';
+import { FUNGUS_GLOW_M, fungusGlows } from './caves/growth.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
 import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
 import { wayOut } from './caves/wayOut.ts';
@@ -519,7 +520,7 @@ function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array
   });
   // The light under the ground, and the ore in its walls.
   const { at, letIn } = litRound(cx, cz, blocks);
-  const { sides, ores } = lightChunk(mesh, at, letIn, field, height);
+  const { sides, ores } = lightChunk(mesh, at, letIn, field, height, (stands) => fungusGlows(cavesNear(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE, CHUNK_SIZE / 2 + FUNGUS_GLOW_M), cx, cz, stands));
   const was = lightChunks.get(key);
   if (was) for (let slot = 0; slot < 9; slot++) if (was[slot] !== sides[slot]) relit.set(`${cx + (slot % 3) - 1}_${cz + Math.floor(slot / 3) - 1}`, [cx + (slot % 3) - 1, cz + Math.floor(slot / 3) - 1]);
   lightChunks.set(key, sides);
