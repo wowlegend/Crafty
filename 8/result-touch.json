@@ -1,0 +1,75 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 8,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 2.0972999999998136,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 28.281,
+   "real": 40.6525,
+   "did": {
+    "steps": 857,
+    "swings": 15,
+    "casts": 10,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 147
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 398,
+    "buttons": 34,
+    "panels": "Powers Inventory FieldGuide",
+    "falls": 0
+   },
+   "game": 257.07,
+   "real": 133.40420000000017,
+   "did": {
+    "steps": 7790,
+    "metres": 1703
+   },
+   "said": [
+    "74s presses anything at shrine"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 31.255,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

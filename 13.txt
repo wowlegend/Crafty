@@ -1,0 +1,9 @@
+ok   title (1 s played in 2 s) {} {"steps":20}
+  ... first fight, 45 s: 982 steps, {"at":[7.3,52.9,5.9],"health":"192/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (51 s played in 58 s) {"weapon":"Worldbreaker","dug":0} {"steps":1552,"swings":23,"casts":21,"dodges":11,"roars":2,"jumps":2,"metres":351}
+  ... anything goes, 45 s: 5312 steps, {"at":[43.3,46.3,96.3],"health":"218/275","alive":true,"level":4,"coins":84,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 1.6 m","zombie 3.5 m"],"panel":[]}
+ok   anything goes (227 s played in 84 s) {"where":"home","acts":355,"buttons":47,"panels":"Inventory Powers","falls":0} {"steps":6865,"metres":1206}
+       66s presses anything at home
+ok   save and reload (21 s played in 24 s) {"moved":0} {}
+
+robot (touch, dice 13): 4 of 4 legs, 5 min of play in 2.8 min

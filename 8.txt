@@ -1,0 +1,9 @@
+ok   title (1 s played in 2 s) {} {"steps":17}
+ok   first fight (28 s played in 41 s) {"weapon":"Gravecleaver","dug":0} {"steps":857,"swings":15,"casts":10,"dodges":5,"roars":1,"jumps":4,"metres":147}
+  ... anything goes, 45 s: 2590 steps, {"at":[87.2,43.8,-74.3],"health":"260/260","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":0,"run":null},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5944 steps, {"at":[7.4,50.9,-77.8],"health":"260/260","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":true,"seen":true,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (257 s played in 133 s) {"where":"shrine","acts":398,"buttons":34,"panels":"Powers Inventory FieldGuide","falls":0} {"steps":7790,"metres":1703}
+       74s presses anything at shrine
+ok   save and reload (20 s played in 31 s) {"moved":0} {}
+
+robot (touch, dice 8): 4 of 4 legs, 5 min of play in 3.5 min

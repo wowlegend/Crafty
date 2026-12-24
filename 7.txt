@@ -1,0 +1,12 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+  ... first fight, 45 s: 1506 steps, {"at":[8.7,52.7,-8.6],"health":"210/210","alive":true,"level":3,"coins":69,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (56 s played in 47 s) {"weapon":"Stormcaller","dug":0} {"steps":1695,"swings":15,"casts":13,"dodges":4,"roars":2,"jumps":4,"metres":294}
+  ... anything goes, 45 s: 4957 steps, {"at":[113,46.7,-83.9],"health":"275/275","alive":true,"level":4,"coins":146,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skeleton 12.3 m"],"panel":[]}
+  ... anything goes, 90 s: 6743 steps, {"at":[159.9,48.1,-105],"health":"275/275","alive":true,"level":4,"coins":149,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 8967 steps, {"at":[-26.9,45.2,-5.3],"health":"275/275","alive":true,"level":4,"coins":156,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 4.9 m","zombie 5.5 m","zombie 7 m"],"panel":[]}
+ok   anything goes (238 s played in 138 s) {"where":"rift","acts":374,"buttons":38,"panels":"Powers Inventory","falls":1} {"steps":7203,"falls":1,"metres":1501}
+       86s presses anything at rift
+       301s fell: {"at":[124.9,52.9,-180.9],"health":"0/275","alive":false,"level":4,"coins":156,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.6 m","zombie 3.5 m","zombie 4 m"],"panel":[]}
+ok   save and reload (20 s played in 38 s) {"moved":0.1} {}
+
+robot (touch, dice 7): 4 of 4 legs, 5 min of play in 3.8 min

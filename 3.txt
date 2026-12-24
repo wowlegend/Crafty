@@ -1,0 +1,10 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+ok   first fight (31 s played in 41 s) {"weapon":"Hunting Spear","dug":0} {"steps":931,"swings":19,"casts":10,"dodges":4,"roars":1,"metres":188}
+  ... anything goes, 45 s: 3173 steps, {"at":[-0.7,51.5,-33.1],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5894 steps, {"at":[-109.7,31.1,-85.5],"health":"230/230","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 18.4 m"],"panel":[]}
+  ... anything goes, 135 s: 8053 steps, {"at":[-112.9,33.5,-133],"health":"230/230","alive":true,"level":4,"coins":75,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3.5 m","zombie 3.5 m","zombie 4.1 m","zombie 5.5 m"],"panel":[]}
+ok   anything goes (241 s played in 146 s) {"where":"home","acts":376,"buttons":39,"panels":"Inventory Powers QuestLog FieldGuide","falls":0} {"steps":7307,"metres":1485}
+       67s presses anything at home
+ok   save and reload (21 s played in 37 s) {"moved":0.1} {}
+
+robot (touch, dice 3): 4 of 4 legs, 5 min of play in 3.8 min

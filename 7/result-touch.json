@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 7,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.0492000000001864,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Stormcaller",
+    "dug": 0
+   },
+   "game": 55.935,
+   "real": 47.392299999999814,
+   "did": {
+    "steps": 1695,
+    "swings": 15,
+    "casts": 13,
+    "dodges": 4,
+    "roars": 2,
+    "jumps": 4,
+    "metres": 294
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "rift",
+    "acts": 374,
+    "buttons": 38,
+    "panels": "Powers Inventory",
+    "falls": 1
+   },
+   "game": 237.699,
+   "real": 137.9911000000001,
+   "did": {
+    "steps": 7203,
+    "falls": 1,
+    "metres": 1501
+   },
+   "said": [
+    "86s presses anything at rift",
+    "301s fell: {\"at\":[124.9,52.9,-180.9],\"health\":\"0/275\",\"alive\":false,\"level\":4,\"coins\":156,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.6 m\",\"zombie 3.5 m\",\"zombie 4 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0.1
+   },
+   "game": 20.495,
+   "real": 38.184,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,74 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 10,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 1.8007999999998137,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 30.228,
+   "real": 39.501,
+   "did": {
+    "steps": 916,
+    "swings": 12,
+    "casts": 12,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 165
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 385,
+    "buttons": 31,
+    "panels": "Inventory Powers",
+    "falls": 0
+   },
+   "game": 229.515,
+   "real": 111.1831000000001,
+   "did": {
+    "steps": 6955,
+    "metres": 1297
+   },
+   "said": [
+    "65s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.594,
+   "real": 33.47,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

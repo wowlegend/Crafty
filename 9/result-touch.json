@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 9,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 3.234899999999907,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 30.855,
+   "real": 39.85230000000028,
+   "did": {
+    "steps": 935,
+    "swings": 21,
+    "casts": 11,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 176
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 377,
+    "buttons": 34,
+    "panels": "Inventory BuildingTools Achievements Powers FieldGuide",
+    "falls": 1
+   },
+   "game": 273.834,
+   "real": 185.82530000000028,
+   "did": {
+    "steps": 8298,
+    "swings": 5,
+    "casts": 3,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 2,
+    "falls": 1,
+    "metres": 1541
+   },
+   "said": [
+    "98s presses anything at tower",
+    "269s fell: {\"at\":[-245.5,50.6,389.1],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":83,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"duskhound 0.6 m\",\"duskhound 6.2 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.561,
+   "real": 27.276,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

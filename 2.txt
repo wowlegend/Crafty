@@ -1,0 +1,20 @@
+ok   title (1 s played in 3 s) {} {"steps":17}
+ok   first fight (28 s played in 44 s) {"weapon":"Militia Sword","dug":0} {"steps":860,"swings":18,"casts":8,"dodges":3,"roars":1,"metres":153}
+  ... anything goes, 45 s: 3188 steps, {"at":[82.9,44.3,415.8],"health":"230/230","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.fork","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":2,"calm":0},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6315 steps, {"at":[-41.4,54.9,506.3],"health":"230/230","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skeleton 14.8 m"],"panel":[]}
+STOP anything goes (209 s played in 105 s) {} {"steps":6334,"swings":1,"casts":1,"jumps":8,"metres":1282}
+       90s presses anything at pup
+::warning title=The robot stopped at "anything goes" the first time (touch)::the hero no longer answers: twelve ways walked and jumped, and they stand where they stood; before that: strike 10, "touch-power Cast", thumb, Esc, "resume-button Resume", thumb, swipe, swipe, looks away, strike 35, "16", Esc | {"at":[-54.8,54.5,509.5],"health":"230/230","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 45 s: 1823 steps, {"at":[5.6,50.2,52.3],"health":"124/230","alive":true,"level":4,"coins":57,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 2.4 m","skeleton 3.2 m","skeleton 10.2 m"],"panel":[]}
+  ... anything goes, 90 s: 3226 steps, {"at":[0.3,51.4,14.7],"health":"230/230","alive":true,"level":4,"coins":57,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 4904 steps, {"at":[-0.5,51.4,-36.3],"health":"230/230","alive":true,"level":4,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 180 s: 7287 steps, {"at":[76.1,45.3,-65.5],"health":"163/230","alive":true,"level":4,"coins":65,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.9 m","zombie 2.6 m","zombie 4.4 m","zombie 5 m"],"panel":[]}
+STOP anything goes (258 s played in 189 s) {} {"steps":7832,"falls":3,"metres":1267}
+       18s presses anything at home
+       97s fell: {"at":[0.1,49.3,62],"health":"0/230","alive":false,"level":4,"coins":57,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 2.8 m","skeleton 7.1 m","skeleton 9.6 m"],"panel":[]}
+       155s fell: {"at":[-3.8,50,35.5],"health":"0/230","alive":false,"level":4,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skeleton 8.7 m","skeleton 9.5 m","skeleton 10.2 m"],"panel":[]}
+       276s fell: {"at":[83.9,46.4,-64.9],"health":"0/230","alive":false,"level":4,"coins":65,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.8 m","zombie 2.6 m","zombie 3.4 m","zombie 4.2 m"],"panel":[]}
+::error title=The robot stopped at "anything goes" (touch)::no touch-jump on the screen%0AError: no touch-jump on the screen%0A    at reach (<anonymous>:2760:18)%0A    at button (<anonymous>:3005:26)%0A    at Object.jump (<anonymous>:3054:18)%0A    at answers (<anonymous>:7479:13)%0A    at async Object.play (<anonymous>:7518:4)%0A    at async Object.play (<anonymous>:8163:11)%0A    at async <anonymous>:381:23
+ok   save and reload (20 s played in 32 s) {"moved":0} {}
+
+robot (touch, dice 2): 3 of 4 legs, 5 min of play in 4.5 min; stopped at "anything goes"

@@ -1,0 +1,75 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 13,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.66,
+   "real": 1.7022000000001862,
+   "did": {
+    "steps": 20
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Worldbreaker",
+    "dug": 0
+   },
+   "game": 51.216,
+   "real": 57.80620000000019,
+   "did": {
+    "steps": 1552,
+    "swings": 23,
+    "casts": 21,
+    "dodges": 11,
+    "roars": 2,
+    "jumps": 2,
+    "metres": 351
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 355,
+    "buttons": 47,
+    "panels": "Inventory Powers",
+    "falls": 0
+   },
+   "game": 226.545,
+   "real": 84.1885,
+   "did": {
+    "steps": 6865,
+    "metres": 1206
+   },
+   "said": [
+    "66s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.594,
+   "real": 24.348,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

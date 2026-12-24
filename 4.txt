@@ -1,0 +1,10 @@
+ok   title (1 s played in 3 s) {} {"steps":20}
+  ... first fight, 45 s: 983 steps, {"at":[19,53.7,-2.8],"health":"210/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (38 s played in 48 s) {"weapon":"Stormcaller","dug":0} {"steps":1164,"swings":28,"casts":14,"dodges":7,"roars":2,"metres":198}
+  ... anything goes, 45 s: 4035 steps, {"at":[-26,49.7,-144.6],"health":"275/275","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 7279 steps, {"at":[32.1,46.5,-101.4],"health":"275/275","alive":true,"level":4,"coins":95,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":true,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (240 s played in 124 s) {"where":"shrine","acts":382,"buttons":33,"panels":"Powers Inventory Achievements BuildingTools","falls":0} {"steps":7264,"metres":1588}
+       74s presses anything at shrine
+ok   save and reload (21 s played in 36 s) {"moved":0} {}
+
+robot (touch, dice 4): 4 of 4 legs, 5 min of play in 3.5 min

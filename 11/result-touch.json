@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 11,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.3146000000000932,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 30.195,
+   "real": 42.029600000000094,
+   "did": {
+    "steps": 915,
+    "swings": 19,
+    "casts": 5,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 166
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 400,
+    "buttons": 45,
+    "panels": "Inventory QuestLog Powers FieldGuide Settings Achievements",
+    "falls": 1
+   },
+   "game": 249.513,
+   "real": 116.26369999999972,
+   "did": {
+    "steps": 7561,
+    "falls": 1,
+    "metres": 1639
+   },
+   "said": [
+    "46s presses anything at home",
+    "283s fell: {\"at\":[-120.1,28.9,45.9],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":67,\"day\":false,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.8 m\",\"zombie 18.7 m\",\"zombie 19.8 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 33.221,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,13 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... first fight, 45 s: 834 steps, {"at":[13.4,52.8,15.7],"health":"202/210","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (35 s played in 47 s) {"weapon":"Hunting Spear","dug":0} {"steps":1049,"swings":25,"casts":11,"dodges":3,"heavies":2,"roars":3,"jumps":3,"metres":178}
+  ... anything goes, 45 s: 4007 steps, {"at":[-70.3,51.9,7.6],"health":"210/210","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6250 steps, {"at":[15.4,51.6,27.3],"health":"230/230","alive":true,"level":4,"coins":65,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 8621 steps, {"at":[-31.6,44.5,6.9],"health":"0/230","alive":false,"level":4,"coins":75,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.9 m","zombie 1.9 m","skeleton 9.1 m"],"panel":[]}
+ok   anything goes (249 s played in 142 s) {"where":"home","acts":369,"buttons":40,"panels":"Inventory Powers Achievements Settings FieldGuide","falls":2} {"steps":7535,"falls":2,"metres":1529}
+       55s presses anything at home
+       190s fell: {"at":[-127,28,38.8],"health":"0/210","alive":false,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 0.3 m","spider 8.3 m","skeleton 8.5 m"],"panel":[]}
+       293s fell: {"at":[-31.4,44.6,7.1],"health":"0/230","alive":false,"level":4,"coins":75,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.4 m","zombie 3.4 m","skeleton 10 m"],"panel":[]}
+ok   save and reload (21 s played in 38 s) {"moved":0} {}
+
+robot (touch, dice 5): 4 of 4 legs, 5 min of play in 3.8 min

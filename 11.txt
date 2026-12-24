@@ -1,0 +1,10 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+ok   first fight (30 s played in 42 s) {"weapon":"Twin Knives","dug":0} {"steps":915,"swings":19,"casts":5,"dodges":2,"roars":1,"jumps":1,"metres":166}
+  ... anything goes, 45 s: 3848 steps, {"at":[-103.1,31.2,63.3],"health":"210/210","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 7083 steps, {"at":[-122.3,28.7,34.4],"health":"230/230","alive":true,"level":4,"coins":64,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (250 s played in 116 s) {"where":"home","acts":400,"buttons":45,"panels":"Inventory QuestLog Powers FieldGuide Settings Achievements","falls":1} {"steps":7561,"falls":1,"metres":1639}
+       46s presses anything at home
+       283s fell: {"at":[-120.1,28.9,45.9],"health":"0/230","alive":false,"level":4,"coins":67,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.8 m","zombie 18.7 m","zombie 19.8 m"],"panel":[]}
+ok   save and reload (20 s played in 33 s) {"moved":0} {}
+
+robot (touch, dice 11): 4 of 4 legs, 5 min of play in 3.2 min

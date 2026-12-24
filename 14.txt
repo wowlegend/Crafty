@@ -1,0 +1,10 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+ok   first fight (27 s played in 28 s) {"weapon":"Hunting Spear","dug":0} {"steps":832,"swings":17,"casts":6,"dodges":4,"roars":1,"metres":140}
+  ... anything goes, 45 s: 4291 steps, {"at":[-223.5,60.3,348.1],"health":"210/210","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"tower","goal":"mission.tower.go.find","local":[62.5,1.4,39.9],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 8220 steps, {"at":[-199.3,31.8,195.7],"health":"120/230","alive":true,"level":4,"coins":92,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.4 m","zombie 3.8 m","zombie 5.1 m","zombie 5.3 m"],"panel":[]}
+ok   anything goes (277 s played in 104 s) {"where":"tower","acts":361,"buttons":29,"panels":"Inventory Powers","falls":1} {"steps":8386,"casts":2,"dodges":1,"jumps":5,"falls":1,"metres":1826}
+       83s presses anything at tower
+       310s fell: {"at":[-203.1,32.4,198.5],"health":"0/230","alive":false,"level":4,"coins":101,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.5 m","zombie 2.1 m","zombie 2.7 m","zombie 3.6 m"],"panel":[]}
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 14): 4 of 4 legs, 5 min of play in 2.4 min
