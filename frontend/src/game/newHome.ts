@@ -8,9 +8,10 @@
 import { LINK_HOLDS, packWorlds, worldsWorthTaking } from './worldCode.ts';
 import { bootNoteWaits } from './worldBoot.ts';
 import { sessionStore } from './worldSwitch.ts';
+import { BRAND } from '../theme/brand.ts';
 import type { Line } from '../i18n/i18n.ts';
 
-export const HOME = 'https://crafty.neondrop.gg';
+export const HOME = new URL(BRAND.url).origin;
 /** The addresses it had; index.html asks early at the same ones. */
 const OLD = ['crafty-game.vercel.app', 'crafty-sand.vercel.app'];
 /** At an old address: that the worlds were taken from here once. At the new one: at which old one some still are, for want of room here. */

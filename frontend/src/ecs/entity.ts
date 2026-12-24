@@ -80,6 +80,8 @@ interface Body extends Marks {
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
   inPieces?: boolean;
+  /** Its model is still on its way: it is not drawn, and it holds still until it is. */
+  unmade?: boolean;
   // What it holds of the elements, and until when, world (powers/states.ts); one size, 1 to 3, for all of it
   burnUntil?: number;
   chargedUntil?: number;
@@ -127,9 +129,9 @@ interface Body extends Marks {
   actZ?: number;
   /** This dash has met its player. */
   actHit?: boolean;
-  /** Its next move, and its next great one, not before; world. */
+  /** Its next move, not before; and each move it is tired of, not before; world. */
   readyAt?: number;
-  againAt?: number;
+  tired?: Readonly<Record<string, number>>;
   /** How long the tell it is in takes, ms. */
   windupMs?: number;
   /** When the dash began that a blow of the player's met in the air (game/mobSlide.ts): it hurts nobody. */
@@ -186,6 +188,8 @@ interface Body extends Marks {
   toward?: number;
   /** The player stands near enough to be greeted. */
   met?: boolean;
+  /** They are saying something until then, world: their mouth moves (render/gaze.ts). */
+  speaksUntil?: number;
 
   // The player's squad
   hybridId?: string;

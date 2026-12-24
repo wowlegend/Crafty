@@ -12,8 +12,10 @@ import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from './modelLoader.ts';
+import { WHOLE_M, wantPictures } from './nearPictures.ts';
 import { leaderNow, realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type Skinned } from './characterInstance.ts';
+import { speak } from './gaze.ts';
 import { FlatBones } from './flatBones.ts';
 import { isFrozen } from '../game/frost.ts';
 import { feetOf } from '../combat/blowPath.ts';
@@ -135,7 +137,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const crustRef = useRef<THREE.SkinnedMesh>(null);
   const realRef = useRef<(Skinned | null)[]>([]), glowRef = useRef<THREE.MeshBasicMaterial>(null), lit = useRef(entity?.missionSleeps ? ASLEEP : 1);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
-  const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
+  const bound = ally && !entity.hybridId && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours, and a hybrid is made in the bind's
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
@@ -158,6 +160,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
+    if (far < WHOLE_M) wantPictures(gltf);
     if (far > FAR_M || ++inst.unseen > UNSEEN) {
       me.skipped += dt;
       if (++me.frame % 3) return;
@@ -223,7 +226,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const to = watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null;
     // A person's own back and neck go round to what they are to face, before their feet (motion/life.ts).
     if (to && person) to.applyAxisAngle(UP, -person.root.rotation.y - 0.95 * wrap(person.stands.yaw - person.life!.yaw));
-    lookAt(inst, dt, to, inst.headY);
+    lookAt(inst, dt, to, inst.headY, dying ? 0.8 : 0);
+    if (inst.gaze) speak(inst.gaze, !dying && (entity?.speaksUntil ?? 0) > wnow ? wnow / 1000 : null);
     inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, dying ? 0.25 : 1);
   });
 

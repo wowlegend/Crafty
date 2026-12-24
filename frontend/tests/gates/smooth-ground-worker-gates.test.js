@@ -4,6 +4,8 @@ import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { parseGroundParam } from '../../src/world/groundMode.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
+import { homeCaves } from '../../src/world/caves/where.ts';
+import { createGroundIndex } from '../../src/world/groundIndex.ts';
 import { SMOOTH_CUT, SMOOTH_WHOLE } from '../../src/world/smoothSurface.js';
 
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.
@@ -315,6 +317,24 @@ describe('switch on: natural ground is one smooth surface', () => {
     for (let p = 0; p < data.length; p += PROP_STRIDE) {
       expect(Math.floor(data[p]) === 32 + x && Math.floor(data[p + 2]) === -48 + z, 'something stands over the hole').toBe(false);
     }
+  });
+
+  it('nothing that grows hangs over the way into a cave', () => {
+    fresh();
+    const over = [];
+    let looked = 0;
+    for (const { mouth, id } of homeCaves(noise2D)) {
+      const index = createGroundIndex(), round = [];
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) round.push(generate(Math.floor(mouth.x / 16) + dx, Math.floor(mouth.z / 16) + dz));
+      for (const m of round) index.setChunk(m.cx, m.cz, { positions: m.positions, indices: m.indices });
+      const stands = (what, x, y, z) => { looked++; const ground = index.topAt(x, z); if (ground !== null && y - ground > 0.35) over.push(`${id}: ${what} ${(y - ground).toFixed(1)} m over the ground at ${x}, ${z}`); };
+      for (const { cx, cz, cover: { tile, props: { data, starts } } } of round) {
+        for (let i = 0; i < 256; i++) if (tile.shape[i * 4 + 3] > 0) stands('grass', cx * 16 + (i % 16) + 0.5, tile.height[i], cz * 16 + (i >> 4) + 0.5);
+        for (let n = 0; n * PROP_STRIDE < data.length; n++) { const { name } = COVER_KINDS[starts.findIndex((_, k) => n < starts[k + 1])]; if (name !== 'lilypads') stands(name, ...data.subarray(n * PROP_STRIDE, n * PROP_STRIDE + 3)); }
+      }
+    }
+    expect(looked, 'SETUP: things that grow').toBeGreaterThan(1000);
+    expect(over).toEqual([]);
   });
 
   it('a broken boulder stays away: its column holds the edit that says so, and the ground there is as it was', () => {

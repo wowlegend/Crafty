@@ -80,9 +80,9 @@ const voidHeart: Woken = {
       if (e.dyingUntil || !heldAt(e, p.x + Math.cos(a) * r, p.y + 0.5 + 0.35 * Math.sin(now * 0.002 + i * 1.7), p.z + Math.sin(a) * r, 1 - Math.exp(-dt * 7))) round.splice(i, 1);
     });
   },
-  down(b) {
+  down(b, _n, taken) {
     const p = me();
-    if (!p) return false;
+    if (!p || taken) return false;
     const to = aimed(26, 0.35), dir = to && !round.includes(to) ? { x: to.position.x - p.x, y: to.position.y - p.y, z: to.position.z - p.z } : { x: eye.dir.x, y: eye.dir.y, z: eye.dir.z }, d = Math.hypot(dir.x, dir.y, dir.z) || 1;
     const way = { x: dir.x / d, y: dir.y / d, z: dir.z / d }, n = b.heavy ? round.length : 1;
     // Those already ahead go first: thrown from behind they would cross the view.

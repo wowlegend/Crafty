@@ -19,9 +19,11 @@ const { begin } = await import('../../src/fight/fighter.ts');
 const { Dust } = await import('../../src/fight/dust.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { ecs } = await import('../../src/ecs/world.ts');
+const { emitMobKill } = await import('../../src/game/mobKillBus.ts');
 const { form } = await import('../../src/powers/form.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
+const fishing = await import('../../src/fishing/fishPose.ts');
 
 const saved = useGameStore.getInitialState(), ship = GameMethods.ship;
 let now, root, at, next, camera, scene;
@@ -156,6 +158,19 @@ describe('whoever has the picture', () => {
   });
 });
 
+it('a monster that a friend\'s browser runs goes down as the player\'s blow threw it once that one says it fell, and not before', () => {
+  const husk = (x) => ecs.add({ isMob: true, id: 70 + x, type: 'zombie', remote: true, position: new THREE.Vector3(x, 0.55, 1.5), rotation: 0, health: 1, maxHealth: 100 });
+  const [struck, stood] = [husk(0), husk(4)];
+  playerFight.ours.felt(struck, { x: 0, z: 0 });
+  const before = struck.felled;
+  struck.position.x += 0.5; // it was moved on a little meanwhile
+  for (const e of [struck, stood]) emitMobKill(e.type, e.position.toArray(), 'player', e);
+  ecs.remove(struck); ecs.remove(stood);
+  expect([before, stood.felled]).toEqual([undefined, undefined]); // the other fell of something else
+  expect(struck.felled.dir.z).toBeGreaterThan(0.5);
+  expect(struck.felled.at.x).toBeCloseTo(0.5);
+});
+
 it('the poses a slipped blow leaves go out, whatever body the player puts on meanwhile', async () => {
   const lit = () => scene.getObjectByName('fight-ghosts').children.filter((m) => m.visible && m.material.color.r + m.material.color.g + m.material.color.b > 0.02).length;
   const e = ecs.add({ isMob: true, id: 870, type: 'zombie', position: new THREE.Vector3(0, 0.55, 1.4), rotation: Math.PI, health: 100, maxHealth: 100 });
@@ -168,4 +183,29 @@ it('the poses a slipped blow leaves go out, whatever body the player puts on mea
     await step(1);
     expect(lit()).toBe(0);
   } finally { form.dragon = 0; ecs.remove(e); }
+});
+
+describe('with a line out', () => {
+  const { fishPose } = fishing, cast = (phase) => ({ phase, t: 1, dip: 0, tension: 0.5, sway: 0, dist: 10 });
+  /** How far a fist is from the rod, which runs out of the front of the right one. */
+  const off = () => {
+    const [R, L] = ['fistR', 'fistL'].map((n) => scene.getObjectByName('fight-hero').getObjectByName(n)), at = R.getWorldPosition(new THREE.Vector3());
+    const way = new THREE.Vector3(0, 0, 1).transformDirection(R.matrixWorld), to = L.getWorldPosition(new THREE.Vector3()).sub(at);
+    return to.addScaledVector(way, -to.dot(way)).length();
+  };
+  afterEach(() => { Object.assign(fishPose, { cast: null, rod: 0, shows: false }); playerFight.doing = ''; });
+
+  it.each(['wait', 'fight'])('both hands are on the rod while they %s, however calmly they stand', async (phase) => {
+    Object.assign(fishPose, { cast: cast(phase), rod: 1, swing: phase === 'wait' ? 0.5 : 0.82, bend: 0.1 });
+    await step(1.5);
+    expect(off()).toBeLessThan(0.07);
+  });
+
+  it('the rod is not put on the back by who steps into the water with it', async () => {
+    Object.assign(fishPose, { cast: cast('wait'), rod: 1, swing: 0.5, bend: 0 });
+    playerFight.doing = 'swim';
+    await step(1);
+    const z = new THREE.Vector3(), g = scene.getObjectByName('fight-hero');
+    expect(g.worldToLocal(g.getObjectByName('fistR').getWorldPosition(z)).z).toBeGreaterThan(0.1);
+  });
 });

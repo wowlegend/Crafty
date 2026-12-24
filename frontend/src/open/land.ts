@@ -88,6 +88,8 @@ export function makeLand(seed: number) {
   const top: TopAt = (px, pz) => column(Math.floor(px), Math.floor(pz))?.[0] ?? height(px, pz);
 
   return {
+    /** Whether a tree of the land's own has its trunk in that column, standing or felled. */
+    grew: (x: number, z: number) => { const cx = chunkOf(x), cz = chunkOf(z); return chunkAt(cx, cz).trunk[x - cx * CHUNK_SIZE + (z - cz * CHUNK_SIZE) * CHUNK_SIZE] > 0; },
     floor, top, rev: () => rev,
     /** Cells that changed: [x, y, z, block], null for one put back as it was made. */
     heard(cells: Iterable<readonly [x: number, y: number, z: number, block: number | null]>) {
@@ -99,7 +101,6 @@ export function makeLand(seed: number) {
       }
       rev += 1;
     },
-    /** Whether a player's hand has changed anything within `r` metres of a column. */
     size: () => chunks.size,
   };
 }

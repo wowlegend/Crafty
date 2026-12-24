@@ -302,7 +302,7 @@ export function landStrike(s: Strike, stance: Stance, noMonsters = false): Landi
     launch({
       kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: FLIES, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
       onHit: (e, f) => { if (!landed) echoRings(s); landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f, home: f.back }); else hitDragon(s, useGameStore.getState(), damage, !f.back, f); },
-      home: () => { useGameStore.getState().playSpatialSound?.('pickup', [_from.x, _from.y, _from.z], 0.6, 12); useGameStore.getState().triggerCameraShake?.(0.35); },
+      home: ({ x, y, z }) => { useGameStore.getState().playSpatialSound?.('pickup', [x, y, z], 0.6, 12); useGameStore.getState().triggerCameraShake?.(0.35); },
       onTurn: () => GameMethods.powers?.done(landed, power),
     });
     store.playSpatialSound?.('hurl', [_from.x, _from.y, _from.z], 1, 20);

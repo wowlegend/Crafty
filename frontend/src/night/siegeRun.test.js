@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { createSiegeDirector, startSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.js';
 import { NIGHTS, FIRST_WAVE_S, PRESS, ROUT, fierceness, nextPress, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
@@ -10,6 +10,7 @@ import { EVENTS } from '../game/eventBus.js';
 import { keptSiege, liveSiege } from '../game/cutSiege.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
+import { setActive } from '../input/inputState.ts';
 
 /** A marcher on its way to the Hearth heads for the next turn of the way between the houses, or the fire in sight. */
 const onItsWay = (e) => { const w = wayToFire(e.position.x, e.position.z); return [w.x, w.z]; };
@@ -183,13 +184,16 @@ describe('the waves follow the fight', () => {
     expect(w.foes()).toHaveLength(2);
   });
 
-  it('the horn makes room from the day\'s far, idle mobs', () => {
-    const day = Array.from({ length: 20 }, (_, k) => ({ id: k, type: 'cow', passive: true, position: { x: 60 + k, y: 50, z: 0 }, health: 10, maxHealth: 10 }));
+  it('the horn makes room from the day\'s far, idle mobs, and leaves the giant asleep in its cave', () => {
+    const day = Array.from({ length: 20 }, (_, k) => ({ id: k, type: 'cow', passive: true, natural: true, position: { x: 60 + k, y: 50, z: 0 }, health: 10, maxHealth: 10 }));
     day[0].isAggro = true;
+    const giant = { id: 20, type: 'oreheart', passive: true, mission: 'caves', missionSleeps: true, position: { x: 95, y: 20, z: 0 }, health: 500, maxHealth: 500 };
+    day.push(giant);
     const w = world({ day }).run(FIRST_WAVE_S);
     expect(w.foes()).toHaveLength(4);
     expect(w.mobs.filter((e) => e.health > 0).length).toBeLessThanOrEqual(siegeParams(1, 0).maxMobs);
     expect(day[0].health).toBe(10);
+    expect(giant.health, 'its guard would be made anew a moment later, all night long').toBe(500);
   });
 });
 
@@ -441,6 +445,31 @@ describe('a night cut off by a reload', () => {
       expect(roll([...before, ...dead(b), ...dead(c)]), `night ${night}`).toEqual(roll(whole.foes()));
       expect(c.lends, 'the Hearth lent twice').toEqual([]);
     }
+  });
+
+  it('waits at the title for its player, whom nothing hurts there nor in the first five seconds of play', () => {
+    vi.useFakeTimers();
+    const S = useGameStore.getState, night = { isDay: false, nightCount: 2, worldSeed: 42 };
+    useGameStore.setState({ ...night, atTitle: true, isAlive: true, _spawnTime: 0, siege: liveSiege({ night: 2, wave: 2, felled: [] }, night) });
+    const stop = startSiegeDirector(), full = S().playerHealth;
+    vi.advanceTimersByTime(60_000);
+    S().damagePlayer(500, 'zombie');
+    expect([S().siege.cut, S().playerHealth, S().isAlive]).toEqual([true, full, true]);
+    useGameStore.setState({ atTitle: false });
+    setActive(true);
+    S().markGameStarted();
+    vi.advanceTimersByTime(1_500);
+    S().damagePlayer(20, 'zombie');
+    expect([S().siege.cut, S().siege.wave, S().playerHealth]).toEqual([undefined, 2, full]);
+    vi.advanceTimersByTime(5_000);
+    S().damagePlayer(20, 'zombie');
+    expect(S().playerHealth, 'SETUP: a blow in play hurts').toBeLessThan(full);
+    stop();
+  });
+  afterEach(() => {
+    setActive(false);
+    vi.useRealTimers();
+    useGameStore.setState(useGameStore.getInitialState(), true);
   });
 
   it('is over with its captain, by day and in another night, and a save with nonsense in it opens', () => {

@@ -47,6 +47,7 @@ BLUE = Mat('#3F8F9A', '#2A6170', '#6CB3B2', drift=0.2, patch=(0.6, 0.4), wind=0.
 PANE = Mat('#FFC46A', '#FFA64A', drift=0.15, patch=(0.5, 0.5), glow=0.85, when=pk.NIGHT)
 COALS = Mat('#FF7A2A', '#E8401C', '#FFC04A', drift=0.6, patch=(0.16, 1.0), glow=0.9, when=pk.ALWAYS)
 BRANDS = Mat('#FF7A2A', '#E8401C', '#FFC04A', drift=0.6, patch=(0.16, 1.0), glow=0.9, when=pk.HEARTH)
+MORTAR = Mat('#A3937E', '#766A5C', drift=0.3, skin='rock')
 SOOT = Mat('#3A322E', '#1C1816', drift=0.4, skin='rock')
 LEAF = Mat('#7FA648', '#48743B', '#A5C158', drift=0.7, patch=(0.3, 0.9), wind=0.12)
 CANVAS = Mat('#D9C49A', '#A58B62', drift=0.4, patch=(0.4, 0.6), skin='cloth')
@@ -406,19 +407,52 @@ def pennants(k, a, b, n, size=0.3, sag=0.35, mats=(CLOTH, CREAM, BLUE)):
             k.add(V, [tri], m, 0.6, wind=lambda c, z=z, s=s: 0.5 * min(1, max(0, (z - c[2]) / s)), solid=False)
 
 
+def heat(t):
+    """The colour of iron or coal at a heat: 0 black, then dull red, orange, and yellow near white at 1."""
+    stops = ((0.0, (0.012, 0.010, 0.010)), (0.30, (0.22, 0.012, 0.004)), (0.55, (0.90, 0.10, 0.010)), (0.80, (1.0, 0.36, 0.05)), (1.0, (1.0, 0.80, 0.36)))
+    t = min(1.0, max(0.0, t))
+    for (a, c), (b, d) in zip(stops, stops[1:]):
+        if t <= b:
+            u = (t - a) / (b - a)
+            return np.array(c) * (1 - u) + np.array(d) * u
+    return np.array(stops[-1][1])
+
+
+def hot(at):
+    """A part's colour and glow from how hot each of its points is: at(p, n) -> 0 to 1."""
+    return {'colour': lambda p, n: heat(at(p, n)), 'glow': lambda p: 0.95 if at(p, None) > 0.16 else 0.0}
+
+
+def fire_bed(k, at, half, z):
+    """Coals raked into a heap: embers at its heart, each lump crusted black on top and glowing where it lies on the next, ash round the rim."""
+    (cx, cy), (a, b) = at, half
+    height = lambda x, y: 0.17 * max(0.0, 1 - (x / a) ** 2 - (y / b) ** 2) ** 0.7
+    core = lambda x, y: max(0.0, 1 - 0.85 * math.hypot(x / a, y / b))
+    k.sheet(lambda u, v: (cx + (u * 2 - 1) * a, cy + (v * 2 - 1) * b, z + height((u * 2 - 1) * a, (v * 2 - 1) * b) - 0.03), 12, 8, COALS,
+            **hot(lambda p, n: 0.35 + 0.75 * core(p[0] - cx, p[1] - cy) + 0.25 * n3(p, 7.0, 3)))
+    for i in range(62):
+        d, w = math.sqrt((i + 0.5) / 62), i * 2.39996
+        x, y = d * a * 0.97 * math.cos(w), d * b * 0.95 * math.sin(w)
+        r_ = 0.052 + 0.050 * rnd(i, 3) * (1 if d < 0.8 else 0.6)
+        c = (cx + x, cy + y, z + height(x, y) + r_ * 0.35)
+        lump = 0.42 * core(x, y) + 0.22 * rnd(i, 5)
+        k.ball(c, r_, COALS, sub=1, squash=(1.15, 1.0, 0.8), lump=0.55, R=rot(x=360 * rnd(i, 7), y=360 * rnd(i, 8)),
+               **hot(lambda p, n, c=c, r_=r_, lump=lump: lump + 0.62 * smooth(0.55, -0.9, (p[2] - c[2]) / r_) + 0.22 * n3(p, 16.0, 5) - 0.12))
+
+
 def forge(k):
     """The smith's forge: a stone hearth with a great hood under a deep open roof, and iron everywhere."""
     hx, hy = 2.9, 2.3
     stones(k, [(-hx, hy), (hx, hy)], 2.5, size=0.68, z=-0.3, d=0.5)
     stones(k, [(-hx, -0.1), (-hx, hy)], 1.7, size=0.66, z=-0.3, d=0.46)
     stones(k, [(hx, 0.7), (hx, hy)], 1.2, size=0.66, z=-0.3, d=0.46)
+    for (x, y, w, d, h) in ((0, hy, 2 * hx, 0.22, 2.4), (-hx, 1.1, 0.2, 2.4, 1.6), (hx, 1.5, 0.2, 1.6, 1.1)):  # what the stones are bedded in
+        k.box((x, y, h / 2 - 0.2), (w, d, h), MORTAR, bevel=0.02, cuts=0)
     k.box((-hx, 1.1, 1.95), (0.16, 2.3, 1.1), PLANK, cuts=1, bevel=0)
     # The hearth: a deep bed of coals, its hood drawing up into the stack.
     stones(k, [(-1.35, 0.35), (1.35, 0.35), (1.35, 1.9), (-1.35, 1.9)], 0.95, size=0.52, z=0, closed=True)
     k.box((0, 1.1, 0.4), (2.5, 1.5, 0.85), STONE, bevel=0.03)
-    k.box((0, 1.05, 0.93), (2.05, 1.15, 0.14), COALS, cuts=4, bevel=0, wonk=0)
-    for i in range(16):
-        k.ball((-0.9 + 1.8 * rnd(i, 1), 0.65 + 0.85 * rnd(i, 2), 1.01), 0.11 + 0.07 * rnd(i, 3), COALS if i % 3 else SOOT, sub=1, lump=0.25)
+    fire_bed(k, (0, 1.08), (1.04, 0.62), 0.90)
     k.sheet(lambda u, v: ((u - 0.5) * (2.7 - 1.7 * v ** 0.7), 0.42 + 0.9 * v ** 0.8, 1.95 + 1.35 * v), 6, 5, SOOT, thick=0.08)
     for s in (-1, 1):
         k.add([(s * 1.35, 0.42, 1.95), (s * 1.35, 2.0, 1.95), (s * 0.5, 2.0, 3.3), (s * 0.5, 1.32, 3.3)], [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)], SOOT)
@@ -446,9 +480,38 @@ def forge(k):
     k.box((0.9, -1.15, 0.68), (0.2, 0.18, 0.14), IRON, bevel=0.02)
     k.box((0.92, -1.15, 0.81), (0.62, 0.24, 0.15), IRON, bevel=0.03)
     k.lathe([(0.11, 0), (0.02, 0.36)], IRON, at=(0.62, -1.15, 0.82), seg=7, r=rot(y=-90))
-    k.box((1.02, -1.12, 0.91), (0.34, 0.07, 0.05), COALS, bevel=0.01, r=rot(z=16))
-    k.box((-2.05, -0.9, 0.3), (0.75, 1.5, 0.62), PLANK, bevel=0.03)
-    k.box((-2.05, -0.9, 0.6), (0.58, 1.32, 0.04), WATER, bevel=0)
+    # A blade half drawn out on it: white at the tip where it is being struck, black where the tongs will take it.
+    with k.frame((1.02, -1.12, 0.905), rot(z=16)):
+        L = 0.62
+        row = lambda u: (0.030 * (1 - 0.75 * smooth(0.72, 1.0, u)) * (0.62 + 0.38 * smooth(0.18, 0.30, u)), 0.016)  # noqa: E731  half its width, its thickness
+        V, F, n = [], [], 13
+        for i in range(n):
+            u = i / (n - 1)
+            w, t = row(u)
+            V += [(L * (u - 0.62), y, q) for y, q in ((-w, 0.0), (w, 0.0), (w * 0.8, t * 0.6), (0, t), (-w * 0.8, t * 0.6))]
+        for i in range(n - 1):
+            F += [(5 * i + j, 5 * i + (j + 1) % 5, 5 * i + 5 + (j + 1) % 5, 5 * i + 5 + j) for j in range(5)]
+        F += [(4, 3, 2, 1, 0), tuple(5 * (n - 1) + j for j in range(5))]
+        x0 = 1.02
+        k.add(V, F, COALS, crease=30, **hot(lambda p, n: 1.12 * smooth(-0.24, 0.10, (p[0] - x0) * math.cos(math.radians(16)) + (p[1] + 1.12) * math.sin(math.radians(16))) + 0.05 * n3(p, 20.0, 2)))
+    for i in range(7):                                                      # scale struck off it, still warm
+        w = i * 2.4
+        k.ball((0.95 + 0.17 * math.cos(w) * rnd(i, 1), -1.15 + 0.09 * math.sin(w), 0.893), 0.008 + 0.006 * rnd(i, 2), COALS, sub=1, lump=0.4, **hot(lambda p, n, i=i: 0.35 + 0.5 * rnd(i, 4)))
+    # The quenching trough: staves held by two iron bands, dark water well under the rim.
+    with k.frame((-2.05, -0.9, 0)):
+        for i in range(7):
+            y = -0.75 + (i + 0.5) * 1.5 / 7
+            for s in (-1, 1):
+                k.box((s * 0.36, y, 0.33 + 0.012 * rnd(i, s, 2)), (0.075, 1.5 / 7 * 0.97, 0.66), PLANK, bevel=0.016, r=rot(y=s * 4), wonk=0.006)
+        for i in range(4):
+            x = -0.36 + (i + 0.5) * 0.72 / 4
+            for s in (-1, 1):
+                k.box((x, s * 0.73, 0.32 + 0.012 * rnd(i, s, 3)), (0.72 / 4 * 0.97, 0.07, 0.64), PLANK, bevel=0.016, wonk=0.006)
+        for z in (0.17, 0.52):
+            for s in (-1, 1):
+                k.box((s * 0.405 - s * 0.02 * (z > 0.3) * -1, 0, z), (0.014, 1.58, 0.055), IRON, bevel=0.004)
+                k.box((0, s * 0.775, z), (0.80, 0.014, 0.055), IRON, bevel=0.004)
+        k.box((0, 0, 0.27), (0.68, 1.42, 0.46), WATER, bevel=0)
     with k.frame((2.15, -0.35, 0.72), rot(z=20)):
         k.lathe([(0.46, -0.08), (0.48, 0), (0.46, 0.08)], STONE, r=rot(x=90), seg=14)
         for s in (-1, 1):

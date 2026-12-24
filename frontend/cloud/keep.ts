@@ -6,21 +6,29 @@ import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthe
 import { LONGEST_SAVE, SIGNED_IN_S } from './hero.ts';
 import { AGENT_KEY, type Pass } from './agents.ts';
 import type { Env } from './env.ts';
+import { PRICE } from './budget.ts';
+import { pay } from './purse.ts';
 
 const ASK_MS = 5 * 60_000;
 /** A code for another device is short, works once and not for long. The one that is written down is long and works until another is made. */
 const DEVICE_MS = 10 * 60_000, DEVICE_CODE = 8, WRITTEN_CODE = 20;
-/** New heroes in a day, from one address or one house of them, and all together. */
+/** New heroes in a day, from one net, and all together. */
 const NEW_AN_ADDRESS = 30, NEW_A_DAY = 20_000;
+/** New keys for agents in a day, from one net: each may use a part of the agents' day (budget.ts). */
+const AGENTS_AN_ADDRESS = 5;
 const DAY_MS = 86_400_000;
 /** Nothing that is mistaken for something else when a child copies it by hand. */
 const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
 const COOKIE = '__Host-hero';
+/** `<hero>.<secret>`, of which only a hash is kept. */
+const COOKIE_OF = new RegExp(`(?:^|; )${COOKIE}=([0-9a-f]{48})\\.([0-9a-f]{64})(?:;|$)`);
 const SLOTS = ['now', 'hour', 'day', 'other'];
 
 /** What an op takes of the 60 its caller has, which refill at 2 a second (api/_coop/rooms.js createLimiter): the address, or, once
  * signed in, the hero, for a school has one address. A guess at a code is dear. */
 const COST: Record<string, number> = { about: 1, ask: 1, make: 5, open: 3, save: 4, load: 4, code: 5, written: 5, agent: 5, redeem: 12, out: 1, forget: 10 };
+/** What an op may write at most, rows, of which the day's purse pays (budget.ts). `out` and `forget` are never refused for want of money. */
+const ROWS: Record<string, number> = { about: 4, make: 32, open: 10, save: 10, load: 1, code: 12, written: 16, agent: 14, redeem: 12 };
 /** And every request, of its address's, before a byte of it is read. */
 const KNOCK = 0.25;
 
@@ -57,22 +65,37 @@ async function read(request: Request): Promise<string | null> {
 
 /** The letters that end an agent's key, made from those before them: one that was made up is seen to be. */
 const endOf = (mac: string) => (mac.slice(0, 32).match(/../g) ?? []).map((b) => LETTERS[parseInt(b, 16) % LETTERS.length]).join('');
-/** Whose key an agent shows, and the name its slip is kept under. */
-export async function passOf(env: Env, key: string): Promise<{ name: string; pass: Pass | null } | null> {
+/** The name the slip of an agent's key is kept under, or null for a key that was made up. */
+export async function passName(env: Env, key: string): Promise<string | null> {
   if (!AGENT_KEY.test(key) || endOf(await seal(env)(`agent ${key.slice(0, -16)}`)) !== key.slice(-16)) return null;
-  const name = `agent ${await seal(env)(key)}`, text = await env.SLIPS.get(env.SLIPS.idFromName(name)).read();
-  return { name, pass: text ? JSON.parse(text) as Pass : null };
+  return `agent ${await seal(env)(key)}`;
 }
 
-/** The agent whose slip that was plays no more; answers the world it was last in. */
-async function endAgent(env: Env, slip: string, stays = false): Promise<string | undefined> {
-  const kept = env.SLIPS.get(env.SLIPS.idFromName(slip)), text = await kept.read(), { hero, card, world } = (text ? JSON.parse(text) : {}) as Partial<Pass>;
+/** The agent whose slip that was plays no more; answers what goes with the hero to its next key. */
+async function endAgent(env: Env, slip: string, stays = false, forget = false): Promise<Pick<Pass, 'world' | 'deeds' | 'note'>> {
+  const kept = env.SLIPS.get(env.SLIPS.idFromName(slip)), text = await kept.read(), { hero, card, world, deeds, note } = (text ? JSON.parse(text) : {}) as Partial<Pass>;
   await kept.drop();
-  if (world && !stays) await env.WORLDS.get(env.WORLDS.idFromName(world)).agent(world, { key: hero!, card, slip }, { do: 'leave' }, 0);
-  return world;
+  if (world && !stays) await env.WORLDS.get(env.WORLDS.idFromName(world)).agent(world, { key: hero!, card, slip }, { do: 'leave', forget }, 0);
+  return { world, deeds, note };
 }
 
-export async function keepHero(request: Request, env: Env, limit: (who: string, cost: number) => boolean, caller: string): Promise<Response> {
+/** One household, and the net it pays with, as names that say nothing of an address; the first begins with the second. A home has 256 of the newer
+ *  internet's nets as a rule, each a caller of its own (rooms.js callerAt), and some have 65,536. As many phones of strangers may share those, so
+ *  seats go by the household, and whatever else there is a part of for each goes by the net. */
+export async function houseOf(env: Env, caller: string) {
+  const [a, b, c, d] = caller.split(':'), name = async (text: string) => (await seal(env)(`house ${text}`)).slice(0, 16);
+  if (c === undefined) { const payer = await name(caller); return { house: payer, payer }; }
+  const net = `${a}:${b}:${c}`, [payer, its] = await Promise.all([name(net), name(`${net}:${Number(d) >> 8}`)]);
+  return { house: `${payer}.${its}`, payer };
+}
+/** Whether whoever asks is signed in as the hero of who keeps this site, whose word puts somebody out of an open world at once. */
+export async function isKeeper(env: Env, request: Request): Promise<boolean> {
+  const [mine, secret] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1), sign = seal(env);
+  if (!env.KEEPER || !mine || (await sign(`mark ${mine}`)).slice(0, 16) !== env.KEEPER || !(await sign(`hero ${mine.slice(0, 32)}`)).startsWith(mine.slice(32))) return false;
+  return !!await env.HEROES.get(env.HEROES.idFromName(mine)).knows(await hash(secret));
+}
+
+export async function keepHero(request: Request, env: Env, limit: (who: string, cost: number) => boolean, slowly: (who: string, cost: number) => boolean, caller: string): Promise<Response> {
   const origin = request.headers.get('origin') ?? '', { hostname: rpID } = new URL(origin), sign = seal(env);
   let cookie: string | undefined;
   const reply = (body: object, status = 200) => {
@@ -93,10 +116,13 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   const op = String(asked?.op);
   if (!Object.hasOwn(COST, op)) return no('op');
 
-  // Who is signed in on this device: `<hero>.<secret>`, of which only a hash is kept.
-  const [mine, secret] = (new RegExp(`(?:^|; )${COOKIE}=([0-9a-f]{48})\\.([0-9a-f]{64})(?:;|$)`).exec(request.headers.get('cookie') ?? '') ?? []).slice(1);
+  // Who is signed in on this device.
+  const [mine, secret] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1);
   const ours = !!mine && await sign(`hero ${mine.slice(0, 32)}`).then((s) => s.startsWith(mine.slice(32)));
-  if (!limit(ours && !['ask', 'make', 'open', 'redeem'].includes(op) ? `hero ${mine}` : caller, COST[op])) return no('slow', 429);
+  if (!limit(ours && !['ask', 'make', 'open', 'redeem'].includes(op) ? `hero ${mine}` : caller, COST[op]) || !slowly(caller, COST[op])) return no('slow', 429);
+  const { payer } = await houseOf(env, caller), paid = (rows: number) => pay(env, 'heroes', rows * PRICE.rows + 5 * PRICE.asks, payer);
+  // Looking up who is signed in is a question too; nothing else is asked, or paid for, before what was said makes sense.
+  if (ours && op !== 'out' && op !== 'forget' && !await paid(ROWS.about)) return no('spent', 429);
   const session = ours ? await hash(secret) : '', known = ours ? await hero(mine).knows(session) : null, me = known ? mine : null;
   if (known === 'again') cookie = `${mine}.${secret}`;
 
@@ -138,16 +164,17 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
       let made;
       try { made = await verifyRegistrationResponse({ response: asked.answer as RegistrationResponseJSON, expectedChallenge: q.challenge, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: false }); } catch { return no('passkey', 403); }
       if (!made.verified) return no('passkey', 403);
+      if (!await paid(ROWS.make)) return no('spent', 429);
       if (!await first(q.challenge)) return no('late', 410);
       const { credential } = made.registrationInfo, name = `key ${await sign(credential.id)}`;
       if (credential.id.length > 1400 || credential.publicKey.length > 2000) return no('passkey', 403);
       if (!add) {
-        const day = new Date().toISOString().slice(0, 10), house = caller.split(':').slice(0, 3).join(':');
-        if (!await slip(`new ${await sign(`${day} ${house}`)}`).count(NEW_AN_ADDRESS, DAY_MS) || !await slip(`new ${day}`).count(NEW_A_DAY, DAY_MS)) return no('busy', 429);
+        const day = new Date().toISOString().slice(0, 10);
+        if (!await slip(`new ${await sign(`${day} ${payer}`)}`).count(NEW_AN_ADDRESS, DAY_MS) || !await slip(`new ${day}`).count(NEW_A_DAY, DAY_MS)) return no('busy', 429);
       }
       const r = random(16), id = add ? q.who : `${r}${(await sign(`hero ${r}`)).slice(0, 16)}`;
       if (!await slip(name).put(id)) return no('passkey', 409);
-      if (!await hero(id).addKey({ id: credential.id, publicKey: new Uint8Array(credential.publicKey).buffer, counter: credential.counter }, name, add ? session : null)) { await slip(name).drop(); return no('full', 409); }
+      if (!await hero(id).addKey({ id: credential.id, publicKey: new Uint8Array(credential.publicKey).buffer, counter: credential.counter }, name, add ? session : null)) { await slip(name).drop(); return add ? no('full', 409) : no('busy', 429); }
       if (!add) await signIn(id, (h) => hero(id).byKey(credential.id, credential.counter, h));
       return reply(await about(id));
     }
@@ -155,6 +182,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
     case 'open': { // with `alone`: and everybody else out, for who gave a code away or lost a device
       const q = await question('open'), answer = asked.answer as AuthenticationResponseJSON | undefined;
       if (!q) return no('late', 410);
+      if (!await paid(ROWS.open)) return no('spent', 429);
       const id = isText(answer?.id, 1400) ? await slip(`key ${await sign(answer.id)}`).read() : null, key = id && answer ? await hero(id).key(answer.id) : null;
       if (!id || !key || !answer) return no('unknown', 404);
       if (asked.same === true && id !== me) return no('other', 409); // two heroes may have a passkey on one tablet
@@ -174,6 +202,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
     case 'redeem': { // a code, instead of a passkey
       const code = isText(asked.code, 60) ? asked.code.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
       if (code.length !== DEVICE_CODE && code.length !== WRITTEN_CODE) return no('unknown', 404);
+      if (!await paid(ROWS.redeem)) return no('spent', 429);
       const name = `code ${await sign(code)}`, id = await slip(name).read();
       if (!id || !await signIn(id, (h) => hero(id).byCode(name, h))) return no('unknown', 404);
       if (code.length === DEVICE_CODE) await slip(name).drop();
@@ -182,16 +211,22 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   }
 
   if (!me) return no('signin', 401);
+  const pays = async () => !!await paid(ROWS[op]);
   switch (op) {
     case 'save': {
       if (!isText(asked.body, LONGEST_SAVE) || !asked.body.startsWith('CRAFTY1.') || !Number.isSafeInteger(asked.from)) return no('shape');
       if (asked.mark !== undefined && asked.mark !== (await sign(`mark ${me}`)).slice(0, 16)) return no('other', 409); // another hero was opened here meanwhile
+      if (!await pays()) return no('spent', 429);
       const said = await hero(me).save(asked.from as number, asked.body, asked.instead === true);
-      return reply(said, said.ok ? 200 : 409);
+      if (said.grew > 0) await pay(env, 'heroes', said.grew * PRICE.bytes, payer);
+      if (said.none) return no('spent', 429); // there is no room for more on the server: it stays on their device
+      const { grew: _, none: __, ...told } = said;
+      return reply(told, said.ok ? 200 : 409);
     }
-    case 'load': return reply({ save: await hero(me).load(SLOTS.find((s) => s === asked.slot) ?? 'now') });
+    case 'load': return !await pays() ? no('spent', 429) : reply({ save: await hero(me).load(SLOTS.find((s) => s === asked.slot) ?? 'now') });
     case 'out': await hero(me).signOut(session); cookie = ''; return reply({ signedIn: false });
     case 'code': {
+      if (!await pays()) return no('spent', 429);
       const code = draw(DEVICE_CODE), name = `code ${await sign(code)}`;
       await slip(name).put(me, DEVICE_MS);
       await hero(me).code(name, Date.now() + DEVICE_MS);
@@ -201,16 +236,18 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
 
   // What cannot be taken back: the page asks for the passkey again, and then once more for this.
   if (!await hero(me).proved(session)) return no('prove', 403);
+  if (op !== 'forget' && !await pays()) return no('spent', 429);
   if (op === 'agent') { // a key for the one agent that plays for this hero; without `make`, none does from now
+    if (asked.make === true && !await slip(`agents ${await sign(`${new Date().toISOString().slice(0, 10)} ${payer}`)}`).count(AGENTS_AN_ADDRESS, DAY_MS)) return no('busy', 429);
     const front = `crafty_${draw(24)}`, key = `${front}${endOf(await sign(`agent ${front}`))}`, name = `agent ${await sign(key)}`, make = asked.make === true, c = asked.card as { name?: unknown; colour?: unknown } | undefined;
     const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map(Number) : [0, 0], colour: Number(c?.colour) || 0 }; // the world knows which there are
-    const was = await hero(me).agent(make ? name : null), world = was ? await endAgent(env, was, make) : undefined;
-    if (make) await slip(name).put(JSON.stringify({ hero: (await sign(`body ${me}`)).slice(0, 32), card, world } satisfies Pass)); // the same hero, where it stands
+    const was = await hero(me).agent(make ? name : null), goes = was ? await endAgent(env, was, make) : {};
+    if (make) await slip(name).put(JSON.stringify({ hero: (await sign(`body ${me}`)).slice(0, 32), card, ...goes } satisfies Pass)); // the same hero, where it stands
     return reply(make ? { key } : { agent: false });
   }
   if (op === 'forget') {
     const agent = await hero(me).agent(null);
-    if (agent) await endAgent(env, agent);
+    if (agent) await endAgent(env, agent, false, true);
     await hero(me).forget();
     cookie = '';
     return reply({ signedIn: false });

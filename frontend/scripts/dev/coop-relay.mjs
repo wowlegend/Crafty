@@ -15,7 +15,7 @@ import http from 'node:http';
 import https from 'node:https';
 import { WebSocket as Socket } from 'ws';
 
-const SITE = process.env.COOP_SITE || 'https://crafty-game.vercel.app';
+const SITE = process.env.COOP_SITE || 'https://crafty.neondrop.gg';
 const MINUTES = Number(process.argv.find((a) => a.startsWith('--for='))?.slice(6) ?? 0);
 const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 

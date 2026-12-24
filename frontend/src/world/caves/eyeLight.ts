@@ -1,5 +1,5 @@
 // eyeLight.ts: how much of the sky's light comes to where the player is, 0 to 1: the terrain worker's own answer (light.ts), so what stands in a
-// cave darkens by the same number as its walls. The page asks a few times a second, and the light follows as an eye does. What is seen from in there
+// cave darkens by the same number as its walls. The page asks as the player moves and the ground changes, and the light follows as an eye does. What is seen from in there
 // past the mouth stands in the day all the same, so it goes with where a thing is (`way`, render/skyLightNode.ts).
 import { CHUNK_SIZE, chunkOf } from '../chunkLayout.ts';
 import { playerPoint } from '../../game/playerPoint.ts';
@@ -7,6 +7,9 @@ import type { LightIs, ToLand } from '../landMessages.ts';
 import type { Point } from '../../types/place.ts';
 
 const ASK_EVERY_MS = 180;
+/** Nearer than this to where it was last asked, on the same ground, the answer is the one there is, metres. In a cave it takes the worker some ten
+ *  milliseconds to find, and what is dug waits behind it. */
+const SAME_PLACE = 0.25;
 /** Outside its light is whole by here, so nothing that is seen from the open is ever dimmed. */
 const WHOLE = 0.42;
 /** The least of the sky that is left where none comes. */
@@ -24,13 +27,15 @@ export const eyeLight = {
   /** The share of the sky's light at a point (x, y, z) of the world is x * way.x + y * way.y + z * way.z + way.w, no less than `open` and no more than 1. */
   way: { x: 0, y: 0, z: 0, w: 1 },
 };
-let asked = 0, out: Readonly<Point> | null = null;
+let out: Readonly<Point> | null = null;
+const asked = { at: 0, x: NaN, y: NaN, z: NaN, ground: NaN };
 
-/** Asks for the player's place, now and then. */
-export function askEyeLight(post: (msg: ToLand) => void, now: number) {
+/** Asks for the player's place, now and then; `ground` is a number that goes up as the ground changes (world/groundIndex.ts rev). */
+export function askEyeLight(post: (msg: ToLand) => void, now: number, ground: number) {
   const p = playerPoint(null);
-  if (!p || now - asked < ASK_EVERY_MS) return;
-  asked = now;
+  if (!p || now - asked.at < ASK_EVERY_MS) return;
+  if (ground === asked.ground && Math.hypot(p.x - asked.x, p.y - asked.y, p.z - asked.z) < SAME_PLACE) return;
+  asked.at = now; asked.x = p.x; asked.y = p.y; asked.z = p.z; asked.ground = ground;
   const cx = chunkOf(p.x), cz = chunkOf(p.z);
   post({ type: 'light_at', payload: { cx, cz, x: p.x - cx * CHUNK_SIZE, y: p.y, z: p.z - cz * CHUNK_SIZE } });
 }

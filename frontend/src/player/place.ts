@@ -14,6 +14,7 @@ import { endString } from '../game/meleeString.ts';
 import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { stuckInRock } from '../game/stuckInRock.ts';
+import { net } from '../net/company.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetTravel } from '../travel/travel.ts';
 import type { Point } from '../types/place.ts';
@@ -51,11 +52,14 @@ export function lieDead(p: Self, { body }: Frame) {
   eye.z = THREE.MathUtils.lerp(eye.z, at.z, 0.85);
 }
 
-/** The fallen rise at the lit light nearest where they fell, or at the door of the mission they fell in. The chunks that load follow the
- *  camera, so it goes there with the body. */
+/** Where one who fell at `fell` rises: the lit light nearest there, or the door of the mission they fell in. Null is home, and so it always is among
+ *  strangers: a page does not know whose a lantern is, and one may stand at the foot of a pit. */
+export const risesAt = (fell: Point) => (net.common ? null : GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())));
+
+/** The fallen rise. The chunks that load follow the camera, so it goes there with the body. */
 export function rise(p: Self) {
   const body = p.body.current, fell = body?.translation();
-  const light = fell ? GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+  const light = fell ? risesAt(fell) : null;
   // A light that names no floor, a shrine or a mended place, stands on the land.
   const anchor = light && { ...light, y: light.y ?? surfaceBlockAt(light.x, light.z).groundY };
   returnToSpawn(p.world, body, p.camera, EYE_HEIGHT_M, p.spawn, anchor);

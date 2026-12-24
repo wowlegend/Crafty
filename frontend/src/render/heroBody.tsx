@@ -2,6 +2,7 @@
 // clothes woven white and dyed here in the player's own colour. All heroes share one skeleton (human.py PEOPLE['hero']), so every
 // recorded move fits each; until the moves are here, and at a ship's wheel, the puppet of Friends.tsx poses it.
 import React, { useEffect, useRef, useState } from 'react';
+import { eyesOf, stepGaze } from './gaze.ts';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { cloneSkinned } from './cloneSkinned.js';
@@ -32,6 +33,8 @@ export const BONES = Object.freeze(Object.fromEntries(JOINTS.map((n, i) => [n, i
 export const HIP_M = 0.915, SHIN_M = 0.51, THIGH_M = HIP_M - SHIN_M;
 const HIPS_OVER_HIP_M = 0.04;
 
+/** Whether the body of `hero` can be drawn. */
+export const heroHere = (hero: number) => !!characterModel(MODELS[HEROES[hero].id]);
 /** The hero `hero` (game/heroes.ts), or null while it loads. */
 export function useHero(hero: number): GLTF | null {
   const url = MODELS[HEROES[hero].id];
@@ -76,6 +79,8 @@ const FIST = 1.3, EASY = 0.45; // how far a finger's joint is bent round a shaft
 const NONE = new THREE.Quaternion();
 const clamp = THREE.MathUtils.clamp;
 
+const EYES_OVER_HEAD_M = 0.07;
+
 /** Where a friend's body has every joint of the sculpted one, and how the puppet's pose turns them. */
 export function makeHero(gltf: GLTF, colour: string) {
   const root = cloneSkinned(gltf.scene) as THREE.Group;
@@ -115,7 +120,7 @@ export function makeHero(gltf: GLTF, colour: string) {
     const hangThigh = new THREE.Quaternion().setFromUnitVectors(_v.copy(shin.position).normalize(), DOWN), hangShin = new THREE.Quaternion().setFromUnitVectors(_v.copy(foot.position).normalize(), DOWN);
     return { thigh, shin, foot, hangThigh, hangShin, backThigh: hangThigh.clone().invert(), backShin: hangShin.clone().invert(), at: BONES[`leg${s}`], knee: BONES[`shin${s}`] };
   });
-  const springs = makeSprings(root, loose), cloak = cut ? new Cloak(root, cut) : null, hung = (cut?.columns ?? []).flat().map(bone), stow = new Stow(root, chest, R.fist, L.fist);
+  const springs = makeSprings(root, loose), cloak = cut ? new Cloak(root, cut) : null, hung = (cut?.columns ?? []).flat().map(bone), stow = new Stow(root, chest, R.fist, L.fist), gaze = eyesOf(root);
 
   const turn = (p: Float32Array, j: number, out: THREE.Quaternion, x = 0) => out.setFromEuler(_e.set(p[j * 3] + x, p[j * 3 + 1], p[j * 3 + 2]));
 
@@ -125,11 +130,22 @@ export function makeHero(gltf: GLTF, colour: string) {
     fistR: R.fist, fistL: L.fist, palm: L.grip, stow,
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
     far: false, flash: 0, light: 1,
+    /** What their eyes do: kept on what is ahead while they are busy, or on `watch`, a place in the world; and how far shut, 0 to 1. */
+    intent: false, watch: null as THREE.Vector3 | null, shut: 0,
+
+    /** Shuts both hands on a rod, the left one as far as `left`, 0 to 1. */
+    clasp(left: number) { R.shut(FIST); if (left > 0.05) L.shut(EASY + (FIST - EASY) * left); },
 
     /** After the body is posed: hair and cloth follow through, `dt` seconds of its own time on. */
     loose(dt: number) {
       for (const s of springs) s.bone.quaternion.identity();
       for (const b of hung) b.quaternion.identity();
+      if (gaze) {
+        // Where the head was a frame ago is near enough.
+        const to = this.watch && head.worldToLocal(_v.copy(this.watch)), side = to ? Math.atan2(to.x, to.z) : 9;
+        if (to && Math.abs(side) < 0.9) stepGaze(gaze, dt, side, -Math.atan2(to.y - EYES_OVER_HEAD_M, Math.hypot(to.x, to.z)), this.shut);
+        else stepGaze(gaze, dt, this.intent ? 0 : null, 0, this.shut);
+      }
       root.updateWorldMatrix(true, true);
       stepSprings(springs, dt);
       cloak?.step(dt);
@@ -184,7 +200,7 @@ const _identity = new THREE.Matrix4();
 type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: Record<'uFlash' | 'uRimOwn' | 'uRimStrength', { value: number }> } };
 
 /** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty). */
-export function HeroBody({ hero, weapon }: { hero: Hero; weapon?: () => unknown }) {
+export function HeroBody({ hero, weapon, away }: { hero: Hero; weapon?: () => unknown; /** Something else is in the hands. */ away?: () => boolean }) {
   const { geometry } = hero;
   const body = useRef<THREE.SkinnedMesh>(null);
   useFrame(() => {
@@ -202,7 +218,7 @@ export function HeroBody({ hero, weapon }: { hero: Hero; weapon?: () => unknown 
         onUpdate={(m) => m.bind(hero.skeleton, _identity)}>
         <MobRealMaterial like={hero.like} vertexColors emissiveIntensity={hero.glow} />
       </skinnedMesh>
-      {weapon && <HeldOutside weapon={weapon} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
+      {weapon && <HeldOutside weapon={weapon} away={away} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
     </>
   );
 }

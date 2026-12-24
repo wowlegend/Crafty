@@ -12,6 +12,8 @@ import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat
 import { blowLands, feetOf, feetUnderSwing, lineOpen } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
+import { mayFlash, mayLightHere } from '../net/gentle.ts';
+import type { PlayerId } from '../net/messages.ts';
 import { players } from '../net/players.ts';
 import { stage, type Mirrored } from '../powers/stage.ts';
 import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.ts';
@@ -32,14 +34,16 @@ export interface Flight extends Point, Mirrored {
   width: number;
   spin: number;
   giant: boolean;
-  /** It is back in the hand. */
-  home?(): void;
+  /** It is back in the hand, which is about `at`. */
+  home?(at: Point): void;
   /** The weapon to draw, of an axe. */
   weapon?: string | null;
   /** `mob` is null for the dragon. */
   onHit(mob: Mob | null, flight: Flight): void;
   /** An axe is as far out as it goes. */
   onTurn?(): void;
+  /** Another player's shows once there is room for its light (net/gentle.ts). */
+  shown?: boolean;
 }
 export const flights: Flight[] = [];
 /** Blows due later on the world clock. */
@@ -60,18 +64,25 @@ interface Looks {
   thrust: Ring & Way;
 }
 export type PictureKind = keyof Looks;
-export type Picture = { [K in PictureKind]: Point & Mirrored & Looks[K] & { kind: K; at: number; life: number } }[PictureKind];
+export type Picture = { [K in PictureKind]: Point & Mirrored & Looks[K] & { kind: K; at: number; life: number; /** It came too soon after other lights to be one (net/gentle.ts). */ dim?: boolean } }[PictureKind];
 /** One-shot pictures for ArmsVfx, dropped when their life is over. */
 export const pictures: Picture[] = [];
 
 /** Lightning from `from` to `to`: the powers' own (powers/PowersRig.tsx draws it), so that there is one kind in the world. */
 export const lightning = (from: Point, to: Point, size = 1, life = 280) => { strikeSky('bolt', 'storm', { x: from.x, y: from.y, z: from.z }, life, size, to); };
 
+/** The blades of light that circle whoever wears the Ghost Blades or has taken the Rift's: how many, and whether they reach wide. */
+export interface Circling { n: number; wide: boolean }
+/** The player's own (relicPowers.ts lays them), and friends' as their pages told them (powers/mirror.ts). */
+export const circling = { own: { n: 0, wide: false } as Circling, theirs: new Map<PlayerId, Circling>() };
+
 const PICTURE_CAP = 48;
 /** Show one picture from world time now for `life` ms. */
 export function show<K extends PictureKind>(kind: K, life: number, fields: Point & Looks[K] & Mirrored) {
-  if (pictures.length >= PICTURE_CAP) pictures.shift();
   const p = { kind, at: worldNow(), life, told: stage.hush, ...fields } as Picture; // `fields` are the ones its kind needs
+  if (stage.theirs && !(p.kind === 'quake' && p.bare) && !mayFlash(p, 'r' in p ? p.r : 1)) return p;
+  if (!stage.theirs && (p.kind === 'flash' || p.kind === 'nova')) p.dim = !mayLightHere('own', p, p.r);
+  if (pictures.length >= PICTURE_CAP) pictures.shift();
   pictures.push(p);
   return p;
 }
@@ -145,12 +156,13 @@ export function stepArms(dt: number, player: Point, floorAt: GameState['getMobFl
 /** Moves one flight; true when it is over. */
 function stepFlight(f: Flight, dt: number, player: Point, floorAt: GameState['getMobFloor']) {
   f.spin += dt * 22;
+  if (f.theirs !== undefined) f.shown ||= f.kind === 'axe' || !!mayFlash(f, f.width);
   if (f.theirs !== undefined) { const p = players().find((q) => q.id === f.theirs); if (!p) return true; player = p; }
   const step = f.speed * dt;
   if (f.back) {
     const tx = player.x - f.x, ty = player.y + 0.2 - f.y, tz = player.z - f.z;
     const d = Math.hypot(tx, ty, tz);
-    if (d <= step + 0.8) { f.home?.(); return true; }
+    if (d <= step + 0.8) { f.home?.(player); return true; }
     f.dx = tx / d;
     f.dz = tz / d;
     f.y += (ty / d) * step;

@@ -17,6 +17,7 @@ import { CAST, type Cast } from './elements.ts';
 import { eye } from './eye.ts';
 import { carryStep, clearSpells, hand, QUICK, press, release, spikes, stepFlights, stepHeld } from './spells.ts';
 import { lightBlade } from './caster.ts';
+import { circling } from '../arms/armsWorld.ts';
 import { bearer, forget, shows, tellAgain, tells, theirs, type Told } from './mirror.ts';
 import { mantle, orbs, pillars, raise } from './fields.ts';
 import { NOTE } from './notes.ts';
@@ -221,4 +222,16 @@ it('a friend sees the blade in this hand take fire, and go out', () => {
   expect(theirs.get(FRIEND)!.lit).toBeNull();
   tellAgain();
   expect(of([tells()!], NOTE.lit), 'and one who comes back is told that it is out').toEqual([[NOTE.lit, 0, 0]]);
+});
+
+it('a friend sees the blades that circle who wears the Ghost Blades, as they come, reach wider and go', () => {
+  company();
+  const { own } = circling, sees = () => { for (const t of telling(600)) shows(FRIEND, t); const c = circling.theirs.get(FRIEND); return c && { ...c }; };
+  const seen = [[2, false], [8, true], [0, false]].map(([n, wide]) => { Object.assign(own, { n, wide }); return sees(); });
+  expect(seen).toEqual([{ n: 2, wide: false }, { n: 8, wide: true }, undefined]);
+  shows(FRIEND, { o: [0, 0, 0], a: [[NOTE.blades, 1e9, 0]] });
+  pass(600);
+  expect(circling.theirs.get(FRIEND)!.n, 'a page of another build fills nobody\'s sky').toBe(10);
+  forget(FRIEND);
+  expect(circling.theirs.size).toBe(0);
 });

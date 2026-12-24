@@ -32,7 +32,7 @@ export interface Messages {
   // Coming in and going out
   /** The friend's: what it speaks, and the game it holds (net/sameGame.ts). */
   hello: { v: number; g: string; /** To a world that leads itself (src/open/), which has no door that asked: whose they are, told to nobody, and their card. */ who?: string; card?: Card };
-  welcome: { v: number; id: PlayerId; colour: number; players: Named[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean };
+  welcome: { v: number; id: PlayerId; colour: number; players: Named[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean; /** Such a world's own name. */ name?: string };
   no: { why: 'version' | 'full' };
   /** Their world stands and they are in it. */
   here: object;
@@ -83,8 +83,8 @@ export interface Messages {
    *  `a` when it was made to turn on someone. */
   hit: { id: number; d: number; y: DamageKind; o?: boolean; q?: boolean; a?: boolean; k: [x: number, z: number] | null; g?: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
   /** What its body holds: ms left of each element (net/holdSync.ts HELD), its size, the share of its health its ice takes when it
-   *  breaks, and which way it was thrown, if it was. */
-  holds: { id: number; h: number[]; z: number; i: number; f: [x: number, z: number, size: number] | null };
+   *  breaks, which way it was thrown, if it was, and `u` when what lifted it was a blade and not the void. */
+  holds: { id: number; h: number[]; z: number; i: number; f: [x: number, z: number, size: number] | null; u?: boolean };
   /** It died: `b` killed it, -1 for nobody. */
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */
@@ -94,6 +94,8 @@ export interface Messages {
   /** A mob put a mark on the ground or threw fire (game/mobHazards.ts), `k` at `p`: reach, ms to its strike, damage, the mob;
    *  where it comes from, ms its fire burns, ms between burns, how high it flies, what a burn costs. */
   hazard: { k: HazardKind; p: Triple; r?: number; w?: number; d?: number; o: number | null; f: Triple | null; l?: number; i?: number; h?: number; b?: number };
+  /** All that a page has to say of blows for a moment, to a server that leads the world and counts every word. */
+  blows: { a: ({ t: 'hit' } & Messages['hit'] | { t: 'holds' } & Messages['holds'])[] };
   bound: { id: number };
   /** A player's hand is to carry it, so give it to them: `b` whose, when the leader passes it on. */
   take: { id: number; b?: PlayerId };

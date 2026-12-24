@@ -85,4 +85,23 @@ describe('the ways to each player', () => {
     ways.update([at(0, 0.5, 0.5, 10 + EYE + 1.1)], 0, world.floorAt, 1);
     expect(ways.step(0, 4.5, 0.5, 10)).toMatchObject({ dist: 4, open: true });
   });
+
+  it('makes a field in slices beside the one that stands, and the same as at once', () => {
+    const wall = (x: number, z: number) => x === 3 && Math.abs(z) < 9, world = land(wall), whole = land(wall);
+    const ways = makeChaseWays({ slice: 300 }), once = makeChaseWays();
+    ways.update([at(0, 0.5, 0.5)], 0, world.floorAt, 1);
+    for (let i = 0; i < 12; i++) ways.work();
+    expect(ways.step(0, 8.5, 0.5, 10)?.dist).toBeGreaterThan(12);
+    const was = ways.step(0, 8.5, 0.5, 10)!.dist;
+    let most = 0, frames = 0;
+    for (let asked = world.asked; frames < 30; frames++) {
+      if (frames) ways.work(); else ways.update([at(0, 0.5, 6.5)], 1000, world.floorAt, 1);
+      most = Math.max(most, world.asked - asked); asked = world.asked;
+      if (ways.step(0, 8.5, 0.5, 10)!.dist !== was) break;
+    }
+    once.update([at(0, 0.5, 6.5)], 1000, whole.floorAt, 1);
+    expect(frames).toBeGreaterThan(3);
+    expect(most).toBeLessThan(whole.asked / 3);
+    for (const [x, z] of [[8.5, 0.5], [-7.5, 3.5], [12.5, 12.5]]) expect({ ...ways.step(0, x, z, 10) }).toEqual({ ...once.step(0, x, z, 10) });
+  });
 });

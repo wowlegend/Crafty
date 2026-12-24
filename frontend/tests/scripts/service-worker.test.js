@@ -376,11 +376,13 @@ describe('service worker — what a build precaches', () => {
     expect(precache).not.toContain('/index.html');
   });
 
-  it("lists the models and the land's sheets apart from what a first visit fetches, which the title's picture is", () => {
-    const { precache, models } = emit([...BUILT, 'assets/husk-k.glb', 'assets/colour-D8Ty.avif', 'assets/meadow-wide-C1.avif']);
-    expect(models).toEqual(['/assets/colour-D8Ty.avif', '/assets/husk-k.glb']);
+  // Every one there is: twelve megabytes of films were one line of a merge away from every phone's first install.
+  it("lists the models, the films and the sheets apart from what an install fetches, which the title's picture is", () => {
+    const heavy = readdirSync(new URL('../../src', import.meta.url), { recursive: true }).filter((f) => /\.(glb|avif|mp4|webm|mov)$/.test(f)).map((f) => `assets/${f.replace(/^.*\//, '').replace(/\.\w+$/, '-D8Ty$&')}`);
+    const { precache, models } = emit([...BUILT, ...new Set(heavy)]);
+    for (const kind of [/husk.*\.glb$/, /opening.*\.mp4$/, /colour.*\.avif$/]) expect(models.some((f) => kind.test(f)), `control: ${kind}`).toBe(true);
+    expect(precache.filter((f) => heavy.includes(f.slice(1))).sort()).toEqual(['/assets/meadow-tall-D8Ty.avif', '/assets/meadow-wide-D8Ty.avif']);
     expect(precache.filter((f) => models.includes(f))).toEqual([]);
-    expect(precache).toContain('/assets/meadow-wide-C1.avif');
   });
 
   it("precaches the renderer's code and Rapier's WebAssembly, without which nothing starts offline", () => {
