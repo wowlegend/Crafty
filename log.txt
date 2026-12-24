@@ -1,0 +1,20 @@
+ok   title (7 s played in 24 s) {} {"steps":204,"films":1}
+ok   first fight (36 s played in 20 s) {"weapon":"Mason's Maul","dug":0} {"steps":1078,"swings":16,"casts":11,"dodges":2,"roars":2,"jumps":1,"metres":252}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 14 s) {"level":4,"coins":64,"at":"14","left":16} {"steps":577,"metres":49}
+       131s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 13 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":342,"metres":38}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 8791 steps, {"at":[-4,53.7,2.8],"health":"241/245","alive":true,"level":4,"coins":102,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 4 m","zombie 4.2 m","emberhusk 5.1 m"],"panel":[]}
+ok   powers (1395 s played in 48 s) {"casts":13,"lit":7,"blows":0,"grown":1,"greats":0,"burst":3,"felled":3} {"steps":5919,"swings":3,"casts":13,"heavies":1,"roars":1,"falls":1,"metres":101}
+       1531s put away for 20 minutes in a fight, and all stood as it was left
+       1553s fell: {"at":[-4.2,53.8,3.6],"health":"0/245","alive":false,"level":4,"coins":99,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 1 m","zombie 4.6 m","zombie 5.8 m"],"panel":[]}
+  the line cut 338 files, and 5 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-B-TZtsIR.js
+
+robot (phone, dice 1175): 5 of 5 legs, 25 min of play in 2.0 min

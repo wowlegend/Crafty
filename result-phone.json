@@ -1,0 +1,166 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1175,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.732,
+   "real": 24.426399999999994,
+   "did": {
+    "steps": 204,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 35.574,
+   "real": 19.5105,
+   "did": {
+    "steps": 1078,
+    "swings": 16,
+    "casts": 11,
+    "dodges": 2,
+    "roars": 2,
+    "jumps": 1,
+    "metres": 252
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 64,
+    "at": "14",
+    "left": 16
+   },
+   "game": 79.041,
+   "real": 13.617100000000006,
+   "did": {
+    "steps": 577,
+    "metres": 49
+   },
+   "said": [
+    "131s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Mason's Maul"
+   },
+   "game": 11.286,
+   "real": 12.708100000000005,
+   "did": {
+    "steps": 342,
+    "metres": 38
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 13,
+    "lit": 7,
+    "blows": 0,
+    "grown": 1,
+    "greats": 0,
+    "burst": 3,
+    "felled": 3
+   },
+   "game": 1395.327,
+   "real": 48.003200000000014,
+   "did": {
+    "steps": 5919,
+    "swings": 3,
+    "casts": 13,
+    "heavies": 1,
+    "roars": 1,
+    "falls": 1,
+    "metres": 101
+   },
+   "said": [
+    "1531s put away for 20 minutes in a fight, and all stood as it was left",
+    "1553s fell: {\"at\":[-4.2,53.8,3.6],\"health\":\"0/245\",\"alive\":false,\"level\":4,\"coins\":99,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 0.9 m\",\"zombie 1 m\",\"zombie 4.6 m\",\"zombie 5.8 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
