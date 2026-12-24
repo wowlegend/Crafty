@@ -17,8 +17,10 @@ export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bos
 
 const record = (s: Traveller, id: string) => (s.missions?.[id] ?? {}) as { heard?: boolean; seen?: boolean; done?: boolean };
 
-/** Whether the first night is behind them: until then the game brings up nothing but the road. */
-export const settled = (s: Pick<Traveller, 'questSpine'>): boolean => (s.questSpine?.index ?? 0) >= BEATS.length;
+/** Whether the missions have the story: Pike, Mara and the night are told. No place is spoken of before. */
+export const begun = (s: Pick<Traveller, 'questSpine'>): boolean => (s.questSpine?.index ?? 0) >= BEATS.length;
+/** Whether a night is behind them, though they may owe Pike or Mara a visit: until then the game brings up nothing but the road. */
+export const settled = (s: Pick<Traveller, 'questSpine'>): boolean => begun(s) || s.questSpine?.held === true;
 
 /** What the player is to do now, or null while the night's chunk has not said how far they are. */
 export function goalOf(s: Traveller): Goal | null {
@@ -43,5 +45,5 @@ export function ground(s: Traveller): Step | null {
 /** What a settler on the road has to say (`settler.*`): something of what the player looks for now, or nothing before they are looking. */
 export function settlerLine(s: Traveller): `settler.${'ring' | Step | 'free'}` | null {
   const goal = goalOf(s);
-  return !settled(s) || !goal || goal === 'fight' || goal === 'pike' || goal === 'shield' || goal === 'night' ? null : `settler.${goal === 'home' ? 'ring' : goal}`;
+  return !goal || goal === 'fight' || goal === 'pike' || goal === 'shield' || goal === 'night' ? null : `settler.${goal === 'home' ? 'ring' : goal}`;
 }

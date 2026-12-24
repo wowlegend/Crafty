@@ -11,7 +11,7 @@ import { act as request, inSession, leadsWorld, onAct, type Actor } from '../net
 import { me } from '../net/players.js';
 import { withPrizes } from '../travel/gear.ts';
 import { dueIn, pieceWaits, type Step } from '../game/story.ts';
-import { settled } from '../game/road.ts';
+import { begun } from '../game/road.ts';
 import { missionRuns, rematches } from './live.ts';
 import { announce, makeEar } from './calls.ts';
 import { FIRST_STUCK_MS, makeGuide, STUCK_MS } from './guide.ts';
@@ -78,7 +78,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
      *  comes before them all, and the piece just won is seen rising first, or left waiting LONG_MS. */
     hearOfIt(ms = 7000, due?: () => boolean): void {
       const s = getState();
-      if (told().heard || !leadsWorld() || !settled(s) || s.missionCard || s.spineCard) return; // one thing told at a time
+      if (told().heard || !leadsWorld() || !begun(s) || s.missionCard || s.spineCard) return; // one thing told at a time
       if (!pieceWaits(getState().missions)) unseen = null; else if (kit.due() && now() - (unseen ??= now()) < LONG_MS) return;
       if (ear.ready((due ?? kit.due)(), ms)) kit.ask('heard' as Event);
     },

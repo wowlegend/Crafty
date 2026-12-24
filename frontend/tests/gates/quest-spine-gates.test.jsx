@@ -14,6 +14,9 @@ import { STORY_STRINGS } from '../../src/night/storyWords.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { makeTales } from '../../src/missions/secrets/tales.ts';
 import { seedClimate } from '../../src/world/climate.ts';
+import { goalOf, settled } from '../../src/game/road.ts';
+import beforeTheCut from '../saves/2026-10-28-before-the-cut.json';
+import cubeLand from '../saves/2026-12-13-cube-land.json';
 
 // How the story begins, over the real store, the real talk router with villagers in the ECS and the real event bus: Old Pike hands
 // over the fire, Mara a shield, and the first dawn sends the player to the ring. In the running game: tests/e2e/quest-spine.spec.js.
@@ -68,6 +71,29 @@ it('a fire that went out is not praised, and a night already behind them needs n
   useGameStore.setState({ questSpine: { index: 1 }, nightCount: 2, missionCard: null });
   talkTo('smith');
   expect([S().questSpine, S().missionCard.id]).toEqual([{ index: 3 }, 'story.dawn']);
+});
+
+it('a night behind them brings what it brings, though Pike or Mara still waits: at the next dawn, and in a save from before there was a story', () => {
+  expect(settled(S())).toBe(false);
+  busEmit(EVENTS.dawn, 1, 0);
+  expect([settled(S()), goalOf(S()), S().missionCard]).toEqual([true, 'pike', null]);
+  for (const save of [beforeTheCut, cubeLand]) {
+    act(() => S().loadWorldData(save));
+    expect([S().nightCount, settled(S()), goalOf(S())]).toEqual([3, true, 'shield']);
+  }
+});
+
+it('whoever mended a place before Mara or the night, and closed the page, is still given what both give', () => {
+  const again = (index, more) => { const save = buildSaveData({ ...S(), questSpine: { index }, missions: { bell: { seen: true, done: true } }, ...more }, { position: { x: 0, y: 20, z: 0 } }); act(() => S().loadWorldData(save)); };
+  again(1);
+  talkTo('smith');
+  expect(S().equipment.offhand).toBe('Wooden Shield');
+  again(2, { nightCount: 1, gameTime: 1000, isDay: false });
+  busEmit(EVENTS.dawn, 1, 0);
+  expect(S().missionCard?.id).toBe('story.dawn');
+  // In a world from before the story the bell was no part of it, and nothing waits for Mara.
+  again(1, { questSpine: { index: 1, accepted: true, done: false } });
+  expect(goalOf(S())).toBe('home');
 });
 
 it('nobody hands over a fire that is out', () => {
