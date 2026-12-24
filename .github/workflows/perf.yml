@@ -29,7 +29,7 @@ env:
   # work. Two builds on one runner compare; two runners do not.
   BASE: bfe3b292cd
   # Main as it was before the change that is asked about.
-  WAS: 76dee4a5c
+  WAS: 80b2fde4a3200e64679f7656236fe76ef8d257c6
 
 jobs:
   measure:
@@ -110,12 +110,14 @@ jobs:
             node scripts/perf/split.mjs --scenes night,village --build build-was --parts 'people=skinned;all=.'
             node scripts/perf/split.mjs --scenes night,village --parts 'people=skinned;all=.'
           done
-      - name: A player who comes back
+      - name: What stops the game in its first seconds, before and after
         if: matrix.what == 'stops'
         shell: bash --noprofile --norc {0}
         run: |
+          git worktree add -q ../../was "$WAS"
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir && node scripts/assets/first-programs.mjs "$OLDPWD/build-was") || exit 1
           sleep 15
-          node tests/tmp/again.mjs
+          for build in build-was build build-was build; do echo "== $build"; node tests/phone/first-visit.mjs --build $build --measure --untraced --out ../phone-$build || true; done
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it
