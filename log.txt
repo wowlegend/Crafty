@@ -1,0 +1,15 @@
+ok   title (3 s played in 12 s) {} {"steps":100,"films":1}
+ok   first fight (32 s played in 33 s) {"weapon":"Hunting Spear","dug":0} {"steps":960,"swings":23,"casts":10,"dodges":3,"roars":1,"jumps":2,"metres":138}
+ok   first errand (70 s played in 3 s) {"level":3,"coins":66,"at":"9","left":16} {"steps":300,"metres":41}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+       114s talking to the smith opened showTradingInterface
+       116s talking to the smith opened showTradingInterface
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":213,"metres":41}
+ok   works (22 s played in 6 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":662,"jumps":1,"metres":33}
+STOP watchtower (22 s played in 6 s) {} {"steps":661,"metres":283}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-21.2,88.6,15.9],"health":"235/235","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (11 s played in 15 s) {"metres":19,"steps":61,"health":215} {"steps":335,"jumps":4,"metres":72}
+ok   powers (1363 s played in 36 s) {"casts":12,"lit":6,"blows":1,"grown":1,"greats":1,"burst":2,"felled":2} {"steps":4929,"casts":12,"jumps":6,"metres":58}
+       1354s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.8 min, "watchtower" at the second try

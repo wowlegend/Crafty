@@ -1,0 +1,147 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 3.3,
+   "real": 12.050400000000009,
+   "did": {
+    "steps": 100,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 31.68,
+   "real": 32.9617,
+   "did": {
+    "steps": 960,
+    "swings": 23,
+    "casts": 10,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 138
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "9",
+    "left": 16
+   },
+   "game": 69.9,
+   "real": 3.3005,
+   "did": {
+    "steps": 300,
+    "metres": 41
+   },
+   "said": [
+    "110s put away for 1 minutes on open ground, and all stood as it was left",
+    "114s talking to the smith opened showTradingInterface",
+    "116s talking to the smith opened showTradingInterface"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Hunting Spear"
+   },
+   "game": 7.029,
+   "real": 2.0996999999999826,
+   "did": {
+    "steps": 213,
+    "metres": 41
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 21.846,
+   "real": 5.582699999999982,
+   "did": {
+    "steps": 662,
+    "jumps": 1,
+    "metres": 33
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 19,
+    "steps": 61,
+    "health": 215
+   },
+   "game": 11.055,
+   "real": 15.497399999999994,
+   "did": {
+    "steps": 335,
+    "jumps": 4,
+    "metres": 72
+   },
+   "said": [],
+   "first": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-21.2,88.6,15.9],\"health\":\"235/235\",\"alive\":true,\"level\":4,\"coins\":68,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 12,
+    "lit": 6,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 2,
+    "felled": 2
+   },
+   "game": 1362.657,
+   "real": 36.29220000000001,
+   "did": {
+    "steps": 4929,
+    "casts": 12,
+    "jumps": 6,
+    "metres": 58
+   },
+   "said": [
+    "1354s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
