@@ -94,10 +94,11 @@ export const anything = {
       const from = body();
       for (let i = 0; i < 12; i++) {
         hands.move(d.of([{ f: 1 }, { f: -1 }, { s: 1 }, { s: -1 }]));
-        for (let t = 0; t < 24; t++) { hands.jump(t % 8 < 4); await p.step(); }
+        for (let t = 0; t < 24 && S().isAlive; t++) { hands.jump(t % 8 < 4); await p.step(); }
+        if (!S().isAlive) { falls += 1; await p.rise(); return; } // the buttons go with whoever falls
         hands.jump(false); hands.move();
         const at = body();
-        if (!S().isAlive || far(from, at) > 0.6 || Math.abs(at.y - from.y) > 0.4) return;
+        if (far(from, at) > 0.6 || Math.abs(at.y - from.y) > 0.4) return;
       }
       fail('the hero no longer answers: twelve ways walked and jumped, and they stand where they stood');
     };

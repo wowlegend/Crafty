@@ -60,11 +60,23 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     }
   }
 
+  // A hero taken out of rock once had land come down round them. Over and over, the game holds them where they stand: a shrine's stone was read
+  // unturned, and whoever walked in there neither walked nor jumped out.
+  let freed = null, freedAt = [];
+  function unheld() {
+    const n = eyes().freed(), t = performance.now(), p = body();
+    if (p && n > (freed ?? n)) { freedAt.push(t); log(`taken out of rock at ${p.x.toFixed(1)}, ${p.feet.toFixed(1)}, ${p.z.toFixed(1)}`); }
+    freed = n;
+    freedAt = freedAt.filter((at) => t - at < 6000);
+    if (freedAt.length > 3) fail(`the game took the hero out of rock ${freedAt.length} times in 6 s: they are held`);
+  }
+
   async function step(n = 1) {
     for (let i = 0; i < n; i++) {
       await clock.step(STEP_MS);
       tally.steps += 1;
       if (tally.steps % 15 === 0) walled();
+      if (tally.steps % 3 === 0) unheld();
       const p = body();
       // Land is meshed on real time in a worker: the ground round the player is waited for, as a slow clock would.
       if (p) {
@@ -140,6 +152,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       if (d < within && (y === null || Math.abs(b.feet - y) < 1)) { still(); return true; }
       if (fights && foes(reach).some((f) => !f.boss)) { still(); await fight({ m: reach + 5, limit: 45 }); from = null; bestAt = stallAt = now(); best = Infinity; continue; }
       if (via && (far(b, via) < (back ? 1 : 2) || now() > viaUntil)) {
+        if (now() > viaUntil) back = null; // not that way either: every step of it would cost as long
         via = back?.pop() ?? null; viaUntil = now() + 1500;
         if (!via) back = null;
         from = null; stallAt = now();
@@ -216,7 +229,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       hands.jump(!!round && ms - (aside.until - 300) < 250);
       if (held) { if (ms >= holdUntil && f.d < 4.3 && off < 0.6) { drop(); tally.heavies += 1; click = ms + 260; } }
       else if (ms >= click && off < 0.6) {
-        if (f.d < 4.4 && !(f.up > 4)) {
+        if (f.d < 4.4 && !(f.up > 4) && f.up > -1.8) { // one under a ledge is out of a blade's reach, and the ledge is not
           // A sword that digs while someone is before it ends in a pit where neither can strike the other; and so does one that meets nobody.
           const ground = S().worldBlocks.size, now = list.reduce((a, o) => a + o.e.health, list.length);
           missed = now === hurt || S().missionHere ? missed + 1 : 0; hurt = now;
