@@ -14,10 +14,10 @@ final class IconTests: XCTestCase {
   }
   /// The first of the app's elements that carries one of these words, waited for. One question at a time, and few of them: a
   /// Safari that is busy with a page answers slowly, and one that does not answer for half a minute ends the test.
-  func find(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6) -> XCUIElement? {
+  func find(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6, buttons: Bool = false) -> XCUIElement? {
     let any = NSPredicate(format: "identifier IN %@ OR label IN %@", words, words), end = Date().addingTimeInterval(seconds)
     repeat {
-      for query in [app.buttons, app.cells, app.staticTexts, app.otherElements] {
+      for query in buttons ? [app.cells, app.buttons] : [app.buttons, app.cells, app.staticTexts, app.otherElements] {
         let found = query.matching(any).firstMatch
         if found.exists && found.isHittable { return found }
       }
@@ -25,8 +25,8 @@ final class IconTests: XCTestCase {
     } while Date() < end
     return nil
   }
-  func press(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6) -> Bool {
-    guard let it = find(app, words, seconds) else { return false }
+  func press(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6, buttons: Bool = false) -> Bool {
+    guard let it = find(app, words, seconds, buttons: buttons) else { return false }
     it.tap()
     return true
   }
@@ -55,17 +55,17 @@ final class IconTests: XCTestCase {
       if !press(safari, ["Share", "ShareButton"], 4) { return lost("share", safari) }
     }
     sleep(2); shot("\(name)-4-sheet")
-    let add = ["Add to Home Screen"]
+    let add = ["Add to Home Screen"] // the game's own page says it too, as plain words
     // iOS 26 shows four of the actions; the rest, this one with them, are behind the last. "More" beside the apps is another list.
-    if find(safari, add, 2) == nil { _ = press(safari, ["View More"], 3) || press(safari, ["Show More"], 1); sleep(2); shot("\(name)-4-sheet-more") }
-    for _ in 0..<4 where find(safari, add, 1) == nil { safari.swipeUp() }
-    if !press(safari, add, 3) { return lost("add-to-home", safari) }
+    if find(safari, add, 2, buttons: true) == nil { _ = press(safari, ["View More"], 3) || press(safari, ["Show More"], 1); sleep(2); shot("\(name)-4-sheet-more") }
+    for _ in 0..<4 where find(safari, add, 1, buttons: true) == nil { safari.swipeUp() }
+    if !press(safari, add, 3, buttons: true) { return lost("add-to-home", safari) }
     sleep(2); shot("\(name)-5-add")
     if !press(safari, ["Add"], 6) { return lost("add", safari) }
     sleep(3)
     XCUIDevice.shared.press(.home)
-    sleep(2)
     var found = board.icons[icon].firstMatch
+    _ = found.waitForExistence(timeout: 20)
     for _ in 0..<4 where !(found.exists && found.isHittable) { board.swipeLeft(); sleep(1); found = board.icons[icon].firstMatch }
     shot("\(name)-6-board")
     if !(found.exists && found.isHittable) { return lost("icon", board) }
