@@ -35,14 +35,15 @@ function cacheStorage({ full = false } = {}) {
         delete: async (req) => m.delete(abs(req)),
         keys: async () => [...m.keys()].map((url) => ({ url })),
         put: async (req, res) => {
-          if (full) { refused.push(new URL(abs(req)).pathname); throw new DOMException('quota', 'QuotaExceededError'); }
+          if (storage.full) { refused.push(new URL(abs(req)).pathname); throw new DOMException('quota', 'QuotaExceededError'); }
           m.set(abs(req), res);
         },
       });
     }
     return stores.get(name);
   };
-  return {
+  const storage = {
+    full,
     stores,
     refused,
     open,
@@ -53,6 +54,7 @@ function cacheStorage({ full = false } = {}) {
       return undefined;
     },
   };
+  return storage;
 }
 
 // A worker with the given precache list, and a network that serves `files` (path -> body) while `online.up` is true.
@@ -263,6 +265,21 @@ describe('service worker — serving', () => {
         await next.lifecycle('activate');
         next.online.answers = 60_000;
         expect(await after(next, 4)).toBe('page v3');
+      } finally { files['/'] = 'page v2'; }
+    });
+
+    it('and one that is dead both have a game for a device with no room for the next version', async () => {
+      const w = await installed(), next = worker({ version: 'v3', precache, files, caches: w.caches });
+      w.caches.full = true;
+      files['/'] = 'page v3';
+      try {
+        await expect(next.lifecycle('install')).rejects.toThrow('quota');
+        expect(await text(await w.request('/', { mode: 'navigate' }))).toBe('page v3');
+        w.online.up = false;
+        expect([await text(await w.request('/', { mode: 'navigate' })), await text(await w.request('/assets/index-a.js'))]).toEqual(['page v2', 'app']);
+        Object.assign(w.online, { up: true, answers: 3500 });
+        vi.useFakeTimers();
+        expect(await after(w, 4)).toBe('page v3');
       } finally { files['/'] = 'page v2'; }
     });
 
