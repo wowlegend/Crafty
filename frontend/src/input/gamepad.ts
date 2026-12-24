@@ -154,7 +154,10 @@ export class PadReader {
     if (fresh(B.select)) tap('Tab');
     const way: Way | '' = now[B.up] || stick.y < -0.55 ? 'up' : now[B.down] || stick.y > 0.55 ? 'down' : now[B.left] || stick.x < -0.55 ? 'left' : now[B.right] || stick.x > 0.55 ? 'right' : '';
     if (way !== this.stepWay) { this.stepWay = way; if (way) { step(way); this.stepAt = at + REPEAT_FIRST_MS; } } else if (way && at >= this.stepAt) { step(way); this.stepAt = at + REPEAT_MS; }
-    if (fresh(B.south)) take();
+    if (fresh(B.south)) {
+      window.dispatchEvent(new PointerEvent('pointerdown')); // a press like any other to whoever waits for the hands to be still
+      take();
+    }
   }
 }
 
