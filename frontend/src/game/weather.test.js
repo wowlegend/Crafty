@@ -17,12 +17,12 @@ describe('the weather a world has', () => {
     }
   });
 
-  it('brings a thunderstorm on the second day, gone by dusk, with a bow behind it', () => {
-    const storm = at(1, 0.32);
+  it('brings a thunderstorm on the second day, gone by dusk, with a clearing sky behind it', () => {
+    const storm = at(1, 0.23);
     expect(storm.rain).toBeGreaterThan(0.9);
     expect(storm.lightning).toBeGreaterThan(0.9);
     const after = at(1, 0.47);
-    expect(after.rainbow).toBeGreaterThan(0.9);
+    expect(after.kind).toBe('clearing');
     expect(after.rain).toBeLessThan(0.1);
   });
 
