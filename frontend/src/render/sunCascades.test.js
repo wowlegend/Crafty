@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { makeSunCascades } from './sunCascadesNode.js';
 import { CASCADE_SPLITS, CASCADE_COUNT, CASCADE_FOV_DEG, cascadeData, writeBreaks, cascadeWidth, cascadeTexelsPerMetre, disposeCascades } from './sunCascades.js';
@@ -57,12 +57,15 @@ describe('the sun cascades', () => {
     expect(cascadeWidth(0, 10)).toBeCloseTo(2 * Math.hypot(10 * t * 16 / 9, 10 * t), 6);
   });
 
-  it('free every cascade light\'s shadow map with the node, so stepping onto high and off grows no GPU textures', () => {
-    const disposed = [];
-    const light = (n) => ({ shadow: { dispose: () => disposed.push(n) } });
-    const node = { lights: [light('near'), light('mid'), light('far')], dispose: () => disposed.push('node') };
+  it('free every cascade\'s shadow map and shadow materials with the node, so stepping onto high and off grows nothing on the card', () => {
+    const stand = Object.assign(new THREE.Object3D(), { target: new THREE.Object3D() });
+    new THREE.Scene().add(stand, stand.target);
+    const node = makeSunCascades(new THREE.DirectionalLight(), { splits: CASCADE_SPLITS.high }, stand);
+    node._init({ camera: new THREE.PerspectiveCamera(75, 1.6, 0.1, 3000), renderer: { coordinateSystem: THREE.WebGLCoordinateSystem, reversedDepthBuffer: false } });
+    const held = [...node.lights.map((l) => l.shadow), ...node._shadowNodes], freed = held.map((x) => vi.spyOn(x, 'dispose'));
+    expect(held, 'SETUP: a map and a shadow node for each cascade').toHaveLength(6);
     disposeCascades(node);
-    expect(disposed).toEqual(['near', 'mid', 'far', 'node']);
+    for (const spy of freed) expect(spy).toHaveBeenCalled();
   });
 });
 
