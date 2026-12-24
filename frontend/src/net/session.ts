@@ -7,10 +7,11 @@ import { buildSaveData, savePosition } from '../game/saveSchema.js';
 import { deeds } from '../game/playerDeeds.js';
 import { tickWorldClock } from '../game/worldClock.js';
 import type { Point, Triple } from '../types/place.ts';
-import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, lendRelay, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
+import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
+import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
@@ -36,7 +37,7 @@ const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
 const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
 const LINK_MS = 20000;
-const AGAIN_MS = 60_000; // how long a friend let in may take to come back by the relay
+const RELAY_MS = 40_000; // the two come to the relay up to half a minute apart (net/relay.ts)
 const WAIT_MS = 5 * 60_000;
 const WAIT_POLL_MS = 2000;
 /** Checks at the door that may fail in a row: a phone in a lift, or a class behind one address asking too often. */
@@ -45,7 +46,6 @@ const CARD_KEY = 'crafty.friendCard';
 const WHO_KEY = 'crafty.friendWho';
 
 const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
-const within = <T>(promise: Promise<T>, ms: number, why: string): Promise<T> => Promise.race([promise, sleep(ms).then(() => { throw new Error(why); })]);
 const whyOf = (err: unknown) => (err instanceof SignalError ? err.kind : null);
 
 function readCard(): Card {
@@ -67,7 +67,7 @@ function readWho(): string {
   return who;
 }
 
-/** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is all lent;
+/** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
  *  'noanswer': nobody came to the door. */
 export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
 export type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
@@ -207,11 +207,7 @@ async function answerDoor(r: Room) {
         if (known?.taken) continue;
         if (shutOut(k)) refuse(k);
         else if (full(play, k)) refuse(k, 'full');
-        else if (!known) {
-          doors.set(k.id, k);
-          // Let in once, and the two could not connect: they come back by the relay, and the host is not asked again.
-          if (k.again && !cameBack.has(k.again) && letInAt.get(k.again)! > Date.now() - AGAIN_MS - LINK_MS) { cameBack.add(k.again); letIn(k.id); }
-        }
+        else if (!known) doors.set(k.id, k);
       }
       showDoor();
       if (get().problem === 'offline') set({ problem: null });
@@ -263,9 +259,29 @@ function footing() {
   return stood;
 }
 
-/** Knocks let in, and when; those of them who came back to try by the relay. */
-const letInAt = new Map<string, number>();
-const cameBack = new Set<string>();
+/** Whether it opens in `ms`. */
+const opened = (link: Link, ms: number) => Promise.race([
+  link.open.then(() => true), sleep(ms).then(() => false), new Promise<boolean>((done) => { link.onClose = () => done(false); }),
+]);
+
+/** The relay's links that are not open yet: whoever gives up or shuts the door takes them along. */
+const onTheWay = new Set<Link>();
+function byRelay(code: string, id: string, side: 'host' | 'friend') {
+  const link = relayLink(code, id, side);
+  onTheWay.add(link);
+  link.open.then(() => onTheWay.delete(link));
+  setTimeout(() => onTheWay.delete(link), RELAY_MS);
+  return link;
+}
+const turnBack = () => { for (const link of onTheWay) link.close(); onTheWay.clear(); };
+
+/** The host's end of a link just made, with the friend's first word on it; null when it does not open. */
+async function greeted(link: Link, ms: number): Promise<({ t: string } & Heard<'hello'>) | null> {
+  const hello = new Promise<{ t: string } & Heard<'hello'>>((done) => { link.onMessage = (m) => { link.onMessage = null; done(m); }; });
+  const said = await opened(link, ms) ? await Promise.race([hello, sleep(10_000).then(() => null)]) : null;
+  if (!said) link.close();
+  return said;
+}
 
 export async function letIn(id: string) {
   const k = doors.get(id);
@@ -274,19 +290,19 @@ export async function letIn(id: string) {
   if (full(p, k)) { refuse(k, 'full'); return; }
   if (k.who) refusals.delete(k.who); // welcome after all: a later no is a first one again
   k.taken = true;
-  letInAt.set(id, Date.now());
   showDoor();
   const card = cardOf(k);
   let link: Link | null = null;
   try {
-    const relay = k.again ? (await lendRelay(r.code, k.again)).servers : null;
-    const made = await answerLink(relay ?? STRAIGHT, k.offer);
-    const to = link = made.link;
+    const made = await answerLink(STRAIGHT, k.offer);
+    link = made.link;
     await answerKnock(r, k, made.answer);
-    await within(to.open, LINK_MS, 'link');
-    letInAt.delete(id); // they are linked: this knock brings nobody back
-    const hello = await within(new Promise<{ t: string } & Heard<'hello'>>((done) => { to.onMessage = (m) => { to.onMessage = null; done(m); }; }), 10_000, 'link');
+    let hello = await greeted(link, LINK_MS);
+    // The two networks let no straight link through: both sides go to the relay, which knows this knock.
+    if (!hello && play === p) hello = await greeted(link = byRelay(r.code, id, 'host'), RELAY_MS);
+    const to = link;
     if (play !== p) { to.close(); return; }
+    if (!hello) throw new Error('link');
     const no = hello.v !== SPEAKS || hello.g !== ourGame() ? 'version' : full(p, k) ? 'full' : null;
     if (no) {
       say(no === 'full' ? 'noRoom' : no, card);
@@ -308,8 +324,7 @@ export async function letIn(id: string) {
   } catch (err) {
     link?.close();
     if (whyOf(err) === 'gone') { if (play === p) say('wentAway', card); }
-    // Not news while they may still come back by the relay.
-    else setTimeout(() => { if (play === p && !cameBack.has(id)) say('missed', card); }, k.again ? 0 : 25_000);
+    else if (play === p) say('missed', card);
     console.warn('coop: a friend could not be let in', err);
   } finally { doors.delete(id); }
 }
@@ -343,6 +358,7 @@ export function closeWorld() {
   inside.clear();
   play?.stop('closed');
   play = null;
+  turnBack();
   set({ role: 'solo', status: 'idle', problem: null, code: null, link: null, requests: [] });
   const { _sessionWorldId, addNotification } = useGameStore.getState();
   if (visited && _sessionWorldId && keptBeforeVisit()?.id === _sessionWorldId) addNotification?.('coop.putBack', 'info');
@@ -383,10 +399,9 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
   window.addEventListener('pagehide', leave);
   try {
     ourGame(); // now, while there is a wait anyway
-    let ice = STRAIGHT;
-    let again: string | null = null;
+    let link: Link | null = null;
     let misses = 0;
-    for (let until = Date.now() + WAIT_MS; ; await sleep(WAIT_POLL_MS)) {
+    for (const until = Date.now() + WAIT_MS; ; await sleep(WAIT_POLL_MS)) {
       if (!still()) { leave(); made?.link.close(); return null; }
       if (Date.now() >= until) { leave(); made?.link.close(); return fail('noanswer'); }
       const first = !made;
@@ -395,8 +410,8 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
         // A knock stands two minutes, and can be lost to another friend's at the same moment: one that is gone is made again.
         if (!ticket) {
           made?.link.close();
-          made = await offerLink(ice);
-          ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer, who, again });
+          made = await offerLink(STRAIGHT);
+          ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer, who });
           continue;
         }
         said = await waitAnswer(ticket);
@@ -414,18 +429,16 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
       if (!still() || !id) { made!.link.close(); return null; }
       set({ status: 'linking' });
       await made!.accept(said.sdp);
-      if (await within(made!.link.open.then(() => true), LINK_MS, 'link').catch(() => false)) break;
-      // The two networks let no straight link through: once more by the relay, if it is to be had.
-      made!.link.close();
+      link = made!.link;
+      if (await opened(link, LINK_MS)) break;
+      link.close();
       if (!still()) return null;
-      if (again) return fail('link');
-      const { servers, spent } = await lendRelay(code, id);
-      if (!servers) return fail(spent ? 'relay' : 'link');
-      ice = servers;
-      again = id;
-      until = Date.now() + AGAIN_MS;
+      // The two networks let no straight link through: both sides go to the relay, which knows this knock.
+      link = byRelay(code, id, 'friend');
+      if (!await opened(link, RELAY_MS)) { link.close(); return fail(link.spent ? 'relay' : 'link'); }
+      break;
     }
-    const { link } = made!;
+    if (!still()) { link.close(); return null; }
     const reply = new Promise<({ t: string } & Heard<'welcome'> & Heard<'no'>) | null>((done) => {
       link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
       link.onClose = () => done(null); // the host's page went away
@@ -447,7 +460,7 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
     const enter = () => {
       const p = play = createPlay({ host: false, card: get().card, changed, said: say, ended: end });
       p.enter(link, { id, players, state });
-      link.onClose = () => end('lost');
+      link.onClose = () => end(link.spent ? 'relay' : 'lost');
       keepGoing(p);
       window.addEventListener('pagehide', leaveWorld);
     };
@@ -468,6 +481,7 @@ export const failJoin = (problem: Problem) => set({ status: 'idle', role: 'solo'
 export function giveUp() {
   attempt += 1;
   leaveTheDoor();
+  turnBack();
   set({ status: 'idle', problem: null });
 }
 

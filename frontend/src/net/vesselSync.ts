@@ -44,7 +44,7 @@ export function decodeVessel(buf: ArrayBuffer): { name: string; pilot: PlayerId;
 
 const moved = (a: VesselPose, b: VesselPose) => (!a || !b ? a !== b : a.length !== b.length || a.some((v, i) => Math.abs(v - b[i]) > 0.002));
 
-interface Peer { id: PlayerId; link: { rtt: number; sendFast(buf: ArrayBuffer): void } }
+interface Peer { id: PlayerId; link: { rtt: number; every?: number; sendFast(buf: ArrayBuffer): void } }
 /** `peers`: whom this browser is linked to and may tell, everyone for the leader and the leader for a friend. */
 export function createVesselSync({ host, self, peers }: { host: boolean; self: () => PlayerId; peers: () => Iterable<Peer> }) {
   const heard = new Map<string, { track: PoseTrack; from: PlayerId }>();
@@ -55,7 +55,7 @@ export function createVesselSync({ host, self, peers }: { host: boolean; self: (
   function send(name: string, buf: ArrayBuffer, now: number, but: PlayerId | null = null) {
     for (const { id, link } of peers()) {
       const key = `${id} ${name}`;
-      if (id === but || now - (toldAt.get(key) ?? -Infinity) < Math.min(link.rtt / 4, SLOWEST_MS) - 4) continue;
+      if (id === but || now - (toldAt.get(key) ?? -Infinity) < Math.max(link.every ?? 0, Math.min(link.rtt / 4, SLOWEST_MS)) - 4) continue;
       toldAt.set(key, now);
       link.sendFast(buf);
     }
