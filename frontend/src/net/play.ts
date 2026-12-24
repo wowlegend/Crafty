@@ -12,6 +12,7 @@ import { BASE_CAPSULE, BEAST_FORMS } from '../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../game/kinematicMove.js';
 import { getItemSlot } from '../game/equipment.js';
 import type { Point, Triple } from '../types/place.ts';
+import { allowance } from './allowance.ts';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.ts';
 import type { BossState, DeckPlace, PlayerState } from './codec.ts';
 import type { Link } from './link.ts';
@@ -134,6 +135,7 @@ interface Deps {
 
 const isColour = (c: unknown): c is number => isInt(c) && c >= 0 && c < COLOURS.length;
 const isWord = (v: unknown): v is string => typeof v === 'string' && /^[a-z][a-z0-9_]{0,40}$/i.test(v);
+const tenth = (v: number) => Math.round(v * 10) / 10;
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 
 function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?: unknown }): Friend {
@@ -172,7 +174,10 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   const mobs = createMobSync({ host, self: () => id, send, friends: () => friends.filter((f) => f.seen), everyone });
   // The world goes to everyone linked, those still loading it too: what changes meanwhile must not be missed.
   const linked = () => (host ? [...links.keys()].map((k) => friend(k) ?? { id: k, x: 0, y: 0, z: 0 }) : []);
-  const world = createWorldSync({ host, send, friends: linked });
+  const mends = (fid: PlayerId) => !!links.get(fid)?.link.mends;
+  /** Where this player stands, said with what they do to the world where the host may hear of it only when they are far away. */
+  const stands = (): { p?: Triple } => { if (!mends(0)) return {}; const m = me(); return { p: [tenth(m.x), tenth(m.y), tenth(m.z)] }; };
+  const world = createWorldSync({ host, send, friends: linked, mends, stands });
   dragonFeed.reset();
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
   const party = createPartySync({ host, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
@@ -432,12 +437,10 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
 
   function attach(fid: PlayerId, link: Link) {
     links.set(fid, { link, seq: null });
-    let at = 0, n = 0;
+    const past = allowance(MAX_MESSAGES_PER_S, () => !!link.mends);
     link.onMessage = (msg) => {
-      const t = performance.now();
-      if (t - at > 1000) { at = t; n = 0; }
-      n += 1;
-      if (host && n > MAX_MESSAGES_PER_S) { if (n > MAX_MESSAGES_PER_S * 4) link.close(); return; }
+      const more = host ? past() : 0;
+      if (more > 0) { if (more > MAX_MESSAGES_PER_S * 3) link.close(); return; }
       try { hear(fid, msg); } catch (err) { console.warn('coop: a message from a friend failed', msg.t, err); }
     };
     link.onFast = (buf) => { try { hearFast(fid, buf); } catch (err) { console.warn('coop: a packet from a friend failed', err); } };
@@ -477,7 +480,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       world.as(() => id);
       for (const p of Array.isArray(players) ? players.slice(0, MAX_PLAYERS) : []) if (isCard(p)) friends.push(newFriend(p));
       setFriends(friends, id); // the state below may name this player
-      setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a }); return true; });
+      setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a, ...stands() }); return true; });
       world.hear(state);
       publish();
       attach(0, link); // last: what changed since that state was taken is waiting in the link

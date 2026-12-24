@@ -152,6 +152,7 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
 
   const link = makeLink({ safe, fast, end: () => finish(ENDS.over), wired: () => true }); // what is broken is mended here, or given up
   link.every = STATES_MS;
+  link.mends = true;
   link.wire = async () => ({ ms: Math.round(link.rtt), waiting: [live?.bufferedAmount ?? 0, 0] });
   open();
   return link;

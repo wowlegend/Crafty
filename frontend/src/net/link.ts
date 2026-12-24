@@ -51,6 +51,8 @@ export interface Link {
   toldAt: number;
   /** The least time between two states, ms, where each one costs (net/relay.ts). */
   every?: number;
+  /** It outlives a break of its line, after which all that was said meanwhile comes at once (net/relay.ts). */
+  mends?: true;
   /** Its line is broken now, and it is at that. */
   mending?: boolean;
   /** It ended because the relay's day is used up. */
