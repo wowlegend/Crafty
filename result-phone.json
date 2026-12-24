@@ -1,0 +1,22 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 19.536,
+   "real": 29.6215,
+   "did": {
+    "steps": 592
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  }
+ ],
+ "turned": []
+}
