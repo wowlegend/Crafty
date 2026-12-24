@@ -1,0 +1,8 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+  ... anything goes, 46 s: 1450 steps, {"at":[16.4,43.2,-101.9],"health":"164/175","alive":true,"level":1,"coins":2,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["skeleton 14.8 m"],"panel":[]}
+  ... anything goes, 90 s: 4711 steps, {"at":[13.6,45.9,-125.6],"health":"195/195","alive":true,"level":2,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":false,"best":0,"run":null},"foes":["skeleton 10.9 m"],"panel":["showPowers"]}
+ok   anything goes (235 s played in 114 s) {"where":"shrine","acts":417,"buttons":96,"panels":"Settings Powers QuestLog BuildingTools Inventory Controls Achievements FieldGuide WorldManager Credits","falls":0} {"steps":7127,"metres":932}
+       15s presses anything at shrine
+ok   save and reload (20 s played in 42 s) {"moved":0} {}
+
+robot (keys, dice 7): 3 of 3 legs, 4 min of play in 2.6 min

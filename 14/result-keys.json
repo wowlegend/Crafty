@@ -1,0 +1,55 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 14,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 1.9572000000000698,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 415,
+    "buttons": 119,
+    "panels": "Inventory Powers QuestLog Controls FieldGuide BuildingTools Settings Credits Achievements WorldManager",
+    "falls": 0
+   },
+   "game": 232.914,
+   "real": 31.6875,
+   "did": {
+    "steps": 7058,
+    "metres": 887
+   },
+   "said": [
+    "15s presses anything at home",
+    "55s taken out of rock at 13.2, 52.1, 8.5"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 5.66,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,8 @@
+ok   title (1 s played in 2 s) {} {"steps":18}
+  ... anything goes, 45 s: 2440 steps, {"at":[-96.1,31.9,-32.8],"health":"310/310","alive":true,"level":7,"coins":1463,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP anything goes (204 s played in 79 s) {} {"steps":6186,"metres":709}
+       5s presses anything at home
+::error title=The robot stopped at "anything goes" (keys)::the hero no longer answers: twelve ways walked and jumped, and they stand where they stood; before that: "hero-wayfinder The Wayfinder", "weapon-slot Weapon: Iron Swo", "Stone, 115 115", strike 32, KeyH+F3, "menu-close Close", KeyM+Digit4, F3+KeyH, "menu-close Close", Digit7+Digit2, use, "rune-waiting A rune to choos" | {"at":[-136.5,27,-70.5],"health":"280/280","alive":true,"level":7,"coins":1463,"day":true,"night":3,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 8): 1 of 3 legs, 3 min of play in 1.4 min; stopped at "anything goes"

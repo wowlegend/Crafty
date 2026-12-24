@@ -1,0 +1,59 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 5,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 5.662900000000024,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 383,
+    "buttons": 95,
+    "panels": "Settings Controls QuestLog FieldGuide Achievements Powers Inventory WorldManager BuildingTools Credits",
+    "falls": 0
+   },
+   "game": 239.184,
+   "real": 114.28829999999999,
+   "did": {
+    "steps": 7248,
+    "swings": 1,
+    "casts": 2,
+    "dodges": 2,
+    "jumps": 1,
+    "metres": 912
+   },
+   "said": [
+    "33s presses anything at bell",
+    "227s taken out of rock at 187.4, 47.1, 115.5"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.759,
+   "real": 25.183,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

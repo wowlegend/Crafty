@@ -1,0 +1,12 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+STOP anything goes (13 s played in 18 s) {} {"steps":393,"metres":38}
+       20s presses anything at home
+       31s taken out of rock at 14.2, 52.1, 9.4
+       32s taken out of rock at 14.6, 52.1, 9.8
+       32s taken out of rock at 15.1, 52.0, 10.3
+       33s taken out of rock at 14.3, 52.1, 9.5
+::error title=The robot stopped at "anything goes" (keys)::the game took the hero out of rock 4 times in 6 s: they are held | {"at":[14.3,53,9.5],"health":"315/315","alive":true,"level":8,"coins":796,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: the game took the hero out of rock 4 times in 6 s: they are held | {"at":[13.9,53,9.4],"health":"315/315","alive":true,"level":8,"coins":796,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 13): 1 of 3 legs, 0 min of play in 0.3 min; stopped at "anything goes"

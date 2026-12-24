@@ -1,0 +1,9 @@
+ok   title (1 s played in 6 s) {} {"steps":16}
+  ... anything goes, 45 s: 1022 steps, {"at":[138.9,53,51.9],"health":"325/325","alive":true,"level":7,"coins":1474,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-5.1,22.1,0.1],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":["showSettings"]}
+  ... anything goes, 90 s: 5095 steps, {"at":[164.7,47.7,100.4],"health":"285/285","alive":true,"level":7,"coins":1478,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[43.4,16.8,-25.7],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (239 s played in 114 s) {"where":"bell","acts":383,"buttons":95,"panels":"Settings Controls QuestLog FieldGuide Achievements Powers Inventory WorldManager BuildingTools Credits","falls":0} {"steps":7248,"swings":1,"casts":2,"dodges":2,"jumps":1,"metres":912}
+       33s presses anything at bell
+       227s taken out of rock at 187.4, 47.1, 115.5
+ok   save and reload (21 s played in 25 s) {"moved":0} {}
+
+robot (keys, dice 5): 3 of 3 legs, 4 min of play in 2.4 min
