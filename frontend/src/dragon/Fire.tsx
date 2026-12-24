@@ -1,11 +1,11 @@
-// DragonFire.tsx: everything about the dragon that burns. One pool of soft sparks drawn in one call: its breath, the trail
+// Fire.tsx: everything about the dragon that burns. One pool of soft sparks drawn in one call: its breath, the trail
 // of a fireball and its burst, the lava's flames, the dust it throws up when it comes down. Emitted from the fight's one
-// frame loop (render/BossEntity.jsx) through `fire`; nothing here knows what a spark is for.
+// frame loop (dragon/Dragon.tsx) through `fire`; nothing here knows what a spark is for.
 import React, { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { worldDelta } from '../game/worldClock.ts';
-import { PaintedTexture } from './paintedTexture.ts';
+import { PaintedTexture } from '../render/paintedTexture.ts';
 import type { Triple } from '../types/place.ts';
 
 const COUNT = 420;

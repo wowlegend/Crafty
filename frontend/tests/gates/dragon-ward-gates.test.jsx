@@ -5,7 +5,7 @@ import { render, renderHook, screen, cleanup, act } from '@testing-library/react
 import { shrineWard, SHRINE_WARD_MAX } from '../../src/game/frontier.js';
 import { bossTierStats, wardedDamage, WARD_STRIPS } from '../../src/game/bossTier.js';
 import { dragonCtx, CORE_MOVES } from '../../src/game/dragonMoves.js';
-import { useBossSystem } from '../../src/world/bossSystem';
+import { useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';

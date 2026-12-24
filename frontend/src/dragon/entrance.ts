@@ -1,5 +1,5 @@
 /**
- * bossEntrance.js — the Shadow Dragon's ARRIVAL is the climax of the run, so it has a beat of its own: a held breath,
+ * entrance.ts: the Shadow Dragon's ARRIVAL is the climax of the run, so it has a beat of its own: a held breath,
  * a bloom swell and a shake, with the toast. The boss KILL fires eight isolated effects including a 160ms hitstop and a
  * bloom spike, so the start of the fight carries weight as the end does.
  *
@@ -19,7 +19,7 @@
  * `[name, fn]` list for `runIsolatedEffects`, so the ORDER and the MEMBERSHIP are testable without firing
  * a single real effect.
  */
-import type { Effect } from './isolatedEffects.ts';
+import type { Effect } from '../game/isolatedEffects.ts';
 
 /** Entrance beat magnitudes. Taste calls, veto-able — see the kill comparison above. */
 export const ENTRANCE = Object.freeze({

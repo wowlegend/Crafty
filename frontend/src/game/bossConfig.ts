@@ -1,5 +1,5 @@
 // bossConfig.ts — the Shadow Dragon boss config (extracted from AdvancedGameFeatures S3-M4 p4).
-// Pure data; consumed by world/bossSystem (the hook), ui/BossHealthBar, and render/BossEntity.
+// Pure data; consumed by dragon/encounter.ts (the hook), ui/BossHealthBar, and dragon/Dragon.tsx.
 import type { ItemName } from '../data/items.ts';
 
 export interface BossPhase { hpPercent: number; speed: number; damage: number; color: string }
@@ -23,7 +23,7 @@ export const BOSS_CONFIG = {
     ] as readonly BossPhase[],
 };
 
-// The boss-kill loot drop as [itemName, quantity]. SINGLE SOURCE OF TRUTH: world/bossSystem consumes it in
+// The boss-kill loot drop as [itemName, quantity]. SINGLE SOURCE OF TRUTH: dragon/encounter.ts consumes it in
 // the kill handler AND bossReward.test.js pins each item's registry rarity against it, so a change to the
 // drop can never silently decouple from the ITEMS registry (item names MUST exist in src/data/items.js).
 export type Loot = readonly [item: ItemName, count: number];

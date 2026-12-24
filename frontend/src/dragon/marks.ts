@@ -1,11 +1,11 @@
-// dragonTelegraphs.js — what the dragon's ground decals show for each windup (DECISIONS 2026-10-30 item 124). Pure; the
-// pool of decal meshes is render/BossEntity.jsx's, shown and hidden from its one frame loop. Every size and angle comes
+// marks.ts: what the dragon's ground decals show for each windup (DECISIONS 2026-10-30 item 124). Pure; the
+// pool of decal meshes is dragon/Dragon.tsx's, shown and hidden from its one frame loop. Every size and angle comes
 // from the move machine (game/dragonMoves.js), so a decal covers exactly the ground its move lands on.
 import type { BufferGeometry, Object3D } from 'three';
 import type { Flat } from '../types/place.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_MOVES, type DragonMove } from '../game/dragonMoves.ts';
-import { DECAL_LIFT, DRAPE_STEP } from './groundDrape.ts';
+import { DECAL_LIFT, DRAPE_STEP } from '../render/groundDrape.ts';
 
 /** The unit geometry of each decal shape (scaled by the decal's radius), as RingGeometry argument lists (inner, outer,
  *  theta segments, rings, theta start, theta length), shared by the meshes and the gate that proves them: the roar's and

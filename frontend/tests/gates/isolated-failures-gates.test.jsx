@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { EVENTS, on, emit, _resetBus } from '../../src/game/eventBus.js';
 import { runIsolatedEffects } from '../../src/game/isolatedEffects.js';
-import { useBossSystem } from '../../src/world/bossSystem.js';
+import { useBossSystem } from '../../src/dragon/encounter.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';

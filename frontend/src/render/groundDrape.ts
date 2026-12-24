@@ -1,4 +1,4 @@
-// groundDrape.ts: how a mark is laid on uneven ground. The dragon's decals (render/dragonTelegraphs.js) and the monsters'
+// groundDrape.ts: how a mark is laid on uneven ground. The dragon's decals (dragon/marks.ts) and the monsters'
 // (systems/MobHazardSystem.tsx) lie by the same two numbers, and a hazard's own rule for what ground is in it reads them too.
 import type { FloorAt } from '../game/mobFloor.ts';
 import type { Flat, Point } from '../types/place.ts';

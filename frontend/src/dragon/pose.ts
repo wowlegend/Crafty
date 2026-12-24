@@ -1,4 +1,4 @@
-// What the Shadow Dragon's authored body (render/models/boss-dragon.glb, render/DragonBody.jsx) shows each frame, read
+// What the Shadow Dragon's authored body (render/models/boss-dragon.glb, dragon/Body.tsx) shows each frame, read
 // from the fight's own record (game/bossCombat.js, game/dragonMoves.js) and where the body moved: a loop on the clock
 // (idle, walk, glide, flap, hover) and, over it on the bones it keys, a held clip scrubbed from the fight's timers. The
 // record is read, never written; what it does not keep (that a windup ran out rather than being dodged, that a hit
@@ -7,8 +7,8 @@ import type { BossCombat } from '../game/bossCombat.ts';
 import { tellMs, type DragonMove } from '../game/dragonMoves.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_DEATH_S } from '../game/slowMo.ts';
-import type { DragonHeld, DragonLoop } from './dragonInstance.ts';
-import type { DragonHold } from './lookbookSeam.ts';
+import type { DragonHeld, DragonLoop } from './instance.ts';
+import type { DragonHold } from '../render/lookbookSeam.ts';
 
 /** The length in seconds of each held clip the model carries (scripts/art/sculpt/cast/dragon.py). */
 export const DRAGON_CLIP_S: Readonly<Record<DragonHeld, number>> = {
@@ -21,7 +21,7 @@ export const ROAR_PEAK_S = 8 / 24;
 export const DRAGON_HIT_MS = DRAGON_CLIP_S.hit * 1000;
 
 // Which clips tell each move, and strike it: the bites draw the head back and snap; the fireball and the lava are breathed; the roar
-// and the summon are roared. The tail's sweep and the takeoff are the whole body's, which BossEntity turns and lifts.
+// and the summon are roared. The tail's sweep and the takeoff are the whole body's, which Dragon turns and lifts.
 const TELL: Readonly<Partial<Record<DragonMove, readonly [tell: DragonHeld, strike: DragonHeld]>>> = {
   bite: ['windup_bite', 'bite'], swoop: ['windup_bite', 'bite'], charge: ['windup_bite', 'bite'], diveBomb: ['windup_bite', 'bite'],
   fireball: ['windup_breath', 'breath'], lava: ['windup_breath', 'breath'], breath: ['windup_breath', 'breath'],

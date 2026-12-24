@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
  * dragon starts high and far (phase 0, unpinned, tier 1) at bearings each trial turns, and the frames step the world
  * clock; the frame the move resolves is read for the body's place and the hit.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh against src/render/BossEntity.jsx, observed RED:
+ * Mutation-Proof: via scripts/dev/mutate.sh against src/dragon/Dragon.tsx, observed RED:
  *   MB2 the dive-bomb does not fly to its mark ('DRAGON_MOVES[rec.move].flyToAim)' cut to 'false)')
  *   MB3 the flight is not paced to the windup ('arriveIn = Math.max(' cut to 'arriveIn = 0 * Math.max(')
  */
