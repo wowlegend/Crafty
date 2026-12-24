@@ -4,7 +4,7 @@
 //   surely        a part with no picture of its own, installed when it comes
 //   Later         a piece whose code is here, and whose making would hold a frame up
 //   onceRetrying  what somebody asks for at the moment they need it
-import { spare, turn } from './turns.ts';
+import { spare, turn, type Rank } from './turns.ts';
 import { lazy, createElement, Component, Suspense, useEffect, useState, type ComponentProps, type ComponentType, type FunctionComponent, type LazyExoticComponent, type ReactNode } from 'react';
 
 /**
@@ -67,8 +67,8 @@ export const SLOT_RETRY_MS = 4000;
  * such a tab asked five times more for every chunk they came to. After the last try only a copy mounted later asks again, at
  * most once a wait. A React.lazy keeps its rejection for good, so each try mounts a fresh one.
  */
-export function lazySlot<C extends ComponentType<any>>(load: () => Promise<{ default: C }>, fallback: ReactNode = null): FunctionComponent<ComponentProps<C>> {
-  const loadOnce = onceRetrying(async () => { const part = await load(); await turn(); return part; });
+export function lazySlot<C extends ComponentType<any>>(load: () => Promise<{ default: C }>, fallback: ReactNode = null, rank?: Rank): FunctionComponent<ComponentProps<C>> {
+  const loadOnce = onceRetrying(async () => { const part = await load(); await turn(rank); return part; });
   let Lazy: LazyExoticComponent<C> | null = null, lost = 0, due = 0; // the tries lost in a row, and when the next may be made
   return function Slot(props: ComponentProps<C>) {
     const [failed, setFailed] = useState(() => performance.now() < due);
@@ -95,11 +95,11 @@ export function lazySlot<C extends ComponentType<any>>(load: () => Promise<{ def
 
 /** What the world can do without for a moment longer, mounted in a spare frame of its own (utils/turns.ts); `soon`, in the next that is
  *  free, before all that can wait. */
-export function Later({ children, soon = false }: { children?: ReactNode; soon?: boolean }) {
+export function Later({ children, soon = false }: { children?: ReactNode; soon?: boolean | Rank }) {
   const [due, setDue] = useState(false);
   useEffect(() => {
     let on = true;
-    (soon ? turn() : spare()).then(() => { if (on) setDue(true); });
+    (soon ? turn(soon === true ? undefined : soon) : spare()).then(() => { if (on) setDue(true); });
     return () => { on = false; };
   }, [soon]);
   return due ? children : null;

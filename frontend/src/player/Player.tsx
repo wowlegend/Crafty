@@ -49,7 +49,7 @@ import { kickView, settleSwing, stepSwing } from './swing.ts';
 import { stepView } from './view.ts';
 
 // The beast's body and the fight's come behind the first frame: a failed fetch costs the look, not the form.
-const FightHero = lazySlot(() => import('../fight/FightHero.tsx'));
+const FightHero = lazySlot(() => import('../fight/FightHero.tsx'), null, 'first');
 const BeastAvatar = lazySlot(() => import('../render/BeastAvatar.tsx').then((m) => ({ default: m.BeastAvatar })));
 
 /** The player's own step. It runs on real time, so the camera and the hands never freeze with the world; the body's own time is `bodyDt`.
