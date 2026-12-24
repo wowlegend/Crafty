@@ -12,6 +12,7 @@ import { siegeParams } from '../game/dayNight.ts';
 import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 import { spellSlowFactor } from '../game/freeze.ts';
 import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
+import { dryFor, staysAshore } from '../systems/shore.ts';
 import { think } from '../game/mobBrain.ts';
 import { sharedLights } from '../game/lights.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
@@ -136,11 +137,11 @@ export function runWild(land: Land) {
     const prey = awake.map((p) => withPace({ id: p.id, x: p.x, y: p.y, z: p.z, low: (p.health ?? 1) < LOW }, dt));
     ways.update(prey, now, land.floor, land.rev());
     const mobs = all.map((e) => {
-      const { x, y, z } = e.position, slow = e.gripped ? 0 : spellSlowFactor(e, now);
+      const { x, y, z } = e.position, slow = e.gripped ? 0 : spellSlowFactor(e, now), ashore = staysAshore(e, e.isAggro ? markOf(e, prey) : null);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       return buildMobPayload(e, {
-        slow, now, heightGrid: heightGridAt(x, z, y - FEET_M, floorsFor(e, land.floor)),
-        way: e.isAggro ? ways.step(e.prey ?? 0, x, z, y - FEET_M) : null, walled: walledOff(e, prey),
+        slow, now, heightGrid: heightGridAt(x, z, y - FEET_M, dryFor(e, floorsFor(e, land.floor))),
+        way: e.isAggro && !ashore ? ways.step(e.prey ?? 0, x, z, y - FEET_M) : null, walled: walledOff(e, prey),
       });
     });
     const { updates, attacks } = think({ type: 'TICK', playerPos: [prey[0].x, prey[0].y, prey[0].z], players: prey, now, delta: dt, mobs, turns: !s.isDay && s.nightCount >= 3 ? 3 : 2, wanderSeed: `sim:${simSeed()}` });
@@ -154,7 +155,7 @@ export function runWild(land: Land) {
       if (isSliding(e) || e.gripped) { e.position.x = x; e.position.z = z; }
       holdStagger(e, now);
       if (e.gripped) e.position.y = y;
-      else snapMob(e, floorsFor(e, land.floor), land.top, now);
+      else snapMob(e, dryFor(e, floorsFor(e, land.floor)), land.top, now);
     }
   }
 
