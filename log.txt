@@ -1,0 +1,8 @@
+ok   title (1 s played in 2 s) {} {"steps":18}
+ok   first fight (28 s played in 13 s) {"weapon":"Mason's Maul","dug":0} {"steps":852,"swings":14,"casts":8,"dodges":4,"roars":1,"metres":161}
+  ... anything goes, 45 s: 7401 steps, {"at":[148.7,50.1,-131],"health":"240/240","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (230 s played in 49 s) {"where":"home","acts":339,"buttons":32,"panels":"Inventory FieldGuide Powers","falls":0} {"steps":6981,"metres":1366}
+       55s presses anything at home
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 770): 4 of 4 legs, 5 min of play in 1.2 min
