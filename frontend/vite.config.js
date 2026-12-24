@@ -157,11 +157,17 @@ const buildMark = () => ({
 });
 
 // The picture of an iPhone's home screen icon, in the page itself. Safari fetches one that has an address only once its sheet is up,
-// and an icon added before it came keeps a letter for good.
+// and an icon added before it came keeps a letter for good. It goes to the foot of the head: it is three times the rest of the page, and
+// what the page asks for, its scripts first, is not to wait behind it.
 const iconInPage = () => ({
     name: 'crafty:icon-in-page',
     apply: 'build',
-    transformIndexHtml: (html) => html.replace('href="/apple-touch-icon.png"', () => `href="data:image/png;base64,${readFileSync(new URL('./public/apple-touch-icon.png', import.meta.url), 'base64')}"`),
+    transformIndexHtml: { order: 'post', handler: (html) => {
+        const link = '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.jpg" />';
+        if (!html.includes(link)) throw new Error('crafty:icon-in-page: the head no longer names the icon as this looks for it');
+        const picture = readFileSync(new URL('./public/apple-touch-icon.jpg', import.meta.url), 'base64');
+        return html.replace(link, '').replace('</head>', () => `${link.replace('/apple-touch-icon.jpg', `data:image/jpeg;base64,${picture}`)}\n</head>`);
+    } },
 });
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
@@ -196,7 +202,7 @@ const isNodeAddon = (id) => {
 const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/](loaders[\\/]GLTFLoader|libs[\\/]meshopt_decoder\.module)\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
-const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/wordmark-stone.webp', '/brand/wordmark-fire.webp', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
+const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/wordmark-stone.webp', '/brand/wordmark-fire.webp', '/manifest.webmanifest', '/face-16.png', '/face-32.png', '/face-96.png', '/apple-touch-icon.jpg', '/warden-192.webp', '/warden-512.webp', '/warden-round-512.webp'];
 export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLIC, workerSource = new URL('./src/pwa/sw.js', import.meta.url) } = {}) {
     const inPublic = (f) => new URL(`.${f}`, `${publicDir.href.replace(/\/?$/, '/')}`);
     const onDisk = (p) => (p instanceof URL ? fileURLToPath(p) : p);
