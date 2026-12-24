@@ -1,0 +1,8 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (28 s played in 17 s) {"weapon":"Reaver","dug":0} {"steps":852,"swings":16,"casts":13,"dodges":5,"roars":1,"metres":187}
+  ... anything goes, 45 s: 5218 steps, {"at":[-6.2,47.6,139.3],"health":"223/240","alive":true,"level":4,"coins":86,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (230 s played in 62 s) {"where":"home","acts":351,"buttons":27,"panels":"Powers Inventory FieldGuide Settings","falls":0} {"steps":6957,"metres":1354}
+       56s presses anything at home
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 837): 4 of 4 legs, 5 min of play in 1.5 min
