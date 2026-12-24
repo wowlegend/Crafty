@@ -414,7 +414,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       }
       if (tellAt && now() > tellAt) tellLoot();
       if (leadsWorld()) lead();
-      if (met.size > 200) met.clear();
+      if (met.size > 200) { const up = new Set<number | string>(mine().map((e) => e.id)); for (const e of met) if (!up.has(e)) met.delete(e); }
     },
 
     /** Every drawn frame, before anything else in it has looked at where the player is. */
