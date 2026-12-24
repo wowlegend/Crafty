@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.907,
+   "real": 11.651200000000012,
+   "did": {
+    "steps": 179,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Stormcaller",
+    "dug": 0
+   },
+   "game": 59.367,
+   "real": 39.439,
+   "did": {
+    "steps": 1799,
+    "swings": 26,
+    "casts": 8,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 164
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 9,
+      "crowd": 6,
+      "run": {
+       "page": 412,
+       "card": 872,
+       "cardMost": 872,
+       "models": 67
+      },
+      "dawn": {
+       "page": 399,
+       "card": 881,
+       "cardMost": 882,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 434,
+       "card": 917,
+       "cardMost": 917,
+       "models": 69
+      },
+      "dawn": {
+       "page": 425,
+       "card": 917,
+       "cardMost": 917,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 5,
+      "run": {
+       "page": 437,
+       "card": 974,
+       "cardMost": 975,
+       "models": 72
+      },
+      "dawn": {
+       "page": 438,
+       "card": 969,
+       "cardMost": 975,
+       "models": 72
+      }
+     }
+    ],
+    "most": 975,
+    "mobs": 16
+   },
+   "game": 1177.539,
+   "real": 385.8432000000001,
+   "did": {
+    "steps": 35683,
+    "swings": 421,
+    "casts": 99,
+    "dodges": 77,
+    "heavies": 3,
+    "roars": 12,
+    "jumps": 153,
+    "films": 1,
+    "metres": 7134
+   },
+   "said": [
+    "401s walking to corner 6 (117, -197) took over 150 s | {\"at\":[46.6,42.3,-208.5],\"health\":\"315/315\",\"alive\":true,\"level\":6,\"co",
+    "1226s a blow dug the ground, at a zombie 0.5 m off, -2.9 m up, with 277 left"
+   ]
+  }
+ ],
+ "turned": []
+}
