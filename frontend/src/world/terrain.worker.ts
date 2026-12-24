@@ -1,5 +1,5 @@
 import { makeWorldNoise, vegRandom as vegRandomFor, type Noise, type Noise3 } from './worldNoise.ts';
-import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
+import { FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import { stampHomeAnchor, stampHub } from './homeAnchor.ts';
 import { seedClimate } from './climate.ts';
 import { forgetBuilt } from './coverClear.ts';
@@ -92,7 +92,7 @@ const treesHeld = new Set<string>();
 
 // The world's seed: the noise and the vegetation hash both derive from it. Vegetation hashes the world column rather
 // than drawing Math.random(), so the same seed regenerates the same world in any chunk order.
-let worldSeed = DEFAULT_WORLD_SEED;
+let worldSeed = FIRST_WORLD_SEED;
 function vegRandom(worldX: number, worldZ: number, salt: number) {
   return vegRandomFor(worldSeed, worldX, worldZ, salt);
 }

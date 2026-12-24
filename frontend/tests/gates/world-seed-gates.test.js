@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { computeHeight } from '../../src/world/heightAt.js';
 import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
-import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
 import { isPlayableSeed, savedSeed } from '../../src/world/worldMint.ts';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { buildSaveData } from '../../src/game/saveSchema.js';
@@ -45,6 +45,11 @@ const CAVES_12345 = [[0, 10, 0, -0.5572589052839505], [13, 5, -7, -0.26999021441
 // [x, z, salt, vegRandom]
 const VEG_12345 = [[0, 0, 1, 0.6457411211449653], [17, -9, 2, 0.7205204910133034], [-250, 413, 5, 0.021442909026518464]];
 const FIELDS = ['continent', 'moisture', 'temperature', 'n', 'baseHeight'];
+
+const OPENED_ON = getClimateSeed(); // before any world is loaded or seeded here
+it('the page opens on one world: the store, the worker and what the main thread knows of the land', () => {
+  expect(OPENED_ON).toBe(useGameStore.getInitialState().worldSeed);
+});
 
 describe("seed 12345 builds today's terrain", () => {
   it('the default seed is 12345, and an absent or corrupt seed resolves to it', () => {

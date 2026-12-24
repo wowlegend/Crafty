@@ -29,7 +29,7 @@ const POSES = {
   // In the nearest cave: before its mouth, on the way into its gallery, and in its hall.
   'cave-mouth': { cave: true, position: [55.7, 47.5, 63.8], lookAt: [64.2, 47.2, 58.3] }, gallery: { cave: true, position: [70.5, 44.1, 51.4], lookAt: [68.9, 42.3, 40.5] }, hall: { cave: true, position: [73, 36.4, 27], lookAt: [80.8, 36.3, 22.6] },
   // The wild lands' mountains: a canyon in dry country, and over a lake among the ranges.
-  canyon: { far: true, position: [2050, 101, 1010], lookAt: [1900, 169, 1300] }, ranges: { far: true, position: [355, 190, 2080], lookAt: [-568, 140, 712] },
+  canyon: { far: true, position: [2440, 46.1, 930], lookAt: [2400, 102.9, 600] }, ranges: { far: true, position: [355, 190, 2080], lookAt: [-568, 140, 712] },
   // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.
   cherry: { by: 'eldertree', stood: 77.1, position: [2158.2, 83.6, -3069.4], lookAt: [2232, 111.6, -3064] }, temple: { by: 'temple', stood: 67.5, position: [1560.5, 80, -1590], lookAt: [1560, 92, -1528] }, crimson: { by: 'temple', stood: 169.3, position: [-559.1, 189.8, -1645.6], lookAt: [-552, 195.8, -1576] },
   bridge: { by: 'bridge', stood: 86.1, position: [-761.6, 92.6, -1544.1], lookAt: [-776, 102.6, -1592] }, tower: { by: 'beacon', stood: 68.6, position: [1396.3, 83.1, 891.2], lookAt: [1400, 93.1, 936] },

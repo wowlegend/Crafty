@@ -4,9 +4,11 @@
 // reaches each spot at four hours of its day, shadows of ridge on ridge and all. So a frame reads two pictures a point, and
 // the light still walks over them from morning to evening.
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { dot, max, mix, mrt, normalize, positionLocal, smoothstep, texture, uniform, uv, varying, vec2, vec4 } from 'three/tsl';
-import { fromAfarNode } from '../render/heightFogNode.ts';
+import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
+import { cameraPosition, dot, float, max, min, mix, mrt, normalize, positionLocal, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { fromAfarNode, throughAirNode } from '../render/heightFogNode.ts';
+import { cloths } from './farLandMaps.ts';
+import { hexLinear } from './farPalette.ts';
 import { skyFrameRef } from '../render/mood.ts';
 import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangePicture } from '../render/rangeLook.ts';
 import { packPhoto } from '../render/packPictures.ts';
@@ -47,6 +49,32 @@ function band() {
   return g;
 }
 
+/** How far under the horizon the plain is drawn, degrees, how high the land lies on the whole, and how far off the last of it is seen, metres. */
+const UNDER = 24, LEVEL = 44, LAST = 26000;
+/** The land between the last the game draws and the foot of the range: a plain of woods, meadows and lakes, worked out from the way the eye looks.
+ *  From a height there was the sky's own white there, in a band with an edge like a ruler's. */
+function plain(key: Node<'vec3'>, sky: Node<'vec3'>) {
+  const n = 48, place: number[] = [], index: number[] = [], rows = [0, -1.5, -5, -UNDER];
+  for (let i = 0; i <= n; i++) for (const [j, row] of rows.entries()) {
+    const round = (i / n) * Math.PI * 2, up = THREE.MathUtils.degToRad(row);
+    place.push(Math.sin(round) * Math.cos(up) * AWAY, Math.sin(up) * AWAY, -Math.cos(round) * Math.cos(up) * AWAY);
+    if (i < n && j < rows.length - 1) { const a = i * rows.length + j, b = a + rows.length; index.push(a, a + 1, b, b, a + 1, b + 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(place, 3));
+  g.setIndex(index);
+  const c = (hex: string) => vec3(...hexLinear(hex));
+  const dir = normalize(varying(positionLocal)), over = max(cameraPosition.y.sub(LEVEL), 3), d = min(over.div(max(dir.y.negate(), 0.0001)), LAST).toVar();
+  const at = cameraPosition.add(dir.mul(d)).toVar(), broad = texture(cloths.cloth, at.xz.div(5200)), mid = texture(cloths.cloth, at.xz.div(1300));
+  const wood = smoothstep(0.4, 0.6, broad.r.mul(0.6).add(mid.a.mul(0.4))), lake = smoothstep(0.66, 0.7, broad.a.mul(0.75).add(mid.r.mul(0.25)));
+  const land = mix(mix(c('#8FB04E'), c('#4C6E34'), wood).mul(mix(float(0.75), float(1.1), mid.g)).mul(key.mul(0.62).add(sky)), sky.mul(1.1), lake);
+  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+  material.colorNode = vec4(throughAirNode(land, at, cameraPosition), smoothstep(0, 0.0025, dir.y.negate()));
+  material.mrtNode = mrt({ velocity: vec4(0) });
+  material.name = 'far plain';
+  return Object.assign(new THREE.Mesh(g, material), { name: 'far-plain', renderOrder: -2, frustumCulled: false });
+}
+
 /** How much of each hour's light the key light at `dir` throws: it goes from one side of its noon to the other, a quarter turn each way. */
 export function hoursOf(dir: readonly number[], out: THREE.Vector4): THREE.Vector4 {
   const round = Math.atan2(dir[0]!, dir[2]!) - NOON, off = Math.atan2(Math.sin(round), Math.cos(round)) / (Math.PI / 2);
@@ -64,7 +92,7 @@ async function picture(name: string) {
   return packPhoto(plain);
 }
 
-export interface FarRange { mesh: THREE.Mesh<THREE.BufferGeometry, MeshBasicNodeMaterial>; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
+export interface FarRange { mesh: THREE.Object3D; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
 export function createFarRange(): FarRange {
   const hours = uniform(new THREE.Vector4()), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
   const none = rangePicture.value;
@@ -85,6 +113,7 @@ export function createFarRange(): FarRange {
   material.name = 'far range';
   const mesh = new THREE.Mesh(band(), material);
   Object.assign(mesh, { name: 'far-range', renderOrder: -1, frustumCulled: false, visible: false });
+  const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh);
 
   let worn: THREE.Texture[] = [], gone = false;
   shown().then(async () => [await picture('paint'), await picture('light')]).then((came) => { // the first picture of the world waits for nothing it can do without
@@ -95,17 +124,16 @@ export function createFarRange(): FarRange {
   }, (error) => console.warn('The horizon stays without its mountains:', error));
 
   return {
-    mesh,
+    mesh: both,
     follow(eye, delta) {
-      if (!mesh.visible) return;
       const f = skyFrameRef.current;
-      mesh.position.copy(eye);
+      both.position.copy(eye);
       hoursOf(f.keyDir, hours.value);
       key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI);
       sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
-      rangeHere.value = Math.min(1, rangeHere.value + delta / FADE_IN);
+      if (mesh.visible) rangeHere.value = Math.min(1, rangeHere.value + delta / FADE_IN);
     },
-    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; mesh.geometry.dispose(); material.dispose(); for (const t of worn) t.dispose(); },
+    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, under]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
   };
 }
