@@ -3,6 +3,7 @@ import { FRESH, objective, sanitize, step, stoneHome } from './rules.ts';
 import { COPIES, RAIL, ROOMS, copyAt, otherCopy, roomAt, stoneAt, stoneIn, toCopy, toOwn } from './plan.ts';
 import { ROLL_MS, rollLeft } from './turn.ts';
 import { RISE_Z, makeTower } from './run.ts';
+import { outsideClay } from './outside.ts';
 import { rematches } from '../live.ts';
 import { packMob, unpackMob } from '../../net/mobSync.ts';
 import { mobEntity } from '../../game/mobTypes.js';
@@ -166,4 +167,18 @@ describe('the tower with friends in it', () => {
   it('whoever falls in the tower rises before its door, with none of it over their head', () => {
     for (let x = -2; x <= 2; x++) for (let z = RISE_Z - 2; z <= RISE_Z + 2; z++) for (let h = 0; h < 44; h++) expect(stoneIn('up', toOwn('up', { x: x + 0.5, h: h + 0.5, z: z + 0.5 })), `${x} ${h} ${z}`).toBe(false);
   });
+});
+
+it('the lanterns beside the way in are whole: what is turned on the wheel looks outward, or it is drawn from its inside', () => {
+  const at = outsideClay().gold.attributes.position[0];
+  // The volume, six times over, that the gold between these heights over or under a lantern's middle holds: below zero it is inside out.
+  const holds = (x: number, n: number, lo: number, hi: number) => {
+    let sum = 0;
+    for (let i = 0; i < at.length; i += 9) {
+      const [a, b, c] = [0, 3, 6].map((k) => new Vector3(at[i + k] - x, at[i + k + 1] - n - lo, at[i + k + 2] - 10.1));
+      if ([a, b, c].every((v) => Math.hypot(v.x, v.z) < 0.36 && v.y > 0 && v.y < hi - lo)) sum += a.dot(b.cross(c));
+    }
+    return sum;
+  };
+  for (const [x, n] of [[-3.95, 39.75], [3.95, 40.05]]) for (const [lo, hi] of [[0.205, 0.405], [-0.805, -0.275]]) expect(holds(x, n, lo, hi)).toBeGreaterThan(0.05);
 });
