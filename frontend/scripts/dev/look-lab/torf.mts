@@ -1,0 +1,6 @@
+import { seedClimate, surfaceBlockAt } from '/tmp/w8/frontend/src/world/climate.ts';
+import { torrentIn, CELL, sheetOf, sprayOf } from '/tmp/w8/frontend/src/world/torrents.ts';
+const H = (x: number, z: number) => surfaceBlockAt(x, z).groundY;
+for (const s of [12345, 777, 4242, 1]) { const seed = s + 0x100000000; seedClimate(seed); const t0 = performance.now(); let n = 0, reads = 0, steps = 0; const at = (x: number, z: number) => { reads++; return H(x, z); }; const got: any[] = [];
+  for (let cx = -4; cx < 4; cx++) for (let cz = -4; cz < 4; cz++) { const g = torrentIn(cx, cz, at, seed); let r = g.next(); while (!r.done) { steps++; r = g.next(); } if (r.value) { n++; const t = r.value, a = t.strands[0]![0], b = t.strands[0]!.at(-1)!; got.push({ d: Math.hypot(b.x, b.z) | 0, top: t.top | 0, n: t.strands[0]!.length, spray: t.spray.map((p) => [p.x | 0, p.y | 0, p.z | 0, p.size | 0].join('/')).join(' '), from: [a.x | 0, a.z | 0], to: [b.x | 0, b.z | 0], wide: t.strands[0]!.at(-12)!.wide.toFixed(1), tris: sheetOf(t, at).index!.count / 3, puffs: sprayOf(t).index!.count / 6 }); } }
+  const ms = performance.now() - t0; console.log(s, n, 'of 64', ms | 0, 'ms', reads, 'reads', steps, 'gives way'); for (const g of got.sort((a, b) => a.d - b.d).slice(0, 9)) console.log('  ', JSON.stringify(g)); }

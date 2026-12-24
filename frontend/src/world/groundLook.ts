@@ -21,6 +21,7 @@ import { packArray } from '../render/packPictures.ts';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import { cloths } from './farLandMaps.js';
+import { bedAt, painted } from './paintedHills.ts';
 import { useGameStore } from '../store/useGameStore';
 
 // three's node types cannot follow a graph this size.
@@ -151,7 +152,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // Feet wear a trail through snow and sand too, less.
   const trail = wild.w.mul(smoothstep(0.3, 0.6, wild.w.add(wander.mul(0.4)))).toVar();
   const snow = ragged(mat.x).mul(float(1).sub(trail.mul(0.75))).toVar(), sand = ragged(mat.y).mul(float(1).sub(trail.mul(0.45))).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
-  const arid = wild.y;
+  const arid = wild.y, red = wild.z;
+  const strata = vec3(0).toVar();
+  If(red.greaterThan(0.01), () => { strata.assign(bedAt(p, dx, dy)); });
 
   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
   const holds = mix(float(0.23), float(0.34), max(snow.mul(0.6), sand));
@@ -189,7 +192,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
         select(layer.lessThan(9.5), SURFACE.snow, mix(SURFACE.gravel, SURFACE.redGravel, arid).mul(mix(vec3(1), vec3(0.5, 0.53, 0.58), cave)))))))));
     // Sand and snow go smooth with distance: their ripples, read large, would be blots.
     const plain = plainness(layer).mul(0.6);
-    return colour.mul(mix(vec3(1), rel.mul(4), laid.mul(float(1).sub(plain))));
+    // Loose earth and sand of a mesa have the colour of the bed they came from. The turf has its own.
+    return painted(colour, strata, red.mul(smoothstep(0.5, 1.5, layer)), slope).mul(mix(vec3(1), rel.mul(4), laid.mul(float(1).sub(plain))));
   };
 
   const albedo = vec3(0).toVar(), lean = vec3(0).toVar(), rough = float(0.8).toVar(), ao = float(1).toVar(), high = float(0.5).toVar();
@@ -250,7 +254,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const up = normalize(n.add(bent.mul(1.2))).y;
     const over = smoothstep(0.34, 0.66, bare.add(h.sub(high).mul(0.7).mul(laid).mul(bare).mul(float(1).sub(bare)).mul(4)).sub(smoothstep(0.62, 0.9, up).mul(0.28).mul(float(1).sub(stone))));
     const stained = mix(vec3(1), mix(vec3(0.93, 0.98, 0.86), vec3(1.05, 1, 0.94), broad.r), float(1).sub(arid));
-    const rock = mix(rockColour(bed, arid), mix(SURFACE.dirt, SURFACE.redSand, arid.mul(0.6)), earth).mul(mix(vec3(1.05), rel.mul(1.12), laid.mul(0.9))).mul(stained).mul(mix(vec3(1), vec3(0.86, 0.8, 0.74), cave)).toVar();
+    const rock = mix(painted(rockColour(bed, arid), strata, red.mul(0.85), slope), mix(SURFACE.dirt, SURFACE.redSand, arid.mul(0.6)), earth).mul(mix(vec3(1.05), rel.mul(1.12), laid.mul(0.9))).mul(stained).mul(mix(vec3(1), vec3(0.86, 0.8, 0.74), cave)).toVar();
     // Moss on the kinder faces, lichen high on the bare ones.
     const damp = smoothstep(0.5, 0.72, broad.r.mul(0.6).add(small.r.mul(0.4))).mul(smoothstep(0.1, 0.6, n.y)).mul(float(1).sub(arid)).mul(float(1).sub(max(snow, stone)));
     rock.assign(mix(rock, SURFACE.moss.mul(mix(vec3(1), rel, 0.7)), damp.mul(smoothstep(0.75, 0.35, h)).mul(0.7)));

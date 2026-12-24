@@ -376,8 +376,15 @@ const crown = async ({ use }) => {
   Object.defineProperty(crownLive, 'mended', { get: () => window.__crown, set() {} }); // the ring at the fire is whole in no world this young
 };
 const crowning = ({ t, L }) => { L.clearHostiles({ radius: 400 }); window.__crown = Math.min(1, Math.max(0, (t - 0.08) / 0.55)); };
+/** By the water under two cliffs that have waterfalls (world/torrents.ts), in the world everybody begins in. */
+const byFalls = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [112, 1206]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
+const byJungleFalls = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [-955, 511]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
 
 export const SHOTS = {
+  falls: { size: [1280, 720], at: 0.375, weather: 'fair', seconds: 9, where: byFalls, wait: 12000,
+    camera: (t, p) => ({ eye: inPlace(p, [-6 + ease(t) * 14, 2.2 + ease(t) * 3.4, -4 + ease(t) * 9]), look: inPlace(p, [22, 40 - ease(t) * 6, 100]), fov: 66 - ease(t) * 12 }) },
+  'jungle-falls': { size: [1280, 720], at: 0.16, weather: 'fair', seconds: 9, where: byJungleFalls, wait: 12000,
+    camera: (t, p) => ({ eye: inPlace(p, [2 - ease(t) * 7, 1.8 + ease(t) * 5, -2 + ease(t) * 4]), look: inPlace(p, [-64, 38 - ease(t) * 5, 50]), fov: 66 - ease(t) * 10 }) },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
   crown: { size: [1280, 720], at: 0.43, weather: 'fair', seconds: 14, ready: crown, each: crowning, begin: () => {}, wait: 12000,
     camera: (t) => ({ eye: [4 - ease(t) * 3, 2.5 + ease(t) * 0.7, -22], look: [-8, 61, -60], fov: 46 - ease(t) * 8 }) },

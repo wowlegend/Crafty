@@ -19,7 +19,7 @@ const SCREENS = { laptop: [1728, 1117, 2], phone: [956, 440, 3], tablet: [1376, 
 const POSES = {
   field: { position: [52, 50.02, 88], lookAt: [70, 49, 60] }, open: { position: [0, 53.2, -22], lookAt: [0, 51.6, -60] },
   jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] }, hills: { position: [0, 62, 75], lookAt: [0, 50, 0] },
-  rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [616, 30.4, -324], lookAt: [632, 30, -308] }, isle: { position: [30, 34, -1010], lookAt: [24, 44, -1175] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
+  rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [616, 30.4, -324], lookAt: [632, 30, -308] }, isle: { position: [30, 34, -1010], lookAt: [24, 44, -1175] }, falls: { position: [-955, 42.5, 511], lookAt: [-1018, 76, 561] }, painted: { position: [-575, 80, -1000], lookAt: [-520, 55.7, -1140] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
   // What a new player sees first: the village on its hill, and the great mountain behind it.
   first: { position: [8, 52.8, 34], lookAt: [-3, 59, 0] },
   // The river of flowers north of the village, and one that covers a slope.
@@ -89,7 +89,7 @@ const CASES = {
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
-  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', 'the range': '^far-range$', 'the crown': '^far-crown$', 'the far plain': '^far-plain$', 'the beast': '^isleback$', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', 'the range': '^far-range$', 'the crown': '^far-crown$', 'the far plain': '^far-plain$', 'the beast': '^isleback$', 'the waterfalls': '^torrent', 'the great veils': '^far-falls$', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
