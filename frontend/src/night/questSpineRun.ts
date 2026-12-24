@@ -7,7 +7,8 @@ import type { EVENTS, on as listen } from '../game/eventBus.ts';
 import { BEATS } from '../game/road.ts';
 import { dragonFell, mended } from '../game/story.ts';
 import { leadsWorld } from '../net/role.ts';
-import { currentBeat, onward, PAYS, sanitizeSpine } from './questSpine.ts';
+import { nightsSurvived } from '../game/bloodMoon.ts';
+import { currentBeat, fromBefore, onward, PAYS, sanitizeSpine } from './questSpine.ts';
 
 export interface SpineDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
   /** The event bus's own. */
@@ -22,9 +23,10 @@ export function makeQuestSpine({ getState, setState, on, events, now }: SpineDep
   const write = (next: QuestSpine) => setState({ questSpine: next });
   const settle = () => {
     const s = getState(), safe = sanitizeSpine(s.questSpine, s.questState?.completedQuestIds);
-    // A world further on than its villagers' story, from when that held nothing back, or whose night was held already.
-    const past = leadsWorld() && (mended(s.missions) > 0 || dragonFell(s) || (safe.index === BEATS.indexOf('night') && heldOne(s)));
-    write(past ? { index: BEATS.length } : safe);
+    // A world further on than its villagers' story, from when that held nothing back, or whose night was held already. A world of
+    // this story may be further on too, and is still owed what Mara and the night give.
+    const past = leadsWorld() && ((fromBefore(s.questSpine) && (mended(s.missions) > 0 || dragonFell(s))) || (safe.index === BEATS.indexOf('night') && heldOne(s)));
+    write(past ? { index: BEATS.length } : leadsWorld() && nightsSurvived(s) > 0 ? { ...safe, held: true } : safe);
   };
   /** A night already behind them needs no second one. A friend's world has nights they never saw. */
   const heldOne = (s: GameState) => s.nightCount > 0 && !!s.isDay && leadsWorld();
@@ -55,7 +57,7 @@ export function makeQuestSpine({ getState, setState, on, events, now }: SpineDep
     return 'took';
   };
 
-  const off = on(events.dawn, () => { if (currentBeat(spine()) === 'night') held(); });
+  const off = on(events.dawn, () => { const at = spine(), beat = currentBeat(at); if (beat === 'night') held(); else if (beat) write({ ...at!, held: true }); });
   let loadedAt = getState().worldLoadedAt;
   const onStore = (st: GameState) => { if (st.worldLoadedAt !== loadedAt) { loadedAt = st.worldLoadedAt; settle(); } };
 

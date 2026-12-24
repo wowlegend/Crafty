@@ -1,5 +1,6 @@
 // maps.js: the Pirate's Three Maps, as anyone would: the captain, his ship, the wreck opened with her gun, the skull's eyes, the
-// ghost ship, the bottle, and the X on the last island, whose third spade wakes what sleeps under it.
+// ghost ship, the bottle, and the X on the last island, whose third spade wakes what sleeps under it. Where a place is still
+// broken or the dragon alive, that sleeps on, and the third spade finds the pirates' own chest.
 import { SEA_LEVEL } from '../../../src/world/oceanProfile.js';
 import { makeSailor } from './_sea.js';
 import { climbUp } from './giant.js';
@@ -95,7 +96,8 @@ export const maps = {
     await p.until(() => rec().island, 4, 'the island to be known');
     await climbUp(p, see, () => far(body(), w.x) < 2.6 && body().feet > SEA_LEVEL + 12, 'the X on the hill\'s crown');
     for (let k = 1; k <= 3; k++) { await p.talk(); await p.until(() => rec().digs >= k || rec().done, 3, `spade ${k} of sand`); await p.seconds(1.1); }
-    await p.until(() => rec().done, 3, 'the last spade to end this story'); lap('the X');
+    if (/chest$/.test(run().goal() ?? '')) { await p.seconds(1); await p.talk(); }
+    await p.until(() => rec().done, 3, 'the last spade, or the chest it found, to end this story'); lap('the X');
     return { ...took, level: S().level };
   },
 };
