@@ -340,7 +340,7 @@ function settleGrown(source?: Breaker, by?: { rec: TreeRecord; wood: number; cel
     if (!took) continue;
     const own = by?.rec === rec ? by : null;
     tell({ type: 'tree_felled', payload: {
-      x: cx * CHUNK_SIZE + rec.x + 0.5, y: treeFootY(cx, cz, key, rec), z: cz * CHUNK_SIZE + rec.z + 0.5, kind: rec.kind, seed: Math.fround(rec.seed), // as the page has it: a tree is what its seed's last digit says
+      x: cx * CHUNK_SIZE + rec.x + 0.5, y: treeFootY(cx, cz, key, rec), z: cz * CHUNK_SIZE + rec.z + 0.5, kind: rec.kind, seed: rec.seed,
       was, left: rec.left, wood: took.wood + (own?.wood ?? 0), leaves: took.leaves, cells: own?.cells ?? [], source,
     } });
   }

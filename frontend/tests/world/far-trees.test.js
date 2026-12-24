@@ -36,7 +36,7 @@ describe('far trees are the generator\'s trees', () => {
             if (!r) { only += 1; return; }
             real.delete(`${x},${z}`);
             expect(r[1], `kind at ${x}, ${z}`).toBe(kind);
-            expect(r[2]).toBeCloseTo(seed, 5);
+            expect(r[2], `seed at ${x}, ${z}: every digit of it counts`).toBe(seed);
             expect(Math.abs(r[0] - y), `foot at ${x}, ${z}`).toBeLessThan(0.6);
             kinds.add(kind);
             same += 1;
