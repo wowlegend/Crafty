@@ -137,7 +137,7 @@ export function preloadScene() {
     };
 }
 
-// The commit a page was built from, in the page: `curl -s https://crafty-game.vercel.app/ | grep build`. A merge is not live
+// The commit a page was built from, in the page: `curl -s https://crafty.neondrop.gg/ | grep build`. A merge is not live
 // (scripts/ci/live.mjs), and this says what is.
 const buildMark = () => ({
     name: 'crafty:build-mark',
@@ -311,8 +311,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         outDir: mode === 'e2e' ? 'build-e2e' : 'build',
         sourcemap: false,
         // The browsers Crafty supports: the first versions that ship WebGPU on by default where they ship it (Chrome and
-        // Edge 140, Firefox 147, Safari 26), so nothing is lowered for older ones (Kevin, 2026-12-17: old versions "go
-        // obsolete"). render/rendererBackend.js awaits the adapter at its top level, which these all run.
+        // Edge 140, Firefox 147, Safari 26), so nothing is lowered for older ones.
         target: ['es2024', 'chrome140', 'edge140', 'firefox147', 'safari26'],
         // Suppress chunk size warnings: 3D games (Three.js, Rapier) inherently produce large bundles.
         // For zero-stutter gameplay, we intentionally want these loaded upfront.

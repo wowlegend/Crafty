@@ -220,10 +220,9 @@ class Atlas:
         x, y, w, h = self.at[key]
         return np.stack([(x + 0.5 + j * (w - 1) / (cols - 1)) / self.W, (y + 0.5 + i * (h - 1) / (rows - 1)) / self.H], -1)
 
-    def save(self, folder, scale=None, quality=(82, 82, 70), sizes=None):
+    def save(self, folder, quality=(82, 82, 70), sizes=None):
         """Three WebP: colour, normal (y down the picture), and occlusion/roughness/metal."""
         os.makedirs(folder, exist_ok=True)
-        total = 0
         for k, (kind, a) in enumerate((('color', srgb(self.color)), ('normal', self.normal), ('orm', self.orm))):
             size = (sizes or {}).get(kind)
             if size:
@@ -234,9 +233,7 @@ class Atlas:
             im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
             path = os.path.join(folder, f'{self.name}.{kind}.webp')
             im.save(path, quality=quality[k], method=6)
-            total += os.path.getsize(path)
             print(f'  {self.name}.{kind}.webp {im.size[0]}x{im.size[1]} {os.path.getsize(path) // 1024} KB')
-        return total
 
 
 def shrink(a, size):
@@ -335,7 +332,7 @@ def cavity(h, sizes, wrap=False):
     return np.mean([blur(h, s, wrap) - h for s in sizes], 0)
 
 
-def save_parts(parts, folder, extras):
+def save_parts(parts, folder):
     """The meshes as plain arrays for pack.mjs."""
     os.makedirs(folder, exist_ok=True)
     blob, meta = bytearray(), []
@@ -349,4 +346,4 @@ def save_parts(parts, folder, extras):
     with open(os.path.join(folder, 'parts.bin'), 'wb') as f:
         f.write(bytes(blob))
     with open(os.path.join(folder, 'parts.json'), 'w') as f:
-        json.dump({'parts': meta, 'extras': extras}, f)
+        json.dump({'parts': meta}, f)

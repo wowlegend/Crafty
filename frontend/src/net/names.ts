@@ -22,13 +22,6 @@ const NOUNS: Words = [
   ['Voyager', '旅人'], ['Explorer', '探险家'], ['Wizard', '魔法师'], ['Captain', '船长'], ['Sailor', '水手'], ['Baker', '面包师'],
 ];
 
-const column = (list: Words, i: 0 | 1) => Object.freeze(list.map((w) => w[i]));
-/** The words by locale, for a picker: NAME_WORDS.en.adjectives[pair[0]], NAME_WORDS.en.nouns[pair[1]]. */
-export const NAME_WORDS = Object.freeze({
-  en: Object.freeze({ adjectives: column(ADJECTIVES, 0), nouns: column(NOUNS, 0) }),
-  'zh-CN': Object.freeze({ adjectives: column(ADJECTIVES, 1), nouns: column(NOUNS, 1) }),
-});
-
 /**
  * The player colours, strongest contrast first, so the first few friends in are the easiest to tell apart. Every pair
  * stays apart for a player with protanopia, deuteranopia or tritanopia (names.test.js measures it): the eight differ in

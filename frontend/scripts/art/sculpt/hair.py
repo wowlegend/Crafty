@@ -14,13 +14,13 @@ from sdf import Shell, noise, srgb
 
 class Hair(Shell):
     def __init__(self, name, man, roots, count, length, flow, colours, width=0.022, steps=7, lift=0.35, stiff=0.55, weight=0.25, off=0.006, layers=3, bones=None, seed=1, curl=0.0, wave=0.0,
-                 over=None, shine=0.55, gleam=1.0):
+                 over=None, gleam=1.0):
         """length: metres, or fn(root). colours: (root hex, tip hex, streak hex). width: of a lock. lift: how far it leaves the skin at
         the root. stiff: how fast it turns to the flow. weight: how much it falls. off: how close to the head it may lie, more for each
         of the `layers`. bones(p, t, names) -> weights; none: the head. over: another field hair must stay out of (a collar)."""
         super().__init__(name, kind='fur')
         for k, v in dict(man=man, roots=roots, count=count, length=length, flow=flow, colours=colours, width=width, steps=steps, lift=lift, stiff=stiff, weight=weight, off=off, layers=layers,
-                         bones=bones, seed=seed, curl=curl, wave=wave, over=over, shine=shine, gleam=gleam).items():
+                         bones=bones, seed=seed, curl=curl, wave=wave, over=over, gleam=gleam).items():
             setattr(self, k, v)
 
     def field(self, p):

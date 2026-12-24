@@ -19,7 +19,7 @@ import { mobEntity } from '../../src/game/mobTypes.js';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
 const HOUND = ['idle', 'walk', 'run', ...FIGHT, 'joy', 'howl'];
-// Each sculpted monster and animal (folk.test.js has the people): where its kind stands (0.6 under its middle), how tall it is and what it does.
+// Each sculpted monster and animal (folk.test.js has the people): where its kind stands (0.6 under its middle), how tall it is and what it does. Spiders bring no clips (render/crawling.ts).
 const CAST = [
   { name: 'mob-husk', foot: -0.6, tall: [1.9, 2.4], clips: ['idle', 'walk', ...FIGHT], glow: true },
   { name: 'mob-siltwarden', foot: -0.6, tall: [3.2, 4.2], clips: ['idle', 'walk', ...FIGHT, 'stampup', 'stamp', 'stagger'], glow: true, guardian: true },
@@ -27,12 +27,12 @@ const CAST = [
   { name: 'mob-duskhound', foot: -0.6, tall: [1.5, 2.1], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
   { name: 'mob-ox', foot: -0.6, tall: [1.6, 2.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
   { name: 'mob-boar', foot: -0.6, tall: [1.0, 1.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
-  { name: 'mob-spider', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
-  { name: 'mob-dreadweaver', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
-  { name: 'mob-marrowspinner', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
+  { name: 'mob-spider', foot: -0.6, tall: [1.2, 2.4], clips: [], glow: true, legs: 8 },
+  { name: 'mob-dreadweaver', foot: -0.6, tall: [1.2, 2.4], clips: [], glow: true, legs: 8 },
+  { name: 'mob-marrowspinner', foot: -0.6, tall: [1.2, 2.4], clips: [], glow: true, legs: 8 },
   { name: 'mob-grimhound', foot: -0.6, tall: [1.4, 2.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, coat: true },
   { name: 'mob-bonehide', foot: -0.6, tall: [1.6, 2.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'], glow: true, coat: true },
-  { name: 'mob-skitterling', foot: -0.6, tall: [0.6, 1.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
+  { name: 'mob-skitterling', foot: -0.6, tall: [0.6, 1.2], clips: [], glow: true, legs: 8 },
   { name: 'boss-gloam', foot: -0.6, tall: [2.2, 3.2], clips: ['idle', 'walk', 'run', ...FIGHT, 'stagger'], glow: true, guardian: true, coat: true },
   { name: 'pet-storm-pup', foot: 0, tall: [0.75, 1.15], clips: HOUND, glow: true, coat: true },
   { name: 'pet-storm-youth', foot: 0, tall: [1.4, 2.0], clips: HOUND, glow: true, coat: true },

@@ -142,9 +142,7 @@ test('lost graphics come back by themselves, and lost again a tap opens the same
   });
   expect(Math.hypot(stood.x - STAND.x, stood.z - STAND.z), `SETUP: the player did not stay where it was put: ${JSON.stringify(stood)}`).toBeLessThan(1.5);
 
-  // THE STATE THE HOOKS OWN (deep audit 2026-10-30, lane L12; AUDIT:debt:resume-clobbers-quests-and-boss). Coins, a block and
-  // a position are the store's own. The quest log and the dragon fight lived in hook state that the resume's load did not
-  // reach, so the recovery came back with both reset, and this spec saw neither. A real kill through the bus (the quest
+  // The quest log and the dragon's fight, which hooks own and not the store alone. A real kill through the bus (the quest
   // system subscribes to it) gives the log a count a re-seeded log would not have; a slain dragon at tier 1 is a fight a
   // fresh hook would not have. Both are read back once the reloaded game's hooks have mounted.
   await page.evaluate(async (busUrl) => {

@@ -20,7 +20,7 @@ import { worldPart } from '../net/guestSave.ts';
 import { makeLink, type Link, type Pipe } from '../net/link.ts';
 import { cleanName, COLOURS } from '../net/names.ts';
 import { isInt, isObject, SPEAKS, type Card, type PlayerId } from '../net/messages.ts';
-import { createPlay, EYE_OVER_SOLES_M, listsTold, type Friend } from '../net/play.ts';
+import { createPlay, EYE_OVER_SOLES_M, listsTold, MOST_SEATS, type Friend } from '../net/play.ts';
 import { leadWithNoBody } from '../net/players.ts';
 import { net, onAct } from '../net/role.ts';
 import { gameMark } from '../net/sameGame.ts';
@@ -58,8 +58,7 @@ export interface Kept {
 export interface Comer { key: string; played?: number; home?: string; card: Card; agent?: boolean; /** Who keeps the site: their hand takes down what anybody built. */ keeper?: boolean; /** What an agent did before. */ deeds?: Deeds; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string }
 interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string>; /** They were told that not all they build here is theirs. */ warned?: boolean; /** What the keeper strikes at, and when. */ struck?: { k: string; at: number[] } }
 
-const SEATS = 24;
-/** Of them, the most that agents may take: there is always room for people. */
+/** Of the MOST_SEATS, the most that agents may take: there is always room for people. */
 export const AGENT_SEATS = 6;
 /** No block is put down nearer than this to another player, metres; an agent builds and digs not nearer than this to a person, unless they show that they want company. */
 const ROOM_M = 2.5, AGENT_ROOM_M = 8;
@@ -195,7 +194,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     /** Whether there is a seat for one more, or for whoever `key` is again. Agents have fewer, so that people always find one. */
     room(key?: string, agent = false) {
       const others = [...here.values()].filter((h) => h.key !== key);
-      return others.length < SEATS && (!agent || others.filter((h) => h.agent).length < AGENT_SEATS);
+      return others.length < MOST_SEATS && (!agent || others.filter((h) => h.agent).length < AGENT_SEATS);
     },
     /** Let somebody in who was not refused. */
     join(link: Link, who: Comer) { enter(link, who); },

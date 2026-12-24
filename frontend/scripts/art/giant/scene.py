@@ -76,7 +76,6 @@ def vines(hill, sheet):
         p.at = sprays[k]
         parts.append(p)
     p = leaf.card(sheet, 'heart', 0.46, 0.55, 0.05, top=0.9)
-    p.t = p.t
     p.at = hearts
     parts.append(p)
     for k, rows in blooms.items():

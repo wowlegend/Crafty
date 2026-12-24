@@ -136,7 +136,7 @@ class Wound(Shell):
         return c, W
 
 
-def eyes(out, c, size, look, head='head', iris=IRIS, deep=IRIS2, white=None, k=1.0, lid=BODY, pupil=.52):
+def eyes(out, c, size, look, head='head', iris=IRIS, deep=IRIS2, k=1.0, lid=BODY, pupil=.52):
     """A pair of big wet eyes at c (the left one) with a ring of colour, two glints, and lids that wait inside the head behind
     them. Returns the hinge, where the caller stands joints lid_L and lid_R (see `eyelids`). look: which way they face."""
     c, size, look = V(c), V(size), V(look) / np.linalg.norm(look)
@@ -226,7 +226,6 @@ AGES = {
 
 def snail(age):
     g = AGES[age]
-    z = lambda s: np.array([f[0] for f in g.foot])  # noqa: E731, F841
     Z, TOP, WIDE = (np.array([f[i] for f in g.foot]) for i in range(3))
     top = lambda q: np.interp(q, Z, TOP)  # noqa: E731
     C, H, k = V(g.head), g.H, g.size
@@ -243,7 +242,6 @@ def snail(age):
     ex = m(*g.eyeat)
     r.joint('lid_L', 'head', ex, sym=True)
     fp = [m(*q) for q in g.feel]
-    fp = [fp[0], *fp[1:]]
     r.chain('feel', 'head', fp[:-1], spring=(.35, .30, .4), sym=True)
     hx = Helix(**g.coil)
     ax, base = hx.F[:, 1], hx.c
@@ -256,7 +254,7 @@ def snail(age):
     line.append((V(g.neck[-1]) * .5 + C * .5, 'head'))
     line.append((C + V(0, H * .5, 0), 'head'))
     s = Soft('body', line, reach=.05 * k, voxel=.0115 * k ** .7, tris=3000, soft=.03, edge=.012 * k, ao=.75)
-    for (z0, t0, w0), (z1, t1, w1) in zip(g.foot, g.foot[1:]):
+    for (z0, t0, _), (z1, t1, w1) in zip(g.foot, g.foot[1:]):
         s.add(cone((0, t0 * .45, z0), (0, t1 * .45, z1), t0 * .55, t1 * .55), BODY, 'seg2', .05 * k)
         s.add(ell((0, t1 * .42, z1), (w1 * .86, t1 * .56, (z1 - z0) * .9)), BODY, 'seg2', .06 * k)
     # The skirt: a thin hem all round that ruffles.
@@ -290,7 +288,6 @@ def snail(age):
     s.keep(plane((0, .002, 0), (0, -1, 0)), .006)
     # Paint: a pale sole and throat, a light flank, a bib, blush.
     s.paint(Prim(lambda p: (p[:, 1] - .62 * top(p[:, 2])) / 1.0, (0, 0, 0), 9), SIDE, .10 * k, .85)
-    s.paint(Prim(lambda p: np.where(p[:, 2] < Z[-1] - .02 * k, 9.0, 0) + (p[:, 1] - 9), (0, 0, 0), 9), SIDE, .01, 0)
     q = [V(q_) + V(0, 0, R[i] * 1.0) for i, q_ in enumerate(P[:-1])] + [m(0, -.62, .55)]
     s.paint(ell((0, .10 * k, Z[-1] + .06 * k), (WIDE[-1] * .78, .15 * k, .20 * k)), PALE, .05 * k)
     for a, b, w in zip(q, q[1:], R):
@@ -351,7 +348,7 @@ def snail(age):
     sh.append(mane)
 
     # --- Feelers, each with a brass collar and a bulb of light.
-    f = Soft('feel', [], reach=.02 * k) if False else Shell('feelers', .0065 * k ** .6, 700, soft=.03 * k, edge=.006)
+    f = Shell('feelers', .0065 * k ** .6, 700, soft=.03 * k, edge=.006)
     F = bezier(fp, 8 if len(fp) > 3 else 6)
     n_ = len(F) - 1
     for i in range(n_):
