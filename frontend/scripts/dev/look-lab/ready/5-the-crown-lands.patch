@@ -1,0 +1,336 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-25-the-crown-lands.md b/docs/superpowers/decisions.d/2026-12-25-the-crown-lands.md
+new file mode 100644
+index 000000000..b929fbce8
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-25-the-crown-lands.md
+@@ -0,0 +1,10 @@
++# The crown lands
++
++A piece of the great mountain's crown used to glide home and stop, with no more weight than a cloud, and the player who had earned it was looking at the ring
++on the ground. It falls now: slow to leave, quick to arrive, and it strikes. A front of gold light runs out through every crack of the mountain, dust and
++stones burst from the seam, and the thunder comes a second and a half later, with a shake, because the mountain is that far off. The ring's film has a third
++cut that turns to watch it. In the opening film the dragon tears the whole crown off in the same way, where the pieces used to be simply elsewhere.
++
++A world that was begun before has its pieces home at once and in silence; so has a friend who is not at the Hearth (`world/crownFall.ts` crownOn). The dust
++is the fight's own billows (`render/dustMaterial.ts`), one draw, only for the nine seconds after a blow; the light costs the mountain's own points two
++exponentials. The film the game sends out recorded (`night/recorded`) still shows the old break until it is recorded again.
+diff --git a/frontend/src/missions/mend/ring.ts b/frontend/src/missions/mend/ring.ts
+index beb385fa4..73f8f3efd 100644
+--- a/frontend/src/missions/mend/ring.ts
++++ b/frontend/src/missions/mend/ring.ts
+@@ -7,6 +7,7 @@ import { GameMethods } from '../../GameMethods.ts';
+ import { act, onAct } from '../../net/role.ts';
+ import { me } from '../../net/players.ts';
+ import { HOME_RING } from '../../world/hubLayout.ts';
++import { wayToCrown } from '../../world/crown.ts';
+ import { blockingSurfaceUp } from '../../input/inputLive.ts';
+ import type { GameState } from '../../store/gameState.ts';
+ import type { MissionDeps } from '../types.ts';
+@@ -35,6 +36,8 @@ export const wayAt = (i: number) => { const a = (i - 2) * 0.36; return { x: Math
+ /** A piece's joining, ms from its own start; `each` between one's and the next's. */
+ export const JOIN = Object.freeze({ rise: 1700, gold: 1400, full: 3000, each: 1100, over: 4800 });
+ 
++/** How long the film stays on the mountain: a piece takes five seconds to come home, and has begun before; then its dust, and its thunder. */
++const CROWN_MS = 6600;
+ const HOME_M = 32, NEAR_M = 1.2, SEAL_M = 5.2, LEAVE_MS = 420;
+ 
+ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, mend: Mend, loud = true) {
+@@ -61,11 +64,13 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
+   const spot = (x: number, y: number, z: number) => { const c = Math.cos(HOME_RING.yaw), s = Math.sin(HOME_RING.yaw); return { x: HOME_RING.x + c * x + s * z, y: HOME_RING.y + y, z: HOME_RING.z - s * x + c * z }; };
+   const show = (ids: Part[]) => {
+     began = { at: now(), ids };
+-    const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = spot(0, MIDDLE, 0);
++    const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = spot(0, MIDDLE, 0), far = wayToCrown(Math.max(0, n - 1)).map((v) => v * 60) as [number, number, number];
+     film([
+       // From inside the village's banners, its flower beds and its fire (world/hubDressing.js).
+       { from: spot(-5.8, 1.3, 7.4), to: spot(-2.8, 1.9, 8.6), look: spot(0, 1.8, 0), lookTo: mid, ms: ms * 0.5 },
+       { from: spot(2.6, 2, 9.2), to: spot(0.8, 2.9, 10.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n as 1 | 2 | 3 | 4 | 5 | 6}` },
++      // And over it, where the same piece of the great mountain comes home (world/crownFall.ts).
++      { from: spot(0.8, 2.9, 10.2), to: spot(0.2, 3.7, 11.4), look: spot(0, MIDDLE + 0.3, 0), lookTo: { x: HOME_RING.x + far[0], y: HOME_RING.y + 3.3 + far[1], z: HOME_RING.z + far[2] }, ms: CROWN_MS },
+     ]);
+     if (loud) getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
+   };
+diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
+index 70d2a16f9..50545fb47 100644
+--- a/frontend/src/world/FarLand.tsx
++++ b/frontend/src/world/FarLand.tsx
+@@ -27,11 +27,15 @@ import { onGraphicsBack } from '../render/graphicsBack.ts';
+ import { FarBuilds } from './FarBuildsView.tsx';
+ import { FarTrees } from './FarTreesView.tsx';
+ import { createFarRange } from './farRange.ts';
++import { wayToCrown } from './crown.ts';
++import { thunderOf } from './crownFall.ts';
+ import { IslebackView } from './IslebackView.tsx';
+ import { TorrentsView } from '../render/TorrentsView.tsx';
+ import { realDelta } from '../game/worldClock.ts';
+ 
+ type Tier = 'low' | 'med' | 'high';
++/** Where the great mountain is heard from: this far on the way to it, so that it comes from its side of the sky. */
++const CROWN_VOICE_M = 40;
+ /** By tier: the grid's stride in cells, and how far single trees stand (all of them, then a thinned share), metres. */
+ export const FAR_TIERS: Readonly<Record<Tier, { step: number; trees: readonly [all: number, thinned: number] }>> = {
+   low: { step: 2, trees: [200, 420] },
+@@ -187,6 +191,13 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+ 
+   useFrame((_, frameDelta) => {
+     range.follow(camera.position, realDelta(frameDelta));
++    const blow = thunderOf();
++    if (blow) {
++      const g = useGameStore.getState(), way = wayToCrown(blow.piece), from = camera.position.toArray().map((v, i) => v + way[i]! * CROWN_VOICE_M) as [number, number, number];
++      g.playSpatialSound?.('thunder', from, 0.6, CROWN_VOICE_M, false);
++      g.playSpatialSound?.('stoneRoll', from, 0.45, CROWN_VOICE_M, false);
++      g.triggerCameraShake?.(1.2 * blow.force);
++    }
+     const s = source, { x, z } = camera.position;
+     forest.value.set(trees[0] * 0.62, trees[0] * 1.02);
+     setKeyLight(skyFrameRef.current.keyDir);
+diff --git a/frontend/src/world/crown.ts b/frontend/src/world/crown.ts
+index d97898596..1dab8c260 100644
+--- a/frontend/src/world/crown.ts
++++ b/frontend/src/world/crown.ts
+@@ -38,6 +38,9 @@ const PIECES: readonly { under: P2[]; over: P2[]; east: number; high: number; le
+   { under: tie, over: [...two.slice(3), ...back(one.slice(3))], east: 0.2, high: 2, lean: 0.04 },
+ ];
+ 
++/** The line, in degrees, along which a piece meets what it broke off from. */
++export const underEdge = (piece: number): readonly P2[] => PIECES[piece]!.under;
++
+ /** Where a point of the picture, degrees, is while its piece hangs. */
+ export function hangs(piece: number, [b, e]: P2): P2 {
+   const { under, east, high, lean } = PIECES[piece]!, m = mid(under), x = b! - m[0]!, y = e! - m[1]!, c = Math.cos(lean), s = Math.sin(lean);
+diff --git a/frontend/src/world/crownFall.test.ts b/frontend/src/world/crownFall.test.ts
+new file mode 100644
+index 000000000..6daf24efc
+--- /dev/null
++++ b/frontend/src/world/crownFall.test.ts
+@@ -0,0 +1,44 @@
++import { describe, expect, it } from 'vitest';
++import { crownOn, FALL_S, struck, TEAR_S, THUNDER_S, thunderOf } from './crownFall.ts';
++
++/** `seconds` of play at so many frames a second, with what the ring says at each moment; the crown at its end. */
++function play(from: number, seconds: number, ring: (t: number) => number, fps = 60) {
++  let at = from;
++  for (let i = 1; i <= seconds * fps; i++) at = crownOn(at, ring(i / fps), 1 / fps);
++  return at;
++}
++const over = (from: number, to: number) => (t: number) => from + (to - from) * Math.min(1, t / 1.5);
++
++describe('the crown of the great mountain comes home', () => {
++  it('a piece falls for some seconds and lands once, with its thunder after it, at any frame rate', () => {
++    for (const fps of [20, 60, 120]) {
++      play(0, 0.1, () => 0, fps); Object.assign(struck, { since: Infinity, heard: true });
++      const half = play(0, FALL_S * 0.6, over(0, 1 / 6), fps);
++      expect(half).toBeGreaterThan(0.05); expect(half).toBeLessThan(0.14);
++      expect(struck.since).toBe(Infinity);
++      expect(play(half, FALL_S, () => 1 / 6, fps)).toBeCloseTo(1 / 6);
++      expect(struck).toMatchObject({ piece: 0, all: false, heard: false });
++      expect(struck.since).toBeGreaterThan(THUNDER_S);
++      expect(thunderOf()?.piece).toBe(0);
++      expect(thunderOf()).toBeNull();
++      const since = struck.since;
++      play(1 / 6, 1, () => 1 / 6, fps);
++      expect(struck.since).toBeGreaterThan(since); // it does not land again
++    }
++  });
++  it('a world that was begun before has its pieces home at once, and in silence', () => {
++    play(0, 0.1, () => 0); Object.assign(struck, { since: Infinity, heard: true });
++    expect(crownOn(0, 0.5, 1 / 60)).toBe(0.5);
++    expect(play(0.5, 10, () => 0.5)).toBe(0.5);
++    expect(struck.since).toBe(Infinity);
++    expect(crownOn(0.5, 0, 1 / 60)).toBe(0); // and another world begins without them
++    expect(struck.since).toBe(Infinity);
++  });
++  it('a whole crown is torn off in the opening film', () => {
++    expect(crownOn(0, 1, 1 / 60)).toBe(1);
++    const at = crownOn(1, 0, 1 / 60);
++    expect(at).toBeGreaterThan(0.95);
++    expect(struck).toMatchObject({ all: true, since: 0 });
++    expect(play(at, TEAR_S, () => 0)).toBeCloseTo(0);
++  });
++});
+diff --git a/frontend/src/world/crownFall.ts b/frontend/src/world/crownFall.ts
+new file mode 100644
+index 000000000..959427dac
+--- /dev/null
++++ b/frontend/src/world/crownFall.ts
+@@ -0,0 +1,116 @@
++// How the pieces of the great mountain's crown (crown.ts) move: each falls the last of its way home and lands, and the mountain feels it. Gold runs
++// out from the place through every crack, dust and stones burst from the seam, and its thunder takes its time to come. In the opening
++// film the whole crown is torn off the same way.
++import * as THREE from 'three';
++import { MeshBasicNodeMaterial } from 'three/webgpu';
++import { abs, attribute, clamp, cos, dot, exp, float, fract, length, max, min, mix, mrt, normalize, positionLocal, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
++import { fromAfarNode } from '../render/heightFogNode.ts';
++import { skyFrameRef } from '../render/mood.ts';
++import { billows } from '../render/dustMaterial.ts';
++import { grain, SPAN } from '../render/grain.ts';
++import type { Float, Vec3 } from '../types/nodes.ts';
++import { toward, underEdge } from './crown.ts';
++
++const PIECES = 6;
++/** How long a piece takes to come home, how fast the whole crown is torn off, and how long after a landing its thunder is here, seconds. */
++export const FALL_S = 5, TEAR_S = 1.5, THUNDER_S = 1.4;
++/** What was struck last: which piece, 0 to 5, or all of them at once; how long ago, seconds; how hard; and whether its thunder has been heard. */
++export const struck = { piece: 0, all: false, since: Infinity, force: 0, heard: true };
++const strike = (piece: number, all: boolean, force: number) => Object.assign(struck, { piece, all, since: 0, force, heard: false });
++
++let told = 0;
++/** How far the crown is home a moment on, from `now` toward what the ring says, both 0 to 1. The ring takes a second and a half over each piece; what is
++ *  there at once is a world that was begun before, and is simply so. */
++export function crownOn(now: number, ring: number, delta: number): number {
++  const jump = ring - told;
++  told = ring;
++  struck.since += delta;
++  if (jump <= -0.9) strike(4, true, 1.5);
++  if (ring < now) return struck.all && struck.since < TEAR_S * 1.2 ? Math.max(ring, now - delta / TEAR_S) : ring;
++  if (jump > 0.15) return ring;
++  const next = Math.min(ring, now + delta / (FALL_S * PIECES)), landed = Math.floor(next * PIECES + 1e-4);
++  if (landed > Math.floor(now * PIECES + 1e-4)) strike(landed - 1, false, landed === PIECES ? 1.6 : 1);
++  return next;
++}
++/** What was struck, once, when its thunder is here; else null. */
++export function thunderOf(): typeof struck | null {
++  if (struck.heard || struck.since < THUNDER_S) return null;
++  struck.heard = true;
++  return struck;
++}
++
++/** Where a piece is between its place in the air, 1, and its place on the mountain, 0: it leaves slowly and arrives at speed. */
++export const looseNode = (piece: Float, mended: Float) => clamp(mended.sub(piece.sub(1 / PIECES)).mul(PIECES), 0, 1).pow(2.4).oneMinus();
++
++const hit = uniform(new THREE.Vector4(0, 0, 99, 0));
++/** Once a frame. */
++export function tellStruck() {
++  const line = underEdge(struck.piece), m = line[line.length >> 1]!;
++  hit.value.set(m[0]!, m[1]!, Math.min(99, struck.since), struck.force);
++}
++/** How much brighter the gold is at a point of the picture, degrees `[bearing, height]`, and the stone by it is lit by a share of that: a front of light that runs out from the blow, and what is left behind it. */
++export const ringsNode = (east: Float, high: Float) => {
++  const h = hit as unknown as ReturnType<typeof vec4>, t = h.z, d = length(vec2(east.sub(h.x), high.sub(h.y))), front = d.sub(t.mul(11)).div(1.3);
++  return exp(front.mul(front).negate()).mul(exp(t.mul(-0.9))).mul(4).add(exp(t.mul(-1.5)).mul(exp(d.mul(-0.32))).mul(7)).mul(h.w).mul(step(t, 9));
++};
++
++const PUFFS = 56, STONES = 24, LASTS = 9;
++/** The dust and the stones of all six seams, on a sphere `away` round the eye: a card each, with where it comes from, how it is thrown (degrees a second out and
++ *  up, its size in degrees, and 1 for a stone) and a number of its own. */
++function burst(away: number) {
++  let n = 90211;
++  const dice = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
++  const place: number[] = [], thrown: number[] = [], own: number[] = [], at: number[] = [], index: number[] = [];
++  for (let k = 0; k < PIECES; k++) {
++    const line = underEdge(k), mid = line.reduce((s, p) => s + p[0]!, 0) / line.length, half = Math.abs(line.at(-1)![0]! - line[0]![0]!) / 2;
++    for (let i = 0; i < PUFFS + STONES; i++) {
++      const stone = i >= PUFFS, along = dice() * (line.length - 1), j = Math.min(line.length - 2, Math.floor(along)), [a, b] = [line[j]!, line[j + 1]!];
++      const spot = [0, 1].map((c) => a[c]! + (b[c]! - a[c]!) * (along - j)), fast = 0.35 + dice() * 1.1, first = place.length / 3;
++      const throwAs = stone ? [((spot[0]! - mid) / half) * fast * 1.6 + dice() - 0.5, 0.3 + dice() * 1.7, 0.07 + dice() ** 2 * 0.17, 1]
++        : [((spot[0]! - mid) / half) * fast * 2.2 + (dice() - 0.5) * 0.9, (0.55 - dice() * 2.1) * fast, 0.42 + dice() ** 2 * 0.95, 0];
++      const seed = dice() * 20;
++      for (const corner of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { place.push(...toward(spot, away)); thrown.push(...throwAs); own.push(seed, k); at.push(...corner); }
++      index.push(first, first + 1, first + 2, first, first + 2, first + 3);
++    }
++  }
++  const g = new THREE.BufferGeometry();
++  for (const [name, a, size] of [['position', place, 3], ['thrown', thrown, 4], ['own', own, 2], ['uv', at, 2]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(a, size));
++  g.setIndex(index);
++  return g;
++}
++
++/** `rays` and `dome` the light of the hour, as the range has it (farRange.ts). */
++export function createCrownDust(away: number, { rays, dome, low }: { rays: Vec3; dome: Vec3; low: Float }) {
++  const which = uniform(0), all = uniform(0), sun = uniform(new THREE.Vector3(0, 1, 0)), h = hit as unknown as ReturnType<typeof vec4>, t = h.z;
++  const thrown = attribute<'vec4'>('thrown', 'vec4'), owned = attribute<'vec2'>('own', 'vec2'), seed = owned.x, stone = thrown.w;
++  const mine = max(all as unknown as Float, step(abs(owned.y.sub(which as unknown as Float)), 0.5));
++  // Dust is thrown out, stops in the air and sinks; a stone flies on and falls.
++  const slow = exp(t.mul(-0.75)).oneMinus(), run = mix(slow.mul(2.1), t, stone).mul(sqrt(h.w));
++  const off = vec2(thrown.x.mul(run), thrown.y.mul(run).sub(mix(t.mul(0.09), t.mul(t).mul(0.42), stone)));
++  const size = thrown.z.mul(mix(float(0.5).add(slow.mul(1.7)).add(t.mul(0.16)), float(1), stone)).mul(sqrt(h.w));
++  const radian = Math.PI / 180 * away, up = vec3(0, 1, 0), east = normalize(vec3(positionLocal.z.negate(), 0, positionLocal.x));
++  const turn = seed.mul(stone).mul(7).add(mix(sin(seed.mul(3)).mul(t.mul(0.05).add(0.5)), t.mul(2.6), stone)), c = cos(turn), s = sin(turn);
++  const card = uv(), x = card.x.mul(c).sub(card.y.mul(s)), y = card.x.mul(s).add(card.y.mul(c));
++  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
++  m.positionNode = positionLocal.add(east.mul(off.x.add(x.mul(size))).mul(radian)).add(up.mul(off.y.add(y.mul(size))).mul(radian)).mul(mine);
++  // The same billows as the fight's dust: painted with which way each bit of them faces, and torn from the rim inward as the air takes them.
++  const at = uv(), own = varying(vec4(seed, stone, c, s)), dir = normalize(varying(positionLocal)), age = t.div(LASTS), kept = 0.49;
++  const four = vec2(step(0.5, fract(own.x.mul(13.7))), step(0.5, fract(own.x.mul(29.3)))), b = texture(billows(), at.mul(kept).add(0.5).add(four).mul(0.5)).toVar();
++  const torn = texture(grain(), at.mul(float(2.2).sub(age)).add(own.x.mul(61)).div(SPAN)).level(0).g, left = b.a.mul(torn.mul(0.9).add(0.55)).sub(age.mul(age).mul(1.15));
++  const thin = smoothstep(0.04, age.mul(0.3).add(0.85), left).mul(smoothstep(0, 0.1, t)).mul(smoothstep(1, 0.5, age)), lump = smoothstep(0.62, 0.7, b.a).mul(smoothstep(1, 0.7, age));
++  const f = b.rg.mul(2).sub(1).add(torn.sub(0.5).mul(0.5)), px = f.x.mul(own.z).sub(f.y.mul(own.w)), py = f.x.mul(own.w).add(f.y.mul(own.z));
++  const n = normalize(normalize(vec3(dir.z.negate(), 0, dir.x)).mul(px).add(vec3(0, 1, 0).mul(py)).sub(dir.mul(0.75))), deep = b.b.mul(0.7).add(0.3);
++  // Lit from the sun's side, and from below by the gold of the break while that still burns.
++  const on = clamp(dot(n, sun as unknown as Vec3).mul(0.62).add(0.38), 0, 1), fire = exp(t.mul(-1.1)).mul(h.w).mul(smoothstep(0.7, -0.5, py)), light = rays.mul(on.mul(on).mul(1.4).mul(deep)).add(dome.mul(n.y.mul(0.35).add(0.75)).mul(deep));
++  const dust = vec3(1.12, 1.02, 0.92).mul(light).add(vec3(2.6, 1.2, 0.24).mul(fire)), rock = vec3(0.16, 0.15, 0.16).mul(light).add(vec3(0.8, 0.35, 0.06).mul(fire));
++  const seen = fromAfarNode(mix(dust, rock, own.y), dir, float(0.84), low);
++  m.colorNode = vec4(seen.rgb, min(seen.a, 1).mul(mix(thin, lump, own.y)));
++  m.mrtNode = mrt({ velocity: vec4(0) });
++  m.name = 'crown dust';
++  const mesh = Object.assign(new THREE.Mesh(burst(away), m), { name: 'far-dust', renderOrder: -0.7, frustumCulled: false, visible: false });
++  return { mesh, tell() {
++    mesh.visible = struck.since < LASTS;
++    which.value = struck.piece; all.value = struck.all ? 1 : 0;
++    sun.value.fromArray(skyFrameRef.current.keyDir);
++  } };
++}
+diff --git a/frontend/src/world/farRange.ts b/frontend/src/world/farRange.ts
+index b6f997add..ae3e82568 100644
+--- a/frontend/src/world/farRange.ts
++++ b/frontend/src/world/farRange.ts
+@@ -18,6 +18,7 @@ import { takeAhead } from '../render/fetchAhead.ts';
+ import { shown } from '../utils/turns.ts';
+ import { CROWN, crownLive, crownShape, toward } from './crown.ts';
+ import { fallsMaterial, fallsShape } from './crownFalls.ts';
++import { createCrownDust, crownOn, looseNode, ringsNode, tellStruck } from './crownFall.ts';
+ 
+ /** The shares of the light's half day the pictures were lit at, and the sun's bearing at its noon. */
+ const KEYS = [0.07, 0.35, 0.65, 0.93] as const, NOON = Math.atan2(-55, -52);
+@@ -119,14 +120,15 @@ export function createFarRange(): FarRange {
+     const crack = seam.x.mul(smoothstep(-0.05, 0.02, mended.mul(0.72).add(0.34).sub(seam.y)));
+     const off = seam.z.sub(0.5).abs().mul(2 * EDGE).toVar(), rim = max(smoothstep(0.085, 0.035, off), off.mul(-5).exp().mul(0.42));
+     const shines = max(crack, rim.mul(mended.mul(0.45).add(0.55))).toVar(), heart = smoothstep(0.55, 0.95, shines).toVar();
++    const blow = ringsNode(over.mul(CROWN.to - CROWN.from).add(CROWN.from), mix(float(RANGE_HIGH), float(RANGE_LOW), uv().y)).toVar();
+     const breath = sin(time.mul(0.6).add(uv().y.mul(9))).mul(0.12).add(1);
+-    const glow = mix(vec3(1.3, 0.7, 0.12).mul(min(shines, 0.5).pow(1.5)), vec3(2.6, 1.62, 0.42), heart).mul(gold).mul(breath);
++    const glow = mix(vec3(1.3, 0.7, 0.12).mul(min(shines, 0.5).pow(1.5)), vec3(2.6, 1.62, 0.42), heart).mul(gold).mul(breath).mul(blow.add(1));
+     // Both pictures hold square roots, so that eight bits do for the dark gullies too.
+     const albedo = painted.rgb.mul(painted.rgb), sun = dot(lit.mul(lit), hours) as Float;
+     // From high up the land's edge lies under the horizon: the foot of the range goes into the air there, not to a cut.
+     const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)) // it comes out of the haze
+       .pow(float(1).sub(smoothstep(0, 0.3, over).mul(smoothstep(1, 0.7, over)).mul(0.5))); // and the great mountain stands out of it
+-    const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome), shade = rays.mul(0.12).add(dome);
++    const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome).add(vec3(1, 0.55, 0.16).mul(blow).mul(0.4)), shade = rays.mul(0.12).add(dome);
+     const stone = deep ? albedo.mul(mix(float(1), float(0.3), deep)).mul(mix(light, shade, deep)) : albedo.mul(light);
+     const from = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
+     const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()), dir, clean, low);
+@@ -140,7 +142,7 @@ export function createFarRange(): FarRange {
+   const mesh = new THREE.Mesh(band(), material(null));
+   Object.assign(mesh, { name: 'far-range', renderOrder: -1, frustumCulled: false, visible: false });
+   // The pieces of the great mountain's crown (crown.ts), each hanging, and stirring a little, until it is home.
+-  const piece = attribute<'vec3'>('piece', 'vec3'), loose = smoothstep(piece.x.sub(0.16), piece.x, mended).oneMinus();
++  const piece = attribute<'vec3'>('piece', 'vec3'), loose = looseNode(piece.x, mended as unknown as Float);
+   const crown = new THREE.Mesh(crownShape(AWAY), material(varying(piece.z) as unknown as Float)), { material: own } = crown;
+   const drift = vec3(sin(time.mul(0.23).add(piece.y)).mul(5), sin(time.mul(0.31).add(piece.y.mul(1.7))).mul(11), sin(time.mul(0.19).add(piece.y.mul(2.3))).mul(5));
+   own.positionNode = mix(positionLocal, attribute<'vec3'>('apart', 'vec3').add(drift), loose);
+@@ -151,7 +153,8 @@ export function createFarRange(): FarRange {
+     place: mix(positionLocal, attribute<'vec3'>('apart', 'vec3').add(drift.mul(piece.z)), loose),
+   }));
+   Object.assign(falls, { name: 'far-falls', renderOrder: -0.8, frustumCulled: false, visible: false });
+-  const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh, crown, falls);
++  const dust = createCrownDust(AWAY, { rays: key as unknown as Vec3, dome: sky as unknown as Vec3, low });
++  const under = plain(key as unknown as Node<'vec3'>, sky as unknown as Node<'vec3'>), both = new THREE.Group().add(under, mesh, crown, falls, dust.mesh);
+ 
+   let worn: THREE.Texture[] = [], gone = false;
+   shown().then(() => Promise.all([picture('paint'), picture('light'), picture('seams')])).then((came) => { // the first picture of the world waits for nothing it can do without
+@@ -172,10 +175,12 @@ export function createFarRange(): FarRange {
+       sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
+       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
+       time.value += delta;
+-      mended.value += (crownLive.mended - mended.value) * (Math.abs(crownLive.mended - mended.value) > 0.9 ? 1 : Math.min(1, delta * 0.4));
++      mended.value = crownOn(mended.value, crownLive.mended, delta);
++      tellStruck();
++      dust.tell();
+       gold.value = 1.7 - 0.6 * f.daylight;
+       if (mesh.visible) rangeHere.value = (window as { __craftySkyAtOnce?: boolean }).__craftySkyAtOnce ? 1 : Math.min(1, rangeHere.value + delta / FADE_IN);
+     },
+-    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, falls, under]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
++    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, falls, under, dust.mesh]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
+   };
+ }

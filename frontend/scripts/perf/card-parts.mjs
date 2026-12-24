@@ -86,6 +86,7 @@ async function intoCave(p, { position, lookAt }) {
 const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
 const CASES = {
   'all points': { share: 1 }, 'half the points': { share: 0.5 }, 'no grass': { grass: 'none' }, 'painted grass': { grass: 'plain' },
+  'coarser blades': { set: { least: 2.6 } }, 'a shorter meadow': { set: { reach: 8, end: 21 } }, 'both of those': { set: { least: 2.6, reach: 8, end: 21 } },
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
@@ -114,12 +115,12 @@ function leavePasses() {
 }
 
 /** IN THE PAGE: sets the case, lets the picture settle, and answers with the quickest of `rounds`, ms a frame. */
-async function cardFrame({ share, grass = 'thick', times = {}, less = [], hide = null, leave = [], pinch = [], frames = 3, rounds = 6 }) {
+async function cardFrame({ share, grass = 'thick', times = {}, set = {}, less = [], hide = null, leave = [], pinch = [], frames = 3, rounds = 6 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
-  const sward = scene.getObjectByName('sward')?.userData.sward, usual = { ...sward?.times };
-  Object.assign(sward?.times ?? {}, times);
+  const sward = scene.getObjectByName('sward')?.userData.sward, usual = { ...sward?.times }, usualSet = { ...sward?.set };
+  Object.assign(sward?.times ?? {}, times); Object.assign(sward?.set ?? {}, set);
   // Taken off every surface: the shader is made again without it, and put back after.
   const back = [], without = (o, key, value) => { const was = o[key]; if (was === undefined || was === value) return false; o[key] = value; back.push(() => { o[key] = was; }); return true; }, touched = new Set();
   const anew = less.includes('finer');
@@ -165,7 +166,7 @@ async function cardFrame({ share, grass = 'thick', times = {}, less = [], hide =
       await new Promise((done) => { setTimeout(done, 20); });
     }
     return best;
-  } finally { window.__clock = clock; window.__leave.clear(); window.__pinch.clear(); Object.assign(sward?.times ?? {}, usual); for (const f of back) f(); again(); for (const f of none) f(); window.__pp.go(); }
+  } finally { window.__clock = clock; window.__leave.clear(); window.__pinch.clear(); Object.assign(sward?.times ?? {}, usual); Object.assign(sward?.set ?? {}, usualSet); for (const f of back) f(); again(); for (const f of none) f(); window.__pp.go(); }
 }
 /** IN THE PAGE: the game goes on by hand for `frames`, drawn this way, and stays there. */
 async function on({ share, grass = 'thick', frames = 30 }) {

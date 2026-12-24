@@ -372,21 +372,21 @@ const climbing = ({ S, ms }) => {
 const crown = async ({ use }) => {
   const [{ crownLive }, { islebackLive }] = await Promise.all(['/src/world/crown.ts', '/src/world/isleback.ts'].map(use));
   islebackLive.clock = 440; // the beast is elsewhere
-  window.__crown = 0;
+  window.__crown = 4 / 6;
   Object.defineProperty(crownLive, 'mended', { get: () => window.__crown, set() {} }); // the ring at the fire is whole in no world this young
 };
-const crowning = ({ t, L }) => { L.clearHostiles({ radius: 400 }); window.__crown = Math.min(1, Math.max(0, (t - 0.08) / 0.55)); };
+const crowning = ({ t, L }) => { L.clearHostiles({ radius: 400 }); window.__crown = t < 0.04 ? 4 / 6 : Math.min(1, 4 / 6 + (t - 0.04) * 3); }; // the last two fall, five seconds each (world/crownFall.ts)
 /** By the water under two cliffs that have waterfalls (world/torrents.ts), in the world everybody begins in. */
 const byFalls = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [112, 1206]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
 const byJungleFalls = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [-955, 511]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
 
 export const SHOTS = {
   falls: { size: [1280, 720], at: 0.375, weather: 'fair', seconds: 9, where: byFalls, wait: 12000,
-    camera: (t, p) => ({ eye: inPlace(p, [-6 + ease(t) * 14, 2.2 + ease(t) * 3.4, -4 + ease(t) * 9]), look: inPlace(p, [22, 40 - ease(t) * 6, 100]), fov: 66 - ease(t) * 12 }) },
+    camera: (t, p) => ({ eye: inPlace(p, [2.5 + ease(t) * 5.5, 4.4 + ease(t) * 1.6, 1.6 + ease(t) * 3.4]), look: inPlace(p, [22, 8 + ease(t) * 30, 100]), fov: 62 - ease(t) * 6 }) },
   'jungle-falls': { size: [1280, 720], at: 0.16, weather: 'fair', seconds: 9, where: byJungleFalls, wait: 12000,
-    camera: (t, p) => ({ eye: inPlace(p, [2 - ease(t) * 7, 1.8 + ease(t) * 5, -2 + ease(t) * 4]), look: inPlace(p, [-64, 38 - ease(t) * 5, 50]), fov: 66 - ease(t) * 10 }) },
+    camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
-  crown: { size: [1280, 720], at: 0.43, weather: 'fair', seconds: 14, ready: crown, each: crowning, begin: () => {}, wait: 12000,
+  crown: { size: [1280, 720], at: 0.462, weather: 'fair', seconds: 17, ready: crown, each: crowning, begin: () => {}, wait: 12000,
     camera: (t) => ({ eye: [4 - ease(t) * 3, 2.5 + ease(t) * 0.7, -22], look: [-8, 61, -60], fov: 46 - ease(t) * 8 }) },
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },

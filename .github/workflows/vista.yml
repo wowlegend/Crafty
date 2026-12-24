@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [meadow]
+        what: [nightgrass]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -149,19 +149,17 @@ jobs:
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places beast,first --rounds 6 --cases 'without the beast' ;;
             marsh) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places swamp,open,isle --rounds 4 --search '&grass=small' --cases 'without water,without trees'
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places swamp,open,isle --rounds 4 --cases 'without water,without trees' ;;
-            # The lowest setting on a phone with the thin painted grass and with the thick grass, turn about, both with the patches that wait; then pictures of main and of that.
-            meadow) mkdir -p ../b; mv build ../b/was; for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
-              npm run -s build | tail -1; mv build ../b/now
-              for g in plain small plain small; do echo "== $g"; node scripts/perf/card-parts.mjs --build ../b/now --screens phone --tiers low --places open,field,lane,night --rounds 3 --search "&grass=$g" --cases 'without trees'; done
-              node scripts/perf/card-parts.mjs --build ../b/was --shots ../vista-out/was --cases 'all points' --screens phone --tiers low --places open,field,lane,swamp --search '&grass=plain'
-              node scripts/perf/card-parts.mjs --build ../b/now --shots ../vista-out/now --cases 'all points' --screens phone --tiers low,med --places open,field,lane,swamp --search '&grass=small' ;;
+            # What the thick grass costs a phone at the lowest setting by night, and what would take some of it off again.
+            nightgrass) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
+              npm run -s build | tail -1
+              for i in 1 2 3; do node scripts/perf/card-parts.mjs --screens phone --tiers low --places night,crowd,lane --rounds 6 --search '&grass=small' --cases 'painted grass,coarser blades,a shorter meadow,both of those,no grass,without trees'; done ;;
             falls) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places falls,painted,isle,open --rounds 4 --search '&grass=small' --cases 'without the waterfalls,without the great veils' ;;
             falls-laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places falls,painted,open --rounds 4 --cases 'without the waterfalls,without the great veils' ;;
             shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop,phone --tiers high,low --places falls,painted,isle,open ;;
           esac
           uptime
       - name: Publish the pictures
-        if: always() && (matrix.what == 'meadow' || matrix.what == 'shots' || matrix.what == 'tear' || matrix.what == 'packed')
+        if: always() && (matrix.what == 'nightgrass' || matrix.what == 'shots' || matrix.what == 'tear' || matrix.what == 'packed')
         run: |
           shopt -s nullglob; for f in ../vista-out/*.png ../vista-out/*/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
