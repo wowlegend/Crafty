@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Clock } from 'three';
 import { stepCap, switchKeepingClock, governorBounds } from '../../src/render/FrameCap.ts';
+import { createBeat, feelBeat } from '../../src/render/browserBeat.ts';
 import { frameReadout } from '../../src/render/FrameStats.jsx';
 import { sanitizeSettings, SETTINGS_DEFAULTS, initSettingsPersistence } from '../../src/game/settingsPersist.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -117,6 +118,47 @@ describe('the tier governor under the cap (review #4)', () => {
   it('uncapped, the display decides as before', () => {
     expect(governorBounds(124, 0)).toEqual([50, 90]);
     expect(governorBounds(60, 0)).toEqual([40, 55]);
+  });
+});
+
+describe('a browser that gives thirty (Low Power Mode, Energy Saver) is told from a card that manages thirty', () => {
+  /** `seconds` of play from `t0` on a screen of `hz`, whose browser asks for a frame on every `every`-th refresh and waits while two
+   *  drawn ones are still with the card, which takes `ms` for each. */
+  const play = (b, { hz = 60, every = 1, ms, seconds, t0 = 0, asks = true }) => {
+    const step = (1000 / hz) * every, drawn = [];
+    let last = -Infinity, longest = 0;
+    for (let t = t0, busy = t0, at = t0; t < t0 + seconds * 1000; t += step) {
+      if (drawn.length > 1 && busy - t > ms) continue; // the card is two behind: no beat
+      if (feelBeat(b, t, asks)) continue;
+      const cap = stepCap(t, last, 60);
+      last = cap.last;
+      if (!cap.render) continue;
+      busy = Math.max(busy, t) + ms;
+      longest = Math.max(longest, t - at);
+      drawn.push(at = t);
+    }
+    return { fps: drawn.length / seconds, longest };
+  };
+  it('Low Power Mode is known within a second, for one short pause, and unknown again as soon as it is off', () => {
+    const b = createBeat(), saver = play(b, { every: 2, ms: 8, seconds: 5 });
+    expect(b.halved).toBe(true);
+    expect(saver.longest, 'the pause, ms').toBeLessThan(250);
+    const [slow, fast] = governorBounds(34, 60, b.halved);
+    expect(saver.fps, 'a card that keeps up with it steps down').toBeGreaterThan(slow);
+    expect(saver.fps, 'thirty kept shows room for more').toBeLessThan(fast);
+    play(b, { ms: 8, seconds: 0.1, t0: 5000 });
+    expect(b.halved).toBe(false);
+  });
+  it.each([[60, 30], [60, 33], [120, 31], [60, 60]])('a card on a %i Hz screen that needs %i ms a frame is still a slow card, and is asked once', (hz, ms) => {
+    const b = createBeat(), r = play(b, { hz, ms, seconds: 20 });
+    expect(b.halved).toBe(false);
+    expect(r.longest, 'the pause, ms').toBeLessThan(150);
+    expect(r.fps).toBeLessThan(governorBounds(34, 60, b.halved)[0]);
+  });
+  it('a slow card under Low Power Mode steps down too', () => {
+    const b = createBeat();
+    play(b, { every: 2, ms: 8, seconds: 2 });
+    expect(play(b, { every: 2, ms: 60, seconds: 5, t0: 2000 }).fps).toBeLessThan(governorBounds(34, 60, b.halved)[0]);
   });
 });
 

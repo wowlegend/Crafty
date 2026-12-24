@@ -35,6 +35,8 @@ Each line cost a player something once. Change one when you have a better way, a
 - Combat never edits voxels: a re-mesh in a fight drops frames.
 - A mesh you take out of the scene yourself, you also `dispose()`: WebGPU keeps every mesh it ever drew, with all it holds, until
   the mesh or its material says so, and materials here are shared for the whole visit (`tests/render/whatTheCardKeeps.test.jsx`).
+- On WebGPU a loaded texture has no picture of its own once it has been drawn (`render/letGo.ts`), so `texture.image` is only its
+  size. To paint from one, `lendPicture`; to draw from one once and keep the result, `canDraw` first.
 
 **The world**
 - Key every table over block ids by name through `BLOCK_ID` (`world/blockIds.ts`): a new block shifts the texture layers

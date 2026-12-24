@@ -167,12 +167,24 @@ describe('a re-mesh that leaves out what an edit did not touch', () => {
 });
 
 describe('a request the worker throws on', () => {
-  it('gives its place to the next chunk, so the world still fills round the hole', () => {
+  it('is made again, so one stumble leaves no hole', () => {
     const { s, log, queue, fill } = rig();
     s.follow({ x: 8, z: 8, radius: 2 });
     for (let i = 0; i < IN_FLIGHT; i++) { queue.shift(); s.lost(); }
     fill();
-    expect(keys(log.standing).length).toBe(25 - IN_FLIGHT);
+    expect(keys(log.standing).length).toBe(25);
+    expect(s.pending()).toBe(0);
+  });
+  it('gives its place to the next chunk when it throws every time, so the world still fills round the hole, and is tried again from elsewhere', () => {
+    const { s, log, queue, answer } = rig();
+    const work = (bad) => { while (queue.length) if (bad && queue[0].cx === 0 && queue[0].cz === 0) { queue.shift(); s.lost(); } else answer(); };
+    s.follow({ x: 8, z: 8, radius: 2 });
+    work(true);
+    expect(keys(log.standing).length).toBe(24);
+    expect(log.asked.filter((k) => k === '0_0').length).toBe(2);
+    s.follow({ x: 24, z: 8, radius: 2 });
+    work(false);
+    expect(log.standing['0_0']).toBeTruthy();
   });
 });
 
