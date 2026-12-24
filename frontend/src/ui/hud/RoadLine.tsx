@@ -6,7 +6,7 @@ import type { GameState } from '../../store/gameState.ts';
 import { mended, PIECES } from '../../game/story.ts';
 import { HUB_FIRE } from '../../world/hubLayout.ts';
 import { Icon } from '../primitives/index.ts';
-import { goalOf, settled, type Traveller } from '../../game/road.ts';
+import { begun, goalOf, type Traveller } from '../../game/road.ts';
 
 /** How near the fire is by it, metres. */
 export const BY_FIRE_M = 12;
@@ -66,6 +66,6 @@ export function FireLeft() {
 
 export function RoadLine({ line }: { line: Line }) {
   const t = useT();
-  const rings = useGameStore(settled);
+  const rings = useGameStore(begun);
   return <>{rings && <RingGlyph />}<span data-testid="road-line" data-road={line}>{t(line)}</span></>;
 }
