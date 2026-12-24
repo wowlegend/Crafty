@@ -1,0 +1,13 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+  ... first fight, 45 s: 291 steps, {"at":[-8.5,50.2,32.2],"health":"190/190","alive":true,"level":2,"coins":35,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 5.9 m","zombie 10.6 m","zombie 11.4 m"],"panel":[]}
+  ... first fight, 90 s: 1500 steps, {"at":[0.4,53,3.1],"health":"199/210","alive":true,"level":3,"coins":46,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (59 s played in 97 s) {"weapon":"Hunting Spear","dug":0} {"steps":1801,"swings":16,"casts":11,"dodges":4,"roars":1,"jumps":4,"metres":212}
+ok   first errand (62 s played in 1 s) {"level":3,"coins":63,"at":"10","left":17} {"steps":73,"metres":10}
+       165s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 6 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":323,"metres":54}
+ok   works (22 s played in 16 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":663,"metres":29}
+  ... first night, 45 s: 6621 steps, {"at":[4,53,3.7],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 8051 steps, {"at":[-9.4,53.4,-0.4],"health":"235/235","alive":true,"level":4,"coins":82,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 2.9 m","zombie 4.7 m","zombie 8.4 m","zombie 8.8 m"],"panel":[]}
+ok   first night (181 s played in 124 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":5486,"swings":100,"casts":16,"dodges":20,"heavies":1,"roars":3,"jumps":5,"metres":392}
+
+robot (touch): 6 of 6 legs, 6 min of play in 4.1 min

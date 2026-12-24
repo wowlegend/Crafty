@@ -1,0 +1,5 @@
+ok   title (1 s played in 10 s) {} {"steps":21}
+  ... first fight, 45 s: 273 steps, {"at":[18.9,49.4,33.7],"health":"190/190","alive":true,"level":2,"coins":34,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 8.3 m","zombie 10.5 m"],"panel":[]}
+ok   first fight (57 s played in 86 s) {"weapon":"Hunting Spear","dug":0} {"steps":1741,"swings":14,"casts":12,"dodges":7,"roars":1,"jumps":11,"metres":189}
+
+robot (touch): 2 of 2 legs, 1 min of play in 1.6 min

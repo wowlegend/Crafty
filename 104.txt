@@ -1,0 +1,5 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+  ... first fight, 45 s: 395 steps, {"at":[23.2,52.5,23.9],"health":"190/190","alive":true,"level":2,"coins":37,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 5.6 m","zombie 19.2 m"],"panel":[]}
+ok   first fight (30 s played in 61 s) {"weapon":"Militia Sword","dug":1} {"steps":903,"swings":28,"casts":7,"dodges":2,"roars":1,"metres":138}
+
+robot (keys): 2 of 2 legs, 1 min of play in 1.1 min

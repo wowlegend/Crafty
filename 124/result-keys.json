@@ -1,0 +1,126 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 124,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 6.59680000000028,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 37.224,
+   "real": 74.3346000000001,
+   "did": {
+    "steps": 1128,
+    "swings": 21,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 210
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "10",
+    "left": 16
+   },
+   "game": 64.455,
+   "real": 3.9137999999998137,
+   "did": {
+    "steps": 135,
+    "jumps": 1,
+    "metres": 11
+   },
+   "said": [
+    "137s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Bramble Blade"
+   },
+   "game": 9.768,
+   "real": 10.8115,
+   "did": {
+    "steps": 296,
+    "metres": 54
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 22.902,
+   "real": 15.111700000000186,
+   "did": {
+    "steps": 694,
+    "jumps": 1,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 0.75,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 199.551,
+   "real": 113.18940000000038,
+   "did": {
+    "steps": 6047,
+    "swings": 76,
+    "casts": 23,
+    "dodges": 18,
+    "heavies": 1,
+    "roars": 3,
+    "jumps": 9,
+    "metres": 440
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

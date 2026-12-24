@@ -1,0 +1,5 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+  ... first fight, 45 s: 380 steps, {"at":[10.7,53.1,4.9],"health":"170/170","alive":true,"level":1,"coins":7,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 5.2 m","emberhusk 7.9 m"],"panel":[]}
+ok   first fight (45 s played in 83 s) {"weapon":"Mason's Maul","dug":0} {"steps":1368,"swings":41,"casts":14,"dodges":8,"roars":2,"jumps":3,"metres":237}
+
+robot (touch): 2 of 2 legs, 1 min of play in 1.5 min

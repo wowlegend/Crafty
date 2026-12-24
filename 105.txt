@@ -1,0 +1,6 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+  ... first fight, 48 s: 96 steps, {"at":[-0.9,52.9,-5.3],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first fight, 90 s: 872 steps, {"at":[8.7,52.9,7.2],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (30 s played in 91 s) {"weapon":"Twin Knives","dug":1} {"steps":901,"swings":19,"casts":9,"dodges":5,"roars":1,"jumps":1,"metres":162}
+
+robot (touch): 2 of 2 legs, 1 min of play in 1.6 min

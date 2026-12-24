@@ -1,0 +1,130 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 122,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.561,
+   "real": 11.35769999999972,
+   "did": {
+    "steps": 17
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 32.373,
+   "real": 72.2573999999999,
+   "did": {
+    "steps": 981,
+    "swings": 13,
+    "casts": 12,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 200
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "11",
+    "left": 16
+   },
+   "game": 70.791,
+   "real": 8.037100000000093,
+   "did": {
+    "steps": 327,
+    "jumps": 5,
+    "metres": 31
+   },
+   "said": [
+    "136s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Militia Sword"
+   },
+   "game": 15.312,
+   "real": 10.3125,
+   "did": {
+    "steps": 464,
+    "swings": 3,
+    "casts": 2,
+    "dodges": 1,
+    "jumps": 1,
+    "metres": 87
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 13,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 22.242,
+   "real": 14.457,
+   "did": {
+    "steps": 674,
+    "metres": 30
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 0.75,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 204.27,
+   "real": 50.96610000000009,
+   "did": {
+    "steps": 6190,
+    "swings": 119,
+    "casts": 21,
+    "dodges": 20,
+    "heavies": 1,
+    "roars": 3,
+    "jumps": 6,
+    "metres": 395
+   },
+   "said": [],
+   "first": "dawn came and the dawn errand is not met; the fire went out in 3 nights | {\"at\":[2.3,53,-0.5],\"health\":\"315/315\",\"alive\":true,\"level\":8,\"coins\":510,\"day\":true,\"night\":3,\"story\":{\"index\":2,\"accepted\":true,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}

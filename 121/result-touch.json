@@ -1,0 +1,124 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 121,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.844600000000093,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 59.433,
+   "real": 96.536,
+   "did": {
+    "steps": 1801,
+    "swings": 16,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 212
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "10",
+    "left": 17
+   },
+   "game": 62.409,
+   "real": 1.398,
+   "did": {
+    "steps": 73,
+    "metres": 10
+   },
+   "said": [
+    "165s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Hunting Spear"
+   },
+   "game": 10.659,
+   "real": 5.8101000000000935,
+   "did": {
+    "steps": 323,
+    "metres": 54
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 21.879,
+   "real": 15.509,
+   "did": {
+    "steps": 663,
+    "metres": 29
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 181.038,
+   "real": 124.34380000000029,
+   "did": {
+    "steps": 5486,
+    "swings": 100,
+    "casts": 16,
+    "dodges": 20,
+    "heavies": 1,
+    "roars": 3,
+    "jumps": 5,
+    "metres": 392
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
