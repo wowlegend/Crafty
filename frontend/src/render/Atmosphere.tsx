@@ -18,6 +18,7 @@ import {
 } from './mood.ts';
 import { advanceWind } from './wind.ts';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
+import { inCountry } from './countryAir.ts';
 import { bloodSky } from './colourScript.ts';
 import { cloudTint } from './cloudField.ts';
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
@@ -173,6 +174,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     advanceWind(delta, st.weatherMoodBoost);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    inCountry(m, Math.min(1, Math.max(0, moodRef.current - 1)));
     // Under the ground the sky's light is what comes in there, and the frame stays the sky's own: the lights ask it of each point (skyLightNode.ts).
     const open = followEyeLight(delta);
     // The land under the player throws the light back up in its own colour.

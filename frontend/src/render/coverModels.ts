@@ -551,13 +551,13 @@ const clover = () => both((m, near) => {
 const FALLEN = [0.62, 0.56, 0.5];
 const litter = () => both((m, near) => {
   // A photographed scatter of leaves on a sheet that lies on the ground corner by corner, and a few that stand off it.
-  const cuts = near ? 4 : 2, half = 0.72, fx = [0, 0.3, 0, 0];
+  const cuts = near ? 4 : 2, half = 0.5, fx = [0, 0.3, 0, 0];
   for (let z = 0; z <= cuts; z++) for (let x = 0; x <= cuts; x++) m.v([(x / cuts * 2 - 1) * half, 0.012, (z / cuts * 2 - 1) * half], UP, FALLEN, 1, fx, [x / cuts, z / cuts, LAYER.litter]);
   for (let z = 0; z < cuts; z++) for (let x = 0; x < cuts; x++) { const a = z * (cuts + 1) + x, b = a + cuts + 1; m.t(a, b, a + 1); m.t(a + 1, b, b + 1); }
   if (!near) return;
   const r = dice(59);
   for (let k = 0; k < 9; k++) {
-    const a = r() * TAU, d = 0.6 * Math.sqrt(r()), t = r() * TAU, shade = r.in(0.6, 1.15), long = r.in(0.06, 0.1);
+    const a = r() * TAU, d = 0.46 * Math.sqrt(r()), t = r() * TAU, shade = r.in(0.6, 1.15), long = r.in(0.06, 0.1);
     leaf(m, { at: [Math.cos(a) * d, 0.03, Math.sin(a) * d], way: [Math.cos(t), r.in(0.1, 0.5), Math.sin(t)], side: unit([-Math.sin(t), r.in(-0.3, 0.3), Math.cos(t)]), long, wide: long * 0.6, segs: 2, belly: 0.45, droop: 0.3, fold: 0.35, from: mul(PETAL_WHITE, shade * 0.75), to: mul(PETAL_WHITE, shade), tint: 1, sap: 0.3 });
   }
 });
