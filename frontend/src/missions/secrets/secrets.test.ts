@@ -87,7 +87,7 @@ const cast = (el: 'fire' | 'frost' | 'storm' | 'void', king: Statue, away = fals
   const f = fromStatue(king, FACE), from = { x: net.at.x, y: king.y + 1.5, z: net.at.z }, d = { x: f.x - from.x, y: king.y + FACE.up - from.y, z: f.z - from.z }, n = Math.hypot(d.x, d.y, d.z) * (away ? -1 : 1);
   secrets.cast(el, from, { x: d.x / n, y: d.y / n, z: d.z / n });
 };
-it('is answered by the right magic, said to his face, and pays when the stone is in his crown', () => {
+it('is answered by the right magic, said to his face, and pays at once, but says so when the stone is in his crown', () => {
   const [king] = statuesNear({ x: 0, z: 0 }, 400, ['king']), card = () => useGameStore.getState().missionCard?.id;
   stand(fromStatue(king, { x: 1, z: 6 }));
   cast('fire', king); expect(secrets.found(king.key)).toBe(0); // he has not asked yet
@@ -98,7 +98,8 @@ it('is answered by the right magic, said to his face, and pays when the stone is
   run(3000); expect(card()).toBe('secret.king.2');
   expect(said).toContain('secret.king.later'); // no frost at level one: he says so
   cast('frost', king); run(3000); cast('storm', king);
-  expect([secrets.found(king.key), card(), state.runeBook.owed]).toEqual([OPEN, undefined, []]);
+  // His now: a page that goes away before the stone is in the crown would take a prize still on its way along.
+  expect([secrets.found(king.key), card(), state.runeBook.owed, said.includes('secret.king.rune')]).toEqual([OPEN, undefined, ['spell'], false]);
   run(FLY.to + 1500);
   expect(card()).toBe('secret.king.won');
   expect([state.runeBook.owed, said.filter((k) => k === 'secret.king.rune').length]).toEqual([['spell'], 1]);
