@@ -11,8 +11,8 @@ Each line cost a player something once. Change one when you have a better way, a
   yourself in a minute: `npx vite build --outDir /tmp/look && node scripts/visual/local-eyes.mjs --build-dir /tmp/look
   --shots eye:120@0.25,hearth@0.5` (its header is the manual; `apt-get install -y mesa-vulkan-drivers libvulkan-dev` first
   makes it five times faster). Shape, colour and light read true there; frame time does not.
-- **Shaders are written in TSL, once.** three's WebGPURenderer draws for everyone, on its own WebGL 2 backend where there is no
-  graphics card for WebGPU, and it ignores `onBeforeCompile`, `ShaderMaterial` and `THREE.ShaderChunk` without a word: the look is just
+- **Shaders are written in TSL, once.** three's WebGPURenderer draws for everyone, and a browser with no card for WebGPU gets a note
+  (`ui/NoCard.tsx`). It ignores `onBeforeCompile`, `ShaderMaterial` and `THREE.ShaderChunk` without a word: the look is just
   missing. A material built plain can wear nodes from the first (`new MeshStandardNodeMaterial`). A derivative used inside a TSL `If` is
   assigned at the top of the `Fn`.
 - Test a hand-indexed mesh for which way it faces, through a camera pose: a triangle wound backwards is culled while every

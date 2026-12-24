@@ -35,6 +35,7 @@ import PRE_CUT from '../fixtures/pre-cut-save.json';
 
 // The 3D world, stood in, runs: its first frame takes back the boot's attempt (systems/BootSettle.jsx), or the next
 // plain visit would hold the world on the title (tests/gates/boot-guard-gates.test.jsx).
+vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));

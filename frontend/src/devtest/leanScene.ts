@@ -16,8 +16,8 @@ interface Drawer {
   render(scene: Object3D, camera: Camera): unknown;
 }
 
-/** The scenery a rules spec never reads, by name (render/TreeField.tsx, PlainProps.tsx, GroundCover.tsx, LandmarkModels.tsx, world/FarLand.tsx, FarTreesView.tsx). */
-export const LEAN_PART = /^(trees-|tree-|plain-|grass-|sward$|far[ -]|landmark-)/;
+/** The scenery a rules spec never reads, by name (render/trees/treePainter.ts, CoverProps.tsx, GroundCover.tsx, LandmarkModels.tsx, world/FarLand.tsx, FarTreesView.tsx). */
+export const LEAN_PART = /^(trees$|tree-|cover|grass-|sward$|far[ -]|landmark-)/;
 
 /**
  * Hide every part `LEAN_PART` names under `scene` and freeze `renderer`'s shadow map. Returns how many parts it hid

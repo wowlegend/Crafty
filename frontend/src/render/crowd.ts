@@ -8,7 +8,6 @@ import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, crowdNumbers } from '
 import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
 import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
 import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
-import { drawsPieces } from './quickDraws.ts';
 
 /** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its
  *  far copy: a grown man at some twenty metres on a small screen. */
@@ -89,7 +88,6 @@ export class Crowd {
 
   /** Before the world is drawn, once everything in it stands where it does. `tall`: how many pixels the picture of it has, top to bottom. */
   gather(camera: Camera, tall: number) {
-    if (!drawsPieces) return; // three's own drawing, on a browser that turned WebGPU down, draws each body by itself
     const { held } = this, now = ++this.frame, data = crowdNumbers.array as Float32Array;
     for (const m of held.keys()) if (!crowdMembers.has(m)) this.drop(m);
     for (const by of this.kinds.values()) for (const kind of by.values()) kind.placed.length = 0;

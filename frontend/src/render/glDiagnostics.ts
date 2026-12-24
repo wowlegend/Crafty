@@ -8,25 +8,9 @@ import type { Tier } from './tierGovernor.ts';
 let _losses = 0;
 let _gl: WebGLRenderer | null = null;
 
-/**
- * The GL renderer string for a WebGL context: the UNMASKED renderer when the debug extension exists (Chrome and
- * Safari name the GPU there), else the plain RENDERER, else 'unknown'. Never throws — a lost context throws or
- * returns null from getParameter, and a diagnostics readout must not take the game down with it.
- */
-export function rendererString(ctx: WebGLRenderingContext | WebGL2RenderingContext | null | undefined) {
-  if (!ctx) return 'unknown';
-  try {
-    const ext = ctx.getExtension('WEBGL_debug_renderer_info');
-    const s = ext ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ctx.getParameter(ctx.RENDERER);
-    return typeof s === 'string' && s.length > 0 ? s : 'unknown';
-  } catch {
-    return 'unknown';
-  }
-}
-
 interface Losing { onDeviceLost?(info?: object): void }
 /**
- * Graphics the browser took back. three hears it from the card's device, or from its canvas under the WebGL 2 backend, and calls
+ * Graphics the browser took back. three hears it from the card's device and calls
  * `renderer.onDeviceLost`: this counts the loss and tells the game, once three's own handler has stopped the renders.
  */
 export function watchDeviceLoss(gl: Losing | null | undefined, lost: () => void) {
@@ -62,12 +46,10 @@ export function webgpuName(info?: { vendor?: string; architecture?: string; desc
   return parts.length ? `WebGPU (${parts.join(', ')})` : 'WebGPU';
 }
 
-/** What draws: WebGPU on the card its device names, or three's WebGL 2 backend on the one its context does. 'unknown' before the Canvas
- *  exists. The Show Stats readout and glInfo both read it here, so they cannot disagree. */
+/** What draws: WebGPU on the card its device names. 'unknown' before the Canvas exists. The Show Stats readout and glInfo both read it here, so they cannot disagree. */
 export function trackedRenderer() {
-  if (!_gl) return 'unknown';
-  const { device, gl } = (_gl.backend ?? {}) as { device?: { adapterInfo?: GPUAdapterInfo }; gl?: WebGL2RenderingContext };
-  return device ? webgpuName(device.adapterInfo) : `WebGL 2 (${rendererString(gl)})`;
+  const device = (_gl?.backend as { device?: { adapterInfo?: GPUAdapterInfo } } | undefined)?.device;
+  return device ? webgpuName(device.adapterInfo) : 'unknown';
 }
 
 /** The tracked renderer's string, the pixel ratio IN FORCE now, and the canvas size in device pixels; null before the

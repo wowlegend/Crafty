@@ -75,7 +75,7 @@ describe('node materials under the WebGPU world pass', () => {
       const targets = material.transparent ? transparentTargets() : pass.getMRT();
       // Instanced, since the motes read the instance matrix; the others ignore it.
       const mesh = new W.InstancedMesh(new W.PlaneGeometry(1, 1), material, 2);
-      const { fragment, logged } = await buildNodeMesh(W.WGSLNodeBuilder, mesh, new W.Scene(), undefined, {
+      const { fragment, logged } = await buildNodeMesh(mesh, new W.Scene(), undefined, {
         features: ['rg11b10ufloat-renderable'], target: pass.renderTarget, mrt: targets,
       });
       built.push({ name, outputs: entryOutputs(fragment), want, errors: logged.filter(([k]) => k === 'error') });

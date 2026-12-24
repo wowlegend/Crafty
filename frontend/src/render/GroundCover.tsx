@@ -13,8 +13,6 @@ import { createGrassNodeMaterial } from './grassNodeMaterial.ts';
 import { LEVELS, patchBlades, patchGeometry, levelBlades, choosePatches, PATCH, WAKE } from './grassPatch.ts';
 import { TIERS } from './quality.ts';
 import { CoverProps } from './CoverProps.tsx';
-import { PlainProps } from './PlainProps.tsx';
-import { drawsPieces } from './quickDraws.ts';
 import { thickOn } from './sward/crowns.ts';
 import { SwardView, swardShows } from './sward/SwardView.tsx';
 
@@ -98,7 +96,7 @@ function Grass({ map }: { map: CoverMap }) {
       a.needsUpdate = true;
     }
   });
-  return <>{drawsPieces && thickOn(tier) && <SwardView bodies={material.userData.slots} shown={isShown} onStands={setStands} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
+  return <>{thickOn(tier) && <SwardView bodies={material.userData.slots} shown={isShown} onStands={setStands} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
 }
 
 export default function GroundCover() {
@@ -109,7 +107,7 @@ export default function GroundCover() {
   return (
     <>
       <Grass map={coverMap} />
-      {drawsPieces ? <CoverProps createMaterial={createCoverPropNodeMaterial} map={coverMap} isShown={isShown} /> : <PlainProps />}
+      <CoverProps createMaterial={createCoverPropNodeMaterial} map={coverMap} isShown={isShown} />
     </>
   );
 }

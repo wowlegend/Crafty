@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PiecedMesh } from '../../src/render/pieces.ts';
 
-vi.mock('../../src/render/quickDraws.ts', () => ({ drawsPieces: true }));
 const { Crowd } = await import('../../src/render/crowd.ts');
 const { crowdMembers, joinCrowd } = await import('../../src/render/crowdMembers.ts');
 const { crowdNumbers, BODY } = await import('../../src/render/crowdNodeMaterial.ts');

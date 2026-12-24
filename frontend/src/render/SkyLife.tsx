@@ -38,8 +38,7 @@ export function SkyLife() {
     driver.update({
       renderer: gl as unknown as WebGPURenderer /* nothing else mounts this */, eye: camera.position, sky, mood: moodRef.current, cycle: liveCycle(t),
       day: Number.isFinite(st.gameTime) ? Math.floor(st.gameTime / CYCLE_UNITS) : 0, uniforms: skyUniforms, delta,
-      // three's WebGL 2 stand-in is a browser with no GPU for WebGPU, often none at all: the smallest pictures.
-      tier: gl.backend?.isWebGPUBackend === false ? 'low' : st.qualityTier,
+      tier: st.qualityTier,
     });
     place.due -= delta;
     if (place.due <= 0) {

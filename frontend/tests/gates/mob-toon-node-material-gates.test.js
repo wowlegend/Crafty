@@ -18,12 +18,10 @@ let material;
 const built = {};
 beforeAll(async () => {
   material = new MobToonNodeMaterial();
-  for (const [name, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
-    const mesh = new W.Mesh(new W.BoxGeometry(1, 1, 1), material);
-    built[name] = await buildNodeMesh(Builder, mesh, sceneWith(mesh));
-  }
+  const mesh = new W.Mesh(new W.BoxGeometry(1, 1, 1), material);
+  built.keyed = await buildNodeMesh(mesh, sceneWith(mesh));
   const bare = new W.Mesh(new W.BoxGeometry(1, 1, 1), new MobToonNodeMaterial());
-  built.noKey = await buildNodeMesh(W.WGSLNodeBuilder, bare, sceneWith(bare, { key: false }));
+  built.noKey = await buildNodeMesh(bare, sceneWith(bare, { key: false }));
 });
 
 describe('the mob toon node material', () => {
@@ -40,27 +38,25 @@ describe('the mob toon node material', () => {
     }
   });
 
-  for (const name of ['glsl', 'wgsl']) {
-    it(`builds to ${name.toUpperCase()} with nothing logged`, () => {
-      expect(built[name].logged, built[name].logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      expect(built[name].fragment.length).toBeGreaterThan(0);
-    });
+  it(`builds with nothing logged`, () => {
+    expect(built.keyed.logged, built.keyed.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+    expect(built.keyed.fragment.length).toBeGreaterThan(0);
+  });
 
-    it(`${name.toUpperCase()}: the program reads the rim and the flash of whichever mob it draws`, () => {
-      // Two mobs share the program; the second's flash and rim must reach the GPU when it is drawn, not the first's.
-      const other = new MobToonNodeMaterial();
-      other.userData.rim.uFlash.value = 0.8;
-      other.userData.rim.uRimPower.value = 3.5;
-      other.userData.rim.uRimStrength.value = 0.25;
-      other.userData.rim.uRimColor.value.set('#ff0000');
-      expect(other.customProgramCacheKey()).toBe(material.customProgramCacheKey());
-      for (const [k, v] of Object.entries(other.userData.rim)) {
-        const read = referenceValue(built[name], `userData.rim.${k}.value`, other);
-        expect(read, `${k} is not read from the drawn mob`).toBe(v.value);
-        expect(referenceValue(built[name], `userData.rim.${k}.value`, material), k).toBe(material.userData.rim[k].value);
-      }
-    });
-  }
+  it(`the program reads the rim and the flash of whichever mob it draws`, () => {
+    // Two mobs share the program; the second's flash and rim must reach the GPU when it is drawn, not the first's.
+    const other = new MobToonNodeMaterial();
+    other.userData.rim.uFlash.value = 0.8;
+    other.userData.rim.uRimPower.value = 3.5;
+    other.userData.rim.uRimStrength.value = 0.25;
+    other.userData.rim.uRimColor.value.set('#ff0000');
+    expect(other.customProgramCacheKey()).toBe(material.customProgramCacheKey());
+    for (const [k, v] of Object.entries(other.userData.rim)) {
+      const read = referenceValue(built.keyed, `userData.rim.${k}.value`, other);
+      expect(read, `${k} is not read from the drawn mob`).toBe(v.value);
+      expect(referenceValue(built.keyed, `userData.rim.${k}.value`, material), k).toBe(material.userData.rim[k].value);
+    }
+  });
 
   it('never shares a program with a plain toon, either way', () => {
     // A plain toon drawn with the rim program would glow; a mob drawn with a plain toon's would neither glow nor flash.
@@ -71,6 +67,6 @@ describe('the mob toon node material', () => {
     // The lit-band test is a step on the key light's direction: one more step in the program with the key than without.
     const steps = (code) => (code.match(/\bstep\s*\(/g) ?? []).length;
     expect(built.noKey.logged).toEqual([]);
-    expect(steps(built.wgsl.fragment), 'the flash ignores the key light: a hit would whiten the shadow band too').toBe(steps(built.noKey.fragment) + 1);
+    expect(steps(built.keyed.fragment), 'the flash ignores the key light: a hit would whiten the shadow band too').toBe(steps(built.noKey.fragment) + 1);
   });
 });

@@ -27,10 +27,12 @@
 import { chromium } from '@playwright/test';
 import { existsSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { installSteppedClock } from './_steppedClock.js';
 import { serveVite } from '../visual/_serve.mjs';
+import { noPicture } from '../../tests/_support/noPicture.js';
+import { softCard, takeSoftCard } from '../../tests/_support/softCard.js';
 
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 
@@ -39,6 +41,8 @@ let pageErrors = 0;
 async function openGame(browser, url, { seed = 1, fresh = false } = {}) {
   const page = await (await browser.newContext({ viewport: { width: 320, height: 200 } })).newPage();
   page.on('pageerror', (e) => { pageErrors += 1; console.error(`  page error: ${e.message.slice(0, 200)}`); });
+  await page.addInitScript(takeSoftCard);
+  await page.addInitScript(noPicture);
   await page.addInitScript(installSteppedClock);
   await page.addInitScript((f) => {
     window.__e2eLean = 'blind';
@@ -85,10 +89,9 @@ async function main() {
   let url = arg('url');
   let server = null;
   if (!url) { server = serveVite(Number(arg('port', 4391))); await server.waitReady(); url = server.url; }
-  const launch = { args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
   // Where Playwright has no browser of its own (a cloud session), the one scripts/visual/local-eyes.mjs unpacked.
   const eyes = process.env.CRAFTY_CHROMIUM || join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
-  if (!existsSync(chromium.executablePath()) && existsSync(eyes)) Object.assign(launch, { executablePath: eyes, env: { ...process.env, LD_LIBRARY_PATH: dirname(eyes) } });
+  const launch = softCard(!existsSync(chromium.executablePath()) && existsSync(eyes) ? { executablePath: eyes } : {});
   const browsers = [];
   const out = [];
   let code = 0;

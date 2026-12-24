@@ -64,7 +64,7 @@ beforeEach(() => {
   document.exitPointerLock = vi.fn();
   setActive(false);
   asks = vi.fn();
-  useGameStore.setState({ ...closed, gameStarted: true, isAlive: true, endingPending: false, isWebGLContextLost: false,
+  useGameStore.setState({ ...closed, gameStarted: true, isAlive: true, endingPending: false, graphicsLost: false,
     requestPointerLock: asks, selectedVillager: { id: 'gate-v', npcName: 'Gate' }, activeChestCoords: '1_2_3' });
 });
 afterEach(() => { cleanup(); setActive(false); delete document.exitPointerLock; });

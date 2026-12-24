@@ -118,7 +118,7 @@ export const GameScene = React.memo(function GameSceneRender({
   showStats
 }: SceneProps) {
   useEffect(() => { fetchAhead(); }, []);
-  const canvasRef = useRef<HTMLCanvasElement>(null); // the WebGL canvas (set in onCreated) — the element we pointer-lock
+  const canvasRef = useRef<HTMLCanvasElement>(null); // the canvas (set in onCreated) — the element we pointer-lock
   const withFriends = useGameStore((s) => s.withFriends);
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
@@ -142,18 +142,15 @@ export const GameScene = React.memo(function GameSceneRender({
   const capActive = frameCap > 0;
   const q = TIERS[qualityTier as keyof typeof TIERS] || TIERS.low;
   const budgetDpr = usePixelBudgetDpr(qualityTier);
-  // Where WebGPU itself draws, three's TAAU rebuilds the frame (render/nodePostFx.jsx): the canvas draws up to UPSCALE
-  // times sharper than the budget, and the world is still shaded at the budget's pixels. Known once the renderer is made.
-  const [upscaling, setUpscaling] = useState(false);
-  const liveDpr = upscaling && typeof window !== 'undefined' ? upscaledDpr(budgetDpr, window.devicePixelRatio) : budgetDpr;
+  // three's TAAU rebuilds the frame (render/nodePostFx.tsx): the canvas draws up to UPSCALE times sharper than the budget, and the world is still
+  // shaded at the budget's pixels.
+  const liveDpr = typeof window !== 'undefined' ? upscaledDpr(budgetDpr, window.devicePixelRatio) : budgetDpr;
   // On a coarse pointer the render distance is pinned to the boot tier (render/tierGovernor.js renderDistanceFor).
   const renderDistancePin = useGameStore((s) => s.renderDistancePin);
   const renderDistance = renderDistanceFor(qualityTier, renderDistancePin);
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
   const [governor] = useState(() => createGovernor(graphicsLostAt()));
-  const easing = useRef(false);
-  easing.current = upscaling;
   const settled = useSettled(drawn && !titleCovering);
   const governorStep = useRef((kind: 'decline' | 'incline', monitor?: { index: number }) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
@@ -161,7 +158,7 @@ export const GameScene = React.memo(function GameSceneRender({
     const st = useGameStore.getState();
     if (st.pictureHeld) return null;
     const now = performance.now();
-    const eased = monitor && easing.current ? governorEases(governor, kind, now) : null;
+    const eased = monitor ? governorEases(governor, kind, now) : null;
     if (eased !== null) { if (eased !== st.pointsEased) useGameStore.setState({ pointsEased: eased }); return null; }
     const next = kind === 'decline'
       ? governorDecline(governor, st.qualityTier, now)
@@ -287,7 +284,6 @@ export const GameScene = React.memo(function GameSceneRender({
           });
           configureCreatedRenderer(gl);
           packWith(gl);
-          setUpscaling(gl.backend?.isWebGPUBackend === true);
           // DEV-only: what drew (tests/e2e/_fixtures.js).
           if (import.meta.env.DEV) {
             registerTestHook('readRenderer', trackedRenderer);
@@ -298,10 +294,10 @@ export const GameScene = React.memo(function GameSceneRender({
           }
           if (import.meta.env.DEV) {
             // DEV-only: loses the graphics as the browser would (tests/e2e/graphics-lost.spec.js). The page's own destroy() really takes a card's
-            // device away, but three leaves that one unsaid; the WebGL 2 backend hears its canvas.
+            // device away, but three leaves that one unsaid.
             registerTestHook('loseGraphics', () => {
-              const { device, gl: ctx } = (gl.backend ?? {}) as { device?: GPUDevice; gl?: WebGL2RenderingContext };
-              if (!device) { ctx?.getExtension('WEBGL_lose_context')?.loseContext(); return !!ctx; }
+              const { device } = (gl.backend ?? {}) as { device?: GPUDevice };
+              if (!device) return false;
               device.destroy();
               gl.onDeviceLost?.({ api: 'WebGPU', message: 'e2e', reason: 'unknown', originalEvent: null });
               return true;

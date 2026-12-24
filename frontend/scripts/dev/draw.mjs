@@ -203,7 +203,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       return img;
     };
     const { createWebGPURenderer } = await load('/src/render/webgpuRenderer');
-    const renderer = await createWebGPURenderer({ canvas, antialias: !finish, depth: !finish }, { forceWebGL: false }); // the processor's own WebGPU is no card to the game
+    const renderer = await createWebGPURenderer({ canvas, antialias: !finish, depth: !finish });
     // The models' pictures stay plain unless asked: a processor takes seconds to pack one model's, and the picture is the same.
     (await load('/src/render/packer')).packWith(packed ? renderer : {});
     renderer.setSize(width, height, false);

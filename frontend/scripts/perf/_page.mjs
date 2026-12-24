@@ -12,6 +12,7 @@ import { extname, join, normalize } from 'node:path';
 import { standInPointerLock } from '../visual/_probe.mjs';
 import { profileSeed, seedStorage } from '../visual/_profile.mjs';
 import { classifyRenderer, WEBGPU_LAUNCH_ARGS } from '../visual/_lookbook.mjs';
+import { takeSoftCard } from '../../tests/_support/softCard.js';
 import { stampPasses } from './_gpuPasses.mjs';
 
 export const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -145,7 +146,7 @@ export async function launch({ custom = null, free = true } = {}) {
   if (custom) {
     const { softwareLaunch } = await import('../visual/local-eyes.mjs');
     const { args, ...how } = softwareLaunch(custom);
-    return chromium.launch({ ...how, headless: true, args: [...args, ...memory] });
+    return Object.assign(await chromium.launch({ ...how, headless: true, args: [...args, ...memory] }), { soft: true });
   }
   return chromium.launch({ channel: 'chromium', headless: true, args: [...WEBGPU_LAUNCH_ARGS, ...(free ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []), ...memory] });
 }
@@ -174,6 +175,7 @@ export async function openPage(browser, { viewport, dpr = 1, line = false, slow 
   cdp.on('Network.loadingFinished', (e) => { net.bytes += e.encodedDataLength; net.files += 1; });
   if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: (line === true ? LINE.downMbps : line) * 125000, uploadThroughput: LINE.upMbps * 125000 });
   await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
+  if (browser.soft) await page.addInitScript(takeSoftCard);
   await page.addInitScript(instrument);
   if (passes) await page.addInitScript(stampPasses);
   for (const script of [before ?? []].flat()) await page.addInitScript(script);
@@ -205,11 +207,11 @@ function neverLeft() {
 
 /** The game in play at noon, its tier pinned, nobody able to hurt the player. `cap`: the game's own frame cap (0 is none).
  *  `search`: more for the address, as '&powers=steel'. */
-export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 0, search = '', before = null, ...page }) {
+export async function openPlay(browser, url, { tier, cap = 0, search = '', before = null, ...page }) {
   const p = await openPage(browser, { ...page, before: [neverLeft, ...[before ?? []].flat()] });
   const errors = [];
   p.page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
-  await p.page.goto(`${url}/?lookbook=1&renderer=${renderer}${search}`, { waitUntil: 'commit' });
+  await p.page.goto(`${url}/?lookbook=1${search}`, { waitUntil: 'commit' });
   await p.page.waitForFunction(() => window.__craftyLookbook && window.useGameStore, null, { timeout: 60000 });
   await p.page.evaluate(([t, frameCap]) => { window.__craftyLookbook.pinTier(t); window.useGameStore.setState({ frameCap, renderDistancePin: null }); window.useGameStore.getState().markGameStarted(); }, [tier, cap]);
   await p.page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 120000, polling: 100 });

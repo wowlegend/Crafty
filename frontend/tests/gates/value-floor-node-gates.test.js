@@ -17,12 +17,10 @@ const mats = {};
 beforeAll(async () => {
   for (const [kind, make] of [['toon', toon], ['standard', standard]]) {
     mats[kind] = make();
-    for (const [name, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
-      const mesh = new W.Mesh(new W.BoxGeometry(), mats[kind]);
-      const scene = new W.Scene();
-      scene.add(new W.DirectionalLight(), mesh);
-      built[`${kind}-${name}`] = await buildNodeMesh(Builder, mesh, scene);
-    }
+    const mesh = new W.Mesh(new W.BoxGeometry(), mats[kind]);
+    const scene = new W.Scene();
+    scene.add(new W.DirectionalLight(), mesh);
+    built[kind] = await buildNodeMesh(mesh, scene);
   }
 });
 
@@ -49,18 +47,15 @@ describe('the value floor', () => {
   });
 
   for (const kind of ['toon', 'standard']) {
-    for (const name of ['glsl', 'wgsl']) {
-      const key = `${kind}-${name}`;
-      it(`${kind}, ${name.toUpperCase()}: builds with nothing logged, and its light never falls below the albedo times the floor`, () => {
-        expect(built[key].logged, built[key].logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-        expect(built[key].fragment, 'no floor on the light').toMatch(FLOOR);
-        // The floor is read from whichever floored material the shared program draws, live.
-        expect(referenceValue(built[key], FLOOR_REF, mats[kind]), 'the floor is not read from the material').toBe(HAND_VALUE_FLOOR);
-        const other = (kind === 'toon' ? toon : standard)();
-        other.userData.valueFloor.value = 0.7;
-        expect(other.customProgramCacheKey()).toBe(mats[kind].customProgramCacheKey());
-        expect(referenceValue(built[key], FLOOR_REF, other), 'a second floored material reads the first one\'s floor').toBe(0.7);
-      });
-    }
+    it(`${kind}: builds with nothing logged, and its light never falls below the albedo times the floor`, () => {
+      expect(built[kind].logged, built[kind].logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+      expect(built[kind].fragment, 'no floor on the light').toMatch(FLOOR);
+      // The floor is read from whichever floored material the shared program draws, live.
+      expect(referenceValue(built[kind], FLOOR_REF, mats[kind]), 'the floor is not read from the material').toBe(HAND_VALUE_FLOOR);
+      const other = (kind === 'toon' ? toon : standard)();
+      other.userData.valueFloor.value = 0.7;
+      expect(other.customProgramCacheKey()).toBe(mats[kind].customProgramCacheKey());
+      expect(referenceValue(built[kind], FLOOR_REF, other), 'a second floored material reads the first one\'s floor').toBe(0.7);
+    });
   }
 });

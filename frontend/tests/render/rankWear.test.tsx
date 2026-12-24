@@ -135,7 +135,7 @@ it("a blood lord's mist lies where its seeds say, and asks no map of the ground"
   const mesh = new W.InstancedMesh(mist.geometry, mist.material as W.Material, 24), scene = new W.Scene();
   mesh.frustumCulled = false;
   scene.add(mesh);
-  const { vertex, logged } = await buildNodeMesh(W.WGSLNodeBuilder, mesh, scene);
+  const { vertex, logged } = await buildNodeMesh(mesh, scene);
   expect(logged).toEqual([]);
   expect(vertex).toMatch(/aSeed/);
   expect(vertex).not.toMatch(/texture(Load|Sample)/);

@@ -7,7 +7,7 @@ import type { WebGPURenderer } from 'three/webgpu';
 
 /** three's renderer (r188), as far as this reaches into it. */
 interface Inside {
-  backend: { isWebGPUBackend?: boolean; parameters: object; constructor: new (parameters: object) => Inside['backend'] };
+  backend: { parameters: object; constructor: new (parameters: object) => Inside['backend'] };
   info: { memory: Record<string, number>; resources: Set<unknown>; memoryMap: WeakMap<object, unknown> };
   /** Its frame counter and what it drew, both made anew by init(). */
   _animation: { dispose(): void };
@@ -49,7 +49,6 @@ const seen = () => new Promise<void>((done) => {
 /** Opens a new device under `renderer`. `dress` puts back what the game adds to three. False when there is none to be had. */
 export async function bringGraphicsBack(renderer: WebGPURenderer, dress: (renderer: WebGPURenderer) => void): Promise<boolean> {
   const inside = renderer as unknown as Inside;
-  if (!inside.backend.isWebGPUBackend) return false; // three's WebGL 2 backend shares the canvas's one context, and that is gone
   const { parameters, constructor: Backend } = inside.backend;
   inside._getFallback = null; // the canvas is WebGPU's now, and WebGL can't have it
   // Left alone the old counter would tick on beside the new one, and what was drawn would hang on every material for good.

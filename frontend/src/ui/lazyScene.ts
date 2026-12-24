@@ -11,9 +11,11 @@ import { attemptBoot } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.ts';
 import { reloadPage } from '../game/pageReload.ts';
 import { lineAnswers, orOpenAgain } from '../utils/openAgain.ts';
+import { NoCard } from './NoCard.tsx';
 
-// Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
-const world = Promise.all([import('../GameScene.jsx'), import('../render/webgpuRenderer.ts'), askDevice().then(() => cardFound), loadBlockTexels()]).then(([m]) => m.GameScene);
+// Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads. With no card to draw it nothing of the world is
+// mounted, and in its place the page says what would help.
+const world = Promise.all([import('../GameScene.jsx'), import('../render/webgpuRenderer.ts'), askDevice().then(() => cardFound), loadBlockTexels()]).then(([m, , card]) => (card ? m.GameScene : NoCard as unknown as typeof m.GameScene));
 // The bars, the compass and the notices stand over the world, so they come beside it and not before the title.
 const bars = import('./HUD.tsx').then((m) => ({ default: m.HUD }));
 // Neither waits for the other, and with one of them lost the page opens itself again. What is lost for good is thrown where it
