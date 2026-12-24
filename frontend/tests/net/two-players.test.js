@@ -1353,6 +1353,24 @@ describe('one leaves the other playing', () => {
     expect(await stopped(w, w.friend)).toEqual([]);
   });
 
+  it('the host deletes the world: the friends are told and keep what they earned, and nobody walks into the host\'s next one', async () => {
+    const { host, friend } = w, had = friend.bag()['Iron Sword'] ?? 0;
+    friend.give('Iron Sword', 1);
+    host.save();
+    await w.seconds(0.5);
+    // As ui/menu/WorldManager.tsx does it.
+    host.game.saves.deleteWorld(host.S()._sessionWorldId);
+    host.store.setState({ _sessionWorldId: null, _slotDeleted: true });
+    host.page.close();
+    await w.seconds(1);
+    expect(friend.coop()).toMatchObject({ status: 'ended', problem: 'closed' });
+    await host.open();
+    await w.seconds(1);
+    expect(host.coop(), 'the new world is the host\'s alone').toMatchObject({ role: 'solo', status: 'idle' });
+    await w.join();
+    expect(friend.bag()['Iron Sword']).toBe(had + 1);
+  });
+
   it('a world opened again gives a friend\'s monsters numbers of their own', async () => {
     w.friend.go({ x: 3, z: 3 });
     w.friend.spawn('zombie', 8, 3);
