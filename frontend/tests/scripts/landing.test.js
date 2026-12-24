@@ -1,8 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import { fixtureGit } from './_isolatedGit.js';
 import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, isSwitch, next, playable, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, isSwitch, ledger, next, playable, room } from '../../scripts/ci/live.mjs';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
 import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
@@ -157,6 +161,50 @@ describe('what goes live', () => {
     expect(room({ made: [ago(61)], good: false }, now)).toBe(true);
     expect(next({ made: [ago(90)], refused: ago(5) })).toBe(now + 15 * 60_000);
   });
+
+  // A repository of its own and a `gh` that reads its answers from files, for what the scripts ask of the two themselves.
+  const standIn = (use) => {
+    const top = mkdtempSync(join(tmpdir(), 'landing-')), work = join(top, 'work');
+    try {
+      mkdirSync(join(work, 'frontend/src'), { recursive: true });
+      fixtureGit(work, 'init', '-q');
+      fixtureGit(work, 'remote', 'add', 'origin', work);
+      const says = (path) => join(top, path.replace(/[^\w]/g, '_'));
+      writeFileSync(join(top, 'gh'), `#!/bin/sh\nfor a; do :; done\ncat "${top}/$(printf %s "\${a#repos/*/*/}" | tr -c 'A-Za-z0-9_' _)" 2>/dev/null || echo '{"statuses":[],"workflow_runs":[]}'\n`, { mode: 0o755 });
+      vi.stubEnv('PATH', `${top}${delimiter}${process.env.PATH}`);
+      vi.stubEnv('GIT_DIR', join(work, '.git'));
+      vi.stubEnv('GIT_WORK_TREE', work);
+      use({
+        answer: (path, what) => writeFileSync(says(path), JSON.stringify(what)),
+        commit: (files) => {
+          for (const [name, text] of Object.entries(files)) writeFileSync(join(work, 'frontend', name), text);
+          fixtureGit(work, 'add', '.');
+          fixtureGit(work, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x');
+          return fixtureGit(work, 'rev-parse', 'HEAD');
+        },
+        ask: (sha) => fixtureGit(work, 'update-ref', 'refs/live/asked', sha),
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(top, { recursive: true, force: true });
+    }
+  };
+
+  it('is still owed when Vercel could not build it, whatever became of the next try', () => standIn(({ answer, commit, ask }) => {
+    const up = commit({ 'src/a': '1' }), failed = commit({ 'src/a': '2' }), refused = commit({ 'src/b': '1' });
+    const made = (...shas) => answer('deployments?per_page=100', shas.map((sha) => ({ sha, created_at: '2026-12-24T01:00:00Z' })));
+    const vercel = (sha, state) => answer(`commits/${sha}/status`, { statuses: [{ context: 'Vercel', state, updated_at: '2026-12-24T01:02:00Z' }] });
+    made(failed, up);
+    vercel(up, 'success');
+    vercel(failed, 'failure');
+    ask(failed);
+    expect(ledger()).toMatchObject({ last: up, refused: Date.parse('2026-12-24T01:02:00Z') });
+    vercel(refused, 'failure');
+    ask(refused);
+    expect(ledger().last).toBe(up);
+    vercel(failed, 'success');
+    expect(ledger().last).toBe(failed);
+  }));
 
   it('is read from the page', () => {
     expect(builtFrom('<head><meta name="build" content="5dda4063010b4789f32ed6ccf876344a60fb08d7 2026-12-23T11:35:00Z"></head>')).toBe('5dda4063010b4789f32ed6ccf876344a60fb08d7');

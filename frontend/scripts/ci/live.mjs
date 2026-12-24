@@ -94,7 +94,9 @@ export function ledger() {
     const verdict = r.conclusion !== 'cancelled' && api(`repos/${REPO}/commits/${r.head_sha}/status`).statuses.find((s) => s.context === 'full suite');
     if (verdict) { good = playable(verdict.description); break; }
   }
-  return { made: all.map((d) => Date.parse(d.created_at)), last: all[0]?.sha, asked, refused, why: refused ? said.description : '', good };
+  // One whose build failed is listed too, but no player has it: what it was to bring is still owed.
+  const last = all.find((d) => (d.sha === asked ? said : vercel(d.sha))?.state !== 'failure')?.sha;
+  return { made: all.map((d) => Date.parse(d.created_at)), last, asked, refused, why: refused ? said.description : '', good };
 }
 
 const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js'].map((f) => `:/frontend/${f}`);
