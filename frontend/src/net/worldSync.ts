@@ -7,7 +7,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
 import { asksAgain, awaitWord, wordOn } from '../world/handPay.ts';
-import { VILLAGE_M } from '../world/homeAnchor.ts';
+import { isCommon, isWhole } from '../world/common.ts';
 import { notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
@@ -360,7 +360,7 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
   let handlers = forHost;
   return {
     /** A guest's own id, which it learns with the world. */
-    as(self: () => PlayerId) { handlers = forGuest(self); awaitWord(true); if (open) net.common = (x, z) => Math.hypot(x, z) < VILLAGE_M; },
+    as(self: () => PlayerId) { handlers = forGuest(self); awaitWord(true); if (open) net.common = (x, z, y) => isCommon(x, z) || (y !== undefined && isWhole(x, y, z) && !store.getState().worldBlocks.has(`${x}_${y}_${z}`)); },
     /** What a friend just let in needs beyond the save: the leader's state now. */
     now: () => { settle(); return shared(store.getState()); },
     /** Write what waits, for whoever reads the record next. */

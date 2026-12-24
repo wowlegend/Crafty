@@ -62,7 +62,7 @@ it('what somebody casts is seen by who is near it, and only where they are', () 
 
 it('asking without end for what is refused costs the world little, and is answered with little', () => {
   const look = vi.spyOn(Map.prototype, 'get');
-  const c = Array.from({ length: 600 }, (_, i) => [`${90 + (i % 25)}_${40 + (i % 3)}_${Math.floor(i / 25)}`, 3]);
+  const c = Array.from({ length: 600 }, (_, i) => [`${90 + (i % 25)}_${40 + (i % 3)}_${7 + Math.floor(i / 25)}`, 3]);
   bob.say({ t: 'dig', c });
   run(1100);
   bob.words.length = 0;
@@ -76,13 +76,13 @@ it('asking without end for what is refused costs the world little, and is answer
 });
 
 it('a cell has one name: written another way it is no cell, and what somebody built there stands', () => {
-  const built = [0, 1].map((x) => `${100 + x}_60_0`), blocks = () => built.map((k) => useGameStore.getState().worldBlocks.get(k));
+  const built = [0, 1].map((x) => `${100 + x}_60_9`), blocks = () => built.map((k) => useGameStore.getState().worldBlocks.get(k));
   ann.say({ t: 'dig', c: built.map((k) => [k, 3]) });
   run(200);
   expect(blocks()).toEqual([3, 3]);
   const size = w.size();
   bob.words.length = 0;
-  bob.say({ t: 'dig', c: ['0100_60_0', '101_060_0', '100_60_-0', '+100_60_0', '100_60_0 '].map((k) => [k, 0]) });
+  bob.say({ t: 'dig', c: ['0100_60_9', '101_060_9', '100_60_09', '+100_60_9', '100_60_9 '].map((k) => [k, 0]) });
   run(200);
   expect([blocks(), w.size(), bob.of('cells')]).toEqual([[3, 3], size, []]);
 });

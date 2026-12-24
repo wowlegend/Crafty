@@ -54,8 +54,9 @@ interface Session {
   boltHits(at: Point, r: number): boolean;
   /** The middles of the friends this player is battling now, for a click to be aimed at (input/aimContext.ts). */
   rivals(): readonly Point[];
-  /** Whether the ground at (x, z) is the village's, in a world open to strangers: nobody builds or digs there. */
-  common(x: number, z: number): boolean;
+  /** Whether the ground at (x, z) is everybody's, in a world open to strangers, so that nobody builds or digs there; with `y`, whether that cell is
+   *  land that stays whole too (world/common.ts). */
+  common(x: number, z: number, y?: number): boolean;
   /** The guest's own save, in place of the world's; set for as long as the page shows another's world. */
   save(position: Point): boolean;
   /** That save's world, once it has one. */

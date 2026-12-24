@@ -14,7 +14,7 @@ import { worldPart } from '../net/guestSave.ts';
 import { makeLink, type Link, type Pipe } from '../net/link.ts';
 import { cleanName, COLOURS } from '../net/names.ts';
 import { isInt, isObject, SPEAKS, type Card, type PlayerId } from '../net/messages.ts';
-import { createPlay, listsTold, type Friend } from '../net/play.ts';
+import { createPlay, EYE_OVER_SOLES_M, listsTold, type Friend } from '../net/play.ts';
 import { leadWithNoBody } from '../net/players.ts';
 import { net, onAct } from '../net/role.ts';
 import { gameMark } from '../net/sameGame.ts';
@@ -114,7 +114,8 @@ export function openWorld(kept: Kept | null, seed: number) {
   function enter(link: Link, who: Comer) {
     for (const [id, h] of here) if (h.key === who.key) { h.link.close(); here.delete(id); } // back, by another door
     const card = { name: cleanName(who.card.name), colour: isInt(who.card.colour) && COLOURS[who.card.colour] ? who.card.colour : 0, ...(who.agent && { a: true as const }) };
-    const a = Math.random() * Math.PI * 2, to = who.at ?? { x: Math.cos(a) * 7, y: HEARTH_Y + 2, z: Math.sin(a) * 7 };
+    const at = who.at && rules.mayStand(who.key, who.at.x, who.at.y - EYE_OVER_SOLES_M, who.at.z) ? who.at : null;
+    const a = Math.random() * Math.PI * 2, to = at ?? { x: Math.cos(a) * 7, y: HEARTH_Y + 2, z: Math.sin(a) * 7 };
     const f = play.let(narrowed(link), card, (w) => {
       if (!who.agent) link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(S(), { position: to })), at: to, slot: 'open', level: 1, led: true, ...(who.world && { name: who.world }) });
     });
@@ -189,6 +190,8 @@ export function openWorld(kept: Kept | null, seed: number) {
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
     stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
     remove(key: string, why: 'removed' | 'spent' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
+    /** Whether `key` has been building here for less than an hour. Who was here before this world last woke counts as no newcomer. */
+    isNew: (key: string) => rules.isNew(key),
     /** All that `key` built or dug is as the land was made, and their chests go with it. */
     raze(key: string) {
       const gone = rules.of(key);
