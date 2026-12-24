@@ -59,6 +59,7 @@ import { setSkyLightInstaller } from './skyLightSlot.ts';
 import { installSkyLight, shareSkyLight } from './skyLightNode.ts';
 import { setSurfaceFactory } from './surface.ts';
 import { surfaceNodeMaterial } from './surfaceNode.ts';
+import { installSamePrograms } from './samePrograms.ts';
 
 /**
  * R3F's async `gl` factory where WebGPU draws (render/rendererBackend.ts). GameScene imports this module dynamically, so
@@ -75,6 +76,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   delete window.__device;
   const renderer = new WebGPURenderer({ ...defaults, ...options, ...(card ? device && { device } : { forceWebGL: true }), depth: (defaults as { depth?: boolean }).depth ?? false });
   await renderer.init();
+  installSamePrograms(renderer);
   const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean; parameters: { device?: GPUDevice } };
   delete backend.parameters.device; // a renderer that lost its card asks for another by these
   if (backend?.isWebGPUBackend) {
