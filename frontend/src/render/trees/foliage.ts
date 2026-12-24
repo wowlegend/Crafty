@@ -5,26 +5,25 @@ import type { LeafLayers } from './leafLayers.ts';
 import TreeModelsWorker from './treeModels.worker.ts?worker';
 import { leafTexture } from './treeGeometry.ts';
 import { dataCopy, letGo, together } from '../letGo.ts';
-import { SLOT_RETRIES, SLOT_RETRY_MS } from '../../utils/late.ts';
+import { SLOT_RETRIES, SLOT_RETRY_MS, onceRetrying } from '../../utils/late.ts';
 
 export type FoliageLayers = LeafLayers;
 export interface FoliageTextures { detail: CompressedArrayTexture; relief: CompressedArrayTexture }
 
-const readLayers = () => new Promise<FoliageLayers>((resolve) => {
+const readLayers = () => new Promise<FoliageLayers>((resolve, reject) => {
   // Its script or its pictures can fail to come: asked for again as a lost chunk is (ui/panels/lazyPanels.js).
   const ask = (lost: number) => {
     const worker = new TreeModelsWorker();
     worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); resolve(data.layers); };
     worker.onerror = () => {
       worker.terminate();
-      if (lost < SLOT_RETRIES) setTimeout(ask, SLOT_RETRY_MS * 2 ** lost, lost + 1);
+      if (lost < SLOT_RETRIES) setTimeout(ask, SLOT_RETRY_MS * 2 ** lost, lost + 1); else reject(new Error('the leaves did not come'));
     };
     worker.postMessage({ type: 'layers' });
   };
   ask(0);
 });
-let coming: Promise<FoliageLayers> | null = null;
-export const foliageLayers = () => { coming ??= readLayers(); return coming; };
+export const foliageLayers = onceRetrying(readLayers);
 /** Unpacking the two takes over 100 MB, so a card that comes back has them from one read. */
 const readBoth = together(readLayers);
 

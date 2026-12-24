@@ -29,19 +29,25 @@ async function inTurn(bring: () => Promise<unknown>) {
 /** Pictures on their way back. */
 export const comingBack = () => back;
 
+/** One that did not come is asked for again after this, for as long as it is drawn. */
+const AGAIN_MS = 20_000;
+function fetchBack(texture: Texture, h: Held) {
+  h.coming ??= inTurn(() => h.copy.bring()).catch((error) => console.warn('A picture did not come back:', error)).then(async () => {
+    if (!h.copy.here()) await new Promise((r) => { setTimeout(r, AGAIN_MS); });
+    h.coming = null;
+  });
+  void h.coming.then(() => { texture.needsUpdate = true; });
+}
+
 interface Backend { updateTexture(texture: Texture, options: object): void }
 /** Over three's own upload, for each device it is given. */
 export function installLetGo(backend: Backend) {
   const upload = backend.updateTexture;
   backend.updateTexture = function updateTexture(texture, options) {
     const h = held.get(texture.source);
-    if (!h || h.copy.here()) {
-      upload.call(this, texture, options);
-      h?.copy.drop();
-      return;
-    }
-    h.coming ??= inTurn(() => h.copy.bring()).catch((error) => console.warn('A picture did not come back:', error)).then(() => { h.coming = null; });
-    void h.coming.then(() => { if (h.copy.here()) texture.needsUpdate = true; });
+    if (h && !h.copy.here()) { fetchBack(texture, h); return; }
+    upload.call(this, texture, options);
+    h?.copy.drop();
   };
 }
 
@@ -81,7 +87,11 @@ export function dataCopy(parts: readonly object[], again: () => Promise<readonly
   return {
     here: () => of.every((p) => p.data !== null),
     drop() { for (const p of of) p.data = null; },
-    async bring() { (await again()).forEach((data, i) => { of[i]!.data = data; }); },
+    async bring() {
+      const came = await again();
+      if (came.length !== of.length) throw new Error('it is not the picture that went'); // what stands in for one that could not be had
+      came.forEach((data, i) => { of[i]!.data = data; });
+    },
   };
 }
 
