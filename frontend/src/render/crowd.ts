@@ -12,6 +12,8 @@ import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
 /** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its
  *  far copy: a grown man at some twenty metres on a small screen. */
 export const NEAR_PX = 60;
+/** The first bodies of a visit leave a mark in the page's own list of times: tests/phone/first-visit.mjs says when the people came. */
+const MET = 24;
 
 /** What each mesh was seen by before the crowd took it in. */
 const layers = new WeakMap<Object3D, number>();
@@ -37,6 +39,7 @@ export class Crowd {
   private readonly kinds = new Map<object, Map<object, Kind>>(); // by shape, then by the glTF's material
   private readonly held = new Map<CrowdMember, Placed>();
   private frame = 0;
+  private met = 0;
   /** Whether the last frame's bones went to the card: with nobody in the picture nothing asks for them. */
   private sent = false;
 
@@ -106,6 +109,7 @@ export class Crowd {
       let shown = mesh.visible;
       for (let o: Object3D | null = root; o && shown; o = o.parent) shown = o.visible;
       if (!shown) continue;
+      if (mine.frame < 0 && this.met < MET) { this.met += 1; performance.mark('a body'); }
       mine.sphere.copy(m.sphere).applyMatrix4(root.matrixWorld);
       const { center, radius } = mine.sphere, away = Math.hypot(center.x - e[12]!, center.y - e[13]!, center.z - e[14]!);
       // Its sphere is a generous one (CharacterBody): the body fills about half of it. It keeps the shape it has a little past the edge.

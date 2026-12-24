@@ -14,13 +14,17 @@ const leave = () => { const go = queue.shift(); if (go) go(); else free++; };
 
 export const loadModel = async (url: string) => {
   const whole = `${url}#packed`; // three's own count of what is on its way ends with the file; `npm run draw` waits for this
-  let placed = false;
+  let placed = 0;
+  const asked = performance.now();
   manager.itemStart(whole);
   try {
-    const gltf = await readModel(url, () => shown().then(place).then(() => { placed = true; }));
+    const gltf = await readModel(url, () => shown().then(place).then(() => { placed = performance.now(); }));
+    const read = performance.now();
     delete (gltf as { parser?: unknown }).parser; // it holds the whole file, and all that was read out of it on the way
     await packPictures(gltf);
-    await turn();
+    const packed = performance.now();
+    await turn(true);
+    performance.measure('a model', { start: asked, detail: { name: url.split('/').at(-1), placed, read, packed } }); // tests/phone/first-visit.mjs says where a body's wait went
     return gltf;
   } finally { if (placed) leave(); manager.itemEnd(whole); }
 };

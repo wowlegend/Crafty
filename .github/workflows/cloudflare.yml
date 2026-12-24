@@ -16,7 +16,7 @@ on:
       - 'frontend/scripts/cloud/**'
       - 'frontend/public/_headers'
       - 'frontend/scripts/perf/visit-cost.mjs'
-      - 'frontend/scripts/visual/safari-there.mjs'
+      - 'frontend/scripts/visual/safari*.mjs'
       - '.github/workflows/cloudflare.yml'
 
 permissions:
