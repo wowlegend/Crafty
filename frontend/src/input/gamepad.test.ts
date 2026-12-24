@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
-import { getInput, resetInput, setActive } from './inputState.ts';
+import { getInput, resetInput, setActive, setStick } from './inputState.ts';
 import { padHeld, setPadHeld } from './pad.ts';
 
 const pad = (buttons: number[] = [], axes = [0, 0, 0, 0], id = 'Xbox Wireless Controller') => ({ id, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: buttons.includes(i), touched: false, value: buttons.includes(i) ? 1 : 0 })) }) as unknown as Gamepad;
@@ -52,6 +52,13 @@ describe('in play', () => {
     read([], [0.05, 0.03, 0.04, 0]); // at rest, and not quite in its middle
     expect(getInput().stick).toBeNull();
     expect(look).toHaveBeenCalledTimes(1);
+  });
+  it('lying idle beside a player on the glass, it leaves the walk to the thumb', () => {
+    setStick(0, 1);
+    read(); read();
+    expect(getInput()).toMatchObject({ moveF: true, stick: { x: 0, y: 1 } });
+    read([], [0, -1, 0, 0]); setActive(false); read(); // its own walk does end with a panel
+    expect(getInput().stick).toBeNull();
   });
   it('lets everything go when a panel comes up, and what is still held then does nothing there', () => {
     document.body.innerHTML = '<button>x</button>';
