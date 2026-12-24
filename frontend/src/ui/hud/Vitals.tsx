@@ -6,7 +6,7 @@ import { settled } from '../../game/road.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { choicesNow } from '../../powers/book.ts';
 import { SPELL as SPELL_OF } from '../../powers/elements.ts';
-import { ELEMENTS, ELEMENT_LOOK } from '../powers/roster.ts';
+import { ELEMENTS, ELEMENT_LOOK, SPELL_COST } from '../powers/roster.ts';
 import { applyPanelWrites, panelWrites } from '../panelGroups.ts';
 import { onTap } from '../../input/touchTap.ts';
 import { useT } from '../../i18n/i18n.ts';
@@ -18,8 +18,6 @@ import { Flame } from '../title/Flame.tsx';
 import { Flasks } from './Flasks.tsx';
 import { useHudMode } from '../hudLayout.ts';
 
-/** What each quick spell costs (powers/spells.ts COST). */
-const SPELL_COST = { fire: 10, frost: 8, storm: 12, void: 14 };
 const NUMBER_MS = 2600;
 const LOW = 0.3;
 

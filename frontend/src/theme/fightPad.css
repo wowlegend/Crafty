@@ -28,6 +28,7 @@
 .fp-fan[data-fan='beside'] .fp-petal { background: rgb(var(--ui-ink) / 0.5); } .fp-fan[data-fan='beside'] .fp-petal[data-lit='true'] { background: radial-gradient(circle, color-mix(in srgb, var(--tone) 62%, transparent), rgb(var(--ui-ink) / 0.45) 90%); } .fp-fan[data-fan='beside'] .fp-petal > * { filter: drop-shadow(0 0 2px rgb(var(--ui-ink))) drop-shadow(0 1px 2px rgb(var(--ui-ink))); }
 .fp-petal > * { pointer-events: none; } .fp-petal span { font: 700 10.5px/1 theme('fontFamily.body'); color: rgb(var(--ui-text)); }
 .fp-petal[data-lit='true'] { color: #fff; background: radial-gradient(circle, color-mix(in srgb, var(--tone) 70%, transparent), rgb(var(--ui-ink) / 0.94) 86%); box-shadow: inset 0 0 0 3px var(--tone), 0 0 18px color-mix(in srgb, var(--tone) 60%, transparent); }
+.fp[data-dry] > :is(svg, span) { opacity: 0.35; }
 .fp-petal[data-over] { transform: scale(1.18); }
 /* another element is in hand: its colour leaps from the button once */
 .fp-took { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 3px var(--tone), 0 0 26px var(--tone); opacity: 0; animation: fp-took 520ms ease-out; }

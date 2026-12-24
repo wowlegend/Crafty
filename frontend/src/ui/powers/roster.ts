@@ -21,6 +21,8 @@ export const TIERS = 3;
 export const ELEMENT_LOOK: Record<ElementId, { icon: IconName; tone: string }> = {
   fire: { icon: 'fire', tone: '#FF7A3C' }, frost: { icon: 'ice', tone: '#6FC8FF' }, storm: { icon: 'lightning', tone: '#7FA2FF' }, void: { icon: 'void', tone: '#B98BFF' },
 };
+/** What each quick spell costs (powers/spells.ts COST). */
+export const SPELL_COST: Record<ElementId, number> = { fire: 10, frost: 8, storm: 12, void: 14 };
 export const FAMILY_TONE: Record<Family, string> = { steel: '#D3E2EA', weave: '#FF93C9', pull: '#97A5FF', wild: '#93E08B', many: '#62D9E3' };
 export const HEART_TONE: Record<HeartId, string> = {
   beast: FAMILY_TONE.wild, blade: FAMILY_TONE.steel, prism: FAMILY_TONE.weave, void: FAMILY_TONE.pull, pack: FAMILY_TONE.many, dragon: '#C89BFF', giant: '#E3CFA8',
