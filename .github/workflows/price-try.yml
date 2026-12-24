@@ -1,0 +1,47 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: write
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (${{ matrix.how }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    concurrency: { group: "${{ contains(matrix.how, 'look') && 'mac-pictures' || 'mac-measure' }}", queue: max }
+    strategy:
+      fail-fast: false
+      matrix:
+        how: ['phone med time', 'phone low time', 'phone med look']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 400 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - name: Tonight's build
+        run: |
+          git worktree add -q --detach ../B HEAD; ln -s "$PWD/node_modules" ../B/frontend/node_modules; (cd ../B/frontend && npm run -s build | tail -1)
+          git worktree add -q --detach ../A 14f42a055486c1bc33732f956bef0768d31d409b; ln -s "$PWD/node_modules" ../A/frontend/node_modules; (cd ../A/frontend && npm run -s build | tail -1)
+      - shell: bash --noprofile --norc {0}
+        env: { HOW: '${{ matrix.how }}' }
+        run: |
+          set -- $HOW; sleep 20; c=../B/frontend/scripts/perf/card-parts.mjs; b=../B/frontend/build
+          if [ $3 = look ]; then
+            node $c --build $b --screens $1 --tiers $2 --places ice,loft-top,field,hills,snow --shots shots --cases none
+            npm install --no-save --no-audit --no-fund sharp@0.35.1 >/dev/null
+            node -e "const s=require('sharp'),f=require('fs');(async()=>{f.mkdirSync('../sheet',{recursive:true});for(const n of f.readdirSync('shots').filter(n=>n.endsWith('.png')))await s('shots/'+n).resize({width:1400}).jpeg({quality:84}).toFile('../sheet/'+n.replace('.png','.jpg'))})()"
+            export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/look-index"
+            git read-tree --empty; (cd ../sheet && git --work-tree=. add -A .)
+            k=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "tonight's places")
+            git push origin "$k:refs/look/world-try-$1-$GITHUB_RUN_ID"; exit 0
+          fi
+          for w in A B B A A B; do echo "BUILD $w"; node $c --build ../$w/frontend/build --screens $1 --tiers $2 --places ice --rounds 4 --cases 'all points'; done
+          [ $2 = low ] && node $c --build $b --screens $1 --tiers $2 --places night --rounds 3 --by-pass
