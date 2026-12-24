@@ -8,6 +8,8 @@ import { makeNpcEntity, HUB_NPCS } from '../../src/world/npcSpawn.js';
 import { PIECES } from '../../src/game/story.ts';
 import { TOLD } from '../_support/told.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { setFriends } from '../../src/net/players.ts';
+import { COLOURS } from '../../src/net/names.ts';
 
 /**
  * What the compass shows, driven through the real marker builder (src/ui/compassMarkers.js) against the real ECS, the
@@ -43,6 +45,16 @@ describe('the compass markers', () => {
     useGameStore.setState({ locale: 'zh-CN' });
     const zh = byId(markersNow(TO_DRAGON, pp, NO_PROPS, fresh()));
     expect([zh.blight.text, zh['cardinal:compass.n'].text]).toEqual([`${far}米`, '北']);
+  });
+
+  it('friends further off than a few steps, by name, colour and distance, the nearest first; none that is out of the player\'s sight by choice', () => {
+    const pp = { x: 30, y: 50, z: 40 }, f = (id, x, z, more = {}) => ({ id, self: false, alive: true, y: 50, x: pp.x + x, z: pp.z + z, colour: id, name: [0, id], ...more });
+    setFriends([f(1, 0, 90), f(2, 3, 4), f(3, -40, 0), f(4, 20, 0, { hidden: true })]);
+    const mates = markersNow({ ...TO_DRAGON, locale: 'en' }, pp, NO_PROPS, fresh()).filter((m) => m.kind === 'mate');
+    expect(mates.map((m) => [m.id, m.text, m.who])).toEqual([['mate:0', 'Hare 40m', COLOURS[3]], ['mate:1', 'Otter 90m', COLOURS[1]]]);
+    expect(mates[1].bearing, 'behind one who looks north').toBeCloseTo(Math.PI, 6);
+    setFriends([]);
+    expect(markersNow(TO_DRAGON, pp, NO_PROPS, fresh()).some((m) => m.kind === 'mate')).toBe(false);
   });
 
   it('with the story told, a shrine once lit gives its marker to the next dark one, with no wait', () => {

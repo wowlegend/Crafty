@@ -1,6 +1,6 @@
 // The minimap: the land round the player (world/mapTile.js), north up, who is near, and the places worth walking to, held at the
 // rim when they are further off. Round it goes the sun or the moon (game/dayPhase.js): noon at the top, sunset at the right,
-// midnight at the bottom, so the night's distance is read without a clock.
+// midnight at the bottom, so the night's distance is read without a clock. Friends are the gems of their colours, held at the rim too.
 //
 // Drawn four times a second off an interval, on a canvas and through refs: no React state per draw.
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
@@ -20,6 +20,8 @@ import { GLYPHS } from './primitives/glyphs.ts';
 import { useT } from '../i18n/i18n.ts';
 import { UI, GOLD } from '../theme/tokens.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { mates } from '../net/players.ts';
+import { drawMate } from './friendMarks.ts';
 import type { Flat } from '../types/place.ts';
 
 const SIZE = 132; // the drawing's own px; css scales it (theme/hud.css --map)
@@ -156,6 +158,12 @@ export const RadialMinimap = React.memo(() => {
       place('home', 0, 0, pp);
       // Where the road leads, as on the compass.
       if (to && to.kind !== 'home' && to.kind !== 'foe') place('goal', to.x, to.z, pp);
+      // Friends over all of it. On a phone's small map a name would be no more than a smudge: there the gem alone, and larger for it.
+      const small = SIZE / Math.max(1, canvas.clientWidth || SIZE), home = Math.min(1, (c - 13) / Math.max(1, Math.hypot(pp.x, pp.z) * scale)) * scale, taken = [{ x: c, y: c, w: 8, h: 8 }, { x: c - pp.x * home, y: c - pp.z * home, w: 8, h: 8 }], r = 5 * Math.min(1.7, small), rim = c - r * 2.8;
+      for (const f of mates()) {
+        const dx = (f.x - pp.x) * scale, dz = (f.z - pp.z) * scale, d = Math.hypot(dx, dz), k = d > rim ? rim / d : 1;
+        drawMate(ctx, c + dx * k, c + dz * k, f, k < 1 ? Math.atan2(dz, dx) : null, s.locale, { r, letters: small < 1.3 && d > 16 ? 13 : 0, round: c }, taken);
+      }
       // The player: an arrow the way the camera looks.
       const el = s.gameCamera?.matrixWorld?.elements;
       ctx.save();

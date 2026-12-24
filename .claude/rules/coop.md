@@ -49,3 +49,7 @@ world does; the others show it. Alone, every helper below is the single player's
     `fields.ts`, `arms/armsWorld.ts`) and stands it up on their pages as `theirs`, which harms nothing and is worth nothing. So
     what steps a list of those asks `theirs === undefined` before it hurts, heals, rings or pays, and a new kind of thing on
     stage gets a note in `powers/notes.ts`. What every page makes for itself (a mission's own) is `told: true`.
+15. **What a player does beside walking and fighting, friends see too:** what they ride, the pup at their heels, the hook's line, the rod.
+    The part of play it belongs to tells it as a few whole numbers (`tellsWay` in `net/ways.ts`, sent when they change) and draws a friend's from the
+    same ones, with the drawing the player's own has (`pets/FriendHounds.tsx`, `travel/FriendHook.tsx`, `fishing/FriendRod.tsx`). A body that is held
+    otherwise than on its own feet gets its loop in `net/ui/carried.ts`. On a map a friend is `mates()` and `ui/friendMarks.ts`.
