@@ -1,0 +1,41 @@
+ok   title (24 s played in 8 s) {} {"steps":737}
+       34s the opening film was not ready in time
+ok   first fight (41 s played in 14 s) {"weapon":"Bramble Blade","dug":0} {"steps":1251,"swings":44,"casts":12,"dodges":3,"roars":1,"jumps":9,"metres":84}
+  holds 228 MB and 619 MB on the card (619 at the most), with 46 models, before: 154.7 MB  29 of 1024x1024x1 rgba8unorm; 96.0 MB  18 of 1024x1024x1 rgba8unorm-srgb; 54.8 MB  927 of buffer  small; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 19.7 MB  15 of 512x512x1 rgba8unorm; 17.3 MB  1 of 512x512x13 rgba8unorm-srgb; 17.3 MB  1 of 512x512x13 rgba8unorm; 16.9 MB  2 of 1792x618x1 rgba16float
+  ... long haul, 45 s: 7093 steps, {"at":[45.6,44.3,-201.6],"health":"240/240","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skitterling 2.8 m"],"panel":[]}
+  ... long haul, 90 s: 15497 steps, {"at":[96.9,44.2,-163.6],"health":"280/280","alive":true,"level":6,"coins":238,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  holds 289 MB and 870 MB on the card (870 at the most), with 67 models, round 1, after the run: 218.7 MB  41 of 1024x1024x1 rgba8unorm; 128.0 MB  24 of 1024x1024x1 rgba8unorm-srgb; 78.0 MB  26 of 768x768x1 rgba8unorm; 72.3 MB  1358 of buffer  small; 39.0 MB  13 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 18.7 MB  14 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 135 s: 21946 steps, {"at":[5.6,54.2,4.5],"health":"300/300","alive":true,"level":7,"coins":394,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  holds 292 MB and 888 MB on the card (889 at the most), with 68 models, round 1, at dawn: 229.3 MB  43 of 1024x1024x1 rgba8unorm; 133.3 MB  25 of 1024x1024x1 rgba8unorm-srgb; 78.0 MB  26 of 768x768x1 rgba8unorm; 73.7 MB  1427 of buffer  small; 39.0 MB  13 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 18.7 MB  14 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 183 s: 28431 steps, {"at":[52.6,40.5,-223],"health":"300/300","alive":true,"level":7,"coins":407,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  holds 312 MB and 933 MB on the card (933 at the most), with 71 models, round 2, after the run: 240.0 MB  45 of 1024x1024x1 rgba8unorm; 138.7 MB  26 of 1024x1024x1 rgba8unorm-srgb; 90.0 MB  30 of 768x768x1 rgba8unorm; 80.0 MB  1497 of buffer  small; 45.0 MB  15 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 18.7 MB  14 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 225 s: 36666 steps, {"at":[17.9,45.2,-109.4],"health":"320/320","alive":true,"level":8,"coins":654,"day":true,"night":3,"story":{"index":0,"held":true},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+  ... long haul, 270 s: 40249 steps, {"at":[3.5,53,5.3],"health":"320/320","alive":true,"level":8,"coins":654,"day":true,"night":3,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 315 s: 46291 steps, {"at":[12.1,53,-17.2],"health":"182/340","alive":true,"level":9,"coins":759,"day":false,"night":4,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 1.1 m","emberhusk 1.5 m","moss_brute 4.5 m","emberhusk 6.2 m"],"panel":[]}
+  holds 300 MB and 926 MB on the card (934 at the most), with 71 models, round 2, at dawn: 240.0 MB  45 of 1024x1024x1 rgba8unorm; 138.7 MB  26 of 1024x1024x1 rgba8unorm-srgb; 90.0 MB  30 of 768x768x1 rgba8unorm; 76.0 MB  1527 of buffer  small; 45.0 MB  15 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 18.7 MB  14 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 360 s: 51704 steps, {"at":[-129.5,33.3,-167.1],"health":"340/340","alive":true,"level":9,"coins":824,"day":true,"night":4,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  holds 313 MB and 950 MB on the card (951 at the most), with 72 models, round 3, after the run: 250.7 MB  47 of 1024x1024x1 rgba8unorm; 144.0 MB  27 of 1024x1024x1 rgba8unorm-srgb; 90.0 MB  30 of 768x768x1 rgba8unorm; 81.4 MB  1566 of buffer  small; 45.0 MB  15 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 18.7 MB  14 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 439 s: 60340 steps, {"at":[2.3,52.9,5.4],"health":"360/360","alive":true,"level":10,"coins":1053,"day":true,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 450 s: 61984 steps, {"at":[2.3,53,5.4],"health":"360/360","alive":true,"level":10,"coins":1053,"day":true,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  holds 306 MB and 943 MB on the card (952 at the most), with 72 models, round 3, at dawn: 250.7 MB  47 of 1024x1024x1 rgba8unorm; 144.0 MB  27 of 1024x1024x1 rgba8unorm-srgb; 90.0 MB  30 of 768x768x1 rgba8unorm; 77.1 MB  1555 of buffer  small; 45.0 MB  15 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 18.7 MB  14 of 512x512x1 rgba8unorm-srgb
+ok   long haul (2228 s played in 494 s) {"rounds":[{"minutes":11,"crowd":14,"run":{"page":289,"card":870,"cardMost":870,"models":67},"dawn":{"page":292,"card":888,"cardMost":889,"models":68}},{"minutes":14,"crowd":6,"run":{"page":312,"card":933,"cardMost":933,"models":71},"dawn":{"page":300,"card":926,"cardMost":934,"models":71}},{"minutes":12,"crowd":12,"run":{"page":313,"card":950,"cardMost":951,"models":72},"dawn":{"page":306,"card":943,"cardMost":952,"models":72}}],"most":952,"mobs":15} {"steps":67503,"swings":1470,"casts":148,"dodges":195,"heavies":30,"roars":18,"jumps":322,"drinks":19,"falls":1,"films":2,"metres":4252}
+       202s a blow dug the ground, at a spider 3.6 m off, -2.4 m up, with 86 left
+       467s a blow dug the ground, at a oreheart 1.9 m off, 2.8 m up, with 3472 left
+       485s fell: {"at":[71.8,33.8,-225.6],"health":"0/260","alive":false,"level":5,"coins":206,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":["oreheart 3.1 m"],"panel":[]}
+       1088s walking to corner 6 (117, -197) took over 150 s | {"at":[72.6,33.6,-229],"health":"320/320","alive":true,"level":8,"coin
+       1186s a blow dug the ground, at a moss_brute 1.5 m off, 3.7 m up, with 1170 left
+       1661s a blow dug the ground, at a emberhusk 4.2 m off, -3.2 m up, with 228 left
+       1662s a blow dug the ground, at a emberhusk 1.4 m off, -2.6 m up, with 228 left
+       1662s a blow dug the ground, at a emberhusk 1.3 m off, -2.4 m up, with 228 left
+       1664s a blow dug the ground, at a emberhusk 3.8 m off, -3.3 m up, with 95 left
+       1664s a blow dug the ground, at a emberhusk 1.5 m off, -3.1 m up, with 95 left
+       1665s a blow dug the ground, at a emberhusk 0.3 m off, -2.9 m up, with 88 left
+       1665s a blow dug the ground, at a emberhusk 1.0 m off, -3.4 m up, with 81 left
+       1665s a blow dug the ground, at a emberhusk 2.3 m off, -3.2 m up, with 81 left
+       1666s a blow dug the ground, at a emberhusk 3.4 m off, -3.3 m up, with 81 left
+       1666s a blow dug the ground, at a emberhusk 3.6 m off, -3.2 m up, with 81 left
+       1666s a blow dug the ground, at a emberhusk 2.9 m off, -2.2 m up, with 81 left
+       1895s walking to corner 6 (117, -197) took over 150 s | {"at":[73.8,34,-227.4],"health":"340/340","alive":true,"level":9,"coin
+       2255s a blow dug the ground, at a skitterling 2.6 m off, -3.3 m up, with 144 left
+
+robot (phone, dice 1): 3 of 3 legs, 38 min of play in 8.6 min
