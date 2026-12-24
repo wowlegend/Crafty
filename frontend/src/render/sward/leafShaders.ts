@@ -7,7 +7,7 @@ export const TREES = SMALL ? 320 : 512, TWIGS = 256;
 export const TREE_WORDS = 20;
 /** Rows along the leaf, points across it, and how much wider it is drawn for what fewer of them leave out.
  *  `room` is for the leaves of one level: the view down on the village from its path takes 151 thousand of the smallest, and the trees told last go bare past it. */
-export const LEAVES: Kind = { words: 4, most: SMALL ? 24576 : 65536, room: SMALL ? 1 << 17 : 1 << 18, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
+export const LEAVES: Kind = { words: 4, most: SMALL ? 49152 : 65536, room: SMALL ? 3 << 16 : 1 << 18, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
 
 /** By the picture its twigs wore: how long a leaf is, metres, how wide for that, how many a twig carries, how it is folded, and its outline. */
 const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
