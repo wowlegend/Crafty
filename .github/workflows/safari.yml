@@ -41,12 +41,14 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
         env: { CRAFTY_SAYS: '1' } # the shipped code, with what it would say to the console
+      # The home screen icon alone: a finger in a simulator adds it and opens it (scripts/visual/home-screen.mjs).
+      - { name: The icon, if: "always() && inputs.query == 'icon-probe'", timeout-minutes: 20, run: node scripts/visual/home-screen.mjs --probe --out safari-out }
       # Presses that are the browser's own. Without it the page makes them itself, and the report says so.
       - run: sudo safaridriver --enable || true
       # Each has its own limit: a job that runs out of time loses its log, and with it what the other two found.
-      - { name: The Mac, if: always(), timeout-minutes: 9, run: node scripts/visual/safari.mjs --only mac --minutes $MINUTES --query "$QUERY" --out safari-out }
-      - { name: An iPhone, if: always(), timeout-minutes: 11, run: node scripts/visual/safari.mjs --only iphone --minutes $MINUTES --query "$QUERY" --out safari-out }
-      - { name: An iPad, if: always(), timeout-minutes: 11, run: node scripts/visual/safari.mjs --only ipad --minutes $MINUTES --query "$QUERY" --out safari-out }
+      - { name: The Mac, if: "always() && inputs.query != 'icon-probe'", timeout-minutes: 9, run: node scripts/visual/safari.mjs --only mac --minutes $MINUTES --query "$QUERY" --out safari-out }
+      - { name: An iPhone, if: "always() && inputs.query != 'icon-probe'", timeout-minutes: 11, run: node scripts/visual/safari.mjs --only iphone --minutes $MINUTES --query "$QUERY" --out safari-out }
+      - { name: An iPad, if: "always() && inputs.query != 'icon-probe'", timeout-minutes: 11, run: node scripts/visual/safari.mjs --only ipad --minutes $MINUTES --query "$QUERY" --out safari-out }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
