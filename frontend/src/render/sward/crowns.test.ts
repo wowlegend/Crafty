@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { crowns, thickOn } from './crowns.ts';
+import { levelShares } from '../trees/forest.ts';
 import { TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
 
@@ -24,15 +25,18 @@ test('places come back from trees that have gone, however many come and go', () 
   for (let i = 0; i < TREES * 2; i++) expect(frame([tree(3 + (i % 5)), tree(9)])).toEqual([true, true]);
 });
 
-test('a tree on its way from one shape to the next is drawn once, with the leaves of both shares', () => {
-  const a = tree(3);
-  crowns.begin(EYE);
-  crowns.add(a, 0.75);
-  const { count } = crowns;
-  crowns.add(a, -0.25);
-  crowns.end();
-  expect(crowns.count).toBe(count);
-  expect(crowns.data[11]).toBeCloseTo(1);
+test('a tree on its way from one shape to the next wears all its leaves once, wherever on that way it is', () => {
+  const a = tree(3), at = [23, 110] as [number, number];
+  for (let d = 15; d < 32; d += 0.5) {
+    const [, share, next, rest] = levelShares(d, at);
+    crowns.begin(EYE);
+    crowns.add(a, share);
+    const { count } = crowns;
+    if (next >= 0) crowns.add(a, rest);
+    crowns.end();
+    expect(crowns.count).toBe(count);
+    expect(crowns.data[11], `${d} m`).toBeCloseTo(1);
+  }
 });
 
 test('far off fewer twigs stand for the whole crown', () => {
