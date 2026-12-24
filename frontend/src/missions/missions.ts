@@ -43,6 +43,8 @@ import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton } from './hud.tsx';
 import { overdue } from './shot.ts';
+import { goalOf } from '../game/road.ts';
+import { opening } from '../night/opening.ts';
 import { makeVoicesNear } from './voicesNear.ts';
 import { GiantBar } from './giant/bar.tsx';
 import { MissionScene } from './scene.tsx';
@@ -67,6 +69,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   rematches.beaten = again.beaten;
   const mend = makeMend(deps, () => all), ring = makeRing(deps, mend), secrets = makeSecrets(deps), caves = makeCaves(deps);
   let told = getState().missions; // the records as they last were
+  let goalWas = goalOf(getState());
 
   const here = () => {
     const p = getState().playerPosition;
@@ -201,9 +204,16 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     ring.tick();
     secrets.tick();
     caves.tick();
+    opening.tick();
     overdue();
+    // The fifth piece stands: the ring's light has found the one who broke it.
+    const goal = goalOf(getState());
+    if (goal !== goalWas) {
+      if (goalWas && goal === 'dragon') setState({ missionCard: { id: 'story.dragon', over: 'story.dragon.over', title: 'story.dragon', text: 'story.dragon.text', at: deps.now() } });
+      goalWas = goal;
+    }
   };
-  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */

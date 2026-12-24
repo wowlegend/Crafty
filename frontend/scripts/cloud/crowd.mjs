@@ -54,7 +54,7 @@ for (let i = 0; i < N; i++) {
     const [a, b] = pair();
     link = g.makeLink(b);
     const theirs = host.makeLink(a);
-    theirs.onMessage = (hello) => { theirs.onMessage = null; const no = world.refuses(hello, {}); if (no) theirs.send({ t: 'no', why: no }); else world.join(theirs, { key: `crowd-${i}`, card: hello.card }); };
+    theirs.onMessage = (hello) => { theirs.onMessage = null; const no = world.refuses(hello); if (no) theirs.send({ t: 'no', why: no }); else world.join(theirs, { key: `crowd-${i}`, card: hello.card }); };
   }
   link.every = 100;
   const p = await g.enter(link, { name: [i % 20, (i * 7) % 20], colour: i % 8 }, `crowd-${String(i).padStart(12, '0')}`);

@@ -29,6 +29,7 @@ import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { AmbientLightNode } from './ambientLight.ts';
 import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
+import { realDelta } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
@@ -431,7 +432,7 @@ export function buildNodePostChain(
   const graded = gradeNode(lit, u.saturation, u.contrast);
   // pmndrs' Bloom reads the pass's input, the frame before the grade, and its composite adds onto the graded colour.
   const glow = new GlowNode(frame, BLOOM_BASE, BLOOM_THRESHOLD);
-  const composed = vec4(graded.add((glow as unknown as Vec4).rgb), 1);
+  const composed = vec4(graded.add((glow as unknown as Vec4).rgb.mul(glow.shown)), 1);
   const mapped = toneCurveNode((resolved ? composed : smaa(composed) as Node as Vec4).rgb.mul(toneMappingExposure as Node as Float));
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
   return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, crispness };
@@ -518,11 +519,12 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
   return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
-/** What the first picture waits for, by name: the land and what is over and under it, and the player's hands. All else joins in the frames after
+/** What the first picture waits for, by name: the land and what is over and under it, and the player's hands,
+ *  though not the block in one: that is two programs of its own. All else joins in the frames after
  *  it. Asked for with the rest, on a cold card these stood in line behind the grass and every lantern: twice the wait. */
 const FIRST = new Set(['sky', 'sunlight', 'land', 'water', 'far-land', 'far-land-edge', 'far-trees', 'forest', 'viewmodel']);
 function comesFirst(object: object) {
-  for (let o: THREE.Object3D | null = object as THREE.Object3D; o; o = o.parent) if (FIRST.has(o.name)) return true;
+  for (let o: THREE.Object3D | null = object as THREE.Object3D; o; o = o.parent) if (FIRST.has(o.name)) return true; else if (o.name === 'held-block') return false;
   return false;
 }
 /** Milliseconds a frame behind the title may build for, and how often one is drawn all the same. */
@@ -548,12 +550,14 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
   if (chain.gone || !stage || !built) return;
   let quads = quadMaterials(chain);
-  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) }, useGameStore.getState().worldDrawn ? undefined : comesFirst);
+  const first = !useGameStore.getState().worldDrawn;
+  chain.bloom.held = first;
+  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) }, first ? comesFirst : undefined);
   pipeline.render();
   chain.warmed = true;
   const left = stage.waiting().size > 0;
   markShadowWorldChanged(); // a shadow map draws nothing it is not due to, and this frame's drew nothing at all
-  if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built()) { useGameStore.setState({ worldDrawn: true }); stage.play(); return; }
+  if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built()) { useGameStore.setState({ worldDrawn: true }); stage.play(late(chain)); return; }
   if (!left || chain.again) return;
   chain.again = true;
   setTimeout(() => {
@@ -563,6 +567,18 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
     (gl as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update(); // a pass draws once for each of these
     warm(chain, gl);
   }, 0);
+}
+
+/** Seconds the glow takes to come in. The first picture does not wait for its six programs, a quarter of what it used to. */
+const GLOW_IN = 0.6;
+/** Its passes, while they may still come late: once it shows, a frame without it would be a blink. */
+const late = ({ bloom: { shown, materials } }: StagedChain) => (shown.value < 1 ? new Set<object>(materials) : undefined);
+/** After a frame of play, before the next begins: more of the glow, once all its passes are built. */
+function showGlow(chain: StagedChain, delta: number) {
+  const { shown, materials } = chain.bloom;
+  if (shown.value >= 1) return;
+  const waiting = chain.stage!.waiting();
+  if (!materials.some((m) => waiting.has(m))) shown.value = Math.min(1, shown.value + delta / GLOW_IN);
 }
 
 /** The chain, built once per mount; it renders the frame (priority 1). */
@@ -587,6 +603,8 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     if (c.shafts) nodePostBuilds.godRays += 1;
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
+    // A chain that takes over in play builds all its passes in its first frame.
+    if (useGameStore.getState().worldDrawn && !useGameStore.getState().titleCovering) c.bloom.shown.value = 1;
     const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
     return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0 };
@@ -604,7 +622,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     registerTestHook('readPostFx', () => readNodePostFx(chain, get().gl));
     registerTestHook('readComposerSize', () => readNodeComposerSize(chain, get().gl, window));
   }, [chain, get]);
-  useFrame((state) => {
+  useFrame((state, delta) => {
     // The scene's camera as R3F's own render reads it, each frame.
     chain.world.camera = state.camera;
     if (chain.temporal) chain.temporal.camera = state.camera;
@@ -624,19 +642,20 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
-    if (!chain.stage) { chain.pipeline.render(); return; }
+    if (!chain.stage) { chain.bloom.shown.value = 1; chain.pipeline.render(); return; }
     if (st.worldDrawn && !st.titleCovering) {
-      if (chain.warmed) chain.stage.play();
-      chain.warmed = false;
+      if (chain.warmed) chain.stage.play(late(chain));
+      chain.warmed = chain.bloom.held = false;
       chain.pipeline.render();
-      chain.stage.play(); // from the second frame on: a new chain's first shows the whole world or nothing
+      showGlow(chain, realDelta(delta));
+      chain.stage.play(late(chain)); // from the second frame on: a new chain's first shows the whole world or nothing
       return;
     }
     // What is seen is asked for once the player stands where the save left them.
     chain.stood = st.isSpawnChunkLoaded && !st.resumeSpawn ? chain.stood + 1 : 0;
     // Nobody sees this frame. One drawn whole now and then sends the card what has changed since, so the first of play need not.
     const now = performance.now();
-    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.stage.play(); chain.pipeline.render(); chain.warmed = false; }
+    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.bloom.held = false; chain.stage.play(late(chain)); chain.pipeline.render(); showGlow(chain, GLOW_IN); chain.warmed = false; }
     else warm(chain, get().gl as unknown as WebGPURenderer);
   }, 1);
   return null;

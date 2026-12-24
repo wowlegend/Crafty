@@ -37,6 +37,9 @@ import { dragonFoe } from './dragonFoe.ts';
 import { fightEffects } from './effects.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
+import { slowMoAllowed } from '../game/slowMo.ts';
+import { inSession } from '../net/role.ts';
+import { Ghosts } from './ghosts.ts';
 import { holdsBack } from './holding.ts';
 import { kitOf } from './heroKit.ts';
 import { viewNow } from './viewPick.ts';
@@ -77,7 +80,8 @@ const weaponNow = () => useGameStore.getState().equipment?.weapon as string | un
 
 function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; colour: string }) {
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
-  const fx = fightEffects();
+  const fx = fightEffects(), ghosts = useMemo(() => new Ghosts(hero.skeleton, hero.geometry), [hero]);
+  useEffect(() => () => ghosts.dispose(), [ghosts]);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
@@ -114,12 +118,23 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   // What lands is seen and heard.
   useEffect(() => { const seen = (l: Landed) => {
     fx.landed(l, earthAt(l.to.x, l.to.z));
+    if (l.answer === 'dodged' && l.to === playerFight.me) ghosts.begin();
     const hear = fightLine.hear, { at, kind, force } = l.blow, place: [number, number, number] = [at.x, at.y, at.z], mine = l.to === playerFight.me, steel = mine || l.to.side === 0 && l.answer !== 'hit' && l.answer !== 'broke';
     if (!hear || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
     // A giant's fist on a blade rings a step deeper than a husk's.
     hear.contact({ kind, force: l.answer === 'guarded' && behind(l.by) > 1.5 ? 3 : force }, steel ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1, l.by === playerFight.me ? bladeBurns() : null);
-  }, off = [onBlow(seen), onFriendBlow(seen)]; return () => { for (const f of off) f(); }; }, [fx]);
+  }, off = [onBlow(seen), onFriendBlow(seen)]; return () => { for (const f of off) f(); }; }, [fx, ghosts]);
+
+  // The last of them falls slowly, where nobody else's clock runs with this one.
+  useEffect(() => {
+    playerFight.ends = (at, dir) => {
+      const st = useGameStore.getState(), now = performance.now(), { trail } = weaponMoves(weaponNow());
+      fx.finale(at, dir, trail ? new THREE.Color(trail).toArray() as [number, number, number] : undefined);
+      if (!inSession() && slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(now + 90);
+    };
+    return () => { playerFight.ends = null; };
+  }, [fx]);
 
   // The blade meets a tree, a boulder or a wall: chips or sparks, and its own sound.
   useEffect(() => {
@@ -172,9 +187,9 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     if (now !== w.holds) { w.holds = now; fx.wields(playerFight.me, m.trail, m.art); }
     if (m.style !== style) setStyle(m.style);
     if (longOf(m) !== long) setLong(longOf(m));
-    const size = form.tall, shows = !st.beastFormActive && form.dragon < 0.5 && !st.missionShot && !titleViewOn() && !GameMethods.ship?.seenFromOutside();
+    const size = form.tall, shows = !st.beastFormActive && form.dragon < 0.5 && (!st.missionShot || !!st.missionShot.hero) && !titleViewOn() && !GameMethods.ship?.seenFromOutside();
     // The roar's camera sees them from outside once it has left the head; on its way, seen from behind before and after, there are no arms to see.
-    const { staged } = fightLook, eye = rb.nextTranslation(), away = staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
+    const { staged } = fightLook, eye = rb.nextTranslation(), away = !!st.missionShot || staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
     const outside = fightLook.out > 0.35 || away, alive = st.isAlive !== false;
     g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
     fx.group.visible = !st.missionShot && !titleViewOn();
@@ -264,7 +279,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       fx.glint(b.x + Math.sin(way) * 2.2, b.y + 0.9, b.z + Math.cos(way) * 2.2, 2.6);
       fightLine.hear?.tell('heavy', [b.x, b.y, b.z]);
     }
-    fx.update(real, camera);
+    fx.update(real, camera); ghosts.step(real, fx.bright, outside);
     grip.posed?.(hero.fistR, dt);
   });
 
@@ -278,6 +293,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
         <HeldOutside weapon={weaponNow} away={thrown} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
       </group>
       <primitive object={fx.group} />
+      <primitive object={ghosts.group} />
     </>
   );
 }

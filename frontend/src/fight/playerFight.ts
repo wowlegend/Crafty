@@ -66,6 +66,8 @@ const sent = (held: 2 | 3, style: Style): Runs | null => {
 /** A tap, a full hold, and a hold let go before it was full: that one is the string's last and biggest cut. */
 export type Act = 'light' | 'heavy' | 'early';
 const REACH_M = 7.5, RUNS_M = 14;
+/** How long those about the hero stand still as a blow is slipped at the last moment, ms. */
+const SLIPS_MS = 320;
 /** An axe goes for whoever is this near and looked at. */
 const THROW_M = 12;
 /** At arm's length a press is a blow; and so it is with one in plain sight this near. */
@@ -153,6 +155,8 @@ export class PlayerFight {
   /** It has all it needs to fight, on its own feet or not. */
   get able() { return !!this.kit; }
   get ready() { return this.feet && this.able; }
+  /** Whether what the last blow did to the hero leaves in their hands what they hold back: a light one does. */
+  get steadfast() { return this.ready && (!this.me.reaction || this.me.reaction.kind === 'flinch'); }
   /** It ends someone: how far through, 0 to 1 at the blow and on to 2 at the end; 0 while it does not. */
   get ending() { const { move: m, ms } = this.me; return m?.clip !== 'finish' ? 0 : ms < m.live[0][0] ? Math.max(0.01, ms / m.live[0][0]) : 1 + (ms - m.live[0][0]) / (m.end - m.live[0][0]); }
   /** What its hands are at that is no blow of the new fight: a spell, a dig, a throw, a swing from the saddle. */
@@ -238,7 +242,10 @@ export class PlayerFight {
     if (!f) return;
     const at = { x: me.x, y: me.y + 1.1, z: me.z };
     tell({ blow: { damage: 0, force: 3, poise: 0, kind: 'claw', by: f.id, to: me.id, at, dir: { x: 0, y: 0, z: 1 }, move: '' }, answer: 'dodged', by: f, to: me, hold: 0, reaction: null });
-    this.shake.kick({ fov: 5, z: 0.02 });
+    this.shake.kick({ fov: 7, z: 0.03 });
+    // For a breath nobody moves but the hero.
+    const till = performance.now() + SLIPS_MS;
+    for (const k of this.foes.values()) if (k.harm && !k.f.dead && Math.hypot(k.f.x - me.x, k.f.z - me.z) < 8) k.e.heldUntil = Math.max(k.e.heldUntil ?? 0, till);
     // What comes next finds them open.
     this.open = { until: this.clock + 1.1, move: 'counter', who: f };
   }
@@ -337,8 +344,7 @@ export class PlayerFight {
     } else {
       if (l.answer === 'guardBroke') { through = 0.5; if (kit.moves.guardBreak) { begin(me, kit.moves.guardBreak, null); me.reaction = { kind: 'stagger', ms: 0, for: kit.moves.guardBreak.end }; } }
       this.shake.hurt(inView(me.yaw, dir), force);
-      this.want = null;
-      this.charging = this.meant = false;
+      if (me.move?.clip !== 'charge') { this.want = null; this.charging = this.meant = false; } // a light one leaves it all in the blade
     }
     return through;
   }
@@ -711,6 +717,7 @@ export class PlayerFight {
       const dx = foe.x - by.x, dz = foe.z - by.z, d = Math.hypot(dx, dz) || 1;
       this.falls = e;
       e.felled = { dir: { ...l.blow.dir }, away: { x: dx / d, y: 0, z: dz / d }, at: { ...l.blow.at }, force: l.blow.force };
+      this.counts(e, l.blow.at, l.blow.dir);
     }
     // What was thrown at them before the blade was there goes with it now, where it is the greater.
     const t = bladeMet(e);
@@ -730,10 +737,22 @@ export class PlayerFight {
     bend.strike(inBody(f, dir), { x: 0, y: at.y - f.y, z: 0.2 }, force);
     e.heldUntil = performance.now() + 90;
     e.hitDirection = new Vector3(dir.x, dir.y, dir.z);
-    if (dead) e.felled = { dir, away: { x: dx / d, y: 0, z: dz / d }, at, force };
+    if (dead) { e.felled = { dir, away: { x: dx / d, y: 0, z: dz / d }, at, force }; this.counts(e, at, dir); }
     tell({ blow: { damage: 1, force, poise: 0, kind: 'blunt', by: this.me.id, to: f.id, at, dir, move: '' }, answer: dead ? 'killed' : 'hit', by: this.me, to: f, hold: 90, reaction: null });
     this.shake.land(inView(this.me.yaw, dir), force);
   };
+
+  /** Told of the blow that ends a fight: three or more have fallen, and nobody is left who means harm. */
+  ends: ((at: Vec3, dir: Vec3) => void) | null = null;
+  private fell = 0; private fellAt = -1e9;
+  private counts(e: Mob, at: Vec3, dir: Vec3) {
+    this.fell = this.clock - this.fellAt < 20 ? this.fell + 1 : 1;
+    this.fellAt = this.clock;
+    if (this.fell < 3) return;
+    for (const o of mobsQuery.entities as Iterable<Mob>) if (o !== e && o.health > 0 && isHostile(o) && !o.passive && Math.hypot(o.position.x - at.x, o.position.z - at.z) < 20 && Math.abs(o.position.y - at.y) < 6) return;
+    this.fell = 0;
+    this.ends?.(at, dir);
+  }
 
   /** And one struck a great body at `at`, from `from`. */
   feltByGreat(at: Vec3, from: Vec3, force: Force) {
