@@ -8,3 +8,4 @@
   are strands now: a stalk, and twigs down it (`STRANDS`, `render/sward/twigs.ts`). The plain trees keep the strips.
 - Fallen logs, stumps and the tree ferns' trunks wear the trees' own bark pictures.
 - Bananas, tree ferns and monsteras stop nobody: you walk through them, as through a bush.
+- A palm's frond is a stalk with a comb of long leaves in the same way, in place of a picture that blurred over three metres of it.
