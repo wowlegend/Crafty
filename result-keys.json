@@ -1,0 +1,55 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1168,
+ "reached": 2,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.9128999999999943,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 418,
+    "buttons": 116,
+    "panels": "Powers FieldGuide QuestLog Achievements BuildingTools Settings Inventory Controls",
+    "falls": 0
+   },
+   "game": 233.343,
+   "real": 87.3141,
+   "did": {
+    "steps": 7071,
+    "metres": 871
+   },
+   "said": [
+    "4s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": false,
+   "error": "bag: {\"blocks\":{\"grass\":77,\"dirt\":67,\"stone\":64,\"wood\":64,\"glass\":32,\"water\":16,\"lava\":8,\"diamond\":4,\"gold\":8,\"iron\":16,\"coal\":27,\"sand\":21,\"cobblestone\":28,\"Stone Sword\":2,\"Iron Sword\":0,\"Diamond Sword\":0,\"Wooden Shield\":0,\"Iron Shield\":1,\"Golden Crown\":0,\"Iron Helmet\":0,\"Iron Chestplate\":1,\"Leather Chestplate\":1,\"Leather Boots\":1,\"Iron Boots\":1,\"Health Potion\":8,\"Mana Potion\":9,\"Iron Nugget\":3,\"Bone\":7,\"Arrow\":3,\"Leather\":1,\"Diamond\":2,\"Weapon Crate\":0},\"tools\":{\"shovel\":1,\"axe\":1,\"sword\":1},\"magic\":{\"scrolls\":4}} came back as {\"blocks\":{\"grass\":77,\"dirt\":67,\"stone\":64,\"wood\":64,\"glass\":32,\"water\":16,\"lava\":8,\"diamond\":4,\"gold\":8,\"iron\":16,\"coal\":27,\"sand\":21,\"cobblestone\":28,\"Stone Sword\":2,\"Iron Sword\":0,\"Diamond Sword\":0,\"Wooden Shield\":0,\"Iron Shield\":1,\"Golden Crown\":0,\"Iron Helmet\":0,\"Iron Chestplate\":1,\"Leather Chestplate\":1,\"Leather Boots\":1,\"Iron Boots\":1,\"Health Potion\":8,\"Mana Potion\":9,\"Iron Nugget\":4,\"Bone\":7,\"Arrow\":3,\"Leather\":1,\"Diamond\":2,\"Weapon Crate\":0},\"tools\":{\"shovel\":1,\"axe\":1,\"sword\":1},\"magic\":{\"scrolls\":4}}",
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 12.148,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}
