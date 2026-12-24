@@ -93,6 +93,9 @@ it('whoever mended a place before Mara or the night, and closed the page, is sti
   again(2, { nightCount: 1, gameTime: 1000, isDay: false });
   busEmit(EVENTS.dawn, 1, 0);
   expect(S().missionCard?.id).toBe('story.dawn');
+  // One whose beats are all behind it comes back as it was saved.
+  again(3, { nightCount: 2 });
+  expect(S().questSpine).toEqual({ index: 3 });
   // In a world from before the story the bell was no part of it, and nothing waits for Mara.
   again(1, { questSpine: { index: 1, accepted: true, done: false } });
   expect(goalOf(S())).toBe('home');
