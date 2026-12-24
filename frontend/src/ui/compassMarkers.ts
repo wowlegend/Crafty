@@ -1,6 +1,6 @@
 // compassMarkers.js: what the compass shows this frame: the letters, the boss while one is up, the Hearth (cold, its brazier),
 // the mission under way, a villager's story and its distance, the nearest shrine still dark, the Blight Heart, unopened chests nearby
-// (these three once the first night is behind the player: game/road.ts settled), each bearing a siege comes from while one runs
+// (these three once the first night is behind the player: game/road.ts settled; the Heart once a piece of the ring is mended), each bearing a siege comes from while one runs
 // (store.siege.bearings, directions from the Hearth, so they read the same wherever the player stands), and the one place
 // followed (ui/following.js), which alone carries its distance. compassLayout.js decides where each sits. Not React:
 // ui/Compass.jsx calls it on the HUD ticker.
@@ -11,6 +11,7 @@ import { bearingTo, type Marker, type MarkerKind } from './compassLayout.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { darkShrine, followed, taleMark, type ShrineCache } from './following.ts';
 import { settled } from '../game/road.ts';
+import { mended } from '../game/story.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
 
@@ -60,7 +61,7 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
   if (tale?.kind === 'tale') dest('tale', tale.x, tale.z, HIDE_WITHIN_M.tale, true);
   const shrine = far ? darkShrine(state, pp, cache) : null;
   if (shrine) dest('shrine', shrine.worldX, shrine.worldZ);
-  if (far) { const bh = blightHeartSite(); dest('blight', bh.x, bh.z); }
+  if (far && (mended(state.missions) > 0 || state.bossDefeated)) { const bh = blightHeartSite(); dest('blight', bh.x, bh.z); }
   const seen = goal?.kind === 'npc' ? goal : tale?.kind === 'npc' ? tale : null;
   if (seen) dest('npc', seen.x, seen.z, HIDE_WITHIN_M.npc, true);
   const opened = props.openedChestIds || EMPTY_SET;
