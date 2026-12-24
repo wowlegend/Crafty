@@ -74,6 +74,11 @@ export interface ChaseField {
    * Answers whether the field was made again.
    */
   update(px: number, py: number, pz: number, floorAt: FloorAt, rev?: number): boolean;
+  /** Whether the field is still right for such a player and ground: `update` would answer false. */
+  stands(px: number, py: number, pz: number, floorAt: FloorAt, rev: number): boolean;
+  /** The same field made a piece at a time: `begin` it, then `work` it, `places` of it a call, until that answers true. Asked for a step before, it answers wrong. */
+  begin(px: number, py: number, pz: number, floorAt: FloorAt, rev?: number): void;
+  work(places: number): boolean;
   /**
    * Where a monster at (x, z) walks next: the point, in one object that the next call writes over. Null outside the
    * window, or where the flood never came. `feet`, its feet's height, tells the floors of one column apart; without it the
@@ -178,21 +183,22 @@ export function makeChaseField({ size = 48 }: { size?: number } = {}): ChaseFiel
     }
   }
 
-  function flood() {
-    let wall = 0, empty = 0;
-    reach(goal, NONE, 0);
-    for (let d = 0; ; d++) {
+  // Where the flood stands: the cost being walked, how far into its queue, the walls gone through, and the empty queues in a row.
+  let d = 0, i = 0, wall = 0, empty = 0, done = true;
+  function flood(places: number) {
+    let left = places;
+    for (; !done; d++) {
       // A wall costs more than every open way, so it is gone through once those have all been walked.
       for (; wall < wallFrom.length && cost[wallFrom[wall]] + WALL + STRAIGHT <= d; wall++) {
         reach(wallInto[wall], wallFrom[wall], cost[wallFrom[wall]] + WALL + STRAIGHT);
       }
       const q = ring[d % RING];
-      empty = q.length ? 0 : empty + 1;
-      for (let i = 0; i < q.length; i++) if (cost[q[i]] === d) spread(q[i], d);
-      q.length = 0;
+      for (; i < q.length; i++) if (cost[q[i]] === d) { if (left-- <= 0) return; spread(q[i], d); }
+      empty = i ? 0 : empty + 1;
+      q.length = i = 0;
       if (empty < RING) continue;
       const jump = wall < wallFrom.length ? cost[wallFrom[wall]] + WALL + STRAIGHT : Infinity;
-      if (jump >= WALL * (MAX_WALLS + 1)) return;
+      if (jump >= WALL * (MAX_WALLS + 1)) { done = true; return; }
       d = Math.max(d, jump - 1);
     }
   }
@@ -251,26 +257,37 @@ export function makeChaseField({ size = 48 }: { size?: number } = {}): ChaseFiel
     return (aim[n] = best);
   }
 
+  const stands = (px: number, py: number, pz: number, floorAt: FloorAt, rev: number) => {
+    const x = columnOf(px), z = columnOf(pz);
+    if (rev !== lastRev || x !== lastColumnX || z !== lastColumnZ) return false;
+    const h = floorAt(x + CENTRE, z + CENTRE, py, 0, Infinity);
+    return h !== null && Math.abs(h - lastFloor) <= SAME;
+  };
+  const begin = (px: number, py: number, pz: number, floorAt: FloorAt, rev = NaN) => {
+    const x = columnOf(px), z = columnOf(pz);
+    ground = floorAt;
+    lastRev = rev; lastColumnX = x; lastColumnZ = z;
+    ox = x - half; oz = z - half;
+    head.fill(NONE);
+    places = 0;
+    wallFrom.length = wallInto.length = 0;
+    for (const q of ring) q.length = 0; // one left half walked
+    // Whatever headroom the player has: they are where they are.
+    const h = floorAt(x + CENTRE, z + CENTRE, py, 0, Infinity);
+    goal = h === null || !Number.isFinite(h) ? NONE : place(half * size + half, h, py);
+    lastFloor = goal === NONE || h === null ? NaN : h;
+    d = i = wall = empty = 0;
+    done = goal === NONE;
+    if (!done) reach(goal, NONE, 0);
+  };
+  const work = (most: number) => { flood(most); return done; };
+
   return {
+    stands, begin, work,
     update(px, py, pz, floorAt, rev = NaN) {
-      const x = columnOf(px), z = columnOf(pz);
-      ground = floorAt;
-      if (rev === lastRev && x === lastColumnX && z === lastColumnZ) {
-        const h = floorAt(x + CENTRE, z + CENTRE, py, 0, Infinity);
-        if (h !== null && Math.abs(h - lastFloor) <= SAME) return false;
-      }
-      lastRev = rev; lastColumnX = x; lastColumnZ = z;
-      ox = x - half; oz = z - half;
-      head.fill(NONE);
-      places = 0;
-      wallFrom.length = 0;
-      wallInto.length = 0;
-      // Whatever headroom the player has: they are where they are.
-      const h = floorAt(x + CENTRE, z + CENTRE, py, 0, Infinity);
-      goal = h === null || !Number.isFinite(h) ? NONE : place(half * size + half, h, py);
-      lastFloor = goal === NONE || h === null ? NaN : h;
-      if (goal !== NONE) flood();
-      return true;
+      if (stands(px, py, pz, floorAt, rev)) return false;
+      begin(px, py, pz, floorAt, rev);
+      return work(Infinity);
     },
     step(x, z, feet) {
       const gx = columnOf(x) - ox, gz = columnOf(z) - oz;

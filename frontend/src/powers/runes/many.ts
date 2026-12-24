@@ -61,20 +61,21 @@ export const many: Record<Place, Deed> = {
         for (const e of it.hit.slice(0, 2)) bites(e, 'edge', 4);
         for (const e of it.hit) {
           if (e.dyingUntil || e.health <= 0) continue;
+          const any = breakIt(e, { x: b.dir.x, z: b.dir.z });
           world.hurt(e, world.blow('player') * (0.8 + 0.3 * n), { el, by: 'player', force: 3, from: at, stagger: 500 });
-          if (!breakIt(e, { x: b.dir.x, z: b.dir.z })) lightUp(e, el);
+          if (!any) lightUp(e, el);
         }
       });
     },
     clear() { again = null; },
   },
-  /** Chorus: up to three of yours cast it too, only to light. */
+  /** Chorus: two of yours cast it too, only to light, and one more for each time it is greater. */
   spell: {
     thrown(el, n) {
       const near = aimed(34, 0.5), all = near ? [near, ...nearest(near.position, 12, near, 6)] : [];
       const pets = [...alliesQuery.entities].filter((a) => a.health > 0).slice(0, 1 + n).map((a) => a.position as { x: number; y: number; z: number }), p = me();
-      while (p && pets.length < Math.min(3, 1 + n)) {
-        const side = pets.length % 2 ? 1 : -1, x = p.x + (-eye.dir.z * side * 1.6), z = p.z + eye.dir.x * side * 1.6;
+      while (p && pets.length < 1 + n) {
+        const side = (pets.length % 2 ? 1 : -1) * (pets.length > 1 ? 2.9 : 1.6), x = p.x - eye.dir.z * side, z = p.z + eye.dir.x * side;
         const at = { x, y: p.y - 0.9, z };
         shade({ ...at, act: 'cast', yaw: face(at, { x: at.x + eye.dir.x, z: at.z + eye.dir.z }), el, ms: 620 });
         pets.push(at);

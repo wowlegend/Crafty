@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { getInput } from '../input/inputState.ts';
+import { onAway } from '../input/letGo.ts';
 import { settled } from '../game/road.ts';
 import { stance } from '../game/stanceState.ts';
 import { hudModeNow } from './hudLayout.ts';
@@ -26,12 +27,11 @@ export function useHush(live: boolean, touch: boolean): boolean {
     const wake = () => { since = performance.now(); setHush(false); };
     const press = (e: Event) => { const code = (e as KeyboardEvent).code; if (code) down.add(code); wake(); };
     const lift = (e: Event) => { down.delete((e as KeyboardEvent).code); since = performance.now(); };
-    const drop = () => { down.clear(); };
     // A finger on the glass is looking or playing, and a phone cannot tell which: either brings the screen back.
     const wakes = ['mousedown', 'wheel', 'touchstart', 'touchmove'] as const;
     window.addEventListener('keydown', press, true);
     window.addEventListener('keyup', lift, true);
-    window.addEventListener('blur', drop);
+    const stay = onAway(() => down.clear());
     for (const e of wakes) window.addEventListener(e, wake, { capture: true, passive: true });
     // An upright phone draws the news inside what fades (HUD.tsx): a new line brings it back.
     const told = useShownNotices.subscribe((s, was) => { if (s.notices.length > was.notices.length && hudModeNow() === 'phone') wake(); });
@@ -47,7 +47,7 @@ export function useHush(live: boolean, touch: boolean): boolean {
       setHush(false);
       window.removeEventListener('keydown', press, true);
       window.removeEventListener('keyup', lift, true);
-      window.removeEventListener('blur', drop);
+      stay();
       for (const e of wakes) window.removeEventListener(e, wake, { capture: true });
     };
   }, [live, touch]);

@@ -3,7 +3,7 @@ pack that holds a little of everything he has ever bought."""
 from _village import *  # noqa: F401,F403
 from _village import LOOK, Folk, matter
 
-SKIN, BLUSH, LIP, SHADE = '#DCA17C', '#CC634A', '#A9584A', '#80493A'
+SKIN, BLUSH, LIP, SHADE = '#D8A486', '#CC6D58', '#A9584A', '#80493A'
 HAIR, HAIR2, HAIR3, BROW = '#4E3222', '#6E4A30', '#93683F', '#472D1F'
 SHIRT, VEST, VEST2, TROUSER, SASH = '#D9A44A', '#2F7F7C', '#22605F', '#5B4A5E', '#A8382E'
 HAT, HATBAND, BOOT, BOOT2, SOLE, LEATHER, LEATHER2 = '#8A5F3C', '#5A3424', '#5A3D2B', '#7C573C', '#2A201A', '#8A5E3E', '#5C3E2C'
@@ -15,7 +15,7 @@ def make():
     f = Folk('hub-merchant', {'gender': 1.0, 'age': 0.66, 'muscle': 0.34, 'weight': 1.0, 'race': {'caucasian': 0.7, 'asian': 0.2, 'african': 0.1}},
              {'stomach/stomach-pregnant-incr': 0.8, 'nose/nose-volume-incr': 0.5, 'nose/nose-scale-horiz-incr': 0.4, 'cheek/*-cheek-volume-incr': 0.6, 'expression/units/caucasian/mouth-corner-puller': 0.6, 'neck/neck-double-incr': 0.3}, 1.70)
     m, A, k = f.m, f.A, f.k
-    f.head(SKIN, BLUSH, LIP, SHADE, '#6A4A2C', BROW, 1.7, arms=1.42)
+    f.head(SKIN, BLUSH, LIP, SHADE, '#6A4A2C', BROW, 1.7, arms=1.42, years=0.5)
     legs = trousers(m, hem=1.29, ease=0.022, belt=True, key='merchant')
     linen = shirt(m, sleeve=1.48, ease=0.034, open_=0.06, cuff=0.14, wear=[legs], key='merchant')
 
@@ -101,7 +101,8 @@ def make():
     f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.045 + 0.030 * np.exp(-(p[:, 0] / 0.045) ** 2), count=360, width=0.017, wave=0.003)
     f.moustache((HAIR, HAIR2, HAIR3), 0.095, droop=0.35, curl=0.9, count=130, width=0.014)
     f.brim('hat', HAT, mid + V(0, 0.080, -0.028), (0.096, 0.136), 0.125, 0.125, tilt=(-7, 0, -5), droop=0.10, curl=0.30, pinch=0.030, band_=HATBAND)
-    return f.done()
+    f.trim(v, 0.018, 0.013, VEST2, SHIRT, 'diamond', radius=0.24)
+    return f.lived_in().done()
 
 
 MATTER = matter(skin=(SKIN, BLUSH, LIP, SHADE), wet=('#6A4A2C',), hair=(HAIR, HAIR2, HAIR3, BROW), cloth=(SHIRT, VEST, VEST2, TROUSER, SASH, CANVAS, ROPE), wool=(ROLL1, ROLL2, ROLL3), leather=(HAT, HATBAND, BOOT, BOOT2, SOLE, LEATHER, LEATHER2), metal=(BRASS,), steel=(STEEL,), smooth=(GLASS,))

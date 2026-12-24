@@ -6,7 +6,7 @@ import { playerFight } from '../fight/playerFight.ts';
 import { KICK_PROFILES, addKick, stepKick } from '../game/cameraKick.ts';
 import { decayShake, shakeDir, shakeTrauma } from '../game/cameraShakeChannel.ts';
 import { rideTurn } from '../game/movingGround.ts';
-import { BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M, TRANSFORM_CAM_SEC, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, transformCamPose } from '../game/transformCam.ts';
+import { BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M, TRANSFORM_CAM_SEC, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, transformCamEnvelope, transformCamPose } from '../game/transformCam.ts';
 import { SHAKE_WEIGHT_MAX, shakeOffset } from '../game/trauma.ts';
 import { MOUNTS, rideEye, riding } from '../pets/ride.ts';
 import { markFollowView } from '../render/followView.ts';
@@ -16,7 +16,7 @@ import { viewFov, viewRoll } from '../travel/travel.ts';
 import type { Point } from '../types/place.ts';
 import { footstepTypeAt } from '../world/climate.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
-import { UP, sweepCamera } from './probe.ts';
+import { UP, lensFloor, sweepCamera, sweepLens } from './probe.ts';
 import type { Frame, Self } from './self.ts';
 
 /** The held view's ease toward its boom, per second: fast enough that the boom reads as fixed to the beast. */
@@ -40,7 +40,7 @@ function widen({ camera, velocityY }: Self, { trip }: Frame, pace: number, motio
 /** Footsteps in stride, by what is underfoot, and the thud and the dip of a landing. */
 function tread(p: Self, f: Frame, walks: boolean, pace: number) {
   const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, play = useGameStore.getState().playSpatialSound;
-  const ground = () => (f.aboard ? 'wood' : footstepTypeAt(x, z)), dust = (on: string, speed?: number) => kickUp(f.at.x, f.feetY, f.at.z, on, speed);
+  const ground = () => (f.aboard ? 'wood' : footstepTypeAt(x, z, f.feetY)), dust = (on: string, speed?: number) => kickUp(f.at.x, f.feetY, f.at.z, on, speed);
   if (walks && pace > 1.2 && now - p.lastStep > Math.max(0.28, 0.42 - pace * 0.01)) {
     p.lastStep = now;
     const on = ground();
@@ -81,20 +81,21 @@ function shake(p: Self, dt: number): Point {
 
 /** While a form is charging or worn the view holds a boom behind the body: `share` of the way from the eye to its end. */
 function holdBehind(p: Self, at: Point, top: number, share: number, dt: number) {
-  const { camera } = p;
+  const { camera } = p, floor = lensFloor(p);
+  p.boom = share;
   eye.x = at.x; eye.y = at.y + EYE_HEIGHT_M; eye.z = at.z;
   aim.set(at.x, at.y + BOOM_AIM_Y, at.z);
   camera.getWorldDirection(look);
   back.x = -look.x; back.y = -look.y; back.z = -look.z;
   // The boom pivots where the sweep starts: the aim, or under a short form's low top, inside its capsule.
   sweepStart(aim, at.y, top, from);
-  let room = sweepCamera(p, from, back, BOOM_DIST_M), along: Point = look;
+  let room = sweepLens(p, floor, from, back, BOOM_DIST_M), along: Point = look;
   // Looking down tips the boom up; under a low roof it would fold into the body, so the boom lies level instead
   // when that reaches further (the view's own aim is unchanged, only the camera's place).
   const level = Math.hypot(back.x, back.z);
   if (room !== null && back.y > 0 && level > 1e-3) {
     flat.x = back.x / level; flat.z = back.z / level;
-    const flatRoom = sweepCamera(p, from, flat, BOOM_DIST_M);
+    const flatRoom = sweepLens(p, floor, from, flat, BOOM_DIST_M);
     if (flatRoom === null || flatRoom > room) {
       room = flatRoom;
       fwd.x = -flat.x; fwd.z = -flat.z;
@@ -111,11 +112,12 @@ function holdBehind(p: Self, at: Point, top: number, share: number, dt: number) 
 function drawBack(p: Self, at: Point, top: number) {
   const { camera, formCam } = p;
   const pose = transformCamPose([at.x, at.y, at.z], formCam.fwd, formCam.t / TRANSFORM_CAM_SEC);
+  p.boom = transformCamEnvelope(formCam.t / TRANSFORM_CAM_SEC);
   eye.x = at.x; eye.y = at.y + EYE_HEIGHT_M; eye.z = at.z;
   sweepStart(eye, at.y, top, from);
   const x = pose.position[0] - from.x, y = pose.position[1] - from.y, z = pose.position[2] - from.z, far = Math.hypot(x, y, z);
   out.x = x / far; out.y = y / far; out.z = z / far;
-  revealPullIn(from, pose.position, far > 1e-3 ? sweepCamera(p, from, out, far) : null, to);
+  revealPullIn(from, pose.position, far > 1e-3 ? sweepLens(p, lensFloor(p), from, out, far) : null, to);
   for (const a of ['x', 'y', 'z'] as const) camera.position[a] = THREE.MathUtils.lerp(camera.position[a], to[a], 0.85);
   camera.lookAt(pose.lookAt[0], pose.lookAt[1], pose.lookAt[2]);
 }

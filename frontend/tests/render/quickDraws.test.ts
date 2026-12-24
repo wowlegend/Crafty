@@ -43,7 +43,7 @@ function fake() {
         get(pipeline).pipeline = { of: material }; get(groups[0]!).group = {};
         const { position } = object.geometry.attributes;
         get(position!).buffer = {}; get(object.geometry.index!).buffer = {};
-        o = { object, material, geometry: object.geometry, pipeline, clippingContextCacheKey: '', onDispose() {}, attributesId: { position: 1 }, getNodeBuilderState: () => built, getBindings: () => groups, getAttributes: () => [position], getVertexBuffers: () => [position], getIndex: () => object.geometry.index, getIndirect: () => null, getDrawParameters: () => ({ vertexCount: object.geometry.index!.count, firstVertex: 0, instanceCount: 1 }) } as never;
+        o = { object, material, geometry: object.geometry, pipeline, clippingContextCacheKey: '', onDispose() {}, attributesId: { position: 1 }, getNodeBuilderState: () => built, getBindings: () => groups, getAttributes: () => [position], getVertexBuffers: () => [position], getIndex: () => object.geometry.index, getIndirect: () => null, getDrawParameters: () => ({ vertexCount: object.geometry.index!.count, firstVertex: 0, instanceCount: (object as THREE.InstancedMesh).count ?? 1 }) } as never;
         objects.set(key, o!);
         return o;
       },
@@ -104,6 +104,20 @@ describe('a draw that was worked out once', () => {
     expect(draw(mesh).three).toBe(0);
     letGo();
     expect(draw(mesh).three, 'three let its record go').toBe(1);
+  });
+
+  // The Ghost Blades relic and the Rift's boons together made ten blades for a mesh of six: such a draw is an error to the card, which then draws nothing at all of the picture.
+  it('is never asked for more copies than the mesh has places for, the first time or from its card', () => {
+    const { draw, log } = fake(), { geometry, material } = thing(), mesh = new THREE.InstancedMesh(geometry, material, 6);
+    mesh.count = 10;
+    draw(mesh);
+    expect(mesh.count, 'as three draws it').toBe(6);
+    mesh.count = 10;
+    draw(mesh);
+    expect(log.drawn[0]![1]).toBe(6);
+    mesh.count = 2;
+    draw(mesh);
+    expect(log.drawn[0]![1]).toBe(2);
   });
 
   it('draws the pieces a mesh lists, each with its own places', () => {

@@ -4,8 +4,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { Bend } from '../../src/fight/bend.ts';
+import { HeroLife } from '../../src/fight/heroLife.ts';
+import { PlayerFight } from '../../src/fight/playerFight.ts';
 import { LivingBody } from '../../src/motion/life.ts';
 import { joinMotion, readMotion } from '../../src/motion/pack.ts';
+import { FriendLife } from '../../src/net/ui/friendLife.ts';
+import { SWORD } from '../fight/kits.ts';
 
 const read = (at) => { const b = readFileSync(new URL(`../../src/${at}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 const pack = (name) => { const b = gunzipSync(new Uint8Array(read(`motion/packs/${name}.bin`))); return readMotion(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
@@ -304,5 +309,36 @@ describe('a move played by name', () => {
     h.body.play('rise');
     h.go(2);
     expect(h.where('head').y).toBeGreaterThan(1.2);
+  });
+});
+
+describe('a guard that goes on being held', () => {
+  const still = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+
+  it('is seen again after a blow struck out of it, and after a spell', () => {
+    const life = new HeroLife(hero().root, motion, new Bend()), f = new PlayerFight();
+    let now = 1000, deed = null;
+    const go = (seconds) => { for (let i = 0; i < seconds * 60; i++) { now += 1000 / 60; f.step(1 / 60, still, 0, 0, 0, 0); life.step(1 / 60, 1 / 60, now, f.me, { ...still, yaw: 0, ground: true, fight: true }, f.wears, deed, true); } };
+    f.kit = { style: 'sword', moves: SWORD }; f.books = { hurt: () => null, swung: () => false, over() {} }; f.grounded = true; f.afoot(true);
+    f.guard(true);
+    go(1);
+    f.hand.press('light');
+    go(0.1);
+    expect(f.me.move?.id, 'SETUP: it strikes').toContain('light');
+    go(2);
+    expect([f.me.guard.up, life.body.worn]).toEqual([true, 'guard']);
+    deed = { name: 'fire', at: now };
+    go(2);
+    expect(life.body.worn).toBe('guard');
+  });
+
+  it("is seen again after a friend's spell", () => {
+    const life = new FriendLife(hero().root, motion), them = { ...still, yaw: 0, pitch: 0, grounded: true, guard: 1 };
+    let now = 5000;
+    const go = (seconds) => { for (let i = 0; i < seconds * 60; i++) life.step(them, still, 0, 1 / 60, now += 1000 / 60); };
+    go(1);
+    Object.assign(them, { castAt: now, spell: 'fireball' });
+    go(2);
+    expect(life.body.worn).toBe('guard');
   });
 });

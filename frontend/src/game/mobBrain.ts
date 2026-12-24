@@ -87,7 +87,8 @@ function drop(m: MobPayload) {
   m.rushing = false;
 }
 
-function rest(m: MobPayload, now: number) {
+function rest(m: MobPayload, move: Move, now: number) {
+  if (move.again) m.tired = { ...m.tired, [m.act]: now + move.again };
   m.actPhase = 'rest';
   m.actAt = now;
   m.windupUntil = 0;
@@ -147,9 +148,9 @@ export function think({ playerPos, players, now, delta, mobs, wanderSeed = null,
     type: 'TICK_RESULT',
     now,
     attacks,
-    updates: mobs.map(({ id, x, z, rotation, isAggro, isMoving, targetX, targetZ, lastAttackTime, windupUntil, moveTimer, wanderRoll, prey, act, actPhase, actAt, actX, actZ, actHit, readyAt, againAt, windupMs, rushing }) => ({
+    updates: mobs.map(({ id, x, z, rotation, isAggro, isMoving, targetX, targetZ, lastAttackTime, windupUntil, moveTimer, wanderRoll, prey, act, actPhase, actAt, actX, actZ, actHit, readyAt, tired, windupMs, rushing }) => ({
       id, x, z, rotation, isAggro, isMoving, targetX, targetZ, lastAttackTime, windupUntil, moveTimer, wanderRoll, prey,
-      act, actPhase, actAt, actX, actZ, actHit, readyAt, againAt, windupMs, rushing,
+      act, actPhase, actAt, actX, actZ, actHit, readyAt, tired, windupMs, rushing,
     })),
   };
 }
@@ -285,8 +286,9 @@ function fight(k: Mind, ring: Ring, walk: Walk, now: number, attacks: MobAttack[
 const paceOf = (k: Mind) => k.m.speed * (k.flat > RUN_M ? k.kind.run : k.kind.near);
 /** How near it comes: both bodies are to be seen, so as far off as its shortest arm still lands from; or what a body too wide for that needs. */
 const standsAt = (k: Mind) => k.m.standoff || armsLength(k.kind);
+const tiredOf = (m: MobPayload, name: string, now: number) => now < (m.tired[name] ?? 0);
 /** Whether coming closer would give it something to do: all of its moves but the ones it is tired of. */
-const inwards = (k: Mind, now: number) => Object.values(k.kind.moves).some((v) => v.how !== 'hop' && v.to < k.flat && (!v.again || now >= k.m.againAt));
+const inwards = (k: Mind, now: number) => Object.entries(k.kind.moves).some(([name, v]) => v.how !== 'hop' && v.to < k.flat && !tiredOf(k.m, name, now));
 
 /** The move it makes now, or null: one whose distance is right, that it is not tired of, with a turn free for it. */
 function choose(k: Mind, ring: Ring, now: number): string | null {
@@ -294,7 +296,7 @@ function choose(k: Mind, ring: Ring, now: number): string | null {
   let sum = 0;
   const open: [string, number][] = [];
   for (const [name, v] of Object.entries(kind.moves)) {
-    if (flat < v.from || flat > v.to + longer(m, v) || (v.again && now < m.againAt)) continue;
+    if (flat < v.from || flat > v.to + longer(m, v) || tiredOf(m, name, now)) continue;
     const far = v.how === 'shoot' || v.how === 'lob';
     if (!far && Math.abs(dy) > (v.lift ? Math.max(k.up, 5) : k.up)) continue;
     if (far && m.blind) continue;
@@ -391,8 +393,7 @@ function perform(k: Mind, move: Move, ring: Ring, walk: Walk, now: number, attac
       begin(k, next, ring, walk, now, attacks, 0.66);
       return;
     }
-    rest(m, now);
-    if (move.again) m.againAt = now + move.again;
+    rest(m, move, now);
     return;
   }
 
@@ -410,10 +411,7 @@ function perform(k: Mind, move: Move, ring: Ring, walk: Walk, now: number, attac
         attacks.push({ id: m.id, prey: foe.id, position: [m.x, m.y, m.z], damage: blow(m, move), type: 'melee' });
       }
     }
-    if (left - step < 0.1 || got < 0.4 * step || t > DASH_MAX_MS) {
-      rest(m, now);
-      if (move.again) m.againAt = now + move.again;
-    }
+    if (left - step < 0.1 || got < 0.4 * step || t > DASH_MAX_MS) rest(m, move, now);
     return;
   }
 

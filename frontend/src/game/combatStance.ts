@@ -11,15 +11,17 @@
 // velocity, whatever key produced it. The retreat cap sits MIN_CLOSING_RATE under the SLOWEST pursuer, so every
 // pursuer closes on any retreat; the strafe and advance caps sit STRAFE_MARGIN over the FASTEST, the footwork
 // pace of a fight: it out-circles any chaser's turn and cannot outrun one, because circling adds nothing to the
-// radial escape. A slower pursuer added later reds tests/gates/stance-roster-gates.test.js rather than turning the
+// radial escape. A slower pursuer added later reds combatStance.test.js rather than turning the
 // backpedal into a crawl; at load the stance never refuses, because this module is on App's import chain and a throw
 // here boots the game to a blank page.
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { MOB_TYPES, type MobType } from './mobTypes.ts';
 import { archetypeFor } from './mobArchetypes.ts';
+import { kindOf } from './mobMoves.ts';
 import { BASE_MOVE_SPEED } from './locomotion.ts';
 import { CLIMBERS } from './localPath.ts';
+import { huntsMe } from './mobPrey.ts';
 import { LEAP_RANGE, mobSensePoint } from './mobSenses.ts';
 import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.ts';
 import { isHostile } from '../combat/targeting.ts';
@@ -44,12 +46,8 @@ export const NON_PURSUERS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 type Roster = Readonly<Record<string, Pick<MobType, 'speed' | 'passive'>>>;
-/** How fast each kind closes for good, times its own speed: what the caps are measured by. Its rushes are faster, and are
- *  game/mobMoves.ts's. */
-const CHASE: Readonly<Record<string, number>> = Object.freeze({ spider: 2, moss_brute: 4.5 });
-const CHASE_USUAL = 1.5;
-/** What closes on a still player, m/s. */
-export const pursuitSpeed = (type: string, roster: Roster = MOB_TYPES) => roster[type].speed * (CHASE[type] ?? CHASE_USUAL);
+/** What closes on a still player, m/s: its walk near them. Further off it runs, and its rushes are faster. */
+export const pursuitSpeed = (type: string, roster: Roster = MOB_TYPES) => roster[type].speed * kindOf(type).near;
 
 /** Every hostile (not passive) that is not a named non-pursuer. */
 export function pursuers(roster: Roster = MOB_TYPES): string[] {
@@ -227,9 +225,9 @@ const _sweep = (a: StallAnchor, id: number) => { if (a.seen !== _tag) _anchors.d
  * `atS` is the game time this frame's step starts at and `stepS` its length, so (playerX, playerZ) over atS is the body's
  * own speed in game time, which the e2e measures (a wall-clock sample of the camera is neither).
  *
- * A mob QUALIFIES when it is hostile (isHostile: not protected, passive or dead/dying), aggro'd, not a NON_PURSUER,
- * within ENGAGE_RADIUS_M horizontally and engageDyM(type) vertically, and not stalled. The threat is the current one
- * while it qualifies, unless another is more than THREAT_SWITCH_M nearer; else the nearest. With no qualifier the
+ * A mob QUALIFIES when it is hostile (isHostile: not protected, passive or dead/dying), aggro'd, after this player and not a
+ * friend or a likeness (huntsMe), not a NON_PURSUER, within ENGAGE_RADIUS_M horizontally and engageDyM(type) vertically, and
+ * not stalled. The threat is the current one while it qualifies, unless another is more than THREAT_SWITCH_M nearer; else the nearest. With no qualifier the
  * last threat's position is kept, so the calm and the exit blend still clamp against where the fight was, while the
  * threat lives. A threat that is dead or gone with nothing else qualifying ends the fight at once (w 0, no calm): a
  * walk over the corpse must not be held to the retreat cap, and the walk ramp eases the speed back. `gap` is the
@@ -248,7 +246,7 @@ export function stanceStep(state: Stance, mobs: readonly Mob[], player: Point, n
     const m = mobs[i];
     const hostile = isHostile(m);
     if (hostile && m.id === state.threatId) threatLives = true;
-    if (!hostile || !m.isAggro || m.type in NON_PURSUERS) continue;
+    if (!hostile || !m.isAggro || m.type in NON_PURSUERS || !huntsMe(m)) continue;
     const mx = m.position.x, mz = m.position.z;
     const dx = px - mx, dz = pz - mz;
     const d = Math.hypot(dx, dz);

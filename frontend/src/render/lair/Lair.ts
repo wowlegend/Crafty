@@ -4,14 +4,16 @@ import * as THREE from 'three';
 import type { Glass, Lair, Shape } from './make.ts';
 import LairWorker from './lair.worker.ts?worker';
 import { surface, surfacesHere } from '../surface.ts';
+import { untilItComes } from '../../utils/askAgain.ts';
+import { sureWorker } from '../../utils/sureWorker.ts';
 import { HEART } from './crown.ts';
 import { FLOOR_M, type Picture } from './fields.ts';
 import { glass, heartstone, lava } from './stuffs.ts';
 
 const work = () => new Promise<Lair>((done) => {
-  const here = () => import('./make.ts').then(({ make }) => done(make()));
+  const here = () => untilItComes(() => import('./make.ts')).then(({ make }) => done(make()));
   if (typeof Worker === 'undefined') { void here(); return; }
-  const w = new LairWorker();
+  const w = sureWorker(() => new LairWorker());
   w.onmessage = ({ data }: MessageEvent<Lair>) => { w.terminate(); done(data); };
   w.onerror = () => { w.terminate(); void here(); };
 });

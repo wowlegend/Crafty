@@ -7,6 +7,7 @@ import { CombatSystem } from '../../src/systems/CombatSystem';
 import { GameMethods } from '../../src/GameMethods';
 import { makeNpcEntity } from '../../src/world/npcSpawn';
 import { MOB_TYPES } from '../../src/game/mobTypes';
+import { registerCreatureTypes } from '../../src/game/creatures';
 import { isProtected, isHostile, canPlayerDamage } from '../../src/combat/targeting';
 import { useGameStore } from '../../src/store/useGameStore';
 import { useEmberAccrual } from '../../src/world/accrualHooks';
@@ -200,6 +201,20 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
       .toBeGreaterThanOrEqual(MOB_TYPES.zombie.xp);
     expect(killFor(9205, 'pig', [1, 0, -3]), 'a Boar kill dropped less than its declared XP')
       .toBeGreaterThanOrEqual(MOB_TYPES.pig.xp);
+  });
+
+  it('a creature that turned on whoever struck it pays coins by its XP; one felled at a blow, and a Boar, pay none', () => {
+    registerCreatureTypes();
+    const coins = () => ecs.entities.filter((e) => e.coin).reduce((sum, e) => sum + e.amount, 0);
+    const purse = (id, type, blows) => {
+      const e = spawn({ id, type, pos: [0, 0, -2] }), before = coins();
+      for (let i = 0; i < blows; i++) GameMethods.damageMob(e.id, Math.ceil(e.maxHealth / blows), 'physical', 'player');
+      expect(e.health, `SETUP: the ${type} did not die`).toBeLessThanOrEqual(0);
+      return coins() - before;
+    };
+    expect(purse(9206, 'zombie', 1)).toBe(3);
+    expect(purse(9207, 'orrery', 4), 'a legendary').toBe(Math.round(MOB_TYPES.orrery.xp / 9));
+    expect([purse(9208, 'orrery', 1), purse(9209, 'pig', 4)]).toEqual([0, 0]);
   });
 });
 

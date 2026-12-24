@@ -5,10 +5,11 @@
 // sky is a handful of uniforms the dome already has.
 import { HemisphereLightNode, LightsNode, NodeUtils, type Light, type Node, type NodeBuilder, type PointLight } from 'three/webgpu';
 import { LampsNode, isLamp } from './lampsNode.ts';
-import { uniform, vec3, vec4, float, mix, dot, max, normalize, normalWorld, smoothstep, property, positionView } from 'three/tsl';
+import { Fn, renderGroup, uniform, vec3, vec4, float, mix, dot, max, clamp, normalize, normalWorld, smoothstep, property, positionView, positionWorld } from 'three/tsl';
 import * as THREE from 'three';
 import { skyFrameRef } from './mood.js';
 import { skyGradientNode as gradient } from './skyDomeNodeMaterial.js';
+import { eyeLight } from '../world/caves/eyeLight.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- three's TSL types do not cover a light node's insides */
 type N = any;
@@ -27,6 +28,19 @@ const glow: N = uniform(new THREE.Color()).onRenderUpdate((_: unknown, self: N) 
   return self.value.copy(f.glowColor).multiplyScalar(f.glowStrength * 1.5 * Math.min(1, f.daylight * 2.5));
 });
 
+// Once a picture for all that is drawn, as three keeps a light's own colour.
+const eye: N = uniform(1).setGroup(renderGroup).onRenderUpdate(() => eyeLight.open);
+const way: N = uniform(new THREE.Vector4(0, 0, 0, 1)).setGroup(renderGroup).onRenderUpdate((_: unknown, self: N) => self.value.copy(eyeLight.way));
+/** THE SHARE OF THE SKY'S LIGHT that comes to a point of the picture (world/caves/eyeLight.ts): from inside a cave what is in there with the eye is
+ *  dark, and what is seen past its mouth is not. What always stands under the sky says so (`userData.openSky`) and is asked nothing; so does the land,
+ *  whose rock wears a light of its own. */
+const comes = Fn((_: unknown, builder: N) => (builder.material?.userData.openSky ? float(1) : clamp(dot(positionWorld, way.xyz).add(way.w), eye, 1)) as N);
+/** Has a light of the sky's, the sun or the ambient, come only so far under the ground. Before it is first drawn. */
+export function fallsFromTheSky(light: THREE.Light) {
+  const colour: N = uniform(new THREE.Color()).setGroup(renderGroup).onRenderUpdate((_: unknown, self: N) => self.value.copy(light.color).multiplyScalar(light.intensity));
+  (light as N).colorNode = colour.mul((comes as N)());
+}
+
 const Hemi = HemisphereLightNode as unknown as new (light: THREE.HemisphereLight) => N;
 
 class SkyLightNode extends Hemi {
@@ -34,19 +48,19 @@ class SkyLightNode extends Hemi {
 
   constructor(light: THREE.HemisphereLight) {
     super(light);
-    // The hands are lit in the eye's own space: `light.userData.toWorld` turns their directions back to the world's.
+    // The hands are lit in the eye's own space, and by what light comes to the eye: `light.userData.toWorld` turns their directions back to the world's.
     this.toWorld = light.userData.toWorld ? uniform(light.userData.toWorld) : null;
   }
 
   setup(builder: N) {
     const sky = this.colorNode, ground = this.groundColorNode;
     const world = (v: N) => (this.toWorld ? this.toWorld.mul(vec4(v, 0)).xyz : v);
-    const n = world(normalWorld).toVar();
+    const n = world(normalWorld).toVar(), share: N = this.toWorld ? eye : (comes as N)();
     const side = dot(n, sunFlat);
     // The sky is brightest low down, so a wall sees more of it than a plain hemisphere gives; and the sun's half of the
     // sky is brighter than the half behind.
     const irradiance = mix(ground, sky, smoothstep(-1, 0.75, n.y)).mul(side.mul(0.24).add(1)).add(glow.mul(max(side, 0)));
-    builder.context.irradiance.addAssign(irradiance);
+    builder.context.irradiance.addAssign(irradiance.mul(share));
     builder.context.lightingModel.indirectRadiance((direction: N, roughness: N) => {
       const d = world(direction);
       const blur = roughness.mul(roughness);
@@ -55,7 +69,7 @@ class SkyLightNode extends Hemi {
       const above = smoothstep(edge.negate(), edge, d.y);
       const drawn = skyGradientNode(normalize(vec3(d.x, max(d.y, 0.02).add(blur.mul(0.3)), d.z)));
       const upper = mix(drawn, sky.mul(1 / Math.PI), blur.mul(0.65));
-      return mix(ground.mul(1 / Math.PI), upper, above);
+      return mix(ground.mul(1 / Math.PI), upper, above).mul(share);
     }, builder);
   }
 }

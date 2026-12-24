@@ -35,6 +35,13 @@ export const HORIZON_DIRS = 8;
 export function levelOrigin(p: number, level: number) {
   return Math.round(p / farCell(level) / FAR_STEP) * FAR_STEP - FAR_N / 2;
 }
+/** How far past the half of a step the player goes before a map follows, texels. A map holds some 60 more than are drawn round them, and making
+ *  one takes a tenth of a second and sends four megabytes: whoever paces over one of its lines in a fight does not have it go with them. */
+const SLACK = 6;
+/** Where a map whose corner is at `origin` (NaN for none yet) is to have it, on one axis, for a player at `p`. */
+export function followOrigin(origin: number, p: number, level: number) {
+  return Math.abs(p / farCell(level) - origin - FAR_N / 2) <= FAR_STEP / 2 + SLACK ? origin : levelOrigin(p, level);
+}
 
 export type Level = ReturnType<typeof makeLevel>;
 /** A level's maps. `h` metres; `a` half floats: normal x, normal z, arid, bare; `b` sRGB ground colour and the trees'

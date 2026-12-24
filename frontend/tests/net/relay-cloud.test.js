@@ -24,12 +24,12 @@ const as = (side, fn) => (...args) => {
 class Page {
   static OPEN = 1;
   readyState = 0; bufferedAmount = 0; dead = false;
-  constructor() { this.side = on; dials[on] += 1; wires.push(this); this.dial(); }
+  constructor(url) { this.url = String(url); this.side = on; dials[on] += 1; wires.push(this); this.dial(); }
   dial() {
     if (this.readyState) return;
     if (cutOff === this.side) { setTimeout(() => this.dial(), 1000); return; }
     this.up(async () => {
-      this.server = (await pair.fetch({ headers: { get: () => 'websocket' } })).webSocket;
+      this.server = (await pair.fetch({ url: this.url, headers: { get: () => 'websocket' } })).webSocket;
       this.server.page = this;
       this.down(() => { if (this.readyState === 0) { this.readyState = 1; this.onopen?.(); } });
     });
@@ -61,7 +61,8 @@ beforeEach(() => {
   day = { take: vi.fn(async () => true) };
   const of = (it) => ({ idFromName: (name) => name, get: () => it });
   cut = vi.fn();
-  pair = new Pair({ waitUntil() {}, abort: cut }, { DOORS: of(door), DAYS: of(day) });
+  const kv = new Map(), storage = { kv: { get: (k) => kv.get(k), put: (k, v) => kv.set(k, v) }, setAlarm: async () => {}, deleteAll: async () => kv.clear() };
+  pair = new Pair({ waitUntil() {}, abort: cut, storage }, { DOORS: of(door), DAYS: of(day), HALLS: of({ share: async () => ({ ok: true, over: [] }) }) });
   wires = []; dials = { host: 0, friend: 0 }; ends = {}; still = {}; cutOff = on = null;
 });
 afterEach(() => { still = {}; for (const { link } of Object.values(ends)) link.close(); vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -119,7 +120,7 @@ it('a page that says far more than any fight is shut out, and by a new socket it
   /** A socket of no game's, that says ten thousand words as soon as it is let in. */
   const flood = async () => {
     on = 'friend';
-    const ws = new Page();
+    const ws = new Page(`wss://game.test/?to=${'A'.repeat(43)}`);
     on = null;
     let why = 0;
     ws.onopen = () => ws.send(HELLO('friend'));
@@ -225,11 +226,28 @@ it('a line that is held after its goodbye is cut, and nobody is cut who hangs up
   ends.friend.link.close();
   await pass(12);
   expect(cut, 'all hung up').not.toHaveBeenCalled();
-  on = 'host'; const rude = new Page(); on = null;
+  on = 'host'; const rude = new Page(`wss://game.test/?to=${'A'.repeat(43)}`); on = null;
   await pass(1);
   rude.server.shut = () => {}; // it answers no goodbye
   await pass(7);
   expect(cut, 'its hello is waited for').not.toHaveBeenCalled();
   await pass(3);
+  expect(cut).toHaveBeenCalled();
+});
+
+it('a friend whose line breaks all evening is not cut off for what the old lines still held, and one line that talks on is', async () => {
+  await both();
+  const olds = [];
+  for (let i = 0; i < 8; i++) {
+    await pass(2, talk());
+    const ws = socketOf('friend'), { server } = ws;
+    olds.push(server);
+    ws.dead = true; server.shut = () => {};
+    await pass(14, talk());
+    for (let k = 0; k < 140; k++) server.tell('message', { data: 'x' }); // nine seconds of play
+  }
+  expect([dials.friend > 8, gone()]).toEqual([true, [false, false]]);
+  expect(cut, 'the friends play').not.toHaveBeenCalled();
+  for (let k = 0; k < 400; k++) olds[0].tell('message', { data: 'x' });
   expect(cut).toHaveBeenCalled();
 });

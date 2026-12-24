@@ -9,7 +9,7 @@ from _beast import Beast
 from _ice import DEEP_ICE, FROST, ICE, PALE_ICE, Ice, eyes, shut, spots
 from build import Character
 from fur import Fur
-from rig import bake, ease, ease_in, ease_out, keys, wave
+from rig import bake, ease, ease_out, keys, wave
 from sdf import Prim, Shell, V, ball, both, cone, curve, ell, noise, plane, rot
 
 SNOW, MIST, SKY, MARK = '#FCFEFF', '#D3E8FC', '#86BDF4', '#3F74CC'   # under, side, back, markings

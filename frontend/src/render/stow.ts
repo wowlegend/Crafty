@@ -34,6 +34,11 @@ export class Stow {
     });
   }
 
+  /** Both fists back in the hands, at once. */
+  home() {
+    for (const { fist, turn } of this.fists) { fist.position.set(0, 0, 0); fist.quaternion.copy(turn); }
+  }
+
   /** After the body is posed. `on`: its hands are wanted elsewhere. */
   step(on: boolean, style: Style, dt: number) {
     if (!on && !this.k) return;

@@ -107,6 +107,8 @@ describe('offscreenWindups', () => {
       mob({ z: 4, health: 0 }),                  // dead
       mob({ z: 4, dyingUntil: NOW + 300 }),      // mid-dissolve
       mob({ z: 4, isNPC: true }),                // a hub NPC
+      { ...mob({ z: 4 }), type: 'skeleton', act: 'hop' }, // hopping away
+      { ...mob({ z: 4 }), prey: 2 },             // after a friend
       mob({ z: 12.5 }),                          // beyond 12 m
       mob({ y: 11, z: 6 }),                      // 6 m across, 12.5 m in 3D: the range is 3D
     ];

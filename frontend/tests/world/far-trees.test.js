@@ -1,22 +1,30 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
-import { chunkTrees } from '../../src/world/farTrees.ts';
+import { chunkTrees, FAR_TREE_STRIDE } from '../../src/world/farTrees.ts';
+import { whenLoaded } from '../_support/whenLoaded.js';
+import { ringSpot } from '../../src/world/ringSpot.ts';
 
 // A tree drawn on a far hill (world/farTrees.js) is the tree the generator roots there: the same column, kind and turn,
 // standing at the same height. If they part, the forest a player walks toward rearranges itself as it loads.
 const SEED = 12345;
-let generate;
+/** A worker with modules of its own, as in a thread of its own: `ask` sends it a message, `posted` is what it has answered. */
+async function threadOf(load) {
+  vi.resetModules();
+  const posted = [], own = { postMessage: (m) => posted.push(m), onmessage: null };
+  globalThis.self = own;
+  await load();
+  return { posted, ask(data) { globalThis.self = own; own.onmessage({ data }); } };
+}
+let land;
+const enter = (seed) => land.ask({ type: 'init', payload: { seed, ground: 'smooth' } });
+const generate = (cx, cz) => {
+  land.posted.length = 0;
+  land.ask({ type: 'generate', payload: { cx, cz } });
+  return land.posted.find((m) => m.type === 'chunk_mesh').payload.trees;
+};
 beforeAll(async () => {
-  let handler;
-  const posted = [];
-  globalThis.self = { postMessage: (m) => posted.push(m), set onmessage(fn) { handler = fn; }, get onmessage() { return handler; } };
-  await import('../../src/world/terrain.worker.js');
-  handler({ data: { type: 'init', payload: { seed: SEED, ground: 'smooth' } } });
-  generate = (cx, cz) => {
-    posted.length = 0;
-    handler({ data: { type: 'generate', payload: { cx, cz } } });
-    return posted.find((m) => m.type === 'chunk_mesh').payload.trees;
-  };
+  land = await threadOf(() => import('../../src/world/terrain.worker.js'));
+  enter(SEED);
 });
 
 describe('far trees are the generator\'s trees', () => {
@@ -49,4 +57,33 @@ describe('far trees are the generator\'s trees', () => {
     expect(kinds.size).toBeGreaterThan(3);
     expect(only + missing, `${only} far trees never grow, ${missing} grown trees are not seen from afar`).toBeLessThanOrEqual(same * 0.02);
   }, 60000);
+
+  it('grow on no ruin\'s ground in any world, and are all seen: each worker is told only the seed', async () => {
+    const [tx, tz] = [1, -3], [x0, z0] = [13, -19]; // round a great landmark of world 777, where the default world has none
+    enter(777);
+    const near = [];
+    for (let cx = x0; cx < x0 + 3; cx++) for (let cz = z0; cz < z0 + 3; cz++) { const t = generate(cx, cz); for (let i = 0; i < t.length; i += 5) near.push(`${t[i]},${t[i + 2]}`); }
+    const far = await threadOf(() => import('../../src/world/farLand.worker.ts'));
+    far.ask({ type: 'seed', seed: 777, ring: ringSpot(), shut: [], generation: 1 });
+    far.ask({ type: 'trees', tiles: [[tx, tz]] });
+    await whenLoaded(() => far.posted.length);
+    const { data } = far.posted.find((m) => m.type === 'trees'), seen = [];
+    for (let i = 0; i < data.length; i += FAR_TREE_STRIDE) if (Math.floor(data[i] / 16) >= x0 && Math.floor(data[i] / 16) < x0 + 3 && Math.floor(data[i + 2] / 16) >= z0 && Math.floor(data[i + 2] / 16) < z0 + 3) seen.push(`${data[i]},${data[i + 2]}`);
+    expect(near.length, 'SETUP: a wood').toBeGreaterThan(10);
+    expect(seen.sort()).toEqual(near.sort());
+  });
+
+  it('and the maps they stand on are sent again to a page whose graphics card went with them', async () => {
+    const far = await threadOf(() => import('../../src/world/farLand.worker.ts')), sent = () => far.posted.filter((m) => m.type === 'level');
+    const world = { type: 'seed', seed: 777, ring: ringSpot(), shut: [], generation: 1 };
+    far.ask(world);
+    far.ask({ type: 'place', corners: Float64Array.from({ length: 10 }, () => -192) });
+    const [first] = sent();
+    far.ask({ type: 'again' });
+    await new Promise((next) => { setTimeout(next, 5); });
+    const [, again] = sent();
+    far.ask({ ...world, generation: 2 }); // it need not go on to the finer ones
+    expect(again).toMatchObject({ level: first.level, ox: first.ox, oz: first.oz });
+    expect(again.h).toEqual(first.h);
+  });
 });

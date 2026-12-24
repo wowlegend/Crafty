@@ -3,7 +3,7 @@
 
 Mixing here and not in the browser keeps a voice at one source node and one download, and lets every layer be shaped
 (filter, pitch, start) without a line of game code. The recipes below are the bank: a voice is a name the game plays, with
-an optional material after a colon (audio/voicePick.js picks it), a level, a count of takes and its layers.
+an optional material after a colon (audio/voicePick.ts picks it), a level, a count of takes and its layers.
 
 Source: npm @storytype/sounds-earshot 1.6.1 (MIT, Leon Lin's earshot; made from CC0 recordings). Read as data:
   mkdir -p /tmp/ear && curl -s "$(npm view @storytype/sounds-earshot@1.6.1 dist.tarball)" | tar xz -C /tmp/ear

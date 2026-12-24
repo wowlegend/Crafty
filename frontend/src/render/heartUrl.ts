@@ -3,6 +3,8 @@ export type HeartOre = 'iron' | 'gold' | 'diamond';
 const ORES: readonly string[] = ['iron', 'gold', 'diamond'] satisfies HeartOre[];
 const HASH = '#heart-';
 export const heartUrl = (golem: string, ore: string) => `${golem}${HASH}${ore}`;
+/** The golem's own file, of that address. */
+export const golemOfUrl = (url: string) => url.slice(0, url.indexOf(HASH));
 /** The ore of a body's address, or null for any other body. */
 export function heartOfUrl(url: string): HeartOre | null {
   const ore = url.includes(HASH) ? url.slice(url.indexOf(HASH) + HASH.length) : '';

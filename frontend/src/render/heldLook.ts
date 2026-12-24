@@ -42,7 +42,7 @@ type Sky = Record<typeof COLOURS[number], THREE.Color> & Record<typeof AMOUNTS[n
 
 /** The sky a held thing mirrors: `texture` is an equirect picture (world directions), `paint(frame)` redraws it from a sky
  *  frame when that frame has moved enough to see, and says when it is done: at once, or `rows` of its rows a call, so a
- *  repaint in play is a millisecond in each of a few frames and not all of it in one. */
+ *  repaint in play is a millisecond in each of a few frames and not all of it in one. `share` is how much of the sky's light comes to the eye. */
 export function makeHeldSky() {
   const data = new Uint16Array(W * H * 4).fill(THREE.DataUtils.toHalfFloat(1));
   const texture = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -60,9 +60,9 @@ export function makeHeldSky() {
   const painting = { skyTop: new THREE.Color(), skyMid: new THREE.Color(), skyHorizon: new THREE.Color(), hemiGround: new THREE.Color(), keyColor: new THREE.Color(), keyIntensity: 0, hemiIntensity: 0, daylight: 0 };
   let row = H; // the next to paint; H when the picture is whole
   let beganAt = -Infinity;
-  function begin(f: Sky) {
+  function begin(f: Sky, share: number) {
     for (let i = 0; i < COLOURS.length; i++) f[COLOURS[i]].toArray(now, i * 3);
-    now[15] = f.keyIntensity / 3; now[16] = f.keyDir[0]; now[17] = f.keyDir[1]; now[18] = f.keyDir[2]; now[19] = f.daylight;
+    now[15] = f.keyIntensity * share / 3; now[16] = f.keyDir[0]; now[17] = f.keyDir[1]; now[18] = f.keyDir[2]; now[19] = f.daylight;
     let far = 0;
     for (let i = 0; i < 20; i++) far = Math.max(far, Math.abs(now[i] - was[i]) * (i > 15 && i < 19 ? DRIFT / TURN : 1));
     if (far < DRIFT) return false;
@@ -72,11 +72,12 @@ export function makeHeldSky() {
     key.fromArray(f.keyDir).normalize();
     for (const k of COLOURS) painting[k].copy(f[k]);
     for (const k of AMOUNTS) painting[k] = f[k];
+    painting.keyIntensity *= share; painting.hemiIntensity *= share;
     row = 0;
     return true;
   }
-  function paint(sky: Sky, rows = H) {
-    if (row === H && !begin(sky)) return false;
+  function paint(sky: Sky, rows = H, share = 1) {
+    if (row === H && !begin(sky, share)) return false;
     const f = painting, end = Math.min(H, row + rows);
     // The land under a haze of sky: silver that mirrors bare warm earth reads as brown iron.
     const lit = 0.42 * Math.min(1.2, f.hemiIntensity + f.keyIntensity * 0.25);
@@ -195,7 +196,7 @@ export function heldParts(gltf: GLTF, { floor = 0.2, sky = null }: { floor?: num
 const LIGHT = {
   breathe: (t: number) => 1 + 0.12 * Math.sin(t * 1.7),
   ember: (t: number) => 0.86 + 0.16 * Math.sin(t * 1.3) + 0.09 * Math.sin(t * 3.7 + 1) + 0.05 * Math.sin(t * 9.1),
-  storm: (t: number) => { const k = hash(Math.floor(t * 17), 3); return (0.72 + 0.4 * k) * (hash(Math.floor(t * 2.3), 8) > 0.86 ? 1.5 : 1); },
+  storm: (t: number) => { const at = t * 5, n = Math.floor(at), k = hash(n, 3) + (hash(n + 1, 3) - hash(n, 3)) * (at - n); return (0.72 + 0.4 * k) * (hash(Math.floor(t * 2.3), 8) > 0.86 ? 1.5 : 1); },
 };
 
 /** One frame of a held thing's own life at `t` world seconds: `meshes` are heldParts' parts, in order. */

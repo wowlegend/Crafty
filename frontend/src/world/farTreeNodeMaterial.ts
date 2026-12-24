@@ -25,6 +25,7 @@ class FarTreeMaterial extends NodeMaterial {
   constructor() {
     super();
     this.name = 'far trees';
+    this.userData.openSky = true; // render/skyLightNode.ts
     this.lights = true;
     this.fog = true;
     this.side = THREE.DoubleSide;

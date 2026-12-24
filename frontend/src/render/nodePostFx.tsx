@@ -34,6 +34,7 @@ import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { crisp } from './crisp.ts';
+import { OneWalk, settle } from './oneWalk.ts';
 import { GlowNode } from './glow.ts';
 import { lean, scattered } from './leanColour.ts';
 
@@ -95,14 +96,17 @@ export class WorldAndHandsPassNode extends PassNode {
     // world's twice and each shadow map from it. Nothing moves in between, so once is enough.
     const { scene: world } = this;
     const auto = world.matrixWorldAutoUpdate;
-    if (auto) world.updateMatrixWorld();
+    if (auto) settle(world);
     world.matrixWorldAutoUpdate = false;
     // three brings the camera up to date as it draws, which is too late for who is in its view.
     if (this.camera.parent === null) this.camera.updateMatrixWorld();
     this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale() / Math.sqrt(this.share));
     const onto = renderer.getRenderTarget(), under = renderer.getMRT(), { opaque, transparent } = renderer;
+    const walk = renderer.drawingPipeline instanceof OneWalk ? renderer.drawingPipeline : null; // a test's own renderer has none
+    walk?.open(world);
     try {
       super.updateBefore(frame);
+      walk?.again();
       if (this.transparentMRT !== null) this.drawTransparents(renderer);
     } catch (e) {
       // A draw that throws (a texture whose picture is not here yet) leaves three on the world's four targets, and every
@@ -113,6 +117,7 @@ export class WorldAndHandsPassNode extends PassNode {
       Object.assign(renderer, { opaque, transparent });
       throw e;
     } finally {
+      walk?.close();
       world.matrixWorldAutoUpdate = auto;
     }
     const { hands, scene, camera } = this.viewmodel;

@@ -92,7 +92,7 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.afoot(fights);
   playerFight.grounded = f.grounded; playerFight.shell = travel.ride.on; playerFight.rises = p.velocityY;
   playerFight.pool = f.swimming ? f.roomFace : null;
-  playerFight.doing = f.swimming ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
+  playerFight.doing = f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
   if (!fights) return;
   playerFight.hand.charge(live && isHeavyHeld() && performance.now() - p.lastAttackTime > 240);
   if (!live) playerFight.hand.forget();

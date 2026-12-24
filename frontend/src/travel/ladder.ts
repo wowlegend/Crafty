@@ -26,7 +26,7 @@ export interface Hold {
   /** Metres climbed since a rung was last heard (playerTravel.ts). */
   climbed?: number;
 }
-/** One frame of whoever may climb: (wx, wz) is the way the keys ask to go, a unit vector, (fx, fz) the gaze on the ground plane. */
+/** One frame of whoever may climb: (wx, wz) is the way the keys or a stick ask to go, shorter for a slow walk, (fx, fz) the gaze on the ground plane. */
 export interface Climber { dt: number; feet: Readonly<Point>; grounded: boolean; live: boolean; jump: boolean; wish: boolean; wx: number; wz: number; fx: number; fz: number }
 
 export const makeLadder = (): Hold => ({ on: null, off: 0, vel: { x: 0, y: 0, z: 0 } });
@@ -41,6 +41,9 @@ export const onLadder = (l: Ladder, p: Readonly<Point>) => {
   return { along: dx * l.ox + dz * l.oz, side: dx * l.oz - dz * l.ox, up: p.y - l.y };
 };
 
+/** Which way they walk by it, however slowly: 1 straight at it, -1 straight away. */
+const into = (l: Ladder, f: Readonly<Climber>) => -(f.wx * l.ox + f.wz * l.oz) / (Math.hypot(f.wx, f.wz) || 1);
+
 /** One frame. Returns the velocity to move at while a ladder is held (and on the frame it is leapt from), else null. */
 export function stepLadder(s: Hold, f: Readonly<Climber>, ladders = LADDERS): Point | null {
   s.off = Math.max(0, s.off - f.dt);
@@ -49,7 +52,7 @@ export function stepLadder(s: Hold, f: Readonly<Climber>, ladders = LADDERS): Po
     for (const l of ladders) {
       const at = onLadder(l, f.feet);
       if (Math.abs(at.side) > HALF_WIDE || at.along < NEAR || at.along > FAR + f.dt * WALK || at.up < -0.6 || at.up > l.top + 0.1) continue;
-      const inward = -(f.wx * l.ox + f.wz * l.oz);
+      const inward = into(l, f);
       // Looked at, or a retreat from a fight would back up it.
       const up = inward > 0.5 && at.along > 0.2 && at.along < FAR && at.up < l.top - 0.1 && -(f.fx * l.ox + f.fz * l.oz) > 0.3;
       if (up || (inward < -0.4 && !f.grounded && at.up > 0.6)) { s.on = l; break; }
@@ -65,7 +68,7 @@ export function stepLadder(s: Hold, f: Readonly<Climber>, ladders = LADDERS): Po
     v.x = l.ox * CLIMB.leapOut; v.y = CLIMB.leapUp; v.z = l.oz * CLIMB.leapOut;
     return v;
   }
-  const inward = f.live && f.wish ? -(f.wx * l.ox + f.wz * l.oz) : 0;
+  const inward = f.live && f.wish ? into(l, f) : 0;
   let out, up = 0;
   // Feet over the floor at the top, or low down and walking off along the wall: standing, not on the ladder.
   const standing = (at.along < 0 && at.up > l.top - 0.1) || at.up < (f.live && f.wish ? LOW : 1);

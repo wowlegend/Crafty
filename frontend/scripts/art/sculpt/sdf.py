@@ -163,11 +163,6 @@ def plane(point, normal):
     return Prim(lambda p: (p - c) @ n, c, BIG)
 
 
-def hollow(prim, wall):
-    """The skin of a primitive, wall thick, inside its surface: a hood, a skirt, a bell sleeve."""
-    return Prim(lambda p: np.maximum(prim(p), -prim(p) - wall), prim.centre, prim.radius)
-
-
 def both(a, b):
     """The part of a inside b."""
     return Prim(lambda p: np.maximum(a(p), b(p)), a.centre, a.radius)
@@ -203,23 +198,6 @@ def noise(p, scale, seed=0):
     return out * 2 - 1
 
 
-def facets(p, scale, seed=0):
-    """Chipped stone: distance into the nearest cell of a jittered lattice, 0 at a cell's heart, about 1 at its edges."""
-    q = p / scale
-    i = np.floor(q).astype(np.int64)
-    best = np.full(len(p), 9.0)
-    second = np.full(len(p), 9.0)
-    for dx in (-1, 0, 1):
-        for dy in (-1, 0, 1):
-            for dz in (-1, 0, 1):
-                c = i + np.array([dx, dy, dz])
-                j = np.stack([_hash(c, seed), _hash(c, seed + 1), _hash(c, seed + 2)], 1)
-                d = np.linalg.norm(q - (c + 0.15 + 0.7 * j), axis=1)
-                second = np.where(d < best, best, np.minimum(second, d))
-                best = np.minimum(best, d)
-    return np.clip(1 - (second - best), 0, 1)
-
-
 def smin(a, b, k):
     if k <= 0:
         return np.minimum(a, b)
@@ -240,7 +218,7 @@ def swap_side(bone):
 class Shell:
     """One closed surface. `voxel` is the sculpting resolution, `tris` its budget after decimation.
 
-    kind: 'body' (toon, inked), 'face' (toon, no ink) or 'glow' (unlit). `ao` scales the baked shade, `soft` is how far
+    kind: 'body', 'face', 'glow' (it shines), 'crust' (it comes off) or 'fur' (fur.py). `ao` scales the baked shade, `soft` is how far
     in metres a bone's hold blends into its neighbour's, `edge` how far one part's paint bleeds into the next.
     """
 

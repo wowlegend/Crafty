@@ -59,6 +59,7 @@ const LOAD_FALLBACK_GAP = 0.05; // the drop onto the column's top when nothing n
 const BESIDE_M = 8, LEVEL_M = 3;
 
 const IDENTITY = { w: 1, x: 0, y: 0, z: 0 };
+const RIGHT_HERE: readonly Triple[] = [[0, 0, 0]];
 const _offsets = new Map<string, readonly Triple[]>();
 
 type Physics = typeof RAPIER;
@@ -74,13 +75,14 @@ function offsets(reach = REACH, drop = DROP, rise = RISE, step = STEP): readonly
   const key = `${reach}_${drop}_${rise}_${step}`;
   const made = _offsets.get(key);
   if (made) return made;
-  const out: Triple[] = [];
+  const cells: Triple[] = [];
   const n = Math.round(reach / step), up = Math.round(rise / step), down = Math.round(drop / step);
   for (let i = -n; i <= n; i++) for (let k = -n; k <= n; k++) {
     if (Math.hypot(i, k) * step > reach + 1e-9) continue;
-    for (let j = -down; j <= up; j++) out.push([i * step, j * step, k * step]);
+    for (let j = -down; j <= up; j++) cells.push([i, j, k]);
   }
-  out.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const far = ([i, j, k]: Triple) => i * i + j * j + k * k;
+  const out = cells.sort((a, b) => far(a) - far(b)).map(([i, j, k]): Triple => [i * step, j * step, k * step]);
   _offsets.set(key, out);
   return out;
 }
@@ -269,10 +271,10 @@ export function fitLoadedSpot(world: RAPIER.World, rapier: Physics, body: RAPIER
     }
     return true;
   };
-  // Within LOAD_REACH, then out to LOAD_WIDE along open cells only: the coarse grid's spots within LOAD_REACH are spots
-  // of the fine one, already read.
-  for (const grid of [offsets(LOAD_REACH, LOAD_DROP, LOAD_RISE), offsets(LOAD_WIDE, LOAD_DROP, LOAD_RISE, WIDE_STEP)]) {
-    for (const [dx, dy, dz] of grid) {
+  // Its own spot, which is nearly always clear, before the sixteen thousand round it are made. Then within LOAD_REACH, and out to
+  // LOAD_WIDE along open cells only: the coarse grid's spots within LOAD_REACH are spots of the fine one, already read.
+  for (const grid of [() => RIGHT_HERE, () => offsets(LOAD_REACH, LOAD_DROP, LOAD_RISE), () => offsets(LOAD_WIDE, LOAD_DROP, LOAD_RISE, WIDE_STEP)]) {
+    for (const [dx, dy, dz] of grid()) {
       const p = { x: saved.x + dx, y: saved.y + dy, z: saved.z + dz };
       // The same tolerance offsets() admitted the spot with: 12 steps of 0.05 is 0.6000000000000001, and without it the
       // grid's outermost ring was read as outside LOAD_REACH and refused for the wall the body stood in.

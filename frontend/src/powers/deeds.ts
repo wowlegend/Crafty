@@ -138,8 +138,15 @@ export const world: World = {
 export const lightUp = (e: Mob, el: Element, by: By = 'player', amount = 1) => (mayHold(e) && !e.dyingUntil ? touch(e, el, world, by, amount) : null);
 /** A light blow landed on it. */
 export const grow = (e: Mob, by: By = 'player') => { if (mayHold(e) && !e.dyingUntil) struck(e, world, by); };
-/** A breaking blow lands on it, the way of `way`: whether anything burst. */
-export const breakIt = (e: Mob, way: Way, by: By = 'player') => mayHold(e) && !e.dyingUntil && burst(e, world, way, by).length > 0;
+/** Hears of each breaking blow of the player's as it lands, whatever struck it, and whether that burst anything: the Seed rune (runes/wild.ts). */
+export const breaks: { hear: ((e: Mob, any: boolean) => void) | null } = { hear: null };
+/** A breaking blow lands on it, the way of `way`: whether anything burst. It comes before the wound, which may fell the body or shatter its ice. */
+export function breakIt(e: Mob, way: Way, by: By = 'player') {
+  if (e.dyingUntil) return false;
+  const any = mayHold(e) && burst(e, world, way, by).length > 0;
+  if (by === 'player') breaks.hear?.(e, any);
+  return any;
+}
 
 /** Whether the dragon's body comes within `r` of a place. */
 export function nearDragon(at: Point, r: number) {

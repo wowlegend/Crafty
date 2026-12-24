@@ -38,6 +38,9 @@ export function keyName(key: string): string {
   return press ? press.map((b) => (b === '+' || b === '\u2192' ? b : PAD_WORD[held!][b] ?? PAD_LABEL[held!][b] ?? b)).join(' ') : key;
 }
 
+/** The mouse presses a controller makes: none of them is the echo of a finger on the glass (compatMouse.ts). */
+export const padPresses = new WeakSet<object>();
+
 /** Whose controller it is, by the name the browser gives it (054c is Sony's number, 057e Nintendo's). */
 export const makerOf = (id: string): PadMaker => (/054c|playstation|dualsense|dualshock|wireless controller/i.test(id) && !/xbox/i.test(id) ? 'playstation'
   : /057e|nintendo|joy-?con|pro controller/i.test(id) ? 'nintendo' : 'xbox');

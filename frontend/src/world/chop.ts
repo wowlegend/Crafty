@@ -9,6 +9,7 @@ import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { loadedTrees } from './loadedTrees.ts';
 import { BLOWS, STUMP, drawOf } from './treeCut.ts';
 import { TREE_KINDS, TREE_STRIDE, type TreeKind } from './treeKinds.ts';
+import { handPaid } from './handPay.ts';
 import type { FelledTree, ToLand } from './landMessages.ts';
 import type { Point } from '../types/place.ts';
 
@@ -77,8 +78,9 @@ export function treeFelled(tree: FelledTree) {
       for (const c of cells) blocks.set(c.join('_'), 0);
       store.setWorldBlocks(blocks);
     }
-    if (wood) store.addToInventory('wood', Math.min(MOST_WOOD, wood));
-    if (leaves) store.addToInventory('leaves', Math.min(MOST_LEAVES, Math.ceil(leaves / 10)));
+    const pay = (block: 'wood' | 'leaves', n: number) => { if (n) { store.addToInventory(block, n); handPaid(cells.map((c) => c.join('_')), block, n); } };
+    pay('wood', Math.min(MOST_WOOD, wood));
+    pay('leaves', Math.min(MOST_LEAVES, Math.ceil(leaves / 10)));
   }
   if (was !== 'whole') {
     GameMethods.scatter?.breakUp(BLOCK_ID.wood, PALE, x - 0.5, y, z - 0.5, 1);

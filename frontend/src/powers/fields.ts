@@ -80,13 +80,13 @@ export function gather(at: Point, r: number, power: number, dt: number) {
 }
 
 /** The end of what a field was, which each page shows for itself. */
-function ends(f: () => void) { const was = stage.hush; stage.hush = true; f(); stage.hush = was; }
+function ends({ theirs }: Mirrored, f: () => void) { const was = { ...stage }; stage.hush = true; stage.theirs = theirs !== undefined; f(); Object.assign(stage, was); }
 
 export function stepFields(dt: number) {
   const now = worldNow(), me = playerBody()?.translation();
   for (let i = pillars.length - 1; i >= 0; i--) {
     const p = pillars[i];
-    if (now > p.until) { pillars.splice(i, 1); ends(() => show('burst', p.el === 'steel' ? 'dust' : p.el, { ...p, y: p.y + 0.6 }, 320, 1.4)); continue; }
+    if (now > p.until) { pillars.splice(i, 1); ends(p, () => show('burst', p.el === 'steel' ? 'dust' : p.el, { ...p, y: p.y + 0.6 }, 320, 1.4)); continue; }
     if (p.theirs !== undefined) continue;
     if (p.el === 'void') gather({ ...p, y: p.y + 1 }, PILLAR_M + 2, 0.8, dt);
     if (now < p.next || !isElement(p.el)) continue;
@@ -103,7 +103,7 @@ export function stepFields(dt: number) {
     const h = holes[i];
     if (now > h.until) {
       holes.splice(i, 1);
-      ends(() => { show('implode', 'void', h, 380, 2.6); if (h.end) { stage.theirs = h.theirs !== undefined; goesOff('void', 2, h); stage.theirs = false; } });
+      ends(h, () => { show('implode', 'void', h, 380, 2.6); if (h.end) goesOff('void', 2, h); });
       if (h.end && h.theirs === undefined) {
         for (const e of nearest(h, 3.2, undefined, 5)) { world.hurt(e, world.blow('player') * h.end, { el: 'void', by: 'player', force: 3, stagger: 600 }); lightUp(e, 'void'); }
       }
@@ -132,7 +132,7 @@ export function stepFields(dt: number) {
   for (let i = shades.length - 1; i >= 0; i--) if (now > shades[i].until) { const [s] = shades.splice(i, 1); s.end?.(); }
   for (let i = idols.length - 1; i >= 0; i--) {
     const d = idols[i];
-    if (now > d.until) { idols.splice(i, 1); ends(() => show('burst', d.el, { ...d, y: d.y + 1 }, 420, 1.8)); continue; }
+    if (now > d.until) { idols.splice(i, 1); ends(d, () => show('burst', d.el, { ...d, y: d.y + 1 }, 420, 1.8)); continue; }
     if (now < d.next || d.theirs !== undefined) continue;
     const e = nearest(d, 15, undefined, 7)[0];
     if (!e) {

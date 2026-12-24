@@ -3,12 +3,12 @@ name: film
 # A film of the running game, drawn by a real graphics card with the game's own sound: what the front page and the release show, and how a fight or a
 # spell looks at full quality. A cloud session's own machine takes a quarter of an hour for a few seconds of it, small.
 #
-# Push a commit to a claude/ or crafty- branch that says `[film battle]`, or `[film battle,dragon --fps 30 --scale 1]`: shots of frontend/scripts/visual/_shots.mjs
+# Push a commit to a branch (cloud/, mac/) that says `[film battle]`, or `[film battle,dragon --fps 30 --scale 1]`: shots of frontend/scripts/visual/_shots.mjs
 # and any option of media.mjs (GitHub takes no file over 100 MB: a film longer than half a minute wants `--fps 30 --crf 26`). The films are at `git fetch origin refs/lab/<day>-<sha8>-film && git archive FETCH_HEAD | tar x -C <dir>`; the run's
-# summary has the line. They go after a week.
+# summary has the line. They go after sixty days.
 on:
   push:
-    branches: ['claude/**', 'crafty-**']
+    branches: ['cloud/**', 'mac/**', 'claude/**', 'crafty-**']
 
 permissions:
   contents: write # refs/lab/*, outside refs/heads
@@ -37,4 +37,4 @@ jobs:
           asked=$(printf %s "$SAID" | sed -n 's/.*\[film \([^]]*\)\].*/\1/p' | head -1)
           node scripts/visual/media.mjs --out "$RUNNER_TEMP/films" --scale 1.5 --fps 60 --crf 20 --sound --only $asked
           find "$RUNNER_TEMP/films" -mindepth 2 -name '*.jpg' -delete
-      - run: scripts/lab/publish.sh "$RUNNER_TEMP/films" film
+      - run: scripts/visual/publish.sh "$RUNNER_TEMP/films" film

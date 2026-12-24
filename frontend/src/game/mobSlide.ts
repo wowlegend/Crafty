@@ -30,6 +30,8 @@ export function heft(e: Mob) {
 }
 
 const RATE = 11; // the share of what is left, a second
+/** How much further one goes in `ms` that is thrown anew in every frame of them, as a hole draws at it, than one thrown once and let run out. */
+export const drawnOver = (ms: number) => (RATE * ms / 1000) / (1 - Math.exp(-RATE * ms / 1000));
 
 /** Whom the player's own blade is on its way to (fight/edge.ts), and what has thrown them since: it waits for the blade, which would
  *  else cut the air where they stood. */
@@ -90,6 +92,7 @@ export function stepSlides(entities: Iterable<Mob>, dt: number, floorAt: FloorAt
   for (const e of entities) {
     const s = e?.slide;
     if (!s || (e.heldUntil ?? 0) > performance.now()) continue; // held where it was struck, then thrown
+    if (e.remote && !e.dyingUntil) continue; // whoever runs it is told, and moves it (net/mobSync.ts)
     // A corpse is thrown too: the blow that kills is the one to see.
     const mx = s.x * k, mz = s.z * k;
     const tx = e.position.x + mx, tz = e.position.z + mz;

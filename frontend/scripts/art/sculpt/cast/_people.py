@@ -6,7 +6,7 @@ from scipy.spatial import cKDTree
 from _folk import arms
 from human import Cloud, Human, Worn, catmull, normals  # noqa: F401
 from _made import Made
-from sdf import V, srgb, torus, Prim
+from sdf import V, srgb
 
 
 def given(man, name, groups, colour, bone, kind='body', tris=300, move=None, **k):
@@ -126,21 +126,6 @@ class Leaves(Made):
     def lay(self, p):
         a, t = np.array([w[0] for w in self.way]), np.array([w[1] for w in self.way])
         return t[cKDTree(a).query(p)[1]]
-
-
-def rope(c, R, r, squash=1.0, lay=0.085, lean=(0, 0)):
-    """A three-stranded rope round the body: R its ring, r its own radius, lay the length of one turn. lean: how it dips (x, z)."""
-    ring = torus((0, 0, 0), R, r * 0.62, squash=squash)
-
-    def f(p):
-        q = p - V(c)
-        q = q - np.stack([0 * q[:, 0], q[:, 0] * lean[0] + q[:, 2] * lean[1], 0 * q[:, 0]], 1)
-        a = np.arctan2(q[:, 2] / squash, q[:, 0])
-        rr = np.hypot(q[:, 0], q[:, 2] / squash) - R
-        phi = np.arctan2(q[:, 1], rr)
-        k = round(2 * np.pi * R / lay)
-        return ring(q) - r * 0.38 * np.abs(np.cos(1.5 * (phi - k * a))) ** 0.7
-    return Prim(f, c, R + 2 * r + 0.03)
 
 
 def hold(r, p, L=None, R=None, pole=(0.5, -0.3, -1)):

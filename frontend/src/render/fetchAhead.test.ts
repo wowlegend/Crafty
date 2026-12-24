@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { fetchAhead, firstFiles, takeAhead } from './fetchAhead.ts';
+import { villageThings } from './villageGeometry.ts';
 
 it('fetches the village, its people and your hero ahead, and far from home your hero alone', () => {
   const home = firstFiles(null, 0);
@@ -7,6 +8,12 @@ it('fetches the village, its people and your hero ahead, and far from home your 
   expect(home.filter((f) => f.includes('hub-')).length).toBe(4);
   expect(home.at(-1)).toContain('hero-warden');
   expect(firstFiles({ x: 900, z: 0 }, 1)).toEqual([expect.stringContaining('hero-wayfinder')]);
+});
+
+it('fetches no building that stands nowhere in the village', () => {
+  const stands = new Set<string>(villageThings(() => 52, 52).map((thing) => thing.kind));
+  const kinds = firstFiles(null, 0).flatMap((file) => /building-(\w+)/.exec(file)?.[1] ?? []);
+  expect(kinds.filter((kind) => kind !== 'props' && !stands.has(kind))).toEqual([]); // the props are many in one file
 });
 
 it('fetches each once, a few at a time, and one that fails stops nothing', async () => {

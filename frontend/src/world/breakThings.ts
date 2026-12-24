@@ -12,6 +12,7 @@ import { SOLIDS } from './coverSolids.ts';
 import { loadedCover, type Cover } from './loadedCover.ts';
 import { onFace } from './smoothHit.ts';
 import { CUT, treeScale } from './treeCut.ts';
+import { handPaid } from './handPay.ts';
 import type { ToLand } from './landMessages.ts';
 import type { Point } from '../types/place.ts';
 
@@ -80,6 +81,7 @@ export function breakThing(thing: Thing, at: Point, { post, play }: { post(msg: 
   blows.delete(key);
   GameMethods.scatter?.breakUp(id, dark, thing.x - 0.5, thing.y, thing.z - 0.5, 1);
   store.addToInventory(block, much(thing.scale));
+  handPaid([key], block, much(thing.scale));
   const next = new Map(store.worldBlocks);
   next.set(key, 0);
   store.setWorldBlocks(next);

@@ -14,7 +14,7 @@
 // says the machine draws slower than the worker builds. Nothing is held back before the world is built (there is no
 // frame to protect), and an edit's re-mesh is never held back: a click must show at once.
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
-import type { ChunkMesh } from './landMessages.ts';
+import type { ChunkMesh, ChunkNews } from './landMessages.ts';
 
 /** Chunks asked for and not answered, at most. One is being built and one waits; the third covers a slow message. */
 export const IN_FLIGHT = 3;
@@ -68,11 +68,10 @@ export function footingChunks(x: number, z: number, reach = 1) {
  * built again. Null where no mesh is held: such a re-mesh answers an edit made before the chunk was asked for afresh,
  * and the whole answer to that is behind it.
  */
-export function keepUnchanged(payload: ChunkMesh, held: ChunkMesh | null | undefined): ChunkMesh | null {
-  if (!payload.kept?.length) return payload;
+export function keepUnchanged(payload: ChunkNews, held: ChunkMesh | null | undefined): ChunkMesh | null {
+  if (!payload.kept?.length) return payload as ChunkMesh;
   if (!held) return null;
-  const whole: ChunkMesh = { ...payload, kept: [] };
-  return Object.assign(whole, Object.fromEntries(payload.kept.map((k) => [k, held[k]])));
+  return { ...payload, kept: [], ...Object.fromEntries(payload.kept.map((k) => [k, held[k]])) } as ChunkMesh;
 }
 
 export interface StandingChunk { cx: number; cz: number; meshData: ChunkMesh }
@@ -139,7 +138,7 @@ export function createChunkStreamer({ request, unload, publish }: {
       ask();
     },
     /** A mesh from the worker. `hold`: a new chunk waits for its frame (landFrame) rather than landing now. */
-    arrived(message: ChunkMesh, { hold = false } = {}) {
+    arrived(message: ChunkNews, { hold = false } = {}) {
       const key = chunkKey(message.cx, message.cz);
       const payload = keepUnchanged(message, landing.get(key) ?? standing[key]?.meshData);
       if (!payload) return;

@@ -27,3 +27,14 @@ export function lanternsIn(blocks: ReadonlyMap<string, number> | null | undefine
   const same = prev.length === cells.length && cells.every((c, i) => c.x === prev[i].x && c.y === prev[i].y && c.z === prev[i].z);
   return same ? prev : Object.freeze(cells);
 }
+
+/** The lanterns others set or took whose light has not changed yet (net/worldSync.ts), by cell: whether it shines meanwhile. */
+export type LightsWaiting = ReadonlyMap<string, boolean>;
+export const NO_WAIT: LightsWaiting = new Map();
+/** Where a lantern's light is seen: the list itself where none waits. */
+export function shining(lanterns: Cells, waits: LightsWaiting): Cells {
+  if (!waits.size) return lanterns;
+  const stand = new Set(lanterns.map((c) => `${c.x}_${c.y}_${c.z}`));
+  const gone = lanternsIn(new Map([...waits].filter(([k, lit]) => lit && !stand.has(k)).map(([k]) => [k, 1])), 1);
+  return [...lanterns.filter((c) => waits.get(`${c.x}_${c.y}_${c.z}`) !== false), ...gone];
+}

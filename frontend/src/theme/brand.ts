@@ -6,5 +6,5 @@ export const BRAND = Object.freeze({
   pitch:
     'An action RPG in your browser. Mend a broken land in gold, win over its creatures, hold the night, ' +
     'and climb the giant asleep under its last island. Free, and friends join by link.',
-  url: 'https://crafty-game.vercel.app/',
+  url: 'https://crafty.neondrop.gg/',
 });

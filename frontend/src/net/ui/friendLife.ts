@@ -27,7 +27,6 @@ export class FriendLife {
   private cast = 0;
   private hurt = 0;
   private emote = 0;
-  private guards = false;
   private down = false;
   private blow = -1; // which of their moves it is in; none for -1
   private readonly told: Told = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true };
@@ -48,8 +47,7 @@ export class FriendLife {
     this.blow = fights ? blow.n : -1;
     const guards = alive && !fights && !!f.guard && !f.away;
     if (guards && body.acting) body.act(null);
-    if (guards !== this.guards && !body.acting) body.wear(guards ? 'guard' : null);
-    this.guards = guards;
+    if (guards !== (body.worn === 'guard') && !body.acting) body.wear(guards ? 'guard' : null);
     if (alive && !fights) {
       // From the saddle or the water a swing is no move of the fight: it only counts.
       if (fresh(f.swingAt, this.swing) && now - f.swingAt! > LATE_MS) body.act(f.heavy ? 'heavy' : `light${Math.min(3, Math.max(1, f.swingStep || 1))}`);

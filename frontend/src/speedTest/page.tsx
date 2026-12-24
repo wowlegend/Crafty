@@ -80,6 +80,7 @@ export function openSpeedTest(boot: () => void) {
   if (before) { show({ is: 'done', result: before, again: true }); return; }
   // A window beside another one, on a laptop, is slowed down when it has not the focus. This one is timed, so it is told that it has.
   document.hasFocus = () => true;
+  // oxlint-disable-next-line crafty/never -- it keeps the news from the rest
   window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
   document.addEventListener('visibilitychange', () => { if (begun && document.visibilityState === 'hidden') stop('the page was left'); });
   // The game gets them back by itself (game/contextRecovery.ts), or says a moment later that it could not.

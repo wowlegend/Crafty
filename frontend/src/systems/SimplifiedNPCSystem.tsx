@@ -38,9 +38,9 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
         <MobModel key={entity.id} entity={entity} />
       ))}
 
-      {/* The squad: the same model, in jade. */}
+      {/* The squad: the same model, in jade. Two braided into one keep the first's id, and what they became is another body. */}
       {[...allies, ...companions].map(entity => (
-        <MobModel key={'ally-' + entity.id} entity={entity} />
+        <MobModel key={`ally-${entity.id}-${entity.type}`} entity={entity} />
       ))}
 
       <DropsView />

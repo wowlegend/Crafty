@@ -9,10 +9,12 @@ import type { Point, Triple } from '../types/place.ts';
 
 export type Role = 'solo' | 'host' | 'guest';
 /** Who this browser is in the world, and how many friends are in it or on their way. */
-export const company = { role: 'solo' as Role, friends: 0 };
+export const company = { role: 'solo' as Role, friends: 0, /** What a server that leads this world for strangers hears of a press (net/shared.ts LED_ACTS); null where a player leads it, who hears all. */ hears: null as ReadonlySet<string> | null };
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => company.role !== 'guest';
+/** Whether this world answers the action `name`, or any that starts `name.`: what it does not hear is neither offered nor pointed at. */
+export const worldHears = (name: string) => !company.hears || company.hears.has(name) || [...company.hears].some((n) => n.startsWith(`${name}.`));
 /** Whether friends share this world now, so it stops for nobody. A host whose door is open and whose house is empty is alone. */
 export const inSession = () => company.role === 'guest' || company.friends > 0;
 
@@ -52,6 +54,9 @@ interface Session {
   boltHits(at: Point, r: number): boolean;
   /** The middles of the friends this player is battling now, for a click to be aimed at (input/aimContext.ts). */
   rivals(): readonly Point[];
+  /** Whether the ground at (x, z) is everybody's, in a world open to strangers, so that nobody builds or digs there; with `y`, whether that cell is
+   *  land that stays whole too (world/common.ts). */
+  common(x: number, z: number, y?: number): boolean;
   /** The guest's own save, in place of the world's; set for as long as the page shows another's world. */
   save(position: Point): boolean;
   /** That save's world, once it has one. */
@@ -59,5 +64,5 @@ interface Session {
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
   hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
-  dragonMove: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, save: null, home: null,
+  dragonMove: null, swing: null, boltHits: null, rivals: null, throws: null, takes: null, common: null, save: null, home: null,
 };

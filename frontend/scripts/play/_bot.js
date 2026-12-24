@@ -3,13 +3,13 @@
 // key intents, the attack and cast presses). What makes it a person and not an aimbot is in SKILLS: how late it notices,
 // how fast it turns, how often it clicks and whether it dodges.
 import { mobsQuery } from '../../src/ecs/world.ts';
-import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { getInput, setIntent, setActive } from '../../src/input/inputState.ts';
-import { worldNow } from '../../src/game/worldClock.js';
-import { isHostile } from '../../src/combat/targeting.js';
+import { worldNow } from '../../src/game/worldClock.ts';
+import { isHostile } from '../../src/combat/targeting.ts';
 import { hazards } from '../../src/game/mobHazards.ts';
-import { bossCombat } from '../../src/game/bossCombat.js';
-import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
+import { bossCombat } from '../../src/game/bossCombat.ts';
+import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { playerFight } from '../../src/fight/playerFight.ts';
 import { CAST } from '../../src/powers/elements.ts';

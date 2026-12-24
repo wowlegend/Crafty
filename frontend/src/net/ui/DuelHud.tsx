@@ -7,7 +7,7 @@ import { Icon } from '../../ui/primitives/index.ts';
 import { Gem } from './CardPicker.tsx';
 import { Asks } from './Asks.tsx';
 import { colourHex, nameText } from '../names.ts';
-import { act } from '../role.ts';
+import { act, worldHears } from '../role.ts';
 import { me } from '../players.ts';
 import { currentPlay, useCoop } from '../session.ts';
 import { mayDuel, nearby } from '../duelRun.ts';
@@ -18,8 +18,9 @@ import type { PlayerId } from '../messages.ts';
 export function askForDuel() {
   const s = useGameStore.getState();
   const near = nearby(me(), currentPlay()?.friends ?? []);
-  if (!near.length) s.addNotification?.('coop.duel.nobody', 'info');
-  else if (!mayDuel(s)) s.addNotification?.('coop.duel.busy', 'info');
+  if (!worldHears('duel')) s.addNotification?.('coop.duel.notHere', 'info');
+  else if (!near.length) s.addNotification?.('coop.duel.nobody', 'info');
+  else if (!mayDuel(s, me())) s.addNotification?.('coop.duel.busy', 'info');
   else act('duel.ask', null, me());
 }
 export const answerDuel = (yes: boolean) => act('duel.answer', yes, me());

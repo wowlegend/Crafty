@@ -21,6 +21,7 @@ import { useActiveInput } from '../input/useActiveInput.ts';
 import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { TitleScreen } from './title/TitleScreen.tsx';
+import { playRecorded } from '../night/recorded/recorded.ts';
 import { TitleBackdrop } from './title/TitleBackdrop.tsx';
 
 interface Closes { onClose: () => void }
@@ -35,6 +36,8 @@ const Trade = ({ onClose }: Closes) => <TradingInterface villager={useGameStore(
 
 /** Begin or go on: the mouse is asked for (input/pointerLock.ts says when not), and a finger, which has no lock to be granted, is in at once. */
 function enterPlay() {
+  const { gameStarted, hearthLit, opened, masterMuted, sfxVolume } = useGameStore.getState();
+  if (!gameStarted && hearthLit === false && !opened) playRecorded(!masterMuted && sfxVolume > 0);
   requestGameLock(useGameStore.getState());
   if (isTouchDevice()) setActive(true);
   useGameStore.getState().markGameStarted();

@@ -10,10 +10,9 @@ export const MIN_STRIKE_GAP_MS = 4000;
 export const STRIKE_SPREAD_MS = 14000;
 /** The speed of sound, m/ms — the thunder follows the flash by the time sound takes to arrive. */
 export const SOUND_M_PER_MS = 0.343;
-/** The flash's shape, ms: a fast attack, a decay, one re-strike flicker inside it, dark by FLASH_END_MS. */
+/** The flash's shape, ms: a fast attack and one long decay, dark by FLASH_END_MS. A second stroke inside it was another flash of the whole view. */
 export const FLASH_ATTACK_MS = 40;
-export const FLASH_FLICKER_MS = 130;
-export const FLASH_END_MS = 360;
+export const FLASH_END_MS = 520;
 /** The flash's peak at juiceIntensity 1 — the value the driver publishes, read by the dome and the hemisphere. */
 export const FLASH_PEAK = 1.6;
 /** The flash's own colour, a cold white: the light of the bolt, never the colour of the night sky it lights. */
@@ -28,13 +27,12 @@ export function nextStrikeIn(rng: () => number, { storm }: { storm: boolean }): 
   return MIN_STRIKE_GAP_MS + rng() * STRIKE_SPREAD_MS;
 }
 
-/** The flash, 0..1, `ms` after a strike: up in FLASH_ATTACK_MS, down, a flicker back up, dark by FLASH_END_MS. */
+/** The flash, 0..1, `ms` after a strike: up in FLASH_ATTACK_MS, and down till it is dark by FLASH_END_MS. */
 export function flashAt(ms: number): number {
   if (!(ms >= 0) || ms >= FLASH_END_MS) return 0;
   if (ms < FLASH_ATTACK_MS) return ms / FLASH_ATTACK_MS;
   const decay = 1 - (ms - FLASH_ATTACK_MS) / (FLASH_END_MS - FLASH_ATTACK_MS); // 1 -> 0, linear
-  const flicker = ms >= FLASH_FLICKER_MS && ms < FLASH_FLICKER_MS + 50 ? 0.35 * Math.sin(((ms - FLASH_FLICKER_MS) / 50) * Math.PI) : 0;
-  return Math.max(0, Math.min(1, decay * decay + flicker));
+  return decay * decay;
 }
 
 /** The light the flash adds, `ms` after a strike, scaled by the juice dial (0 = none). */

@@ -20,7 +20,7 @@ import type { Prey } from './mobPrey.ts';
 export const MOB_STATE_FIELDS = [
   'targetX', 'targetZ', 'isMoving', 'lastAttackTime', 'windupUntil', 'moveTimer', 'wanderRoll',
   'prey', // the id of the player it goes for (game/mobPrey.ts)
-  'act', 'actPhase', 'actAt', 'actX', 'actZ', 'actHit', 'readyAt', 'againAt', 'windupMs', 'rushing', // its move (game/mobBrain.ts)
+  'act', 'actPhase', 'actAt', 'actX', 'actZ', 'actHit', 'readyAt', 'tired', 'windupMs', 'rushing', // its move (game/mobBrain.ts)
 ] as const satisfies readonly (keyof Mob)[];
 type Kept = (typeof MOB_STATE_FIELDS)[number];
 
@@ -70,6 +70,7 @@ export interface Seen {
   now?: number;
 }
 
+const FRESH: NonNullable<Mob['tired']> = Object.freeze({});
 export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = null, walled = false, now = 0 }: Seen = {}) {
   return {
     id: e.id,
@@ -103,7 +104,7 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     actZ: e.actZ || 0,
     actHit: e.actHit === true || (e.foiledAt != null && e.foiledAt === e.actAt),
     readyAt: e.readyAt || 0,
-    againAt: e.againAt || 0,
+    tired: e.tired ?? FRESH,
     windupMs: e.windupMs || 0,
     rushing: e.rushing === true,
     /** It hunts the players, wherever the night set it down. */

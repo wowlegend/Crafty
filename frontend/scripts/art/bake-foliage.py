@@ -1,9 +1,9 @@
-"""Bakes the trees' texture layers (src/render/trees/leafLayers.js LAYERS) from photographed leaves, shoots and bark.
+"""Bakes the trees' texture layers (src/render/trees/leafLayers.ts LAYERS) from photographed leaves, shoots and bark.
 
   python3 scripts/art/bake-foliage.py <library folder with leaves/ and textures/> [--sheet out.png]     needs numpy, scipy, pillow
 
 A leaf layer is a real twig: photographed leaves set along drawn stems, each turned and tilted its own way, inside the
-outline a crown's card is cut to (growTree.js CARD). Two files in public/foliage/, every layer a 512 px row of both:
+outline a crown's card is cut to (growTree.ts CARD). Two files in public/foliage/, every layer a 512 px row of both:
   detail.avif  grey: left the light and dark (the square root of the photo's light over its mean, halved), right the
                edge as a distance, 0.5 on the edge
   relief.avif  the slope in red and green; blue tells a leaf's hue (96 to 255) from wood (under 64), and on bark its height
@@ -30,7 +30,7 @@ class Sprites:
         self.all = []
         for k, sl in enumerate(nd.find_objects(lab), 1):
             m = lab[sl] == k
-            if m.sum() < least * m.size * 0 + least * im[..., 3].size:
+            if m.sum() < least * im[..., 3].size:
                 continue
             a = im[sl][..., 3] * m
             rgb = im[sl][..., :3] ** 2.2
@@ -137,7 +137,7 @@ class Card:
 
 
 def inside(x, y):
-    """The outline a crown's card is cut to: growTree.js CARD."""
+    """The outline a crown's card is cut to: growTree.ts CARD."""
     v = y / BIG
     half = 0.2 + (0.5 - 0.2) * v / 0.45 if v < 0.45 else 0.5 + (0.32 - 0.5) * (v - 0.45) / 0.55
     return 0.01 < v < 0.985 and abs(x / BIG - 0.5) < half - 0.012

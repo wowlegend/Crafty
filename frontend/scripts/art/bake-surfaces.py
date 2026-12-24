@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-SIZE = 512
+from _photo import read
+
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'surfaces'
 # the game's name: the library's, how much of the photo's own hue stays, how much of its light and dark
 KINDS = {
@@ -20,18 +21,6 @@ KINDS = {
     'marble': ('marble', 1.0, 1.0), 'rock': ('rock-cliff', 0.6, 0.6), 'worn': ('rock-rough', 0.5, 0.75), 'metal': ('iron', 0.2, 1.0),
     'wood': ('planks-honey', 0.9, 1.0), 'bark': ('bark-grey', 0.8, 0.8),
 }
-
-
-def read(path, mode='RGB'):
-    im = Image.open(path).convert(mode)
-    if im.width != im.height:  # a half tile repeats to a square
-        side = max(im.size)
-        square = Image.new(mode, (side, side))
-        for y in range(0, side, im.height):
-            for x in range(0, side, im.width):
-                square.paste(im, (x, y))
-        im = square
-    return np.asarray(im.resize((SIZE, SIZE), Image.LANCZOS), dtype=np.float64) / 255
 
 
 def bake(src, name, of, hue, contrast):

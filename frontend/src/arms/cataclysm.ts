@@ -17,6 +17,7 @@ import { HITSTOP } from '../game/trauma.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { playerBlow } from '../combat/damage.js';
 import type { PlayerId } from '../net/messages.ts';
+import { mayFlash, mayShake, maySound } from '../net/gentle.ts';
 import { stage, stand, type Mirrored } from '../powers/stage.ts';
 import { reached, dragonOnLine, lightning, show } from './armsWorld.ts';
 import { freezeSea } from './iceWalk.ts';
@@ -26,7 +27,7 @@ import { hurtDragon, stagger } from './strike.ts';
 export const CATACLYSMS = Object.freeze({
   burning: Object.freeze({ mult: 3, r: 6.5, ms: 620, spark: 'fireball' }),
   frozen: Object.freeze({ mult: 1, r: 8, ms: 0, holdMs: 3500, spark: 'iceball' }),
-  conductive: Object.freeze({ mult: 0.9, r: 10, ms: 5200, everyMs: 300, spark: 'lightning' }),
+  conductive: Object.freeze({ mult: 1.35, r: 10, ms: 5200, everyMs: 450, spark: 'lightning' }),
   resonant: Object.freeze({ mult: 2.6, r: 11, ms: 2300, burstR: 5.5, spark: 'arcane' }),
 });
 
@@ -36,7 +37,7 @@ interface Cataclysm extends Point, Mirrored { kind: Kind; at: number; u: number;
 /** Those going on now; `u` runs 0 to 1 for the picture, `next` is when a storm or a hole acts again. */
 export const sky: Cataclysm[] = [];
 
-const sound = (name: VoiceName, c: Point, rate = 1) => useGameStore.getState().playSpatialSound?.(name, [c.x, c.y, c.z], rate, 60);
+const sound = (name: VoiceName, c: Point, rate = 1) => { if (!stage.theirs || maySound()) useGameStore.getState().playSpatialSound?.(name, [c.x, c.y, c.z], rate, 60); };
 const near = (c: Point, r: number) => [...reached(c.x, c.y, c.z, r, 6)].filter((e) => isHostile(e));
 
 const isKind = (kind: string): kind is Kind => Object.hasOwn(CATACLYSMS, kind);
@@ -54,8 +55,8 @@ function blast(c: Cataclysm, r: number, mult: number, { shove, toss, color }: { 
   const blow = playerBlow(s) * mult;
   show('quake', 800, { x: c.x, y: c.y + 0.1, z: c.z, r, color, seed: Math.random() });
   show('flash', 420, { x: c.x, y: c.y + 0.8, z: c.z, r: r * 0.6, color });
-  s.triggerCameraShake?.(c.theirs === undefined ? 2 : 0.8);
-  if (c.theirs !== undefined) return;
+  if (c.theirs !== undefined) { if (mayShake()) s.triggerCameraShake?.(0.8); return; }
+  s.triggerCameraShake?.(2);
   s.triggerHitstop?.(HITSTOP.heavy * (s.juiceIntensity ?? 1));
   for (const e of near(c, r)) {
     GameMethods.damageMob?.(e.id, Math.round(blow), CATACLYSMS[c.kind].spark);
@@ -70,7 +71,7 @@ function blast(c: Cataclysm, r: number, mult: number, { shove, toss, color }: { 
 export function stepCataclysms(dt: number) {
   if (!sky.length || dt <= 0) return;
   step();
-  stage.hush = false;
+  stage.hush = stage.theirs = false;
 }
 function step() {
   const now = worldNow();
@@ -78,6 +79,7 @@ function step() {
   for (let i = sky.length - 1; i >= 0; i--) {
     const c = sky[i], own = c.theirs === undefined;
     const k = CATACLYSMS[c.kind];
+    stage.theirs = !own;
     stage.hush = !own || !!c.told; // friends' pages make the rest of it for themselves
     const age = now - c.at;
     c.u = k.ms ? Math.min(1, age / k.ms) : 1;
@@ -99,25 +101,25 @@ function step() {
         if (d > 1) slideMob(e, c.x - e.position.x, c.z - e.position.z, (d - 0.8) * (0.25 + 0.45 * c.u), now); // ever faster as it closes
         stagger(e, 300);
       }
-      if (age >= c.next) { c.next = age + 260; show('whirl', 460, { x: c.x, y: c.y + 0.5, z: c.z, r: k.r * (1 - 0.7 * c.u), color: '#A66BFF' }); }
+      if (age >= c.next) { c.next = age + 450; show('whirl', 800, { x: c.x, y: c.y + 0.5, z: c.z, r: k.r * (1 - 0.7 * c.u), color: '#A66BFF' }); }
     }
     if (age < k.ms) continue;
     sky.splice(i, 1);
     // It comes from over the tallest thing there, and lands on that.
     if (own) ringsRound(c, c.kind === 'resonant' ? CATACLYSMS.resonant.burstR : k.r * 0.7, 12, GREAT);
     if (c.kind === 'burning') {
-      s.triggerGPUSparks?.(new THREE.Vector3(c.x, c.y + 0.6, c.z), '#FF8A3A', 140, 'fireball');
+      if (own || mayFlash(c, 6)) s.triggerGPUSparks?.(new THREE.Vector3(c.x, c.y + 0.6, c.z), '#FF8A3A', 140, 'fireball', null, own ? 'blow' : 'glint');
       sound('slam', c, 0.6);
       sound('magicExplosion', c, 0.8);
       blast(c, k.r, k.mult, { shove: 2.6, toss: 1.8, color: '#FF7A2A' });
     } else if (c.kind === 'resonant') {
-      s.triggerGPUSparks?.(new THREE.Vector3(c.x, c.y + 0.8, c.z), '#B36BFF', 110, 'arcane');
+      if (own || mayFlash(c, 6)) s.triggerGPUSparks?.(new THREE.Vector3(c.x, c.y + 0.8, c.z), '#B36BFF', 110, 'arcane', null, own ? 'blow' : 'glint');
       sound('magicExplosion', c, 0.7);
       blast(c, CATACLYSMS.resonant.burstR, k.mult, { shove: 3, toss: 2, color: '#B36BFF' });
     } else if (c.kind === 'frozen') {
       show('nova', 1000, { x: c.x, y: c.y + 0.1, z: c.z, r: k.r });
       freezeSea(c.x, c.z, k.r);
-      s.triggerCameraShake?.(own ? 1.3 : 0.5);
+      if (own || mayShake()) s.triggerCameraShake?.(own ? 1.3 : 0.5);
       if (!own) continue;
       const blow = Math.round(playerBlow(s) * k.mult);
       for (const e of near(c, k.r)) {

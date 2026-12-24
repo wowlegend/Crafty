@@ -28,6 +28,11 @@ const FOLLOW = 0.85;
 const CROWN = [0, 1, 2, 3] as const;
 
 let body: Promise<GiantBody> | null = null;
+/** Its pictures and its shapes are some hundred megabytes, more than all the rest of its sea: whoever has sailed away or gone home gives them back. */
+function letGo() {
+  void body?.then((g) => g.dispose(), () => {});
+  body = null;
+}
 
 export function GiantFar({ run }: RunProps) {
   const [near, setNear] = useState(false), [close, setClose] = useState(false);
@@ -40,7 +45,7 @@ export function GiantFar({ run }: RunProps) {
     const s = run.site();
     const d = s ? Math.hypot(camera.position.x - s.x, camera.position.z - s.z) : Infinity;
     if (d < SEEN_M + 300 && !near) painting.current = true;
-    if (d < SEEN_M) setNear(true); else if (d > SEEN_M + 80) setNear(false);
+    if (d < SEEN_M) setNear(true); else if (d > SEEN_M + 80) { if (near) setNear(false); else letGo(); }
     if (d < SOLID_M) setClose(true); else if (d > SOLID_M + 40) setClose(false);
   });
   return near ? <><Body run={run} />{close && <Ground run={run} />}</> : null;
@@ -59,8 +64,8 @@ function Body({ run }: RunProps) {
   const [giant, setGiant] = useState<GiantBody | null>(null), [tries, setTries] = useState(0);
   useEffect(() => {
     let on = true, again = 0;
-    body ??= loadGiantBody().catch((e: unknown) => { body = null; throw e; });
-    body.then((g) => { if (on) setGiant(g); }, () => { if (on) again = window.setTimeout(() => setTries((n) => n + 1), 4000); });
+    const asked = body ??= loadGiantBody();
+    asked.then((g) => { if (on) setGiant(g); }, () => { if (body === asked) body = null; if (on) again = window.setTimeout(() => setTries((n) => n + 1), 4000); });
     return () => { on = false; clearTimeout(again); };
   }, [tries]);
   const tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), fresh: true }), []);

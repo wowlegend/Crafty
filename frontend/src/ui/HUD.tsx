@@ -109,6 +109,7 @@ const Purse = React.memo(() => {
 });
 
 type BossSystem = Omit<ComponentProps<typeof BossHealthBar>, 'bossActive'> & { bossActive: boolean };
+const inDragonsFight = (s: { dragonHere: boolean }) => s.dragonHere;
 
 function GiantBarSlot() {
   const Bar = useGameStore((s) => (s.giantFight && s.missionHere === 'giant' ? s.missionViews?.Giant : null));
@@ -123,7 +124,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
     <TargetFrame />
     <GiantBarSlot />
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
-    {bossSystem.bossActive && (
+    {useGameStore(inDragonsFight) && (
       <React.Suspense fallback={null}>
         <BossHealthBar bossActive bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
       </React.Suspense>
@@ -146,7 +147,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
   const mode = useHudMode(), isAlive = useGameStore((s) => s.isAlive);
   const playing = isPointerLocked && isAlive && isWorldBuilt;
   const hush = useHush(playing, isTouchDevice());
-  const news = <News max={newsMax(mode, bossSystem.bossActive)} />;
+  const news = <News max={newsMax(mode, useGameStore(inDragonsFight))} />;
   return (
     <>
       <AnimatePresence>

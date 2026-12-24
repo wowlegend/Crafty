@@ -23,10 +23,10 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { asks, HOME, isSwitch, met, mirror, playable, setLive, takesBack } from './live.mjs';
+import { asks, isSwitch, met, mirror, playable, setLive, takesBack } from './live.mjs';
 import { isBlind } from './full-suite.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, replaced, setStatus, tryGit, waitForCi } from './_gh.mjs';
-import { marked } from '../dev/names.mjs';
+import { marked, today } from '../dev/names.mjs';
 
 export const GREEN = 'refs/full/green';
 const SIGNED = 'Posted by the guard (`frontend/scripts/ci/guard.mjs`).';
@@ -285,7 +285,7 @@ function untested(head, error, others, say) {
   if (builds(head)) return others === null && (say('failure', 'the full suite tested nothing: its machines stopped before the game ran, though it builds'), true);
   const drew = ({ sha, ran }) => [...ran.keys()].some((f) => !isBlind(tryGit('show', `${sha}:frontend/tests/e2e/${f}`) || ''));
   tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
-  const from = earlier(head).find(drew)?.sha ?? tryGit('rev-parse', '-q', '--verify', GREEN);
+  const from = earlier(head).find(drew)?.sha ?? today(tryGit('rev-parse', '-q', '--verify', GREEN));
   const line = pushes(from, head)?.flatMap(carried);
   // Where the last good one does not build here either it is this machine, or npm: no landing did that.
   if (!line?.length || !builds(from)) return say('failure', `NOTHING IS TESTED: the game does not build on a Mac, and no landing to look in${others ?? ''}`), true;
@@ -305,12 +305,13 @@ function untested(head, error, others, say) {
  *  verdict. */
 function earlier(head) {
   const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=40`).workflow_runs
-    .filter((r) => !replaced(r) && r.head_sha !== head && tryGit('merge-base', '--is-ancestor', r.head_sha, head) !== null);
+    .filter((r) => !replaced(r) && r.head_sha !== head)
+    .map((r) => ({ id: r.id, said: r.head_sha, sha: today(r.head_sha) })).filter((r) => r.sha !== head && tryGit('merge-base', '--is-ancestor', r.sha, head) !== null);
   const out = [];
   for (const run of runs) {
     const reports = fullReports(run.id), ran = verdicts(reports);
     if (!ran.size) continue; // one that tested nothing says nothing
-    out.push({ sha: run.head_sha, ran, crashed: crashes(reports), verdict: api(`repos/${REPO}/commits/${run.head_sha}/status`).statuses.find((s) => s.context === 'full suite') });
+    out.push({ sha: run.sha, ran, crashed: crashes(reports), verdict: api(`repos/${REPO}/commits/${run.said}/status`).statuses.find((s) => s.context === 'full suite') });
     if (out.filter((r) => r.verdict).length === 4) break;
   }
   return out;
@@ -319,7 +320,7 @@ function earlier(head) {
 /** Mark a commit good, unless a later one already is: a newer full suite can finish while the guard works. */
 function setGreen(sha) {
   git('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
-  if (tryGit('merge-base', '--is-ancestor', sha, GREEN) === null) git('push', '--quiet', '--force', 'origin', `${sha}:${GREEN}`);
+  if (tryGit('merge-base', '--is-ancestor', sha, today(git('rev-parse', GREEN))) === null) git('push', '--quiet', '--force', 'origin', `${sha}:${GREEN}`);
 }
 
 /** PURE. The PR comment: what broke, with each spec's first error, since which landings: one, when it could be told. */
@@ -415,11 +416,11 @@ async function main(dir) {
   }
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
   tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
-  const green = tryGit('rev-parse', '-q', '--verify', GREEN);
+  const green = today(tryGit('rev-parse', '-q', '--verify', GREEN));
   if (green && tryGit('merge-base', '--is-ancestor', head, green) !== null) return say('success', `main passed since, at ${green.slice(0, 10)}; failed here: ${names(all)}`);
   const before = earlier(head);
   const within = (a, b) => tryGit('merge-base', '--is-ancestor', a, b) !== null;
-  const holds = (id) => (within(id, head) ? git('rev-parse', id) : null);
+  const holds = (id) => { const now = today(id); return within(now, head) ? git('rev-parse', now) : null; };
   for (const f of all) Object.assign(f, history(f.file, before, stops.has(f.file), holds));
   for (let one; (one = failed.find((f) => f.gone)); ) {
     const from = one.since, asked = failed.filter((f) => f.gone && f.since === from);

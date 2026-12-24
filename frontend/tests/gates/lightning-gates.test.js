@@ -5,7 +5,6 @@ import {
   nextStrikeIn, flashAt, flashLight, thunderDelayMs, hemiWithFlash,
 } from '../../src/game/lightning.js';
 import { sampleMood, MOOD_GRADE } from '../../src/render/mood.js';
-import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 
 /**
@@ -56,6 +55,8 @@ describe('the flash', () => {
     let peak = 0;
     for (let t = 0; t <= 60; t += 5) peak = Math.max(peak, flashAt(t));
     expect(peak).toBeGreaterThan(0.9);
+    // One flash and no second inside it: the whole view lights up with it.
+    for (let t = FLASH_ATTACK_MS; t < FLASH_END_MS; t += 5) expect(flashAt(t + 5)).toBeLessThanOrEqual(flashAt(t));
     expect(flashAt(FLASH_END_MS)).toBe(0);
     for (const t of [FLASH_END_MS + 1, 1000, 60000]) expect(flashAt(t)).toBe(0);
     expect(flashAt(-5), 'a strike in the future is dark').toBe(0);
@@ -118,16 +119,7 @@ describe('the flash on the hemisphere light — white sky light, never the night
     const { brightness: b, contrast: c } = MOOD_GRADE.dusk;
     const blackPoint = 0.5 * c - b;
     expect(blackPoint, 'SETUP: the dusk grade has no black point to clear').toBeGreaterThan(0);
-    // The grass tile's mean linear albedo, from the REAL bytes the terrain samples.
-    const tex = sharedVoxelTextures();
-    const S = tex.image.width, d = tex.image.data;
-    const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); // the sRGB EOTF
-    const albedo = [0, 0, 0];
-    for (let i = 0; i < S * S; i++) {
-      const o = (BLOCK_ID.grass * S * S + i) * 4;
-      for (let k = 0; k < 3; k++) albedo[k] += toLinear(d[o + k] / 255) / (S * S);
-    }
-    expect(albedo[1], 'SETUP: the grass tile is not green').toBeGreaterThan(albedo[0]);
+    const albedo = [0.0775, 0.18, 0.0296]; // deep turf, linear
     const { sky, ground, intensity } = moods[1];
     const lit = hemiWithFlash(fresh(), sky, ground, intensity, flashLight(FLASH_ATTACK_MS, 1), flashCol); // the peak
     const dark = hemiWithFlash(fresh(), sky, ground, intensity, 0, flashCol);

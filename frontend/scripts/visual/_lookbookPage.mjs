@@ -4,7 +4,7 @@
 // frames. Each takes the Playwright page it acts on; nothing here launches or keeps a browser of its own, so the caller
 // owns the lifecycle (_serve.mjs shutdown). Leading underscore: a helper, not a probe; it binds no port.
 import { devices } from '@playwright/test';
-import { CHROMIUM_CANDIDATES, LOOKBOOK_PLACES, classifyRenderer, pickCandidate, handCount } from './_lookbook.mjs';
+import { CHROMIUM_CANDIDATES, LOOKBOOK_PLACES, classifyRenderer, pickCandidate } from './_lookbook.mjs';
 import { DEFAULT_PROFILE, profileSeed } from './_profile.mjs';
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -104,19 +104,19 @@ export async function restingBody(page) {
 }
 
 /**
- * The hands' node count (_lookbook.mjs handCount) with the hands hidden (posed) and back (cleared), measured in this
+ * The hands' node count with the hands hidden (posed) and back (cleared), measured in this
  * page: the eye verdict's baseline, because an older build hangs the hands on the camera beside its other children
  * (the audio listener), and the hands' own count varies by item.
  */
 export async function handsBaseline(page) {
-  const free = handCount(await info(page));
+  const free = (await info(page))?.handNodes;
   const at = LOOKBOOK_PLACES[0];
   await page.evaluate((p) => window.__craftyLookbook.pose(p), { position: at.position, lookAt: at.lookAt });
   await delay(800);
-  const hidden = handCount(await info(page));
+  const hidden = (await info(page))?.handNodes;
   await page.evaluate(() => window.__craftyLookbook.clear());
   await delay(1200);
-  const back = handCount(await info(page));
+  const back = (await info(page))?.handNodes;
   return { free, hidden, back };
 }
 

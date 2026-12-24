@@ -2,6 +2,7 @@ import { expect } from 'vitest';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.js';
 import { createCellEdits } from '../../src/world/cellEdits.js';
+import { keepUnchanged } from '../../src/world/chunkStreamer.ts';
 
 /**
  * The real terrain worker, driven on the main thread through its message handler, and the shore columns the
@@ -15,7 +16,15 @@ import { createCellEdits } from '../../src/world/cellEdits.js';
 
 let handler;
 const posted = [];
-const workerSelf = { postMessage: (m) => posted.push(m), set onmessage(fn) { handler = fn; }, get onmessage() { return handler; } };
+/** The chunks as the page holds them: a re-mesh leaves out what an edit did not touch. */
+const standing = new Map();
+function whole(m) {
+  if (m.type !== 'chunk_mesh') return m;
+  const key = `${m.payload.cx}_${m.payload.cz}`, payload = keepUnchanged(m.payload, standing.get(key)) ?? m.payload;
+  standing.set(key, payload);
+  return { ...m, payload };
+}
+const workerSelf = { postMessage: (m) => posted.push(whole(m)), set onmessage(fn) { handler = fn; }, get onmessage() { return handler; } };
 
 /** Puts the worker's `self` in place and returns what puts the previous one back. */
 function swapInWorkerSelf() {

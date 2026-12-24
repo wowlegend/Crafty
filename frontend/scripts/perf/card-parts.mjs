@@ -26,9 +26,15 @@ const POSES = {
   bell: { site: 'bell', at: [7, -24, 11.7], look: [-6, -17, 8] }, 'bell-floor': { site: 'bell', at: [-6, -14, 1.7], look: [5, -28, 7] }, mirror: { site: 'mirror', at: [0.5, 12.5, 1.7], look: [0.5, 2, 3] }, court: { site: 'mirror', at: [1.5, -12, 2], look: [0, -26, 4] }, shrine: { site: 'mirror', at: [-14, 27, 3], look: [1, 8, 6] },
   // Where the Shadow Dragon waits, in that landmark's own frame, with it there.
   lair: { lair: true, at: [-12, 16, 2.4], look: [2, -30, 16], dragon: 'rest' }, 'lair-floor': { lair: true, at: [9, 15, 8], look: [-3, -8, 0.5], dragon: 'roar' }, 'lair-gate': { lair: true, at: [0, 48, 2.2], look: [0, -20, 17] },
+  // In the nearest cave: before its mouth, on the way into its gallery, and in its hall, its giant asleep and awake.
+  'cave-mouth': { cave: true, position: [55.7, 47.5, 63.8], lookAt: [64.2, 47.2, 58.3] }, gallery: { cave: true, position: [70.5, 44.1, 51.4], lookAt: [68.9, 42.3, 40.5] }, hall: { cave: true, position: [73, 36.4, 27], lookAt: [80.8, 36.3, 22.6] }, 'hall-awake': { cave: true, awake: true, position: [73, 36.4, 27], lookAt: [80.8, 36.3, 22.6] },
+  // Open grass over which a player has built fifty towers, all past the land that stands near.
+  towers: { towers: true, position: [0, 62, 75], lookAt: [0, 50, 0] },
+  // A hill that hangs in the air, from its foot and from the turf on it.
+  loft: { by: 'temple|loft', position: [1560.5, 80, -1590], lookAt: [1560, 92, -1528] }, 'loft-top': { by: 'temple|loft', position: [1568, 112, -1516], lookAt: [1560, 110, -1528] },
   // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.
-  cherry: { by: 'eldertree', position: [2158.2, 83.6, -3069.4], lookAt: [2232, 111.6, -3064] }, temple: { by: 'temple', position: [1560.5, 80, -1590], lookAt: [1560, 92, -1528] }, crimson: { by: 'temple', position: [-559.1, 189.8, -1645.6], lookAt: [-552, 195.8, -1576] },
-  bridge: { by: 'bridge', position: [-761.6, 92.6, -1544.1], lookAt: [-776, 102.6, -1592] }, tower: { by: 'beacon', position: [1396.3, 83.1, 891.2], lookAt: [1400, 93.1, 936] },
+  cherry: { by: 'eldertree', position: [2158.2, 83.6, -3069.4], lookAt: [2232, 111.6, -3064] }, temple: { by: 'temple', position: [776.5, 81.5, 4218], lookAt: [776, 93.5, 4280] }, crimson: { by: 'temple', position: [-111.1, 187.7, 1922.4], lookAt: [-104.0, 193.7, 1992.0] },
+  bridge: { by: 'bridge', position: [1334.4, 80.1, 727.9], lookAt: [1320, 90.1, 680] }, tower: { by: 'beacon', position: [1396.3, 83.1, 891.2], lookAt: [1400, 93.1, 936] },
 };
 /** IN THE PAGE: where a place inside a mission is in this world. */
 const within = ({ site, at, look }) => {
@@ -48,11 +54,36 @@ async function intoLair(p, { at, look, dragon }) {
   if (dragon) await p.page.evaluate(([pose, position]) => window.__craftyLookbook.dragon({ pose, position }), [dragon, pose.middle]);
   return pose;
 }
+/** Stands fifty towers of a dozen boxes each in the view, as world/FarBuildsView.tsx would draw them. */
+async function withTowers(p, { position, lookAt }) {
+  await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, { position, lookAt });
+  await delay(9000);
+  await p.page.evaluate(([[x, y, z], [lx, , lz]]) => {
+    const m = window.__craftyLookbook.three().scene.getObjectByName('far-builds'), l = Math.hypot(lx - x, lz - z), [ux, uz] = [(lx - x) / l, (lz - z) / l], put = (name, i, v) => m.geometry.getAttribute(name).array.set(v, i * v.length);
+    let n = 0;
+    for (let i = 0; i < 50; i++) {
+      const away = 70 + i * 7, side = ((i * 37) % 60) - 30, bx = Math.round(x + ux * away - uz * side), bz = Math.round(z + uz * away + ux * side);
+      for (let k = 0; k < 12; k++, n++) { put('corner', n, [bx + (k % 2) * 8, y - 16 + Math.floor(k / 4) * 8, bz + (Math.floor(k / 2) % 2) * 8]); put('size', n, [k % 2 ? 1 : 9, 8, k % 2 ? 9 : 1]); put('paint', n, [0.3, 0.28, 0.25, k === 11 ? 1 : 0]); }
+    }
+    for (const name of ['corner', 'size', 'paint']) { m.geometry.getAttribute(name).clearUpdateRanges(); m.geometry.getAttribute(name).needsUpdate = true; }
+    m.geometry.instanceCount = n; m.visible = true;
+  }, [position, lookAt]);
+  return { position, lookAt };
+}
 /** Goes to a great ruin until it and the land round it stand there. */
 async function toRuin(p, { by, position, lookAt }) {
   await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, { position, lookAt });
-  await p.page.waitForFunction(([by, x, z, at]) => { let near = false; window.__craftyLookbook.three().scene.traverse((o) => { near ||= o.name === `landmark-${by}` && Math.hypot(o.position.x - x, o.position.z - z) < 5 && o.geometry.index.count > 9000; }); return near && window.__craftyLookbook.groundAt({ x: at[0], z: at[2] }) !== null; }, [by, lookAt[0], lookAt[2], position], { timeout: 60000, polling: 250 });
+  await p.page.waitForFunction(([by, x, z, at]) => { let near = false; window.__craftyLookbook.three().scene.traverse((o) => { near ||= new RegExp(`^landmark-(${by})$`).test(o.name) && Math.hypot(o.position.x - x, o.position.z - z) < 5 && o.geometry.index.count > 9000; }); return near && window.__craftyLookbook.groundAt({ x: at[0], z: at[2] }) !== null; }, [by, lookAt[0], lookAt[2], position], { timeout: 60000, polling: 250 });
   await delay(9000);
+  return { position, lookAt };
+}
+/** Goes into the nearest cave, once what stands in it does. */
+async function intoCave(p, { position, lookAt, awake }) {
+  await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, { position, lookAt });
+  await p.page.waitForFunction(() => window.__craftyLookbook.three().scene.getObjectByName('cave-home0'), null, { timeout: 60000, polling: 250 });
+  await delay(9000);
+  // The giant of stone that sleeps by its ore, woken by a scratch.
+  if (awake) await p.page.waitForFunction(() => { const e = window.__craftyEyes.mobs.entities.find((m) => m.missionOre && m.health > 0); if (e) e.health = Math.min(e.health, e.maxHealth - 1); return e && !e.missionSleeps; }, null, { timeout: 20000, polling: 250 });
   return { position, lookAt };
 }
 /** What is set against the game as it is, or against another (`from`): `share` of the points shaded (without it, as the game has it), whose grass, and a part of it done over (`times`). */
@@ -62,7 +93,7 @@ const CASES = {
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
-  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
@@ -177,7 +208,7 @@ try {
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
-      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
+      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].towers ? await withTowers(p, POSES[place]) : POSES[place].cave ? await intoCave(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by && !POSES[place].cave) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           for (let i = 0; i < Number(arg('--frames', '1')); i++) {

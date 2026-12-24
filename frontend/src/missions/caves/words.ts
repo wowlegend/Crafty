@@ -5,7 +5,7 @@ export const WORDS = {
   en: {
     'mission.cave.found': 'A cave',
     'mission.cave.found.text': 'Ore glows in the dark down here. Follow the light, and strike what shines.',
-    'mission.cave.sleeps': 'Something big is asleep by the best of the ore. It wakes at running feet, so make the first blow a good one.',
+    'mission.cave.sleeps': 'Something big is asleep by the best of the ore, and running feet wake it. Come with a heavy blow held ready: you tread softly, and it lands hard.',
     'mission.cave.wakes': '{name} wakes',
     'mission.cave.iron': 'Ironheart',
     'mission.cave.gold': 'Goldheart',
@@ -19,7 +19,7 @@ export const WORDS = {
   'zh-CN': {
     'mission.cave.found': '一处洞穴',
     'mission.cave.found.text': '矿石在黑暗里发着光。跟着光走，看见发亮的就敲。',
-    'mission.cave.sleeps': '最好的矿脉旁睡着一个大家伙。跑近了会吵醒它，第一下要打得狠。',
+    'mission.cave.sleeps': '最好的矿脉旁睡着一个大家伙，跑近了会吵醒它。按住重击再走过去：脚步轻，第一下也打得狠。',
     'mission.cave.wakes': '{name}醒了',
     'mission.cave.iron': '铁心巨像',
     'mission.cave.gold': '金心巨像',

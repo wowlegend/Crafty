@@ -16,6 +16,11 @@ export const LOW = 0.3;
 /** What a mob goes for while a likeness of a player has its eye: no player's number. */
 export const DECOY = -1;
 
+/** The player at this browser, by the number a monster knows them by: 0 for whoever leads the world. net/players.ts writes it. */
+export const here = { id: 0 };
+/** Whether it goes for the player at this browser, and not for a friend or a likeness. One nobody has said it of yet may. */
+export const huntsMe = (mob: { prey?: number }) => mob.prey === undefined || mob.prey === here.id;
+
 /** `players` holds at least one. */
 export function pickPrey(mob: Point & { prey?: number; isAggro?: boolean }, players: readonly Prey[]): Prey {
   let nearest = players[0], held: Prey | null = null;

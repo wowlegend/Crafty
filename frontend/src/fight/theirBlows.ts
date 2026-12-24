@@ -44,15 +44,18 @@ export class TheirBlows {
   /** Until then no blow throws the hero off their feet again: two foes who take turns would never let go. */
   private steady = -1e9;
   private blows = 0;
+  private slippedAt = -1;
   constructor(hero: Hero, foes: Foes, hand: Hand) { this.hero = hero; this.foes = foes; this.hand = hand; }
 
-  /** A dodge that a blow went past. */
-  slipped(e: { id?: unknown }) {
+  /** A dodge that a blow went past. `told`: the blow met the roll itself, and strike() has said so. */
+  slipped(e: { id?: unknown }, told = false) {
     const { hero, foes } = this, { me } = hero, f = foes.foeOf(e);
     if (!f) return;
-    const at = { x: me.x, y: me.y + 1.1, z: me.z };
-    tell({ blow: { damage: 0, force: 3, poise: 0, kind: 'claw', by: f.id, to: me.id, at, dir: { x: 0, y: 0, z: 1 }, move: '' }, answer: 'dodged', by: f, to: me, hold: 0, reaction: null });
-    hero.shake.kick({ fov: 7, z: 0.03 });
+    if (this.slippedAt !== hero.clock) { // one roll, seen and heard once, however many strike together
+      this.slippedAt = hero.clock;
+      if (!told) tell({ blow: { damage: 0, force: 3, poise: 0, kind: 'claw', by: f.id, to: me.id, at: { x: me.x, y: me.y + 1.1, z: me.z }, dir: { x: 0, y: 0, z: 1 }, move: '' }, answer: 'dodged', by: f, to: me, hold: 0, reaction: null });
+      hero.shake.kick({ fov: 7, z: 0.03 });
+    }
     // For a breath nobody moves but the hero, and whoever is in the middle of a blow, which lands when its arm comes round. One that a friend's
     // browser moves would slide on over the grass.
     const till = performance.now() + SLIPS_MS, now = worldNow();
@@ -133,7 +136,7 @@ export class TheirBlows {
     hero.busy = hero.fought = hero.clock;
     if (me.reaction && me.reaction.kind !== 'flinch' && !steady) this.steady = hero.clock + 2.4;
     const g = foes.great(f);
-    if (l.answer === 'dodged') { fightHurts.stood = true; if (e || g) this.slipped(e ?? g!.f); return 0; }
+    if (l.answer === 'dodged') { fightHurts.stood = true; if (e || g) this.slipped(e ?? g!.f, true); return 0; }
     if (l.answer === 'parried') {
       through = 0;
       fightHurts.stood = true;

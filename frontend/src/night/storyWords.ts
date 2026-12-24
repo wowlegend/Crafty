@@ -4,9 +4,7 @@ import type { LinesOf } from '../i18n/strings.ts';
 
 export const STORY_STRINGS = {
   en: {
-    // The opening film (night/opening.ts); its first line, read while the land wakes, is in i18n/strings.ts.
-    'story.open.dragon': 'The Shadow Dragon broke it.',
-    'story.open.fire': 'Now the last fire has gone out.',
+    // The opening film's last line (night/opening.ts); those before it, read while the land wakes, are in i18n/strings.ts.
     'story.open.you': 'You are its new keeper. Light the fire. Mend the ring.',
     // What the village says.
     'story.pike.says': 'You lit it! I kept this fire for forty years, and now I am too old. You are its keeper. The dark comes for it every night.',
@@ -68,8 +66,6 @@ export const STORY_STRINGS = {
     'settler.free': 'Look at it shine! They came again last night, and I slept right through. You had the fire.',
   },
   'zh-CN': {
-    'story.open.dragon': '暗影巨龙打碎了它。',
-    'story.open.fire': '如今，最后的炉火也熄灭了。',
     'story.open.you': '你是新的守火人。点燃炉火，修复巨环。',
     'story.pike.says': '你把它点着了！这团火我守了四十年，现在我老了，你就是守火人。每到夜里，黑暗都会冲着它来。',
     'story.pike.next': '接下来：铁匠玛拉有一面盾牌给你。',

@@ -9,7 +9,7 @@ import type { Looks } from './looks.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const {
-  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, mix, max, abs, pow, exp, length, normalize, clamp, atan, smoothstep, select, cross, dot,
+  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, mix, max, abs, pow, exp, length, normalize, clamp, atan, smoothstep, select, cross, dot,
   positionGeometry, positionLocal, positionView, modelViewMatrix, cameraProjectionMatrix, cameraPosition, cameraViewMatrix, texture, If,
 } = TSL as Any;
 
@@ -150,7 +150,7 @@ export const looks: Looks = {
     const vUv = varying(attribute('aUv', 'vec2'), 'vBeam') as Any, vTint = varying(attribute('aTint', 'vec4'), 'vTint') as Any;
     const colour = Fn(() => {
       const x = abs(vUv.x), core = smoothstep(0.26, 0.05, x), glow = pow(float(1).sub(x).max(0), 2.6);
-      const run = noise(vec2(vUv.y.mul(3).sub(uTime.mul(26)), vUv.x.mul(2))).mul(0.5).add(0.75);
+      const run = noise(vec2(vUv.y.mul(3).sub(uTime.mul(5)), vUv.x.mul(2))).mul(0.5).add(0.75);
       const c = mix(vTint.xyz, vec3(1), core).mul(core.mul(2.2).add(glow.mul(0.6).mul(run))).mul(vTint.w);
       return vec4(c, core.mul(vTint.w).mul(0.5).min(0.6));
     })();
@@ -203,10 +203,10 @@ export const looks: Looks = {
         const a = smoothstep(0.1, 0.6, torn).mul(rim), edge = a.mul(float(1).sub(smoothstep(0.35, 0.85, torn)));
         out.assign(vec4(uTint.mul(edge.mul(1.5).add(a.mul(0.1))), a.mul(0.72)));
       }).Else(() => {
-        // Frost: breath with flakes in it. Storm: thin light with threads that jump.
+        // Frost: breath with flakes in it. Storm: thin light with threads that writhe; jumping, they would strobe.
         const cold = smoothstep(0.15, 1.2, torn).mul(0.55).add(pow(noise(vec2(y.mul(21), x.mul(11).sub(t.mul(5)))), 7).mul(float(1).sub(x)).mul(3));
-        const thread = (rate: number, slip: number, thin: number) => float(1).sub(abs(y.sub(noise(vec2(x.mul(5).add(slip), floor(t.mul(rate)).mul(3.7))).mul(1.1).sub(0.05))).mul(thin)).max(0);
-        const live = pow(float(1).sub(x).max(0), 2.6).mul(0.4).add(thread(19, 0, 16).mul(1.5)).add(thread(27, 4, 20)).mul(float(1).sub(x.mul(0.6)));
+        const thread = (rate: number, slip: number, thin: number) => float(1).sub(abs(y.sub(noise(vec2(x.mul(5).add(slip), t.mul(rate))).mul(1.1).sub(0.05))).mul(thin)).max(0);
+        const live = pow(float(1).sub(x).max(0), 2.6).mul(0.4).add(thread(4.3, 0, 16).mul(1.5)).add(thread(5.7, 4, 20)).mul(float(1).sub(x.mul(0.6)));
         const l = select(is(kind, 1), cold, live).mul(rim);
         out.assign(vec4(mix(uTint, uCore, smoothstep(0.5, 1.3, l)).mul(l).mul(1.35), l.mul(0.12).min(0.5)));
       });
@@ -223,8 +223,8 @@ export const looks: Looks = {
       const tongue = fbm(vec2(x.mul(1.4), y.mul(3.2).sub(t.mul(2.6)))).mul(0.62).add(fbm(vec2(x.mul(3).add(5), y.mul(7).sub(t.mul(4.3)))).mul(0.45));
       const fire = smoothstep(0, 0.5, tongue.add(0.36).sub(a.mul(1.05)).sub(pow(y.max(0), 3).mul(0.5)));
       const frost = smoothstep(1, 0.1, a.add(noise(vec2(x.mul(6), y.mul(15))).mul(0.5))).mul(0.75).add(pow(noise(vec2(x.mul(9), y.mul(22).add(t.mul(0.3)))), 6).mul(2));
-      const thread = float(1).sub(abs(x.sub(noise(vec2(y.mul(7), floor(t.mul(17)).mul(3.7))).sub(0.5).mul(1.5))).mul(7)).max(0);
-      const thread2 = float(1).sub(abs(x.sub(noise(vec2(y.mul(11).add(4), floor(t.mul(23)).mul(1.9))).sub(0.5).mul(1.8))).mul(9)).max(0);
+      const thread = float(1).sub(abs(x.sub(noise(vec2(y.mul(7), t.mul(4.3))).sub(0.5).mul(1.5))).mul(7)).max(0);
+      const thread2 = float(1).sub(abs(x.sub(noise(vec2(y.mul(11).add(4), t.mul(5.7))).sub(0.5).mul(1.8))).mul(9)).max(0);
       const storm = pow(float(1).sub(a).max(0), 2.4).mul(0.55).add(thread.mul(1.5)).add(thread2);
       const dark = pow(float(1).sub(a).max(0), 1.6).mul(noise(vec2(x.mul(2).add(y.mul(5)), y.mul(4).sub(t.mul(1.7)))).mul(1.1).add(0.25));
       const l = select(is(kind, 0), fire, select(is(kind, 1), frost, select(is(kind, 2), storm, dark))).mul(smoothstep(0, 0.1, y)).mul(smoothstep(1, 0.8, y)).mul(uHow.x);

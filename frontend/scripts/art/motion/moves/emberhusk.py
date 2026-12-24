@@ -2,7 +2,7 @@
 from _monster import always, falls, gape, reactions
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'mob-emberhusk', 'mob-emberhusk', None, 0.34
+BODY, PACK, BLADE = 'mob-emberhusk', 'mob-emberhusk', 0.34
 JAW = 8
 WIDE = [(0, {'jaw': (18, 0, 0)}), (400, {'jaw': (26, 0, 0)}), (800, {'jaw': (18, 0, 0)})]
 CUTS = [

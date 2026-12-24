@@ -64,6 +64,8 @@ export function useInputManager() {
         return;
       }
 
+      if (event.metaKey || event.ctrlKey) return; // the browser's: Cmd+1 turns to its first tab, and throws no fire
+
       // Tab in any other dialog is that dialog's, for its focus (ui/primitives/Modal.tsx).
       if (event.code === 'Tab' && anyPanelOpen && !openTab('character', state)) return;
 

@@ -218,7 +218,7 @@ describe('what goes live', () => {
     expect(next({ made: [gaps(3)], refused: gaps(0.1) })).toBe(gaps(-0.9));
   });
 
-  it('gives a build of the second address its time before it says that none came', () => {
+  it('gives a build of crafty.neondrop.gg its time before it says that none came', () => {
     expect([standing(true, 60 * 60_000), standing(false, 5 * 60_000), standing(false, 16 * 60_000)]).toEqual(['served', 'building', 'missing']);
   });
 
@@ -232,7 +232,7 @@ describe('what goes live', () => {
   const standIn = (use) => {
     const top = mkdtempSync(join(tmpdir(), 'landing-')), work = join(top, 'work');
     try {
-      mkdirSync(join(work, 'frontend/src/b'), { recursive: true });
+      for (const dir of ['src/b', 'src/game', 'public']) mkdirSync(join(work, 'frontend', dir), { recursive: true });
       fixtureGit(work, 'init', '-q');
       fixtureGit(work, 'remote', 'add', 'origin', work);
       const says = (path) => join(top, path.replace(/[^\w]/g, '_'));
@@ -314,14 +314,22 @@ describe('what goes live', () => {
     const vercel = (on, age) => `{ "main": ${on}, "Cache-Control": "max-age=${age}" }`;
     const up = commit({ 'src/a': '1', 'src/b/a.test.ts': '1', 'vercel.json': vercel(true, 60) });
     const same = commit({ 'src/b/a.test.ts': '2', 'vercel.json': vercel(false, 60) });
-    expect(owes(up, same)).toBe(false);
+    expect(owes(up, same, 'vercel')).toBe(false);
     const header = commit({ 'vercel.json': vercel(false, 0) });
     expect(owes(same, header)).toBe(true);
-    expect(owes(header, commit({ 'tailwind.config.cjs': '1' }))).toBe(true);
+    const styles = commit({ 'tailwind.config.cjs': '1' });
+    expect(owes(header, styles, 'vercel')).toBe(true);
+    // An address that only sends players on needs what does that, and nothing else; one that keeps them needs the game.
+    const open = commit({ 'public/home.json': '{ "open": true }' }), restyled = commit({ 'tailwind.config.cjs': '2' });
+    expect(owes(open, restyled, 'cloudflare')).toBe(false);
+    const sends = commit({ 'src/game/newHome.ts': '1' });
+    expect(owes(restyled, sends, 'cloudflare')).toBe(true);
+    const paused = commit({ 'public/home.json': '{ "open": false }' });
+    expect(owes(paused, commit({ 'tailwind.config.cjs': '3' }), 'cloudflare')).toBe(true);
   }));
 
   const later = (minutes) => ({ now: Date.now() + minutes * 60_000 });
-  it('comes to the second address once an hour, as main stands then, and at once when it takes a broken landing back', () => standIn(({ answer, commit, git }) => {
+  it('comes to crafty.neondrop.gg once an hour, as main stands then, and at once when it takes a broken landing back', () => standIn(({ answer, commit, git }) => {
     const there = () => git('rev-parse', 'refs/heads/live'), said = [], to = (sha, at, more) => mirror(sha, (s) => said.push(s), { ...later(at), ...more });
     const one = commit({ 'src/a': '1' });
     to(one, 0);
@@ -339,22 +347,30 @@ describe('what goes live', () => {
     expect([to(commit({ 'src/a': 'throws' }), 500, { good: false }), there()]).toEqual([false, three]);
     const back = commit({ 'src/a': '4' }, 'Revert #4: it broke the game on main');
     expect([to(back, 0, { good: false }), there()]).toEqual([false, back]);
-    expect(said).toHaveLength(4);
+    // And a fix that asks for it (`go --now`).
+    const fix = commit({ 'src/a': '5' });
+    expect([to(fix, 1, { good: false, urgent: true }), there()]).toEqual([false, fix]);
+    expect(said).toHaveLength(5);
   }));
-  it('has the second address wait for the suite that may call a broken main good, and for GitHub when it will not say', () => standIn(({ answer, commit, git }) => {
+  it('has crafty.neondrop.gg wait for the suite or the guard that may call a broken main good, and for GitHub when it will not say', () => standIn(({ answer, commit, git }) => {
     const there = () => git('rev-parse', 'refs/heads/live'), to = (sha, at, good) => mirror(sha, () => {}, { ...later(at), good }), one = commit({ 'src/a': '1' });
     to(one, 0);
-    // Taken back before the second address ever had it: that is no hurry there.
+    // Taken back before crafty.neondrop.gg ever had it: that is no hurry there.
     commit({ 'src/a': 'throws' }, 'Land #7: x');
     commit({ 'src/a': '1' }, 'Revert #7: it broke the game on main');
     const two = commit({ 'src/a': 'throws again' });
     expect([to(two, 20, false), to(two, 61, false), there()]).toEqual([true, false, one]);
-    answer('actions/workflows/full.yml/runs?branch=main&per_page=5', { workflow_runs: [{ status: 'in_progress' }] });
+    const at = (suite, guard) => { for (const [w, status] of [['full', suite], ['guard', guard]]) answer(`actions/workflows/${w}.yml/runs?branch=main&per_page=5`, { workflow_runs: [{ status }] }); };
+    at('in_progress', 'completed');
     expect([to(two, 61, false), there()]).toEqual([true, one]);
+    at('completed', 'queued'); // the suite ended red, and the guard is still to say whether it is only unsteady
+    expect([to(two, 61, false), there()]).toEqual([true, one]);
+    at('completed', 'completed');
+    expect([to(two, 61, false), there()]).toEqual([false, one]);
     answer('activity?ref=refs/heads/live&per_page=1', null);
     expect([to(two, 61, true), there()], 'it may have moved a minute ago').toEqual([true, one]);
   }));
-  it('comes to the second address from a main whose history was written anew, and what did not go is said', () => standIn(({ commit, git }) => {
+  it('comes to crafty.neondrop.gg from a main whose history was written anew, and what did not go is said', () => standIn(({ commit, git }) => {
     const there = () => git('rev-parse', 'refs/heads/live'), said = [], to = (sha) => mirror(sha, (s) => said.push(s), later(61));
     to(commit({ 'src/a': '1' }));
     git('checkout', '-q', '--orphan', 'anew');
@@ -369,7 +385,7 @@ describe('what goes live', () => {
     git('update-ref', 'refs/heads/live', next);
     to(commit({ 'src/a': '4' }));
     expect(there()).toBe(next);
-    expect(said.at(-1)).toMatch(/DID NOT GO to the second address: ! \[rejected\]/);
+    expect(said.at(-1)).toMatch(/DID NOT GO to crafty.neondrop.gg: ! \[rejected\]/);
   }));
 
   it('is read from the page', () => {

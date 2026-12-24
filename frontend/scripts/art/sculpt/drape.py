@@ -19,10 +19,16 @@ KEEP = os.environ.get('CRAFTY_DRAPES', os.path.expanduser('~/.cache/crafty-drape
 
 
 class Fall:
-    def __init__(self, v, q, h=0.0035, fine=1):
+    def __init__(self, v, q, h=0.0035, fine=1, even=0):
+        """even: how many times its edges are straightened once it has fallen (0: torn)."""
+        def fuller(v, q):
+            for _ in range(fine):
+                v, q, _x = catmull(v, q, np.zeros((len(v), 0)))
+            return v, q
+        self.fell = fuller(v, q)[0]  # as it came down: what lies over it is kept under this
+        v = straight(v, q, even)
         self.v0, self.q0 = v, q
-        for _ in range(fine):
-            v, q, _x = catmull(v, q, np.zeros((len(v), 0)))
+        v, q = fuller(v, q)
         self.v, self.q, self.n = v, q, normals(v, q)
         self.cloud = Cloud(self.v, self.n, h)
         self.edge = cKDTree(self.v[np.unique(rim(q))])
@@ -37,6 +43,17 @@ def smooth_mesh(v, q, rounds, hold=None):
         np.add.at(s, e[:, 0], v[e[:, 1]]), np.add.at(s, e[:, 1], v[e[:, 0]])
         new = s / np.maximum(c, 1)
         v = np.where(c > 0, v * 0.4 + new * 0.6, v) if hold is None else np.where(hold[:, None], v, v * 0.4 + new * 0.6)
+    return v
+
+
+def straight(v, q, times):
+    """The edges of a cloth drawn even."""
+    e = rim(q)
+    c = np.bincount(e.ravel(), minlength=len(v))[:, None]
+    for _ in range(times):
+        a = np.zeros_like(v)
+        np.add.at(a, e[:, 0], v[e[:, 1]]), np.add.at(a, e[:, 1], v[e[:, 0]])
+        v = np.where(c > 0, v * 0.4 + 0.6 * a / np.maximum(c, 1), v)
     return v
 
 
@@ -61,13 +78,7 @@ def pattern(man, keep, ease, smooth=12, grid=0.011, neat=6, base=None, form=None
     V, Q = V[used], at.reshape(Q.shape)
     if (np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]]) * under.near(V[Q].mean(1))[1]).sum() < 0:
         Q = Q[:, ::-1]
-    e = rim(Q)
-    for _ in range(neat):
-        a = np.zeros_like(V)
-        c = np.bincount(e.ravel(), minlength=len(V))[:, None]
-        np.add.at(a, e[:, 0], V[e[:, 1]]), np.add.at(a, e[:, 1], V[e[:, 0]])
-        V = np.where(c > 0, V * 0.4 + 0.6 * a / np.maximum(c, 1), V)
-    return V, Q
+    return straight(V, Q, neat), Q
 
 
 def _whole(Q):
@@ -106,17 +117,18 @@ def drape(man, keep, ease=0.03, tight=None, pin=None, frames=60, stiff=1.0, grow
     v, q = cut
     shrink = tight(v) if tight else np.zeros(len(v))
     hold = pin(v) if pin else np.zeros(len(v))
+    # Of the body, all but the head: a new face doesn't drop everybody's clothes again.
     h = hashlib.sha1(f'{frames} {stiff} {grow} {gravity} {key} 4'.encode())
-    for a in (v.round(5), q, shrink.round(4), hold.round(4), man.v1.round(5), *[w.v.round(4) for w in wear]):
+    for a in (v.round(5), q, shrink.round(4), hold.round(4), man.v1[man.v1[:, 1] < man.at['neck'][1] + 0.02].round(5), *[w.fell.round(4) for w in wear]):
         h.update(np.ascontiguousarray(a).tobytes())
     path = f'{KEEP}/{h.hexdigest()[:20]}.npz'
     if os.path.exists(path):
-        return Fall(np.load(path)['v'], q, fine=fine)
+        return Fall(np.load(path)['v'], q, fine=fine, even=neat)
     out = _fall(man, v, q, shrink - grow, hold, frames, stiff, wear, gravity)
     os.makedirs(KEEP, exist_ok=True)
     np.savez_compressed(path + '.tmp.npz', v=out)
     os.replace(path + '.tmp.npz', path)
-    return Fall(out, q, fine=fine)
+    return Fall(out, q, fine=fine, even=neat)
 
 
 def _mesh(bpy, name, v, q):
@@ -207,7 +219,7 @@ class Cloth(Worn):
     def cloth(self):
         f = self.fall
         q = f.q if self.hide is None else f.q[~self.hide(f.v[f.q].mean(1))]
-        v, t = mesh._decimate(f.v, q, int(self.tris * 0.72))
+        v, t = mesh._decimate(f.v, q, int(self.tris * 0.72), (f.hem < 0.012) & (f.v[:, 1] > self.man.at['neck'][1] - 0.18))  # a collar is beside the face
         lone = np.setdiff1d(np.arange(len(v)), t)
         if len(lone):
             keep = np.unique(t)

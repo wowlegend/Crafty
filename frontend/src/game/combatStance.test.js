@@ -1,6 +1,6 @@
 // combatStance.test.js — the combat stance's numbers and decisions, as pure properties.
 // Plan: docs/superpowers/plans/2026-10-27-crafty-combat-stance.md (Tasks 2-4). What the REAL worker does with the
-// same roster is measured in tests/gates/stance-pursuit-gates.test.js.
+// same roster is measured in game/mobBrain.test.js.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { tickWorldClock, isWorldFrozen } from './worldClock.js';
 import { useGameStore } from '../store/useGameStore';
@@ -17,6 +17,7 @@ import { moveVector } from './locomotion.js';
 import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.js';
 import { MOB_TYPES } from './mobTypes.js';
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
+import { DECOY, here } from './mobPrey.ts';
 
 describe('the stance caps, derived from the roster (Task 2)', () => {
   it('derives retreat 2.0 / strafe 6.5 / advance 6.5 from today\'s roster (husk 3.0 slowest, spider 6.0 fastest)', () => {
@@ -163,6 +164,14 @@ describe('stanceStep — engage, calm, blend (Task 4)', () => {
     expect(once(mob({ x: 5, aggro: false }))).toBe(false);
     expect(once(mob({ x: 5, health: 0 }))).toBe(false);
     expect(once(mob({ x: 5, dyingUntil: 123 }))).toBe(false);
+  });
+
+  it('one that is after a friend, or after the likeness a rune left, holds nobody else', () => {
+    const after = (prey) => once({ ...mob({ x: 5 }), prey });
+    expect([undefined, 0, 2, DECOY].map(after)).toEqual([true, true, false, false]);
+    here.id = 2;
+    expect([0, 2].map(after), 'on that friend\'s own page').toEqual([false, true]);
+    here.id = 0;
   });
 
   it('a skeleton never engages', () => {
@@ -424,7 +433,7 @@ describe('stanceFrame / stanceWalk — the controller\'s seam', () => {
 // pursuit speed every frame, while the real AI worker caps a tick at 0.25 s (AIWorkerSystem.jsx), so above 250 ms
 // frames a husk covers speed x 0.25 / dt per second and above 375 ms a 3.0 m/s husk cannot close on a 2.0 backpedal at
 // all; and its aim is refreshed at 15 Hz on octile A* cell centres, which lowers its closing speed further. The mob's
-// side is tests/gates/stance-pursuit-gates.test.js (the real worker). NOR THE KCC: the body steps by the applied
+// side is game/mobBrain.test.js. NOR THE KCC: the body steps by the applied
 // velocity unobstructed, and the character controller's slide along a wall can raise a step's away part (unmeasured),
 // so the bound is on the velocity FED to the KCC, not on the movement it returns.
 describe('the F1 bound on the player\'s own step, at every frame interval', () => {

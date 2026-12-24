@@ -34,6 +34,8 @@ export function seedClimate(seed: unknown) {
 /** What the page knows of a column. */
 export interface SurfaceHere {
   surfaceBlock: BlockId;
+  /** The three cells under it; the rest is stone. */
+  secondaryBlock: BlockId;
   surfaceY: number;
   /** The continuous ground height the far field stands on. */
   groundY: number;
@@ -48,8 +50,8 @@ export interface SurfaceHere {
 // The column comes from world/columnSurface.ts, the same function the worker fills its voxels from (beach, rock and
 // snow lines included). `n` rides along so the far field can find the tree line the worker used.
 export function surfaceBlockAt(worldX: number, worldZ: number): SurfaceHere {
-  const { surfaceBlock, surfaceY, groundY, biome, n, river } = columnSurface(noise2D, worldX, worldZ);
-  return { surfaceBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n, river };
+  const { surfaceBlock, secondaryBlock, surfaceY, groundY, biome, n, river } = columnSurface(noise2D, worldX, worldZ);
+  return { surfaceBlock, secondaryBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n, river };
 }
 
 /** How far inland a column is (world/heightAt.ts), about -1 to 1: under -0.35 the sea's shelf takes it. */
@@ -68,6 +70,8 @@ export function surfaceBlockUnderfoot(worldX: number, worldZ: number) {
 
 export type FootstepType = 'grass' | 'dirt' | 'stone' | 'sand' | 'snow' | 'wood';
 const FOOTSTEP_TYPE: Readonly<Record<number, FootstepType>> = { 1: 'grass', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'snow', 6: 'wood' };
-export function footstepTypeAt(worldX: number, worldZ: number): FootstepType {
-  return FOOTSTEP_TYPE[surfaceBlockUnderfoot(worldX, worldZ).surfaceBlock] || 'grass';
+/** What feet at height `y` tread on over (x, z): the land's surface, or the soil and the rock under it in a cave, a pit or a cellar. */
+export function footstepTypeAt(worldX: number, worldZ: number, y: number): FootstepType {
+  const { surfaceBlock, secondaryBlock, groundY } = surfaceBlockUnderfoot(worldX, worldZ), deep = groundY - y;
+  return deep > 4 ? 'stone' : FOOTSTEP_TYPE[deep > 1.2 ? secondaryBlock : surfaceBlock] || 'grass';
 }

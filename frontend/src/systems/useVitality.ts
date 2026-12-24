@@ -7,10 +7,7 @@ import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 
 export function useVitality() {
-    // A fall before the land is there does no harm.
-    useEffect(() => { useGameStore.setState({ _spawnTime: Date.now() }); }, []);
     // Mana comes back fast, and not while the world is held: a pause is not a free refill.
-    // Mana regeneration - FAST REGEN for action combat. Held with the world, so a pause is not a free refill.
     useEffect(() => {
         let last: number | null = null;
         const id = setInterval(() => {

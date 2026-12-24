@@ -25,7 +25,7 @@ import { MISSION_VOICES } from './voices.ts';
 import { MISSIONS } from './list.ts';
 import type { MissionDeps, MissionDoor, MissionId, MissionRun } from './types.ts';
 import { MISSION_CHESTS, missionChests } from './sites.ts';
-import { leadsWorld } from '../net/role.ts';
+import { leadsWorld, worldHears } from '../net/role.ts';
 import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
@@ -72,6 +72,9 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const mend = makeMend(deps, () => all), ring = makeRing(deps, mend), secrets = makeSecrets(deps), caves = makeCaves(deps);
   let told = getState().missions; // the records as they last were
   let goalWas = goalOf(getState());
+  /** Strangers' worlds have the places and none of their stories (net/shared.ts LED_ACTS), and say so once. */
+  const awake = () => worldHears('missions');
+  let sleeps = false;
 
   const here = () => {
     const p = getState().playerPosition;
@@ -135,12 +138,12 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
-    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
+    use: () => !awake() ? touchPet() : all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
+    offer: () => { if (!awake()) return petOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
     stones: again.stones,
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
-    air: secrets.air,
-    tell: secrets.tales.talk,
+    air: secrets.air, lift: secrets.lift, soft: secrets.soft,
+    tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
     tale: secrets.tales.leads,
     mend, ring, secrets, caves,
     deck: () => missionRuns().giant?.deck ?? null,
@@ -199,7 +202,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const tick = () => {
     const id = here();
     const was = getState().missionHere;
-    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
+    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !awake() && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
     for (const run of all) run.tick();
     again.tick();
     mend.tick();
@@ -260,7 +263,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Giant: GiantBar, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
+  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

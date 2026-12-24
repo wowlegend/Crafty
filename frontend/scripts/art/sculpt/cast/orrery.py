@@ -7,10 +7,10 @@ import numpy as np
 
 from _rune import Floor, close, eyes, shut, unit
 from build import Character
-from rig import Pose, Rig, bake, back, ease, ease_in, ease_out, keys, wave
+from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, wave
 from sdf import Prim, Shell, V, ball, cone, curve, ell, noise, rot, srgb, torus, without
 
-BRASS, BRASS2, ROSE, STEEL = '#FFAE30', '#FFCF70', '#FF8A5E', '#A9BEEE'
+BRASS, BRASS2, ROSE, STEEL = '#B98A3E', '#D9B26A', '#FF8A5E', '#A9BEEE'
 NIGHT, VIOLET, CYAN, MOON, MOON2 = '#2C4FD6', '#8440E6', '#1FB4EA', '#EEF2FF', '#BFCBF2'
 SEA, LAND, EMBER, EMBER2, AMBER, AMBER2, JADE = '#1FA8E8', '#5FD67A', '#FF5A4A', '#FFB05A', '#F7A84A', '#FFE3A8', '#36D6A8'
 IRIS, IRIS2, PUPIL, RIM = '#FFE27A', '#FF8A2A', '#1A1240', '#141A4C'
@@ -92,7 +92,6 @@ def ringat(R, deg, y=0.0):
 def make():
     r = Rig()
     r.joint('root', None, (0, 0, 0)).joint('hips', 'root', O).joint('head', 'hips', O)
-    q = FACE / .52
     (ball_, lids), hinge = eyes(O, .52, .375, .10, .655, .335, turn=17, open_=46, iris=IRIS, deep=IRIS2, rim=RIM, pupil=PUPIL, lid=NIGHT, lash=RIM, voxel=.0066, big=.82)
     lids.__class__ = Sky
     r.joint('lid_L', 'head', hinge, sym=True)

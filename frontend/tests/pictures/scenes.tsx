@@ -46,10 +46,11 @@ const mission = (id, eye, look, hour = 11) => async ({ world }) => {
 /** The cave nearest home, from one point of its line towards another; `up` over its floor. */
 const cave = (from, to, up = 1.7) => async ({ world, THREE }) => {
   const at = (p) => import(/* @vite-ignore */ p);
-  const [{ homeCaves }, { floorAt }, { climateNoise }, { CavesScene }, { heartOf, postOf, registerOreheart }, { mobEntity }, { MobModel }, { characterModelUrl, loadCharacterModel }] = await Promise.all(['/src/world/caves/where.ts', '/src/world/caves/shape.ts', '/src/world/climate.ts', '/src/missions/caves/CavesView.tsx', '/src/missions/caves/caves.ts', '/src/game/mobTypes.ts', '/src/render/MobModel.tsx', '/src/render/characterModels.ts'].map(at));
+  const [{ homeCaves }, { floorAt }, { climateNoise }, { CavesScene }, { heartOf, postOf, registerOreheart }, { mobEntity }, { MobModel }, { characterModelUrl, loadCharacterModel }, { setPlayerPoint }] = await Promise.all(['/src/world/caves/where.ts', '/src/world/caves/shape.ts', '/src/world/climate.ts', '/src/missions/caves/CavesView.tsx', '/src/missions/caves/caves.ts', '/src/game/mobTypes.ts', '/src/render/MobModel.tsx', '/src/render/characterModels.ts', '/src/game/playerPoint.ts'].map(at));
   registerOreheart();
-  const near = [homeCaves(climateNoise())[0]], [c] = near, a = c.nodes[from], b = c.nodes[to], p = postOf(c);
-  const land = world({ eye: [a.x, floorAt(c, a.x, a.y + 2, a.z) + up, a.z], look: [b.x, b.y + 1.7, b.z], hour: 11 });
+  const near = [homeCaves(climateNoise())[0]], [c] = near, a = c.nodes[from], b = c.nodes[to], p = postOf(c), floor = floorAt(c, a.x, a.y + 2, a.z);
+  setPlayerPoint({ x: a.x, y: floor + 0.95, z: a.z }); // by whom the light under the ground goes
+  const land = world({ eye: [a.x, floor + up, a.z], look: [b.x, b.y + 1.7, b.z], hour: 11 });
   const guard = Object.assign(mobEntity('oreheart', 1, new THREE.Vector3(p.x, p.y + 0.5, p.z), p.turn), { missionOre: heartOf(c).ore, missionSleeps: true, missionSize: 1.5 });
   await loadCharacterModel(characterModelUrl(guard));
   return <>{land}<CavesScene caves={{ near: () => near }} /><MobModel entity={guard} /></>;

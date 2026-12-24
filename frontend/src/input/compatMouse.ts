@@ -1,5 +1,6 @@
 // compatMouse.ts: the mouse's press and release, without the ones a browser makes up. It follows a tap on the glass with a mousedown and a mouseup at
 // the same place, and the game hears the mouse on the whole window: unfiltered, every tap on any button also struck, dug or built.
+import { padPresses } from './pad.ts';
 import type { PrimaryInput } from './primaryInput.ts';
 
 /** How long after a finger or a pen a mouse press is its echo, ms. A real click so soon after a touch is lost. */
@@ -21,7 +22,7 @@ export function installPrimaryMouse({ pressPrimary, releaseHeavySwing, now, targ
   const isEcho = (e: Press) => !!e.sourceCapabilities?.firesTouchEvents || now() - touchedAt < COMPAT_MOUSE_WINDOW_MS;
   const onTouch = (e: Event) => { const { pointerType = 'touch' } = e as Partial<PointerEvent>; if (pointerType && pointerType !== 'mouse') touchedAt = now(); };
   const onDown = (e: Press) => {
-    const echo = isEcho(e);
+    const echo = !padPresses.has(e) && isEcho(e);
     downWasEcho.set(e.button, echo);
     if (echo) dropped.mousedown += 1; else pressPrimary(e.button, 'mouse', e.timeStamp);
   };
