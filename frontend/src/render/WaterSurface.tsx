@@ -14,6 +14,7 @@ import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from 
 import { WaterSight } from '../world/waterSight.ts';
 import { getClimateSeed } from '../world/climate.ts';
 import { sea } from '../world/seaFace.ts';
+import { openWaterHere } from '../world/openWater.ts';
 import { readDepths } from '../world/seaDepth.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -155,7 +156,9 @@ const _stirs: Stir[] = Array.from({ length: WAKE_MAX }, () => [0, 0, 0, 0]);
 /** Where each body was a frame ago, and how long till it may splash again. */
 const _was = new WeakMap<object, { x: number; y: number; z: number; dry: number }>();
 const PATCH = 24;
+const UP = { x: 0, y: 1, z: 0 };
 
+/** `y` is its feet. A hall under dry land may lie as low as the sea and holds none of it. */
 function stir(n: number, key: object, x: number, y: number, z: number, delta: number, radius: number, eye: THREE.Vector3) {
   if (n >= WAKE_MAX || Math.abs(x - eye.x) > PATCH || Math.abs(z - eye.z) > PATCH || y > SEA_LEVEL + 0.35 || y < SEA_LEVEL - 2.2) return n;
   let p = _was.get(key);
@@ -164,7 +167,8 @@ function stir(n: number, key: object, x: number, y: number, z: number, delta: nu
   const fell = (p.y - y) / Math.max(delta, 1e-3);
   p.x = x; p.y = y; p.z = z;
   const speed = moved / Math.max(delta, 1e-3);
-  if (speed < 0.15 || speed > 60) return n;
+  const mid = y + 0.9;
+  if (speed < 0.15 || speed > 60 || !openWaterHere(x, mid, z, (up) => !!GameMethods.castWorldRay?.({ x, y: mid, z }, UP, up))) return n;
   // Drops at a run, two or three times a second, and a crown of them on a fall. A swimmer below only rings the surface.
   p.dry -= delta;
   if (p.dry <= 0 && y > SEA_LEVEL - 1.5 && (speed > 2.6 || fell > 3)) {
