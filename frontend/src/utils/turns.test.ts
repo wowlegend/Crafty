@@ -60,6 +60,19 @@ describe('getting ready while the game is played', () => {
     await frame(100); expect(made).toBe(1);
   });
 
+  it('comes to take every frame of a slow machine, and still rests after one that is long there', async () => {
+    worldSeen(true);
+    let done = 0;
+    for (let i = 0; i < 40; i++) void turn().then(() => { done++; });
+    for (let i = 0; i < 20; i++) await frame(90);
+    const from = done;
+    for (let i = 0; i < 6; i++) await frame(90);
+    expect(done - from).toBe(6);
+    await frame(300); expect(done - from).toBe(6);
+    await frame(90); expect(done - from).toBe(7);
+    while (done < 40) await frame(90);
+  });
+
   it('holds nothing up before the world is drawn but what can wait, and goes on in a page nobody looks at', async () => {
     worldSeen(false);
     let hero = 0, stone = 0;
