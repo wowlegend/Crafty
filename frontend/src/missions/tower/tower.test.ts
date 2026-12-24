@@ -6,6 +6,7 @@ import { RISE_Z, makeTower } from './run.ts';
 import { outsideClay } from './outside.ts';
 import { rematches } from '../live.ts';
 import { packMob, unpackMob } from '../../net/mobSync.ts';
+import { setFriends } from '../../net/players.ts';
 import { mobEntity } from '../../game/mobTypes.js';
 import { useGameStore } from '../../store/useGameStore';
 import { PerspectiveCamera, Vector3 } from 'three';
@@ -128,6 +129,20 @@ describe('the tower with friends in it', () => {
     expect(own()).toMatchObject({ x: expect.closeTo(4, 2), z: expect.closeTo(1, 2) });
     applyMobUpdate(e, { ...word, x: e.position.x + 0.1 } as never, 5067);
     expect(own().x, 'and walks on').toBeCloseTo(3.9, 2);
+  });
+
+  it('the tortoise that steps into the hatch, open for a friend still in the works, is back in the hall for whoever fights it there', () => {
+    inHall({ works: true, hall: true });
+    const e = mobs[0] as never as Mob, into = (at: { x: number; n: number; z: number }) => run.world(toCopy('up', at)), room = () => roomAt(run.mine().at);
+    useGameStore.setState({ playerPosition: into({ x: 3, n: 10 - 1.6, z: 3 }) } as never);
+    setFriends([{ id: 1, self: false, alive: true, ...into({ x: 3, n: 22 - 1.6, z: 3 }) }]);
+    e.missionAsleep = false;
+    expect([room(), run.shut('works')]).toEqual(['hall', false]);
+    Object.assign(e.position, into({ x: -3.5, n: 22 - 0.5, z: 2.5 }));
+    run.tick();
+    setFriends([]);
+    const l = run.local(e.position.x, e.position.y, e.position.z);
+    expect([copyAt(l.h), roomAt(toOwn('up', l))]).toEqual(['up', 'hall']);
   });
 
   it('a film that runs as a friend turns the tower ends, and its player looks on at what they looked at', () => {

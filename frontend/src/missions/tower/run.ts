@@ -352,6 +352,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     if (!inHall.length) return;
     // The hall it lies in is the hall they stand in, whichever way up they came.
     const p = ownOf(e.position);
+    // The hatch in its floor is open while a friend is still in the works under it: a step into that, and it would be out of everybody's reach.
+    if (p.at.n > ROOMS.hall.n[1] + 1) { setDown(e, inHall[0].copy, KEEPER, e.rotation); return; }
     if (!inHall.some((q) => q.copy === p.copy)) { setDown(e, inHall[0].copy, { x: p.at.x, z: p.at.z }, e.rotation); return; }
     if (e.missionAsleep) {
       e.staggerUntil = t + 1200;
