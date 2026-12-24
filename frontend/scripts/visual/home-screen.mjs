@@ -70,7 +70,7 @@ const safe = async (f) => { try { return await f(); } catch (e) { return 'error 
 async function read() { return { local: localStorage.getItem('${name}'), cookie: document.cookie.includes('${name}=safari'), cache: await safe(async () => { const r = await (await caches.open('${name}')).match('/k'); return r ? r.text() : null; }), idb: await safe(() => idb()) }; }
 async function write() { localStorage.setItem('${name}', 'safari'); document.cookie = '${name}=safari; max-age=9999999; path=/'; await safe(async () => (await caches.open('${name}')).put('/k', new Response('safari'))); await safe(() => idb('safari')); }
 function pack() { document.querySelectorAll('link[rel=manifest]').forEach((l) => ${manifest === 'swap'} && l.remove()); history.replaceState(null, '', '#CRAFTY1.' + 'Ab3+'.repeat(size / 4)); say({ packed: location.hash.length }); }
-(async () => { const found = await read(); if (!icon) await write(); await say({ opened: location.href.slice(0, 90), hash: location.hash.length, whole: location.hash === '#CRAFTY1.' + 'Ab3+'.repeat((location.hash.length - 9) / 4), found }); })();
+(async () => { const found = await read(); if (!icon) await write(); await say({ opened: location.href.slice(0, 90), hash: location.hash.length, whole: location.hash === '#CRAFTY1.' + 'Ab3+'.repeat(Math.max(0, location.hash.length - 9) / 4), found }); })();
 </script></body></html>`;
 
 async function probe() {

@@ -51,7 +51,8 @@ final class IconTests: XCTestCase {
     }
     sleep(2); shot("\(name)-4-sheet")
     let add = ["Add to Home Screen"]
-    if find(safari, add, 2) == nil { _ = press(safari, ["View More", "More", "Show More"], 1); sleep(1) }
+    // iOS 26 shows four of the actions; the rest, this one with them, are behind the last. "More" beside the apps is another list.
+    if find(safari, add, 2) == nil { _ = press(safari, ["View More"], 3) || press(safari, ["Show More"], 1); sleep(2); shot("\(name)-4-sheet-more") }
     for _ in 0..<4 where find(safari, add, 1) == nil { safari.swipeUp() }
     if !press(safari, add, 3) { return lost("add-to-home", safari) }
     sleep(2); shot("\(name)-5-add")
@@ -71,6 +72,10 @@ final class IconTests: XCTestCase {
 
   func testIcons() {
     continueAfterFailure = true
+    // Its first start is slow, and loses an address handed to it meanwhile.
+    safari.launch()
+    _ = safari.wait(for: .runningForeground, timeout: 60)
+    sleep(10)
     // name|icon|address|button;button
     for line in (env["CASES"] ?? "").split(separator: "\n") {
       let part = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
