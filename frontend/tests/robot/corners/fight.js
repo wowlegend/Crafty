@@ -1,5 +1,9 @@
 // fight.js: blows, guards, rolls and jumps where two of them meet, and the bodies that are not the hero's own.
-import { S, body, far } from '../page/see.js';
+import { SEA_LEVEL } from '../../../src/world/oceanProfile.ts';
+import { BLOCK_ID } from '../../../src/world/blockIds.ts';
+import { blightHeartSite } from '../../../src/world/blightHeart.ts';
+import { S, body, eyes, far } from '../page/see.js';
+import { landAt, onDeck } from './places.js';
 
 const post = (t, more = {}) => t.foe('zombie', { still: true, hp: 9000, d: 2.2, ...more });
 const lost = (e) => e.maxHealth - e.health;
@@ -19,6 +23,20 @@ async function beast(t, el) {
   return t.ok(await t.soon(() => S().beastFormActive, 4), 'no beast came of a full fire');
 }
 const BEAST = { fire: 'the comet', frost: 'the bull', storm: 'the hawk', void: 'the golem' };
+
+const HOOK = { glider: true, flown: true, won: ['hook'] };
+/** Out from the shore till the hero swims, and on for `s` seconds. */
+async function swim(t, s = 1.5) {
+  t.hands.move({ f: 1 });
+  const swims = await t.soon(() => t.hero().doing === 'swim', 14);
+  await t.seconds(s); t.hands.move();
+  return t.ok(swims, 'the hero never got to swim');
+}
+/** A blow nobody lives through, `_spawnTime` or not; whether it felled the hero. */
+async function falls(t) {
+  t.set({ _spawnTime: 0 }); S().damagePlayer(99999, 'corner');
+  return t.ok(await t.soon(() => !S().isAlive, 1), 'the blow did not kill');
+}
 
 export const fight = [
   {
@@ -440,6 +458,201 @@ export const fight = [
       }
       t.ok(laid >= 3, `six jumps laid ${laid} blocks`);
       t.between(body().feet - y0, laid - 0.3, laid + 0.3, 'metres up');
+    },
+  },
+  // ---- where a blow meets another system
+  {
+    id: 'fight-hook-mid-blow', proves: ['fight-mix-hook-charge'],
+    from: { gear: HOOK, at: 'floor', half: 18, build: (put) => { for (let x = -4; x <= 4; x++) for (let z = -15; z <= -11; z++) for (let y = 1; y <= 7; y++) put(x, y, z); } },
+    does: 'the hook thrown while a great blow is held puts the blow away and hauls the hero up, and on their feet there they strike as ever',
+    async play(_p, _s, t) {
+      const e = post(t, { d: 2.4 }), y0 = body().feet;
+      if (t.hands.kind === 'touch' && !t.ok(await t.soon(() => t.byId('touch-hook'), 2), 'no hook button on the screen')) return;
+      t.lookAt({ x: t.spot.x, y: y0 + 6.5, z: Math.floor(t.spot.z) - 10 }); await t.seconds(0.4);
+      t.hands.primary(true); await t.seconds(1.2);
+      if (!t.ok(t.hero().stage >= 1 || t.hero().move === 'charge', `holding the button did ${t.hero().move || 'nothing'}`)) return;
+      const had = e.health;
+      t.hands.hook(true);
+      const up = await t.soon(() => body().feet > y0 + 3.5, 5);
+      t.hands.hook(false);
+      t.ok(up, `the hook brought the hero ${(body().feet - y0).toFixed(1)} m up with a blow held`);
+      t.hands.primary(false);
+      t.is(e.health, had, 'health of the one below: the blow went all the same');
+      if (!t.ok(await t.soon(() => t.hero().grounded && body().feet > y0 + 6, 5), 'they never stood on top')) return;
+      await t.soon(() => t.hero().ready && !t.hero().move, 2);
+      t.look(t.yaw(), 0.3);
+      t.hands.primary(true); await t.step(2); t.hands.primary(false);
+      const did = await clips(t, 0.6);
+      t.ok(did.some((c) => /^(light|dash|heavy)/.test(c)), `up there a press was ${did.join(', ') || 'nothing'}`);
+    },
+  },
+  {
+    id: 'fight-beast-swims', proves: ['fight-mix-beast-in-water'], from: { at: 'shore', ember: 100, heart: 'beast' },
+    does: 'a swimmer who becomes the beast floats, and is a swimmer again after it, unhurt',
+    async play(_p, _s, t) {
+      if (!await swim(t)) return;
+      await t.wake();
+      if (!t.ok(await t.soon(() => S().beastFormActive, 4), 'no beast came of a full fire in the water')) return;
+      await t.seconds(1.5);
+      const ys = await t.watch(() => body().y, 4);
+      t.ok(Math.min(...ys) > SEA_LEVEL - 3 && Math.max(...ys) < SEA_LEVEL + 3.5, `the beast was from ${(Math.min(...ys) - SEA_LEVEL).toFixed(1)} to ${(Math.max(...ys) - SEA_LEVEL).toFixed(1)} m of the sea's face`);
+      await t.wake();
+      t.ok(await t.soon(() => !S().beastFormActive, 6), 'a second R does not end it');
+      t.ok(await t.soon(() => t.hero().doing === 'swim', 4), `after it the hero is ${t.hero().doing || 'on foot'} at ${(body().y - SEA_LEVEL).toFixed(1)} m`);
+      t.is(S().playerHealth, t.was.health, 'health');
+    },
+  },
+  {
+    id: 'fight-roll-in-string', proves: ['fight-dodge-keeps-string'], from: {},
+    does: 'a roll between the second and the third cut does not begin the string anew: the next cut is its last',
+    async play(_p, _s, t) {
+      const e = post(t, { d: 2 });
+      for (let i = 0; i < 4; i++) {
+        t.lookAt(t.chest(e)); await t.step(2);
+        await t.strike();
+        if (!await t.soon(() => t.hero().move === 'light1', 0.6)) { await t.seconds(1.2); continue; }
+        await t.seconds(0.2); await t.strike();
+        if (!await t.soon(() => t.hero().move === 'light2', 0.8)) { await t.seconds(1.2); continue; }
+        await t.seconds(0.12);
+        t.hands.move({ s: i % 2 ? -1 : 1 }); await t.step(1); t.hands.dodge(true); await t.step(2); t.hands.dodge(false); t.hands.move();
+        if (!t.ok(await t.soon(() => /^dodge/.test(t.hero().move), 0.4), `the roll out of a cut was ${t.hero().move || 'nothing'}`)) return;
+        await t.seconds(0.25); // the press waits for the end of the roll
+        t.lookAt(t.chest(e)); await t.strike();
+        const did = await clips(t, 0.6);
+        t.ok(did.includes('light3'), `the cut after the roll was ${did.join(', ') || 'nothing'}`);
+        return;
+      }
+      t.ok(false, 'four times two presses made no two cuts of a string');
+    },
+  },
+  {
+    id: 'fight-ice-at-feet', proves: ['fight-mix-frost-wall-lift'], from: {},
+    does: 'a ridge of ice raised at the hero\'s own feet does not close them in',
+    async play(_p, _s, t) {
+      const y0 = body().feet, mana = S().mana;
+      post(t, { d: 9 }); // somebody to raise it against, or it is the bridge
+      t.look(0, -1.3); await t.cast('frost', 0.7); await t.seconds(0.4);
+      t.ok(S().mana < mana - 10, 'no ice came of the held press');
+      t.ok(body().feet < y0 + 3, `they were lifted ${(body().feet - y0).toFixed(1)} m`);
+      const a = body(), went = [];
+      for (const yaw of [Math.PI, Math.PI / 2, -Math.PI / 2]) { t.look(yaw, 0); const b = body(); await t.run({ f: 1 }, 0.9); went.push(far(b, body())); }
+      t.ok(went.filter((m) => m > 2.5).length >= 2, `back, left and right they came ${went.map((m) => m.toFixed(1)).join(', ')} m`);
+      return { went: went.map((m) => Math.round(m * 10) / 10), off: far(a, body()) };
+    },
+  },
+  {
+    id: 'fight-falls-swimming', proves: ['fight-death-in-water'], from: { at: 'shore' }, limit: 120,
+    does: 'a hero killed while swimming floats at the sea\'s face, and rises on dry land',
+    async play(player, _s, t) {
+      if (!await swim(t, 2)) return;
+      if (!await falls(t)) return;
+      await t.seconds(2);
+      const ys = await t.watch(() => body().y - SEA_LEVEL, 2);
+      t.ok(Math.min(...ys) > -2.5 && Math.max(...ys) < 2, `they lie from ${Math.min(...ys).toFixed(1)} to ${Math.max(...ys).toFixed(1)} m of its face`);
+      await player.rise();
+      t.ok(await t.soon(() => t.hero().grounded && t.hero().doing === '', 14), `after the rise the hero is ${t.hero().doing || 'in the air'}`);
+      t.is(landAt(body().x, body().z).wet, false, 'risen in the water');
+    },
+  },
+  {
+    id: 'fight-falls-on-deck', proves: ['fight-death-on-ship'], from: () => onDeck(42, { out: 60, wheel: true }), limit: 120,
+    does: 'a hero killed on the deck of a ship under way lies on it and goes with her',
+    async play(player, _s, t) {
+      const ship = eyes().ship, hull = () => { const { x, y, z } = ship.hull(); return { x, y, z }; };
+      if (!t.ok(await t.soon(() => ship.aboard() && S().shipState === 'near', 12), 'the hero is not by her wheel')) return;
+      await t.talk(); t.hands.move({ f: 1 }); await t.seconds(5); t.hands.move();
+      await t.talk(); await t.seconds(0.4);
+      const a = hull();
+      if (!await falls(t)) return;
+      await t.seconds(2.5);
+      t.ok(far(a, hull()) > 4, `she made only ${far(a, hull()).toFixed(1)} m meanwhile: this says nothing`);
+      t.ok(far(body(), hull()) < 9.5 && body().feet > hull().y + 0.8, `they lie ${far(body(), hull()).toFixed(0)} m from her middle and ${(body().feet - hull().y).toFixed(1)} m over the water`);
+      await player.rise();
+      t.ok(await t.soon(() => t.hero().grounded && !ship.aboard(), 14), 'they do not rise at a light');
+    },
+  },
+  {
+    id: 'fight-bitten-angler', proves: ['fight-mix-fishing-foe'], from: { at: 'shore' }, limit: 120,
+    does: 'who fishes and is bitten has their hands free: the line comes in by itself, and the next press strikes the foe',
+    async play(_p, _s, t) {
+      t.look(t.spot.yaw, -0.25); await t.seconds(0.6);
+      for (let i = 0; i < 6 && !S().fishPrompt; i++) { t.hands.move({ f: 1 }); await t.seconds(0.2); t.hands.move(); await t.seconds(0.4); }
+      if (!t.ok(S().fishPrompt, `no word of fishing at the water's edge: "${t.prompt()}"`)) return;
+      await t.talk(); await t.seconds(0.6);
+      if (!t.ok(S().fishing, 'the press cast no line')) return;
+      const p = t.ahead(-1.8), e = t.foe('zombie', { at: { x: p.x, z: p.z }, hp: 9000 });
+      if (!t.ok(await t.soon(() => S().playerHealth < t.was.health - 0.5, 14), 'the Husk behind never struck')) return;
+      t.ok(await t.soon(() => !S().fishing, 2), 'two seconds after the bite the rod is still in the hands');
+      for (let i = 0; i < 3 && !lost(e); i++) { t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.5); }
+      t.ok(lost(e) > 0, 'three presses at whoever bit them struck nobody');
+    },
+  },
+  {
+    id: 'fight-beside-full-chest', proves: ['fight-mix-chest-in-fight'],
+    from: { at: 'floor', half: 10, build: (put) => put(0, 1, -4, BLOCK_ID.wood), save: (d, at) => { d.chests = [[`${Math.floor(at.x)}_${Math.floor(at.y)}_${Math.floor(at.z) - 4}`, { inventory: { dirt: 5 } }]]; } },
+    does: 'in a fight a press with a full chest under the sight is a blow at the foe beside it, and does not open the chest; with nobody about it opens it',
+    async play(player, _s, t) {
+      const box = { x: t.spot.x, y: t.spot.y + 0.5, z: Math.floor(t.spot.z) - 3.5 };
+      const e = post(t, { d: 3.6, side: 2 }), panel = () => S().showChestInterface;
+      t.lookAt(box); await t.seconds(0.3);
+      await t.strike(); await t.seconds(0.5);
+      if (!t.ok(!panel(), 'with a foe four metres off the press opened the chest')) await player.close();
+      t.alone(); await t.seconds(2.5);
+      t.lookAt(box); await t.seconds(0.2);
+      await t.strike();
+      t.ok(await t.soon(panel, 2), 'with nobody about a press does not open it');
+      if (t.openPanel().length) await player.close();
+      return { e: lost(e) };
+    },
+  },
+  {
+    id: 'fight-hammers-into-death', proves: ['fight-death-click-through'], from: {},
+    does: 'a player who goes on hammering the attack as they fall does not press Respawn by accident',
+    async play(player, _s, t) {
+      const e = post(t, { d: 2 });
+      t.lookAt(t.chest(e)); await t.strike();
+      const r = t.hands.kind === 'touch' ? t.byId('touch-action').getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const hit = async () => { if (t.hands.kind === 'pad') { t.hands.primary(true); await t.step(2); t.hands.primary(false); } else { t.hands.at(x, y, true); await t.step(2); t.hands.at(x, y, false); } await t.step(3); };
+      if (!await falls(t)) return;
+      for (let i = 0; i < 9; i++) await hit(); // a second and a half
+      if (!t.ok(!S().isAlive, 'a second and a half of the same presses had them rise')) return;
+      await player.rise();
+      t.is(S().isAlive, true, 'alive after Respawn');
+    },
+  },
+  {
+    id: 'fight-dragon-against-dragon', proves: ['fight-mix-dragon-as-dragon'], limit: 150,
+    from: () => { const l = blightHeartSite(), x = l.x - 14, z = l.z - 14; return { at: { x, z, y: landAt(x, z).y + 1, yaw: Math.PI * 1.25 }, night: 3, ember: 100, heart: 'dragon' }; },
+    does: 'as the dragon the hero wounds the Shadow Dragon with their breath, and its answers do not end the form',
+    async play(_p, _s, t) {
+      const boss = eyes().boss, whole = () => t.set({ playerHealth: S().maxHealth });
+      if (!t.ok(await t.soon(() => { whole(); return boss.active; }, 12), 'no dragon came')) return;
+      await t.watch(whole, 4);
+      await t.wake();
+      if (!t.ok(await t.soon(() => t.hero().body === 'dragon', 2), 'no dragon came of a full fire')) return;
+      const hp = S().bossHealth, bodies = new Set();
+      t.hands.primary(true);
+      await t.watch(() => {
+        whole(); bodies.add(t.hero().body);
+        t.lookAt(boss.position, 1);
+        t.hands.move(far(boss.position, body()) > 14 ? { f: 1 } : {});
+      }, 7);
+      t.hands.primary(false); t.hands.move();
+      t.ok(S().bossHealth < hp - 3, `seven seconds of fire took ${(hp - S().bossHealth).toFixed(0)}`);
+      t.is([...bodies], ['dragon'], 'the hero through it');
+    },
+  },
+  {
+    id: 'fight-pad-builds-at-chest', proves: ['fight-pad-force-place'], hands: ['pad'],
+    from: { at: 'floor', half: 10, block: 'dirt', bag: { dirt: 20 }, build: (put) => { put(0, 1, -4, BLOCK_ID.wood); put(0, 2, -4); }, save: (d, at) => { d.chests = [[`${Math.floor(at.x)}_${Math.floor(at.y)}_${Math.floor(at.z) - 4}`, { inventory: { stone: 5 } }]]; } },
+    does: 'with a controller L2 and L1 put a block against a full chest, where L1 alone opens it',
+    async play(player, _s, t) {
+      const own = () => S().inventory.blocks.dirt ?? 0, had = own(), box = { x: t.spot.x, y: t.spot.y + 0.5, z: Math.floor(t.spot.z) - 3.5 };
+      t.lookAt(box); await t.seconds(0.4);
+      t.hands.press('l2', 'l1'); await t.seconds(0.8);
+      t.ok(!S().showChestInterface, 'it opened the chest');
+      t.is(own(), had - 1, 'dirt left in the bag');
+      if (t.openPanel().length) await player.close();
     },
   },
 ];

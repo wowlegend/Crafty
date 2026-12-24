@@ -278,3 +278,8 @@ export function makeTools(player, see) {
     trees: () => [...eyes().trees.values()].flatMap((c) => Array.from({ length: c.length / TREE_STRIDE }, (_, i) => [c[i * TREE_STRIDE], c[i * TREE_STRIDE + 1], c[i * TREE_STRIDE + 2]])),
   };
 }
+
+// The robot's script has a copy of its own of what tells the land (places.js landAt), and a scene may ask it for a height before anything else has said
+// which land that is: the first scene of a page was set down by the heights of another world.
+import { seedClimate } from '../../../src/world/climate.ts';
+seedClimate(SEED);

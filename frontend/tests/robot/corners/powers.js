@@ -648,4 +648,150 @@ export const powers = [
       t.is(S().runeBook.heart, 'dragon', 'the Heart after the third rune was put in and taken out again');
     },
   },
+  // ---- a power in the middle of something else
+  {
+    id: 'powers-stream-turns', proves: ['powers-fire-held-turn'], from: {}, limit: 90,
+    does: 'the stream of fire goes where the hero looks while it is held, walking or turning, in both views',
+    async play(_p, _s, t) {
+      for (const v of ['behind', 'eyes']) {
+        if (!t.ok(await t.view(v), `the view would not change to ${v}`)) return;
+        t.set({ mana: S().maxMana }); t.look(0, 0);
+        const a = post(t, { d: 5 }), b = post(t, { d: 0.5, side: 5 });
+        t.lookAt(t.chest(a)); await t.step(3);
+        await t.hands.spell(0, true, t.step); await t.seconds(1);
+        const [a1, b1] = [lost(a), lost(b)];
+        t.ok(a1 > 5, `${v}: held at one 5 m off it took ${a1.toFixed(0)}`);
+        t.ok(b1 < 1, `${v}: one at the side was burnt for ${b1.toFixed(0)}`);
+        const from = body();
+        t.hands.move({ f: -1 });
+        await t.watch(() => t.lookAt(t.chest(b)), 1); // and backwards at the same time
+        t.hands.move();
+        await t.hands.spell(0, false, t.step); await t.seconds(0.3);
+        t.ok(lost(b) > 5, `${v}: turned to the other it took ${lost(b).toFixed(0)}`);
+        t.ok(far(from, body()) > 0.6, `${v}: with the stream held the hero walked ${far(from, body()).toFixed(1)} m in a second`);
+        t.alone(); await t.put(t.spot);
+      }
+    },
+  },
+  {
+    id: 'powers-giant-and-pup', proves: ['powers-mix-giant-pup'], from: heart('giant', { pup: { stage: 3 } }), limit: 120,
+    does: 'the Giant wakes out of the pup\'s saddle on their own feet, and beside the grown pup may pat it and never climbs on',
+    async play(_p, _s, t) {
+      if (!t.ok(await t.mountUp(), 'nobody got into the pup\'s saddle')) return;
+      await t.wake();
+      if (!t.ok(await t.soon(() => t.hero().body === 'giant', 2), 'no giant came of a full fire in the saddle')) return;
+      t.ok(await t.soon(() => t.hero().doing !== 'ride', 1.5), 'the giant sits on the pup');
+      let act = null;
+      for (let i = 0; i < 24 && !act && t.hero().body === 'giant'; i++) { act = t.byId('act-prompt')?.dataset.act; if (!act) { t.look(t.yaw() + 0.6, -0.2); await t.seconds(0.3); } }
+      t.ok(!/climb/.test(act ?? ''), 'the giant is offered the saddle');
+      if (t.hero().body !== 'giant') return { act, over: true };
+      await t.talk(); await t.seconds(0.6);
+      t.ok(t.hero().doing !== 'ride', 'Talk put the giant into the saddle');
+      return { act };
+    },
+  },
+  {
+    id: 'powers-three-cards', proves: ['powers-page-phone'], hands: ['touch'], from: { owed: ['any'] },
+    does: 'the three runes of a gift fit the screen or scroll into it, no word of them is cut, they can wait, and a tap takes one',
+    async play(player, _s, t) {
+      await t.page('powers');
+      if (!t.ok(await t.soon(() => document.querySelectorAll('.choice-card').length === 3, 3), 'no three cards for a gift that is owed')) return;
+      await t.seconds(0.8);
+      const cards = () => [...document.querySelectorAll('.choice-card')], names = () => cards().map((c) => c.dataset.testid), first = names();
+      for (const c of cards()) {
+        c.scrollIntoView({ block: 'center' }); await t.step(2);
+        const r = c.getBoundingClientRect(), words = c.textContent.trim().slice(0, 24);
+        t.ok(r.left >= -1 && r.right <= innerWidth + 1, `"${words}" is from ${r.left.toFixed(0)} to ${r.right.toFixed(0)} on a screen ${innerWidth} wide`);
+        t.ok([...c.querySelectorAll('*')].every((n) => { const b = n.getBoundingClientRect(); return !b.width || (b.left >= r.left - 1 && b.right <= r.right + 1 && b.bottom <= r.bottom + 1); }), `something of "${words}" hangs out of its card`);
+        t.ok(t.hands.free(c), `"${words}" cannot be pressed`);
+      }
+      const later = t.byId('choice-later');
+      later?.scrollIntoView({ block: 'center' }); await t.step(2);
+      if (!t.ok(later && t.hands.free(later), 'the button to choose later cannot be pressed')) return;
+      await player.tap('choice-later'); await t.seconds(0.5);
+      t.is(cards().length, 0, 'cards up after Later');
+      const back = t.byId('choice-back');
+      back?.scrollIntoView({ block: 'center' }); await t.step(2);
+      await player.tap('choice-back'); await t.seconds(0.8);
+      t.is(names(), first, 'the runes that waited');
+      t.byId(first[1])?.scrollIntoView({ block: 'center' }); await t.step(2);
+      await player.tap(first[1]); await t.seconds(0.5);
+      t.is(S().runeBook.owned[first[1].replace('choice-', '')], 1, 'of the rune that was tapped');
+      t.is(S().runeBook.owed, [], 'still owed');
+      if (t.openPanel().length) await player.close();
+    },
+  },
+  {
+    id: 'powers-step-in-saddle', proves: ['powers-mix-step-mount'], from: { pup: { stage: 3 } }, limit: 90,
+    does: 'a storm step in the saddle throws hero and mount together, and they ride on',
+    async play(_p, _s, t) {
+      if (!t.ok(await t.mountUp(), 'nobody got into the pup\'s saddle')) return;
+      await t.seconds(0.5); t.look(0, 0); await t.step(3);
+      const a = body();
+      await t.cast('storm', 0.6); await t.seconds(1);
+      const m = far(a, body());
+      t.ok(m > 6, `thrown ${m.toFixed(1)} m`);
+      t.is(t.hero().doing, 'ride', 'after it the hero is');
+      t.ok(body().feet > t.landAt(body().x, body().z).y - 0.5, 'set down in the ground');
+      const b = body();
+      await t.run({ f: 1 }, 1);
+      t.ok(far(b, body()) > 3 || t.hero().doing === 'ride' && far(b, body()) > 1, `a second's ride from there went ${far(b, body()).toFixed(1)} m`);
+      return { m };
+    },
+  },
+  {
+    id: 'powers-bound-in-hand', proves: ['powers-mix-hand-bind'], hands: ['keys'], from: {},
+    does: 'a weak monster bound while the void hand holds it leaves the hand for the hero\'s side, and letting go of the key throws nobody',
+    async play(_p, _s, t) {
+      const e = post(t, { d: 4 }), had = S().squad.length;
+      t.lookAt(t.chest(e)); await t.step(2);
+      await t.hands.spell(3, true, t.step); await t.seconds(0.8);
+      if (!t.ok(e.gripped || t.holds(e, 'lifted'), 'the hand took nobody')) { await t.hands.spell(3, false, t.step); return; }
+      e.health = e.maxHealth * 0.15; // now, for the star that goes before the hand would have killed it
+      t.lookAt(e.position, 0.3); await t.step(2);
+      t.hands.bind(true); await t.seconds(1.6); t.hands.bind(false);
+      t.is(S().squad.length, had + 1, 'in the squad');
+      await t.hands.spell(3, false, t.step); await t.seconds(1.2);
+      const ours = mobs().filter((m) => m.isAlly && m.health > 0);
+      t.is(ours.length, 1, 'beside the hero');
+      if (!ours.length) return;
+      t.ok(!ours[0].gripped, 'the hand still has it');
+      t.ok(far(ours[0].position, body()) < 8, `it is ${far(ours[0].position, body()).toFixed(1)} m off: thrown when the key was let go`);
+    },
+  },
+  {
+    id: 'powers-r-at-dawn', proves: ['powers-mix-dawn-r'], from: { ember: 100, heart: 'beast', time: 1180, night: 2 },
+    does: 'R at the last moment of the night gives the beast or says why not, and after sunrise the fire is out and R says so',
+    async play(_p, _s, t) {
+      const spare = () => t.set({ playerHealth: S().maxHealth }), no = /not full yet/i;
+      if (!t.ok(await t.soon(() => { spare(); return S().gameTime > 1199.4; }, 14), 'the night never came to its end')) return;
+      const said = await t.heard(() => t.wake(), 1.6);
+      t.ok(S().beastFormActive || said.some((w) => no.test(w)), `R on the edge of day gave no beast and said ${said.join(' / ') || 'nothing'}`);
+      t.is(S().isDay, true, 'day after it');
+      if (S().beastFormActive) { await t.wake(); await t.soon(() => !S().beastFormActive, 6); }
+      t.is(S().ember, 0, 'fire left after sunrise');
+      await t.seconds(1.2);
+      const told = await t.heard(() => t.wake(), 1.2);
+      t.ok(!S().beastFormActive, 'a beast came of no fire');
+      t.ok(told.some((w) => no.test(w)), `R by day with no fire said ${told.join(' / ') || 'nothing'}`);
+    },
+  },
+  {
+    id: 'powers-dragon-ball', proves: ['powers-dragon-ball'], from: heart('dragon'),
+    does: 'the dragon\'s attack held long and let go throws one great ball, which takes far more than any lick of the breath before it',
+    async play(_p, _s, t) {
+      const e = post(t, { d: 16, hp: 90000 });
+      await t.wake(); await t.seconds(1.4);
+      if (!t.ok(t.hero().body === 'dragon', 'no dragon came of a full fire')) return;
+      const aim = () => { t.lookAt(t.chest(e)); return lost(e); };
+      await t.watch(aim, 0.3);
+      t.hands.primary(true);
+      const lick = leap(await t.watch(aim, 2.4));
+      t.hands.primary(false);
+      const ball = leap(await t.watch(aim, 1.8));
+      t.ok(lick > 0, 'the breath before it took nothing');
+      t.ok(ball > lick * 2.5, `the most at once after letting go is ${ball.toFixed(0)}, of the breath ${lick.toFixed(0)}`);
+      return { lick, ball };
+    },
+  },
 ];
