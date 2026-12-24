@@ -86,7 +86,7 @@
 /* Narrower than a laptop, upright: the strip keeps icons and the lit tab its word */
 @media (max-width: 1000px) { .menu-tab { padding: 0 11px; } .menu-tab:not([aria-selected='true']) > span { display: none; } .gear { grid-template-columns: 200px minmax(0, 1fr) 260px; gap: 20px; } }
 @media (max-width: 760px) {
-  .menu-head { justify-content: flex-start; padding-left: 8px; }
+  .menu-head { justify-content: flex-start; padding-left: 8px; } .menu-head > .pad { display: none; }
   .menu-page { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-top: calc(78px + env(safe-area-inset-top)); }
   .gear { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; }
   .worn { grid-template-columns: repeat(6, minmax(0, 1fr)); }
