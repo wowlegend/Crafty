@@ -18,13 +18,14 @@ const opened = (): string[] => { try { const v: unknown = JSON.parse(localStorag
 export async function arriveWithWorlds(): Promise<'menu.brought' | 'menu.noRoom' | 'menu.badLink' | null> {
   const text = location.hash;
   history.replaceState(null, '', location.pathname + location.search);
-  const mark = markOf(text), before = opened();
+  // A link that did not all fit is marked as such: the next opening brings what fits by then, and only that.
+  const mark = markOf(text), partly = `${mark}+`, before = opened(), again = before.includes(partly);
   if (before.includes(mark)) return null;
-  const landed = await landWorlds(text);
+  const landed = await landWorlds(text, { again });
   if (!landed) return 'menu.badLink';
   const tab = sessionStore();
-  if (landed.ids.length && tab && !bootNoteWaits(tab)) writeBootNote(tab, { world: landed.ids[0], left: true });
-  if (landed.full) return 'menu.noRoom';
-  try { localStorage.setItem(KEY, JSON.stringify([mark, ...before].slice(0, KEPT))); } catch { /* full: at worst it is asked again, and what is here is known by its save */ }
+  if (!again && landed.ids.length && tab && !bootNoteWaits(tab)) writeBootNote(tab, { world: landed.ids[0], left: true }); // after that, the one played last goes on
+  try { localStorage.setItem(KEY, JSON.stringify([landed.full ? partly : mark, ...before.filter((m) => m !== partly)].slice(0, KEPT))); } catch { /* full: at worst it is asked again, and what is here is known by its save */ }
+  if (landed.full && !(again && landed.ids.length)) return 'menu.noRoom'; // said once, unless there is nothing of it here
   return landed.had < landed.ids.length ? 'menu.brought' : null; // each was here already
 }
