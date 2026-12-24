@@ -2,7 +2,7 @@ import { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useRapier } from '@react-three/rapier';
-import { useSounds } from '../SoundManager.jsx';
+import { useSounds } from '../audio/SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { _audioDir } from './_sceneScratch.js';
 import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';

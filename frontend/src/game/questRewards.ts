@@ -5,7 +5,7 @@
 // the starter kit. Data-driven: a quest carries `xpReward` (existing) + optional `coinReward` and
 // `itemReward: {item, count}`; coins default to a conservative fraction of xp when not specified.
 // Clamped + NaN-safe so a malformed quest entry can never grant a negative/NaN reward. Consumed by
-// QuestSystem.claimQuest. Locked by questRewards.test.js + quest-rewards-gates.
+// claimQuest (quests/useQuestSystem.ts). Locked by questRewards.test.js + quest-rewards-gates.
 
 import type { BagKey } from '../data/items.ts';
 

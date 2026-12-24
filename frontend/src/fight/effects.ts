@@ -7,7 +7,7 @@ import { readOne } from './track.ts';
 import type { Art } from '../game/weapons.ts';
 import type { Earth } from './earth.ts';
 import type { Fighter } from './fighter.ts';
-import type { Landed } from './strike.ts';
+import { behind, type Landed } from './strike.ts';
 import type { Material, Move, Vec3 } from './types.ts';
 
 // ---- The pictures: four cells of one sheet, painted here so nothing is fetched for them.
@@ -266,8 +266,17 @@ export class Effects {
     }
   }
 
+  /** One who caught a blow is driven back over the ground on both heels, and the dust of it hangs where they stood. */
+  private ploughs(to: Fighter, by: Fighter, w: number, earth: Earth) {
+    const R = this.random, d = Math.hypot(to.x - by.x, to.z - by.z) || 1, x = (to.x - by.x) / d, z = (to.z - by.z) / d;
+    for (let i = 0; i < 4 + 7 * w; i++) {
+      const heel = i % 2 ? 0.2 : -0.2, on = R() * 0.5 * w, v = (0.5 + R() * 1.1) * w;
+      this.puff(to.x + x * on - z * heel, to.y + 0.07, to.z + z * on + x * heel, x * v + (R() - 0.5) * 0.9, 0.25 + R() * 0.45, z * v + (R() - 0.5) * 0.9, 0.13 + R() * 0.1 * w, earth.dust, 0.5, 0.75);
+    }
+  }
+
   /** A blow landed: what it shows. */
-  landed(l: Landed) {
+  landed(l: Landed, earth: Earth = GRASS) {
     this.ground = l.to.y;
     const R = this.random, { at, dir, force } = l.blow, k = COLOURS[l.to.material];
     const f = 0.7 + force * 0.24, claw = l.blow.kind === 'claw';
@@ -276,14 +285,16 @@ export class Effects {
       return;
     }
     if (l.answer === 'parried' || l.answer === 'guarded' || l.answer === 'immune') {
-      const big = l.answer === 'parried' ? 1 : 0.5;
+      const w = behind(l.by), big = l.answer === 'parried' ? 1 : l.answer === 'guarded' ? 0.3 + 0.24 * w : 0.5;
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.2 * (0.6 + big * 0.5), size: 0.72 * big, wide: 1, r: 3, g: 3.5, b: 4.2, face: true });
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: GLOW, age: 0, life: 0.1, size: 0.4 * big, wide: 1, r: 1.3, g: 1.6, b: 2.1, face: true });
       if (big === 1) this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: RING, age: 0, life: 0.24, size: 0.95, wide: 1, r: 0.55, g: 0.75, b: 1, face: true });
       this.spark(at, { x: -dir.x * 0.4, y: 0.5, z: -dir.z * 0.4 }, 6 * big + 1, 7, Math.round(34 * big), false);
       this.lamp.color.set('#cfe8ff'); this.lamp.anchor.position.set(at.x, at.y + 0.2, at.z); this.lamp.intensity = 5 * big;
+      if (l.answer === 'guarded') this.ploughs(l.to, l.by, w, earth);
       return;
     }
+    if (l.answer === 'guardBroke' || l.to.side === 0 && force > 3) this.ploughs(l.to, l.by, behind(l.by) + 0.4, earth);
     // The cut itself: a line of light through the body the way the edge went, gone before the eye can hold it.
     if (l.blow.kind !== 'blunt') {
       this.flashes.push({ ...at, a: new THREE.Vector3(dir.x, dir.y, dir.z), cell: LENS, age: 0, life: 0.1 + force * 0.012, size: 0.3 * f, wide: 0.24, r: 3.6, g: claw ? 1.5 : 3.1, b: claw ? 1.1 : 2.5, face: false });

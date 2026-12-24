@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderHook, act, cleanup } from '@testing-library/react';
-import { useQuestSystem } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { emitMobKill } from '../../src/game/mobKillBus.js';

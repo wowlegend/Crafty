@@ -36,12 +36,12 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
  */
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
-vi.mock('../../src/HUD', () => ({ HUD: () => null }));
+vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
@@ -167,7 +167,7 @@ describe('a refresh continues the world the tab was playing', () => {
     let p = await pageLoad();
     expect(p.S()._sessionWorldId, 'SETUP: the visit did not continue the newest world').toBe('local_played');
     fireEvent.click(screen.getByTestId('title-continue'));
-    const { WorldManager } = await import('../../src/WorldManager.jsx');
+    const { WorldManager } = await import('../../src/ui/menu/WorldManager.jsx');
     render(<WorldManager onClose={() => {}} />);
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByTestId('world-delete-local_played'));

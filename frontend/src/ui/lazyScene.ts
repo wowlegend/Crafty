@@ -19,7 +19,7 @@ const scene = Promise.all([import('../GameScene.jsx'), askDevice().then(() => re
 // A fetch that fails is thrown where the scene is rendered, to the error boundary; nothing else waits on it.
 scene.catch(() => {});
 // The bars, the compass and the notices stand over the world, so they come beside it and not before the title.
-const hud = import('../HUD.tsx').then((m) => ({ default: m.HUD }));
+const hud = import('./HUD.tsx').then((m) => ({ default: m.HUD }));
 hud.catch(() => {});
 // oxlint-disable-next-line crafty/never -- without it there is no game: the page's own error screen says so
 export const HUD = lazy(() => hud);

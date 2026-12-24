@@ -95,7 +95,7 @@ function binTriangles({ positions: p, indices: ix }: Triangles) {
 const ASKED_FROM_ABOVE_M = 2.5;
 
 export function createGroundIndex() {
-  const chunks = new Map<number, { meshes: Triangles[]; bins: ReturnType<typeof binTriangles>[] | null; centres: (number[] | null)[] }>();
+  const chunks = new Map<number, { meshes: Triangles[]; /** How many of them are the land, first; the rest is what grows on it. */ land: number; bins: ReturnType<typeof binTriangles>[] | null; centres: (number[] | null)[] }>();
   /** The y of each placed cell over a column. */
   const cells = new Map<number, number[]>();
   /** The columns a building stands in, a wall to feet between `wallFoot` and `wallTop`. */
@@ -103,7 +103,7 @@ export function createGroundIndex() {
 
   // One column's crossings, the highest first; scratch, so a question allocates nothing. None under `cut` is taken.
   const ys: number[] = [], entering: boolean[] = [], faces: number[] = [];
-  let count = 0, cut = -Infinity, topOnly = false;
+  let count = 0, cut = -Infinity, topOnly = false, landOnly = false;
   let changes = 0;
 
   function cross(y: number, enters: boolean) {
@@ -122,7 +122,8 @@ export function createGroundIndex() {
     // Built by the first question about the chunk, not by its landing: most chunks are never asked about.
     chunk.bins ??= chunk.meshes.map(binTriangles);
     const bin = (Math.floor(lz) + 1) * SPAN + Math.floor(lx) + 1;
-    for (const { positions: p, indices: ix, at, tri, hi } of chunk.bins) {
+    for (let m = 0; m < (landOnly ? chunk.land : chunk.bins.length); m++) {
+      const { positions: p, indices: ix, at, tri, hi } = chunk.bins[m];
       for (let i = at[bin], end = at[bin + 1]; i < end && hi[i] >= cut; i++) {
         const t = tri[i];
         const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
@@ -203,7 +204,7 @@ export function createGroundIndex() {
     setChunk(cx: number, cz: number, meshData: (Triangles & { treeShape?: Triangles | null }) | null | undefined) {
       const meshes = [meshData, meshData?.treeShape].filter((m): m is Triangles => !!(m?.positions && m.indices));
       changes++;
-      chunks.set(keyOf(cx, cz), { meshes, bins: null, centres: new Array(CHUNK_AREA).fill(null) });
+      chunks.set(keyOf(cx, cz), { meshes, land: meshes[0] === meshData ? 1 : 0, bins: null, centres: new Array(CHUNK_AREA).fill(null) });
     },
     /** The chunk unloaded. */
     dropChunk(cx: number, cz: number) {
@@ -241,9 +242,11 @@ export function createGroundIndex() {
     },
     /** A number that goes up whenever any of this ground changes: what was worked out from it at the same number still holds. */
     rev: () => changes,
-    /** (x, z) -> the height of the first ground down from the sky | null (no data). */
-    topAt(x: number, z: number) {
+    /** (x, z) -> the height of the first ground down from the sky | null (no data); with `land`, through whatever grows there. */
+    topAt(x: number, z: number, land = false) {
+      landOnly = land;
       crossings(x + OFF_SEAM, z + OFF_SEAM, -Infinity, true);
+      landOnly = false;
       return count ? ys[0] : null;
     },
   };

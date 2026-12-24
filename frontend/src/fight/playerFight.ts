@@ -23,7 +23,7 @@ import type { Kit } from './heroKit.ts';
 import type { Great } from './dragonFoe.ts';
 import { fightHurts } from './hurts.ts';
 import { lightsOf } from './moves/shapes.ts';
-import { onLanded, react, strike, PARRY_MS, type Landed } from './strike.ts';
+import { behind, onLanded, react, strike, PARRY_MS, type Landed } from './strike.ts';
 import { Shake } from './shake.ts';
 import type { Blow, Force, Move, Vec3 } from './types.ts';
 import { SHOULDER_M, type Meeting } from './contact.ts';
@@ -305,7 +305,8 @@ export class PlayerFight {
       through = 0.15;
       fightHurts.stood = true;
       if (kit.moves.guardHit) begin(me, kit.moves.guardHit, null);
-      this.shake.kick({ z: -0.05, pitch: 0.01 });
+      const w = behind(f);
+      this.shake.kick({ z: -0.05 * w, pitch: 0.012 * w, roll: (w - 1) * 0.02 });
     } else {
       if (l.answer === 'guardBroke') { through = 0.5; if (kit.moves.guardBreak) { begin(me, kit.moves.guardBreak, null); me.reaction = { kind: 'stagger', ms: 0, for: kit.moves.guardBreak.end }; } }
       this.shake.hurt(inView(me.yaw, dir), force);

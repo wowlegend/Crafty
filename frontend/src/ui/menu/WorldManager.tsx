@@ -1,18 +1,18 @@
 import React, { useState, type ComponentProps } from 'react';
-import { useGameStore } from './store/useGameStore.jsx';
-import { useT, type Line } from './i18n/i18n.ts';
-import { mintWorldSeed } from './world/worldMint.ts';
-import { buildSaveData, savePosition } from './game/saveSchema.ts';
-import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as deleteWorldSave, mintWorldId, type WorldEntry } from './game/worldSaves.ts';
-import { goToWorld, sessionStore } from './game/worldSwitch.ts';
-import { writeBootNote } from './game/worldBoot.ts';
-import { reloadPage } from './game/pageReload.ts';
-import { net } from './net/role.ts';
-import { keptBeforeVisit, putBackBeforeVisit } from './net/beforeVisit.ts';
-import { lastPlayedText } from './ui/lastPlayed.ts';
-import { worldName } from './ui/worldName.ts';
-import { MenuPage, Heading } from './ui/menu/MenuPage.jsx';
-import { Button, Icon } from './ui/primitives/index.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { useT, type Line } from '../../i18n/i18n.ts';
+import { mintWorldSeed } from '../../world/worldMint.ts';
+import { buildSaveData, savePosition } from '../../game/saveSchema.ts';
+import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as deleteWorldSave, mintWorldId, type WorldEntry } from '../../game/worldSaves.ts';
+import { goToWorld, sessionStore } from '../../game/worldSwitch.ts';
+import { writeBootNote } from '../../game/worldBoot.ts';
+import { reloadPage } from '../../game/pageReload.ts';
+import { net } from '../../net/role.ts';
+import { keptBeforeVisit, putBackBeforeVisit } from '../../net/beforeVisit.ts';
+import { lastPlayedText } from '../lastPlayed.ts';
+import { worldName } from '../worldName.ts';
+import { MenuPage, Heading } from './MenuPage.jsx';
+import { Button, Icon } from '../primitives/index.ts';
 
 /** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
  *  player. `named` is the player's own name for it, '' for none; `visited` is when friends came into the one that can be put

@@ -52,7 +52,8 @@ export const powers = {
       if (burns(e)) seen.lit += 1;
       for (const blow of [came('grow') ? null : 'hit', 'heavy']) {
         if (!blow || !burns(e) || !there(e)) continue;
-        await p.walk(() => e.position, { within: 2.1, limit: 8, fight: false, what: `the burning ${e.type}` }).catch(() => p.still());
+        // A knife reaches a metre and a half: from two it cut the air, sixteen times over.
+        await p.walk(() => e.position, { within: 1.3, limit: 8, fight: false, what: `the burning ${e.type}` }).catch(() => p.still());
         await p[blow](at); seen[blow === 'hit' ? 'blows' : 'greats'] += 1;
       }
     }

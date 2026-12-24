@@ -9,8 +9,10 @@ Rebuilding took about a tenth of the finest edges on a walk (blades of grass, fa
 `render/crisp.ts` puts them back: each pixel is pushed away from its four neighbours, never past the range they span, so no
 edge gets a halo. The less is shaded, the more it does.
 
-It is a switch until the pictures of a fight, a crowded night and a phone's screen say that nothing is lost. Without it the
-game draws exactly what it drew.
+**The normal way since the evening of the same day, on big screens** (`pixelBudget.ts` `shadedShare`): a frame of up to 1.9 million
+points is shaded whole, a bigger one down to two thirds. A phone's is about a million, and there it saved a tenth at most. A
+crowded night looked the same on the Mac at both sizes; a sword fight drawn twice, frame for frame, lost 7 in 100 of its finest
+marks and 1 in 100 once textures were read a step finer (`2026-12-23-textures-a-step-finer.md`). `?points=1` shades them all.
 
 Weighed at the same time and left out: skipping the trees, rocks and land that stand hidden behind other things. In five
 places 4 to 25 in a hundred of their triangles were hidden, out of about 300,000, which is far less than what a point costs.

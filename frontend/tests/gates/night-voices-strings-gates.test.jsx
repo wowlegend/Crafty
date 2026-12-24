@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createElement } from 'react';
 import { render, cleanup, act } from '@testing-library/react';
-import { SoundProvider, useSounds, registerVoices } from '../../src/SoundManager';
+import { SoundProvider, useSounds, registerVoices } from '../../src/audio/SoundManager';
 import { VOICES } from '../../src/audio/synthVoices';
 import { t, tIn } from '../../src/i18n/i18n.js';
 import { mergeStrings } from '../../src/night/nightStrings.js';

@@ -21,7 +21,8 @@
 // arrive. It is mutation-proven — delete the addCoins call in claimQuest and this goes red.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
-import { useQuestSystem, QUEST_LIST } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
+import { QUEST_LIST } from '../../src/quests/list.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { questRewards } from '../../src/game/questRewards.js';
 

@@ -1,7 +1,7 @@
 import { Object3D, Mesh, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { borrow } from './borrowed.ts';
-import { without } from './card.ts';
+import { perFrame, without } from './card.ts';
 import { deviceOf } from './device.ts';
 import { FRAME_MS, pictures, watchFrames, type Frame } from './frames.ts';
 import { asText, limitOf, sceneOf, slowed, spare, type SpeedResult } from './result.ts';
@@ -64,6 +64,7 @@ describe('what a scene comes to', () => {
     expect(limitOf(at(25, 5, 5), here)).toBe('other');
     expect(limitOf(at(25, 5, null), here)).toBe('other');
     expect(limitOf(at(33.3, 5, 5), { beat: 30, cap: 60 })).toBe('beat'); // Low Power Mode
+    expect(limitOf(at(33.3, 22, 5), { beat: 15, cap: 60 })).toBe('script'); // it stumbled while it was asked
   });
   it('gives no share to spare where the chip could not be asked', () => {
     expect(spare({ script: 5, page: 1, card: null })).toBe(null);
@@ -112,4 +113,15 @@ it('an iPad that says it is a Mac is told by its touch points', () => {
   const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.3 Safari/605.1.15';
   expect(deviceOf({ userAgent: mac, touchPoints: 5 }).name).toBe('iPad');
   expect(deviceOf({ userAgent: mac, touchPoints: 0 })).toEqual({ name: 'Mac', browser: 'Safari 26.3' });
+});
+
+describe('what one frame costs the graphics chip', () => {
+  it('is the quickest of thirteen less the quickest of one, whatever held the others up', () => {
+    expect(perFrame([9, 40, 3], [27, 90, 75], 12)).toEqual({ card: 2, range: [2, 7.25] });
+  });
+  it('is not nothing where the single frame was held up each time: it is not known', () => {
+    expect(perFrame([40, 55], [31, 80], 12)).toBe(null);
+    const text = asText(result({ scenes: [sceneOf('walk', many(100), { card: null, range: null, code: 3 })!], sends: 30 }));
+    expect(text).toContain('graphics time (the chip was busy with something else)');
+  });
 });
