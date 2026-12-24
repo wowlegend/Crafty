@@ -99,9 +99,9 @@ export function MenuSystem({
   const panelCovering = isAnyPanelOpen({ ...gameState, showPowers, showAchievements });
   const wayBackOwed = useGameStore(shouldShowResumeOverlay);
   const resumeOverlayVisible = !isPointerLocked && wayBackOwed;
-  // PAUSED and the ending lie over it as a panel does.
-  const ending = useGameStore((s) => s.endingPending);
-  const pageCovering = panelCovering || resumeOverlayVisible || ending;
+  // PAUSED, the ending, a visit that is over and another tab's newer save lie over it as a panel does.
+  const pageUp = useGameStore((s) => s.endingPending || s.visitOver || !!s.slotConflict);
+  const pageCovering = panelCovering || resumeOverlayVisible || pageUp;
   useEffect(() => {
     useGameStore.setState({ panelCovering: pageCovering });
   }, [pageCovering]);

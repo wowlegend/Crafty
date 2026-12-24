@@ -147,7 +147,7 @@ describe('Show Stats is not a panel: F3 neither paces the canvas nor unmounts th
 });
 
 describe('what else lies over the game', () => {
-  it('the title\'s picture still hides the world under a page opened from it; PAUSED and the ending cover it as a panel does', async () => {
+  it('the title\'s picture still hides the world under a page opened from it; PAUSED and every page that has the way on do as a panel does', async () => {
     const React = (await import('react')).default;
     const { render, cleanup, screen, act } = await import('@testing-library/react');
     const { MenuSystem } = await import('../../src/ui/MenuSystem.jsx');
@@ -164,7 +164,7 @@ describe('what else lies over the game', () => {
     };
     expect(over({ showFriends: true })).toEqual({ atTitle: true, panelCovering: true, paused: false, hidden: true });
     expect(over({ gameStarted: true })).toEqual({ atTitle: false, panelCovering: true, paused: true, hidden: false });
-    expect(over({ gameStarted: true, endingPending: true })).toEqual({ atTitle: false, panelCovering: true, paused: false, hidden: false });
+    for (const page of [{ endingPending: true }, { visitOver: true }, { slotConflict: { id: 'a' } }]) expect(over({ gameStarted: true, ...page }), JSON.stringify(page)).toEqual({ atTitle: false, panelCovering: true, paused: false, hidden: false });
   });
 });
 
