@@ -1,0 +1,6 @@
+ok   title (1 s played in 3 s) {} {"steps":17}
+  ... first fight, 45 s: 598 steps, {"at":[4.1,53.3,-4],"health":"210/210","alive":true,"level":3,"coins":46,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (28 s played in 49 s) {"weapon":"Gravecleaver","dug":1} {"steps":856,"swings":19,"casts":8,"dodges":5,"roars":1,"jumps":1,"metres":167}
+       25s a blow dug the ground, at a skitterling 2.9 m off, 0.6 m up, with 27 left
+
+robot (touch): 2 of 2 legs, 0 min of play in 0.9 min

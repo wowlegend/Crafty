@@ -1,0 +1,46 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 705,
+ "reached": 1,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.8078000000000465,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "81 blows in a row at a emberhusk 1.4 m off, -0.9 m up, and nobody was hurt | {\"at\":[-9,53.4,6.1],\"health\":\"202/210\",\"alive\":true,\"level\":3,\"coins\":54,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"emberhusk 1.4 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 55.374,
+   "real": 65.62419999999972,
+   "did": {
+    "steps": 1678,
+    "swings": 143,
+    "casts": 7,
+    "dodges": 3,
+    "heavies": 1,
+    "roars": 3,
+    "jumps": 14,
+    "metres": 193
+   },
+   "said": [
+    "22s a blow dug the ground, at a emberhusk 1.9 m off, -0.7 m up, with 95 left",
+    "35s a blow dug the ground, at a emberhusk 1.9 m off, -0.9 m up, with 95 left",
+    "35s a blow dug the ground, at a emberhusk 1.5 m off, -0.8 m up, with 95 left",
+    "53s a blow dug the ground, at a emberhusk 2.5 m off, -0.6 m up, with 95 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/705/first-fight-touch.jpg"
+  }
+ ],
+ "turned": []
+}
