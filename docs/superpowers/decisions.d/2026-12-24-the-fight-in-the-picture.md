@@ -40,3 +40,6 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
 - A lit blade sounds of what it is lit with, in the air and in the bite (`LIT` in `audio/fightSound.ts`), on top of all the steel's own layers, so a hit
   keeps its weight. Its element is told to friends (`NOTE.lit`), who see it burn; they hear their own.
 - Grass that a fight has cut lies for 50 s and comes up again over the next 30 (`coverMap.grow`). Cut for good, a meadow by the village went bald.
+
+**Fire burns round the hero.** A burning patch thinned only the flames whose foot stood well before the hero, so tongues at the hero's feet covered them.
+Now every puff that is drawn before the hero opens in the hero's own upright shape on the screen (`hazardPuffMaterial.ts` and its node twin).
