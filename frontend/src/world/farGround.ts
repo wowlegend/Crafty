@@ -53,13 +53,13 @@ export const turfDrift = (g: Node<'vec3'>, broad: Node<'vec4'>, mid: Node<'vec4'
 export const rockBed = (p: Node<'vec3'>, broad: Node<'vec4'>) => smoothstep(0.36, 0.66, texture(cloths.cloth, vec2(p.y.add(broad.a.mul(36)).div(150), broad.r.mul(0.35).add(0.5))).level(float(0)).r);
 
 /** The cliff's photograph on the two upright faces at `p`: `rel` its colour over its mean, `lean` along the face and up. */
-function facePhoto(p: Node<'vec3'>, rocky: Node<'bool'>, wx: Node<'float'>, share: Node<'float'>) {
+function facePhoto(p: Node<'vec3'>, rocky: Node<'bool'>, wx: Node<'float'>, share: Node<'float'>, drift: Node<'vec4'>) {
   const all = Fn(() => {
     const dx = dFdx(p).toVar(), dy = dFdy(p).toVar(), c = vec3(0).toVar(), l = vec2(0).toVar();
     const on = share.mul(laid as Node<'float'>).toVar();
     If(rocky.and(on.greaterThan(0.01)), () => {
       const take = (w: Node<'float'>, uv: Node<'vec2'>, ux: Node<'vec2'>, uy: Node<'vec2'>) => If(w.greaterThan(0.1), () => {
-        const m = cliffMacro(uv, ux, uy);
+        const m = cliffMacro(uv, ux, uy, drift);
         c.addAssign(m.c.rgb.mul(4).sub(1).mul(w)); l.addAssign(m.d.xy.mul(2).sub(1).mul(w));
       });
       take(wx, p.zy, dx.zy, dy.zy);
@@ -110,7 +110,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const course = sin(lift.mul(1.9).add(lump.b.mul(5))).mul(0.5).add(0.5);
   // The cliff's photograph, as large as the near ground lays it far off (world/groundLook.ts), so a face keeps its cracks
   // and ledges where the loaded land gives out.
-  const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far));
+  const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far), fine);
   const bareRock = rockColour(rockBed(p, broad), arid).mul(photo.rel).mul(mix(0.78, 1.1, smoothstep(0.22, 0.72, streak.g)))
     .mul(mix(1, mix(0.78, 1.06, smoothstep(0.02, 0.42, ledge)), bedded))
     .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near)).toVar('bareRock');
