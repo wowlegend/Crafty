@@ -2,6 +2,7 @@
 // there and notices one that is gone, as api/_coop/relay.js does; that one, over real sockets, is in tests/net/relay.test.js.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ENDS } from '../../api/_coop/relayEnds.js';
+import { SILENT_MS } from './link.ts';
 import { relayLink } from './relay.ts';
 
 const LAG = 20, WAIT_MS = 2000, HERE_MS = 2000, DEAD_MS = 7000;
@@ -71,6 +72,32 @@ afterEach(() => { line = { host: 'up', friend: 'up' }; for (const { link } of Ob
 async function pass(s) {
   for (let i = 0; i < s * 10; i++) { await vi.advanceTimersByTimeAsync(100); for (const e of Object.values(ends)) if (e.link.mending) e.shown ||= Date.now(); }
 }
+/** Back in front: one look of each timer first, and then all that came. */
+function wake(side) { line[side] = 'up'; for (const fn of ends[side].later.splice(0)) fn(); }
+
+it('one whose line is dead with nobody told is shown so at once and knows it is over about as soon as on a straight link; the host keeps their place for longer', async () => {
+  const cut = Date.now();
+  line.friend = 'dead';
+  await pass(40);
+  const { host, friend } = ends, after = (t) => (t - cut) / 1000;
+  expect([after(friend.shown), after(host.shown)].every((s) => s > 5 && s < 11), `shown after ${after(friend.shown)} and ${after(host.shown)}`).toBe(true);
+  expect(after(friend.over)).toBeGreaterThan(SILENT_MS / 1000);
+  expect(after(friend.over)).toBeLessThan(SILENT_MS / 1000 + 5);
+  expect(after(host.over)).toBeGreaterThan(25);
+  expect(after(host.over)).toBeLessThan(31);
+});
+
+it.each([[20, 'goes on'], [40, 'is told within three seconds that it is over']])('a friend\'s phone that was in another app for %i s %s', async (away, what) => {
+  line.friend = 'asleep';
+  await pass(away);
+  expect(ends.host.shown, 'the host is shown that they are not there').toBeGreaterThan(0);
+  wake('friend');
+  await pass(3);
+  if (what !== 'goes on') { expect(ends.friend.over).toBeGreaterThan(0); return; }
+  ends.friend.link.send({ t: 'n', n: 1 });
+  await pass(1);
+  expect([ends.host.words, ends.friend.over, ends.host.over, ends.host.link.mending, ends.friend.link.mending]).toEqual([[1], 0, 0, false, false]);
+});
 
 it('after a break the words of it come once and in order, and the way is as quick as it was', async () => {
   const { host, friend } = ends;

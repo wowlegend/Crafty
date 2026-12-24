@@ -487,6 +487,8 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     /** @internal whether this browser sends where it is: a guest only once it is in the world */
     shown: host,
     link: (fid: PlayerId) => links.get(fid)?.link ?? null,
+    /** Whose line is broken, and being mended. */
+    mending: () => [...links].filter(([, { link }]) => link.mending).map(([fid]) => fid),
 
     /** Once a frame, and once a second from a timer while the page is hidden and draws none. */
     tick(now = performance.now()) {

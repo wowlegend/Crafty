@@ -77,6 +77,15 @@ function Party() {
   );
 }
 
+/** While somebody's line is broken: they stand still here, or for a guest everybody does. */
+function Mending() {
+  const t = useT();
+  const { friends, mending } = useCoop();
+  const locale = useGameStore((s) => s.locale);
+  const names = friends.filter((f) => mending.includes(f.id)).map((f) => nameText(f.name, locale));
+  return names.length ? <div role="status" data-testid="coop-mending" className="travel-hint halo">{t('coop.mending', { name: names.join(t('notice.listSep')) })}</div> : null;
+}
+
 function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }) {
   const t = useT();
   const fighting = useGameStore((s) => s.sparring);
@@ -170,6 +179,7 @@ export function CoopLayer() {
   return (
     <div className="hud coop" data-hud={mode}>
       <Party />
+      <Mending />
       <DuelHud keys={keys} />
       {knock && (
         <Asks testId="coop-knock" keys={keys} colour={knock.colour} line={t('coop.wants', { name: nameText(knock.name, locale) })}
