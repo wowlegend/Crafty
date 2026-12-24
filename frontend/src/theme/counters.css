@@ -27,6 +27,7 @@
 .offer-price { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; font: 600 18px/1 theme('fontFamily.display'); font-variant-numeric: tabular-nums; }
 .counter-look .look { min-height: 0; padding-top: 28px; }
+.counter-look .look > button:last-child { position: sticky; bottom: 0; z-index: 1; } /* however much is said over it, the press that buys stays in sight */
 .prices { display: grid; width: 100%; margin-top: 4px; border-top: 1px solid rgb(var(--ui-line) / 0.5); }
 .price { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 14px; align-items: center; justify-items: start; gap: 11px; min-height: 42px; border-bottom: 1px solid rgb(var(--ui-line) / 0.5); font-size: 17px; text-align: left; }
 .price > span::first-letter { text-transform: uppercase; }

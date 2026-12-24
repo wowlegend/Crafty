@@ -187,8 +187,8 @@ function grow(s: PetGame, g: { since: number; turns: number }, now: number, busy
     // Never from under a rise of the ground.
     const eye = (x: number, y: number, z: number) => { const e = at(x, y, z), land = floorAt(s, e.x, e.z, pet.y + 2); return { ...e, y: Number.isFinite(land) ? Math.max(e.y, land + 0.55) : e.y }; };
     film([
-      { from: eye(2 * big, 0.9, 3 * big), to: eye(1.5 * big, 0.8, 2.5 * big), look: at(0, 0.6 * big, 0.2), ms: GROWS_MS },
-      { from: eye(-1.7 * big, 0.5, 3 * big), to: eye(-2.6 * big, 0.75, 3.7 * big), look: at(0, 0.8 * big, 0), ms: 2700, title: GROWN[s.pup!.stage] },
+      { from: eye(2 * big, 0.9, 3 * big), to: eye(1.5 * big, 0.8, 2.5 * big), look: at(0, 0.6 * big, 0.2), ms: GROWS_MS, opens: big },
+      { from: eye(-1.7 * big, 0.5, 3 * big), to: eye(-2.6 * big, 0.75, 3.7 * big), look: at(0, 0.8 * big, 0), ms: 2700, title: GROWN[s.pup!.stage], opens: big },
     ]);
     return;
   }

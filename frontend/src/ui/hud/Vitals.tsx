@@ -124,14 +124,14 @@ export const EarnedPowers = React.memo(function EarnedPowers() {
 export const Vitals = () => {
   const { mana, maxMana, playerHealth, maxHealth } = useGameStore(useShallow((s) => ({ mana: s.mana, maxMana: s.maxMana, playerHealth: s.playerHealth, maxHealth: s.maxHealth })));
   const t = useT();
-  const keys = useHudMode() === 'keys';
+  const mode = useHudMode(), keys = mode === 'keys';
   return (
     <div data-testid="stat-stack" className="vitals">
       <EmberFire />
       <div className="vitals-bars">
         <div data-testid="powers" className="powers empty:hidden"><FrostCharge /><Elements keys={keys} /><EarnedPowers /></div>
         {keys ? null : <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} />}
-        <div className="vital-row"><Vital kind="health" label={t('hud.health')} value={playerHealth} max={maxHealth} /><Flasks keys={keys} /></div>
+        <div className="vital-row"><Vital kind="health" label={t('hud.health')} value={playerHealth} max={maxHealth} />{keys || mode === 'tall' ? <Flasks keys={keys} /> : null}</div>{/* a phone has no room: its own button says how many */}
         {keys ? <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} /> : null}
       </div>
     </div>
