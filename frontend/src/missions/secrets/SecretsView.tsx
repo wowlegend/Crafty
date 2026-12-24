@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Rainbows } from './BowView.tsx';
+import { Storms } from './GyreView.tsx';
 import { GhostWhales } from './GhostWhales.tsx';
 import { KingSecret } from './KingView.tsx';
 import { KnightSecret } from './KnightView.tsx';
@@ -20,5 +21,5 @@ const VIEWS = { owl: OwlSecret, king: KingSecret, head: SleeperSecret, guardian:
 export function SecretsScene({ secrets }: { secrets: Secrets }) {
   const [near, setNear] = useState(secrets.near);
   useFrame(() => { if (secrets.near() !== near) setNear(secrets.near()); });
-  return <><GhostWhales /><FallingStars stars={secrets.stars} /><Rainbows bows={secrets.bow} /><StandsScene stands={secrets.stands} />{near.map((s) => { const View = VIEWS[s.kind as keyof typeof VIEWS] as (typeof VIEWS)[keyof typeof VIEWS] | undefined; return View && <View key={`${s.key} ${s.x} ${s.y}`} at={s} secrets={secrets} />; })}</>;
+  return <><GhostWhales /><FallingStars stars={secrets.stars} /><Rainbows bows={secrets.bow} /><Storms gyres={secrets.gyre} /><StandsScene stands={secrets.stands} />{near.map((s) => { const View = VIEWS[s.kind as keyof typeof VIEWS] as (typeof VIEWS)[keyof typeof VIEWS] | undefined; return View && <View key={`${s.key} ${s.x} ${s.y}`} at={s} secrets={secrets} />; })}</>;
 }

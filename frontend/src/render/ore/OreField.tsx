@@ -1,10 +1,11 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CHUNK_SIZE } from '../../world/chunkLayout.ts';
 import { loadedOre } from '../../world/caves/loadedOre.ts';
 import { ORE_ID, SPOT, cellHash } from '../../world/caves/ore.ts';
 import { STRUCK_MS, struck } from '../../world/caves/strike.ts';
+import { turn } from '../../utils/turns.ts';
 import { oreShape } from './oreShapes.ts';
 import { createOreMaterial } from './oreMaterial.ts';
 
@@ -19,7 +20,18 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 interface Placed { mesh: THREE.InstancedMesh; hit: THREE.InstancedBufferAttribute; /** Each one's name, `x_y_z` of its cell, and where it stands. */ names: string[]; rest: THREE.Matrix4[] }
 
+/** Each kind is shaped in a turn of its own: all in one draw of React they were 60 ms of a slow machine's. */
 export default function OreField() {
+  const [shaped, setShaped] = useState(false);
+  useEffect(() => {
+    let here = true;
+    void (async () => { for (const kind of KINDS) { await turn(); if (!here) return; oreShape(kind); } setShaped(true); })();
+    return () => { here = false; };
+  }, []);
+  return shaped && <Field />;
+}
+
+function Field() {
   const material = useMemo(() => createOreMaterial(), []);
   const placed = useMemo(() => KINDS.map((kind): Placed => {
     const geometry = oreShape(kind).clone(), hit = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 2), 2);

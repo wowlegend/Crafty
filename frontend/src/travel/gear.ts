@@ -13,6 +13,8 @@ export interface Gear {
   stars?: number;
   /** How many rainbows they have ridden to the end (missions/secrets/bow.ts). */
   bows?: number;
+  /** The storms whose light they have taken (missions/secrets/gyre.ts). */
+  gyres?: number;
 }
 type Missions = GameState['missions'] | null | undefined;
 
@@ -41,7 +43,7 @@ export function withPrizes(gear: Gear, missions: Missions, id: string | null = n
 
 /** A saved record made safe. */
 export function liveGear(raw: unknown): Gear {
-  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
+  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows' | 'gyres') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
   const won = Array.isArray(had) ? POWERS.filter((name) => had.includes(name)) : [];
-  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...count('stars'), ...count('bows') };
+  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...count('stars'), ...count('bows'), ...count('gyres') };
 }

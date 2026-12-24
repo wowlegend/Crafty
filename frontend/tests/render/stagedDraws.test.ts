@@ -11,7 +11,7 @@ function fake(costMs: number) {
   const renderer = {
     _currentRenderContext: {}, _currentRenderBundle: null,
     _objects: { get: (object: object) => object },
-    _nodes: { nodeBuilderCache: new Map(), updateBefore() {}, updateForRender() { clock += costMs; } },
+    _nodes: { nodeBuilderCache: new Map(), get: () => ({ nodeBuilderState: {} }), updateBefore() {}, updateForRender() { clock += costMs; } },
     _geometries: { updateForRender() {}, deleteNodeAttributes(o: { name: string }) { freed.push(o.name); } }, _bindings: { updateForRender() {} },
     _pipelines: {
       get: of,

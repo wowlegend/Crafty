@@ -40,6 +40,10 @@ export type Air = ReturnType<typeof makeAir>;
 
 const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
+/** What whirls round the eye itself in the wall of a storm that walks (missions/secrets/GyreView.tsx): how thick, 0 to 1, and its colour. */
+export const gale = { much: 0, tint: new THREE.Color() };
+const GALE_CLEAR = 17;
+
 /** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
 export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather, country = countryNow) {
   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
@@ -47,7 +51,7 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
   const thin = 1 / pick(CLEAR, s);
   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
-  out.clear = 1 / (thin + country.thick * (1 - boss) + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss);
+  out.clear = 1 / (thin + country.thick * (1 - boss) + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + gale.much / GALE_CLEAR);
   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
   out.mist = MIST_FULL * (hour + country.mist * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5);
   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
@@ -58,6 +62,7 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
   // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.
   const closed = Math.min(1, hazeOf(weather) / 0.006) * (1 - storm);
   out.color.copy(f.skyHorizon).lerp(f.skyMid, (0.62 - 0.2 * f.daylight * (1 - storm)) * (1 - closed)).lerp(f.fog, boss);
+  if (gale.much) out.color.lerp(_gale.copy(gale.tint).multiplyScalar(lum(out.color)), gale.much);
   // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
   out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8);
   out.sunward.copy(f.glowColor).lerp(out.color, 0.25);
@@ -69,5 +74,6 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
   out.sunDir.set(f.sunDir[0], Math.max(0, f.sunDir[1]), f.sunDir[2]).normalize();
   return out;
 }
+const _gale = new THREE.Color();
 /** The compass side the sun rises on, as (x, z): a quarter turn from its noon bearing (render/mood.js sunPos). */
 const RISE: readonly [x: number, z: number] = [-52, 55];
