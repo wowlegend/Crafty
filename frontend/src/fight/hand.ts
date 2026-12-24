@@ -7,7 +7,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { bladeBurns } from '../powers/caster.ts';
 import type { Stage } from './charge.ts';
 import type { Edge } from './edge.ts';
-import { begin } from './fighter.ts';
+import { airOf, begin } from './fighter.ts';
 import type { Foes } from './foes.ts';
 import type { Hero } from './hero.ts';
 import type { Kit } from './heroKit.ts';
@@ -111,9 +111,8 @@ export class Hand {
     this.stringUntil = clock + (m.end + STRING_MS) / 1000;
     hero.busy = clock;
     books?.takes?.();
-    const weight = m.held === 3 ? 'full' : m.held ? 'charged' : m.blow.force >= 4 ? 'heavy' : 'light';
-    const lead = Math.max(0, (m.live[0]?.[0] ?? 0) - 70);
-    setTimeout(() => { if (me.move === m) fightLine.hear?.swing(kit.style, weight, null, null, bladeBurns()); }, lead);
+    const { weight, from } = airOf(m);
+    setTimeout(() => { if (me.move === m) fightLine.hear?.swing(kit.style, weight, null, null, bladeBurns()); }, from);
     if (weight !== 'light' || this.nth === n) fightLine.hear?.effort(weight === 'light' ? 'light' : 'great');
   }
 }

@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
 import { ecs } from '../../src/ecs/world.ts';
+import { fightLine } from '../../src/audio/fightLine.ts';
 import { FriendFight, movesFor, onFriendBlow, ownActing, showsBlow } from '../../src/fight/friendFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { playerFight } from '../../src/fight/playerFight.ts';
@@ -79,6 +80,22 @@ describe('a friend', () => {
     vi.advanceTimersByTime(700);
     expect(land('hit', me, foe)).toBeGreaterThan(1);
     vi.useRealTimers();
+  });
+  it('is heard to swing from where they stand, once a swing and whether or not it meets anybody; not from afar, nor for a cut that was over', () => {
+    const air = vi.fn(), swing = (style: Style, name: string, ms0 = 0, near = true) => {
+      const f = friend(style), m = KITS[style][name]!;
+      air.mockClear();
+      for (let ms = ms0; ms < m.end; ms += 50) f.step({ act: place(style, m.id.split('.')[1]), acts: 1, actMs: ms }, { x: 4, y: 2, z: 1 }, 0, near);
+      return air.mock.calls;
+    };
+    fightLine.hear = { swing: air } as unknown as typeof fightLine.hear;
+    try {
+      expect(swing('hammer', 'light1')).toEqual([['hammer', 'heavy', [4, 3, 1]]]);
+      expect(swing('sword', 'charged')).toEqual([['sword', 'charged', [4, 3, 1]]]);
+      expect(swing('sword', 'light1', 450)).toEqual([]);
+      expect(swing('sword', 'light1', 0, false)).toEqual([]);
+      expect(swing('sword', 'parry')).toEqual([]);
+    } finally { fightLine.hear = null; }
   });
   it('is never seen to go back in a move, whatever a late packet says', () => {
     const f = friend('sword'), act = place('sword', 'light1'), seen = [0, 100, 200, 170, 180, 260].map((actMs) => f.step({ act, acts: 1, actMs }, HERE, 0, true)!.ms);
