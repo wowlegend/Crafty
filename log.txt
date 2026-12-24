@@ -1,0 +1,19 @@
+ok   title (5 s played in 7 s) {} {"steps":146,"films":1}
+ok   first fight (42 s played in 16 s) {"weapon":"Galewing Knives","dug":0} {"steps":1280,"swings":25,"casts":12,"dodges":5,"roars":1,"jumps":1,"metres":230}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 8 s) {"level":3,"coins":69,"at":"13","left":16} {"steps":635,"metres":63}
+       133s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":338,"jumps":2,"metres":34}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1368 s played in 26 s) {"casts":6,"lit":2,"blows":0,"grown":1,"greats":1,"burst":1,"felled":1} {"steps":5096,"casts":6,"metres":39}
+       1535s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 350 files, and 7 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /assets/place.worker-B49DNLR_.js, /range/isleback-body.bin, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-B-TZtsIR.js
+STOP the game never asked again for /assets/place.worker-B49DNLR_.js, /range/isleback-body.bin
+
+robot (phone, dice 1264): 5 of 5 legs, 25 min of play in 1.0 min
