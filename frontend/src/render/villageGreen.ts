@@ -134,7 +134,7 @@ export function grow(kind: string, g: THREE.BufferGeometry): THREE.BufferGeometr
     for (let k = 0, many = SMALL ? 2 : 3; k < many; k++) {
       q += 1;
       const a = dice(q) * Math.PI * 2, off = k ? 0.05 + 0.08 * dice(q + 0.2) : 0, head = mid.clone().add(V(Math.cos(a) * off, (dice(q + 0.4) - 0.4) * 0.09, Math.sin(a) * off)), face = V(Math.cos(a) * 0.55, 1, Math.sin(a) * 0.55).normalize();
-      const size = (pale ? 0.085 : violet ? 0.07 : 0.095) * (k ? 0.65 + 0.3 * dice(q + 0.7) : 1.1), tone = lit(own, 0.92 + 0.2 * dice(q + 0.9));
+      const size = (pale ? 0.085 : violet ? 0.07 : 0.095) * (k ? 0.65 + 0.3 * dice(q + 0.7) : 1.1) * (SMALL ? 1.75 : 1.3) /* fewer of them, and a bed must still be a bed of colour */, tone = lit(own, 0.92 + 0.2 * dice(q + 0.9));
       out.flower(head.clone().add(V(-Math.cos(a) * 0.03, -0.16 - 0.06 * dice(q + 0.5), -Math.sin(a) * 0.03)), head, face, size, pale ? 9 : violet ? 5 : 6, pale ? 0.12 : 0.5, tone, pale || violet ? EYE : DARK_EYE, STALK, dice(q + 0.15) * 6);
     }
   }
