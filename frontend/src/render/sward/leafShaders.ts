@@ -14,7 +14,7 @@ const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 
 const SORTS: readonly (readonly [long: number, wide: number, many: number, fold: number, outline: readonly number[]])[] = [ // twigs.ts LEAFY's order
   [0.107, 0.68, 96, 0.3, OAK], [0.096, 0.6, 96, 0.35, OVAL], [0.076, 0.86, 126, 0.25, DELTA], [0.124, 1.05, 82, 0.3, LOBED], [0.114, 1.05, 86, 0.3, LOBED], [0.19, 0.46, 86, 0.4, LONG], [0.125, 0.44, 96, 0.2, LONG], [0.21, 0.2, 96, 0.3, SHOOT], [0.24, 0.05, 96, 0.1, NEEDLE],
   [0.21, 0.2, 96, 0.3, SHOOT], // and a fir's in the snow (LADEN)
-  [0.19, 0.8, 11, 0.3, DELTA], [0.25, 0.17, 20, 0.3, LONG], // a vine's and a willow's (STRANDS)
+  [0.19, 0.8, 11, 0.3, DELTA], [0.3, 0.2, 26, 0.3, LONG], // a vine's and a willow's (STRANDS)
   [0.92, 0.07, 26, 0.5, LONG], // and a palm's
 ];
 const SORT_TABLE = `const SORT = array<vec4f, ${SORTS.length}>(${SORTS.map((q) => `vec4f(${q.slice(0, 4).join(', ')})`).join(', ')});`;
@@ -27,6 +27,7 @@ struct Twig { at: vec3f, size: f32, stem: u32, face: u32, crown: u32, paint: u32
 fn octed(v: vec2f) -> vec3f { let n = vec3f(v, 1. - abs(v.x) - abs(v.y)); let t = max(-n.z, 0.); return normalize(vec3f(n.xy - select(vec2f(-t), vec2f(t), n.xy >= vec2f(0.)), n.z)); }
 fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
 fn palm(sort: u32) -> bool { return sort == ${LADEN + 3}u; }
+fn stands(sort: u32) -> f32 { return select(select(1., .3, sort == ${LADEN + 2}u), .03, palm(sort)); } // how far off its stalk a leaf stands: a willow's hang close along theirs, or its curtain is a cloud
 fn fir(sort: u32) -> bool { return sort == 7u || sort == ${LADEN}u; }
 ${SORT_TABLE}
 `;
@@ -37,7 +38,7 @@ const SPOTS = HASH + TWIG + /* wgsl */ `
 struct Near { n: u32, a: u32, b: u32, c: u32, at: array<Twig> };
 fn spots(g: u32, k: u32) -> array<vec3f, 2> {
   let me = near.at[g]; let b = k % ${BUNCHES}u; let bh = dice(vec3u(me.seed, b, 11u)); let along = .1 + .9 * (f32(b) + .25 + .5 * bh.x) / ${BUNCHES}.; let stem = octed(unpack2x16snorm(me.stem)); let face = octed(unpack2x16snorm(me.face)); let side = cross(stem, face) * select(-1., 1., (b & 1u) == 0u);
-  let at = me.at + (stem * along + side * select(mix(.5, .3, (along - .45) / .55), mix(.2, .5, along / .45), along < .45) * (.18 + .82 * bh.y) * select(1., .03, palm(me.sort & 255u)) + face * (bh.z - .5) * select(.5, .02, palm(me.sort & 255u))) * me.size; return array<vec3f, 2>(at, at + (stem + side) * SORT[me.sort & 255u].x * me.size * unpack2x16float(me.look).y * .6);
+  let at = me.at + (stem * along + side * select(mix(.5, .3, (along - .45) / .55), mix(.2, .5, along / .45), along < .45) * (.18 + .82 * bh.y) * stands(me.sort & 255u) + face * (bh.z - .5) * .5 * stands(me.sort & 255u)) * me.size; return array<vec3f, 2>(at, at + (stem + side) * SORT[me.sort & 255u].x * me.size * unpack2x16float(me.look).y * .6);
 }
 `;
 
@@ -115,9 +116,9 @@ const BUNCHES = ${BUNCHES}u; const NEEDLES = 8u; const SPRAY = 2.2;${lod > 1 ? '
   let sort = me.sort & 255u; let kind = SORT[sort]; let stem = octed(unpack2x16snorm(me.stem)); let face = octed(unpack2x16snorm(me.face)); let right = cross(stem, face); let crown = octed(unpack2x16snorm(me.crown)); let paint = unpack4x8unorm(me.paint); let look = unpack2x16float(me.look);
   // its bunch: how far along the twig, how far out to the side, how far before or behind
   let b = k % BUNCHES; let bh = dice(vec3u(me.seed, b, 11u)); let h = dice(vec3u(me.seed, k, 5u)); let h2 = dice(vec3u(k, me.seed, 23u)); let along = .1 + .9 * (f32(b) + .25 + .5 * bh.x) / f32(BUNCHES); let half_ = select(mix(.5, .3, (along - .45) / .55), mix(.2, .5, along / .45), along < .45); let s = select(-1., 1., (b & 1u) == 0u);
-  let comb = palm(sort); /* its leaves stand on the stalk itself */ let out = s * half_ * (.18 + .82 * bh.y) * select(1., .03, comb); let deep = ((bh.z - .5) * .5 + (h2.w - .5) * .16) * select(1., .03, comb); let down = vec3f(0., -1., 0.) - face * .35; let bunch = me.at + (stem * along + right * out + face * deep + down * me.bow * along * along) * me.size;
+  let comb = palm(sort); /* its leaves stand on the stalk itself */ let out = s * half_ * (.18 + .82 * bh.y) * stands(sort); let deep = ((bh.z - .5) * .5 + (h2.w - .5) * .16) * stands(sort); let down = vec3f(0., -1., 0.) - face * .35; let bunch = me.at + (stem * along + right * out + face * deep + down * me.bow * along * along) * me.size;
   // and itself in it: they fan out, and lie as the light would have them
-  let fan = (f32(k / BUNCHES) - 3.2 + (h.x - .5) * 1.1) * select(select(.66, .3, fir(sort)), .07, comb); let ahead = normalize(stem * .62 + right * s * select(.35 + .6 * bh.w, .95, comb)); let aside = cross(face, ahead); let dir = normalize(ahead * cos(fan) + aside * sin(fan) + face * select((h.y - .42) * .8, .16 + .14 * h.y, comb) + vec3f(0., -.22, 0.)); let lay = normalize(face + (vec3f(h.z, h.w, h2.x) - .5) * select(select(1.25, .8, fir(sort)), .5, sort == ${LADEN}u || comb)); let S = normalize(cross(dir, lay)); var N = cross(S, dir);
+  let fan = (f32(k / BUNCHES) - 3.2 + (h.x - .5) * 1.1) * select(select(.66, .3, fir(sort) || stands(sort) < .5), .07, comb); let ahead = normalize(stem * .62 + right * s * select(.35 + .6 * bh.w, .95, comb)); let aside = cross(face, ahead); let dir = normalize(ahead * cos(fan) + aside * sin(fan) + face * select((h.y - .42) * .8, .16 + .14 * h.y, comb) + vec3f(0., -.22, 0.)); let lay = normalize(face + (vec3f(h.z, h.w, h2.x) - .5) * select(select(1.25, .8, fir(sort)), .5, sort == ${LADEN}u || comb)); let S = normalize(cross(dir, lay)); var N = cross(S, dir);
   var L = kind.x * me.size * mix(.68, 1.22, h2.y) * look.y * clamp(me.many - f32(k), 0., 1.); let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
 ${lod > 1 ? '' : '  if (sort != NEEDLES) { L *= WHOLE[sort]; }\n'}  L *= smoothstep(.35, .95, distance(bunch, F.eye.xyz)); // none fills the lens
   let w = select(max(L * kind.y * ${wide} * ${lod > 1 ? '' : 'select('}OUTLINE[sort * ${rows + 1}u + select(row, ${rows}u, tip)]${lod > 1 ? '' : ', select(1., SPRAY, fir(sort)), sort != NEEDLES)'}, step(1e-3, L) * distance(bunch, F.eye.xyz) / F.eye.w), 0., tip); /* a needle is a point wide at least */ let curl = (.2 + .35 * h2.z) * select(1., .5, fir(sort)); let wind = windAt(me.at.xz); let loose = (wind.z * .05 + .006) * t * L * 2.;
