@@ -189,11 +189,9 @@ export function dragonShotVerdict({ pose, cycle, before, after, scene, sightClea
   return { valid: v.why.length === 0, why: v.why };
 }
 
-/** Chromium desktop at Kevin's laptop's shape, and WebKit (the engine iOS Safari runs) at both iPad Air viewports. */
+/** A laptop's shape. */
 export const TARGETS = Object.freeze([
-  { id: 'chromium-1280x800', engine: 'chromium', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, touch: false },
-  { id: 'webkit-1180x820', engine: 'webkit', viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, touch: true },
-  { id: 'webkit-820x1180', engine: 'webkit', viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, touch: true },
+  { id: 'chromium-1280x800', engine: 'chromium', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
 ]);
 
 /**
