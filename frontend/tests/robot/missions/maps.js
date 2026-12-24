@@ -27,12 +27,13 @@ export const maps = {
       for (let i = 0; i < 10 && barred(); i++) { if (!S().isAlive) await p.rise(); await p.walk(at, { within: 5, limit: 90, reach: 9 }); await p.fight({ m: 22, limit: 40 }); }
       if (barred()) p.fail(`${what} would not fall: ${crew().map((e) => `${e.type} ${far(e.position, body()).toFixed(0)} m`)}`);
     };
-    const box = async (at, got, what) => { await p.walk(at, { within: 2.4, limit: 60, reach: 7, what }); await p.talk(); await p.until(got, 3, `a piece of the map from ${what}`); await chart(); };
+    const box = async (at, got, what) => { await p.walk(at, { within: 2.4, limit: 60, reach: 7, what }); await p.press(got, `a piece of the map from ${what}`); await chart(); };
 
     await p.walk(w.captain, { within: 3.2, limit: 1200, reach: 8, what: 'the pirate captain' });
     await p.talk();
     await p.until(() => rec().seen, 3, 'the captain to give his ship');
     await p.seconds(0.6);
+    await p.fight({ m: 16, limit: 60 }); // by night they come to the cove as well, and a page stops nobody
     await p.turn('while the captain talks');
     await chart(); lap('captain');
 
