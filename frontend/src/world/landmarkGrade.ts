@@ -2,7 +2,7 @@
 // landmark stands on the highest ground of its square, a hilltop or a mountain's shoulder: without this its near side
 // hung in the air and its far side was buried. Called for every column of the world by world/heightAt.js, so a chunk with
 // no landmark near answers from one map lookup. Pure in the noise it is handed.
-import { isLandmarkChunk } from './landmarks.ts';
+import { greater, isLandmarkChunk } from './landmarks.ts';
 import { oceanGroundY, oceanBlend, baseForGround, isSeaColumn } from './oceanProfile.ts';
 import { blocks } from './carve.ts';
 import { wildness } from './wilds.ts';
@@ -48,7 +48,7 @@ export function landmarkGrade(noise2D: Noise, column: LandColumn, x: number, z: 
   const key = cx * 1048576 + cz;
   let near = w.chunks.get(key);
   if (near === undefined) {
-    near = sitesNear(w, cx, cz, ask, lair);
+    near = sitesNear(w, cx, cz, ask, lair, isCarved(noise2D));
     if (w.chunks.size > 60000) w.chunks.clear();
     w.chunks.set(key, near);
   }
@@ -99,7 +99,7 @@ function siteAt(cx: number, cz: number, ask: Asker, lair: Flat): Site | null {
 }
 
 /** The great landmark of a cell, as world/landmarkField.js greatLandmarkOf finds it. */
-function greatOf(w: World, gx: number, gz: number, ask: Asker, lair: Flat) {
+function greatOf(w: World, gx: number, gz: number, ask: Asker, lair: Flat, carved: boolean) {
   const key = gx * 1048576 + gz;
   let best = w.cells.get(key);
   if (best !== undefined) return best;
@@ -107,20 +107,20 @@ function greatOf(w: World, gx: number, gz: number, ask: Asker, lair: Flat) {
   for (let cz = gz * GREAT_CELL; cz < (gz + 1) * GREAT_CELL; cz++) {
     for (let cx = gx * GREAT_CELL; cx < (gx + 1) * GREAT_CELL; cx++) {
       const s = siteAt(cx, cz, ask, lair);
-      if (s && (!best || s.surfaceY > best.surfaceY)) best = s;
+      if (s && (!best || greater(s, best, carved))) best = s;
     }
   }
   w.cells.set(key, best);
   return best;
 }
 
-function sitesNear(w: World, cx: number, cz: number, ask: Asker, lair: Flat) {
+function sitesNear(w: World, cx: number, cz: number, ask: Asker, lair: Flat, carved: boolean) {
   const out: Near[] = [];
   for (let dz = -REACH_CHUNKS; dz <= REACH_CHUNKS; dz++) {
     for (let dx = -REACH_CHUNKS; dx <= REACH_CHUNKS; dx++) {
       const s = siteAt(cx + dx, cz + dz, ask, lair);
       if (!s) continue;
-      const g = greatOf(w, Math.floor(s.cx / GREAT_CELL), Math.floor(s.cz / GREAT_CELL), ask, lair);
+      const g = greatOf(w, Math.floor(s.cx / GREAT_CELL), Math.floor(s.cz / GREAT_CELL), ask, lair, carved);
       const great = !!g && g.cx === s.cx && g.cz === s.cz;
       if (!great && (Math.abs(dx) > 2 || Math.abs(dz) > 2)) continue;
       out.push({ x: s.x, z: s.z, y: s.y, pad: great ? LANDMARK_PAD.great : LANDMARK_PAD.small, size: great ? 1 : 2 });
