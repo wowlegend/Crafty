@@ -3,6 +3,7 @@
 // `missions.pup` (missions/pup/rules.js moves it). The mother's body and the storm are each browser's own picture of it.
 import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
 import { GameMethods } from '../../GameMethods.ts';
+import { makeEar } from '../calls.ts';
 import { missionKit } from '../kit.ts';
 import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
 import { film, type Cut } from '../shot.ts';
@@ -57,6 +58,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
   const cub = { x: 0, y: 0, z: 0, yaw: 0, mps: 0, happyUntil: 0 };
   // Whether this browser's player has a part in the way home: they were on the trail when the pup came, or since.
   let homeward = false;
+  const peace = makeEar(now, deps.mobs, () => [me()]);
   let guarded = false, cryAt = 0, calledAt = 0, nameAt = 0, howlAt = 0, storm = 0, moody = false;
   let cry = { at: -Infinity, x: 0, z: 0 };
 
@@ -303,8 +305,9 @@ export function makePup(deps: MissionDeps<PupGame>) {
     tick() {
       if (!site()) return;
       const s = getState(), r = record(), t = now();
-      // With friends in the world this ticks behind an open page too: the question waits till it closes, or the page's close would take both.
-      if (nameAt && t > nameAt && !blockingSurfaceUp(s)) { nameAt = 0; if (s.pup && !s.pup.name) s.setShowPupName?.(true); }
+      // With friends in the world this ticks behind an open page too: the question waits till it closes, or the page's close would take both. And it
+      // stops nothing: one whose friend won the pup without them may be in a fight.
+      if (nameAt && peace.ready(true, 0) && t > nameAt && !blockingSurfaceUp(s)) { nameAt = 0; if (s.pup && !s.pup.name) s.setShowPupName?.(true); }
       // Each player in this world has the pup they saved, whenever they came: there on the trail, or later.
       if (r.pet && !s.pup) {
         setState({ pup: newPup() });
@@ -366,7 +369,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     },
     away: clearSky,
     reset() {
-      clearSky(); homeward = false; guarded = false; cryAt = 0; calledAt = 0; nameAt = 0; howlAt = 0; coming = []; mother.placed = false; mother.leaving = 0;
+      clearSky(); homeward = false; guarded = false; cryAt = 0; calledAt = 0; nameAt = 0; peace.reset(); howlAt = 0; coming = []; mother.placed = false; mother.leaving = 0;
       cub.x = cub.z = 0; cub.happyUntil = 0; cry = { at: -Infinity, x: 0, z: 0 };
       kit.reset();
     },
