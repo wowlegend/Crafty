@@ -484,6 +484,23 @@ it('Mantle and Idol are put up before anybody has come, and frost and storm stil
   expect(comes('wild-great', FIRE), 'a herd wants somebody to run at').toBe(false);
 });
 
+it('a giant\'s blow is a blow to a mission\'s own things too: the Toll and the guards hear its heavy, and a bell its long arm', () => {
+  const swung = vi.fn(() => false), rung = vi.fn((p) => Math.hypot(p.x, p.y - 3, p.z + 7) < 1.25);
+  GameMethods.mission = { swing: swung, struckBySpell: rung, waterFace: () => null, clang() {} };
+  act(() => useGameStore.setState((s) => ({ ember: 100, runeBook: { ...s.runeBook, won: ['giant'], heart: 'giant' } })));
+  act(() => GameMethods.powers.awaken());
+  run(1200);
+  look(0, 1.6, -7);
+  for (const heavy of [false, true]) {
+    swung.mockClear(); rung.mockClear();
+    swing(heavy);
+    expect(swung.mock.calls.map((c) => c[2])).toEqual([heavy]);
+    expect(rung.mock.results.filter((r) => r.value)).toHaveLength(1);
+  }
+  act(() => GameMethods.powers.rest());
+  delete GameMethods.mission;
+});
+
 it('a thrown axe is a heavy like any other: its rune answers, what it meets breaks and feeds mana, with another swing begun before it is back', () => {
   wear('pull-heavy');
   useGameStore.setState((s) => ({ mana: 20, equipment: { ...s.equipment, weapon: 'Wood Axe' } }));

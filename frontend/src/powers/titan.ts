@@ -11,7 +11,7 @@ import type { Point } from '../types/place.ts';
 import { fling, heightOf } from './bodies.ts';
 import { awake, woken } from './build.ts';
 import { bladeHolds } from './caster.ts';
-import { breakIt, grow, lightUp, nearest, woundDragon, world } from './deeds.ts';
+import { along, breakIt, grow, lightUp, nearest, rings, woundDragon, world } from './deeds.ts';
 import { eye } from './eye.ts';
 import { TALL, flight, form } from './form.ts';
 import { me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
@@ -104,7 +104,7 @@ export const giant: Deed & { wakes?(): void } = {
 
 // ---- the dragon
 const BREATH = { m: 24, wide: 0.27, everyMs: 110, worth: 0.42, forMs: 700 }, GUST_M = 7;
-let burnt = 0;
+let burnt = 0, rang = 0;
 const _way = new THREE.Vector3(), _to = new THREE.Vector3(), _c = new THREE.Vector3(), _mouth = new THREE.Vector3();
 /** The breath as it is drawn (fx/held.ts): out of the mouth, the way of the look, and how far off it meets the ground. */
 export const breath = { on: false, from: _mouth, dir: _way, lands: Infinity };
@@ -145,6 +145,7 @@ export const dragon: Deed & { wakes?(): void } = {
     woundDragon(_c.copy(_way).multiplyScalar(8).add(_mouth), 6, blow, 'fire', true);
     const hit = GameMethods.castWorldRay?.(_mouth, _way, BREATH.m);
     breath.lands = hit?.toi ?? Infinity;
+    if (now >= rang && along(_mouth, _way, hit?.toi ?? BREATH.m, rings) !== null) rang = now + 600; // a mission's own thing in it takes a blow now and then
     if (hit) lay('fire', _c.copy(_way).multiplyScalar(hit.toi).add(_mouth), 2.6, 3200, 'player');
   },
   thrown(el) { later(70, () => QUICK[el](1.8, null, form.mouth ?? undefined)); return false; },

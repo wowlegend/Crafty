@@ -390,6 +390,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       // A breath of safety where they land (store damagePlayer reads the same stamp after a spawn).
       setState({ playerHealth: Math.round(s.maxHealth * 0.6), _spawnTime: Date.now(), beastCharging: false });
       s.exitBeastForm?.();
+      GameMethods.powers?.rest();
       finish('fell');
       thrown = true;
       s.playSpatialSound?.('riftFall', [me().x, me().y, me().z], 1, 60);

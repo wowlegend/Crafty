@@ -2,6 +2,7 @@
 // stage carries them (ride.js). One body for this browser's own player, a plain record moved every frame and never in the
 // store or the squad, so nothing that ends a squad creature can end it. missions/missions.js installs it.
 import { GameMethods } from '../GameMethods.ts';
+import { reshaped } from '../powers/form.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import type { Line } from '../i18n/i18n.ts';
@@ -232,7 +233,7 @@ function petAtHand(s: PetGame) {
   const e = c.matrixWorld.elements, dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz) || 1;
   return (-e[8] * dx - e[10] * dz) / d / (Math.hypot(e[8], e[10]) || 1) >= 0.75;
 }
-const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive;
+const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive && !reshaped();
 
 /** The line for what touchPet would do from here, or null. */
 export function petOffer(): Line | null {

@@ -28,6 +28,7 @@ import { FROST, type Art, type Heavy, type Moves, type Shape } from '../game/wea
 import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
+import { GREAT, rings } from '../game/spellRings.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import type { Blow } from '../powers/runes/kit.ts';
 import { leadsWorld, net } from '../net/role.ts';
@@ -261,6 +262,12 @@ function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
   return landed;
 }
 
+/** How far a giant's blade goes, metres; and the first of a mission's own things on its way, as high as its knees or its chest. */
+const GIANT_M = 9;
+function giantRings(heavy: boolean, far: number) {
+  for (let m = 1; m <= far; m += 0.8) for (const up of [0, 1.8, 3.6]) if (rings({ x: _from.x + _flat.x * m, y: _from.y + up, z: _from.z + _flat.z * m }, heavy ? GREAT : 1)) return;
+}
+
 /** Where the body stands and which way the blow goes: the way the view looks, or the hero has turned. */
 function takeStance({ camera, way }: Stance, body: NonNullable<Stance['body']>) {
   swingOrigin(body.translation(), _from);
@@ -284,7 +291,11 @@ export function landStrike(s: Strike, stance: Stance, noMonsters = false): Landi
   takeStance(stance, body);
   const h = s.heavy;
   const power = { heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.step ?? s.moves.shapes.lastIndexOf(s.shape), slant: s.slant, moves: s.moves, from: _from.clone(), dir: _flat.clone() };
-  if (GameMethods.powers?.down(power)) return 'taken';
+  if (GameMethods.powers?.down(power)) {
+    // It is a blow still to a bell, a crust or a knight's guard, whatever became of it; and a giant's arm is long.
+    if (!reachesMore(s, wallAt) && GameMethods.powers.body() === 'giant') giantRings(!!h, wallAt(_flat, GIANT_M));
+    return 'taken';
+  }
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
   const big = !!h || s.shape.finisher;
   let landed = false;

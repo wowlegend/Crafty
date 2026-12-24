@@ -2,6 +2,7 @@
 // pup coming to a held-out hand, and its mother, who carries the player home. The story's record is the store's
 // `missions.pup` (missions/pup/rules.js moves it). The mother's body and the storm are each browser's own picture of it.
 import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
+import { GameMethods } from '../../GameMethods.ts';
 import { missionKit } from '../kit.ts';
 import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
 import { film, type Cut } from '../shot.ts';
@@ -247,8 +248,9 @@ export function makePup(deps: MissionDeps<PupGame>) {
       if (!site()) return false;
       const r = record(), p = playerFeet();
       if (canClimb(p) && !riding()) {
-        // Fresh from the fight for the pup, the player may still be a beast: it is a person who climbs up.
+        // Fresh from the fight for the pup, the player may still be a beast, a giant or a dragon: it is a person who climbs up.
         getState().exitBeastForm?.();
+        GameMethods.powers?.rest();
         const e = getState().gameCamera?.matrixWorld.elements;
         mount('mother', e ? Math.atan2(e[8], e[10]) : 0);
         getState().addNotification?.('pup.ride.down', 'info');

@@ -45,7 +45,7 @@ const USE_M = 2.6;
 const TURN_REST_MS = 260;
 const REACH_M = 75;
 
-type Game = Pick<GameState, 'missions' | 'missionHere'> & Partial<Pick<GameState, 'worldBlocks' | 'isAlive' | 'beastFormActive' | 'missionShot' | 'level' | 'addNotification' | 'playSpatialSound'>>;
+type Game = Pick<GameState, 'missions' | 'missionHere'> & Partial<Pick<GameState, 'worldBlocks' | 'isAlive' | 'missionShot' | 'level' | 'addNotification' | 'playSpatialSound'>>;
 export type MirrorRun = ReturnType<typeof makeMirror>;
 
 export function makeMirror(deps: MissionDeps<Game>) {
@@ -125,7 +125,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     const body = e ? local(e.position.x, e.position.y, e.position.z) : null;
     const bodies = body ? [{ id: 'keeper', at: { x: body.x, h: body.h + 0.6, z: body.z }, r: 1.1 }] : [];
     let holder: Holder | null = null;
-    if (hasPower('mirror', getState()) && !getState().missionShot && getState().isAlive !== false && !getState().beastFormActive) {
+    if (hasPower('mirror', getState()) && !getState().missionShot && getState().isAlive !== false) { // in whatever body the player is
       const at = { x: p.x, h: p.h - 0.35, z: p.z };
       holder = { at, look: aimFrom(at, p, kit.localDir(look), { bodies, solid }), r: 0.75 };
     }

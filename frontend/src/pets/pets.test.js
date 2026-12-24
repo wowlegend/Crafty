@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { checkName, NAME_IDEAS } from './names.ts';
 import { GROW_WINS, livePup, newPup, stageOf } from './pup.ts';
 import { MOUNTS, dismount, mount, rideEye, rideNow, rideSight, riding, stepRide } from './ride.ts';
-import { pet, resetPet, stepPet } from './petBrain.ts';
+import { pet, petOffer, resetPet, stepPet, touchPet } from './petBrain.ts';
+import { form } from '../powers/form.ts';
 import { PerspectiveCamera } from 'three';
 import { fightLook } from '../fight/fightView.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -109,6 +110,22 @@ describe('riding', () => {
     for (let i = 0; i < 120; i++) rideEye(1 / 60);
     expect(rideNow().eye).toBe(0);
   });
+});
+
+it('full-grown it carries a person, and neither a beast nor a giant nor a dragon, who can still pat it', () => {
+  const was = useGameStore.getState(), at = { x: 0, y: 1.6, z: 0 };
+  setPlayerPoint(at);
+  Object.assign(pet, { placed: true, x: 1, y: 0, z: 0 });
+  useGameStore.setState({ pup: { ...newPup(), stage: 3, name: 'Rex' }, gameCamera: null });
+  const pressed = () => { const line = petOffer(); touchPet(); const on = riding(); dismount(); pet.placed = true; return [line, on]; };
+  expect(pressed()).toEqual(['act.climb', 'pup']);
+  form.tall = 5.6;
+  expect(pressed()).toEqual(['act.pat', null]);
+  form.tall = 1; form.dragon = 1;
+  expect(pressed()).toEqual(['act.pat', null]);
+  form.dragon = 0;
+  useGameStore.setState({ pup: was.pup, gameCamera: was.gameCamera });
+  clearPlayerPoint(); resetPet();
 });
 
 describe('keeping up with its player', () => {
