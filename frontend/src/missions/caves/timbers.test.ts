@@ -6,14 +6,14 @@ import { climateNoise, seedClimate } from '../../world/climate.ts';
 import { homeCaves } from '../../world/caves/where.ts';
 import { floorAt } from '../../world/caves/shape.ts';
 import { LAND_ONLY, opensForLens } from '../../world/structureColliders.ts';
-import { solidPosts, timbersOf } from './timbers.ts';
+import { postsOf, solidPosts } from './timbers.ts';
 
 beforeAll(() => RAPIER.init());
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 
 it('the posts of a cave stop a body, a pick and the lens behind the hero reach past them, and the way between them stays open to the widest', () => {
   seedClimate(12345);
-  const cave = homeCaves(climateNoise())[0], world = new RAPIER.World({ x: 0, y: 0, z: 0 }), { posts } = timbersOf(cave), first = posts[2].at;
+  const cave = homeCaves(climateNoise())[0], world = new RAPIER.World({ x: 0, y: 0, z: 0 }), posts = postsOf(cave), first = posts[2].at;
   const stand = (x: number, z: number) => useGameStore.setState({ playerPosition: { x, y: floorAt(cave, x, cave.nodes[cave.roof + 2].y + 1.6, z) + 0.95, z } });
   const solid = solidPosts(world, RAPIER as never, () => [cave]);
   expect(posts.length).toBeGreaterThan(5);

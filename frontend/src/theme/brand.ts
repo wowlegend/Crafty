@@ -6,7 +6,7 @@ export const BRAND = Object.freeze({
   pitch:
     'An action RPG in your browser. Mend a broken land in gold, win over its creatures, hold the night, ' +
     'and climb the giant asleep under its last island. Free, and friends join by link.',
-  url: 'https://crafty-game.vercel.app/',
+  url: 'https://crafty.neondrop.gg/',
   // Describes public/og-image.jpg; it changes whenever that card is re-shot.
   ogImageAlt: 'A hero in a red cloak cuts into two Husks in deep grass, storm leaping from the blade. Behind them a village stands under a floating island and golden leaves, with the Crafty wordmark beside the fight.',
 });
