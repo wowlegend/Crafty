@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { seedClimate, surfaceBlockAt } from './climate.ts';
-import { sheetOf, sprayOf, torrentIn, type Torrent } from './torrents.ts';
+import { sheetOf, sprayOf, torrentIn } from './torrents.ts';
 
 const ground = (x: number, z: number) => surfaceBlockAt(x, z).groundY;
-/** The square, and how often it gave way: each time is one piece of a frame's work. */
-const find = (cx: number, cz: number, seed: number) => {
-  const at = torrentIn(cx, cz, ground, seed);
-  for (;;) { const { value, done } = at.next(); if (done) return value as Torrent | null; }
-};
+const find = (cx: number, cz: number, seed: number) => torrentIn(cx, cz, ground, seed);
 
 describe('waterfalls', () => {
   const seed = 12345 + 0x100000000;
@@ -32,6 +28,6 @@ describe('waterfalls', () => {
   });
 
   it('are drawn whole', () => {
-    for (const t of falls) for (const g of [sheetOf(t, ground), sprayOf(t)]) for (const a of Object.values(g.attributes)) expect([...a.array].every(Number.isFinite)).toBe(true);
+    for (const t of falls) for (const g of [sheetOf(t, ground), sprayOf(t)]) for (const [, numbers] of g.data) expect(numbers.length > 0 && numbers.every(Number.isFinite)).toBe(true);
   });
 });
