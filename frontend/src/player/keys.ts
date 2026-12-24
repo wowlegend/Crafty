@@ -45,6 +45,14 @@ export function installKeys(p: Self): () => void {
       if (first) setIntent('kite', true);
       setIntent('jump', true);
     }
+    // Held C: a right click places where it would open a chest or cast at a mob (input/verbRouter.ts). C, not Alt: on
+    // Windows an Alt press and release dropped the pointer lock in Chromium before main@{#1577353} (bug 40734020), and
+    // Firefox raises its menu bar on Alt. On macOS a key let go while Cmd is down sends no keyup (Mozilla bug 1299553),
+    // so any keydown with Cmd or Ctrl down, the modifier's own included, lets go of C: a C pressed with one is copy.
+    // Every key that does something with one is the browser's: Cmd+R spent a full fire in the blink before the page went.
+    if (e.metaKey || e.ctrlKey) { setIntent('forcePlace', false); return; }
+    if (code === 'KeyC') setIntent('forcePlace', true);
+
     if (first && live()) {
       // Only the press itself rolls, since Windows repeats a held Shift, and only in play, or a Shift pressed in a panel rolls as it closes.
       if (code === 'ShiftLeft' || code === 'ShiftRight') setIntent('dodge', true);
@@ -53,14 +61,6 @@ export function installKeys(p: Self): () => void {
       else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
     }
     if (code === 'KeyX') setIntent('snare', true);
-
-    // Held C: a right click places where it would open a chest or cast at a mob (input/verbRouter.ts). C, not Alt: on
-    // Windows an Alt press and release dropped the pointer lock in Chromium before main@{#1577353} (bug 40734020), and
-    // Firefox raises its menu bar on Alt. On macOS a key let go while Cmd is down sends no keyup (Mozilla bug 1299553),
-    // so any keydown with Cmd or Ctrl down, the modifier's own included, lets go of C: a C pressed with one is copy.
-    if (e.metaKey || e.ctrlKey) setIntent('forcePlace', false);
-    else if (code === 'KeyC') setIntent('forcePlace', true);
-
     if (titleViewOn()) return;
     if (code === 'KeyE' && live()) playerFight.guard(true);
     const express = routeExpressVerb(code, useGameStore.getState(), getInput().active);
