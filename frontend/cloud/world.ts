@@ -64,6 +64,8 @@ export class World extends DurableObject<Env> {
   #use = { ms: 0, words: 0, rows: 0, reads: 0, asks: 0 };
   #toldAt = 0;
   #heardAt = 0;
+  /** What the hall was told and did not hear; who owes it is known already. */
+  #unheard: { use: Use; byAgents: number } = { use: {}, byAgents: 0 };
   /** Awake, which costs, world or no world: a socket that says nothing keeps this up too. */
   #up = false;
   /** Of that, dollars, what each payer did by itself (cloud/hall.ts purseOf); the seats each had since; and what each owes that was not worth a row yet. */
@@ -489,8 +491,10 @@ export class World extends DurableObject<Env> {
     this.#use.ms += (this.#up ? now - this.#toldAt : 0) + more;
     // Being here is shared by the people who were, or by the agents when none was; what somebody did is theirs.
     if (!Object.keys(this.#sat).length) for (const p of this.#ran) this.#sat[p] = 1;
-    const use: Use = this.#use, did = this.#did, rest = Math.max(0, cost(use) - Object.values(did).reduce((a, b) => a + b, 0)), sat = Object.values(this.#sat).reduce((a, b) => a + b, 0), paid: Record<string, number> = {};
-    let byAgents = 0;
+    const mine = this.#use, did = this.#did, rest = Math.max(0, cost(mine) - Object.values(did).reduce((a, b) => a + b, 0)), sat = Object.values(this.#sat).reduce((a, b) => a + b, 0), paid: Record<string, number> = {};
+    const use = sum(mine, this.#unheard.use);
+    let { byAgents } = this.#unheard;
+    this.#unheard = { use: {}, byAgents: 0 };
     for (const p of new Set([...Object.keys(did), ...Object.keys(this.#sat)])) {
       const usd = (did[p] ?? 0) + (sat ? rest * (this.#sat[p] ?? 0) / sat : 0);
       if (p) this.#owes[p] = (this.#owes[p] ?? 0) + usd;
@@ -512,7 +516,7 @@ export class World extends DurableObject<Env> {
       for (const [key, a] of [...this.#agents]) if (over.includes(a.payer)) this.#agentGone(key);
     }, (err) => { // it hears it the next time
       console.error('the hall did not hear', err);
-      for (const k of Object.keys(this.#use) as (keyof Use & string)[]) this.#use[k as 'ms'] += use[k as 'ms'] ?? 0;
+      this.#unheard = { use: sum(this.#unheard.use, use), byAgents: this.#unheard.byAgents + byAgents };
       for (const [p, usd] of Object.entries(paid)) this.#owes[p] = (this.#owes[p] ?? 0) + usd;
       if (Date.now() - this.#heardAt > UNHEARD_MS && this.#here()) this.#end('closed');
     });
@@ -521,4 +525,5 @@ export class World extends DurableObject<Env> {
   }
 }
 
+const sum = (a: Use, b: Use): Use => Object.fromEntries((Object.keys(PRICE) as (keyof Use)[]).map((k) => [k, (a[k] ?? 0) + (b[k] ?? 0)]));
 const shut = (ws: WebSocket) => { try { ws.close(1000); } catch { /* closed already */ } };

@@ -82,12 +82,13 @@ it('sockets that say nothing are paid for while they keep a world up', async () 
 it('what the hall did not hear it hears later, and a world nobody counts for long closes', async () => {
   const c = await s.come('198.51.100.1', who(1)), heard = hall().heard.bind(hall());
   await pass(500);
-  const was = usd().worlds;
+  const was = usd().worlds, theirs = () => Object.values(s.used().houses)[0], owed = theirs();
   hall().heard = async () => { throw new Error('overloaded'); };
   for (let t = 0; t < 300; t++) { await pass(1000); c.echo(); }
   hall().heard = heard;
   await pass(61_000);
   expect(usd().worlds - was).toBeGreaterThan(B.cost({ ms: 360_000 }));
+  expect((theirs() - owed) / (usd().worlds - was), 'their household is billed once for it').toBeCloseTo(1, 1);
   hall().heard = async () => { throw new Error('overloaded'); };
   for (let t = 0; t < 700; t++) { await pass(1000); if (c.ws.open) c.echo(); }
   expect([c.ws.open, s.running()]).toEqual([false, 0]);
@@ -207,6 +208,21 @@ it('agents pay for the worlds they wake out of their own purse, each its part, a
   expect((await call(keys[0], 'look')).error).toBeTruthy();
   expect((await call(keys[1], 'look')).error).toBeUndefined();
 }, 60_000);
+
+it('what an agent builds among people is on the agents, though the hall hears it late', async () => {
+  const d = phone(), ann = await s.come('198.51.100.1', who(1)); await d.make();
+  const { key } = await d.say('agent', { make: true, card: { name: [1, 1], colour: 1 } }), heard = hall().heard.bind(hall()), body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'look' } });
+  const look = () => s.ask('/api/agent', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-length': String(body.length) }, body });
+  await pass(2000); await look(); await pass(2000);
+  const was = usd(), w = globalThis.cloudGame.last, id = String(db().prepare("SELECT id FROM people WHERE key LIKE 'agent-%'").get().id);
+  hall().heard = async () => { throw new Error('overloaded'); };
+  for (let x = 0; x < 300; x++) { w.blocks.set(`${200 + x}_40_200`, 3); w.rules.dug(id, [[`${200 + x}_40_200`, 3]]); }
+  for (let t = 0; t < 100; t++) { await pass(1000); ann.echo(); if (t % 20 === 0) await look(); }
+  hall().heard = heard;
+  for (let t = 0; t < 65; t++) { await pass(1000); ann.echo(); }
+  expect(usd().agents - was.agents).toBeGreaterThan(B.cost({ rows: 300 }));
+  expect(usd().worlds - was.worlds).toBeLessThan(B.cost({ rows: 300 }));
+});
 
 it('one household cannot take the ground from everybody in a world', async () => {
   const seat = async (i, a) => { const c = await s.come(a, who(i), { world: 'open-1' }); await pass(100); return c; };
