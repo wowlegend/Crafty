@@ -1,0 +1,9 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+  ... anything goes, 45 s: 1795 steps, {"at":[-160.9,47.3,386.8],"health":"315/315","alive":true,"level":8,"coins":799,"day":true,"night":3,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.drop","local":[-0.1,-11.6,1.2],"record":{"heard":false,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":1,"from":"up"},"foes":[],"panel":[]}
+STOP anything goes (208 s played in 70 s) {} {"steps":6306,"swings":5,"casts":1,"dodges":1,"jumps":5,"metres":912}
+       49s presses anything at tower
+       186s taken out of rock at -215.6, 56.2, 346.8
+::error title=The robot stopped at "anything goes" (keys)::the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood; before that: strike 40, use, use, KeyK+Digit2, "powers-place-great Great spe", "powers-place-heavy Heavy blo", "rune-pull-heavy SinkholeA ho", "powers-element-frost Frost", "powers-element-fire Fire", "powers-element-void Void", "full-screen Full screen", Esc | {"at":[-215.8,57.1,346.7],"health":"360/360","alive":true,"level":8,"coins":809,"day":true,"night":3,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.back","local":[54.8,-1.8,41.3],"record":{"heard":false,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":2,"from":"down"},"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 958): 1 of 3 legs, 3 min of play in 1.3 min; stopped at "anything goes"

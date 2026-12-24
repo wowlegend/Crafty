@@ -1,0 +1,42 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 958,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 7.653,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood; before that: strike 40, use, use, KeyK+Digit2, \"powers-place-great Great spe\", \"powers-place-heavy Heavy blo\", \"rune-pull-heavy SinkholeA ho\", \"powers-element-frost Frost\", \"powers-element-fire Fire\", \"powers-element-void Void\", \"full-screen Full screen\", Esc | {\"at\":[-215.8,57.1,346.7],\"health\":\"360/360\",\"alive\":true,\"level\":8,\"coins\":809,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.back\",\"local\":[54.8,-1.8,41.3],\"record\":{\"heard\":false,\"seen\":true,\"turned\":true,\"library\":false,\"works\":false,\"hall\":false,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":0,\"iz\":0},\"turns\":2,\"from\":\"down\"},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 208.098,
+   "real": 70.1835,
+   "did": {
+    "steps": 6306,
+    "swings": 5,
+    "casts": 1,
+    "dodges": 1,
+    "jumps": 5,
+    "metres": 912
+   },
+   "said": [
+    "49s presses anything at tower",
+    "186s taken out of rock at -215.6, 56.2, 346.8"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  }
+ ],
+ "turned": []
+}
