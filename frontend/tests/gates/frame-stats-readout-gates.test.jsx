@@ -2,41 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 
-/**
- * THE SHOW STATS ELEMENT, MOUNTED (review of the instruments branch, F4 / F5 / F6). tests/gates/diagnostics-readout-gates
- * drives the PURE line builder and the renderer helpers; what it cannot see is the PRODUCER — that FrameStats really
- * publishes the frame count as `data-fps`, hands the store's real frame cap to the line builder, and reads the GPU name
- * through the shared helper that does not keep an 'unknown'. A consumer handed a value says nothing about whether
- * anything emits it (gates-and-probes 4c), so this mounts the real component with R3F's two hooks stubbed and reads
- * the element it appends to the page.
- *
- *   F5  tests/e2e/frame-cap.spec.js used to parse /^(\d+) FPS/ from the text, which the zh-CN string
- *       ("{fps} 帧/秒（实际绘制）") does not match. It reads `data-fps` now; this pins that the attribute exists, is the
- *       frame count and does not move with the locale.
- *   F6  the cap line shows the cap in force: a 1 fps test cap reads "Frame cap 1 FPS", not a fixed 60.
- *   F4  the GPU line follows a context that fails its first read and then recovers, instead of sticking at "unknown".
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, 3 tests, each observed RED unless stated:
- *   S1 data-fps never written (the line deleted) -> "publishes the frame count as data-fps"
- *   S2 plausible-wrong: data-fps written as the ms figure -> the same test
- *   S3 plausible-wrong: the cap handed to the line builder fixed at 60 -> "shows the cap in force"
- *   S4 the line builder's cap label put back to the fixed panel.frameRateCapped (glDiagnostics.js) -> "shows the cap in force"
- *   S5 plausible-wrong: the GPU name cached by FrameStats itself, 'unknown' included -> "follows a context"
- *   S6 an 'unknown' name kept by the shared helper (the original cache test, glDiagnostics.js) -> "follows a context"
- *   I0 identity (a comment edit in FrameStats.jsx) SURVIVED.
- *
- * The cap OFF (review of PR #23, static + dynamic: mutant Sa survived every test above, which all mount capActive=true).
- * Mutation-Proof: via scripts/dev/mutate.sh, 4 tests each, every RED confirmed against a green baseline:
- *   Sa capActive hard-coded true -> "names Unlimited when the cap is off"
- *   Sb plausible-wrong: capActive derived from the store (s.frameCap > 0) -> the same test (a cap set but not in force)
- *   Sc capActive inverted -> "shows the cap in force" and "names Unlimited"
- *   I0 identity (a comment edit in FrameStats.jsx) SURVIVED.
- *
- * BLIND SPOT: useFrame and useThree are stubs here, so that R3F calls the callback once per drawn frame, and that
- * GameScene mounts FrameStats with the live gl, is the e2e's (frame-cap.spec.js: the readout under a 1 fps cap;
- * lookbook-seam.spec.js: the GPU line equals the live renderer's). jsdom has no layout, so the wrap and size of the
- * overlay are not looked at here.
- */
+// The F3 readout, mounted: the frame count it publishes, the player's cap and the card's name.
 
 const h = vi.hoisted(() => ({ frame: null, gl: null }));
 vi.mock('@react-three/fiber', () => ({

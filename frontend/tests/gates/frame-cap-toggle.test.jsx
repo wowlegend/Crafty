@@ -4,17 +4,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { SettingsPanel } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
-// THE FRAME-RATE SETTING, THROUGH ITS BUTTON (plan 2026-09-23-crafty-perf-heat-ipad, Task 4).
-//
-// tests/gates/frame-cap-gates covers the store action and the persistence; tests/e2e/frame-cap covers the running
-// canvas, and calls the store action directly. Neither clicks the button a player has, so a button wired to the wrong
-// action, or one whose label reads the wrong side of the choice, would pass both. This clicks it.
-//
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
-//   T1 the button's onClick removed -> "the click did not change the cap"
-//   T2 plausible-wrong: the click always sets 0 (a one-way switch) -> "a second click did not restore the cap"
-//   T3 plausible-wrong: the labels swapped -> "the capped state reads as Unlimited"
-//   and T0, an identity mutant (a comment edit in GamePanels.jsx, same harness and batch), SURVIVED.
+// The frame rate's setting, by the button a player has.
 beforeEach(() => {
   useGameStore.setState({ frameCap: 60 });
 });

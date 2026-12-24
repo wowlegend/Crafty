@@ -4,7 +4,7 @@ import { TITLE_FPS, TITLE_IDLE_FPS } from '../../src/render/canvasPace.js';
 
 // HOW OFTEN THE GAME DRAWS, IN THE RUNNING CANVAS: the cap a player picks binds and lets go, the title paces the canvas it
 // covers, a panel and an unfocused window pace it down, and the tier governor judges none of those as a slow machine.
-// tests/gates/frame-cap-gates and canvas-pace-gates hold the maths over simulated displays; they cannot see that the pacer
+// tests/render/pace.test.jsx holds the maths over simulated displays; it cannot see that the pacer
 // is mounted (R3F's loop switched to 'demand') or that the loop really draws only as often as it says.
 //
 // WHY FRAMES PER TICK, AND A TEST CAP. A page ticks at about 60 Hz, so the real 60 cap never binds here. And the demand

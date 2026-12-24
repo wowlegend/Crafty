@@ -2,13 +2,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 
-/**
- * THE SUN'S SHADOW MAP LIES STILL OVER THE WORLD (render/shadowAim.ts), and lies on the ground the player stands on.
- *
- * The real Atmosphere, stepped frame by frame at each tier's own map (GameScene's extent and size), the store's
- * position moved as systems/PositionTracker.tsx moves it (whole metres, five times a second), a mob loaded so the map is
- * redrawn as often as it ever is. At each redraw the shadow's matrix is made by three's own code, as its shadow pass does.
- */
+// The sun's shadow map lies still over the world (render/shadowAim.ts) and on the ground the player stands on: the real Atmosphere stepped frame by frame at
+// each tier's own map, the player's place moving as the game moves it.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('../../tests/gates/_r3f.jsx');
 const { Atmosphere } = await import('./Atmosphere.jsx');
@@ -37,11 +32,8 @@ afterEach(async () => {
   r = mob = wall = null;
 });
 
-/**
- * Mount the sun at `tier` and `gameTime`, the player at `at(seconds)`. `frames(n)` steps n frames and returns the matrix
- * the world is shadowed by after each redraw, with the second it happened at. `cascades: true` draws
- * them in cascades, and reads the farthest.
- */
+/** Mount the sun at `tier` and `gameTime`, the player at `at(seconds)`. `frames(n)` steps n frames and returns the matrix the world is shadowed by after each
+ *  redraw, with the second it happened at. `cascades: true` draws them in cascades, and reads the farthest. */
 async function sunAt(tier, gameTime, at, { cascades = false } = {}) {
   let clock = 1000;
   wall = vi.spyOn(performance, 'now').mockImplementation(() => clock);
@@ -139,8 +131,7 @@ describe('the shadow map over the world', () => {
   });
 
   it("the player's own ground is well inside the map at every tier, at a low sun and a high one, on low ground and on a hill", async () => {
-    // It used to be centred at y 0 under ground 28 to 90 m up: at a low sun the ground at the player's feet fell off the low
-    // tier's 40 m, which is every phone's.
+    // Centred at y 0, under ground 28 to 90 m up, the ground at the player's feet falls off a small map at a low sun.
     let checked = 0;
     for (const tier of Object.keys(TIERS)) {
       for (const gameTime of [20, MORNING, 550]) {

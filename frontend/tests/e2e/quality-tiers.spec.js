@@ -10,7 +10,7 @@ import { pixelBudgetDpr, renderScaleFor, shadedShare, upscaledDpr } from '../../
 //   3. at every tier the world is shaded at the tier's own pixel budget and the canvas is the size that is rebuilt from it (one left
 //      at the old size is a blurred or a cropped picture), and the sun's shadow map is the size its light asks for;
 //   4. round the tiers again, over midnight and noon, no effect is constructed again and the GPU's textures do not grow.
-// How the governor treats an oscillating signal: tests/gates/tier-governor-gates.test.js. That it does not judge the title's
+// How the governor treats an oscillating signal: tests/render/pace.test.jsx. That it does not judge the title's
 // slower pace: frame-cap.spec.js.
 //
 // At a device pixel ratio of 2 and with the suite's own cap on it off, because at 1 every tier draws at 1. Everything waits

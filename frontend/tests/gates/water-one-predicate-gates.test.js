@@ -4,21 +4,8 @@ import { ambienceAt, UNDERWATER } from '../../src/audio/biomeAmbience.js';
 import { SEA_LEVEL, BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
 import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns } from '../_support/terrainWorker.js';
 
-/**
- * ONE FACT, ONE PREDICATE: IS THIS COLUMN UNDER WATER? (AUDIT:ultra:ultra-player-world-9)
- *
- * Two producers answer it. The terrain worker fills water into the cells above a column's surface up to SEA_LEVEL,
- * so a column whose surface IS the sea level (surfaceY 28) is dry sand. world/climate.js `surfaceBlockAt` says
- * `isWater`, which the footstep and ambience layer (SoundManager) and the far-field ring (farField.js) read from the
- * main thread. They disagreed on exactly that column: it sounded underwater, and the distant coastline drew one
- * column inland in ocean colour.
- *
- * This drives BOTH: the real worker through its message handler (an `update_block` to air answers a `block_broken`
- * carrying the id it replaced, which reads a voxel of the generated chunk), and the real climate sampler, over columns
- * of every surfaceY on either side of the line.
- *
- * Mutation-Proof: see the commit trailer.
- */
+// Is this column under water? The worker fills it, and world/climate.ts `surfaceBlockAt` says so for the footsteps, the ambience and the map: the two must
+// agree on every column.
 
 const SEEDS = [12345, 777];
 const PER_CLASS = 8;
@@ -75,22 +62,7 @@ describe.each(SEEDS)('seed %i: the climate sampler and the terrain worker agree 
   });
 });
 
-/**
- * THE SAME FACT, READ FROM A POSITION (the wind bed and the footsteps). The block above compares COLUMNS. A player is not
- * on a column's integer corner: the footsteps and the wind bed ask about the camera's position, a float inside a column,
- * and the worker builds whole columns. `surfaceBlockAt` at the float reads a point no column has, and along the shore
- * (columns of surfaceY 27, 28 and 29, with the sea line between 27 and 28) that point lands in the wrong state about a
- * fifth of the time: dry sand sounded underwater and the first wet column sounded dry (measured: 12.5% and 22.9% of the
- * positions inside them).
- *
- * The wind bed's sampler, `ambienceAt` (the one call SoundManager makes), is driven over the 16 positions inside each
- * shore column, against what the real worker put above that column; the columns are picked where a wet column and a dry
- * one touch, because that is where the two points differ. The footstep sampler is driven the same way over the columns
- * where the beach meets the land (surfaceY 29, sand, and 30, the biome's own block), against the block the worker put at
- * the surface, so its reference holds more than one footstep and is not the sampler's own answer.
- *
- * Mutation-Proof: see the commit trailer.
- */
+// The same, asked from a place inside a column, as the wind bed and the footsteps ask: the worker builds whole columns, so a float must be read as its column.
 const SUBDIV = 4;
 const BEACH_CLASSES = [BEACH_BAND_TOP - 1, BEACH_BAND_TOP];
 const STEP_OF_BLOCK = { 1: 'grass', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'snow', 6: 'wood' }; // the worker's block ids

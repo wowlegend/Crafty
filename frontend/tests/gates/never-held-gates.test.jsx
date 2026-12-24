@@ -7,13 +7,8 @@ import { resolve } from 'node:path';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/**
- * NOBODY IS HELD WHERE THERE IS NO ROCK. The real Player on the real land walks and jumps about the landmarks nearest home and in and out of the
- * village's houses, all of it solid as the game makes it, and is never taken out of rock they are not in (game/stuckInRock.ts). A landmark's stone
- * was once read unturned there, and the room under a cottage's roof as rock: the hero was put back where they stood three times a second, and two
- * robots in thirty never got away from a shrine again. Nor is anyone jammed between a roof and a floor, nor does a roof let anyone in who comes at it
- * from the air (game/kinematicMove.ts letThrough).
- */
+// Nobody is held where there is no rock: the real Player on the real land walks and jumps about the landmarks nearest home and in and out of the village's
+// houses, all of it solid as the game makes it, and is never taken out of rock they are not in (game/stuckInRock.ts).
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, wall: 100 }));
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb) => { h.frame = cb; }, useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }) }));
 vi.mock('@react-three/rapier', async () => {

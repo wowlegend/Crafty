@@ -12,10 +12,7 @@ import { LANDMARK_DESIGNS, placeLandmark, removeLandmark } from '../../src/world
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { onLandmarkGround, landmarkFloors } from '../../src/world/landmarkGround.js';
 
-// Landmarks seen from afar (REVIEW:world-w1:landmarks-afar). "A landmark 1 km away shows on the horizon as a silhouette
-// that the real one replaces without a pop on approach." The questions here: which landmarks are in sight, at what fade,
-// built to which design, and standing on what ground.
-// NOT CHECKED here: the pixels (the lookbook frames judge the look on a real GPU).
+// Landmarks seen from afar: which are in sight, how faded, built to which design, and on what ground.
 
 seedClimate(12345);
 afterAll(() => seedClimate(12345));

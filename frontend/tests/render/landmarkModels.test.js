@@ -1,5 +1,4 @@
-// The landmark models as the game loads them (render/LandmarkModels.jsx): each design has its file, a full and a simple
-// version of one shape, and a solid the player bumps into that keeps its middle open for the chest.
+// The landmark models as the game loads them: each design has its file, a full and a simple version of one shape, and a solid that keeps its middle open.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

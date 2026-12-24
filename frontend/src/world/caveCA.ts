@@ -2,16 +2,12 @@
 // filled. Past the chunk's edge a cell is unknown, so it is not counted and the thresholds are scaled by how many were: counted as solid it
 // walled caves off at every seam, counted as empty it would erode them there.
 
-/** The full 3x3x3 neighbourhood, including the cell itself — the count the thresholds were tuned on. */
-export const NEIGHBOURHOOD = 27;
-export const CARVE_AT_OR_BELOW = 11;
-export const FILL_AT_OR_ABOVE = 16;
+/** The full 3x3x3 neighbourhood, the cell itself with it. */
+const NEIGHBOURHOOD = 27;
+const CARVE_AT_OR_BELOW = 11;
+const FILL_AT_OR_ABOVE = 16;
 
-/**
- * What a neighbourhood of `sampled` cells is judged on: carved at or below `carve` solids, filled at or above `fill`.
- * Scaled to what was actually sampled, so a border column is judged on the same PROPORTION as an interior one rather
- * than on a padded count.
- */
+/** What a neighbourhood of `sampled` cells is judged on: carved at or below `carve` solids, filled at or above `fill`. */
 function thresholds(sampled: number) {
   return {
     carve: Math.floor((CARVE_AT_OR_BELOW * sampled) / NEIGHBOURHOOD),
@@ -44,19 +40,11 @@ function sumLayer(blocks: Uint8Array, from: number, size: number, rows: Uint8Arr
 /** 1 for a block that counts as SOLID for the neighbourhood. 0 is air; 9 is water, which is not a wall. */
 const solidity = (t: number) => (t !== 0 && t !== 9 ? 1 : 0);
 
-/**
- * Smooth caves in-place: `blocks` are the chunk's ids, indexed x + z*size + y*size*size, and the CA covers the lowest
- * `rangeHeight` layers. It answers with counters, so a caller or a test can assert on a number rather than on the absence
- * of an effect. sampledMin is the smallest neighbourhood any cell was judged on — 18 at a chunk border, 27 in the interior.
- */
+/** Smooths the caves in place: `blocks` are the chunk's, x fastest, then z, then y, and it covers the lowest `rangeHeight` layers. */
 export function applyCaveCA(blocks: Uint8Array, size: number, rangeHeight: number, passes = 2) {
   const area = size * size;
   if (layerSums.length < area * 4) layerSums = new Uint8Array(area * 4);
   const sums = layerSums, rows = sums.subarray(area * 3, area * 4);
-  let carved = 0;
-  let filled = 0;
-  let sampledMin = NEIGHBOURHOOD;
-
   for (let pass = 0; pass < passes; pass++) {
     // A layer is judged on the pass's input and written over at once, so the sums of the layers under and at it are taken
     // before the write: three slots of `sums` hold them in turn.
@@ -69,22 +57,17 @@ export function applyCaveCA(blocks: Uint8Array, size: number, rangeHeight: numbe
       for (let z = 0; z < size; z++) {
         const depth = (z > 0 ? 1 : 0) + 1 + (z + 1 < size ? 1 : 0);
         for (let x = 0; x < size; x++) {
-          // OUT OF CHUNK IS UNKNOWN, not solid and not empty. Counting it either way invents a
-          // neighbourhood the world does not have, and the thresholds are what read it.
           const sampled = 3 * depth * ((x > 0 ? 1 : 0) + 1 + (x + 1 < size ? 1 : 0));
-          if (sampled < sampledMin) sampledMin = sampled;
           const c = z * size + x, index = y * area + c;
           const solids = sums[c] + sums[area + c] + sums[2 * area + c];
           const type = blocks[index];
           if (type === 0) {
-            if (solids >= FILL[sampled]) { blocks[index] = 3; filled++; }
-          } else if (type !== 9 && solids <= CARVE[sampled]) { blocks[index] = 0; carved++; }
+            if (solids >= FILL[sampled]) blocks[index] = 3;
+          } else if (type !== 9 && solids <= CARVE[sampled]) blocks[index] = 0;
         }
       }
     }
   }
-
-  return { carved, filled, sampledMin };
 }
 
 const CARVE = Uint8Array.from({ length: NEIGHBOURHOOD + 1 }, (_, sampled) => thresholds(sampled).carve);

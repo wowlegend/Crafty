@@ -1,6 +1,5 @@
-// survivalSystem.ts — the day/night survival hook (extracted from AdvancedGameFeatures S3-M4 p2:
-// same nightCount-single-SoT + dawn-reward behavior; mounted once in App). It deliberately
-// does NOT write dangerLevel (the boss bridge is the sole dangerLevel writer — siege-gates locks this).
+// survivalSystem.ts: what a dusk and a dawn do for the player: the night's warning, and the reward for one survived. Mounted once in App.
+// It does not write dangerLevel: the boss's bridge is its one writer, and a dusk would stomp an active boss's 2.
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
@@ -30,17 +29,11 @@ export const useSurvivalMode = (isDay: boolean) => {
         if (!prevIsDay.current && isDay) {
             // This runs on a load as well as at a dawn. grantDawnReward pays once a night by itself (the saved lastRewardedNight), and the quest is
             // credited on its answer (dawnSurvival.ts).
-            const { creditSurvivedNight, notice } = resolveDawn(
-                useGameStore.getState().nightCount,
-                useGameStore.getState().grantDawnReward,
-            );
-            if (creditSurvivedNight) useGameStore.getState().onNightSurvived?.();
+            const { nightCount, grantDawnReward } = useGameStore.getState(), { reward, notice } = resolveDawn(nightCount, grantDawnReward);
+            if (reward) useGameStore.getState().onNightSurvived?.();
             notify(notice, 'warn');
         }
 
         prevIsDay.current = isDay;
     }, [isDay]);
-
-    // Night does not write dangerLevel: the boss's bridge below is its one writer, and a dusk would stomp an active boss's 2.
-
 };

@@ -81,7 +81,7 @@ function readOccupancy(blocks: Uint8Array) {
 // The vertices are written into scratch buffers that live as long as the worker and double when a chunk needs more,
 // so meshing a chunk allocates nothing per quad. The result is copied out at the exact length, because the worker
 // transfers each array's buffer and a view of the scratch would take the scratch with it
-// (scripts/bench/mesher-bench.mjs times it, and prints a digest of the output).
+// (scripts/bench/mesher-bench.mjs times it).
 /** @internal The scratch capacity a worker starts with, and returns to after an outsized chunk (tests read it). */
 export const START_QUADS = 4096;
 // A dense chunk (caves, a player's lattice) can need tens of thousands of quads; past this many the buffers go back to
@@ -115,7 +115,7 @@ function ensureQuads(quads: number) {
 
 // A merged quad's four corners, c0..c3, for each face direction ([d][dirFlag - 1]), as which end of the quad's u and v
 // extents each corner sits at: 0 is the low end (cu or cv), 1 the high end (cu + w or cv + h). The orders are the
-// CCW-from-outside windings (mesher-geometry-gates); +Y and -Y differ, as they must.
+// CCW-from-outside windings; +Y and -Y differ, as they must.
 const CORNER_ENDS = [
   [[0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 1, 1, 1, 0, 0, 0]], // +X, -X (u = Y, v = Z)
   [[1, 0, 1, 1, 0, 1, 0, 0], [1, 0, 0, 0, 0, 1, 1, 1]], // +Y, -Y (u = Z, v = X)

@@ -14,7 +14,7 @@ import type { Pace } from './canvasPace.ts';
 export type Tier = keyof typeof TIERS;
 
 export const REINCLINE_BLOCK_MS = 60000;
-export const SETTLE_AFTER_DECLINES = 2;
+const SETTLE_AFTER_DECLINES = 2;
 
 const up = (t: Tier): Tier => (t === 'low' ? 'med' : 'high');
 const down = (t: Tier): Tier => (t === 'high' ? 'med' : 'low');
@@ -67,7 +67,7 @@ export function governorEases(g: Governor, kind: 'decline' | 'incline', now: num
 export const settledAfter = (since: number, quiet: number) => since > 40000 || (since > 8000 && quiet > 3000);
 
 /** drei PerformanceMonitor's `iterations` (its default; GameScene passes none): the samples in one decision window. */
-export const MONITOR_ITERATIONS = 10;
+const MONITOR_ITERATIONS = 10;
 
 /** Whether a monitor's decision counts: never the one of its first window. `samples` is the monitor's api.index, and it decides
  *  after each MONITOR_ITERATIONS of them. */
@@ -75,7 +75,7 @@ export function governorWarm(samples: number) {
   return samples > MONITOR_ITERATIONS;
 }
 
-/** PURE. Whether the governor may sample this canvas: only at its play pace — the setting's cap, or uncapped. */
+/** Whether the governor may sample this canvas: only at its play pace — the setting's cap, or uncapped. */
 export function governorSamples(pace: Pick<Pace, 'loop' | 'fps'>, frameCap: number) {
   if (pace.loop === 'always') return true;
   return frameCap > 0 && pace.fps === frameCap;
@@ -86,6 +86,5 @@ export function governorSamples(pace: Pick<Pace, 'loop' | 'fps'>, frameCap: numb
  * it: it moves how far chunks load, the far field and the shadows, so the world would stream anew on the devices least able to.
  */
 export function renderDistanceFor(tier: Tier, pinTier: Tier | null) {
-  const t = (pinTier && TIERS[pinTier]) || TIERS[tier] || TIERS.low;
-  return t.renderDistance;
+  return TIERS[pinTier ?? tier].renderDistance;
 }

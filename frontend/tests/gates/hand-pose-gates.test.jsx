@@ -3,26 +3,15 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { whenLoaded } from '../_support/whenLoaded.js';
 
-/**
- * THE FIST STAYS IN FRAME THROUGH EVERY SWING AND THE HEAVY CHARGE (render/handPose.js).
- *
- * The swing and the charge were authored in metres for the world camera at 75 degrees; the viewmodel draws at 60, and
- * the window runs from a phone in portrait to 32:9. This projects the fist's own box
- * (FIST) through the viewmodel camera at every step of each light-string sweep (slashSweep 1, 2 and the
- * finisher) and at every level of the charge, from the anchors handAnchors gives each aspect, and measures how much of
- * each box's projected extent is inside the frame. A gesture fitted to nothing would pass that, so each one must also
- * still move: the sweeps cross a stated share of the frame and the charge draws the fist toward the camera.
- * The second half mounts StableMagicHands through R3F (tests/gates/_r3f.jsx) at an iPad's portrait aspect and reads
- * back the right hand's pose after a swing frame and at full charge, so the component is shown to play these poses.
- * BLIND SPOT: nothing is drawn; how the swing reads on a GPU is the open REVIEW:w2e:hands-in-motion-unseen.
- */
+// The fist stays in frame through every swing, the cast and the heavy charge (render/handPose.ts), from a phone in portrait to 32:9: its own box is projected
+// through the hands' camera at every step. The real hands are then mounted to show that they take those poses.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // drei's own build reaches a second copy of R3F, whose hooks see no Canvas; the ink outline draws nothing here anyway.
 const { mountR3F } = await import('./_r3f.jsx');
 (await import('../render/_modelsFromDisk.js')).modelsFromDisk();
 const { ViewmodelCamera, handAnchors, HAND_REST_ROT, FIST, VIEWMODEL } = await import('../../src/render/viewmodel.js');
 const { swingPose, swingFit, chargePose, chargeFit, castPose, frameScale, fistShareInFrame, CHARGE, CAST, FIST_SHARE_MIN } = await import('../../src/render/handPose.js');
-/** Halfway through the cast (the Player holds attackType 'spell' 150 ms, render/playerRender.jsx CAST_S). */
+/** Halfway through the cast. */
 const CAST_MID_S = 0.075;
 const { slashSweep, pressSwing, _resetStringForTest } = await import('../../src/game/meleeString.js');
 const { pressHeavy, cancelHeavy, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } = await import('../../src/game/heavyAttack.js');
