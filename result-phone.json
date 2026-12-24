@@ -1,0 +1,118 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.059,
+   "real": 16.281600000000005,
+   "did": {
+    "steps": 123,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 30.789,
+   "real": 55.5735,
+   "did": {
+    "steps": 933,
+    "swings": 14,
+    "casts": 9,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 124
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 10,
+      "crowd": 9,
+      "run": {
+       "page": 377,
+       "card": 832,
+       "cardMost": 833,
+       "models": 66
+      },
+      "dawn": {
+       "page": 379,
+       "card": 845,
+       "cardMost": 845,
+       "models": 67
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 395,
+       "card": 898,
+       "cardMost": 898,
+       "models": 71
+      },
+      "dawn": {
+       "page": 397,
+       "card": 892,
+       "cardMost": 898,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 6,
+      "run": {
+       "page": 403,
+       "card": 919,
+       "cardMost": 919,
+       "models": 72
+      },
+      "dawn": {
+       "page": 402,
+       "card": 914,
+       "cardMost": 919,
+       "models": 72
+      }
+     }
+    ],
+    "most": 919,
+    "mobs": 16
+   },
+   "game": 1287.429,
+   "real": 759.4995,
+   "did": {
+    "steps": 39013,
+    "swings": 642,
+    "casts": 106,
+    "dodges": 152,
+    "heavies": 11,
+    "roars": 11,
+    "jumps": 106,
+    "falls": 1,
+    "metres": 7466
+   },
+   "said": [
+    "1320s fell: {\"at\":[2.8,53,4.3],\"health\":\"0/330\",\"alive\":false,\"level\":9,\"coins\":698,\"day\":false,\"night\":4,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 2 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
