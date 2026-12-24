@@ -1,0 +1,9 @@
+ok   title (16 s played in 13 s) {} {"steps":471,"films":1}
+ok   first fight (30 s played in 10 s) {"weapon":"Reaver","dug":0} {"steps":916,"swings":18,"casts":8,"dodges":3,"roars":1,"jumps":1,"metres":154}
+ok   first errand (66 s played in 3 s) {"level":4,"coins":62,"at":"13","left":16} {"steps":177,"metres":44}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":214,"metres":32}
+  ... works, 45 s: 3578 steps, {"at":[22.2,54.4,-7.8],"health":"245/245","alive":true,"level":4,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 52 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":3} {"steps":685,"jumps":1,"metres":31}
+ok   watchtower (11 s played in 2 s) {"metres":30,"steps":66,"health":245} {"steps":345,"jumps":3,"metres":81}
+ok   first night (66 s played in 12 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":2004,"swings":80,"casts":17,"dodges":17,"heavies":2,"roars":3,"jumps":4,"metres":354}
