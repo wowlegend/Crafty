@@ -11,7 +11,8 @@ import { onTap } from '../../input/touchTap.ts';
 import { useT } from '../../i18n/i18n.ts';
 import { EMBER_MAX } from '../../game/ember.ts';
 import { weaponMoves } from '../../game/weapons.ts';
-import { Icon } from '../primitives/index.ts';
+import { padForKey, usePad, type PadButton } from '../../input/pad.ts';
+import { Icon, Key } from '../primitives/index.ts';
 import { Flame } from '../title/Flame.tsx';
 import { useHudMode } from '../hudLayout.ts';
 
@@ -62,26 +63,34 @@ function EmberFire() {
   );
 }
 
+/** What a controller does with two buttons has them beside it, where a key has its corner. */
+const Beside = ({ k, children }: { k: string | false; children: React.ReactNode }) => (k ? <span className="pad-press">{children}<Key>{k}</Key></span> : children);
+
 /** The elements on a keyboard: each with its key, the one in hand bright, dark while the mana is short for it. A choice of three that waits stands
- *  beside them with the key that opens it, and the full fire's key beside the fire. */
+ *  beside them with the key that opens it, and the full fire's key beside the fire. A controller's take two buttons each: the trigger stands
+ *  before the four, and each wears the button it takes with it. */
 export const Elements = React.memo(function Elements({ keys }: { keys: boolean }) {
   const { open, owed, heart } = useGameStore(useShallow((s) => ({ open: s.runeBook.open, owed: choicesNow(s.runeBook, s.level), heart: s.runeBook.heart })));
   const inHand = useGameStore((s) => s.activeSpell);
   const short = useGameStore((s) => ELEMENTS.filter((e) => (s.mana || 0) < SPELL_COST[e]).join());
   const full = useGameStore((s) => (s.ember || 0) >= EMBER_MAX && !s.beastFormActive);
   const t = useT();
+  const pad = usePad() !== null && keys;
   return (
     <>
+      {pad && open.length > 0 && <Key pad="l2" className="self-center" />}
       {keys && ELEMENTS.map((e, i) => open.includes(e) && (
         <span key={e} className="power element-key" data-testid={`element-${e}`} data-inhand={SPELL_OF[e] === inHand} data-lit={!short.split(',').includes(e)} style={{ '--tone': ELEMENT_LOOK[e].tone } as React.CSSProperties}>
-          <Icon name={ELEMENT_LOOK[e].icon} size={22} /><b className="power-key halo">{i + 1}</b>
+          <Icon name={ELEMENT_LOOK[e].icon} size={22} />{pad ? <Key pad={padForKey(`${i + 1}`)?.at(-1) as PadButton} className="power-key" /> : <b className="power-key halo">{i + 1}</b>}
         </span>
       ))}
-      {full && heart && keys && <span className="power" data-lit data-testid="awaken-key"><Icon name="ember" size={22} /><b className="power-key halo">R</b></span>}
+      {full && heart && keys && <Beside k={pad && 'R'}><span className="power" data-lit data-testid="awaken-key"><Icon name="ember" size={22} />{!pad && <b className="power-key halo">R</b>}</span></Beside>}
       {owed > 0 && (
-        <button type="button" data-hud-interactive data-testid="rune-waiting" className="power rune-waiting" title={t('hud.runeWaiting')} aria-label={t('hud.runeWaiting')} {...onTap(() => applyPanelWrites(panelWrites('showPowers'), useGameStore.getState()))}>
-          <Icon name="magic" size={22} />{keys && <b className="power-key halo">K</b>}{owed > 1 && <i className="num">{owed}</i>}
-        </button>
+        <Beside k={pad && 'K'}>
+          <button type="button" data-hud-interactive data-testid="rune-waiting" className="power rune-waiting" title={t('hud.runeWaiting')} aria-label={t('hud.runeWaiting')} {...onTap(() => applyPanelWrites(panelWrites('showPowers'), useGameStore.getState()))}>
+            <Icon name="magic" size={22} />{keys && !pad && <b className="power-key halo">K</b>}{owed > 1 && <i className="num">{owed}</i>}
+          </button>
+        </Beside>
       )}
     </>
   );
