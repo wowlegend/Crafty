@@ -22,7 +22,7 @@ try {
       const body = wgsl.slice(wgsl.indexOf('@fragment')), out = /->\s*(@location\(0\)|\w+)/.exec(body)?.[1], struct = out && out[0] !== '@' ? new RegExp(`struct ${out}\\s*\\{([^}]*)`).exec(wgsl)?.[1] ?? '' : '@location(0)';
       const outs = (struct.match(/@location/g) ?? []).length, asks = [...d.fragment.targets].length;
       const k = `${window.useGameStore?.getState().qualityTier} ${d.label.replace(/_\d+$/, '')} ${asks}`; seen[k] = (seen[k] ?? 0) + 1;
-      if (outs !== asks) console.log(`say ${how} ${d.label} at ${window.useGameStore?.getState().qualityTier}: ${outs} outputs for ${asks} targets (${[...d.fragment.targets].map((t) => t.format)}) out ${out} ${struct.replace(/\s+/g, ' ').slice(0, 300)} || ${body.slice(0, 200).replace(/\s+/g, ' ')} || ${new Error().stack.split('\n').slice(2, 9).join(' < ')}`);
+      if (outs !== asks && asks) console.log(`say ${how} ${d.label} at ${window.useGameStore?.getState().qualityTier}: ${outs} outputs for ${asks} targets (${[...d.fragment.targets].map((t) => t.format)}) out ${out} ${struct.replace(/\s+/g, ' ').slice(0, 300)} || ${body.slice(0, 200).replace(/\s+/g, ' ')} || `);
     };
     D.createRenderPipeline = function (d) { look('at once', d); return at.call(this, d); };
     D.createRenderPipelineAsync = function (d) { look('aside', d); return aside.call(this, d); };
@@ -34,7 +34,7 @@ try {
   for (const tier of ['med', 'low', 'med', 'high', 'low', 'high', 'med', 'low']) {
     const t = Date.now();
     await page.evaluate((to) => window.useGameStore.setState({ qualityTier: to }), tier);
-    for (let i = 0; i < 6; i++) { await page.evaluate(() => window.__robot.step(20)); await new Promise((ok) => setTimeout(ok, 300)); }
+    for (let i = 0; i < 6; i++) { await page.evaluate(() => window.__robot.wait(0.7)); await new Promise((ok) => setTimeout(ok, 300)); }
     console.log(tier, `${Date.now() - t} ms`);
   }
   console.log(JSON.stringify(await page.evaluate(() => window.__seen)));

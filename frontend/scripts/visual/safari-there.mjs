@@ -22,8 +22,9 @@ async function visit(name) {
   const b = await BROWSERS[name](say);
   const js = (script, ms = 30_000) => b.driver.ask('POST', '/execute/sync', { script, args: [] }, ms);
   const slow = (script, ms = 60_000) => b.driver.ask('POST', '/execute/async', { script, args: [] }, ms);
-  const shoot = async (what) => {
+  const shoot = async (what, drawn = true) => {
     await b.picture(join(OUT, `${name}-${what}.png`)).catch((e) => say(`no picture: ${reason(e)}`));
+    if (!drawn) return;
     // GitHub's Mac shows an empty page in both of its pictures, so the page is asked for what it drew.
     const drew = await slow(`const done = arguments[arguments.length - 1], c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
       let n = 0, best = ''; const look = () => { requestAnimationFrame(look); if (!c) return done(''); const d = c.toDataURL('image/jpeg', 0.7); if (d.length > best.length) best = d; if (++n === 20) done(best); }; look();`).catch(reason);
@@ -45,7 +46,7 @@ async function visit(name) {
     await until(`!!document.querySelector('${START}')`, again ? 'title after the reload' : 'title', 120);
     await delay(3000);
     if (again && await js('return !!navigator.gpu')) await until(`!!document.querySelector('[data-testid="title-continue"]')`, 'way back into the world', 20);
-    await shoot(again ? '3-back' : '1-title');
+    await shoot(again ? '3-back' : '1-title', false);
     if (!await js('return !!navigator.gpu')) { await until(`!!document.querySelector('[data-testid="no-card"]')`, 'word that it has no card to draw with', 30); say('no card in a simulator, and the page says so'); return; }
     const button = again ? '[data-testid="title-continue"]' : START;
     if (b.hands === 'mouse') {
@@ -85,7 +86,8 @@ async function visit(name) {
     say('played, and came back');
     return null;
   } catch (e) {
-    await shoot('stopped');
+    await shoot('stopped', false);
+    say(`the page says: ${String(await js('return document.title + " | " + location.href + " | " + document.body.innerText.slice(0, 600)').catch(reason)).replaceAll('\n', ' ')}`);
     say(`${e instanceof CannotTry ? 'COULD NOT TRY' : 'WRONG'} ${reason(e)}`);
     return e;
   } finally { await b.close(); }
