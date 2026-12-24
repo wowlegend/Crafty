@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 895,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.021,
+   "real": 13.91290000000001,
+   "did": {
+    "steps": 637
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 31.845,
+   "real": 12.6065,
+   "did": {
+    "steps": 965,
+    "swings": 22,
+    "casts": 11,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 162
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/first-fight-touch.jpg"
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 357,
+    "buttons": 27,
+    "panels": "Inventory Settings FieldGuide",
+    "falls": 0
+   },
+   "game": 228.987,
+   "real": 55.292,
+   "did": {
+    "steps": 6939,
+    "metres": 1419
+   },
+   "said": [
+    "75s presses anything at home"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.66,
+   "real": 10.299,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}

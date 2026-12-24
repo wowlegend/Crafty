@@ -1,0 +1,8 @@
+ok   title (21 s played in 14 s) {} {"steps":637}
+ok   first fight (32 s played in 13 s) {"weapon":"Tidepiercer","dug":0} {"steps":965,"swings":22,"casts":11,"dodges":5,"heavies":1,"roars":1,"jumps":6,"metres":162}
+  ... anything goes, 45 s: 7268 steps, {"at":[19.5,49.1,38.5],"health":"260/260","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (229 s played in 55 s) {"where":"home","acts":357,"buttons":27,"panels":"Inventory Settings FieldGuide","falls":0} {"steps":6939,"metres":1419}
+       75s presses anything at home
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 895): 4 of 4 legs, 5 min of play in 1.5 min
