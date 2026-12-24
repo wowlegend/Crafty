@@ -27,7 +27,7 @@ import { hurtDragon, stagger } from './strike.ts';
 export const CATACLYSMS = Object.freeze({
   burning: Object.freeze({ mult: 3, r: 6.5, ms: 620, spark: 'fireball' }),
   frozen: Object.freeze({ mult: 1, r: 8, ms: 0, holdMs: 3500, spark: 'iceball' }),
-  conductive: Object.freeze({ mult: 0.9, r: 10, ms: 5200, everyMs: 300, spark: 'lightning' }),
+  conductive: Object.freeze({ mult: 1.35, r: 10, ms: 5200, everyMs: 450, spark: 'lightning' }),
   resonant: Object.freeze({ mult: 2.6, r: 11, ms: 2300, burstR: 5.5, spark: 'arcane' }),
 });
 
@@ -101,7 +101,7 @@ function step() {
         if (d > 1) slideMob(e, c.x - e.position.x, c.z - e.position.z, (d - 0.8) * (0.25 + 0.45 * c.u), now); // ever faster as it closes
         stagger(e, 300);
       }
-      if (age >= c.next) { c.next = age + 260; show('whirl', 460, { x: c.x, y: c.y + 0.5, z: c.z, r: k.r * (1 - 0.7 * c.u), color: '#A66BFF' }); }
+      if (age >= c.next) { c.next = age + 450; show('whirl', 800, { x: c.x, y: c.y + 0.5, z: c.z, r: k.r * (1 - 0.7 * c.u), color: '#A66BFF' }); }
     }
     if (age < k.ms) continue;
     sky.splice(i, 1);
