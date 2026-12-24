@@ -232,10 +232,14 @@ export function startPads(): () => void {
   const reader = new PadReader();
   let raf = 0, last = 0;
   // A wheel or a flight stick lays its axes out its own way, and one that rests at its end would spin the view.
-  const pick = () => { const all = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard'); return all.find((p) => p.buttons.some((b) => b.pressed)) ?? all.find((p) => p.index === held?.index) ?? all[0] ?? null; };
+  const pressed = (p: Gamepad) => p.buttons.some((b) => b.pressed);
+  const pick = () => { const all = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard'); return all.find(pressed) ?? all.find((p) => p.index === held?.index) ?? all[0] ?? null; };
   const frame = (at: number) => {
+    const was = held;
     held = pick();
-    if (!held) { raf = 0; reader.letGo(); rest(); setPadHeld(null); return; }
+    // The one in the hands is gone: play stops, though another lies on the sofa, till that one is taken up.
+    if (!held || was && held.index !== was.index && !pressed(held)) { reader.letGo(); rest(); setPadHeld(null); }
+    if (!held) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (at - last) / 1000);
     last = at;

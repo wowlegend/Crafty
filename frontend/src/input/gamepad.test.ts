@@ -121,6 +121,23 @@ it('a stick is still in its middle and whole at its end', () => {
   expect(Math.hypot(eased(0.7, 0.7, 0.16, 1).x, eased(0.7, 0.7, 0.16, 1).y)).toBeCloseTo(1);
 });
 
+it.each([['alone', false], ['with another on the sofa', true]])('a controller that goes flat in the hands, %s, stops the game', (_, another) => {
+  let frame: FrameRequestCallback | null = null, pads: (Gamepad | null)[] = [];
+  const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((f) => { frame = f; return 1; });
+  const one = (index: number, buttons: number[] = [], axes?: number[]) => ({ ...pad(buttons, axes), index, connected: true, mapping: 'standard' }) as unknown as Gamepad;
+  const next = (first: Gamepad | null) => { pads = another ? [first, one(1)] : [first]; const f = frame; frame = null; f?.(performance.now()); };
+  Object.assign(navigator, { getGamepads: () => pads });
+  try {
+    pads = [one(0)];
+    const stop = startPads();
+    next(one(0, [B.south])); next(one(0, [], [0, -1, 0, 0]));
+    expect([padHeld(), getInput().moveF, getInput().active], 'SETUP: it plays').toEqual(['xbox', true, true]);
+    next(null);
+    expect([getInput().moveF, getInput().active]).toEqual([false, false]);
+    stop();
+  } finally { raf.mockRestore(); delete (navigator as { getGamepads?: unknown }).getGamepads; }
+});
+
 it('a page with no controller asks for no frames', () => {
   const raf = vi.spyOn(window, 'requestAnimationFrame');
   const stop = startPads();
