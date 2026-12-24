@@ -118,7 +118,7 @@ export const useQuestSystem = () => {
 
     // Update quest progress
     const updateQuestProgress = useCallback((type: QuestType, amount = 1, extra: { mobType?: string } = {}) => {
-        commitQuests(questsRef.current.map(quest => {
+        const next = questsRef.current.map(quest => {
             if (quest.completed || quest.claimed) return quest;
 
             // B6a/B6b: the ONE matcher lives in the pure, unit-tested game/questMatch.js. The inline version
@@ -136,7 +136,8 @@ export const useQuestSystem = () => {
             }
 
             return { ...quest, progress: newProgress, completed: nowComplete };
-        }));
+        });
+        if (next.some((quest, i) => quest !== questsRef.current[i])) commitQuests(next);
     }, [addNotification, commitQuests]);
 
     // S8c: the Pilgrimage quest. A shrine is reached within ~10 blocks of it, and the world records it
@@ -316,3 +317,10 @@ export const useQuestSystem = () => {
         unlockedAchievements, notifications, claimQuest, updateLevel,
     };
 };
+
+/** The log at work, drawn by nobody: a piece of its own, so that a spell cast or a block broken, which it counts, redraws this nothing and
+ *  not the whole screen. Who shows it reads the store's `questState`; the lines at the side are ui/useNotices.ts's. */
+export function QuestKeeper() {
+    useQuestSystem();
+    return null;
+}
