@@ -27,6 +27,10 @@ its door on `GameMethods`, its slice of the store and the one slot that loads it
 its own. What they share is one object made at the mount (`self.ts`) and one filled each frame, so no step holds state of its own and
 none can redraw React. A frame that has grown past a screen is split the same way.
 
+**What changes in play is read where it is shown.** `App` and `GameScene` subscribe to nothing that moves in a fight, or every blow draws the
+whole screen anew; what keeps count and shows nothing is a piece that returns null (`QuestKeeper`, `HeroUpkeep`).
+`tests/gates/title-to-play-gates.test.jsx` plays a fight in the real App and counts the root's draws.
+
 **Moving code:** a move changes no behaviour, and a change moves nothing, so that each can be read. To prove a move of something
 stateful, run the old and the new through the same seeded script and compare every frame; the tests alone did not see everything.
 
