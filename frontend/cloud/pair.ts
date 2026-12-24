@@ -48,6 +48,7 @@ export class Pair extends DurableObject<Env> {
     ws.accept();
     ws.binaryType = 'arraybuffer';
     let side: Side | null = null, asked = false;
+    const place = new URL(request.url).searchParams.get('to');
     const late = setTimeout(() => shut(ws, ENDS.again), HELLO_MS);
     const gone = (code: number) => { if (side && this.#at.get(side) === ws) { this.#at.delete(side); this.#end(code === ENDS.over ? code : ENDS.again); } };
     ws.addEventListener('close', ({ code }) => { clearTimeout(late); gone(code); });
@@ -67,7 +68,8 @@ export class Pair extends DurableObject<Env> {
       clearTimeout(late);
       const hello = readHello(data);
       // One that could not be looked up may well have been let in: they come again.
-      const mayMeet = !!hello && await orNull(() => this.#door(hello.code).mayMeet(hello.code, hello.id));
+      // One knock is one pair: the place they dialled is made of it, or one knock could open pairs until the day's carrying is used up.
+      const mayMeet = !!hello && await placeOf(hello.code, hello.id) === place && await orNull(() => this.#door(hello.code).mayMeet(hello.code, hello.id));
       if (mayMeet === null) { shut(ws, ENDS.again, 'down'); return; }
       if (!mayMeet) { shut(ws, ENDS.no); return; }
       if (ws.readyState !== WebSocket.OPEN) return;
@@ -129,6 +131,12 @@ export class Pair extends DurableObject<Env> {
 async function orNull<T>(ask: () => Promise<T>): Promise<T | null> { try { return await ask(); } catch { return null; } }
 const say = (ws: WebSocket, data: string | ArrayBuffer) => { try { ws.send(data); } catch { /* its close is on the way */ } };
 const shut = (ws: WebSocket, why: number, because?: string) => { try { ws.close(why, because); } catch { /* closed already */ } };
+
+/** The name of the place where the two of knock `id` meet (src/net/relay.ts placeOf). */
+async function placeOf(code: string, id: string): Promise<string> {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${code}:${id}`)));
+  return btoa(String.fromCharCode(...sum)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
 
 function readHello(data: unknown): { code: string; id: string; side: Side } | null {
   if (typeof data !== 'string' || data.length > 200) return null;

@@ -44,7 +44,7 @@ export interface Kept {
   hearthFlame: number;
 }
 /** Who comes in: `key` is theirs alone and told to nobody. */
-export interface Comer { key: string; card: Card; agent?: boolean; at?: { x: number; y: number; z: number } | null }
+export interface Comer { key: string; card: Card; agent?: boolean; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string }
 interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string> }
 
 const SEATS = 24;
@@ -116,7 +116,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     const card = { name: cleanName(who.card.name), colour: isInt(who.card.colour) && COLOURS[who.card.colour] ? who.card.colour : 0, ...(who.agent && { a: true as const }) };
     const a = Math.random() * Math.PI * 2, to = who.at ?? { x: Math.cos(a) * 7, y: HEARTH_Y + 2, z: Math.sin(a) * 7 };
     const f = play.let(narrowed(link), card, (w) => {
-      if (!who.agent) link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(S(), { position: to })), at: to, slot: 'open', level: 1, led: true });
+      if (!who.agent) link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(S(), { position: to })), at: to, slot: 'open', level: 1, led: true, ...(who.world && { name: who.world }) });
     });
     const h: Here & { to: typeof to } = { ...who, f, link, to, told: new Set() };
     here.set(f.id, h);
@@ -187,7 +187,13 @@ export function openWorld(kept: Kept | null, seed: number) {
     kept() { rules.kept(); chestsSaid = S().chests; },
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
     stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
-    remove(key: string) { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.send({ t: 'bye', r: 'removed' }); setTimeout(h.link.close, 200); } },
+    remove(key: string, why: 'removed' | 'spent' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
+    /** All that `key` built or dug is as the land was made, and their chests go with it. */
+    raze(key: string) {
+      const gone = rules.of(key);
+      rules.dug(key, gone.map((k) => [k, null]));
+      play.world.unmake(gone);
+    },
   };
 }
 

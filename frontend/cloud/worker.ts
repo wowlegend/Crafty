@@ -5,7 +5,9 @@ import { callerAt, createCoopHandler, createLimiter, drawCode, Refusal, sameOrig
 import type { Op } from './door.ts';
 import type { Env } from './env.ts';
 import { agentCall } from './agents.ts';
-import { keepHero, passOf } from './keep.ts';
+import { PRICE } from './budget.ts';
+import { houseOf, isKeeper, keepHero, passOf } from './keep.ts';
+import { pay } from './purse.ts';
 
 export { Door } from './door.ts';
 export { Hall } from './hall.ts';
@@ -15,11 +17,16 @@ export { Slip } from './slip.ts';
 export { World } from './world.ts';
 
 const limit = createLimiter(); // this server's memory: an address is neither logged nor kept
+/** What an address may ask in a long while of what is kept, and of the music, which a class of children asks for at once. */
+const slowly = createLimiter({ capacity: 1200, perSecond: 1 }), music = createLimiter({ capacity: 600, perSecond: 5 });
+/** What a friend's question to a door costs at most: one that only looks, and one that writes; and a call by the relay, whose place waits awake for it. */
+const LOOKS = 2 * PRICE.asks, WRITES = 8 * PRICE.rows + 2 * PRICE.asks, DIALS = 6 * PRICE.rows + 4 * PRICE.asks + 12_000 * PRICE.ms;
 const callerOf = (request: Request) => callerAt(request.headers.get('cf-connecting-ip') ?? '');
 
 /** The rooms as api/_coop/rooms.js has them, each behind its own door. */
 function doors(env: Env) {
   const ask = async (code: unknown, op: Op, args: object) => {
+    if (!await pay(env, 'friends', op === 'poll' || op === 'wait' ? LOOKS : WRITES)) throw new Refusal('down', 503);
     const named = typeof code === 'string' ? code.slice(0, 16) : '';
     const said = await env.DOORS.get(env.DOORS.idFromName(named)).ask(named, op, args);
     if ('error' in said) throw new Refusal(said.error, said.status);
@@ -48,17 +55,33 @@ async function part(request: Request, env: Env): Promise<Response> {
   return new Response(bytes.slice(from, to + 1), { status: 206, headers });
 }
 
-/** Into a world open to strangers: the hall says which, and its own object takes the socket. */
+/** Till when the open worlds are closed, as the hall last said: asked again after half a minute. */
+let closed = { until: 0, at: 0 };
+/** Into a world open to strangers: the hall says which, and its own object takes the socket. Without a socket it says whether there are any. */
 async function world(request: Request, env: Env): Promise<Response> {
-  const none = (status: number) => new Response(null, { status, headers: { 'cache-control': 'no-store' } });
+  const now = Date.now(), none = (status: number, more = {}) => new Response(null, { status, headers: { 'cache-control': 'no-store', ...more } });
+  const spent = (until: number) => none(429, { 'retry-after': String(Math.ceil((until - now) / 1000)) });
   if (env.OPEN_WORLDS !== 'yes') return none(404);
-  if (request.headers.get('upgrade') !== 'websocket') return none(426);
+  const url = new URL(request.url), hall = env.HALLS.get(env.HALLS.idFromName('open')), shut = now - closed.at < 30_000 && closed.until > now;
+  if (request.headers.get('upgrade') !== 'websocket') {
+    if (shut) return spent(closed.until);
+    if (!url.searchParams.has('why') || !limit(callerOf(request), 2)) return none(426);
+    const why = await hall.why(await houseOf(env, callerOf(request)));
+    return why ? spent(why.until) : none(426);
+  }
   if (!sameOrigin(new Request(request, { method: 'POST' })) || !limit(callerOf(request), env.CROWD === 'yes' ? 0 : 5)) return none(403);
-  const name = await env.HALLS.get(env.HALLS.idFromName('open')).place();
-  if (!name) return none(503); // the day is spent, or the house is full: they play alone
-  const url = new URL(request.url);
-  url.searchParams.set('world', name);
-  return env.WORLDS.get(env.WORLDS.idFromName(name)).fetch(new Request(url, request));
+  if (shut) return spent(closed.until);
+  const crowd = env.CROWD === 'yes', house = await houseOf(env, callerOf(request)), wants = /^open-\d{1,4}$/.exec(url.searchParams.get('world') ?? '')?.[0];
+  const place = await hall.place({ ...(!crowd && { house }), wants });
+  if ('none' in place) { // they play alone
+    if (place.none === 'spent') { if (!await hall.why('')) return spent(place.until); closed = { until: place.until, at: now }; return spent(place.until); }
+    return none(503);
+  }
+  url.searchParams.set('world', place.world);
+  const on = new Request(url, request);
+  on.headers.set('x-house', house);
+  on.headers.set('x-keeper', await isKeeper(env, request) ? 'yes' : 'no');
+  return env.WORLDS.get(env.WORLDS.idFromName(place.world)).fetch(on);
 }
 
 export default {
@@ -69,6 +92,7 @@ export default {
       const to = searchParams.get('to') ?? '';
       if (request.headers.get('upgrade') !== 'websocket') return new Response(null, { status: 426, headers: { 'cache-control': 'no-store' } });
       if (!sameOrigin(new Request(request, { method: 'POST' })) || !/^[\w-]{43}$/.test(to) || !limit(callerOf(request), 4)) return new Response(null, { status: 403 });
+      if (!await pay(env, 'friends', DIALS)) return new Response(null, { status: 503 });
       return env.PAIRS.get(env.PAIRS.idFromName(to)).fetch(request);
     }
     if (pathname === '/api/world') return world(request, env);
@@ -76,14 +100,15 @@ export default {
       const origin = request.headers.get('origin');
       if (env.AGENTS !== 'yes' || env.OPEN_WORLDS !== 'yes') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
       if (origin !== null && !sameOrigin(request)) return new Response(null, { status: 403 }); // a program has none: this is somebody's page
+      if (!await pay(env, 'agents', 4 * PRICE.asks + PRICE.rows)) return new Response(null, { status: 429, headers: { 'retry-after': '3600' } });
       return agentCall(request, env, env.CROWD === 'yes' ? () => true : limit, callerOf(request), (key) => passOf(env, key));
     }
     if (pathname === '/api/hero') {
       if (env.HEROES_KEPT !== 'yes') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
       if (request.method !== 'POST' || !sameOrigin(request)) return new Response(null, { status: 403 });
-      return keepHero(request, env, env.CROWD === 'yes' ? () => true : limit, callerOf(request));
+      return keepHero(request, env, env.CROWD === 'yes' ? () => true : limit, env.CROWD === 'yes' ? () => true : slowly, callerOf(request));
     }
-    if (pathname.startsWith('/music/')) return part(request, env);
+    if (pathname.startsWith('/music/')) return music(callerOf(request), 1) ? part(request, env) : new Response(null, { status: 429, headers: { 'retry-after': '5' } });
     return new Response('Not found', { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

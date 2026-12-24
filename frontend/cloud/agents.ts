@@ -93,7 +93,8 @@ export async function agentCall(request: Request, env: Env, limit: (who: string,
     let world = pass.world;
     for (let tries = 0; tries < 3; tries++) {
       if (!world) {
-        world = await hall.place(true) ?? undefined;
+        const place = await hall.place({ agent: true });
+        world = 'world' in place ? place.world : undefined;
         if (!world) break;
         await slip.write(JSON.stringify({ ...pass, world } satisfies Pass));
       }

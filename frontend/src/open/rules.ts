@@ -112,6 +112,8 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       owners.set(key, whose);
       return true;
     },
+    /** All that `whose` has built or dug. */
+    of: (whose: string) => [...hand].filter(([, h]) => h.whose === whose).map(([k]) => k),
     whose: (key: string) => hand.get(key)?.whose ?? '',
     whoseChest: (key: string) => owners.get(key) ?? hand.get(key)?.whose ?? '',
     /** The cells changed since they were last kept. */

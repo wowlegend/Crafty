@@ -22,7 +22,7 @@ declare module 'crafty-game' {
     room(key?: string, agent?: boolean): boolean;
     /** A body for a program (src/open/body.ts), which it orders about and which tells what is round it. */
     body(who: { key: string; card: unknown; at?: { x: number; y: number; z: number } | null }): { take(order: object): object; look(): object; idle(): boolean };
-    join(link: Link, who: { key: string; card: unknown; agent?: boolean; at?: { x: number; y: number; z: number } | null }): void;
+    join(link: Link, who: { key: string; card: unknown; agent?: boolean; at?: { x: number; y: number; z: number } | null; world?: string }): void;
     tick(): void;
     places(): { key: string; x: number; y: number; z: number }[];
     /** What is new since `kept` was last called; a chest that is gone is null. */
@@ -30,7 +30,9 @@ declare module 'crafty-game' {
     kept(): void;
     /** Who was reported by whom since it was last asked, by their keys. */
     reported(): { by: string; of: string }[];
-    remove(key: string): void;
+    remove(key: string, why?: 'removed' | 'spent'): void;
+    /** All that they built is gone. */
+    raze(key: string): void;
     stop(why: 'spent' | 'closed'): void;
   }
   export interface Game {

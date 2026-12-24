@@ -24,12 +24,12 @@ const as = (side, fn) => (...args) => {
 class Page {
   static OPEN = 1;
   readyState = 0; bufferedAmount = 0; dead = false;
-  constructor() { this.side = on; dials[on] += 1; wires.push(this); this.dial(); }
+  constructor(url) { this.url = String(url); this.side = on; dials[on] += 1; wires.push(this); this.dial(); }
   dial() {
     if (this.readyState) return;
     if (cutOff === this.side) { setTimeout(() => this.dial(), 1000); return; }
     this.up(async () => {
-      this.server = (await pair.fetch({ headers: { get: () => 'websocket' } })).webSocket;
+      this.server = (await pair.fetch({ url: this.url, headers: { get: () => 'websocket' } })).webSocket;
       this.server.page = this;
       this.down(() => { if (this.readyState === 0) { this.readyState = 1; this.onopen?.(); } });
     });
@@ -118,7 +118,7 @@ it('a page that says far more than any fight is shut out, and by a new socket it
   /** A socket of no game's, that says ten thousand words as soon as it is let in. */
   const flood = async () => {
     on = 'friend';
-    const ws = new Page();
+    const ws = new Page(`wss://game.test/?to=${'A'.repeat(43)}`);
     on = null;
     let why = 0;
     ws.onopen = () => ws.send(HELLO('friend'));
