@@ -1,0 +1,22 @@
+ok   title (1 s played in 3 s) {} {"steps":22}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":10} {"steps":102,"falls":1,"metres":5}
+       11s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (51 s played in 14 s) {"metres":28,"level":7} {"steps":1539,"swings":4,"casts":4,"dodges":2,"metres":113}
+ok   bell (1308 s played in 31 s) {"walked":185,"level":8,"picks":2,"falls":1} {"steps":3283,"swings":3,"casts":2,"heavies":1,"jumps":8,"metres":433}
+       104s walked 185 m to the bell
+       1340s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (58 s played in 19 s) {"walked":168,"level":8,"falls":1} {"steps":1751,"swings":3,"casts":4,"dodges":1,"roars":1,"jumps":9,"metres":354}
+       1436s walked 168 m to the mirror
+  ... pup, 45 s: 13016 steps, {"at":[90.8,49.6,349.2],"health":"365/365","alive":true,"level":9,"coins":2054,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":"mission.pup.go.home","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   pup (181 s played in 53 s) {"metres":394,"rode":457,"rodeFor":28} {"steps":5484,"swings":114,"casts":27,"dodges":28,"roars":1,"jumps":15,"metres":1489}
+STOP tower (94 s played in 25 s) {} {"steps":2845,"swings":4,"casts":3,"dodges":1,"heavies":1,"jumps":4,"metres":557}
+       1709s walked 400 m to the tower
+::warning title=The robot stopped at "tower" the first time (touch)::a blow on the glass h3 did not turn the tower | {"at":[-157.8,7,386.7],"health":"365/365","alive":true,"level":9,"coins":2256,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"tower","goal":"mission.tower.go.treasure","local":[-3.2,-51.9,1.3],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":true,"hall":true,"keeper":true,"done":false,"stone":{"ix":4,"iz":4},"turns":7,"from":"up"},"foes":[],"panel":[]}
+ok   tower (118 s played in 39 s) {"walked":400,"level":10,"falls":0} {"steps":3576,"swings":8,"casts":3,"jumps":8,"metres":670}
+       45s walked 400 m to the tower
+STOP dragon (129 s played in 44 s) {} {"steps":3897,"swings":8,"casts":4,"roars":1,"jumps":29,"metres":296}
+::warning title=The robot stopped at "dragon" the first time (touch)::walking to the Blight Heart (725, 725), no nearer than 716.0 m for 100 s and 3 ways round | {"at":[56.9,52.7,467.4],"health":"385/385","alive":true,"level":10,"coins":2573,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":null,"record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   dragon (116 s played in 39 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3517,"swings":28,"casts":14,"dodges":5,"heavies":1,"roars":2,"jumps":4,"metres":1197}
+ok   save and reload (21 s played in 15 s) {"moved":0} {}
+
+robot (touch, dice 698): 9 of 9 legs, 31 min of play in 3.6 min, "tower","dragon" at the second try
