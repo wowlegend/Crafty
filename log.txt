@@ -1,0 +1,14 @@
+ok   title (9 s played in 19 s) {} {"steps":263,"films":1}
+ok   first fight (33 s played in 23 s) {"weapon":"Militia Sword","dug":0} {"steps":996,"swings":28,"casts":6,"dodges":5,"roars":1,"metres":161}
+  ... anything goes, 45 s: 4197 steps, {"at":[-64.1,49.2,-16.7],"health":"220/230","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["spider 5.6 m"],"panel":[]}
+STOP anything goes (120 s played in 68 s) {} {"steps":3624,"metres":580}
+       63s presses anything at home
+::warning title=The robot stopped at "anything goes" the first time (touch)::an open panel has no close button; before that: use, thumb, thumb, thumb, thumb, looks away, thumb, thumb, thumb, thumb, Esc, swipe | {"at":[-104.9,31,1.5],"health":"230/230","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showFriends"]}
+  ... anything goes, 45 s: 2940 steps, {"at":[85.3,56.4,-0.7],"health":"202/230","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-57.7,25.5,53.7],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["spider 4.1 m"],"panel":[]}
+  ... anything goes, 90 s: 7007 steps, {"at":[56.4,48.4,71.5],"health":"203/230","alive":true,"level":4,"coins":74,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.5 m","zombie 3 m","zombie 3.3 m"],"panel":[]}
+ok   anything goes (265 s played in 102 s) {"where":"bell","acts":391,"buttons":78,"panels":"Settings Credits BuildingTools Inventory Achievements FieldGuide QuestLog Powers Controls WorldManager","falls":1} {"steps":8045,"swings":1,"casts":1,"jumps":1,"falls":1,"metres":1547}
+       18s presses anything at bell
+       255s fell: {"at":[39.2,44.6,71],"health":"0/230","alive":false,"level":4,"coins":81,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.8 m","emberhusk 5.4 m"],"panel":[]}
+ok   save and reload (20 s played in 15 s) {"moved":0} {}
+
+robot (touch, dice 1476): 4 of 4 legs, 5 min of play in 2.6 min, "anything goes" at the second try

@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1476,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.679,
+   "real": 18.8435,
+   "did": {
+    "steps": 263,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 32.868,
+   "real": 22.895600000000005,
+   "did": {
+    "steps": 996,
+    "swings": 28,
+    "casts": 6,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 161
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 391,
+    "buttons": 78,
+    "panels": "Settings Credits BuildingTools Inventory Achievements FieldGuide QuestLog Powers Controls WorldManager",
+    "falls": 1
+   },
+   "game": 265.485,
+   "real": 101.66090000000003,
+   "did": {
+    "steps": 8045,
+    "swings": 1,
+    "casts": 1,
+    "jumps": 1,
+    "falls": 1,
+    "metres": 1547
+   },
+   "said": [
+    "18s presses anything at bell",
+    "255s fell: {\"at\":[39.2,44.6,71],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":81,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 1.8 m\",\"emberhusk 5.4 m\"],\"panel\":[]}"
+   ],
+   "first": "an open panel has no close button; before that: use, thumb, thumb, thumb, thumb, looks away, thumb, thumb, thumb, thumb, Esc, swipe | {\"at\":[-104.9,31,1.5],\"health\":\"230/230\",\"alive\":true,\"level\":4,\"coins\":71,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[\"showFriends\"]}"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 15.163,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
