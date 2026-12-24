@@ -1,0 +1,37 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (${{ matrix.how }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    concurrency: { group: mac-measure, queue: max }
+    strategy:
+      fail-fast: false
+      matrix:
+        how: ['phone med', 'laptop med']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 400 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - name: A main, B the air, the hill, the towers and the whale
+        run: |
+          i=0; for sha in 376d274a9b43d5f3ba1482a66c6be91f5aa1b2fe 024ec43ae9bb1aaf34321367a7ca98d6ecf85b9c; do
+            i=$((i+1)); n=$(echo ABC | cut -c$i); git worktree add -q --detach ../$n $sha; ln -s "$PWD/node_modules" ../$n/frontend/node_modules; (cd ../$n/frontend && npm run -s build | tail -1)
+          done
+      - shell: bash --noprofile --norc {0}
+        run: |
+          set -- ${{ matrix.how }}; sleep 30
+          for n in A B B A; do echo "== $n"; node scripts/perf/card-parts.mjs --build ../$n/frontend/build --screens $1 --tiers $2 --places swamp,field,snow,loft,whale --rounds 5 --cases 'all points,without ghost'; done
