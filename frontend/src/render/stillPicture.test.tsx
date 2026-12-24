@@ -6,7 +6,7 @@ import { cleanup, render } from '@testing-library/react';
 import { CompressedTexture, RGBA_ASTC_4x4_Format, Texture } from 'three';
 
 let queue: { id: number; fn: (t: number) => void }[] = [], now = 100_000, id = 0;
-const three = { frameloop: 'demand', clock: { elapsedTime: 0, oldTime: 0 }, internal: { frames: 0 } };
+const shaders = { time: 0 }, three = { frameloop: 'demand', clock: { elapsedTime: 0, oldTime: 0 }, internal: { frames: 0 }, gl: { _nodes: { nodeFrame: shaders } } };
 const advance = vi.fn();
 vi.mock('@react-three/fiber', async (orig) => ({ ...(await orig<object>()), useFrame: () => {}, useThree: (pick: (s: object) => unknown) => pick({ advance, get: () => three, set: () => {} }) }));
 
@@ -27,6 +27,7 @@ function drawn(seconds: number) {
     now += 1000 / 60;
     const due = queue;
     queue = [];
+    shaders.time += 1 / 60; // by a loop of three's own
     for (const { fn } of due) fn(now);
     vi.advanceTimersByTime(1000 / 60);
   }
@@ -74,13 +75,14 @@ it('through a long pause whoever stands before the player keeps their pictures w
   expect(face.mipmaps).toHaveLength(3);
 });
 
-it('the wind goes on from where it stood, and no frame is told that minutes have passed', () => {
+it('the wind and a hall\'s water go on from where they stood, and no frame is told that minutes have passed', () => {
   setActive(false);
   drawn(2);
-  const told: number[] = [];
-  advance.mockImplementation(() => { told.push(now - three.clock.oldTime); three.clock.oldTime = now; });
+  const told: number[] = [], ran: number[] = [];
+  let was = shaders.time;
+  advance.mockImplementation(() => { told.push(now - three.clock.oldTime); three.clock.oldTime = now; ran.push(shaders.time - was); was = shaders.time; });
   drawn(120);
-  expect(Math.max(...told), 'nor is one that is drawn now and then').toBeLessThan(20);
+  expect([Math.max(...told) < 20, Math.max(...ran) < 0.05], 'nor is one that is drawn now and then').toEqual([true, true]);
   setActive(true);
   drawn(1 / 60);
   expect(now - three.clock.oldTime).toBeLessThan(20);

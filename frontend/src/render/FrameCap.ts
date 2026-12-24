@@ -50,6 +50,9 @@ export function governorBounds(refreshrate: number, frameCap: number, halved = f
   return refreshrate > 90 ? [50, 90] : [40, 55];
 }
 
+/** What the shaders read as `time`. three winds it by a frame loop of its own, whether anything is drawn or not. */
+const shaderClock = (gl: unknown) => (gl as { _nodes?: { nodeFrame: { time: number } } } | undefined)?._nodes?.nodeFrame;
+
 type SetFrameloop = RootState['setFrameloop'];
 /**
  * PURE: switch R3F's frame loop WITHOUT moving the clock. R3F's setFrameloop stops the clock and zeroes elapsedTime
@@ -82,8 +85,8 @@ export function switchKeepingClock(clock: { elapsedTime: number }, setFrameloop:
  * vsync after the switch on, this tick runs first: the loop finds nothing to draw and stops, and the commit's change is
  * drawn by the next capped frame, at most one interval later. A commit landing on a render tick is drawn by advance().
  *
- * `still` (stillPicture.ts) says when the picture need not be drawn again. R3F's clock is held as long, so the wind and the clouds go on from where they
- * stood, and the first frame after a long pause is not told that minutes have passed.
+ * `still` (stillPicture.ts) says when the picture need not be drawn again. R3F's clock is held as long, and three's, so the wind, the clouds and the water of
+ * a hall go on from where they stood, and the first frame after a long pause is not told that minutes have passed.
  */
 export function FrameCap({ fps, active, testHooks = false, drivesHud = false, asksBeat = false, still }: { fps: number; active: boolean; testHooks?: boolean; drivesHud?: boolean; asksBeat?: boolean; still?: Still }) {
   const advance = useThree((s) => s.advance);
@@ -120,13 +123,22 @@ export function FrameCap({ fps, active, testHooks = false, drivesHud = false, as
     const release = drivesHud ? claimHudTick() : null;
     let last = -Infinity;
     let raf = 0;
-    let stood = false;
-    const goOn = () => { if (stood) get().clock.oldTime = performance.now(); stood = false; };
+    let stood = false, shadersAt = 0;
+    const goOn = () => {
+      if (!stood) return;
+      stood = false;
+      const { clock, gl } = get(), shaders = shaderClock(gl);
+      clock.oldTime = performance.now();
+      if (shaders) shaders.time = shadersAt;
+    };
     const tick = (t: number) => {
       raf = requestAnimationFrame(tick);
       if (still) {
         if (get().internal.frames > 0) still.news();
-        if (still.stands(t)) { stood = true; return; }
+        if (still.stands(t)) {
+          if (!stood) { stood = true; shadersAt = shaderClock(get().gl)?.time ?? 0; }
+          return;
+        }
         goOn();
       }
       if (feelBeat(beat, t, asks.current)) { get().internal.frames = 0; return; }
