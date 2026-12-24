@@ -25,7 +25,6 @@ const { isTouchDevice } = await import('../../src/input/touchDevice');
 const { MenuSystem } = await import('../../src/ui/MenuSystem.jsx');
 
 const NOOP = () => {};
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 
 const PANELS_CLOSED = {
   showInventory: false, showForge: false, showBuildingTools: false,
@@ -49,7 +48,6 @@ function titleProps(overrides = {}) {
     showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP,
     isPointerLocked: false, setIsPointerLocked: vi.fn(),
-    questSystem: QUEST_STUB,
     ...overrides,
     gameState: { ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: vi.fn(), ...overrides.gameState },
   };

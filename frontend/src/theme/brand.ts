@@ -21,7 +21,6 @@ export const BRAND = Object.freeze({
 // `glyphRadius` is the radius, as a share of the icon size, of the circle that holds the corners of the
 // glyph's ink box. A maskable icon must stay inside the safe zone, a centred circle of radius 0.4, because
 // a launcher may mask away anything outside it (W3C Web Application Manifest, section 2.3).
-export const MASKABLE_SAFE_RADIUS = 0.4;
 export const ICONS = Object.freeze([
   Object.freeze({ file: 'apple-touch-icon.png', size: 180, purpose: 'apple', glyphRadius: 0.42 }),
   Object.freeze({ file: 'icon-192.png', size: 192, purpose: 'any', glyphRadius: 0.42 }),

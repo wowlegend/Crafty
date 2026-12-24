@@ -45,9 +45,10 @@ const moon: N = uniform(new THREE.Vector4(1, 1, 1, 0)).onRenderUpdate((_: unknow
 /** How much of the day's light there is: by day the script's contrast (which the WebGL chain takes as it stands) goes further. */
 const daytime: N = uniform(1).onRenderUpdate((_: unknown, self: N) => { self.value = Math.min(1, skyFrameRef.current.daylight * 3); });
 /** By moonlight the eye loses colour, but not a flame's: greens and browns go most of the way to the moon's own silver,
- *  what is blue or violet hardly, and what burns not at all. */
-const moonlit = (c: N): N => {
-  const warm = smoothstep(2, 3.2, c.r.div(max(c.b, 1e-4))), blue = smoothstep(1, 1.6, c.b.div(max(c.g, 1e-4)));
+ *  what is blue or violet hardly, and what burns not at all. A flame is redder than it is green (in `seen`, the light before the
+ *  saturation): a leaf with the moon behind it has as little blue, and was let through as a burning green. */
+const moonlit = (c: N, seen: N): N => {
+  const warm = smoothstep(2, 3.2, c.r.div(max(c.b, 1e-4))).mul(smoothstep(1.1, 1.5, seen.r.div(max(seen.g, 1e-4)))), blue = smoothstep(1, 1.6, c.b.div(max(c.g, 1e-4)));
   return mix(c, moon.xyz.mul(dot(c, LUMA)), moon.w.mul(0.55).mul(float(1).sub(warm)).mul(float(1).sub(blue.mul(0.75))));
 };
 
@@ -56,7 +57,7 @@ const moonlit = (c: N): N => {
  * keeps its hue from deep shade to full sun; then cool shade and warm light, a few hundredths of each.
  */
 export const gradeNode: N = Fn(([color, saturation, contrast]: [N, N, N]) => {
-  const c: N = max(moonlit(mix(vec3(dot(color, LUMA)), color, float(saturation).add(1))), 0).toVar();
+  const c: N = max(moonlit(mix(vec3(dot(color, LUMA)), color, float(saturation).add(1)), color), 0).toVar();
   const k: N = float(contrast).mul(mix(1, 2.5, daytime)).toVar(), day: N = clamp(k.div(CONTRAST_DAY), 0, 1);
   const pivot: N = mix(float(PIVOT_NIGHT), float(PIVOT_DAY), day.mul(day)).toVar();
   const light: N = max(dot(c, LUMA), 1e-5).toVar();

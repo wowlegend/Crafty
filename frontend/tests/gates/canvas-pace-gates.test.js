@@ -121,11 +121,10 @@ describe('Show Stats is not a panel: F3 neither paces the canvas nor unmounts th
     const { useGameStore } = await import('../../src/store/useGameStore.jsx');
     const { governorSamples } = await import('../../src/render/tierGovernor.js');
     const NOOP = () => {};
-    const quest = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
     const props = (o) => ({
       gameState: { gameStarted: true, isAlive: true, requestPointerLock: NOOP },
       showAchievements: false, setShowAchievements: NOOP, showPowers: false, setShowPowers: NOOP,
-      showStats: false, setShowStats: NOOP, isPointerLocked: true, setIsPointerLocked: NOOP, questSystem: quest, ...o,
+      showStats: false, setShowStats: NOOP, isPointerLocked: true, setIsPointerLocked: NOOP, ...o,
     });
     const published = (o) => {
       useGameStore.setState({ panelCovering: 'unset' });

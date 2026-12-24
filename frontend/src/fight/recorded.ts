@@ -1,11 +1,8 @@
 // recorded.ts: fighters whose moves were performed (motion/). The clip poses the body; where its hand and what it holds go in that clip is
-// what the blow hits, so what is seen and what lands are one thing. Over the clip lie the give of a struck body and the look of its eyes.
+// what the blow hits, so what is seen and what lands are one thing.
 import * as THREE from 'three';
-import { BodyMotion } from '../motion/body.ts';
 import type { Clip, Motion } from '../motion/pack.ts';
-import { Bend, bonesOf, type Bones } from './bend.ts';
-import type { Stand } from './contact.ts';
-import type { BlowShape, Move, Path, Tell, Track, Vec3 } from './types.ts';
+import type { BlowShape, Move, Path, Tell, Track } from './types.ts';
 
 /** What the eye follows on a body: which bone holds the weapon and which way it points there. */
 export interface Grip { bone: string; shaft: readonly number[] }
@@ -32,7 +29,7 @@ export interface Shape {
 
 const NONE: BlowShape = { damage: 0, force: 1, poise: 0, kind: 'blunt' };
 const STILL: Track = [[0, 0]];
-const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion();
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _d = new THREE.Vector3();
 
 /** Poses `root` as `clip` has it at frame `i`, nothing laid over it. */
 function pose(root: THREE.Object3D, motion: Motion, clip: Clip, i: number) {
@@ -76,70 +73,3 @@ export function movesOf<K extends string>(kind: string, shapes: Readonly<Record<
 }
 const STILL_PATH: Path = [[0, 0, 1, 0, 0, 0, 1]];
 
-export interface Act {
-  move: Move | null;
-  ms: number;
-  /** Its ground speed, body space. */
-  vx: number; vz: number;
-  /** A clip on its upper body while its legs do as they will. */
-  wears?: string | null;
-}
-
-export class RecordedBody {
-  readonly motion: BodyMotion;
-  readonly bend: Bend;
-  /** How much its head follows what it looks at. */
-  looks = 0.75;
-  private readonly bones: Bones;
-  private readonly tall: number;
-  private was: Move | null = null;
-  private wasMs = 0;
-  private yaw = 0; private pitch = 0;
-
-  constructor(root: THREE.Object3D, motion: Motion, tall = 1.7, bend = new Bend()) {
-    this.bend = bend;
-    this.motion = new BodyMotion(root, motion);
-    this.bones = bonesOf(root);
-    this.tall = this.bend.tall = tall;
-  }
-
-  /** A blow of `force` meets it at `at` going `dir`, both in its own body space. */
-  strike(dir: Vec3, at: Vec3, force: number, fling?: 'L' | 'R') { this.bend.strike(dir, at, force, fling); }
-
-  /** One frame: `dt` seconds of the fighter's own clock; `real` of the world's. */
-  update(dt: number, real: number, s: Stand, d: Act, look: Vec3 | null) {
-    const { motion, bend, bones } = this, m = d.move;
-    if (m !== this.was || (m && d.ms < this.wasMs - 1)) {
-      // A blow's answer takes the body at once; a swing leaves a moment for the last pose to go; it settles slowly.
-      motion.play(m ? m.clip : null, { at: m ? d.ms : 0, blend: !m ? 260 : m.live.length ? 85 : 65 });
-      this.was = m;
-    }
-    this.wasMs = d.ms;
-    if (m) motion.ms = Math.max(0, d.ms - dt * 1000);
-    motion.wear(d.wears ?? null);
-    motion.step(dt, d.vz, d.vx);
-    bend.step(dt, real);
-    bend.lay(bones);
-    if (look) this.turnHead(s, look, real);
-  }
-
-  /** The head turns to what it fights, as far as a neck goes. */
-  private turnHead(s: Stand, look: Vec3, real: number) {
-    const { head, neck } = this.bones;
-    if (!head || !neck?.parent) return;
-    neck.parent.updateWorldMatrix(true, false);
-    const c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = look.x - s.x, dz = look.z - s.z;
-    const x = dx * c - dz * n, z = dx * n + dz * c, want = Math.atan2(x, z), up = Math.atan2(look.y - s.y - this.tall * 0.88, Math.hypot(x, z));
-    // Which way it faces as the clip has it, in body space.
-    neck.updateWorldMatrix(false, true);
-    head.getWorldQuaternion(_q);
-    _d.set(0, 0, 1).applyQuaternion(_q);
-    const fx = _d.x * c - _d.z * n, fz = _d.x * n + _d.z * c, has = Math.atan2(fx, fz), hasUp = Math.asin(Math.max(-1, Math.min(1, _d.y)));
-    const near = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI)), k = 1 - Math.exp(-real * 12), lim = (v: number, a: number) => Math.max(-a, Math.min(a, v));
-    this.yaw += (lim(near(want - has), 1) * this.looks - this.yaw) * k; this.pitch += (lim(up - hasUp, 0.6) * this.looks - this.pitch) * k;
-    // About the world's up, then about its own side.
-    const side = has + s.yaw;
-    _r.setFromAxisAngle(_d.set(Math.cos(side), 0, -Math.sin(side)), -this.pitch * 0.5).premultiply(_q.setFromAxisAngle(_d.set(0, 1, 0), this.yaw * 0.5));
-    for (const b of [neck, head]) { b.parent!.getWorldQuaternion(_q); b.quaternion.premultiply(_q.clone().invert().multiply(_r).multiply(_q)); b.updateWorldMatrix(false, false); }
-  }
-}

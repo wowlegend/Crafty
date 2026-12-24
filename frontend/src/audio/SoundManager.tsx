@@ -168,11 +168,11 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   }, [sfxVolume, masterMuted]);
 
   // Under water every sound but the music, which stands beside the bus, comes through the water (audio/masterBus.js).
-  const submerged = useGameStore((s) => s.submerged);
-  useEffect(() => {
+  // Listened for and not drawn from: this stands over the whole game, and a swimmer crosses the surface again and again.
+  useEffect(() => useGameStore.subscribe(({ submerged }, was) => {
     const bus = masterBusRef.current;
-    if (bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
-  }, [submerged]);
+    if (submerged !== was.submerged && bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
+  }), []);
 
   useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); recordedFor.current = fightFor.current = null; }, []);
 

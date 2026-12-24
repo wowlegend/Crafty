@@ -63,7 +63,8 @@ What makes one mean something:
 5. A setup that needs a cliff or a wall builds one; the generated world will change under it.
 
 `tests/e2e/_boot.js` boots the game and enters play (`startPlayActive` for real input). `lean: 'blind'` (`_fixtures.js`)
-stops the page drawing, for a rules spec that reads no pixel: several times the frame rate on CI. `E2E_GPU=1` draws on the
+stops the page drawing, for a rules spec that reads no pixel: several times the frame rate on CI. A page is lent its mouse lock
+(`_support/lentLock.js`): the real one, in Chromium with no screen, floods the page with moves and leaves it a frame a second. `E2E_GPU=1` draws on the
 machine's own GPU. Probes live in `scripts/visual/` and start their server with `_serve.mjs`.
 Real Safari, on a Mac and in iPhone and iPad simulators, is `scripts/visual/safari.mjs` (`safari.yml`, asked for by hand or by
 `[safari]` in a commit); it says what a simulator cannot tell about a phone.

@@ -28,7 +28,7 @@ import { dropWard, stepWard } from './ward.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { dismount, riding } from '../pets/ride.ts';
-import { notifyDenied } from '../ui/denyToast.js';
+import { notifyDenied } from '../store/denyToast.js';
 
 const DEEDS: Record<Family, Record<Place, Deed>> = { steel, weave, pull, wild, many };
 /** The rune worn in a place, and how great it is. */

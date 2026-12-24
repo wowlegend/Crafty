@@ -38,7 +38,5 @@ function makeClassicRibbonMaterial(color: THREE.Color): THREE.Material {
 // (render/ribbonNodeMaterial.js) before the scene mounts.
 let make = makeClassicRibbonMaterial;
 export function setRibbonMaterialFactory(m: typeof make) { make = m; }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const ribbonMaterialFactory = () => make;
 /** The sword ribbon's material in the weapon colour `color`, from whichever factory is installed. */
 export function makeRibbonMaterial(color: THREE.Color) { return make(color); }

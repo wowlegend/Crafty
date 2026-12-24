@@ -2,7 +2,7 @@
 // each third is src/ui/heroes/<id>.webp (heroes.py).
 import * as THREE from 'three';
 import { loadCharacterModel } from '/src/render/characterModels.ts';
-import { HeroBody, makeHero } from '/src/net/ui/heroBody.tsx';
+import { HeroBody, makeHero } from '/src/render/heroBody.tsx';
 import { HEROES } from '/src/game/heroes.ts';
 
 export default async ({ scene, camera }) => {

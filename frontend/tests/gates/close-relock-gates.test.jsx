@@ -29,26 +29,23 @@ import { endingChoice } from '../_support/ending.js';
 // Not covered here: whether the browser grants the request (a click is a fresh gesture; Esc in a panel, with the pointer
 // already free, is not the browser's unlock gesture), which the e2e suite and a person see.
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [], notifications: [] };
 function Menu() {
   const gameState = useGameStore(useShallow(selectHudState));
-  const im = useInputManager({ isAlive: true });
+  const im = useInputManager(true);
   const isPointerLocked = useActiveInput();
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
         showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={isPointerLocked}
-        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} questSystem={QUEST_STUB} />
+        setIsPointerLocked={setActive} showStats={im.showStats} setShowStats={im.setShowStats} />
     </SoundProvider>
   );
 }
 function Hud({ isAlive }) {
   const gameState = useGameStore(useShallow(selectHudState));
-  const gameSystems = { isAlive, respawn: useGameStore.getState().respawn, damageFlash: false, screenShake: 0 };
   return (
     <SoundProvider>
-      <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} gameSystems={gameSystems} experienceSystem={{}}
-        questSystem={QUEST_STUB} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />
+      <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />
     </SoundProvider>
   );
 }

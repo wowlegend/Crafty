@@ -121,9 +121,6 @@ function ensureQuads(quads: number) {
   resize(cap, true);
 }
 
-/** @internal How many quads the scratch buffers hold now (tests read it). */
-export const scratchQuads = () => quadCap;
-
 // A merged quad's four corners, c0..c3, for each face direction ([d][dirFlag - 1]), as which end of the quad's u and v
 // extents each corner sits at: 0 is the low end (cu or cv), 1 the high end (cu + w or cv + h). The orders are the
 // CCW-from-outside windings (mesher-geometry-gates); +Y and -Y differ, as they must.
