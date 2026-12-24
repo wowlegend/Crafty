@@ -421,11 +421,11 @@ const leaper = ({ S, ms }) => {
   const dt = Math.min(0.1, Math.max(0, ms - (C.ms ?? 0)) / 1000); C.ms = ms;
   if (ms < 1) return;
   if (y > C.g.up.at(-1).y - 3) C.over ??= ms;
-  key('KeyW', !C.over ? ms > 2200 : ms > C.over + 900);
+  key('KeyW', !C.over ? ms > 2200 : ms > C.over + 300);
   // Up along the water; then out over the land, round to where the sun is.
-  const pitch = !C.over ? Math.min(0.75, 0.16 + Math.max(0, ms - 4500) / 3000) : -0.22;
-  cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt * 1.6);
-  if (C.over && ms > C.over + 600) cam.rotation.y += dt * 0.5;
+  const pitch = !C.over ? Math.min(0.7, 0.16 + Math.max(0, ms - 4500) / 3000) : ms < C.over + 5000 ? -0.1 : 0.02;
+  if (!C.over && y < C.g.up.at(-1).y - 38) cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt * 1.6);
+  if (C.over) { cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt); if (ms > C.over + 2500) cam.rotation.y += dt * 0.16; }
 };
 
 export const SHOTS = {

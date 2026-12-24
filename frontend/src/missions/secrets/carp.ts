@@ -16,14 +16,24 @@ import type { Shared } from './kind.ts';
 export const CARP_SEEN_M = 420;
 const TOLD_M = 230, HINT_M = 34;
 const COINS = 100, XP = 100;
-/** How long it is true, ms; how long the same player waits for the next leap, seconds; how long they come down softly after one they let go of. */
-const DRAGON_MS = 22_000, RESTS_S = 8, DOWN_S = 14, SOFT = 7, HOLDS_S = 1.5, LOST_M = 24;
+/** How long before the top the view comes round, seconds; how long it is true, ms; how long the same player waits for the next leap, seconds; how long they come down softly after one they let go of. */
+const TURNS_S = 1.3, DRAGON_MS = 22_000, RESTS_S = 8, DOWN_S = 14, SOFT = 7, HOLDS_S = 1.5, LOST_M = 24;
 /** The scale it sings on the way up. */
 const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 28].map((n) => 2 ** (n / 12));
 const clock = () => worldNow() / 1000;
 
 export function makeCarp({ say, sound, once, away, later }: Shared) {
   let near: readonly Gate[] = [], leap: { g: Gate; since: number; note: number } | null = null, rested = -1e9, down = -1e9;
+  let was = 0;
+  /** Before they break out at the top the view comes round from the rock to the land. */
+  function facesOut(g: Gate, t: number) {
+    const now = clock(), dt = Math.min(0.1, now - was), cam = useGameStore.getState().gameCamera;
+    was = now;
+    if (!cam || t < g.secs - TURNS_S) return;
+    const k = 1 - Math.exp(-dt * 4.5), off = Math.atan2(-g.out.x, -g.out.z) - cam.rotation.y;
+    cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * k;
+    cam.rotation.x += (-0.12 - cam.rotation.x) * k;
+  }
   const known = new Map<string, Gate | null>(), by: Point = { x: 0, y: 0, z: 0 }, paid = new Set<string>();
   const leave = () => { if (!leap) return; leap = null; rested = down = clock(); };
   function top({ key }: Gate) {
@@ -80,6 +90,7 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
       const t = clock() - leap.since;
       if (t >= leap.g.secs) { top(leap.g); return null; }
       if (t > 1.5 && behind(leap.g, t, p) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
+      facesOut(leap.g, t);
       return borneUp(leap.g, t, p, by);
     },
     /** They jump off: not in the first moments, when they still swam and jumped to get here. */

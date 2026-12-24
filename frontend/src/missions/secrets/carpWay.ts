@@ -21,10 +21,10 @@ export function gateOf(key: string, { strands }: Pick<Torrent, 'strands'>): Gate
   const way = strands[0]!, met = way.findIndex((p) => p.y < SEA_LEVEL + 1.2);
   if (met < 6) return null;
   const down = way.slice(0, met + 1), lean = (i: number): Flat => { const a = down[Math.max(0, i - 4)]!, b = down[Math.min(met, i + 4)]!, l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { x: (b.x - a.x) / l, z: (b.z - a.z) / l }; };
-  const off = down.map((p, i) => { const o = lean(i); return { x: p.x + o.x * OFF, y: p.y + OVER, z: p.z + o.z * OFF }; }), top = off[0]!, back = lean(0);
+  const off = down.map((p, i) => { const o = lean(i); return { x: p.x + o.x * OFF, y: p.y + OVER, z: p.z + o.z * OFF }; }), top = off[0]!, back = lean(2);
   const mean = (i: number, k: 'x' | 'y' | 'z') => { let sum = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(met, i + 2); j++) { sum += off[j]![k]; n++; } return sum / n; };
   const up = off.map((_, i) => ({ x: mean(i, 'x'), y: mean(i, 'y'), z: mean(i, 'z') })).reverse();
-  for (let i = 1; i <= CREST; i++) up.push({ x: top.x - back.x * i * 0.35, y: top.y + i, z: top.z - back.z * i * 0.35 });
+  for (let i = 1; i <= CREST; i++) { const out = (i / CREST) ** 2 * CREST * 0.9; up.push({ x: top.x + back.x * out, y: top.y + i * 1.3, z: top.z + back.z * out }); } // out over the lake, the land before them
   const far = [0];
   for (let i = 1; i < up.length; i++) { const a = up[i - 1]!, b = up[i]!; far.push(far[i - 1]! + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)); }
   const foot = way[met]!;

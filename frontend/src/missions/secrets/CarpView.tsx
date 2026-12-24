@@ -59,7 +59,7 @@ function Shoal({ g, carp }: { g: Gate; carp: Carp }) {
       if (k < 0) _s.setScalar(0); else { _s.setScalar(size * (0.75 + 0.5 * roll(i, 9))); _q.setFromUnitVectors(_z, _v.normalize()); }
       // Rings where one leaves the water and where it comes down.
       const was = wet.current[i] ?? -1;
-      if (!with_ && off < RINGS_M && (was < 0) !== (k < 0) && p.y < SEA_LEVEL + 40) show('ring', 'frost', { x: _p.x, y: SEA_LEVEL + 0.12, z: _p.z }, 700, 1.7);
+      if (!with_ && off < RINGS_M && (was < 0) !== (k < 0) && p.y < SEA_LEVEL + 40) show('ring', 'frost', { x: _p.x, y: SEA_LEVEL + 0.12, z: _p.z }, 600, 0.9);
       wet.current[i] = k;
       fish.current.setMatrixAt(i, _m.compose(_p, _q, _s));
     }
@@ -67,8 +67,8 @@ function Shoal({ g, carp }: { g: Gate; carp: Carp }) {
     const beat = 0.8 + 0.2 * Math.sin(t * 1.7);
     if (with_) { leapAt(g, with_.t, _w); glow.current.position.set(_w.x, _w.y, _w.z); } else glow.current.position.set(g.foot.x + g.out.x, SEA_LEVEL + 1.5, g.foot.z + g.out.z);
     glow.current.quaternion.copy(camera.quaternion);
-    glow.current.scale.setScalar(with_ ? 6 : 7 + off * 0.012);
-    m.glow.opacity = (with_ ? 0.5 : 0.3) * beat * there;
+    glow.current.scale.setScalar(with_ ? 3.6 : 7 + off * 0.012);
+    m.glow.opacity = (with_ ? 0.2 : 0.3) * beat * there;
     m.under.opacity = 0.42 * beat * there * smooth((160 - off) / 60);
     under.current.visible = m.under.opacity > 0.01;
   });
