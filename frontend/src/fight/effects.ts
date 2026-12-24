@@ -385,6 +385,7 @@ export class Effects {
   update(dt: number, camera: THREE.Camera) {
     const { light, thing } = this, day = this.lit.level;
     light.clear(); thing.clear();
+    coverMap.grow(dt);
     camera.matrixWorld.extractBasis(_r, _u, _f);
     this.lamp.intensity *= Math.exp(-dt * 17);
     if (this.lamp.intensity < 0.05) this.lamp.intensity = 0;
