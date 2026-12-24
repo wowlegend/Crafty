@@ -67,7 +67,3 @@ export function surfaceBlockUnderfoot(worldX: number, worldZ: number) {
 }
 
 export type FootstepType = 'grass' | 'dirt' | 'stone' | 'sand' | 'snow' | 'wood';
-const FOOTSTEP_TYPE: Readonly<Record<number, FootstepType>> = { 1: 'grass', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'snow', 6: 'wood' };
-export function footstepTypeAt(worldX: number, worldZ: number): FootstepType {
-  return FOOTSTEP_TYPE[surfaceBlockUnderfoot(worldX, worldZ).surfaceBlock] || 'grass';
-}

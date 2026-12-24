@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { surfaceBlockAt, seedClimate, footstepTypeAt } from '../../src/world/climate.js';
+import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { groundUnderfoot } from '../../src/world/underfoot.ts';
 import { ambienceAt } from '../../src/audio/biomeAmbience.js';
 import { SEA_LEVEL, BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
 import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns } from '../_support/terrainWorker.js';
@@ -150,8 +151,8 @@ describe.each(SEEDS)('seed %i: a player standing anywhere inside a shore column 
 
   it('a footstep at every position inside a beach-edge column is the block the worker put on top of that column', () => {
     const wrong = beachPositions()
-      .filter((p) => footstepTypeAt(p.px, p.pz) !== p.step)
-      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: ${footstepTypeAt(p.px, p.pz)}, the worker's block steps ${p.step}`);
+      .filter((p) => groundUnderfoot(p.px, p.surfaceY + 0.5, p.pz) !== p.step)
+      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: ${groundUnderfoot(p.px, p.surfaceY + 0.5, p.pz)}, the worker's block steps ${p.step}`);
     expect(beachPositions().length, 'positions probed').toBe(BEACH_CLASSES.length * PER_CLASS * SUBDIV * SUBDIV);
     expect(wrong.length, `${wrong.length} of ${beachPositions().length} positions: ${wrong.slice(0, 3).join('; ')}`).toBe(0);
   });

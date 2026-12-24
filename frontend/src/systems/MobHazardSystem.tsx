@@ -17,7 +17,7 @@ import type { Blocked, Hazard, HazardSink, HazardWorld } from '../game/mobHazard
 import type { FloorAt } from '../game/mobFloor.ts';
 import { thud } from '../fight/thuds.ts';
 import { makeSegmentProbe } from '../world/segmentProbe.js';
-import { footstepTypeAt } from '../world/climate.js';
+import { groundUnderfoot } from '../world/underfoot.ts';
 import { DECAL_LIFT, SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.ts';
 import { makeHazardMarkMaterial, MARK_SLOTS, MARK_LOOK } from '../render/hazardMarkMaterial.ts';
 import { makeHazardPuffMaterial, PUFF } from '../render/hazardPuffMaterial.ts';
@@ -195,7 +195,7 @@ const air = () => (useGameStore.getState().qualityTier === 'low' ? 0.5 : 1);
 
 /** The blow into the ground: a ring of dust running out over it, stones thrown up, and the thump. */
 function strikeLooks(g: Stage, h: Hazard, floorAt: FloorAt | null) {
-  const ground = GROUND[footstepTypeAt(h.x, h.z)] ?? STONE;
+  const ground = GROUND[groundUnderfoot(h.x, h.y, h.z)] ?? STONE;
   const [r, gr, b] = ground.dust;
   const n = Math.round(Math.min(56, 20 + h.r * 7) * air());
   for (let i = 0; i < n; i++) {

@@ -1,5 +1,5 @@
 // earth.ts: what the ground is made of where something heavy comes down on it: the dust it gives, its crumbs, and how dark it is underneath.
-import { footstepTypeAt } from '../world/climate.js';
+import { groundUnderfoot } from '../world/underfoot.ts';
 
 export interface Earth { dust: number; crumbs: number; under: number }
 const EARTHS: Readonly<Partial<Record<string, Earth>>> = Object.freeze({
@@ -9,4 +9,6 @@ const EARTHS: Readonly<Partial<Record<string, Earth>>> = Object.freeze({
   snow: { dust: 0xf2f6fc, crumbs: 0xe8eef6, under: 0x6a7f96 },
 });
 export const ROCK: Earth = { dust: 0xb5b0a8, crumbs: 0x8a8781, under: 0x35322f };
-export const earthAt = (x: number, z: number): Earth => EARTHS[footstepTypeAt(x, z)] ?? ROCK;
+/** What a ground (world/underfoot.ts) throws up. */
+export const earthOf = (ground: string): Earth => EARTHS[ground] ?? ROCK;
+export const earthAt = (x: number, y: number, z: number): Earth => earthOf(groundUnderfoot(x, y, z));

@@ -75,7 +75,7 @@ export class Effects {
   private readonly cuts: CutsInAir;
   /** Great blows that are being held for, by whom; and what the ground is made of, and how high, for what they lift off it. */
   private readonly holding = new Map<Fighter, { g: Gather; told: boolean; ms: number; glow: RGB; core: RGB }>();
-  lies: { earth(x: number, z: number): Earth; floor(x: number, z: number, y: number): number } = { earth: () => GRASS, floor: (_x, _z, y) => y };
+  lies: { earth(x: number, y: number, z: number): Earth; floor(x: number, z: number, y: number): number } = { earth: () => GRASS, floor: (_x, _z, y) => y };
   /** How much of a flash the player wants, 0 (calm) to 1. */
   bright = 1;
   private trails = new Map<Fighter, Trail>();
@@ -371,11 +371,11 @@ export class Effects {
       if (!h.told && g.held) { g.held = null; this.falls(g, f); }
       h.told = false;
       if (g.idle) continue;
-      const y = f.y, stage = g.step(dt, on, this.lies.earth(f.x, f.z), (x, z) => this.lies.floor(x, z, y));
+      const y = f.y, stage = g.step(dt, on, this.lies.earth(f.x, f.y, f.z), (x, z) => this.lies.floor(x, z, y));
       if (!stage || !g.held) continue;
       const { to } = g.held;
       this.reached?.(f, stage);
-      this.dust(f.x, this.lies.floor(f.x, f.z, y), f.z, 0.2 + 0.1 * stage, 5 + 3 * stage, this.lies.earth(f.x, f.z).dust);
+      this.dust(f.x, this.lies.floor(f.x, f.z, y), f.z, 0.2 + 0.1 * stage, 5 + 3 * stage, this.lies.earth(f.x, f.y, f.z).dust);
       this.lamp.color.setRGB(...h.glow); this.lamp.anchor.position.copy(to); this.lamp.intensity = Math.max(this.lamp.intensity, 1.4 * stage * (0.3 + 0.7 * this.bright));
     }
   }
@@ -391,7 +391,7 @@ export class Effects {
   private readonly shears: Shears = (from, to, soles, way, wide) => {
     const R = this.random, far = Math.hypot(to.x - from.x, to.z - from.z), n = Math.max(1, Math.round(far / 0.5));
     for (let i = 1; i <= n; i++) {
-      const x = from.x + ((to.x - from.x) * i) / n + way.x * 0.9, z = from.z + ((to.z - from.z) * i) / n + way.z * 0.9, y = groundAt(x, z, soles + 0.8), earth = this.lies.earth(x, z);
+      const x = from.x + ((to.x - from.x) * i) / n + way.x * 0.9, z = from.z + ((to.z - from.z) * i) / n + way.z * 0.9, y = groundAt(x, z, soles + 0.8), earth = this.lies.earth(x, soles, z);
       if (y === null || Math.abs(y - soles) > 1.2) continue; // past the rail or over a drop there is nothing under it to throw up
       if (Math.abs(coverMap.ground(x, z) - y) < 1.2) {
         coverMap.tipAt(x, z, _c);
@@ -438,11 +438,11 @@ export class Effects {
         this.scars.add(s.x + way.x * far * 0.5, s.z + way.z * far * 0.5, half, (x, z) => {
           const y = lay[Math.max(0, Math.min(last, Math.round(((x - s.x) * way.x + (z - s.z) * way.z) / TEARS_M)))], g = groundAt(x, z, y + 0.8);
           return g !== null && Math.abs(g - y) < 1.2 ? g : y;
-        }, this.lies.earth(s.x, s.z), false, turn, 1 / half);
+        }, this.lies.earth(s.x, lay[0], s.z), false, turn, 1 / half);
       }
       s.gone = Math.min(far, was + FLIES * dt);
       for (let on = Math.floor(was / TEARS_M) + 1; on * TEARS_M <= s.gone; on++) {
-        const d = on * TEARS_M, x = s.x + way.x * d, z = s.z + way.z * d, y = lay[on], earth = this.lies.earth(x, z), big = (0.5 + 0.17 * s.held) * (1 - 0.35 * (d / SPLITS[s.held]));
+        const d = on * TEARS_M, x = s.x + way.x * d, z = s.z + way.z * d, y = lay[on], earth = this.lies.earth(x, y, z), big = (0.5 + 0.17 * s.held) * (1 - 0.35 * (d / SPLITS[s.held]));
         this.ground = y;
         if (Math.abs(coverMap.ground(x, z) - y) < 1.2) { coverMap.tipAt(x, z, _c); if (coverMap.mow(x, z, 1.15, 0.05)) for (let k = 0; k < 9; k++) this.clipping(x, y + 0.15, z, (R() - 0.5) * 4, 2 + R() * 3, (R() - 0.5) * 4); }
         for (const side of [-1, 1]) this.puff(x, y + 0.05, z, way.z * side * (1.6 + R() * 1.6), 1.6 + R() * 2.6 * big, -way.x * side * (1.6 + R() * 1.6), 0.62 * big + R() * 0.5, earth.dust, 0.8, 1, true);
@@ -459,7 +459,7 @@ export class Effects {
   private unleashed(f: Fighter, held: Stage) {
     const h = this.holding.get(f);
     if (h) this.falls(h.g, f);
-    const y = this.lies.floor(f.x, f.z, f.y), earth = this.lies.earth(f.x, f.z);
+    const y = this.lies.floor(f.x, f.z, f.y), earth = this.lies.earth(f.x, f.y, f.z);
     if (Math.abs(coverMap.ground(f.x, f.z) - y) < 1.2) blow(f.x, f.z, 0.9 + held * 0.75);
     this.ground = y;
     this.dust(f.x, y, f.z, 0.22 + 0.13 * held, 4 + 5 * held, earth.dust);

@@ -72,6 +72,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     /** Whether the eye was last left under open water (store.submerged). */
     under: false,
     lastStep: 0,
+    /** The last footfall of a gallop was the second of its pair (view.ts). */
+    gathered: false,
     prevGrounded: true,
     /** How fast it was coming down the frame before. */
     fell: 0,
