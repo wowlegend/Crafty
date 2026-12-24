@@ -15,6 +15,8 @@ import { GameMethods } from '../../src/GameMethods.ts';
 import { makeTales } from '../../src/missions/secrets/tales.ts';
 import { seedClimate } from '../../src/world/climate.ts';
 import { goalOf, settled } from '../../src/game/road.ts';
+import { notificationText } from '../../src/ui/notifications.ts';
+import { TOLD } from '../_support/told.ts';
 import beforeTheCut from '../saves/2026-10-28-before-the-cut.json';
 import cubeLand from '../saves/2026-12-13-cube-land.json';
 
@@ -100,6 +102,20 @@ it('nobody hands over a fire that is out', () => {
   useGameStore.setState({ hearthLit: false });
   expect(talkTo('guide')).not.toBe('spine');
   expect(S().questSpine).toEqual({ index: 0 });
+});
+
+it('Old Pike says what the screen says to do now, and thanks whoever has mended the ring', () => {
+  const says = (more) => {
+    useGameStore.setState({ questSpine: { index: 3 }, missions: {}, ...more });
+    S().addNotification.mockClear();
+    expect(talkTo('guide')).toBe('hint');
+    const [[key, , { vars }]] = S().addNotification.mock.calls;
+    return notificationText({ key, vars });
+  };
+  expect(says({ questSpine: { index: 2 } })).toMatch(/^Old Pike: Get ready: at night/);
+  expect(says({ missions: { bell: { heard: true } } })).toMatch(/: Find the Sunken Bell$/);
+  expect(says({ missions: { bell: { done: true } } })).toMatch(/: Go home and see the ring rise$/);
+  expect(says(TOLD)).toMatch(/Thank you, keeper/);
 });
 
 it('a story of Pike\'s own is told, and ended, where it stands', () => {
