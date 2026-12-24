@@ -202,8 +202,8 @@ describe.each([
 });
 
 const mountStatsProvider = async () => {
-  const { GameSystemsProvider } = await import('../../src/systems/GameSystems.jsx');
-  render(<GameSystemsProvider><div /></GameSystemsProvider>);
+  const { useVitality } = await import('../../src/systems/useVitality.js');
+  renderHook(() => useVitality());
 };
 
 describe.each(HOLDS)('the player stats provider, held by $name', ({ hold, release }) => {
