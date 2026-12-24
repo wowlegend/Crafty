@@ -15,7 +15,7 @@ import { floorAt, hand, playerBody } from '../spells.ts';
 import { eye as hands } from '../eye.ts';
 import { seeds } from '../runes/wild.ts';
 import { bearer, inHandOf, stoneOf, theirs } from '../mirror.ts';
-import { burning, charged, hanging, sizeOf, wet } from '../states.ts';
+import { burning, charged, chilled, hanging, sizeOf, wet } from '../states.ts';
 import { MOTE, RING, type Looks } from './looks.ts';
 
 type RGB = [number, number, number];
@@ -356,7 +356,7 @@ export function makeFx(looks: Looks) {
 
   const drawBody = (e: Mob, now: number, dt: number) => {
     const at = e.position, r = bodyRadius(e), h = heightOf(e), y = at.y - 0.5, size = sizeOf(e);
-    const t = now / 1000;
+    const t = now / 1000, cold = chilled(e, now);
     if (burning(e, now) && e.type !== 'emberhusk') {
       // A tongue from every limb of it, wherever that is now: it is a body on fire and not a fire, and one that is thrown burns as it flies.
       // On the side one sees they are small and clear of it.
@@ -382,7 +382,7 @@ export function makeFx(looks: Looks) {
       if (chance(3, dt)) mote(MOTE.glow, at.x, y + h * 0.55, at.z, 0, 0, 0, c.glow, (r + h) * 0.5, 0.6);
     }
     if (wet(e, now) && chance(9, dt)) mote(MOTE.drop, at.x + rand(-r, r), y + rand(0.3, h), at.z + rand(-r, r), 0, -0.3, 0, TINT.water.core, rand(0.035, 0.06), 0.55, 9, 0, 0.16);
-    if ((e.chill ?? 0) > 0.15 && chance(14 * (e.chill ?? 0), dt)) mote(MOTE.flake, at.x + rand(-r, r), y + rand(0.2, h), at.z + rand(-r, r), rand(-0.3, 0.3), rand(-0.6, 0.1), rand(-0.3, 0.3), TINT.frost.core, rand(0.1, 0.2), rand(0.6, 1.2), 0.3, 0.6);
+    if (cold > 0.15 && chance(14 * cold, dt)) mote(MOTE.flake, at.x + rand(-r, r), y + rand(0.2, h), at.z + rand(-r, r), rand(-0.3, 0.3), rand(-0.6, 0.1), rand(-0.3, 0.3), TINT.frost.core, rand(0.1, 0.2), rand(0.6, 1.2), 0.3, 0.6);
     if (hanging(e, now) && !e.thrownUp) {
       if (chance(26, dt)) { const a = Math.random() * TAU, R = r * rand(1, 1.7); mote(MOTE.spark, at.x + Math.cos(a) * R, y - rand(0, 1.4), at.z + Math.sin(a) * R, -Math.sin(a) * 1.4, rand(1, 3), Math.cos(a) * 1.4, TINT.void.glow, rand(0.04, 0.08), rand(0.4, 0.9), 0, 0.6, 0.3); }
       if (chance(3, dt)) mote(MOTE.glow, at.x, y + h * 0.5, at.z, 0, 0, 0, TINT.void.deep, (r + h) * 1.1, 0.45);

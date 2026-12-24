@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { mayLight } from '../../game/flashes.ts';
+import { mobEntity } from '../../game/mobTypes.ts';
+import { worldNow } from '../../game/worldClock.ts';
 import { clearStage, flights, glows, pictures, show, type Flight } from '../stage.ts';
+import { touch, type World } from '../states.ts';
 import { makeFx } from './draw.ts';
 import type { Looks } from './looks.ts';
 
@@ -21,6 +24,18 @@ it('a ball of fire in the air while the clock stands grows no brighter, however 
   expect(flying).toBeGreaterThan(5);
   expect(drawn(0, 300)).toBe(flying);
   expect(drawn(0.016, 5)).toBeGreaterThan(flying);
+  fx.dispose();
+});
+
+it('a monster that one spear of ice chilled sheds snow while it is slowed, and none after', () => {
+  vi.useFakeTimers();
+  const fx = makeFx(looks), eye = new THREE.PerspectiveCamera(), e = mobEntity('zombie', 1, new THREE.Vector3(0, 0.5, -5));
+  const flakes = vi.spyOn((fx.group.children[0] as THREE.Mesh).geometry.getAttribute('aPos') as THREE.InstancedBufferAttribute, 'setXYZW');
+  const shed = () => { flakes.mockClear(); for (let i = 0; i < 100; i++) { vi.advanceTimersByTime(16); fx.step(eye, 0.016, [e]); fx.send(); } return flakes.mock.calls.length; };
+  touch(e, 'frost', { now: worldNow, show() {} } as unknown as World, 'player', 0.6);
+  expect(shed()).toBeGreaterThan(3);
+  vi.advanceTimersByTime(60000);
+  expect(shed()).toBe(0);
   fx.dispose();
 });
 
