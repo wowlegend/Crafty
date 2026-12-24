@@ -87,15 +87,6 @@ export const heightAtTexel = (xz: Node<'vec2'>, level: Node<'int'>) => {
 
 const uvOn = (p: Node<'vec4'>, xz: Node<'vec2'>) => xz.div(p.w).sub(p.xy).add(0.5).div(FAR_N);
 
-/** The ground's height at `xz` on map `level`, filtered by hand (32-bit floats have no filter everywhere). */
-export const heightOn = Fn(([xz, level]: [Node<'vec2'>, Node<'int'>]) => {
-  const p = placeOf(level);
-  const at = clamp(xz.div(p.w).sub(p.xy), 0, FAR_N - 1.001).toVar();
-  const i = ivec2(floor(at)).toVar(), f = at.sub(floor(at)).toVar(), layer = int(p.z);
-  const read = (x: number, y: number) => textureLoad(maps.h, i.add(ivec2(x, y))).depth(layer).r;
-  return mix(mix(read(0, 0), read(1, 0), f.x), mix(read(0, 1), read(1, 1), f.x), f.y);
-});
-
 // WGSL clamps whole numbers as readily as floats; three's types name only the floats.
 const clampInt = clamp as unknown as (v: Node<'int'>, lo: Node<'int'>, hi: number) => Node<'int'>;
 const minInt = min as unknown as (a: Node<'int'>, b: number) => Node<'int'>;

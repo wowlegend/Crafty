@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { playerBlow } from '../../src/utils/combat.ts';
+import { playerBlow } from '../../src/combat/damage.ts';
 import { QUICK_SHARE } from '../../src/powers/elements.ts';
 
 // Real consumable-Use wiring (the GamePanels handler at handleConsume): the audit flagged

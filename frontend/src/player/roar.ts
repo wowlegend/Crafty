@@ -12,7 +12,7 @@ import { wornAdds } from '../game/relics.ts';
 import { playNow } from '../game/worldClock.ts';
 import { riding } from '../pets/ride.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { notifyDenied } from '../ui/denyToast.ts';
+import { notifyDenied } from '../store/denyToast.ts';
 import { unindexed } from './probe.ts';
 import type { Frame, Self } from './self.ts';
 

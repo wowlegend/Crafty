@@ -6,7 +6,6 @@ import { GameMethods } from '../GameMethods';
 import { isTouchDevice } from '../input/touchDevice.js';
 import { me } from '../net/players.js';
 import { sitesHere } from '../missions/ward.js';
-import { missionRuns } from '../missions/live.js';
 import { joined, sanitize } from '../missions/maps/rules.ts';
 import { SHEET, drawChart, drawSheet, survey, surveyOf, type Labels } from '../missions/maps/chart.ts';
 import type { MapsSite } from '../missions/maps/places.ts';
@@ -80,6 +79,3 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
   );
 });
 SeaMapPanel.displayName = 'SeaMapPanel';
-
-/** Whether this player has a map to open: the captain has given it, and the story is told here. */
-export const hasSeaMap = (s: { missions?: Record<string, unknown> }) => !!missionRuns().maps && sanitize(s.missions?.maps as never).seen;

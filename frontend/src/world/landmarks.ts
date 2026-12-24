@@ -2,8 +2,6 @@
 // seed regenerates the same landmark layout (NEVER Math.random). Sparse
 // so landmarks read as occasional wayfinding silhouettes, not clutter. Which of them are in sight, and how far
 // each carries, is landmarkField.js; only those on LAND exist (shrines.js landmarkAt).
-/** @internal Exported for the tests that enumerate it. */
-export const LANDMARK_TYPES = 2; // 0 = Spire (glowing tower), 1 = Sky-arch (monument gateway)
 
 // imul hash (order-independent, well-distributed) -> [0,1). Distinct salt from vegRandom's.
 function hash(cx: number, cz: number, salt: number) {
