@@ -4,6 +4,7 @@
 // heap at the end that is down, a hollow at the end that is up, a thin stream between. The small ones stand on a face;
 // the great one is a pillar from floor to ceiling, the same from both ends, because it is used both ways up.
 import * as THREE from 'three';
+import { cast, shaped } from './clay.ts';
 import { surface, surroundings } from './surfaces.ts';
 import { GLASS_H } from './plan.ts';
 import { TAU, clamp01, ease, turned, bar, soup, put, mesh, around, ball } from './shapes.ts';
@@ -157,30 +158,39 @@ function greatFrame() {
 }
 
 export interface GlassState { t?: number; down?: number; run?: number; ready?: number; struck?: number }
+/** What of an hourglass stands still: its frame, its vessel and, on the great one, the ring of light that rides up and down it. */
+export function glassClay(great = false) {
+  const v = great ? GREAT : SMALL, vessel: Ring[] = [];
+  for (let i = 9, n = i; i >= -n; i--) { // closer together where the shoulder bends most
+    const d = v.half * (1 - (1 - Math.abs(i) / n) ** 1.35);
+    vessel.push([bellyAt(v, d), v.mid - Math.sign(i) * d]);
+  }
+  return cast({ ...(great ? greatFrame() : smallFrame()), vessel: [turned(vessel, great ? 32 : 22, { crease: 1.5 })],
+    halo: great ? [put(new THREE.TorusGeometry(0.44, 0.012, 5, 36).toNonIndexed(), 0, 0, 0, Math.PI / 2)] : [new THREE.BufferGeometry()] });
+}
+/** `n` hourglasses of a kind, which share every shape but their sand. */
+export function buildGlasses(n: number, great = false, made = glassClay(great)) {
+  const shapes = { trim: shaped(made.trim), gold: shaped(made.gold), vessel: shaped(made.vessel), halo: shaped(made.halo) };
+  return Array.from({ length: n }, () => buildGlass(shapes, great));
+}
 /**
  * An hourglass on y = 0. Small: GLASS_H tall. Great: a pillar from y = 0 to 6, its vessel's middle at y = 3.
  * set({ t, down, run, ready, struck }): game seconds; 1 when gravity pulls toward y = 0, -1 toward the other end; how much
  * has run since the last turn; how ready it is for the next blow; how fresh the last blow is. All but `down` 0..1.
  */
-export function buildGlass({ great = false }: { great?: boolean } = {}): { group: THREE.Group; set: (state: GlassState) => void } {
-  const v = great ? GREAT : SMALL, frame = great ? greatFrame() : smallFrame();
+function buildGlass(shapes: Record<'trim' | 'gold' | 'vessel' | 'halo', THREE.BufferGeometry>, great: boolean): { group: THREE.Group; set: (state: GlassState) => void } {
+  const v = great ? GREAT : SMALL;
   const group = new THREE.Group(), body = new THREE.Group();
   group.add(body);
-  const outside: Ring[] = [];
-  for (let i = 9, n = i; i >= -n; i--) { // closer together where the shoulder bends most
-    const d = v.half * (1 - (1 - Math.abs(i) / n) ** 1.35);
-    outside.push([bellyAt(v, d), v.mid - Math.sign(i) * d]);
-  }
-  const glass = mesh([turned(outside, great ? 32 : 22, { crease: 1.5 })], clearGlass(), { cast: false, receive: false });
+  const glass = mesh([shapes.vessel], clearGlass(), { cast: false, receive: false });
   glass.renderOrder = 2;
   const sand = sandBody(v), grain = surface('sand').clone();
   grain.color.set('#FFCB52'); grain.emissive.set('#FFB236'); grain.emissiveMap = grain.map;
   const heap = new THREE.Mesh(sand.g, grain);
-  body.add(mesh(frame.trim, surface('trim', great ? { side: THREE.DoubleSide } : null)), mesh(frame.gold, surface('gold')), heap, glass);
+  body.add(mesh([shapes.trim], surface('trim', great ? { side: THREE.DoubleSide } : null)), mesh([shapes.gold], surface('gold')), heap, glass);
   let halo: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null = null;
   if (great) {
-    const thin = (r: number, y: number, tube: number) => put(new THREE.TorusGeometry(r, tube, 5, 36).toNonIndexed(), 0, y, 0, Math.PI / 2);
-    halo = mesh([thin(0.44, 0, 0.012)], new THREE.MeshBasicMaterial({ color: '#FFC05A', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), { cast: false, receive: false });
+    halo = mesh([shapes.halo], new THREE.MeshBasicMaterial({ color: '#FFC05A', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), { cast: false, receive: false });
     body.add(halo);
   }
   const set = ({ t = 0, down = 1, run = 1, ready = 0, struck = 0 }: GlassState) => {
