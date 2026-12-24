@@ -31,8 +31,11 @@ import DuskWarning from './DuskWarning.tsx';
 import UISounds from './UISounds.tsx';
 import { BossHealthBar } from './panels/lazyPanels.ts';
 import { PanelBoundary, lazySlot, onceRetrying } from '../utils/late.ts';
+import { bonds } from '../powers/on.ts';
 
 // The music waits for the player's first press anyway.
+// The words of the stones that rise (powers/stones), where they are on.
+const StoneWords = bonds.on ? lazySlot(() => import('./powers/StoneWords.tsx')) : () => null;
 const MusicPlayer = lazySlot(() => import('./MusicPlayer.tsx'));
 
 const loadLate = onceRetrying(() => import('./hudLate.ts'));
@@ -168,6 +171,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
             <BloodTallySlot mode={mode} />
             <RadialMinimap />
             <ActPrompt />
+            <StoneWords />
             <SpineCardSlot />
             <MissionCardSlot />
             <JourneySlot />

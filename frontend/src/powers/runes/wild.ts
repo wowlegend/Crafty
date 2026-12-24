@@ -37,7 +37,7 @@ export function burstSeeds() {
   seeds.clear();
 }
 
-const claw = (e: Mob) => {
+export const claw = (e: Mob) => {
   const p = me();
   if (!p) return;
   const dx = e.position.x - p.x, dz = e.position.z - p.z;

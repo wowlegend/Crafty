@@ -4,7 +4,8 @@ import { shallow } from 'zustand/shallow';
 import { getBeastForm } from '../game/beasts.ts';
 import { accrueBuild, canAfford, clampEmber } from '../game/ember.ts';
 import type { SpellId } from '../game/spells.ts';
-import { choose, gain, newBook, offered, type Book as RuneBook, wearHeart, wearRune } from '../powers/book.ts';
+import { choose, gain, layDown, newBook, offered, swap, type Book as RuneBook, type Choice, wearHeart, wearRune } from '../powers/book.ts';
+import type { Curse } from '../powers/curses.ts';
 import type { Heart, Place as RunePlace, Rune } from '../powers/runes.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
 import type { AbilityCooldown, Element, GetState, SetState, Slice } from './gameState.ts';
@@ -17,7 +18,11 @@ export interface PowersFields {
   wearRune?: (place: RunePlace, rune: Rune | null) => void;
   wearHeart?: (heart: Heart) => void;
   offerRunes?: () => void;
-  takeRune?: (rune: Rune) => void;
+  takeRune?: (rune: Choice) => void;
+  /** What is worn and what is laid aside change places. */
+  swapRunes?: () => void;
+  /** One with a price is laid down again. */
+  layCurse?: (curse: Curse) => void;
   gainRune?: (rune: Rune, tiers?: number) => void;
   activeBeastForm: Element | null;
   abilityCooldowns: { snare: AbilityCooldown | null };
@@ -43,6 +48,8 @@ export const powers = (set: SetState, get: GetState) => ({
   // The first choice that is owed shows its three runes, the same three until one is taken.
   offerRunes: () => set((s) => ({ runeBook: offered(s.runeBook, s.level) })),
   takeRune: (rune) => set((s) => ({ runeBook: offered(choose(s.runeBook, rune, s.level), s.level) })),
+  swapRunes: () => set((s) => ({ runeBook: swap(s.runeBook, s.level) })),
+  layCurse: (curse) => set((s) => ({ runeBook: layDown(s.runeBook, curse, s.level) })),
   gainRune: (rune, tiers = 1) => set((s) => ({ runeBook: gain(s.runeBook, rune, s.level, tiers) })),
   // The rounds beside the vitals for what is earned (ui/hud/Vitals.tsx).
   powers: [],

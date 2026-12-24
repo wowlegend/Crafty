@@ -105,6 +105,8 @@ export function dash(e: Mob, x: number, y: number, z: number) {
   if (l) { l.vx = x; l.vy = y; l.vz = z; }
 }
 
+/** Told of each one the player throws that this browser runs: a bond has it caught again (bondDeeds.ts). */
+export const throws: { told: ((e: Mob) => void) | null } = { told: null };
 export function fling(e: Mob, way: Way, by: By, size: number) {
   if (e.remote) { if (light(e)) net.throws?.(e, way, size); return; }
   let l = loose.get(e);
@@ -119,6 +121,7 @@ export function fling(e: Mob, way: Way, by: By, size: number) {
   l.vz = (way.z / d) * FLING_MPS;
   l.vy = 3 + (way.y ?? 0) * FLING_MPS;
   l.until = worldNow() + 1500;
+  if (by === 'player') throws.told?.(e);
 }
 
 function letGo(l: Loose) {

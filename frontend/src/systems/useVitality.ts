@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { getStance } from '../game/combatStance.ts';
 import { REGEN_PERIOD_MS, regenTick } from '../game/vitality.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
+import { bonds } from '../powers/on.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 
 export function useVitality() {
@@ -38,7 +39,8 @@ export function useVitality() {
                 isAlive: state.isAlive, playerHealth: state.playerHealth, maxHealth: state.maxHealth });
             last = now;
             carry = r.carry;
-            if (r.hp > 0) state.healPlayer(r.hp);
+            // Cold Ash (powers/curses.ts): rest mends nothing.
+            if (r.hp > 0 && !(bonds.on && state.runeBook.curses?.includes('ash'))) state.healPlayer(r.hp);
         }, REGEN_PERIOD_MS);
         return () => clearInterval(id);
     }, []);

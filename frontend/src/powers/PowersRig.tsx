@@ -25,7 +25,9 @@ import { CAST, LIGHT } from './elements.ts';
 import { arrived, awaken, clearMoments, dodging, done, down, dress, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
-import { awake, build, putOn, woken } from './build.ts';
+import { awake, bonded, build, cursed, putOn, woken } from './build.ts';
+import { nobodyThere } from './bondDeeds.ts';
+import { guarded } from './curseDeeds.ts';
 import { form, strides, type Strides } from './form.ts';
 import { breath, flies, strikes } from './titan.ts';
 import { WornDragon, type Flown } from './fx/WornDragon.tsx';
@@ -67,6 +69,12 @@ export interface PowersDoor {
   awaken(): boolean;
   /** A blow of `by` was parried, or dodged at the last moment; `from` where it came from, when nobody's hand was on it. */
   parried(by: Mob | null, from?: Flat | null): void;
+  /** A blow is about to land on the player with their guard down: whether a shade takes it (bondDeeds.ts nobodyThere). */
+  slips(): boolean;
+  /** The guard stopped one. */
+  guarded(by: Mob | null): void;
+  /** The feet stay where they are: no roll (the Planted Feet's price). */
+  planted(): boolean;
   /** A friend has hung it in the air, or thrown it; this browser runs it. */
   hung(e: Mob, ms: number): void;
   flung(e: Mob, way: Way, size: number): void;
@@ -125,7 +133,10 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { if (n === undefined) held = CAST.indexOf(inHand()); press(CAST[n ?? held!]); },
       release(n) { if (n !== undefined) release(CAST[n]); else if (held !== null) { release(CAST[held]); held = null; } },
-      releaseAll: callOff, down, meets, met, done, dodging, unleashed, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, tells, tellAgain, shows, forget,
+      releaseAll: callOff, down, meets, met, done, dodging, unleashed, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, guarded,
+      slips: () => bonded('steel-many') && nobodyThere(),
+      planted: () => cursed('rooted'),
+       tells, tellAgain, shows, forget,
       rest() { awake.until = Math.min(awake.until, worldNow()); },
       body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },

@@ -4,18 +4,26 @@ import { useState, type CSSProperties } from 'react';
 import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
+import { BOND_STRINGS } from '../../i18n/bondStrings.ts';
+import type { Bond } from '../../powers/bonds.ts';
+import { isCurse } from '../../powers/curses.ts';
+import type { Choice, Stir } from '../../powers/book.ts';
+import { CURSE_TONE } from '../../powers/tones.ts';
+import { curseGlyph } from '../../powers/stones/glyphs.ts';
+import { BondList, BondStar, type BondsActs, type BondsView } from './Bonds.tsx';
 import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { Button, Drawn, Icon, Key } from '../primitives/index.ts';
 import { MenuPage, Heading } from '../menu/MenuPage.jsx';
 import { ELEMENTS, ELEMENT_LOOK, FAMILIES, FAMILY_TONE, HEARTS, HEART_OF, HEART_TONE, PLACES, TIERS, TO_WAKE, familyGlyph, familyOf, heartGlyph, runeGlyph, runeId, worn,
-  type ElementId, type Family, type HeartId, type Place, type PowersActs, type PowersView, type RuneId } from './roster.ts';
+  type ElementId, type Family, type HeartId, type Place, type PowersActs, type PowersView } from './roster.ts';
 
 import '../../theme/powers.css'; // after the boot's own sheets, in the page's chunk
 
 mergeStrings(POWER_STRINGS);
+mergeStrings(BOND_STRINGS);
 
-type Looked = { kind: 'place'; id: Place } | { kind: 'heart' } | { kind: 'element'; id: ElementId };
+type Looked = { kind: 'place'; id: Place } | { kind: 'heart' } | { kind: 'element'; id: ElementId } | { kind: 'bond'; id: Bond | null };
 type T = ReturnType<typeof useT>;
 
 const tone = (c: string) => ({ '--tone': c }) as CSSProperties;
@@ -110,14 +118,15 @@ function ElementLook({ id, view, t }: { id: ElementId; view: PowersView; t: T })
   );
 }
 
-export function HeartPage({ view, acts, onClose }: { view: PowersView; acts: PowersActs; onClose: () => void }) {
+/** `bonds`: what is made of two families together, where that is on. */
+export function HeartPage({ view, acts, onClose, bonds = null }: { view: PowersView; acts: PowersActs & Partial<BondsActs>; onClose: () => void; bonds?: BondsView | null }) {
   const t: T = useT();
-  // It opens on the first place that could hold something and does not, so a new rune is one press from worn.
+  // It opens on the bonds once there is one, or something to lay down; before that on the first place that could hold something and does not, so a new rune is one press from worn.
   const [looked, setLooked] = useState<Looked>(() => {
     const bare = PLACES.find((p) => view.places[p].open && !view.places[p].rune && FAMILIES.some((f) => view.owned[runeId(f, p)]));
-    return bare ? { kind: 'place', id: bare } : { kind: 'heart' };
+    return bare ? { kind: 'place', id: bare } : bonds && (bonds.awake.length || bonds.curses.length || Object.keys(view.owned).length > 1) ? { kind: 'bond', id: null } : { kind: 'heart' };
   });
-  const n = worn(view);
+  const n = bonds?.counts ?? worn(view);
   return (
     <MenuPage testId="powers-page" label={t('powers.title')} onClose={onClose}>
       <div className="powers-page">
@@ -127,18 +136,19 @@ export function HeartPage({ view, acts, onClose }: { view: PowersView; acts: Pow
               <Icon name={ELEMENT_LOOK[e].icon} size={34} /><span><b>{t(`element.${e}`)}</b>{!view.elements[e].open && <small>{t('powers.level', { n: view.elements[e].level })}</small>}</span>
             </button>
           ))}
-          <div className="families">
+          {bonds ? <BondStar view={bonds} looked={looked.kind === 'bond' ? looked.id : null} onLook={(id) => setLooked({ kind: 'bond', id })} /> : <div className="families">
             {FAMILIES.map((f) => (
               <span key={f} className="family" data-any={n[f] > 0} data-woken={n[f] >= TO_WAKE} style={tone(FAMILY_TONE[f])} title={t(`family.${f}.what`)}>
                 <Drawn glyph={familyGlyph(f)} size={18} />{t(`family.${f}`)}<span className="rune-tier">{Array.from({ length: TO_WAKE }, (_, i) => <i key={i} data-on={i < n[f]} />)}</span>
               </span>
             ))}
-          </div>
+          </div>}
         </div>
         <Wheel view={view} looked={looked} onLook={setLooked} t={t} />
-        <div className="powers-side menu-scroll" key={looked.kind + ('id' in looked ? looked.id : '')}>
+        <div className="powers-side menu-scroll" key={looked.kind + ('id' in looked && looked.kind !== 'bond' ? looked.id : '')}>
           {looked.kind === 'place' ? <PlaceList place={looked.id} view={view} wear={acts.wear} t={t} />
             : looked.kind === 'heart' ? <HeartList view={view} wake={acts.wake} t={t} />
+            : looked.kind === 'bond' ? bonds && <BondList view={bonds} acts={{ swap: acts.swap!, lay: acts.lay! }} looked={looked.id} />
               : <ElementLook id={looked.id} view={view} t={t} />}
         </div>
       </div>
@@ -146,9 +156,16 @@ export function HeartPage({ view, acts, onClose }: { view: PowersView; acts: Pow
   );
 }
 
+/** With this, something wakes. */
+function Stirs({ s, t }: { s: Stir | undefined; t: T }) {
+  if (!s || (!s.heart && !s.wakes.length)) return null;
+  const [a, b] = s.wakes[0]?.split('-') as [Family, Family] | undefined ?? [];
+  return <span className="choice-stirs">{s.heart ? t('stones.heart', { heart: t(`heart.${s.heart}`) }) : t('stones.wakes', { a: t(`family.${a!}`), b: t(`family.${b!}`), name: t(`bond.${s.wakes[0]}`) })}</span>;
+}
+
 /** A level's gift, or a boss's: one of three. The choice is the button, so there is nothing to press after it. It covers the page and its close
  *  button, so it has a way out of its own: the same three wait. */
-export function RuneChoice({ offer, owned, onTake, onLater }: { offer: readonly RuneId[]; owned: PowersView['owned']; onTake: (rune: RuneId) => void; onLater: () => void }) {
+export function RuneChoice({ offer, owned, onTake, onLater, stirs }: { offer: readonly Choice[]; owned: PowersView['owned']; onTake: (rune: Choice) => void; onLater: () => void; /** What taking one would wake. */ stirs?: (c: Choice) => Stir }) {
   const t: T = useT();
   const keys = !usePad() && !isTouchDevice(); // a controller steps to one and presses A
   return (
@@ -156,7 +173,15 @@ export function RuneChoice({ offer, owned, onTake, onLater }: { offer: readonly 
       <h2>{t('powers.choose')}</h2>
       <p>{t('powers.choose.what')}</p>
       <div className="choice-cards">
-        {offer.map((r, i) => (
+        {offer.map((r, i) => (isCurse(r) ? (
+          <button key={r} type="button" className="cut choice-card" data-testid={`choice-${r}`} style={{ ...tone(CURSE_TONE), '--turn': i } as CSSProperties} onClick={() => onTake(r)}>
+            <small>{t('curse.title')}</small>
+            <span className="choice-art"><Drawn glyph={curseGlyph(r)} size={104} /></span>
+            <b>{t(`curse.${r}`)}</b>
+            <span className="choice-what">{t(`curse.${r}.what`)}</span>
+            {keys && <Key className="choice-key">{String(i + 1)}</Key>}
+          </button>
+        ) : (
           <button key={r} type="button" className="cut choice-card" data-testid={`choice-${r}`} style={{ ...tone(FAMILY_TONE[familyOf(r)]), '--turn': i } as CSSProperties} onClick={() => onTake(r)}>
             <small>{t(`place.${r.split('-')[1] as Place}`)}</small>
             <span className="choice-art"><Drawn glyph={runeGlyph(r)} size={104} /></span>
@@ -164,9 +189,10 @@ export function RuneChoice({ offer, owned, onTake, onLater }: { offer: readonly 
             <span className="choice-what">{t(`rune.${r}.what`)}</span>
             <span className="choice-family"><Drawn glyph={familyGlyph(familyOf(r))} size={16} />{t(`family.${familyOf(r)}`)}</span>
             {owned[r] ? <span className="choice-again"><Tier n={Math.min(TIERS, (owned[r] ?? 0) + 1)} />{t('powers.greater')}</span> : null}
+            <Stirs s={stirs?.(r)} t={t} />
             {keys && <Key className="choice-key">{String(i + 1)}</Key>}
           </button>
-        ))}
+        )))}
       </div>
       <Button variant="ghost" className="choice-later" data-testid="choice-later" onClick={onLater}>{t('powers.later')}</Button>
     </div>
