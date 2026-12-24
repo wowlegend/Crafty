@@ -1,0 +1,13 @@
+ok   title (14 s played in 11 s) {} {"steps":415,"films":1}
+ok   first fight (47 s played in 13 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1431,"swings":58,"casts":11,"dodges":5,"heavies":1,"roars":1,"jumps":11,"metres":102}
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 2.7 m from where they were left | {"at":[30.5,55.7,12.6],"health":"220/220","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (78 s played in 14 s) {"level":4,"coins":70,"at":"7","left":16} {"steps":559,"swings":2,"casts":1,"roars":1,"metres":75}
+       67s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":234,"metres":43}
+ok   works (23 s played in 7 s) {"tree":"oak","chops":4,"wood":5,"dug":12,"built":6,"broken":6} {"steps":701,"metres":35}
+ok   watchtower (11 s played in 4 s) {"metres":63,"steps":29,"health":245} {"steps":325,"jumps":2,"metres":111}
+ok   powers (1295 s played in 21 s) {"casts":3,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":2877,"casts":3,"metres":281}
+       1453s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.2 min, "first errand" at the second try
