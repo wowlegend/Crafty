@@ -1,42 +1,18 @@
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { uniform, uv, vec3, vec4, float, sin, mix } from 'three/tsl';
 import * as THREE from 'three';
 
-// The sword ribbon trail's material (render/playerRender.jsx ProceduralRibbonTrail), apart from the player's module so
-// render/webgpuRenderer.js can install its node twin without pulling the player into its chunk.
+// The sword ribbon trail (render/playerRender.tsx ProceduralRibbonTrail).
 
-/** The ribbon's WebGL material: additive, fading along the trail and feathered across it, a hot white core. */
-function makeClassicRibbonMaterial(color: THREE.Color): THREE.Material {
-  return new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: color } },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uColor;
-      varying vec2 vUv;
-      void main() {
-        // Linear trail length fade (U axis)
-        float alpha = vUv.x * 0.45;
-        // Soft feathered edges along width (V axis) via sine curve
-        alpha *= sin(vUv.y * 3.14159265);
-        // Glowing hot core center highlight
-        vec3 finalColor = mix(vec3(1.0), uColor, 1.0 - sin(vUv.y * 3.14159265));
-        gl_FragColor = vec4(finalColor, alpha);
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide
+/** Additive, for the weapon colour `color` (`uniforms.uColor`): the alpha fades along the trail (u) and feathers across it (v), and the core is
+ *  white, the colour toward the edges. */
+export function makeRibbonMaterial(color?: THREE.Color) {
+  const uColor = uniform(color ?? new THREE.Color('#ffffff'));
+  const across = sin(uv().y.mul(Math.PI));
+  const material = new MeshBasicNodeMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
   });
+  material.colorNode = vec4(mix(vec3(1), uColor, float(1).sub(across)), uv().x.mul(0.45).mul(across));
+  material.name = 'sword ribbon';
+  return Object.assign(material, { uniforms: { uColor } });
 }
-
-// WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin
-// (render/ribbonNodeMaterial.js) before the scene mounts.
-let make = makeClassicRibbonMaterial;
-export function setRibbonMaterialFactory(m: typeof make) { make = m; }
-/** The sword ribbon's material in the weapon colour `color`, from whichever factory is installed. */
-export function makeRibbonMaterial(color: THREE.Color) { return make(color); }

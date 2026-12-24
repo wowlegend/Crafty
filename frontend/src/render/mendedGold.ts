@@ -10,7 +10,7 @@
 //   (not set)                     no crack at all, and nothing to pay but one test a pixel
 // It rises from the lowest point of the mesh's shape to the highest; `mendFoot` and `mendTop`, metres in the mesh's own
 // frame, say otherwise, for a shape made of several meshes. Light on what stands near is a light like any other: one or two
-// <PooledLight color={GOLD_LIGHT}>, dimmer by day than by night (missions/mend/Seal.tsx has it).
+// <PooledLight>, dimmer by day than by night (missions/mend/Seal.tsx has it).
 //
 // THE CRACKS are one small block of numbers, how far each point is from the nearest crack, that repeats through space: a
 // shape of any form is cut by it as a real stone is, all the way round, for one read a pixel and no picture of its own.
@@ -23,7 +23,6 @@ export const CRACK_TILE = 1.9;
 /** The block rounds off the very bottom of a crack: how far, metres. */
 export const CRACK_BLUNT = (0.4 * CRACK_TILE) / SIDE;
 export const CRACK_REACH = 0.2;
-export const GOLD_LIGHT = '#FF9A3A';
 
 let block: THREE.Data3DTexture | null = null;
 /** The block, worked out on another thread; until it is here there are no cracks. */

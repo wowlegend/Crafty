@@ -79,13 +79,15 @@ const onlyRelay = () => {
 
 async function played() {
   const { chromium } = await import('@playwright/test');
-  const browser = await chromium.launch({ channel: 'chromium', args: process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const { softCard, takeSoftCard } = await import('../../tests/_support/softCard.js'), { noPicture } = await import('../../tests/_support/noPicture.js');
+  const browser = await chromium.launch(process.platform === 'darwin' ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : softCard());
   const pages = {};
   try {
     let bytes = 0, places = 0; // what the two sent the relay, and how often the friend has told the host where they are
     const open = async (who) => {
       const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
       pages[who] = page;
+      if (process.platform !== 'darwin') { await page.addInitScript(takeSoftCard); await page.addInitScript(noPicture); }
       await page.addInitScript(onlyRelay);
       page.on('console', (m) => { if (/coop/.test(m.text())) console.log(`[${who}] ${m.text().slice(0, 300)}`); });
       page.on('websocket', (ws) => { if (ws.url().includes('/api/relay')) ws.on('framesent', ({ payload }) => { bytes += payload.length; if (who === 'friend' && typeof payload !== 'string') places += 1; }); });

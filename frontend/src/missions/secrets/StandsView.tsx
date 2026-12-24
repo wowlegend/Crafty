@@ -10,7 +10,7 @@ import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { HOME_RING } from '../../world/hubLayout.ts';
 import { LANDMARK_WEAR } from '../../world/landmarkDesigns.ts';
 import { loadPlace, type Place } from '../../render/placeModels.ts';
-import { makePlaceMaterial } from '../../render/placeMaterial.ts';
+import { createPlaceNodeMaterial } from '../../render/placeNodeMaterial.ts';
 import { markShadowWorldChanged } from '../../render/shadowSchedule.ts';
 import FILE from '../../render/models/small-statues.glb?url';
 import { me } from '../../net/players.ts';
@@ -34,11 +34,7 @@ const block = once(() => {
 const over = once(() => mergeGeometries([patch(1.6).rotateX(-Math.PI / 2).translate(0, STAND.h + 0.03, 0), streak(1.3, 2.6, 0.5).translate(0, STAND.h, 0), streak(1.3, 2.6, 0.5).rotateY(Math.PI / 2).translate(0, STAND.h, 0)].map((g) => g.toNonIndexed()))!);
 
 let asked: Promise<{ parts: Place; skin: THREE.Material }> | null = null;
-const small = () => asked ??= loadPlace(FILE).then((parts) => {
-  const { material, prepare } = makePlaceMaterial();
-  for (const g of Object.values(parts)) prepare(g!);
-  return { parts, skin: material };
-}).catch((err) => { asked = null; throw err; });
+const small = () => asked ??= loadPlace(FILE).then((parts) => ({ parts, skin: createPlaceNodeMaterial() })).catch((err) => { asked = null; throw err; });
 
 function One({ id, at, stands, shape, skin, glow }: { id: Small; at: ReturnType<typeof standAt>; stands: Stands; shape: THREE.BufferGeometry | undefined; skin: THREE.Material | undefined; glow: THREE.Material }) {
   const foot = useRef<THREE.Mesh>(null), figure = useRef<THREE.Mesh>(null), lamp = useRef<THREE.Mesh>(null), stood = useRef(false);

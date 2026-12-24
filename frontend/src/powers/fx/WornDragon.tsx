@@ -1,10 +1,10 @@
-// WornDragon.tsx: the dragon a player has become: the Shadow Dragon's own body (render/DragonBody.tsx), a young one, flown by whoever wears
+// WornDragon.tsx: the dragon a player has become: the Shadow Dragon's own body (dragon/Body.tsx), a young one, flown by whoever wears
 // it. The player's own reads powers/form.ts, a friend's what their browser told.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { DRAGON_CLIP_S, type DragonPose } from '../../render/dragonPose.ts';
-import { dragonModel, loadDragonModel } from '../../render/dragonModel.ts';
+import { DRAGON_CLIP_S, type DragonPose } from '../../dragon/pose.ts';
+import { dragonModel, loadDragonModel } from '../../dragon/model.ts';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import type { Point } from '../../types/place.ts';
 import { WINGS } from '../form.ts';

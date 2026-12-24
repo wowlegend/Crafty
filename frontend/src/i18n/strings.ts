@@ -33,18 +33,22 @@ const EN = {
     'ui.awake': 'The world is awake',
     'ui.awake_hint': 'Click to step into it.',
     'ui.play': 'Play',
-    // A lost WebGL context (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
+    // Lost graphics (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
     'ui.graphicsReturning': 'Your device reset the graphics. Bringing the picture back…',
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
+    // No graphics card to draw the world with (ui/NoCard.tsx).
+    'noCard.title': 'Crafty needs a newer browser',
+    'noCard.text': 'It is drawn with WebGPU, and this browser offers none here. The newest Chrome, Edge, Safari or Firefox has it, on phones, tablets and computers of the last few years.',
+    'noCard.again': 'Try again',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
-    // The dragon's own chunk (render/dragonLoader.js): retried, then the fight is suspended with its HP kept.
+    // The dragon's own chunk (dragon/loader.ts): retried, then the fight is suspended with its HP kept.
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',
     'notice.dragonLoadGaveUp': 'The dragon could not be loaded. Reload the page, especially if Crafty was just updated, or leave the lair and come back to try again. Its health is kept.',
     // {how} is notice.keyHint on a keyboard and nothing on touch (game/ember.js duskNotice).
     'notice.dusk': 'Dusk approaches. A full fire wakes your Heart{how}.',
     'notice.keyHint': ' ({key})',
     // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
-    // dragon's calls (world/bossSystem.js) and what a level brings (powers/lessons.ts): every one is a toast in the
+    // dragon's calls (dragon/encounter.ts) and what a level brings (powers/lessons.ts): every one is a toast in the
     // notification stack (ui/notifications.js). {boss} and {item} are themselves keys, translated when shown.
     'notice.siege.first': 'Night {n}. Hold until dawn!',
     'notice.siege.harder': 'Night {n}. The horde presses harder.',
@@ -93,7 +97,7 @@ const EN = {
     'notice.dragonLeaves': 'The dragon goes back to its lair, and waits.',
     'notice.bossDefeated': 'You have slain the {boss}! +{xp} XP',
     // The dragon's bar: its phase line and numbers (ui/BossHealthBar.jsx). Its attacks are read from the ground
-    // (render/BossEntity.jsx decals), not from toasts.
+    // (dragon/Dragon.tsx decals), not from toasts.
     'boss.weakened1': 'Weakened by 1 lit shrine',
     'boss.weakenedN': 'Weakened by {n} lit shrines',
     'ui.level': 'Level {n}',

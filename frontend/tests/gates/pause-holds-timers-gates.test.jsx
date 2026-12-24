@@ -148,7 +148,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
         playerPosition: { x: lair.x, y: 40, z: lair.z }, gameWon: false, getMobGroundLevel: null,
         bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
       });
-      const { useBossSystem } = await import('../../src/world/bossSystem.js');
+      const { useBossSystem } = await import('../../src/dragon/encounter.ts');
       renderHook(() => useBossSystem(BOSS_BASE_LEVEL));
       hold();
       advance(4600);

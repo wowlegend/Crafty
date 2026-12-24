@@ -45,8 +45,9 @@ async function visit(name) {
   const start = async (again) => {
     await until(`!!document.querySelector('${START}')`, again ? 'title after the reload' : 'title', 120);
     await delay(3000);
-    if (again) await until(`!!document.querySelector('[data-testid="title-continue"]')`, 'way back into the world', 20);
+    if (again && await js('return !!navigator.gpu')) await until(`!!document.querySelector('[data-testid="title-continue"]')`, 'way back into the world', 20);
     await shoot(again ? '3-back' : '1-title', false);
+    if (!await js('return !!navigator.gpu')) { await until(`!!document.querySelector('[data-testid="no-card"]')`, 'word that it has no card to draw with', 30); say('no card in a simulator, and the page says so'); return; }
     const button = again ? '[data-testid="title-continue"]' : START;
     if (b.hands === 'mouse') {
       await press(button);
@@ -78,7 +79,7 @@ async function visit(name) {
         new Promise((ok) => { const a = new Audio('/music/day.mp3'); a.oncanplay = () => ok('plays'); a.onerror = () => ok('no'); a.load(); setTimeout(() => ok('waits'), 15000); })]).then((v) => done(v.join()), (e) => done(String(e)));`);
     say(`the music in parts, the friends' door, the music as Safari takes it: ${asked}`);
     if (!asked.startsWith('206,200,') || asked.endsWith('no')) throw new Error(`the server answered ${asked}`);
-    say(`build ${await js('return document.querySelector("meta[name=build]")?.content')}, card ${await js('const g = document.createElement("canvas").getContext("webgl2"); return !!navigator.gpu + " " + !!g')}`);
+    say(`build ${await js('return document.querySelector("meta[name=build]")?.content')}, card ${await js('return !!navigator.gpu')}`);
     await b.driver.ask('POST', '/refresh', {}, 60_000).catch(() => js('location.reload()'));
     await delay(3000);
     await start(true);

@@ -2,6 +2,7 @@
 // skeleton, so the whole creature is a handful of draws: the animation writes the limbs' bones, and what opens, breaks or
 // looks about is a bone of its own in here.
 import * as THREE from 'three';
+import { grainedNode } from './bodyNode.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ARMS, BARNACLES, CRYSTALS, EYES, LEGS, footOf, shellPoint } from './plan.ts';
 import type { V3 } from '../../game/movingGround.ts';
@@ -18,7 +19,6 @@ import leafColor from './model/leaf.color.webp?url';
 import lightColor from './model/light.color.webp?url';
 import grainUrl from './model/grain.webp?url';
 import goldUrl from './model/gold.bin.gz?url';
-import { WEBGPU } from '../../render/rendererBackend.js';
 import { dataCopy, lendPicture, letGo } from '../../render/letGo.ts';
 import { makeGold, type Gold } from './gold.ts';
 
@@ -196,21 +196,6 @@ const embers = (orm: THREE.Texture) => repainted(orm, (p) => {
 export interface Grain { times: readonly [number, number]; strength: number; beach: number }
 const GRAIN: Record<'land' | 'chitin', Grain> = { land: { times: [26, 28], strength: 1.5, beach: 0.179 }, chitin: { times: [58, 58], strength: 0.7, beach: 0 } };
 
-/** Lay the grain over a material's colour: stone, turf or sand by what colour is there. Far off its mips are plain grey, so it
- *  is only there for whoever stands on it. bodyNode.ts is the same for WebGPU. */
-function grained(m: THREE.MeshStandardMaterial, grain: THREE.Texture, { times, strength, beach }: Grain): THREE.MeshStandardMaterial {
-  const f = (x: number) => x.toFixed(3);
-  m.onBeforeCompile = (s) => {
-    s.uniforms.grain = { value: grain };
-    s.fragmentShader = `uniform sampler2D grain;\n${s.fragmentShader}`.replace('#include <map_fragment>', `#include <map_fragment>
-      { vec3 k = texture2D(grain, vMapUv * vec2(${times.map(f).join()})).rgb, c = diffuseColor.rgb;
-        float v = ${beach > 0 ? `mix(mix(k.r, k.b, 1. - smoothstep(${f(beach - 0.01)}, ${f(beach + 0.01)}, vMapUv.y)), k.g, smoothstep(0.01, 0.07, c.g - c.r))` : 'mix(0.5, k.b, step(c.b, c.r + 0.02))'};
-        diffuseColor.rgb *= max(0., 1. + (v - 0.5) * ${f(strength)}); }`);
-  };
-  m.customProgramCacheKey = () => `giant-grain-${beach}`;
-  return m;
-}
-
 async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
   const t = await new THREE.TextureLoader().loadAsync(url);
   t.flipY = false; t.anisotropy = 8;
@@ -220,11 +205,10 @@ async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
 }
 
 export async function loadGiantBody(): Promise<GiantBody> {
-  const [gltf, net, cc, cn, co, lc, ln, lo, fc, gc, grain, nodes] = await Promise.all([unzipped(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), unzipped(goldUrl), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
-    picture(landColor, true), picture(landNormal, false), picture(landOrm, false), picture(leafColor, true), picture(lightColor, true), picture(grainUrl, false),
-    WEBGPU ? import('./bodyNode.ts') : null]);
+  const [gltf, net, cc, cn, co, lc, ln, lo, fc, gc, grain] = await Promise.all([unzipped(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), unzipped(goldUrl), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
+    picture(landColor, true), picture(landNormal, false), picture(landOrm, false), picture(leafColor, true), picture(lightColor, true), picture(grainUrl, false)]);
   grain.wrapT = THREE.RepeatWrapping;
-  const over = (m: THREE.MeshStandardMaterial, k: Grain) => (nodes ? nodes.grainedNode(m, grain, k) : grained(m, grain, k));
+  const over = (m: THREE.MeshStandardMaterial, k: Grain) => grainedNode(m, grain, k);
   const root = new THREE.Group();
   root.name = 'giant';
 
