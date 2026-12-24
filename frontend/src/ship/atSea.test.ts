@@ -216,5 +216,21 @@ it('a friend who comes in while she is at sea comes aboard; one who is back wher
   };
   try {
     expect([comesIn(null, true), comesIn(null, false), comesIn('ashore', true), comesIn('aboard', false)]).toEqual([true, false, false, true]);
+    // Off her again they are off her: at the village, say, which they rose in.
+    shipDoor.leave();
+    Object.assign(at, { x: lies.x + 60, y: SEA_LEVEL, z: lies.z });
+    for (let i = 0; i < 4; i++) frame();
+    expect(shipDoor.aboard()).toBe(false);
+    // And one who woke on her deck because she never moved is owed no second time.
+    company.cameBack = 'aboard';
+    useGameStore.setState({ worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+    const deck = shipDoor.onShip({ x: 0, y: DECK.quarter + 0.9, z: 4 }, new THREE.Vector3());
+    Object.assign(at, { x: deck.x, y: deck.y, z: deck.z });
+    frame(); frame();
+    expect(shipDoor.aboard(), 'SETUP: not on her deck').toBe(true);
+    shipDoor.leave();
+    Object.assign(at, { x: lies.x + 60, y: SEA_LEVEL, z: lies.z });
+    for (let i = 0; i < 4; i++) frame();
+    expect(shipDoor.aboard()).toBe(false);
   } finally { company.role = 'solo'; company.cameBack = null; setFriends([], 0); shipDoor.leave(); }
 });

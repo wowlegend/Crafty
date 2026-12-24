@@ -277,6 +277,7 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
       camera.position.y += y - p.y;
       placeBody(physics, body, { x: p.x, y, z: p.z });
     }
+    if (hers) { ashore = true; company.cameBack = null; }
     if (hers) come({ x: _d.x, y: Math.max(_d.y, floorAt(_d.x, _d.z, DECK.quarter + 1)), z: _d.z }, body);
   }
 

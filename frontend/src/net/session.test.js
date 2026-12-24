@@ -199,6 +199,21 @@ it('a friend whose line breaks while the world still loads is let in again with 
   expect([atTheDoor(), marks.length, marks[0] === told]).toEqual([[[1, false]], 1, false]);
 });
 
+it('a friend whose host has a new code since is known by the one they came in by, and walks in unasked', async () => {
+  const otter = await browser([1, 1]);
+  await comeIn(otter);
+  const old = host.coop().code;
+  await host.newCode();
+  await pass(1000);
+  wires.ends.get(wires.n).close();
+  await pass(500);
+  const back = await browser([1, 1]);
+  localStorage.setItem('crafty.friendWho', back.who);
+  back.joinWorld(host.coop().code, true, old).then((v) => v?.enter());
+  await pass(5000);
+  expect([atTheDoor(), names(host)]).toEqual([[], [1]]);
+});
+
 it('a full world says so to whoever knocks, and takes their card down', async () => {
   const [a, b, c, late] = [await browser([1, 1]), await browser([2, 2]), await browser([3, 3]), await browser([4, 4])];
   await comeIn(a);

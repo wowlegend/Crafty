@@ -42,17 +42,18 @@ export function takeDoor(): OpenDoor | null {
   return { room: { code, secret }, slot: typeof note.slot === 'string' ? note.slot : null, inside: words(note.inside), out: words(note.out) };
 }
 
-/** The friend's: wait at `code`, whose host is loading the game again; `asked`: the line broke, and the friend has pressed to try again. */
-export const keepWait = (code: string, asked = false, at: Left | null = null) => put(WAIT_KEY, { code, asked, spot: at });
+/** The friend's: wait at `code`, whose host is loading the game again; `asked`: the line broke, and the friend has pressed to try again. `by` is
+ *  the code they first came in by, whose mark that host knows them by (session.ts readWho). */
+export const keepWait = (code: string, asked = false, at: Left | null = null, by = code) => put(WAIT_KEY, { code, asked, spot: at, by });
 /** They are in, or on their way home. Until then the note stays: a page may load twice before it is let in. */
 export const dropWait = () => drop(WAIT_KEY);
 /** Where a friend stood, for them to stand there again; `aboard`: on the ship, which has sailed on since. */
 export type Left = SavedSpot & { aboard?: true };
-export function readWait(code: string): { asked: boolean; at: Left | null } | null {
+export function readWait(code: string): { asked: boolean; at: Left | null; by: string } | null {
   const note = read(WAIT_KEY, WAIT_MS);
   if (!note || note.code !== code || !CODE_SHAPE.test(code)) { dropWait(); return null; }
   const { x, y, z, stood, aboard } = isObject(note.spot) ? note.spot : {}, at = [x, y, z];
-  return { asked: note.asked === true, at: isPlace(at) ? { x: at[0], y: at[1], z: at[2], ...(stood === true && { stood }), ...(aboard === true && { aboard }) } : null };
+  return { asked: note.asked === true, by: typeof note.by === 'string' && CODE_SHAPE.test(note.by) ? note.by : code, at: isPlace(at) ? { x: at[0], y: at[1], z: at[2], ...(stood === true && { stood }), ...(aboard === true && { aboard }) } : null };
 }
 
 /** A tab that was copied carries the note of the one it was copied from, whose door is still its own. */

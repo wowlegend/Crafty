@@ -76,7 +76,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
 
     inventory: liveInventory(player?.inventory || state.inventory),
     chests: save.chests ? new Map(liveChests(save.chests)) : state.chests,
-    coins: prog?.coins ?? state.coins,
+    coins: Number.isFinite(prog?.coins) ? Math.max(0, prog!.coins!) : state.coins,
     flasks: liveFlasks(prog?.flasks),
     fellTo: liveFalls(prog?.fellTo),
     drinkingUntil: 0,

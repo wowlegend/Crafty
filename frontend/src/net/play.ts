@@ -80,7 +80,7 @@ const DRESS_MS = 500;
 const GROWS_MS = 30_000, GROWS_BY = 3;
 /** What a body is changes no oftener than this, ms, whatever its packets say: it comes and goes on the screen with it. What came too soon is
  *  in the next packet still. */
-const TURNS_MS = { alive: 600, gliding: 500, away: 500 } as const, TURNS = ['alive', 'gliding', 'away'] as const;
+const TURNS_MS = { alive: 600, gliding: 500, away: 500 } as const;
 /** And what it does begins no oftener: a hand is raised with each, a beast's heart glows and a dragon breathes. */
 const DEEDS_MS = 330, HURTS_MS = 420;
 /** How much light each throws, m: a spell in the hand, a beast's heart, a dragon's fire. */
@@ -146,8 +146,9 @@ export interface Friend extends Player, Acting {
   grewAt: number;
   /** When each of TURNS_MS last changed. */
   turned: Partial<Record<keyof typeof TURNS_MS, number>>;
-  /** What came too soon after that, and is so once the time is up: a page in the background may say no more. */
-  due: Partial<Record<keyof typeof TURNS_MS, boolean>>;
+  /** Their page said that it goes out of sight too soon after that: so it is once the time is up, for it may say no more. Only its next word takes it
+   *  back, and no packet that was still on its way. */
+  goes: boolean;
   asked?: Heard<'look'> | null;
   /** What they ride, hang from or fish with, as they last told it. */
   ways: Ways;
@@ -200,7 +201,7 @@ function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colo
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, rod: 0, away: false,
     beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, litAt: 0, whiteAt: 0, fireAt: 0, act: 0, acts: 0, actMs: 0,
     emote: null, deck: null, seen: false, ways: {},
-    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity, grewAt: -Infinity, turned: {}, due: {},
+    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity, grewAt: -Infinity, turned: {}, goes: false,
   };
 }
 
@@ -363,9 +364,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   /* ---------- what the others do ---------- */
 
   function turnTo(f: Friend, k: keyof typeof TURNS_MS, on: boolean, now: number, first = false) {
-    f.due[k] = undefined;
-    if (on === f[k]) return;
-    if (!first && now - (f.turned[k] ?? -Infinity) < TURNS_MS[k]) { f.due[k] = on; return; }
+    if (on === f[k] || (!first && now - (f.turned[k] ?? -Infinity) < TURNS_MS[k])) return;
     f[k] = on;
     f.turned[k] = now;
   }
@@ -387,7 +386,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     f.track.push({ at: time, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, deck: p.deck ?? null, act: p.act ?? 0, acts: p.acts ?? 0, actMs: p.actMs ?? 0 });
     if (f.track.length > 24) f.track.shift();
     const first = f.swings === null;
-    for (const k of TURNS) turnTo(f, k, !!(p.flags & P[k]), now, first);
+    for (const k of ['alive', 'gliding', 'away'] as const) turnTo(f, k, !!(p.flags & P[k]), now, first);
     f.grounded = !!(p.flags & P.grounded);
     f.dodging = !!(p.flags & P.dodging);
     f.health = p.health;
@@ -478,7 +477,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   }
 
   /** Whoever runs monsters must know at once: handed back to a page that has stopped, they would stand still for as long as it does. */
-  const wentAway = (from: PlayerId, { v }: Heard<'away'>) => { const f = friend(from); if (f?.seen && typeof v === 'boolean') turnTo(f, 'away', v, performance.now()); };
+  const wentAway = (from: PlayerId, { v }: Heard<'away'>) => { const f = friend(from); if (!f?.seen || typeof v !== 'boolean') return; turnTo(f, 'away', v, performance.now()); f.goes = v && !f.away; };
 
   /** Another player of this world, as they are named here. */
   const isCard = (p: unknown): p is { id: PlayerId } => isObject(p) && isInt(p.id) && p.id !== id && p.id >= 0 && p.id < 256;
@@ -639,7 +638,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       tickedAt = now;
       mobs.flush();
       if (now - settledAt >= SETTLE_MS) { settledAt = now; mobs.settle(); look(); }
-      if (now - rolledAt >= ROLL_MS) { rolledAt = now; unveil(now); mobs.roll(); for (const f of friends) { if (f.asked) dress(f, f.asked); for (const k of TURNS) if (f.due[k] !== undefined) turnTo(f, k, f.due[k], now); } }
+      if (now - rolledAt >= ROLL_MS) { rolledAt = now; unveil(now); mobs.roll(); for (const f of friends) { if (f.asked) dress(f, f.asked); if (f.goes) { turnTo(f, 'away', true, now); f.goes = !f.away; } } }
       if (now - sentAt >= SEND_MS - 4) { sentAt = now; broadcast(now); }
     },
     /** The page went out of sight or came back. A hidden page runs no mobs, so they go to whoever is near. */

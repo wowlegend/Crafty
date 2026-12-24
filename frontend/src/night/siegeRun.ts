@@ -112,6 +112,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
   let flameAt: number | null = null; // the world time of the last drain
   /** Those who went for the fire while nobody was near enough to see them: they stand there, and are met by whoever comes home. */
   let atFire: Queued[] = [];
+  let waited = false; // whether nobody could be come for till now
   let walls = 0; // blocks the players set round it, at the last launch
   const tracks = new Map<EntityId, March | null>(); // the night's marchers alive, null for a fresh one
   const numbers = new Map<EntityId, number>(); // which of the plan's members each of them is
@@ -218,7 +219,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
       const gone = queue.filter((q) => q.at <= t && !q.member.hunts && q.member.role === 'wave');
       if (gone.length) { atFire.push(...gone); queue = queue.filter((q) => !gone.includes(q)); }
     } else if (atFire.length) { for (const q of atFire) queue.push({ ...q, at: t, group: { angle: null, turn: turn++ } }); atFire = []; }
-    if (away && players().every(outOfReach)) return; // the rest wait for them, not on the sea's bed
+    if (away && players().every(outOfReach)) { waited = true; return; } // the rest wait for them, not on the sea's bed
+    if (waited) { waited = false; let n = 0; for (const q of queue) if (q.at <= t) q.at = t + 1000 * n++; } // and meet them one by one, not all on the beach
     // The captain takes the first free place: a world full of what nobody fought must not keep the night's end out of it.
     const due = queue.filter((q) => q.at <= t).sort((a, b) => Number(b.member.role === 'captain') - Number(a.member.role === 'captain'));
     const room = Math.min(PLACE_PER_TICK, due.length);

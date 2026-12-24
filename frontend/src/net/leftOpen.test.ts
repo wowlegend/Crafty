@@ -18,7 +18,7 @@ it('a friend waits at the door they were told of, and at no other', () => {
   keepWait('CDF234');
   expect(readWait('CDF235')).toBe(null);
   keepWait('CDF234', true, { x: 1.5, y: 30, z: -7, stood: true });
-  const note = { asked: true, at: { x: 1.5, y: 30, z: -7, stood: true } };
+  const note = { asked: true, by: 'CDF234', at: { x: 1.5, y: 30, z: -7, stood: true } };
   expect([readWait('CDF234'), readWait('CDF234')], 'and a page that loads twice finds it twice').toEqual([note, note]);
 });
 

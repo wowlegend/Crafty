@@ -65,7 +65,7 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
   const back = code === null ? null : readWait(code);
   let waits = !!back && !back.asked; // for a host who is loading the game again, once
   const enter = async () => {
-    const found = await (code === null ? joinOpenWorld() : joinWorld(code, waits));
+    const found = await (code === null ? joinOpenWorld() : joinWorld(code, waits, back?.by));
     waits = false;
     if (!found) return;
     const home = homeWorld();

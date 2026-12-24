@@ -30,6 +30,7 @@ import { gameMark } from './sameGame.ts';
 import { EMOTES } from './ui/emotes.js';
 import { createPlay, listsTold, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
+import { company } from './company.ts';
 import { heartbeat, whileAway } from './heartbeat.ts';
 import { inSession, leadsWorld, setNetRole } from './role.ts';
 import { GameMethods } from '../GameMethods';
@@ -180,7 +181,7 @@ function keepGoing(p: Play) {
     p.away(hidden);
     if (hidden === !!stop) return;
     // A phone drops a page that is out of sight without a word to it: what it would have left is left now.
-    if (role === 'guest' && status === 'playing' && code && !open) { if (hidden) keepWait(code, true, stoodAt()); else dropWait(); }
+    if (role === 'guest' && status === 'playing' && code && !open) { if (hidden) keepWait(code, true, stoodAt(), cameBy); else dropWait(); }
     stop?.();
     beatAt = performance.now();
     stop = hidden ? heartbeat(beat) : null;
@@ -458,6 +459,8 @@ export function closeWorld() {
 /* ---------- the friend ---------- */
 
 let attempt = 0;
+/** The code whose mark this friend's host knows them by: the one they first came in by, though it has a new one since. */
+let cameBy: string | undefined;
 /** Go away from the door this browser stands at, if it stands at one. */
 let leaveTheDoor = () => {};
 
@@ -477,15 +480,16 @@ export interface Visit {
 
 /** Knock at the world `asked` names, wait to be let in, and take what its host sends. Null when it did not happen; `useCoop` says why.
  *  `waits`: its host's page has just gone, and is mostly only loading again. */
-export async function joinWorld(asked: string, waits = false): Promise<Visit | null> {
+export async function joinWorld(asked: string, waits = false, by?: string): Promise<Visit | null> {
   const mine = (attempt += 1);
   const still = () => mine === attempt;
   const fail = (problem: Problem) => { if (still()) set({ status: 'idle', waits: false, problem: waits && (problem === 'noanswer' || problem === 'gone') ? 'closed' : problem }); return null; };
   const code = normalizeCode(asked);
   if (!code) return fail('gone');
   set({ status: 'asking', problem: null, waits, code });
-  const { name, colour } = get().card, who = await readWho(code);
+  const { name, colour } = get().card, who = await readWho(by ?? code);
   if (!still()) return null;
+  cameBy = by ?? code;
   let made: Awaited<ReturnType<typeof offerLink>> | null = null;
   let ticket: Ticket | null = null;
   const leave = leaveTheDoor = () => { if (ticket) leaveDoor(ticket); ticket = null; };
@@ -666,6 +670,9 @@ export function arrive() {
  *  the hall they are in. The dead come in beside the host. */
 function stoodAt(): Left | null {
   const s = useGameStore.getState(), { x, y, z, stood: firm } = savePosition(s);
+  // Not there yet: whoever came for the first time comes in beside the host again, and whoever was on their way back still is.
+  if (get().status === 'loading' && !company.cameBack) return null;
+  if (company.cameBack === 'aboard') return { x, y, z, aboard: true };
   return s.isAlive === false ? null : GameMethods.ship?.bears({ x, y, z }) ? { x, y, z, aboard: true } : { x, y, z, ...(firm && { stood: firm }) };
 }
 
@@ -686,7 +693,7 @@ function end(why: Problem, moved?: unknown, tell: string = why) {
   const code = why === 'back' ? normalizeCode(moved) ?? get().code : null;
   if (!code) return;
   history.replaceState(null, '', `${location.pathname}?join=${code}`);
-  keepWait(code, false, stoodAt());
+  keepWait(code, false, stoodAt(), cameBy);
   location.reload();
 }
 
@@ -694,7 +701,7 @@ function end(why: Problem, moved?: unknown, tell: string = why) {
 function pageWent() {
   const { role, code, open } = get();
   if (role !== 'guest') return;
-  if (code && !open) keepWait(code, true, stoodAt());
+  if (code && !open) keepWait(code, true, stoodAt(), cameBy);
   end('left', undefined, 'page');
 }
 
@@ -711,7 +718,7 @@ export function goHome() {
 /** To the same friend's door, which the address still names. */
 export function knockAgain() {
   const { code, open } = get();
-  if (code && !open) keepWait(code, true, stoodAt());
+  if (code && !open) keepWait(code, true, stoodAt(), cameBy);
   location.reload();
 }
 
