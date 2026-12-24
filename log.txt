@@ -1,0 +1,10 @@
+firefox 159.0 gives {"webgpu":"yes","webgl":"Apple M1, or similar","largest":8192,"cores":3,"memory":"not told","storage":"10240 MB","worker":true,"sound":48000,"clock":1,"canvas":"as drawn","agent":"Gecko/20100101 Firefox/159.0"}
+ok   title (0 s played in 21 s) {} {"steps":15}
+ok   first fight (29 s played in 26 s) {"weapon":"Hunting Spear","dug":0} {"steps":881,"swings":15,"casts":12,"dodges":6,"roars":1,"metres":180}
+ok   first errand (64 s played in 3 s) {"level":4,"coins":66,"at":"9","left":16} {"steps":115,"metres":20}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 7 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":345,"metres":54}
+ok   save and reload (20 s played in 29 s) {"moved":0} {}
+  drawn by WebGPU
+
+robot (keys, dice 1): 5 of 5 legs, 2 min of play in 1.4 min
