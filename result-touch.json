@@ -1,0 +1,22 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 902,
+ "reached": 1,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.285,
+   "real": 40.97300000000001,
+   "did": {
+    "steps": 645
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/title-touch.jpg"
+  }
+ ],
+ "turned": []
+}

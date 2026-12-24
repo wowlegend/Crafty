@@ -1,0 +1,5 @@
+ok   title (21 s played in 41 s) {} {"steps":645}
+  no picture: page.screenshot: Timeout 60000ms exceeded.
+the page stopped answering during "first fight"
+
+robot (touch, dice 902): 1 of 4 legs, 0 min of play in 0.7 min; stopped at the start
