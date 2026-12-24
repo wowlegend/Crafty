@@ -101,7 +101,7 @@
 .belt-thread > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgb(var(--ui-accent-deep)), rgb(var(--ui-accent-raise))); box-shadow: 0 0 8px rgb(var(--ui-ember) / 0.8); transition: width 400ms cubic-bezier(0.2, 0, 0, 1); }
 .belt-thread > i::after { content: ''; position: absolute; right: -2px; top: -1px; width: 5px; height: 5px; background: rgb(var(--ui-accent-raise)); }
 .belt-name { position: absolute; left: 0; right: 0; bottom: calc(100% + 34px); text-align: center; font: 600 19px/1.1 theme('fontFamily.display'); pointer-events: none; animation: belt-name 1.7s ease-in both; }
-@keyframes belt-name { 0% { opacity: 0; transform: translateY(4px); } 9%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes belt-name { 0% { opacity: 0; transform: translateY(var(--rise, 4px)); } 9%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .belt-spell { position: absolute; left: calc(100% + 16px); bottom: -3px; }
 .hud:not([data-hud='keys']) .belt-slot { width: 48px; }
 .hud:not([data-hud='keys']) .belt-slots { gap: 6px; }
@@ -388,7 +388,7 @@ button.sea-map.cut { position: absolute; }
 
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
 [data-calm] :is(.vital-low .vital-track, .minimap-orb, .act, .purse-pop, .catch, .earned) { animation: none !important; }
-[data-calm] .belt-name { display: none; }
+[data-calm] .belt-name { --rise: 0px; } /* the name is news, and only comes and goes */
 [data-calm] :is(.vital-fill, .vital-lost, .fire-lit, .foe-line > i, .boss-line > i, .belt-slot, .belt-thread > i, .sight-cross, .fp) { transition: none; }
 .objective > span { display: inline-block; }
 .objective > span::first-letter { text-transform: uppercase; }
