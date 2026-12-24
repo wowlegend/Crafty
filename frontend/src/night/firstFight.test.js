@@ -18,7 +18,7 @@ const start = (over = {}) => {
   };
   fight = makeFirstFight({
     getState: () => state, playing: () => true, now: () => t, player: () => player, mobs: () => mobs,
-    kindle: () => { state.hearthLit = true; }, drop: (at) => drops.push(at), coach: (line, at) => { state.coach = line; state.at = at && { ...at }; }, reveal: (e) => revealed.push(e.type),
+    kindle: () => { state.hearthLit = true; }, drop: (at) => drops.push(at), crate: () => (drops[0] ? { x: drops[0][0], z: drops[0][2] } : null), coach: (line, at) => { state.coach = line; state.at = at && { ...at }; }, reveal: (e) => revealed.push(e.type),
   });
 };
 beforeEach(() => start());
@@ -59,6 +59,8 @@ describe('the first fight', () => {
     expect(of('notice.element.frost', 'success')).toEqual([false, true]);
     expect(of('a plain line', 'success')).toEqual([false, false]);
     expect(waits(toNotification('notice.element.frost'), null)).toBe(false);
+    // Before the first night the first two powers are enough to learn.
+    expect(['notice.element.frost', 'notice.rune', 'notice.bind'].map((key) => waits(toNotification(key), null, true))).toEqual([false, true, true]);
   });
 
   it('one husk comes at once from where the player looks, and nothing more until it falls', () => {
