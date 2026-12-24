@@ -183,9 +183,11 @@ export function flies(yaw: number, pitch: number, live: boolean, wet: boolean, d
   return flight({ ahead: on * (+i.moveF - +i.moveB), side: on * (+i.moveR - +i.moveL), up: live && i.kite }, yaw, pitch, under(p), { tires: awake.until - worldNow() < 1500, wet }, dt);
 }
 
+/** A giant in a tunnel two metres high: still a giant to whoever draws one (fight/FightHero.tsx), and his head out of the rock. */
+const LEAST = 1.15;
 /** The body goes to what the Heart makes of it, and comes back. */
 export function stepForm(dt: number) {
-  const tall = woken('giant') ? Math.max(1.5, Math.min(TALL, room / 1.9)) : 1, winged = woken('dragon') ? 1 : 0;
+  const tall = woken('giant') ? Math.max(LEAST, Math.min(TALL, room / 1.9)) : 1, winged = woken('dragon') ? 1 : 0;
   form.tall += (tall - form.tall) * (1 - Math.exp(-dt * (tall > form.tall ? 5.5 : 7)));
   if (Math.abs(tall - form.tall) < 0.01) form.tall = tall;
   form.dragon += (winged - form.dragon) * (1 - Math.exp(-dt * 7));
