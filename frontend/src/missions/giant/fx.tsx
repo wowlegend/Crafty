@@ -11,7 +11,7 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { mirroredSky, surface } from '../../render/surface.ts';
 import { skyFrameRef } from '../../render/mood.js';
 import { rockShape } from '../pieces.tsx';
-import { BEAT, REACH, beamAt, rise, waveAt, type Fight } from './moves.ts';
+import { BEAT, REACH, beamAt, boltAt, rise, waveAt, type Fight } from './moves.ts';
 import { BARNACLES, footOf, shellPoint } from './plan.ts';
 import { CELL, fightSheet } from './fxArt.ts';
 import { Quads, type Rgb, type Xyz } from './quads.ts';
@@ -74,9 +74,9 @@ function drawGround(q: Quads, run: GiantRun, f: Fight | null, s: number, t: numb
       const a = at(Math.max(k0, gone), P.a), b = at(Math.min(k1, run1), P.b), v = (k: number) => ((k - k0) / (tile / long));
       dark.r = 0.17 * sun; dark.g = 0.05 * sun; dark.b = 0.06 * sun;
       q.lane(CELL.ray, a.x, a.z, b.x, b.z, y + 0.01, REACH.beam * 1.05, dark, 0.52, v(Math.max(k0, gone)), v(Math.min(k1, run1)));
-      const beat = (0.8 + 0.2 * Math.sin(t * 0.03 - i)) * blaze;
+      const beat = (0.8 + 0.2 * Math.sin(t * 0.012 - i)) * blaze;
       hot.r = 2.5 * beat; hot.g = 0.42 * beat; hot.b = 0.10 * beat;
-      q.lane(CELL.scar, a.x, a.z, b.x, b.z, y + 0.03, REACH.beam * (0.52 + 0.1 * Math.sin(t * 0.02)), hot, 0.95, v(Math.max(k0, gone)), v(Math.min(k1, run1)));
+      q.lane(CELL.scar, a.x, a.z, b.x, b.z, y + 0.03, REACH.beam * (0.52 + 0.1 * Math.sin(t * 0.012)), hot, 0.95, v(Math.max(k0, gone)), v(Math.min(k1, run1)));
     }
     for (let j = 0; j < 3; j++) { // and tongues of it, to be seen from a man's height
       const f0 = k0 + ((k1 - k0) * j) / 3, f1 = k0 + ((k1 - k0) * (j + 1)) / 3;
@@ -175,7 +175,7 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
   }
   if (f.act !== 'beam' && f.act !== 'storm') return;
   const near = run.target(), top = run.bodyWorld({ x: near.x, y: near.y + 3.4, z: near.z }), warn = f.act === 'beam' ? BEAT.beam.warn : BEAT.storm.first, end = f.act === 'beam' ? BEAT.beam.warn + BEAT.beam.run : f.len - 0.8;
-  const gather = Math.min(1, s / warn) * Math.max(0, 1 - Math.max(0, s - end) * 3), flick = 0.85 + 0.15 * Math.sin(t * 0.05) + 0.1 * Math.sin(t * 0.083);
+  const gather = Math.min(1, s / warn) * Math.max(0, 1 - Math.max(0, s - end) * 3), flick = 0.9 + 0.1 * Math.sin(t * 0.012);
   gives.ball(CELL.glow, top.x, top.y, top.z, (1.5 + 3.4 * gather) * flick, 0, TINT.crystal, 0.95 * gather);
   gives.ball(CELL.star, top.x, top.y, top.z, (1.5 + 5.5 * gather ** 2) * flick, 0.2 + t * 0.0003, TINT.white, gather);
   /** A shaft of light from `p` to `q`: a blue-green body that holds against bright sand, a glow about it, and a white heart. */
@@ -184,7 +184,7 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
     for (let i = 0; i < n; i++) {
       const k0 = i / n, k1 = (i + 1) / n;
       a.x = p.x + (q.x - p.x) * k0; a.y = p.y + (q.y - p.y) * k0; a.z = p.z + (q.z - p.z) * k0; b.x = p.x + (q.x - p.x) * k1; b.y = p.y + (q.y - p.y) * k1; b.z = p.z + (q.z - p.z) * k1;
-      const w = wide * (1 + 0.10 * Math.sin(t * 0.06 + i * 1.9)), v0 = roll * 0.5, v1 = v0 + 0.5;
+      const w = wide * (1 + 0.10 * Math.sin(t * 0.012 + i * 1.9)), v0 = roll * 0.5, v1 = v0 + 0.5;
       takes.strip(CELL.ray, a, b, w * 1.15, w * 1.15, C.body, 0.9 * a0, 0.9 * a0, false, v1, v0);
       gives.strip(CELL.glow, a, b, w * 3.2, w * 3.2, C.halo, 0.6 * a0, 0.6 * a0, false, 0.5, 0.52);
       gives.strip(CELL.ray, a, b, w * 0.62, w * 0.62, TINT.white, a0, a0, false, v1, v0);
@@ -203,12 +203,12 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
     if (s < end && s > warn * 0.55) { P.c.x = top.x; P.c.y = top.y + 70; P.c.z = top.z; shaft(top, P.c, 0.6 * flick, Math.min(1, (s - warn * 0.55) * 3) * 0.9); }
     // A bolt comes down on each mark, crooked, there and gone.
     f.spots.forEach((p, i) => {
-      const d = s - (BEAT.storm.first + i * BEAT.storm.every);
-      if (d < -0.07 || d > 0.2) return;
-      const alive = d < 0 ? 1 : 1 - d / 0.2, x = site.x + p.x, z = site.z + p.z;
+      const d = s - boltAt(i);
+      if (d < -0.07 || d > 0.4) return;
+      const alive = d < 0 ? 1 : 1 - d / 0.4, x = site.x + p.x, z = site.z + p.z;
       let px = x, py = site.floor, pz = z;
       for (let j = 0; j < 6; j++) {
-        const h = site.floor + (j + 1) * 10, e = Math.floor(t / 45), x2 = x + (wave01(j + i * 9 + e) - 0.5) * 6, z2 = z + (wave01(j + i * 5 + e + 40) - 0.5) * 6;
+        const h = site.floor + (j + 1) * 10, e = Math.floor(p.x * 7), x2 = x + (wave01(j + i * 9 + e) - 0.5) * 6, z2 = z + (wave01(j + i * 5 + e + 40) - 0.5) * 6;
         a.x = px; a.y = py; a.z = pz; b.x = x2; b.y = h; b.z = z2;
         takes.strip(CELL.ray, a, b, 0.8, 0.8, C.body, alive * 0.9, alive * 0.9);
         gives.strip(CELL.glow, a, b, 2.8, 2.8, C.halo, alive * 0.8, alive * 0.8, false, 0.5, 0.52);

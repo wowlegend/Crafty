@@ -11,7 +11,7 @@ import { TINTS, type Tint } from './elements.ts';
 import { eye } from './eye.ts';
 import { NOTE, noteOf } from './notes.ts';
 import { aside, stage } from './stage.ts';
-import { flashed, mayBloom, mayShake, maySound } from '../net/gentle.ts';
+import { mayBloom, mayShake, maySound } from '../net/gentle.ts';
 
 const S = () => useGameStore.getState();
 export const sound = (name: VoiceName, p: Point, rate = 1, m = 40) => {
@@ -51,7 +51,6 @@ export function goesOff(el: Tint, size: number, at: Point) {
   if (!stage.theirs || mayShake()) S().triggerCameraShake?.((0.9 + 0.6 * size) * k);
   if (first) stop((38 + 24 * size) * (0.4 + 0.6 * k));
   if (size <= 1 || (stage.theirs && !mayBloom())) return;
-  if (!stage.theirs) flashed();
   S().triggerBloomSpike?.(40 * size * k);
 }
 /** A power's own edge meets a body. */

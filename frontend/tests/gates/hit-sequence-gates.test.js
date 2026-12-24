@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
   hitSequence, squashAmp, mobLook, applyMobLook, FLASH_MS, MIN_SQUASH_FRAMES, SQUASH_MS, CONTACT, FLASH_SHARE } from '../../src/render/feedbackGrammar.js';
+import { mayLight } from '../../src/game/flashes.ts';
 import { installRim, FLASH_GLSL, OUTLINE } from '../../src/render/characterStyle.js';
 
 // CONTACT (feedback-grammar plan M2; W3-A PR A F2). A blow that lands used to white out the whole mob for 300 ms
@@ -20,6 +21,8 @@ import { installRim, FLASH_GLSL, OUTLINE } from '../../src/render/characterStyle
 //   K3f applyMobLook writes the flash into material.color -> "the flash never writes material.color"
 //   K3g the GLSL mix without the key-light band -> "the generated GLSL"
 //   K3h a second stamp ignored mid-sequence -> "a second stamp during SQUASH restarts FLASH"
+
+beforeEach(() => { mayLight('great', -1e9); }); // long ago: each case begins with nothing lit
 
 const run = (dt, until = 1300) => {
   const seq = {}; const trace = [];
@@ -53,11 +56,12 @@ describe('hitSequence: FLASH, then SQUASH, then rest, on the wall clock and on r
     expect(hitSequence(seq, 1800, 1000)).toBe('rest');
   });
 
-  it('a second stamp during SQUASH restarts FLASH; no stamp is rest', () => {
+  it('a second stamp during SQUASH bends the body again with no light, and one half a second on flashes; no stamp is rest', () => {
     const seq = {};
     for (let t = 1000; t < 1080; t += 16) hitSequence(seq, t, 1000);
     expect(hitSequence(seq, 1085, 1000)).toBe('squash');
-    expect(hitSequence(seq, 1090, 1088)).toBe('flash');
+    for (const t of [1090, 1130]) expect(hitSequence(seq, t, 1088)).toBe('squash');
+    expect(hitSequence(seq, 1500, 1499)).toBe('flash');
     expect(hitSequence({}, 5000, 0)).toBe('rest');
   });
 
@@ -72,6 +76,16 @@ describe('hitSequence: FLASH, then SQUASH, then rest, on the wall clock and on r
 });
 
 const look = () => ({ telegraph: 0, flash: 0, squash: 0, outline: new THREE.Color(), rim: new THREE.Color() });
+
+it('a crowd struck out of step whitens no more than three times a second', () => {
+  const crowd = Array.from({ length: 20 }, () => ({ seq: {}, at: 0 })), white = [];
+  for (let t = 1000; t < 5000; t += 16) {
+    crowd.forEach((m, i) => { if ((t + i * 37) % 208 < 16) m.at = t; });
+    if (crowd.some((m) => m.at && hitSequence(m.seq, t, m.at) === 'flash') && !(t - white.at(-1) < 150)) white.push(t);
+  }
+  expect(white.length).toBeGreaterThan(4);
+  expect(white.length / 4).toBeLessThan(3);
+});
 
 describe('mobLook: contact is the lit band and a white edge', () => {
   it('a fresh hit flashes the body by juice, whitens the outline, and wins over a windup', () => {
@@ -90,7 +104,7 @@ describe('mobLook: contact is the lit band and a white edge', () => {
     const s = mobLook({ lastHit: 1000 }, 1075, 0, 0, seq, look());
     expect(s.phase).toBe('squash');
     expect(s.squash).toBe(0);
-    const full = mobLook({ lastHit: 1000 }, 1075, 0, 1, {}, look()); // the same moment at full juice squashes
+    const full = mobLook({ lastHit: 1000 }, 1065, 0, 1, {}, look()); // the same moment at full juice squashes
     expect(full.phase).toBe('flash'); // a fresh sequence starts in FLASH
   });
 });

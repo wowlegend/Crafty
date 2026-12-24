@@ -242,7 +242,7 @@ function gathers(fx: Fx, el: Cast, own: boolean, age: number, hand: THREE.Vector
     if (to) {
       // Where the bolt will strike.
       fx.ring(to, 1.5, 0.25 + ((now / 900) % 1) * 0.55, c.glow, RING.pull, 0.3);
-      fx.ring(to, 1.1, 0.42, c.glow, RING.crackle, Math.floor(now / 90) * 0.137 % 1);
+      fx.ring(to, 1.1, 0.42, c.glow, RING.crackle, 0.137);
     }
   } else if (el === 'frost' && own && b) {
     const flat = Math.hypot(dir.x, dir.z) || 1;

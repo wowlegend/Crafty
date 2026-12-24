@@ -1,31 +1,37 @@
 // gentle.ts: how much the other players, all of them together, may flash, shake and sound on this player's page. Light that comes and goes
 // more than three times a second can set off a fit, and another's page may be a changed one, so no word of theirs is trusted with it:
-// everything of theirs that lights up, shakes or sounds asks here first, a friend's as much as a stranger's.
+// everything of theirs that lights up, shakes or sounds asks here first, a friend's as much as a stranger's. What the player's own doing has
+// lit counts too (game/flashes.ts).
+import { mayLight } from '../game/flashes.ts';
 import type { Point } from '../types/place.ts';
 import { me } from './players.ts';
 
-/** From the start of one flash of theirs to the next, ms, and how long after it began what lights up is still the same flash. */
-export const APART_MS = 420, TOGETHER_MS = 70;
+/** From the start of one flash of theirs, or one shake, to the next, ms. */
+const APART_MS = 420;
 /** What is too small in the view to be a flash, as (reach / distance) squared, all of it in APART_MS taken together. */
 const FAINT = 0.005;
 /** Sounds of theirs that may begin in a second. */
 const SOUNDS = 20;
 
-const flash = { at: -Infinity, faintAt: -Infinity, faint: 0 };
+const small = { at: -Infinity, sum: 0 };
 let shookAt = -Infinity, bloomedAt = -Infinity, heardAt = -Infinity, sounds = SOUNDS;
 const last = new Map<string, number[]>();
 
 /** Whether something of theirs that is `r` metres of light at `at` may show now; with no place, one that lights the whole view. */
 export function mayFlash(at?: Point, r = 1): 'whole' | 'faint' | false {
   const now = performance.now();
-  if (now - flash.faintAt > APART_MS) { flash.faintAt = now; flash.faint = 0; }
-  const m = me(), size = at ? Math.min(1, (r / Math.max(0.1, Math.hypot(at.x - m.x, at.y - m.y, at.z - m.z))) ** 2) : 1;
-  if (flash.faint + size <= FAINT) { flash.faint += size; return 'faint'; }
-  if (now - flash.at > TOGETHER_MS) { if (now - flash.at < APART_MS) return false; flash.at = now; }
-  return 'whole';
+  if (now - small.at > APART_MS) { small.at = now; small.sum = 0; }
+  const size = at ? inView(at, r) : 1;
+  if (small.sum + size <= FAINT) { small.sum += size; return 'faint'; }
+  return mayLight('theirs', now) && 'whole';
 }
-/** This player's own doing has just lit the whole view: theirs waits for its turn after it. */
-export const flashed = () => { flash.at = performance.now(); };
+/** How much of the view `r` metres of light at `at` may fill, as FAINT has it. */
+function inView(at: Point, r: number) {
+  const m = me();
+  return Math.min(1, (r / Math.max(0.1, Math.hypot(at.x - m.x, at.y - m.y, at.z - m.z))) ** 2);
+}
+/** Whether the player's own may light up now, at `at` and `r` metres of it: what is far off asks nobody. */
+export const mayLightHere = (whose: 'blow' | 'own', at: Point, r: number) => inView(at, r) <= FAINT || mayLight(whose);
 
 /** Whether theirs may brighten the whole picture now: once in a flash. */
 export function mayBloom() {

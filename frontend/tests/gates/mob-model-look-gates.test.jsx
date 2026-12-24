@@ -36,6 +36,7 @@ const { MobModel } = await import('../../src/render/MobModel.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mobEntity, MOB_TYPES } = await import('../../src/game/mobTypes.js');
 const { mobTones } = await import('../../src/render/mobTones.js');
+const { mayLight } = await import('../../src/game/flashes.ts');
 const { FLASH_MS, FLASH_SHARE, SQUASH_MS, CONTACT } = await import('../../src/render/feedbackGrammar.js');
 const { OUTLINE } = await import('../../src/render/characterStyle.js');
 const { WINDUP_MS } = await import('../../src/game/attackTelegraph.js');
@@ -127,6 +128,7 @@ describe('the mounted MobModel wears the contact sequence', () => {
     T += 400;
     await h.step(1);
     for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'the presence: a windup heats the edge').not.toBe(hex(OUTLINE.color));
+    mayLight('great', -1e9); // nothing else has just lit up
     // The kill as CombatSystem damageMob writes it: the hit's stamp and the dissolve's in one call.
     entity.lastHit = T;
     entity.health = 0;
