@@ -1,0 +1,6 @@
+https://crafty.neondrop.gg/
+mac [10s] macOS 26.7.3, Safari 27.2
+mac [176s] WRONG no world after 150 s ; the page says: Crafty: an action RPG that opens from a link | The world is awake  Click to step into it.  Play
+iphone [5s] starting iPhone 17 Pro Max, iOS 26.5
+iphone [195s] iPhone 17 Pro Max simulator, iOS 26.5
+iphone [211s] COULD NOT TRY no driver: safaridriver never answered: fetch failed
