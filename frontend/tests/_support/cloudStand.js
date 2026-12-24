@@ -80,7 +80,7 @@ export class Ctx {
 export class Socket {
   sent = []; bytes = 0; open = true; readyState = 1;
   send(data) { if (!this.open) throw new Error('closed'); this.sent.push(data); this.bytes += typeof data === 'string' ? data.length : data.byteLength; }
-  close() { if (!this.open) return; this.open = false; this.readyState = 3; }
+  close(why) { if (!this.open) return; this.open = false; this.readyState = 3; this.why = why; }
   serializeAttachment(v) { this.kept = structuredClone(v); }
   deserializeAttachment() { return this.kept ?? null; }
 }

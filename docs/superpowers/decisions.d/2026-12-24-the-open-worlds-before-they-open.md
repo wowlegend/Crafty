@@ -15,8 +15,11 @@ found 19, and the two after them 17. What they changed for good:
 - **What no code here can end** is a request to the worker itself: 30 cents a million, billed before a line of ours runs. A rate rule or a
   spending limit in Cloudflare can, and both are Kevin's: the limit stops every Worker of the account, not only this one.
 - **A goodbye is not an end.** A server that closes a socket goes on hearing it until the other end hangs up. Such a line is counted, and cut
-  off by ending the whole object (`ctx.abort`), which is the only way there is. In a world the others come in again a moment later, and whoever
-  held the line is out for the day.
+  off by ending the whole object (`ctx.abort`), which is the only way there is. The count is kept with the socket, for an object that nobody is in
+  is put away after ten seconds with all it remembers: each time a held line wakes it counts for fifty words, and it is cut after ten. When its
+  household has had its part, or the day is spent, it is cut at its next word if nobody else is there. In a world the others are told to come
+  again (the relay's own code, 4001), with their places kept, and whoever held the line is out for the day. So one household can do this to a
+  world once a day, to each world it holds a line in, and a few households a few times: nothing here can end a line without it.
 - **Agents pay for themselves:** what they do in a world, and the world while no person is in it, comes out of their purse, each key a
   twentieth of it, and one home makes five keys a day. When it is empty the agents go and people play on.
 - **When a purse is empty** the open worlds say they are closed for today and the player goes on in their own; a hero is saved in the browser

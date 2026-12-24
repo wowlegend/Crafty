@@ -3,6 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import newGame, { type KeptChest, type Pipe, type Placed, type State, type World as Game } from 'crafty-game';
 import { A_HOUSE, AWAKE_MS, cost, HOUSE_USD, PRICE, SEATS, STILL_MS, WORTH_A_ROW, type Use } from './budget.ts';
+import { ENDS } from '../api/_coop/relayEnds.js';
 import type { Env } from './env.ts';
 
 const TICK_MS = 50, SAVE_MS = 10_000, HELLO_MS = 10_000;
@@ -34,8 +35,9 @@ const A_CALL = 20;
 /** When the hall has not heard for so long what is used here, nobody counts it: the world closes until it does. */
 const UNHEARD_MS = 10 * 60_000;
 /** A page that is told goodbye hangs up at once. One that says so many words more is cut off, which only the end of the whole object does, and
- *  whoever pays for it has had their part of the day: the others come in again a moment later. */
-const LAST_WORDS = 500;
+ *  whoever pays for it has had their part of the day: the others come in again a moment later. The count is written down so many at a time
+ *  and before they are said, so that each time such a line wakes this object it counts for as many. */
+const LAST_WORDS = 500, AT_A_TIME = 50;
 /** Lines there may be, those told goodbye too: Cloudflare gives an object no more than 32,768, and then nobody could come in. */
 const MOST_LINES = 1000;
 /** Beats a page may still have to answer: one that answers what it was not asked has not read a word. */
@@ -47,6 +49,8 @@ const CROWDED_CELLS = 40_000, FORGOTTEN_MS = 30 * 86_400_000, UNKNOWN_MS = 550 *
 
 /** Somebody as the table has them. */
 type Row = { id: number; x: number | null; y: number; z: number; out: number; played: number };
+/** What a socket keeps while this object is away: who pays for it, and how much it has said since its goodbye, at most. */
+interface Line { payer: string; said: number }
 /** One page's socket. */
 interface Caller { safe: Pipe; fast: Pipe; link: { close(): void }; house: string; payer: string; keeper: boolean; key: string | null; came: number; words: number; bytes: number; at: number; beats: Set<string>; answered: number }
 
@@ -74,7 +78,7 @@ export class World extends DurableObject<Env> {
   /** The agents that were here since. */
   #ran = new Set<string>();
   #owes: Record<string, number> = {};
-  /** What lines said that had been told goodbye. */
+  /** What each line said that had been told goodbye. */
   #after = new Map<WebSocket, number>();
   #soon: ReturnType<typeof setTimeout> | null = null;
   #lookedAt = 0;
@@ -120,11 +124,12 @@ export class World extends DurableObject<Env> {
       this.#tell(); // the hall counted them as here
       return new Response(null, { status: 503 });
     }
-    if (this.ctx.getWebSockets().length > MOST_LINES) { await this.#cut(''); return new Response(null, { status: 503 }); }
+    const lines = this.ctx.getWebSockets();
+    if (lines.length > MOST_LINES) { void this.#cut(mostOf(lines)); return new Response(null, { status: 503 }); }
     const { 0: theirs, 1: ws } = new WebSocketPair();
     this.ctx.acceptWebSocket(ws); // so that the object may be put away once nobody is here
     const payer = request.headers.get('x-payer') ?? '';
-    ws.serializeAttachment(payer);
+    ws.serializeAttachment({ payer, said: 0 } satisfies Line);
     this.#greet(ws, house, payer, request.headers.get('x-keeper') === 'yes');
     return new Response(null, { status: 101, webSocket: theirs });
   }
@@ -190,26 +195,30 @@ export class World extends DurableObject<Env> {
     try { (word ? c.safe : c.fast).onmessage?.({ data }); } catch (err) { console.warn('a page was let go', err); c.link.close(); }
   }
   override webSocketClose(ws: WebSocket) { this.#after.delete(ws); this.#callers.get(ws)?.link.close(); }
-  override webSocketError(ws: WebSocket) { this.#callers.get(ws)?.link.close(); }
+  override webSocketError(ws: WebSocket) { this.#after.delete(ws); this.#callers.get(ws)?.link.close(); }
 
   /** A word on a line that is done with, or that is from before this object was moved or renewed: such a page comes in again. */
   #deaf(ws: WebSocket) {
     if (!this.#up) this.#rise(this.ctx.storage.kv.get<string>('name') ?? '');
-    const payer = String(ws.deserializeAttachment() ?? ''), n = (this.#after.get(ws) ?? 0) + 1;
+    const { payer, said } = lineOf(ws), n = (this.#after.get(ws) ?? said) + 1;
     this.#use.words += 1;
     this.#does(payer, PRICE.words);
+    this.#sat[payer] ||= 1; // it keeps this up like anybody who is here
+    if (n > said) { shut(ws); ws.serializeAttachment({ payer, said: n - 1 + AT_A_TIME } satisfies Line); }
     this.#after.set(ws, n);
-    if (n === 1) shut(ws);
-    if (n === LAST_WORDS) void this.#cut(payer);
+    if (n >= LAST_WORDS) void this.#cut(payer);
     if (!this.#soon) this.#soon = setTimeout(() => { this.#soon = null; this.#rest(); }, 1000);
   }
-  /** The end of this object, which cuts every line there is to it. */
-  async #cut(payer: string) {
+  /** The end of this object, which cuts every line there is to it. `payer`, who held one, has had their part of the day by that, so one
+   * household does it to a world once a day; the others are told to come again. */
+  async #cut(payer = '') {
+    if (this.#ending) return;
+    this.#ending = true;
     console.warn('a line was held after its goodbye', { world: this.#name });
-    this.#save();
     if (payer) this.#owes[payer] = HOUSE_USD.worlds;
-    for (const c of this.#callers.values()) if (c.payer === payer) c.link.close();
-    await this.#tell(STILL_MS);
+    this.#agentsOut();
+    for (const [ws, c] of [...this.#callers]) { shut(ws, ENDS.again); c.link.close(); }
+    await this.#rest();
     this.ctx.abort('a line was held after its goodbye');
   }
 
@@ -352,6 +361,8 @@ export class World extends DurableObject<Env> {
     if (unknown === null) return Infinity;
     return Math.max((this.ctx.storage.kv.get<number>('forgot') ?? 0) + DAY_MS, Math.min((gone ?? Infinity) + FORGOTTEN_MS, unknown + UNKNOWN_MS)) + 1000;
   }
+  /** All of them at once; the world hears nothing of it, for it ends. */
+  #agentsOut() { this.#place([...this.#agents.keys()]); this.#agents.clear(); }
   #agentGone(key: string) {
     if (!this.#agents.delete(key)) return;
     this.#place([key]);
@@ -452,12 +463,13 @@ export class World extends DurableObject<Env> {
 
   #here() { return this.#callers.size > 0 || this.#agents.size > 0; }
   /** Put away, when nobody is here. */
-  #rest() {
-    if (this.#here()) return;
+  #rest(): Promise<void> {
+    if (this.#here()) return Promise.resolve();
     this.#sleep();
-    if (!this.#up) return;
-    this.#tell(STILL_MS);
+    if (!this.#up) return Promise.resolve();
+    const heard = this.#tell(STILL_MS);
     this.#up = false;
+    return heard;
   }
   /** Nobody is here: what changed is kept, and the world stops until somebody comes. */
   #sleep() {
@@ -475,7 +487,7 @@ export class World extends DurableObject<Env> {
     this.#ending = true;
     this.#save();
     this.#world?.stop(why); // the word gets out first
-    this.#agents.clear();
+    this.#agentsOut();
     setTimeout(() => { for (const c of [...this.#callers.values()]) c.link.close(); this.#rest(); this.#ending = false; }, 300);
   }
 
@@ -510,6 +522,11 @@ export class World extends DurableObject<Env> {
     this.#toldAt = now;
     const heard = this.env.HALLS.get(this.env.HALLS.idFromName('open')).heard(this.#name, told).then(({ on, over }) => {
       this.#heardAt = Date.now();
+      if (!this.#here()) {
+        // A line that wakes this place for nothing, when nobody pays for it any more. While others play it costs nothing but its words, and is counted.
+        if ([...this.#after.keys()].some((ws) => !on || over.includes(lineOf(ws).payer))) void this.#cut();
+        return;
+      }
       if (!on) { this.#end('spent'); return; }
       if (on === 'people' && this.#agents.size === people) for (const key of [...this.#agents.keys()]) this.#agentGone(key);
       for (const c of [...this.#callers.values()]) if (c.key && over.includes(c.payer)) this.#world?.remove(c.key, 'spent');
@@ -526,4 +543,11 @@ export class World extends DurableObject<Env> {
 }
 
 const sum = (a: Use, b: Use): Use => Object.fromEntries((Object.keys(PRICE) as (keyof Use)[]).map((k) => [k, (a[k] ?? 0) + (b[k] ?? 0)]));
-const shut = (ws: WebSocket) => { try { ws.close(1000); } catch { /* closed already */ } };
+const shut = (ws: WebSocket, why = 1000) => { try { ws.close(why); } catch { /* closed already */ } };
+const lineOf = (ws: WebSocket) => ws.deserializeAttachment() as Line;
+/** Who pays for the most of them. */
+function mostOf(lines: WebSocket[]) {
+  const n = new Map<string, number>();
+  for (const ws of lines) { const { payer } = lineOf(ws); n.set(payer, (n.get(payer) ?? 0) + 1); }
+  return [...n].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+}

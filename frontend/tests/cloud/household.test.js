@@ -59,6 +59,54 @@ it('who goes on talking after the goodbye is counted, cut off, and out for the d
   expect([good.ws.open, back.status, back.world]).toEqual([false, 101, 'open-1']);
 });
 
+/** Cloudflare puts an object away that holds nothing in memory; the next word on one of its lines makes a new one, with the same storage. */
+async function sleeps(name) { const { World } = await import('../../cloud/world.ts'), { ctx } = s.env.WORLDS.objects.get(name), o = Object.assign(new World(ctx, s.env), { ctx }); ctx.storage.owner = o; s.env.WORLDS.objects.set(name, o); }
+it('a line held after its goodbye that only wakes a world now and then is paid for by who holds it, and is cut soon too', async () => {
+  let wakes = 0; const held = await s.come('203.0.113.7'), theirs = () => Object.values(s.used().houses)[0], up = () => s.env.WORLDS.objects.has('open-1');
+  await pass(16_000);
+  const was = usd().worlds, owed = theirs();
+  for (; wakes < 40 && up(); wakes++) {
+    if (wakes === 5) expect((theirs() - owed) / (usd().worlds - was), 'their part of what it cost').toBeGreaterThan(0.5);
+    await sleeps('open-1');
+    s.env.WORLDS.objects.get('open-1').webSocketMessage(held.ws, 'x');
+    await pass(12_000);
+  }
+  expect(wakes).toBeLessThan(12);
+  expect((await s.come('203.0.113.7')).status).toBe(429);
+});
+
+it('a held line ends with the first word once the day is spent or its household had its part, unless others play', async () => {
+  for (const spend of [() => hall().ctx.storage.kv.put('used', { ...hall().ctx.storage.kv.get('used'), usd: { worlds: 9 } }), () => hall().ctx.storage.db.exec('UPDATE houses SET usd = 1')]) {
+    vi.resetModules(); s = await site();
+    const held = await s.come('203.0.113.7'); await pass(16_000);
+    spend();
+    held.say('x'); await pass(1500);
+    expect(s.env.WORLDS.objects.has('open-1')).toBe(false);
+  }
+  const held = await s.come('203.0.113.9'), ann = await s.come('198.51.100.1', who(1));
+  await pass(9000); ann.echo(); await pass(3000);
+  hall().ctx.storage.db.prepare('UPDATE houses SET usd = 1 WHERE house = ?').run(held.ws.deserializeAttachment().payer);
+  for (let t = 0; t < 130; t++) { held.say('x'); ann.echo(); await pass(1000); }
+  expect(ann.ws.open, 'nobody is thrown out for a few words').toBe(true);
+});
+
+it('whoever is there when a line is cut is told to come again, and stands where they stood', async () => {
+  const ann = await s.come('198.51.100.1', who(1)), bad = await s.come('203.0.113.7'), kept = db(), w = globalThis.cloudGame.last;
+  w.places = () => [...w.here.values()].map((h) => ({ key: h.key, x: 77, y: 2, z: 3 }));
+  for (let t = 0; t < 40; t++) { await pass(1000); ann.echo(); }
+  for (let i = 0; i < 510; i++) bad.say('x');
+  await pass(100);
+  expect([ann.ws.why, kept.prepare('SELECT x, played FROM people').get()]).toEqual([4001, { x: 77, played: 40_000 }]);
+});
+
+it('a world with more lines than it can hold puts out who pays for most of them', async () => {
+  const bad = await s.come('203.0.113.7', who(1)), { sockets } = s.env.WORLDS.objects.get('open-1').ctx;
+  await pass(1000);
+  for (let i = 0; i < 1000; i++) sockets.push({ open: true, close() {}, deserializeAttachment: () => bad.ws.deserializeAttachment() });
+  await s.come('198.51.100.1', who(2)).catch(() => {}); await pass(100);
+  expect([(await s.come('203.0.113.7', who(1))).status, (await s.come('198.51.100.1', who(2))).status]).toEqual([429, 101]);
+});
+
 it('a purse is asked once, however many want of it at the same time, and a server that has just started takes little', async () => {
   s.bill.latency = 20;
   const { pay } = await import('../../cloud/purse.ts'), all = Array.from({ length: 200 }, (_, i) => pay(s.env, 'friends', 3e-7, `home-${i}`));
