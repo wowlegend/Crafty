@@ -8,25 +8,22 @@
 const UNDRAWN_MS = 250;
 /** A frame longer than this was carrying something already, so the next piece leaves one free after it. */
 const LONG_MS = 25;
-/** Between two pieces that can wait. One a frame, the missions' shapes slowed the first half minute of a walk by a third on a weak machine. */
-const REST_MS = 120;
 
 /** Null where no game was begun (a test, a tool): then nobody waits for anything. */
 let seen: boolean | null = null, going = false, before = 0; // the last frame looked at
-let served = 0, rest: ReturnType<typeof setTimeout> | undefined;
+let served = 0;
 const wanted: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [];
 
 function next() {
-  if (going || !seen || !(wanted.length || (idle.length && rest === undefined))) return;
+  if (going || !seen || !(wanted.length || idle.length)) return;
   going = true;
   let rested = false, frame = 0;
   const serve = () => {
     cancelAnimationFrame(frame);
     clearTimeout(undrawn);
     going = false;
-    const go = wanted.shift();
-    if (go) { served = performance.now(); go(); }
-    else if (rest === undefined) { rest = setTimeout(() => { rest = undefined; next(); }, REST_MS); idle.shift()?.(); }
+    served = performance.now();
+    (wanted.shift() ?? idle.shift())?.();
     next();
   };
   const undrawn = setTimeout(serve, UNDRAWN_MS);
@@ -45,11 +42,11 @@ export function worldSeen(yes: boolean | null) {
   seen = yes;
   if (!yes) for (const go of wanted.splice(0)) go();
   if (yes !== false) for (const go of later.splice(0)) go();
-  if (yes === null) { clearTimeout(rest); rest = undefined; for (const go of idle.splice(0)) go(); }
+  if (yes === null) for (const go of idle.splice(0)) go();
   next();
 }
 export const turn = () => (seen ? new Promise<void>((go) => { wanted.push(go); next(); }) : Promise.resolve());
 export const shown = () => (seen === false ? new Promise<void>((go) => { later.push(go); }) : Promise.resolve());
 export const spare = () => (seen === null ? Promise.resolve() : new Promise<void>((go) => { idle.push(go); next(); }));
-/** Milliseconds since the last wanted piece had its turn; nought while any waits. */
-export const quietFor = () => (wanted.length ? 0 : performance.now() - served);
+/** Milliseconds since the last piece had its turn; nought while any waits. */
+export const quietFor = () => (wanted.length || idle.length ? 0 : performance.now() - served);

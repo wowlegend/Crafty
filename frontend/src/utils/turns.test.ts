@@ -56,18 +56,4 @@ describe('getting ready while the game is played', () => {
     await vi.advanceTimersByTimeAsync(300); // no frame comes
     expect(stone).toBe(1);
   });
-
-  it('leaves the walk alone for a while between two that can wait, and never makes one that is wanted wait for that', async () => {
-    worldSeen(true);
-    let stones = 0, hero = 0;
-    for (let i = 0; i < 3; i++) void spare().then(() => { stones++; });
-    for (let i = 0; i < 6; i++) await frame();
-    expect(stones).toBe(1);
-    void turn().then(() => { hero++; });
-    await frame(); await frame();
-    expect([stones, hero]).toEqual([1, 1]);
-    await vi.advanceTimersByTimeAsync(130);
-    await frame(); await frame();
-    expect(stones).toBe(2);
-  });
 });
