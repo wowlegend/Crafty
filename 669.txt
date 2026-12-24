@@ -1,0 +1,4 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+ok   first fight (28 s played in 37 s) {"weapon":"Galewing Knives","dug":0} {"steps":837,"swings":16,"casts":7,"dodges":2,"roars":1,"metres":150}
+
+robot (touch, dice 669): 2 of 2 legs, 0 min of play in 0.8 min

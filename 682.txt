@@ -1,0 +1,4 @@
+ok   title (1 s played in 4 s) {} {"steps":17}
+ok   first fight (31 s played in 27 s) {"weapon":"Mason's Maul","dug":0} {"steps":935,"swings":14,"casts":14,"dodges":5,"roars":1,"jumps":2,"metres":163}
+
+robot (touch, dice 682): 2 of 2 legs, 1 min of play in 0.5 min

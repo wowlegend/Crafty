@@ -1,0 +1,42 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 680,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 1.7075999999999767,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Worldbreaker",
+    "dug": 0
+   },
+   "game": 26.763,
+   "real": 35.2805,
+   "did": {
+    "steps": 811,
+    "swings": 13,
+    "casts": 10,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 144
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

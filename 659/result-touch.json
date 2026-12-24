@@ -1,0 +1,42 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 659,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.981599999999977,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 39.171,
+   "real": 52.715600000000094,
+   "did": {
+    "steps": 1187,
+    "swings": 21,
+    "casts": 12,
+    "dodges": 4,
+    "roars": 2,
+    "jumps": 2,
+    "metres": 245
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

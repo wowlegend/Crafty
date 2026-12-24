@@ -1,0 +1,4 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (30 s played in 38 s) {"weapon":"Watchman's Pike","dug":0} {"steps":911,"swings":22,"casts":8,"dodges":6,"roars":1,"metres":181}
+
+robot (touch, dice 662): 2 of 2 legs, 1 min of play in 0.7 min

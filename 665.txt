@@ -1,0 +1,4 @@
+ok   title (1 s played in 4 s) {} {"steps":17}
+ok   first fight (32 s played in 41 s) {"weapon":"Emberbrand","dug":0} {"steps":971,"swings":27,"casts":8,"dodges":5,"roars":2,"metres":196}
+
+robot (touch, dice 665): 2 of 2 legs, 1 min of play in 0.8 min

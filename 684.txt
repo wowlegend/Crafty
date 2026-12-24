@@ -1,0 +1,4 @@
+ok   title (1 s played in 8 s) {} {"steps":17}
+ok   first fight (31 s played in 33 s) {"weapon":"Wood Axe","dug":0} {"steps":939,"swings":23,"casts":11,"dodges":5,"roars":1,"metres":183}
+
+robot (touch, dice 684): 2 of 2 legs, 1 min of play in 0.7 min
