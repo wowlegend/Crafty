@@ -1,0 +1,13 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+  ... first night, 45 s: 1453 steps, {"at":[4,53,4],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 4074 steps, {"at":[-10.3,53.8,-6.4],"health":"229/245","alive":true,"level":4,"coins":99,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["emberhusk 11.7 m","zombie 15.1 m","zombie 15.5 m"],"panel":[]}
+  ... first night, 135 s: 5879 steps, {"at":[1.4,53,3.4],"health":"285/285","alive":true,"level":6,"coins":212,"day":true,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 180 s: 12713 steps, {"at":[1.5,53,4.5],"health":"285/285","alive":true,"level":6,"coins":228,"day":false,"night":2,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 225 s: 22705 steps, {"at":[-15.5,50.4,20.5],"health":"233/305","alive":true,"level":7,"coins":371,"day":false,"night":3,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["moss_brute 4.5 m","emberhusk 6.4 m"],"panel":[]}
+STOP first night (808 s played in 236 s) {} {"steps":24499,"swings":363,"casts":62,"dodges":71,"heavies":2,"roars":8,"jumps":25,"metres":1195}
+       188s the fire went out in night 1
+       495s the fire went out in night 2
+::error title=The robot stopped at "first night" (keys)::dawn came and the dawn errand is not met; the fire went out in 3 nights | {"at":[4.8,52.9,1.4],"health":"290/325","alive":true,"level":8,"coins":498,"day":true,"night":3,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 9): 1 of 2 legs, 13 min of play in 4.0 min; stopped at "first night"

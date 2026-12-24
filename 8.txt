@@ -1,0 +1,6 @@
+ok   title (1 s played in 5 s) {} {"steps":17}
+  ... first night, 45 s: 2743 steps, {"at":[3.7,52.9,4],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 4550 steps, {"at":[8.1,52.8,-1.6],"health":"262/265","alive":true,"level":5,"coins":173,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 4.8 m","zombie 5.6 m","zombie 7.4 m","zombie 7.7 m"],"panel":[]}
+ok   first night (176 s played in 104 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":5324,"swings":91,"casts":17,"dodges":18,"roars":3,"jumps":7,"metres":394}
+
+robot (keys, dice 8): 2 of 2 legs, 3 min of play in 1.8 min
