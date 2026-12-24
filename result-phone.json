@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.7624000000000233,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Everfrost",
+    "dug": 0
+   },
+   "game": 28.347,
+   "real": 19.4075,
+   "did": {
+    "steps": 859,
+    "swings": 16,
+    "casts": 8,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 128
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 343,
+       "card": 621,
+       "cardMost": 621,
+       "models": 65
+      },
+      "dawn": {
+       "page": 340,
+       "card": 618,
+       "cardMost": 625,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 351,
+       "card": 661,
+       "cardMost": 661,
+       "models": 68
+      },
+      "dawn": {
+       "page": 346,
+       "card": 672,
+       "cardMost": 672,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 355,
+       "card": 689,
+       "cardMost": 689,
+       "models": 71
+      },
+      "dawn": {
+       "page": 348,
+       "card": 682,
+       "cardMost": 689,
+       "models": 71
+      }
+     }
+    ],
+    "most": 689,
+    "mobs": 16
+   },
+   "game": 911.691,
+   "real": 261.8322,
+   "did": {
+    "steps": 27627,
+    "swings": 358,
+    "casts": 87,
+    "dodges": 72,
+    "heavies": 4,
+    "roars": 10,
+    "jumps": 108,
+    "metres": 6389
+   },
+   "said": [
+    "121s a blow dug the ground, at a skitterling 2.9 m off, -0.7 m up, with 30 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
