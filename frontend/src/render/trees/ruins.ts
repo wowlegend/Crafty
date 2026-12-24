@@ -145,6 +145,22 @@ const GROW: Readonly<Record<RuinKind, (t: Ruin) => void>> = {
       t.drape([at(x, s * (W - 0.6), 33.2), at(x + 0.3, s * (W + 0.35), 32.6), at(x - 0.4, s * (W + 0.3), 32 - l * 0.5), at(x, s * (W + 0.25), 32 - l)], 1.5);
     }
   },
+  /** The hill that hangs in the air: a tree in flower that leans out over its edge, brush, and what trails off the rim. */
+  loft(t) {
+    const { r, dress } = t, on = (a: number, w: number, z: number) => at(Math.cos(a) * w, Math.sin(a) * w, z), look = { ...ELDER[dress].leaf, layers: ELDER[dress].layers, per: 1.15, size: 1.45, inner: 0.5, wood: 0.028, flat: 0.5, vary: 0.3 };
+    for (const [a, w, h, lean] of [[2.72, 12.4, 15, 3.4], [0.62, 12.8, 8.5, 1.4]] as const) {
+      const foot = on(a, w, 39.8), out = add(on(a, 1, 0), [0, 0, 0]), line = [foot, add(add(foot, out, lean * 0.15), [0, h * 0.2, 0]), add(add(foot, out, lean * 0.5), [h * 0.04, h * 0.42, 0]), add(add(foot, out, lean), [0, h * 0.6, h * 0.03])], a0 = r() * TAU, q = h * 0.23, top = line[3];
+      t.mass(add(top, [0, h * 0.27, 0]), [q, q * 0.7, q]);
+      for (let i = 0; i < 7; i++) { const b = a0 + (i / 7) * TAU, k = h * (0.27 + 0.1 * r()); t.mass(add(top, [Math.cos(b) * k, h * (0.02 + 0.16 * r()), Math.sin(b) * k]), [q * (0.75 + 0.2 * r()), q * 0.5, q * (0.75 + 0.2 * r())]); }
+      t.tube(line, (u) => h * lerp(0.052, 0.022, u), { sides: 11, rings: 10, flare: (u, b) => 1 + (0.9 + 0.5 * Math.cos(b * 5)) * Math.exp(-u * 9) });
+      t.bear(line, h * 0.015, 0.45, 0.98);
+      if (dress !== 'crimson') t.strands(t.level === 2 ? 5 : 16, 1.4, 4, LAYER.vine, ELDER[dress].leaf);
+      t.leaves(look);
+    }
+    for (let i = 0; i < 9; i++) t.mass(on(-1 + 5.1 * ((i + r()) / 9), 8.5 + 7 * r(), 41.9), [1 + r(), 0.7 + 0.4 * r(), 1 + r()]);
+    t.leaves({ ...CROWN[dress].leaf, layers: CROWN[dress].layers, per: 2, size: 0.8, inner: 0.4, wood: 0, bendTo: 0.3 });
+    for (let i = 0; i < 15; i++) { const a = -0.95 + 5.05 * ((i + 0.8 * r()) / 15), l = 4 + 9 * r(), w = 17.6 + r(); t.drape([on(a, w - 1.6, 40.3), on(a, w, 39.6), on(a + 0.03, w + 0.2, 39 - l * 0.5), on(a, w - 0.5, 39 - l)], 1.35); }
+  },
   gate(t) { for (const s of [-1, 1]) t.drape([at(s * 5.2, 0.4, 9.8), at(s * 6.5, 0.7, 7.6), at(s * 7.3, 0.9, 4), at(s * 7.4, 1.1, 0.6)], 0.95, 1.6); },
   head(t) { t.drape([at(-3.6, 12, 9.4), at(-5.4, 11.2, 7.4), at(-6.5, 10.2, 4.4), at(-6.9, 9.4, 1)], 1.25, 1.5); },
   king(t) { t.drape([at(2.4, 10, 9.2), at(3.2, 9.8, 6.2), at(3.4, 9.3, 2.2), at(3.8, 9, 0.4)], 1.05, 1.6); },

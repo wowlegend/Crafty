@@ -70,7 +70,7 @@ export function holdAt(pos: V3, wish: boolean, wx: number, wz: number, falling: 
     const at = onto(w, pos);
     if (at.d < -0.4 || at.d > CLIMB.reach || Math.abs(at.u) > h.half + 0.3 || at.s < -0.7 || at.s > h.len - 0.3) continue;
     const into = -(wx * w.n.x + wz * w.n.z);
-    if (wish ? into > 0.35 : falling) return h;
+    if (wish ? into > 0.35 * Math.hypot(wx, wz) : falling) return h; // a stick held half way leans in as well
   }
   return null;
 }
@@ -84,9 +84,9 @@ export function stepClimb(h: Hold, f: ClimbFrame, jump: boolean, vel: V3): Climb
   const w = placed(h);
   const at = onto(w, f.pos);
   const into = f.wish ? -(f.wx * w.n.x + f.wz * w.n.z) : 0;
-  const across = f.wish ? f.wx * w.side.x + f.wz * w.side.z : 0;
+  const across = f.wish ? f.wx * w.side.x + f.wz * w.side.z : 0, pace = Math.hypot(f.wx, f.wz);
   if (jump) {
-    const away = f.wish ? into < -0.2 : f.fx * w.n.x + f.fz * w.n.z > 0.35;
+    const away = f.wish ? into < -0.2 * pace : f.fx * w.n.x + f.fz * w.n.z > 0.35;
     const out = away ? CLIMB.leapOut : 0.6, up = away ? CLIMB.leapUp : CLIMB.leap;
     vel.x = w.n.x * out + (away ? 0 : w.up.x * up); vel.y = away ? up : w.up.y * up; vel.z = w.n.z * out + (away ? 0 : w.up.z * up);
     return away ? 'off' : 'leapt';
@@ -97,7 +97,7 @@ export function stepClimb(h: Hold, f: ClimbFrame, jump: boolean, vel: V3): Climb
   }
   if (into < 0 && (f.grounded || at.s < -0.75)) return 'foot';
   if (Math.abs(at.d) > 2.5 || Math.abs(at.u) > h.half + 1.5) return 'lost';
-  const s = at.s + (Math.abs(into) > 0.25 ? into : 0) * CLIMB.up * f.dt;
+  const s = at.s + (Math.abs(into) > 0.25 * pace ? into : 0) * CLIMB.up * f.dt;
   const u = Math.max(-h.half, Math.min(h.half, at.u + across * CLIMB.side * f.dt));
   // Toward the point of the strip it should be at: onto the face quickly, along it at the climb's own speed.
   const k = Math.min(12, 0.6 / Math.max(f.dt, 1e-3)), t = 1 / Math.max(f.dt, 1e-3);

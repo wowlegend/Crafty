@@ -118,3 +118,15 @@ it('a recording that does not come is filmed on the spot', async () => {
   g.seconds(1);
   expect([g.shot()?.cuts.length, model.asked]).toEqual([4, 1]);
 });
+
+it('a thumb set down on the black goes on being told of as the game begins', async () => {
+  const g = await start(), black = document.querySelector<HTMLElement>('.curtain')!, moved = vi.fn();
+  expect(black.hidden).toBe(false);
+  g.seconds(25);
+  expect(g.look()).toEqual(PLAYS);
+  expect(black.hidden).toBe(true);
+  window.addEventListener('touchmove', moved);
+  black.dispatchEvent(new Event('touchmove', { bubbles: true }));
+  window.removeEventListener('touchmove', moved);
+  expect(moved).toHaveBeenCalledOnce();
+});

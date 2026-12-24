@@ -1,4 +1,4 @@
-// ship.mjs: every part of the ship, in her own space (shipShape.js). `build()` returns the meshes build.mjs bakes and packs:
+// ship.mjs: every part of the ship, in her own space (shipShape.ts). `build()` returns the meshes build.mjs bakes and packs:
 // body (all that never moves), glow (lit glass), and one mesh for each thing the game turns, about its own pivot.
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';

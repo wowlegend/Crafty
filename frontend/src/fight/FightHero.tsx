@@ -38,6 +38,7 @@ import { fightEffects } from './effects.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
 import { slowMoAllowed } from '../game/slowMo.ts';
+import { subscribeMobKill } from '../game/mobKillBus.ts';
 import { inSession } from '../net/role.ts';
 import { Ghosts } from './ghosts.ts';
 import { holdsBack } from './holding.ts';
@@ -138,7 +139,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       fx.finale(at, dir, trail ? new THREE.Color(trail).toArray() as [number, number, number] : undefined);
       if (!inSession() && slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(now + 90);
     };
-    return () => { playerFight.ours.ends = null; };
+    const off = subscribeMobKill((_type, _at, _source, e) => { if (e?.remote) playerFight.ours.fallen(e); });
+    return () => { playerFight.ours.ends = null; off(); };
   }, [fx]);
 
   // The blade meets a tree, a boulder or a wall: chips or sparks, and its own sound.

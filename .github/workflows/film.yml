@@ -5,7 +5,7 @@ name: film
 #
 # Push a commit to a branch (cloud/, mac/) that says `[film battle]`, or `[film battle,dragon --fps 30 --scale 1]`: shots of frontend/scripts/visual/_shots.mjs
 # and any option of media.mjs (GitHub takes no file over 100 MB: a film longer than half a minute wants `--fps 30 --crf 26`). The films are at `git fetch origin refs/lab/<day>-<sha8>-film && git archive FETCH_HEAD | tar x -C <dir>`; the run's
-# summary has the line. They go after a week.
+# summary has the line. They go after sixty days.
 on:
   push:
     branches: ['cloud/**', 'mac/**', 'claude/**', 'crafty-**']
@@ -37,4 +37,4 @@ jobs:
           asked=$(printf %s "$SAID" | sed -n 's/.*\[film \([^]]*\)\].*/\1/p' | head -1)
           node scripts/visual/media.mjs --out "$RUNNER_TEMP/films" --scale 1.5 --fps 60 --crf 20 --sound --only $asked
           find "$RUNNER_TEMP/films" -mindepth 2 -name '*.jpg' -delete
-      - run: scripts/lab/publish.sh "$RUNNER_TEMP/films" film
+      - run: scripts/visual/publish.sh "$RUNNER_TEMP/films" film

@@ -97,6 +97,20 @@ async function others(b, say, name) {
   say('worlds at both addresses: all four are there, none was written over');
   await both.context.close();
 
+  // Moved once, and then the old address was played on: that state goes on at the new one, or stands beside what was played there.
+  const back = await b.other(), later = (w, level, day) => ({ ...world(w, level), saved_at: `2026-12-${day}T20:00:00.000Z` }), go = async () => { await back.page.goto(GOES, { waitUntil: 'commit' }).catch(() => {}); await at(back.page, HOME, 'moved again'); };
+  await give(back.page, OLD, [world(first, 3), world(second, 9)]);
+  await go();
+  await give(back.page, OLD, [later(second, 14, 25), world(first, 3)]);
+  await go();
+  is([await levels(back.page, HOME), await levels(back.page, OLD)], [[3, 14], [3, 14]], 'moved again, played at the old one since');
+  await give(back.page, HOME, [later(second, 20, 26), world(first, 3)]);
+  await give(back.page, OLD, [later(second, 15, 27), world(first, 3)]);
+  await go();
+  is([await levels(back.page, HOME), await levels(back.page, OLD)], [[3, 15, 20], [3, 15]], 'moved again, played at both since');
+  say('moved once, then played on at the old address: that comes along the next time, and what was played at the new one stands beside it');
+  await back.context.close();
+
   const cut = await b.other((c) => c.route(`${HOME}/**`, (r) => r.abort()));
   await give(cut.page, OLD, [world(first, 3), world(second, 9)]);
   await cut.page.goto(`${OLD}/`);

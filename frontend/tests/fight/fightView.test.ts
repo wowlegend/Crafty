@@ -95,6 +95,18 @@ it('the view turns after one who falls, and not after one who fell long ago', ()
   expect(swung(performance.now() - 60_000)).toBeLessThan(0.02);
 });
 
+it('who lay fallen a long while rises to a view that stands, however far it went round them', () => {
+  see(0.5);
+  playerFight.doing = 'fallen';
+  see(30, { feet: false });
+  expect(Math.abs(fightLook.round), 'SETUP: it goes round them').toBeGreaterThan(1);
+  playerFight.doing = '';
+  see(DT);
+  let was = picture.yaw, turned = 0;
+  for (let i = 0; i < 120; i++) { see(DT); turned += Math.abs(picture.yaw - was); was = picture.yaw; }
+  expect(turned).toBeLessThan(0.1);
+});
+
 describe('under a roof', () => {
   // An upright phone's picture stands a metre over the head, and higher over one who stands behind.
   it.each([['alone', []], ['before a foe', [-2.4]], ['with one behind', [-2.4, 1.6]]] as [string, number[]][])('the picture is taken from below it, %s', (_who, foes) => {

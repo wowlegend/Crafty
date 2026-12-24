@@ -1,4 +1,4 @@
-"""Bakes the photographed surfaces the built places wear (the village, the landmarks: src/render/placeNodeMaterial.js) from
+"""Bakes the photographed surfaces the built places wear (the village, the landmarks: src/render/placeNodeMaterial.ts) from
 ambientCG's sets into two strips of 512 px layers, public/surfaces/places.color.avif and places.relief.avif.
 
   python3 scripts/art/bake-place-surfaces.py <folder of <name>.color.webp, .normal.webp, .orh.webp>
@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-SIZE = 512
+from _photo import read
+
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'surfaces'
 # the library's name, how much of the photo's own hue stays, how much of its light and dark, quarter turned (grain along x)
 LAYERS = [
@@ -21,18 +22,6 @@ LAYERS = [
     ('bark-oak', 0.7, 0.8, True), ('cloth-canvas', 0.5, 1.2, False), ('iron-rusty', 0.7, 0.9, False), ('moss', 0.9, 0.9, False), ('gravel-fine', 0.9, 0.9, False),
     ('wood-grain-2', 0.6, 0.9, False),
 ]
-
-
-def read(path):
-    im = Image.open(path).convert('RGB')
-    if im.width != im.height:  # a half tile repeats to a square
-        side = max(im.size)
-        square = Image.new('RGB', (side, side))
-        for y in range(0, side, im.height):
-            for x in range(0, side, im.width):
-                square.paste(im, (x, y))
-        im = square
-    return np.asarray(im.resize((SIZE, SIZE), Image.LANCZOS), dtype=np.float64) / 255
 
 
 def layer(src, of, hue, contrast, turn):

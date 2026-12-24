@@ -73,6 +73,8 @@ export function useInputManager(isAlive: boolean) {
         return;
       }
 
+      if (event.metaKey || event.ctrlKey) return; // the browser's: Cmd+1 turns to its first tab, and throws no fire
+
       // Tab in any other dialog is that dialog's: it reaches the focus trap (ui/primitives/Modal.jsx). It only closes
       // Character, whose key it is.
       if (event.code === 'Tab' && anyPanelOpen && !openTab('character', state)) return;

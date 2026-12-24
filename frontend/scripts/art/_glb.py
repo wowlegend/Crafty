@@ -1,6 +1,5 @@
 """Read a skinned, animated glTF binary with numpy alone: accessors, node poses at any clip time, and the skinned mesh.
-Shared by import-creature.py and measure-creature.py; it reads the file as data and runs nothing from it. A file packed
-with EXT_meshopt_compression goes through decode-meshopt.mjs first."""
+A file packed with EXT_meshopt_compression goes through decode-meshopt.mjs first."""
 import json
 import struct
 

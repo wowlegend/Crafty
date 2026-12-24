@@ -7,11 +7,10 @@ from _wear import band, beside, boots, browed, covered, drape, eyes, face, gauss
 from _people import Human, Made, Worn  # noqa: F401
 from build import Character
 from drape import Cloth
-from fur import Fur  # noqa: F401
 from hair import Hair as Locks
 from human import Skin
 from matter import smooth
-from sdf import Prim, V, ball, both, box, cone, ell, noise, plane, rot, shift, torus, without  # noqa: F401
+from sdf import Prim, V, ball, both, box, cone, ell, noise, rot, shift, torus, without  # noqa: F401
 
 BASE = {'#C9BFB4': 'wet', '#1E1A18': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#1C1412': 'skin', '#FFFFFF': 'wet', '#E4DCCB': 'smooth', '*': 'cloth'}
 
@@ -93,11 +92,6 @@ class Folk:
         lo, hi, r = v[:, 2].min(), v[:, 2].max(), np.abs(v[:, 0]).max() + 0.014
         deep = max(deep, ((hi - lo) / 2 + 0.014) / r)
         return cone((0, y, (lo + hi) / 2), (0, hem - 0.05, (lo + hi) / 2 + 0.01), r, wide, flat=((0, 0, 1), deep))
-
-    def girth(self, y):
-        v = self.m.v1
-        v = v[(np.abs(v[:, 1] - y) < 0.02) & (self.m.down(v) < 0)]
-        return float(np.abs(v[:, 0]).max())
 
     def cuffs(self, colour, at=0.98, thick=0.014, half=0.024, name='cuffs'):
         """Sleeves rolled to `at` down the arm."""

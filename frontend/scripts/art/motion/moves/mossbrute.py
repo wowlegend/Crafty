@@ -2,7 +2,7 @@
 from _monster import falls, gape, reactions
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'mob-mossbrute', 'mob-mossbrute', None, 0.45
+BODY, PACK, BLADE = 'mob-mossbrute', 'mob-mossbrute', 0.45
 JAW = 6
 CUTS = [
     Cut('idle', 'Mutant_Breathing_Idle', [(0, 0), (4840, 121)], loop=True, fps=30),

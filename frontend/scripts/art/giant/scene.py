@@ -2,11 +2,10 @@
 first cliff, round the terrace to one up the second, and on to the crown."""
 import numpy as np
 
-from kit import D, Part, noise, unit
-import glow
+from kit import D, unit
 import leaf
 import props
-from leaf import euler, row, turn
+from leaf import row, turn
 
 
 def away(a, ways, wide):
@@ -231,13 +230,3 @@ def stand(hill, sheet, atlas):
     f.at = fans
     parts.append(f)
     return parts
-
-
-def plan_r(form, p):
-    """A point's outline radius."""
-    u, v = p[0] / form.wide, p[2] / form.long
-    a, w = np.arctan2(u, v), np.hypot(u, v)
-    r = w
-    for _ in range(3):
-        r = w / form.wander(a, r)
-    return r

@@ -7,7 +7,7 @@ import { whenLoaded } from '../../tests/_support/whenLoaded.js';
 const page = vi.hoisted(() => ({ worlds: 0, loads: 0, card: Promise.resolve(false), scene: (): null => null }));
 vi.mock('../GameScene.tsx', () => ({ GameScene: () => { page.worlds += 1; return page.scene(); } }));
 vi.mock('../game/pageReload.ts', () => ({ reloadPage: () => { page.loads += 1; } }));
-vi.mock('../render/rendererBackend.ts', () => ({ get cardFound() { return page.card; } }));
+vi.mock('../render/rendererBackend.ts', async (actual) => ({ cardAgain: (await actual<typeof import('../render/rendererBackend.ts')>()).cardAgain, get cardFound() { return page.card; } }));
 
 const save = { version: 1, saved_at: '2026-12-24T01:00:00.000Z', name: 'Foxholm', id: 'local_1', player_data: {}, game_state: { worldSeed: 5, hearthLit: true }, world_data: { blocks: [] }, progression: { level: 7, nightCount: 3, totalXP: 900 } };
 beforeEach(() => { vi.resetModules(); Object.assign(page, { worlds: 0, loads: 0, card: Promise.resolve(false), scene: () => null }); });
@@ -40,6 +40,30 @@ it('one that has WebGPU and no card now is not sent to look for a newer browser'
   const note = await whenLoaded(() => queryByTestId('no-card'));
   expect(note.textContent).toMatch(/try again/i);
   expect(note.textContent).not.toMatch(/newer/);
+});
+
+it('once the browser has a card again the page opens anew by itself, and not again and again', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  try {
+    let card: object | null = null;
+    Object.defineProperty(navigator, 'gpu', { value: { requestAdapter: async () => card }, configurable: true });
+    const { NoCard } = await import('./NoCard.tsx'), { useGameStore } = await import('../store/useGameStore.tsx');
+    const first = render(<NoCard />);
+    await pass(20_000);
+    expect(page.loads, 'there is none yet').toBe(0);
+    card = { info: {} };
+    act(() => { useGameStore.getState().setShowWorldManager(true); });
+    await pass(20_000);
+    expect(page.loads, 'not while the player takes their worlds along').toBe(0);
+    act(() => { useGameStore.getState().setShowWorldManager(false); });
+    await pass(9000);
+    expect(page.loads).toBe(1);
+    first.unmount();
+    render(<NoCard />);
+    await pass(20_000);
+    expect(page.loads).toBe(1);
+  } finally { vi.useRealTimers(); }
 });
 
 it('somebody who played here reaches the worlds of this browser, and goes on with theirs once there is a card again', async () => {

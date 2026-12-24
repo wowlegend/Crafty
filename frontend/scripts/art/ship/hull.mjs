@@ -1,11 +1,11 @@
 // hull.mjs: the ship's skin as one formula. hull(zn, y) is the point of her starboard side at the station named by its z on
 // the sheer line, `y` metres over the water; everything that sits on her side (planks, wales, port lids, windows) asks it.
-// Her width at the deck, her decks and her rail are shipShape.js's own numbers.
+// Her width at the deck, her decks and her rail are shipShape.ts's own numbers.
 import { BOW_Z, STERN_Z, HALF_BEAM, DECK, RAIL, halfBeam } from '../../../src/ship/shipShape.ts';
 import { clamp, mix, smooth, v3 } from './kit.mjs';
 
 export const KEEL_Y = -1.15;
-export const MID_F = -1, MID_A = 1;                      // straight sides between them
+const MID_F = -1, MID_A = 1;                      // straight sides between them
 const FULL = 2.45;                                        // the sheer's height over the keel, amidships
 
 /** The line the planks follow: low in the waist, up at both ends. */

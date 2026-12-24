@@ -7,7 +7,7 @@ noise wears the surface, and a decimation spends the triangles where the form tu
 smooth normals with creases kept, bakes occlusion by casting rays from every corner, paints it into the vertex colour as
 cool shade rather than black, and writes a small quantised GLB.
 
-What the vertex carries (render/placeNodeMaterial.js reads it, and nothing else does):
+What the vertex carries (render/placeNodeMaterial.ts reads it, and nothing else does):
   COLOR_0  rgb the painted albedo with the baked shade in it, a the baked occlusion on its own
   _FX      x which photographed surface it wears (LAYER, the low four bits) and how much it is stone (it takes moss,
            snow and wear, the high four), y how strongly it gives light,
@@ -31,7 +31,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 ALWAYS, HEARTH, NIGHT, RELIT = 0.0, 0.25, 0.5, 1.0
-# The strips' order (bake-place-surfaces.py LAYERS); render/placeNodeMaterial.js says how each is laid.
+# The strips' order (bake-place-surfaces.py LAYERS); render/placeNodeMaterial.ts says how each is laid.
 LAYER = {'wood': 0, 'plaster': 1, 'rock': 2, 'cliff': 3, 'bark': 4, 'cloth': 5, 'iron': 6, 'moss': 7, 'gravel': 8, 'dark': 9, 'plain': 15}
 
 
@@ -594,7 +594,7 @@ def report(path, tris, verts):
     print(f'{os.path.basename(path)}: {tris} triangles, {verts} vertices, {os.path.getsize(path) / 1024:.0f} KB')
 
 
-LAID_M = 16.0  # render/placeModels.js reads _LOC by it
+LAID_M = 16.0  # render/placeModels.ts reads _LOC by it
 
 
 def write_glb(path, models, hull=None, laid=True):

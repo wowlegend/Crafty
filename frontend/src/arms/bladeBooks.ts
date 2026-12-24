@@ -14,6 +14,7 @@ import { bossCombat } from '../game/bossCombat.ts';
 import { net } from '../net/role.ts';
 import type { Point } from '../types/place.ts';
 import { slantOf } from '../fight/contact.ts';
+import { spent } from '../fight/ourBlows.ts';
 import { wrap } from '../fight/fighter.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
@@ -48,7 +49,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       if (fresh && !met) echoRings(s);
       met = true;
       if (fresh) { fresh = false; GameMethods.blowLanded?.(e); }
-      if (!(e.health > 0)) return 'killed';
+      if (spent(e)) return 'killed';
       return !reeled && isStaggered(e, worldNow()) ? 'broke' : null;
     },
     dragon(share, _blow, move) {

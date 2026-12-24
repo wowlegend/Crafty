@@ -46,8 +46,8 @@ export interface MobState {
   /** Whom it goes for: a player's id, DECOY, or undefined where it is not said. */
   prey?: number;
 }
-/** The dragon while it fights, `stagger` and `down` in ms left. */
-export interface BossState extends Point { yaw: number; stagger: number; down: number }
+/** The dragon while it fights, `stagger` and `down` in ms left, and how near its balance is to breaking, 0 to 1. */
+export interface BossState extends Point { yaw: number; stagger: number; down: number; strain?: number }
 export interface State { seq: number; time: number; world: number; players: PlayerState[]; mobs: MobState[]; boss: BossState | null }
 
 export const P = Object.freeze({ alive: 1, grounded: 2, dodging: 4, away: 16, heavy: 32, playing: 64, gliding: 128 });
@@ -67,6 +67,8 @@ export function encodeState({ seq, time, world = 0, origin, players, mobs, boss 
   v.setUint8(2, mobs.length);
   v.setUint8(3, boss ? 1 : 0);
   v.setUint16(4, seq & 0xffff);
+  // A byte of the head that was free: a page from before it takes no packet that is longer than it knows.
+  v.setUint8(6, byte((boss?.strain ?? 0) * 255));
   v.setUint32(8, time >>> 0);
   const ox = Math.round(origin.x), oy = Math.round(origin.y), oz = Math.round(origin.z);
   v.setInt32(12, ox);
@@ -185,7 +187,7 @@ export function decodeState(buf: unknown): State | null {
   if (nb) {
     out.boss = {
       x: v.getFloat32(o), y: v.getFloat32(o + 4), z: v.getFloat32(o + 8), yaw: v.getInt16(o + 12) / ANGLE,
-      stagger: v.getUint8(o + 14) * 16, down: v.getUint8(o + 15) * 16,
+      stagger: v.getUint8(o + 14) * 16, down: v.getUint8(o + 15) * 16, strain: v.getUint8(6) / 255,
     };
     if (!sane(out.boss.x, out.boss.y, out.boss.z)) return null;
   }

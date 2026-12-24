@@ -8,6 +8,9 @@ const KEYS = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'fov'] as const;
 // How fast each swings and how soon it settles.
 const W = { x: 24, y: 26, z: 22, yaw: 23, pitch: 25, roll: 21, fov: 17 }, Z = { x: 0.55, y: 0.5, z: 0.6, yaw: 0.52, pitch: 0.5, roll: 0.45, fov: 0.7 };
 
+/** How hard a blow throws the view, by its force, 0 to 5. */
+const LANDS = [0, 0.5, 0.8, 1.35, 1.9, 2.6];
+
 export class Shake {
   readonly off: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
   private vel: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
@@ -20,9 +23,9 @@ export class Shake {
 
   kick(k: Partial<Off>) { for (const n of KEYS) this.vel[n] += (k[n] ?? 0) * W[n] * 1.9; }
 
-  /** An edge that went `dir` (in the view's own space: x right, y up, z ahead) landed with `force`. */
+  /** An edge that went `dir` (in the view's own space: x right, y up, z ahead) landed with `force`: a graze, or a blow on a great body, comes with a part of one. */
   land(dir: Vec3, force: number) {
-    const f = [0, 0.5, 0.8, 1.35, 1.9, 2.6][force] ?? 1;
+    const i = Math.min(4, Math.floor(force)), f = LANDS[i] + (LANDS[i + 1] - LANDS[i]) * (force - i);
     this.kick({ x: dir.x * 0.022 * f, y: dir.y * 0.02 * f, z: 0.03 * f, yaw: -dir.x * 0.017 * f, pitch: dir.y * 0.02 * f - 0.004 * f, roll: -dir.x * 0.021 * f, fov: -1.5 * f });
     if (force >= 3) this.rattle = { size: Math.max(this.rattle.size, 0.0035 * f), ms: 0, last: 95 };
     if (this.amount > 0) this.felt?.(force >= 3 ? 0.3 * f * this.amount : 0.1 * f * this.amount, 0.35 * f * this.amount, 45 + 40 * f);

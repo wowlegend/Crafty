@@ -16,7 +16,7 @@ from scipy.sparse import coo_matrix, csr_matrix
 from scipy.spatial import cKDTree
 
 from rig import Rig
-from sdf import Prim, Shell, V, rot
+from sdf import Prim, Shell, rot
 
 HOME = os.environ.get('CRAFTY_HUMAN', os.path.expanduser('~/.cache/crafty-human'))
 THREADS = [-1]  # a search's own; bake.py's workers each have one

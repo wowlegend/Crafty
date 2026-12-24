@@ -1,7 +1,7 @@
 // How long the greedy mesher takes per chunk, over 144 chunks of the fixture terrain (tests/gates/_terrainFixture.js:
 // the real heightfield and biomes, without caves, trees or water, so a real chunk costs somewhat more).
-// Run from frontend/: node scripts/bench/mesher-bench.mjs [other-mesher.js]
-// Given another copy of the mesher (for instance `git show main:frontend/src/world/mesher.js > /tmp/m.js`, which needs
+// Run from frontend/: node scripts/bench/mesher-bench.mjs [other-mesher.ts]
+// Given another copy of the mesher (for instance `git show main:frontend/src/world/mesher.ts > /tmp/m.ts`, which needs
 // its two imports pointed back at src/world/), it times both, interleaved, and says whether their output matches.
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';

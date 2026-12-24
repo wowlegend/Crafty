@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * decode-meshopt.mjs <in.glb> <out.glb>: the same glTF with its EXT_meshopt_compression buffer views unpacked, by the
- * decoder three ships. The bpy wheel carries no meshopt library, so Blender refuses the packed file
- * (scripts/art/import-creature.py calls this first).
+ * decoder three ships: what Blender's Python module and _glb.py can read.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';

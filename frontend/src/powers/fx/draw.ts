@@ -15,7 +15,7 @@ import { floorAt, hand, playerBody } from '../spells.ts';
 import { eye as hands } from '../eye.ts';
 import { seeds } from '../runes/wild.ts';
 import { bearer, inHandOf, stoneOf, theirs } from '../mirror.ts';
-import { burning, charged, hanging, sizeOf, wet } from '../states.ts';
+import { burning, charged, chilled, hanging, sizeOf, wet } from '../states.ts';
 import { MOTE, RING, type Looks } from './looks.ts';
 
 type RGB = [number, number, number];
@@ -43,7 +43,8 @@ function instanced(count: number, names: readonly string[]) {
     return a;
   });
   g.instanceCount = 1;
-  return { g, at };
+  /** `n`: how many the card holds, as it was last sent. */
+  return { g, at, n: 0 };
 }
 
 export function makeFx(looks: Looks) {
@@ -67,7 +68,7 @@ export function makeFx(looks: Looks) {
   // ---- motes: thrown once, and the card carries them
   const motes = instanced(MOTES, ['aPos', 'aVel', 'aTint', 'aHow']);
   add(motes.g, mats.motes, 14);
-  let head = 0, first = -1, wrote = 0, most = 0;
+  let head = 0, first = -1, wrote = 0, most = 0, ends = 0; // `ends`: when the last of them dies
   /** What lasts only till the next frame is thrown anew each frame. While the clock stands none grows old, and they would pile up to a glare. */
   const FRAME_S = 0.05;
   let stopped = false;
@@ -78,14 +79,19 @@ export function makeFx(looks: Looks) {
     most = Math.max(most, i + 1);
     if (first < 0) first = i;
     wrote += 1;
-    const [p, v, t, h] = motes.at;
-    p.setXYZW(i, x, y, z, secs(worldNow()) + wait);
+    const [p, v, t, h] = motes.at, from = secs(worldNow()) + wait;
+    ends = Math.max(ends, from + life);
+    p.setXYZW(i, x, y, z, from);
     v.setXYZW(i, vx, vy, vz, life);
     t.setXYZW(i, c[0], c[1], c[2], size);
     h.setXYZW(i, gravity, drag, stretch, kind);
   };
   const sendMotes = () => {
-    if (!wrote) return;
+    if (!wrote) {
+      // With the last one dead the next fight begins with an empty list, or the card would work out four thousand of them in every frame from here on.
+      if (most && secs(worldNow()) > ends) { most = head = 0; motes.g.instanceCount = 1; }
+      return;
+    }
     for (const a of motes.at) {
       if (wrote < MOTES) {
         const n = Math.min(wrote, MOTES - first);
@@ -165,7 +171,7 @@ export function makeFx(looks: Looks) {
   strip.setIndex(sIndex);
   strip.setDrawRange(0, 3);
   add(strip, mats.beams, 15);
-  let nV = 0, nI = 0;
+  let nV = 0, nI = 0, stripped = false; // `stripped`: the card holds some
   const eye = new THREE.Vector3();
   const pts: number[] = [];
   /** A strip through `pts` (x y z ...), `w(u)` metres to each side, `lit(u)` bright, turned to the eye. */
@@ -356,7 +362,7 @@ export function makeFx(looks: Looks) {
 
   const drawBody = (e: Mob, now: number, dt: number) => {
     const at = e.position, r = bodyRadius(e), h = heightOf(e), y = at.y - 0.5, size = sizeOf(e);
-    const t = now / 1000;
+    const t = now / 1000, cold = chilled(e, now);
     if (burning(e, now) && e.type !== 'emberhusk') {
       // A tongue from every limb of it, wherever that is now: it is a body on fire and not a fire, and one that is thrown burns as it flies.
       // On the side one sees they are small and clear of it.
@@ -382,7 +388,7 @@ export function makeFx(looks: Looks) {
       if (chance(3, dt)) mote(MOTE.glow, at.x, y + h * 0.55, at.z, 0, 0, 0, c.glow, (r + h) * 0.5, 0.6);
     }
     if (wet(e, now) && chance(9, dt)) mote(MOTE.drop, at.x + rand(-r, r), y + rand(0.3, h), at.z + rand(-r, r), 0, -0.3, 0, TINT.water.core, rand(0.035, 0.06), 0.55, 9, 0, 0.16);
-    if ((e.chill ?? 0) > 0.15 && chance(14 * (e.chill ?? 0), dt)) mote(MOTE.flake, at.x + rand(-r, r), y + rand(0.2, h), at.z + rand(-r, r), rand(-0.3, 0.3), rand(-0.6, 0.1), rand(-0.3, 0.3), TINT.frost.core, rand(0.1, 0.2), rand(0.6, 1.2), 0.3, 0.6);
+    if (cold > 0.15 && chance(14 * cold, dt)) mote(MOTE.flake, at.x + rand(-r, r), y + rand(0.2, h), at.z + rand(-r, r), rand(-0.3, 0.3), rand(-0.6, 0.1), rand(-0.3, 0.3), TINT.frost.core, rand(0.1, 0.2), rand(0.6, 1.2), 0.3, 0.6);
     if (hanging(e, now) && !e.thrownUp) {
       if (chance(26, dt)) { const a = Math.random() * TAU, R = r * rand(1, 1.7); mote(MOTE.spark, at.x + Math.cos(a) * R, y - rand(0, 1.4), at.z + Math.sin(a) * R, -Math.sin(a) * 1.4, rand(1, 3), Math.cos(a) * 1.4, TINT.void.glow, rand(0.04, 0.08), rand(0.4, 0.9), 0, 0.6, 0.3); }
       if (chance(3, dt)) mote(MOTE.glow, at.x, y + h * 0.5, at.z, 0, 0, 0, TINT.void.deep, (r + h) * 1.1, 0.45);
@@ -541,19 +547,21 @@ export function makeFx(looks: Looks) {
         const c = TINT[f.el], v = Math.hypot(f.vx, f.vy, f.vz) || 1;
         if (f.kind === 'ball') {
           const k = f.size;
-          flame(f.x, f.y - 0.42 * k, f.z, 1.05 * k, 1.05 * k, 1, h1(f.born));
-          flame(f.x - f.vx / v * 0.4, f.y - 0.36 * k, f.z - f.vz / v * 0.4, 0.8 * k, 0.95 * k, 0.9, h1(f.born + 3));
+          if (f.el === 'fire') {
+            flame(f.x, f.y - 0.42 * k, f.z, 1.05 * k, 1.05 * k, 1, h1(f.born));
+            flame(f.x - f.vx / v * 0.4, f.y - 0.36 * k, f.z - f.vz / v * 0.4, 0.8 * k, 0.95 * k, 0.9, h1(f.born + 3));
+          } else bead(f.el, f.x, f.y, f.z, 1.2 * k, now, dt, h1(f.born));
           for (let n = dt * 90; n > 0; n -= 1) if (n >= 1 || Math.random() < n) {
             const b = Math.random() * dt;
             mote(MOTE.glow, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, f.vx * 0.12 + rand(-1, 1), f.vy * 0.1 + rand(-0.6, 1.4), f.vz * 0.12 + rand(-1, 1), Math.random() < 0.5 ? c.glow : c.deep, rand(0.35, 0.62) * k, rand(0.16, 0.38), 0, 2);
-            if (Math.random() < 0.5) mote(MOTE.ember, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, rand(-2, 2), rand(-1, 3), rand(-2, 2), c.glow, rand(0.05, 0.09), rand(0.4, 1), 2, 1.4);
+            if (Math.random() < 0.5) mote(f.el === 'fire' ? MOTE.ember : MOTE.spark, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, rand(-2, 2), rand(-1, 3), rand(-2, 2), c.glow, rand(0.05, 0.09), rand(0.4, 1), 2, 1.4);
           }
           mote(MOTE.glow, f.x, f.y, f.z, 0, 0, 0, c.core, 0.62 * k, 0.05);
         } else if (f.kind === 'spear') {
           pts.length = 0;
           for (let i = 0; i <= 6; i++) { const b = (i / 6 - 0.12) * 0.075; pts.push(f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b); }
           ribbon((u) => (u < 0.12 ? 0.02 + u * 1.6 : 0.21 * (1 - u) + 0.03) * f.size, (u) => 1.15 * (1 - u * 0.8), c.glow);
-          for (let n = dt * 70; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const b = Math.random() * dt; mote(MOTE.flake, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, rand(-1, 1), rand(-1, 1), rand(-1, 1), c.core, rand(0.12, 0.24), rand(0.35, 0.9), 1.4, 1); }
+          for (let n = dt * 70; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const b = Math.random() * dt, ice = f.el === 'frost'; mote(ice ? MOTE.flake : MOTE.spark, f.x - f.vx * b, f.y - f.vy * b, f.z - f.vz * b, rand(-1, 1), rand(-1, 1), rand(-1, 1), c.core, ice ? rand(0.12, 0.24) : rand(0.04, 0.08), rand(0.35, 0.9), 1.4, 1); }
         } else if (f.kind === 'star') {
           const u = (now - f.born) / f.life, k = Math.min(1, u * 6) * (1 + 0.08 * Math.sin(now / 60));
           star(f.x, f.y, f.z, 1.15 * k * f.size, 1, h1(f.born));
@@ -616,7 +624,9 @@ export function makeFx(looks: Looks) {
       for (const m of Object.values(mats)) m.uTime.value = secs(now);
       sendMotes();
       const put = (o: ReturnType<typeof instanced>, n: number) => {
-        // One of nothing is always drawn, so its shader is ready before the first spell.
+        // One of nothing is always drawn, so its shader is ready before the first spell; and sent once.
+        if (!n && !o.n) return;
+        o.n = n;
         o.g.instanceCount = Math.max(1, n);
         if (!n) for (const a of o.at) a.setXYZW(0, 0, 0, 0, 0);
         for (const a of o.at) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, n) * 4); a.needsUpdate = true; }
@@ -624,11 +634,12 @@ export function makeFx(looks: Looks) {
       put(flames, nFlames);
       put(rings, nRings);
       put(stars, nStars);
+      if (!nI && !stripped) return;
+      stripped = nI > 0;
       if (!nI) { for (let i = 0; i < 3; i++) { sPos.setXYZ(i, 0, 0, 0); sIndex.setX(i, i); } nV = nI = 3; }
       strip.setDrawRange(0, nI);
       { sPos.addUpdateRange(0, nV * 3); sUv.addUpdateRange(0, nV * 2); sTint.addUpdateRange(0, nV * 4); sIndex.addUpdateRange(0, nI); for (const a of [sPos, sUv, sTint, sIndex]) a.needsUpdate = true; }
     },
-    clear() { stream.length = 0; most = head = 0; motes.g.instanceCount = 1; },
     dispose() { for (const m of Object.values(mats)) m.dispose(); for (const m of group.children) (m as THREE.Mesh).geometry.dispose(); },
   };
 

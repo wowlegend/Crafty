@@ -255,7 +255,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       const casters = shadowCasterEpoch();
       const dynamic = mobsQuery.entities.length > 0 || alliesQuery.entities.length > 0
         || cratesQuery.entities.length > 0
-        || !!st.bossActive || !!st.beastFormActive || casters !== castersDrawnRef.current;
+        || st.dragonHere || !!st.beastFormActive || casters !== castersDrawnRef.current;
       // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
       // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
       const frame = { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic };

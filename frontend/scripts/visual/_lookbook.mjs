@@ -266,12 +266,6 @@ function offStand(body, stand, when) {
   return d <= STAND_TOLERANCE_M ? null : `the body ${Number.isFinite(d) ? d.toFixed(2) : '?'} m from the stand ${when}`;
 }
 
-/** The hands' node count from a seam info() reading: the viewmodel's `handNodes` where the build reports it, else the
- *  camera's subtree, where a build from before the viewmodel hung the hands. */
-export function handCount(info) {
-  return info?.handNodes ?? info?.cameraNodes;
-}
-
 /** Why a heading reading is not the asked-for bearing, or null. */
 function offHeading(reading, heading, when) {
   const at = Number(reading);
@@ -292,7 +286,7 @@ export function eyeShotVerdict({ cycle, heading, stand, before, after, handsBase
   const near = after?.hostiles?.nearestM;
   if (!after?.hostiles) why.push('hostiles not checked');
   else if (near != null && near < OBSTRUCTION_M) why.push(`a hostile ${near.toFixed(1)} m from the eye: a fight, not the view`);
-  const hands = handCount(after);
+  const hands = after?.handNodes;
   if (!Number.isFinite(handsBaseline)) why.push('hands not checked: no baseline with them hidden');
   else if (!(hands > handsBaseline)) why.push(`hands not mounted (${hands} nodes; ${handsBaseline} with them hidden)`);
   if (hud !== true) why.push('HUD not on screen');
@@ -332,7 +326,7 @@ export function classifyRenderer(s) {
 
 /**
  * Flags for a browser that is to draw the game. Chromium keeps WebGPU off on a GPU its blocklist does not know, which a VM's
- * paravirtual device can be; these lift that (runner-gpu-probe.mjs measures with and without them).
+ * paravirtual device can be; these lift that.
  */
 export const WEBGPU_LAUNCH_ARGS = Object.freeze(['--enable-unsafe-webgpu', '--ignore-gpu-blocklist']);
 

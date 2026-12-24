@@ -22,7 +22,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
-import { goesLive, HOME, ledger, mirror, owes, pair, publish, room, watch } from './live.mjs';
+import { goesLive, ledger, mirror, owes, pair, publish, room, watch } from './live.mjs';
 import { REPO, api, dispatch, failedItself, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
 import { marked, putRight } from '../dev/names.mjs';
@@ -283,7 +283,7 @@ function arrive(i, labelled) {
   const urgent = line.slice(0, i + 1).some((car) => car.riders.some((p) => labelled.get(p.number)?.now));
   setStatus(sha, 'success', 'ci ok', 'every job of the run passed');
   try {
-    if (line[i].on && due(sha, urgent && HOME === 'vercel')) send(line[i].on, sha);
+    if (line[i].on && due(sha, urgent)) send(line[i].on, sha);
     git('push', '--quiet', 'origin', `${sha}:refs/heads/main`);
   } catch (e) {
     const why = String(e.stderr || e.message).trim();

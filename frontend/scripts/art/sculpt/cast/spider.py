@@ -9,7 +9,7 @@ from matter import smooth
 from rig import Pose, Rig, bake, ease_in, ease_out, keys, wave
 from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot, shift
 
-UMBER, DARK, RING, PALE, SHIELD, FANG, EYE = '#5B4334', '#33261F', '#C08A4C', '#E4CDA2', '#6E523C', '#1D1513', '#120D10'
+UMBER, DARK, RING, PALE, SHIELD, FANG, EYE = '#6A4C39', '#33261F', '#D09A58', '#E4CDA2', '#6E523C', '#1D1513', '#120D10'
 WALK_MPS, WALK_S, RUN_MPS, RUN_S = 1.4, 0.6, 3.2, 0.4
 BELLY, BELLY_R = V(0, 0.71, -0.50), V(0.40, 0.355, 0.47)
 TILT = rot(10)
@@ -39,25 +39,17 @@ def leg_shell(leg, w):
         r = np.interp(np.linspace(0, 1, 8), np.linspace(0, 1, len(radii)), radii)
         for i in range(7):
             s.add(cone(P[i], P[i + 1], r[i] * w, r[i + 1] * w), UMBER, bone, k_)
-    run([h, on(h, k, 0.3, 0.018), on(h, k, 0.65, 0.022), on(h, k, 0.94, 0.004)], [0.046, 0.066, 0.064, 0.044], f)
-    s.add(ball(on(h, k, 0.985, 0.004), 0.050 * w), UMBER, {f: 0.5, t: 0.5}, 0.010)
-    run([on(k, a, 0.05, 0.010), on(k, a, 0.30, 0.022), on(k, a, 0.62, 0.016), on(k, a, 0.95)], [0.046, 0.056, 0.046, 0.032], t)
-    s.add(ball(a, 0.034 * w), UMBER, {t: 0.5, z: 0.5}, 0.008)
-    run([on(a, e, 0.05), on(a, e, 0.35, 0.012), on(a, e, 0.70, 0.008), on(a, e, 0.97)], [0.030, 0.034, 0.024, 0.017], z)
+    run([h, on(h, k, 0.3, 0.018), on(h, k, 0.65, 0.022), on(h, k, 0.94, 0.004)], [0.040, 0.074, 0.066, 0.036], f)
+    s.add(ball(on(h, k, 0.985, 0.004), 0.060 * w), UMBER, {f: 0.5, t: 0.5}, 0.008)
+    run([on(k, a, 0.05, 0.010), on(k, a, 0.30, 0.022), on(k, a, 0.62, 0.016), on(k, a, 0.95)], [0.038, 0.058, 0.043, 0.026], t)
+    s.add(ball(a, 0.039 * w), UMBER, {t: 0.5, z: 0.5}, 0.008)
+    run([on(a, e, 0.05), on(a, e, 0.35, 0.012), on(a, e, 0.70, 0.008), on(a, e, 0.97)], [0.024, 0.033, 0.021, 0.014], z)
     for sg in (1, -1):
         s.add(cone(e + n * sg * 0.008 * w + V(0, 0.012, 0), e + n * sg * 0.016 * w + leg.out * 0.034 - V(0, 0.006, 0), 0.0100 * w, 0.0030), FANG, z, 0.003)
-    for c, r in ((on(h, k, 0.99), 0.060), (on(k, a, 0.30, 0.02), 0.030), (a, 0.050), (on(a, e, 0.55), 0.030)):
+    for c, r in ((on(h, k, 0.99), 0.066), (on(h, k, 0.50, 0.02), 0.034), (on(k, a, 0.34, 0.02), 0.044), (on(k, a, 0.68, 0.012), 0.030), (a, 0.054), (on(a, e, 0.50), 0.036)):
         s.paint(ball(c, r * w), RING, 0.030, 0.85)
     s.paint(ball(on(a, e, 1.0), 0.10 * w), DARK, 0.06, 0.8)
     s.paint(Prim(lambda p: 0.012 - 0.05 * np.maximum(0, noise(p * [1, 0.55, 1], 0.075, 31)), (h + a) / 2, 1.2), DARK, 0.012, 0.55)
-    # Spines, in pairs down the shin and the foot, each leaning the way the leg goes.
-    for p, q, bone, us, long in ((k, a, t, (0.18, 0.36, 0.54, 0.72, 0.90), 0.105), (a, e, z, (0.20, 0.42, 0.64), 0.075), (h, k, f, (0.55, 0.78), 0.070)):
-        d = unit(q - p)
-        for i, u in enumerate(us):
-            for sg in (1, -1):
-                at, way = on(p, q, u + 0.05 * sg, 0.004), unit(d * 0.9 + n * sg * 0.55 - np.cross(n, d) * (0.5 if i % 2 else -0.35))
-                s.add(cone(at + way * 0.022, at + way * long * w, 0.0085, 0.0020), FANG, bone, 0.004)
-    s.paint(ball(h, 0.13), DARK, 0.09, 0.6)
     s.way = leg.out * 0.5 - V(0, 1, 0)
     return s
 
@@ -153,7 +145,7 @@ def make(name='mob-spider', dress=None):
     out = lambda p, w: np.stack([np.sign(p[:, 0]) * 0.35, -0.25 + 0 * p[:, 0], -1.0 + 0 * p[:, 0]], 1)  # noqa: E731
     sh.append(Fur('down', a, 1050, lambda p, w: 0.062 + 0.030 * smooth(0.0, -0.9, p[:, 2]), out, width=0.55, lift=26, droop=16, seed=1, tip=pale))
     for i, s in enumerate(legs_):
-        sh.append(Fur(f'bristles{i}', s, 150, lambda p, w: 0.050 * smooth(0.02, 0.10, p[:, 1]), lambda p, w, d=s.way: np.tile(d, (len(p), 1)), width=0.42, lift=34, droop=10, seed=3 + i, tip=pale))
+        sh.append(Fur(f'bristles{i}', s, 210, lambda p, w: (0.074 + 0.034 * noise(p, 0.02, 41)) * smooth(0.02, 0.10, p[:, 1]), lambda p, w, d=s.way: np.tile(d, (len(p), 1)), width=0.34, lift=54, droop=14, seed=3 + i, tip=lambda c_: np.clip(c_ * 2.1 + 0.03, 0, 1)))
     sh.append(Fur('beard', h, 260, lambda p, w: 0.050 * smooth(0.50, 0.44, p[:, 1]) + 0.024 * (p[:, 1] < 0.60), lambda p, w: np.stack([0.2 * np.sign(p[:, 0]), -1.0 + 0 * p[:, 0], 0.25 + 0 * p[:, 0]], 1), width=0.50, lift=22, droop=14, seed=12, tip=pale))
     sh.append(Fur('feelers', q, 130, lambda p, w: 0.040 + 0 * p[:, 0], lambda p, w: np.stack([0.4 * np.sign(p[:, 0]), -0.8 + 0 * p[:, 0], 0.3 + 0 * p[:, 0]], 1), width=0.45, lift=30, droop=10, seed=13, tip=pale))
 

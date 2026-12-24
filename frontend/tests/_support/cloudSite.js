@@ -18,7 +18,7 @@ export function smallGame() {
         blocks, rules, here,
         people: () => here.size + bodies.size, agents: () => bodies.size, monsters: () => 0, size: () => blocks.size,
         refuses(hello, key) { return !hello.card ? 'version' : this.room(key) ? null : 'full'; },
-        body: ({ key }) => { bodies.add(key); return { take: () => ({}), look: () => ({}), idle: () => true }; },
+        body: ({ key }) => { bodies.add(key); return { take: () => ({}), look: () => ({}), idle: () => true, deeds: () => ({ nights: 0, felled: 0, fallen: 0, built: 0, found: [] }) }; },
         room: (key) => others(key).length < 24,
         join(link, who) { rules.came(who.key, who.played, who.home); const h = { ...who, link }; here.set(link, h); const leave = link.onClose; link.onClose = () => { here.delete(link); rules.left(who.key); leave?.(); }; link.send({ t: 'welcome', name: who.world }); link.onMessage = () => {}; },
         tick() { seen.ticks += 1; }, places: () => [...here.values()].map((h) => ({ key: h.key, x: 1, y: 2, z: 3 })),

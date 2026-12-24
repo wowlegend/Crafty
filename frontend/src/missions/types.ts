@@ -187,7 +187,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   /** This player cast a spell of `el` from `at` along `dir`. */
   cast: Secrets['cast'];
   /** How fast the air rises at a point, m/s, where something of the missions breathes. */
-  air: Secrets['air'];
+  air: Secrets['air']; lift: Secrets['lift']; soft: Secrets['soft'];
   /** The villager of `role` was talked to: true when a story of theirs was the whole of it (missions/secrets/tales.ts). */
   tell: Secrets['tales']['talk'];
   /** Where the village story under way leads. */

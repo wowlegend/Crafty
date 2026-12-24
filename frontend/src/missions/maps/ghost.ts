@@ -13,7 +13,7 @@ import { surfaceBlockAt } from '../../world/climate.js';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { BLOWS } from './rules.ts';
-import { FLIGHT_S, RING_M, SHIP_HIT_M, SWIM_HIT_M, broadside, nearestShot, shotsOf, steer, type Mark, type Spot, type Volley } from './helm.ts';
+import { FLIGHT_S, RING_M, SHIP_HIT_M, SWIM_HIT_M, broadside, nearestShot, lookOut, shotsOf, steer, type Course, type Mark, type Spot, type Volley } from './helm.ts';
 import type { Flat, Vec } from './places.ts';
 
 const whole = Math.round;
@@ -22,6 +22,8 @@ const WAKE_M = 420, MINDS_M = 150;
 /** Between two volleys, seconds, and before the first; and how long a blow keeps the next from telling. */
 const REST_S = 5, FIRST_S = 4.5, REEL_S = 2.4;
 export const SHOT_DAMAGE = 9;
+/** Her helmsman looks round for deep water this often, seconds. */
+const LOOKS_S = 0.1;
 /** How long she takes to go under, seconds, and when her bottle bobs up. */
 export const SINK_S = 8, BOTTLE_S = 5;
 const RAM_MPS = 17, HULL_R = 8.4;
@@ -37,7 +39,8 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
   const hull: Hull = newHull({ x: 0, z: 0, yaw: 0 });
   const keys: HelmKeys = {};
   let up = false, volley: Volley | null = null, flown = 0, judged = true, rest = FIRST_S, minding = false, met = false, metAt = -Infinity;
-  let reelAt = -Infinity, sunkAt = -Infinity, ramAt = -Infinity, sungAt = 0, count = 0;
+  let reelAt = -Infinity, sunkAt = -Infinity, ramAt = -Infinity, sungAt = 0, count = 0, looksIn = 0;
+  let course: Course = { yaw: 0, pace: 0, ahead: 0 };
   let shots: Spot[] = [];
   const seen = new Map<unknown, Mark & { at: number }>();
   const landed: { x: number; z: number }[] = [];
@@ -134,6 +137,7 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     if (!near || blows() >= BLOWS) { up = false; minding = false; return; }
     if (!up) {
       up = true;
+      looksIn = 0;
       rest = FIRST_S;
       const a = Math.atan2(-at.z, -at.x) + 2.2; // off to one side of whoever comes from home
       Object.assign(hull, newHull({ x: at.x + Math.cos(a) * RING_M, z: at.z + Math.sin(a) * RING_M, yaw: a }, SEA_LEVEL));
@@ -142,7 +146,8 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     for (const m of sailors()) { const d = Math.hypot(m.x - hull.x, m.z - hull.z); if (d < best) { best = d; prey = m; } }
     if (prey && !minding) rest = Math.max(rest, FIRST_S);
     minding = !!prey;
-    steer(hull, at, prey, deep, keys);
+    if ((looksIn -= dt) <= 0) { looksIn = LOOKS_S; course = lookOut(hull, at, prey, deep); }
+    steer(hull, course, keys);
     stepSail(hull, keys, waters, dt);
     rest -= dt;
     if (prey && rest <= 0 && now() - reelAt > REEL_S * 1000 && broadside(hull, prey)) {

@@ -24,7 +24,7 @@ class Rig:
 
     def chain(self, stem, parent, pts, spring=None, sym=False):
         """stem0, stem1 ... along pts, each the parent of the next: a tail, a cape, an ear. spring = (stiffness 0-1,
-        damping 0-1, gravity m/s2) hands the chain to the game's follow-through (render/springBones.js)."""
+        damping 0-1, gravity m/s2) hands the chain to the game's follow-through (render/springBones.ts)."""
         for side in (('_L', 1), ('_R', -1)) if sym else (('', 1),):
             par = parent
             for i, p in enumerate(pts):

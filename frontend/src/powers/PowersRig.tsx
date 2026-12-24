@@ -45,7 +45,7 @@ import { unleashed } from './unleashed.ts';
 import { forget, shows, tellAgain, tells, type Told } from './mirror.ts';
 import type { PlayerId } from '../net/messages.ts';
 import { makeStructureProbe } from '../world/structureColliders.ts';
-import { smoulder, touch, type Way } from './states.ts';
+import { chilled, smoulder, touch, type Way } from './states.ts';
 import { dropWalls, stepWalls } from './wall.ts';
 import { skyWeather } from '../render/skyWeather.js';
 import { openWaterFace } from '../world/openWater.ts';
@@ -97,7 +97,7 @@ export interface PowersDoor {
 
 const SEEN_M = 55;
 const _near: Mob[] = [];
-const alight = (e: Mob, now: number) => (e.burnUntil ?? 0) > now || (e.chargedUntil ?? 0) > now || (e.wetUntil ?? 0) > now || (e.liftedUntil ?? 0) > now || (e.chill ?? 0) > 0.15;
+const alight = (e: Mob, now: number) => (e.burnUntil ?? 0) > now || (e.chargedUntil ?? 0) > now || (e.wetUntil ?? 0) > now || (e.liftedUntil ?? 0) > now || chilled(e, now) > 0.15;
 
 /** What render/lightPool.jsx hands back: a wish for a light, granted while it is one of the brightest near. */
 interface Lamp { anchor: THREE.Object3D | null; color: THREE.Color; intensity: number; distance: number }
@@ -133,7 +133,8 @@ export function PowersRig({ looks }: { looks: Looks }) {
     GameMethods.powers = door;
     const offs = [
       giveLessons(),
-      on(EVENTS.mobKill, (_type, _at, source, e) => { if (e && (source === 'player' || source === 'player-dot')) killed(e); }),
+      // A friend's kill near by is paid as this player's own; for a rune to answer it, they had a hand in it.
+      on(EVENTS.mobKill, (_type, _at, source, e) => { if (e?.fought && (source === 'player' || source === 'player-dot')) killed(e); }),
       on(EVENTS.playerHurt, (from, amount) => { const id = /^mob:(.+)$/.exec(String(from))?.[1]; hurt((id && mobsQuery.entities.find((m) => String(m.id) === id)) || null, amount); }),
     ];
     return () => {

@@ -1,6 +1,7 @@
 // useTreasureChests.ts: the chests that lie about: where they come up, and what opening one gives.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHEST_LOOT, type ChestLoot } from '../data/lootTables.ts';
+import { landmarkStanding } from '../world/landmarkField.ts';
 import { resolveChestHeights } from './chestHeights.ts';
 import { CHEST_CAP, CHEST_REACH_M, countNearChests, retireFarChests } from '../game/chestBoard.ts';
 import { simStream } from '../game/simRandom.ts';
@@ -108,7 +109,7 @@ export const useTreasureChests = () => {
             if (!playerPos) return;
             const s = nearestLandmark(playerPos.x, playerPos.z);
             if (!s) return;
-            if (Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) > 12) return;
+            if (Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) > 12 || landmarkStanding(s).kind === 'loft') return; // that one's stands on top (missions/secrets/loft.ts)
             const key = `${s.cx}_${s.cz}`;
             if (shrineChestsSpawned.current.has(key) || useGameStore.getState().rewardedShrines.includes(key)) return;
             shrineChestsSpawned.current.add(key);

@@ -1,8 +1,8 @@
 # The music
 
 The night, the fight, the temple and the pirates are made by ACE-Step 1.5 XL turbo (<https://huggingface.co/ACE-Step/acestep-v15-xl-turbo-diffusers>, MIT) on a processor: about a
-minute for 80 seconds of music on four cores. `songs.json` has what was asked for, and which take plays (none for the day and the
-boss: their first takes were no better than the ElevenLabs tracks the game already has, by CLAP 0.45 against 0.49 and 0.50 against 0.56).
+minute for 80 seconds of music on four cores. `songs.json` has what was asked for, and which take plays. The day and the
+boss are ElevenLabs' tracks, which the first takes of these two did not better.
 
     python3 -m pip install torch diffusers transformers librosa soundfile      # diffusers 0.43 or newer
     python3 make.py songs.json <model folder> takes/      # every seed of every song

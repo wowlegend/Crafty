@@ -23,7 +23,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { asks, HOME, isSwitch, met, mirror, playable, setLive, takesBack } from './live.mjs';
+import { asks, isSwitch, met, mirror, playable, setLive, takesBack } from './live.mjs';
 import { isBlind } from './full-suite.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, replaced, setStatus, tryGit, waitForCi } from './_gh.mjs';
 import { marked, today } from '../dev/names.mjs';

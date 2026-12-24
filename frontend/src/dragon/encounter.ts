@@ -20,10 +20,10 @@ import { DRAGON_HEARD_M } from '../audio/dragonVoice.ts';
 import { phaseForHealth, enteredBefore } from '../game/bossPersistence.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
 import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
-import { anyPlayerWithin, players } from '../net/players.ts';
+import { anyPlayerWithin, me, players } from '../net/players.ts';
 import { blowsOf } from '../night/might.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
-import { bossCombat, bossDamage, bossHide, den, dragonPrey, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
+import { bossCombat, bossDamage, bossHide, den, dragonPrey, inDragonFight, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
 import { preloadDragon } from './loader.ts';
 import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.ts';
@@ -75,9 +75,13 @@ function afterItsDeath(then: () => void) {
     return () => clearInterval(interval);
 }
 
-/** The arrival on this screen: the call, the roar, the freeze, the swell and the shake. */
+/** Whether the player at this browser stands in its fight. */
+const isHere = () => { const p = me(), s = useGameStore.getState(); return s.bossActive && inDragonFight(p.x, p.z, s.dragonHere); };
+
+/** The arrival on this screen: the call, the roar, the freeze, the swell and the shake. For who is far off, the call. */
 function entrance(tier: number) {
-    const s = useGameStore.getState();
+    const s = useGameStore.getState(), p = me();
+    if (!inDragonFight(p.x, p.z)) { bossNotice('notice.bossAwakens', { boss: bossNameKey(tier) }); return; }
     runIsolatedEffects(bossEntranceBeat({
         notify: () => bossNotice('notice.bossAwakens', { boss: bossNameKey(tier) }),
         roar: () => s.playSpatialSound?.('roar', overLair(), ENTRANCE.roarRate, DRAGON_HEARD_M * 2),
@@ -246,8 +250,8 @@ export const useBossSystem = (playerLevel: number) => {
             bossSpawned.current = true;
             const quiet = resumeQuietly.current;
             resumeQuietly.current = false;
-            if (!quiet) entrance(bossTier);
             wakeAt(overLair());
+            if (!quiet) entrance(bossTier);
             // A RETURN starts a fresh fight at its tier's health (the slain tier sat at 0, defeated). A fight
             // restored by a reload is NOT a return — it is re-placed at the lair with the HP it was saved at
             // (review 2026-09-22: keyed on the tier alone, a reload refilled every wounded return fight).
@@ -269,7 +273,7 @@ export const useBossSystem = (playerLevel: number) => {
         seen.current = { active: bossActive, phase: bossPhase };
         if (leadsWorld()) return;
         if (bossActive && !was.active) { preloadDragon(); if (useGameStore.getState().bossHealth >= stats.health) entrance(bossTier); } // a wounded one comes back quietly, as it does for the leader
-        else if (bossActive && bossPhase > was.phase) bossNotice(bossPhase === 1 ? 'notice.bossPhase2' : 'notice.bossPhase3');
+        else if (bossActive && bossPhase > was.phase && isHere()) bossNotice(bossPhase === 1 ? 'notice.bossPhase2' : 'notice.bossPhase3');
     }, [bossActive, bossPhase, bossTier, stats]);
 
     // The dragon's chunk could not be loaded after every retry (dragon/loader.ts), or nobody is left at the lair (the
@@ -322,6 +326,7 @@ export const useBossSystem = (playerLevel: number) => {
         const phase = phaseForHealth(health, max);
         if (phase > was) {
             bossCombat.enraged = true;
+            if (!isHere()) return;
             if (phase === 1) bossNotice('notice.bossPhase2');
             else if (phase === 2) bossNotice('notice.bossPhase3');
         }
@@ -400,13 +405,23 @@ export const useBossSystem = (playerLevel: number) => {
         return () => useGameStore.setState({ lookbookSpawnDragon: null });
     }, []);
 
-    // A5 dangerLevel bridge: an ACTIVE Shadow Dragon drives the obsidian danger mood
+    // Whether this player is in the fight, as they come and go: whatever shows it on this page asks `dragonHere`, since the fight itself is the world's.
+    useEffect(() => {
+        const look = () => { const here = isHere(); if (here !== useGameStore.getState().dragonHere) useGameStore.setState({ dragonHere: here }); };
+        look();
+        if (!bossActive) return undefined;
+        const interval = setInterval(look, 500);
+        return () => clearInterval(interval);
+    }, [bossActive]);
+    const dragonHere = useGameStore((s) => s.dragonHere);
+
+    // A5 dangerLevel bridge: a Shadow Dragon that fights this player drives the obsidian danger mood
     // (dangerLevel=2 -> moodTarget=2 -> the obsidian atmosphere/grade), cleared to 0 on
     // defeat/despawn. Without this, nothing in prod ever writes dangerLevel, so the
     // boss-obsidian signature mood never fired in real play (S1-audit A5 gap).
     useEffect(() => {
-        useGameStore.getState().setDangerLevel(bossActive ? 2 : 0);
-    }, [bossActive]);
+        useGameStore.getState().setDangerLevel(dragonHere ? 2 : 0);
+    }, [dragonHere]);
 
     return {
         bossActive, bossMaxHealth, bossPositionRef,

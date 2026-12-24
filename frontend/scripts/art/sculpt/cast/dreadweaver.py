@@ -74,7 +74,7 @@ def dress(r, L, sh):
         if f.name == 'down':
             f.count, f.wide, f.lift, f.droop, f.length = 1500, .44, 13, 6, lambda p, w: .046 + 0 * p[:, 0]
         elif f.name.startswith('bristles'):
-            f.count = 70
+            f.count = 150
     # The seam up its back: split once, sewn with rope, and lit from inside.
     back = [BELLY + TILT @ (V(.020 * np.sin(9 * z), np.sqrt(max(0, 1 - z * z)), z) * BELLY_R) for z in np.linspace(.62, -.86, 13)]
     g = Shell('seam', .0070, 620, 'glow', ao=0)

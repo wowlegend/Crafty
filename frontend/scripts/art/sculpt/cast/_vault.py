@@ -451,7 +451,6 @@ def wheel(r, sh, gem, L):
 def lively(r, L, legs, stage, floor):
     h, d, big = L.low + L.h, L.d, stage == 3
     OPEN = L.open
-    turns = [0.0]
 
     def stand(x=0, y=0, z=0, rx=0, ry=0, rz=0, lid=0.0, look=(0, 0), lids=0.0, feet=None, lick=0.0, dial=0.0, box_=(0, 0, 0), brow=0.0):
         """lid: how far from ajar, in degrees: OPEN shuts it, less than 0 opens it wider. look: the eyes, (left, down)."""

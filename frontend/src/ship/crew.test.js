@@ -163,16 +163,16 @@ describe('one ship, two browsers', () => {
   });
 
   describe('with the leader\'s page out of sight', () => {
-    /** It draws no frame, and its session's timer runs once a second. */
-    const away = (secs, each) => {
+    /** It draws no frame, and its session's timer runs once a second, or by the heartbeat twenty times. */
+    const away = (secs, each, beat = 1000) => {
       vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
       host.play.away(true); // the session tells the others so
-      let next = clock + 1000;
+      let next = clock + beat;
       for (const until = clock + secs * 1000; clock < until;) {
         clock += FRAME;
         net.deliver();
         guest.frame(clock, FRAME / 1000);
-        if (clock >= next) { next += 1000; host.play.tick(clock); }
+        if (clock >= next) { next += beat; host.play.tick(clock); }
         each?.();
       }
     };
@@ -199,6 +199,25 @@ describe('one ship, two browsers', () => {
       expect(guest.ship.aboard()).toBe(true);
       const kept = host.store.getState().ship;
       expect(Math.hypot(kept.x - was.x, kept.z - was.z), 'and is kept where she lies').toBeLessThan(1);
+    });
+
+    it('where she lies is told once a second while she sails, and no more once she lies still', () => {
+      beside(guest); run(0.3);
+      guest.ship.use();
+      let told = 0;
+      host.store.subscribe((s, was) => { if (s.ship !== was.ship) told += 1; });
+      guest.keys = { moveF: true };
+      away(4, null, 50);
+      expect(told, 'sailing').toBeGreaterThanOrEqual(3);
+      expect(told, 'sailing').toBeLessThanOrEqual(5);
+      guest.keys = { moveB: true };
+      away(4, null, 50);
+      guest.keys = {};
+      away(5, null, 50);
+      told = 0;
+      away(4, null, 50);
+      expect(guest.ship.steering(), 'SETUP: they still have the wheel').toBe(true);
+      expect(told, 'lying still').toBe(0);
     });
 
     it('a friend\'s shot comes down', () => {
@@ -349,6 +368,29 @@ describe('one ship, two browsers', () => {
     run(2, () => net.b.sendFast(guest.encodeVessel('sloop', 1, clock + 1, Array.from({ length: 17 }, (_, i) => (i < 2 ? 900000 : 0)))));
     expect(Math.hypot(host.at.x - was.x, host.at.z - was.z)).toBeLessThan(60);
     expect(host.ship.aboard()).toBe(true);
+  });
+
+  // What a friend's page says in place of her true numbers: 0 is where she is, 3 how fast she goes, 14 how often she has leapt.
+  it.each([['how fast she goes', { 3: () => 400_000 }], ['how far she has come', { 0: (x, n) => x + n * 18 }], ['how often she has leapt', { 14: (_, n) => n }]])('nor carry the host off by %s', (_, lies) => {
+    beside(host); beside(guest); run(0.4);
+    host.ship.use(); run(0.4);
+    host.ship.use(); run(0.4);
+    guest.ship.use(); run(0.4);
+    expect(host.ship.aboard() && guest.ship.steering(), 'SETUP').toBe(true);
+    const was = { ...host.at }, say = net.b.sendFast;
+    let n = 0, high = 0;
+    net.b.sendFast = (buf) => {
+      const v = new DataView(buf);
+      if (v.getUint8(0) === 0xc8) { n += 1; for (const [i, lie] of Object.entries(lies)) v.setFloat32(13 + i * 4, lie(v.getFloat32(13 + i * 4), n)); }
+      say(buf);
+    };
+    guest.keys = { moveF: true };
+    run(2, () => { high = Math.max(high, host.at.y - was.y); });
+    guest.ship.use();
+    run(3);
+    expect(n, 'SETUP: her place was told').toBeGreaterThan(20);
+    expect(Math.hypot(host.at.x - was.x, host.at.z - was.z), 'metres in five seconds').toBeLessThan(220);
+    expect(high).toBeLessThan(12);
   });
 
   it('called from a far beach she comes to swimming water beside it, for the leader and a friend', () => {

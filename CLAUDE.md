@@ -24,7 +24,7 @@ something a player would notice is a cost: delete it.
    ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
    moves main as they pass. **Landed is not live:** main goes live once an hour at most, with
    every landing since the last (`scripts/ci/live.mjs`); a fix to a live game that cannot be played goes at once with `go --now`. The old address
-   (crafty-game.vercel.app) only sends players on, and gets a version by itself when that changes. `land.mjs status` says which commit the
+   (crafty-game.vercel.app) sends players on, or keeps them while `public/home.json` says `false`; it gets its versions by itself, one in three hours at most. `land.mjs status` says which commit the
    live page serves, when the next version goes out, and whether Cloudflare built the last; never say live from a merge. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
    merge main yourself or to wait for your own green first. Exit 0 landed, 1 stopped with the reason, 3 call it again.
    You may also run `go` without `--wait` and carry on; look at `land.mjs status` later.
