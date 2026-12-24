@@ -1,0 +1,154 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 7.543599999999992,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword"
+   },
+   "game": 30.294,
+   "real": 8.7055,
+   "did": {
+    "steps": 918,
+    "swings": 20,
+    "casts": 8,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 133
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "9",
+    "left": 17
+   },
+   "game": 63.597,
+   "real": 0.761699999999997,
+   "did": {
+    "steps": 109,
+    "metres": 14
+   },
+   "said": [
+    "113s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Militia Sword"
+   },
+   "game": 9.834000000000014,
+   "real": 1.9300999999999913,
+   "did": {
+    "steps": 298,
+    "metres": 53
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 4
+   },
+   "game": 22.638,
+   "real": 37.9602,
+   "did": {
+    "steps": 686,
+    "metres": 28
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/works-keys.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 11,
+    "lit": 7,
+    "blows": 1,
+    "grown": 5,
+    "greats": 6,
+    "burst": 1
+   },
+   "game": 1372.722,
+   "real": 30.777600000000007,
+   "did": {
+    "steps": 5234,
+    "swings": 1,
+    "casts": 13,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 79
+   },
+   "said": [
+    "1523s put away for 20 minutes in a fight, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 30,
+    "steps": 63,
+    "health": 275
+   },
+   "game": 34.98,
+   "real": 8.647799999999988,
+   "did": {
+    "steps": 1060,
+    "swings": 42,
+    "casts": 8,
+    "dodges": 11,
+    "heavies": 1,
+    "jumps": 5,
+    "metres": 215
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg"
+  }
+ ],
+ "turned": []
+}
