@@ -1,0 +1,557 @@
+{
+ "area": "powers",
+ "hands": "keys",
+ "results": [
+  {
+   "id": "powers-step-down",
+   "does": "the storm step goes as far when the eye is on the ground ahead, as a player looks who runs",
+   "proves": [
+    "powers-storm-held-free",
+    "powers-storm-held-mark"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "3s fell: {\"at\":[10.5,53,10.5],\"health\":\"294/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "3": 17,
+    "6": 15.4,
+    "12": 7.6
+   },
+   "game": 6.864,
+   "real": 9.197
+  },
+  {
+   "id": "powers-step-air",
+   "does": "a storm step straight on from a jump stays up there, and the hero falls and lands from it",
+   "proves": [
+    "powers-storm-held-air"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "10s fell: {\"at\":[131.5,101.9,75.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "up": 13.324348449707031,
+    "hurt": 0
+   },
+   "game": 2.409,
+   "real": 3.8933000000000173
+  },
+  {
+   "id": "powers-frost-patch",
+   "does": "the ground is frozen where the spear ends, and chills who stands on it",
+   "proves": [
+    "powers-frost-quick-patch"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ODD",
+   "bad": [],
+   "notes": [],
+   "game": 5.775,
+   "real": 13.788800000000018,
+   "first": [
+    "chill 0 after four seconds on the ice",
+    "the cold does not slow it"
+   ]
+  },
+  {
+   "id": "powers-storm-leap",
+   "does": "lightning leaps on to one more monster near for half as much",
+   "proves": [
+    "powers-storm-quick-leap"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "14s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.5 m\"],\"panel\":[]}"
+   ],
+   "game": 1.419,
+   "real": 5.151200000000012
+  },
+  {
+   "id": "powers-hand-slam",
+   "does": "let go while looking down, the held one is slammed into the ground at the feet",
+   "proves": [
+    "powers-void-held-slam"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "it lies 8.9 m off"
+   ],
+   "notes": [],
+   "game": 3.597,
+   "real": 17.857600000000005,
+   "first": [
+    "it lies 8.8 m off"
+   ]
+  },
+  {
+   "id": "powers-mana-back",
+   "does": "a blow that lands gives mana back at once, and one that bursts what a monster holds gives more",
+   "proves": [
+    "powers-mana-back"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "mana from a light blow: 10, not 3 to 6.5",
+    "the heavy did not burst the fire"
+   ],
+   "notes": [],
+   "game": 6.93,
+   "real": 21.004,
+   "first": [
+    "mana from a light blow: 10, not 3 to 6.5",
+    "the heavy did not burst the fire"
+   ]
+  },
+  {
+   "id": "powers-second-button",
+   "does": "the right button throws the spell in hand at one far off, and is the guard against one at arm's length",
+   "proves": [
+    "powers-mouse-right",
+    "powers-mix-guard-cast"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the right button threw nothing at a monster 8 m off"
+   ],
+   "notes": [],
+   "game": 3.729,
+   "real": 13.667700000000012,
+   "first": [
+    "the right button threw nothing at a monster 8 m off"
+   ]
+  },
+  {
+   "id": "powers-thaw",
+   "does": "fire on a frozen one melts its ice and leaves it wet for the lightning",
+   "proves": [
+    "powers-meet-thaw"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "four spears did not freeze it"
+   ],
+   "notes": [],
+   "game": 4.719,
+   "real": 19.70279999999999,
+   "first": [
+    "four spears did not freeze it"
+   ]
+  },
+  {
+   "id": "powers-hang-light",
+   "does": "a light blow sends a hanging one flying",
+   "proves": [
+    "powers-light-on-hanging"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the star did not lift it"
+   ],
+   "notes": [],
+   "game": 4.95,
+   "real": 13.127,
+   "first": [
+    "the star did not lift it"
+   ]
+  },
+  {
+   "id": "powers-ember-meetings",
+   "does": "a meeting fills the fire, another kind of one fills it more, and the same again less",
+   "proves": [
+    "powers-ember-meetings"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "a second kind of meeting gave nothing"
+   ],
+   "notes": [],
+   "out": {
+    "gains": [
+     6,
+     0,
+     0,
+     0
+    ]
+   },
+   "game": 4.719,
+   "real": 22.321600000000036,
+   "first": [
+    "a second kind of meeting gave nothing"
+   ]
+  },
+  {
+   "id": "powers-rune-sheathe",
+   "does": "Sheathe: a spell goes into the blade, and the next swings throw it",
+   "proves": [
+    "powers-steel-spell"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the spell cost nothing"
+   ],
+   "notes": [],
+   "game": 6.237,
+   "real": 16.789399999999965,
+   "first": [
+    "the spell cost nothing"
+   ]
+  },
+  {
+   "id": "powers-rune-through",
+   "does": "Through: a roll goes through a monster and cuts it",
+   "proves": [
+    "powers-steel-dodge"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "13s fell: {\"at\":[130.3,47.3,86.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 9.3 m\"],\"panel\":[]}"
+   ],
+   "game": 1.815,
+   "real": 6.588899999999965
+  },
+  {
+   "id": "powers-rune-orbit",
+   "does": "Orbit: a spell circles the hero and lights whom it meets, and is still there half a minute later",
+   "proves": [
+    "powers-pull-spell",
+    "powers-pull-spell-stays"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "after half a minute the fire that circled lights nobody"
+   ],
+   "notes": [],
+   "game": 31.614,
+   "real": 36.799399999999906,
+   "first": [
+    "after half a minute the fire that circled lights nobody"
+   ]
+  },
+  {
+   "id": "powers-rune-pounce",
+   "does": "Pounce: a heavy at one 8 m off leaps onto them",
+   "proves": [
+    "powers-wild-heavy"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "the hero is still 4.3 m off"
+   ],
+   "notes": [],
+   "game": 3.96,
+   "real": 15.929400000000022,
+   "first": [
+    "the hero is still 4.3 m off"
+   ]
+  },
+  {
+   "id": "powers-rune-blood-rush",
+   "does": "Blood Rush: after a kill a dodge toward the next monster flies to it, and one away from it gets the hero away",
+   "proves": [
+    "powers-wild-kill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "12s fell: {\"at\":[129.5,47.8,89.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.3 m\"],\"panel\":[]}"
+   ],
+   "game": 2.475,
+   "real": 9.953199999999953
+  },
+  {
+   "id": "powers-rune-rise",
+   "does": "Rise: who falls to the hero gets up and stands on their side a while",
+   "proves": [
+    "powers-many-kill"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "nobody got up"
+   ],
+   "notes": [],
+   "game": 4.95,
+   "real": 14.401,
+   "first": [
+    "nobody got up"
+   ]
+  },
+  {
+   "id": "powers-relic-runes",
+   "does": "Prism Shard: what a fallen monster held passes to those near it",
+   "proves": [
+    "powers-relic-lodestone",
+    "powers-relic-prism"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "nobody near it caught anything"
+   ],
+   "notes": [],
+   "out": {
+    "caught": 0
+   },
+   "game": 2.937,
+   "real": 7.686,
+   "first": [
+    "nobody near it caught anything"
+   ]
+  },
+  {
+   "id": "powers-heart-prism",
+   "does": "the Prism awake: rings touch who is near, and one spell brings two more",
+   "proves": [
+    "powers-heart-prism-spell",
+    "powers-heart-prism-ring"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "one press hurt it 0 times"
+   ],
+   "notes": [],
+   "game": 5.28,
+   "real": 13.548400000000024,
+   "first": [
+    "one press hurt it 0 times"
+   ]
+  },
+  {
+   "id": "powers-heart-time",
+   "does": "a giant stays one for 20 s of the world's time: a page that is open does not eat it, and R does not end it",
+   "proves": [
+    "powers-heart-time",
+    "powers-heart-again"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "13s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 8.5 m\",\"zombie 14 m\"],\"panel\":[]}"
+   ],
+   "game": 32.901,
+   "real": 12.76370000000007
+  },
+  {
+   "id": "powers-dragon-flies",
+   "does": "as a dragon the hero is in the air, breathes fire on who is below, and beats them away with the wings",
+   "proves": [
+    "powers-dragon-wake",
+    "powers-dragon-breath",
+    "powers-dragon-gust"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "46s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.577,
+   "real": 2.1456999999999535
+  },
+  {
+   "id": "powers-heart-dies",
+   "does": "one who falls as a dragon in the air wakes at the Hearth as themselves",
+   "proves": [
+    "powers-mix-death-dragon"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "51s fell: {\"at\":[131.5,52.8,79.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 5.7 m\",\"zombie 8.9 m\"],\"panel\":[]}",
+    "53s fell: {\"at\":[131.5,52.7,83.5],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.412,
+   "real": 2.5913000000000466
+  },
+  {
+   "id": "powers-beast-told",
+   "does": "the first turn into a beast says what it can do, in the words for these hands, and counts in the Journal",
+   "proves": [
+    "powers-beast-power-told",
+    "powers-feat-roar"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "57s fell: {\"at\":[0,53,0],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": [
+     "notice.achievementUnlocked: New feat: Apprentice",
+     "notice.achievementUnlocked: New feat: Rising Star",
+     "notice.achievementUnlocked: New feat: Shining Star",
+     "notice.achievementUnlocked: New feat: Shining Star"
+    ]
+   },
+   "game": 4.158,
+   "real": 1.6862999999999302
+  },
+  {
+   "id": "powers-page-walk",
+   "does": "on the powers page every place, element and Heart can be pressed, a rune changes places, and a Heart is put on",
+   "proves": [
+    "powers-page-pad",
+    "powers-page-element",
+    "powers-heart-choose"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "61s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.148,
+   "real": 1.9533000000000467
+  },
+  {
+   "id": "powers-stream-turns",
+   "does": "the stream of fire goes where the hero looks while it is held, walking or turning, in both views",
+   "proves": [
+    "powers-fire-held-turn"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "66s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 6.93,
+   "real": 2.6375
+  },
+  {
+   "id": "powers-step-in-saddle",
+   "does": "a storm step in the saddle throws hero and mount together, and they ride on",
+   "proves": [
+    "powers-mix-step-mount"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "BAD",
+   "bad": [
+    "nobody got into the pup's saddle"
+   ],
+   "notes": [],
+   "game": 23.529,
+   "real": 13.109399999999907,
+   "first": [
+    "nobody got into the pup's saddle"
+   ]
+  },
+  {
+   "id": "powers-r-at-dawn",
+   "does": "R at the last moment of the night gives the beast or says why not, and after sunrise the fire is out and R says so",
+   "proves": [
+    "powers-mix-dawn-r"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "27s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 12.903,
+   "real": 3.09779999999993
+  }
+ ]
+}
