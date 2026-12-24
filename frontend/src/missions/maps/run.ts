@@ -13,6 +13,7 @@ import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
 import { onBlast, setTargets, type Target } from '../../ship/gun.ts';
 import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
+import { whileAway } from '../../net/heartbeat.ts';
 import { isHostile } from '../../combat/targeting.ts';
 import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
@@ -253,6 +254,14 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       ask('wreck');
     }
   };
+
+  // Out of sight this page ticks once a second, and she would sail a quarter of it.
+  whileAway.add((dt) => {
+    if (!site()) return;
+    framedAt = now();
+    for (let left = Math.min(dt, 2); left > 1e-4; left -= 0.25) ghost.step(Math.min(left, 0.25));
+    if (kit.here()) fog(Math.min(dt, 0.25));
+  });
 
   const guards = () => {
     const r = record(), p = at();
