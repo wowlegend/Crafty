@@ -544,7 +544,7 @@ function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline
   return found;
 }
 
-type StagedChain = PostChain & { pipeline: RenderPipeline; late: ReadonlySet<object>; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number };
+type StagedChain = PostChain & { pipeline: RenderPipeline; late: ReadonlySet<object>; glowWaited: boolean; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number };
 /** Builds some of what the picture waits for, and goes on between frames until nothing does. */
 function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
@@ -571,11 +571,13 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
 
 /** Seconds the glow takes to come in. The first picture does not wait for its six programs, a quarter of what it used to. */
 const GLOW_IN = 0.6;
-/** After a frame of play, before the next begins: more of the glow once all its passes are built. */
-function showGlow({ bloom: { shown, materials }, stage }: StagedChain, delta: number) {
+/** After a frame of play, before the next begins: more of the glow once all its passes are built, or all of it where they were from the first. */
+function showGlow(chain: StagedChain, delta: number) {
+  const { shown, materials } = chain.bloom;
   if (shown.value >= 1) return;
-  const waiting = stage!.waiting();
-  if (!materials.some((m) => waiting.has(m))) shown.value = Math.min(1, shown.value + delta / GLOW_IN);
+  const waiting = chain.stage!.waiting();
+  if (materials.some((m) => waiting.has(m))) chain.glowWaited = true;
+  else shown.value = chain.glowWaited ? Math.min(1, shown.value + delta / GLOW_IN) : 1;
 }
 
 /** The chain, built once per mount; it renders the frame (priority 1). */
@@ -602,7 +604,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     pipeline.outputColorTransform = false;
     const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
-    return { ...c, pipeline, late: new Set<object>(c.bloom.materials), stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0 };
+    return { ...c, pipeline, late: new Set<object>(c.bloom.materials), glowWaited: false, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0 };
   });
   const tier = useGameStore((s) => s.qualityTier);
   // What the picture waits for is asked anew: another chain has targets of its own, another tier other lights.
