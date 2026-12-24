@@ -79,7 +79,7 @@ export function createFarRange(): FarRange {
   const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)); // it comes out of the haze
   const seen = fromAfarNode(albedo.mul(key.mul(sun).add(sky)), dir, clean, low);
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  material.colorNode = vec4(seen.rgb, seen.a.mul(rangeHides(painted.a)));
+  material.colorNode = vec4(seen.rgb, seen.a.mul(rangeHides(painted.a)).mul(rangeHere));
   // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
   material.mrtNode = mrt({ velocity: vec4(0) });
   material.name = 'far range';
