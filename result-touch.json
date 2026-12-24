@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1188,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.237,
+   "real": 26.729100000000006,
+   "did": {
+    "steps": 189,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 31.218,
+   "real": 23.345399999999994,
+   "did": {
+    "steps": 946,
+    "swings": 25,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 168
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 350,
+    "buttons": 20,
+    "panels": "Inventory",
+    "falls": 1
+   },
+   "game": 227.04,
+   "real": 87.10780000000001,
+   "did": {
+    "steps": 6880,
+    "falls": 1,
+    "metres": 1487
+   },
+   "said": [
+    "56s presses anything at home",
+    "280s fell: {\"at\":[144.5,55.5,51.1],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":65,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.dig\",\"local\":[-5.9,24.6,-5.5],\"record\":{\"tide\":2,\"heard\":false,\"seen\":false,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[\"zombie 0.8 m\",\"zombie 3.1 m\",\"zombie 3.2 m\",\"zombie 4.7 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 10.328,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
