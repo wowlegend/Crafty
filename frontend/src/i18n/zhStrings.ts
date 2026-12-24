@@ -65,6 +65,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.bossPhase2': '它受了伤，飞不起来了。绕到火焰后面，引它撞上岩石！',
   'notice.bossPhase3': '它燃烧起来，天降烈火。避开红色标记！',
   'notice.dragonLeaves': '巨龙回到巢穴，等你再来。',
+  'notice.dragonSleeps': '巨龙睡得正沉。等你到 {level} 级再来，它就会醒！',
+  'notice.dragonSleeps.friend': '巨龙睡得正沉。等这个世界的主人再强一些，它才会醒。',
   'notice.bossDefeated': '你击杀了{boss}！+{xp} 经验',
   'boss.weakened1': '已被 1 座重燃的神龛削弱',
   'boss.weakenedN': '已被 {n} 座重燃的神龛削弱',

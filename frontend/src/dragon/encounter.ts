@@ -20,7 +20,7 @@ import { DRAGON_HEARD_M } from '../audio/dragonVoice.ts';
 import { phaseForHealth, enteredBefore } from '../game/bossPersistence.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
 import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
-import { anyPlayerWithin, players } from '../net/players.ts';
+import { anyPlayerWithin, me, players } from '../net/players.ts';
 import { blowsOf } from '../night/might.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import { bossCombat, bossDamage, bossHide, den, dragonPrey, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
@@ -58,6 +58,25 @@ function overLair(): Triple {
     const lair = blightHeartSite();
     const ground = useGameStore.getState().getMobGroundLevel?.(lair.x, lair.z) ?? NaN;
     return [lair.x, Number.isFinite(ground) ? ground + 15 : 35, lair.z];
+}
+
+/** This near the lair's heart a player has arrived; this far from it they have gone again. */
+const LAIR_M = 24, LEFT_M = 60;
+
+/** Too weak a world for the dragon yet: whoever comes to its lair is told that it sleeps, and until when. Returns the end. */
+function saysItSleeps() {
+    const lair = blightHeartSite();
+    let told = false;
+    const interval = setInterval(() => {
+        if (isWorldFrozenNow() || !leadsWorld()) return;
+        if (!anyPlayerWithin(lair.x, lair.z, LEFT_M)) told = false;
+        if (told || useGameStore.getState().bossActive) return;
+        const here = players().filter((p) => p.alive && Math.hypot(p.x - lair.x, p.z - lair.z) <= LAIR_M), mine = me().id;
+        told = here.length > 0;
+        if (here.some((p) => p.id === mine)) bossCall('notice.dragonSleeps', 'info', { level: BOSS_BASE_LEVEL });
+        if (here.some((p) => p.id !== mine)) net.tell?.('notice.dragonSleeps.friend', 'info'); // the leader's level counts, not theirs
+    }, 1500);
+    return () => clearInterval(interval);
 }
 
 /** With nobody at its lair for this long, world ms, the dragon goes back to it and the fight waits there. */
@@ -219,7 +238,8 @@ export const useBossSystem = (playerLevel: number) => {
     // more levels — is announced ONCE when it becomes due, and wakes when the player walks back to the lair.
     useEffect(() => {
         if (bossSpawned.current) return;
-        if (bossTier === 0 && (playerLevel < BOSS_BASE_LEVEL || bossDefeated)) return;
+        if (bossTier === 0 && bossDefeated) return;
+        if (bossTier === 0 && playerLevel < BOSS_BASE_LEVEL) return saysItSleeps();
         // The player qualifies for a fight, so its code downloads now, usually minutes before the arrival. A slain
         // tier waits for its return to be due, below; a disarmed lair waits for the player to walk out.
         if (!(bossTier > 0 && bossDefeated) && !lairDisarmed.current) preloadDragon();
@@ -236,7 +256,7 @@ export const useBossSystem = (playerLevel: number) => {
                     bossNotice('notice.bossReturns', { boss: bossNameKey(bossTier) });
                 }
             }
-            const atLair = anyPlayerWithin(lair.x, lair.z, 24);
+            const atLair = anyPlayerWithin(lair.x, lair.z, LAIR_M);
             if (lairDisarmed.current) {
                 // Walking out re-arms it, and the chunk is fetched again then, ahead of the return.
                 if (!atLair) { lairDisarmed.current = false; preloadDragon(); }

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bossHide, bossCombat, FIGHT_M, resetBossCombat } from '../../src/game/bossCombat.js';
 import { setFriends } from '../../src/net/players.ts';
-import { setNetRole } from '../../src/net/role.ts';
+import { net, setNetRole } from '../../src/net/role.ts';
 import React from 'react';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -153,6 +153,29 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
     expect(hook.result.current.bossActive, 'the lair did not re-arm after the suspend').toBe(true);
     expect(useGameStore.getState().bossHealth).toBe(300);
   });
+});
+
+it('whoever comes to the lair too early is told that the dragon sleeps and until when, once for each arrival; at the level it wakes', () => {
+  vi.useFakeTimers();
+  const lair = blightHeartSite(), told = vi.fn(), was = net.tell;
+  const at = (m) => act(() => { useGameStore.setState({ playerPosition: { x: lair.x + m, y: 40, z: lair.z } }); vi.advanceTimersByTime(3200); });
+  useGameStore.setState({ bossHealth: MAX, bossActive: false, bossDefeated: false, bossTier: 0, isAlive: true, hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn() });
+  net.tell = told;
+  try {
+    at(400);
+    const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: 3 } });
+    at(400);
+    expect(notices()).toEqual([]);
+    at(0); at(30); at(0);
+    expect(notices(), 'silence, or the same line again at every step').toEqual([expect.stringMatching(/asleep.*level 5/)]);
+    at(400);
+    setFriends([{ id: 2, x: lair.x, y: 40, z: lair.z, alive: true, level: 9 }]);
+    act(() => { vi.advanceTimersByTime(3200); });
+    expect([notices().length, told.mock.calls], 'the friend who stands there, and nobody else').toEqual([1, [['notice.dragonSleeps.friend', 'info']]]);
+    hook.rerender({ l: 5 });
+    act(() => { vi.advanceTimersByTime(3200); });
+    expect(useGameStore.getState().bossActive).toBe(true);
+  } finally { net.tell = was; setFriends([]); cleanup(); vi.useRealTimers(); useGameStore.setState({ bossActive: false }); }
 });
 
 // THE FIGHT IS HELD AT ITS LAIR. It used to follow a fallen player to where they rose: a boss bar, a black sky and lava at
