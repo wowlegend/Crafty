@@ -62,6 +62,10 @@ const DayRim = React.memo(() => {
   );
 });
 
+/** The land that was sampled last. It outlives the map, which every pause, page and shut chest takes down: kept in it, the land came back half a second after
+ *  play did, and was sampled anew in the frames play began with. */
+const kept: { tile: Tile | null; /** Being sampled. */ next: Tile | null; sheet: HTMLCanvasElement | null; scan: ShrineCache } = { tile: null, next: null, sheet: null, scan: {} };
+
 export const RadialMinimap = React.memo(() => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -75,20 +79,15 @@ export const RadialMinimap = React.memo(() => {
     const SEAMS = new Path2D('M0 0-9-5-14-13-23-16M-14-13-13-21M0 0 4-11 1-17 6-25M0 0 11-3 16-9 25-8M16-9 20-16M0 0 9 8 17 9 22 16M0 0-2 11 3 17 1 25M-2 11-9 17-10 23M0 0-12 5-17 3-25 7');
     const paths: Partial<Record<Place, [Path2D, number][]>> = {};
     const glyphOf = (kind: Place) => (paths[kind] ??= GLYPHS[PLACE_GLYPH[kind]].map(([d, tone]) => [new Path2D(d), [0, 1, 0.56, 0.3][tone]]));
-    const scan: ShrineCache = {};
-    let tile: Tile | null = null; // drawn
-    let next: Tile | null = null; // being sampled
-    const sheet = document.createElement('canvas');
-    sheet.width = sheet.height = TILE_PX;
-    const sheetCtx = sheet.getContext('2d');
-
+    const { scan } = kept, sheet = (kept.sheet ??= Object.assign(document.createElement('canvas'), { width: TILE_PX, height: TILE_PX }));
     const land = (pp: Flat) => {
       const stale = (q: Tile | null) => !q || q.seed !== getClimateSeed() || Math.max(Math.abs(q.cx - pp.x), Math.abs(q.cz - pp.z)) > REACH_M;
-      if (stale(tile) && stale(next)) next = makeTile(pp.x, pp.z, SEA_LEVEL);
-      if (next?.fill(tile ? ROWS_A_DRAW : 40)) {
-        tile = next; next = null;
-        sheetCtx?.putImageData(new ImageData(tile.data, TILE_PX, TILE_PX), 0, 0);
+      if (stale(kept.tile) && stale(kept.next)) kept.next = makeTile(pp.x, pp.z, SEA_LEVEL);
+      if (kept.next?.fill(kept.tile ? ROWS_A_DRAW : 40)) {
+        kept.tile = kept.next; kept.next = null;
+        sheet.getContext('2d')?.putImageData(new ImageData(kept.tile.data, TILE_PX, TILE_PX), 0, 0);
       }
+      const { tile } = kept;
       ctx.fillStyle = '#16252F';
       ctx.fillRect(0, 0, SIZE, SIZE);
       if (!tile) return;
