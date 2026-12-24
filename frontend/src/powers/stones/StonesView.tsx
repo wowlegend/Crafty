@@ -136,6 +136,7 @@ export function StandingStone({ s, i }: { s: Stone; i: number }) {
     <group ref={root} rotation={[0, facing, 0]} visible={false}>
       <mesh geometry={kit().stones[i]} material={surface('rock', STUFF)} castShadow receiveShadow />
       <mesh geometry={kit().face} material={face} position={[0, 1.68, 0.275]} renderOrder={4} />
+      <mesh geometry={kit().face} material={face} position={[0, 1.68, -0.275]} rotation={[0, Math.PI, 0]} renderOrder={4} />
       <mesh geometry={kit().tall} material={beam} position={[0, 0, -0.18]} scale={[2.3, 5.2, 1]} renderOrder={5} />
       <PooledLight ref={lamp} position={[0, 1.6, 0.95]} intensity={0} distance={5} color={tone} />
     </group>

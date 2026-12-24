@@ -14,3 +14,8 @@ and four choices piled up behind a key nobody had named.
 
 What a friend sees: the threads of light round whoever has a bond, and everything a bond throws, by the notes there are (`powers/mirror.ts`, two new: `bonds`, `twister`).
 A new kind of thing that flies other than straight says so in `spells.ts roams`, or on a friend's page it goes through the hill.
+
+Measured with `playtest.mjs duel --wear` (six bodies as on night 8, level 10, no fire, three duels each, the middle one; seconds to clear them, with the bond / the same four runes with it off):
+steel-weave 9.2 / 10.5, steel-pull 9.4 / 8.5, steel-wild 11.6 / 18.9, steel-many 11.9 / 12.5, weave-pull 11.6 / 10.9, weave-wild 12.5 / 20.0, weave-many 12.3 / 11.1, pull-wild 8.8 / 18.6,
+pull-many 11.1 / 11.6, wild-many 10.0 / 11.6; four of steel, 10.8. All ten lie within a quarter of their middle (11.4), and none is more than a fifth quicker than four of one family. Three duels
+tell a second from two, not from one and a half. What stands out is without them: the Wild spell and dodge alone are slow, and a bond is what makes them worth wearing.
