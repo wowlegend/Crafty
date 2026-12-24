@@ -18,10 +18,12 @@ import { pixelBudgetDpr, renderScaleFor, shadedShare, upscaledDpr } from '../../
 test.use({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 2, e2eDprCap: null });
 
 const STEP_FRAMES = 4;
-/** What is judged begins 8 to 40 s into play (render/tierGovernor.ts rule 6). Then a decline takes four of the monitor's windows: a fresh monitor's
- *  first is ignored and two shade fewer points. "It never declined" is about the governor only once it has had twice that. */
+/** What is judged begins 8 to 40 s into play (render/tierGovernor.ts rule 6), sooner where the world is all in. From the first time fewer points are
+ *  shaded, or from then at the latest, a decline takes two of the monitor's windows more. "It never declined" is about the governor only once it
+ *  has had twice that. */
+const JUDGED_MS = 41000;
 const STALL_FRAMES = 160;
-const STALL_MIN_MS = 60000;
+const STALL_MIN_MS = 30000;
 /** At low (a render distance of 2) the reclaim keeps one ring more, so everything left fits a box 7 chunks a side. */
 const LOW_BOX = 49;
 
@@ -56,9 +58,12 @@ test('slow frames step the tier down; low gives the chunks back; every tier draw
       window.__craftyTest.call('injectFrameStall', 70);
       return { frames: window.__craftyTest.call('readFrameloop').frames, t: performance.now() };
     });
-    await page.waitForFunction(({ d, s, F, M }) => window.__craftyTest.call('readGovernor').declines > d
-      || (window.__craftyTest.call('readFrameloop').frames - s.frames >= F && performance.now() - s.t >= M),
-    { d: before.declines, s: start, F: STALL_FRAMES, M: STALL_MIN_MS }, { timeout: 180000, polling: 500 }).catch(() => {});
+    await page.waitForFunction(({ d, s, F, M, late }) => {
+      const g = window.__craftyTest.call('readGovernor'), { frames } = window.__craftyTest.call('readFrameloop'), t = performance.now();
+      if (g.declines > d) return true;
+      if (g.eased > 0 || t - s.t > late) window.__judged ??= { frames, t };
+      return !!window.__judged && frames - window.__judged.frames >= F && t - window.__judged.t >= M;
+    }, { d: before.declines, s: start, F: STALL_FRAMES, M: STALL_MIN_MS, late: JUDGED_MS }, { timeout: 180000, polling: 500 }).catch(() => {});
     const after = await page.evaluate(() => {
       window.__craftyTest.call('injectFrameStall', 0);
       return { ...window.__craftyTest.call('readGovernor'), tier: window.useGameStore.getState().qualityTier, frames: window.__craftyTest.call('readFrameloop').frames };
