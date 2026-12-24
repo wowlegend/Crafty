@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { pixelBudgetDpr } from '../../src/render/pixelBudget.js';
+import { pixelBudgetDpr, upscaledDpr } from '../../src/render/pixelBudget.js';
 
 // THE QUALITY TIER, FROM THE SLOW FRAMES THAT LOWER IT TO WHAT IT GIVES BACK (render/tierGovernor.js, render/pixelBudget.js).
 // A machine that cannot keep up is stepped down, and a step down has to be felt: fewer pixels, a smaller shadow map, fewer
@@ -115,7 +115,7 @@ test('slow frames step the tier down; low gives the chunks back; every tier draw
     for (const r of reads) {
       const where = JSON.stringify({ ...r, fx: undefined });
       expect(r.drew, `SETUP: fewer than ${STEP_FRAMES} frames were drawn in 60 s after the step to ${r.asked}: ${where}`).toBeGreaterThanOrEqual(STEP_FRAMES);
-      const budget = pixelBudgetDpr({ tier: r.tier, devicePixelRatio: r.devicePixelRatio, cssWidth: r.css[0], cssHeight: r.css[1] });
+      const budget = upscaledDpr(pixelBudgetDpr({ tier: r.tier, devicePixelRatio: r.devicePixelRatio, cssWidth: r.css[0], cssHeight: r.css[1] }), r.devicePixelRatio);
       expect(r.pixelRatio, `at ${r.tier} the picture is not drawn at the budget's ratio, ${budget}: ${where}`).toBeCloseTo(budget, 5);
       expect(r.input, `at ${r.tier} the effects' buffer is not the canvas's size: ${where}`).toEqual(r.canvas);
       expect(r.shadow.map, `SETUP: no shadow map at ${r.tier}: ${where}`).not.toBeNull();
