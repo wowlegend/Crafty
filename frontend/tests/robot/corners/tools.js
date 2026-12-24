@@ -133,8 +133,14 @@ export function makeTools(player, see) {
   /** `look()` at every frame while `act` is done and `s` seconds after: all it answered. Two things that wait at once would step the clock twice. */
   async function during(look, act, s = 1) { const out = [look()], id = setInterval(() => out.push(look()), STEP_MS); try { await act(); await seconds(s); } finally { clearInterval(id); } return out; }
 
-  /** The mana that `act` took, and `s` seconds after. Never by what is left: ten come back at once every second (src/systems/useVitality.ts), a whole ball of fire. */
-  async function spends(act, s = 0.2) { const m = await during(() => S().mana, act, s); return m.slice(1).reduce((n, v, i) => n + Math.max(0, m[i] - v), 0); }
+  /** The mana that `act` took, and `s` seconds after, by every single change of it. Never by what is left, nor by looking now and then: ten come back at once
+   *  every second (src/systems/useVitality.ts), a whole ball of fire, and in the same frame as the ball nothing seems to have gone. */
+  async function spends(act, s = 0.2) {
+    let paid = 0;
+    const off = window.useGameStore.subscribe((now, was) => { paid += Math.max(0, was.mana - now.mana); });
+    try { await act(); await seconds(s); } finally { off(); }
+    return paid;
+  }
 
   // ---- the start
   /** Nobody walks into a scene who is not in it: what the land puts out by itself goes, until `wild()`. */
