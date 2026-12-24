@@ -1,0 +1,37 @@
+https://crafty.neondrop.gg/
+mac [13s] macOS 26.7.3, Safari 27.2
+mac [36s] the pointer is the game's
+mac [102s] nothing drawn to show: timeout: 
+mac [120s] the music in parts, the friends' door, the music as Safari takes it: 206,200,waits
+mac [122s] build 75ed3cac9893527b9c9b2b7d35cf7836a6037462 2026-12-24T10:26:59.758Z, card true true
+mac [148s] the pointer is the game's
+mac [214s] nothing drawn to show: timeout: 
+mac [214s] played, and came back
+[iphone 7s] starting iPhone 17 Pro Max, iOS 26.5
+[iphone 209s] iPhone 17 Pro Max simulator, iOS 26.5; the driver is up
+[iphone 223s] open: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1
+[iphone 272s] no picture of title: xcrun simctl io 5A1B5385-D875-4A0C-8DEF-12D07DA7DA06 took over 40 s
+[iphone 272s] the title is up
+the address did not give /assets/LookoutView-Qq-sbjKS.js: fetch failed
+[iphone 346s] real press: The operation was aborted due to timeout
+[iphone 403s] in the world (Start pressed by: script)
+[iphone 414s] touch controls: pause, action, guard, power, jump, dodge, bag, view
+[iphone 416s] drawn by WebGL (Apple GPU)
+[iphone 425s] walked: {"by":"script","metres":2.1}
+[iphone 427s] turned: null
+[iphone 472s] no picture of play: xcrun simctl io 5A1B5385-D875-4A0C-8DEF-12D07DA7DA06 took over 40 s
+-----IMG iphone-sideways
+-----END
+SAFARI {"name":"iphone","browser":{"agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1","page":[956,376],"dpr":3,"fingers":5,"secure":true,"webgpu":true,"asks":[{"got":"none","ms":13}],"devices":0,"pointerLock":false},"title":true,"start":"script","inWorld":true,"touch":{"page":[440,796],"shown":["pause","action","guard","power","jump","dodge","bag","view"],"blocked":[]},"renderer":"WebGL (Apple GPU)","walked":{"by":"script","metres":2.1},"turned":null,"tier":"low","canvas":[550,995],"alive":false,"lostCard":false,"played":false,"stoppedAt":"the player did not turn","sideways":{"page":[956,376],"shown":[],"blocked":[]},"errors":["did not load: http://127.0.0.1:4223/assets/LookoutView-Qq-sbjKS.js","error: TypeError: Importing a module script failed. (5 times)"],"system":"iPhone 17 Pro Max simulator, iOS 26.5","simulator":true,"noDriver":null}
+
+iphone (iPhone 17 Pro Max simulator, iOS 26.5): STOPPED: the player did not turn
+  the title came, and Start (a script's press) put the player in the world
+  drawn by WebGL (Apple GPU)
+  this browser has WebGPU, and asked for a card it answered: none in 13 ms
+  that is the simulator's answer: what a real iPhone or iPad draws with is not known from it
+  8 touch controls, all in reach
+  walked 2.1 m by a script's press
+  on its side: 0 controls, all in reach
+  2 thing(s) went wrong: did not load: http://127.0.0.1:4223/assets/LookoutView-Qq-sbjKS.js | error: TypeError: Importing a module script failed. (5 times)
+A simulator draws with this Mac's own card: nothing here says how fast the game runs on a phone or a tablet.
+This build writes nothing to the console (CRAFTY_SAYS=1 npm run build keeps it), so an error the game caught is not in this list.
