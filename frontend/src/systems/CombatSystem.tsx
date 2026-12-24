@@ -201,7 +201,7 @@ export const CombatSystem = () => {
 
     // A hit on the dragon: its damage through damageBoss (the riposte for the player's sources, dragon/encounter.ts), and
     // the player-feel effects a mob's hit gets: a direct hit's freeze, the hit sound and sparks at its body. Returns the
-    // record while the dragon fights, else null, so a burn on a dead dragon stops (game/burnManager.js).
+    // record while the dragon fights, else null, for who asks whether it met anything.
     const hitDragon = (damage: number, type: DamageKind, source: DamageSource, seeps: boolean) => {
       const store = useGameStore.getState();
       if (!bossCombat.active || !(bossCombat.health > 0) || typeof store.damageBoss !== 'function') return null;
