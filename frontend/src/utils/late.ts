@@ -93,13 +93,14 @@ export function lazySlot<C extends ComponentType<any>>(load: () => Promise<{ def
   };
 }
 
-/** What the world can do without for a moment longer, mounted in a spare frame of its own (utils/turns.ts). */
-export function Later({ children }: { children?: ReactNode }) {
+/** What the world can do without for a moment longer, mounted in a spare frame of its own (utils/turns.ts); `soon`, in the next that is
+ *  free, before all that can wait. */
+export function Later({ children, soon = false }: { children?: ReactNode; soon?: boolean }) {
   const [due, setDue] = useState(false);
   useEffect(() => {
     let on = true;
-    spare().then(() => { if (on) setDue(true); });
+    (soon ? turn() : spare()).then(() => { if (on) setDue(true); });
     return () => { on = false; };
-  }, []);
+  }, [soon]);
   return due ? children : null;
 }

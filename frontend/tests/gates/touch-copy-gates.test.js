@@ -51,8 +51,8 @@ describe('touch copy names no key', () => {
   it('the loader fetches the table on a touch device and nothing on a desktop', async () => {
     setTouchStrings(null);
     expect(loadTouchStrings(false)).toBeNull();
-    expect(t('villager.greet.chests')).toBe(STRINGS.en['villager.greet.chests']);
+    expect(t('gear.hint')).toBe(STRINGS.en['gear.hint']);
     await loadTouchStrings(true);
-    expect(t('villager.greet.chests')).toBe(TOUCH_STRINGS.en['villager.greet.chests']);
+    expect(t('gear.hint')).toBe(TOUCH_STRINGS.en['gear.hint']);
   });
 });

@@ -3,12 +3,12 @@ import { makeFirstFight, PACK, SPARK_MS } from './firstFight.js';
 import { CRATE } from '../game/crates.js';
 import { hushed, toNotification, waits } from '../ui/notifications.js';
 
-let t, state, mobs, fight, drops, id;
+let t, state, mobs, fight, drops, revealed, id;
 const player = { x: 0, y: 51, z: 0, dx: 0.7, dz: 0.7 };
 const run = (ms) => { for (let u = 0; u < ms; u += 250) { t += 250; fight.tick(); } };
 const kill = (e) => { e.health = 0; fight.fell(e, [e.position.x, 51, e.position.z]); mobs.splice(mobs.indexOf(e), 1); };
 const start = (over = {}) => {
-  t = 1000; id = 0; mobs = []; drops = [];
+  t = 1000; id = 0; mobs = []; drops = []; revealed = [];
   state = {
     hearthLit: false, inventory: { blocks: {} }, crates: { opened: 0 }, notices: [], showCrates: false,
     addNotification: (m) => state.notices.push(m),
@@ -18,7 +18,7 @@ const start = (over = {}) => {
   };
   fight = makeFirstFight({
     getState: () => state, playing: () => true, now: () => t, player: () => player, mobs: () => mobs,
-    kindle: () => { state.hearthLit = true; }, drop: (at) => drops.push(at), coach: (line) => { state.coach = line; },
+    kindle: () => { state.hearthLit = true; }, drop: (at) => drops.push(at), coach: (line, at) => { state.coach = line; state.at = at && { ...at }; }, reveal: (e) => revealed.push(e.type),
   });
 };
 beforeEach(() => start());
@@ -34,7 +34,12 @@ describe('the first fight', () => {
     state.beastFormActive = true;
     run(250);
     expect(state.coach).toBe('coach.beast');
+    state.beastFormActive = false;
+    run(250);
+    expect(state.coach, 'told to do again what they have just done').toBe('coach.pack');
     for (let i = 0; i < 30 && fight.stage() === 'pack'; i++) { run(1000); for (const e of [...mobs]) if (e.type !== 'moss_brute') kill(e); }
+    run(3000);
+    expect(state.coach, 'what has come, before what to do about it').toBe('coach.brute.name');
     run(3000);
     expect(state.coach).toBe('coach.brute');
     kill(mobs.find((e) => e.type === 'moss_brute'));
@@ -86,7 +91,11 @@ describe('the first fight', () => {
     const brute = mobs.find((e) => e.type === 'moss_brute');
     expect(brute).toBeTruthy();
     kill(brute);
-    expect(drops).toEqual([[brute.position.x, 51, brute.position.z]]);
+    run(250);
+    expect(revealed, 'nobody was shown what a brute is').toEqual(['moss_brute']);
+    const [x, , z] = drops[0], far = Math.hypot(brute.position.x, brute.position.z);
+    expect([drops.length, Math.hypot(x, z)], 'slain from afar, it left its crate out there').toEqual([1, expect.closeTo(Math.min(5, far), 3)]);
+    expect([state.at?.x ?? x, state.at?.z ?? z]).toEqual([x, z]);
     state.inventory.blocks[CRATE] = 1;
     mobs[0].position = { x: 3, y: 51, z: 0 };
     run(1000);
@@ -112,7 +121,7 @@ describe('the first fight', () => {
 
   it.each([['husk', 'zombie'], ['brute', 'moss_brute']])('walked away from, the %s holds nothing back, and comes again by the fire', (stage, type) => {
     run(2000);
-    if (stage === 'brute') { kill(mobs[0]); run(9000); while (mobs.length) kill(mobs[0]); run(3000); }
+    if (stage === 'brute') { kill(mobs[0]); run(9000); while (mobs.length) kill(mobs[0]); run(6000); }
     expect([fight.stage(), state.coach, mobs.map((e) => e.type)]).toEqual([stage, `coach.${stage}`, [type]]);
     player.x = 160;
     try {
@@ -123,7 +132,7 @@ describe('the first fight', () => {
       expect([mobs.length, state.coach]).toEqual([0, null]);
     } finally { player.x = 0; }
     run(500);
-    expect([state.coach, mobs.map((e) => e.type)]).toEqual([`coach.${stage}`, [type]]);
+    expect([state.coach?.startsWith(`coach.${stage}`), mobs.map((e) => e.type)]).toEqual([true, [type]]);
     run(20000);
     expect(mobs, 'one, and no more').toHaveLength(1);
     kill(mobs[0]);

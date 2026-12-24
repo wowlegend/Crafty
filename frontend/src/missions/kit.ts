@@ -10,15 +10,18 @@ import { toLocal, toWorld } from './sites.ts';
 import { act as request, inSession, leadsWorld, onAct, type Actor } from '../net/role.ts';
 import { me } from '../net/players.js';
 import { withPrizes } from '../travel/gear.ts';
-import { dragonFell, dueIn } from './story.ts';
+import { dragonFell, dueIn, pieceWaits } from '../game/story.ts';
+import { settled } from '../game/road.ts';
 import { missionRuns, rematches } from './live.ts';
 import { announce, makeEar } from './calls.ts';
-import { makeGuide } from './guide.ts';
+import { FIRST_STUCK_MS, makeGuide, STUCK_MS } from './guide.ts';
 import { film, unveil, type Cut } from './shot.ts';
 import type { Line } from '../i18n/i18n.ts';
 
 /** How near its middle a friend must be to move its story. */
 const REACH_M = 75;
+/** The longest the next place is held back for a player who does not go home, ms. */
+const LONG_MS = 90000;
 
 /** A mission's rules, pure (missions/<id>/rules.ts). An event it has not heard of leaves the record as it is. */
 interface Rules<Story, Event extends string> {
@@ -32,7 +35,7 @@ interface Rules<Story, Event extends string> {
   reaches?(by: Actor, event: Event): boolean;
 }
 /** What it reads of the store and asks of it. */
-type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'travelGear' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
+type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'missionCard' | 'spineCard' | 'questSpine' | 'travelGear' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
 /** A film's cut (missions/shot.ts) with its places in the site's frame. */
 export type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
 export interface Reward { xp?: number; coins?: number; item?: ItemName }
@@ -43,7 +46,8 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
   onChange: (before: Story, after: Story) => void,
 ) {
   let seen: Story | null = null, seenRaw: unknown = null;
-  const ear = makeEar(now, mobs), guide = makeGuide(now);
+  const ear = makeEar(now, mobs), guide = makeGuide(now, id === 'bell' ? FIRST_STUCK_MS : STUCK_MS);
+  let unseen: number | null = null; // since when a piece of the ring has waited to be seen rising
   let crust = false;
   let shown: Story | null = null; // the record this browser has told its player of
   let answering = false; // the leader is moving the record now
@@ -66,11 +70,15 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     world(p: Local): Point { const s = here(); const w = toWorld(s, p.x, p.z); return { x: w.x, y: s.floor + p.h, z: w.z }; },
     near(p: Flat, m: number) { const s = site(); return !!s && Math.hypot(p.x - s.x, p.z - s.z) < m; },
     here: () => getState().missionHere === id,
-    /** Whether the story has come to this mission: everything told before it is done (missions/story.ts). */
+    /** Whether the story has come to this mission: everything told before it is done (game/story.ts). */
     due: () => dueIn(id, { ...getState().missions, dragon: { done: dragonFell(getState()) } }, [...Object.keys(missionRuns()), 'dragon']),
-    /** Asked each tick: once this mission is `due` and `ms` have passed, its record hears of it, in a quiet moment. */
-    hearOfIt(ms = 14000, due?: () => boolean): void {
-      if (!told().heard && leadsWorld() && ear.ready((due ?? kit.due)(), ms)) kit.ask('heard' as Event);
+    /** Asked each tick: once this mission is `due` and `ms` have passed, its record hears of it, in a quiet moment. The first night
+     *  comes before them all, and the piece just won is seen rising first, or left waiting LONG_MS. */
+    hearOfIt(ms = 7000, due?: () => boolean): void {
+      const s = getState();
+      if (told().heard || !leadsWorld() || !settled(s) || s.missionCard || s.spineCard) return; // one thing told at a time
+      if (!pieceWaits(getState().missions)) unseen = null; else if (kit.due() && now() - (unseen ??= now()) < LONG_MS) return;
+      if (ear.ready((due ?? kit.due)(), ms)) kit.ask('heard' as Event);
     },
     /** Tell the player of it, wherever they are. */
     announce(): void { announce(id, setState, now()); },
@@ -97,7 +105,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
       if (before !== after) onChange(before, after);
     },
     reset() {
-      seen = null; seenRaw = null; crust = false; ear.reset(); guide.reset();
+      seen = null; seenRaw = null; crust = false; unseen = null; ear.reset(); guide.reset();
       kit.sweep(() => true);
       shown = record();
     },

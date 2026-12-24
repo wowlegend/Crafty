@@ -1,0 +1,27 @@
+// Curtain.tsx: what a new player sees between pressing Start and the opening film (night/opening.ts): the great ring drawing itself
+// in light, over the film's first line, so that nobody's first sight of the world is a land with half its houses, or a black screen
+// that might have stopped. It goes up when the film begins, or when it cannot.
+import { useEffect } from 'react';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { useT } from '../i18n/i18n.ts';
+import { curtainDown } from '../input/inputLive.ts';
+import { ARCS } from './hud/RoadLine.tsx';
+
+/** With no film by then the game begins without one, ms. */
+const LONGEST_MS = 24000;
+
+export function Curtain() {
+  const t = useT();
+  const down = useGameStore(curtainDown);
+  useEffect(() => {
+    if (!down) return undefined;
+    const id = setTimeout(() => useGameStore.setState({ opened: true }), LONGEST_MS);
+    return () => clearTimeout(id);
+  }, [down]);
+  return down ? (
+    <div className="curtain" role="status" data-testid="curtain">
+      <svg viewBox="0 0 32 32" aria-hidden="true">{ARCS.map(({ id, d }, i) => <path key={id} d={d} style={{ animationDelay: `${i * 420}ms` }} />)}</svg>
+      <span>{t('story.open.ring')}</span>
+    </div>
+  ) : null;
+}

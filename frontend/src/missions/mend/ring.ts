@@ -12,13 +12,14 @@ import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import { film } from '../shot.ts';
+import { PIECES } from '../../game/story.ts';
 import { clearRound, type Mend } from './mend.ts';
 import { RING } from './arcs.ts';
 import { stepHeight } from './shards.ts';
 import { riding } from '../../pets/ride.ts';
 
 /** The story in its order: the pieces' order too, from the foot up, a side at a time. */
-export const PARTS = Object.freeze(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'] as const);
+export const PARTS = PIECES;
 export type Part = typeof PARTS[number];
 /** The five with a stone before the ring; the giant's place needs none. */
 type Stone = Exclude<Part, 'giant'>;

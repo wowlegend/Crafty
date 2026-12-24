@@ -36,10 +36,10 @@ describe('the dawn rush: the clock runs out the night at 60 units a tick, and th
   it('clockStep: the base rate by day and at night with no rush; 60 a tick in a rush, landing exactly on the dawn', () => {
     expect(clockStep({ gameTime: 100, isDay: true, dawnRush: null })).toBe(GAME_UNITS_PER_SECOND);
     expect(clockStep({ gameTime: 900, isDay: false, dawnRush: null })).toBe(GAME_UNITS_PER_SECOND);
-    expect(clockStep({ gameTime: 900, isDay: true, dawnRush: { night: 1 } })).toBe(GAME_UNITS_PER_SECOND);
     expect(clockStep({ gameTime: 980, isDay: false, dawnRush: { night: 1 } })).toBe(RUSH);
     expect(clockStep({ gameTime: 1160, isDay: false, dawnRush: { night: 1 } })).toBe(40); // lands on 1200, not past it
     expect(clockStep({ gameTime: 3000 + 590, isDay: false, dawnRush: { night: 3 } })).toBe(10);
+    expect(clockStep({ gameTime: 580, isDay: true, dawnRush: { night: 1 } }), 'a night called at the fire, landing on the dusk').toBe(20);
   });
 
   it('from wave 3, day comes in 4 ticks (within the 6 s the beat allows), and the sky never cuts', () => {

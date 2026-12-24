@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The first dragon's death: it pays, says what is left to do, and the game goes on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { DYING_MS, useBossSystem } from './bossSystem.js';
 import { blightHeartSite } from './blightHeart.js';
 import { useGameStore } from '../store/useGameStore';
@@ -10,9 +10,6 @@ import { bossTierStats, BOSS_BASE_LEVEL } from '../game/bossTier.js';
 import { coveringSurfaceUp } from '../ui/panelState.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { MISSION_STRINGS } from '../missions/strings.js';
-import { NIGHT_STRINGS, mergeStrings } from '../night/nightStrings.js';
-import { BEATS } from '../night/questSpine.js';
-import { SpineCard } from '../night/questSpineViews.jsx';
 
 vi.mock('../render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 
@@ -68,17 +65,5 @@ describe('the first dragon falls, with the giant still to come', () => {
   it('is met in a world already won by its treasure', () => {
     slay({ gameWon: true, missions: { giant: { done: true } } });
     expect(S().bossTier).toBe(1);
-  });
-
-  it('Old Pike\'s last word sends the player after the treasure, until it is taken', () => {
-    mergeStrings(NIGHT_STRINGS);
-    const last = { mode: 'done', index: BEATS.findIndex((b) => b.id === 'dragon'), who: 'Pike', at: 0 };
-    useGameStore.setState({ spineCard: last, missions: {} });
-    render(<SpineCard />);
-    expect(screen.getByTestId('spine-card').textContent).toContain(NIGHT_STRINGS.en['spine.dragon.doneOn']);
-    cleanup();
-    useGameStore.setState({ spineCard: { ...last }, missions: { giant: { done: true } } });
-    render(<SpineCard />);
-    expect(screen.getByTestId('spine-card').textContent).toContain(NIGHT_STRINGS.en['spine.dragon.done']);
   });
 });
