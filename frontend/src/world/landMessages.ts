@@ -26,6 +26,8 @@ export type ToLand =
   | { type: 'edit_cells'; payload: { id: number; blockType: number; cells: readonly (Cell & { seq?: number })[] } }
   /** The last blow on the tree, or on the stump, whose trunk stands in this column of the chunk: answered by `tree_felled`. */
   | { type: 'fell'; payload: ChunkAt & { x: number; z: number; /** On a stump: what is left of the tree must still be what the page saw. */ stump: boolean; source?: Breaker } }
+  /** How much of the sky's light comes to a cell: answered by `light_is` (world/caves/eyeLight.ts). */
+  | { type: 'light_at'; payload: ChunkAt & Cell }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */
@@ -67,6 +69,7 @@ export type FromLand =
   /** `applied`: which of the batch's cells changed, by index. */
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   | { type: 'tree_felled'; payload: FelledTree }
+  | { type: 'light_is'; payload: { bright: number } }
   | { type: 'chunk_mesh'; payload: ChunkMesh };
 
 /** The worker as the page holds it. */

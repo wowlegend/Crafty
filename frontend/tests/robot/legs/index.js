@@ -10,6 +10,7 @@ import { tower } from '../missions/tower.js';
 import { maps } from '../missions/maps.js';
 import { giant } from '../missions/giant.js';
 import { anything } from './anything.js';
+import { cave } from './cave.js';
 import { haul } from './haul.js';
 import { works } from './works.js';
 
@@ -21,6 +22,7 @@ export const LEGS = [
   works,
   glide,
   nightAtHearth('first night', 'dawn'),
+  cave,
   { name: 'save and reload', does: 'the page is closed and opened again, and the title goes on with the same world', reload: true, limit: 120 },
   death,
   powers,

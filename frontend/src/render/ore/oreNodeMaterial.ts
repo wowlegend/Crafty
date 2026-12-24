@@ -15,7 +15,7 @@ export function createOreNodeMaterial() {
   m.colorNode = paint;
   m.metalnessNode = metal;
   m.roughnessNode = mix(float(0.16), float(0.4), fract(hit.y.mul(7.1))).add(metal.mul(0.14));
-  m.emissiveNode = paint.mul(glow.mul(deep).mul(breath).mul(1.35).add(0.03).add(hit.x.mul(0.8).mul(along.mul(0.6).add(0.6))));
+  m.emissiveNode = paint.mul(glow.mul(deep).mul(breath).mul(2.3).add(0.03).add(hit.x.mul(0.8).mul(along.mul(0.6).add(0.6))));
   // Of the sky it keeps only a breath: it stands under the ground, where the land itself is lit by its own numbers (world/caves/light.ts).
   m.aoNode = float(0.12);
   return m;

@@ -85,10 +85,10 @@ function round(n: number, R: () => number, out: number, lean: number): { at: Tri
 }
 
 /** The broken rock it stands in. */
-function foot(b: Builder, R: () => number, wide: number, dark: string, light: string, glow = 0.1) {
+function foot(b: Builder, R: () => number, wide: number, dark: string, light: string, glow = 0.42) {
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + R() * 0.6, off = wide * (0.75 + R() * 0.35);
-    b.add(lump(0.13 + R() * 0.11, R, 0, 0.8), [Math.cos(a) * off, -0.07, Math.sin(a) * off], [Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4], 0.3, { from: paint(dark), to: paint(light), glow: [glow, 0], metal: 0 });
+    b.add(lump(0.13 + R() * 0.11, R, 0, 0.8), [Math.cos(a) * off, -0.07, Math.sin(a) * off], [Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4], 0.3, { from: paint(dark), to: paint(light), glow: [glow, glow * 0.6], metal: 0 });
   }
 }
 
@@ -96,7 +96,7 @@ const MAKES: Record<number, () => OreShape> = {
   // Coal: a heap of black glassy lumps, and the ember that shows between them.
   10() {
     const b = new Builder(), R = rolls(91);
-    foot(b, R, 0.5, '#3a3734', '#57524c', 0);
+    foot(b, R, 0.5, '#4a3a32', '#57524c', 0.3);
     b.add(lump(0.36, R, 0, 0.85, 0.6), [0, -0.05, 0], [0, 1, 0], 0.5, { from: paint('#ff5a1c'), to: paint('#ff8a2e'), glow: [1.6, 1.3], metal: 0 });
     for (const { at, way } of round(8, R, 0.36, 0.6)) b.add(lump(0.15, R, 0, 1, 0.3), at, way, 0.3, { from: paint('#ff5a1c'), to: paint('#ff8a2e'), glow: [1.6, 1.0], metal: 0 });
     for (const { at, way, off } of round(10, R, 0.5, 0.6)) {

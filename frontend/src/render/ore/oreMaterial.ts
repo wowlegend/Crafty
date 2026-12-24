@@ -12,7 +12,7 @@ let make: () => THREE.Material = () => {
     shader.vertexShader = `attribute vec3 aOre;\nattribute vec2 iHit;\nvarying vec3 vOre;\nvarying vec2 vHit;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOre = aOre; vHit = iHit;');
     shader.fragmentShader = `uniform float uOreTime;\nvarying vec3 vOre;\nvarying vec2 vHit;\n${shader.fragmentShader}`
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vOre.y;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vOre.x * (1.0 + 0.16 * sin(uOreTime * 1.4 + vHit.y)) + 0.035 + vHit.x * 0.9);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vOre.x * 1.0 * (1.0 + 0.16 * sin(uOreTime * 1.4 + vHit.y)) + 0.035 + vHit.x * 0.9);')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 0.12;');
   };
   return m;
