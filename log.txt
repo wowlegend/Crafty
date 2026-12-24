@@ -1,0 +1,2 @@
+ok   missions-giant-strikes-bell (4 s in 10) a giant's blow at the tide bell is a blow to it {"blows":1}
+       4s fell: {"at":[10.5,53,10.5],"health":"303/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
