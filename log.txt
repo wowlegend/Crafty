@@ -1,0 +1,12 @@
+https://crafty.neondrop.gg/
+mac [11s] macOS 26.7.3, Safari 27.2
+mac [37s] the pointer is the game's
+mac [50s] the music in parts, the friends' door, the music as Safari takes it: 206,200,plays
+mac [50s] build 2a820e3364233937ae9d8bd846dedc2249080dcb 2026-12-24T08:35:07.696Z, card true true
+mac [63s] the pointer is the game's
+mac [77s] played, and came back
+https://crafty.neondrop.gg/
+iphone [28s] starting iPhone 17 Pro Max, iOS 26.5
+iphone [233s] iPhone 17 Pro Max simulator, iOS 26.5
+iphone [331s] no picture: xcrun simctl io 3C749EC9-37E7-48D3-8330-2C1D598FFA8F took over 40 s
+iphone [331s] WRONG no title after 120 s The operation was aborted due to timeout; the page says: the driver stopped answering earlier
