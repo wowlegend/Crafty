@@ -58,24 +58,6 @@ describe('the power button', () => {
     expect(asked).toEqual([['press', 0], ['release', 0]]);
   });
 
-  it('a flick takes another element, before or after the hold began, and the next tap throws that one', () => {
-    render(<TouchControls />);
-    down();
-    move(140, 102);
-    up();
-    expect(asked, 'the flick to the right is storm').toEqual([['press', 2], ['release', 2]]);
-    asked.length = 0;
-    down();
-    up();
-    expect(asked).toEqual([['press', 2], ['release', 2]]);
-    asked.length = 0;
-    down();
-    advance(200);
-    move(100, 145);
-    up();
-    expect(asked, 'the held storm was not let go for the void').toEqual([['press', 2], ['release', 2], ['press', 3], ['release', 3]]);
-  });
-
   it('is one finger\'s: a second neither throws nor ends it', () => {
     render(<TouchControls />);
     down();

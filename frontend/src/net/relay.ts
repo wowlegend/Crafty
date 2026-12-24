@@ -25,6 +25,12 @@ const LATE_MS = 8000;
 const STATES_MS = 100;
 const KEPT = 4000; // words waiting to be heard of
 
+/** Which pair the two are, for a server that keeps each in a place of its own (cloud/pair.ts): a name that tells nobody the code. */
+async function placeOf(code: string, id: string): Promise<string> {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${code}:${id}`)));
+  return btoa(String.fromCharCode(...sum)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
 const pipe = (send: Pipe['send']): { -readonly [K in keyof Pipe]: Pipe[K] } => ({ readyState: 'connecting', bufferedAmount: 0, binaryType: 'arraybuffer', send, onmessage: null, onclose: null, onopen: null });
 
 /** A link by the relay for knock `id` at `code`, which the host has let in. Both sides ask for it when the straight one failed. */
@@ -36,6 +42,7 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
   // one that builds its world stands still for seconds, and finds what came meanwhile only after its timers.
   let broken = 0, quiet = 0, dialling = 0;
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let place = '';
   // The words: ours not yet heard of, the last of theirs in order, and theirs that overtook it on a newer socket.
   let said = 0, heard = 0;
   const kept = new Map<number, string>(), ahead = new Map<number, string>();
@@ -76,7 +83,7 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
   function open() {
     clearTimeout(retry);
     if (over || coming) return;
-    const ws = coming = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/relay`);
+    const ws = coming = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/relay?to=${place}`);
     ws.binaryType = 'arraybuffer';
     dialling = 0;
     ws.onopen = () => ws.send(JSON.stringify({ code, id, side }));
@@ -133,6 +140,6 @@ export function relayLink(code: string, id: string, side: 'host' | 'friend'): Li
   const link = makeLink({ safe, fast, end: () => finish(ENDS.over), wired: () => true }); // what is broken is mended here, or given up
   link.every = STATES_MS;
   link.wire = async () => ({ ms: Math.round(link.rtt), waiting: [live?.bufferedAmount ?? 0, 0] });
-  open();
+  placeOf(code, id).then((to) => { place = to; open(); });
   return link;
 }
