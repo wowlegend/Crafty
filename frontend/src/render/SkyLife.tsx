@@ -17,6 +17,7 @@ import { AirLife } from './airNode.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
 import type { BiomeName } from '../world/biomeTable.ts';
 import { LAIR_SITE } from '../world/heightAt.ts';
+import { ruinsHere } from './trees/ruinsHere.ts';
 
 // The sky's moving parts (render/skyDriver.ts, render/airNode.ts), run once a frame after
 // Atmosphere has published the hour. Mounted by WeatherSystem, which has moved the weather on by then.
@@ -27,7 +28,7 @@ export function SkyLife() {
   const driver = useMemo(() => new SkyDriver(), []);
   const air = useMemo(() => new AirLife(), []);
   const clock = useMemo(makeSkyClock, []);
-  const place = useMemo(() => ({ due: 0, green: 1, leafy: 0, ahead: new THREE.Vector2(0, -1) }), []);
+  const place = useMemo(() => ({ due: 0, green: 1, leafy: 0, shed: { much: 0, colour: '#FFFFFF' }, ahead: new THREE.Vector2(0, -1) }), []);
   useEffect(() => () => air.dispose(), [air]);
 
   useFrame(({ gl, camera }, frameDelta) => {
@@ -46,10 +47,15 @@ export function SkyLife() {
       const here = surfaceBlockAt(camera.position.x, camera.position.z);
       place.green = GREEN.has(here.biome) ? 1 : 0.2;
       place.leafy = /forest|jungle/.test(here.biome) ? 1 : 0;
+      place.shed.much = 0;
+      for (const { kind, x, z, leaf } of ruinsHere.list) {
+        const much = kind === 'eldertree' || kind === 'temple' ? 1 - THREE.MathUtils.smoothstep(Math.hypot(x - camera.position.x, z - camera.position.z), 45, 110) : 0;
+        if (much > place.shed.much) place.shed = { much, colour: leaf };
+      }
     }
     const toLair = Math.hypot(camera.position.x - LAIR_SITE.x, camera.position.z - LAIR_SITE.z);
     air.update({
-      eye: camera.position, ahead: place.ahead.set(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]), delta, tier: st.qualityTier, sky, groundAt: st.getMobGroundLevel, meadow: place.green, leafy: place.leafy,
+      eye: camera.position, ahead: place.ahead.set(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]), delta, tier: st.qualityTier, sky, groundAt: st.getMobGroundLevel, meadow: place.green, leafy: place.leafy, shed: place.shed,
       lair: Math.max(1 - Math.max(0, toLair - 90) / 120, moodRef.current - 1),
     });
   });
