@@ -29,7 +29,7 @@ const press = (code) => act(async () => { window.dispatchEvent(new KeyboardEvent
 const at = (id) => document.querySelector(`[data-testid="${id}"]`);
 
 beforeEach(() => {
-  useGameStore.setState({ gameStarted: true, isAlive: true, activeSpell: 'lightning' });
+  useGameStore.setState((s) => ({ gameStarted: true, isAlive: true, activeSpell: 'lightning', runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm'] } }));
   useCoop.setState({ role: 'host', status: 'open' });
   setActive(true);
 });
