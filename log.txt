@@ -1,0 +1,13 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (28 s played in 23 s) {"weapon":"Wood Axe","dug":0} {"steps":860,"swings":16,"casts":8,"dodges":3,"roars":1,"jumps":1,"metres":197}
+ok   first errand (63 s played in 2 s) {"level":3,"coins":65,"at":"10","left":17} {"steps":79,"metres":8}
+       109s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (11 s played in 7 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":323,"metres":54}
+  ... works, 45 s: 2539 steps, {"at":[22.6,54.6,-7.8],"health":"215/215","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 2961 steps, {"at":[28.6,54,-3.4],"health":"215/215","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 3055 steps, {"at":[22.4,54.5,-7.8],"health":"215/215","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 180 s: 3080 steps, {"at":[22.4,54.5,-7.8],"health":"215/215","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP works (22 s played in 219 s) {} {"steps":671,"jumps":1,"metres":31}
+::warning title=The robot stopped at "works" the first time (touch)::this leg ran out of real time | {"at":[22.4,54.5,-7.8],"health":"215/215","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[22.4,54.5,-7.8],"health":"215/215","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 457 steps, {"at":[30.2,55,-3.8],"health":"205/215","alive":true,"level":3,"coins":65,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["spider 4.5 m"],"panel":[]}
