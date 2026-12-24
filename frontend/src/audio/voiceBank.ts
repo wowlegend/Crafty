@@ -25,26 +25,27 @@ export function holdVoice(bank: Bank, name: string, make: Make, ctx: BaseAudioCo
 }
 
 const isUnmade = (bank: Bank, name: string) => !!Object.getOwnPropertyDescriptor(bank, name)?.get;
-const unmade = (bank: Bank) => Object.keys(bank).find((name) => isUnmade(bank, name));
-const later = (fn: () => void): Id => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn) : setTimeout(fn, 50));
+const later = (fn: () => void, within?: number): Id => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, within ? { timeout: within } : undefined) : setTimeout(fn, 50));
 const never = (id: Id) => (typeof cancelIdleCallback === 'function' ? cancelIdleCallback(id as number) : clearTimeout(id));
 
 /**
  * Makes the bank's unmade voices, one at a time while the page has nothing to do: by `maker` (audio/voiceMaker.js), off the
- * page, or here where there is none or it does not know the voice. Returns the stop.
+ * page, or here where there is none or it does not know the voice. One that `rests` is left unmade until it is asked for. Returns the stop.
  */
-export function makeVoicesWhenIdle(bank: Bank, maker: VoiceMaker | null = null): () => void {
+export function makeVoicesWhenIdle(bank: Bank, maker: VoiceMaker | null = null, rests: (name: string) => boolean = () => false): () => void {
   let id: Id, stopped = false;
   const here = new Set<string>();
-  const next = () => { if (!stopped) id = later(one); };
+  const wanted = (name: string) => isUnmade(bank, name) && !rests(name);
+  // Asking the worker costs the page nothing, so a busy one, which may never call itself idle, asks all the same.
+  const next = () => { if (!stopped) id = later(one, maker ? 1000 : undefined); };
   const one = () => {
-    const name = unmade(bank);
+    const name = Object.keys(bank).find(wanted);
     if (name === undefined) { maker?.stop(); return; }
     if (maker && !here.has(name)) {
       maker.make(name).then((voice) => {
         here.add(name);
-        // It may have been asked for, or recorded, meanwhile.
-        if (voice && isUnmade(bank, name)) bank[name] = voice;
+        // It may have been asked for, recorded or sent to rest meanwhile.
+        if (voice && wanted(name)) bank[name] = voice;
         next();
       });
       return;
