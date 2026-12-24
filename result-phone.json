@@ -1,0 +1,38 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.038,
+   "real": 57.7,
+   "did": {
+    "steps": 486
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "this leg ran out of real time | {\"at\":[-6.4,53,-4.4],\"health\":\"170/170\",\"alive\":true,\"level\":1,\"coins\":0,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 6.9 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 0.957,
+   "real": 155.5362,
+   "did": {
+    "steps": 29,
+    "casts": 2,
+    "dodges": 1,
+    "metres": 10
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  }
+ ],
+ "turned": []
+}
