@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { landWorlds, linkOf, packWorlds, worldsWorthTaking } from '../../src/game/worldCode.ts';
 import { deleteWorld, listWorlds, readWorld, writeWorld } from '../../src/game/worldSaves.ts';
+import { arriveWithWorlds } from '../../src/game/worldArrival.ts';
 
 /** One browser's storage, with `room` for so many characters. */
 function browser(room = 5e6) {
@@ -19,6 +20,14 @@ const put = (id: string, name: string, level: number, at: string, blocks = 0) =>
 
 let safari: ReturnType<typeof browser>, icon: ReturnType<typeof browser>;
 beforeEach(() => { safari = browser(); icon = browser(); open(safari); put('local_1', 'Old', 3, '2026-06-02T10:00:00Z'); put('local_2', '灯笼谷 🏮', 9, '2026-12-23T10:00:00Z', 30000); });
+
+/** The page opened at `link` in this browser, in a tab of its own: what the title is to say, and the world its boot is sent to. */
+async function visit(link: string) {
+  const tab = browser();
+  Object.assign(globalThis, { location: { hash: link.slice(link.indexOf('#')), pathname: '/', search: '' }, history: { replaceState() {} }, window: { sessionStorage: tab } });
+  const said = await arriveWithWorlds();
+  return { said, to: (JSON.parse(tab.getItem('crafty.boot') ?? 'null') as { world: string } | null)?.world };
+}
 
 describe('worlds as a link', () => {
   it('every world arrives as it was, the newest first, and the browser it left is untouched', async () => {
@@ -78,6 +87,26 @@ describe('worlds as a link', () => {
     put('local_2', '灯笼谷 🏮', 14, '2026-12-24T10:00:00Z', 33000);
     expect(readWorld('local_2')?.progression?.level, 'it can be saved as it is played').toBe(14);
     expect((await landWorlds(code))?.ids, 'opened again, it is the one that was played').toEqual(['local_2']);
+  });
+
+  it('an icon with no room for all of them opens its link at every start: what was deleted there stays deleted, and what did not fit comes once it does', async () => {
+    put('local_0', 'Older', 5, '2026-05-02T10:00:00Z', 60000);
+    put('local_1', 'Old', 3, '2026-06-02T10:00:00Z', 10000);
+    put('local_2', '灯笼谷 🏮', 9, '2026-12-23T10:00:00Z', 10000);
+    const link = linkOf((await packWorlds(['local_0', 'local_1', 'local_2']))!, 'https://example.org/'), big = safari.all().crafty_world_save_local_0.length;
+    open(browser(big * 1.25 + 150_000)); // the big one, and room to play it, once nothing else is there
+    expect(await visit(link)).toEqual({ said: 'menu.noRoom', to: 'local_2' });
+    put('local_1', 'Old', 4, '2026-12-24T08:00:00Z', 10000);
+    expect(await visit(link), 'the one played last is the one to go on with').toEqual({ said: null, to: undefined });
+    deleteWorld('local_2');
+    await visit(link);
+    expect(levels()).toEqual(['Old 4']);
+    deleteWorld('local_1');
+    expect(await visit(link)).toMatchObject({ said: 'menu.brought' });
+    expect(levels()).toEqual(['Older 5']);
+    deleteWorld('local_0');
+    expect(await visit(link)).toEqual({ said: null, to: undefined });
+    expect(levels()).toEqual([]);
   });
 
   it('a made-up world with a name that is no name comes in with none', async () => {
