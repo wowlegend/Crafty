@@ -23,7 +23,27 @@ test('boots, renders a non-blank canvas, and enters play with no runtime errors'
   expect(lost, 'SETUP: the hands\' script was never asked for').toBeGreaterThan(1);
   const passes = await page.evaluate(() => window.__craftyTest.call('readPostFx')?.passes ?? null);
   if (passes) expect(passes[1], `the hands are not drawn right after the world: ${passes.join(', ')}`).toBe('ViewmodelPass'); // null under WebGPU: one pass draws both
-  await page.waitForTimeout(1500); // let several frames render + any per-frame throw surface
+  // The hero draws a blow back, lets it go and rolls, once. What throws in a move throws in every frame of it, and nothing else that a landing
+  // waits for makes a move: on 24 December a roll that threw was live for twenty minutes.
+  const did = await page.evaluate(async () => {
+    const seen = [], read = () => window.__craftyTest.call('readFight'), press = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+    const until = async (ok) => {
+      for (const end = performance.now() + 40000; performance.now() < end; await new Promise((r) => requestAnimationFrame(r))) {
+        const f = read();
+        if (f?.move && f.move !== seen.at(-1)) seen.push(f.move);
+        if (f && ok(f)) return;
+      }
+      throw new Error(`the hero is stuck: ${JSON.stringify({ f: read(), seen })}`);
+    };
+    const mouse = (type) => window.dispatchEvent(new MouseEvent(type, { button: 0, bubbles: true, cancelable: true }));
+    await until((f) => f.ready && !f.move);
+    mouse('mousedown'); await until((f) => f.move === 'charge'); mouse('mouseup');
+    await until((f) => f.move && f.move !== 'charge'); await until((f) => !f.move);
+    press('keydown', 'ShiftLeft'); await until((f) => f.move?.startsWith('dodge')); press('keyup', 'ShiftLeft');
+    await until((f) => !f.move);
+    return seen;
+  });
+  expect(did.length, `it moved: ${did.join(', ')}`).toBeGreaterThan(2);
 
   const canvas = page.locator('canvas').first();
   await expect(canvas).toBeVisible();

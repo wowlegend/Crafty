@@ -1,5 +1,5 @@
 // felled.ts: a monster the player's blow killed goes down as that blow threw it: its bones are let go (rag.ts) from the pose it was struck
-// in, bent round the edge for as long as the blow holds, and then flung. Its fade is the game's own (game/deathFx.js).
+// in, bent round the edge for as long as the blow holds, and then flung. Its fade is the game's own (game/deathFx.js), once it lies there.
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -10,10 +10,13 @@ import { POINTS, Rag, pointsOfBones, throwOf } from './rag.ts';
 import { Rig } from './rig.ts';
 
 const _m = new THREE.Matrix4();
+/** No body fades in the air: it lies this long first, ms, and none is waited for longer than that. */
+const LIES_MS = 620, WAITS_MS = 2600;
 
 export class Felled {
   private rag: Rag | null = null;
   private thrown = false;
+  private since = 0;
   private readonly rig: Rig;
   private readonly root: THREE.Object3D;
   private readonly here: Record<string, THREE.Vector3> = Object.fromEntries(POINTS.map((n) => [n, new THREE.Vector3()]));
@@ -40,6 +43,7 @@ export class Felled {
     if ((e.heldUntil ?? 0) > performance.now()) return true;
     if (!this.thrown) {
       this.thrown = true;
+      this.since = performance.now();
       e.slide = null;
       const t = throwOf(felled.dir, felled.away, felled.force);
       rag.push(t.dir, felled.at, t.speed, t.lift);
@@ -50,6 +54,9 @@ export class Felled {
     rag.step(Math.min(dt, 0.05), (x, z) => g.y + (x - g.x) * g.dx + (z - g.z) * g.dz, (speed, at) => { fightLine.hear?.fall(speed > 4.5 ? 4 : 2, [at.x, at.y, at.z]); thud({ at: { x: at.x, y: at.y, z: at.z }, weight: Math.min(2, speed * 0.24) }); });
     // Where it lies is where it is: what it leaves behind drops there.
     if (e.position) { e.position.x = hips.x; e.position.z = hips.z; }
+    felled.y = hips.y;
+    const now = performance.now();
+    if (e.dyingUntil && now - this.since < WAITS_MS && hips.y - g.y - (hips.x - g.x) * g.dx - (hips.z - g.z) * g.dz > 0.5) e.dyingUntil = Math.max(e.dyingUntil, now + LIES_MS);
     e.snapSync = true;
     const root = this.rig.boneOf('root');
     root.updateWorldMatrix(true, false);
