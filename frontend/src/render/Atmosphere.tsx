@@ -20,7 +20,6 @@ import { advanceWind } from './wind.ts';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
 import { inCountry } from './countryAir.ts';
 import { bloodSky } from './colourScript.ts';
-import { cloudTint } from './cloudField.ts';
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
@@ -40,11 +39,6 @@ const _flashColor = new THREE.Color(FLASH_COLOR);
 /** How far up the light's direction it stands: far enough that no ground is behind the shadow camera's `near`. A
  *  directional light's place means nothing else. */
 const SUN_DISTANCE = 140;
-
-/** Above this y-component the sun counts as above the horizon (god rays allowed). A small positive
- *  epsilon rather than 0: exactly at the horizon the screen-space projection is at its least stable,
- *  which is the three.js#18446 sign-flip region. */
-export const SUN_HORIZON_EPS = 0.02;
 
 interface ShadowConfig { mapSize: [w: number, h: number]; extent: number; camera: Record<'left' | 'right' | 'top' | 'bottom' | 'near' | 'far', number> }
 type CascadeNode = ReturnType<typeof makeSunCascades>;
@@ -146,7 +140,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
         : null;
     });
   }, [shadowSched]);
-  const sunAboveHorizonRef = useRef(true);
   const domeRef = useRef<THREE.Mesh>(null);
   const domeMat = useMemo(createSkyDomeNodeMaterial, []);
   const domeGeo = useMemo(() => new THREE.SphereGeometry(100, 32, 16), []);
@@ -179,21 +172,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     const open = followEyeLight(delta);
     // The land under the player throws the light back up in its own colour.
     bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
-    // Above the horizon? The sun's shaft is a screen-space effect whose light source is the sun
-    // BILLBOARD, and three.js#18446 records that the official godrays example flips the shaft downwards
-    // when "the signs of the sun's screen space position vector components change" — which an arcing sun
-    // crosses by construction. It is also simply wrong to cast sun shafts at night. Published for the
-    // effect's mount gate rather than solved inside the shader.
-    const above = m.sunPos[1] > SUN_HORIZON_EPS;
-    if (above !== sunAboveHorizonRef.current) {
-      sunAboveHorizonRef.current = above;
-      // EDGE-TRIGGERED, and that is what makes a store write legal here. Game-Loop-Isolation forbids
-      // binding a useFrame to reactive state — but this fires only when the sun CROSSES the horizon,
-      // twice per day/night cycle, not per frame. Mounting/unmounting an effect pass needs a real React
-      // render, so a transient ref could not do the job; a per-frame write would have been the violation.
-      useGameStore.setState({ sunAboveHorizon: above });
-    }
-
     // Distance fog (terrain only -- the dome has fog:false). Background = horizon as a
     // base colour in case the dome ever fails to cover a pixel.
     if (!scene.fog) {
@@ -202,7 +180,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     }
     const fog = scene.fog as THREE.FogExp2;
     fog.color.copy(m.fog);
-    fog.density = m.fogDensity;
     ((scene.background ??= new THREE.Color()) as THREE.Color).copy(m.skyHorizon);
 
     // Gradient skydome -- follow the camera + push mood-blended colours/sun.
@@ -219,8 +196,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
         u.midColor.value.addScalar(flash * 0.16);
         u.horizonColor.value.addScalar(flash * 0.1);
       }
-      // The dome's sun glow and disc: the key's glow colour, faded out with the daylight (0 at night and under the boss).
-      u.sunColor.value.copy(m.glowColor).multiplyScalar(m.daylight);
       u.sunDir.value.fromArray(m.sunDir);
       // THE SUN, at every hour: the terrain's cloud shadows, ore glow and leaf translucency mean the sun,
       // so this is never the key's direction, which is the moon's at night.
@@ -229,7 +204,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       u.uBlood.value = m.bloodMoon; // the pale moon turns into the huge red one
       u.uMoonDir.value.fromArray(m.moonDir); // the painted moon rides its own arc, where the moon key light comes from
       u.uTime.value = state.clock.elapsedTime; // cloud drift
-      cloudTint(m, u.uCloudTint.value);                     // clouds take the mood, not a painted white
     }
 
     if (ambientRef.current) {

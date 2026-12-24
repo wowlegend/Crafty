@@ -362,11 +362,11 @@ describe('the drivers', () => {
   it('a frame takes the published grade and steps the bloom from last frame\'s', () => {
     const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel());
     const seen = [];
-    driveNodePost(c, { saturation: 0.12, brightness: -0.03, contrast: 0.2 }, (last) => { seen.push(last); return 2.4; });
+    driveNodePost(c, { saturation: 0.12, contrast: 0.2 }, (last) => { seen.push(last); return 2.4; });
     const u = c.uniforms;
     expect([u.saturation.value, u.contrast.value]).toEqual([0.12, 0.2]);
     expect([seen, c.bloom.strength.value]).toEqual([[BLOOM_BASE], 2.4]);
-    driveNodePost(c, { saturation: 0, brightness: 0, contrast: 0 }, (last) => { seen.push(last); return last; });
+    driveNodePost(c, { saturation: 0, contrast: 0 }, (last) => { seen.push(last); return last; });
     expect(seen).toEqual([BLOOM_BASE, 2.4]);
   });
 
@@ -399,7 +399,7 @@ describe('the component', () => {
     const grade = skyFrameRef.current.grade;
     const saved = { ...grade };
     try {
-      Object.assign(grade, { saturation: 0.21, brightness: 0.04, contrast: 0.1 });
+      Object.assign(grade, { saturation: 0.21, contrast: 0.1 });
       await h.step(2);
       expect(p.renders).toHaveLength(2);
       const [world] = nodesOf(p.outputNode, (n) => n instanceof WorldAndHandsPassNode);

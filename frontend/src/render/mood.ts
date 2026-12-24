@@ -15,10 +15,6 @@ import { RIM } from './characterStyle.js';
 export const moodRef = { current: 0 };
 /** Where the sky's sun stands, for whatever must agree with it. */
 export const sunDirRef = { current: new THREE.Vector3(0.3, 0.6, 0.3).normalize() };
-/** The cloud cover, 0 to 1: no cloud, no shadow of one on the land. */
-export const cloudCoverRef = { current: 1 };
-/** The clock the clouds' shadows cross the land by, seconds: the land and what grows on it take the one, so a shadow crosses both together. */
-export const landClock = { current: 0 };
 /** The lightning's flash this frame, 0 for none (LightningDriver.ts writes it). */
 export const lightningFlashRef = { current: 0 };
 
@@ -44,9 +40,9 @@ export function liveCycle(gameTime: unknown) {
   return typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : NOON;
 }
 
-// What a full storm does: the fog's density times 1 + STORM_FOG, the sky's colours so far toward their own grey, the key light
+// What a full storm does: the sky's colours so far toward their own grey, the key light
 // and the colour down by so much, and the stars gone.
-const STORM_FOG = 2, STORM_SKY_GREY = 0.4, STORM_KEY_DIM = 0.4, STORM_DESAT = 0.15;
+const STORM_SKY_GREY = 0.4, STORM_KEY_DIM = 0.4, STORM_DESAT = 0.15;
 // How much of a blood moon a full storm hides: some of it always shows, because that night is the warning it is.
 const STORM_BLOOD_VEIL = 0.35;
 /** The moonlight along an edge on a blood moon's night (linear, over 1: at the rim's usual strength a crimson no brighter
@@ -64,15 +60,15 @@ const OB = {
   skyTop: new THREE.Color(PALETTE.obsidian.skyTop), skyMid: new THREE.Color(PALETTE.obsidian.skyMid),
   skyHorizon: new THREE.Color(PALETTE.obsidian.skyHorizon), hemiSky: new THREE.Color('#8A74D8'),
   hemiGround: new THREE.Color('#A8482E'), sun: new THREE.Color('#FFB8A4'),
-  ambientIntensity: 0.22, sunIntensity: 2.2, fogDensity: 0.02, hemiIntensity: 0.8,
-  grade: { saturation: 0.02, brightness: 0, contrast: 0.08 }, // the dread is in the light, not in a grey wash
+  ambientIntensity: 0.22, sunIntensity: 2.2, hemiIntensity: 0.8,
+  grade: { saturation: 0.02, contrast: 0.08 }, // the dread is in the light, not in a grey wash
 };
 
 /** What the sky is this frame: `sampleMood` says what each field means. */
 export interface SkyFrame {
   ambient: THREE.Color; fog: THREE.Color; skyTop: THREE.Color; skyMid: THREE.Color; skyHorizon: THREE.Color; hemiSky: THREE.Color; hemiGround: THREE.Color;
-  ambientIntensity: number; fogDensity: number; hemiIntensity: number;
-  sunPos: Dir; keyDir: Dir; moonDir: Dir; sunDir: Dir;
+  ambientIntensity: number; hemiIntensity: number;
+  keyDir: Dir; moonDir: Dir; sunDir: Dir;
   keyColor: THREE.Color; keyIntensity: number; keyIsMoon: boolean; sunColor: THREE.Color;
   grade: Grade;
   blood: number; bloodMoon: number; rim: THREE.Color; leaf: THREE.Color;
@@ -85,8 +81,8 @@ export function makeSkyFrame(): SkyFrame {
     ambient: new THREE.Color(), fog: new THREE.Color(),
     skyTop: new THREE.Color(), skyMid: new THREE.Color(), skyHorizon: new THREE.Color(),
     hemiSky: new THREE.Color(), hemiGround: new THREE.Color(),
-    ambientIntensity: 0, fogDensity: 0, hemiIntensity: 0, sunPos: [0, 0, 0],
-    grade: { saturation: 0, brightness: 0, contrast: 0 },
+    ambientIntensity: 0, hemiIntensity: 0,
+    grade: { saturation: 0, contrast: 0 },
     keyDir: [0, 1, 0], keyColor: new THREE.Color(), keyIntensity: 0, keyIsMoon: false,
     moonDir: [0, -1, 0], sunDir: [0, 1, 0], sunColor: new THREE.Color(),
     blood: 0, bloodMoon: 0, rim: new THREE.Color(RIM.color), leaf: new THREE.Color(1, 1, 1),
@@ -111,7 +107,7 @@ function greyToward(c: THREE.Color, a: number) {
 
 /**
  * The sky frame for a `mood` at a `cycle` fraction, written into `out` (a shared scratch when omitted: read it before the next call).
- * `keyColor`, `keyIntensity` and `keyDir` are the directional light, the moon's at night; `sunDir`, `sunPos` and `sunColor` are the
+ * `keyColor`, `keyIntensity` and `keyDir` are the directional light, the moon's at night; `sunDir` and `sunColor` are the
  * sun's at every hour. The script's `exposure` is already on the lights and the sky's colours, not on the fog's. `blood`, 0 to 1
  * (bloodSky.ts), turns the whole script and lowers the moon; `bloodMoon` is how much of the red moon shows, `rim` the moonlight along
  * an edge, `leaf` the tint the woods take.
@@ -132,7 +128,6 @@ export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0
   out.hemiGround.copy(sc.hemi.ground).lerp(OB.hemiGround, t2);
   out.hemiIntensity = lerp(sc.hemi.intensity * e, OB.hemiIntensity, t2);
   out.fog.copy(sc.fog.color).lerp(OB.fog, t2);
-  out.fogDensity = lerp(sc.fog.density * (1 + STORM_FOG * t1), OB.fogDensity, t2);
   greyToward(out.skyTop.copy(sc.sky.top).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyTop, t2);
   greyToward(out.skyMid.copy(sc.sky.mid).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyMid, t2);
   greyToward(out.skyHorizon.copy(sc.sky.horizon).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyHorizon, t2);
@@ -140,7 +135,7 @@ export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0
   out.keyColor.copy(k.keyColor).lerp(OB.sun, t2);
   out.keyIntensity = lerp(k.keyIntensity * e * (1 - STORM_KEY_DIM * t1), OB.sunIntensity * k.fade, t2);
   out.keyIsMoon = k.keyIsMoon;
-  for (let j = 0; j < 3; j++) { out.keyDir[j] = k.keyDir[j]; out.sunDir[j] = k.sunDir[j]; out.moonDir[j] = k.moonDir[j]; out.sunPos[j] = k.sunDir[j]; }
+  for (let j = 0; j < 3; j++) { out.keyDir[j] = k.keyDir[j]; out.sunDir[j] = k.sunDir[j]; out.moonDir[j] = k.moonDir[j]; }
   out.sunColor.copy(sc.sun.color).lerp(OB.sun, t2);
   out.glowColor.copy(sc.glow.color).lerp(OB.sun, t2);
   out.glowStrength = lerp(sc.glow.strength, 0, t2);
@@ -156,7 +151,6 @@ export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0
   out.exposure = lerp(e, 1, t2);
   out.grade.saturation = lerp(sc.grade.saturation - STORM_DESAT * t1, OB.grade.saturation, t2);
   out.grade.saturation -= LOSS_DESAT * colourLossRef.current;
-  out.grade.brightness = lerp(sc.grade.brightness, OB.grade.brightness, t2);
   out.grade.contrast = lerp(sc.grade.contrast, OB.grade.contrast, t2);
   out.aoFloor.fromArray(aoFloorColor(out.ambient.toArray(_rgb) as typeof _rgb, _rgb));
 

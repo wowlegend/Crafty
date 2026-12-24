@@ -6,7 +6,6 @@
 // is not ground.
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from './chunkLayout.ts';
 import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.ts';
-import { sectionMasks } from './caveCull.ts';
 import type { LandMesh, generateMesh as Mesher } from './mesher.ts';
 import type { Noise } from './worldNoise.ts';
 import { columnSurface } from './columnSurface.ts';
@@ -281,7 +280,7 @@ let cubeBuf: Uint8Array | null = null;
 
 /**
  * The chunk's whole mesh with smooth ground: the cubes (generateMesh over cubeBlocks) and the ground (smoothMesh), in one
- * geometry, its cave triangles last and its section masks with it (caveCull.ts). `synthetic` says which neighbours were read as unbuilt (fieldInputs).
+ * geometry, its cave triangles last. `synthetic` says which neighbours were read as unbuilt (fieldInputs).
  */
 export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chunkAt, hollowAt, generateMesh, clothed = null }: Cells & {
   cx: number; cz: number; biomeIds?: Uint8Array | null; columns: Columns; chunkAt: (dx: number, dz: number) => Cells | null;
@@ -293,5 +292,5 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
   if (hollowAt) hollowField(s, kind, columns.topY, height, hollowAt);
   const surfaceMesh = smoothMesh(s, type, columns.biome, height, columns.topY);
-  return { mesh: { ...mergeMeshes(inOrder(cubes, clothed), surfaceMesh), sections: sectionMasks(blocks) }, synthetic, field: s, height };
+  return { mesh: mergeMeshes(inOrder(cubes, clothed), surfaceMesh), synthetic, field: s, height };
 }

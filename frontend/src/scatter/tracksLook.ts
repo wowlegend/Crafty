@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MeshLambertNodeMaterial, type Node } from 'three/webgpu';
 import { Fn, attribute, cameraViewMatrix, float, mix, normalize, positionGeometry, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { cloudShadeNode, landGradeNode } from '../render/landNodes.ts';
-import { cloudCoverRef, moodRef, sunDirRef } from '../render/mood.ts';
+import { moodRef, sunDirRef } from '../render/mood.ts';
 import { hexLinear } from '../world/farPalette.ts';
 import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
 
@@ -71,8 +71,8 @@ export function tracksMaterial() {
   const deep = print.z.mul(left), ground = mix(c3('#DDC296'), c3('#EAF2FF'), snow), shade = mix(vec3(0.2, 0.15, 0.13), vec3(0.27, 0.42, 0.74), snow);
   m.colorNode = vec4(landGradeNode(ground.mul(mix(vec3(1), shade, deep)), mood), 1);
   m.opacityNode = print.w.mul(smoothstep(0, 0.35, left)).mul(mix(mix(float(0.24), float(0.8), smoothstep(0.1, 0.7, deep)), float(0.9), snow));
-  const sun = uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current) as unknown as Vec3, cover = uniform(1).onRenderUpdate(() => cloudCoverRef.current) as unknown as Float;
-  const cloud = cloudShadeNode(world, sun, null, cover);
+  const sun = uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current) as unknown as Vec3;
+  const cloud = cloudShadeNode(world, sun);
   m.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(cloud)) as unknown as () => Node; // called with the shadow
   return m;
 }

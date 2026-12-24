@@ -39,7 +39,7 @@ const NO_TREES = new Float32Array(0);
 export type TreeAsk = { type: 'layers' } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level?: number; part?: TreePart };
 export type TreeNews = { type: 'layers'; layers: FoliageLayers } | { type: 'shape'; shape: string; from: number; grown: readonly Grown[]; twigs?: Uint32Array };
 type Loaded = Parameters<ReturnType<typeof createForest>['sync']>[0];
-interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_AT; key: readonly number[]; now: number; time: number; /** Seconds of the world's own time since the last frame. */ dt?: number }
+interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_AT; key: readonly number[]; now: number; /** Seconds of the world's own time since the last frame. */ dt?: number }
 
 /** Where the levels cross while the near two's leaves are leaves: fewer and larger the further off, so they reach further than twigs on cards. */
 const LEAFY_AT: typeof LEVEL_AT = { low: [9, 40], med: [16, 70], high: [23, 110] };
@@ -157,7 +157,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
         if (twigs) crowns.shape(shape, twigs);
       }
     },
-    frame({ camera, loaded, tier, key, now, time, dt = 0 }: StageFrame) {
+    frame({ camera, loaded, tier, key, now, dt = 0 }: StageFrame) {
       clock = now;
       leafy = crowns.due && thickOn(tier);
       if (forest.sync(loaded)) looked = null;
@@ -177,7 +177,6 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
         crowns.begin(camera.position, crowns.on ? dealt : [], forest.planes);
         grew = painter.all(dealt, take, levelOf);
         for (const { shape } of ruinsHere.list) if (here.has(shape)) ruinsHere.drawn.add(shape); else want(shape, 2);
-        painter.uniforms.time.value = time;
         painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
       } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
       if (felling.step(dt) || cast || grew) markShadowCastersChanged();
@@ -227,7 +226,7 @@ export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded })
   useFrame(({ camera, clock }, delta) => {
     stage.current?.frame({
       camera, loaded, tier: useGameStore.getState().qualityTier, key: skyFrameRef.current.keyDir,
-      now: clock.elapsedTime, time: clock.elapsedTime, dt: worldDelta(delta),
+      now: clock.elapsedTime, dt: worldDelta(delta),
     });
   });
   return <group ref={group} name="forest" />;

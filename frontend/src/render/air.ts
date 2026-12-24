@@ -69,5 +69,5 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
   out.sunDir.set(f.sunDir[0], Math.max(0, f.sunDir[1]), f.sunDir[2]).normalize();
   return out;
 }
-/** The compass side the sun rises on, as (x, z): a quarter turn from its noon bearing (render/mood.js sunPos). */
+/** The compass side the sun rises on, as (x, z): a quarter turn from its noon bearing (render/mood.ts NOON_SUNS). */
 const RISE: readonly [x: number, z: number] = [-52, 55];

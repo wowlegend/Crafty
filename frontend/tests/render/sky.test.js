@@ -90,13 +90,12 @@ describe('the danger over it', () => {
     expect([moodTarget({}), moodTarget({ weatherBoost: 0.6 }), moodTarget({ dangerLevel: 1, weatherBoost: 0.6 }), moodTarget({ dangerLevel: 5 })]).toEqual([0, 0.6, 1, 2]);
   });
 
-  it('a storm dims the key, thickens the fog and greys the sky without darkening it, by day and by night', () => {
+  it('a storm dims the key and greys the sky without darkening it, by day and by night', () => {
     const colour = (c) => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
     for (const f of [0.25, 0.75]) {
       const calm = at(f), storm = at(f, WEATHER.storm.storm);
       expect(storm.keyIntensity / calm.keyIntensity).toBeLessThan(0.75);
       expect(storm.keyIntensity / calm.keyIntensity).toBeGreaterThan(0.5);
-      expect(storm.fogDensity).toBeGreaterThan(calm.fogDensity * 1.5);
       for (const k of ['skyMid', 'skyTop']) {
         expect(colour(storm[k]) / colour(calm[k]), k).toBeLessThan(0.8);
         expect(light(storm[k], 1) / light(calm[k], 1), k).toBeCloseTo(1, 2);

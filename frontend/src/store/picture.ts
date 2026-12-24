@@ -50,8 +50,6 @@ export const picture = (set: SetState) => ({
   // How far a storm darkens the sky now: 0 clear, about 0.85 in rain or snow.
   weatherMoodBoost: 0,
   setWeatherMoodBoost: (n, from = 'weather') => { skyBoosts[from] = Number(n) || 0; set({ weatherMoodBoost: Math.max(skyBoosts.weather, skyBoosts.mission) }); },
-  // Written as the sun crosses the horizon, never each frame.
-  sunAboveHorizon: true,
   // The player's eye is under the sea or a river (player/film.ts).
   submerged: false,
 }) satisfies Slice;

@@ -4,7 +4,7 @@ import { stampHomeAnchor, stampHub } from './homeAnchor.ts';
 import { climateNoise, seedClimate } from './climate.ts';
 import { forgetBuilt } from './coverClear.ts';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.ts';
-import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, roomCovered, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y, DUNGEON_CEILING_Y, DUNGEON_HALF_EXTENT } from './dungeonStamp.ts';
+import { isDungeonChunk, roomCovered, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y, DUNGEON_CEILING_Y, DUNGEON_HALF_EXTENT } from './dungeonStamp.ts';
 import { applyCaveCA } from './caveCA.ts';
 // How many y layers the cave CA covers. Caves are a below-y20 feature; smoothing above that would chew
 // at the surface silhouette.
@@ -641,47 +641,19 @@ function airNow() {
   };
 }
 
-/** Writes the dungeons; with `terrainPass`, clears each cell written there too, so a wall that matches the rock it
+/** Writes the chunk's dungeon room, if it has one; with `terrainPass`, clears each cell written there too, so a wall that matches the rock it
  *  replaced is still a cube and not ground. */
 function stampStructures(blocks: Uint8Array, cx: number, cz: number, terrainPass: Uint8Array | null) {
-  if (DUNGEON_BLUEPRINT.length === 0) {
-    initDungeonBlueprint();
+  if (!isDungeonChunk(cx, cz)) return false;
+  const middleX = cx * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET, middleZ = cz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
+  if (!roomCovered(middleX, middleZ, surfaceTopAt) || seaKeepsWhole(noise2D, middleX, middleZ, landBeforeMissions(noise2D))) return false;
+  if (DUNGEON_BLUEPRINT.length === 0) initDungeonBlueprint();
+  for (const [dx, dy, dz, blockType] of DUNGEON_BLUEPRINT) {
+    const i = getIndex(DUNGEON_CENTRE_OFFSET + dx, DUNGEON_FLOOR_Y - 1 + dy, DUNGEON_CENTRE_OFFSET + dz); // dy 0 is the stone floor
+    blocks[i] = blockType;
+    if (terrainPass) terrainPass[i] = 0;
   }
-
-  // The neighbour radius is DERIVED from the blueprint's own footprint, not hardcoded to 1. With the
-  // current dungeon (half-extent 6, centred at local 8) the footprint spans local 2..14 and fits inside
-  // its own chunk, so this is a single iteration — the old fixed +/-1 sweep ran NINE candidates per
-  // chunk and eight of them could not write a block. If a blueprint ever grows past the seam the radius
-  // follows it, instead of clipping silently the way the cave automaton once did. See world/dungeonStamp.ts.
-  const r = stampChunkRadius(blueprintHalfExtent(DUNGEON_BLUEPRINT), CHUNK_SIZE, DUNGEON_CENTRE_OFFSET);
-  let stamped = false;
-  for (let dcx = cx - r; dcx <= cx + r; dcx++) {
-    for (let dcz = cz - r; dcz <= cz + r; dcz++) {
-      if (isDungeonChunk(dcx, dcz)) {
-        const dCenterX = dcx * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
-        const dCenterY = DUNGEON_FLOOR_Y - 1; // the stone floor layer
-        const dCenterZ = dcz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
-        if (!roomCovered(dCenterX, dCenterZ, surfaceTopAt)) continue;
-        if (seaKeepsWhole(noise2D, dCenterX, dCenterZ, landBeforeMissions(noise2D))) continue;
-        stamped = true;
-
-        for (const [dx, dy, dz, blockType] of DUNGEON_BLUEPRINT) {
-          const ax = dCenterX + dx;
-          const ay = dCenterY + dy;
-          const az = dCenterZ + dz;
-
-          const lx = ax - cx * CHUNK_SIZE;
-          const lz = az - cz * CHUNK_SIZE;
-
-          if (lx >= 0 && lx < CHUNK_SIZE && lz >= 0 && lz < CHUNK_SIZE && ay >= 0 && ay < CHUNK_HEIGHT) {
-            blocks[getIndex(lx, ay, lz)] = blockType;
-            if (terrainPass) terrainPass[getIndex(lx, ay, lz)] = 0;
-          }
-        }
-      }
-    }
-  }
-  return stamped;
+  return true;
 }
 
 function applyCellularAutomata(blocks: Uint8Array) {
