@@ -1,0 +1,34 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        turn: ['A B B A A B', 'B A A B B A']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 200 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - name: A main, B with both
+        run: |
+          i=0; for sha in d0d630b04d6cb1934bb4d8e758009ae45771c2c5 2024fdf1d5c60835ca5e5b78d09deac99ea95c4b; do
+            i=$((i+1)); n=$(echo ABC | cut -c$i); git worktree add -q --detach ../$n $sha; ln -s "$PWD/node_modules" ../$n/frontend/node_modules; (cd ../$n/frontend && npm run -s build | tail -1)
+          done
+      - shell: bash --noprofile --norc {0}
+        run: |
+          sed -i '' "s/^const POSES = {/const POSES = { snow: { position: [212, 57.8, 236], lookAt: [240, 62, 260] }, deep: { position: [88, 48.8, -240], lookAt: [100, 48, -252] }, willow: { position: [446, 56, -236], lookAt: [462, 55, -225] }, dunes: { position: [-218, 53.2, -352], lookAt: [-212, 52, -335] },/" scripts/perf/card-parts.mjs; grep -c "snow: {" scripts/perf/card-parts.mjs; sleep 30; for n in ${{ matrix.turn }}; do echo "== $n"; node scripts/perf/card-parts.mjs --build ../$n/frontend/build --screens phone --tiers med --places deep,willow,dunes,snow --search '&grass=small' --rounds 3 --cases 'all points'; done
