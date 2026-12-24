@@ -1,0 +1,116 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.470600000000006,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 26.202,
+   "real": 18.0205,
+   "did": {
+    "steps": 794,
+    "swings": 16,
+    "casts": 5,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 123
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 4,
+      "crowd": 7,
+      "run": {
+       "page": 310,
+       "card": 610,
+       "cardMost": 610,
+       "models": 66
+      },
+      "dawn": {
+       "page": 317,
+       "card": 608,
+       "cardMost": 610,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 323,
+       "card": 642,
+       "cardMost": 642,
+       "models": 70
+      },
+      "dawn": {
+       "page": 324,
+       "card": 653,
+       "cardMost": 653,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 9,
+      "run": {
+       "page": 325,
+       "card": 694,
+       "cardMost": 694,
+       "models": 73
+      },
+      "dawn": {
+       "page": 328,
+       "card": 687,
+       "cardMost": 694,
+       "models": 73
+      }
+     }
+    ],
+    "most": 694,
+    "mobs": 16
+   },
+   "game": 917.367,
+   "real": 256.5012,
+   "did": {
+    "steps": 27799,
+    "swings": 353,
+    "casts": 85,
+    "dodges": 74,
+    "heavies": 6,
+    "roars": 8,
+    "jumps": 111,
+    "metres": 6409
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
