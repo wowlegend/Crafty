@@ -39,6 +39,25 @@ it('a monster that one spear of ice chilled sheds snow while it is slowed, and n
   fx.dispose();
 });
 
+it('when the last spark of a fight has died the card draws none, and is sent nothing', () => {
+  vi.useFakeTimers();
+  const fx = makeFx(looks), eye = new THREE.PerspectiveCamera(), geos = fx.group.children.map((m) => (m as THREE.Mesh).geometry as THREE.InstancedBufferGeometry);
+  const frames = (n: number) => { for (let i = 0; i < n; i++) { vi.advanceTimersByTime(16); fx.step(eye, 0.016, []); fx.send(); } };
+  const sent = () => { const all = () => geos.flatMap((g) => [...Object.values(g.attributes), g.index!].map((a) => (a as THREE.BufferAttribute).version)), was = all(); frames(1); return all().filter((v, i) => v !== was[i]).length; };
+  show('burst', 'fire', { x: 0, y: 1, z: -5 }, 300, 3);
+  show('bolt', 'storm', { x: 0, y: 5, z: -5 }, 300, 1, { x: 0, y: 1, z: -5 });
+  frames(1);
+  const busy = geos[0].instanceCount;
+  expect(busy).toBeGreaterThan(50);
+  expect(sent()).toBeGreaterThan(0);
+  frames(180);
+  expect([geos[0].instanceCount, sent()]).toEqual([1, 0]);
+  show('burst', 'fire', { x: 0, y: 1, z: -5 }, 300, 3);
+  frames(1);
+  expect(geos[0].instanceCount, 'and the next fight is seen whole').toBe(busy);
+  fx.dispose();
+});
+
 it('a ring on a hillside lies on it, and one in the air or on the flat lies level', () => {
   const was = useGameStore.getState(), hill = (x: number, z: number) => (x > 100 ? 0 : 0.2 * x - 0.1 * z);
   useGameStore.setState({ getMobFloor: hill, getMobGroundLevel: hill } as never);

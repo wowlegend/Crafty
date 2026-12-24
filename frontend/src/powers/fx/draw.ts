@@ -43,7 +43,8 @@ function instanced(count: number, names: readonly string[]) {
     return a;
   });
   g.instanceCount = 1;
-  return { g, at };
+  /** `n`: how many the card holds, as it was last sent. */
+  return { g, at, n: 0 };
 }
 
 export function makeFx(looks: Looks) {
@@ -67,7 +68,7 @@ export function makeFx(looks: Looks) {
   // ---- motes: thrown once, and the card carries them
   const motes = instanced(MOTES, ['aPos', 'aVel', 'aTint', 'aHow']);
   add(motes.g, mats.motes, 14);
-  let head = 0, first = -1, wrote = 0, most = 0;
+  let head = 0, first = -1, wrote = 0, most = 0, ends = 0; // `ends`: when the last of them dies
   /** What lasts only till the next frame is thrown anew each frame. While the clock stands none grows old, and they would pile up to a glare. */
   const FRAME_S = 0.05;
   let stopped = false;
@@ -78,14 +79,19 @@ export function makeFx(looks: Looks) {
     most = Math.max(most, i + 1);
     if (first < 0) first = i;
     wrote += 1;
-    const [p, v, t, h] = motes.at;
-    p.setXYZW(i, x, y, z, secs(worldNow()) + wait);
+    const [p, v, t, h] = motes.at, from = secs(worldNow()) + wait;
+    ends = Math.max(ends, from + life);
+    p.setXYZW(i, x, y, z, from);
     v.setXYZW(i, vx, vy, vz, life);
     t.setXYZW(i, c[0], c[1], c[2], size);
     h.setXYZW(i, gravity, drag, stretch, kind);
   };
   const sendMotes = () => {
-    if (!wrote) return;
+    if (!wrote) {
+      // With the last one dead the next fight begins with an empty list, or the card would work out four thousand of them in every frame from here on.
+      if (most && secs(worldNow()) > ends) { most = head = 0; motes.g.instanceCount = 1; }
+      return;
+    }
     for (const a of motes.at) {
       if (wrote < MOTES) {
         const n = Math.min(wrote, MOTES - first);
@@ -165,7 +171,7 @@ export function makeFx(looks: Looks) {
   strip.setIndex(sIndex);
   strip.setDrawRange(0, 3);
   add(strip, mats.beams, 15);
-  let nV = 0, nI = 0;
+  let nV = 0, nI = 0, stripped = false; // `stripped`: the card holds some
   const eye = new THREE.Vector3();
   const pts: number[] = [];
   /** A strip through `pts` (x y z ...), `w(u)` metres to each side, `lit(u)` bright, turned to the eye. */
@@ -618,7 +624,9 @@ export function makeFx(looks: Looks) {
       for (const m of Object.values(mats)) m.uTime.value = secs(now);
       sendMotes();
       const put = (o: ReturnType<typeof instanced>, n: number) => {
-        // One of nothing is always drawn, so its shader is ready before the first spell.
+        // One of nothing is always drawn, so its shader is ready before the first spell; and sent once.
+        if (!n && !o.n) return;
+        o.n = n;
         o.g.instanceCount = Math.max(1, n);
         if (!n) for (const a of o.at) a.setXYZW(0, 0, 0, 0, 0);
         for (const a of o.at) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, n) * 4); a.needsUpdate = true; }
@@ -626,11 +634,12 @@ export function makeFx(looks: Looks) {
       put(flames, nFlames);
       put(rings, nRings);
       put(stars, nStars);
+      if (!nI && !stripped) return;
+      stripped = nI > 0;
       if (!nI) { for (let i = 0; i < 3; i++) { sPos.setXYZ(i, 0, 0, 0); sIndex.setX(i, i); } nV = nI = 3; }
       strip.setDrawRange(0, nI);
       { sPos.addUpdateRange(0, nV * 3); sUv.addUpdateRange(0, nV * 2); sTint.addUpdateRange(0, nV * 4); sIndex.addUpdateRange(0, nI); for (const a of [sPos, sUv, sTint, sIndex]) a.needsUpdate = true; }
     },
-    clear() { stream.length = 0; most = head = 0; motes.g.instanceCount = 1; },
     dispose() { for (const m of Object.values(mats)) m.dispose(); for (const m of group.children) (m as THREE.Mesh).geometry.dispose(); },
   };
 
