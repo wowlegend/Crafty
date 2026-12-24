@@ -1,0 +1,14 @@
+ok   title (2 s played in 18 s) {} {"steps":63,"films":1}
+ok   first fight (55 s played in 29 s) {"weapon":"Reaver","dug":0} {"steps":1669,"swings":23,"casts":11,"dodges":3,"roars":1,"jumps":1,"metres":183}
+ok   first errand (73 s played in 6 s) {"level":4,"coins":70,"at":"12","left":18} {"steps":406,"jumps":5,"metres":52}
+       142s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":196,"metres":32}
+  ... works, 45 s: 3886 steps, {"at":[28.7,54.9,-2.9],"health":"245/245","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 4092 steps, {"at":[22.8,54.7,-7.4],"health":"245/245","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 122 s) {"tree":"oak","chops":4,"wood":3,"dug":10,"built":4,"broken":4} {"steps":681,"metres":30}
+ok   watchtower (13 s played in 5 s) {"metres":30,"steps":63,"health":245} {"steps":383,"jumps":3,"metres":82}
+  ... powers, 45 s: 8147 steps, {"at":[2.4,52.9,5.3],"health":"166/245","alive":true,"level":4,"coins":79,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.3 m","zombie 3.2 m","zombie 10.1 m"],"panel":[]}
+ok   powers (1307 s played in 53 s) {"casts":5,"lit":3,"blows":1,"grown":1,"greats":1,"burst":1,"felled":2} {"steps":3234,"casts":5,"jumps":1,"metres":54}
+       1528s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 3.9 min
