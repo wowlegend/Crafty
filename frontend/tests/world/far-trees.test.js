@@ -72,4 +72,18 @@ describe('far trees are the generator\'s trees', () => {
     expect(near.length, 'SETUP: a wood').toBeGreaterThan(10);
     expect(seen.sort()).toEqual(near.sort());
   });
+
+  it('and the maps they stand on are sent again to a page whose graphics card went with them', async () => {
+    const far = await threadOf(() => import('../../src/world/farLand.worker.ts')), sent = () => far.posted.filter((m) => m.type === 'level');
+    const world = { type: 'seed', seed: 777, ring: ringSpot(), shut: [], generation: 1 };
+    far.ask(world);
+    far.ask({ type: 'place', corners: Float64Array.from({ length: 10 }, () => -192) });
+    const [first] = sent();
+    far.ask({ type: 'again' });
+    await new Promise((next) => { setTimeout(next, 5); });
+    const [, again] = sent();
+    far.ask({ ...world, generation: 2 }); // it need not go on to the finer ones
+    expect(again).toMatchObject({ level: first.level, ox: first.ox, oz: first.oz });
+    expect(again.h).toEqual(first.h);
+  });
 });

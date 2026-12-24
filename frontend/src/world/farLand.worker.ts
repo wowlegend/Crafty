@@ -21,6 +21,8 @@ export type ToFar =
   | { type: 'seed'; seed: number; ring: RingSpot; shut: readonly string[]; generation: number }
   | { type: 'edits'; cells: FarEdit[] }
   | { type: 'place'; corners: Float64Array }
+  /** The maps in place once more: the card they were on is gone, and the page keeps none. */
+  | { type: 'again' }
   | { type: 'trees'; tiles: Tile[] };
 /** One map in place, its arrays with it. `generation` is the seed's it was made for, `ms` what it took. */
 export type LevelMap = { type: 'level'; generation: number; level: number; ox: number; oz: number; bounds: Float32Array; columns: number; ms: number } & Pick<Level, LevelArray>;
@@ -31,6 +33,7 @@ const post = (message: FromFar, transfer: Transferable[]) => self.postMessage(me
 let seed = 0, noise2D: Noise | null = null, generation = 0;
 let levels: Level[] = [];
 let place: Float64Array | null = null;
+let owed: Level[] = [];
 let tiles: Tile[] = [];
 let running = false, cragged = false, wooded = false;
 /** The gullies take a third of a second: they are cut after the maps and as many tiles of trees as stand nearest. */
@@ -80,8 +83,9 @@ async function run() {
   running = true;
   while (noise2D && changes) {
     const from = performance.now();
-    const l = place ? staleLevel(place) : -1;
-    if (place && l >= 0) {
+    const l = place ? staleLevel(place) : -1, again = owed.pop();
+    if (again) send(again, 0, from);
+    else if (place && l >= 0) {
       const map = levels[l];
       const columns = moveLevel(map, levels[l + 1] ?? null, noise2D, seed, place[l * 2], place[l * 2 + 1], changes);
       send(map, columns, from);
@@ -95,8 +99,7 @@ async function run() {
       const crags = cragTexture(TILE_N);
       post({ type: 'crags', crags }, [crags.buffer]);
     } else if (replant.size || tiles.length) {
-      const again = replant.values().next().value;
-      const [tx, tz] = again ?? tiles.shift() as Tile;
+      const [tx, tz] = replant.values().next().value ?? tiles.shift() as Tile;
       replant.delete(`${tx}_${tz}`);
       planted.add(`${tx}_${tz}`);
       const tile = tileTrees(noise2D, seed, tx, tz, changes.edits);
@@ -115,7 +118,7 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
     seedClimate(seed); // where the landmarks stand, on whose ground no tree does (world/landmarkGround.ts)
     noise2D = climateNoise();
     levels = Array.from({ length: FAR_LEVELS }, (_, l) => makeLevel(l));
-    tiles = [];
+    tiles = []; owed = [];
     place = null;
     changes = noChanges(noise2D);
     planted.clear(); replant.clear(); mend = [];
@@ -132,6 +135,7 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
       if (planted.has(`${tx}_${tz}`)) replant.set(`${tx}_${tz}`, [tx, tz]);
     }
   } else if (data.type === 'place') place = data.corners;
+  else if (data.type === 'again') owed = levels.filter((map) => !Number.isNaN(map.ox));
   else if (data.type === 'trees') { tiles = data.tiles; wooded = true; }
   run();
 };

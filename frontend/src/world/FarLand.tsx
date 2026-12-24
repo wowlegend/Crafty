@@ -14,7 +14,7 @@ import type { FromFar, LevelMap, ToFar, TreesTile } from './farLand.worker.ts';
 import { getClimateSeed } from './climate.ts';
 import { FAR_LEVELS, LEVEL_ARRAYS, followOrigin } from './farLevels.ts';
 import { MAX_PATCHES, PATCH_STRIDE, patchGrid, selectPatches, type PlacedMap } from './farPatches.ts';
-import { finest, setPlace, setKeyLight, writeCloths, writeCrags, writeLayer } from './farLandMaps.ts';
+import { finest, setPlace, setKeyLight, writeCloths, writeCrags, writeLayer, type Card } from './farLandMaps.ts';
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.ts';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { ringSpot } from './ringSpot.ts';
@@ -22,6 +22,7 @@ import { HOME_RING } from './hubLayout.ts';
 import { editsSince } from './farEdits.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from '../render/mood.js';
+import { onGraphicsBack } from '../render/graphicsBack.ts';
 import { FarTrees } from './FarTreesView.tsx';
 import { createFarRange } from './farRange.ts';
 import { realDelta } from '../game/worldClock.ts';
@@ -102,12 +103,12 @@ function createSource() {
 }
 
 /** Move one array of an arriving map to the GPU; the map takes its place when its last one is there. */
-function takeMap(s: FarSource): boolean {
+function takeMap(s: FarSource, card: Card): boolean {
   if (!s.arriving) {
     // Only the newest of a level's maps is worth taking.
     const next = s.inbox.shift();
     if (!next) return false;
-    if (s.inbox.some((m) => m.level === next.level)) return takeMap(s);
+    if (s.inbox.some((m) => m.level === next.level)) return takeMap(s, card);
     s.arriving = { map: next, step: 0 };
   }
   const { arriving } = s, { map } = arriving;
@@ -115,7 +116,7 @@ function takeMap(s: FarSource): boolean {
   const all = s.maps[map.level] === null;
   do {
     const name = LEVEL_ARRAYS[arriving.step];
-    writeLayer(name, s.spare, map[name]);
+    writeLayer(card, name, s.spare, map[name]);
     arriving.step += 1;
   } while (all && arriving.step < LEVEL_ARRAYS.length);
   if (arriving.step === LEVEL_ARRAYS.length) {
@@ -149,7 +150,7 @@ const _frustum = new THREE.Frustum();
 const tierOf = (renderDistance: number): Tier => (renderDistance >= 4 ? 'high' : renderDistance === 3 ? 'med' : 'low');
 
 export function FarLand({ renderDistance }: { renderDistance: number }) {
-  const camera = useThree((st) => st.camera);
+  const camera = useThree((st) => st.camera), card = useThree((st) => st.gl) as unknown as Card; // the one renderer this is mounted under
   const { step, trees } = FAR_TIERS[tierOf(renderDistance)];
   const source = useMemo(createSource, []);
   const cut = useMemo(() => {
@@ -173,6 +174,13 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
 
   useEffect(() => () => { for (const d of Object.values(draws)) { d.mesh.geometry.dispose(); d.mesh.material.dispose(); } }, [draws]);
   useEffect(() => () => { source.worker.terminate(); cut.tex.dispose(); }, [source, cut]);
+  // The maps went with the card. There is no far land until the worker's come.
+  useEffect(() => onGraphicsBack(() => {
+    source.maps.fill(null); source.inbox.length = 0; source.arriving = null;
+    finest.value = FAR_LEVELS;
+    seen.current.draws = null;
+    source.worker.postMessage({ type: 'again' });
+  }), [source]);
 
   useFrame((_, frameDelta) => {
     range.follow(camera.position, realDelta(frameDelta));
@@ -190,7 +198,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     }
     if (follow(s.asked, x, z)) s.worker.postMessage({ type: 'place', corners: s.asked.slice() });
 
-    let changed = takeMap(s);
+    let changed = takeMap(s, card);
     const cx = chunkOf(x), cz = chunkOf(z), version = loadedChunksVersion();
     if (cut.version !== version || cut.cx !== cx || cut.cz !== cz) {
       cut.version = version; cut.cx = cx; cut.cz = cz;

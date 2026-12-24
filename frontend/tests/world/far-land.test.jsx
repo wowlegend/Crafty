@@ -10,10 +10,18 @@ vi.mock('../../src/world/farLand.worker.ts?worker', () => ({ default: class exte
 vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: Quiet }));
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { FarLand } = await import('../../src/world/FarLand.tsx');
-const { FAR_BLOCKS, FAR_LEVELS, LEVEL_ARRAYS, makeLevel, levelOrigin } = await import('../../src/world/farLevels.ts');
+const { bringGraphicsBack } = await import('../../src/render/graphicsBack.ts');
+const { FAR_BLOCKS, FAR_LEVELS, FAR_N, LEVEL_ARRAYS, makeLevel, levelOrigin } = await import('../../src/world/farLevels.ts');
 
 const BLANK = makeLevel(0), BOUNDS = new Float32Array(FAR_BLOCKS * FAR_BLOCKS * 2).map((_, i) => (i % 2 ? 80 : 20));
-let view, worker;
+let view, worker, card;
+/** A card that keeps what is written to it: by texture, how many bytes on which layer. */
+function newCard() {
+  const on = new Map(), device = { queue: { writeTexture: ({ texture, origin }, data, { bytesPerRow }, [w, h]) => { expect([w, h, bytesPerRow * h]).toEqual([FAR_N, FAR_N, data.byteLength]); on.get(texture).set(origin[2], data.byteLength); } } };
+  return { on, initTexture: (t) => { if (!on.has(t)) on.set(t, new Map()); }, backend: { device, get: (t) => ({ texture: on.has(t) ? t : undefined }) } };
+}
+/** Layers that hold a map, in the six pictures. */
+const written = () => [...card.on.values()].map((layers) => layers.size);
 /** The worker's answer: every map round (0, 0). */
 function maps() {
   const { generation } = worker.said.findLast((m) => m.type === 'seed');
@@ -28,6 +36,7 @@ const shown = () => { let n = 0; view.three().scene.traverse((o) => { if (/^far-
 beforeEach(async () => {
   view = await mountR3F(<FarLand renderDistance={4} />);
   worker = made.at(-1);
+  card = Object.assign(view.three().gl, newCard());
   view.three().camera.position.set(0, 60, 0);
   await view.step(2);
   maps();
@@ -50,5 +59,20 @@ describe('the land past the chunks', () => {
     expect(asked('trees')).toBeLessThanOrEqual(1);
     position.x = 200; await view.step(2);
     expect(asked('place'), 'and it goes with whoever goes on').toBeGreaterThan(0);
+  });
+
+  it('is held by the card and not by the page, and comes back to a card that takes the place of a lost one', async () => {
+    expect(written(), 'SETUP: every map is on the card').toEqual(LEVEL_ARRAYS.map(() => FAR_LEVELS));
+    for (const texture of card.on.keys()) expect(texture.image.data, 'a copy in the page').toBe(null);
+
+    Object.assign(card, newCard());
+    await bringGraphicsBack({ backend: new (class { parameters = {}; })(), info: { memory: {}, resources: new Set() }, _animation: { dispose() {} }, _objects: { dispose() {} }, init: async () => {} }, () => {});
+    await view.step(2);
+    expect(shown(), 'land drawn from maps that are not there').toBe(0);
+    expect(worker.said.at(-1)).toEqual({ type: 'again' });
+    maps();
+    await view.step(10);
+    expect(written()).toEqual(LEVEL_ARRAYS.map(() => FAR_LEVELS));
+    expect(shown()).toBeGreaterThan(0);
   });
 });
