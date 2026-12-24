@@ -322,18 +322,42 @@ function bell(m: Mesh, at: V3, way: V3, size: number, n: number, from: V3, to: V
   }
 }
 
-const bluebell = () => posy(17, 4, 0.24, (m, near, r, x, z) => {
-  const h = r.in(0.34, 0.52), a = r() * TAU, lean = [Math.cos(a) * 0.17, Math.sin(a) * 0.17];
-  stem(m, x, z, h, lean, { near, r: 0.0042, curl: 0.12, colour: lin('#6E9A5C') });
-  const n = near ? 6 : 3;
+/** Harebells: small cups on wires of stems, a few to each, nodding over the grass. */
+const bluebell = () => posy(17, 9, 0.44, (m, near, r, x, z) => {
+  const h = r.in(0.3, 0.6), a = r() * TAU, lean = [Math.cos(a) * r.in(0.06, 0.16), Math.sin(a) * r.in(0.06, 0.16)];
+  stem(m, x, z, h, lean, { near, r: 0.0026, curl: 0.06, colour: lin('#6E9A5C') });
+  const n = near ? 2 + Math.floor(r() * 2.99) : 1;
   for (let k = 0; k < n; k++) {
-    const t = mix(0.52, 1, k / (n - 1)), s = k % 2 ? 1 : -1;
-    const at = [x + lean[0] * t * t, h * (t - 0.12 * t ** 3), z + lean[1] * t * t];
-    const way = unit([Math.cos(a) * 0.5 - Math.sin(a) * 0.55 * s, -0.85, Math.sin(a) * 0.5 + Math.cos(a) * 0.55 * s]);
-    if (near) bell(m, at, way, 0.062 - 0.02 * t, 5, mul(PETAL_WHITE, 0.6), PETAL_WHITE, t * t * h * h * 1.4);
-    else leaf(m, { at, way, long: 0.075, wide: 0.075, segs: 1, blunt: 0.9, from: mul(PETAL_WHITE, 0.6), to: PETAL_WHITE, tint: 1, bend: t * t * h * h * 1.4 });
+    const t = 1 - k * 0.15, u = a + k * 2.4, at = [x + lean[0] * t * t, h * (t - 0.06 * t ** 3), z + lean[1] * t * t], bend = t * t * h * h * 1.4;
+    const way = unit([Math.cos(u) * 0.85, k ? 0.1 : 0.45, Math.sin(u) * 0.85]);
+    if (near) bell(m, k ? add(at, way, 0.012) : at, way, 0.034 - 0.006 * k, 5, mul(PETAL_WHITE, 0.55), PETAL_WHITE, bend);
+    else head(m, { at, way, petals: 3, long: 0.04, wide: 0.04, open: 0.5, from: mul(PETAL_WHITE, 0.6), to: PETAL_WHITE, eye: null, eyeSize: 0, bend, near });
   }
-  tuftLeaves(m, near, r, x, z, 3, 0.3, 0.022, lin('#6FA05A'));
+  if (near && r() < 0.5) tuftLeaves(m, near, r, x, z, 2, 0.16, 0.01, lin('#6FA05A'));
+});
+
+/** Seed heads over tall grass: a soft brush of fine hairs on a bowed stalk, which the sun shines through. */
+const plume = () => posy(41, 6, 0.4, (m, near, r, x, z) => {
+  const h = r.in(0.78, 1.12), a = r.in(-0.7, 0.7), lean = [Math.cos(a) * r.in(0.1, 0.26), Math.sin(a) * r.in(0.1, 0.26)];
+  const { top, way } = stem(m, x, z, h, lean, { near, r: 0.0024, segs: near ? 4 : 2, curl: 0.05, colour: lin('#A9A763') });
+  const long = r.in(0.115, 0.185), foot = lin('#98936E'), tip = lin('#E6E0C8'), bend = h * h * 1.4;
+  const s = unit(cross(way, [0, 0, 1])), q = cross(way, s), hairs = near ? 34 : 3;
+  for (let k = 0; k < hairs; k++) {
+    // from the foot of the head to its tip, round and round; the longest in its lower half
+    const t = near ? k / hairs : 0, u = k * (near ? 2.4 : TAU / 6), out = add(mul(s, Math.cos(u)), q, Math.sin(u)), full = near ? Math.sin(Math.PI * (0.16 + 0.8 * t)) ** 0.7 : 1;
+    const at = add(add(top, way, long * (t * 0.86 - 0.06)), [0, -1, 0], long * 0.22 * t * t);
+    if (near) leaf(m, { at, way: unit(add(add(way, out, 0.32), [0, -1, 0], 0.18 * t)), side: cross(way, out), long: long * (0.26 + 0.16 * full), wide: 0.0105 * full + 0.0035, segs: 1, belly: 0.4, from: mix3(foot, tip, 0.25 + 0.4 * t), to: mix3(foot, tip, 0.7 + 0.3 * t), tint: 1, sap: 0.75, bend: bend * (1 + t * 0.35) });
+    else leaf(m, { at, way, side: out, long: long * 1.12, wide: 0.04, segs: 1, belly: 0.42, droop: 0.2, from: foot, to: tip, tint: 1, sap: 0.7, bend, bendTo: bend * 1.3 });
+  }
+});
+
+/** Red campion: five notched petals, flat open, several stems to a plant. */
+const campion = () => posy(43, 10, 0.4, (m, near, r, x, z) => {
+  const h = r.in(0.28, 0.56);
+  const { top, way } = stem(m, x, z, h, [r.in(-0.1, 0.1), r.in(-0.1, 0.1)], { near, r: 0.003, colour: lin('#7E9460') });
+  const size = r.in(0.85, 1.2);
+  head(m, { at: top, way: unit(add(way, [r.in(-0.7, 0.7), 0.55, r.in(-0.7, 0.7)])), petals: near ? 5 : 3, long: (near ? 0.025 : 0.03) * size, wide: (near ? 0.021 : 0.04) * size, open: r.in(0.7, 0.9), droop: 0.1, from: mul(PETAL_WHITE, 0.62), to: PETAL_WHITE, eye: near ? lin('#FBE9F2') : null, eyeSize: 0.0035, bend: h * h * 1.4, near });
+  if (near && r() < 0.4) tuftLeaves(m, near, r, x, z, 2, 0.13, 0.026, lin('#7C9E62'));
 });
 
 const moonbell = () => posy(19, 3, 0.2, (m, near, r, x, z) => {
@@ -790,7 +814,7 @@ const lilypads = () => both((m, near) => {
 
 const BUILDERS: Record<CoverName, () => CoverModel> = {
   daisy, poppy, bluebell, buttercup, lupin, crocus, moonbell, fern, broadleaf, bush, rosebush, sapling, clover, litter, toadstool, browncap, log, stump,
-  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads,
+  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion,
 };
 export type CoverModel = ReturnType<typeof both>;
 /** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */
