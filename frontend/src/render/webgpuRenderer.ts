@@ -46,6 +46,7 @@ import { drawInOnePass } from './onePass.ts';
 import { bringGraphicsBack } from './graphicsBack.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
 import { installLetGo } from './letGo.ts';
+import { installHandOver } from './handOver.ts';
 import { installPictureLoader } from './pictureLoader.ts';
 import { makeSunCascades } from './sunCascadesNode.ts';
 import { setPlaceMaterialFactory, setHearthFireFactory } from './placeMaterial.ts';
@@ -123,6 +124,7 @@ function readyMirrors(renderer: WebGPURenderer) {
 
 /** What the game puts over three's own drawing, once the backend has its device. */
 function quicken(renderer: WebGPURenderer) {
+  installHandOver((renderer.backend as unknown as { device: GPUDevice }).device.queue);
   installUniformArena(renderer.backend as unknown as Parameters<typeof installUniformArena>[0]);
   installLetGo(renderer.backend as unknown as Parameters<typeof installLetGo>[0]);
   installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);
