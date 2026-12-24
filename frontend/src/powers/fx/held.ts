@@ -45,11 +45,16 @@ function makeSheath(looks: Looks) {
 
 /** Draws them; called each frame between the fx's own step and its send. */
 export function useHeldPowers(looks: Looks) {
-  const kit = useMemo(() => ({ ...makeSheath(looks), on: null as THREE.Object3D | null, tongues: [] as THREE.Vector3[] }), [looks]);
-  useEffect(() => () => { kit.mesh.removeFromParent(); kit.mesh.geometry.dispose(); kit.look.dispose(); }, [kit]);
+  const kit = useMemo(() => ({ ...makeSheath(looks), on: null as THREE.Object3D | null }), [looks]), stream = useMemo(() => makeStream(looks), [looks]);
+  useEffect(() => {
+    const posed = grip.posed = (hand, dt) => { if (stream.on) stream.burn(hand, dt); };
+    return () => { if (grip.posed === posed) grip.posed = null; kit.mesh.removeFromParent(); kit.mesh.geometry.dispose(); kit.look.dispose(); stream.dispose(); };
+  }, [kit, stream]);
 
   return (fx: Fx, dt: number) => {
     const now = worldNow();
+    stream.on = false;
+    if (stream.mesh.parent !== fx.group) fx.group.add(stream.mesh);
     // ---- the blade in the hand
     // In the hero's own fist where the body is drawn, else in the first-person hand.
     const g = bladeGlow(), arm = grip.R ?? getViewmodel().hands.getObjectByName('hand-right-anchor')?.children.find((c: THREE.Object3D) => c.userData.rest) as THREE.Object3D | undefined;
@@ -68,10 +73,20 @@ export function useHeldPowers(looks: Looks) {
       kit.mesh.position.set(0, grip.R ? 0 : from, grip.R ? from * k : 0);
       // Wider seen from behind, where the blade is a tenth of the picture.
       const long = (to - from) * (big ? 1.75 : 1.22), burns = g.el === 'fire' && !!grip.R;
-      const wide = burns ? 0.2 * (big ? 1.5 : 1) : (g.el === 'fire' ? 0.3 : 0.2) * (big ? 1.7 : 1) * (1 + 0.6 * fightLook.out);
+      // Upright and still, a burning blade has its fire along it, where the sheet that streams off it is seen edge on.
+      const wide = burns ? (0.18 + 0.14 * Math.abs(_p.set(0, 0, 1).transformDirection(grip.R!.matrixWorld).y)) * (big ? 1.5 : 1) : (g.el === 'fire' ? 0.3 : 0.2) * (big ? 1.7 : 1) * (1 + 0.6 * fightLook.out);
       kit.mesh.scale.set(wide * k, long * k, wide * k);
-      if (burns) licks(fx, kit.tongues, grip.R!, from * k, (to + (big ? 0.5 : 0.05)) * k, g.glow, big ? 1.5 : 1, dt); else kit.tongues.length = 0;
+      if (grip.R) {
+        stream.on = true;
+        stream.look.uTime.value = kit.look.uTime.value;
+        stream.look.uTint.value.copy(kit.look.uTint.value);
+        stream.look.uCore.value.copy(kit.look.uCore.value);
+        stream.look.uHow.value.copy(kit.look.uHow.value);
+        Object.assign(stream, { from: from * k, to: (to + (big ? 0.5 : 0.05)) * k, size: big ? 1.5 : 1, rises: RISES[g.el] * (0.4 + 0.6 * fightLook.out), long: LONG_EYES + (LONG_AGO - LONG_EYES) * fightLook.out });
+      }
     }
+
+    if (!stream.on) stream.out();
 
     for (const b of breaths) fx.pour(b.from, b.dir, dt, 3);
     breaths.length = 0;
@@ -90,21 +105,64 @@ export function useHeldPowers(looks: Looks) {
   };
 }
 
-const TONGUES = 7;
-/** Fire on a blade seen from outside goes up from it and not along it, and in a swing runs together and trails. `was`: where each tongue's foot was. */
-function licks(fx: Fx, was: THREE.Vector3[], hand: THREE.Object3D, from: number, to: number, glow: number, size: number, dt: number) {
-  const lens = useGameStore.getState().gameCamera?.position;
-  if (!lens) return;
-  hand.updateWorldMatrix(true, false);
-  for (let i = 0; i < TONGUES; i++) {
-    const t = (i + 0.5 + 0.3 * Math.sin(i * 7.7)) / TONGUES, s = (Math.sin(i * 12.99) * 0.5 + 0.5) * 0.5 + 0.75;
-    _p.set(0, 0, from + (to - from) * t).applyMatrix4(hand.matrixWorld);
-    const w = was[i] ??= _p.clone(), x = lens.x - _p.x, z = lens.z - _p.z, far = Math.hypot(x, z) || 1;
-    // How fast its foot goes across the picture: its top is left behind that far.
-    const lean = dt > 0 ? Math.max(-0.24, Math.min(0.24, (-((_p.x - w.x) * z - (_p.z - w.z) * x) / far / dt) * 0.03)) : 0, fast = dt > 0 ? Math.min(1, w.distanceTo(_p) / dt / 14) : 0;
-    w.copy(_p);
-    fx.flame(_p.x, _p.y - 0.07 * size, _p.z, (0.21 * s + 0.2 * fast) * size, (0.4 - 0.12 * t) * s * (1 - 0.4 * fast) * size, glow * (1 - 0.25 * fast), i * 0.37 + 0.1, 'fire', lean);
+/** What burns, or freezes, or crackles off a blade seen from outside: a sheet fast to the steel and torn at its far edge, `ROWS` along the blade by `COLS` away. */
+const ROWS = 9, COLS = 9;
+/** How long ago the blade was where the sheet's far edge is, s: seen from behind, and through the hero's own eyes, which it must not fill. */
+const LONG_AGO = 0.11, LONG_EYES = 0.045;
+/** How high it has risen by then, m: cold sinks. */
+const RISES: Readonly<Record<Cast, number>> = { fire: 0.36, frost: -0.2, storm: 0.08, void: 0.14 };
+/** Where the blade's two ends were, and how long ago. */
+type Past = { foot: THREE.Vector3; tip: THREE.Vector3; ago: number };
+
+/** It goes up from a blade held still and streams behind one that swings, along the way the blade came. Tongues set along it stood like the teeth of a saw. */
+export function makeStream(looks: Looks) {
+  const pos = new THREE.BufferAttribute(new Float32Array(ROWS * COLS * 3), 3), at: number[] = [], index: number[] = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    at.push(c / (COLS - 1), r / (ROWS - 1));
+    if (r && c) { const o = r * COLS + c; index.push(o, o - 1, o - COLS, o - 1, o - COLS - 1, o - COLS); }
   }
+  const g = new THREE.BufferGeometry().setAttribute('position', pos).setAttribute('uv', new THREE.Float32BufferAttribute(at, 2)).setIndex(index);
+  const look = looks.stream(), mesh = new THREE.Mesh(g, look), past: Past[] = [], a = new THREE.Vector3(), foot = new THREE.Vector3(), tip = new THREE.Vector3();
+  mesh.name = 'powers-stream';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 13;
+  g.setDrawRange(0, 3); // a triangle of nothing is always drawn, so its shader is ready before the first blade is lit
+  return {
+    mesh, look,
+    /** Whether the blade is alight. It is held along the hand's +z, `from` to `to`; what comes off it is `size` as great as a common one's and `rises` so far. */
+    on: false, from: 0, to: 1, size: 1, rises: 0, long: LONG_AGO,
+    out() { if (past.length) { past.length = 0; g.setDrawRange(0, 3); } },
+    burn(hand: THREE.Object3D, dt: number) {
+      const { from, to, size, rises, long } = this;
+      hand.updateWorldMatrix(true, false);
+      if (dt > 0 || !past.length) {
+        for (const p of past) p.ago += dt;
+        // One that is older than the far edge is kept, to measure from.
+        const last = past.findIndex((p) => p.ago > long), spare = last >= 0 && past.length > last + 1 ? past.pop()! : { foot: new THREE.Vector3(), tip: new THREE.Vector3(), ago: 0 };
+        spare.foot.set(0, 0, from).applyMatrix4(hand.matrixWorld);
+        spare.tip.set(0, 0, to).applyMatrix4(hand.matrixWorld);
+        spare.ago = 0;
+        past.unshift(spare);
+      }
+      const steel = past[0].foot.distanceTo(past[0].tip);
+      for (let c = 0, k = 0; c < COLS; c++) {
+        const u = c / (COLS - 1), ago = u * long;
+        while (k < past.length - 2 && past[k + 1].ago < ago) k++;
+        const n = past[k], o = past[Math.min(k + 1, past.length - 1)], w = o.ago > n.ago ? Math.min(1, (ago - n.ago) / (o.ago - n.ago)) : 0;
+        foot.lerpVectors(n.foot, o.foot, w);
+        // Between two frames the blade went round, not straight across: it stays as long as it is.
+        tip.lerpVectors(n.tip, o.tip, w).sub(foot).setLength(steel).add(foot);
+        for (let r = 0; r < ROWS; r++) {
+          const t = r / (ROWS - 1);
+          a.lerpVectors(foot, tip, t);
+          pos.setXYZ(r * COLS + c, a.x, a.y + (rises * u * (1.15 - 0.45 * t) - 0.03) * size, a.z);
+        }
+      }
+      pos.needsUpdate = true;
+      g.setDrawRange(0, Infinity);
+    },
+    dispose() { mesh.removeFromParent(); g.dispose(); look.dispose(); },
+  };
 }
 
 /** The great spell of `el`, `age` ms in the hand at `hand` of the body at `b`; `to` where its bolt would strike. When it is not its `own`, a rune comes in
