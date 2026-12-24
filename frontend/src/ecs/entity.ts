@@ -231,6 +231,8 @@ interface Body extends Marks {
   /** The statue whose knight it is (missions/secrets/knight.ts), and whether his blade is lit. */
   missionSworn?: string;
   missionLit?: boolean;
+  /** It is a shade of the one with this id (systems/secondAct.ts), and is gone when that one is. */
+  shadeOf?: EntityId;
   /** Its second half has begun (systems/secondAct.ts), and whether the stamp to come is the second of two (missions/bell/warden.ts). */
   missionAct2?: boolean;
   missionAgain?: boolean;
