@@ -1,18 +1,9 @@
-// The dragon's rest pose, the shove a blow gives a mob, and the heights chests settle at.
-//
-// Pure functions, no React and no THREE import: they take the objects and mutate them, so a unit test can
-// drive them with plain stubs and assert the resulting numbers.
+// shove.ts: the shove a blow gives a mob: how far it goes, and the walls it stops at.
 
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { STEP_UP, CLIMBERS, walkAgainstWalls } from './localPath.ts';
 import type { FloorAt } from './mobFloor.ts';
-
-/** The dragon's rest pose: how it mounts, and where its left wing hangs when nothing moves it (the right mirrors it). */
-export const BOSS_REST = Object.freeze({
-  rotation: Object.freeze([0, 0, 0] as const),
-  leftWingZ: 0.2,
-});
 
 /**
  * How far a knockback impulse carries, per unit of impulse: the displacement the old `impulse * delta * 4` gave at
@@ -85,28 +76,4 @@ export function drainKnockback(entities: Iterable<Mob> | null | undefined, floor
     drained++;
   }
   return drained;
-}
-
-/**
- * PURE. Resolve chest heights against live ground, returning the SAME array reference when nothing
- * changed.
- *
- * The identity matters more than the work. The original was `prev.map(...)` running on a 3s interval, and
- * `map` always allocates — so every tick produced a new array, a new React state value and a re-render of
- * every consumer, forever, whether or not a single chest had moved. A no-op tick was indistinguishable
- * from a real one because nothing in the function distinguished "I resolved a chest" from "I looked and
- * there was nothing to do".
- * Gives the same array back when none changed.
- */
-export function resolveChestHeights<C extends { resolved?: boolean; position: readonly number[] }>(chests: C[], getLevel: ((x: number, z: number) => number | null) | null | undefined): { chests: C[]; changed: number } {
-  if (!Array.isArray(chests) || typeof getLevel !== 'function') return { chests: chests, changed: 0 };
-  let changed = 0;
-  const next = chests.map((chest) => {
-    if (!chest || chest.resolved) return chest;
-    const h = getLevel(chest.position[0], chest.position[2]);
-    if (typeof h !== 'number' || isNaN(h) || h <= 0) return chest;
-    changed++;
-    return { ...chest, position: [chest.position[0], h + 1, chest.position[2]], resolved: true };
-  });
-  return { chests: changed ? next : chests, changed };
 }

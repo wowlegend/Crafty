@@ -212,7 +212,7 @@ export interface MissionDeps<Game> {
   /** Takes a creature out of the world with no kill. */
   remove(mob: Mob): void;
   methods: Partial<typeof GameMethods>;
-  /** Tells the player why a press did nothing (ui/denyToast.ts). */
+  /** Tells the player why a press did nothing (store/denyToast.ts). */
   deny?(reason: DenyKind): void;
 }
 

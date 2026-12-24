@@ -38,7 +38,7 @@ describe('the notification channel', () => {
   });
 
   it('different news inside the window both show, and a plain-text denial repeated at once shows twice', () => {
-    // A denial (ui/denyToast.js) is plain text and answers each press; dropping the second would refuse a press in silence.
+    // A denial (store/denyToast.js) is plain text and answers each press; dropping the second would refuse a press in silence.
     const { result } = renderHook(() => useQuestSystem());
     act(() => {
       useGameStore.getState().addNotification('notice.dusk', 'warn');
