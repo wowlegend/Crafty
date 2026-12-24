@@ -11,6 +11,7 @@ test.use({ lean: 'blind' });
 
 const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'radial-minimap', 'coin-readout'];
 const THUMBS = ['touch-pause', 'touch-bag', 'touch-view', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
+const PETALS = ['pad-petal-fire', 'pad-petal-frost', 'pad-petal-storm', 'pad-petal-void'];
 const CENTRE = 48; // the crosshair's keep-out, px on a side
 
 async function enter(page) {
@@ -73,6 +74,13 @@ async function walk(page, sizes, controls) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(400);
     await check(page, 'at rest', [...HUD, ...controls]);
+    if (cdp) {
+      // The choice of an element lies over the belt of blocks and over nothing else, so it can stay up in a fight.
+      const thumb = await page.getByTestId('touch-power').boundingBox();
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 }] });
+      await check(page, 'while an element is chosen', [...HUD.filter((id) => id !== 'hotbar'), ...controls, ...PETALS]);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       window.useGameStore.setState({ targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 } });
