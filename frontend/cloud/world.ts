@@ -37,8 +37,9 @@ const A_CALL = 20;
 const UNHEARD_MS = 10 * 60_000;
 /** A page that is told goodbye hangs up at once. One that says so many words more is cut off, which only the end of the whole object does, and
  *  whoever pays for it has had their part of the day: the others come in again a moment later. The count is written down so many at a time
- *  and before they are said, so that each time such a line wakes this object it counts for as many. */
-const LAST_WORDS = 500, AT_A_TIME = 50;
+ *  and before they are said, so that each time such a line wakes this object it counts for as many. While others play it is awake anyway, and such
+ *  words are cheap and paid for: they are let go on with for longer than anybody would bother, or one line would be a way to send all others out. */
+const LAST_WORDS = 500, LAST_WORDS_AMONG_OTHERS = 20_000, AT_A_TIME = 50;
 /** Lines there may be, those told goodbye too: Cloudflare gives an object no more than 32,768, and then nobody could come in. */
 const MOST_LINES = 1000;
 /** Beats a page may still have to answer: one that answers what it was not asked has not read a word. */
@@ -142,6 +143,8 @@ export class World extends DurableObject<Env> {
     if (this.#up) return;
     this.#up = true;
     this.#toldAt = this.#heardAt = Date.now();
+    const left = this.ctx.storage.kv.get<{ owes: Record<string, number>; unheard: { use: Use; byAgents: number } }>('unpaid'); // from before this object was cut
+    if (left) { this.#owes = left.owes; this.#unheard = left.unheard; this.#use.rows += 1; this.ctx.storage.kv.delete('unpaid'); }
   }
 
   /** The first word says who they are; then the game has them. The world wakes for nobody before. */
@@ -170,7 +173,7 @@ export class World extends DurableObject<Env> {
       const world = mine === null || (was && was.out > Date.now()) || (!was && !this.#mayBeNew(caller, now)) ? null : this.#by(payer, () => this.#wake().world);
       const no = world ? world.refuses(hello, was && String(was.id)) : 'full';
       if (no || mine === null || !world) {
-        link.send({ t: 'no', why: no });
+        link.send({ t: 'no', why: no, name: this.#name });
         setTimeout(() => link.close(), 500);
         return;
       }
@@ -207,7 +210,7 @@ export class World extends DurableObject<Env> {
     this.#sat[payer] ||= 1; // it keeps this up like anybody who is here
     if (n > said) { shut(ws); ws.serializeAttachment({ payer, said: n - 1 + AT_A_TIME } satisfies Line); }
     this.#after.set(ws, n);
-    if (n >= LAST_WORDS) void this.#cut(payer);
+    if (n >= LAST_WORDS_AMONG_OTHERS || (n >= LAST_WORDS && ![...this.#callers.values()].some((c) => c.key))) void this.#cut(payer);
     if (!this.#soon) this.#soon = setTimeout(() => { this.#soon = null; this.#rest(); }, 1000);
   }
   /** The end of this object, which cuts every line there is to it. `payer`, who held one, has had their part of the day by that, so one
@@ -221,7 +224,10 @@ export class World extends DurableObject<Env> {
       this.#agentsOut();
       for (const [ws, c] of [...this.#callers]) { shut(ws, ENDS.again); c.link.close(); }
       await this.#rest();
-    } finally { this.ctx.abort('a line was held after its goodbye'); }
+    } finally {
+      if (Object.keys(this.#owes).length || this.#unheard.byAgents || Object.keys(this.#unheard.use).length) this.ctx.storage.kv.put('unpaid', { owes: this.#owes, unheard: this.#unheard }); // the hall did not hear it
+      this.ctx.abort('a line was held after its goodbye');
+    }
   }
 
   /** A socket is done with, whoever ended it and whatever its page still says. */

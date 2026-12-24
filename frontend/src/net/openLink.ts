@@ -15,9 +15,9 @@ export const openToAll = () => fetch('/api/world', { cache: 'no-store' }).then((
 export function rememberWorld(name: string) { try { if (NAME.test(name)) localStorage.setItem(WORLD_KEY, name); } catch { /* the fullest, next time */ } }
 function lastWorld() { try { const name = localStorage.getItem(WORLD_KEY) ?? ''; return NAME.test(name) ? `?world=${name}` : ''; } catch { return ''; } }
 
-/** A link into the world they were last in, or whichever has room; or why there is none. */
-export async function openLink(): Promise<Link | 'full' | 'spent'> {
-  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/world${lastWorld()}`);
+/** A link into the world they were last in, or whichever has room; or why there is none. `not`: worlds that just would not have them. */
+export async function openLink(not: readonly string[] = []): Promise<Link | 'full' | 'spent'> {
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/world${not.length ? `?not=${not.join()}` : lastWorld()}`);
   ws.binaryType = 'arraybuffer';
   const pipe = () => ({ readyState: 'open' as RTCDataChannelState, get bufferedAmount() { return ws.bufferedAmount; }, binaryType: 'arraybuffer' as BinaryType, onmessage: null, onclose: null, onopen: null, send: (data: string | ArrayBuffer) => ws.send(data) }) as { -readonly [K in keyof Pipe]: Pipe[K] };
   const safe = pipe(), fast = pipe();

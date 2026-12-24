@@ -87,8 +87,9 @@ const hasAll = (worlds: Worlds, house: string, now: number) => {
 const awake = (worlds: Worlds, now: number) => [...worlds.values()].filter((w) => people(w, now) > 0).length;
 const tooMany = (worlds: Worlds, now: number) => [...worlds.values()].reduce((n, w) => n + agents(w, now), 0) >= MOST_AGENTS;
 
-/** Who asks for a world: an `agent`, or somebody at an address, who may name the one they were last in. */
-export interface Asks { agent?: boolean; house?: string; wants?: string }
+/** Who asks for a world: an `agent`, or somebody at an address, who may name the one they were last in, and those that just had no
+ *  place for somebody new from there. */
+export interface Asks { agent?: boolean; house?: string; wants?: string; not?: readonly string[] }
 /** Whether `wants` seems to have no seat for somebody at `house`: it is asked then, for what it last said may be long over. */
 export const seemsFull = (worlds: Worlds, wants: string, house: string, now: number) => {
   const w = worlds.get(wants);
@@ -96,17 +97,17 @@ export const seemsFull = (worlds: Worlds, wants: string, house: string, now: num
 };
 /** The world for whoever comes, or null when there is no room: the one they were in, for what they built is there, and else the fullest
  * that has room, for one alone is dull, and costs as much as a full one. */
-export function pick(worlds: Worlds, now: number, { agent, house = '', wants }: Asks = {}): string | null {
+export function pick(worlds: Worlds, now: number, { agent, house = '', wants, not = [] }: Asks = {}): string | null {
   if (agent && tooMany(worlds, now)) return null;
   if (house && hasAll(worlds, house, now)) return null;
   const more = awake(worlds, now) < MOST_WORLDS, roomFor = (w: Known) => ofHouse(w, house, now) < A_HOUSE;
   const was = wants === undefined ? undefined : worlds.get(wants);
-  if (was && people(was, now) < SEATS && roomFor(was) && (more || people(was, now) > 0)) return wants!;
+  if (was && !not.includes(wants!) && people(was, now) < SEATS && roomFor(was) && (more || people(was, now) > 0)) return wants!;
   const fits = (w: Known) => people(w, now) < FILLED && roomFor(w) && (!agent || agents(w, now) < AGENTS_A_WORLD);
-  const open = [...worlds].filter(([, w]) => people(w, now) > 0 && fits(w)).sort((a, b) => b[1].people - a[1].people)[0];
+  const open = [...worlds].filter(([name, w]) => people(w, now) > 0 && fits(w) && !not.includes(name)).sort((a, b) => b[1].people - a[1].people)[0];
   if (open) return open[0];
   if (!more) return null;
-  return [...worlds].find(([, w]) => people(w, now) === 0)?.[0] ?? `open-${worlds.size + 1}`; // an old world wakes before a new one is made
+  return [...worlds].find(([name, w]) => people(w, now) === 0 && !not.includes(name))?.[0] ?? `open-${worlds.size + 1}`; // an old world wakes before a new one is made
 }
 /** Whether an agent may go back into `name`. The one it asks for may count it already. */
 export const takesAgent = (worlds: Worlds, name: string, now: number) => !tooMany(worlds, now) && (people(worlds.get(name), now) > 0 || awake(worlds, now) < MOST_WORLDS);

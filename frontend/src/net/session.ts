@@ -468,7 +468,7 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
 }
 
 /** Say hello over a link that is up, and take what whoever leads the world sends. */
-async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (problem: Problem) => null): Promise<Visit | null> {
+async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (problem: Problem, world?: unknown) => null): Promise<Visit | null> {
   const reply = new Promise<({ t: string } & Heard<'welcome'> & Heard<'no'>) | null>((done) => {
     link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
     link.onClose = () => done(null); // the host's page went away
@@ -484,7 +484,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   const at = [x, y, z];
   if (!world || !isInt(id) || !isPlace(at)) {
     link.close();
-    return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version');
+    return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version', w.name);
   }
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
   set({ status: 'loading', role: 'guest', open });
@@ -515,10 +515,19 @@ export async function joinOpenWorld(): Promise<Visit | null> {
   try {
     ourGame();
     if (!await openToAll()) return fail('closed');
-    const link = await openLink();
-    if (typeof link === 'string') return fail(link);
-    if (!still()) { link.close(); return null; }
-    return await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: readWho(OPEN_KEY, 16), card: get().card }, still, fail);
+    // A world takes only so many new people from one place in a day, a school's or a phone company's too: another one may have room for them.
+    const not: string[] = [];
+    for (;;) {
+      const link = await openLink(not), tries = not.length;
+      if (typeof link === 'string') return fail(link);
+      if (!still()) { link.close(); return null; }
+      const visit = await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: readWho(OPEN_KEY, 16), card: get().card }, still, (problem, world) => {
+        if (problem !== 'full' || typeof world !== 'string' || !/^open-\d{1,4}$/.test(world) || not.includes(world) || tries === 3) return fail(problem);
+        not.push(world);
+        return null;
+      });
+      if (not.length === tries) return visit;
+    }
   } catch (err) {
     console.warn('coop: no way into the open world', err);
     return fail('offline');

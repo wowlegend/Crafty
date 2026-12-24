@@ -8,6 +8,8 @@ import type { Env } from './env.ts';
 const ASKED = PRICE.asks + PRICE.rows, A_LINE = 2 * PRICE.rows;
 /** A knock at a world's door is dearer to its household than to the day: it may wake a world for nothing. */
 const A_KNOCK = 2e-5;
+/** Worlds one household may ask for by name in a day: as many as a big one plays in. */
+const NAMED = 8;
 
 /** What a world used since it last said so, and dollars of it that were `byAgents`; how many seats each household has there; and what each payer used. */
 export interface Told { people: number; agents: number; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
@@ -47,14 +49,15 @@ export class Hall extends DurableObject<Env> {
   }
 
   /** The world for whoever asks, or why there is none: the day is used up, `all` of it or this household's part, or the house is full. */
-  async place({ agent = false, house = '', payer = '', wants }: { agent?: boolean; house?: string; payer?: string; wants?: string } = {}): Promise<{ world: string } | { none: 'spent' | 'full'; until: number; all: boolean }> {
+  async place({ agent = false, house = '', payer = '', wants, not }: { agent?: boolean; house?: string; payer?: string; wants?: string; not?: string[] } = {}): Promise<{ world: string } | { none: 'spent' | 'full'; until: number; all: boolean }> {
     const { kv } = this.ctx.storage, now = Date.now(), was = this.#used(now), purse = agent ? 'agents' : 'worlds', all = spent(was, 'worlds', now) || spent(was, purse, now);
     if (all || (payer && this.#over(purse, payer))) return { none: 'spent', until: fullAgain(was, now), all };
+    if (wants && payer && !this.#mayName(payer, wants)) wants = undefined;
     // A new version of the game cuts every line and tells nobody here: a world that looks full is asked before somebody is sent past it.
     const said = wants !== undefined && seemsFull(this.#worlds(), wants, house, now) ? await this.env.WORLDS.get(this.env.WORLDS.idFromName(wants)).here() : null;
     const worlds = this.#worlds(), kept = said && worlds.get(wants!);
     if (kept) worlds.set(wants!, { ...kept, people: said.people, houses: said.seats, at: now });
-    const name = pick(worlds, now, { house, wants, agent });
+    const name = pick(worlds, now, { house, wants, agent, not });
     this.#count(purse, PRICE.rows + (said ? PRICE.asks : 0), now, payer ? { [payer]: A_KNOCK } : {});
     if (name) {
       const w = worlds.get(name), fresh: Omit<Known, 'at'> = w && now - w.at < AWAKE_MS * 2.5 ? w : { people: 0 };
@@ -63,6 +66,15 @@ export class Hall extends DurableObject<Env> {
     }
     if (name || kept) kv.put('worlds', [...worlds]);
     return name ? { world: name } : { none: 'full', until: 0, all: false };
+  }
+
+  /** Whether a household may ask for this world by name: so many of them in a day, or one address could knock at all of them, one after the other. */
+  #mayName(payer: string, name: string) {
+    const { sql } = this.ctx.storage, named = sql.exec<{ purse: string }>("SELECT purse FROM houses WHERE house = ? AND purse LIKE '@%'", payer).toArray();
+    if (named.some((r) => r.purse === `@${name}`)) return true;
+    if (named.length >= NAMED) return false;
+    sql.exec('INSERT INTO houses VALUES (?, ?, 0)', payer, `@${name}`);
+    return true;
   }
 
   /** Why somebody was not let in just now, or null when nothing stands against it. */

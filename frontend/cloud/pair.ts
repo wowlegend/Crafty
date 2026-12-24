@@ -59,6 +59,10 @@ export class Pair extends DurableObject<Env> {
   #heard = { host: 0, friend: 0 };
   #past = { host: allowance(WORDS_PER_S, () => true), friend: allowance(WORDS_PER_S, () => true) };
 
+  /** A share is paid for once, though this object ends in the middle of it; what says so goes when the share is over. */
+  constructor(ctx: DurableObjectState, env: Env) { super(ctx, env); this.#share = ctx.storage.kv.get<number>('share') ?? 0; }
+  override async alarm() { if (Date.now() - (this.ctx.storage.kv.get<number>('share') ?? 0) > SHARE_MS) await this.ctx.storage.deleteAll(); }
+
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get('upgrade') !== 'websocket') return new Response(null, { status: 426 });
     const { 0: theirs, 1: ws } = new WebSocketPair();
@@ -140,6 +144,8 @@ export class Pair extends DurableObject<Env> {
         if (taken === null) this.#end(ENDS.again, 'down'); else this.#end(ENDS.spent, 'full');
         return;
       }
+      this.ctx.storage.kv.put('share', this.#share);
+      await this.ctx.storage.setAlarm(this.#share + SHARE_MS + 1000);
     }
     // Known here for as long as they may come back, though the door is shut or has a new code by then.
     this.ctx.waitUntil(this.#door(code).met(code, id));

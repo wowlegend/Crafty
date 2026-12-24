@@ -83,6 +83,9 @@ it('who goes on talking after the goodbye is counted, cut off, and out for the d
   await pass(500);
   for (let i = 0; i < 2000; i++) bad.say(new ArrayBuffer(9));
   await pass(1000);
+  expect(good.ws.open, 'a few words more put out nobody who plays').toBe(true);
+  for (let i = 0; i < 18_100; i++) bad.say(new ArrayBuffer(9));
+  await pass(1000);
   expect(s.env.WORLDS.objects.has('open-1'), 'the object is ended').toBe(false);
   expect(usd().worlds).toBeGreaterThan(B.cost({ words: 500 }));
   expect((await s.come('203.0.113.7', who(2))).status).toBe(429);
@@ -125,7 +128,7 @@ it('whoever is there when a line is cut is told to come again, and stands where 
   const ann = await s.come('198.51.100.1', who(1)), bad = await s.come('203.0.113.7'), kept = db(), w = globalThis.cloudGame.last;
   w.places = () => [...w.here.values()].map((h) => ({ key: h.key, x: 77, y: 2, z: 3 }));
   for (let t = 0; t < 40; t++) { await pass(1000); ann.echo(); }
-  for (let i = 0; i < 510; i++) bad.say('x');
+  for (let i = 0; i < 20_010; i++) bad.say('x');
   await pass(100);
   expect([ann.ws.why, kept.prepare('SELECT x, played FROM people').get()]).toEqual([4001, { x: 77, played: 40_000 }]);
 });
@@ -377,4 +380,12 @@ it('room is given back though the hall has a bad moment, and signing out needs n
   const out = await e.say('out').then((r) => r.status, () => 'threw');
   hall().share = share;
   expect([left, out]).toEqual([0, 200]);
+});
+
+it('one address knocks by name at so many worlds in a day and no more, and who a world would not have is sent to another', async () => {
+  const first = await s.come('203.0.113.7', who(2)), same = await s.come('203.0.113.9', who(4)), other = await s.come('203.0.113.8', who(3), { not: first.world });
+  expect([same.world === first.world, other.status, other.world === first.world]).toEqual([true, 101, false]);
+  for (let n = 1; n <= 12; n++) await hall().place({ house: 'a', payer: 'a', wants: `open-${n}` });
+  const names = hall().ctx.storage.db.prepare("SELECT count(*) AS n FROM houses WHERE house = 'a' AND purse LIKE '@%'").get().n;
+  expect(names).toBe(8);
 });

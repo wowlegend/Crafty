@@ -61,7 +61,8 @@ beforeEach(() => {
   day = { take: vi.fn(async () => true) };
   const of = (it) => ({ idFromName: (name) => name, get: () => it });
   cut = vi.fn();
-  pair = new Pair({ waitUntil() {}, abort: cut }, { DOORS: of(door), DAYS: of(day), HALLS: of({ share: async () => ({ ok: true, over: [] }) }) });
+  const kv = new Map(), storage = { kv: { get: (k) => kv.get(k), put: (k, v) => kv.set(k, v) }, setAlarm: async () => {}, deleteAll: async () => kv.clear() };
+  pair = new Pair({ waitUntil() {}, abort: cut, storage }, { DOORS: of(door), DAYS: of(day), HALLS: of({ share: async () => ({ ok: true, over: [] }) }) });
   wires = []; dials = { host: 0, friend: 0 }; ends = {}; still = {}; cutOff = on = null;
 });
 afterEach(() => { still = {}; for (const { link } of Object.values(ends)) link.close(); vi.unstubAllGlobals(); vi.useRealTimers(); });

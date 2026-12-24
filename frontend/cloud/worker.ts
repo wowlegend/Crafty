@@ -74,9 +74,9 @@ async function world(request: Request, env: Env): Promise<Response> {
   }
   if (!sameOrigin(new Request(request, { method: 'POST' })) || !limit(callerOf(request), env.CROWD === 'yes' ? 0 : 5)) return none(403);
   if (over) return spent(closed.until);
-  const crowd = env.CROWD === 'yes', { house, payer } = await houseOf(env, callerOf(request)), wants = /^open-\d{1,4}$/.exec(url.searchParams.get('world') ?? '')?.[0];
+  const crowd = env.CROWD === 'yes', { house, payer } = await houseOf(env, callerOf(request)), wants = /^open-\d{1,4}$/.exec(url.searchParams.get('world') ?? '')?.[0], not = (url.searchParams.get('not') ?? '').split(',').filter((name) => /^open-\d{1,4}$/.test(name)).slice(0, 3);
   if (isShut('worlds', payer)) return spent(fullAgain(undefined, now)); // its part of the day is, as the hall said a moment ago
-  const place = await hall.place({ ...(!crowd && { house, payer }), wants });
+  const place = await hall.place({ ...(!crowd && { house, payer }), wants, not });
   if ('none' in place) { // they play alone
     if (place.none === 'full') return none(503);
     if (place.all) closed = { until: place.until, at: now }; else shut('worlds', payer);

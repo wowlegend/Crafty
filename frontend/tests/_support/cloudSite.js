@@ -40,8 +40,8 @@ export async function site(vars = {}) {
   const AT = 'https://x.test';
   const ask = (path, init = {}, address = '1.2.3.4') => { bill.web += 1; return w.default.fetch(new Request(`${AT}${path}`, { ...init, headers: { origin: AT, host: 'x.test', 'cf-connecting-ip': address, ...init.headers } }), env); };
   /** A page's socket into an open world, from `address`; `who` says hello, null says nothing. */
-  async function come(address, who = null, { world: wants, cookie = '' } = {}) {
-    const r = await ask(`/api/world${wants ? `?world=${wants}` : ''}`, { headers: { upgrade: 'websocket', cookie } }, address);
+  async function come(address, who = null, { world: wants, not, cookie = '' } = {}) {
+    const r = await ask(`/api/world${wants ? `?world=${wants}` : not ? `?not=${not}` : ''}`, { headers: { upgrade: 'websocket', cookie } }, address);
     if (r.status !== 101) return { status: r.status, world: null };
     const ws = r.webSocket, world = [...env.WORLDS.objects].find(([, o]) => o.ctx === ws.owner)[0], o = env.WORLDS.objects.get(world);
     const say = (data) => { bill.words += 1; o.webSocketMessage(ws, data); };
