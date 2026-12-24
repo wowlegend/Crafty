@@ -1,0 +1,12 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+  ... first fight, 45 s: 464 steps, {"at":[11.3,52.2,30.2],"health":"210/210","alive":true,"level":3,"coins":48,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 19.8 m"],"panel":[]}
+ok   first fight (33 s played in 61 s) {"weapon":"Wood Axe","dug":0} {"steps":993,"swings":24,"casts":11,"dodges":5,"roars":1,"metres":184}
+ok   first errand (64 s played in 4 s) {"level":4,"coins":72,"at":"10","left":16} {"steps":133,"metres":38}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (12 s played in 10 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":369,"metres":55}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":670,"metres":29}
+  ... first night, 45 s: 6161 steps, {"at":[4,53,3.7],"health":"235/235","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 8611 steps, {"at":[11,52.9,6.1],"health":"255/255","alive":true,"level":5,"coins":182,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 2.3 m","emberhusk 15 m","emberhusk 15.1 m"],"panel":[]}
+ok   first night (202 s played in 106 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":6124,"swings":88,"casts":25,"dodges":14,"roars":3,"jumps":5,"metres":348}
+
+robot (touch): 6 of 6 legs, 6 min of play in 3.2 min

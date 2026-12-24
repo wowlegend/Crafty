@@ -1,0 +1,4 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (31 s played in 13 s) {"weapon":"Hunting Spear","dug":0} {"steps":937,"swings":19,"casts":8,"dodges":4,"roars":1,"metres":169}
+
+robot (keys): 2 of 2 legs, 1 min of play in 0.3 min

@@ -1,0 +1,12 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+  ... first fight, 45 s: 631 steps, {"at":[26.4,54.6,-21.7],"health":"210/210","alive":true,"level":3,"coins":51,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 5.4 m"],"panel":[]}
+ok   first fight (33 s played in 53 s) {"weapon":"Bramble Blade","dug":0} {"steps":1015,"swings":22,"casts":13,"dodges":8,"roars":1,"jumps":2,"metres":201}
+ok   first errand (66 s played in 7 s) {"level":3,"coins":68,"at":"10","left":17} {"steps":191,"metres":50}
+       115s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Bramble Blade"} {"steps":296,"metres":54}
+ok   works (26 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":800,"jumps":1,"metres":40}
+  ... first night, 45 s: 6271 steps, {"at":[4,53,3.7],"health":"245/245","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 8816 steps, {"at":[-2.8,53,1.8],"health":"252/265","alive":true,"level":5,"coins":179,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["emberhusk 4.5 m","emberhusk 6.8 m","zombie 13.4 m","zombie 14.5 m"],"panel":[]}
+ok   first night (210 s played in 112 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":6372,"swings":116,"casts":17,"dodges":21,"heavies":2,"roars":3,"jumps":5,"metres":426}
+
+robot (keys): 6 of 6 legs, 6 min of play in 3.3 min

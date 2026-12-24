@@ -1,0 +1,125 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 224,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.997,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 33.495,
+   "real": 53.29929999999999,
+   "did": {
+    "steps": 1015,
+    "swings": 22,
+    "casts": 13,
+    "dodges": 8,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 201
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 68,
+    "at": "10",
+    "left": 17
+   },
+   "game": 66.303,
+   "real": 7.094599999999977,
+   "did": {
+    "steps": 191,
+    "metres": 50
+   },
+   "said": [
+    "115s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Bramble Blade"
+   },
+   "game": 9.768,
+   "real": 6.841299999999988,
+   "did": {
+    "steps": 296,
+    "metres": 54
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 26.4,
+   "real": 11.672799999999988,
+   "did": {
+    "steps": 800,
+    "jumps": 1,
+    "metres": 40
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 210.276,
+   "real": 112.169,
+   "did": {
+    "steps": 6372,
+    "swings": 116,
+    "casts": 17,
+    "dodges": 21,
+    "heavies": 2,
+    "roars": 3,
+    "jumps": 5,
+    "metres": 426
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

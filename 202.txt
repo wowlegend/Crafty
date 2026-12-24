@@ -1,0 +1,5 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+  ... first fight, 45 s: 519 steps, {"at":[2,52.8,0.2],"health":"210/210","alive":true,"level":3,"coins":47,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 4.6 m"],"panel":[]}
+ok   first fight (29 s played in 53 s) {"weapon":"Mason's Maul","dug":0} {"steps":891,"swings":13,"casts":12,"dodges":4,"roars":1,"metres":155}
+
+robot (keys): 2 of 2 legs, 0 min of play in 0.9 min

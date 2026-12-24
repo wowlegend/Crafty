@@ -1,0 +1,127 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 223,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.685799999999988,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 33.198,
+   "real": 62.86190000000002,
+   "did": {
+    "steps": 1006,
+    "swings": 18,
+    "casts": 13,
+    "dodges": 8,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 182
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 75,
+    "at": "11",
+    "left": 16
+   },
+   "game": 63.795,
+   "real": 3.2712000000000114,
+   "did": {
+    "steps": 115,
+    "metres": 25
+   },
+   "said": [
+    "118s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Hunting Spear"
+   },
+   "game": 12.111,
+   "real": 10.980699999999953,
+   "did": {
+    "steps": 367,
+    "metres": 56
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 4
+   },
+   "game": 23.133,
+   "real": 14.886100000000035,
+   "did": {
+    "steps": 701,
+    "jumps": 1,
+    "metres": 30
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 0.5,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 211.926,
+   "real": 105.46120000000008,
+   "did": {
+    "steps": 6422,
+    "swings": 112,
+    "casts": 18,
+    "dodges": 32,
+    "roars": 3,
+    "jumps": 3,
+    "falls": 1,
+    "metres": 542
+   },
+   "said": [
+    "368s fell: {\"at\":[-7.4,52.7,3.9],\"health\":\"0/255\",\"alive\":false,\"level\":5,\"coins\":187,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":true,\"done\":false},\"missionHere\":null,\"foes\":[\"emberhusk 1.9 m\",\"zombie 2.3 m\",\"emberhusk 4.5 m\",\"zombie 5.6 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}

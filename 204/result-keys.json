@@ -1,0 +1,40 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 204,
+ "reached": 1,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 6.7155,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "the first fight ended with no crate opened | {\"at\":[11.2,58.8,12.1],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":61,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 88.407,
+   "real": 96.72879999999999,
+   "did": {
+    "steps": 2679,
+    "swings": 28,
+    "casts": 13,
+    "dodges": 5,
+    "roars": 3,
+    "jumps": 15,
+    "metres": 278
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/204/first-fight-keys.jpg"
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,41 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 202,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.5154000000000085,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 29.403,
+   "real": 53.16259999999999,
+   "did": {
+    "steps": 891,
+    "swings": 13,
+    "casts": 12,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 155
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

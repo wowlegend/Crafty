@@ -1,0 +1,5 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+  ... first fight, 45 s: 655 steps, {"at":[14.4,52.9,9.2],"health":"210/210","alive":true,"level":3,"coins":48,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (30 s played in 50 s) {"weapon":"Wood Axe","dug":0} {"steps":924,"swings":18,"casts":8,"dodges":2,"roars":1,"jumps":2,"metres":128}
+
+robot (touch): 2 of 2 legs, 1 min of play in 0.9 min
