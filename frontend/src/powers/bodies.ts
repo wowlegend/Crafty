@@ -25,6 +25,7 @@ const WORTH = { through: 1.5, bump: 0.5, land: 0.6, wall: 1.7 };
 interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; until: number; by: By; hit: Set<EntityId>; size: number; dragon: boolean; phase: number; high: number; inHand?: boolean }
 const loose = new Map<Mob, Loose>();
 export const isLoose = (e: Mob) => loose.has(e);
+export const inFlight = (e: Mob) => !!loose.get(e)?.flying;
 
 /** Whether it can leave the ground: not a guardian's body, or a captain. In a mission only the Ember Rift is built to have them thrown about. */
 const light = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !isMighty(e) && (!e.mission || e.mission === 'rift') && !e.dyingUntil;

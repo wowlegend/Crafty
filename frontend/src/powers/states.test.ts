@@ -89,6 +89,14 @@ it('what is wet freezes at once and does not burn', () => {
   expect(iced(a, now)).toBe(true);
 });
 
+it('a wet pack under a stream of fire steams once each, and then burns', () => {
+  const pack = [0, 1.5, 3].map((x) => husk(x, 0, { health: 5000 }));
+  for (const m of pack) touch(m, 'water', world);
+  for (let i = 0; i < 27; i++) { for (const m of pack) touch(m, 'fire', world, 'player', 0.4); pass(110); }
+  expect(seen('steam')).toBe(3);
+  expect(pack.every((m) => burning(m, now))).toBe(true);
+});
+
 it('a break uses up what it bursts, reaches what is near, and sets off the next one that holds the same', () => {
   const row = [0, 6, 12, 18].map((x) => husk(x, 0, { health: 5000 }));
   for (const m of row) touch(m, 'storm', world);
