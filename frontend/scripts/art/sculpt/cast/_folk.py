@@ -2,10 +2,10 @@
 import numpy as np
 
 from rig import Pose, ease, ease_in, ease_out, keys, rot, step, wave
-from sdf import Prim, V, box, ell
+from sdf import V
 
 
-def stand(rig, pose, spread=0.0, toe_out=8, knee=0.03):
+def stand(rig, pose, spread=0.0, toe_out=8):
     """Plant both feet where they rest, the knees a little soft, whatever the hips do."""
     for s, sg in (('_L', 1), ('_R', -1)):
         f = rig.at('foot' + s) + V(sg * spread, 0, 0)

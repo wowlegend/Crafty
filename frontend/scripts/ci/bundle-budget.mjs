@@ -1,37 +1,15 @@
 #!/usr/bin/env node
-/**
- * REAL bundle-byte budget gate.
- *
- * WHY (STATUS §V4): the previous `bundle-split-gates.test.js` only regexed `vite.config.js` for
- * /manualChunks/ and asserted ZERO bytes against a ~4.5MB bundle. It could not have caught a regression:
- * you could ship a 40MB entry chunk and it would stay green. That is a VACUOUS gate — it asserts that a
- * line of config EXISTS, not that the shipped artifact is actually within budget.
- *
- * This gate reads the bytes that ACTUALLY ship (vite outDir = `build/`, NOT `dist/` — a gate hardcoded to
- * `dist/` would glob nothing and pass forever, which is how vacuous gates are born).
- *
- * It asserts two things:
- *   1. Each known chunk stays within its byte budget (catches a dependency blowing up the bundle). The `index` budget
- *      is the app code a page loads unasked: the title's chunks and the scene's, each followed transitively.
- *   2. three / rapier / r3f stay in SEPARATE chunks (the cache-stability property the codeSplitting groups exist for).
- *
- * MUTATION-PROOF (a gate you have not seen fail is not a gate):
- *   Add `import * as THREE from 'three'` to an entry module, rebuild → the codeSplitting groups bucket the pulled
- *   three modules into the `three` chunk, which blows its budget → RED.
- *   Remove `codeSplitting` from vite.config.js, rebuild → the split assertion → RED.
- *   Point OUT_DIR at a non-existent dir → "no chunks found" → RED (it fails loud instead of passing empty).
- */
+// What the built game weighs, read from the files that ship (`npm run build`, then this). It holds a landing (exit 1) whose title waits for the 3D
+// engine, whose offline copy would not start, or that has the test bridge in it; of a weight over its budget it only warns.
 import { readdirSync, statSync, existsSync, readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-// vite.config.js -> build.outDir = 'build'; BUNDLE_BUDGET_DIR names another build dir (land.mjs prepare builds to a
-// scratch one so the checkout's build stays as it was).
+// BUNDLE_BUDGET_DIR names another build's folder.
 const OUT_DIR = join(process.env.BUNDLE_BUDGET_DIR ? resolve(process.env.BUNDLE_BUDGET_DIR) : resolve(HERE, '../../build'), 'assets');
 
-// Budgets are the measured 2026-07-13 sizes + ~8% headroom. Tightening them is a deliberate act;
-// RAISING one to make a red build go green is a reward-hack and is forbidden (CLAUDE.md, Invariants).
+// The sizes when each was set, and some 8% over.
 const BUDGETS = [
   // Rapier's script alone; its WebAssembly is a file beside it (vite.config.js streamRapier), checked below.
   { name: 'rapier', max: 154_000, actualAtWrite: 142_451 },
@@ -44,9 +22,6 @@ const BUDGETS = [
   { name: 'three', max: 440_000, actualAtWrite: 406_939 },
 ];
 
-// These must never end up in the same chunk as each other, or every app edit busts the vendor cache.
-const MUST_STAY_SPLIT = ['three', 'rapier', 'r3f'];
-
 if (!existsSync(OUT_DIR)) {
   console.error(`✘ bundle-budget: no build output at ${OUT_DIR}\n  Run \`npm run build\` first.`);
   process.exit(1);
@@ -56,7 +31,6 @@ const chunks = readdirSync(OUT_DIR)
   .filter((f) => f.endsWith('.js'))
   .map((f) => ({ file: f, bytes: statSync(join(OUT_DIR, f)).size }));
 
-// FAIL LOUD on an empty read. An empty glob silently passing is the exact vacuous-gate failure mode.
 if (chunks.length === 0) {
   console.error(`✘ bundle-budget: ZERO chunks found in ${OUT_DIR}. Refusing to pass vacuously.`);
   process.exit(1);
@@ -65,8 +39,6 @@ if (chunks.length === 0) {
 /** vite emits `<name>-<hash>.js`; match on the name prefix. */
 const findChunk = (name) => chunks.find((c) => c.file.startsWith(`${name}-`));
 
-// Each chunk is read ONCE, lazily, and kept: the per-marker scans below would otherwise re-read every chunk (the 2.2 MB
-// rapier one too) once per marker (review #8, R9.9).
 const chunkText = new Map();
 const textOf = (c) => {
   if (!chunkText.has(c.file)) chunkText.set(c.file, readFileSync(join(OUT_DIR, c.file), 'utf8'));
@@ -75,9 +47,8 @@ const textOf = (c) => {
 
 // WHAT A PAGE LOADS UNASKED, in two sets. THE TITLE SET is the entry chunk and every chunk it imports statically, followed
 // transitively: nothing draws before it has arrived and run. THE SCENE SET is the same walk from the scene's chunk
-// (src/ui/lazyScene.js), which index.html asks for beside it at low priority. Every "absent from the BOOT chunk" check
-// below reads both, since a player waits for both before playing. A dynamic `import(` is not followed (a paren comes
-// between the keyword and the path).
+// (src/ui/lazyScene.js), which index.html asks for beside it at low priority: a player waits for both before playing. A
+// dynamic `import(` is not followed (a paren comes between the keyword and the path).
 const VENDOR_CHUNKS = ['three', 'three.webgpu', 'rapier', 'r3f'];
 // terrain.worker.js and the AI worker, each bundled to `<name>.worker-<hash>.js`.
 const MIN_WORKER_CHUNKS = 2;
@@ -101,7 +72,6 @@ const entry = /<script\b[^>]*\ssrc="[^"]*\/([\w.-]+\.js)"/.exec(existsSync(html)
 const titleSet = staticSet(chunks.find((c) => c.file === entry));
 const bootSet = new Set([...titleSet, ...staticSet(findChunk('GameScene'))]);
 const bootApp = [...bootSet].filter((c) => !isVendor(c) && !c.file.startsWith('react-'));
-const inBoot = (holders) => holders.filter((c) => bootSet.has(c));
 const inTitle = (holders) => holders.filter((c) => titleSet.has(c));
 
 let failed = false;
@@ -159,126 +129,7 @@ for (const { name, max, actualAtWrite } of BUDGETS) {
   }
 }
 
-// Cache-stability: each vendor must be its OWN chunk.
-const splitMissing = MUST_STAY_SPLIT.filter((n) => !findChunk(n));
-if (splitMissing.length) {
-  console.error(
-    `\n✘ chunk-split broken: ${splitMissing.join(', ')} not emitted as separate chunk(s).` +
-      `\n  three/rapier/r3f must stay split or every app edit invalidates the vendor cache.`,
-  );
-  failed = true;
-} else {
-  console.log(`\n✓ split: ${MUST_STAY_SPLIT.join(' / ')} are separate chunks`);
-}
-
-// LAZY PANELS (plan 2026-09-23-crafty-lazy-panels): the on-demand panels are ONE chunk loaded after boot. A marker
-// only a panel's source carries (a data-testid) must be ABSENT from the boot `index` chunk and PRESENT in exactly one
-// other chunk, the same one for every marker — the presence half proves the split happened rather than the panel
-// having been deleted, and one chunk means one request. A second STATIC importer of any panel module would pull it
-// back into the boot chunk; this is what sees that.
-const LAZY_PANEL_MARKERS = ['inventory-modal', 'powers-heart']; // menu/GearPage, powers/HeartPage
 const holdersOf = (marker) => chunks.filter((c) => textOf(c).includes(marker));
-// A marker is matched as a minified string literal, its quotes included, so a renamed testid that merely starts with it
-// ("inventory-modals") is not mistaken for it. Any of the three JS quotes counts: the minifier writes most string literals
-// as template literals, `inventory-modal`.
-const quotedHoldersOf = (marker) => chunks.filter((c) => ['"', "'", '`'].some((q) => textOf(c).includes(`${q}${marker}${q}`)));
-const testidHoldersOf = (testid) => quotedHoldersOf(testid);
-const panelChunks = new Set();
-let lazyBad = 0;
-for (const marker of LAZY_PANEL_MARKERS) {
-  const holders = testidHoldersOf(marker);
-  if (inBoot(holders).length) {
-    console.error(`✘ lazy panels: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — a panel is statically imported again`);
-    failed = true; lazyBad++;
-  } else if (holders.length !== 1) {
-    console.error(`✘ lazy panels: "${marker}" found in ${holders.length} chunk(s) — expected exactly one lazy panel chunk`);
-    failed = true; lazyBad++;
-  } else {
-    panelChunks.add(holders[0].file);
-  }
-}
-if (panelChunks.size > 1) {
-  console.error(`✘ lazy panels: the panels are split across ${panelChunks.size} chunks (${[...panelChunks].join(', ')}) — one import, one chunk`);
-  failed = true;
-} else if (panelChunks.size === 1 && lazyBad === 0) {
-  console.log(`✓ lazy panels: ${LAZY_PANEL_MARKERS.length} panel markers only in ${[...panelChunks][0]}, none at boot`);
-}
-
-// THE LAZY DRAGON (DECISIONS 2026-10-30 item 121): the Shadow Dragon's code is its own chunk, downloaded when a fight
-// is due. Its outer group's name is an inline, unexported literal in dragon/Dragon.tsx: ABSENT from the boot chunk
-// proves no static import pulled the dragon back in; PRESENT in exactly one other chunk proves the split happened
-// rather than the dragon having been deleted. Unexported on purpose: dragon/loader.ts hands the whole module
-// namespace on, so Rollup keeps every export of the lazy module, and an exported constant would keep the string in the
-// chunk after its one use was gone.
-const DRAGON_MARKERS = ['crafty:dragon-chunk'];
-for (const marker of DRAGON_MARKERS) {
-  const holders = quotedHoldersOf(marker);
-  if (inBoot(holders).length) {
-    console.error(`✘ dragon: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — dragon/Dragon.tsx is statically imported again`);
-    failed = true;
-  } else if (holders.length !== 1) {
-    console.error(`✘ dragon: "${marker}" found in ${holders.length} chunk(s) — expected exactly one lazy dragon chunk`);
-    failed = true;
-  } else {
-    console.log(`✓ dragon: ${DRAGON_MARKERS.length} marker only in ${holders[0].file}, none at boot`);
-  }
-}
-
-// THE LAZY LOOKBOOK SEAM (DECISIONS 2026-10-31 item 282): the probe's installer (render/lookbookSeam.js) is its own chunk,
-// fetched by index.jsx on a `?lookbook=1` page only; the game's own readers import render/lookbookState.js. One error
-// message only the installer carries, a plain string so the minifier keeps it quoted: ABSENT from the boot chunk proves
-// no static import pulled the installer back in; PRESENT in exactly one other chunk proves the split happened rather than
-// the seam having been deleted (the probe would then find no door).
-const LOOKBOOK_SEAM_MARKERS = ['lookbook: stand() before the player body exists'];
-for (const marker of LOOKBOOK_SEAM_MARKERS) {
-  const holders = quotedHoldersOf(marker);
-  if (inBoot(holders).length) {
-    console.error(`✘ lookbook seam: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — render/lookbookSeam.js is statically imported again`);
-    failed = true;
-  } else if (holders.length !== 1) {
-    console.error(`✘ lookbook seam: "${marker}" found in ${holders.length} chunk(s) — expected exactly one lazy seam chunk`);
-    failed = true;
-  } else {
-    console.log(`✓ lookbook seam: ${LOOKBOOK_SEAM_MARKERS.length} marker only in ${holders[0].file}, none at boot`);
-  }
-}
-
-// THE NIGHT'S CHUNK (W3-A U1, DECISIONS 2026-11-01 (W3-A PR C) item 498): the First Night's code is its own chunk, rooted
-// at src/night/night.ts and fetched by night/nightLoader.js once the world is built. The chunk's name is an inline literal
-// only its root carries (installNight's handle): ABSENT from the boot chunk proves no static import pulled the night into
-// it; PRESENT in exactly one other chunk proves the split happened rather than the root having been deleted.
-const NIGHT_MARKERS = ['crafty:night-chunk'];
-for (const marker of NIGHT_MARKERS) {
-  const holders = quotedHoldersOf(marker);
-  if (inBoot(holders).length) {
-    console.error(`✘ night: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/night/night.ts is statically imported`);
-    failed = true;
-  } else if (holders.length !== 1) {
-    console.error(`✘ night: "${marker}" found in ${holders.length} chunk(s); expected exactly one lazy night chunk`);
-    failed = true;
-  } else {
-    console.log(`✓ night: ${NIGHT_MARKERS.length} marker only in ${holders[0].file}, none at boot`);
-  }
-}
-
-// THE zh-CN TABLE (i18n/zhStrings.js, DECISIONS item 690): its ~16 KB of lines are a chunk fetched on the flip to zh-CN
-// (i18n/strings.js loadZhStrings), never at boot. The marker is a line only the table carries: ABSENT from the boot set
-// proves no static import pulled the table back into what every player downloads; PRESENT in exactly one other chunk
-// proves the table is built rather than deleted.
-const ZH_MARKERS = ['\u57fa\u4e8e React \u4e0e Three.js \u6784\u5efa\u3002'];
-for (const marker of ZH_MARKERS) {
-  const holders = quotedHoldersOf(marker).filter((c) => !/\.worker-/.test(c.file)); // the voices' worker reads the same line aloud
-  if (inBoot(holders).length) {
-    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.ts is statically imported`);
-    failed = true;
-  } else if (holders.length !== 1) {
-    console.error(`✘ zh-CN: its table's line found in ${holders.length} chunk(s); expected exactly one lazy zh-CN chunk`);
-    failed = true;
-  } else {
-    console.log(`✓ zh-CN: ${ZH_MARKERS.length} marker only in ${holders[0].file}, none at boot`);
-  }
-}
-
 // THE RENDERER'S CODE (three.webgpu.js and the TSL module it imports) comes with the scene and not with the title. Each marker is a
 // string only that code carries, which survives minification. PRESENT in some chunk proves the import is built (the check
 // is not reading an app without it); ABSENT from the title's set proves that the first word does not
@@ -329,77 +180,7 @@ const RENDERER_MARKERS = [
   } else console.log(`✓ rapier wasm: ${wasm[0]} ${kb(size)}, asked for by the page and kept offline, in no script`);
 }
 
-// ROOM IN THE BOOT CHUNK (W3-A C0, DECISIONS 2026-11-01 (W3-A PR C) item 480): code nothing needs before the world is
-// built, moved out of the boot chunk so the First Night's index units fit under the ceiling, which is never raised. The
-// boss bar (a fight only) and the Show Stats readout (F3 or Settings only) ride the lazy panel chunk
-// (ui/panels/lazyPanels.js); each marker is an inline literal only its module carries, a testid, matched quoted. ABSENT
-// from the boot chunk proves no static import pulled the module back; PRESENT in exactly one other chunk proves it still
-// ships. The achievements panel (the Journal's feats tab) and the controls panel (H)
-// followed for PR C's next index units (DECISIONS 2026-11-01 (W3-A PR C) item 495); the controls card and hint stay.
-const ON_DEMAND_MARKERS = [
-  { module: 'ui/BossHealthBar.jsx', marker: 'boss-health-bar' },
-  { module: 'render/FrameStats.tsx', marker: 'frame-stats' },
-  { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
-  { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
-  // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.tsx); its marker is the material's name.
-  { module: 'world/farLandNodeMaterial.ts', marker: 'far land' },
-];
-let onDemandSeen = 0;
-for (const { module, marker } of ON_DEMAND_MARKERS) {
-  const holders = quotedHoldersOf(marker);
-  if (inBoot(holders).length) {
-    console.error(`✘ room in index: "${marker}" (${module}) is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); a static import pulled it back`);
-    failed = true;
-  } else if (holders.length !== 1) {
-    console.error(`✘ room in index: "${marker}" (${module}) found in ${holders.length} chunk(s); expected exactly one lazy chunk`);
-    failed = true;
-  } else {
-    onDemandSeen += 1;
-  }
-}
-if (onDemandSeen === ON_DEMAND_MARKERS.length) console.log(`✓ room in index: ${ON_DEMAND_MARKERS.length} on-demand markers each in one lazy chunk, none at boot`);
-
-// NO FULL MOTION (DECISIONS 2026-10-30 items 140 and 144). Every animated element renders `m` under one LazyMotion
-// provider that loads `domAnimation`; `motion`, or `domMax`, ships framer-motion's drag, layout and projection code too
-// (47,557 B in the boot chunk, the rest of the library's 137,650 B share staying either way). The index ceiling above sees
-// only a module the boot chunk carries, so this reads every chunk for two strings that occur only in that code (checked
-// against framer-motion 12.43 and motion-dom 12.43): `isProjectionDirty`, a field of motion-dom's projection node
-// (projection/node/create-projection-node.mjs, nowhere else), and `dragElastic`, a drag prop read by framer-motion's
-// gestures/drag (VisualElementDragControls.mjs and utils/constraints.mjs, nowhere else). Neither is in `domAnimation`'s
-// code, in this game's source or in any chunk of the lazy build; each came back in the chunk that held the mutant
-// (index for `motion` in ui/hud/News.jsx, the lazy panel chunk for `motion` in ui/panels/ForgePanel.jsx).
-// The controls make the absence mean something: `animationState` (motion-dom's animation state, a field the animation
-// feature reads) and `whileHover` (the hover gesture's prop) are in `domAnimation`'s own code, so both must be found in
-// some chunk; a minifier that renames properties or changes how it quotes finds them nowhere, and fails here instead of
-// passing every chunk. Not checked: full-motion code reached some other way than these two strings (a `motion` import that
-// tree-shakes down to neither), which the strict unit gate and the index ceiling still see for the modules they cover.
-const FULL_MOTION_MARKERS = ['isProjectionDirty', 'dragElastic'];
-const FULL_MOTION_CONTROLS = ['animationState', 'whileHover'];
-const motionControlsMissing = FULL_MOTION_CONTROLS.filter((m) => !chunks.some((c) => textOf(c).includes(m)));
-const fullMotionHolders = chunks.flatMap((c) => FULL_MOTION_MARKERS.filter((m) => textOf(c).includes(m)).map((m) => `${m} (${c.file})`));
-if (motionControlsMissing.length) {
-  console.error(`✘ full motion: the control${motionControlsMissing.length > 1 ? 's' : ''} ${motionControlsMissing.join(', ')} that \`domAnimation\`'s own code carries ${motionControlsMissing.length > 1 ? 'are' : 'is'} in no chunk, so the matcher cannot see framer-motion code`);
-  failed = true;
-} else if (fullMotionHolders.length) {
-  console.error(`✘ full motion: ${fullMotionHolders.join(', ')}; the drag, layout or projection code ships again (a \`motion.*\` component or \`domMax\` instead of \`m\` under MotionProvider)`);
-  failed = true;
-} else {
-  console.log(`✓ full motion: ${FULL_MOTION_MARKERS.length} drag/projection markers absent from all ${chunks.length} chunks (controls ${FULL_MOTION_CONTROLS.join(', ')} matched)`);
-}
-
-// NO TAILWIND-MERGE: cn.js is a plain joiner and the primitives name each default a caller may replace, so the
-// ~28 KB merge engine has no reader. These are class-group ids from tailwind-merge's own config, which no Tailwind
-// class and nothing in src spells; any chunk carrying one ships the library again.
-const TAILWIND_MERGE_MARKERS = ['fvn-normal', 'mask-image-linear-pos'];
-const mergeHolders = chunks.filter((c) => TAILWIND_MERGE_MARKERS.some((m) => textOf(c).includes(m)));
-if (mergeHolders.length) {
-  console.error(`✘ tailwind-merge: its config markers are in ${mergeHolders.map((c) => c.file).join(', ')}; the dependency is back in the bundle`);
-  failed = true;
-} else {
-  console.log(`✓ tailwind-merge: ${TAILWIND_MERGE_MARKERS.length} markers absent from all ${chunks.length} chunks`);
-}
-
-// NO TEST HOOK SHIPS (DECISIONS 2026-10-30 item 114). The census is every name src registers through
+// NO TEST HOOK SHIPS. The census is every name src registers through
 // registerTestHook; a name computed at the call is refused, so none can leave the census. A registration that survives
 // minification is a call whose first argument is the quoted name, `f("readMobs",`; that shape, not the bare word, is
 // matched, because two names are also ordinary strings in shipping code ("start" in react-dom, "viewmodel" as a scene

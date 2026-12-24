@@ -162,6 +162,5 @@ export function installNight() {
   const spine = makeQuestSpine({ getState: useGameStore.getState, setState: useGameStore.setState, on, events: EVENTS, now: () => performance.now() });
   useGameStore.setState({ spineTalk: spine.talk, spineViews: { Card: SpineCard } });
   useGameStore.subscribe(spine.onStore);
-  // scripts/ci/bundle-budget.mjs finds the chunk by this name.
   return { chunk: 'crafty:night-chunk' };
 }

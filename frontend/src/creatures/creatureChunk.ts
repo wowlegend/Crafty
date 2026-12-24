@@ -1,5 +1,5 @@
 // creatureChunk.ts — the creature roster's chunk: its types, words and evolution rules, which the boot bundle does not
-// carry (scripts/ci/bundle-budget.mjs). creatures/creatureLoader.js fetches it once the world is built, as the night's.
+// carry. creatures/creatureLoader.js fetches it once the world is built, as the night's.
 import type { StoreApi } from 'zustand';
 import type { GameState } from '../store/gameState.ts';
 import { registerCreatureTypes, creatureForSpawn } from '../game/creatures.ts';

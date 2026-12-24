@@ -369,7 +369,7 @@ def fin(S, T, sh):
         wob = 1 + .16 * np.sin(i * 1.9)
         for sd, q in ((1, 1.0 * wob), (-1, .62)):
             a, b = P[i - 1] + u * sd * w[i - 1] * q, P[i] + u * sd * w[i] * q
-            f.add(both(cone((P[i - 1] + a) / 2, (P[i] + b) / 2, w[i - 1] * q * .5 + tk, w[i] * q * .5 + tk, flat=((1, 0, 0), .16)), ball(P[i], 9)), FIN, bone, .004)
+            f.add(cone((P[i - 1] + a) / 2, (P[i] + b) / 2, w[i - 1] * q * .5 + tk, w[i] * q * .5 + tk, flat=((1, 0, 0), .16)), FIN, bone, .004)
             if i > 3:
                 k = 1.12
                 e.add(cone(P[i - 1] + u * sd * (w[i - 1] * q * k), P[i] + u * sd * (w[i] * q * k), tk * .62, tk * (.62 if i < 16 else .3)), GOLD, bone, .003)
@@ -384,7 +384,7 @@ def bands(S, body, sh, top):
     """The runner's back: plates that wrap it like an armadillo's, each lifted at its hind edge to let the heat out."""
     R = S.rc
     rock, bed = Shell('rock', R * .036, 2600, soft=.10 * R, edge=.02 * R), Shell('bed', R * .055, 1100, 'glow', soft=.2 * R, ao=0)
-    zs = [.86, .24, -.42, -1.10, -1.78]
+    zs, L = [.86, .24, -.42, -1.10, -1.78], .47
 
     def wide(u):
         """How far the skin really stands from the spine there."""
@@ -393,18 +393,16 @@ def bands(S, body, sh, top):
     soft = lambda *f: lambda p, k=R * .05: _smax([g(p) for g in f], k)  # noqa: E731
     names = {'chest': S.chest, 'spine': S.spine, 'hips': S.hips, 'tail0': S.tail[0], 'tail1': S.tail[1]}
     for i, u in enumerate(zs):
-        L = .47 if i < 5 else .40
         z = S.chest[2] + u * R
         a, c = top(z), top(z - L * R)
         r0, r1 = wide(u), wide(u - L)
         bone = min(names, key=lambda n: abs(names[n][2] - (z - L * R / 2)))
         d = unit(c - a)
-        side = 1.05 if i < 5 else .9
         out = cone(a - d * R * .1, c + d * R * .1, r0 * .98, r1 * 1.27)
 
-        def hem(p, a=a, c=c, r=r1, side=side):  # the lower edge, a tongue at the middle of each side
+        def hem(p, a=a, c=c, r=r1):  # the lower edge, a tongue at the middle of each side
             t = (a[2] - p[:, 2]) / (a[2] - c[2])
-            return (a[1] - r * (.12 + .26 * np.sin(np.pi * np.clip(t, 0, 1))) * side) - p[:, 1]
+            return (a[1] - r * (.12 + .26 * np.sin(np.pi * np.clip(t, 0, 1))) * 1.05) - p[:, 1]
         f = soft(out, plane(a, -d), plane(c, d), hem)
         rock.add(Prim(lambda p, f=f, i=i: f(p) - R * .012 * noise(p, R * .22, i), (a + c) / 2, R * 1.7), ROCK, bone, 0)
         e = c - d * R * .10
@@ -427,10 +425,10 @@ def _smax(ds, k):
 
 def crust(S, body, sh, top):
     """The back: cobbles of cooled lava, laid along the spine over a bed that still glows."""
-    n, R = S.n, S.rc
-    rock = Shell('rock', R * (.052 if n < 3 else .045), 2400, soft=.10 * R, edge=.02 * R)
+    R = S.rc
+    rock = Shell('rock', R * .052, 2400, soft=.10 * R, edge=.02 * R)
     bed = Shell('bed', R * .06, 900, 'glow', soft=.2 * R, ao=0)
-    zs = {1: [.30, -.30, -.92, -1.55, -2.10], 2: [.62, -.02, -.70, -1.38, -2.02, -2.62], 3: [.50, -.02, -.54, -1.06, -1.56, -2.02, -2.45]}[n]
+    zs = [.30, -.30, -.92, -1.55, -2.10]
     bones = lambda z: min(('chest', 'spine', 'hips', 'tail0', 'tail1'), key=lambda b: abs(V({'chest': S.chest, 'spine': S.spine, 'hips': S.hips, 'tail0': S.tail[0], 'tail1': S.tail[1]}[b])[2] - z))  # noqa: E731
     rng = np.random.default_rng(5)
     prev = None
@@ -442,18 +440,14 @@ def crust(S, body, sh, top):
         if prev is not None:
             bed.add(cone(prev - V(0, R * .10, 0), p - nn * R * .10, R * .46 * taper, R * .44 * taper, flat=((0, 1, 0), .6)), FIRE, bones(z), R * .1)
         prev = p
-        tilt = {1: 0, 2: -20, 3: -10}[n]  # a runner's plates stand open at the back
-        size = R * taper * V({1: .50, 2: .56, 3: .56}[n], {1: .26, 2: .17, 3: .25}[n], {1: .37, 2: .36, 3: .37}[n])
-        rock.add(boulder(p + nn * size[1] * .35, size, F @ rot(tilt, rng.uniform(-9, 9), 0), 20 + i), ROCK, bones(z), R * .01)
-        for sx in (1, -1) if n != 2 else ():
-            for a, q in (((36, .92), (66, .84), (96, .70)) if n == 3 else ((43, 1.02), (82, .92))):
-                if n == 3 and a > 60 and abs(z - R * .26 + .13) < R * 1.10:
-                    continue  # the furnace is there
-                zz = z - R * (.30 if n == 1 else .26) + rng.uniform(-.03, .03) * R
+        size = R * taper * V(.50, .26, .37)
+        rock.add(boulder(p + nn * size[1] * .35, size, F @ rot(0, rng.uniform(-9, 9), 0), 20 + i), ROCK, bones(z), R * .01)
+        for sx in (1, -1):
+            for a, q in ((43, 1.02), (82, .92)):
+                zz = z - R * .30 + rng.uniform(-.03, .03) * R
                 w = V(np.sin(np.radians(a)) * sx, np.cos(np.radians(a)), 0)
                 p2, n2 = onto(body, top(zz) + w * 3 * R, -w, 4 * R)
-                if a < 90 or n == 1:
-                    bed.add(ell(p2 + n2 * R * .015, R * taper * V(.46, .070, .42) * (.88 if n == 3 else 1), lay(n2)), FIRE, bones(zz), R * .1)
+                bed.add(ell(p2 + n2 * R * .015, R * taper * V(.46, .070, .42), lay(n2)), FIRE, bones(zz), R * .1)
                 z2 = size * q
                 rock.add(boulder(p2 + n2 * z2[1] * .35, z2 * V(1, 1.1, 1.14), lay(n2) @ rot(0, rng.uniform(-14, 14), 0), 60 + 7 * i + sx + a), ROCK, bones(zz), R * .01)
     ends = [top(S.chest[2] + u * R, R * .36) for u in (zs[0] + .28, *zs[1:-1:2], zs[-1] - .2)]

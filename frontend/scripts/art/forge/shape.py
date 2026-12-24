@@ -129,7 +129,6 @@ def hull(points):
     from scipy.spatial import ConvexHull
     P = np.asarray(points, float)
     h = ConvexHull(P)
-    c = P[h.vertices].mean(0)
     groups = {}
     for s, eq in zip(h.simplices, h.equations):
         groups.setdefault(tuple(np.round(eq, 3)), set()).update(s)
@@ -143,7 +142,6 @@ def hull(points):
         f.append(tuple(idx[np.argsort(np.arctan2(q @ w, q @ u))]))
     used = sorted({i for q in f for i in q})
     to = {i: k for k, i in enumerate(used)}
-    del c
     return Mesh(P[used], [tuple(to[i] for i in q) for q in f])
 
 

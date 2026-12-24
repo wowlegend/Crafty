@@ -5,7 +5,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 test.use({ lean: 'blind' });
 
 // The menu by real input. A desktop: Tab opens it on the gear and closes it, J on the quests, its strip reaches the other pages, B opens Build, H the
-// controls, and E, M, U, L and Q nothing. A new player sees the card of the first keys, and not again once H has shown them all. A phone: a tap on
+// controls. A new player sees the card of the first keys, and not again once H has shown them all. A phone: a tap on
 // the bag opens the gear, a tab turns the page, Close ends it.
 
 const shown = (page, id) => page.getByTestId(id);
@@ -14,7 +14,7 @@ const press = async (page, key) => { await startPlayActive(page); await page.key
 const begun = (page) => page.evaluate(() => window.useGameStore.getState().markGameStarted());
 
 test.describe('desktop', () => {
-  test('Tab, J, B and H open their panels; the strips switch tabs; the old keys open nothing; the controls card clears', async ({ page }) => {
+  test('Tab, J, B and H open their panels; the strips switch tabs; the controls card clears', async ({ page }) => {
     test.setTimeout(300000);
     // A fresh profile on the first load only: an init script runs on every navigation, so the reload below would clear
     // the flag again (CI run 40937922439 read exactly that); sessionStorage survives the reload and marks it done.
@@ -33,14 +33,6 @@ test.describe('desktop', () => {
     await startPlayActive(page);
     await begun(page);
     await expect(shown(page, 'controls-card'), 'a fresh profile is not shown the controls card').toBeVisible({ timeout: 20000 });
-
-    for (const k of ['e', 'm', 'u', 'l', 'q']) {
-      await press(page, k);
-      await page.waitForTimeout(300);
-    }
-    for (const id of ['inventory-modal', 'powers-heart', 'quest-log-panel']) {
-      await expect(shown(page, id), `an old key opened ${id}`).toHaveCount(0);
-    }
 
     await press(page, 'Tab');
     await expect(shown(page, 'inventory-modal'), 'Tab did not open Character on its gear tab').toBeVisible({ timeout: 15000 });

@@ -3,7 +3,7 @@
 
 A Kit gathers painted parts. Crisp parts (hewn timber, laid stone, shingles) are made one by one; weathered masses (a
 statue, a root, an eroded pillar) are gathered as closed solids and fused by `sculpt`: a voxel remesh rounds every joint,
-noise wears the surface, and a decimation spends the triangles where the form turns. `finish` then gives the whole model
+noise wears the surface, and a decimation spends the triangles where the form turns. `arrays` then gives the whole model
 smooth normals with creases kept, bakes occlusion by casting rays from every corner, paints it into the vertex colour as
 cool shade rather than black, and writes a small quantised GLB.
 
@@ -80,7 +80,7 @@ class Mat:
         self.stone, self.glow, self.when, self.wind, self.foot = stone, glow, when, wind, foot
         self.surface = (LAYER[skin] + 16 * round(stone * 15)) / 255
 
-    def paint(self, p, n, tint, z01):
+    def paint(self, p, tint):
         k = 1 / self.patch[0]
         q = [p[0] * k, p[1] * k, p[2] * k]
         if self.grain is not None:
@@ -314,14 +314,13 @@ class Kit:
         lit.tone, lit.deep, lit.warm, lit.drift, lit.surface = mat.tone * 1.12, mat.deep * 1.15, mat.warm * 1.1, 0.3, mat.surface
         return self.add(V, F, lit, crease=179, soft=np.array(S), fine=True, solid=False)
 
-    def sheet(self, f, nu, nv, mat, thick=0.0, closed_u=False, **kw):
+    def sheet(self, f, nu, nv, mat, thick=0.0, **kw):
         """A surface f(u, v) -> (x, y, z), u and v 0 to 1, facing its u x v side; `thick` gives it a back and edges."""
         g = np.array([[f(i / nu, j / nv) for j in range(nv + 1)] for i in range(nu + 1)], float)
         V = [tuple(g[i, j]) for i in range(nu + 1) for j in range(nv + 1)]
         idx = lambda i, j: i * (nv + 1) + j
         F = [(idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)) for i in range(nu) for j in range(nv)]
         if thick:
-            N = np.zeros_like(g)
             du = np.gradient(g, axis=0)
             dv = np.gradient(g, axis=1)
             N = np.cross(du, dv)
@@ -430,7 +429,7 @@ class Kit:
         turn = np.array(self.at[0]) @ np.array(R)
         part.soft = N[near] @ turn.T
         hollow = {tuple(np.round(p, 4)): dark[i] for p, i in zip(part.V, near)}
-        part.colour = lambda p, n: mat.paint(p, n, 0.5, 0) * (0.12 + 0.88 * hollow.get(tuple(np.round(p, 4)), 1.0))
+        part.colour = lambda p, n: mat.paint(p, 0.5) * (0.12 + 0.88 * hollow.get(tuple(np.round(p, 4)), 1.0))
         return part
 
     def hull(self, voxel, tris):
@@ -562,12 +561,11 @@ class Kit:
         C = np.empty((len(P), 3))
         FX = np.zeros((len(P), 7))
         FX[:, 4:] = loc[at]
-        top = max(1e-6, float(V[:, 2].max()))
         tone = np.array(shade)
         for i in range(len(P)):
             part = self.parts[K[i]]
             m = part.mat
-            c = part.colour(P[i], N[i]) if part.colour else m.paint(P[i], N[i], part.tint, P[i][2] / top)
+            c = part.colour(P[i], N[i]) if part.colour else m.paint(P[i], part.tint)
             glow = part.glow(P[i]) if callable(part.glow) else (m.glow if part.glow is None else part.glow)
             if glow <= 0:
                 a = ao[i]

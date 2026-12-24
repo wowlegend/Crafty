@@ -21,9 +21,7 @@ def _zigzag(g, a, b, n, sway):
 def make():
     g = np.random.default_rng(21)
     a = Arm('stormcaller', sizes=((1024, 512), (1024, 1024)), density=1400, extras={'light': 'storm'})
-    line = lambda k: ((k.attr('zone') - 2).abs().step(0.5, 0.4))
     blue = steel('#A9C4F2', '#3D5490', rough=0.24, brushed=1.1, scratch=0.3, dirt=0.5, blued='#6C8BE8', ground='#F0F5FF', groove='#FFC94F', seed=2, shine='#FFFFFF')
-    del line
     # Each outer edge breaks outward twice, like the bolt it holds.
     for s, top in ((1, 0.800), (-1, 0.862)):
         k = top / 0.83
