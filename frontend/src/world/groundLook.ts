@@ -168,13 +168,13 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const w: N[] = [];
   w[LAYER.turf] = kept.mul(float(1).sub(thin)).mul(float(1).sub(leaves));
   w[LAYER.litter] = kept.mul(float(1).sub(thin)).mul(leaves);
-  w[LAYER.dirt] = soil.add(stone.mul(cave)).add(kept.mul(thin).mul(float(1).sub(mossy)));
+  w[LAYER.dirt] = soil.add(stone.mul(cave).mul(0.55)).add(kept.mul(thin).mul(float(1).sub(mossy)));
   w[LAYER.path] = grown.mul(trail);
   w[LAYER.moss] = kept.mul(thin).mul(mossy);
   w[LAYER.sand] = sand.mul(ripples);
   w[LAYER.dune] = sand.mul(float(1).sub(ripples));
   w[LAYER.snow] = snow;
-  w[LAYER.gravel] = stone.mul(cave.oneMinus());
+  w[LAYER.gravel] = stone.mul(cave.mul(0.45).oneMinus()).mul(mix(float(1), smoothstep(0.35, 0.65, small.a.mul(0.5).add(broad.r.mul(0.5))).mul(1.6), cave));
   const first = float(0).toVar(), second = float(0).toVar(), most = float(-1).toVar(), next = float(-1).toVar();
   w.forEach((share, i) => {
     const s = share.toVar();
@@ -187,7 +187,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const tone = (layer: N, rel: N): N => {
     const colour = select(layer.lessThan(0.5), turf.rgb, select(layer.lessThan(1.5), SURFACE.litter, select(layer.lessThan(2.5), mix(SURFACE.dirt, SURFACE.redSand, arid.mul(0.6)).mul(mix(vec3(1), vec3(0.66, 0.74, 0.82), cave)),
       select(layer.lessThan(3.5), SURFACE.path, select(layer.lessThan(6.5), mix(SURFACE.moss, turf.rgb, 0.5), select(layer.lessThan(8.5), mix(SURFACE.sand, SURFACE.redSand, wild.z),
-        select(layer.lessThan(9.5), SURFACE.snow, mix(SURFACE.gravel, SURFACE.redGravel, arid))))))));
+        select(layer.lessThan(9.5), SURFACE.snow, mix(SURFACE.gravel, SURFACE.redGravel, arid).mul(mix(vec3(1), vec3(0.5, 0.53, 0.58), cave)))))))));
     // Sand and snow go smooth with distance: their ripples, read large, would be blots.
     const plain = plainness(layer).mul(0.6);
     return colour.mul(mix(vec3(1), rel.mul(4), laid.mul(float(1).sub(plain))));
@@ -220,7 +220,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const share = share0.div(max(share0.x.add(share0.y).add(share0.z), 1e-4)).toVar();
     // The earth on the wall of a hole is cut soil, read from the side as rock is.
     const earth = smoothstep(0.35, 0.65, min(soil.add(grown), 1).mul(min(float(1).sub(open).mul(3), 1)).add(wander.mul(0.12))).toVar();
-    const grit = select(earth.greaterThan(0.5), float(LAYER.dirt), select(cave.greaterThan(0.5), float(LAYER.cliff), float(LAYER.crag))).toVar();
+    const grit = select(earth.greaterThan(0.5), float(LAYER.dirt), float(LAYER.crag)).toVar();
     const rel = vec3(0).toVar(), bent = vec3(0).toVar(), r = float(0).toVar(), o = float(0).toVar(), h = float(0).toVar();
     const close = float(1).sub(smoothstep(22, 46, far)).toVar(), grand = grandAt(far).toVar();
     // The grain bends with the slow noise, so its tile never lines up with itself.
@@ -259,7 +259,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const cap = snow.mul(smoothstep(0.52, 0.7, up.add(h.sub(0.5).mul(0.25)))).toVar();
     rock.assign(mix(rock, SURFACE.snow, cap));
     albedo.assign(mix(albedo, rock, over));
-    lean.assign(mix(lean, bent.mul(mix(float(1.2), float(0.6), cap)), over));
+    lean.assign(mix(lean, bent.mul(mix(float(1.2), float(0.6), cap)).mul(cave.mul(0.8).add(1)), over));
     rough.assign(mix(rough, r.mul(cave.mul(-0.45).add(1)), over)); ao.assign(mix(ao, mix(float(1), o, 0.75), over));
   });
 
