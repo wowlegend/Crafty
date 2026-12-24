@@ -176,7 +176,7 @@ function reachable(el: HTMLElement): boolean {
   return !!top && (seen.contains(top) || top.contains(seen));
 }
 const controls = () => [...document.querySelectorAll<HTMLElement>(CONTROLS)].filter(reachable);
-const first = () => { const all = controls(); return all.find((el) => el.matches('[autofocus], .btn-primary')) ?? all[0]; };
+const first = () => { const all = controls(); return all.find((el) => el.matches('[autofocus], .btn-primary')) ?? all.find((el) => !el.matches('.menu-close, .counter-close')) ?? all[0]; };
 
 /** The next control that way: near along it, and hardly off to the side. Exported for its test. */
 export function nearest(from: DOMRect, way: Way, all: readonly { r: DOMRect }[]): number {
@@ -208,10 +208,10 @@ function step(way: Way) {
   next?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
-/** Press the control in hand, or take one in hand first. */
+/** Press the control in hand, or take one in hand first: a page that has just come up holds the focus itself, and is none. */
 function take() {
   const here = document.activeElement as HTMLElement | null;
-  if (here && here !== document.body && reachable(here)) here.click(); else first()?.focus();
+  if (here && controls().includes(here)) here.click(); else first()?.focus();
 }
 /** Whether button `i` was for the tiles that `close` puts away. */
 function choose(i: number, close: () => void) {
