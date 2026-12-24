@@ -130,10 +130,13 @@ describe('what a world keeps', () => {
 });
 
 describe('its strength and its place in the night', () => {
-  it('meets the player, and grows a little with the nights', () => {
+  it('meets the player, and lasts a little longer with the nights, but strikes no harder for them', () => {
     const l = lordOf({ seed: 1, night: 2 });
     expect(strengthOf(l, { hit: 4, hold: 3 }).health).toBeGreaterThan(strengthOf(l, NOVICE).health * 3);
-    expect(strengthOf({ ...l, night: 12 }, NOVICE).damage).toBeGreaterThan(strengthOf(l, NOVICE).damage);
+    expect(strengthOf(l, { hit: 4, hold: 3 }).damage).toBeGreaterThan(strengthOf(l, NOVICE).damage);
+    const late = strengthOf({ ...l, night: 12 }, NOVICE);
+    expect(late.health).toBeGreaterThan(strengthOf(l, NOVICE).health);
+    expect(late.damage).toBe(strengthOf(l, NOVICE).damage);
     expect(answers({ fire: 3 }).unburnt).toBe(0); // three blows say nothing of anybody
   });
   it('it is the last wave and alone in it, where the captain was one of the last', () => {
