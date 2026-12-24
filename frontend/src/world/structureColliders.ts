@@ -7,7 +7,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { BufferGeometry, Quaternion } from 'three';
 import type { Point, Triple } from '../types/place.ts';
-import { shells } from '../game/formFit.ts';
+import { shells } from '../game/kinematicMove.ts';
 
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
