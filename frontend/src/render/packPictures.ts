@@ -9,9 +9,16 @@ import { turn } from '../utils/turns.ts';
 import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 
 const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const;
+const A_FRAME = 2 ** 20; // texels handed over in one: more, and the page waits until the card's process has taken them in
 type Kit = { device: GPUDevice; format: THREE.CompressedPixelFormat; halve: GPUComputePipeline; pack: GPUComputePipeline };
-type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice): void; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
-const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: (texture, { queue }) => queue.copyExternalImageToTexture({ source: image }, { texture }, [image.width, image.height]) });
+type Picture = { width: number; height: number; colour: boolean; /** Puts it, plain, where the chip can read it. */ lay(on: GPUTexture, device: GPUDevice): void | Promise<void>; /** How many steps `lay` puts there itself; the chip makes the others. */ laid?: number; steps?: number };
+const ofImage = (image: ImageBitmap, colour: boolean): Picture => ({ width: image.width, height: image.height, colour, lay: async (texture, { queue }) => {
+  const { width, height } = image, wide = Math.max(4, Math.floor(A_FRAME / height)); // a panorama goes a piece a frame
+  for (let x = 0; x < width; x += wide) {
+    if (x) await turn();
+    queue.copyExternalImageToTexture({ source: image, origin: [x, 0] }, { texture, origin: [x, 0] }, [Math.min(wide, width - x), height]);
+  }
+} });
 type Packed = { mips: { data: Uint8Array<ArrayBuffer>; width: number; height: number }[] };
 
 let kit: Promise<Kit | null> | null = null, madeFor: GPUDevice | null = null;
@@ -36,7 +43,6 @@ async function theKit(): Promise<Kit | null> {
 }
 
 const BLOCK = 16; // bytes for 4 by 4 texels
-const A_FRAME = 2 ** 20; // texels handed over in one: more, and the page waits until the card's process has taken them in
 const blocksOf = (n: number) => Math.ceil(n / 4);
 
 /** The pictures packed, each with every smaller step of it, read back so that three can hand them over again after a lost card. */
@@ -68,7 +74,7 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[]):
         size: [size.width, size.height], mipLevelCount: steps.length, format: 'rgba8unorm',
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
       }));
-      lay(plain, device);
+      await lay(plain, device);
       const work = go.beginComputePass();
       const views = steps.map((_, i) => plain.createView({ baseMipLevel: i, mipLevelCount: 1 })), asColour = told(colour ? 1 : 0);
       const run = (pipeline: GPUComputePipeline, resources: GPUBindingResource[], width: number, height: number) => {
@@ -159,6 +165,18 @@ export async function packDrawn(gl: object, drawn: THREE.Texture): Promise<THREE
   const { mips } = (await pack(use, [{ width, height, colour: false, lay, laid: from.mipLevelCount, steps: from.mipLevelCount }]))[0]!, p = new THREE.CompressedTexture(mips, width, height, use.format);
   Object.assign(p, { colorSpace: drawn.colorSpace, magFilter: drawn.magFilter, minFilter: drawn.minFilter, anisotropy: drawn.anisotropy, needsUpdate: true });
   return letGo(p, parkedCopy(mips));
+}
+
+/** One picture as it came, packed with every smaller step of it, or as it was where the device can't. `colour` as for an array. */
+export async function packPhoto(t: THREE.Texture<ImageBitmap>, colour = t.colorSpace === THREE.SRGBColorSpace): Promise<THREE.Texture> {
+  try {
+    const use = await theKit(), { image } = t;
+    if (!use || image.width % 4 || image.height % 4) return t;
+    const { mips } = (await pack(use, [ofImage(image, colour)]))[0]!, p = new THREE.CompressedTexture(mips, image.width, image.height, use.format);
+    Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, needsUpdate: true });
+    image.close();
+    return letGo(p, parkedCopy(mips));
+  } catch (error) { console.error('A picture stays plain:', error); return t; }
 }
 
 /** An array of pictures (the ground's, the walls'), packed, or as it was where the device can't. */

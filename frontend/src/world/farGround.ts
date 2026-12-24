@@ -27,6 +27,8 @@ export function setCrownTones(tones: Readonly<Partial<Record<TreeKind, Rgb>>>) {
 }
 /** A red moon's night takes the green out of every leaf, near (render/trees/treeNodeMaterial.js) and far. */
 export const wine = uniform(new THREE.Color(1, 1, 1)).onRenderUpdate((_, self) => self.value.copy(skyFrameRef.current.leaf)) as unknown as Node<'vec3'>;
+/** Metres a tile of gullies spans across a flank. */
+const CRAG_SPAN = 290;
 const FOREST_GROUND = c3(FAR_BIOME.forest.ground);
 const farLean = property('vec2', 'cliffLean');
 const cloth = (p: Node<'vec2'>) => texture(cloths.cloth, p);
@@ -119,17 +121,25 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const steep0 = smoothstep(0.20, 0.27, slope.add(rough));
   // Ledges hold turf: on ground only just steep enough for rock, the level of each ledge stays green.
   const steep = steep0.mul(float(1).sub(smoothstep(0.62, 0.9, ledge).mul(float(1).sub(smoothstep(0.24, 0.36, slope))).mul(0.8))).toVar('steep');
-  const stony = max(steep, bare.mul(smoothstep(0.02, 0.09, slope.add(rough.mul(0.6)).add(bare.mul(0.05))))).toVar('stony');
+  // A HIGH FLANK is cut by rain into crests and gullies (farCrags.ts): crests stand bare, and snow lies in what is between.
+  const alpine = smoothstep(0.12, 0.5, max(snow, bare)).mul(smoothstep(0.05, 0.16, slope)).mul(smoothstep(260, 620, far)).toVar('alpine');
+  const cut = alpine.greaterThan(0.01), wide = smoothstep(0.3, 0.7, wx);
+  const down = vec2(1 / CRAG_SPAN, -1.35 / CRAG_SPAN);
+  const flank = mix(readWhere(cut.and(wide.lessThan(0.98)), cloths.tops, faceZ.mul(down), [0.5, 0.5, 0.5, 1], TOPS.crags), readWhere(cut.and(wide.greaterThan(0.02)), cloths.tops, faceX.mul(down), [0.5, 0.5, 0.5, 1], TOPS.crags), wide).toVar('flank');
+  const crest = smoothstep(0.42, 0.6, flank.b.oneMinus().add(slope.sub(0.2).mul(0.5)).add(mid.r.sub(0.5).mul(0.3))).mul(alpine).toVar('crest');
+  const stony0 = max(steep, bare.mul(smoothstep(0.02, 0.09, slope.add(rough.mul(0.6)).add(bare.mul(0.05)))));
+  const stony = max(stony0, crest).toVar('stony');
   // SCREE: a pale apron of broken stone below the rock, in tongues.
   const scree = smoothstep(0.105, 0.17, slope.add(rough.mul(1.3))).mul(float(1).sub(stony)).mul(smoothstep(0.46, 0.62, streak.r.mul(0.6).add(fine.g.mul(0.4)))).mul(0.65);
   const rubble = mix(c3('#A89F90'), c3('#D3AE80'), arid).mul(mix(0.85, 1.12, fine.b));
 
-  const land = mix(mix(turf, rubble, scree), rock, stony);
+  const high = mix(rock, c3('#77716F').mul(photo.rel).mul(mix(0.8, 1.15, streak.g)), alpine.mul(arid.oneMinus()).mul(0.7));
+  const land = mix(mix(turf, rubble, scree), high, stony);
 
   // SNOW lies where the slope lets it, thinner and streakier the steeper; its edge is crisp and follows the rock.
   const hold = float(1).sub(smoothstep(0.24, 0.56, slope.add(rough.mul(1.6)).sub(ledge.mul(0.07))));
   const drift = snow.add(mid.r.sub(0.5).mul(0.7)).add(streak.r.sub(0.5).mul(0.35)).mul(hold.mul(0.85).add(0.15)).sub(slope.mul(0.2));
-  const white = smoothstep(0.36, 0.44, drift).toVar('white');
+  const white = smoothstep(0.36, 0.44, drift).mul(crest.oneMinus()).toVar('white');
   const capped = mix(land, vec3(0.86, 0.90, 0.97).mul(mix(0.94, 1.03, mid.r)), white);
 
   // SAND along the water, darker where it is wet.
@@ -141,7 +151,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // Grass keeps its nap all the way out (farSward.ts). A desert, a mesa or a beach is known by its colour: sand has twice the blue for its green.
   const green = smoothstep(0.35, 0.5, g.z.div(max(g.y, 1e-3))).oneMinus();
   const sward = farSward({ p, dx: dFdx(p).toVar() as Vec3, dy: dFdy(p).toVar() as Vec3, far, grown: green.mul(max(stony, scree).oneMinus()).mul(white.oneMinus()).mul(sand.oneMinus()).mul(deep.oneMinus()) as Float });
-  const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).mul(sward.tint).toVar('landAlbedo');
+  const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).mul(sward.tint).mul(mix(1, flank.a, alpine)).toVar('landAlbedo');
 
   // THE SHAPE the light sees: the cloth's slopes, gentle on turf, hard on rock.
   const s1 = slopes(p.xz.div(143).add(broad.r.mul(0.15)));
@@ -153,7 +163,9 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const across = vec3(side.y.mul(s2.b), 0, side.x.mul(s2.b).negate()).mul(0.75).add(vec3(0, s2.a.mul(0.25).sub(cos(lift.mul(0.52)).mul(bedded).mul(0.2)), 0));
   const bump = vec3(s1.r, 0, s1.g).mul(mix(0.16, 0.34, max(white, craggy))).add(vec3(s1.b, 0, s1.a).mul(craggy.mul(0.42)))
     .add(vec3(s3.b, 0, s3.a).mul(near.mul(0.07))).add(across.add(lean).mul(craggy));
-  const normal = normalize(n.add(bump).add(sward.bend)).toVar('landNormal');
+  const lay = flank.rg.mul(2).sub(1).mul(alpine).mul(1.5), falls = n.xz.div(max(slope.mul(2).sqrt(), 0.05));
+  const gullies = vec3(side.y.mul(lay.x), 0, side.x.mul(lay.x)).add(vec3(falls.x.mul(lay.y), lay.y.mul(-0.6), falls.y.mul(lay.y)));
+  const normal = normalize(n.add(bump).add(sward.bend).add(gullies)).toVar('landNormal');
 
   // THE ROOF OF THE FOREST, where the single trees have given out: crowns seen from outside and above. A wood seen low
   // along its slope closes up, as trees stand in front of one another.
