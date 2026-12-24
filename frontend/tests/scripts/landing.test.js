@@ -270,12 +270,15 @@ describe('what goes live', () => {
     answer('deployments?per_page=100', []);
     said('a', 'success', 'every spec passed');
     said('b', 'failure', '#12 broke the game (fight), not reverted: it is red');
-    said('c', 'failure', '28 of 30 pieces reported, and none named a failed spec');
     runs(ended('b', 'cancelled'), ended('a', 'success'));
     expect(ledger().good).toBe(false);
     expect(health()).toContain('BROKEN at bbbbbbbbbb');
-    runs(ended('c', 'cancelled'), ended('b', 'failure'), ended('a', 'success'));
-    expect(ledger().good).toBe(false);
+    // What did not see every spec clears nothing, whatever else it names.
+    for (const words of ['28 of 30 pieces reported, and none named a failed spec', '28 of 30 pieces reported; #14 broke b: fix the game or the spec', 'the full suite tested nothing: its machines stopped before the game ran, though it builds']) {
+      said('c', 'failure', words);
+      runs(ended('c', 'cancelled'), ended('b', 'failure'), ended('a', 'success'));
+      expect(ledger().good, words).toBe(false);
+    }
     // Not judged yet, and one that never began.
     runs(ended('e', 'cancelled', 3), ended('d', 'cancelled'), ended('a', 'success'));
     expect(ledger().good).toBe(true);
