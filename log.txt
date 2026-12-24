@@ -1,0 +1,9 @@
+ok   title (1 s played in 4 s) {} {"steps":23}
+ok   first fight (26 s played in 17 s) {"weapon":"Reaver","dug":0} {"steps":801,"swings":17,"casts":7,"dodges":2,"roars":1,"metres":114}
+ok   first errand (64 s played in 2 s) {"level":3,"coins":66,"at":"10","left":20} {"steps":121,"metres":18}
+       108s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":299,"metres":54}
+  ... works, 45 s: 2828 steps, {"at":[28.8,54.8,-3.4],"health":"225/225","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 90 s: 3054 steps, {"at":[22.5,54.5,-7.7],"health":"225/225","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 118 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":691,"jumps":1,"metres":32}
+ok   watchtower (13 s played in 4 s) {"metres":30,"steps":63,"health":225} {"steps":381,"jumps":3,"metres":82}
