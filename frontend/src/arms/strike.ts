@@ -5,6 +5,7 @@
 // goes through GameMethods.damageMob or the store's damageBoss, so the riposte, the hitstop, the sparks, the kill and its
 // rewards are the ones every other hit gets.
 import { playerFight, type Runs } from '../fight/playerFight.ts';
+import { showNumber } from '../fight/numbers.ts';
 import { thud } from '../fight/thuds.ts';
 import * as THREE from 'three';
 import type { RapierRigidBody } from '@react-three/rapier';
@@ -12,7 +13,8 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { GameMethods, type DamageKind } from '../GameMethods.ts';
+import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
+import { isPlayersBlow } from '../combat/damageSource.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import { isPointInCone } from '../combat/cone.ts';
 import { isHostile } from '../combat/targeting.ts';
@@ -26,7 +28,7 @@ import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import type { Blow } from '../powers/runes/kit.ts';
-import { net } from '../net/role.ts';
+import { leadsWorld, net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { reached, reachesMob, reachesDragon, dragonOnLine, launch, lightning, show, strikeLater } from './armsWorld.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
@@ -132,6 +134,13 @@ function chain(from: Mob, damage: number, hit: Set<number>) {
   }
 }
 
+/** The dragon takes `damage` from the player, and its number shows. A friend's count of its health is behind: they see what they dealt. */
+export function hurtDragon(damage: number, type: DamageKind, source: DamageSource = 'player') {
+  const { bossActive, bossHealth, damageBoss } = useGameStore.getState(), own = isPlayersBlow(source);
+  damageBoss?.(damage, source);
+  if (leadsWorld() ? useGameStore.getState().bossHealth < bossHealth : bossActive && bossHealth > 0) showNumber(bossCombat, damage, { type, big: own && damage >= 40, small: !own });
+}
+
 /** Everything frozen: a full charge of Everfrost. */
 function nova(s: Strike, store: GameState) {
   const f = s.moves.giant ? FROST.giant : FROST.plain;
@@ -141,7 +150,7 @@ function nova(s: Strike, store: GameState) {
   for (const e of reached(x, y, z, f.radius, 8)) if (freezeMob(e, now, f.holdMs)) n++;
   if (dragonOnLine(x, y, z, 0, 0, 0, f.radius)) {
     // A dragon is too hot to freeze: it takes a blow and loses its footing.
-    store.damageBoss?.(Math.round(s.dealt * (s.moves.giant ? 5 : 3)));
+    hurtDragon(Math.round(s.dealt * (s.moves.giant ? 5 : 3)), 'iceball');
     if (now >= bossCombat.immuneUntil) bossCombat.staggerUntil = Math.max(bossCombat.staggerUntil || 0, now + 1600);
   }
   show('nova', 1100, { x, y: y - 0.9, z, r: f.radius });
@@ -168,7 +177,7 @@ function cutDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
   const bp = store.getBossPosition?.();
   if (!bp || !store.damageBoss) return 0;
   const damage = artDamage(s.moves.art, { health: store.bossHealth, maxHealth: bossTierStats(store.bossTier || 0).health }, base);
-  store.damageBoss(damage);
+  hurtDragon(damage, s.sparkType);
   echo(s, BOSS_TARGET_ID, damage);
   if (heavy && registerBossHeavy(bossCombat, worldNow()) === 'knockdown') {
     store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));
