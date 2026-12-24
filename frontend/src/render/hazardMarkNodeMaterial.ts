@@ -2,9 +2,10 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import {
   Fn, If, Discard, abs, attribute, cameraProjectionMatrix, clamp, dot, exp, float, floor, fract, fwidth, int, length, max, min, mix,
-  modelViewMatrix, positionGeometry, pow, select, sin, smoothstep, uniform, uniformArray, varying, vec2, vec3, vec4,
+  cameraWorldMatrix, modelViewMatrix, positionGeometry, pow, select, sin, smoothstep, uniform, uniformArray, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import { PREMULTIPLIED, markSlots } from './hazardMarkMaterial.ts';
+import { sight } from './seeThroughNode.ts';
 import type { HazardMaterial, MarkUniforms } from './hazardMarkMaterial.ts';
 
 // The monsters' marks for three's WebGPURenderer: render/hazardMarkMaterial.ts's GLSL written again as nodes, term for
@@ -39,6 +40,8 @@ export function createHazardMarkNodeMaterial(): HazardMaterial<MarkUniforms> {
   const vMore = varying(uMore.element(slot), 'vMore');
 
   const mv = modelViewMatrix.mul(vec4(positionGeometry.add(vec3(0, aCell.z.mul(uMore.element(slot).w), 0)), 1));
+  const vStep = varying(cameraWorldMatrix.mul(vec4(mv.xyz.sub(sight.xyz), 0)).xz, 'vStep');
+  const vNear = varying(length(mv.xyz).div(max(length(sight.xyz), 0.001)), 'vNear');
   const clip = cameraProjectionMatrix.mul(vec4(mv.xyz.mul(0.985), 1));
 
   const material = new MeshBasicNodeMaterial(PREMULTIPLIED);
@@ -58,7 +61,7 @@ export function createHazardMarkNodeMaterial(): HazardMaterial<MarkUniforms> {
     const cover = float(0.6).toVar();
     If(vCell.z.greaterThan(0.001), () => {
       const low = float(1).sub(vCell.z);
-      a.assign(low.mul(low).mul(fill.mul(0.4).add(0.34)).mul(n.mul(0.6).add(0.7)));
+      a.assign(low.mul(low).mul(fill.mul(0.4).add(0.34)).mul(n.mul(0.6).add(0.7)).mul(mix(1, smoothstep(0.75, 1.1, vNear), sight.w)));
       color.assign(mix(vec3(0.95, 0.03, 0.008), vec3(1, 0.17, 0.025), low.mul(fill.mul(0.5).add(0.3))).mul(1.15));
       cover.assign(0.35);
     }).ElseIf(vMark.x.greaterThan(2.5), () => {
@@ -99,7 +102,7 @@ export function createHazardMarkNodeMaterial(): HazardMaterial<MarkUniforms> {
       const hot = clamp(edge.mul(0.9).add(rim.mul(0.3)).add(flash), 0, 1);
       color.assign(mix(vec3(0.95, 0.028, 0.008), vec3(1, 0.2, 0.03), hot).mul(edge.mul(0.6).add(flash.mul(1.4)).add(0.95)));
     });
-    a.assign(min(a, 1).mul(vMark.w));
+    a.assign(min(a, 1).mul(vMark.w).mul(mix(1, smoothstep(0.32, 0.74, length(vStep)), sight.w)));
     If(a.lessThan(0.004), () => { Discard(); });
     return vec4(color.mul(a), cover.mul(a));
   })();
