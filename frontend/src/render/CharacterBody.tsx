@@ -24,6 +24,7 @@ import { eyeOf } from './playerEye.ts';
 import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
+import { HYBRIDS } from '../game/hybrids.ts';
 import { recordingOf } from '../motion/recordings.ts';
 import { makeFolkMind, stepFolk } from './folk.ts';
 import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
@@ -99,6 +100,7 @@ const ASLEEP = 0.16;
 const BLOOD_LIFT = 1.7;
 
 const ALLY_TINT = '#B9FFE2'; // a bound ally's coat, washed with the bind's jade
+const COATS: Readonly<Record<string, THREE.Color>> = Object.fromEntries(Object.values(HYBRIDS).map((h) => [h.id, new THREE.Color(...h.coat)]));
 const ALLY_GLOW = new THREE.Color('#3DFFB0');
 
 /** One mesh of it as it is drawn: how much a baked body's glow map is lifted, and the light of a part that is all glow. */
@@ -136,6 +138,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const realRef = useRef<(Skinned | null)[]>([]), glowRef = useRef<THREE.MeshBasicMaterial>(null), lit = useRef(entity?.missionSleeps ? ASLEEP : 1);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
   const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
+  const coat = COATS[entity?.hybridId ?? ''] ?? ALLY_TINT;
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
@@ -261,8 +264,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
           onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
         >
           {real
-            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
-            : <MobToonMaterial color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
+            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? coat : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
+            : <MobToonMaterial color={bound ? coat : '#ffffff'} vertexColors />}
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
           {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </skinnedMesh>

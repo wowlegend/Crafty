@@ -6,8 +6,8 @@ import { useGameStore } from './useGameStore.jsx';
 
 let _lastDeniedAt = 0;
 
-/** `ctx`: the block or the Aspect the line names. */
-export function notifyDenied(kind: DenyKind, ctx?: string) {
+/** `ctx`: what the line names (game/deniedReason.ts). */
+export function notifyDenied(kind: DenyKind, ctx?: string | number) {
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   if (now - _lastDeniedAt < 1000) return;
   _lastDeniedAt = now;

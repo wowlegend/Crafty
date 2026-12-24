@@ -21,7 +21,7 @@ import { OUTLINE } from './characterStyle.ts';
 import { TIERS } from './quality.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
 import { mobTones, HOSTILE_EYE } from './mobTones.ts';
-import { rankStature } from '../night/eliteLook.ts';
+import { statureOf } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
@@ -305,7 +305,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
       <group ref={sizeRef} scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
-      <group ref={modelRef}><group {...rankStature(entity.elite)}>
+      <group ref={modelRef}><group {...statureOf(entity)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
         {bodyModel && (<>

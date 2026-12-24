@@ -30,6 +30,7 @@ import stormMotherUrl from './models/pet-storm-mother.glb?url';
 import settlerAUrl from './models/mob-settler-a.glb?url';
 import settlerBUrl from './models/mob-settler-b.glb?url';
 import golemUrl from './models/form-golem.glb?url';
+import { HYBRIDS, type Hybrid, type HybridId } from '../game/hybrids.ts';
 import { heartUrl } from './heartUrl.ts';
 import type { Rank } from '../utils/turns.ts';
 import { askAgain } from '../utils/askAgain.ts';
@@ -64,8 +65,7 @@ export const SETTLER_MODEL_URLS: readonly string[] = [settlerAUrl, settlerBUrl];
 
 /**
  * The model URL for a mob entity, or null for the box: a hub neighbour by role, a wild mob by its type, a bound ally as
- * what it was (CharacterBody washes it in the bind's jade). A hybrid keeps the box: its body size and gait are its own
- * (game/hybrids.js gives every hybrid a body size; a gait alone is a mob type's own, as the Duskhound's is).
+ * what it was (CharacterBody washes it in the bind's jade), a hybrid in the body game/hybrids.ts gives it.
  */
 export function characterModelUrl(entity: Mob | Ally | null | undefined): string | null {
   if (!entity) return null;
@@ -73,6 +73,8 @@ export function characterModelUrl(entity: Mob | Ally | null | undefined): string
   if (entity.warden) return WARDEN_MODEL_URL;
   if (entity.keeper) return GLOAM_MODEL_URL;
   if (entity.missionOre) return heartUrl(golemUrl, String(entity.missionOre));
+  const hybrid = HYBRIDS[entity.type as HybridId] as Hybrid | undefined;
+  if (hybrid) return MOB_MODEL_URLS[hybrid.body] ?? null;
   if (entity.bodySize) return null;
   if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2];
   return MOB_MODEL_URLS[entity.type] || CREATURE_MODEL_URLS[entity.type] || null;

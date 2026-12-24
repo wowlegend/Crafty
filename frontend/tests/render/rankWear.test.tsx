@@ -16,7 +16,7 @@ const { buildNodeMesh } = await import('../gates/_nodeBuild.js');
 const { LordMist } = await import('../../src/render/LordMist.tsx');
 const { CharacterBody, loadCharacter } = await import('../../src/render/CharacterBody.jsx');
 const { wearDims } = await import('../../src/render/RankWear.tsx');
-const { nametagY, rankStature } = await import('../../src/night/eliteLook.js');
+const { nametagY, statureOf } = await import('../../src/night/eliteLook.js');
 const { MOB_MODEL_URLS } = await import('../../src/render/characterModels.js');
 const { MOB_TYPES } = await import('../../src/game/mobTypes.ts');
 const { makeCharacterInstance } = await import('../../src/render/characterInstance.js');
@@ -103,7 +103,7 @@ describe('a rank on an authored body', () => {
     const BAR_HALF_M = 0.06; // render/Nametags.jsx: a unit plane scaled to 0.12 m, centred on the tag's anchor
     for (const t of TYPES) for (const rank of [null, 'ember', 'captain', 'blood', 'bloodlord']) {
       const { h, scene, worn, entity } = await mount(t, rank), body = bodyMesh(t);
-      const { scale, position } = rankStature(rank);
+      const { scale, position } = statureOf(entity);
       body.geometry.computeBoundingBox();
       const tops = worn.flatMap((o) => pieces(o, body, o.geometry.getAttribute('position').count)).map((b) => b.max.y);
       const top = Math.max(body.geometry.boundingBox.max.y, ...tops) * scale + position[1];

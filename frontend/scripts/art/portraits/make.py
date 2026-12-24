@@ -1,8 +1,10 @@
 """The Field Guide's portraits, src/ui/creatures/<id>.webp, drawn from the models themselves: python3 scripts/art/portraits/make.py from
-frontend/ (needs Pillow and numpy), after a creature's model changes."""
+frontend/ (needs Pillow and numpy), after a creature's model changes; with `squad` behind it, those of the monsters that can follow the
+player and of what two of them become (game/hybrids.ts)."""
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -10,13 +12,20 @@ import numpy as np
 from PIL import Image
 
 APP, SIDE = Path(__file__).resolve().parents[3], 288
-ids = re.findall(r"'(\w+)'", (APP / 'src/game/creatureIds.js').read_text().split('CREATURE_TYPES', 1)[1])
+SQUAD = 'squad' in sys.argv[1:]
+read = lambda f: (APP / 'src' / f).read_text()
+if SQUAD:
+    table = re.search(r'MOB_MODEL_URLS[^{]*\{(.*?)\};', read('render/characterModels.ts'), re.S)[1]
+    ids = re.findall(r'(\w+): \w+Url', table) + re.findall(r"^    id: '(\w+)'", read('game/hybrids.ts'), re.M)
+else:
+    ids = re.findall(r"'(\w+)'", read('game/creatureIds.ts').split('CREATURE_TYPES', 1)[1].split(']', 1)[0])
+rows = -(-len(ids) // 7)
 over = {}
 with tempfile.TemporaryDirectory() as tmp:
     for name, behind in (('black', '#000000'), ('white', '#ffffff')):
         out = f'{tmp}/{name}.png'
-        subprocess.run(['node', 'scripts/dev/draw.mjs', 'scripts/art/portraits/creatures.tsx', '--out', out, '--size', f'{SIDE * 7}x{SIDE * 4}'],
-                       cwd=APP, env={**os.environ, 'BEHIND': behind}, check=True)
+        subprocess.run(['node', 'scripts/dev/draw.mjs', 'scripts/art/portraits/creatures.tsx', '--out', out, '--size', f'{SIDE * 7}x{SIDE * rows}'],
+                       cwd=APP, env={**os.environ, 'BEHIND': behind, 'CAST': 'squad' if SQUAD else ''}, check=True)
         over[name] = np.asarray(Image.open(out).convert('RGB'), float) / 255
     # What is behind shows through by as much as the two pictures differ.
     alpha = np.clip(1 - (over['white'] - over['black']).mean(2), 0, 1)

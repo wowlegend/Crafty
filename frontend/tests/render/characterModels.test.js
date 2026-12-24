@@ -14,6 +14,7 @@ import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { DEATH_DISSOLVE_MS, DEATH_FALL_MS } from '../../src/game/deathFx.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 import { mobEntity } from '../../src/game/mobTypes.js';
+import { HYBRIDS, hybridAlly } from '../../src/game/hybrids.ts';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
 const HOUND = ['idle', 'walk', 'run', ...FIGHT, 'joy', 'howl'];
@@ -185,13 +186,14 @@ describe('which characters draw a model', () => {
     expect(characterModelUrl(null)).toBeNull();
   });
 
-  it('a wild mob draws its type\'s, and still does once it is bound; a settler is one of two for life; a hybrid keeps the box', () => {
+  it('a wild mob draws its type\'s, and still does once it is bound; a settler is one of two for life; a hybrid wears the body of one of its two', () => {
     const at = (type, extra = {}) => ({ ...mobEntity(type, 1, new THREE.Vector3()), ...extra });
     for (const [type, url] of Object.entries(MOB_MODEL_URLS)) {
       expect(characterModelUrl(at(type))).toBe(url);
       expect(characterModelUrl(at(type, { isAlly: true }))).toBe(url);
       expect(characterModelUrl(at(type, { bodySize: [1, 1, 1] }))).toBeNull();
     }
+    for (const def of Object.values(HYBRIDS)) expect(characterModelUrl(hybridAlly(def, 'a', new THREE.Vector3())), def.id).toBeTruthy();
     expect(new Set([6, 7].map((id) => characterModelUrl({ ...at('villager'), id })))).toEqual(new Set(SETTLER_MODEL_URLS));
     expect(characterModelUrl({ ...at('villager'), id: 6 })).toBe(characterModelUrl({ ...at('villager'), id: 6 }));
   });
