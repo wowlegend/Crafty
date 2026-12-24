@@ -5,8 +5,8 @@
  *
  * The address before it, crafty-game.vercel.app, stays up and sends players on with their worlds (src/game/newHome.ts). Vercel's free plan
  * holds 10 GB of versions (vercel.com/docs/deployment-storage), 88 MB each, and that was full on 24 Dec 2026: over it Vercel deletes the old
- * ones, all but the last three, and may refuse new ones. So it gets a version only for a PR that changes what the old address itself does
- * (`go --old`), and from the guard when the one it has is broken. A push to main deploys there only when vercel.json says so in the very commit
+ * ones, all but the last three, and may refuse new ones. So it gets a version only when what it does for players changed (`owes`),
+ * and from the guard when the one it has is broken. A push to main deploys there only when vercel.json says so in the very commit
  * it ends on. Every car of the train (train.mjs) ends in two commits, one that deploys and one that does not: main is moved to the first and
  * then to the second when Vercel is to have it, and straight to the second when not.
  */
@@ -118,7 +118,7 @@ export function ledger() {
     if (!good || whole(verdict.description)) break;
   }
   // One whose build failed is listed too, but no player has it: what it was to bring is still owed.
-  const last = all.find((d) => !refusal(d.sha === asked ? said : vercel(d.sha)))?.sha;
+  const last = today(all.find((d) => !refusal(d.sha === asked ? said : vercel(d.sha)))?.sha);
   const heard = !!said || all.some((d) => d.sha === asked); // Vercel missed one it was asked for on 24 Dec 2026, and said nothing
   return { made: all.map((d) => Date.parse(d.created_at)), last, asked, heard, refused, why: refused ? said.description : '', good };
 }
@@ -127,8 +127,10 @@ export function ledger() {
 const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'tailwind.config.cjs', 'postcss.config.cjs', 'scripts/assets/first-programs.mjs'].map((f) => `:/frontend/${f}`);
 const served = (sha) => (tryGit('show', `${sha}:frontend/vercel.json`) || '').replace(SWITCH, '');
 const differ = (a, b, files) => tryGit('diff', '--quiet', a, b, '--', ...files, ':(exclude,top)frontend/src/**/*.test.*') === null;
-/** Whether a player would get anything new from `sha` that `last` does not have, or get it in another way (vercel.json's headers). */
-export const owes = (last, sha) => !last || served(last) !== served(sha) || differ(last, sha, GAME);
+/** What the old address still does for a player: send them on. */
+const HANDS_OVER = [':/frontend/src/game/newHome.ts'];
+/** Whether Vercel is to have `sha` after `last`: when a player would get anything new from it, or get it in another way (vercel.json's headers). */
+export const owes = (last, sha, home = HOME) => !last || served(last) !== served(sha) || differ(last, sha, home === 'vercel' ? GAME : HANDS_OVER);
 
 /** PURE. The landing that a commit of the guard's takes back, in its own words, or undefined. */
 export const takesBack = (subject) => /^Revert (\S+): it broke the game on main$/.exec(subject)?.[1];

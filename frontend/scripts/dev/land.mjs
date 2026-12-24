@@ -9,7 +9,6 @@
  *   ... go --first                          for a rewrite of many files: it rides alone and before the others, and a PR that
  *                                           changes the same lines waits until it landed. Say it before you merge main.
  *   ... go --now                            only for a fix to a live game that cannot be played: live as it lands
- *   ... go --old                            only for a change to what crafty-game.vercel.app itself does: Vercel gets a version
  *   node scripts/dev/land.mjs status        what is waiting, what was stopped and why, and whether main is healthy
  *
  * A stopped PR did not land: it conflicts, or it is red. Merge origin/main into the branch, fix it, push, `go` again.
@@ -34,7 +33,6 @@ const STOPPED = 'land:stopped';
 const BY_HAND = 'land:by-hand';
 const FIRST = 'land:first';
 const NOW = 'land:now';
-const OLD = 'land:old';
 
 const open = () => api(`repos/${REPO}/pulls?state=open&base=main&per_page=100`);
 const has = (pr, name) => pr.labels.some((l) => l.name === name);
@@ -104,7 +102,8 @@ export async function liveLine(sha = 'origin/main') {
     const { asked, at, next: from } = turn();
     const how = asked && standing(tryGit('merge-base', '--is-ancestor', asked, live) !== null, Date.now() - at);
     const now = { building: `Cloudflare builds ${asked?.slice(0, 10)} since ${clock(at)}. `, missing: `Cloudflare has NOT BUILT ${asked?.slice(0, 10)}, on the branch live since ${clock(at)}. ` }[how] ?? '';
-    return `${not}${now}The next version goes out ${from > Date.now() ? `from ${clock(from)}` : 'with the next landing, or once no car is on the line'}`;
+    const when = from > Date.now() ? `from ${clock(from)}` : 'with the next landing, or once no car is on the line';
+    return `${not}${now}The next version goes out ${when}${ledger().good ? '' : ', once the full suite or the guard calls main good: it cannot be played'}`;
   }
   const books = ledger(), at = next(books);
   const no = books.refused ? `Vercel REFUSED ${books.asked.slice(0, 10)} at ${clock(books.refused)}: ${books.why}. ` : '';
@@ -222,7 +221,7 @@ async function byHand(pr, until) {
   return console.log(`#${pr.number} at ${sha.slice(0, 10)}: ${ciRuns(sha)[0]?.status || 'no run yet'}. Call go --wait again`), 3;
 }
 
-async function go({ wait, first, now, old }) {
+async function go(wait, first, now) {
   const until = Date.now() + 9 * 60_000;
   setNames();
   const pr = mine();
@@ -234,9 +233,10 @@ async function go({ wait, first, now, old }) {
     console.log(`this branch's commits carry wowlegend's name now: it is at ${right.slice(0, 10)}, the same files`);
     pr.head.sha = right;
   }
-  for (const [asked, label] of [[first, FIRST], [now, NOW], [old, OLD]]) if (asked && !has(pr, label)) api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${label}`);
+  for (const [asked, label] of [[first, FIRST], [now, NOW]]) if (asked && !has(pr, label)) api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${label}`);
   if (git('diff', '--name-only', `origin/main...HEAD`, '--', ':/.github/workflows')) {
     if (!wait) return console.log('this PR edits a workflow, so it lands from here: run go --wait'), 1;
+    if (now) console.log('it goes live by its hour all the same, since it edits a workflow: land what mends the game in a PR of its own');
     return byHand(pr, until);
   }
   if (tryGit('merge-tree', '--write-tree', 'HEAD', 'origin/main') === null) throw new Error('main conflicts with this branch, so no run would start: merge origin/main, resolve, push, go again');
@@ -262,7 +262,7 @@ if (import.meta.main) {
   const [cmd = 'status', ...rest] = process.argv.slice(2);
   try {
     if (cmd === 'status') console.log([...landingLines(), await liveLine()].join('\n'));
-    else if (cmd === 'go') process.exitCode = await go(Object.fromEntries(['wait', 'first', 'now', 'old'].map((f) => [f, rest.includes(`--${f}`)])));
+    else if (cmd === 'go') process.exitCode = await go(rest.includes('--wait'), rest.includes('--first'), rest.includes('--now'));
     else if (['claim', 'prepare', 'finish', 'release', 'fold', 'unfold'].includes(cmd)) throw new Error(`\`${cmd}\` is gone: there is no lock and no fold. Push the branch and run \`land.mjs go --wait\``);
     else throw new Error(`unknown command ${cmd}`);
   } catch (e) {

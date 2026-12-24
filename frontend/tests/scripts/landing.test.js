@@ -232,7 +232,7 @@ describe('what goes live', () => {
   const standIn = (use) => {
     const top = mkdtempSync(join(tmpdir(), 'landing-')), work = join(top, 'work');
     try {
-      mkdirSync(join(work, 'frontend/src/b'), { recursive: true });
+      for (const dir of ['b', 'game']) mkdirSync(join(work, 'frontend/src', dir), { recursive: true });
       fixtureGit(work, 'init', '-q');
       fixtureGit(work, 'remote', 'add', 'origin', work);
       const says = (path) => join(top, path.replace(/[^\w]/g, '_'));
@@ -314,10 +314,14 @@ describe('what goes live', () => {
     const vercel = (on, age) => `{ "main": ${on}, "Cache-Control": "max-age=${age}" }`;
     const up = commit({ 'src/a': '1', 'src/b/a.test.ts': '1', 'vercel.json': vercel(true, 60) });
     const same = commit({ 'src/b/a.test.ts': '2', 'vercel.json': vercel(false, 60) });
-    expect(owes(up, same)).toBe(false);
+    expect(owes(up, same, 'vercel')).toBe(false);
     const header = commit({ 'vercel.json': vercel(false, 0) });
     expect(owes(same, header)).toBe(true);
-    expect(owes(header, commit({ 'tailwind.config.cjs': '1' }))).toBe(true);
+    const styles = commit({ 'tailwind.config.cjs': '1' });
+    expect(owes(header, styles, 'vercel')).toBe(true);
+    // An address that only sends players on needs what does that, and nothing else.
+    expect(owes(header, styles, 'cloudflare')).toBe(false);
+    expect(owes(styles, commit({ 'src/game/newHome.ts': '1' }), 'cloudflare')).toBe(true);
   }));
 
   const later = (minutes) => ({ now: Date.now() + minutes * 60_000 });

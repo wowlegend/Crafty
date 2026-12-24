@@ -32,7 +32,6 @@ export const STOPPED = 'land:stopped';
 export const BY_HAND = 'land:by-hand';
 export const FIRST = 'land:first';
 export const NOW = 'land:now'; // it repairs a live game that cannot be played: it does not wait for the hour
-export const OLD = 'land:old'; // it changes what the old address does, so Vercel gets a version
 const CARS = 3; // side by side. The account's machines are shared with every PR's own checks.
 const SEATS = 8;
 const TICK = Number(process.env.TRAIN_TICK || 20) * 1000; // GitHub gives this token a thousand calls an hour
@@ -237,7 +236,7 @@ function due(sha, urgent = false) {
       shown = 0;
     }
   }
-  return books !== null && (urgent || HOME === 'vercel') && room({ ...books, made: [...books.made, shown] }, Date.now(), urgent) && owes(books.last, sha);
+  return books !== null && room({ ...books, made: [...books.made, shown] }, Date.now(), urgent) && owes(books.last, sha);
 }
 /** Send a commit out: it is the game that passed as `sha`, with the switch on. No landing waits for one that fails: the next
  *  is tried when a version is due again. */
@@ -260,7 +259,7 @@ let looked = 0, later = false; // whether crafty.neondrop.gg still waited when t
  *  script has nothing else to do and waits for it. */
 function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
-  const now = due(sha), nothing = books && (HOME !== 'vercel' || !owes(books.last, sha));
+  const now = due(sha), nothing = books && !owes(books.last, sha);
   if (looked === read && !now) return idle && (later || !!(books && !nothing));
   if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') return false;
   if (books && looked !== read) { looked = read; later = mirror(sha, log, { good: books.good }); }
@@ -281,10 +280,10 @@ const waits = new Map(); // sha: what it was last said to wait for
 /** Move main to car `i`, and with it every car ahead. */
 function arrive(i, labelled) {
   const { sha } = line[i], was = tryGit('rev-parse', 'origin/main');
-  const asks = (what) => line.slice(0, i + 1).some((car) => car.riders.some((p) => labelled.get(p.number)?.[what]));
+  const urgent = line.slice(0, i + 1).some((car) => car.riders.some((p) => labelled.get(p.number)?.now));
   setStatus(sha, 'success', 'ci ok', 'every job of the run passed');
   try {
-    if (line[i].on && due(sha, asks(HOME === 'vercel' ? 'now' : 'old'))) send(line[i].on, sha);
+    if (line[i].on && due(sha, urgent && HOME === 'vercel')) send(line[i].on, sha);
     git('push', '--quiet', 'origin', `${sha}:refs/heads/main`);
   } catch (e) {
     const why = String(e.stderr || e.message).trim();
@@ -293,7 +292,7 @@ function arrive(i, labelled) {
     return;
   }
   refused = 0;
-  mirror(sha, log, { good: books?.good, urgent: asks('now') });
+  mirror(sha, log, { good: books?.good, urgent });
   // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
   // that can fail.
   for (const w of ['full.yml', 'robot.yml', 'pictures.yml']) try { dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
@@ -420,7 +419,7 @@ async function round() {
   }
   const open = api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`).filter((p) => p.head.repo?.full_name === p.base.repo.full_name);
   const has = (p, name) => p.labels.some((l) => l.name === name);
-  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha, ref: p.head.ref, now: has(p, NOW), old: has(p, OLD) }]));
+  const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha, ref: p.head.ref, now: has(p, NOW) }]));
   const byHand = open.filter((p) => has(p, BY_HAND));
   if (!labelled.size && !line.length && !byHand.length) {
     return rest(true) || building;
