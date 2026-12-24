@@ -1,0 +1,12 @@
+{
+ "wrong": [
+  "play-sideways: the picture stops 110 px short of the bottom",
+  "play-sideways: the picture runs 110 px past the top of what can be seen",
+  "play-sideways: cut: \"‹\" (hud-compass) by the screen",
+  "play-sideways: cut: \"33m\" (hud-compass) by the screen",
+  "play-sideways: cut: \"Strike the husk!\" (objective-line) by the screen",
+  "play-sideways: cut: \"Husk\" (target-frame) by the screen",
+  "play-sideways: cut: \"170\" (stat-health) by the screen",
+  "it could not be played to the end: xcrun simctl launch 9897D456-E3EE-46CE-9D24-6CC7A7F591B0 took over 60 s"
+ ]
+}

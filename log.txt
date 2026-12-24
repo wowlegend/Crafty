@@ -1,0 +1,32 @@
+the card: {"webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","webgpu":"apple "}
+Start pressed at once: it could be pressed after 1872 ms, the world showed 11947 ms after the press; the picture stood still for 2688 ms at the longest and 27747 ms in all
+    2688 ms 13.4 s after Start; 2381 ms on the title; 1726 ms 3.0 s after Start; 1462 ms 28.9 s after Start; 1437 ms 16.3 s after Start
+::error title=A first visit, Start pressed at once::the world showed, after the press, in 11947 ms, and 4000 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still for 2688 ms, and 2500 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still, in all, for 27747 ms, and 5000 is as long as it may
+Start pressed after ten seconds: it could be pressed after 1583 ms, the world showed 1621 ms after the press; the picture stood still for 864 ms at the longest and 9725 ms in all
+    864 ms 22.6 s after Start; 845 ms on the title; 808 ms on the title; 710 ms on the title; 689 ms 8.1 s after Start
+::error title=A first visit, Start pressed after ten seconds::the picture stood still, in all, for 9725 ms, and 5000 is as long as it may
+[19s] starting iPhone 17 Pro Max, iOS 26.5
+[194s] iPhone 17 Pro Max simulator, iOS 26.5
+[233s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[336s] in the world
+[338s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[461s] no picture of play-upright: xcrun simctl io 9897D456-E3EE-46CE-9D24-6CC7A7F591B0 took over 120 s
+[635s] play-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; the picture stops 110 px short of the bottom; the picture runs 110 px past the top of what can be seen; cut: "‹" (hud-compass) by the screen; cut: "33m" (hud-compass) by the screen; cut: "Strike the husk!" (objective-line) by the screen; cut: "Husk" (target-frame) by the screen; cut: "170" (stat-health) by the screen
+::error title=In an iPhone's Safari::play-sideways: the picture stops 110 px short of the bottom
+::error title=In an iPhone's Safari::play-sideways: the picture runs 110 px past the top of what can be seen
+::error title=In an iPhone's Safari::play-sideways: cut: "‹" (hud-compass) by the screen
+::error title=In an iPhone's Safari::play-sideways: cut: "33m" (hud-compass) by the screen
+::error title=In an iPhone's Safari::play-sideways: cut: "Strike the husk!" (objective-line) by the screen
+::error title=In an iPhone's Safari::play-sideways: cut: "Husk" (target-frame) by the screen
+::error title=In an iPhone's Safari::play-sideways: cut: "170" (stat-health) by the screen
+[635s] play-sideways, as Safari has it: canvas 0,-110,956,220 root 0,-110,956,-110 fixed 0,-110,956,220 html 0,-110,956,-110 body 0,-110,956,-110 scrolled 0,110,110,330,330 seen 0,110,110,956,330,1 inner 956,330,440
+[638s] play-sideways, three seconds later: canvas 0,-110,956,220 root 0,-110,956,-110 fixed 0,-110,956,220 html 0,-110,956,-110 body 0,-110,956,-110 scrolled 0,110,110,330,330 seen 0,110,110,956,330,1 inner 956,330,440
+[642s] play-sideways, scrolled to its top: canvas 0,0,956,330 root 0,0,956,0 fixed 0,0,956,330 html 0,0,956,0 body 0,0,956,0 scrolled 0,0,0,330,330 seen 0,0,0,956,330,1 inner 956,330,440
+[646s] play-sideways, laid out again: canvas 0,0,956,330 root 0,0,956,0 fixed 0,0,956,330 html 0,0,956,0 body 0,0,956,0 scrolled 0,0,0,330,330 seen 0,0,0,956,330,1 inner 956,330,440
+[820s] no picture of play-sideways: sips --rotate 270 /Users/runner/work/Crafty/Crafty/frontend/phone-out/play-sideways.png took over 30 s
+[827s] bag-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+::error title=In an iPhone's Safari::it could not be played to the end: xcrun simctl launch 9897D456-E3EE-46CE-9D24-6CC7A7F591B0 took over 60 s
+
+8 wrong in an iPhone's Safari
