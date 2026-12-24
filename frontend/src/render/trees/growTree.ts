@@ -275,7 +275,7 @@ class Tree {
         const away = normal(pts[0], 0, 0, [0, 1, 0]);
         // It comes out from under the crown, or its end stands over the leaves like a stick.
         const line = [0, 0.14, 0.33, 0.67, 1].map((u) => add(add(along(pts, u * much), wide, off * (1 + 0.12 * Math.sin(u * 5 + q * 2))), [away[0] * -1.6, -0.55, away[2] * -1.6], u === 0 ? 0.45 : 0)), steps = Math.max(2, Math.round((long * much) / step));
-        this.tube(line, (u: number) => (vine ? 0.022 : 0.013) * (1 - 0.6 * u), { sides: 3, rings: 4, swing: swing * 0.6, phase: own, colour: () => (vine ? hex('#5A5A38') : hex('#8A9A4A')) });
+        this.tube(line, (u: number) => (vine ? 0.014 : 0.006) * (1 - 0.6 * u), { sides: 3, rings: 4, swing: swing * 0.6, phase: own, colour: () => (vine ? hex('#5A5A38') : hex('#8A9A4A')) });
         for (let j = 0; j < steps; j++) {
           const u = (j + 0.4) / steps, at = along(line, u), a = j * 2.4 + q, o = [Math.cos(a), 0, Math.sin(a)], stem = norm([o[0] * (vine ? 0.7 : 0.4), -1, o[2] * (vine ? 0.7 : 0.4)]), f = norm(add(o, [0, vine ? 0.7 : 0.4, 0]));
           twigWords(this.twigs, { at, stem, face: norm(sub(f, [stem[0] * dot(f, stem), stem[1] * dot(f, stem), stem[2] * dot(f, stem)])), size: 0.6 * (1.05 - 0.35 * u), bow: 0, col: colour(u, 0), ao: ao(at, u, 0), crown: normal(at, u, 0, f), hue: this.r() - 0.5, layer, sway: [this.bend(at[1]), swing * (0.2 + 0.8 * u), 0, own], through });
