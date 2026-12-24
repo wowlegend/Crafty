@@ -143,7 +143,7 @@ def write(path, name, joints, meshes, clips, extras=None, textures=None, cut=Fal
         if 'uv' in m and textures:
             prim['material'] = 0
         gl_meshes.append({'name': mname, 'primitives': [prim]})
-        if 'far' in m:  # the same vertices under fewer triangles (render/characterInstance.js draws it from afar)
+        if 'far' in m:  # the same vertices under fewer triangles (render/characterInstance.ts draws it from afar)
             gl_meshes.append({'name': mname + '-far', 'primitives': [{**prim, 'indices': w.add(m['far'].reshape(-1).astype(wide), target=34963)}]})
         for i in range(len(nodes) - len(joints), len(gl_meshes)):
             nodes.append({'name': gl_meshes[i]['name'], 'mesh': i, 'skin': 0})

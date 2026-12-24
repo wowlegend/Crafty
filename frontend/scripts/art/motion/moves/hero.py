@@ -1,7 +1,7 @@
 """What the hero does whatever it holds: guards, parries, dodges, is hit, falls, dies. A weapon's own pack is laid over this one."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero', 'arm-militia-sword', (0.12, 0.79)
+BODY, PACK, BLADE = 'hero-warden', 'hero', (0.12, 0.79)
 TWO = (-0.11, 0.34)
 CUTS = [
     Cut('ready', 'Sword_And_Shield_Idle_4', [(0, 0), (2533, 76)], loop=True, fps=30),
@@ -21,7 +21,7 @@ CUTS = [
     Cut('reelB', 'Standing_React_Large_From_Back_2', [(0, 2), (130, 7), (700, 30)], then=(380, 'ready')),
     Cut('reelL', 'Standing_React_Large_From_Left_2', [(0, 2), (130, 8), (700, 30)], aside=True, then=(380, 'ready')),
     Cut('reelR', 'Standing_React_Large_From_Right', [(0, 2), (130, 8), (700, 30)], aside=True, then=(380, 'ready')),
-    Cut('knockF', 'Flying_Back_Death', [(0, 2), (300, 14), (560, 24), (900, 40)], note='struck from the front: goes over backward'),
+    Cut('knockF', 'Flying_Back_Death', [(0, 2), (300, 14), (560, 24), (900, 40)]),  # struck from the front: goes over backward
     Cut('knockB', 'Two_Handed_Sword_Death_2', [(0, 6), (200, 16), (520, 34), (900, 50)]),
     Cut('rise', 'Getting_Up', [(0, 6), (300, 24), (560, 40), (760, 52)], then=(560, 'ready')),
     Cut('die', 'Standing_React_Death_Backward', [(0, 12), (300, 30), (900, 60), (1300, 84)]),

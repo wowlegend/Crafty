@@ -7,7 +7,7 @@ import numpy as np
 
 from _rune import Floor, close, eyes, shut, unit
 from build import Character
-from rig import Pose, Rig, bake, back, ease, ease_in, ease_out, keys, wave
+from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, wave
 from sdf import Prim, Shell, V, ball, cone, curve, ell, noise, rot, srgb, torus, without
 
 BRASS, BRASS2, ROSE, STEEL = '#FFAE30', '#FFCF70', '#FF8A5E', '#A9BEEE'
@@ -92,7 +92,6 @@ def ringat(R, deg, y=0.0):
 def make():
     r = Rig()
     r.joint('root', None, (0, 0, 0)).joint('hips', 'root', O).joint('head', 'hips', O)
-    q = FACE / .52
     (ball_, lids), hinge = eyes(O, .52, .375, .10, .655, .335, turn=17, open_=46, iris=IRIS, deep=IRIS2, rim=RIM, pupil=PUPIL, lid=NIGHT, lash=RIM, voxel=.0066, big=.82)
     lids.__class__ = Sky
     r.joint('lid_L', 'head', hinge, sym=True)

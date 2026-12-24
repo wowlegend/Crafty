@@ -1,4 +1,4 @@
-"""Bakes the photographed surfaces the built places wear (the village, the landmarks: src/render/placeNodeMaterial.js) from
+"""Bakes the photographed surfaces the built places wear (the village, the landmarks: src/render/placeNodeMaterial.ts) from
 ambientCG's sets into two strips of 512 px layers, public/surfaces/places.color.avif and places.relief.avif.
 
   python3 scripts/art/bake-place-surfaces.py <folder of <name>.color.webp, .normal.webp, .orh.webp>

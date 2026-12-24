@@ -2,7 +2,7 @@
 
     python bake.py <who> <out.glb> [--size 2048] [--tris 24000]
 
-build.py's toon models carry colour in their vertices. Here every texel is put back on the sculpted surface and asked for the
+build.py's models carry colour in their vertices. Here every texel is put back on the sculpted surface and asked for the
 surface's own normal, its paint, and the relief of what it is made of (matter.py), so nothing is lost between a high mesh and a
 low one. The character's file says what its paint is made of, `MATTER = {'#9EBEB2': 'stone', ...}` with '*' for the rest, and
 `grain(p)` which way its fur, hair or grain runs, and
@@ -24,7 +24,7 @@ from multiprocessing import get_context
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cast')]
 import numpy as np  # noqa: E402
 
-from sdf import noise, srgb  # noqa: E402
+from sdf import srgb  # noqa: E402
 
 CH = None  # the worker's own copy of the character
 KINDS = ('body', 'face', 'crust', 'glow')
@@ -76,9 +76,8 @@ def _load(who, tris, fine):
 
 
 def carved(s):
-    """Clay, whose field can be asked anything anywhere; the other kind is a mesh made by hand (cast/merchant.py Made,
-    cast/_facets.py Facets)."""
-    return any(o[0] == 'add' for o in s.ops) and not any(hasattr(s, m) for m in ('mesh', 'solid', 'given'))
+    """Clay, whose field can be asked anything anywhere; the other kind is a mesh made by hand (cast/_made.py Made)."""
+    return any(o[0] == 'add' for o in s.ops) and not hasattr(s, 'mesh')
 
 
 def rounder(v, n, t, *more):
