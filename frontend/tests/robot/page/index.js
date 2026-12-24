@@ -20,6 +20,8 @@ delete Element.prototype.animate;
 const blind = noPicture(false);
 
 let player = null, byHand = null;
+/** What a save must bring back: a round of the Ember Rift ends with the visit (missions/rift/run.ts reset). */
+const kept = (missions) => ({ ...missions, ...(missions?.rift && { rift: { ...missions.rift, run: null } }) });
 const told = (l) => ({ name: l.name, does: l.does, limit: l.limit ?? 120, reload: !!l.reload });
 window.__robot = {
   legs: LEGS.map(told), asked: ASKED.map(told), weight: cardWeight,
@@ -48,6 +50,6 @@ window.__robot = {
   state: () => see.state(),
   pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),
-  keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: see.S().missions, equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: see.S().inventory }),
+  keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: kept(see.S().missions), equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: see.S().inventory }),
   at: () => see.body(),
 };
