@@ -25,12 +25,12 @@ const HERE = new URL('./icon/', import.meta.url).pathname;
 
 /** A new iPhone, booted; `close` throws it away. */
 async function phone(say) {
-  const { runtimes } = JSON.parse(await run('xcrun', ['simctl', 'list', '-j', 'runtimes'], 90000));
+  const { runtimes } = JSON.parse(await run('xcrun', ['simctl', 'list', '-j', 'runtimes'], 300000)); // the first word to a new Mac's simulators can take minutes
   const ios = runtimes.filter((r) => r.isAvailable && /iOS/.test(r.name)).sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0];
   const kind = [/^iPhone 17 Pro Max$/, /^iPhone \d+ Pro Max$/, /^iPhone/].map((w) => ios.supportedDeviceTypes.findLast((k) => w.test(k.name))).find(Boolean);
-  const udid = (await run('xcrun', ['simctl', 'create', 'crafty icon', kind.identifier, ios.identifier], 60000)).trim();
+  const udid = (await run('xcrun', ['simctl', 'create', 'crafty icon', kind.identifier, ios.identifier], 180000)).trim();
   say(`${kind.name}, ${ios.name}`);
-  await run('xcrun', ['simctl', 'boot', udid], 90000);
+  await run('xcrun', ['simctl', 'boot', udid], 240000);
   await run('xcrun', ['simctl', 'bootstatus', udid, '-b'], 240000);
   return { udid, close: () => run('xcrun', ['simctl', 'shutdown', udid], 40000).then(() => run('xcrun', ['simctl', 'delete', udid], 40000)).catch((e) => say(reason(e))) };
 }
