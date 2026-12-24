@@ -30,7 +30,7 @@ import { fightLine } from '../audio/fightLine.ts';
 import { showsBlow } from '../fight/friendFight.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
-import { playerBlow } from '../utils/combat.js';
+import { playerBlow } from '../combat/damage.js';
 import { HITSTOP } from '../game/trauma.ts';
 import { showNumber, showWord } from '../fight/numbers.ts';
 

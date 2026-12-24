@@ -13,7 +13,7 @@ import { mobsQuery } from '../ecs/world.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { slideMob } from '../game/mobSlide.ts';
-import { notifyDenied } from '../ui/denyToast.js';
+import { notifyDenied } from '../store/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { canPlayerDamage } from '../combat/targeting.ts';
 import { feetUnderEye } from '../combat/blowPath.ts';

@@ -2,7 +2,7 @@
 // Wraps deniedReason's lines + the store's addNotification toast pipe. A single ~1s throttle
 // prevents per-frame spam from the F-held cast path (player/keys.ts casts every frame F is held).
 import { deniedReason, type DenyKind } from '../game/deniedReason.ts';
-import { useGameStore } from '../store/useGameStore.jsx';
+import { useGameStore } from './useGameStore.jsx';
 
 let _lastDeniedAt = 0;
 

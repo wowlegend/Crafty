@@ -137,7 +137,5 @@ function makeClassicHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin before the scene mounts.
 let make = makeClassicHazardPuffMaterial;
 export function setHazardPuffMaterialFactory(m: typeof make) { make = m; }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const hazardPuffMaterialFactory = () => make;
 /** The puffs' material from whichever factory is installed. */
 export function makeHazardPuffMaterial() { return make(); }

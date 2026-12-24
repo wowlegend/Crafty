@@ -26,7 +26,6 @@ import { ownsTouch } from '../../src/input/touchOwnership.js';
 //    pointer, so the first touch on the world after a close neither looked nor moved (L1's leftover). Leaving, a surface
 //    claims nothing and takes no pointer.
 
-const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 const NOOP = () => {};
 function Harness() {
   const gameState = useGameStore(useShallow(selectHudState));
@@ -37,7 +36,7 @@ function Harness() {
         <TouchControls isWorldBuilt talentsOpen={false} otherPanelOpen={false} onOpenTalents={NOOP} />
         <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={NOOP}
           showPowers={false} setShowPowers={NOOP} isPointerLocked={isPointerLocked}
-          setIsPointerLocked={setActive} showStats={false} setShowStats={NOOP} questSystem={QUEST_STUB} />
+          setIsPointerLocked={setActive} showStats={false} setShowStats={NOOP} />
       </SoundProvider>
     </MotionProvider>
   );

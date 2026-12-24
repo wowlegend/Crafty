@@ -35,6 +35,6 @@ jobs:
           SAID: ${{ github.event.head_commit.message }}
         run: |
           asked=$(printf %s "$SAID" | sed -n 's/.*\[film \([^]]*\)\].*/\1/p' | head -1)
-          node scripts/visual/media.mjs --out "$RUNNER_TEMP/films" --scale 1.5 --fps 60 --crf 15 --sound --only $asked
+          node scripts/visual/media.mjs --out "$RUNNER_TEMP/films" --scale 1.5 --fps 60 --crf 20 --sound --only $asked
           find "$RUNNER_TEMP/films" -mindepth 2 -name '*.jpg' -delete
       - run: scripts/lab/publish.sh "$RUNNER_TEMP/films" film

@@ -31,8 +31,6 @@ function installValueFloorGlsl(material: Material, floor: number): Material {
 // (render/valueFloorNode.js), which returns a node material in the classic one's place.
 let install = installValueFloorGlsl;
 export function setValueFloorInstaller(fn: typeof install) { install = fn; }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const valueFloorInstaller = () => install;
 
 /** `material` with the value floor, from whichever installer is set. Use the material it returns: under the WebGPU
  *  renderer that is a node material made from this one. Its floor is `userData.valueFloor.value`, live. */
