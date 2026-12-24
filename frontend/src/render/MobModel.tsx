@@ -116,6 +116,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
   useEffect(() => {
     if (entity.type !== 'villager') return undefined;
+    let said: Line | null = null;
 
     const interval = setInterval(() => {
       const playerPos = useGameStore.getState().playerPosition;
@@ -129,7 +130,9 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       const near = dist < 3.5;
       if (!entity.isNPC) entity.met = near; // a settler waves with its greeting; a neighbour's is the systems' to say (AIWorkerSystem)
       const s = useGameStore.getState();
-      setDialogue(near && !entity.isNPC && !s.spineCard && !s.missionCard && !s.missionShot ? settlerLine(s) : null); // a neighbour has their Talk, and nobody speaks over the story
+      const line = near && !entity.isNPC && !s.spineCard && !s.missionCard && !s.missionShot ? settlerLine(s) : null; // a neighbour has their Talk, and nobody speaks over the story
+      setDialogue(line);
+      if (line !== said) { said = line; if (line) entity.speaksUntil = worldNow() + 2200; }
     }, 250);
 
     return () => clearInterval(interval);

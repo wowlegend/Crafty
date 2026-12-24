@@ -15,6 +15,7 @@ import { loadModel } from './modelLoader.ts';
 import { WHOLE_M, wantPictures } from './nearPictures.ts';
 import { leaderNow, realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type Skinned } from './characterInstance.ts';
+import { speak } from './gaze.ts';
 import { FlatBones } from './flatBones.ts';
 import { isFrozen } from '../game/frost.ts';
 import { feetOf } from '../combat/blowPath.ts';
@@ -225,7 +226,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const to = watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null;
     // A person's own back and neck go round to what they are to face, before their feet (motion/life.ts).
     if (to && person) to.applyAxisAngle(UP, -person.root.rotation.y - 0.95 * wrap(person.stands.yaw - person.life!.yaw));
-    lookAt(inst, dt, to, inst.headY);
+    lookAt(inst, dt, to, inst.headY, dying ? 0.8 : 0);
+    if (inst.gaze) speak(inst.gaze, !dying && (entity?.speaksUntil ?? 0) > wnow ? wnow / 1000 : null);
     inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, dying ? 0.25 : 1);
   });
 
