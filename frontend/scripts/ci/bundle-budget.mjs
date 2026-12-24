@@ -95,7 +95,10 @@ const staticSet = (from) => {
   return seen;
 };
 const isVendor = (c) => VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`));
-const titleSet = staticSet(findChunk('index'));
+// The page says which chunk it starts: any module called index that is loaded on demand makes another index-*.
+const html = join(OUT_DIR, '..', 'index.html');
+const entry = /<script\b[^>]*\ssrc="[^"]*\/([\w.-]+\.js)"/.exec(existsSync(html) ? readFileSync(html, 'utf8') : '')?.[1];
+const titleSet = staticSet(chunks.find((c) => c.file === entry));
 const bootSet = new Set([...titleSet, ...staticSet(findChunk('GameScene'))]);
 const bootApp = [...bootSet].filter((c) => !isVendor(c) && !c.file.startsWith('react-'));
 const inBoot = (holders) => holders.filter((c) => bootSet.has(c));
@@ -107,12 +110,15 @@ let titleWaits = false; // the one finding that holds a landing
 const unreached = VENDOR_CHUNKS.filter((v) => ![...bootSet].some((c) => c.file.startsWith(`${v}-`)));
 if (unreached.length) {
   console.error(`✘ boot set: the walk from the entry and the scene did not reach ${unreached.join(', ')}; its import matcher no longer fits the build's output`);
-  failed = true;
+  titleWaits = true; // it cannot say that the title does not
 }
 // THE TITLE WAITS FOR ITS OWN CODE ALONE. One static import of three, Rapier or React Three Fiber from anything the entry
 // reaches puts their four megabytes back in front of the first word.
 const titleVendors = [...titleSet].filter(isVendor);
-if (titleVendors.length) {
+if (!titleSet.size) {
+  console.error('✘ title: build/index.html starts no chunk of build/assets, so nothing says what the title waits for');
+  titleWaits = true;
+} else if (titleVendors.length) {
   console.error(`✘ title: it waits for ${titleVendors.map((c) => c.file).join(', ')}; a module the entry imports statically reaches the scene's libraries`);
   console.error('  Import it as a type and let the scene lend the thing itself when it is up (input/gamepad.ts padPlay), or fetch it late (src/utils/late.ts).');
   titleWaits = true;

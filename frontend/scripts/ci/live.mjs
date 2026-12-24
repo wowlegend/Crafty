@@ -63,6 +63,9 @@ export function pair() {
   return { on, off: git('rev-parse', 'HEAD') };
 }
 
+/** PURE. Whether the game can be played by these words of the full suite's verdict (guard.mjs writes them). */
+export const playable = (words) => !/broke the game|cannot be played|NOTHING IS TESTED/.test(words);
+
 const vercel = (sha) => api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'Vercel');
 /** Move main to a commit that deploys, and wait until Vercel has heard: it builds what main ends on when it looks. */
 export function publish(on) {
@@ -73,6 +76,14 @@ export function publish(on) {
 /** Remember it, so a refusal is seen and tried again. */
 export const asks = (sha) => tryGit('push', '--quiet', '--force', 'origin', `${sha}:${ASKED}`);
 
+/** Whether players have a commit or are about to: it is in what the live page serves, or in the version Vercel was last asked for,
+ *  which can still be on its way there. True when the page does not say. */
+export async function met(sha) {
+  const live = await liveCommit();
+  tryGit('fetch', '--quiet', 'origin', `+${ASKED}:${ASKED}`);
+  return !live || [live, ASKED].some((at) => tryGit('merge-base', '--is-ancestor', sha, at) !== null);
+}
+
 /** What `room` asks, from GitHub: Vercel's deployments, its last word on a version that asked, and the full suite's. */
 export function ledger() {
   const all = api(`repos/${REPO}/deployments?per_page=100`);
@@ -82,11 +93,14 @@ export function ledger() {
   let good = true;
   for (const r of api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=20`).workflow_runs) {
     const verdict = r.conclusion !== 'cancelled' && api(`repos/${REPO}/commits/${r.head_sha}/status`).statuses.find((s) => s.context === 'full suite');
-    if (verdict) { good = !/broke the game|NOTHING IS TESTED/.test(verdict.description); break; }
+    if (verdict) { good = playable(verdict.description); break; }
   }
-  return { made: all.map((d) => Date.parse(d.created_at)), last: all[0]?.sha, asked, refused, why: refused ? said.description : '', good };
+  // One whose build failed is listed too, but no player has it: what it was to bring is still owed.
+  const last = all.find((d) => (d.sha === asked ? said : vercel(d.sha))?.state !== 'failure')?.sha;
+  return { made: all.map((d) => Date.parse(d.created_at)), last, asked, refused, why: refused ? said.description : '', good };
 }
 
-const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js'].map((f) => `:/frontend/${f}`);
-/** Whether a player would get anything new from `sha` that `last` does not have. */
-export const owes = (last, sha) => !last || tryGit('diff', '--quiet', last, sha, '--', ...GAME, ':(exclude,top)frontend/src/**/*.test.*') === null;
+const GAME = ['src', 'public', 'api', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'tailwind.config.cjs', 'postcss.config.cjs'].map((f) => `:/frontend/${f}`);
+const served = (sha) => (tryGit('show', `${sha}:frontend/vercel.json`) || '').replace(SWITCH, '');
+/** Whether a player would get anything new from `sha` that `last` does not have, or get it in another way (vercel.json's headers). */
+export const owes = (last, sha) => !last || served(last) !== served(sha) || tryGit('diff', '--quiet', last, sha, '--', ...GAME, ':(exclude,top)frontend/src/**/*.test.*') === null;

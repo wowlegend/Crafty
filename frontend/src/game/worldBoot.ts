@@ -9,6 +9,7 @@
 //
 // The store, the storage and the reload are handed in; the one module state it touches is the climate sampler's seed,
 // which a failed load leaves set (world/climate.js seedClimate).
+import { readPrologueEligible } from './prologueFlags.ts';
 import { savePosition } from './saveSchema.ts';
 import { seedClimate } from '../world/climate.ts';
 import { standRing } from '../world/ringSpot.ts';
@@ -218,12 +219,13 @@ export function bootWorld({ store, session, saves }: { store: GameStore; session
 }
 
 /**
- * The store as the page made it, after a load that threw. It keeps the terrain worker, which starts with the page and is
- * handed over once, and sends the worker back to the page's own world: the load may have sent it the other one's.
+ * The store as the page made it, after a load that threw. It keeps what the device was measured to hold (render/askDevice.ts asks
+ * once a page), a first Hearth cold, and the terrain worker, which starts with the page and is handed over once, and sends the
+ * worker back to the page's own world: the load may have sent it the other one's.
  */
 export function forgetLoad(store: GameStore) {
-  const { terrainWorker } = store.getState();
-  store.setState(store.getInitialState(), true);
+  const { terrainWorker, qualityTier, qualityCeiling, renderDistancePin } = store.getState();
+  store.setState({ ...store.getInitialState(), qualityTier, qualityCeiling, renderDistancePin, hearthLit: !readPrologueEligible() }, true);
   seedClimate(store.getState().worldSeed);
   standRing(store.getState().ringAt);
   if (!terrainWorker) return;
@@ -243,10 +245,12 @@ export function saveWorldInPlay(getState: () => GameState): boolean {
 }
 
 /** The note that brings this tab back to what it holds: its own slot, or a fresh world when it owns none yet. A friend's
- *  world is not this tab's to load, so a guest's names nothing, and the invite in the address asks for it again. */
+ *  world is not this tab's to load, so a guest's names nothing, and the invite in the address asks for it again. Nor does a
+ *  title that holds a world back: a plain visit holds it again, where a fresh one would never name it. */
 export function tabNote(state: GameState): BootNote {
   if (net.save) return {};
-  return state._sessionWorldId ? { world: state._sessionWorldId } : { fresh: true };
+  if (state._sessionWorldId) return { world: state._sessionWorldId };
+  return state.bootHeld && !state.gameStarted ? {} : { fresh: true };
 }
 
 /**

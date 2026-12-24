@@ -1,10 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import { fixtureGit } from './_isolatedGit.js';
 import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, isSwitch, next, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, isSwitch, ledger, next, owes, playable, room } from '../../scripts/ci/live.mjs';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
-import { broke, firstBad, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
+import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
@@ -15,11 +19,20 @@ describe('the train', () => {
     expect(word({ status: 'completed', conclusion: 'success' })).toBe('green');
     expect(word({ status: 'in_progress' }, [job('logic', 'failure'), job('play', null)])).toBe('red');
     expect(word({ status: 'completed', conclusion: 'cancelled' }, [job('play', 'cancelled'), job('ci ok', 'failure')])).toBe('slow');
+    // An install that failed says nothing of the change; whatever its own steps say does.
+    const at = (step) => [{ name: 'logic 1/3', conclusion: 'failure', steps: [{ name: 'Set up job', conclusion: 'success' }, { name: step, conclusion: 'failure' }] }, job('ci ok', 'failure')];
+    for (const step of ['Run npm install --no-audit --no-fund', 'Run npx playwright install chromium', 'Run actions/checkout@v7']) expect(word({ status: 'completed', conclusion: 'failure' }, at(step)), step).toBe('slow');
+    for (const step of ['Run npx vitest run --shard=1/3', 'Play', 'Run npm run --silent build']) expect(word({ status: 'completed', conclusion: 'failure' }, at(step)), step).toBe('red');
     expect(word({ status: 'in_progress' }, [job('play', null)])).toBe(null);
     expect(word(undefined)).toBe(null);
-    const all = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => job(`play ${i}`, 'success'));
+    // ci.yml's own jobs: when all have passed, the one that adds them up is not waited for.
+    const all = ['lint · build · boots', 'logic 1/3', 'logic 2/3', 'logic 3/3', 'play · boot, save'].map((name) => job(name, 'success'));
     expect(word({ status: 'in_progress' }, [...all, job('ci ok', null)])).toBe('green');
-    expect(word({ status: 'in_progress' }, [...all.slice(1), job('play 1', null)])).toBe(null);
+    for (const { name } of all) {
+      const others = all.filter((j) => j.name !== name);
+      expect(word({ status: 'in_progress' }, [...others, job(name, null)]), name).toBe(null);
+      expect(word({ status: 'in_progress' }, others), name).toBe(null);
+    }
   });
   it('moves main to the furthest green car, past a red one it holds', () => {
     expect(reach([null, 'green', 'red'])).toBe(1);
@@ -88,10 +101,15 @@ describe('the guard', () => {
     expect(broke(['a'], { suites: [], errors: [{ message: 'Error: No tests found' }] })).toEqual([]);
     expect(broke(['a'], { suites: [], errors: [{ message: 'the web server exited early' }] })).toEqual(['a']);
   });
-  it('looks for a break since the newest run that saw the spec pass, and leaves one that failed there too', () => {
+  it('looks for a break since the newest run that saw the spec pass, and leaves only one that a verdict since has named', () => {
     const ran = (o) => new Map(Object.entries(o));
-    const before = [{ sha: 'c', ran: ran({ a: false }) }, { sha: 'b', ran: ran({ a: true, x: true }) }];
-    expect(history('a', before)).toEqual({ old: true });
+    const said = (description, state = 'failure') => [{ sha: 'c', ran: ran({ a: false }), verdict: { state, description } }, { sha: 'b', ran: ran({ a: true, x: true }) }];
+    for (const old of ['still failing: b, a', '#1 broke the game (a), not reverted: it is red', '#1 broke b: fix the game or the spec; #2 broke a, c: fix the game or the spec', `still failing: ${'b-long-one, '.repeat(12)}`.slice(0, 138)]) expect(history('a', said(old)), old).toEqual({ old: true });
+    // Its guard never came, did not come to this spec, or could not finish taking the landing back.
+    const before = said('still failing: b');
+    for (const no of [before, [{ ...before[0], verdict: undefined }, before[1]], said('broke, and no landing to look in: a'), said(`#1 broke the game, not reverted yet (a, b): ${'fatal: '.repeat(20)}`.slice(0, 138)), said('#1 broke the game (b), not reverted: src/a.ts: patch does not apply')]) expect(history('a', no), no[0].verdict?.description).toEqual({ since: 'b' });
+    expect(history('a', said('nothing broke; unsteady: a', 'success'))).toEqual({ since: 'c' });
+    expect(history('a', said('still failing: b; unsteady: x, a'))).toEqual({ since: 'c' });
     expect(history('x', before)).toEqual({ since: 'b' });
     expect(history('new', before)).toEqual({ since: null });
     expect(verdicts([{ suites: [{ file: 'a', specs: [{ ok: true }], suites: [{ specs: [{ ok: false }] }] }] }]).get('a')).toBe(false);
@@ -100,6 +118,14 @@ describe('the guard', () => {
     expect(unplayable('pageerror: x is not defined')).toBe(true);
     expect(unplayable('SETUP: the world never built (isSpawnChunkLoaded) within 90000 ms')).toBe(true);
     expect(unplayable('expect(received).toBe(expected) // Expected: 9, Received: 8')).toBe(false);
+  });
+  it('says again of an old break that it stops play, first and in the words that hold the next version back', () => {
+    const old = [{ file: 'panels.spec.js', errors: 'expect(9).toBe(8)' }, { file: 'missions.spec.js', errors: 'pageerror: boom' }];
+    const said = summary(['#2 broke fight: fix the game or the spec'], old);
+    expect(said).toMatch(/^the game still cannot be played: missions; #2 broke fight.*still failing: panels$/);
+    expect([said, summary([], old.slice(0, 1)), '#1 broke the game (missions), not reverted: it is red', '#1 broke the game, not reverted yet (missions): main kept moving'].map(playable)).toEqual([false, true, false, false]);
+    const before = [{ sha: 'b', ran: new Map([['missions.spec.js', false]]), verdict: { state: 'failure', description: said } }];
+    expect(history('missions.spec.js', before)).toEqual({ old: true });
   });
   it('takes a landing back only when its specs fail on it again, pass before it again, and still fail on main', () => {
     const unit = { before: 'a', after: 'b' };
@@ -150,6 +176,60 @@ describe('what goes live', () => {
     expect(room({ made: [ago(61)], good: false }, now)).toBe(true);
     expect(next({ made: [ago(90)], refused: ago(5) })).toBe(now + 15 * 60_000);
   });
+
+  // A repository of its own and a `gh` that reads its answers from files, for what the scripts ask of the two themselves.
+  const standIn = (use) => {
+    const top = mkdtempSync(join(tmpdir(), 'landing-')), work = join(top, 'work');
+    try {
+      mkdirSync(join(work, 'frontend/src/b'), { recursive: true });
+      fixtureGit(work, 'init', '-q');
+      fixtureGit(work, 'remote', 'add', 'origin', work);
+      const says = (path) => join(top, path.replace(/[^\w]/g, '_'));
+      writeFileSync(join(top, 'gh'), `#!/bin/sh\nfor a; do :; done\ncat "${top}/$(printf %s "\${a#repos/*/*/}" | tr -c 'A-Za-z0-9_' _)" 2>/dev/null || echo '{"statuses":[],"workflow_runs":[]}'\n`, { mode: 0o755 });
+      vi.stubEnv('PATH', `${top}${delimiter}${process.env.PATH}`);
+      vi.stubEnv('GIT_DIR', join(work, '.git'));
+      vi.stubEnv('GIT_WORK_TREE', work);
+      use({
+        answer: (path, what) => writeFileSync(says(path), JSON.stringify(what)),
+        commit: (files) => {
+          for (const [name, text] of Object.entries(files)) writeFileSync(join(work, 'frontend', name), text);
+          fixtureGit(work, 'add', '.');
+          fixtureGit(work, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x');
+          return fixtureGit(work, 'rev-parse', 'HEAD');
+        },
+        ask: (sha) => fixtureGit(work, 'update-ref', 'refs/live/asked', sha),
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(top, { recursive: true, force: true });
+    }
+  };
+
+  it('is still owed when Vercel could not build it, whatever became of the next try', () => standIn(({ answer, commit, ask }) => {
+    const up = commit({ 'src/a': '1' }), failed = commit({ 'src/a': '2' }), refused = commit({ 'src/c': '1' });
+    const made = (...shas) => answer('deployments?per_page=100', shas.map((sha) => ({ sha, created_at: '2026-12-24T01:00:00Z' })));
+    const vercel = (sha, state) => answer(`commits/${sha}/status`, { statuses: [{ context: 'Vercel', state, updated_at: '2026-12-24T01:02:00Z' }] });
+    made(failed, up);
+    vercel(up, 'success');
+    vercel(failed, 'failure');
+    ask(failed);
+    expect(ledger()).toMatchObject({ last: up, refused: Date.parse('2026-12-24T01:02:00Z') });
+    vercel(refused, 'failure');
+    ask(refused);
+    expect(ledger().last).toBe(up);
+    vercel(failed, 'success');
+    expect(ledger().last).toBe(failed);
+  }));
+
+  it('is whatever changes what a player gets: the game, its styles and how it is served, but not a test or the switch', () => standIn(({ commit }) => {
+    const vercel = (on, age) => `{ "main": ${on}, "Cache-Control": "max-age=${age}" }`;
+    const up = commit({ 'src/a': '1', 'src/b/a.test.ts': '1', 'vercel.json': vercel(true, 60) });
+    const same = commit({ 'src/b/a.test.ts': '2', 'vercel.json': vercel(false, 60) });
+    expect(owes(up, same)).toBe(false);
+    const header = commit({ 'vercel.json': vercel(false, 0) });
+    expect(owes(same, header)).toBe(true);
+    expect(owes(header, commit({ 'tailwind.config.cjs': '1' }))).toBe(true);
+  }));
 
   it('is read from the page', () => {
     expect(builtFrom('<head><meta name="build" content="5dda4063010b4789f32ed6ccf876344a60fb08d7 2026-12-23T11:35:00Z"></head>')).toBe('5dda4063010b4789f32ed6ccf876344a60fb08d7');
