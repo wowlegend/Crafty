@@ -23,10 +23,10 @@ import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGra
 import { mobTones, HOSTILE_EYE } from './mobTones.ts';
 import { rankStature } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
-import { VILLAGER_GREETINGS } from '../game/villagerGreetings.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
+import { settlerLine } from '../game/road.ts';
 
 // MobModel + HealthBar — the mob render cluster, extracted BYTE-EXACT from SimplifiedNPCSystem.jsx
 // (S3-M6 NPC de-monolith). NPCSystem imports MobModel.
@@ -108,8 +108,6 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   useEffect(() => {
     if (entity.type !== 'villager') return undefined;
 
-    const myGreeting = VILLAGER_GREETINGS[Math.floor(Math.random() * VILLAGER_GREETINGS.length)];
-
     const interval = setInterval(() => {
       const playerPos = useGameStore.getState().playerPosition;
       if (!playerPos) return;
@@ -121,11 +119,12 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
       const near = dist < 3.5;
       if (!entity.isNPC) entity.met = near; // a settler waves with its greeting; a neighbour's is the systems' to say (AIWorkerSystem)
-      setDialogue(near && !useGameStore.getState().spineCard ? myGreeting : null); // not over what they are telling
+      const s = useGameStore.getState();
+      setDialogue(near && !entity.isNPC && !s.spineCard && !s.missionCard && !s.missionShot ? settlerLine(s) : null); // a neighbour has their Talk, and nobody speaks over the story
     }, 250);
 
     return () => clearInterval(interval);
-  }, [entity.position, entity.type]);
+  }, [entity.position, entity.type, entity.isNPC]);
 
   const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || 1);
   useFrame((state, frameDelta) => {

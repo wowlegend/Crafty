@@ -98,14 +98,20 @@ function Ways({ ring }: { ring: HomeRing }) {
 /** The steps: the gold climbs them a share for each piece that has joined, up to the ring's foot. */
 function Steps({ ring, close }: { ring: HomeRing; close: boolean }) {
   const mesh = useRef<THREE.Mesh>(null);
-  useFrame(() => { if (mesh.current) mesh.current.userData.mended = PARTS.reduce((n, id) => n + ease((ring.age(id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
+  useFrame(() => { if (mesh.current) mesh.current.userData.mended = PARTS.reduce((n, id) => n + ease((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
   return <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow />;
 }
+
+/** For the opening film (night/opening.ts): whether the ring has been put in the picture on this page, and, while the film shows it as
+ *  it once was, how whole it stands (`age`, ring.ts). */
+export const ringShown: { yet: boolean; age: (() => number | null) | null } = { yet: false, age: null };
+const ageOf = (ring: HomeRing, id: Part) => ringShown.age?.() ?? ring.age(id);
 
 export function HomeRingScene({ ring }: { ring: HomeRing }) {
   const [near, setNear] = useState(0), [where, setWhere] = useState(''), asked = useRef(0); // 0 out of sight, 1 seen, 2 close by
   useFrame(() => {
     if (asked.current++ % 15) return;
+    if (near === 2) ringShown.yet = true;
     const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
     if (!p) return;
     const d = Math.hypot(p.x - HOME_RING.x, p.z - HOME_RING.z), now = d < 60 ? 2 : d < DRAWN_M ? 1 : 0;
@@ -118,7 +124,7 @@ export function HomeRingScene({ ring }: { ring: HomeRing }) {
       <Steps ring={ring} close={near === 2} />
       {near === 2 && <><Moss ends={STEPS.ends} rise={STEPS.rise} /><Kerb r={8.1} /></>}
       <Ways ring={ring} />
-      {PARTS.map((id) => <Piece key={id} id={id} solid={near === 2} age={() => ring.age(id)} />)}
+      {PARTS.map((id) => <Piece key={id} id={id} solid={near === 2} age={() => ageOf(ring, id)} />)}
       {near === 2 && (
         <RigidBody type="fixed" colliders={false}>
           {STEPS.ends.map((r, i) => <CylinderCollider key={r} args={[(i ? STEPS.rise : 2.2) / 2, r]} position={[0, (i + 1) * STEPS.rise - (i ? STEPS.rise : 2.2) / 2, 0]} />)}

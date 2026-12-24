@@ -6,7 +6,7 @@ import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
-import { treasureTaken } from '../missions/story.ts';
+import { treasureTaken } from '../game/story.ts';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.ts';
 import { STAGGER_MS } from '../game/perfectDodge.ts';
 import { shrineWard } from '../game/frontier.ts';
@@ -92,7 +92,7 @@ function entrance(tier: number) {
 function slain(tier: number): Effect[] {
     const stats = bossTierStats(tier);
     const store = useGameStore.getState();
-    // The first: a card across the sky says it fell, and what is left to do (missions/story.ts).
+    // The first: a card across the sky says it fell, and what is left to do (game/story.ts).
     const first = tier === 0;
     return [
         ['notify', () => !first && bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],

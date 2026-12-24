@@ -86,7 +86,10 @@ export const dawnPayoffBeat: readonly (readonly [name: string, step: (ctx: Payof
   ['rout', ({ mobs, later }) => { if (leadsWorld()) rout(mobs(), later); }],
   ['lastWord', ({ store, later }) => {
     const { key, type = 'quest', vars } = lastWord(store.getState());
-    later(() => store.getState().addNotification?.(key, type, { vars }), LANTERN_LINE_MS);
+    later(() => {
+      const s = store.getState();
+      if (key !== 'notice.lanternHint' || !s.missionCard) s.addNotification?.(key, type, { vars }); // a shop's tip never speaks over the story
+    }, LANTERN_LINE_MS);
   }],
 ];
 

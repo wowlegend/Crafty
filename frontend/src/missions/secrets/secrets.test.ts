@@ -152,8 +152,8 @@ it('keeps the dreams caught at one head while another stands in reach', () => {
 it('tells a story that begins with Old Pike, turns at the owl and ends with him', () => {
   const [owl] = statuesNear({ x: 0, z: 0 }, 400, ['owl']).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
   stand({ x: 0, z: 0 }); run(500);
-  expect([secrets.tales.talk('guide'), said]).toEqual([false, []]); // the gate comes first
-  state.questSpine = { index: 1, accepted: false, done: false }; run(500);
+  expect([secrets.tales.talk('guide'), said]).toEqual([false, []]); // the first mission comes first
+  state.missions = { ...state.missions, bell: { done: true } }; run(500);
   expect(said).toEqual(['tale.guide.heard']);
   expect(secrets.tales.talk('guide')).toBe(true);
   expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, to: null }]);
