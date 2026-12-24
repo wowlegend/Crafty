@@ -134,8 +134,8 @@ describe('as it steps', () => {
     expect(e).toMatchObject({ missionGone: '', missionHidden: false, missionBumped: false });
     expect(Math.hypot(e.position.x - 60, e.position.z - 6)).toBeLessThan(1);
     clearHazards();
-    at(HEARTH_BRAZIER.x + 1, HEARTH_BRAZIER.z + 1);
-    e.position.set(14, 51.5, 20);
+    at(2, 2);
+    e.position.set(9, 51.5, 7);
     for (let i = 0; i < 500 && !e.missionBumped; i++) go(50);
     expect(e.missionBumped).toBe(true);
     expect(hazards).toHaveLength(0);

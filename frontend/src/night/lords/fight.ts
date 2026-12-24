@@ -78,7 +78,7 @@ function sound(name: VoiceName, at: Point, rate = 1, gap = 250, reach = 45) {
   useGameStore.getState().playSpatialSound?.(name, [at.x, at.y, at.z], rate, reach);
 }
 /** Flat stone it cannot come up through: the Hearth's own, and each house's terrace. */
-const paved = (x: number, z: number) => hearthDistance(x, z) <= 1.5 || HUB_BUILDINGS.some((b) => Math.abs(x - b.pos[0] - 0.5) <= 4.5 && Math.abs(z - b.pos[1] - 0.5) <= 4.5);
+const paved = (x: number, z: number) => hearthDistance(x, z) <= 0 || HUB_BUILDINGS.some((b) => Math.abs(x - b.pos[0] - 0.5) <= 4.5 && Math.abs(z - b.pos[1] - 0.5) <= 4.5);
 /** Whether something somebody built lies on the ground there. */
 function builtOn(x: number, y: number, z: number) {
   const blocks = useGameStore.getState().worldBlocks;
