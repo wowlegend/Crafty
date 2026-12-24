@@ -26,7 +26,7 @@ export function makeQuestSpine({ getState, setState, on, events, now }: SpineDep
     // A world further on than its villagers' story, from when that held nothing back, or whose night was held already. A world of
     // this story may be further on too, and is still owed what Mara and the night give.
     const past = leadsWorld() && ((fromBefore(s.questSpine) && (mended(s.missions) > 0 || dragonFell(s))) || (safe.index === BEATS.indexOf('night') && heldOne(s)));
-    write(past ? { index: BEATS.length } : leadsWorld() && nightsSurvived(s) > 0 ? { ...safe, held: true } : safe);
+    write(past ? { index: BEATS.length } : leadsWorld() && safe.index < BEATS.length && nightsSurvived(s) > 0 ? { ...safe, held: true } : safe);
   };
   /** A night already behind them needs no second one. A friend's world has nights they never saw. */
   const heldOne = (s: GameState) => s.nightCount > 0 && !!s.isDay && leadsWorld();
