@@ -43,7 +43,7 @@ export const missions = (set: SetState) => ({
   // The giant's fight as it goes (missions/giant/moves.ts); a world that loads finds it asleep.
   giantFight: null,
 
-  // The world is won: its treasure was taken (missions/story.ts). One way, and saved. Whether the dragon was slain is `bossTier`'s to say.
+  // The world is won: its treasure was taken (game/story.ts). One way, and saved. Whether the dragon was slain is `bossTier`'s to say.
   gameWon: false,
   markGameWon: () => set((state) => (state.gameWon ? {} : { gameWon: true })),
   // The ending is up (ui/ending/): raised by the moment that won the world, cleared by Keep exploring. An event, never saved: worked out

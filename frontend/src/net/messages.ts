@@ -19,6 +19,8 @@ export const SPEAKS = 5;
 export type PlayerId = number;
 export type NamePair = [adjective: number, noun: number];
 export interface Card { name: NamePair; colour: number }
+/** Somebody in the world; `a`: a program plays them (src/open/body.ts), and everybody is shown so. */
+export type Named = { id: PlayerId; a?: true } & Card;
 /** A cell of the world, 'x_y_z', and the block now there; null for the ground as it was made. */
 export type CellEntry = [key: string, block: number | null];
 /** A mob as another browser needs it, to draw it or to run it (net/mobSync.ts packMob). */
@@ -30,11 +32,11 @@ export interface Messages {
   // Coming in and going out
   /** The friend's: what it speaks, and the game it holds (net/sameGame.ts). */
   hello: { v: number; g: string; /** To a world that leads itself (src/open/), which has no door that asked: whose they are, told to nobody, and their card. */ who?: string; card?: Card };
-  welcome: { v: number; id: PlayerId; colour: number; players: ({ id: PlayerId } & Card)[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean };
+  welcome: { v: number; id: PlayerId; colour: number; players: Named[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean };
   no: { why: 'version' | 'full' };
   /** Their world stands and they are in it. */
   here: object;
-  join: { f: { id: PlayerId } & Card };
+  join: { f: Named };
   left: { i: PlayerId };
   bye: { r: string };
 

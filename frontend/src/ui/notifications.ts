@@ -51,10 +51,14 @@ export function toNotification(message: unknown, type: NoticeKind = 'info', opts
 
 /** What the first fight says itself, under the compass (night/firstFight.ts). */
 const COACHED = new Set<Line | undefined>(['notice.hearthLends', 'notice.emberSleeps']);
-/** PURE. Whether a notification waits its turn in a new player's first fight, `coach` its line: feats and loot can be read later. */
-export const hushed = (n: Pick<Notification, 'type' | 'key'>, coach: Line | null | undefined) => !!coach && (n.type === 'achievement' || n.type === 'loot' || COACHED.has(n.key));
-/** PURE. Whether it is told after that fight instead, one every WAIT_MS: an errand done, a new power, a place to go. */
-export const waits = (n: Pick<Notification, 'type' | 'key'>, coach: Line | null | undefined) => !!coach && (n.type === 'quest' || n.type === 'reward' || /^(notice\.(element|bind|rune)|mission\.)/.test(n.key ?? ''));
+/** PURE. Whether a notification is not said at all: in a new player's first fight, `coach` its line, feats and loot; and until the first
+ *  night is behind them (`early`), feats and bounties, which nobody has told them of. */
+export const hushed = (n: Pick<Notification, 'type' | 'key'>, coach: Line | null | undefined, early = false) => early && (n.type === 'achievement' || n.key === 'notice.questComplete') || !!coach && (n.type === 'achievement' || n.type === 'loot' || COACHED.has(n.key));
+/** What a new player has no use for before their first night, and is told of after it. */
+const AFTER_THE_NIGHT = new Set<Line | undefined>(['notice.rune', 'notice.bind', 'notice.bind.more', 'notice.element.storm', 'notice.element.void']);
+/** PURE. Whether it is told later instead, one every WAIT_MS: once the story has no words of its own up (`busy`: the first fight's line, a
+ *  mission's card), an errand done, a new power, a place to go; and once the first night is over (`early`), the powers past the first two. */
+export const waits = (n: Pick<Notification, 'type' | 'key'>, busy: unknown, early = false) => early && AFTER_THE_NIGHT.has(n.key) || !!busy && (n.type === 'quest' || n.type === 'reward' || /^(notice\.(element|bind|rune)|mission\.)/.test(n.key ?? ''));
 export const WAIT_MS = 3000;
 
 /** PURE. Whether a notification with `dedupe` may show at `now`, given `recent` (dedupe -> when one last showed). One

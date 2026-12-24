@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { settled } from '../game/road.ts';
 import { useT } from '../i18n/i18n.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
 import { setIntent, setStick, setActive, getInput } from '../input/inputState.ts';
@@ -224,7 +225,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
   }, [actionClaim]);
 
   const atWheel = useGameStore((s) => s.shipState === 'wheel'); // both hands are full: the gun is the big button's
-  const binds = useGameStore((s) => s.binds > 0);
+  const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), foe = useFoeNear();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).

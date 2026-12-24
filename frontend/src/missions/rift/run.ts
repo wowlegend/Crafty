@@ -23,6 +23,7 @@ import { me, players } from '../../net/players.js';
 import { dismount, riding } from '../../pets/ride.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
 import { missionKit } from '../kit.ts';
+import { mended } from '../../game/story.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { BEAM, overRock, type RiftSite } from './site.ts';
 import { nextPrize, PRIZES, FRESH, crowdOf, payOf, sanitize, step, strengthOf, waveOf, type Foe, type RiftStory } from './rules.ts';
@@ -342,7 +343,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const p = me();
       if (upThere(p)) return record().run ? null : 'mission.rift.go.heart';
       const l = kit.me();
-      return Math.hypot(l.x - BEAM.x, l.z - BEAM.z) < 34 ? 'mission.rift.go.beam' : null;
+      return Math.hypot(l.x - BEAM.x, l.z - BEAM.z) < 10 ? 'mission.rift.go.beam' : null;
     },
     sheds: (x: number, y: number, z: number) => { if (!site() || y < site()!.floor || y > site()!.floor + 24) return false; const l = kit.local(x + 0.5, y, z + 0.5); return overRock(l.x, l.z, -2) && 'rift-sheds'; },
     /** A swing at the heart begins a run; at a power's stone, takes it. */
@@ -390,7 +391,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     tick() {
       if (!site()) return;
       const s = getState(), r = record(), run = r.run;
-      if (!r.heard && leadsWorld() && s.hearthLit && (s.level ?? 1) >= 2 && s.isDay !== false && !s.siege) ask('heard');
+      if (!r.heard && leadsWorld() && mended(s.missions) > 0 && s.isDay !== false && !s.siege) ask('heard');
       const up = s.isAlive !== false && upThere(me());
       if (run) {
         if (up && !ride && !thrown && (!part || part.id !== run.id || part.over)) join(run);
