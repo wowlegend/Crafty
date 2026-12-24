@@ -222,6 +222,15 @@ describe('snapMob — the snap AIWorkerSystem makes, on the ground index', () =>
     s2.position.x = 15.4; snapMob(s2, floorAt, topAt);
     expect(s2.position.y).toBeCloseTo(58.5, 3);
   });
+  it('in a cave whoever stands in its wall is set down beside it, and is not lifted onto the hill over it', () => {
+    const floor = (x) => (x < 5 ? Infinity : GROUND), hill = () => GROUND + 15;
+    for (const type of ['oreheart', 'spider']) {
+      const e = at(4.4, 4.4, { type, footX: 4.4, footZ: 4.4 });
+      snapMob(e, floor, hill, 0);
+      expect(e.position.y, `${type} stands on the hill`).toBeCloseTo(GROUND + 0.5, 3);
+      expect(e.position.x, `${type} was left in the rock`).toBeGreaterThanOrEqual(5);
+    }
+  });
   it('groundForMover with no floor probe registered falls back to the top', () => {
     expect(groundForMover(null, () => 7, 0, 0, 0)).toBe(7);
     expect(groundForMover(null, null, 0, 0, 0)).toBe(null);
