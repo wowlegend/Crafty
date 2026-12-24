@@ -1,0 +1,12 @@
+ok   title (3 s played in 10 s) {} {"steps":79,"films":1}
+ok   first fight (30 s played in 37 s) {"weapon":"Watchman's Pike","dug":0} {"steps":906,"swings":20,"casts":12,"dodges":2,"roars":1,"jumps":3,"metres":129}
+ok   first errand (73 s played in 6 s) {"level":3,"coins":67,"at":"7","left":20} {"steps":389,"jumps":5,"metres":39}
+       107s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":211,"metres":37}
+ok   works (23 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":688,"jumps":1,"metres":30}
+ok   watchtower (12 s played in 5 s) {"metres":30,"steps":61,"health":225} {"steps":359,"jumps":4,"metres":79}
+ok   first night (77 s played in 36 s) {"night":1,"level":6,"flameLow":0.5,"lit":true,"lost":0} {"steps":2329,"swings":123,"casts":21,"dodges":29,"roars":3,"jumps":1,"metres":470}
+ok   cave (68 s played in 41 s) {"won":15,"blows":40,"fought":12,"coal":4,"iron":15,"gold":0,"diamond":0,"health":285} {"steps":2052,"swings":22,"casts":3,"dodges":2,"jumps":1,"films":1,"metres":275}
+ok   save and reload (20 s played in 37 s) {"moved":0} {}
+ok   death (3 s played in 5 s) {"fellAt":[57,62],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":104,"falls":1,"metres":3}
+       28s fell: {"at":[56.5,48.1,61.6],"health":"0/285","alive":false,"level":6,"coins":341,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
