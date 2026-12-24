@@ -30,6 +30,7 @@ export function onLandmarkGround(x: number, z: number) {
 /** The floors a landmark lays in chunk (cx, cz): no grass grows through one. */
 export function landmarkFloors(cx: number, cz: number) {
   const out: { x: number; z: number; r: number }[] = [];
+  if (Math.hypot(cx * CHUNK + CHUNK / 2 - LAIR.x, cz * CHUNK + CHUNK / 2 - LAIR.z) < LANDMARK_DESIGNS.lair.floor + CHUNK * 2) out.push({ ...LAIR, r: LANDMARK_DESIGNS.lair.floor });
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const s = isLandmarkChunk(cx + dx, cz + dz) ? landmarkAt(cx + dx, cz + dz) : null;
