@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { bloodAt, bloodRamp } from './bloodSky.ts';
+import { bloodAt, bloodRamp, installBloodSky } from './bloodSky.ts';
+import { sampleMood, makeSkyFrame } from './mood.ts';
 import { FIRST_BLOOD_NIGHT } from '../game/bloodMoon.ts';
 import { followSkyClock, makeSkyClock } from './skyClock.js';
 import { CYCLE_UNITS, DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, crossedIntoNight, isDayAtUnit } from '../game/dayNight.js';
@@ -61,5 +62,56 @@ describe('how much of the blood moon is in the sky', () => {
   it('leaves the other nights alone: the one before, and the next', () => {
     expect(play({ from: CYCLE_UNITS * 0.44, seconds: 60, nights: 1 }).every(([, b]) => b === 0)).toBe(true);
     expect(play({ from: CYCLE_UNITS * 0.44, seconds: 60, nights: FIRST_BLOOD_NIGHT }).every(([, b]) => b === 0)).toBe(true);
+  });
+});
+
+installBloodSky();
+describe('the sky of a blood moon', () => {
+  const NIGHT = [0.53, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.94];
+  const held = (f: number, blood: number, mood = 0) => sampleMood(mood, f, makeSkyFrame(), blood);
+
+  it('is red where the moon reaches: its light, its edge and the horizon, under a sky near black, and the shade stays cool', () => {
+    for (const f of NIGHT.slice(2)) {
+      const m = held(f, 1), plain = held(f, 0);
+      for (const c of [m.keyColor, m.rim, m.skyHorizon]) expect(c.r).toBeGreaterThan(1.5 * Math.max(c.g, c.b));
+      expect(m.hemiSky.b).toBeGreaterThan(m.hemiSky.r);
+      expect(m.skyTop.r + m.skyTop.g + m.skyTop.b).toBeLessThan(plain.skyTop.r + plain.skyTop.g + plain.skyTop.b);
+    }
+  });
+
+  it('the huge moon hangs low all night, its light a little higher, and both rise and set with the pale one', () => {
+    for (const f of NIGHT) {
+      const m = held(f, 1), plain = held(f, 0);
+      expect(m.moonDir[1], `the disc at ${f}`).toBeGreaterThan(0);
+      expect(m.moonDir[1]).toBeLessThan(plain.moonDir[1]);
+      expect(m.keyDir[1]).toBeGreaterThan(m.moonDir[1]);
+    }
+    const noon = (Math.asin(held(0.75, 1).moonDir[1]) * 180) / Math.PI;
+    expect(noon, 'inside a level gaze: half the 75 degree view').toBeLessThan(25);
+    expect(noon, 'clear of the trees').toBeGreaterThan(12);
+  });
+
+  it('every number the sky frame carries eases from the ordinary night to the red one', () => {
+    let prev: ReturnType<typeof held> | null = null;
+    for (let i = 0; i <= 2400; i++) {
+      const f = (0.44 + (i / 2400) * 0.6) % 1, m = held(f, bloodRamp(f));
+      if (prev) for (const k of ['ambient', 'hemiSky', 'fog', 'skyTop', 'skyMid', 'skyHorizon', 'rim', 'leaf'] as const) for (const c of ['r', 'g', 'b'] as const) {
+        expect(Math.abs(m[k][c] - prev[k][c]), `${k}.${c} at ${f.toFixed(4)}`).toBeLessThan(0.025);
+      }
+      if (prev) expect(Math.abs(m.moonDir[1] - prev.moonDir[1])).toBeLessThan(0.01);
+      prev = m;
+    }
+  });
+
+  it('an ordinary night is the script\'s own: the pale rim, green woods, no red moon', () => {
+    const m = held(0.75, 0);
+    expect(m.leaf.toArray()).toEqual([1, 1, 1]);
+    expect([m.blood, m.bloodMoon]).toEqual([0, 0]);
+  });
+
+  it('a storm veils the red moon and never hides it; the boss\'s sky has none', () => {
+    expect(held(0.75, 1, 1).bloodMoon).toBeGreaterThan(0.5);
+    expect(held(0.75, 1, 1).bloodMoon).toBeLessThan(1);
+    expect(held(0.75, 1, 2).bloodMoon).toBe(0);
   });
 });

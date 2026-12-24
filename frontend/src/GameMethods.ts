@@ -32,9 +32,9 @@ interface Methods {
   captureMob(id: EntityId): Mob | null;
   /** Set it alight: `dps` for `secs` (systems/BurnSystem.tsx). */
   burnMob(id: EntityId, secs: number, dps: number): void;
-  /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */
   /** Puts a relic just picked up where it does the most (arms/relicPowers.ts): false when it is not up yet. */
   takeRelic(name: string): boolean;
+  /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */
   beastPower(form: string, dealt: number, camera: unknown): boolean;
   /** The nearest mob a shot at `pos` hits. */
   checkMobCollision(pos: Point, range?: number): Mob | null;

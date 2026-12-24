@@ -1,45 +1,29 @@
-// colourScript.js — the light and colour script: six authored keys, keyed on the SUN'S ELEVATION.
+// colourScript.ts: the light and the colours of each hour: six keys, on the sun's height. `sampleScript(f)` turns the cycle
+// fraction (0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight) into one frame of colours and intensities; render/mood.ts lays the
+// danger over it.
 //
-// PURE: no scene, no store, no React. `sampleScript(f)` turns the
-// cycle fraction (`cycleFraction`, dawn-origin: 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight) into one resolved frame
-// of colours and intensities. render/mood.js composes it with the danger overlays; nothing reads this module per frame
-// except through that.
-//
-// WHY THE SOLAR PHASE, NOT `isDay` OR THE MOOD. A night drawn as the dusk danger palette is maroon under an orange
-// horizon, and the iPad's stone reads navy under a blue ambient. Here the input is `s = sin(2*pi*f)`, the normalised elevation (-1..1, the same for every mood's noon
-// vector), and `rising = cos(2*pi*f) >= 0`. Two branches share their end keys:
+// A key sits at an `s = sin(2*pi*f)`, the sun's height, -1 to 1, on one of two branches that share their ends, so that the
+// frame is continuous round the clock:
 //     rising   night -> preDawn -> sunrise -> day
 //     setting  day   -> sunset  -> dusk    -> night
-// Because `day` and `night` are shared, the frame is continuous at noon and midnight by construction; piecewise
-// linear interpolation in `s` makes it continuous everywhere else.
 //
-// THE KEYS. sRGB hex as authored, converted to linear once at module load (three's ColorManagement, the same
-// conversion every colour in the game takes). Intensities are BEFORE `exposure`; render/mood.js applies exposure to
-// the rig's intensities and the dome's colours (decision 6). A `sun` or `moon` colour at intensity 0 is never seen:
-// it only keeps the colour channel continuous through the keys where that body is down, so each one is the colour of
-// the neighbouring key where the body is up.
+// Intensities are before `exposure`, which mood.ts applies to the lights and the sky. A sun or a moon at intensity 0 is never
+// seen: its colour is that of the neighbouring key where it is up, so that the channel has no jump.
 //
-// THE VALUES ARE A LIGHT BALANCE, judged on the drawn frame (render/toneCurve.ts shows a dark colour as it was lit). The
-// sun is about three times the sky's fill and warm (the finish deepens the shade from there), the fill is the sky's blue, and what comes from below is the land's own
-// colour, which render/skyAmbient.ts works out from the sun and the land under the player and lays over `hemi.ground`. The
-// flat `ambient` term is only a floor, so that a hall no sky reaches can still be read. Shade is therefore open and
-// coloured, never grey and never black, and form comes from the sun. By night the moon is the sun's place in the same
-// balance at about a fifth of the light, silver on a deep blue fill, so a lantern still burns warm against it.
+// The values are a balance of light, judged on the drawn frame (render/toneCurve.ts shows a dark colour as it was lit). The sun
+// is about three times the sky's fill and warm, the fill is the sky's blue, and what comes from below is the land's own colour,
+// which render/skyAmbient.ts lays over `hemi.ground`. The flat `ambient` is only a floor, so that a hall no sky reaches can
+// still be read. Shade is therefore open and coloured, never grey and never black. By night the moon has the sun's place in the
+// same balance at about a fifth of the light, silver on a deep blue fill, so a lantern still burns warm against it.
 import * as THREE from 'three';
-import { AO_FLOOR, AO_SKY_STRENGTH, aoFloorColor } from '../world/biomeTable.ts';
 import type { NightClock } from '../game/bloodMoon.ts';
 import { weatherTheAir } from './skyWeather.ts';
 
 /** Where each key sits in `s`. `twilight` is preDawn (rising) and dusk (setting); `golden` is sunrise and sunset. */
 export const KEY_S = { night: -0.45, twilight: -0.12, golden: 0.10, day: 0.45 } as const;
 
-/**
- * The four times of day the script is judged at, as dawn-origin cycle fractions, in the order the programme lists them
- * (roadmap move 4): the lookbook shoots each place at these and the media name their shots by them. Golden hour sits
- * just before the sunset key in time, the sun a little above it, and blue hour between dusk and night
- * (tests/gates/colour-script-gates.test.js).
- */
-/** @internal Read by tooling and its tests, not by the game. */
+/** The hours the look is judged at (scripts/visual/_lookbook.mjs). Golden hour is just before the sunset key, the sun a little
+ *  above it, and blue hour between dusk and night. @internal */
 export const LOOK_TIMES = { afternoon: 0.30, 'golden hour': 0.48, 'blue hour': 0.55, midnight: 0.75 } as const;
 
 /** One key as it is written down: sRGB hexes, and intensities before `exposure`. */
@@ -54,7 +38,7 @@ interface AuthoredKey {
   grade: Grade;
   stars: number; motes: number; exposure: number;
 }
-/** The colour grade both post chains apply. */
+/** The colour grade (render/toneCurve.ts gradeNode). */
 export interface Grade { saturation: number; brightness: number; contrast: number }
 
 const AUTHORED = {
@@ -127,7 +111,6 @@ const AUTHORED = {
 } satisfies Record<string, AuthoredKey>;
 export type KeyName = keyof typeof AUTHORED;
 
-/** The key names, in the order the plan's table lists them. */
 export const KEY_NAMES: readonly KeyName[] = ['night', 'preDawn', 'sunrise', 'day', 'sunset', 'dusk'];
 
 const col = (hex: string) => new THREE.Color(hex); // sRGB hex -> linear, under three's ColorManagement
@@ -211,7 +194,6 @@ export function makeScriptFrame() {
     glow: { color: new THREE.Color(), strength: 0 },
     grade: { saturation: 0, brightness: 0, contrast: 0 },
     stars: 0, motes: 0, exposure: 1, daylight: 1,
-    aoFloor: new THREE.Color(),
   };
 }
 export type ScriptFrame = ReturnType<typeof makeScriptFrame>;
@@ -219,12 +201,6 @@ export type ScriptFrame = ReturnType<typeof makeScriptFrame>;
 const _scratch = makeScriptFrame();
 const _blood = makeScriptFrame();
 const _keys: Bracket = { from: 'night', to: 'day', t: 0 };
-const _rgb: [number, number, number] = [0, 0, 0];
-
-/** The AO floor under an `ambient` colour (world/biomeTable.js aoFloorColor), written into `color`. */
-export function setAoFloor(color: THREE.Color, ambient: THREE.Color) {
-  return color.fromArray(aoFloorColor(ambient.toArray(_rgb) as typeof _rgb, AO_SKY_STRENGTH, AO_FLOOR, _rgb));
-}
 
 /** Every authored field of `out`, `t` of the way from `a` to `b` (keys or frames; `out` may be either). */
 function mixKeys(out: ScriptKey, a: ScriptKey, b: ScriptKey, t: number) {
@@ -247,16 +223,8 @@ function mixKeys(out: ScriptKey, a: ScriptKey, b: ScriptKey, t: number) {
   out.exposure = lerp(a.exposure, b.exposure, t);
 }
 
-/**
- * PURE. The resolved script frame for cycle fraction `f`, written into `out` (a persistent scratch when omitted: read
- * or copy it before the next call, never retain it). Colours are linear THREE.Color. `blood` (0..1, render/bloodSky.ts)
- * is how much of a blood moon's day it is.
- *
- *   daylight = smoothstep(KEY_S.twilight, KEY_S.day, s)   0 by night, 1 by full day
- *   aoFloor  = aoFloorColor(ambient)   the terrain's fully-occluded corner takes the AUTHORED SHADOW TINT, never the
- *                                      sky's mid colour (that was blue by day and navy by night: a blue AO on every
- *                                      corner of the low tier, which has no other AO)
- */
+/** The frame of cycle fraction `f`, written into `out` (a shared scratch when omitted: read or copy it before the next call).
+ *  `daylight` is 0 by night and 1 by full day; `blood`, 0 to 1 (render/bloodSky.ts), how much of a blood moon's day it is. */
 export function sampleScript(f: unknown, out = _scratch, blood = 0) {
   solarPhase(f, out);
   const { from, to, t } = scriptKeysAt(out.f, _keys);
@@ -266,6 +234,5 @@ export function sampleScript(f: unknown, out = _scratch, blood = 0) {
     mixKeys(out, out, _blood, blood);
   }
   out.daylight = THREE.MathUtils.smoothstep(out.s, KEY_S.twilight, KEY_S.day);
-  setAoFloor(out.aoFloor, out.ambient.color);
   return weatherTheAir(out);
 }

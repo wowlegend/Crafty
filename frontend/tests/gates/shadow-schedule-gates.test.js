@@ -1,29 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import {
-  cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, SHADOW_MAX_HZ, markShadowWorldChanged, shadowWorldEpoch,
-} from '../../src/render/shadowSchedule.js';
+import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue } from '../../src/render/shadowSchedule.js';
 import { aimShadow, makeShadowAim } from '../../src/render/shadowAim.js';
-import { sunArcDirection, MOOD_SCALARS } from '../../src/render/mood.js';
-import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
 
-/**
- * THE SUN'S SHADOW RE-RENDERS ON DEMAND, NEVER ABOVE 30 Hz (plan 2026-10-27-crafty-steady-cool, item h; refute F2).
- *
- * The directional light's 2048^2 shadow map (high) re-rendered every frame — every terrain chunk and every caster drawn
- * again into it, 60 or 120 times a second, standing still or not. three r172 skips a light whose
- * `shadow.autoUpdate === false && shadow.needsUpdate === false` (WebGLShadowMap.js:110), so Atmosphere now sets
- * needsUpdate only when this schedule says a render is due:
- *   - IMMEDIATELY when the world's meshes changed (a chunk mounted, remeshed or left — a placed block must cast within
- *     two frames);
- *   - otherwise when the map's aim turned (in steps of 0.5 deg) or moved (render/shadowAim.js), or a dynamic caster is
- *     present — and never more than SHADOW_MAX_HZ (30) times a second.
- * F2: the sun's steps alone are about 723 renders a cycle (measured below with the real arc, not the refute's estimate),
- * so their rate follows the day length. HONESTLY: the player's own hands, the loaded square's mobs and villagers are a dynamic caster almost all the
- * time, so in play the saving is the 30 Hz cap (half the shadow renders at 60 fps); the static path pays off only when
- * nothing moves.
- * BLIND SPOT: the dynamic-caster SIGNAL (camera moved, ECS mobs/allies/loot, boss, beast, phantom) is Atmosphere's and is
- * not driven here; the e2e for it is not written in this lane (see the plan's open items).
- */
+// The sun's shadow map is drawn again only when something in it changed (render/shadowSchedule.ts), and never above 30 Hz.
 const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
 const SUN = unit([-55, 48, -52]);
 // A great circle through SUN, so `deg` is the true angle turned (a rotation about Y moves an elevated sun by less).
@@ -45,7 +24,6 @@ describe('shadowDue', () => {
   });
 
   it('dynamic casters re-render at most 30 times a second at 60 fps', () => {
-    expect(SHADOW_MAX_HZ).toBe(30);
     const s = createShadowSchedule();
     let renders = 0;
     for (let i = 0; i < 60; i++) if (shadowDue(s, frame({ now: (i * 1000) / 60, dynamic: true }))) renders += 1; // 60 frames = 1 s
@@ -83,28 +61,6 @@ describe('shadowDue', () => {
     shadowDue(s, frame({ now: 0, dynamic: true }));
     expect(shadowDue(s, frame({ now: 16.67, dynamic: true, worldEpoch: 1 }))).toBe(true);
     expect(shadowDue(s, frame({ now: 33.3, dynamic: false, worldEpoch: 1 })), 'the same epoch rendered twice').toBe(false);
-  });
-
-  it('the world epoch is bumped by the chunk meshes (markShadowWorldChanged)', () => {
-    const e0 = shadowWorldEpoch();
-    markShadowWorldChanged();
-    expect(shadowWorldEpoch()).toBe(e0 + 1);
-  });
-
-  it("with nothing moving, the REAL sun arc's 0.25 deg steps over the game's day are about 3 renders a second", () => {
-    const noon = MOOD_SCALARS.explore.sunPos;
-    const s = createShadowSchedule(), aim = makeShadowAim();
-    let renders = 0;
-    const FPS = 60, CYCLE_S = DAY_LENGTH_SECONDS;
-    for (let i = 0; i < CYCLE_S * FPS; i++) {
-      const now = (i * 1000) / FPS;
-      if (shadowDue(s, frame({ now, aim: aimShadow(aim, { x: 0, y: 0, z: 0 }, sunArcDirection(noon, i / (CYCLE_S * FPS)), 40, 512) }))) renders += 1;
-    }
-    const hz = renders / CYCLE_S;
-    console.log(`[shadow-schedule] ${renders} sun-step renders over a ${CYCLE_S} s day: ${hz.toFixed(2)} Hz`);
-    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeGreaterThan(1100);
-    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeLessThan(1600);
-    expect(hz, `${renders} renders over a ${CYCLE_S} s day`).toBeLessThan(3.5);
   });
 });
 

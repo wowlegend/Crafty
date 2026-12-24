@@ -18,10 +18,7 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-    font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
-        monospace;
-}
+canvas { outline: none; }
 
 /* A filmed moment (missions/shot.ts): the picture alone, between two bars. */
 html[data-shot] [data-app] > *:not(:first-child) { opacity: 0 !important; }

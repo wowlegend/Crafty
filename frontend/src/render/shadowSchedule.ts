@@ -1,21 +1,9 @@
-// shadowSchedule — when the sun's shadow map re-renders (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md,
-// item h; refute F2).
-//
-// The directional light's shadow map (2048^2 at high) re-rendered EVERY frame: every terrain chunk and every caster drawn
-// into it again, 60 or 120 times a second, standing still or not. three r172 skips a light whose
-// `shadow.autoUpdate === false && shadow.needsUpdate === false`, so render/Atmosphere
-// turns autoUpdate off and asks this schedule each frame. A render is due:
-//   - IMMEDIATELY when the world's meshes changed (a chunk mounted, remeshed or left: a placed block must cast within two
-//     frames; a treasure chest came or went). A tier change forces its own render (render/Atmosphere.tsx).
-//   - otherwise when the map's aim turned or moved (render/shadowAim.js: whole steps of both), or a dynamic caster is
-//     present — and never more often than SHADOW_MAX_HZ.
-//
-// F2, with the real arc: 0.25 deg steps of the sun (mood.js sunArcDirection) are about 1450 renders a cycle, whatever the
-// day length; at the 480 s day (game/dayNight.js) that is about 1.5 a second. The loaded square's mobs and villagers
-// make a dynamic caster present most of the time in play, so the main saving there is the 30 Hz cap — half the shadow
-// renders at 60 fps; the static path pays off when no caster is loaded. The player's own hands cast no shadow (they draw
-// in the viewmodel scene, render/viewmodel.js), so turning the view is not a reason to render. A moving caster's shadow
-// updates at 30 Hz; a long shadow can step by up to 0.25 deg between sun steps.
+// shadowSchedule.ts: when the sun's shadow map is drawn again. Drawn each frame it takes every chunk and every caster anew, standing
+// still or not. So Atmosphere turns the light's autoUpdate off and asks here each frame:
+//   - at once when a mesh of the world changed: a placed block must cast within two frames (a new tier forces its own);
+//   - otherwise when the map's aim turned or moved (render/shadowAim.ts goes in whole steps of both), or something that moves and
+//     casts is there, and never more often than SHADOW_MAX_HZ.
+// Somebody who moves is loaded most of the time in play, so what it saves there is the cap.
 
 import type { Object3D, Quaternion, Vector3 } from 'three';
 import type { Point } from '../types/place.ts';
@@ -25,7 +13,7 @@ export const SHADOW_MAX_HZ = 30;
 const MIN_INTERVAL_MS = 1000 / SHADOW_MAX_HZ - 0.5;
 
 let worldEpoch = 0;
-/** A chunk's mesh mounted, changed or left, or a treasure chest came or went (world/Terrain.jsx). */
+/** A chunk's mesh mounted, changed or left, or a treasure chest came or went (world/Terrain.tsx). */
 export function markShadowWorldChanged() {
   worldEpoch += 1;
 }
@@ -34,7 +22,7 @@ export function shadowWorldEpoch() {
 }
 
 let casterEpoch = 0;
-/** The trees that cast changed with the view (render/trees/forest.js draws only those near it): a caster came or went, so the
+/** The trees that cast changed with the view (render/trees/forest.ts draws only those near it): a caster came or went, so the
  *  shadow renders as it does for a moving caster, at most SHADOW_MAX_HZ. */
 export function markShadowCastersChanged() {
   casterEpoch += 1;
@@ -42,7 +30,7 @@ export function markShadowCastersChanged() {
 const MOVED_M = 0.02;
 const TURNED = Math.cos((0.25 * Math.PI) / 180); // half a degree, the sun's own step, as a quaternion's dot has it
 const stood = new WeakMap<Object3D, { position: Vector3; quaternion: Quaternion }>();
-/** `o` casts a shadow and is no mob, villager, ally or pickup, which Atmosphere.jsx watches itself: a friend, a bell, a
+/** `o` casts a shadow and is no mob, villager, ally or pickup, which Atmosphere.tsx watches itself: a friend, a bell, a
  *  mirror. Call it each frame after posing it: the shadow follows once it has moved or turned enough to see. */
 export function casterMoved(o: Object3D) {
   const was = stood.get(o);

@@ -1,35 +1,18 @@
-// tierGovernor — what the quality tier does when drei's PerformanceMonitor asks for a step (plan
-// docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item d; masterpiece 0f, roadmap move 1 with refute F7).
-//
-// PerformanceMonitor decides every 2.5 s (10 samples of 250 ms) whether the frame rate sits above or below its bounds,
-// and GameScene used to step the tier on EVERY decision with no memory. A device that holds med but not high would then
-// climb to high, fail, fall to med, climb again — each step a set of shader compiles and render-target reallocations,
-// seen as flicker and hitches (Kevin's iPad: "very buggy / broken"). F7 is right that this oscillation is a hypothesis
-// until a device run records it; nothing prevented it either. The rules, all constants:
-//   1. after a decline from tier T, re-inclining to T is blocked for REINCLINE_BLOCK_MS (60 s): one transient dip costs
-//      a capable machine a minute, not the session;
-//   2. after SETTLE_AFTER_DECLINES (2) declines the governor settles: it never inclines again this session (it may still
-//      decline — a machine that heats up later must be able to step down);
-//   3. a decision is honoured only while the canvas runs at its PLAY pace (governorSamples): behind the title, a panel or
-//      an unfocused window the canvas is paced down on purpose, and a frame-rate sampler reads that as a slow GPU;
-//   4. a fresh monitor's FIRST window is warm-up and its decision is ignored (governorWarm; review 2026-10-27, steady-cool
-//      MED 4). GameScene keys the monitor on the tier, so every step mounts a fresh one: the step's own cost (the per-tier
-//      point-light pool changes NUM_POINT_LIGHTS and re-links every lit shader; shadow and composer targets reallocate)
-//      lands in that window, and a capable machine could read its own step as a slow GPU and walk itself down to low. Boot
-//      and every return to the play pace mount a fresh monitor too, and get the same warm-up.
-//   5. fewer points come first (governorEases): where TAAU rebuilds the frame, a slow window makes the world be shaded at four fifths of its points, then
-//      two thirds, which costs no shader and no new light. A step of the tier builds every lit shader again: on a rented Mac the picture stood
-//      still for two seconds, eight seconds into nearly every first visit. A step now keeps the lights it had (the store's `litAs`). There the tier no longer climbs in play either: what the
-//      card holds was measured before play (render/deviceTier.ts);
-//   6. nothing is judged while the game is still getting ready (useSettled): bodies, houses and their pictures arrive for some twenty seconds, and a
-//      device read as slow by those was sent a tier down, for three days (deviceTier.ts leftTier).
-//
-// WHY NO "DOUBLING PER REPEAT" (the brief's third rule). With the settle at 2 declines, at most ONE block is ever set
-// before the governor settles, so a block that doubles on each repeat can never reach its second value: it would be dead
-// code. Measured the other way in tests/gates/tier-governor-gates.test.js: a per-tier ban instead of a global settle let
-// an oscillating monitor probe back (re-incline, then fail) once a block expired — two changes inside one minute — which
-// breaks the roadmap's acceptance (at most 1 change a minute after warm-up, 0 after 60 s). If the settle count is ever
-// raised, add the doubling with it, and the gate's oscillation case is what will demand it.
+// tierGovernor.ts: what the quality tier does when drei's PerformanceMonitor asks for a step. The monitor decides every 2.5 s
+// whether the frame rate is above or below its bounds, and has no memory: a device that holds med but not high would climb and
+// fall for ever, and every step rebuilds shaders and render targets, which is seen as flicker and hitches. So:
+//   1. after a decline from a tier, climbing back to it is blocked for REINCLINE_BLOCK_MS: a passing dip costs a minute;
+//   2. after SETTLE_AFTER_DECLINES declines it never climbs again this session, and may still fall: a machine heats up. (One block
+//      at most is set before that, so there is nothing for a longer second one to do);
+//   3. a decision counts only while the canvas runs at its own pace (governorSamples), not where we slowed it on purpose;
+//   4. a fresh monitor's first window does not count (governorWarm): GameScene mounts one at every step and every return to
+//      play, and what the step itself cost lands in that window;
+//   5. fewer points come first (governorEases): where TAAU rebuilds the frame, a slow window makes the world be shaded at four
+//      fifths of its points, then two thirds, which costs no shader and no new light. A step keeps the lights it had (the
+//      store's `litAs`): new ones build every lit shader again, and the picture stood still for two seconds. There the tier does
+//      not climb in play either: what the card holds was measured before (render/deviceTier.ts);
+//   6. nothing is judged while the game is still getting ready (useSettled): bodies, houses and their pictures arrive for some
+//      twenty seconds, and a device judged by those was sent a tier down for three days (deviceTier.ts leftTier).
 import { TIERS } from './quality.js';
 import type { Pace } from './canvasPace.ts';
 
@@ -47,18 +30,13 @@ const SHARES = [1, 0.8, 0.65];
 const RAISE_MS = 30000;
 
 export interface Governor { declines: number; settled: boolean; blockedUntil: Partial<Record<Tier, number>>; /** How far down SHARES. */ eased: number; raiseAt: number; raiseWait: number }
-/**
- * A fresh governor: one per game canvas, for the session. It never climbs to `lostAt`, the tier this tab lost its graphics
- * at (quality.js graphicsLostAt), nor past it.
- */
+/** One for each game canvas, for the session. It never climbs to `lostAt`, the tier this tab lost its graphics at (quality.ts
+ *  graphicsLostAt), nor past it. */
 export function createGovernor(lostAt: Tier | null = null): Governor {
   return { declines: 0, settled: false, blockedUntil: lostAt ? { [lostAt]: Infinity } : {}, eased: 0, raiseAt: 0, raiseWait: RAISE_MS };
 }
 
-/**
- * A decline decision. Records it in `g` and returns the tier to step to, or null when already at the floor. `cur` is the
- * tier in force, `now` ms (performance.now).
- */
+/** A decline at `now` ms: the tier to step to, or null at the floor. */
 export function governorDecline(g: Governor, cur: Tier, now: number): Tier | null {
   const next = down(cur);
   if (next === cur) return null;
@@ -96,11 +74,8 @@ export const settledAfter = (since: number, quiet: number) => since > 40000 || (
 /** drei PerformanceMonitor's `iterations` (its default; GameScene passes none): the samples in one decision window. */
 export const MONITOR_ITERATIONS = 10;
 
-/**
- * PURE. Whether a PerformanceMonitor decision counts: never one from the monitor's first window (rule 4 above). `samples`
- * is the monitor's api.index, the samples it has taken since it mounted; drei calls onIncline/onDecline with that api at
- * the end of each window of MONITOR_ITERATIONS samples, so the first window's decision arrives at exactly that count.
- */
+/** Whether a monitor's decision counts: never the one of its first window. `samples` is the monitor's api.index, and it decides
+ *  after each MONITOR_ITERATIONS of them. */
 export function governorWarm(samples: number) {
   return samples > MONITOR_ITERATIONS;
 }
@@ -112,9 +87,8 @@ export function governorSamples(pace: Pick<Pace, 'loop' | 'fps'>, frameCap: numb
 }
 
 /**
- * PURE. The render distance a tier step may use. On a coarse pointer (a phone, an iPad) a runtime step never changes it:
- * it moves the chunk-load radius (world/Terrain.jsx), the far field and the shadow extent, so a step re-streams the world
- * on exactly the devices least able to afford it. `pinTier` is the boot tier on a coarse pointer, null otherwise.
+ * The render distance a tier step may use. On a phone or an iPad (`pinTier`, the tier it opened on) a step in play never changes
+ * it: it moves how far chunks load, the far field and the shadows, so the world would stream anew on the devices least able to.
  */
 export function renderDistanceFor(tier: Tier, pinTier: Tier | null) {
   const t = (pinTier && TIERS[pinTier]) || TIERS[tier] || TIERS.low;
