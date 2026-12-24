@@ -57,7 +57,8 @@ it('looks as far back as it has to: a new spec that is red at once, and one that
   main.land(12, { 'tests/e2e/a.spec.js': 'a.txt later' });
   for (let n = 13; n < 17; n++) main.land(n, other(n));
   // The last commit on which all was well is six pushes back.
-  expect(main.suite().says).toBe('#11 broke b: fix the game or the spec');
+  // One of its machines ran into its time limit, so GitHub calls the run cancelled: what it found is known to the next all the same.
+  expect(main.suite({ cut: true }).says).toBe('#11 broke b: fix the game or the spec');
   main.land(17, { 'tests/e2e/c.spec.js': 'throws' });
   const { says, asked } = main.suite();
   expect(says).toMatch(/^#17 broke the game, reverted in \w+ \(c\); still failing: b$/);
