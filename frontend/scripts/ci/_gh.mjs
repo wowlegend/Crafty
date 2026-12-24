@@ -54,6 +54,19 @@ export function ciVerdict(sha) {
   return run?.status === 'completed' ? (run.conclusion === 'success' ? 'success' : 'failure') : null;
 }
 
+// GitHub calls a job `cancelled` that reaches its `timeout-minutes` (its docs: "the maximum number of minutes to let a job run before GitHub automatically
+// cancels it"), and with it the whole run, also beside a job that failed: runs 51478593130 and 50421133871 here. By 24 Dec 2026 no run of
+// ours had ended `timed_out`. A run that a newer one replaced in the queue is `cancelled` as well, and that one has nothing to say.
+/** PURE. Whether a run that ended was replaced before a time limit could have stopped it: the shortest of what runs on main is twelve minutes. */
+export const replaced = (run) => run.conclusion === 'cancelled' && Date.parse(run.updated_at) - Date.parse(run.run_started_at) < 10 * 60_000;
+export const jobs = (run) => api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs;
+/** What GitHub notes on a job that stopped: [{ title, message }]. */
+export const notes = (job) => api(`repos/${REPO}/check-runs/${job.id}/annotations`).filter((a) => a.annotation_level === 'failure');
+/** Whether its time limit stopped a job. A person or a newer run that did it is noted in other words. */
+export const cut = (job, said) => job.conclusion === 'cancelled' && (said ?? notes(job)).some((a) => /exceeded the maximum execution time/.test(a.message));
+/** Whether a time limit cut a run off. */
+export const cutOff = (run) => run.conclusion === 'cancelled' && !replaced(run) && jobs(run).some((j) => cut(j));
+
 /** PURE. Whether a job failed by what it checks. One stopped at its time limit drew a slow machine, and one that did not get past
  *  fetching the code, the packages or a browser a bad moment of the network: no verdict on the change. */
 export const failedItself = (job) => job.conclusion === 'failure'
@@ -63,7 +76,7 @@ export const failedItself = (job) => job.conclusion === 'failure'
 export function ownRed(sha) {
   const run = ciRuns(sha)[0];
   if (run?.status !== 'completed' || run.conclusion === 'success') return false;
-  return api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.some((j) => failedItself(j) && j.name !== 'ci ok');
+  return jobs(run).some((j) => failedItself(j) && j.name !== 'ci ok');
 }
 
 /** 'success' or 'failure', or null when nothing finished in the time: a busy queue is not a red. `restart` starts a run. One that
@@ -90,7 +103,7 @@ export async function waitForCi(sha, { minutes = 45, restart = null } = {}) {
 export function failedJobs(sha) {
   const run = ciRuns(sha)[0];
   if (!run) return 'ci.yml never ran';
-  return api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.filter((j) => j.conclusion !== 'success' && j.name !== 'ci ok').map((j) => j.name).join(', ') || 'timed out';
+  return jobs(run).filter((j) => j.conclusion !== 'success' && j.name !== 'ci ok').map((j) => j.name).join(', ') || 'timed out';
 }
 
 export const dispatch = (workflow, ref) => again(() => api(`repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-X', 'POST', '-f', `ref=${ref}`));

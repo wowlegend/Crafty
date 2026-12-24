@@ -7,6 +7,7 @@ import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs'
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { builtFrom, isSwitch, ledger, next, owes, playable, room } from '../../scripts/ci/live.mjs';
+import { health, landingLines } from '../../scripts/dev/land.mjs';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
 import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
@@ -254,6 +255,40 @@ describe('what goes live', () => {
     expect(ledger().last).toBe(up);
     vercel(failed, 'success');
     expect(ledger().last).toBe(failed);
+  }));
+
+  // As GitHub answers of a job that reached its limit (scripts/ci/_gh.mjs): nothing in it says `timed_out`.
+  const ended = (sha, conclusion, minutes = 31) => ({ id: 1, status: 'completed', conclusion, head_sha: sha.repeat(12), run_started_at: '2026-12-24T01:00:00Z', updated_at: new Date(Date.parse('2026-12-24T01:00:00Z') + minutes * 60_000).toISOString() });
+  const limit = (answer) => {
+    answer('actions/runs/1/jobs?per_page=50', { jobs: [{ id: 5, name: 'phone, long', conclusion: 'cancelled' }, { id: 6, name: 'keys', conclusion: 'success' }] });
+    answer('check-runs/5/annotations', [{ annotation_level: 'failure', title: '', message: 'The job has exceeded the maximum execution time of 45m0s' }]);
+  };
+  it('waits for a game that is known to be broken by a suite that was cut off by its time limit, or cut off since', () => standIn(({ answer }) => {
+    const runs = (...list) => { for (const q of ['branch=main&status=completed', 'branch=main']) answer(`actions/workflows/full.yml/runs?${q}&per_page=20`, { workflow_runs: list }); };
+    const said = (sha, state, description) => answer(`commits/${sha.repeat(12)}/status`, { statuses: [{ context: 'full suite', state, description }] });
+    limit(answer);
+    answer('deployments?per_page=100', []);
+    said('a', 'success', 'every spec passed');
+    said('b', 'failure', '#12 broke the game (fight), not reverted: it is red');
+    said('c', 'failure', '28 of 30 pieces reported, and none named a failed spec');
+    runs(ended('b', 'cancelled'), ended('a', 'success'));
+    expect(ledger().good).toBe(false);
+    expect(health()).toContain('BROKEN at bbbbbbbbbb');
+    runs(ended('c', 'cancelled'), ended('b', 'failure'), ended('a', 'success'));
+    expect(ledger().good).toBe(false);
+    // Not judged yet, and one that never began.
+    runs(ended('e', 'cancelled', 3), ended('d', 'cancelled'), ended('a', 'success'));
+    expect(ledger().good).toBe(true);
+    expect(health()).toMatch(/good at aaaaaaaaaa: every spec passed; CUT OFF by its time limit at dddddddddd, not judged yet$/);
+  }));
+  it('never calls a robot good that ran into its time limit since', () => standIn(({ answer }) => {
+    const robots = (...list) => { answer('actions/workflows/robot.yml/runs?branch=main&status=completed&per_page=20', { workflow_runs: list }); return landingLines().find((l) => l.startsWith('robots')); };
+    answer('pulls?state=open&base=main&per_page=100', []);
+    limit(answer);
+    expect(robots(ended('b', 'cancelled', 46), ended('a', 'success'))).toBe('robots      RED at bbbbbbbbbb: phone, long: stopped at its time limit');
+    expect(robots(ended('b', 'cancelled', 4), ended('a', 'success'))).toBe('robots      good at aaaaaaaaaa');
+    answer('check-runs/5/annotations', [{ annotation_level: 'failure', title: '', message: 'Canceling since a higher priority waiting request for robot exists' }]);
+    expect(robots(ended('b', 'cancelled', 46), ended('a', 'success'))).toBe('robots      good at aaaaaaaaaa');
   }));
 
   it('is whatever changes what a player gets: the game, its styles and how it is served, but not a test or the switch', () => standIn(({ commit }) => {

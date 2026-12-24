@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { asks, isSwitch, met, playable, setLive } from './live.mjs';
 import { isBlind } from './full-suite.mjs';
-import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, setStatus, tryGit, waitForCi } from './_gh.mjs';
+import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, replaced, setStatus, tryGit, waitForCi } from './_gh.mjs';
 import { marked } from '../dev/names.mjs';
 
 export const GREEN = 'refs/full/green';
@@ -301,7 +301,7 @@ function untested(head, error, others, say) {
  *  verdict. */
 function earlier(head) {
   const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=40`).workflow_runs
-    .filter((r) => ['success', 'failure'].includes(r.conclusion) && r.head_sha !== head && tryGit('merge-base', '--is-ancestor', r.head_sha, head) !== null);
+    .filter((r) => !replaced(r) && r.head_sha !== head && tryGit('merge-base', '--is-ancestor', r.head_sha, head) !== null);
   const out = [];
   for (const run of runs) {
     const reports = fullReports(run.id), ran = verdicts(reports);
