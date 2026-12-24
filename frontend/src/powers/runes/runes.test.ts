@@ -6,9 +6,13 @@ import { bound } from '../../game/allegiance.ts';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { rosterOf } from '../../game/squadRoster.ts';
 import { tickWorldClock, worldNow } from '../../game/worldClock.ts';
+import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
-import { clearFields, fooled, shades } from '../fields.ts';
+import { build, wear } from '../build.ts';
+import { clearFields, fooled, shade, shades } from '../fields.ts';
+import { done, down, meets } from '../moments.ts';
 import { clearStage, flights, runDue } from '../stage.ts';
+import type { Blow } from './kit.ts';
 import { many } from './many.ts';
 import { steel } from './steel.ts';
 
@@ -54,6 +58,35 @@ it('Decoy: who was near goes for the shade, and the shade bursts the moment it i
   fooled([3, 20, 4]);
   expect(shades[0].until).toBeLessThanOrEqual(worldNow());
   for (const e of [near, far]) ecs.remove(e);
+});
+
+it('Decoy: other shades coming up leave it standing', () => {
+  stand(2, 20.5, 4);
+  many.dodge.rolls!(1);
+  const [bait] = shades;
+  for (let i = 0; i < 6; i++) shade({ x: i, y: 20, z: 0, act: 'strike', yaw: 0, el: 'fire', ms: 500 });
+  expect(shades).toContain(bait);
+  expect(shades).toHaveLength(4);
+});
+
+it('Echo: the shade strikes once whom the heavy struck, though that broke what they held', () => {
+  const e = fallen(), hurt = vi.fn(() => e);
+  ecs.add(e);
+  stand(3, 20.5, 6);
+  GameMethods.damageMob = hurt;
+  wear('many', 'heavy');
+  e.burnUntil = worldNow() + 5000;
+  down({ heavy: true, finisher: false, step: 0, from: { x: 3, y: 21, z: 6 }, dir: { x: 0, y: 0, z: -1 } } as unknown as Blow);
+  meets(e, { x: 0, z: -1 });
+  done(true);
+  pass(0.4);
+  expect(hurt, 'SETUP: the break wounded').toHaveBeenCalled();
+  hurt.mockClear();
+  pass(0.4);
+  expect(hurt).toHaveBeenCalledTimes(1);
+  build.worn = {};
+  delete GameMethods.damageMob;
+  ecs.remove(e);
 });
 
 it('Return: an arrow that is parried goes back the way it came', () => {
