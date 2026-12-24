@@ -48,7 +48,6 @@ export class PiecePool {
     this.geometry.instanceCount = 0;
   }
 
-
   private setRun(i: number, array: Numbers) {
     const run = this.runs[i]!, buffer = this.buffers[i] = new THREE.InterleavedBuffer(array, run.stride);
     for (const [name, size, offset] of run.parts) this.geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, size, offset, run.of === Uint8Array));

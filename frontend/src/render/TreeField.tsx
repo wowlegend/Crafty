@@ -83,8 +83,8 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
   /** `${shape}-${level}`: what has grown and waits to be drawn. What the painter has taken lies in its pool and nowhere else in the page: all the levels of all that a
    *  player had met lay here too, 30 MB of them after a walk, and two thirds were never drawn. */
   const shapes = new Map<string, Grown | 'grows' | 'taken'>();
-  /** The shapes of which there is something to draw. */
-  const here = new Set<string>();
+  /** The shapes of which there is something to draw, and those asked for without their leaves: true once that is here. */
+  const here = new Set<string>(), leafless = new Map<string, boolean>();
   /** Whether leaves are drawn as leaves on this tier. */
   let leafy = false;
   let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null, ruins = -1, dealt: Draw[] = [];
@@ -109,9 +109,9 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
    *  until they can be, and when it has no twigs or finds no place. */
   function levelOf(d: Draw) {
     if (!leafy || d.shadow || d.level > 1 || d.shape.endsWith('-stump')) return d.level;
-    want(d.shape, LEAFLESS);
+    if (!leafless.has(d.shape)) { leafless.set(d.shape, false); want(d.shape, LEAFLESS); }
     if (!crowns.on) return d.level;
-    return shapes.get(`${d.shape}-${LEAFLESS}`) === 'grows' || dealCrown(d) ? d.level + LEAFLESS : d.level;
+    return !leafless.get(d.shape) || dealCrown(d) ? d.level + LEAFLESS : d.level;
   }
 
   const felling = createFelling({
@@ -133,6 +133,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
     /** A new worker answers: ask it for what the lost one never sent. */
     again() {
       for (const [key, grown] of shapes) if (grown === 'grows') shapes.delete(key); // each is asked for again as it is next drawn
+      for (const [shape, came] of leafless) if (!came) leafless.delete(shape);
     },
     told(message: TreeNews) {
       if (message.type === 'layers') {
@@ -142,7 +143,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
       else {
         const { shape, from, grown, twigs } = message;
         grown.forEach((g, i) => { if (shapes.get(`${shape}-${from + i}`) !== 'taken') shapes.set(`${shape}-${from + i}`, g); });
-        if (from < LEAFLESS) here.add(shape);
+        if (from < LEAFLESS) here.add(shape); else leafless.set(shape, true);
         if (twigs) crowns.shape(shape, twigs);
       }
     },

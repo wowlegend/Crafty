@@ -286,6 +286,9 @@ describe('the stage', () => {
       frame(1);
       const leafless = [...asked];
       expect(levels()).toEqual([LEAFLESS]);
+      stage.again();
+      frame(1);
+      expect(levels(), 'of a second worker too').toEqual([LEAFLESS]);
       leafless.forEach(answer);
       crowns.on = true;
       frame(2);
