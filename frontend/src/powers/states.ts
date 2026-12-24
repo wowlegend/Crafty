@@ -324,5 +324,8 @@ export function smoulder(e: Mob, w: World, dt: number) {
   if (holds(e.burnUntil, now) && bornOf(e) !== 'fire' && e.burnBy !== 'friend' && !(e.remote && (e.burnBy ?? 'world') === 'world')) w.hurt(e, w.blow(e.burnBy ?? 'world') * 0.22 * sizeOf(e) * dt, { el: 'fire', by: e.burnBy ?? 'world', quiet: true });
   // Rule one, on legs: what burns lights what it brushes against. An Emberhusk's own fire does not: it burnt its pack to death on the way to
   // the player, who was paid nothing for it. Where it is run and nowhere else, or two screens would each set it off.
-  if (!e.remote && holds(e.burnUntil, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) touch(m, 'fire', w, e.burnBy ?? 'world', 0.35);
+  if (!e.remote && holds(e.burnUntil, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) {
+    // Caught here from a friend's fire, no friend's screen counts it: it is the world's.
+    if (touch(m, 'fire', w, e.burnBy ?? 'world', 0.35) === 'lit' && m.burnBy === 'friend') m.burnBy = 'world';
+  }
 }

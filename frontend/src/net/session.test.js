@@ -242,10 +242,14 @@ it('two whose networks let no straight link through meet by the relay, and the h
   expect(host.coop().news).toBe(asked);
 });
 
-it('two versions of the game do not share a world, and both are told why', async () => {
-  vi.doMock('./sameGame.ts', () => ({ gameMark: () => 'another land' }));
+it.each([
+  ['land', './sameGame.ts', () => ({ gameMark: () => 'another land' })],
+  // Each move is told by its place in the sorted names, so one more would show every one after it as its neighbour.
+  ['moves', '../fight/moves/shapes.ts', async (real) => { const old = await real(); return { ...old, HERO_SHAPES: { ...old.HERO_SHAPES, bow: {} } }; }],
+])('two versions of the game with different %s do not share a world, and both are told why', async (_, file, changed) => {
+  vi.doMock(file, changed);
   const otter = await browser([1, 1]);
-  vi.doUnmock('./sameGame.ts');
+  vi.doUnmock(file);
   await comeIn(otter);
   expect([names(host), host.coop().news.kind, otter.coop().problem]).toEqual([[], 'version', 'version']);
 });

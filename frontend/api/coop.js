@@ -15,6 +15,7 @@ const handle = createCoopHandler({
       delete: (key) => cache.delete(key),
     },
     mintTurn: cloudflareTurn(process.env),
+    salt: process.env.TURN_KEY_API_TOKEN,
   }),
 });
 
