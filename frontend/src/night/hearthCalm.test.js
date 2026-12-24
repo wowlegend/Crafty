@@ -34,6 +34,16 @@ describe('the Hearth\'s calm turns the day\'s hostiles away (W3-A)', () => {
     for (const e of [siege, pig, dead, far]) expect(e.routed).toBeUndefined();
   });
 
+  it('one that was struck stands and fights, on its way out too, and is turned away again once it is left alone', () => {
+    const e = mob(15);
+    turnAwayFromCalm([e], DAY_LIT);
+    e.lastHit = performance.now();
+    expect(turnAwayFromCalm([e], DAY_LIT), 'it walks off while it is cut down').toBe(0);
+    expect([e.routed, e.marchX]).toEqual([undefined, undefined]);
+    e.lastHit = performance.now() - 60000;
+    expect(turnAwayFromCalm([e], DAY_LIT)).toBe(1);
+  });
+
   it('lets a turned hostile go past the release edge, or at dusk, and not between the edges', () => {
     const e = mob(15);
     turnAwayFromCalm([e], DAY_LIT);

@@ -124,7 +124,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       if (over || flat(e.position, to) < 3 || !play.friends.some((f) => f.seen && flat(f, e.position) < OUT_OF_REACH_M)) { flees.delete(e); retireMob(e, now); } else Object.assign(e, { routed: true, isAggro: false, marchX: to.x, marchZ: to.z });
     }
   }
-  const stopSiege = startSiegeDirector(true), shows = makeShows();
+  const stopSiege = startSiegeDirector({ strangers: true }), shows = makeShows();
   onAct('night.relight', (_, by) => { if (Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < 12 && relightHearth(store)) net.tell?.(RELIT_NOTICE, 'success'); });
 
   const play = createPlay({
@@ -250,9 +250,9 @@ export function openWorld(kept: Kept | null, seed: number) {
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
     stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
     remove(key: string, why: 'removed' | 'used' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
-    /** All that `key` built or dug is as the land was made, and their chests go with it. */
-    raze(key: string) {
-      const gone = rules.of(key);
+    /** All that `key` built or dug, or of it only the cells `among`, is as the land was made, and chests that stood there go with it. */
+    raze(key: string, among?: ReadonlySet<string>) {
+      const gone = rules.of(key).filter((k) => !among || among.has(k));
       rules.dug(key, gone.map((k) => [k, null]));
       play.world.unmake(gone);
     },

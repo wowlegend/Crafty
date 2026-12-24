@@ -5,6 +5,7 @@ import { registerTestHook } from '../devtest/testBridge.ts';
 import { fallsOn } from '../game/weather.ts';
 import { createStormBed } from '../audio/stormBed.ts';
 import { getAudioBridge } from '../audio/audioBridge.ts';
+import { shelter, weatherThrough } from '../audio/shelter.ts';
 import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { skyWeather } from './skyWeather.ts';
@@ -25,7 +26,7 @@ const LEAP_M = 60;
 
 export default function WeatherLoop() {
   const country = useMemo(() => ({ cold: 0, dry: 0, due: 0, known: false, round: [] as Country[], ground: 0, valley: 0, turn: 0, x: 0, z: 0 }), []);
-  const bed = useRef<(NonNullable<ReturnType<typeof createStormBed>> & { level?: number }) | null>(null);
+  const bed = useRef<(NonNullable<ReturnType<typeof createStormBed>> & { level?: number; kept?: number }) | null>(null);
   const told = useRef<'fair' | 'rain' | 'snow' | 'dust' | 'clear'>('fair');
   const heard = useRef(0); // the boost the store last heard from here: a value pinned there by a test stands until it changes
 
@@ -64,14 +65,17 @@ export default function WeatherLoop() {
     const boost = w.storm < 0.01 ? 0 : w.storm;
     if (Math.abs(boost - heard.current) > 0.02 || (boost === 0) !== (heard.current === 0)) { heard.current = boost; st.setWeatherMoodBoost(boost); }
 
-    const loud = Math.min(1, Math.max(w.rain, w.snow * 0.35, w.dust * 0.7) * 0.9);
+    const { loud: kept, cut } = weatherThrough(shelter), falls = Math.min(1, Math.max(w.rain, w.snow * 0.35, w.dust * 0.7) * 0.9), loud = falls * kept;
     const { ctx, busInput } = getAudioBridge();
     if (ctx && busInput) {
-      if (!bed.current && loud > 0.05) bed.current = createStormBed(ctx, busInput);
+      if (!bed.current && falls > 0.05) bed.current = createStormBed(ctx, busInput);
       const b = bed.current;
-      if (b && loud > 0.05) {
+      if (b && falls > 0.05) {
         if (!b.active) { b.start(); b.level = 0; }
-        if (Math.abs(loud - (b.level ?? 0)) > 0.06) { b.level = loud; b.setIntensity(loud); }
+        if (Math.abs(loud - (b.level ?? 0)) > 0.06 || Math.abs(kept - (b.kept ?? 1)) > 0.03) {
+          b.setIntensity(loud, cut, kept === (b.kept ?? 1) ? 1.2 : 0.35);
+          b.level = loud; b.kept = kept;
+        }
       } else if (b?.active) b.stop();
     }
 

@@ -1,6 +1,8 @@
 // rules.ts — the Ember Rift's record and its waves, pure. The record is the world's (missions/kit.js): { heard, seen, best,
 // run }. A run is { id, wave, phase }: `fight` until the wave has fallen, `rest` while everyone there picks a power.
 
+import { NOVICE, type Might } from '../../night/might.ts';
+
 export interface Run { readonly id: number; readonly wave: number; readonly phase: 'fight' | 'rest' }
 export interface RiftStory { readonly heard: boolean; readonly seen: boolean; readonly best: number; readonly run: Run | null }
 export const FRESH: RiftStory = Object.freeze({ heard: false, seen: false, best: 0, run: null });
@@ -66,10 +68,11 @@ export function waveOf(wave: number, players = 1): Wave {
   return { foes, boss, fire: wave >= 4 && wave % 2 === 0 };
 }
 
-/** What a wave's monsters are worth against the ones outside, for a player of `level`. */
-export function strengthOf(wave: number, level = 1): { health: number; damage: number; speed: number } {
-  const w = wave - 1, l = Math.max(0, level - 1);
-  return { health: (1 + 0.1 * l) * 1.17 ** w, damage: (1.25 + 0.05 * l) * 1.115 ** w, speed: Math.min(1.35, 1 + 0.012 * w) };
+/** What a wave's monsters are worth against the ones outside, for whoever is there (night/might.ts): nearly as strong as they are from the first wave, so that
+ *  the powers they pick are what carries them past it. By level alone, a good hammer beat ten waves without a scratch and the eleventh by surprise. */
+export function strengthOf(wave: number, { hit, hold }: Might = NOVICE): { health: number; damage: number; speed: number } {
+  const w = wave - 1;
+  return { health: hit ** 0.85 * 1.15 ** w, damage: 1.25 * hold ** 0.8 * 1.105 ** w, speed: Math.min(1.35, 1 + 0.012 * w) };
 }
 
 /** How many may stand at once, so the fight can be read and drawn. */

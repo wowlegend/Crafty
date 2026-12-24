@@ -58,6 +58,23 @@ describe('the zh-CN table loads on the flip, not at boot', () => {
     expect(useGameStore.getState().locale).toBe('zh-CN');
   });
 
+  it.each([
+    ['a browser set to Chinese opens in Chinese on a first visit', 'zh-HK', null, 'zh-CN'],
+    ['whoever chose English keeps it there', 'zh-CN', { locale: 'en' }, 'en'],
+    ['nobody else asks for a Chinese line', 'fr-FR', null, 'en'],
+  ])('%s', async (_, language, kept, opens) => {
+    vi.stubGlobal('navigator', { language });
+    const { useGameStore, loadZhStrings, zhStringsLoaded } = await fresh();
+    const { initSettingsPersistence } = await import('../../src/game/settingsPersist.ts');
+    const setItem = vi.fn();
+    initSettingsPersistence(useGameStore, { getItem: () => kept && JSON.stringify(kept), setItem });
+    expect(useGameStore.getState().localeChoice).toBe(opens);
+    if (opens === 'zh-CN') { await loadZhStrings(); await Promise.resolve(); } else expect(zhStringsLoaded()).toBe(false);
+    expect(useGameStore.getState().locale).toBe(opens);
+    expect(setItem, 'the device\'s language was saved as the player\'s own choice').not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it('a line a chunk merged before the table arrived keeps its text', async () => {
     const { STRINGS, loadZhStrings } = await fresh();
     STRINGS['zh-CN']['ui.inventory'] = 'kept';

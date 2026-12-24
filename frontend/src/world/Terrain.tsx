@@ -160,8 +160,13 @@ const HoldRingSlot = () => {
     const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
     return Ring ? <Ring /> : null;
 };
-// A mission's place while the player is near it: its water, bells, doors and lights (missions/scene.tsx), and the pup a mission gave them,
-// wherever they are.
+// The lords of the dark (night/lords): tonight's in the fire, the one that fights, and the stones of those that fell.
+const LordSlot = () => {
+    const World = useGameStore((s) => s.lordViews?.World ?? null);
+    return World ? <World /> : null;
+};
+// A mission's place while the player is near it: its water, bells, doors and lights (missions/scene.jsx), and the pup a
+// mission gave them, wherever they are.
 const MissionSlot = () => {
     const Scene = useGameStore((s) => s.missionViews?.Scene ?? null);
     return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
@@ -348,6 +353,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <LandmarkModels />
             <LookoutSlot />
             <HoldRingSlot />
+            <LordSlot />
             <MissionSlot />
             <ShipSlot />
         </group>

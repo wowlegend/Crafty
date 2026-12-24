@@ -5,9 +5,10 @@ import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { SEA_LEVEL, BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN, oceanBlend, oceanGroundY } from '../../src/world/oceanProfile.ts';
 import { aoFloorColor, pickBiome, BIOME_TINT } from '../../src/world/biomeTable.ts';
-import { climateNoise, footstepTypeAt, surfaceBlockAt } from '../../src/world/climate.js';
+import { climateNoise, surfaceBlockAt } from '../../src/world/climate.js';
 import { homeCaves } from '../../src/world/caves/where.ts';
-import { earthAt, ROCK } from '../../src/fight/earth.ts';
+import { groundUnderfoot } from '../../src/world/underfoot.ts';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { landBeforeMissions } from '../../src/world/heightAt.ts';
 import { missionSites } from '../../src/missions/sites.ts';
 import { HEARTH_Y } from '../../src/world/homeAnchor.js';
@@ -68,18 +69,28 @@ describe('the shore', () => {
 });
 
 describe('the ground a player sees and steps on', () => {
-  it('is grass at home, snow behind the village and sand at the water', () => {
-    const underfoot = (x, z) => footstepTypeAt(x, z, surfaceBlockAt(x, z).groundY);
-    expect([underfoot(0, 0), underfoot(200, 232)]).toEqual(['grass', 'snow']);
-    const beach = surfaceBlockAt(-400, -400);
-    expect(beach.surfaceY, 'SETUP: the column is no beach any more').toBeLessThan(BEACH_BAND_TOP);
-    expect(underfoot(-400, -400)).toBe('sand');
+  it('is sand at the water', () => {
+    expect(surfaceBlockAt(-400, -400).surfaceY, 'SETUP: the column is no beach any more').toBeLessThan(BEACH_BAND_TOP);
+    expect(surfaceBlockAt(-400, -400).surfaceBlock).toBe(4);
   });
 
-  it('is rock under feet and blows down in a cave, whatever grows on the hill over it', () => {
-    const caves = homeCaves(climateNoise()), floors = caves.flatMap((c) => [c.nodes[c.gallery], c.nodes[c.hall]]);
-    expect(floors.map((n) => footstepTypeAt(n.x, n.z, surfaceBlockAt(Math.floor(n.x), Math.floor(n.z)).groundY)), 'SETUP: the hills are bare').not.toContain('stone');
-    for (const n of floors) expect([footstepTypeAt(n.x, n.z, n.y), earthAt(n.x, n.z, n.y)]).toEqual(['stone', ROCK]);
+  it('feet and blows down in a cave are on rock, whatever grows on the hill over it', () => {
+    const floors = homeCaves(climateNoise()).flatMap((c) => [c.nodes[c.gallery], c.nodes[c.hall]]);
+    expect(floors.length).toBeGreaterThan(0);
+    expect(new Set(floors.map((n) => groundUnderfoot(n.x, n.y, n.z, true)))).toEqual(new Set(['stone']));
+  });
+
+  // A step in a cave, a hall or one's own house was heard as the grass of the land over or under it.
+  it('a foot treads on what is under it: the land on its top, its soil and then its rock below, the village\'s flags, and whatever was built', () => {
+    const under = (x, z, deep, roofed) => groundUnderfoot(x + 0.5, surfaceBlockAt(x, z).groundY - deep, z + 0.5, roofed);
+    expect([under(60, 60, 0), under(200, 232, 0), under(0, 0, 0)]).toEqual(['grass', 'snow', 'stone']);
+    expect([under(60, 60, 3), under(60, 60, 3, true), under(60, 60, 20)], 'a hole, a cave as deep, and far down').toEqual(['dirt', 'stone', 'stone']);
+    const y = surfaceBlockAt(60, 60).surfaceY + 1;
+    useGameStore.setState({ worldBlocks: new Map([[`60_${y}_60`, 6], [`63_${y}_60`, 3]]) });
+    expect(groundUnderfoot(60.5, y + 1.05, 60.5)).toBe('wood');
+    expect(groundUnderfoot(61.2, y + 1.05, 60.5), 'its middle is past the edge').toBe('wood');
+    expect(groundUnderfoot(63.5, y + 1.05, 60.5)).toBe('stone');
+    useGameStore.setState({ worldBlocks: new Map() });
   });
 
   it('is of the biome its climate makes it: every one of the ten is somewhere, and the coast is its own', () => {

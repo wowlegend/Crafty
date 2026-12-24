@@ -1,6 +1,6 @@
 // The fight on the moves that ship: every weapon's recorded blows, sampled from the packs on the hero's own skeleton, against a husk's.
 import { describe, expect, it } from 'vitest';
-import { begin, fighterDelta, keepApart, makeFighter, person, stepFighter, type Fighter } from '../../src/fight/fighter.ts';
+import { begin, fighterDelta, makeFighter, person, stepFighter, type Fighter } from '../../src/fight/fighter.ts';
 import { lightsOf } from '../../src/fight/moves/shapes.ts';
 import { strike, type Landed, type Rules } from '../../src/fight/strike.ts';
 import type { Move } from '../../src/fight/types.ts';
@@ -17,7 +17,6 @@ function play(by: Fighter, to: Fighter, seconds: number, { fps = 60, law = rules
   for (let t = 0; t < seconds; t += 1 / fps) {
     on(t * 1000);
     for (const f of all) stepFighter(f, 1 / fps, all, (a, b, hit) => { const { ms } = hit, l = strike(a, b, a.move as Move, hit, law, {}, SWORD.parry); landed.push({ ...l, ms, off: Math.hypot(hit.at.x - b.x, hit.at.z - b.z), then: b.move?.id }); });
-    keepApart(all, 1 / fps);
   }
   return landed;
 }

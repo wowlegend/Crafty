@@ -39,7 +39,7 @@ export const CREATURE_DEFS: readonly CreatureDef[] = [
 // ---------- FIRE: brazier line
 {id:'coalkid',size:[0.85,0.36,1.05],colour:'#F2E9DC',name:'Coalkid',el:'fire',line:'Brazier line',stage:1,
  blurb:'A lamb with snow-white wool and two horn buds that glow like coals. Herders say a Coalkid in the fold keeps the whole flock warm.',
- role:'Support: warms you and the squad for a small heal'},
+ role:'Support: warms you for a small heal'},
 {id:'braziram',size:[0.9,0.7,1.63],colour:'#F2E9DC',name:'Braziram',el:'fire',line:'Brazier line',stage:2,
  blurb:'Its curling horns grew into iron-dark braziers, and it keeps a coal burning in each one. It headbutts to settle every argument.',
  role:'Bruiser: a horn ram that sets the target alight'},
@@ -112,7 +112,7 @@ export const CREATURE_DEFS: readonly CreatureDef[] = [
  role:'Legendary companion: cinder rain over the battlefield'},
 {id:'aurorel',size:[2.49,3.27,2.72],colour:'#CFE6F5',name:'Aurorel',title:'the Boreal Elk',el:'ice',line:'Legendary',stage:0,legend:true,
  blurb:'Its antlers catch the aurora and hold it. Where it walks, frost blooms into crystal flowers.',
- role:'Legendary companion: a frost field that slows foes and heals you and the squad'},
+ role:'Legendary companion: a frost field that slows foes and heals you'},
 {id:'thunderstilt',size:[1.22,3.36,2.83],colour:'#4A78E0',name:'Thunderstilt',title:'the Storm Heron',el:'lightning',line:'Legendary',stage:0,legend:true,
  blurb:'It wades through storm clouds on copper legs and spears lightning with its beak.',
  role:'Legendary companion: a lightning spear that pierces a line of foes'},

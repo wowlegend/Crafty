@@ -39,6 +39,9 @@ function mulberry32(a) {
 const key = (c) => `${c.x}_${c.y}_${c.z}`;
 const inWorld = (c) => c.y >= 0 && c.y < CHUNK_HEIGHT;
 const isEmpty = (id) => id === AIR || id === WATER;
+/** What a cell holds. It is dug to be read (tests/_support/terrainWorker.js), and nothing digs the world's last layer. */
+const FLOOR = 3;
+const held = (c) => (c.y > 0 ? readVoxel(c.x, c.y, c.z) : FLOOR);
 
 const S = () => useGameStore.getState();
 let clock = 1e7;
@@ -68,7 +71,8 @@ function makeWorld(rnd) {
       for (let y = Math.max(0, site.y - HALF); y <= Math.min(CHUNK_HEIGHT - 1, site.y + HALF); y++) {
         const r = rnd();
         let id;
-        if (r < 0.45) id = AIR;
+        if (y === 0) id = FLOOR;
+        else if (r < 0.45) id = AIR;
         else if (r < 0.57) id = WATER;
         else if (r < 0.87) id = NATURAL[Math.floor(rnd() * NATURAL.length)];
         else if (r < 0.97) { id = BUILT[Math.floor(rnd() * BUILT.length)]; worldBlocks.set(`${x}_${y}_${z}`, id); }
@@ -101,16 +105,16 @@ const countBy = (ids) => {
 };
 
 describe('the worker\'s batched edit on its own', () => {
-  it('changes no cell outside the world, whichever way it is asked, and still answers', () => {
+  it('changes no cell outside the world and opens no hole in its floor, whichever way it is asked, and still answers', () => {
     const replies = [];
     const io = workerVerbIo({ onBroken: (b) => replies.push(b) });
     let answered = null;
     io.editCells({ blockType: 3, cells: [{ x: 5, y: CHUNK_HEIGHT, z: 5 }, { x: 5, y: -1, z: 5 }] }, (applied) => { answered = applied; });
     expect(answered, 'a cell outside the world was filled, or the worker did not answer').toEqual([]);
     let broken = null;
-    io.editCells({ blockType: 0, cells: [{ x: 5, y: CHUNK_HEIGHT, z: 5 }, { x: 5, y: -1, z: 5 }, { x: 5, y: 0, z: 5 }] }, (applied, _recordable, took) => { answered = applied; broken = took; });
-    // y 0 is in the world and solid under every column, so the instrument can see a removal in the same call.
-    expect({ answered, broken: broken.map((r) => r.y) }, 'a removal took a cell outside the world').toEqual({ answered: [2], broken: [0] });
+    io.editCells({ blockType: 0, cells: [{ x: 5, y: CHUNK_HEIGHT, z: 5 }, { x: 5, y: -1, z: 5 }, { x: 5, y: 0, z: 5 }, { x: 5, y: 1, z: 5 }] }, (applied, _recordable, took) => { answered = applied; broken = took; });
+    // y 0 and y 1 are solid under every column, so the instrument can see a removal in the same call.
+    expect({ answered, broken: broken.map((r) => r.y) }, 'a removal took a cell outside the world').toEqual({ answered: [3], broken: [1] });
     expect(replies, 'a batched removal sent a block_broken of its own').toEqual([]);
   });
 
@@ -221,10 +225,10 @@ describe('the build tools change only empty or solid cells as they say, and pay 
 
           // What the worker holds now: each paid cell it refused is as it was, and each filled cell (up to 3) holds the block.
           const refused = reserved.filter((c) => !isEmpty(truth.get(key(c))));
-          for (const c of refused) expect(readVoxel(c.x, c.y, c.z), `a solid cell was overwritten at ${key(c)} (${why})`).toBe(truth.get(key(c)));
+          for (const c of refused) expect(held(c), `a solid cell was overwritten at ${key(c)} (${why})`).toBe(truth.get(key(c)));
           const unpaid = candidates.slice(stack).filter((c) => isEmpty(truth.get(key(c)))).slice(0, 2);
-          for (const c of unpaid) expect(readVoxel(c.x, c.y, c.z), `a cell the stack did not pay for was filled at ${key(c)} (${why})`).toBe(truth.get(key(c)));
-          for (const c of want.slice(0, 3)) expect(readVoxel(c.x, c.y, c.z), `a paid empty cell was not filled at ${key(c)} (${why})`).toBe(id);
+          for (const c of unpaid) expect(held(c), `a cell the stack did not pay for was filled at ${key(c)} (${why})`).toBe(truth.get(key(c)));
+          for (const c of want.slice(0, 3)) expect(held(c), `a paid empty cell was not filled at ${key(c)} (${why})`).toBe(id);
           tally.readBack += refused.length + unpaid.length + Math.min(3, want.length);
           tally.waterFilled += want.filter((c) => truth.get(key(c)) === WATER).length;
           for (const c of want) truth.set(key(c), id);
@@ -274,10 +278,10 @@ describe('the build tools change only empty or solid cells as they say, and pay 
           expect(sent.filter((c) => !ownBefore.has(key(c))).map(key), `a removal sent a cell that is not the player's own block (${why})`).toEqual([]);
           const replies = io.received.filter((m) => m.type === 'block_broken' || m.type === 'cells_edited').map((m) => m.type);
           expect(replies, `the removal was not answered in one message (${why})`).toEqual(sent.length ? ['cells_edited'] : []);
-          for (const c of left.slice(0, 6)) expect(readVoxel(c.x, c.y, c.z), `a block that is not the player's own was removed at ${key(c)} (${why})`).toBe(truth.get(key(c)));
+          for (const c of left.slice(0, 6)) expect(held(c), `a block that is not the player's own was removed at ${key(c)} (${why})`).toBe(truth.get(key(c)));
           const water = footprint.filter((c) => inWorld(c) && truth.get(key(c)) === WATER).slice(0, 3);
-          for (const c of water) expect(readVoxel(c.x, c.y, c.z), `a removal drained water at ${key(c)} (${why})`).toBe(WATER);
-          for (const c of want.slice(0, 4)) expect(readVoxel(c.x, c.y, c.z), `a solid cell in the footprint was not removed at ${key(c)} (${why})`).toBe(AIR);
+          for (const c of water) expect(held(c), `a removal drained water at ${key(c)} (${why})`).toBe(WATER);
+          for (const c of want.slice(0, 4)) expect(held(c), `a solid cell in the footprint was not removed at ${key(c)} (${why})`).toBe(AIR);
           tally.readBack += water.length + Math.min(4, want.length);
           tally.waterKept += water.length;
           for (const c of want) truth.set(key(c), AIR);

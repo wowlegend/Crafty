@@ -10,7 +10,7 @@ import { realDelta, worldNow } from '../game/worldClock.ts';
 import { mayLight } from '../game/flashes.ts';
 import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.ts';
 import { lightningFlashRef, moodRef } from './mood.ts';
-import { skyWeather, strikeNow } from './skyWeather.ts';
+import { skyWeather, strikeNow, thunders } from './skyWeather.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
 
 /** How far away a strike lands, m: near enough to feel, far enough that the crack arrives after the flash. */
@@ -42,7 +42,7 @@ export function LightningDriver() {
     const ms = realDelta(frameDelta) * 1000;
     lit.current.strike += ms;
     lit.current.sheet += ms;
-    const storm = skyWeather.lightning > 0.45;
+    const storm = thunders();
     if (!storm) nextAt.current = null;
     else if (nextAt.current === null) nextAt.current = now + nextStrikeIn(Math.random, { storm });
 

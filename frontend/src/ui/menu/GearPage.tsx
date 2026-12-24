@@ -1,6 +1,6 @@
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { GameMethods } from '../../GameMethods.ts';
+import { atTheEar } from '../../audio/atTheEar.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
@@ -13,13 +13,15 @@ import { mindOf, playerBlow } from '../../combat/damage.ts';
 import { QUICK_SHARE, castOf } from '../../powers/elements.ts';
 import { CRATE } from '../../game/crates.ts';
 import { idForBlock } from '../../world/blockIds.ts';
-import { isConsumable, consumeEffect } from '../../game/consumables.ts';
+import { consumeEffect, isConsumable } from '../../game/consumables.ts';
+import { useUp, wasted } from '../../player/useUp.ts';
 import type { GameState, Slot as WornSlot } from '../../store/gameState.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { HeroPicker } from './HeroPicker.tsx';
 import { ItemLook } from './ItemLook.tsx';
 import { itemName } from './names.ts';
+import { useRest } from './useRest.ts';
 
 const WORN = [['weapon', 'sword'], ['offhand', 'shield'], ['head', 'helmet'], ['chest', 'chestplate'], ['boots', 'boots'], ['relic', 'pendant']] as const satisfies readonly (readonly [WornSlot, IconName])[];
 
@@ -30,24 +32,6 @@ interface Act { label: string; run: () => void; off?: boolean }
 const shelfOf = (name: string): Shelf => (getItemSlot(name) ? 'gear' : name === CRATE ? 'use' : isConsumable(name) ? 'use' : idForBlock(name) !== null ? 'block' : 'part');
 const SHELVES = ['gear', 'use', 'part', 'block'] as const;
 type Shelf = (typeof SHELVES)[number];
-
-/** A potion whose every effect the cap would clamp away now: it is kept, not spent for nothing. */
-const wasted = (item: string) => {
-  const fx = consumeEffect(item);
-  const s = useGameStore.getState();
-  return !!fx && !fx.xp && (!fx.heal || s.playerHealth >= s.maxHealth) && (!fx.mana || s.mana >= s.maxMana);
-};
-
-/** Drink, eat or cash in one of `item`. */
-function consume(item: BagKey) {
-  const fx = consumeEffect(item);
-  if (!fx || wasted(item)) return;
-  const s = useGameStore.getState();
-  if (fx.heal) s.healPlayer?.(Math.round(fx.heal * s.maxHealth));
-  if (fx.mana) s.restoreMana?.(fx.mana);
-  if (fx.xp) GameMethods.grantXP?.(fx.xp, item);
-  s.removeFromInventory(item, 1);
-}
 
 const openCrates = () => { const s = useGameStore.getState(); s.setShowInventory(false); s.setShowCrates(true); };
 
@@ -81,31 +65,42 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const t = useT();
   const { blocks, equipment, coins } = useGameStore(useShallow((s) => ({ blocks: s.inventory.blocks, equipment: s.equipment ?? {}, coins: s.coins })));
   const [look, setLook] = React.useState<BagKey | null>(null);
+  // A thing worn or used up leaves its place, on the shelf or on the card, to another: the second half of a double press is not for that one.
+  const [resting, rest] = useRest();
   const touch = isTouchDevice();
   // Chrome gives a tapped button the focus before its click: the first tap would look and act at once. Safari gives none.
   const noFocus = (e: React.MouseEvent) => { if (touch) e.preventDefault(); };
 
   const worn = (name: string) => { const slot = getItemSlot(name); return !!slot && equipment[slot] === name; };
-  const takeOff = (slot: WornSlot) => useGameStore.getState().unequipItem?.(slot);
+  const takeOff = (slot: WornSlot) => { useGameStore.getState().unequipItem?.(slot); atTheEar('grab', 0.85); };
   const build = (name: BlockKey) => { useGameStore.getState().setSelectedBlock(name); onClose(); };
   // What a press on a thing in the bag does. Anything else (a forge part) has nothing to do but be looked at.
   const actOn = (name: BagKey): Act | null => {
     if (name === CRATE) return { label: t('crate.open'), run: openCrates };
     const slot = getItemSlot(name);
-    if (slot) return { label: t('gear.wear'), run: () => useGameStore.getState().equipItem?.(slot, name as ItemName) };
+    if (slot) return { label: t('gear.wear'), run: () => { useGameStore.getState().equipItem?.(slot, name as ItemName); atTheEar('grab'); } };
     // The refusal is the button's own words: a notice would wait under the menu until it closed.
-    if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => consume(name), off: wasted(name) };
+    if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => { if (!useUp(name)) atTheEar('uiClose', 0.8); }, off: wasted(name) };
     if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name as BlockKey) };
     return null;
   };
+
+  const pressTile = (name: BagKey, place: string) => {
+    const act = actOn(name);
+    if (!act || touch && shown !== name) { setLook(name); return; }
+    if (resting.has(place)) return;
+    act.run();
+    if (getItemSlot(name) || !useGameStore.getState().inventory.blocks[name]) rest(place);
+  };
+  const pressCard = (act: Act) => { act.run(); if (shown && getItemSlot(shown)) rest('card'); };
 
   const have = held(blocks).filter(([name]) => !CURRENCY_KEYS.includes(name));
   const shelves = SHELVES.map((id) => [id, have.filter(([name]) => shelfOf(name) === id)
     .sort(([a], [b]) => RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)))] as const).filter(([, items]) => items.length);
   const shown = look && (worn(look) || blocks[look]) ? look : null;
   const act = shown && (worn(shown) && !(blocks[shown] && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)!), off: true } : actOn(shown));
-  // A crown can be worn or cashed in: the card offers the second as well.
-  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.use'), run: () => consume(shown) } : null;
+  // A crown can be worn or cashed in: the card offers the second as well, and says that the crown goes.
+  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.giveUp', { n: consumeEffect(shown)?.xp ?? 0 }), run: () => { useUp(shown); } } : null;
 
   return (
     <MenuPage testId="inventory-modal" label={t('ui.inventory')} onClose={onClose}>
@@ -134,14 +129,14 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
         <div className="menu-col">
           <div className="menu-scroll menu-col" style={{ gap: 20 }}>
             {shelves.length === 0 && <p className="menu-key">{t('gear.bagEmpty')}</p>}
-            {shelves.map(([id, items]) => (
+            {shelves.map(([id, items], shelf) => (
               <section key={id} className="menu-col" style={{ minHeight: 'auto' }}>
                 <Heading note={items.length}>{t(`gear.shelf.${id}`)}</Heading>
                 <div className="bag">
-                  {items.map(([name, n]) => (
+                  {items.map(([name, n], i) => (
                     <button key={name} type="button" className="bag-item" title={itemName(t, name)} aria-label={`${itemName(t, name)}${n > 1 ? `, ${n}` : ''}`} data-item={name} aria-current={shown === name}
                       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)} onMouseDown={noFocus}
-                      onClick={() => { if (touch && shown !== name) setLook(name); else (actOn(name)?.run ?? (() => setLook(name)))(); }}>
+                      onClick={() => pressTile(name, `${shelf}:${i}`)}>
                       <Slot rarity={getItemRarity(name)}><ItemIcon itemName={name} size={38} /></Slot>
                       {id !== 'block' && <RarityPips rarity={getItemRarity(name)} />}
                       {n > 1 && <span className="bag-n">{n}</span>}
@@ -157,8 +152,8 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
           <div className="menu-col" style={{ flex: '1 1 auto', minHeight: 0 }}>
             {shown ? (
               <ItemLook name={shown} equipment={equipment}>
-                {act && <Button variant={act.off ? 'secondary' : 'primary'} className="w-full mt-1" data-testid="item-act" onClick={act.run}>{act.label}</Button>}
-                {also && <Button variant="secondary" className="w-full" onClick={also.run}>{also.label}</Button>}
+                {act && <Button variant={act.off ? 'secondary' : 'primary'} resting={resting.has('card')} className="w-full mt-1" data-testid="item-act" onClick={() => pressCard(act)}>{act.label}</Button>}
+                {also && <Button variant="secondary" resting={resting.has('card')} className="w-full" onClick={also.run}>{also.label}</Button>}
               </ItemLook>
             ) : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p></Panel>}
           </div>

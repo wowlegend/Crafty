@@ -412,6 +412,7 @@ button.sea-map.cut { position: absolute; }
 .over-fire .fire { position: absolute; left: 7px; bottom: 0; width: 60px; height: 90px; }
 .over h1 { margin: 0; font: 700 clamp(52px, 9vw, 92px)/0.98 theme('fontFamily.display'); letter-spacing: -0.005em; }
 .over p { margin: 0; max-width: 30em; font-size: 20px; line-height: 1.35; color: rgb(var(--ui-text) / 0.86); text-wrap: balance; }
+.over .over-by { font-weight: 600; color: rgb(var(--ui-text)); }
 .over-run { display: flex; gap: 34px; margin: 6px 0 16px; font: 600 22px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); font-variant-numeric: tabular-nums; }
 .over .btn { min-width: 240px; padding: 14px 34px 15px; font-size: 26px; }
 @media (max-height: 460px) { .over { gap: 7px; } .over-fire { display: none; } .over h1 { font-size: 46px; } .over p { font-size: 17px; } .over-run { margin: 2px 0 8px; font-size: 18px; } .over .btn { padding-block: 10px 11px; font-size: 22px; } }

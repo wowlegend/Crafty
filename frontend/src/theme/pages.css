@@ -33,7 +33,8 @@
 .bounty-icon { display: grid; place-items: center; width: 52px; height: 52px; color: rgb(var(--ui-accent-raise)); background: radial-gradient(closest-side, rgb(var(--ui-ember) / 0.4), transparent); }
 .bounty h4 { font: 600 21px/1.2 theme('fontFamily.display'); }
 .bounty-words > p { font-size: 17px; line-height: 1.35; } .bounty-words > .bounty-lore { margin-top: 5px; font-size: 16px; color: rgb(var(--ui-text-muted)); text-wrap: pretty; } .bounty small { font-size: 15px; color: rgb(var(--ui-text-muted)); }
-.bounty-far { display: grid; justify-items: end; gap: 5px; } .bounty-far b { font: 600 22px/1.2 theme('fontFamily.display'); font-variant-numeric: tabular-nums; white-space: nowrap; } .bounty-far small { color: rgb(var(--ui-accent-raise)); white-space: nowrap; }
+.bounty-words > .bounty-pays { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 7px; font: 600 17px/1.2 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); } .bounty-pays > span { display: inline-flex; align-items: center; gap: 6px; }
+.bounty-far { display: grid; justify-items: end; gap: 5px; } .bounty-far b { font: 600 22px/1.2 theme('fontFamily.display'); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bounty-bar, .feat-far > i { display: block; height: 4px; background: rgb(var(--ui-line) / 0.6); } .bounty-bar { position: absolute; left: 4px; right: 4px; bottom: 6px; }
 .bounty-bar > i, .feat-far > i > i { display: block; height: 100%; transform-origin: left; background: rgb(var(--ui-accent)); }
 
@@ -56,13 +57,14 @@
 /* Creatures */
 .guide { grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; }
 .guide-met { display: grid; gap: 26px; align-content: start; }
-.guide-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; } .guide-elements { display: flex; gap: 6px; }
+.guide-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; } .guide-elements { display: flex; flex-wrap: wrap; gap: 6px; }
 .guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 18px 14px; }
 .guide-card .slot { height: auto !important; aspect-ratio: 1; } .guide-card .slot svg { width: 76%; height: 76%; }
 .guide-card[data-state='unseen'] .build-name { color: rgb(var(--ui-text-muted)); } .guide-card[data-state='seen'] .build-name, .guide-card[data-state='bound'] .build-name { color: rgb(var(--ui-text)); font-size: 16px; }
 .guide-bound { position: absolute; right: 8px; top: 8px; }
 .guide-side { overflow-y: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
 .creature-look .look-art { width: 210px; height: 190px; } .creature-look .look-kind { flex-wrap: wrap; justify-content: center; }
+.squad { display: grid; gap: 18px; } .squad .guide-card .slot svg { width: 44%; height: 44%; } .guide-card[data-state='ready'] .build-name { color: rgb(var(--ui-accent-raise)); font-size: 16px; } .squad-half { text-decoration: underline; text-underline-offset: 3px; }
 .starters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
 .starter { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 10px 12px; text-align: center; } .starter > b { font: 600 20px/1.15 theme('fontFamily.display'); color: rgb(var(--ui-text)); } .starter > small { flex: 1; font-size: 15px; line-height: 1.3; color: rgb(var(--ui-text-muted)); } .starter > .btn { width: 100%; margin-top: 4px; }
 .starter { grid-template-rows: auto auto auto 1fr auto; }

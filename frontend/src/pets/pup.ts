@@ -3,6 +3,8 @@
 // it takes no place in the squad, and one left behind catches up.
 
 export type Stage = 1 | 2 | 3;
+/** The body it has at each (HoundBody.tsx). */
+export const AGES = Object.freeze({ 1: 'pup', 2: 'youth', 3: 'grown' } as const);
 export interface Pup { name: string | null; stage: Stage; wins: number }
 interface Biter { speed: number; bite: number; everyMs: number; reach: number; howlMs?: undefined }
 export interface Howler extends Omit<Biter, 'howlMs'> { howlMs: number; howlReach: number; howlHit: number; howlMost: number }

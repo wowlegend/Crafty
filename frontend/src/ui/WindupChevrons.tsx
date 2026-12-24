@@ -7,6 +7,7 @@ import {
 import { worldNow } from '../game/worldClock.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
+import { subscribeResize } from './hudLayout.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
 
@@ -51,7 +52,6 @@ function WindupChevrons() {
   }
 
   useEffect(() => {
-    const touch = isTouchDevice();
     if (!memo.current) return undefined;
     const { slots, place, last } = memo.current;
     const write = (i: number, on: '0' | '1', transform: string, opacity: string, angle: string, mob: string) => {
@@ -68,9 +68,9 @@ function WindupChevrons() {
     const allOff = () => { for (let i = 0; i < CHEVRON_MAX; i++) write(i, '0', '', '0', '', ''); };
     // The frame's size, read only on a tick that places a chevron and then kept until the window resizes: this tick runs
     // after the compass and the powers write their styles, so a read on every tick could force a layout each frame.
-    let w = 0, h = 0, measured = false;
+    let w = 0, h = 0, bottom = 0, measured = false;
     const remeasure = () => { measured = false; };
-    window.addEventListener('resize', remeasure);
+    const forget = subscribeResize(remeasure);
 
     const tick = () => {
       const box = boxRef.current;
@@ -83,9 +83,9 @@ function WindupChevrons() {
       if (!measured) {
         w = box.clientWidth || window.innerWidth;
         h = box.clientHeight || window.innerHeight;
+        bottom = isTouchDevice() ? touchBottomInsetPx(h) : BOTTOM_INSET_DESKTOP_PX;
         measured = true;
       }
-      const bottom = touch ? touchBottomInsetPx(h) : BOTTOM_INSET_DESKTOP_PX;
       for (let i = 0; i < CHEVRON_MAX; i++) {
         if (i >= n) { write(i, '0', '', '0', '', ''); continue; }
         const s = slots[i];
@@ -100,7 +100,7 @@ function WindupChevrons() {
     const unsubscribe = subscribeHudTick(tick);
     return () => {
       unsubscribe();
-      window.removeEventListener('resize', remeasure);
+      forget();
     };
   }, []);
 

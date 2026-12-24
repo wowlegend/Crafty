@@ -64,7 +64,9 @@ export const hero = (set: SetState, get: GetState) => ({
     const { maxHealth, maxMana } = deriveMaxStats(level, effective);
     return {
       level, currentXP, totalXP, maxHealth, maxMana,
-      ...(leveledUp ? { playerHealth: maxHealth, mana: maxMana, runeBook: atLevel(state.runeBook, state.level, level) } : {}),
+      // The dead rise to the new caps (respawn), and their bar stays empty behind the screen that says they fell.
+      ...(leveledUp && state.isAlive ? { playerHealth: maxHealth, mana: maxMana } : null),
+      ...(leveledUp ? { runeBook: atLevel(state.runeBook, state.level, level) } : null),
     };
   }),
   getEffectiveAttributes: () => {
@@ -126,9 +128,9 @@ export const hero = (set: SetState, get: GetState) => ({
   // `sourceKey` is who struck, for the lockout; `source` is what is said of it, and stands in where there is no key.
   damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
     const state = get();
-    // A friendly battle costs nobody a real heart, nor does a filmed moment or a journey, the world runs on behind the title, and friends'
-    // behind the ending.
-    if (!state.isAlive || state.atTitle || state.sparring || state.missionShot || state.journey || state.endingPending) return;
+    // A filmed moment costs nobody a heart, nor does a journey, the world runs on behind the title, and friends' behind the ending. A friendly
+    // battle keeps nobody from a real blow: the first one breaks it off (net/duelRun.ts).
+    if (!state.isAlive || state.atTitle || state.missionShot || state.journey || state.endingPending) return;
     if (state.isPlayerInvincible?.()) {
       if (import.meta.env.DEV) console.log(`[i-frames] Damage ignored (source: ${source})`);
       return;
@@ -147,7 +149,8 @@ export const hero = (set: SetState, get: GetState) => ({
 
     const effective = state.getEffectiveAttributes();
     const wound = mitigateDamage(effective, amount * spares(state.level) * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
-    const finalDamage = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
+    const borne = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
+    const finalDamage = borne > 0 ? GameMethods.gifts?.bears(borne, source, sourcePos) ?? borne : borne; // a lord's gift, worn (arms/lordGifts.ts)
     // All of it met the shield (powers/ward.ts).
     if (wound > 0 && finalDamage <= 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
 
@@ -174,7 +177,7 @@ export const hero = (set: SetState, get: GetState) => ({
 
     const newHealth = Math.max(0, state.playerHealth - finalDamage);
     // A fall in the Ember Rift ends the run and not the player (missions/rift/run.ts).
-    if (newHealth <= 0 && GameMethods.mission?.catches?.()) return;
+    if (newHealth <= 0 && (GameMethods.mission?.catches?.(key) || GameMethods.gifts?.catches())) return;
     set({ playerHealth: newHealth });
     emit(EVENTS.playerHurt, key, amount);
 

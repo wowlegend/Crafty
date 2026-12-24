@@ -9,10 +9,10 @@
 // to the nearest clear place, since words elsewhere tell the player to look for it ("follow the scroll").
 
 /** Marker kinds, most important first: a later kind's label yields to an earlier one's. */
-export const COMPASS_PRIORITY = ['siege', 'foe', 'hearth', 'boss', 'home', 'mission', 'tale', 'shrine', 'cave', 'blight', 'npc', 'chest', 'cardinal'] as const;
+export const COMPASS_PRIORITY = ['siege', 'foe', 'hearth', 'boss', 'home', 'mission', 'tale', 'mate', 'shrine', 'legend', 'cave', 'blight', 'npc', 'chest', 'cardinal'] as const;
 export type MarkerKind = (typeof COMPASS_PRIORITY)[number];
 /** Kinds kept on the strip when out of view, pinned to the nearer edge. */
-export const PINNED_KINDS: ReadonlySet<MarkerKind> = new Set(['siege', 'foe', 'hearth', 'mission', 'tale']);
+export const PINNED_KINDS: ReadonlySet<MarkerKind> = new Set(['siege', 'foe', 'hearth', 'mission', 'tale', 'mate']);
 /** How far in from the edge a pinned pip's centre sits, px: the pip is 6 px wide, so it stays whole on the strip. */
 export const PIN_INSET_PX = 4;
 /** The least clear space between two shown labels, px. */

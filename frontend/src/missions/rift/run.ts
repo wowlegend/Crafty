@@ -25,6 +25,10 @@ import { surfaceBlockAt } from '../../world/climate.js';
 import { leaveTravel } from '../../travel/travel.ts';
 import { missionKit } from '../kit.ts';
 import { mended } from '../../game/story.ts';
+import { mightOf } from '../../night/might.ts';
+import { strikerOf } from '../../fight/greatFoes.ts';
+import { entityName } from '../../game/creatureName.ts';
+import { t as say } from '../../i18n/i18n.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { BEAM, overRock, type RiftSite } from './site.ts';
 import { nextPrize, PRIZES, FRESH, crowdOf, payOf, sanitize, step, strengthOf, waveOf, type Foe, type RiftStory } from './rules.ts';
@@ -37,7 +41,7 @@ interface Body { translation(): Xyz }
 /** What the frame hands over (scene.tsx). */
 export interface Stage { camera: Camera; world: object; body: Body | null; dt: number }
 /** One of the three stones a player picks from. */
-export interface Offer extends Xyz { id: BoonId; /** How long they have stood in it, 0 to 1. */ taking: number }
+export interface Offer extends Xyz { id: BoonId; /** How far they are in it, 0 to 1 when it is theirs. */ taking: number }
 /** Where the ground is about to split. */
 export interface Vent extends Xyz { at: number; blown: boolean }
 /** One player's part in a run. */
@@ -50,9 +54,14 @@ export const RIDE_MS = 2300;
 const UP_Z = 21.5, DOWN_Z = BEAM.z + 5;
 const BODY_M = 0.97; // the body's middle over the ground it stands on
 const FEET_M = BODY_M + EYE_HEIGHT_M;
-const HEART_M = 1.9, STONE_M = 1.15, STONE_REACH_M = 3.4, TAKE_S = 0.32;
+const HEART_M = 1.9, BLADE_M = 2.4, STONE_M = 1.15, STONE_REACH_M = 3.4;
+/** A runner is through a stone in a sixth of a second (game/locomotion.ts), and it is theirs. None is taken before the last of them has risen
+ *  (scene.tsx Stone), so whoever runs on as the wave falls takes none unread. */
+const TAKE_S = 0.09, RISEN_MS = 700;
 const REST_MOST_MS = 30000, BREATH_MS = 1900, EMPTY_MS = 1600;
 const WAKE_M = 48; // the beam's foot and a little round it
+/** The island's own air, eye heights over its rock: up to over the highest a dragon flies (powers/form.ts), and from where nobody has only leapt off its edge. */
+const SKY_M = 48, ALOFT_M = 5;
 
 export type RiftRun = ReturnType<typeof makeRift>;
 
@@ -69,7 +78,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   const ready = new Set<number>();
   // This browser's player.
   let part: Part | null = null;
-  let offers: Offer[] = [];
+  let offers: Offer[] = [], offeredAt = -Infinity;
   let vents: Vent[] = [], ventAt = 0;
   let ride: { up: boolean; at: number; from: number; to: number } | null = null, landedAt = -Infinity, flashAt = -Infinity, thrown = false, offAt = 0;
   let wavedAt = -Infinity;
@@ -79,8 +88,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
 
   const sound = (name: VoiceName, p: Local, rate = 1, reach = 60) => kit.sound(name, p, rate, reach);
   const localOf = (p: Xyz): Local => kit.local(p.x, p.y, p.z);
-  /** Whether someone at eye height `p` is up there: over the rock, or no more than a jump off it. */
-  const upThere = (p: Xyz) => { if (!site() || !kit.near(p, 40)) return false; const l = localOf(p); return l.h > -1.5 && l.h < 26 && overRock(l.x, l.z, -1.6); };
+  /** Whether someone at eye height `p` is up there: over the rock, no more than a jump off it, or in the air round it, higher than a jump goes. */
+  const upThere = (p: Xyz) => { if (!site() || !kit.near(p, 40)) return false; const l = localOf(p); return l.h > -1.5 && l.h < SKY_M && (l.h > ALOFT_M || overRock(l.x, l.z, -1.6)); };
   const inside = () => players().filter((p) => p.alive && !p.away && upThere(p));
   const mine = () => kit.mine() as Mob[];
   const fighting = () => !!part && !part.over && !!record().run;
@@ -162,6 +171,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     dx /= n; dz /= n;
     // On a phone held upright there is less of the world from side to side.
     const tall = ((getState().gameCamera as { aspect?: number } | null)?.aspect ?? 2) < 1;
+    offeredAt = now();
     offers = ids.map((boon, i) => {
       const side = (i - (ids.length - 1) / 2) * (tall ? 2.05 : 2.75), ahead = (tall ? 7.6 : 5.9) - Math.abs(side) * 0.24;
       const w = kit.world({ x: at.x + dx * ahead - dz * side, h: 0, z: at.z + dz * ahead + dx * side });
@@ -238,11 +248,11 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const near = Math.min(...here.map((q) => Math.hypot(q.x - w.x, q.z - w.z)), 12);
       if (near > best) { best = near; at = p; }
     }
-    const s = strengthOf(wave, getState().level), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
+    const s = strengthOf(wave, mightOf(getState(), inside())), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
     const g = foe.boss, health = Math.min(60000, Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health));
     kit.place(type, at, {
       health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 0.85 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),
-      passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size, missionStandoff: g.stands, missionReach: g.stands + 0.4 } : {}),
+      passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { great: 'rift', missionBoss: true, missionSize: g.size, missionStandoff: g.stands, missionReach: g.stands + 0.4 } : {}),
     });
   }
 
@@ -274,7 +284,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       v.blown = true;
       show('flash', 460, { x: v.x, y: v.y + 1, z: v.z, r: 4.2, color: '#FF7A2A' });
       getState().playSpatialSound?.('magicExplosion', [v.x, v.y, v.z], 0.9, 50);
-      const s = strengthOf(run?.wave ?? 1, getState().level);
+      const s = strengthOf(run?.wave ?? 1, mightOf(getState(), [{ self: true }]));
       if (Math.hypot(p.x - v.x, p.z - v.z) < VENT.r && p.y - FEET_M - v.y < 1.1) getState().damagePlayer?.(Math.round(VENT.damage * s.damage), 'rift', v as never, 'rift:vent');
       for (const e of mine()) {
         if (e.remote || Math.hypot(e.position.x - v.x, e.position.z - v.z) > VENT.r + 0.4) continue;
@@ -359,7 +369,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       if (!upThere(at)) return false;
       const o = aimedAt(at, dir);
       if (o) { take(o); return true; }
-      return false;
+      return atHeart(at, dir) && request('missions.rift.wake');
     },
     bellAhead: (at: Vector3, dir: Vector3) => upThere(at) && (!!aimedAt(at, dir) || !record().run),
     use() {
@@ -376,7 +386,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       return { kind: 'mission', x: w.x, y, z: w.z };
     },
     /** The blow that would fell them: once for each second wind they hold it is a rising, and then the end of their run. */
-    catches() {
+    catches(key: string) {
       if (!site() || !fighting() || !upThere(me())) return false;
       const s = getState(), p = part!;
       flashAt = now();
@@ -390,6 +400,9 @@ export function makeRift(deps: MissionDeps<GameState>) {
       // A breath of safety where they land (store damagePlayer reads the same stamp after a spawn).
       setState({ playerHealth: Math.round(s.maxHealth * 0.6), _spawnTime: Date.now(), beastCharging: false });
       s.exitBeastForm?.();
+      const by = strikerOf(key);
+      if (by) s.addNotification?.('overlay.fellBy', 'warning', { vars: { who: entityName(say, by) } });
+      GameMethods.powers?.rest();
       finish('fell');
       thrown = true;
       s.playSpatialSound?.('riftFall', [me().x, me().y, me().z], 1, 60);
@@ -429,7 +442,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       stepVents(p);
       const b = boons();
       if (b && record().run?.phase === 'fight' && upThere(p)) powers.step(b, p);
-      for (const o of offers) {
+      if (now() - offeredAt > RISEN_MS) for (const o of offers) {
         const inIt = Math.hypot(o.x - p.x, o.z - p.z) < STONE_M;
         o.taking = inIt ? Math.min(1, o.taking + stage.dt / TAKE_S) : Math.max(0, o.taking - stage.dt * 3);
         if (o.taking >= 1) { take(o); break; }
@@ -444,6 +457,11 @@ export function makeRift(deps: MissionDeps<GameState>) {
     },
   };
 
+  /** Whether a blow along `dir` meets the heart that waits to begin a run. */
+  function atHeart(at: Xyz, dir: Xyz): boolean {
+    const p = localOf(at), d = kit.localDir(dir), m = Math.hypot(p.x, p.z);
+    return !record().run && m < HEART_M + BLADE_M && p.h < 5 && -(p.x * d.x + p.z * d.z) > 0.6 * m * Math.hypot(d.x, d.z);
+  }
   /** The power's stone a press of Talk would take from here. */
   function nearestStone(): Offer | null {
     const p = me(), o = offers.map((q) => ({ q, d: Math.hypot(q.x - p.x, q.z - p.z) })).sort((a, b) => a.d - b.d)[0];

@@ -2,6 +2,7 @@
 // what the blow hits, so what is seen and what lands are one thing.
 import * as THREE from 'three';
 import type { Clip, Motion } from '../motion/pack.ts';
+import { edgeAt } from './contact.ts';
 import type { BlowShape, Move, Path, Tell, Track } from './types.ts';
 
 /** What the eye follows on a body: which bone holds the weapon and which way it points there. */
@@ -19,6 +20,7 @@ export interface Shape {
   tell?: Tell;
   safe?: readonly [number, number];
   floor?: number;
+  lunge?: number;
   live?: Move['live'];
   next?: number;
   out?: number;
@@ -54,6 +56,16 @@ function pathOf(body: THREE.Object3D, root: THREE.Object3D, motion: Motion, clip
   return out;
 }
 
+/** No higher than a man's head: over that a blade meets nobody. */
+const HEAD_M = 1.7, /** Nobody turns their shoulder on whom they leap at. */ MOST_ASIDE = 0.3, HERE = { x: 0, y: 0, z: 0, yaw: 0 };
+/** Which way of straight ahead the edge is when it is furthest out: a sword is brought down beside the one who leaps, half a metre to their right. */
+function sideOf(path: Path, [from, to]: readonly [number, number], edge: readonly [number, number]) {
+  const e = [0, 0, 0, 0, 0, 0];
+  let far = 0, side = 0;
+  for (let ms = from; ms <= to; ms += 4) { edgeAt(path, edge, ms, HERE, e); if (e[4] <= HEAD_M && e[5] > far) { far = e[5]; side = Math.atan2(e[3], far); } }
+  return Math.max(-MOST_ASIDE, Math.min(MOST_ASIDE, side));
+}
+
 /**
  * The moves of a body from its recording. `shapes` names the clips that are wanted; `kind` is what their ids begin with. `root` holds the
  * skeleton inside `body`, the object that the game moves about.
@@ -67,9 +79,11 @@ export function movesOf<K extends string>(kind: string, shapes: Readonly<Record<
     const live = s.live ?? (clip.live ? (Array.isArray(clip.live[0]) ? clip.live as unknown as Move['live'] : [clip.live]) : []), end = s.hold ?? clip.ms, last = live[live.length - 1]?.[1] ?? 0;
     out[name] = {
       id: `${kind}.${name}`, clip: clip.name, live, next: s.next ?? (clip.next || last || end), out: s.out ?? (clip.out || last || end), end, step: clip.step && !clip.loop ? clip.step : STILL,
-      ...(s.aside && { aside: s.aside }), ...(s.safe && { safe: s.safe }), ...(s.floor && { floor: s.floor }), ...(s.tell && { tell: s.tell }), ...(s.held && { held: s.held }),
+      ...(s.aside && { aside: s.aside }), ...(s.safe && { safe: s.safe }), ...(s.floor && { floor: s.floor }), ...(s.lunge && { lunge: s.lunge }), ...(s.tell && { tell: s.tell }), ...(s.held && { held: s.held }),
       turn: s.turn ?? 0, edge: s.edge ?? [0, 0.1], blow: s.blow ?? NONE, path: live.length ? path(s.grip ?? grip) : STILL_PATH,
     };
+    // A leap's blow comes straight down, and sweeps over nobody.
+    if (clip.name === 'fall' && live.length) out[name].leads = sideOf(out[name].path, live[0], out[name].edge);
   }
   return out;
 }

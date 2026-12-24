@@ -1,0 +1,136 @@
+// The lords in the running world: somebody is always coming, what a win pays and leaves, what a loss brings back, and what the Hearth's flame decides.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { ecs, mobsQuery } from '../../ecs/world.ts';
+import type { Mob } from '../../ecs/entity.ts';
+import { GameMethods } from '../../GameMethods.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { mobEntity } from '../../game/mobTypes.ts';
+import { registerCreatureTypes } from '../../game/creatures.ts';
+import { setActive } from '../../input/inputState.ts';
+import { book, comingIn, giftOf, installLords, moment } from './run.ts';
+import { forgetFight } from './fight.ts';
+import type { NightLord } from '../siegeRun.ts';
+
+registerCreatureTypes();
+const s = () => useGameStore.getState();
+const might = { hit: 1, hold: 1 };
+let id = 7000, night: NightLord;
+const door = { adopt: vi.fn(), lose: vi.fn() };
+const go = (ms: number) => vi.advanceTimersByTime(ms);
+/** It comes, `x` metres from the player's feet. */
+function comes(x = 8): Mob {
+  const kind = night.who(s().nightCount)!, e = ecs.add({ ...mobEntity(kind, ++id, new THREE.Vector3(60 + x, 51.5, 0), 0), siegeRole: 'captain', ...night.tag() } as never) as Mob;
+  night.stand(e, s().nightCount, might);
+  go(600);
+  return e;
+}
+
+// One page has one night (night/night.ts), so there is one for all of these.
+beforeEach(() => {
+  vi.useFakeTimers();
+  go(5000);
+  useGameStore.setState(useGameStore.getInitialState(), true);
+  useGameStore.setState({ worldSeed: 11, isAlive: true, gameStarted: true, isDay: true, nightCount: 0, gameTime: 100, hearthLit: true, hearthFlame: 1, playerHealth: 100, playerPosition: { x: 60, y: 52.5, z: 0 }, getMobFloor: () => 51,
+    addNotification: vi.fn(), addCoins: vi.fn(), grantXP: vi.fn(), damagePlayer: vi.fn() } as never);
+  GameMethods.takeRelic = vi.fn() as never;
+  forgetFight();
+  door.lose.mockClear();
+  Object.assign(moment, { lord: null, end: '', at: -Infinity });
+  setActive(true);
+  night = installLords();
+  night.bind(door);
+  go(1000);
+});
+afterEach(() => { vi.clearAllTimers(); for (const e of [...mobsQuery.entities]) ecs.remove(e); vi.useRealTimers(); });
+const falls = () => useGameStore.setState({ isDay: false, nightCount: s().nightCount + 1, gameTime: 700 });
+
+describe('who comes', () => {
+  it('is settled at once, and on the first day the fire shows nobody yet', () => {
+    expect(book().coming).toMatchObject({ night: 1, beat: 0 });
+    expect(comingIn(s())).toBeNull();
+    falls();
+    expect(comingIn(s())).toEqual(book().coming);
+    expect(night.who(1)).toBe(book().coming!.type);
+    expect(night.who(2)).toBeNull();
+  });
+
+  it('comes up on open ground in sight of the player, and where there is none comes as the rest do', () => {
+    const at = night.where!({ x: 60, z: 0 })!;
+    expect(Math.hypot(at.x - 60, at.z)).toBeCloseTo(13);
+    GameMethods.wallBetween = (_a, b) => (b.x > 55 ? 1 : null); // a wall on every side but the west
+    expect(night.where!({ x: 60, z: 0 })!.x).toBeLessThan(55);
+    GameMethods.wallBetween = () => 1;
+    expect(night.where!({ x: 60, z: 0 })).toBeNull();
+    delete GameMethods.wallBetween;
+  });
+
+  it('is told once as the dusk nears', () => {
+    useGameStore.setState({ gameTime: 560 });
+    go(4000);
+    expect(s().addNotification).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('beaten', () => {
+  it('it leaves its stone, one gift of its own nature and coins, and the next is settled', () => {
+    falls();
+    const was = book().coming!, e = comes();
+    expect(e.health).toBeGreaterThan(1000);
+    e.health = 0; e.dyingUntil = 1;
+    expect(night.fell(e)).toBe(true);
+    ecs.remove(e);
+    go(600);
+    expect(book().marks).toEqual([{ name: was.name, natures: was.natures, night: 1, beat: 0 }]);
+    expect(GameMethods.takeRelic).toHaveBeenCalledTimes(1);
+    expect(GameMethods.takeRelic).toHaveBeenCalledWith(giftOf(was.natures[0]));
+    expect(s().addCoins).toHaveBeenCalled();
+    expect(book().coming).toMatchObject({ night: 2, beat: 0 });
+    expect(moment.end).toBe('won');
+  });
+
+  it('one that is in two is not beaten till both are', () => {
+    useGameStore.setState({ lords: { coming: { ...book().coming!, natures: ['many'], type: 'spider' }, marks: [], tally: {} } });
+    falls();
+    const e = comes(), half = comes(9);
+    e.health = 0;
+    expect(night.fell(e)).toBe(false);
+    half.health = 0;
+    expect(night.fell(half)).toBe(true);
+  });
+});
+
+describe('when it wins', () => {
+  it('by the player\'s fall: the night ends, and it comes back with one nature more and its deed remembered', () => {
+    falls();
+    const was = book().coming!;
+    comes();
+    useGameStore.setState({ isAlive: false });
+    go(600);
+    expect(door.lose).toHaveBeenCalledTimes(1);
+    expect(book().marks).toEqual([]);
+    expect(book().coming).toMatchObject({ name: was.name, type: was.type, night: 2, beat: 1, how: 'fell' });
+    expect(book().coming!.natures.length).toBe(was.natures.length + 1);
+    go(2000);
+    expect(moment.end).toBe('lost');
+  });
+
+  it('by the Hearth\'s flame gone out', () => {
+    falls();
+    comes();
+    useGameStore.setState({ hearthFlame: 0 });
+    go(600);
+    expect(book().coming).toMatchObject({ beat: 1, how: 'fire' });
+  });
+
+  it('beating it then pays twice', () => {
+    const lord = { ...book().coming!, natures: ['stone', 'digging'] as const, beat: 1, how: 'fell' as const, type: 'geodolith' as const };
+    useGameStore.setState({ lords: { coming: lord, marks: [], tally: {} } as never });
+    falls();
+    const e = comes();
+    e.health = 0;
+    night.fell(e); ecs.remove(e);
+    go(600);
+    expect(GameMethods.takeRelic).toHaveBeenCalledTimes(2);
+  });
+});

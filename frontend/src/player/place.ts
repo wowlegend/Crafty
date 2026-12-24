@@ -8,23 +8,26 @@ import { resetStance } from '../game/combatStance.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { fitLoadedSpot } from '../game/formFit.ts';
 import { cancelHeavy } from '../game/heavyAttack.ts';
-import { placeBody } from '../game/kinematicMove.ts';
+import { moveKinematic, placeBody } from '../game/kinematicMove.ts';
 import { litLights } from '../game/lights.ts';
+import { applyGravity } from '../game/locomotion.ts';
 import { endString } from '../game/meleeString.ts';
-import { SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
+import { RESUME_PROBE_MAX_SEC, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { stuckInRock } from '../game/stuckInRock.ts';
 import { sceneAbout } from '../missions/solid.ts';
 import { net } from '../net/company.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetTravel } from '../travel/travel.ts';
-import type { Point } from '../types/place.ts';
+import type { Point, SavedSpot } from '../types/place.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
 import { endDodge } from './dodge.ts';
-import { unindexed } from './probe.ts';
+import { unindexed, waterAt } from './probe.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
 
 const STILL = { x: 0, y: 0, z: 0 };
+/** How deep under the water's face the back of one who floats there lies, metres. */
+const FLOATS_M = 0.25;
 const eyeOver = (p: Self, at: Point) => { p.camera.position.set(at.x, at.y + EYE_HEIGHT_M, at.z); };
 
 /** A death or a fall out of the world: no run, fall, shove, roll or flight goes on where the player rises. */
@@ -36,31 +39,61 @@ function dropMotion(p: Self) {
   resetTravel(p.travel);
 }
 
+/** The dead come down to whatever is under them: a blow may find its player in a leap, under the kite, on a line or a ladder. In water they float.
+ *  `fell` is how fast they came the frame before, and the answer how fast they come now. */
+function comeDown(p: Self, { body, dt }: Frame, fell: number): number {
+  const collider = body.collider(0), { ship } = GameMethods, deck = ship?.footing(), at = body.translation();
+  if (!collider || !(dt > 0) || isVoidFall(at.y)) return 0;
+  const speed = applyGravity(Math.min(0, fell), 1, dt), y = speed * dt;
+  if (deck) { ship!.move({ x: 0, y, z: 0 }, p.world, body); return ship!.footing()?.grounded ? 0 : speed; }
+  const face = waterAt(p, at);
+  if (!p.controller || face !== null && at.y - collider.halfHeight() - collider.radius() < face - FLOATS_M) return 0;
+  const asked = y + body.nextTranslation().y - at.y;
+  const moved = moveKinematic(body, p.controller, collider, { x: 0, y, z: 0 }, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, 'aloft');
+  return moved.y > asked * 0.3 ? 0 : speed;
+}
+
 /** The dead lie where they fell, and nothing of the fight goes on over their rise. Every dead frame: the blow that killed shoves after it has. */
-export function lieDead(p: Self, { body }: Frame) {
+export function lieDead(p: Self, f: Frame) {
+  const { body } = f, fell = p.velocityY;
+  p.fellAt ??= { ...body.translation() };
   cancelHeavy();
   endString();
   p.blows.length = 0; // and a heavy blade still on its way down
   resetStance();
-  playerFight.hand.forget(); playerFight.afoot(false); // nor the blow that killed, half felt
+  playerFight.guard(false); playerFight.hand.forget(); playerFight.afoot(false); // nor the blow that killed, half felt
   playerFight.doing = 'fallen';
   dropMotion(p);
+  p.velocityY = comeDown(p, f, fell);
   p.formCam.active = false;
+  p.afoot = playerFight.able; // seen lying there, whatever body the blow found them in
   body.setLinvel(STILL, true);
-  const at = body.translation(), eye = p.camera.position;
+  const at = body.nextTranslation(), eye = p.camera.position;
   eye.x = THREE.MathUtils.lerp(eye.x, at.x, 0.85);
   eye.y = THREE.MathUtils.lerp(eye.y, at.y + EYE_HEIGHT_M, 0.85);
   eye.z = THREE.MathUtils.lerp(eye.z, at.z, 0.85);
 }
 
-/** Where one who fell at `fell` rises: the lit light nearest there, or the door of the mission they fell in. Null is home, and so it always is among
+/** Where one who fell at `fell` rises: the door of the mission they fell in, or the lit light nearest there, or, where that is the Hearth and they have the pup to bring to it, a little way back. Null is home, and so it always is among
  *  strangers: a page does not know whose a lantern is, and one may stand at the foot of a pit. */
-export const risesAt = (fell: Point) => (net.common ? null : GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())));
+export const risesAt = (fell: Point) => {
+  const { mission } = GameMethods;
+  return net.common ? null : mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) ?? mission?.riseLate?.(fell) ?? null;
+};
+
+/** The same place as a spot a save can hold, for whoever closes the page while they lie there: half a metre over its floor, since a load
+ *  stands them on the nearest clear one. Null for home. */
+export function wakesAt(fell: Point): SavedSpot | null {
+  const at = risesAt(fell);
+  return at && { x: at.x, y: (at.y ?? surfaceBlockAt(at.x, at.z).groundY + 0.5) + 1.45, z: at.z, stood: true };
+}
 
 /** The fallen rise. The chunks that load follow the camera, so it goes there with the body. */
 export function rise(p: Self) {
-  const body = p.body.current, fell = body?.translation();
+  const body = p.body.current, fell = p.fellAt ?? body?.translation();
+  p.fellAt = null;
   const light = fell ? risesAt(fell) : null;
+  if (fell && light?.kind === 'mission') GameMethods.mission?.rose?.(fell);
   // A light that names no floor, a shrine or a mended place, stands on the land.
   const anchor = light && { ...light, y: light.y ?? surfaceBlockAt(light.x, light.z).groundY };
   returnToSpawn(p.world, body, p.camera, EYE_HEIGHT_M, p.spawn, anchor);
@@ -99,6 +132,16 @@ export function place(p: Self, f: Frame): boolean {
   return freeFromRock(p, f);
 }
 
+const FLOOR_M = 2;
+/** A body stands with its middle past the edge of what holds it: the floor is asked for under all of it. */
+const UNDER: readonly (readonly [x: number, z: number])[] = [[0, 0], [0.38, 0], [-0.38, 0], [0, 0.38], [0, -0.38]];
+/** Whether what the player stood on there is still to come. The village, the old stones and a mission's rooms are made solid seconds after
+ *  the land, and a player stood on a roof before that fell through where it would be. One that never comes is waited for no longer. */
+function floorToCome({ world, rapier, floorWait, others }: Self, { body, dt }: Frame, r: SavedSpot) {
+  if (!r.stood || floorWait + dt >= RESUME_PROBE_MAX_SEC) return false;
+  return !UNDER.some(([x, z]) => world.castRay(new rapier.Ray({ x: r.x + x, y: r.y, z: r.z + z }, { x: 0, y: -1, z: 0 }), FLOOR_M, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, others));
+}
+
 /**
  * A loaded save stands the player where they were saved, once that column's colliders exist; a load in play comes here too, and the body
  * is held until the new world's column is in. The camera waits there with it, for the chunks that load follow it. Until the old world's
@@ -115,14 +158,16 @@ function resume(p: Self, f: Frame): boolean {
   // A saved column with nothing in it, once its chunks have answered: the spot beside it.
   const beside = probe && !Number.isFinite(probeY) ? resumeBesideEmptyColumn(probe, answered, r) : null;
   const found = resolveResumeSpawn(r, probeY, p.resumeWait, f.dt, beside);
-  if (found.hold || (found.place && awaitsScene(p, r, f.dt))) {
+  const waits = !!found.place && awaitsScene(p, r, f.dt), floorless = !!found.place && !waits && !beside && floorToCome(p, f, r);
+  if (found.hold || waits || floorless) {
     if (found.hold) p.resumeWait += f.dt;
+    if (floorless) p.floorWait += f.dt;
     hold(f, { x: r.x, y: r.y, z: r.z });
     eyeOver(p, r);
     return true;
   }
   useGameStore.setState({ resumeSpawn: null }); // once: placed, or given up for home below
-  p.resumeWait = 0;
+  p.resumeWait = p.floorWait = 0;
   p.scene = { waited: 0, stood: 0 };
   if (found.place) {
     // A save on disk can hold a spot in a wall or under the ground (the old Save button's rounded camera): the nearest clear one.

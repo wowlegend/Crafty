@@ -11,8 +11,13 @@ import { roadLine } from '../world/roadLine.ts';
 import { RingGlyph } from './hud/RoadLine.tsx';
 import { missionRuns } from '../missions/live.ts';
 import { worldHears } from '../net/role.ts';
-import { Icon } from './primitives/index.ts';
+import { questRewards } from '../game/questRewards.ts';
+import { getItemRarity } from '../data/items.ts';
+import { Button, Coin, Icon } from './primitives/index.ts';
+import { applyPanelWrites, panelWrites } from './panelGroups.ts';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
+import { itemName } from './menu/names.ts';
+import { ItemIcon } from './panels/itemUi.tsx';
 import type { Quest } from '../quests/journal.ts';
 
 /** The dictionary's words for `key`, or `authored` where it has none. */
@@ -53,8 +58,15 @@ function Path() {
         ))}
       </ol>
       {!at && (goal === 'free' || now) && <p className="story-now">{t(goal === 'free' ? 'path.end' : now!)}</p>}
+      {game.missions?.maps?.seen && <Button variant="secondary" data-testid="quest-sea-map" onClick={() => applyPanelWrites(panelWrites('showSeaMap'), useGameStore.getState())}><Icon name="map" size={22} />{t('maps.chart.title')}</Button>}
     </section>
   );
+}
+
+/** Who comes tonight (night/lords/hud.tsx), over the bounties: the road scrolls to where the player is on it. */
+function Tonight() {
+  const Card = useGameStore((s) => s.lordViews?.Tonight);
+  return Card ? <Card /> : null;
 }
 
 function Bounty({ quest: q }: { quest: Quest }) {
@@ -65,6 +77,7 @@ function Bounty({ quest: q }: { quest: Quest }) {
   const nth = /^bounty_(\d+)$/.exec(q.id);
   const giver = said(t, `quest.${q.id}.giver`, q.giver);
   const lore = said(t, `quest.${q.id}.lore`, q.lore);
+  const pays = questRewards(q);
   return (
     <div className="bounty" data-testid="quest-row" data-quest={q.id}>
       <span className="bounty-icon">{q.icon && <Icon name={q.icon} size={30} />}</span>
@@ -73,10 +86,14 @@ function Bounty({ quest: q }: { quest: Quest }) {
         <p>{questDescription(t, locale, q)}</p>
         {lore && <p className="bounty-lore">{lore}</p>}
         {giver && <small>{giver}</small>}
+        <p className="bounty-pays" data-testid="quest-pays">
+          {pays.item && <span className={`text-rarity-${getItemRarity(pays.item.item)}`}><ItemIcon itemName={pays.item.item} size={30} />{itemName(t, pays.item.item)}{pays.item.count > 1 && ` \u00d7${pays.item.count}`}</span>}
+          {pays.coins > 0 && <span aria-label={t('gear.coins', { n: pays.coins })}><Coin size={20} />{pays.coins}</span>}
+          {pays.xp > 0 && <span>{t('quests.pays', { xp: pays.xp })}</span>}
+        </p>
       </div>
       <div className="bounty-far">
         <b>{n} / {target}</b>
-        {!!q.xpReward && <small>{t('quests.pays', { xp: q.xpReward })}</small>}
       </div>
       <i className="bounty-bar" aria-hidden><i style={{ transform: `scaleX(${n / target})` }} /></i>
     </div>
@@ -90,6 +107,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }: { quests?: readonl
       <div className="menu-cols quests">
         <div className="quests-told menu-scroll"><Path /></div>
         <div className="menu-col">
+          <Tonight />
           <Heading note={quests.length || null}>{t('quests.bounties')}</Heading>
           <div className="menu-scroll bounties">
             {quests.map((q) => <Bounty key={q.id} quest={q} />)}

@@ -1,4 +1,4 @@
-// The guard under a thumb while a foe is near: held it blocks, raised just before the blow lands it parries.
+// The guard under a thumb while there is anybody to guard against: held it blocks, raised just before the blow lands it parries.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import '../../theme/fightPad.css';
 import { playerFight } from '../../fight/playerFight.ts';
@@ -7,21 +7,16 @@ import { onFingerLost } from '../../input/letGo.ts';
 import { Icon } from '../primitives/index.ts';
 import { THUMB_CLUSTER } from '../thumbCluster.ts';
 import { useFoeNear } from './fightNow.ts';
+import { slideLook } from './slideLook.ts';
 
 export function GuardPad({ live }: { live: boolean }) {
   const t = useT(), foe = useFoeNear();
   const finger = useRef<number | null>(null);
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState(false), [look] = useState(slideLook);
   const drop = () => { if (finger.current === null) return; finger.current = null; playerFight.guard(false); setHeld(false); };
   // It comes down however its control goes away: a panel, death, the page left, the phone turned.
   useEffect(() => { if (!live) drop(); return onFingerLost(drop); }, [live]);
   useEffect(() => () => { if (finger.current !== null) playerFight.guard(false); }, []);
-  // A film lets go of the guard: the thumb is still down, so it goes up again after.
-  useEffect(() => {
-    if (!held) return undefined;
-    const again = window.setInterval(() => playerFight.guard(true), 100);
-    return () => clearInterval(again);
-  }, [held]);
   if (!live || (!foe && !held)) return null; // the last foe falls, and the thumb is still down
   const end = (e: PointerEvent) => { if (e.pointerId === finger.current) drop(); };
   return (
@@ -35,8 +30,10 @@ export function GuardPad({ live }: { live: boolean }) {
           try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* an ended pointer cannot be captured: its lift ends the press */ }
           finger.current = e.pointerId;
           playerFight.guard(true);
+          look.down(e);
           setHeld(true);
         }}
+        onPointerMove={look.move}
         onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onContextMenu={(e) => e.preventDefault()} />
     </>
   );

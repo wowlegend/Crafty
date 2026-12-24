@@ -4,6 +4,7 @@
 // and read double under the cap. The rate is also the element's `data-fps`, for a test to read without the words.
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { isTouchUIMode } from '../input/touchDevice.ts';
 import { useGameStore } from '../store/useGameStore';
 import { t } from '../i18n/i18n.ts';
 import { trackedRenderer, contextLossCount, diagnosticsLines } from './glDiagnostics.js';
@@ -24,11 +25,13 @@ export function FrameStats({ capActive }: { capActive: boolean }) {
   useEffect(() => {
     const el = document.createElement('div');
     el.dataset.testid = 'frame-stats';
+    // The top left is the health's wherever thumbs play (theme/hud.css), so there it stands half way down that side, clear of a notch.
+    const thumbs = isTouchUIMode();
     Object.assign(el.style, {
-      position: 'fixed', top: '0', left: '0', zIndex: '10000', pointerEvents: 'none',
+      position: 'fixed', ...(thumbs ? { top: '50%', transform: 'translateY(-50%)', left: 'env(safe-area-inset-left, 0px)' } : { top: '0', left: '0' }), zIndex: '10000', pointerEvents: 'none',
       font: '11px/1.3 ui-monospace, monospace', color: '#ECECEF', background: 'rgba(8, 10, 14, 0.78)', padding: '4px 7px',
       // Four lines; the renderer string is long (ANGLE names the driver), so it wraps rather than leaves the screen.
-      whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: 'calc(100vw - 16px)',
+      whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxWidth: thumbs ? '38vw' : 'calc(100vw - 16px)',
     });
     document.body.appendChild(el);
     state.el = el;

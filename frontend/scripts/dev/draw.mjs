@@ -100,6 +100,7 @@ async function page({ webgpu, sharp, paper }, width, height) {
     if (!own || own.width !== el.width || own.height !== el.height) papers.set(el, own = paper.createCanvas(el.width, el.height));
     return own;
   };
+  globalThis.Path2D = window.Path2D = paper.Path2D;
   window.HTMLCanvasElement.prototype.getContext = function getContext(kind) { return kind === '2d' ? paperOf(this).getContext('2d') : null; };
   // The workers' own (src/world/groundSheets.worker.ts, render/trees/leafLayers.js): a copy of a picture or a part, read back.
   globalThis.OffscreenCanvas = class {
@@ -271,8 +272,8 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     if (typeof element !== 'object') element = null;
     // Frames before the last run the scene and are not drawn: a frame costs the processor a tenth of a second.
     const onScreen = renderer.render;
-    // The pictures the game paints for itself on the way (the clouds) are drawn all the same: they are painted once.
-    renderer.render = (what, ...how) => { if (what.isQuadMesh && renderer.getRenderTarget()) onScreen.call(renderer, what, ...how); };
+    // The pictures the game paints for itself on the way (the clouds, the far trees) are drawn all the same: they are painted once.
+    renderer.render = (what, ...how) => { if (what !== scene && renderer.getRenderTarget()) onScreen.call(renderer, what, ...how); };
     let step = () => {};
     let shoot = () => renderer.render(scene, camera);
     if (element || finish) {
@@ -291,8 +292,9 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     await settle();
     let t = 0;
     for (; t < time; t += 1 / 60) { step(t); if (Math.round(t * 60) % 15 === 0) await wait(0); }
-    // What comes asks for more once a frame has seen it (the land, piece by piece): until a frame brings nothing new.
-    for (let k = 0, was = -1, n = 0; k < 60 && n !== was; k++) { was = n; await settle(); step(t); n = 0; scene.traverse(() => { n++; }); }
+    // What comes asks for more once a frame has seen it (the land, piece by piece): until thirty frames bring nothing new, for the far trees are
+    // looked after only every twelfth.
+    for (let k = 0, was = -1, same = 0; k < 160 && same < 30; k++) { await settle(); step(t); let n = 0; scene.traverse((o) => { n += 1 + (o.visible ? 1 + (Number.isFinite(o.geometry?.instanceCount) ? o.geometry.instanceCount : 0) : 0); }); same = n === was ? same + 1 : 0; was = n; }
     await settle();
     if (drawn) {
       renderer.render = onScreen;

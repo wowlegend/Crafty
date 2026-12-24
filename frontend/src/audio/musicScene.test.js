@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { FIGHT_LINGER_MS, MUSIC, countHunters, fightSize, musicScene } from './musicScene.js';
+import { FIGHT_LINGER_MS, MUSIC, countHunters, fightSize, musicAhead, musicScene } from './musicScene.js';
 
 describe('which music plays', () => {
   it('puts a boss over a fight, a fight over a place, a place over the hour', () => {
@@ -12,6 +12,15 @@ describe('which music plays', () => {
     // At the wheel of the ship: the shanty was made for it, and no mission is called 'pirate'.
     expect(musicScene({ missionHere: null, shipState: 'wheel', isDay: true }).track).toBe('pirate');
     expect(musicScene({ missionHere: null, shipState: 'near', isDay: true }).track).toBe('day');
+  });
+
+  // 600 KB that began to come when they were wanted: the entrance played over nothing.
+  it('is on its way before the player is there', () => {
+    const lair = { x: 725, z: 725 }, from = (x, over = {}, nearing = []) => musicAhead({ playerPosition: { x, y: 60, z: x }, ...over }, nearing, lair);
+    expect(from(0)).toEqual([]);
+    expect(from(600)).toEqual(['boss']);
+    expect(from(0, {}, ['bell'])).toEqual(['temple', 'boss']);
+    expect(from(0, { shipState: 'board' })).toEqual(['pirate']);
   });
 
   it('has a file for every scene', () => {

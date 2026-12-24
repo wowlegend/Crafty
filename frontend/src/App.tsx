@@ -36,6 +36,7 @@ import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.ts';
 import { sessionStore } from './game/worldSwitch.ts';
 import { useDayNightClock } from './game/useDayNightClock.ts';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.ts';
+import { onGlass, onHands } from './input/hands.ts';
 import { tellOfSafari } from './ui/keepWorlds.ts';
 import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
@@ -49,6 +50,7 @@ const DebugOverlay = import.meta.env.DEV
 const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
+onHands(() => { void loadTouchStrings(isTouchDevice()); });
 startPads();
 
 function App() {
@@ -151,6 +153,9 @@ function GameApp() {
       }
     }
   }, [isPointerLocked, showPowers, showAchievements]);
+
+  // Hands that go back from the glass to the mouse in the middle of play need its lock to look around with (input/hands.ts).
+  useEffect(() => onHands(() => { if (!onGlass() && getInput().active && !document.pointerLockElement) requestGameLock(useGameStore.getState()); }), []);
 
   // The quality tier this device opens on (render/deviceTier.ts).
   useEffect(() => { askDevice(); }, []);

@@ -78,8 +78,8 @@ export default function FightHero({ body, wallAt, feel }: Props) {
   return gltf && <Traveller key={gltf.scene.uuid} colour={HEROES[own].cloth} gltf={gltf} body={body} wallAt={wallAt} feel={feel} />;
 }
 
-/** How much further than its kind the weapon in hand reaches: a giant, and the pike with the longest reach there is. */
-const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.2 : 1);
+/** How much further than its kind the weapon in hand reaches: a giant, and the pike, which goes a metre past any other spear and past every great sword. */
+const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.8 : 1);
 /** What is not in the hand now: an axe on its way, or anything while the hand holds a rod. */
 const thrown = () => fishPose.rod > 0 || axeAway(weaponMoves(weaponNow()).name);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
@@ -123,7 +123,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
 
   // What lands is seen and heard.
   useEffect(() => { const seen = (l: Landed, whose: Whose | null = 'blow', heard = true) => {
-    fx.landed(l, earthAt(l.to.x, l.to.z, l.to.y), whose);
+    fx.landed(l, earthAt(l.to.x, l.to.y, l.to.z), whose);
     if (l.answer === 'dodged' && l.to === playerFight.me) ghosts.begin();
     const hear = fightLine.hear, { at, kind, force } = l.blow, place: [number, number, number] = [at.x, at.y, at.z], mine = l.to === playerFight.me, steel = mine || l.to.side === 0 && l.answer !== 'hit' && l.answer !== 'broke';
     if (!hear || !heard || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
@@ -148,7 +148,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     playerFight.edge.feel = feel ?? null;
     playerFight.edge.grazed = (met, move) => {
       const { at, of, tree } = met, force = Math.min(3, move.blow.force) as 1 | 2 | 3;
-      fx.scraped(met, playerFight.me.y, force, earthAt(at.x, at.z, at.y), tree && Math.random() < 0.5 ? barkOf(tree.kind) : undefined);
+      fx.scraped(met, playerFight.me.y, force, earthAt(at.x, at.y, at.z), tree && Math.random() < 0.5 ? barkOf(tree.kind) : undefined);
       if (tree) { const { me } = playerFight, far = Math.hypot(tree.x - me.x, tree.z - me.z) || 1; GameMethods.trees?.strike(tree.x, tree.z, (tree.x - me.x) / far, (tree.z - me.z) / far); }
       fightLine.hear?.contact({ kind: move.blow.kind, force }, of === 'stone' ? 'stone' : 'bark', of === 'stone' ? 'immune' : 'hit', [at.x, at.y, at.z], 1);
     };
@@ -157,7 +157,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
 
   // What comes down heavily throws up the ground, and who stands near feels it.
   useEffect(() => onThud(({ at, weight, wall, loud, rolls, hot }) => {
-    const earth = earthAt(at.x, at.z, at.y);
+    const earth = earthAt(at.x, at.y, at.z);
     fx.thud(at, weight, wall, earth);
     if (rolls) fx.shock(at, rolls, (x, z) => { const f = groundAt(x, z, at.y + 0.8); return f !== null && Math.abs(f - at.y) < 2 ? f : null; }, hot, earth);
     const { me } = playerFight, near = Math.max(0, 1 - Math.hypot(at.x - me.x, at.z - me.z) / 9), force = Math.max(1, Math.min(5, Math.round(1.4 + weight * 1.3))) as 1 | 2 | 3 | 4 | 5;
@@ -261,7 +261,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     kite.speed = speed; kite.vy = playerFight.rises;
     w.yaw = view; w.pitch = camera.rotation.x;
     g.updateMatrixWorld(true);
-    hero.fistR.getWorldPosition(handsNow.R); hero.fistL.getWorldPosition(handsNow.L);
+    hero.fistR.getWorldPosition(handsNow.R); hero.palm.getWorldPosition(handsNow.L); // the hand itself: what it held may be on the back
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
     handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
     hero.intent = speed > 0.5; hero.watch = foe && _eye.set(foe.x, foe.y + foe.shape[1].b[1], foe.z); hero.shut = alive ? 0 : 0.85;

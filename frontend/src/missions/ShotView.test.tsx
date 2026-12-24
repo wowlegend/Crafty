@@ -8,7 +8,7 @@ vi.mock('@react-three/fiber', () => ({ useFrame: () => {} }));
 const { Shot } = await import('./ShotView.tsx');
 
 // The game's own listeners stand on the window too, and a film ends inside the press: what the sword or the legs hear of
-// that press they act on. A finger's is let through, since it may have come down on the stick.
+// that press they act on. A finger's is let through, since it may have come down on the stick. A click or a tap ends one at the second.
 const heard: string[] = [];
 const hear = (e: Event) => { heard.push(e.type); };
 const PRESSES = { mousedown: () => new MouseEvent('mousedown', { bubbles: true }), keydown: () => new KeyboardEvent('keydown', { code: 'Space', bubbles: true }), touchstart: () => new Event('touchstart', { bubbles: true }) };
@@ -21,6 +21,13 @@ it.each([['mousedown', []], ['keydown', []], ['touchstart', ['touchstart']]] as 
   render(<Shot />);
   act(() => { useGameStore.setState({ missionShot: { at: 0, cuts: [{ from: at, look: at, ms: 9000 }] } }); });
   vi.advanceTimersByTime(HOLD_MS + 1);
+  if (type !== 'keydown') {
+    // A sword that was still swinging as the film came: it is told how to end it, and no more.
+    act(() => { document.body.dispatchEvent(press()); });
+    expect(useGameStore.getState().missionShot).not.toBeNull();
+    expect(document.body.dataset.shotSkip).toBeTruthy();
+    heard.length = 0;
+  }
   act(() => { document.body.dispatchEvent(press()); });
   expect({ film: useGameStore.getState().missionShot, heard }).toEqual({ film: null, heard: once });
   act(() => { document.body.dispatchEvent(press()); });

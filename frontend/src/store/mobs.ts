@@ -3,7 +3,7 @@
 import type { ArrowShot } from '../game/enemyProjectiles.ts';
 import { EMPTY_GUIDE, noteInGuide } from '../game/fieldGuide.ts';
 import type { Pup } from '../pets/pup.ts';
-import type { Triple } from '../types/place.ts';
+import type { Flat, Triple } from '../types/place.ts';
 import type { Ally, Element, GroupOptions, Published, SetState, Slice, SpawnOptions } from './gameState.ts';
 
 export interface MobsFields {
@@ -19,9 +19,11 @@ export interface MobsFields {
   spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot?: ArrowShot) => boolean>;
   /** Whether an arrow from there would get to there. */
   arrowFlies: Published<(from: Triple, at: Triple) => boolean>;
-  /** The creature that turns up here now, or null; the roster's chunk brings these three. */
-  creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number]; liveTypes?: ReadonlySet<string> }) => string | null>;
+  /** The creature that turns up here now, or null; the roster's chunk brings these four. */
+  creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number] }) => string | null>;
   creatureSkillStep: Published<() => void>;
+  /** Once a second, with the player at this browser: brings a legendary by (creatures/legendWalk.ts). */
+  legendWalk: Published<(here: Flat) => void>;
   /** The colour a form of this element burns with while its legendary is bound. */
   legendCrest: Published<(element: Element, bound: string[] | undefined) => string | null>;
 }
@@ -56,6 +58,7 @@ export const mobs = (set: SetState) => ({
   // The creatures' chunk (creatures/creatureChunk.ts): which one turns up, the squad's skills, a bound legend's crest on the beast.
   creatureSpawn: null,
   creatureSkillStep: null,
+  legendWalk: null,
   legendCrest: null,
   creaturesReady: false,
 }) satisfies Slice;

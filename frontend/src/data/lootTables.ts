@@ -67,12 +67,12 @@ const CREATURE_LOOT: readonly (readonly [xp: number, drops: readonly MobLoot[]])
 ];
 export const creatureLoot = (xp: number) => CREATURE_LOOT.find(([least]) => xp >= least)![1];
 
-// Treasure-chest loot. Each row: { item, chance (0..1], effect, value }.
-export interface ChestLoot { readonly item: ItemName; readonly chance: number; readonly effect: 'heal' | 'mana' | 'xp'; readonly value: number }
+// Treasure-chest loot. Each row: { item, chance (0..1] }.
+export interface ChestLoot { readonly item: ItemName; readonly chance: number }
 export const CHEST_LOOT: readonly ChestLoot[] = [
-    { item: 'Health Potion', chance: 0.6, effect: 'heal', value: 30 },
-    { item: 'Mana Potion', chance: 0.5, effect: 'mana', value: 40 },
-    { item: 'Diamond', chance: 0.15, effect: 'xp', value: 50 },
-    { item: 'Golden Crown', chance: 0.05, effect: 'xp', value: 200 },
-    { item: 'Star Fragment', chance: 0.08, effect: 'xp', value: 100 },
+    { item: 'Health Potion', chance: 0.6 },
+    { item: 'Mana Potion', chance: 0.5 },
+    { item: 'Diamond', chance: 0.15 },
+    { item: 'Golden Crown', chance: 0.05 },
+    { item: 'Star Fragment', chance: 0.08 },
 ];

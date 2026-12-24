@@ -91,9 +91,10 @@ export const waitAnswer = (ticket: Ticket): Promise<{ state: 'waiting' } | { sta
 /** What to give RTCPeerConnection for a straight link. */
 export const STRAIGHT: RTCIceServer[] = STUN_SERVERS;
 
-/** A typed or pasted code as the service knows it, or null when it cannot be one. */
+/** A typed or pasted code as the service knows it, or null when it cannot be one. An invite link holds one, and so does the message it came in. */
 export function normalizeCode(text: unknown): string | null {
-  const code = String(text ?? '').toUpperCase().replace(/[\s\p{Pd}]/gu, '');
+  const said = String(text ?? '');
+  const code = (/[?&]join=([a-z0-9\p{Pd}]+)/iu.exec(said)?.[1] ?? said).toUpperCase().replace(/[\s\p{Pd}]/gu, '');
   return CODE_SHAPE.test(code) ? code : null;
 }
 

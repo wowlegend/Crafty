@@ -2,7 +2,7 @@
 // account and no server: the link holds the world itself.
 import { useEffect, useRef, useState } from 'react';
 import { useT, type Line } from '../../i18n/i18n.ts';
-import { keepAsFile, landWorlds, linkOf, packWorlds, type Landed } from '../../game/worldCode.ts';
+import { LINK_HOLDS, keepAsFile, landWorlds, linkOf, packWorlds, toClipboard, type Landed } from '../../game/worldCode.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
 import { Button, Icon } from '../primitives/index.ts';
 
@@ -13,14 +13,16 @@ export function TakeWorld({ id, name, say, onDone }: { id: string; name: string;
   const t = useT();
   const [code, setCode] = useState<string | null>(null);
   useEffect(() => { void packWorlds([id]).then((made) => { if (made) setCode(made); else say(false, 'worlds.gone'); }); }, [id, say]);
-  const copy = () => { if (code) void navigator.clipboard.writeText(linkOf(code)).then(() => { say(true, 'worlds.linkCopied'); onDone(); }, () => say(false, 'worlds.noClipboard')); };
+  const copy = () => { if (code) void toClipboard(linkOf(code)).then((ok) => { say(ok, ok ? 'worlds.linkCopied' : 'worlds.noClipboard'); if (ok) onDone(); }); };
+  // Past what every browser opens, a link would be copied and lead nowhere: the file holds any of them.
+  const tooLong = !!code && code.length > LINK_HOLDS;
   const keep = () => { if (code) void keepAsFile(code, isTouchDevice()).then((ok) => { if (ok) onDone(); }); };
   return (
     <div className="world-ask" role="group" aria-label={t('worlds.take')}>
-      <p>{t('worlds.takeWhat', { name })}</p>
+      <p>{t(tooLong ? 'worlds.takeFile' : 'worlds.takeWhat', { name })}</p>
       <Button variant="secondary" onClick={onDone}>{t('worlds.cancel')}</Button>
-      <Button variant="secondary" disabled={!code} onClick={keep} data-testid="world-keep-file">{t('worlds.asFile')}</Button>
-      <Button variant="primary" disabled={!code} onClick={copy} data-testid="world-copy-link">{t('worlds.copyLink')}</Button>
+      <Button variant={tooLong ? 'primary' : 'secondary'} disabled={!code} onClick={keep} data-testid="world-keep-file">{t('worlds.asFile')}</Button>
+      {!tooLong && <Button variant="primary" disabled={!code} onClick={copy} data-testid="world-copy-link">{t('worlds.copyLink')}</Button>}
     </div>
   );
 }

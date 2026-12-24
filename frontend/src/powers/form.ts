@@ -4,6 +4,8 @@ import type { Flat, Point } from '../types/place.ts';
 
 /** How tall the giant stands where nothing is over them: the hero is 1.8 m. */
 export const TALL = 5.6;
+/** And how small the Thimble's bargain leaves them. */
+export const THIMBLE = 0.58;
 /** The dragon the player becomes is a young one. */
 export const WINGS = 0.68;
 
@@ -25,10 +27,12 @@ export const reshaped = () => form.tall > 1.02 || form.dragon > 0.02;
 /** What of the walk a giant changes, as a beast form does (game/beasts.ts). */
 export interface Strides { moveMult: number; gravityMult: number; jumpMult: number }
 const GIANTS: Strides = { moveMult: 1.45, gravityMult: 1.15, jumpMult: 1.9 };
-export const strides = (): Strides | null => (form.tall > 1.5 ? GIANTS : null);
+/** Somebody as small as a thimble is quick, and light. */
+const SMALLS: Strides = { moveMult: 1.35, gravityMult: 0.9, jumpMult: 1.25 };
+export const strides = (): Strides | null => (form.tall > 1.5 ? GIANTS : form.tall < 0.8 ? SMALLS : null);
 
 /** The share of a blow either still feels. */
-export const hide = () => (form.tall > 1.5 ? 0.35 : form.dragon > 0.5 ? 0.45 : 1);
+export const hide = () => (form.tall > 1.5 ? 0.35 : form.dragon > 0.5 ? 0.45 : form.tall < 0.8 ? 1.6 : 1);
 
 export interface Wings { ahead: number; side: number; up: boolean }
 const FLY = { mps: 17, climb: 10, hover: 3.2, top: 42, eases: 3.4, sinks: 9 };
@@ -46,7 +50,7 @@ export function flight(w: Wings, yaw: number, pitch: number, under: number | nul
     if (o.tires) vy = under > 1.2 ? -FLY.sinks : 0;
     else {
       if (under < FLY.hover) vy = Math.max(vy, (FLY.hover - under) * 3);
-      if (under > FLY.top) vy = Math.min(vy, FLY.top - under);
+      if (under > FLY.top) vy = Math.min(vy, 0); // past a cliff's edge it keeps its height
     }
   }
   if (o.wet && !o.tires) vy = Math.max(vy, 7);

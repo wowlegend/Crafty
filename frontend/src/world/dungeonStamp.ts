@@ -8,7 +8,7 @@ import type { Flat } from '../types/place.ts';
 /** A room as cells from its middle, with the block each is made of. */
 type Room = readonly (readonly [dx: number, dy: number, dz: number, block: number])[];
 /** A room's middle in the world (the middle of the altar block), and its chunk. */
-interface DungeonSite extends Flat { cx: number; cz: number }
+export interface DungeonSite extends Flat { cx: number; cz: number }
 
 /** How many chunks out a stamp reaches that is `halfExtent` blocks to either side of `centreOffset` in its own: 0 where it fits inside. */
 export function stampChunkRadius(halfExtent: number, chunkSize: number, centreOffset: number) {

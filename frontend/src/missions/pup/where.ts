@@ -39,7 +39,11 @@ function* siteSteps(noise2D: Noise2D): Generator<void, void> {
     return { y: c.surfaceY, exact: c.groundY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
   };
   const trail = yield* trailSteps(noise2D, ground, [...Object.values(missionSites(noise2D, landBeforeMissions(noise2D))) as Spot[], LAIR_SITE]);
-  byNoise.set(noise2D, trail && Object.freeze({ ...trail, seal: besideRest(trail, ground), ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
+  keepPupSite(noise2D, trail && { ...trail, seal: besideRest(trail, ground) });
+}
+/** The place in the world of `noise2D`, found by whoever looked for it (seek.ts). */
+export function keepPupSite(noise2D: Noise2D, site: Omit<PupSite, 'ground'> | null) {
+  if (!byNoise.has(noise2D)) byNoise.set(noise2D, site && Object.freeze({ ...site, ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
 }
 
 /** The Lost Pup's place in the world of `noise2D`: trail.js findTrail's answer, with `ground(x, z)` the land's height. */
@@ -51,7 +55,7 @@ export function pupSite(noise2D: Noise2D): PupSite | null {
 export const pupSiteKnown = (noise2D: Noise2D) => byNoise.has(noise2D);
 
 const searches = new WeakMap<Noise2D, Promise<void>>();
-/** Finds it a few milliseconds at a time, before anything asks; more at a time while nobody sees the world, since the missions and the opening film wait for it,
+/** Finds it a few milliseconds at a time, where no worker does (seek.ts); more at a time while nobody sees the world, since the missions and the opening film wait for it,
  *  and on a slow page fifty turns took ten seconds. Whoever asks for it meanwhile waits for the same search. */
 export function findPupSite(noise2D: Noise2D, sliceMs = () => (outOfSight() ? 100 : 4)): Promise<void> {
   let on = searches.get(noise2D);

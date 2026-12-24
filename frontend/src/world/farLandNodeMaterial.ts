@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
 import { FAR_LEVELS } from './farLevels.ts';
 import { RING_CELLS, MORPH_FROM, MORPH_TO } from './farPatches.ts';
-import { coarser, heightAtTexel, readKey, readLand, crownsOver } from './farLandMaps.ts';
+import { coarser, heightAtTexel, holding, readKey, readLand, crownsOver } from './farLandMaps.ts';
 import { paintLand } from './farGround.ts';
 import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
@@ -54,19 +54,20 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   // VERTEX. A vertex stands on a texel of its patch's map; as its ring ends it slides to the nearest vertex of the next
   // coarser grid and takes that map's height, so it meets the coarser patch exactly.
   const patch = attribute('farPatch', 'vec4');
-  const level = int(patch.w);
+  const own = int(patch.w);
   const g = positionGeometry.xz;
   const at = patch.xy.add(g.mul(patch.z));
   const coarse = patch.xy.add(g.sub(mod(g, step * 2)).mul(patch.z));
   const away = at.sub(cameraPosition.xz).length();
   const ring = away.div(patch.z.mul(RING_CELLS));
-  const slide = select(level.lessThan(FAR_LEVELS - 1), clamp(ring.sub(MORPH_FROM).div(MORPH_TO - MORPH_FROM), 0, 1), float(0)).toVar();
-  const ground = mix(heightAtTexel(at, level), heightAtTexel(coarse, coarser(level)), slide).toVar();
+  const level = holding(at, own).toVar();
+  const slide = select(own.lessThan(FAR_LEVELS - 1), clamp(ring.sub(MORPH_FROM).div(MORPH_TO - MORPH_FROM), 0, 1), float(0)).toVar();
+  const ground = mix(heightAtTexel(at, level, own), heightAtTexel(coarse, holding(coarse, coarser(own)), coarser(own)), slide).toVar();
   const stand = mix(at, coarse, slide);
   const skirt = cut ? insideLoaded(stand, cut.tex, uniform(cut.origin)).sub(SKIRT_FROM).max(0).mul(step === 1 ? 3 : 1.2) : float(0);
   const world = vec3(stand.x, ground.sub(0.06).sub(skirt), stand.y);
   const vWorld = varying(world, 'vFarWorld');
-  const vLevel = varying(patch.w, 'vFarLevel').setInterpolation('flat');
+  const vLevel = varying(float(level), 'vFarLevel').setInterpolation('flat');
   const vSlide = varying(slide, 'vFarSlide');
   const vKey = varying(readKey(stand, level, slide), 'vFarKey');
 

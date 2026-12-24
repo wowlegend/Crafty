@@ -28,6 +28,7 @@ import { FROST, type Art, type Heavy, type Moves, type Shape } from '../game/wea
 import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
+import { GREAT, rings } from '../game/spellRings.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import type { Blow } from '../powers/runes/kit.ts';
 import { leadsWorld, net } from '../net/role.ts';
@@ -40,6 +41,8 @@ const SHOVE_M = 0.42;
 /** Everfrost's charge: what a blow that lands adds, and how long it takes to fill by itself (arms/ArmsVfx.jsx). */
 export const FROST_A_HIT = 0.12;
 export const FROST_FILL_S = 45;
+/** The fire in Emberbrand's last cut, in sparks: a brute takes three and a captain five before they burn (powers/elements.ts yields), and its card says that this cut sets them on fire. */
+const EMBER = 5;
 
 const _from = new THREE.Vector3();
 const _look = new THREE.Vector3();
@@ -96,13 +99,7 @@ function artOnHit(s: Strike, e: Mob, damage: number, big: boolean) {
     case 'snare': if (big) slow(e, 0.25, 2500); break;
     case 'chill': slow(e, 0.45, 2200); break;
     case 'freeze': slow(e, 0.5, 1600); break;
-    case 'burn': if (big && e.health > 0) GameMethods.burnMob?.(e.id, 4, Math.max(3, Math.round(damage * 0.14))); break;
-    case 'leech': {
-      if (e.health > 0 || e.passive) break;
-      const st = useGameStore.getState();
-      st.healPlayer?.(Math.round(st.maxHealth * 0.08));
-      break;
-    }
+    case 'burn': if (big && e.health > 0) GameMethods.burnMob?.(e, EMBER); break;
   }
 }
 
@@ -149,7 +146,7 @@ function nova(s: Strike, store: GameState) {
   const now = worldNow();
   const { x, y, z } = _from;
   let n = 0;
-  for (const e of reached(x, y, z, f.radius, 8)) if (freezeMob(e, now, f.holdMs)) n++;
+  for (const e of reached(x, y, z, f.radius, 8)) if (freezeMob(e, now, f.holdMs, true)) n++;
   if (dragonOnLine(x, y, z, 0, 0, 0, f.radius)) {
     // A dragon is too hot to freeze: it takes a blow and loses its footing.
     hurtDragon(Math.round(s.dealt * (s.moves.giant ? 5 : 3)), 'iceball');
@@ -186,6 +183,7 @@ function cutDragon(s: Strike, store: GameState, base: number, heavy: boolean) {
   if (!bp || !store.damageBoss) return 0;
   const damage = artDamage(s.moves.art, { health: store.bossHealth, maxHealth: bossTierStats(store.bossTier || 0).health }, base);
   hurtDragon(damage, s.sparkType);
+  if (heavy) GameMethods.powers?.onDragon();
   echo(s, BOSS_TARGET_ID, damage);
   if (heavy && registerBossHeavy(bossCombat, worldNow()) === 'knockdown') {
     store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));
@@ -266,6 +264,12 @@ function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
   return landed;
 }
 
+/** How far a giant's blade goes, metres; and the first of a mission's own things on its way, as high as its knees or its chest. */
+const GIANT_M = 9;
+function giantRings(heavy: boolean, far: number) {
+  for (let m = 1; m <= far; m += 0.8) for (const up of [0, 1.8, 3.6]) if (rings({ x: _from.x + _flat.x * m, y: _from.y + up, z: _from.z + _flat.z * m }, heavy ? GREAT : 1)) return;
+}
+
 /** Where the body stands and which way the blow goes: the way the view looks, or the hero has turned. */
 function takeStance({ camera, way }: Stance, body: NonNullable<Stance['body']>) {
   swingOrigin(body.translation(), _from);
@@ -289,7 +293,11 @@ export function landStrike(s: Strike, stance: Stance, noMonsters = false): Landi
   takeStance(stance, body);
   const h = s.heavy;
   const power = { heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.step ?? s.moves.shapes.lastIndexOf(s.shape), slant: s.slant, moves: s.moves, from: _from.clone(), dir: _flat.clone() };
-  if (GameMethods.powers?.down(power)) return 'taken';
+  if (GameMethods.powers?.down(power)) {
+    // It is a blow still to a bell, a crust or a knight's guard, whatever became of it; and a giant's arm is long.
+    if (!reachesMore(s, wallAt) && GameMethods.powers.body() === 'giant') giantRings(!!h, wallAt(_flat, GIANT_M));
+    return 'taken';
+  }
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
   const big = !!h || s.shape.finisher;
   let landed = false;

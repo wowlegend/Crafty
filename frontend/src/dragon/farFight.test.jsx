@@ -41,7 +41,7 @@ it('is only told of it at home, and has it all once they come to the lair, until
 
 it('and so is a host at home whose friend wakes it', () => {
   setNetRole('host', () => true);
-  setFriends([{ id: 1, self: false, alive: true, x: lair.x, y: 21, z: lair.z }]);
+  setFriends([{ id: 1, self: false, alive: true, level: 9, x: lair.x, y: 21, z: lair.z }]);
   renderHook(() => useBossSystem(9));
   wait(2200);
   expect(S().bossActive, 'SETUP: it never woke').toBe(true);

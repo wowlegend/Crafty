@@ -5,7 +5,7 @@
 // one night, mend the five old places that feed the ring, end the dragon, and win the last piece from the sleeping giant. That ends
 // the dragon's dark. What is left of it still comes at night, on purpose: there is play after the story, and no line may promise peace.
 import type { GameState } from '../store/gameState.ts';
-import { pieceWaits, stepDone, STORY, type Step } from './story.ts';
+import { mended, pieceWaits, stepDone, STORY, type Step } from './story.ts';
 
 /** What comes before the first mission, in order: Old Pike hands over the fire, Mara a shield, and then the first night. */
 export const BEATS = Object.freeze(['pike', 'shield', 'night'] as const);
@@ -25,6 +25,8 @@ const record = (s: Traveller, id: string) => (s.missions?.[id] ?? {}) as { heard
 export const begun = (s: Pick<Traveller, 'questSpine'>): boolean => (s.questSpine?.index ?? 0) >= BEATS.length;
 /** Whether a night is behind them, though they may owe Pike or Mara a visit: until then the game brings up nothing but the road. */
 export const settled = (s: Pick<Traveller, 'questSpine'>): boolean => begun(s) || s.questSpine?.held === true;
+/** Whether the dragon's lair may be shown, on the compass and the map alike: once a piece of the ring is mended. */
+export const lairTold = (s: Traveller): boolean => settled(s) && (mended(s.missions) > 0 || !!s.bossDefeated);
 
 /** What the player is to do now, or null while the night's chunk has not said how far they are. */
 export function goalOf(s: Traveller): Goal | null {

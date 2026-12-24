@@ -1,6 +1,10 @@
-// rankPieces.ts: what an elite's rank looks like on a monster's body (RankWear.tsx hangs it): a crest of three coals on an ember-touched
-// head, with a banner on the back of a siege captain; shards of blood red crystal out of the head of the blood moon's, as a crown on a
-// lord, who also stands a third taller (night/eliteLook.ts rankStature) and walks in a mist (LordMist.tsx).
+// rankPieces.ts: what an elite's rank looks like on a monster's body (render/RankWear.tsx hangs it, render/CharacterBody.jsx
+// washes the coat and the eyes). It rides the bodies' own chunk.
+//
+// An ember-touched elite wears a crest of three coals on its head; the siege captain adds a banner on its back. The blood
+// moon's monsters wear crystal: three ragged shards of blood red out of the head, and on a lord a ring of them as a crown,
+// with more breaking through its shoulders and back. A lord also stands a third taller (night/eliteLook.ts rankStature)
+// and walks in a mist (LordMist.tsx); their red edge is render/feedbackGrammar.js's.
 import * as THREE from 'three';
 import type { Triple } from '../types/place.ts';
 import { BLOOM_THRESHOLD, hdrGain } from './hdrGain.js';
@@ -38,7 +42,7 @@ const SIZED_TO = 0.7; // the pieces are drawn for a head this wide and scale wit
 const CROWN = [0.66, 0.38, 0.52, 0.34, 0.34, 0.52, 0.38];
 const CROWN_LEAN = 0.3; // radians outward
 
-/** What `rank` (game/eliteRank.ts) puts on a body of dims `d`, in the body's rest frame. */
+/** What `rank` (game/eliteRank.js) puts on a body of dims `d`, in the body's rest frame. */
 export function rankPieces(rank: string, d: WearDims): Piece[] {
   const { headTop: top, headZ: z, headW, chestTop, chestW, chestBack } = d;
   const k = headW / SIZED_TO;

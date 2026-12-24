@@ -5,7 +5,7 @@ import React from 'react';
 // The sound that stands in the world (render/SpatialAudioController.ts) on three's own PositionalAudio, over an audio
 // context that writes down what it is told, in order.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('@react-three/rapier', () => ({ useRapier: () => ({ rapier: { Ray: class { origin = {}; dir = {}; } }, world: { castRay: () => null } }) }));
+vi.mock('@react-three/rapier', () => ({ useRapier: () => ({ rapier: { Ray: class { origin = {}; dir = {}; }, QueryFilterFlags: {} }, world: { castRay: () => null } }) }));
 const heard = vi.hoisted(() => ({ value: null }));
 vi.mock('../../src/audio/SoundManager', () => ({ useSounds: () => heard.value, VOICE_LEVEL: 0.5 }));
 const { mountR3F } = await import('../gates/_r3f.jsx');

@@ -3,7 +3,7 @@
 import { greatTreesNear, treeSeed } from '../../world/treePlanting.js';
 import { columnSurface } from '../../world/columnSurface.js';
 import { treeFelled } from '../../world/farEdits.ts';
-import { findPupSite, pupSiteKnown } from '../../missions/pup/where.ts';
+import { pupSiteKnown, seekPupSite } from '../../missions/pup/seek.ts';
 import { cavesKnown } from '../../world/caves/where.ts';
 import { climateNoise, getClimateSeed } from '../../world/climate.ts';
 import { treelessAt } from '../../world/treeless.js';
@@ -22,7 +22,7 @@ function worldOf(seed: number) {
 export function greatTreesKnown(seed: number, x: number, z: number, reach: number) {
   const { noise2D } = worldOf(seed);
   if (pupSiteKnown(noise2D)) return cavesKnown(noise2D, x, z, reach);
-  void findPupSite(noise2D);
+  void seekPupSite(noise2D);
   return false;
 }
 

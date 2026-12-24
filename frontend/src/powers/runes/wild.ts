@@ -1,34 +1,53 @@
 // wild.ts: the family of the beast: you bite, you leap, you knock them down, and you take back what they cost you.
 import type { Mob } from '../../ecs/entity.ts';
 import { mobsQuery } from '../../ecs/world.ts';
+import { bossCombat, type BossCombat } from '../../game/bossCombat.ts';
 import { slideMob } from '../../game/mobSlide.ts';
+import type { Point } from '../../types/place.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { carried, carryTo } from '../carry.ts';
 import { MANA, bladeHolds, emptyBlade, feed, inHand } from '../caster.ts';
-import { breakIt, breaks, lightUp, nearest, world } from '../deeds.ts';
+import { breakIt, breaks, lightUp, nearest, woundDragon, world } from '../deeds.ts';
 import type { Cast } from '../elements.ts';
 import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
 import { aimed } from '../spells.ts';
-import { flights, later, show } from '../stage.ts';
+import { flights, later, show, stage } from '../stage.ts';
 import { S, flat, me, onFloor, shake, wave, type Deed } from './kit.ts';
 import { bites, goesOff, pounds, sound } from '../weight.ts';
 
 let row = 0, rowAt = 0;
 let rush = 0;
 const rammed = new Set<Mob>();
-/** Seeds: what sticks to a body until something breaks. */
-export const seeds = new Map<Mob, { el: Cast; n: number; size: number }[]>();
-export const plant = (e: Mob, el: Cast, n: number) => { const l = seeds.get(e) ?? []; if (l.length < 3 + n) l.push({ el, n, size: 1 }); seeds.set(e, l); };
+/** Seeds: what sticks to a body, the dragon's too, until something breaks. */
+export const seeds = new Map<Mob | BossCombat, { el: Cast; n: number }[]>();
+export const plant = (e: Mob | BossCombat, el: Cast, n: number) => { const l = seeds.get(e) ?? []; if (l.length < 3 + n) l.push({ el, n }); seeds.set(e, l); };
+/** Where the `i`th on it is: on the dragon, in the part of it that is nearest the player. */
+function seedAt(e: Mob | BossCombat, i: number): Point {
+  if (e !== bossCombat) return { x: e.position.x, y: e.position.y + 0.3, z: e.position.z };
+  const p = me() ?? e.position, [at] = [...bossCombat.hitPoints].sort((a, b) => flat(a, p) - flat(b, p)), a = i * 2.4;
+  return { x: at.x + Math.cos(a) * 0.9, y: at.y + 0.5 * Math.sin(a * 1.7), z: at.z + Math.sin(a) * 0.9 };
+}
 
-/** What sticks to a body falls with it. */
-export function stepSeeds() { for (const e of seeds.keys()) if (e.dyingUntil || !mobsQuery.entities.includes(e)) seeds.delete(e); }
+let glowed = 0;
+/** What sticks to a body falls with it. Until then it glows there now and then. */
+export function stepSeeds() {
+  const now = worldNow(), glows = now - glowed > 650, was = stage.hush;
+  if (glows) glowed = now;
+  for (const [e, l] of seeds) {
+    if (e === bossCombat ? !bossCombat.active || !(bossCombat.health > 0) : (e as Mob).dyingUntil || !mobsQuery.entities.includes(e as Mob)) { seeds.delete(e); continue; }
+    if (!glows) continue;
+    stage.hush = true; // for the one who has to break it
+    l.forEach((s, i) => show('motes', s.el, seedAt(e, i), 520, 0.6));
+    stage.hush = was;
+  }
+}
 
 /** Something broke: every seed there is goes off, one after another. */
 export function burstSeeds() {
   let i = 0;
-  for (const [e, l] of [...seeds]) for (const s of l) later(60 + i++ * 70, () => {
-    const at = { x: e.position.x, y: e.position.y + 0.3, z: e.position.z };
+  for (const [e, l] of [...seeds]) for (const [k, s] of l.entries()) later(60 + i++ * 70, () => {
+    const at = seedAt(e, k);
     show('burst', s.el, at, 420, 2);
     show('ring', s.el, onFloor(at), 420, 2.8);
     goesOff(s.el, 1 + 0.3 * s.n, at);
@@ -39,7 +58,7 @@ export function burstSeeds() {
 // Whichever rune or Heart strikes the blow: the leap, the slam and the giant's arm break too. One on a body with seeds in it sets them off though it breaks nothing.
 breaks.hear = (e, any) => { if (any ? seeds.size : seeds.has(e)) burstSeeds(); };
 
-const claw = (e: Mob) => {
+export const claw = (e: Mob) => {
   const p = me();
   if (!p) return;
   const dx = e.position.x - p.x, dz = e.position.z - p.z;
@@ -105,6 +124,7 @@ export const wild: Record<Place, Deed> = {
       sound('ignite', eye.hand, 1.6, 16);
       return true;
     },
+    onDragon() { if (seeds.has(bossCombat)) burstSeeds(); },
     clear() { seeds.clear(); },
   },
   /** Stampede: it runs ahead of you as a herd. */
@@ -141,19 +161,24 @@ export const wild: Record<Place, Deed> = {
   guard: {
     hurt(by, amount, n) {
       if (!by) return;
-      const el = bladeHolds() ?? inHand();
-      world.hurt(by, amount * (0.6 + 0.4 * n), { el, by: 'player', force: 2, stagger: 500 });
-      lightUp(by, el);
+      const el = bladeHolds() ?? inHand(), dealt = amount * (0.6 + 0.4 * n);
       show('burst', el, { x: by.position.x, y: by.position.y + 0.5, z: by.position.z }, 280, 1);
+      if (by === bossCombat) { woundDragon(by.position, 9, dealt, el, true); return; }
+      world.hurt(by as Mob, dealt, { el, by: 'player', force: 2, stagger: 500 });
+      lightUp(by as Mob, el);
     },
     parried(by, n) { if (by) { const el = bladeHolds() ?? inHand(); lightUp(by, el); world.hurt(by, world.blow('player') * (0.4 + 0.2 * n), { el, by: 'player', force: 3, stagger: 800 }); } },
   },
-  /** Blood Rush: after a kill, the next dodge finds the next one. */
+  /** Blood Rush: after a kill, the next dodge finds the next one, unless it goes away from everybody: that one is an escape. */
   kill: {
     killed() { rush = worldNow() + 5000; },
-    rolls(n) {
+    rolls(n, way) {
       if (worldNow() > rush) return;
-      const e = aimed(13, 1.1) ?? nearest(eye.at, 11)[0];
+      const from = me() ?? eye.at, towards = (e: Mob) => {
+        const x = e.position.x - from.x, z = e.position.z - from.z;
+        return !way || x * way.x + z * way.z > -0.3 * Math.hypot(x, z);
+      };
+      const ahead = aimed(13, 1.1), e = ahead && towards(ahead) ? ahead : nearest(eye.at, 11).find(towards);
       if (!e || !carryTo(e, 160, 0.2, () => {
         claw(e);
         world.hurt(e, world.blow('player') * (1.3 + 0.3 * n), { el: bladeHolds(), by: 'player', force: 3, stagger: 700 });

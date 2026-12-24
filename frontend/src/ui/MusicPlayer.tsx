@@ -4,15 +4,17 @@ import type { GameState } from '../store/gameState.ts';
 import { useShallow } from 'zustand/react/shallow';
 import { useSounds } from '../audio/SoundManager.jsx';
 import { onPageAway, onUserGesture, pageHidden } from '../audio/audioRecovery.ts';
-import { MUSIC, musicScene, type Track } from '../audio/musicScene.ts';
+import { AHEAD_M, MUSIC, musicAhead, musicScene, type Track } from '../audio/musicScene.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { blightHeartSite } from '../world/blightHeart.ts';
 
 // The background music: audio/musicScene.js says which track and how loud, and this crossfades between them.
 // Renders nothing.
 const VOL = 0.4;
 // The crossfade's slope, in level per second: a step of 0.04 every 60 ms.
 const FADE_PER_SEC = 0.04 / 0.06;
-// Fetched ahead: the hour's own and the fight, which cannot wait for a download. The rest load when they are first wanted.
-const AHEAD: readonly Track[] = ['day', 'night', 'fight'];
+// Fetched ahead: the hour's own and the fight, which cannot wait for a download. The rest as the player comes near what they are for.
+const AHEAD: readonly Track[] = ['day', 'night', 'fight'], LOOK_AHEAD_MS = 4000;
 /** So long after the world stands: on a first visit the line is busy with its houses and people until then. */
 const AHEAD_MS = 15_000;
 /** Eight milliseconds of silence: what a track plays to be allowed to play. */
@@ -67,9 +69,11 @@ export default function MusicPlayer() {
     tracksRef.current = tracks;
     // A track is as big as the game's code, and one fetched at mount shared the line with it. Until the world stands, a
     // track is fetched only by being played.
-    let ahead: ReturnType<typeof setTimeout> | undefined;
+    let ahead: ReturnType<typeof setTimeout> | undefined, looks: ReturnType<typeof setInterval> | undefined;
+    const fetchAhead = (keys: readonly Track[]) => { for (const key of keys) if (tracks[key].el.preload !== 'auto') tracks[key].el.preload = 'auto'; };
+    const lookAhead = () => { const s = useGameStore.getState(); if (s.playerPosition) fetchAhead(musicAhead(s, GameMethods.mission?.nearing(s.playerPosition, AHEAD_M) ?? [], blightHeartSite())); };
     const stream = (s: GameState) => {
-      if (s.isSpawnChunkLoaded) ahead = setTimeout(() => { for (const key of AHEAD) tracks[key].el.preload = 'auto'; }, AHEAD_MS);
+      if (s.isSpawnChunkLoaded) ahead = setTimeout(() => { fetchAhead(AHEAD); looks = setInterval(lookAhead, LOOK_AHEAD_MS); }, AHEAD_MS);
       return s.isSpawnChunkLoaded;
     };
     let offBuilt = () => {};
@@ -96,6 +100,7 @@ export default function MusicPlayer() {
     return () => {
       offBuilt();
       clearTimeout(ahead);
+      clearInterval(looks);
       offGesture();
       cancelAnimationFrame(fadeRef.current);
       for (const t of Object.values(tracks)) { t.el.pause(); t.source.disconnect(); t.gain.disconnect(); }
@@ -115,34 +120,42 @@ export default function MusicPlayer() {
 
   useEffect(() => {
     const tracks = tracksRef.current;
-    if (!tracks || !audioContext) return;
+    if (!tracks || !audioContext) return undefined;
     // M3 #3 S3b: the wanted track's level is the music-volume slider * VOL; Mute All wants no track at all.
     const key = masterMuted ? null : track;
     wantRef.current = key;
     if (key && tracks[key].el.paused && !pageHidden()) playTrack(tracks[key]);
-    // Smooth crossfade: every track's gain ramps from where it is toward its target (VOL * slider for the wanted track, 0
-    // for the rest) at FADE_PER_SEC, on the audio clock, so a busy main thread cannot stretch it; once the longest ramp
-    // has run, every track whose target is 0 is paused (below).
-    const now = audioContext.currentTime;
-    let longest = 0;
-    for (const [k, t] of Object.entries(tracks)) {
-      t.target = k === key ? VOL * musicVolume * level : 0;
-      const from = t.gain.gain.value;
-      const secs = Math.abs(t.target - from) / FADE_PER_SEC;
-      t.gain.gain.cancelScheduledValues(now);
-      t.gain.gain.setValueAtTime(from, now);
-      t.gain.gain.linearRampToValueAtTime(t.target, now + secs);
-      longest = Math.max(longest, secs);
-    }
-    // Waited for by frames, not a timer: under a 10x CPU throttle a 600 ms timer fired after about 5 s while frames kept
-    // coming (Chromium 156). A page that draws no frame is hidden, and plays nothing.
-    cancelAnimationFrame(fadeRef.current);
-    const due = performance.now() + longest * 1000;
-    const onFrame = () => {
-      if (performance.now() < due) { fadeRef.current = requestAnimationFrame(onFrame); return; }
-      for (const t of Object.values(tracks)) if (t.target === 0 && !t.el.paused) t.el.pause();
+    const crossfade = () => {
+      // Smooth crossfade: every track's gain ramps from where it is toward its target (VOL * slider for the wanted track, 0
+      // for the rest) at FADE_PER_SEC, on the audio clock, so a busy main thread cannot stretch it; once the longest ramp
+      // has run, every track whose target is 0 is paused (below).
+      const now = audioContext.currentTime;
+      let longest = 0;
+      for (const [k, t] of Object.entries(tracks)) {
+        t.target = k === key ? VOL * musicVolume * level : 0;
+        const from = t.gain.gain.value;
+        const secs = Math.abs(t.target - from) / FADE_PER_SEC;
+        t.gain.gain.cancelScheduledValues(now);
+        t.gain.gain.setValueAtTime(from, now);
+        t.gain.gain.linearRampToValueAtTime(t.target, now + secs);
+        longest = Math.max(longest, secs);
+      }
+      // Waited for by frames, not a timer: under a 10x CPU throttle a 600 ms timer fired after about 5 s while frames kept
+      // coming (Chromium 156). A page that draws no frame is hidden, and plays nothing.
+      cancelAnimationFrame(fadeRef.current);
+      const due = performance.now() + longest * 1000;
+      const onFrame = () => {
+        if (performance.now() < due) { fadeRef.current = requestAnimationFrame(onFrame); return; }
+        for (const t of Object.values(tracks)) if (t.target === 0 && !t.el.paused) t.el.pause();
+      };
+      fadeRef.current = requestAnimationFrame(onFrame);
     };
-    fadeRef.current = requestAnimationFrame(onFrame);
+    // One that is still on its way leaves the floor to the music before it until it sounds: a boss's entrance over silence is no entrance.
+    const next = key ? tracks[key] : null;
+    if (next) next.target = VOL * musicVolume * level;
+    if (!next || next.el.readyState >= 3 || !Object.values(tracks).some((t) => t !== next && t.target > 0)) { crossfade(); return undefined; }
+    next.el.addEventListener('playing', crossfade, { once: true });
+    return () => next.el.removeEventListener('playing', crossfade);
   }, [track, level, musicVolume, masterMuted, audioContext]);
 
   return null;
