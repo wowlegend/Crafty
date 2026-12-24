@@ -50,6 +50,19 @@ index beb385fa4..73f8f3efd 100644
      ]);
      if (loud) getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
    };
+diff --git a/frontend/src/render/dustMaterial.ts b/frontend/src/render/dustMaterial.ts
+index 94efc33fb..722949b13 100644
+--- a/frontend/src/render/dustMaterial.ts
++++ b/frontend/src/render/dustMaterial.ts
+@@ -19,7 +19,7 @@ import { eyeLight, inTheDark } from '../world/caves/eyeLight.ts';
+ 
+ let pictures: THREE.DataTexture | null = null;
+ /** Four billows, two by two (ahead/smoke.ts). */
+-function billows(): THREE.DataTexture {
++export function billows(): THREE.DataTexture {
+   if (pictures) return pictures;
+   pictures = painted('billows', BILLOWS_SIDE, BILLOWS_SIDE);
+   pictures.magFilter = THREE.LinearFilter; pictures.minFilter = THREE.LinearMipmapLinearFilter;
 diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
 index 70d2a16f9..50545fb47 100644
 --- a/frontend/src/world/FarLand.tsx

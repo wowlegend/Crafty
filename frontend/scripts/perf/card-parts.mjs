@@ -88,7 +88,7 @@ const CASES = {
   'all points': { share: 1 }, 'half the points': { share: 0.5 }, 'no grass': { grass: 'none' }, 'painted grass': { grass: 'plain' },
   'coarser blades': { set: { least: 2.6 } }, 'a shorter meadow': { set: { reach: 8, end: 21 } }, 'both of those': { set: { least: 2.6, reach: 8, end: 21 } },
   // what lights a point, and what paints it
-  'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
+  'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no light on the air': { less: ['air'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
   ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', 'the range': '^far-range$', 'the crown': '^far-crown$', 'the far plain': '^far-plain$', 'the beast': '^isleback$', 'the waterfalls': '^torrent', 'the great veils': '^far-falls$', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
@@ -133,7 +133,7 @@ async function cardFrame({ share, grass = 'thick', times = {}, set = {}, less = 
     });
     scene.traverse((o) => { for (const m of [o.material ?? []].flat()) touched.add(m); });
   }
-  if (less.includes('ambient')) { window.__craftyPasses.add('ambient'); back.push(() => window.__craftyPasses.delete('ambient')); }
+  for (const pass of ['ambient', 'air']) if (less.includes(pass)) { window.__craftyPasses.add(pass); back.push(() => window.__craftyPasses.delete(pass)); }
   if (less.length) scene.traverse((o) => {
     if (!o.isMesh || !o.visible) return;
     if (less.includes('shadow') && without(o, 'receiveShadow', false)) touched.add(o.material);
