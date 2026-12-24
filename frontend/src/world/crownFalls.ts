@@ -52,9 +52,9 @@ export function fallsShape(away: number): THREE.BufferGeometry {
   return g;
 }
 
-/** Degrees round the point across from the sun where the bow stands in the mist. A true one stands at 42, and there the sun never puts it on the mountain: this one passes over the
- *  veils in the afternoon. */
-const BOW = 58, BOW_WIDE = 2.4;
+/** Degrees round the point across from the sun where the second bow stands, the fainter one with its colours the other way about. The first never reaches the
+ *  mountain; this one goes over the veils in the first hours of the day, which is when a new world opens. */
+const BOW = 51.6, BOW_WIDE = 2;
 const bow = uniform(0), sun = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => {
   const { sunDir, storm } = skyFrameRef.current;
   n.value.fromArray(sunDir);
@@ -76,7 +76,7 @@ export function fallsMaterial({ rays, dome, time, loose, place, gold, here, low 
   const t = acos(clamp(dot(dir, (sun as unknown as Vec3).negate()), -1, 1)).mul(180 / Math.PI).sub(BOW).div(BOW_WIDE).toVar(), hump = (mid: number) => { const d = t.sub(mid).div(0.42); return exp(d.mul(d).negate()); };
   // Water in the air is white: it takes the sun from any side and a good deal of the sky. By its lip the mountain's gold is in it.
   const light = rays.mul(threads.mul(0.5).add(0.62)).add(dome.mul(1.15)).add(vec3(1, 0.56, 0.12).mul(gold).mul(smoothstep(0.2, 0, way)).mul(mist.oneMinus()).mul(0.35))
-    .add(vec3(hump(0.7), hump(0), hump(-0.7)).mul(rays).mul(bow as unknown as Float).mul(max(open, mist)).mul(0.9));
+    .add(vec3(hump(-0.7), hump(0), hump(0.7)).mul(rays).mul(bow as unknown as Float).mul(max(open, mist)).mul(0.9));
   const seen = fromAfarNode(light, dir, float(0.8), low);
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   // The wind has it: two slow swings that run down it, wider the farther it has fallen.
