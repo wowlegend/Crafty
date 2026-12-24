@@ -17,7 +17,7 @@ const until = async (done) => { while (!done()) await sleep(5); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 vi.setConfig({ testTimeout: 30_000 });
 let origin, stopping, shares, servers, sockets, links;
-let rooms, no;
+let rooms, no, address;
 
 /** Another server behind the same address, as the host's site has several. */
 function serve(lives) {
@@ -27,12 +27,12 @@ function serve(lives) {
 }
 let pick;
 beforeEach(async () => {
-  shares = Infinity; no = null;
+  shares = Infinity; no = null; address = HOME;
   servers = []; links = []; sockets = [];
   rooms = { mayMeet: async ({ code, id }) => code === CODE && id === ID, met: vi.fn(async () => {}), over: () => shares < 0, takeShare: vi.fn(async () => { await sleep(5); return no ?? ((shares -= 1) >= 0 ? 'taken' : 'full'); }) };
   pick = () => servers[0];
   const server = http.createServer();
-  server.on('upgrade', (req, socket, head) => { sockets.push(socket); req.headers['x-real-ip'] = HOME; pick()(req, socket, head); });
+  server.on('upgrade', (req, socket, head) => { sockets.push(socket); req.headers['x-real-ip'] = address; pick()(req, socket, head); });
   await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
   origin = `http://127.0.0.1:${server.address().port}`;
   stopping = () => new Promise((done) => { for (const s of sockets) s.destroy(); server.close(done); });
@@ -145,6 +145,20 @@ describe('two who meet by the relay', () => {
     expect([looks > 2, host.closed, friend.closed]).toEqual([true, false, false]);
   });
 
+  it('go on with the share they have though it was the day\'s last and the phone of one is on another network now', async () => {
+    serve();
+    shares = 1;
+    const two = await both();
+    rooms.over = () => true;
+    address = '192.0.2.55';
+    for (const s of sockets.splice(0)) s.destroy();
+    const stop = talk(two);
+    await until(() => two.friend.words.length || two.friend.closed);
+    const all = stop();
+    await until(() => same([two.host.words, two.friend.words], [all, all]) || two.host.closed);
+    expect([two.host.closed, two.friend.closed]).toEqual([false, false]);
+  });
+
   // The store swallows a write that fails. What let them in is gone after two minutes, long before the first server is.
   it('go on in the next server though the note that they met was lost', async () => {
     serve(1000);
@@ -210,6 +224,15 @@ describe('what the relay will not do', () => {
     const host = side('host'), friend = side('friend');
     await until(() => host.closed && friend.closed);
     expect([host.link.spent, friend.link.spent]).toEqual([true, true]);
+  });
+
+  it('open for others once the day is used up, while two still have something left', async () => {
+    serve();
+    rooms.mayMeet = async () => true;
+    const { host } = await both();
+    rooms.over = () => true;
+    expect(await stranger(hello({ id: 'y'.repeat(16) }))).toBe(ENDS.spent);
+    expect(host.closed).toBe(false);
   });
 
   /** How much goes in and out of the server by a socket that sends without end for a second, and never answers a close. */
