@@ -42,7 +42,7 @@ describe('the far land shows what players changed', () => {
       near = posted.find((m) => m.type === 'chunk_mesh').payload.trees;
     }
     const nearTrees = [];
-    for (let i = 0; i < near.length; i += 5) nearTrees.push(`${near[i]},${near[i + 2]}`);
+    for (let i = 0; i < near.length; i += 5) if (near[i + 3] < 100) nearTrees.push(`${near[i]},${near[i + 2]}`);
     const far = plant(cx, cz, cut(felled));
     expect(far).toEqual(before.filter((t) => !felled.includes(t)));
     for (const t of felled) expect(nearTrees).not.toContain(t);

@@ -77,8 +77,8 @@ export function sceneOf(id: SceneId, frames: readonly Frame[], whole: Whole | nu
   return {
     id, fps: rate(frames), slow: r1(at(gaps, 0.99)), stutters: gaps.filter((g) => g > STUTTER_MS).length,
     script: r1(mean(frames.map((f) => f.script))), page: r1(mean(frames.map((f) => f.page))),
-    card: whole && r1(whole.card), code: whole && r1(whole.code), seconds: r1(total / 1000),
-    range: { fps: over(rate), script: over((p) => mean(p.map((f) => f.script))), card: whole && [r1(whole.range[0]), r1(whole.range[1])] },
+    card: whole?.card ? r1(whole.card) : null, code: whole && r1(whole.code), seconds: r1(total / 1000),
+    range: { fps: over(rate), script: over((p) => mean(p.map((f) => f.script))), card: whole?.range ? [r1(whole.range[0]), r1(whole.range[1])] : null },
   };
 }
 
@@ -94,7 +94,8 @@ export const spare = (s: Pick<Scene, 'script' | 'page' | 'card'>) => (s.card ===
 
 export type Limit = 'card' | 'script' | 'beat' | 'other';
 /** PURE. What keeps a scene under the rate it could have, or null where nothing does. */
-export function limitOf(s: Scene, { beat, cap }: Pick<SpeedResult, 'beat' | 'cap'>): Limit | null {
+export function limitOf(s: Scene, { beat: idle, cap }: Pick<SpeedResult, 'beat' | 'cap'>): Limit | null {
+  const beat = idle !== null && s.fps > idle * 1.1 ? null : idle; // a scene that ran faster shows that the browser only stumbled as it was asked
   const could = Math.min(cap || Infinity, beat ?? Infinity);
   if (cap && beat !== null && beat < cap * 0.8 && s.fps > beat * 0.93) return 'beat';
   if (s.fps > Math.min(60, could) * 0.95) return null;
@@ -128,7 +129,7 @@ const SEEN = 0.2;
 export function asText(r: SpeedResult, ends: readonly string[] = []): string {
   const s = slowed(r), minus = (v: number | null) => (v === null ? '?' : `${v > 0 ? '-' : '+'}${Math.abs(Math.round(v * 100))}%`);
   const missing = [
-    ...(r.scenes.some((x) => x.card === null) ? [r.noCard ? `graphics time (${r.noCard})` : 'graphics time (no WebGPU)'] : []),
+    ...(r.scenes.some((x) => x.card === null) ? [`graphics time (${r.noCard ?? (r.sends ? 'the chip was busy with something else' : 'no WebGPU')})`] : []),
     ...(/^(iPhone|iPad)$/.test(r.device.name) ? ['model and system version (hidden by the browser)'] : []),
     'heat and battery (no browser tells them)',
   ];
