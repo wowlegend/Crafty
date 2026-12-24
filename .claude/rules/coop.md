@@ -17,7 +17,8 @@ world does; the others show it. Alone, every helper below is the single player's
    (`net/guestSave.ts`), so save a new field on the side it belongs to.
 4. **A press on a shared thing is a request.** `onAct('missions.ringBell', (args, by) => ...)` once, `act('missions.ringBell',
    args)` at the press. The handler runs on the leader and checks `args`, which a friend's browser sent; `by`
-   is always a player, the leader's own on their press or when alone. Check that `by` stands where the press can be made. A
+   is always a player, the leader's own on their press or when alone. Check that `by` stands where the press can be made (by the
+   relay it may be heard half a minute late, and `by` is where they stood when they pressed). A
    mission names in its kit's `leads` the events only the leader sees for itself, and a friend's word on those is not heard.
 5. **There is no "the player" in the world's rules.** A trigger, target or spawn reads `players()`, `nearestPlayer(x, z)`
    or `anyPlayerWithin(x, z, r)` (`net/players.ts`), not `playerPosition` or the camera.
