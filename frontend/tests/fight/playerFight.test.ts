@@ -17,6 +17,7 @@ import { deeds } from '../../src/game/playerDeeds.ts';
 import { form } from '../../src/powers/form.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { bossCombat } from '../../src/game/bossCombat.ts';
+import { dragonFoe } from '../../src/fight/dragonFoe.ts';
 import { stepSlides } from '../../src/game/mobSlide.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { onThud } from '../../src/fight/thuds.ts';
@@ -96,6 +97,36 @@ describe('a great blow that is held for', () => {
       expect([fps, long.struck]).toEqual([fps, [near.id, far.id]]);
     }
   });
+  it.each(['sword', 'great', 'knives'] as const)('of the %s takes nothing off those its blade gets to, wherever they stand and however long it was held', (style) => {
+    /** What each takes, by a press held `s` seconds; `blade`: with nothing sent on ahead. */
+    const takes = (at: [number, number][], s: number, behind: boolean, blade = false) => {
+      const pack = at.map(([x, z]) => husk(z, { position: new Vector3(x, 0.55, z), health: 1e6, maxHealth: 1e6 })), { f, run } = fighter(style), got = at.map(() => 0);
+      f.behind = behind;
+      f.books = { ...f.books!, hurt: (e, share) => { got[pack.indexOf(e)] += share; return null; }, ...(blade && { runs: () => ({ ring: false, far: 0, wide: 0, share: 0, toss: 0 }) }) };
+      f.hand.charge(true); run(s); f.hand.charge(false); f.hand.press('heavy'); run(2);
+      for (const e of pack) ecs.remove(e);
+      return got;
+    };
+    let met = 0;
+    for (const at of [[[-1, 1.6]], [[1, 1.6]], [[0, 1.4], [-0.9, 1.5], [0.9, 1.5], [-0.5, 2.1], [0.6, 2.2]]] as [number, number][][]) for (const behind of [false, true]) for (const s of [1, 1.7]) {
+      const alone = takes(at, s, behind, true), sent = takes(at, s, behind);
+      met += alone.filter((v) => v > 0).length;
+      sent.forEach((v, i) => { if (alone[i]) expect(v, `the one at ${at[i]} of ${at.length} after ${s} s`).toBeCloseTo(alone[i]); });
+    }
+    expect(met, 'SETUP: the blade meets some').toBeGreaterThan(3);
+  });
+});
+
+describe('a blow slipped at the last moment', () => {
+  it('holds everyone near for a breath but whoever is in the middle of a blow, which its arm comes round with', () => {
+    const { f, run } = fighter(), now = worldNow();
+    const slipped = husk(1.4, { staggerUntil: now + 1400 }), striking = husk(2, { windupUntil: now + 300, windupMs: 600 }), leaping = husk(2.5, { rushing: true }), idle = husk(3), afar = husk(20);
+    run(0.05);
+    f.theirs.slipped(slipped);
+    const held = (e: Mob) => [(e.heldUntil ?? 0) > performance.now() + 250, (e.stillUntil ?? 0) > worldNow() + 250];
+    expect([slipped, idle, striking, leaping, afar].map(held)).toEqual([[true, true], [true, true], [false, false], [false, false], [false, false]]);
+    expect(striking.windupUntil).toBe(now + 300);
+  });
 });
 
 describe('the last of a fight', () => {
@@ -106,6 +137,18 @@ describe('the last of a fight', () => {
     f.books = { ...f.books!, hurt: (e) => { e.health = 0; return 'killed'; } };
     for (let i = 0; i < 12 && all.some((e) => e.health > 0); i++) { f.hand.press('light'); run(0.8); }
     expect(told).toEqual([0]);
+  });
+  it('is not told while the dragon, who called them, is still in it', () => {
+    const was = { active: bossCombat.active, health: bossCombat.health }, { f, run } = fighter('hammer');
+    let told = 0;
+    Object.assign(bossCombat, { active: true, health: 500 });
+    f.foes.greats.push(dragonFoe);
+    const all = [1.0, 1.2, 1.4].map((z) => husk(z));
+    f.ours.ends = () => { told++; };
+    f.books = { ...f.books!, hurt: (e) => { e.health = 0; return 'killed'; } };
+    for (let i = 0; i < 12 && all.some((e) => e.health > 0); i++) { f.hand.press('light'); run(0.8); }
+    Object.assign(bossCombat, was);
+    expect([all.filter((e) => e.health > 0).length, told]).toEqual([0, 0]);
   });
 });
 

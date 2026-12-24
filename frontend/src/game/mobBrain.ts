@@ -138,7 +138,7 @@ export function think({ playerPos, players, now, delta, mobs, wanderSeed = null,
   for (const k of [...minds].sort((a, b) => a.m.lastAttackTime - b.m.lastAttackTime)) {
     const walk = new Walk(k, minds, delta);
     const ring = k.m.isAggro ? rings.get(k.foe.id) : null;
-    if (k.held) walk.stand();
+    if (k.held || k.m.still && !(k.m.act && k.m.act !== CLOSE && k.m.actPhase !== 'rest')) walk.stand();
     else if (ring) fight(k, ring, walk, now, attacks);
     else idle(k.m, walk, delta, wanderSeed);
   }

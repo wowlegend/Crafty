@@ -12,6 +12,8 @@ import type { Blow, Move, Vec3 } from './types.ts';
 export interface Great {
   readonly f: Fighter;
   readonly bend: Bend;
+  /** It is in the fight, wherever it is just now. */
+  readonly fights: boolean;
   /** Puts it where it is now, as `me`, who looks along `look`, meets it: false while no blade could. `keeps`: the limb it is about to be struck on stays the one. */
   stands(me: Vec3, look: number, keeps: boolean): boolean;
   /** `share` of the weapon's own damage. Says whether that killed it or broke its footing. */
@@ -106,6 +108,8 @@ class DragonFoe implements Great {
     f.reaction = null; f.move = null; f.slide.x = f.slide.z = 0; f.poise = 0; f.up = 0;
     return true;
   }
+
+  get fights() { return bossCombat.active && bossCombat.health > 0; }
 
   parried() {
     const rec = bossCombat, now = worldNow();
