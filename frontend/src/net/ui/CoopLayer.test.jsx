@@ -15,6 +15,7 @@ const { useInputManager } = await import('../../input/InputManager.jsx');
 const { setActive } = await import('../../input/inputState');
 const { GameMethods } = await import('../../GameMethods');
 const { useCoop } = await import('../session.js');
+const { nameText } = await import('../names.ts');
 const { CoopLayer } = await import('./CoopLayer.jsx');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -33,7 +34,7 @@ beforeEach(() => {
   useCoop.setState({ role: 'host', status: 'open' });
   setActive(true);
 });
-afterEach(async () => { await act(async () => { root.unmount(); }); document.body.innerHTML = ''; device.touch = false; });
+afterEach(async () => { await act(async () => { root.unmount(); }); document.body.innerHTML = ''; device.touch = false; useCoop.setState({ requests: [], friends: [] }); useGameStore.setState({ duel: null }); });
 
 it('a greeting picked by its number leaves the spell alone, and with the greetings down the number picks a spell', async () => {
   await mount();
@@ -60,4 +61,13 @@ it('a finger can point at a place, as the N key does', async () => {
   await act(async () => { at('coop-point').click(); });
   expect(pointed).toEqual([[1, 40, -5]]);
   expect(at('coop-emotes')).toBe(null);
+});
+
+it('the friend who won a battle is named, though they went home at once', async () => {
+  const card = { name: [1, 1], colour: 1 }, winner = { id: 3, name: [2, 2], colour: 2, level: 1, here: true };
+  useCoop.setState({ card, friends: [winner] });
+  useGameStore.setState({ duel: { phase: 'over', in: [0, 3], at: [0, 50, 0], wins: { 0: 0, 3: 2 }, hearts: { 0: 0, 3: 40 }, n: 2, hit: null, won: 3 } });
+  await mount();
+  await act(async () => { useCoop.setState({ friends: [] }); });
+  expect(at('duel-banner').textContent).toContain(nameText(winner.name, 'en'));
 });
