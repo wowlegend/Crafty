@@ -1,0 +1,11 @@
+ok   title (3 s played in 13 s) {} {"steps":94,"films":1}
+ok   first fight (55 s played in 36 s) {"weapon":"Mason's Maul","dug":0} {"steps":1679,"swings":26,"casts":12,"dodges":5,"roars":1,"jumps":3,"metres":230}
+ok   first errand (65 s played in 1 s) {"level":3,"coins":69,"at":"13","left":16} {"steps":161,"metres":37}
+       142s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":243,"metres":34}
+ok   works (21 s played in 7 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":644,"metres":33}
+ok   watchtower (11 s played in 5 s) {"metres":30,"steps":61,"health":225} {"steps":332,"jumps":1,"metres":80}
+ok   powers (1318 s played in 32 s) {"casts":7,"lit":4,"blows":1,"grown":1,"greats":0,"burst":2,"felled":2} {"steps":3580,"casts":7,"jumps":3,"metres":92}
+       1525s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.6 min
