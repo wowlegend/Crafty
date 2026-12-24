@@ -696,7 +696,7 @@ function Friend({ f }: { f: Known }) {
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
       </group>
       {winged && <WornDragon read={() => flown} />}
-      <FriendWays f={f} carried={carried} />
+      <FriendWays f={f} carried={carried} hero={hero} />
       <mesh ref={glow} geometry={parts.quad} visible={false} renderOrder={6}>
         <meshBasicMaterial map={parts.glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </mesh>

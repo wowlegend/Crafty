@@ -19,7 +19,9 @@ import { opensItself, noteFlown } from './lookout.ts';
 import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.ts';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, foldTravel, leftBehind, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { cm, tellsWay } from '../net/ways.ts';
+import { HOLDS, stepTravel, foldTravel, leftBehind, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
 import { HOOK, AIM_RINGS, type Anchor } from './hook.ts';
 import { anyHolds, holdAt } from './climb.ts';
 import { dirFromBody, dirToBody, fromBody, movesAbout, toBody, type V3 } from '../game/movingGround.ts';
@@ -196,6 +198,15 @@ const frame: TravelFrame = {
 const CLIMB_VOICE: Record<ClimbWord, VoiceName | null> = { took: 'kiteFold', leapt: 'jump', off: 'jump', over: 'swing', let: null };
 
 const HOOK_VOICE: Record<HookWord, VoiceName | null> = { thrown: 'hookShot', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', hung: null, leapt: 'jump', let: 'hookLoose' };
+
+// What a friend sees of it beside the kite (net/ui/Friends.tsx, FriendHook.tsx): hanging or climbing, and which way they face the wall; and the line, whither, and
+// whether it has bitten.
+tellsWay('hold', () => {
+  const { doing } = playerFight;
+  if (reshaped() || (doing !== 'climb' && (doing !== 'hang' || travelPose.mode === 'glide'))) return null;
+  return doing === 'climb' ? [HOLDS.climb, cm(Math.atan2(Math.sin(travelPose.heading), Math.cos(travelPose.heading)))] : [HOLDS.hang];
+});
+tellsWay('hook', () => (travelPose.line > 0 ? [cm(travelPose.hx), cm(travelPose.hy), cm(travelPose.hz), travelPose.line < 1 ? 0 : 1] : null));
 
 /** A frame with the ship's wheel in their hands: no hook is out or offered, and a key pressed now is not kept for when they let go. */
 export function handsFull(tr: Travel, input: Readonly<Input>) {
