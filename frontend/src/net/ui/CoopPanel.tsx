@@ -81,7 +81,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
   const solo = role === 'solo';
   const host = friends.find((f) => f.id === 0);
   return (
-    <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t('coop.title')} who={t('coop.about')} onClose={onClose} className="friends">
+    <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t('coop.title')} who={t(open ? 'coop.world.about' : 'coop.about')} onClose={onClose} className="friends">
       <div className="friends-main">
         {solo && status !== 'ended' && (
           <>
@@ -120,9 +120,9 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
               <b>{whoText(f, locale)}</b>
               <small>{f.here ? t('coop.level', { n: f.level }) : t('coop.arriving')}</small>
               {role === 'host' && <Button size="sm" variant="ghost" onClick={() => removeFriend(f.id)}>{t('coop.remove')}</Button>}
-              {open && (about?.id === f.id ? (about.told ? <small role="status">{t('coop.reported')}</small> : (
+              {open && (about?.id === f.id ? (about.told ? <small className="friend-said" role="status">{t('coop.reported')}</small> : (
                 <>
-                  <small>{t('coop.reportAsk')}</small>
+                  <small className="friend-said">{t('coop.reportAsk')}</small>
                   <Button size="sm" variant="secondary" onClick={() => setAbout(null)}>{t('coop.notNow')}</Button>
                   <Button size="sm" variant="danger" onClick={() => { report(f.id); setAbout({ id: f.id, told: true }); }} data-testid="coop-report-yes">{t('coop.report')}</Button>
                 </>
