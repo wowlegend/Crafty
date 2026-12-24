@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { act } from 'react';
 import * as THREE from 'three';
 
 /**
@@ -175,6 +176,18 @@ describe('ViewmodelLayer, stepped through R3F', () => {
     await r.step(1);
     expect(worldPointLights().length, 'an unmounted light stayed registered').toBe(0);
     expect(vm.rig.points.every((p) => p.intensity === 0), 'the hands kept the light of a brazier that is gone').toBe(true);
+  });
+
+  it('a step down in play keeps as many lights as it had, or every lit shader is built again', async () => {
+    const { qualityTier, litAs, setQualityTier } = useGameStore.getState();
+    try {
+      setQualityTier('high');
+      r = await mountR3F(<PointLightPool />);
+      await act(async () => { setQualityTier('low', 'high'); });
+      expect(worldPointLights()).toHaveLength(POOL_SIZE.high);
+      await act(async () => { setQualityTier('low'); });
+      expect(worldPointLights(), 'a tier that is chosen brings its own').toHaveLength(POOL_SIZE.low);
+    } finally { await r?.unmount(); r = null; useGameStore.setState({ qualityTier, litAs }); }
   });
 
   it('takes a pooled light (a spell light, a chest beacon) onto the hands through the pool\'s own lights, and lets them go', async () => {

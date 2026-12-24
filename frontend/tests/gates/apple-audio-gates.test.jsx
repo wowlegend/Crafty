@@ -306,6 +306,18 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
 describe('the recorded sounds', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it('the fight\'s own is asked for again when the server fails once', async () => {
+    ios = installIosDocument({ device: 'iphone' });
+    const asked = vi.fn(async () => ({ ok: false }));
+    vi.stubGlobal('fetch', (url) => (String(url).includes('fight') ? asked() : Promise.resolve({ ok: false })));
+    render(createElement(SoundProvider, null, createElement(Probe)));
+    ios.gesture(() => api.resumeAudio());
+    expect(await whenLoaded(() => asked.mock.calls.length)).toBe(1);
+    await advance(5000);
+    await act(() => vi.dynamicImportSettled());
+    expect(asked, 'one failed download leaves every fight with the old thin sounds').toHaveBeenCalledTimes(2);
+  });
+
   it('a download that fails is tried again until it comes, and then no more', async () => {
     const { default: manifest } = await import('../../src/audio/sfxManifest.json');
     await vi.dynamicImportSettled(); // the cases before asked for their banks too, and are answered before this one listens
@@ -324,6 +336,19 @@ describe('the recorded sounds', () => {
     ios.gesture(() => api.resumeAudio());
     await advance(1000);
     expect(asked, 'the bank came, and is asked for again').toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('the first tap', () => {
+  it('makes its own sound, and none of what the storm behind the title would have sounded while nobody pressed', async () => {
+    ios = installIosDocument({ device: 'iphone' });
+    render(createElement(SoundProvider, null, createElement(Probe)));
+    expect(await whenLoaded(() => api.sounds.heartbeat), 'SETUP: the synth voices are not in').toBeTruthy();
+    const made = vi.spyOn(ios.ctx, 'createBufferSource');
+    for (let i = 0; i < 20; i++) { api.playSound('heartbeat'); await advance(4000); }
+    expect(made).not.toHaveBeenCalled();
+    ios.gesture(() => api.playSound('heartbeat'));
+    expect(made).toHaveBeenCalledTimes(1);
   });
 });
 

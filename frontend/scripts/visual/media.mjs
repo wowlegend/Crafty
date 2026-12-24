@@ -26,7 +26,7 @@ import { holdActive, info, initArgs, initScript, restingBody } from './_lookbook
 import { probePort, serveVite } from './_serve.mjs';
 import { groundAt, llvmpipeChromium, localChromium, softwareLaunch } from './local-eyes.mjs';
 
-const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+const arg = (k, d = null) => { const i = process.argv.lastIndexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = resolve(arg('out', '/tmp/crafty-media'));
 const FPS = Number(arg('fps', 24));
 /** The game steps at least fifty times a second, whatever is kept of it. */
@@ -61,7 +61,7 @@ async function open(browser, url, [width, height], query = '') {
   await page.addInitScript((seed) => { let a = seed; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }, Number(arg('chance', 1)));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await page.addInitScript(initScript, initArgs());
-  await page.goto(`${url}/?lookbook=1&renderer=webgpu&seed=12345${query}${arg('page', '')}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${url}/?lookbook=1&renderer=webgpu&seed=12345${query}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 60000, polling: 200 });
   await page.evaluate(() => window.__craftyLookbook.pinTier('high'));
   await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 120000, polling: 500 });
@@ -108,11 +108,13 @@ const see = (page) => page.evaluate(async ([columns, bare]) => {
   Object.defineProperty(cloudMap, 'marching', bare ? { configurable: true, get: () => true, set() {} } : { configurable: true, writable: true, value: false });
   Object.defineProperty(cloudMap, 'slice', { configurable: true, get: () => columns, set() {} });
 }, [process.platform === 'darwin' ? 32 : 256, TRY]);
-/** Whether the sky's picture is whole: a film begun before that has a bare sky until the clouds jump in. From then on it is the film's: the clouds
- *  drift, and no new picture of them is marched, which is most of a frame's work on a processor. */
-const skyDrawn = (page) => page.evaluate(async () => {
-  const { cloudMap } = await window.__film.tools.use('/src/render/cloudMapNode.ts');
-  if (cloudMap.fresh || cloudMap.hurry) return false;
+/** Whether all of it is on the screen: the sky's picture whole, and the grass by the blade in place of the painted patches, where this machine draws it.
+ *  A film begun sooner has clouds or a meadow that jump in. From then on the sky's picture is the film's: the clouds drift, and no new one is marched,
+ *  which is most of a frame's work on a processor. */
+const allDrawn = (page) => page.evaluate(async () => {
+  const { tools } = window.__film;
+  const [{ cloudMap }, { crowns, thickOn }] = await Promise.all(['/src/render/cloudMapNode.ts', '/src/render/sward/crowns.ts'].map(tools.use));
+  if (cloudMap.fresh || cloudMap.hurry || (thickOn(tools.S().qualityTier) && !crowns.on)) return false;
   Object.defineProperty(cloudMap, 'marching', { configurable: true, get: () => true, set() {} });
   return true;
 });
@@ -142,7 +144,9 @@ async function stage(page, shot, t) {
   await see(page);
   // What eases in (light, leaves, the frames laid one over another) has settled before the first picture.
   for (let i = 0; i < Number(arg('settle', TRY || process.argv.includes('--look') ? 12 : 170)); i++) await step(page, { ...still, ms: 1000 / 30 });
-  for (let i = 0; !TRY && i < 300 && !(await skyDrawn(page)); i++) await step(page, { ...still, ms: 1000 / 30 });
+  let whole = TRY;
+  for (let i = 0; i < 300 && !whole; i++) { whole = await allDrawn(page); if (!whole) await step(page, { ...still, ms: 1000 / 30 }); }
+  say(`drawn ${whole ? 'whole' : 'WITHOUT all of its sky or grass'} at ${await page.evaluate(async () => { const { tools } = window.__film; const { crowns } = await tools.use('/src/render/sward/crowns.ts'); return `${tools.S().qualityTier}, grass by the blade ${crowns.on ? 'on' : 'off'}`; })}`);
   await page.evaluate(() => { const f = window.__film; return f.begin?.(f.tools); });
   return { still, place };
 }

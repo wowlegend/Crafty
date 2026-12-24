@@ -32,6 +32,8 @@ export interface NightClock { worldSeed?: number; nightCount?: number; isDay?: b
 
 /** The night the clock is in, or by day the one that is coming. */
 export const tonight = ({ nightCount = 0, isDay = true }: NightClock) => (isDay ? nightCount + 1 : nightCount);
+/** PURE. The nights seen through to their dawn: the one that is still on is not among them. */
+export const nightsSurvived = (s: NightClock) => tonight(s) - 1;
 
 /** Whether the coming night, or the one it is, is a blood moon's: `state` is the store's. */
 export const bloodTonight = (state: NightClock) => isBloodNight(state.worldSeed ?? 0, tonight(state));

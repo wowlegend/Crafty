@@ -3,8 +3,8 @@
  * THE GUARD. full.yml calls it (guard.yml) when a spec of the whole suite failed on main: is the game broken, and which
  * landing did it? A break is live until this ends, so it runs as few specs as it can.
  *
- *   1. The full suites before this one say when each failed spec last passed. One that failed there too is an old break,
- *      named and left. One that passed broke in the landings since.
+ *   1. The full suites before this one say when each failed spec last passed. One that a verdict since has named is an old
+ *      break, named and left. Any other broke in the landings since it passed.
  *   2. Those are looked for by halves in the landings since they passed. One that fails on none of them runs once more on
  *      this commit: it is the last landing's, or it is unsteady.
  *   3. If the break is one a player cannot play past (the page threw, the world never built, the GPU context died), its
@@ -21,8 +21,9 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { asks, isSwitch, liveCommit, setLive } from './live.mjs';
-import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
+import { asks, isSwitch, met, playable, setLive } from './live.mjs';
+import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, setStatus, tryGit, waitForCi } from './_gh.mjs';
+import { marked } from '../dev/names.mjs';
 
 export const GREEN = 'refs/full/green';
 const log = (s) => console.log(`[guard] ${s}`);
@@ -56,15 +57,35 @@ export function verdicts(reports) {
   return out;
 }
 
-/** PURE. For a failed spec, the newest earlier run that ran it: { old: true } when it failed there too, else { since: sha }. */
+/** PURE. The specs a suite's verdict names after these words. */
+const named = (verdict, words) => [...(verdict?.description || '').matchAll(new RegExp(`(?:${words})([\\w-]+(?:, [\\w-]+)*)`, 'g'))].flatMap((m) => m[1].split(', '));
+
+/** PURE. For a failed spec, since when: { since: sha }, the newest earlier run it passed in (or passed when the guard asked it
+ *  again), or { old: true } when it failed in a newer one whose verdict names it. A red run without a verdict was never judged:
+ *  its guard was replaced while it waited, or died. One that does not name the spec did not come to it. Taken for an old break
+ *  it would never be looked for, so the run before is asked. */
 export function history(file, before) {
-  const run = before.find((r) => r.ran.has(file));
-  if (!run) return { since: null };
-  return run.ran.get(file) ? { since: run.sha } : { old: true };
+  const name = file.replace('.spec.js', '');
+  for (const { sha, ran, verdict } of before) {
+    if (!ran.has(file)) continue;
+    if (ran.get(file) || named(verdict, 'unsteady: ').includes(name)) return { since: sha };
+    const cut = verdict?.description.length >= 138 && !verdict.description.includes('not reverted yet'); // by setStatus: it may have named it
+    if (verdict?.state === 'failure' && (cut || named(verdict, 'broke the game \\(|broke |cannot be played: |still failing: ').includes(name))) return { old: true };
+  }
+  return { since: null };
 }
 
 /** PURE. Whether these errors say the game cannot be played, rather than that a test expected something else. */
 export const unplayable = (errors) => /pageerror:|page crashed|Target crashed|SETUP: (bootDev|the world never built)|context lost|Maximum update depth/i.test(errors);
+
+const names = (l) => l.map((f) => f.file.replace('.spec.js', '')).join(', ');
+/** PURE. A suite's verdict. What stops play comes first, since a status cuts the end off, and is said again while it lasts: live.mjs
+ *  holds the next version back on those words. `said` are the new breaks' sentences, `old` the specs that were known to fail. */
+export function summary(said, old) {
+  const worst = old.filter((f) => unplayable(f.errors)), rest = old.filter((f) => !worst.includes(f));
+  return [...said, worst.length && `the game still cannot be played: ${names(worst)}`, rest.length && `still failing: ${names(rest)}`]
+    .filter(Boolean).sort((a, b) => playable(a) - playable(b)).join('; ');
+}
 
 /** PURE. main's landings, oldest first, from its pushes (GitHub's activity list, newest first): { before, after }. */
 export function landings(activity, green, head) {
@@ -177,15 +198,17 @@ function untested(head, error, say) {
   api(`repos/${REPO}/issues/${pr}/comments`, '-X', 'POST', '-f', `body=${said}, so no landing after it is tested. Fix this before anything else.\n\n\`\`\`\n${why}\n\`\`\`\n\nIt builds on Linux: the full suite runs on a Mac, whose disk ignores capitals. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`);
 }
 
-/** What the full suites before this one said, the newest first: [{ sha, ran: Map(file, ok) }]. */
+/** What the full suites before this one said, the newest first: [{ sha, ran: Map(file, ok), verdict }], back to the fourth with a
+ *  verdict. */
 function earlier(head) {
   const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=40`).workflow_runs
     .filter((r) => ['success', 'failure'].includes(r.conclusion) && r.head_sha !== head && tryGit('merge-base', '--is-ancestor', r.head_sha, head) !== null);
   const out = [];
   for (const run of runs) {
     const ran = verdicts(fullReports(run.id));
-    if (ran.size) out.push({ sha: run.head_sha, ran }); // one that tested nothing says nothing
-    if (out.length === 4) break;
+    if (!ran.size) continue; // one that tested nothing says nothing
+    out.push({ sha: run.head_sha, ran, verdict: api(`repos/${REPO}/commits/${run.head_sha}/status`).statuses.find((s) => s.context === 'full suite') });
+    if (out.filter((r) => r.verdict).length === 4) break;
   }
   return out;
 }
@@ -211,16 +234,15 @@ export function spare(unit, files, main, fails) {
   return null;
 }
 
-/** Undo one landing on main: { sha } of the revert, or { why } it stays. The train waits while the branch exists. */
+/** Undo one landing on main: { sha } of the revert, or { why } it stays, `again` when that is no fault of the revert. The train waits
+ *  while the branch exists. */
 async function revert(unit, files) {
   if (git('diff', '--name-only', unit.before, unit.after, '--', ':/.github/workflows')) return { why: 'it edits a workflow, which no workflow may undo' };
   git('fetch', '--quiet', 'origin', 'main');
   const why = spare(unit, files, git('rev-parse', 'origin/main'), failing);
   if (why) return { why };
   const branch = `land/revert-${unit.after.slice(0, 10)}`;
-  // What is kept back of the day's deployments is for this. A landing nobody has met yet goes without one.
-  const live = await liveCommit();
-  const met = !live || tryGit('merge-base', '--is-ancestor', unit.after, live) !== null;
+  let late = false;
   try {
     for (let i = 0; i < 3; i++) {
       git('fetch', '--quiet', 'origin', 'main');
@@ -230,20 +252,26 @@ async function revert(unit, files) {
       const applied = spawnSync('git', ['apply', '--3way', '--index'], { cwd: top(), input: patch, encoding: 'utf8' });
       if (applied.status !== 0) return { why: `it does not revert cleanly: ${applied.stderr.trim().split('\n').pop()}` };
       if (tryGit('diff', '--cached', '--quiet') !== null) return { why: 'main is already without it' };
-      git('commit', '--quiet', '-m', `Revert ${unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10)}: it broke the game on main`);
-      setLive(met);
+      git('commit', '--quiet', '-m', marked(`Revert ${unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10)}: it broke the game on main`));
+      // What is kept back of the day's deployments is for this. A landing nobody has met yet goes without one. Asked at each try:
+      // a version that is sent after this moves main, and the push below fails.
+      const live = await met(unit.after);
+      setLive(live);
       const sha = git('rev-parse', 'HEAD');
       git('push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`);
       dispatch('ci.yml', branch);
-      if ((await waitForCi(sha, { minutes: 20, restart: () => dispatch('ci.yml', branch) })) !== 'success') return { why: `the revert is red: ${failedJobs(sha)}` };
+      const word = await waitForCi(sha, { minutes: 20, restart: () => dispatch('ci.yml', branch) });
+      if (word === 'failure') return { why: `the revert is red: ${failedJobs(sha)}`, again: !ownRed(sha) };
+      late = !word; // no machine was free: once more, on main as it is by then
+      if (late) continue;
       if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) {
-        if (met) asks(sha);
+        if (live) asks(sha);
         return { sha };
       }
     }
-    return { why: 'main kept moving' };
+    return { why: late ? 'its check did not end in an hour' : 'main kept moving', again: true };
   } catch (e) {
-    return { why: String(e.stderr || e.message).trim().split('\n').pop() };
+    return { why: String(e.stderr || e.message).trim().split('\n').pop(), again: true };
   } finally {
     tryGit('push', '--quiet', 'origin', '--delete', branch);
   }
@@ -252,7 +280,6 @@ async function revert(unit, files) {
 async function main(dir) {
   const head = git('rev-parse', 'HEAD');
   const say = (state, text) => { log(text); setStatus(head, state, 'full suite', text); };
-  const names = (l) => l.map((f) => f.file.replace('.spec.js', '')).join(', ');
   const left = existsSync(dir) ? readdirSync(dir, { recursive: true }) : [];
   if (!left.some((f) => f.endsWith('results.json'))) {
     const stopped = left.find((f) => /(^|\/)stopped$/.test(f));
@@ -280,12 +307,11 @@ async function main(dir) {
   for (const f of all) Object.assign(f, history(f.file, before));
   const old = all.filter((f) => f.old);
   const fresh = failed.filter((f) => !f.old);
-  const still = old.length ? `still failing: ${names(old)}` : '';
-  if (!fresh.length) return say('failure', still);
+  if (!fresh.length) return say('failure', summary([], old));
   // The landings since each one passed. The longest range holds them all.
   const activity = api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`);
   const line = [...new Set(fresh.map((f) => f.since ?? green))].map((from) => landings(activity, from, head)).filter(Boolean).sort((a, b) => b.length - a.length)[0]?.flatMap(carried);
-  if (!line) return say('failure', `broke, and no landing to look in: ${names(fresh)}`);
+  if (!line) return say('failure', summary([`broke${fresh.some((f) => unplayable(f.errors)) ? ' the game' : ''}, and no landing to look in: ${names(fresh)}`], old));
   for (const f of fresh) {
     f.lo = Math.max(0, line.findIndex((u) => u.before === (f.since ?? green)));
     f.hi = line.length - 1;
@@ -302,8 +328,8 @@ async function main(dir) {
   const bad = unseen.length ? failing(head, unseen) : [];
   const broken = fresh.filter((f) => f.seen || bad.includes(f.file));
   if (!broken.length) {
-    if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${pieces} of ${want} pieces reported): ${names(all)}`);
-    if (old.length) return say('failure', `${still}; unsteady: ${names(fresh)}`);
+    if (!whole || all.length > failed.length) return say('failure', summary([`not every spec was judged (${pieces} of ${want} pieces reported): ${names(all.filter((f) => !f.old))}`], old));
+    if (old.length) return say('failure', `${summary([], old)}; unsteady: ${names(fresh)}`);
     setGreen(head);
     return say('success', `nothing broke; unsteady: ${names(fresh)}`);
   }
@@ -319,20 +345,23 @@ async function main(dir) {
     let undo = null;
     const worst = mine.filter((b) => unplayable(b.errors));
     if (worst.length) {
-      const { why, sha } = await revert(unit, worst.map((b) => b.file));
+      const { why, again, sha } = await revert(unit, worst.map((b) => b.file));
       undo = sha;
       undone ||= !why;
-      text = why ? `${who} broke the game (${names(mine)}), not reverted: ${why}` : `${who} broke the game (${names(mine)}): reverted`;
+      // "Not reverted yet" is no old break to history(), so the next guard tries again.
+      if (!why) text = `${who} broke the game (${names(mine)}): reverted`;
+      else text = again ? `${who} broke the game, not reverted yet (${names(mine)}): ${why}` : `${who} broke the game (${names(mine)}), not reverted: ${why}`;
     }
     said.push(text);
     if (!unit.pr) continue;
-    // The comment is what wakes the session that watches the PR. Once per PR: a break still open is found again next run.
+    // The comment is what wakes the session that watches the PR. Once per PR, and when it is taken back: a break still open is
+    // found again next run.
     const known = api(`repos/${REPO}/issues/${unit.pr}/labels`).some((l) => l.name === 'broke-main');
-    if (known) continue;
+    if (known && !undo) continue;
     api(`repos/${REPO}/issues/${unit.pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
     api(`repos/${REPO}/issues/${unit.pr}/comments`, '-X', 'POST', '-f', `body=${report(text, mine, unit, undo)}`);
   }
-  say('failure', [...said, still].filter(Boolean).join('; '));
+  say('failure', summary(said, old));
   if (undone) dispatch('full.yml', 'main');
 }
 

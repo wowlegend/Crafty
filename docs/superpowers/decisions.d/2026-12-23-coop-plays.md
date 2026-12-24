@@ -43,5 +43,11 @@ Cloudflare stops counting when a loan runs out, so a loan of three hours and thi
 hours, and the friend can come straight back. The bound is on the game: somebody who wrote their own program to push
 other traffic through a loan could go past it, for three hours at a time.
 
+**One address has three of the day's loans** (2026-12-24). One script could open a world, knock at it itself and take all thirty
+in minutes; asked for in one moment they were not even counted. Whoever comes back within an hour and a half has the loan they
+had, uncounted, so a phone that sleeps costs nothing. Counts are lists of marks in the same store, under a salted hash and never
+the address. Bytes are still not counted: Cloudflare lets one client send at 50 to 100 Mbit/s, so a program of somebody's own
+could pass some 100 GB in one loan. Before the keys are set, either accept that or read the month's use with a third key.
+
 **A silent friend is gone only when their browser is.** A slow computer building the world says nothing for longer than the
 12 seconds after which a link was closed. The browser answers for a busy page, so while it does the friend has a minute.

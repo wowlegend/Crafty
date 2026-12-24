@@ -89,6 +89,14 @@ it('what is wet freezes at once and does not burn', () => {
   expect(iced(a, now)).toBe(true);
 });
 
+it('a wet pack under a stream of fire steams once each, and then burns', () => {
+  const pack = [0, 1.5, 3].map((x) => husk(x, 0, { health: 5000 }));
+  for (const m of pack) touch(m, 'water', world);
+  for (let i = 0; i < 27; i++) { for (const m of pack) touch(m, 'fire', world, 'player', 0.4); pass(110); }
+  expect(seen('steam')).toBe(3);
+  expect(pack.every((m) => burning(m, now))).toBe(true);
+});
+
 it('a break uses up what it bursts, reaches what is near, and sets off the next one that holds the same', () => {
   const row = [0, 6, 12, 18].map((x) => husk(x, 0, { health: 5000 }));
   for (const m of row) touch(m, 'storm', world);
@@ -170,6 +178,14 @@ it('an Emberhusk does not burn its own pack to death, and a body on fire lights 
   for (let i = 0; i < 20; i++) { smoulder(ember, world, 0.2); smoulder(lit, world, 0.2); pass(200); }
   expect([burning(mate, now), mate.health]).toEqual([false, 100]);
   expect(burning(near, now)).toBe(true);
+});
+
+it('one that catches from a friend\'s fire is wounded here, for the friend\'s own screen counts only what they lit', () => {
+  const lit = husk(0), near = husk(1);
+  touch(lit, 'fire', world, 'friend');
+  for (let i = 0; i < 20; i++) { for (const e of [lit, near]) smoulder(e, world, 0.2); pass(200); }
+  expect([lit.health, burning(near, now)]).toEqual([100, true]);
+  expect(near.health).toBeLessThan(100);
 });
 
 it('the player\'s fire on one the world had lit makes it theirs, so the kill is too', () => {

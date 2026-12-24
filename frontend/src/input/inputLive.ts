@@ -16,9 +16,10 @@ export function blockingSurfaceUp(s: Partial<GameState> | null | undefined): boo
   return !!s && (s.isAlive === false || coveringSurfaceUp(s));
 }
 
-/** The game has the input, the player is alive, and no surface is up: the world runs (game/worldClock.ts). */
+/** The game has the input, the player is alive, no surface is up and the world can be seen: it runs (game/worldClock.ts). The waking
+ *  painting is no surface: the mouse is asked for under it, at the press on Start, and would be given back. */
 export function gameIsUp(s: Partial<GameState> | null | undefined, active: boolean | undefined): boolean {
-  return !!active && !blockingSurfaceUp(s);
+  return !!active && !blockingSurfaceUp(s) && !s?.worldWaking;
 }
 
 /**

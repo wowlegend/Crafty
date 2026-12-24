@@ -108,7 +108,7 @@ let T = 7e9;
 function resetWorld() {
   const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
   useGameStore.setState({
-    ...closed, endingPending: false, isWebGLContextLost: false, slotConflict: null, isAlive: true, gameStarted: true,
+    ...closed, runeBook: { ...useGameStore.getState().runeBook, open: ['fire', 'frost'] }, endingPending: false, isWebGLContextLost: false, slotConflict: null, isAlive: true, gameStarted: true,
     selectedBlock: HOTBAR_BLOCKS[0], activeSpell: 'fireball', selectedVillager: null, activeChestCoords: null,
     hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
     gameCamera: { position: { x: 0, y: 0, z: 0 } }, requestPointerLock: null,

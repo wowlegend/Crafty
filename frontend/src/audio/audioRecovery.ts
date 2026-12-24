@@ -37,7 +37,7 @@ function restartContext(ctx: AudioContext | null | undefined) {
   Promise.resolve(ctx.resume()).catch(warn);
 }
 
-export const pageHidden = () => document.visibilityState === 'hidden';
+export const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
 /** Restarts the context if it needs recovery, unless the page is hidden: it comes back with the page. */
 export function wakeContext(ctx: AudioContext | null | undefined) {
@@ -45,9 +45,10 @@ export function wakeContext(ctx: AudioContext | null | undefined) {
 }
 
 /** Whether a sound started now is heard now. One started on a stopped clock waits for it, and a minute of heartbeats would
- *  then beat at once. A context that has never run counts: the tap that starts it makes a sound itself. */
+ *  then beat at once. One that has never run counts only during a press, for the tap that starts it makes a sound itself: with
+ *  nobody at the title, a storm's thunder would wait there and all strike at the first tap. */
 export const canSound = (ctx: AudioContext | null | undefined): ctx is AudioContext => !!ctx && !pageHidden() && (ctx.state as string) !== 'interrupted' && ctx.state !== 'closed'
-  && !(ctx.state === 'suspended' && ctx.currentTime > 0);
+  && !(ctx.state === 'suspended' && (ctx.currentTime > 0 || navigator.userActivation?.isActive === false));
 
 /** Calls `away` when the page is hidden (another tab, another app, a locked phone), `back` when it is shown again (also out
  *  of the back-forward cache, by pageshow). Returns the uninstaller. */
