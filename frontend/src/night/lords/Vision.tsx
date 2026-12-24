@@ -45,10 +45,7 @@ export function stepAlone(inst: CharacterInstance, dt: number, now: number) {
 }
 
 function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
-  const root = useRef<THREE.Group>(null), shown = useRef(0), smoke = useRef<THREE.Mesh>(null);
-  // By day the light of it would be lost against the sky, so it stands in its own smoke.
-  const dark = useMemo(() => new THREE.MeshBasicMaterial({ map: haloPicture(), color: '#150b12', transparent: true, opacity: 0, depthWrite: false, fog: false }), []);
-  useEffect(() => () => dark.dispose(), [dark]);
+  const root = useRef<THREE.Group>(null), shown = useRef(0);
   const [inst, look, scale, middle] = useMemo(() => {
     const i = makeCharacterInstance(model.gltf, model.motion ?? null), l = emberBody();
     i.root.visible = false;
@@ -65,24 +62,15 @@ function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
     const want = away > SEEN_M ? 0 : (1 - Math.max(0, away - WHOLE_M) / (SEEN_M - WHOLE_M)) * (first ? 0.44 + 0.1 * Math.sin(now / 900) : 1) * Math.min(1, hearthGlowRef.current);
     shown.current += (want - shown.current) * (1 - Math.exp(-real * 1.6));
     g.visible = shown.current > 0.02;
-    if (!g.visible) { if (smoke.current) smoke.current.visible = false; return; }
+    if (!g.visible) return;
     // It breathes with the flames under it.
     g.position.y = HEARTH_Y + 1 + FEET_M + Math.sin(now / 1100) * 0.07;
     g.rotation.y = now / 2900;
     look.form.value = shown.current;
-    dark.opacity = 0.9 * shown.current;
-    if (smoke.current) {
-      // Behind it, whichever side it is seen from.
-      const p = smoke.current.position, c = state.camera.position, dx = HUB_FIRE.x - c.x, dz = HUB_FIRE.z - c.z, d = Math.hypot(dx, dz) || 1;
-      p.set(HUB_FIRE.x + (dx / d) * 1.1, g.position.y + HIGH_M * 0.5, HUB_FIRE.z + (dz / d) * 1.1);
-      smoke.current.rotation.y = Math.atan2(-dx, -dz);
-      smoke.current.visible = true;
-    }
     look.foot.value = g.position.y; look.high.value = HIGH_M;
     stepAlone(inst, dt, now);
   });
-  return (<>
-    <mesh ref={smoke} material={dark} renderOrder={3} visible={false} scale={[LONG_M * 1.75, HIGH_M * 1.9, 1]}><planeGeometry args={[1, 1]} /></mesh>
+  return (
     <group ref={root} name="lord-vision" position={[HUB_FIRE.x, HEARTH_Y + 1 + FEET_M, HUB_FIRE.z]} visible={false}>
       <group scale={scale} position={[0, 0, -middle * scale]}>
         <primitive object={inst.root} />
@@ -91,7 +79,7 @@ function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
         ))}
       </group>
     </group>
-  </>);
+  );
 }
 
 /** Sparks that climb in a slow turn about it, and the signs of its natures on the same road. */

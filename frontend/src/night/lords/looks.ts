@@ -12,13 +12,13 @@ import type { Nature } from './rules.ts';
 const lightOnly = { transparent: true, depthWrite: false, fog: false, toneMapped: true, blending: THREE.AdditiveBlending } as const;
 
 /**
- * A body as the fire shows it: no surface, only light where it turns away from the eye, and embers that climb through it. `form` is how much of it there
+ * A body as the fire shows it: a shape of coal with the light on its edges and embers climbing through it, so that it reads against a white cloud as it does at night. `form` is how much of it there
  * is, 0 to 1: under a half it is tatters nobody could put a name to. `foot` and `high`: where it stands and how tall, metres of the world.
  */
 export function emberBody() {
   const form = uniform(0), foot = uniform(0), high = uniform(2.5), tint = uniform(new THREE.Color('#FFB04A'));
-  const m = new MeshBasicNodeMaterial({ ...lightOnly, side: THREE.FrontSide });
-  m.colorNode = Fn(() => {
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true, alphaTest: 0.06, fog: false, side: THREE.FrontSide });
+  const body = Fn(() => {
     const up = clamp(positionWorld.y.sub(foot).div(high), 0, 1).toVar();
     const turned = float(1).sub(abs(dot(normalize(normalView), positionViewDirection))).toVar();
     const climbs = mx_noise_float(positionWorld.mul(vec3(3.1, 2.1, 3.1)).sub(vec3(0, time.mul(1.5), 0))).mul(0.5).add(0.5).toVar();
@@ -28,10 +28,13 @@ export function emberBody() {
     const veins = smoothstep(0.56, 0.74, climbs.mul(0.6).add(fine.mul(0.45))).toVar();
     const ember = vec3(1.0, 0.16, 0.02), gold = vec3(2.3, 1.15, 0.28), white = vec3(3.0, 2.3, 1.1);
     const c = mix(mix(ember, gold, smoothstep(0.1, 0.75, edge.add(veins.mul(0.35)))), white, smoothstep(0.72, 1.0, edge)).mul(mix(vec3(1), tint, 0.4));
-    const lit = edge.mul(1.15).add(veins.mul(0.5)).add(0.16);
+    const lit = edge.mul(0.95).add(veins.mul(0.55)).add(0.05);
     // Out of the flames below, and gone to sparks at the top.
-    return vec4(c.mul(lit).mul(there).mul(smoothstep(0.0, 0.3, up)).mul(float(1).sub(smoothstep(0.93, 1.06, up).mul(0.6))), 1);
+    const whole = there.mul(smoothstep(0.0, 0.26, up)).mul(float(1).sub(smoothstep(0.96, 1.08, up).mul(0.5)));
+    return vec4(vec3(0.05, 0.014, 0.012).add(c.mul(lit)), whole);
   })();
+  m.colorNode = body.rgb;
+  m.opacityNode = body.a;
   return { material: m, form, foot, high, tint };
 }
 export type EmberBody = ReturnType<typeof emberBody>;
