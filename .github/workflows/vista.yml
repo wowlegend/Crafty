@@ -79,7 +79,6 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - run: git fetch --depth 1 origin claude/project-thread-agtodd && git checkout FETCH_HEAD -- scripts/visual vite.config.js
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -89,7 +88,8 @@ jobs:
       - run: npm run build
         env: { CRAFTY_SAYS: '1' }
       - run: sudo safaridriver --enable || true
-      - run: node scripts/visual/safari.mjs --minutes 6 --query grass=thick --out safari-out
+      - { timeout-minutes: 10, run: node scripts/visual/safari.mjs --only mac --minutes 4 --query grass=small --out safari-out }
+      - { if: always(), timeout-minutes: 11, run: node scripts/visual/safari.mjs --only iphone --minutes 4 --query grass=small --out safari-out }
 
   # The price of the grass's parts on the card alone, in minutes: play-perf.mjs priceOf.
   price:
@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [packed]
+        what: [shots]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -123,9 +123,7 @@ jobs:
             laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places $places,night --rounds 2 --cases 'all points,textures as they come,thick grass' ;;
             phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places $places,night --rounds 3 --cases 'textures as they come,thick grass' ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
-            shots)
-              node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points,thick grass' --screens laptop --tiers high --places $places,fight
-              node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'thick grass' --screens phone --tiers med --places $places ;;
+            shots) node scripts/perf/card-parts.mjs --search '&grass=small' --shots ../vista-out --cases 'thick grass' --screens phone --tiers med --places $places,night ;;
           esac
           uptime
       - name: Publish the pictures
