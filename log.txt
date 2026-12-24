@@ -1,0 +1,11 @@
+Error: the title: title-continue at 214,352 is covered by canvas.
+Error: title-continue at 214,352 is covered by canvas.
+    at reach (<anonymous>:3010:10)
+    at Object.tap (<anonymous>:3176:27)
+    at Object.tap (<anonymous>:5211:10)
+    at async Object.play (<anonymous>:5469:4)
+    at async Object.play (<anonymous>:10004:11)
+    at async <anonymous>:381:23
+    at title (file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/corners/run.mjs:94:22)
+    at async openOn (file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/corners/run.mjs:101:3)
+    at async file:///home/runner/work/Crafty/Crafty/frontend/tests/robot/corners/run.mjs:135:3
