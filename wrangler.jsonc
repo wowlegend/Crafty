@@ -1,0 +1,22 @@
+{
+  // The game on Cloudflare: its files, and cloud/worker.ts for what a file cannot do. Cloudflare's own link to this repository builds it
+  // from the branch `live` (docs/superpowers/decisions.d/2026-12-24-a-rush-of-visitors.md); no key is kept anywhere. It stands at the
+  // top, where Cloudflare looks, so that whoever connects the two has one field to fill in: the branch.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "crafty",
+  "main": "frontend/cloud/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "build": { "command": "cd frontend && npm install --no-audit --no-fund && npm run --silent build" },
+  "assets": { "directory": "frontend/build", "binding": "ASSETS", "run_worker_first": ["/api/*", "/music/*"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "DOORS", "class_name": "Door" },
+      { "name": "PAIRS", "class_name": "Pair" },
+      { "name": "DAYS", "class_name": "Day" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Door", "Pair", "Day"] }]
+}

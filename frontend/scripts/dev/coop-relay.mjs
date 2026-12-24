@@ -9,7 +9,7 @@
  *   node scripts/dev/coop-relay.mjs --play     then two browsers meet with every straight way shut, so that only the relay can
  *                                              carry them (.github/workflows/coop.yml).
  *
- * COOP_SITE names another site.
+ * COOP_SITE names another site, such as `npx wrangler dev` on this machine (cloud/worker.ts).
  */
 import http from 'node:http';
 import https from 'node:https';
@@ -88,7 +88,7 @@ async function played() {
       pages[who] = page;
       await page.addInitScript(onlyRelay);
       page.on('console', (m) => { if (/coop/.test(m.text())) console.log(`[${who}] ${m.text().slice(0, 300)}`); });
-      page.on('websocket', (ws) => { if (ws.url().endsWith('/api/relay')) ws.on('framesent', ({ payload }) => { bytes += payload.length; if (who === 'friend' && typeof payload !== 'string') places += 1; }); });
+      page.on('websocket', (ws) => { if (ws.url().includes('/api/relay')) ws.on('framesent', ({ payload }) => { bytes += payload.length; if (who === 'friend' && typeof payload !== 'string') places += 1; }); });
       return page;
     };
     const host = await open('host'), guest = await open('friend');
