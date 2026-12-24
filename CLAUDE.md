@@ -53,7 +53,8 @@ read: these machines are few, and the full suite needs them.
 - Spend no money. Never force-push or rewrite pushed history on main. No send outside this repo without Kevin's OK.
 - The repo is public: no secret, no home path, nothing about a machine (`opsec-scan` checks every push).
 - Every commit is by `wowlegend`, author and committer, and carries no AI footer ("Generated with", "Co-Authored-By"). `npm
-  install`, the hooks and `land.mjs` see to it (`frontend/scripts/dev/names.mjs`): never set another name.
+  install`, the hooks and `land.mjs` see to it (`frontend/scripts/dev/names.mjs`): never set another name. They also end the
+  message of a cloud commit with what made it, `Made-by: cloud session` or `Made-by: crafty train`: leave that line.
 - Never make a check pass by skipping it, widening its timeout or loosening it. Fix the game, or change a wrong test and
   say why, or delete a test that protects nothing.
 - Only Kevin: how it feels on a real device, the audio mix by ear, account sign-ins, anything that costs money.
