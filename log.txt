@@ -1,0 +1,16 @@
+mac [10s] macOS 26.7.3, Safari 27.2
+mac [17s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+mac [21s] played there, and saved
+mac [25s] at the new address after 2.6 s, build 6c9137b9a2d8ffd8ae4dc69bc16db5a9eb74ad97 2026-12-24T17:20:58.843Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+mac [230s] WRONG no world to go on in after 200 s ; at https://crafty.neondrop.gg/ | The graphics did not start
+iphone [5s] starting iPhone 17 Pro Max, iOS 26.5
+iphone [217s] iPhone 17 Pro Max simulator, iOS 26.5
+iphone [246s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+iphone [266s] at the new address after 17.9 s, build 6c9137b9a2d8ffd8ae4dc69bc16db5a9eb74ad97 2026-12-24T17:20:58.843Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+iphone [296s] 8 worlds came over as they were, and the hero
+iphone [303s] opened again: nothing twice; and the old address keeps all it had
+mac [13s] macOS 26.7.3, Safari 27.2
+mac [19s] the old address, build 496f4bc9480621056dd9742691a48b9a5a4ca6ac 2026-12-24T16:02:26.256Z, with 8 worlds
+mac [25s] played there, and saved
+mac [29s] at the new address after 2.6 s, build 6c9137b9a2d8ffd8ae4dc69bc16db5a9eb74ad97 2026-12-24T17:20:58.843Z: "Crafty lives here now. Your worlds came along.", address https://crafty.neondrop.gg/
+mac [234s] WRONG no world to go on in after 200 s ; at https://crafty.neondrop.gg/ | The graphics did not start
