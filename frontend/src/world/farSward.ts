@@ -39,7 +39,7 @@ const tufts = (xz: Vec2, dx: Vec2, dy: Vec2, far: Float): Vec4 => {
  * the point is grass. The gradients `dx`, `dy` of the position are taken before any branch.
  */
 export function farSward({ p, dx, dy, far, grown }: { p: Vec3; dx: Vec3; dy: Vec3; far: Float; grown: Float }): { tint: Vec3; bend: Vec3 } {
-  const on = grown.mul(smoothstep(10, 30, far)).toVar('farGrown');
+  const on = grown.mul(smoothstep(2, 14, far)).toVar('farGrown');
   const t = Fn(() => {
     const v = vec4(0, 0, MEAN).toVar();
     If(on.greaterThan(0.01), () => { v.assign(tufts(p.xz, dx.xz, dy.xz, far)); });
