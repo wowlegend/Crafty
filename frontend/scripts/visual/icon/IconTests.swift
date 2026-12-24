@@ -81,7 +81,7 @@ final class IconTests: XCTestCase {
     sleep(UInt32(env["OPENED"] ?? "8")!)
     shot("\(name)-7-opened")
     XCUIDevice.shared.orientation = .landscapeLeft
-    sleep(8)
+    sleep(20) // the title fetches its wide picture first
     shot("\(name)-8-sideways")
     XCUIDevice.shared.orientation = .portrait
     sleep(2)
