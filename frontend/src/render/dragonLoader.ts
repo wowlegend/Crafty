@@ -2,7 +2,7 @@
 // item 121). world/bossSystem.js preloads it once the player qualifies for a fight, so the chunk is normally in long
 // before the arrival; GameScene mounts <LazyDragon> only while the fight is on.
 import { lazy, createElement, Component, Suspense, useRef, type ComponentProps, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
-import { onceRetrying } from '../utils/late.ts';
+import { onceRetrying, surely } from '../utils/late.ts';
 import { useGameStore } from '../store/useGameStore';
 
 type DragonModule = Pick<typeof import('./BossEntity.jsx'), 'BossEntity'>;
@@ -14,8 +14,8 @@ export function makeDragonLoader(importer: () => Promise<DragonModule>) {
   const load = onceRetrying(() => importer().then((m) => { mod = m; return m; })) as () => Promise<DragonModule>;
   return {
     load,
-    // A failed preload is silent: the mount's own load retries and its boundary tells the player.
-    preload: () => { load().catch(() => {}); },
+    // A failed preload is silent and tried again: the fight is minutes away, and a line that dropped it once has it in by then.
+    preload: surely(load),
     loaded: () => mod,
   };
 }

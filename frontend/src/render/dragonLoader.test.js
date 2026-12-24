@@ -30,12 +30,14 @@ describe('makeDragonLoader', () => {
     expect(makeDragonLoader(() => new Promise(() => {})).loaded()).toBeNull();
   });
 
-  it('a failed preload is silent (no unhandled rejection), and the next load retries', async () => {
+  it('a failed preload is silent (no unhandled rejection) and asks again by itself', async () => {
+    vi.useFakeTimers();
     const importer = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ BossEntity: 'X' });
     const L = makeDragonLoader(importer);
     L.preload();
-    await new Promise((r) => setTimeout(r, 0));
-    await expect(L.load()).resolves.toEqual({ BossEntity: 'X' });
+    await vi.advanceTimersByTimeAsync(5000);
     expect(importer).toHaveBeenCalledTimes(2);
+    expect(L.loaded()).toEqual({ BossEntity: 'X' });
+    vi.useRealTimers();
   });
 });
