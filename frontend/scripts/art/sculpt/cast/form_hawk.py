@@ -19,7 +19,6 @@ EYE, BOLT, BOLT2 = '#FFF3A0', '#FFD21F', '#FFFBD8'
 APART = True
 MATTER = {GOLD: 'hair', LIGHT: 'hair', RUST: 'hair', STORM: 'hair', NIGHT: 'hair', BREAST: 'down', BREAST2: 'down', BEAK: 'chitin', CERE: 'leather', LEG: 'scales', CLAW: 'smooth', '*': 'down'}
 FINE = {'legs': .5}
-SIDES = (('_L', 1), ('_R', -1))
 
 SH, EL, WR, TIP = V(.22, 1.40, .30), V(.86, 1.50, .06), V(1.34, 1.53, .40), V(1.62, 1.53, .30)
 
@@ -73,7 +72,6 @@ def make():
     r.joint('tail', 'hips', (0, 1.14, -.46)).joint('fan_L', 'tail', (.04, 1.13, -.52), sym=True)
     r.joint('wing_L', 'chest', SH, sym=True).joint('wfore_L', 'wing_L', EL, sym=True).joint('whand_L', 'wfore_L', WR, sym=True).joint('wtip_L', 'whand_L', TIP, sym=True)
     r.joint('thigh_L', 'hips', (.15, 1.06, -.06), sym=True).joint('shin_L', 'thigh_L', (.18, .80, .06), sym=True).joint('foot_L', 'shin_L', (.18, .48, -.06), sym=True)
-    A = r.at
 
     # --- The body under the feathers: a deep breast, a neck that is all plumage, thighs in breeches.
     s = Shell('body', .016, 1500, soft=.06, edge=.02)

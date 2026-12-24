@@ -7,7 +7,7 @@ from scipy.spatial.transform import Rotation
 from _beast import Beast, ease
 from build import Character
 from rig import bake, ease_in, ease_out, keys, wave
-from sdf import Prim, Shell, V, ball, both, cone, curve, ell, plane, rot, shift, smin
+from sdf import Shell, V, ball, both, cone, curve, ell, plane, rot, shift, smin
 
 HIDE, HIDE_DEEP, WOOL, WOOL_DEEP, WOOL_LIT, CREAM = '#A2582F', '#7E4229', '#B96B38', '#8F4C2C', '#DDA25E', '#F0D9AE'
 NOSE, HORN, HORN_TIP, HOOF, EYE = '#C98F80', '#EADDBB', '#6B5548', '#5B4B48', '#2A1B1C'

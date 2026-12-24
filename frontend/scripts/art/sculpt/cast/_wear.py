@@ -120,15 +120,6 @@ def beside(line, out, way):
     return line[i], out[i]
 
 
-def least(*fields):
-    def f(p):
-        d = fields[0](p)
-        for g in fields[1:]:
-            d = np.minimum(d, g(p))
-        return d
-    return f
-
-
 def cape(m, length=0.95, half=95, flare=0.10, wear=(), key='', frames=60, across=1.0, stiff=0.9, lift=0.012):
     """A cloak hung from the shoulders: `half` degrees round each way from the middle of the back, `length` metres from the neck."""
     A = m.at
@@ -193,11 +184,6 @@ class Cloak(Cloth):
         S[:, bones.index(self.parent)] = 1
         own = smooth(self.rows[0] - 0.05, self.rows[0] + 0.12, down)[:, None]
         return c, (0.5 * W + 0.5 * S) * (1 - own) + K / np.maximum(K.sum(1, keepdims=True), 1e-9) * own
-
-
-def outside(fall, body, thick=0.006):
-    """How far a place is from the outside of a garment or, past its edges, of the body it is on."""
-    return lambda p: np.minimum(np.where(fall.edge.query(p)[0] < 0.004, 1, fall.cloud(p)) - thick / 2, body(p) - 0.004)
 
 
 def boots(m, colour, sole, cuff, top=1.52, thick=0.009, heel=0.016, wrinkle=0.003, strap=None, metal=None, tris=2600):

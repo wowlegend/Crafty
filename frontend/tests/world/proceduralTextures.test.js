@@ -5,6 +5,7 @@ import {
   createProceduralVoxelTextures, fitFilteringToRenderer, ANISOTROPY,
 } from '../../src/world/proceduralTextures.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
+import { BLOCK_WEARS } from '../../src/world/groundLook.ts';
 import { TEXTURE_LAYER_COUNT, FACE_VARIANTS } from '../../src/world/materialGrammar.js';
 
 // The invariants the terrain relies on: layer index == block code, square REPEAT tiles, and the filtering that keeps
@@ -13,7 +14,7 @@ describe('procedural voxel textures — the invariants the terrain relies on', (
   const tex = createProceduralVoxelTextures();
 
   // Layer index == block code, then the face variants (materialGrammar.js), so the array grows with the id space.
-  it('is an array texture of the block id space plus the face variants (16 + 3 today)', () => {
+  it('is an array texture of the block id space plus the face variants', () => {
     expect(tex.isCompressedArrayTexture).toBe(true);
     expect(tex.image.depth).toBe(TEXTURE_LAYER_COUNT);
     expect(tex.image.depth).toBe(Math.max(...Object.values(BLOCK_ID)) + 1 + FACE_VARIANTS.length);
@@ -26,40 +27,17 @@ describe('procedural voxel textures — the invariants the terrain relies on', (
     expect(tex.image.depth, `every block id must have a texture layer (max id = ${maxId})`).toBeGreaterThan(maxId);
   });
 
-  it('the two new layers are actually DRAWN (not blank) and differ from stone', () => {
-    // Same discipline as the ore-layer test: a layer that exists but was never painted would render black.
-    const size = tex.image.width;
-    const layerPixels = (layer) => {
-      const start = layer * size * size * 4;
-      return tex.image.data.slice(start, start + size * size * 4);
-    };
-    const stone = layerPixels(3);
-    for (const [layer, name] of [[14, 'cobblestone'], [15, 'glass']]) {
-      const px = layerPixels(layer);
-      expect(px.some((v) => v !== 0), `${name} (layer ${layer}) is blank — it was never drawn`).toBe(true);
-      expect(
-        px.some((v, i) => v !== stone[i]),
-        `${name} (layer ${layer}) is pixel-identical to stone — it would read as stone in-world`,
-      ).toBe(true);
+  it('a block wears a photograph or a painted tile of its own, and nothing is painted that nothing shows', () => {
+    const { data, width } = tex.image, area = width * width * 4;
+    const tileOf = (layer) => data.subarray(layer * area, (layer + 1) * area).join();
+    const blank = tileOf(0), seen = new Set();
+    for (const [name, id] of Object.entries(BLOCK_ID)) {
+      if (name === 'air' || name === 'water') continue;
+      if (BLOCK_WEARS[name]) { expect(tileOf(id) === blank, `${name} is painted under its photograph`).toBe(true); continue; }
+      expect(tileOf(id) !== blank && !seen.has(tileOf(id)), `${name} is blank, or another block's tile`).toBe(true);
+      seen.add(tileOf(id));
     }
-  });
-
-  it('S6: the 4 ore layers (10=coal,11=iron,12=gold,13=diamond) are drawn on a stone base + speckled', () => {
-    // Ores ride the existing block-code->atlas-layer scheme (layer index == block code). Each must be
-    // actually drawn (non-blank) AND differ from the plain stone tile (layer 3) somewhere -> the ore
-    // speckle was applied.
-    const data = tex.image.data;
-    const size = tex.image.width;
-    const layerBytes = size * size * 4;
-    const sliceOf = (L) => data.subarray(L * layerBytes, (L + 1) * layerBytes);
-    const stone = sliceOf(3);
-    for (const L of [10, 11, 12, 13]) {
-      const ore = sliceOf(L);
-      expect(ore.some((b) => b !== 0), `ore layer ${L} is blank`).toBe(true);
-      let differs = false;
-      for (let i = 0; i < ore.length; i++) { if (ore[i] !== stone[i]) { differs = true; break; } }
-      expect(differs, `ore layer ${L} is byte-identical to stone (no ore speckle)`).toBe(true);
-    }
+    expect(seen.size).toBeGreaterThan(10);
   });
 
   it('uses square tiles (UV tiling assumes width === height)', () => {

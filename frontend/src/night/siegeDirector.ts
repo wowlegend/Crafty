@@ -34,9 +34,10 @@ export interface NightPlan {
 export interface Pace { launched: number; at: number; thinnedAt: number | null }
 /** What the horn reads of a mob. */
 export interface HornRow extends Flat {
-  id: EntityId; health: number; isStatic?: boolean; isAggro?: boolean; natural?: boolean; passive?: boolean;
-  /** Of the siege, or of a shrine's hold: never sent off. */
-  siegeRole?: string;
+  id: EntityId; health: number; isAggro?: boolean; passive?: boolean;
+  /** One of the day's own (systems/spawnMob.ts). Whoever was put somewhere, a mission's or a room's guards, a shrine's hold, the
+   *  siege itself, is never sent off: a guard taken from its post is stood up again, or counts as beaten. */
+  natural?: boolean;
 }
 /** How a marcher's way has gone so far. */
 export interface Track {
@@ -366,12 +367,12 @@ export function nextWave(plan: Pick<NightPlan, 'waves' | 'wait' | 'breath'>, pac
 
 /**
  * Room for the night's waves: the ids of the mobs to retire (through the death dissolve, no kill) so that `free` slots
- * become `need`. Only a mob the player is not fighting and will not miss: farther than CLEAR_BEYOND_M, the farthest first.
+ * become `need`. Only the day's own that the player is not fighting and will not miss: farther than CLEAR_BEYOND_M, the farthest first.
  */
 export function hornClearance(mobs: readonly HornRow[], { px, pz, free, need }: { px: number; pz: number; free: number; need: number }) {
   const dist = (m: HornRow) => Math.hypot(m.x - px, m.z - pz);
   return mobs
-    .filter((m) => !m.isStatic && !m.isAggro && !m.siegeRole && m.health > 0 && dist(m) > CLEAR_BEYOND_M)
+    .filter((m) => m.natural && !m.isAggro && m.health > 0 && dist(m) > CLEAR_BEYOND_M)
     .sort((a, b) => dist(b) - dist(a))
     .slice(0, Math.max(0, need - free))
     .map((m) => m.id);
@@ -381,8 +382,7 @@ export function hornClearance(mobs: readonly HornRow[], { px, pz, free, need }: 
  *  pressure is this file's to set, so what the day happened to leave standing does not add to it. */
 export function hornSweep(mobs: readonly HornRow[], { px, pz }: { px: number; pz: number }) {
   return mobs
-    .filter((m) => m.natural && !m.passive && !m.isStatic && !m.isAggro && !m.siegeRole && m.health > 0
-      && Math.hypot(m.x - px, m.z - pz) > CLEAR_BEYOND_M)
+    .filter((m) => m.natural && !m.passive && !m.isAggro && m.health > 0 && Math.hypot(m.x - px, m.z - pz) > CLEAR_BEYOND_M)
     .map((m) => m.id);
 }
 

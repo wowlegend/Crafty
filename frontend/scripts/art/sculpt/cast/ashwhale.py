@@ -7,7 +7,7 @@ from _ember import FIRE, GOLD, HOT, LAVA, blink, blinks, eyes, onto, unit, _smax
 from build import Character
 from matter import cells
 from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, wave
-from sdf import Prim, Shell, V, ball, bezier, both, cone, curve, ell, noise, plane, rot
+from sdf import Prim, Shell, V, ball, bezier, both, cone, ell, noise, plane, rot
 
 HIDE, HIDE2, BELLY, BLUSH = '#7C71A8', '#5F5590', '#FFE9D6', '#F2A07C'
 CRUST, CRUST2, GROOVE = '#8D8199', '#C4B8C4', '#8A2F35'

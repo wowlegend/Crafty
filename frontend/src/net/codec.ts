@@ -4,6 +4,7 @@
 // kept under MAX_BYTES, one network packet, because a split one is lost if either half is. Everything read here came from
 // another player's browser: a short, malformed or absurd packet decodes to null, and an absurd player to nobody, never to a NaN in the world.
 
+import { DECOY } from '../game/mobPrey.ts';
 import type { Point } from '../types/place.ts';
 
 export const MAX_BYTES = 1150;
@@ -16,6 +17,7 @@ const POS = 32; // a mob's place is held to 1/32 m, relative to the packet's ori
 const DECK = 512; // a place on a deck, to 1/512 m
 const ACT = 16; // how far into a move, to 16 ms
 const ANGLE = 65536 / (Math.PI * 2);
+const LURED = 255; // a mob's prey is a byte: 0 not said, else the player's id and one, or this
 /** Mobs a packet can carry beside `n` players. */
 export const mobRoom = (n: number) => Math.floor((MAX_BYTES - HEAD - BOSS - n * PLAYER) / MOB);
 
@@ -41,6 +43,8 @@ export interface MobState {
   /** M's bits. */
   flags: number;
   windup: number; stagger: number; struck: number;
+  /** Whom it goes for: a player's id, DECOY, or undefined where it is not said. */
+  prey?: number;
 }
 /** The dragon while it fights, `stagger` and `down` in ms left. */
 export interface BossState extends Point { yaw: number; stagger: number; down: number }
@@ -107,6 +111,7 @@ export function encodeState({ seq, time, world = 0, origin, players, mobs, boss 
     v.setUint8(o + 14, byte(m.windup / 4));
     v.setUint8(o + 15, byte(m.stagger / 16));
     v.setUint8(o + 16, byte(m.struck / 4));
+    v.setUint8(o + 17, m.prey === DECOY ? LURED : m.prey !== undefined && m.prey >= 0 && m.prey < LURED - 1 ? m.prey + 1 : 0);
     o += MOB;
   }
   if (boss) {
@@ -144,6 +149,8 @@ function deckAt(v: DataView, o: number): DeckPlace | null {
   return at;
 }
 
+const preyOf = (b: number) => (b === 0 ? undefined : b === LURED ? DECOY : b - 1);
+
 /** The packet as encodeState took it, or null. */
 export function decodeState(buf: unknown): State | null {
   if (!(buf instanceof ArrayBuffer) || buf.byteLength < HEAD || buf.byteLength > MAX_BYTES) return null;
@@ -170,7 +177,7 @@ export function decodeState(buf: unknown): State | null {
       x: ox + v.getInt16(o + 4) / POS, y: oy + v.getInt16(o + 6) / POS, z: oz + v.getInt16(o + 8) / POS,
       rotation: v.getUint8(o + 10) / 255 * Math.PI * 2 - Math.PI,
       flags: v.getUint8(o + 11), health: v.getUint16(o + 12),
-      windup: v.getUint8(o + 14) * 4, stagger: v.getUint8(o + 15) * 16, struck: v.getUint8(o + 16) * 4,
+      windup: v.getUint8(o + 14) * 4, stagger: v.getUint8(o + 15) * 16, struck: v.getUint8(o + 16) * 4, prey: preyOf(v.getUint8(o + 17)),
     };
     if (!sane(m.x, m.y, m.z)) return null;
     out.mobs.push(m);

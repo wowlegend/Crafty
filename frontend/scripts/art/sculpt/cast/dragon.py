@@ -1,6 +1,6 @@
 """The Shadow Dragon: four strong legs, a long neck under a crown of horns, wings of skin over long fingers, and a fire inside
 that shows between the plates of its throat and chest. It faces +Z; the game's origin is 0.8 m over its feet, as the fight has
-always had it (render/BossEntity.jsx). What glows is a mesh of its own (`APART`), which the fight brightens to tell a blow.
+always had it (dragon/Body.tsx). What glows is a mesh of its own (`APART`), which the fight brightens to tell a blow.
 
 The clips are of two kinds. Loops: idle, walk (at DRAGON_WALK_MPS), glide, flap, hover. Held poses, which the game scrubs from the
 fight's own timers and lays over a loop on the bones they move: windup_bite, bite, windup_breath, breath, roar, hit, stagger,
@@ -235,7 +235,6 @@ def make(name='boss-dragon', scale=1.0, lift=-.8, burning=False):
     # --- The plates of throat, chest and belly, each over the next.
     belly = Shell('plates', .028, 4200, soft=.16, edge=.02)
     path = curve([(0, 3.86, 2.62), (0, 3.20, 2.36), (0, 2.42, 1.92), (0, 1.42, 1.62), (0, 1.26, .70), (0, 1.36, -.4), (0, 1.40, -1.3), (0, 1.50, -2.2), (0, 1.22, -3.2), (0, .92, -4.2)], (.1, .1), 40)
-    from sdf import bezier  # noqa: F401
     pts = spline([(0, 3.80, 2.56), (0, 3.34, 2.36), (0, 2.80, 2.02), (0, 2.18, 1.74), (0, 1.62, 1.42), (0, 1.27, .80), (0, 1.24, .1), (0, 1.36, -.6), (0, 1.40, -1.3), (0, 1.46, -2.0), (0, 1.32, -2.75), (0, 1.12, -3.5), (0, .95, -4.25), (0, .80, -5.0)], 34)
     half = np.interp(np.linspace(0, 1, 34), [0, .12, .3, .42, .55, .68, .8, 1], [.20, .24, .36, .50, .48, .36, .24, .10])
     del path
