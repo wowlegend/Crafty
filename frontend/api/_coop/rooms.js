@@ -127,7 +127,7 @@ export function createRooms({
 
   const seen = { day: '', taken: new Set() }; // what this server knows is gone, its own shares among it
   /**
-   * Take a place in the day that nobody has; false when there is none, or when the store will not keep it. Each share is a key of
+   * Take a place in the day that nobody has: 'taken', or why not: the day is 'full', or the store will not keep it ('unkept'). Each share is a key of
    * its own, taken as a friend takes a place at the door: a read that fails or a write that shows late can cost one share, never
    * the count.
    */
@@ -135,6 +135,7 @@ export function createRooms({
     const day = new Date(now()).toISOString().slice(0, 10);
     if (seen.day !== day) Object.assign(seen, { day, taken: new Set() });
     const places = Array.from({ length: SHARES_A_DAY }, (_, n) => n).filter((n) => !seen.taken.has(n)).map((n) => [random(1)[0], n]).sort((a, b) => a[0] - b[0]);
+    let misses = 0;
     for (const [, n] of places) {
       const key = `share:${day}:${n}`;
       if (await settle(() => store.get(key), MISS_WAITS)) { seen.taken.add(n); continue; }
@@ -142,13 +143,14 @@ export function createRooms({
       await store.set(key, mark, 2 * 86400);
       let kept = null;
       for (const ms of [150, 350]) { await sleep(ms); kept = await store.get(key); }
-      if (!kept) return false;
-      seen.taken.add(n);
-      if (kept === mark) return true;
+      kept ??= await settle(() => store.get(key), [500]);
+      seen.taken.add(n); // a write that never showed may yet
+      if (kept === mark) return 'taken';
+      if (!kept && (misses += 1) === 3) return 'unkept';
     }
-    return false;
+    return misses ? 'unkept' : 'full';
   }
-  let counting = Promise.resolve(false);
+  let counting = Promise.resolve('');
 
   // Someone else holds the place this knock was written to. A record from well before it is an old one still showing.
   const lostTo = (held, id, at) => held && held.id !== id && held.at > at - 3000;
@@ -259,11 +261,11 @@ export function createRooms({
     },
     /** They met, so they may meet again when this server's time is up; the room may be closed or have a new code by then. */
     async met({ code, id }) { await store.set(`pair:${code}:${id}`, 1, PAIR_TTL); },
-    /** One more share of the relay's day; false when there is none, or it could not be counted. */
+    /** One more share of the relay's day: 'taken', or why there is none: 'full', 'unkept' (countShare) or 'down'. */
     takeShare() {
       // One after another: all who ask in the same moment would read the same count.
       counting = counting.catch(() => {}).then(countShare);
-      return counting.catch(() => false);
+      return counting.catch((err) => { console.error('coop: no share', err?.message); return 'down'; });
     },
   };
 }
