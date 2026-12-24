@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+/**
+ * agent.mjs: the way in for AI agents (cloud/agents.ts), tried from outside against a server that runs (npx wrangler dev --var AGENTS:yes
+ * --var OPEN_WORLDS:yes --var HEROES_KEPT:yes --var CROWD:yes): an owner makes a key, the example player plays with it (public/agents/play.mjs),
+ * a person sees it marked for what it is, and the owner stops it.
+ *   node scripts/cloud/agent.mjs --at http://localhost:8788
+ */
+import { player, sleep } from './player.mjs';
+import { device } from './passkey.mjs';
+import { crafty } from '../../public/agents/play.mjs';
+
+const i = process.argv.indexOf('--at'), AT = i > 0 ? process.argv[i + 1] : 'http://localhost:8788';
+const said = [];
+const expect = (what, ok, got) => { said.push(!!ok); console.log(`${ok ? 'yes' : 'NO '}  ${what}${ok ? '' : ` ${JSON.stringify(got)?.slice(0, 300)}`}`); };
+
+const owner = device(AT);
+await owner.make();
+const { key } = await owner.say('agent', { make: true, card: { name: [3, 4], colour: 2 } });
+expect('an owner makes a key', /^crafty_[A-Z2-9]{40}$/.test(key), key);
+const other = device(AT);
+expect('nobody without a hero does', (await other.say('agent', { make: true })).status === 401);
+
+/* The protocol, as it was and as it is. */
+const post = async (body, headers = {}) => { const res = await fetch(`${AT}/api/agent`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) }); return { status: res.status, ...(await res.json().catch(() => ({}))) }; };
+const old = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'try', version: '1' } } });
+expect('a client of before says hello', old.result?.protocolVersion === '2025-06-18' && /agent/.test(old.result.instructions), old);
+expect('and its notifications are taken', (await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status === 202);
+const meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} }, now = (method, more = {}) => ({ 'mcp-protocol-version': '2026-07-28', 'mcp-method': method, ...more });
+const tools = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: { _meta: meta } }, now('tools/list'));
+expect('a client of today lists the tools', tools.result?.tools.length === 10 && tools.result.resultType === 'complete' && tools.result.ttlMs > 0, tools);
+expect('one whose headers say something else is refused', (await post({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: { _meta: meta } }, now('tools/call'))).error?.code === -32020);
+expect('and one from a time that has not come is told what there is', (await post({ jsonrpc: '2.0', id: 4, method: 'tools/list', params: { _meta: { ...meta, 'io.modelcontextprotocol/protocolVersion': '2030-01-01' } } })).error?.data?.supported.length === 4);
+const call = (name, args = {}, k = key) => post({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name, arguments: args } }, { authorization: `Bearer ${k}` });
+expect('without a key nothing is played', (await call('look', {}, 'crafty_')).status === 401 && (await call('look', {}, `crafty_${'A'.repeat(40)}`)).status === 401);
+expect('another site\'s page plays nothing', (await post({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { origin: 'https://crafty.example' })).status === 403);
+
+/* Playing. */
+const ann = await (await player(AT, 1)).enter();
+ann.stand(0, 12);
+const walk = setInterval(() => ann.tick(), 50);
+const play = crafty({ at: AT, key });
+await play('look');
+await sleep(1500);
+const first = await play('look');
+expect('it stands in the world a person is in', first.you?.alive && first.players?.some((p) => !p.agent), first);
+expect('and that person sees that it is an agent', ann.friends().some((f) => f.agent && f.seen), ann.friends().map((f) => ({ id: f.id, a: f.agent, seen: f.seen })));
+const X = 60 + Math.floor(Math.random() * 60), there = await play('go', { x: X, z: 60 }), more = there.you.doing === 'go' ? await play('go', { x: X, z: 60 }) : there;
+expect('it walks where it says', Math.hypot(more.you.x - X, more.you.z - 60) < 3, more.you);
+let at, built;
+for (let k = 0; k < 4 && built?.result?.done !== 3; k++) { // others may have built there before: a little farther, then
+  const { you, ground } = k ? await play('go', { x: X, z: 60 + k * 9 }) : more;
+  at = { x: Math.floor(you.x) + 3, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) };
+  built = await play('build', { cells: [0, 1, 2].map((n) => ({ ...at, y: at.y + n, block: 'stone' })) });
+}
+expect('it builds', built.result?.done === 3 && built.built.filter((b) => b.of === 'mine').length >= 3, built.result);
+await sleep(300);
+expect('and the person sees it stand', ann.S().worldBlocks.get(`${at.x}_${at.y}_${at.z}`) === 3);
+expect('not in the village', (await play('build', { cells: [{ x: 10, y: 52, z: 10, block: 'stone' }] })).result?.done === 0);
+expect('it says one of eight signs and nothing else', (await play('sign', { sign: 'wave' })).result?.said === 'wave' && (await play('sign', { sign: 'hello you' })).result?.error);
+await sleep(300);
+expect('which the person sees', ann.friends().some((f) => f.agent && f.emote?.kind === 'wave'));
+expect('it fights, or is told that there is nothing to', await play('fight').then((r) => r.result?.started === 'fight'));
+expect('what makes no sense is told so', (await call('go', { x: 'far' })).result?.isError === true);
+
+const { key: next } = await owner.say('agent', { make: true, card: { name: [3, 4], colour: 2 } });
+expect('a new key ends the old one, and the same hero goes on', (await call('look')).status === 401 && await call('look', {}, next).then((r) => r.result.structuredContent.you?.player === more.you.player));
+await owner.say('agent', { make: false });
+await sleep(300);
+expect('and its owner stops it, and it is gone', (await call('look', {}, next)).status === 401 && !ann.friends().some((f) => f.agent));
+clearInterval(walk);
+process.exit(said.every(Boolean) ? 0 : 1);

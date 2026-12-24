@@ -18,7 +18,10 @@ declare module 'crafty-game' {
     agents(): number;
     monsters(): number;
     size(): number;
-    refuses(hello: unknown, who: { key?: string; agent?: boolean }): 'version' | 'full' | null;
+    refuses(hello: unknown, key?: string): 'version' | 'full' | null;
+    room(key?: string, agent?: boolean): boolean;
+    /** A body for a program (src/open/body.ts), which it orders about and which tells what is round it. */
+    body(who: { key: string; card: unknown; at?: { x: number; y: number; z: number } | null }): { take(order: object): object; look(): object; idle(): boolean };
     join(link: Link, who: { key: string; card: unknown; agent?: boolean; at?: { x: number; y: number; z: number } | null }): void;
     tick(): void;
     places(): { key: string; x: number; y: number; z: number }[];
