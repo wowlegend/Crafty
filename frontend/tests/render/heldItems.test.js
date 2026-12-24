@@ -26,7 +26,8 @@ describe('what the hand holds', () => {
   it.each([...Object.entries(BLADES), ...ARMS])('%s is gripped at its origin, and its trail runs from its guard to its point', async (name, b) => {
     const { min, max } = box(await load(b.model));
     expect(min.y, 'no grip below the hand').toBeLessThan(-0.05);
-    expect(Math.abs(max.y - b.edge[1]), `the trail ends at ${b.edge[1]}, the point is at ${max.y.toFixed(2)}`).toBeLessThan(0.05);
+    const point = max.y * (b.scale ?? 1); // as large as the hand draws it (a giant, the pike)
+    expect(Math.abs(point - b.edge[1]), `the trail ends at ${b.edge[1]}, the point is at ${point.toFixed(2)}`).toBeLessThan(0.05);
     expect(b.edge[0]).toBeGreaterThan(0.05);
     expect(heldBlade(name)).toBe(b);
   });

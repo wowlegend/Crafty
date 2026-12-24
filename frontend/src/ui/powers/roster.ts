@@ -1,7 +1,8 @@
 // What the powers page shows, as data: seven places for a rune, five families, the Hearts and the four elements. The page is
 // handed a PowersView and says back what was pressed; it works out no rule of its own.
-import { RUNE_GLYPHS } from './runeGlyphs.ts';
+import { RUNE_GLYPHS } from '../../powers/runeGlyphs.ts';
 import type { IconName } from '../primitives/Icon.tsx';
+import { FAMILY_TONE } from '../../powers/tones.ts';
 
 export const PLACES = ['blow', 'heavy', 'spell', 'great', 'dodge', 'guard', 'kill'] as const;
 export type Place = typeof PLACES[number];
@@ -21,7 +22,7 @@ export const TIERS = 3;
 export const ELEMENT_LOOK: Record<ElementId, { icon: IconName; tone: string }> = {
   fire: { icon: 'fire', tone: '#FF7A3C' }, frost: { icon: 'ice', tone: '#6FC8FF' }, storm: { icon: 'lightning', tone: '#7FA2FF' }, void: { icon: 'void', tone: '#B98BFF' },
 };
-export const FAMILY_TONE: Record<Family, string> = { steel: '#D3E2EA', weave: '#FF93C9', pull: '#97A5FF', wild: '#93E08B', many: '#62D9E3' };
+export { FAMILY_TONE };
 export const HEART_TONE: Record<HeartId, string> = {
   beast: FAMILY_TONE.wild, blade: FAMILY_TONE.steel, prism: FAMILY_TONE.weave, void: FAMILY_TONE.pull, pack: FAMILY_TONE.many, dragon: '#C89BFF', giant: '#E3CFA8',
 };

@@ -11,6 +11,7 @@ import { FishingSlot } from '../fishing/FishingSlot.tsx';
 import { fishPose } from '../fishing/fishPose.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
+import { viewIsFree } from '../fight/viewPick.ts';
 import { formLocomotion } from '../game/beasts.ts';
 import { stanceFrame } from '../game/combatStance.ts';
 import { MAX_SLOPE_CLIMB_RAD } from '../game/grounding.ts';
@@ -25,6 +26,7 @@ import { isWorldPaused, playNow, realDelta } from '../game/worldClock.ts';
 import { isInputLive } from '../input/inputLive.ts';
 import { frameIntents, getInput, resetInput } from '../input/inputState.ts';
 import { rideLoco } from '../pets/ride.ts';
+import { reshaped } from '../powers/form.ts';
 import { markFollowView } from '../render/followView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { TravelSlot } from '../travel/TravelSlot.tsx';
@@ -40,7 +42,7 @@ import { climbLedge, noteJump, stepGround, stepRise, stepWater } from './footing
 import { Hands, clockHands } from './Hands.tsx';
 import { installKeys } from './keys.ts';
 import { mirror } from './mirror.ts';
-import { lieDead, place, rise } from './place.ts';
+import { lieDead, place, rise, wakesAt } from './place.ts';
 import { wallAhead } from './probe.ts';
 import { askRoar, followForm, stepRoar, takeForm } from './roar.ts';
 import { feeler } from '../fight/scrape.ts';
@@ -69,6 +71,7 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   setPlayerPoint(body.translation());
   body.wakeUp();
   f.live = isInputLive(useGameStore.getState(), getInput().active);
+  f.filmed = !!useGameStore.getState().missionShot;
   f.verbNow = playNow() / 1000;
 
   stepRoar(p, f);
@@ -114,11 +117,12 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   fightLook.angling = !!GameMethods.fishing?.out() || fishPose.shows;
   // Behind the hero on foot, under the kite, in the water and in the saddle.
   p.afoot = playerFight.able && !f.asBeast && !f.aboard?.steering && !p.formCam.active;
+  viewIsFree(p.afoot && !reshaped());
   clockHands(p, state.clock.elapsedTime);
   return true;
 }
 
-/** What the powers ask of the body and the hand (powers/PowersRig.tsx). Returns the way to take it back. */
+/** What the powers ask of the body and the hand (powers/PowersRig.tsx), and a save of the dead. Returns the way to take it back. */
 function lendBody(p: Self): () => void {
   const lent = {
     loft: (speed: number) => { p.loft = speed; },
@@ -135,6 +139,7 @@ function lendBody(p: Self): () => void {
       p.velocityY = 0;
     },
     roar: () => askRoar(p),
+    wakesAt,
   };
   Object.assign(GameMethods, lent);
   return () => { if (GameMethods.loft === lent.loft) for (const k of Object.keys(lent) as (keyof typeof lent)[]) delete GameMethods[k]; };

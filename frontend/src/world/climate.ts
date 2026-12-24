@@ -69,9 +69,3 @@ export function surfaceBlockUnderfoot(worldX: number, worldZ: number) {
 }
 
 export type FootstepType = 'grass' | 'dirt' | 'stone' | 'sand' | 'snow' | 'wood';
-const FOOTSTEP_TYPE: Readonly<Record<number, FootstepType>> = { 1: 'grass', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'snow', 6: 'wood' };
-/** What feet at height `y` tread on over (x, z): the land's surface, or the soil and the rock under it in a cave, a pit or a cellar. */
-export function footstepTypeAt(worldX: number, worldZ: number, y: number): FootstepType {
-  const { surfaceBlock, secondaryBlock, groundY } = surfaceBlockUnderfoot(worldX, worldZ), deep = groundY - y;
-  return deep > 4 ? 'stone' : FOOTSTEP_TYPE[deep > 1.2 ? secondaryBlock : surfaceBlock] || 'grass';
-}

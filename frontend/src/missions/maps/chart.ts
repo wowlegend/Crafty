@@ -179,7 +179,7 @@ const deckle = (() => {
 })();
 
 export interface Labels { cove: string; wreck: string; skull: string; reef: string; sleeper: string; you: string }
-export interface Shown { story: MapsStory; labels: Labels; ship: (Flat & { yaw: number }) | null; me: Flat | null }
+export interface Shown { story: MapsStory; labels: Labels; ship: (Flat & { yaw: number }) | null; me: Flat | null; /** The friends to draw on it, each by its own hand (ui/friendMarks.ts), and which of them are off the paper. */ mates?: readonly { at: Flat; draw(x: number, y: number, off: number | null): void }[] }
 
 const MARKS = ['wreck', 'skull', 'reef', 'sleeper'] as const;
 const LIFT: Record<string, number> = { wreck: 4, skull: -6, reef: 0, sleeper: -2 };
@@ -285,7 +285,7 @@ export function drawPaper(c: Ctx, sheet: CanvasImageSource, s: Survey, story: Ma
 }
 
 /** What is on it today, `t` seconds after it was opened. */
-export function drawMarks(c: Ctx, s: Survey, { story, ship, me, labels }: Shown, t = 0) {
+export function drawMarks(c: Ctx, s: Survey, { story, ship, me, labels, mates = [] }: Shown, t = 0) {
   const whole = joined(story);
   const spot = (p: Flat): P => { const l = toLocal(s.site, p.x, p.z); return [px(l.x), px(l.z)]; };
   c.lineCap = 'round';
@@ -307,6 +307,11 @@ export function drawMarks(c: Ctx, s: Survey, { story, ship, me, labels }: Shown,
     c.save(); c.translate(x, y); c.rotate(-(ship.yaw - (s.site.turn * Math.PI) / 2));
     c.fillStyle = '#c8452f'; c.strokeStyle = '#fff3d2'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, -23); c.bezierCurveTo(15, -8, 12, 12, 8, 18); c.lineTo(-8, 18); c.bezierCurveTo(-12, 12, -15, -8, 0, -23); c.closePath(); c.stroke(); c.fill();
     c.fillStyle = '#fff3d2'; c.beginPath(); c.ellipse(0, 0, 9, 4, 0, 0, 7); c.fill(); c.restore();
+  }
+  // Friends too, whoever is past the paper's edge held there.
+  for (const { at, draw } of mates) {
+    const [x, y] = spot(at), edge = 46, on = x > edge && y > edge && x < SHEET - edge && y < SHEET - edge;
+    draw(Math.max(edge, Math.min(SHEET - edge, x)), Math.max(edge, Math.min(SHEET - edge, y)), on ? null : Math.atan2(y - SHEET / 2, x - SHEET / 2));
   }
   if (me && (!ship || Math.hypot(me.x - ship.x, me.z - ship.z) > 26)) {
     const [x, y] = spot(me);

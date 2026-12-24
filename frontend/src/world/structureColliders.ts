@@ -2,7 +2,7 @@
 // the player, the hook, spells, arrows and sound meet them, and a query that asks about the ground passes LAND_ONLY and does not. So rain, loot, chests,
 // spawns and a mob's footing keep to the land under a building, and the pick and the block in hand reach past it.
 import type RAPIER from '@dimforge/rapier3d-compat';
-import type { BufferGeometry, Quaternion } from 'three';
+import { Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { Point, Triple } from '../types/place.ts';
 import { shells, structures } from '../game/kinematicMove.ts';
 
@@ -45,6 +45,18 @@ export function roofCollider(world: RAPIER.World, rapier: typeof RAPIER, geometr
 export interface Wall { p: Point; q: Quaternion; half: Triple }
 export function wallCollider(world: RAPIER.World, rapier: typeof RAPIER, w: Wall) {
   const c = world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q).setCollisionGroups(STRUCTURE_GROUPS));
+  structures.add(c);
+  timbered.add(c);
+  return c;
+}
+
+const UP = new Vector3(0, 1, 0), along = new Vector3(), lean = new Quaternion();
+/** A round post of timber from `a` to `b`: the trunk of a tree that is drawn by itself (sea/palm.ts). */
+export function postCollider(world: RAPIER.World, rapier: typeof RAPIER, a: Point, b: Point, r: number) {
+  along.set(b.x - a.x, b.y - a.y, b.z - a.z);
+  const len = along.length();
+  const c = world.createCollider(rapier.ColliderDesc.capsule(len / 2, r).setTranslation((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+    .setRotation(lean.setFromUnitVectors(UP, along.normalize())).setCollisionGroups(STRUCTURE_GROUPS));
   structures.add(c);
   timbered.add(c);
   return c;

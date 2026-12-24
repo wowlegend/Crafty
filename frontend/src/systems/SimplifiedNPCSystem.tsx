@@ -11,7 +11,6 @@ import { useEntities } from './_npcShared.ts';
 import { XPOrbSystem } from './XPOrbSystem.tsx';
 import { LootSystem } from './LootSystem.tsx';
 import { CombatSystem } from './CombatSystem.tsx';
-import { BurnSystem } from './BurnSystem.tsx';
 
 const MobStrikes = lazySlot(() => import('./MobStrikes.tsx'));
 const DropsView = lazySlot(() => import('../drops/DropsView.tsx'));
@@ -28,7 +27,6 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       <SpawnerSystem />
       <AIWorkerSystem />
       <CombatSystem />
-      <BurnSystem />
       <HitNumbers />
       <MobStrikes />
       <XPOrbSystem />

@@ -119,13 +119,13 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
   }, []);
   useEffect(() => {
     if (!village) return undefined;
-    // Each waits for a player it would close on.
+    // Each waits for a player it would close on, but not for one held over it until it is there (player/place.ts).
     let waiting = villageSolids(world, rapier, village, ground, PAD_TOP);
     index?.setWalls(villageColumns(ground, PAD_TOP), PAD_TOP + WALL_FOOT_M, PAD_TOP + WALL_TOP_M);
     const walls: RAPIER.Collider[] = [];
     const close = () => {
-      const p = me();
-      waiting = waiting.filter((w) => w.in(p) || !walls.push(w.make()));
+      const p = me(), held = useGameStore.getState().resumeSpawn?.stood;
+      waiting = waiting.filter((w) => (!held && w.in(p)) || !walls.push(w.make()));
       if (waiting.length === 0) clearInterval(timer);
     };
     const timer = setInterval(close, 250);

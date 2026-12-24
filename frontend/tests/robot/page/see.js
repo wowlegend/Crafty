@@ -16,7 +16,8 @@ export function body() {
 export const eye = () => { const c = S().gameCamera.position; return { x: c.x, y: c.y, z: c.z }; };
 /** Which way the view looks, degrees: round, and up. */
 export const looks = () => { const r = S().gameCamera.rotation; return [r.y, r.x].map((v) => Math.round((v * 1800) / Math.PI) / 10); };
-export const mobs = () => [...eyes().mobs.entities];
+/** Everybody who is there: monsters, wild creatures, the village's people, and who follows the hero (`isAlly`), whom the game keeps on a list of their own. */
+export const mobs = () => [...eyes().mobs.entities, ...eyes().squad.entities];
 export const villager = (role) => mobs().find((e) => e.isNPC && e.role === role);
 
 /** Everything that would fight back within `m` metres, nearest first; the dragon by its nearest part. */

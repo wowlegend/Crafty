@@ -1,5 +1,5 @@
 import {
-  Fn, If, uniform, uniformArray, texture, textureLoad, ivec2, float, int, floor, max, min, mix, dot, clamp, log2,
+  Break, Fn, If, Loop, uniform, uniformArray, vec2, texture, textureLoad, ivec2, float, int, floor, max, min, mix, dot, clamp, log2,
   smoothstep, cameraPosition, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
@@ -98,12 +98,28 @@ export function setKeyLight([x, y, z]: readonly number[]) {
   keySin.value = y / (Math.hypot(x, y, z) || 1);
 }
 
-/** The ground's height at map `level`'s texel under `xz`, unfiltered: for vertices, which stand on texels. */
-export const heightAtTexel = (xz: Node<'vec2'>, level: Node<'int'>) => {
-  const p = placeOf(level);
-  const at = clamp(xz.div(p.w).sub(p.xy).add(0.5).floor(), 0, FAR_N - 1);
-  return textureLoad(maps.h, ivec2(at)).depth(int(p.z)).r;
-};
+/** The finest map from `level` on that holds `xz`. An eye that outran the worker (a slow machine, a fast ride) stands past the finer maps' edges, where the
+ *  last row went on and on as a wall. */
+export const holding = Fn(([xz, level]: [Node<'vec2'>, Node<'int'>]) => {
+  const l = level.toVar();
+  Loop(FAR_LEVELS - 1, () => {
+    const p = placeOf(l), q = xz.div(p.w).sub(p.xy).toVar();
+    If(max(max(q.x.negate(), q.y.negate()), max(q.x, q.y).sub(FAR_N - 1)).lessThan(0.5), () => { Break(); });
+    l.assign(coarser(l));
+  });
+  return l;
+});
+/** The ground's height under `xz` on map `held`: at its own texel, unfiltered, for a vertex of its own ring stands on one (`own`); smoothly for one that fell back on it. */
+export const heightAtTexel = Fn(([xz, held, own]: [Node<'vec2'>, Node<'int'>, Node<'int'>]) => {
+  const p = placeOf(held).toVar(), at = xz.div(p.w).sub(p.xy).toVar();
+  const read = (q: Node<'vec2'>) => textureLoad(maps.h, ivec2(clamp(q, 0, FAR_N - 1))).depth(int(p.z)).r;
+  const h = read(at.add(0.5).floor()).toVar();
+  If(held.notEqual(own), () => {
+    const i = at.floor().toVar(), f = at.sub(i).toVar();
+    h.assign(mix(mix(read(i), read(i.add(vec2(1, 0))), f.x), mix(read(i.add(vec2(0, 1))), read(i.add(1)), f.x), f.y));
+  });
+  return h;
+});
 
 const uvOn = (p: Node<'vec4'>, xz: Node<'vec2'>) => xz.div(p.w).sub(p.xy).add(0.5).div(FAR_N);
 

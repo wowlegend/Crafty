@@ -21,7 +21,7 @@ import { damageBy } from './bladeBooks.ts';
 const body = { current: { translation: () => ({ x: 0, y: 1, z: 0 }) } };
 const books = damageBy(body as never, (_d: unknown, r: number) => r);
 const way = { x: 0, y: 0, z: -1 };
-const heavy = { clip: 'charged', live: [[100, 200]], edge: [0, 1], path: [[0, 0, 1, 0, 1, 0, 0], [300, 0, 1, 0, -1, 0, 0]], blow: { least: 'stagger', damage: 2, dir: way } } as unknown as Move;
+const heavy = { clip: 'charged', held: 1, live: [[100, 200]], edge: [0, 1], path: [[0, 0, 1, 0, 1, 0, 0], [300, 0, 1, 0, -1, 0, 0]], blow: { least: 'stagger', damage: 2, dir: way } } as unknown as Move;
 const light = { clip: 'light1', live: [[100, 200]], edge: [0, 1], path: [[0, 0, 1, 0, 1, 0, 0], [300, 0, 1, 0, -1, 0, 0]], blow: { damage: 1, dir: way } } as unknown as Move;
 let calls: string[] = [];
 let id = 0;
@@ -31,7 +31,7 @@ beforeEach(() => {
   calls = [];
   useGameStore.setState({ playerRigidBodyRef: body as never, gameCamera: { getWorldDirection: (v: THREE.Vector3) => v.set(0, 0, -1), position: new THREE.Vector3(0, 1.6, 0), rotation: { y: 0 } } as never, bossActive: false });
   GameMethods.damageMob = ((mob: number, damage: number) => { const e = mobsQuery.entities.find((m) => m.id === mob); if (e) e.health -= damage; return e ?? null; }) as never;
-  GameMethods.powers = { ...moments,
+  GameMethods.powers = { ...moments, body: () => null,
     done: (landed: boolean) => { calls.push(`done ${landed}`); moments.done(landed); } } as never;
 });
 afterEach(() => { for (const e of [...mobsQuery.entities]) ecs.remove(e); clearStage(); delete GameMethods.damageMob; delete GameMethods.powers; });
@@ -55,7 +55,7 @@ it('a swing that meets nobody is over too, and says so once', () => {
 });
 
 it('a blow that a rune takes for its own goes through nobody besides', () => {
-  GameMethods.powers = { down: () => true, done: () => calls.push('done') } as never;
+  GameMethods.powers = { down: () => true, body: () => null, done: () => calls.push('done') } as never;
   expect(books.swung(heavy)).toBe(true);
   books.over();
   expect(calls).toEqual([]);

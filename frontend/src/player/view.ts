@@ -2,6 +2,7 @@
 // the beast. What stands the picture behind the hero is laid over this afterwards (film.ts, fight/fightView.ts).
 import * as THREE from 'three';
 import { EYE_BOB_M, EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { KICK_PROFILES, addKick, stepKick } from '../game/cameraKick.ts';
 import { decayShake, shakeDir, shakeTrauma } from '../game/cameraShakeChannel.ts';
@@ -15,9 +16,8 @@ import { kickUp } from '../scatter/kickUp.ts';
 import { viewFov, viewRoll } from '../travel/travel.ts';
 import type { Point } from '../types/place.ts';
 import { brushPast } from '../world/brush.ts';
-import { footstepTypeAt } from '../world/climate.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
-import { UP, lensFloor, sweepCamera, sweepLens } from './probe.ts';
+import { UP, lensFloor, sweepCamera, sweepLens, treadsOn } from './probe.ts';
 import type { Frame, Self } from './self.ts';
 
 /** The held view's ease toward its boom, per second: fast enough that the boom reads as fixed to the beast. */
@@ -38,19 +38,27 @@ function widen({ camera, velocityY }: Self, { trip }: Frame, pace: number, motio
   camera.updateProjectionMatrix();
 }
 
-/** Footsteps in stride, by what is underfoot, and the thud and the dip of a landing. */
+/** How low a heavy body's feet fall, as a share of the hero's own pitch: the two great beasts', and the mounts'. */
+const BEAST_FALLS: Readonly<Partial<Record<string, number>>> = { ice: 0.68, arcane: 0.6 }, MOUNT_FALLS = { mother: 0.72, pup: 0.9 };
+/** A gallop is heard in pairs, the second foot this soon behind the first, seconds. */
+const GALLOP_MPS = 9, GATHERED_S = 0.1;
+
+/** Footsteps in stride, by what is underfoot and whose feet they are, and the thud and the dip of a landing. A giant's are its own (powers/titan.ts). */
 function tread(p: Self, f: Frame, walks: boolean, pace: number) {
-  const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, play = useGameStore.getState().playSpatialSound;
-  const ground = () => (f.aboard ? 'wood' : footstepTypeAt(x, z, f.feetY)), dust = (on: string, speed?: number) => kickUp(f.at.x, f.feetY, f.at.z, on, speed);
-  if (walks && pace > 1.2 && now - p.lastStep > Math.max(0.28, 0.42 - pace * 0.01)) {
+  const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, giant = !!GameMethods.powers?.strides(), play = giant ? null : useGameStore.getState().playSpatialSound;
+  const mount = riding(), low = mount ? MOUNT_FALLS[mount] : (f.asBeast && BEAST_FALLS[useGameStore.getState().activeBeastForm ?? '']) || 1, gallops = !!mount && pace > GALLOP_MPS;
+  const dust = (on: string, speed?: number) => kickUp(f.at.x, f.feetY, f.at.z, on, speed);
+  const wait = gallops ? (p.gathered ? 0.24 : GATHERED_S) : low < 1 ? 0.4 : Math.max(0.28, 0.42 - pace * 0.01);
+  if (walks && pace > 1.2 && now - p.lastStep > wait) {
     p.lastStep = now;
-    const on = ground();
-    play?.(`footstep:${on}`, [x, y, z], 1, 5);
+    p.gathered = !p.gathered;
+    const on = treadsOn(p, f), light = low === 1 || (gallops && p.gathered);
+    play?.(light ? `footstep:${on}` : `land:${on}`, [x, y, z], low, 5);
     if (pace > 5) dust(on);
   }
   if (walks && !p.prevGrounded) {
-    const on = ground();
-    play?.(`land:${on}`, [x, y, z], 1, 8);
+    const on = treadsOn(p, f);
+    play?.(`land:${on}`, [x, y, z], low < 1 ? low * 0.85 : 1, 8);
     p.lastStep = now;
     if (playerFight.me.move?.clip !== 'fall') dust(on, -p.fell); // a leap's blow throws up its own
     addKick(p.kick, KICK_PROFILES.land);

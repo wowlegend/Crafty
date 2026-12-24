@@ -1,0 +1,62 @@
+{
+"id": "local_1798129479683",
+"name": "Save_2026-12-24T16:24:39",
+"created_at": "2026-12-24T16:24:39.684Z",
+"is_owner": true,
+"saved_at": "2026-12-24T16:24:39.684Z",
+"version": 2,
+"migrated": ["talents.cut","boss.resumeWipe","chests.missions.bell","chests.missions.mirror","chests.missions.tower"],
+"save_name": "Save_2026-12-24T16:24:39",
+"world_data": {"blocks":[["10_51_11",0],["10_50_11",0],["10_49_11",0],["10_48_11",0],["9_52_8",6],["8_52_9",3],["9_53_8",6],["8_53_9",3],["10_52_8",6],["8_52_10",3],["10_53_8",6],["8_53_10",3],["8_52_11",3],["8_53_11",3],["12_52_8",6],["8_52_12",3],["12_53_8",6],["8_53_12",3],["13_52_8",6],["8_52_13",3],["13_53_8",6],["8_53_13",3],["11_53_8",15],["13_52_13",14],["11_52_14",16],["10_52_12",6],["-95_31_28",0],["140_51_54",0],["140_50_54",0],["140_49_54",0],["140_48_54",0],["140_47_54",0],["140_46_54",0],["140_45_54",0],["140_44_54",0],["140_43_54",0],["140_42_54",0],["140_41_54",0],["141_42_54",0],["141_41_54",0],["142_42_54",0],["142_41_54",0],["143_42_54",0],["143_41_54",0],["144_42_54",0],["144_41_54",0],["145_42_54",0],["145_41_54",0],["146_42_54",0],["146_41_54",0],["147_42_54",0],["147_41_54",0],["150_42_54",0],["150_41_54",0],["151_42_54",0],["151_41_54",0],["152_42_54",0],["152_41_54",0],["153_42_54",0],["153_41_54",0]]},
+"chests": [["10_52_12",{"inventory":{"stone":12,"iron":3,"Health Potion":1},"name":"Wooden Chest"}]],
+"player_data": {
+"position": {"x":10.5,"y":52.95,"z":10.5},
+"inventory": {"blocks":{"grass":33,"dirt":92,"stone":99,"wood":82,"glass":11,"sand":28,"coal":14,"iron":14,"Health Potion":3,"Mana Potion":1,"Iron Nugget":7,"Emerald":3,"Iron Sword":1,"gold":3,"diamond":9,"Wooden Shield":0,"chest":3,"lantern":0,"cobblestone":3,"Bone":8,"Arrow":3,"Diamond":1,"Lodestone":0,"Stone Sword":1,"Hunting Spear":1,"Wood Axe":1,"Twin Knives":2,"Emberbrand":1,"Reaver":0,"Everfrost":1,"Tidepiercer":0,"Mason's Maul":1,"Galewing Knives":1,"Weapon Crate":1,"Giant Wood Axe":0,"Giant Twin Knives":1,"Giant Reaver":1,"Giant Tidepiercer":1},"tools":{"shovel":1,"axe":1,"sword":1},"magic":{}},
+"health": 266,
+"mana": 154
+},
+"questState": {
+"quests": [{"id":"ore_heart","title":"A Heart of Ore","icon":"pickaxe","description":"Beat the giant that guards a cave, and take its ore","type":"cave_won","target":1,"xpReward":100,"tier":1,"itemReward":{"item":"Iron Helmet","count":1},"progress":0,"completed":false,"claimed":false},{"id":"zombie_slayer","icon":"zombie","mobType":"zombie","target":10,"xpReward":120,"tier":2,"type":"kill_type","title":"Husk Slayer","description":"Defeat 10 Husks","progress":1,"completed":false,"claimed":false},{"id":"spider_hunter","icon":"spider","mobType":"spider","target":8,"xpReward":100,"tier":2,"type":"kill_type","title":"Frontier Spider Hunter","description":"Defeat 8 Frontier Spiders","progress":0,"completed":false,"claimed":false}],
+"completedQuestIds": ["hunter","spellcaster"],
+"stats": {"kills":20,"spells":12,"blocks_placed":22,"blocks_broken":24,"caves":0,"chests":0,"distance":0,"deaths":0,"level":7,"kills_by_type":{"zombie":6,"skeleton":9,"moss_brute":5},"verbs":{"dodge":0,"heavy":0,"perfectDodge":0,"grab":0,"snare":0,"roar":0,"break":0},"sieges":0},
+"unlockedAchievements": ["first_step","first_kill","level5","first_spell"],
+"spine": {"index":3}
+},
+"progression": {
+"travelGear": {"glider":true},
+"fishBook": {},
+"level": 7,
+"currentXP": 1038,
+"totalXP": 3115,
+"equipment": {"head":null,"chest":null,"boots":null,"weapon":"Giant Wood Axe","offhand":"Wooden Shield","relic":"Lodestone"},
+"relicTiers": {"Lodestone":2},
+"crates": {"opened":18,"gift":false,"rare":0,"legendary":9,"mythic":9},
+"weaponTemper": {"Giant Wood Axe":1,"Giant Twin Knives":1},
+"bloodTally": {"night":0,"felled":0,"coins":0,"crates":0},
+"talentPoints": 0,
+"unlockedTalents": {},
+"runeBook": {"open":["fire","frost","storm","void"],"owned":{},"worn":{},"heart":"beast","won":[],"owed":["spell","heavy","dodge","blow","guard","great"],"offer":null},
+"coins": 766,
+"nightCount": 3,
+"lastRewardedNight": 3,
+"ember": 35,
+"emberBuildDay": {"night":0,"built":40},
+"squad": [{"type":"scorchnewt"}],
+"fieldGuide": {"seen":["scorchnewt","slagrunner","calderox","coalkid"],"bound":["scorchnewt"]},
+"pup": {"name":null,"stage":1,"wins":0}
+},
+"game_state": {
+"worldSeed": 12345,
+"ringAt": [0,52.05,-17],
+"cavesShut": [],
+"selectedBlock": "chest",
+"activeSpell": "fireball",
+"isDay": true,
+"gameTime": 3750,
+"gameWon": false,
+"hearthLit": true,
+"shrines": {"reached":["2_-7"],"rewarded":["2_-7"],"lit":["2_-7"]},
+"missions": {"bell":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"pup":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"rift":{"heard":true,"seen":false,"best":0,"run":null}},
+"bossState": {"health":675.4,"active":true,"defeated":false,"tier":0,"killNight":0}
+}
+}

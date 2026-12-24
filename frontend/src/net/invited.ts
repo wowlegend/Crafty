@@ -6,3 +6,7 @@ export const toOpenWorld = invitedTo === null && asked.has('open');
 export const openWorldOf = /^open-\d{1,4}$/.exec(asked.get('open') ?? '')?.[0] ?? null;
 /** Whether this build is for a site that has them (wrangler.jsonc OPEN_WORLDS): then the title has their door. */
 export const hasOpenWorlds: boolean = import.meta.env.VITE_OPEN_WORLDS === 'yes';
+
+/** The tab's note of a world that was open to friends when its page went (net/leftOpen.ts), and whether there is one. */
+export const OPEN_DOOR_KEY = 'crafty.openDoor';
+export const doorLeftOpen = (() => { try { return window.sessionStorage.getItem(OPEN_DOOR_KEY) !== null; } catch { return false; } })();

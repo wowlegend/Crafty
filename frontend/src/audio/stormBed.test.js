@@ -38,7 +38,7 @@ describe('createStormBed', () => {
     bed.start();
     const loud = () => ctx.gains.map((n) => n.gain.value);
     expect(ctx.gains.length, 'the rain and the thunder under it').toBe(2);
-    for (const n of ctx.gains) expect(n.to, 'it plays into the bus it was given').toBe(speakers);
+    for (const n of ctx.gains) expect(n.to.to, 'it plays into the bus it was given, through the roof over the ear').toBe(speakers);
     ctx.currentTime = 5;
     bed.setIntensity(1);
     ctx.currentTime = 5.1;

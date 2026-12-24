@@ -8,8 +8,7 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { HoundBody, type HoundAt, type HoundKind } from './HoundBody.tsx';
 import { MOUNTS, dismount, onRide, rideNow, riding } from './ride.ts';
 import { pet, stepPet } from './petBrain.ts';
-
-const AGES: Record<1 | 2 | 3, HoundKind> = { 1: 'pup', 2: 'youth', 3: 'grown' };
+import { AGES } from './pup.ts';
 
 export function PetScene() {
   const own = useGameStore((s) => !!s.pup);

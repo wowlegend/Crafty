@@ -148,6 +148,40 @@ export const KINDS: Readonly<Record<string, Kind>> = {
       charge: { how: 'dash', from: 5.5, to: 13, reach: 1.7, speed: 14, past: 3.5, lane: true, windup: 900, rest: 1600, cool: 600, again: 6000, hurt: 1.3, weight: 4 },
     },
   },
+
+  // The great ones of the roster (game/creatureRoster.ts), roused, or leading a night (night/lords): each a horn, a paw and the ground under it.
+  calderox: {
+    pool: 'melee', hold: 5, sway: 0.25, run: 3, near: 1.6,
+    moves: {
+      charge: { how: 'dash', from: 5, to: 15, reach: 1.5, speed: 16, past: 5.5, lane: true, windup: 820, rest: 1300, cool: 600, again: 5200, hurt: 1.35, weight: 4 },
+      gore: { how: 'swing', from: 0, to: 2.6, reach: 3, windup: 600, rest: 560, cool: 700, weight: 2, then: ['gore', 0.35] },
+      stamp: { how: 'slam', from: 0, to: 3.8, reach: 4.2, windup: 920, rest: 900, cool: 700, again: 3600, hurt: 1.1, weight: 1.6 },
+    },
+  },
+  pyrehorn: {
+    pool: 'melee', hold: 5.5, sway: 0.3, run: 2.9, near: 1.6,
+    moves: {
+      cast: { how: 'lob', from: 4.5, to: 16, reach: 2.4, air: 950, burnMs: 2800, windup: 720, rest: 500, cool: 900, again: 4600, lead: 0.45, weight: 3 },
+      ram: { how: 'dash', from: 4, to: 11, reach: 1.4, speed: 16, past: 3.5, lane: true, windup: 760, rest: 1100, cool: 600, again: 4200, hurt: 1.25, weight: 3 },
+      hook: { how: 'swing', from: 0, to: 2.6, reach: 3, windup: 560, rest: 520, cool: 700, then: ['hook', 0.45] },
+    },
+  },
+  geodolith: {
+    pool: 'melee', hold: 4.2, sway: 0.12, run: 3.1, near: 1.7,
+    moves: {
+      quake: { how: 'slam', from: 0, to: 4.6, reach: 5, windup: 1000, rest: 1050, cool: 700, again: 2800, hurt: 1.2, weight: 2 },
+      swat: { how: 'swing', from: 0, to: 2.8, reach: 3.2, windup: 680, rest: 560, cool: 650, hurt: 0.9, weight: 2 },
+      roll: { how: 'dash', from: 5.5, to: 14, reach: 1.7, speed: 14, past: 4.5, lane: true, windup: 900, rest: 1500, cool: 600, again: 6000, hurt: 1.3, weight: 4 },
+    },
+  },
+  glacimane: {
+    pool: 'melee', hold: 6.5, sway: 0.95, run: 3.2, near: 1.9,
+    moves: {
+      pounce: { how: 'dash', from: 3.6, to: 10, reach: 1.35, speed: 18, past: 1.5, lift: 1.4, windup: 520, rest: 520, cool: 900, hurt: 1.2, lead: 0.6, weight: 3 },
+      rake: { how: 'swing', from: 0, to: 2.4, reach: 2.8, windup: 420, rest: 360, cool: 650, then: ['rake', 0.55] },
+      roar: { how: 'slam', from: 0, to: 4.4, reach: 4.8, windup: 900, rest: 800, cool: 800, again: 6500, hurt: 0.9, weight: 1.2 },
+    },
+  },
 };
 
 /** What a creature nobody has designed fights like. */

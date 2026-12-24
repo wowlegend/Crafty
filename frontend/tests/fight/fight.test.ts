@@ -31,7 +31,6 @@ function play(by: Fighter, to: Fighter, seconds: number, { fps = 60, law = rules
   for (let t = 0; t < seconds; t += 1 / fps) {
     on(t * 1000);
     for (const f of all) stepFighter(f, 1 / fps, all, (a, b, hit) => { const { ms } = hit, l = strike(a, b, a.move as Move, hit, law, {}, SWORD.parry); landed.push({ ...l, ms, off: Math.hypot(hit.at.x - b.x, hit.at.z - b.z), then: b.move?.id }); });
-    keepApart(all, 1 / fps);
   }
   return landed;
 }

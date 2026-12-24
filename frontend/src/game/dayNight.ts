@@ -38,9 +38,19 @@ export function shouldAdvanceClock({ isWorldBuilt, active, isAlive, hidden }: { 
 /** When the siege's captain falls the night runs out at this many units a second, so that day comes within seconds. */
 export const DAWN_RUSH_UNITS_PER_SECOND = 60;
 
-/** The clock's step for `seconds` gone by. A rush (`dawnRush`) ends exactly on the next dusk or dawn. */
-export function clockStep({ gameTime = NaN, dawnRush }: { gameTime?: number; dawnRush?: object | null } = {}, seconds = 1): number {
-  if (!dawnRush || !Number.isFinite(gameTime)) return GAME_UNITS_PER_SECOND * seconds;
+/** The first day waits here, late in its afternoon and before anything warns of the dusk (game/dayPhase.ts), for a Hearth never lit. */
+export const FIRST_DAY_WAITS_AT = 480;
+
+/**
+ * The step the clock takes from `state` for `seconds` gone by: GAME_UNITS_PER_SECOND each, or during a rush (`dawnRush` set, to dawn at
+ * night and to dusk by day) the rush rate, clamped so the tick lands exactly on the crossing and setGameTime sees one. No night has
+ * come to a world whose Hearth is still cold: a player who takes their time over the first blow keeps the day until they strike it.
+ */
+export function clockStep({ gameTime = NaN, dawnRush, hearthLit, nightCount = 0 }: { gameTime?: number; dawnRush?: object | null; hearthLit?: boolean; nightCount?: number } = {}, seconds = 1): number {
+  if (!dawnRush || !Number.isFinite(gameTime)) {
+    const step = GAME_UNITS_PER_SECOND * seconds;
+    return hearthLit === false && !nightCount && isDayAtUnit(gameTime) ? Math.min(step, Math.max(0, FIRST_DAY_WAITS_AT - (gameTime % CYCLE_UNITS))) : step;
+  }
   const toEdge = HALF_CYCLE_UNITS - (((gameTime % HALF_CYCLE_UNITS) + HALF_CYCLE_UNITS) % HALF_CYCLE_UNITS);
   return Math.min(DAWN_RUSH_UNITS_PER_SECOND * seconds, toEdge);
 }

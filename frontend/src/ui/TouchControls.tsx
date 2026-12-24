@@ -5,6 +5,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { settled } from '../game/road.ts';
 import { useT } from '../i18n/i18n.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { setIntent, setStick, setActive, getInput } from '../input/inputState.ts';
 import { onFingerLost, onTurned } from '../input/letGo.ts';
 import { TAP_HOLD_MS, makePointerClaim } from '../input/touchHold.ts';
@@ -17,13 +18,14 @@ import TouchControlsSurface from './TouchControlsSurface.tsx';
 import { coveringSurfaceUp } from './panelState.ts';
 import { THUMB_CLUSTER, TOP_CLUSTER, viewButtonAt } from './thumbCluster.ts';
 import { useHudMode } from './hudLayout.ts';
-import { otherView } from '../fight/viewPick.ts';
+import { turnView } from '../fight/viewPick.ts';
 import { useHookButton } from './useHookButton.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { PowerPad } from './touch/PowerPad.tsx';
 import { DrinkPad } from './touch/DrinkPad.tsx';
 import { GuardPad } from './touch/GuardPad.tsx';
-import { useFoeNear } from './touch/fightNow.ts';
+import { useHand } from './touch/fightNow.ts';
+import { slideLook } from './touch/slideLook.ts';
 
 // A press keeps its pointer, so that a thumb that drifts off the button still lifts on it. One that has already ended cannot be captured: the press
 // stands all the same, and a release handler ends it.
@@ -55,6 +57,7 @@ export default function TouchControls() {
   const nubRafRef = useRef(0);
   // A held blow belongs to one finger: a second neither strikes again nor ends it.
   const [actionClaim] = useState(() => makePointerClaim());
+  const [look] = useState(() => ({ action: slideLook(), jump: slideLook(), hook: slideLook() }));
   // A panel, a death or a pause takes the button from under the thumb, and a hold that outlived it would eat the next press.
   const panelOpen = useGameStore(coveringSurfaceUp);
   useEffect(() => {
@@ -133,14 +136,14 @@ export default function TouchControls() {
       stopTurn();
       cancelAnimationFrame(nubRafRef.current);
       setStick(0, 0); // clear on unmount
-      setActive(false); // no way to play is left
+      if (isTouchDevice()) setActive(false); // no way to play is left, unless other hands took over (input/hands.ts)
     };
   }, []);
 
   const atWheel = useGameStore((s) => s.shipState === 'wheel'); // both hands are full: the gun is the big button's
   const binds = useGameStore((s) => s.binds > 0 && settled(s));
   const viewAt = viewButtonAt(useHudMode());
-  const hookAt = useHookButton(), foe = useFoeNear();
+  const hookAt = useHookButton(), hand = useHand();
   // Under the waking painting nobody sees them, and the browser would build twenty small programs of its own to draw them, just as the game asks for the card.
   const waking = useGameStore((s) => s.worldWaking);
   const hit: CSSProperties = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
@@ -158,7 +161,8 @@ export default function TouchControls() {
       {active && <TouchControlsSurface />}
 
       {active && (
-        <button data-touch-btn {...onTap(() => setActive(false))} aria-label={t('a11y.pause')} data-testid="touch-pause"
+        // As Esc does: the settings, with Resume at the top of them.
+        <button data-touch-btn {...onTap(() => { useGameStore.getState().setShowSettings(true); setActive(false); })} aria-label={t('a11y.pause')} data-testid="touch-pause"
           style={{ ...hit, ...TOP_CLUSTER.pause }} />
       )}
       {active && (
@@ -168,8 +172,10 @@ export default function TouchControls() {
           onPointerDown={(e) => {
             if (panelOpen || !actionClaim.claim(e.pointerId)) return;
             capturePointer(e);
+            look.action.down(e);
             useGameStore.getState().pressPrimary?.(0, 'touch', e.timeStamp);
           }}
+          onPointerMove={look.action.move}
           {...releaseHandlers((e) => { if (actionClaim.free(e.pointerId)) useGameStore.getState().releasePrimary?.('touch', e.timeStamp); })}
           onContextMenu={noMenu}
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
@@ -177,7 +183,7 @@ export default function TouchControls() {
       <GuardPad live={active && !panelOpen} />
       <DrinkPad live={active && !panelOpen} />
       <PowerPad live={active && !panelOpen && !atWheel} />
-      {active && !foe && (
+      {active && hand && (
         // The hand, where the guard is while a foe is near: it puts the block in hand where the sight is, or opens the chest there.
         <button data-touch-btn aria-label={t('a11y.place')} data-testid="touch-use"
           onPointerDown={() => { if (!panelOpen) useGameStore.getState().performVerb?.(2, 'use'); }}
@@ -185,9 +191,10 @@ export default function TouchControls() {
       )}
       {active && (
         <button data-touch-btn aria-label={t('a11y.jump')} data-testid="touch-jump"
-          onPointerDown={() => { setIntent('kite', true); setIntent('jump', true); }}
-          onPointerUp={() => { setIntent('kite', false); setIntent('jump', false); }}
-          onPointerLeave={() => { setIntent('kite', false); setIntent('jump', false); }}
+          onPointerDown={(e) => { capturePointer(e); look.jump.down(e); setIntent('kite', true); setIntent('jump', true); }}
+          onPointerMove={look.jump.move}
+          {...releaseHandlers(() => { setIntent('kite', false); setIntent('jump', false); })}
+          onContextMenu={noMenu}
           style={{ ...hit, ...THUMB_CLUSTER.jump }} />
       )}
       {active && (
@@ -203,7 +210,8 @@ export default function TouchControls() {
       {active && hookAt && (
         // Held like Q: the press throws, and the lift lets go of the line when the thumb stayed past the bite.
         <button data-touch-btn aria-label={t('a11y.hook')} data-testid="touch-hook"
-          onPointerDown={(e) => { capturePointer(e); setIntent('hook', true); }}
+          onPointerDown={(e) => { capturePointer(e); look.hook.down(e); setIntent('hook', true); }}
+          onPointerMove={look.hook.move}
           {...releaseHandlers(() => setIntent('hook', false))}
           onContextMenu={noMenu}
           style={{ ...hit, ...hookAt }} />
@@ -218,7 +226,7 @@ export default function TouchControls() {
 
       {/* The fight's view: behind the hero, or their own eyes. */}
       {active && (
-        <button data-touch-btn {...onTap(otherView)} aria-label={t('set.view')} data-testid="touch-view"
+        <button data-touch-btn {...onTap(turnView)} aria-label={t('set.view')} data-testid="touch-view"
           style={{ ...hit, ...viewAt }} />
       )}
 

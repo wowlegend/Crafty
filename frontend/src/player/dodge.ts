@@ -14,6 +14,7 @@ import { cancelIntoDodge } from '../game/meleeString.ts';
 import { PERFECT_HITSTOP_MS, applyPerfectDodge } from '../game/perfectDodge.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { setIntent } from '../input/inputState.ts';
+import { notifyDenied } from '../store/denyToast.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Frame, Self } from './self.ts';
 
@@ -23,6 +24,7 @@ export function startDodge(p: Self, { live, input, at, asBeast, state }: Frame) 
   if (!live || !input.dodge) return;
   setIntent('dodge', false); // one press, one roll
   if (dodge.isActive || now - dodge.lastDodgeTime < dodge.cooldown) return;
+  if (GameMethods.powers?.planted()) { dodge.lastDodgeTime = now; notifyDenied('planted'); return; }
   const ahead = new THREE.Vector3();
   aheadOnScreen(camera.getWorldDirection(ahead));
   const way = dodgeDirection(ahead.x, ahead.z, input); // ahead, with no key held

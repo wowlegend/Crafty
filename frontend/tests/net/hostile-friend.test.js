@@ -113,3 +113,19 @@ it('makes no guardian, and one the host lent comes back as strong as it was', ()
   expect(lent.remote).toBeUndefined();
   expect(lent).toMatchObject({ mission: 'another', keeper: true, crusted: true, maxHealth: 5000, health: 4000 });
 });
+
+it('breaks no chest that holds something, by its cell\'s name or by another for the same cell', () => {
+  const ground = [];
+  g.host.store.setState({
+    terrainWorker: { postMessage: (m) => { if (m.type === 'friend_edits') ground.push(...m.payload.cells); } },
+    worldBlocks: new Map([['3_52_4', 7], ['5_52_4', 7]]), chests: new Map([['3_52_4', { inventory: { Diamond: 5 }, name: 'Wooden Chest' }]]),
+  });
+  g.host.stand(0, 53, 0);
+  g.guest.stand(1, 53, 0);
+  g.run(300);
+  ground.length = 0;
+  g.send({ t: 'dig', c: [['3_52_4', 0], ['03_52_4', 0], ['3_052_4', 0], ['5_52_4', 0]] });
+  g.run(300);
+  expect(ground, 'only the block beside it').toEqual([[5, 52, 4, 0]]);
+  expect([...g.host.store.getState().worldBlocks]).toEqual([['3_52_4', 7], ['5_52_4', 0]]);
+});

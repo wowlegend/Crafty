@@ -118,8 +118,13 @@ function makeAudioContextClass(world) {
 }
 
 function makeAudioClass(world, device) {
-  return class FakeAudio {
+  return class FakeAudio extends EventTarget {
+    /** 4 once there is enough of it to play on: `late` holds it at 0 until sounds(). */
+    readyState = 4;
+    late() { this.readyState = 0; }
+    sounds() { this.readyState = 4; this.dispatchEvent(new Event('playing')); }
     constructor(src = '') {
+      super();
       this.src = src; this.loop = false; this.preload = ''; this.muted = false;
       this._paused = true; this._volume = 1; this.unlocked = false; this.routedBy = null;
       this.plays = 0; this.refused = 0; this.autoPaused = 0; this.error = null; this.onerror = null;

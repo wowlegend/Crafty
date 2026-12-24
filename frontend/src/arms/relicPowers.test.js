@@ -6,7 +6,7 @@ import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { getItemSlot } from '../game/equipment.js';
-import { ALL_RELICS, glassDealt, glassTaken, relicByName } from '../game/relics.js';
+import { ALL_RELICS, glassDealt, glassTaken, isGift, relicByName } from '../game/relics.js';
 import { bossCombat, BOSS_TARGET_ID, resetBossCombat } from '../game/bossCombat.ts';
 import { isFrozen } from '../game/frost.js';
 import { worldNow } from '../game/worldClock.js';
@@ -92,6 +92,26 @@ describe('what a battle relic does', () => {
     emit(EVENTS.playerHurt, `mob:${it_.id}`, 12);
     emit(EVENTS.playerHurt, 'fall', 12);
     expect([it_.health, other.health]).toEqual([76, 100]);
+    for (const key of ['slam', 'lob', 'fire', 'wave']) emit(EVENTS.playerHurt, `${key}:${it_.id}${key === 'fire' ? ':1' : ''}`, 5);
+    expect([it_.health, other.health], 'its stomp, what it throws, the fire of that and a guardian\'s wave').toEqual([36, 100]);
+    const { damageMob } = GameMethods;
+    GameMethods.damageMob = vi.fn();
+    emit(EVENTS.playerHurt, 'Shadow Dragon Bite', 12);
+    expect(GameMethods.damageMob, 'no dragon fights').not.toHaveBeenCalled();
+    bossCombat.active = true;
+    for (const key of ['Shadow Dragon Bite', 'breath 1', 'Dragon Fireball impact']) emit(EVENTS.playerHurt, key, 12);
+    expect(GameMethods.damageMob.mock.calls.map(([to, n]) => [to, n])).toEqual(Array(3).fill([BOSS_TARGET_ID, 24]));
+    bossCombat.active = false;
+    GameMethods.damageMob = damageMob;
+  });
+
+  it('Gravecleaver: every kill of the player\'s heals, whatever made it, and an ally\'s does not', () => {
+    useGameStore.setState({ playerHealth: 10, maxHealth: 100, equipment: { ...s().equipment, weapon: 'Gravecleaver' } });
+    kill(stand(0, 3));
+    expect(s().playerHealth).toBe(18);
+    const e = stand(0, 3);
+    emit(EVENTS.mobKill, e.type, e.position.toArray(), 'ally', e);
+    expect(s().playerHealth).toBe(18);
   });
 
   it('the Ghost Blades: they cut what stands where they pass, once a pass', () => {
@@ -154,7 +174,7 @@ describe('where relics come from and go', () => {
   });
 
   it('they get each once before any comes again, and the snare\'s only once they have one', () => {
-    const names = Object.keys(ALL_RELICS).filter((n) => n !== 'Snare Knot');
+    const names = Object.keys(ALL_RELICS).filter((n) => n !== 'Snare Knot' && !isGift(n)); // a lord's gift is its own to leave
     for (let i = 0; i < names.length; i++) takeRelic(pickRelic(s(), 0.5));
     for (const n of names) expect(s().equipment.relic === n || s().inventory.blocks[n] === 1, n).toBe(true);
     useGameStore.setState({ binds: 2 });

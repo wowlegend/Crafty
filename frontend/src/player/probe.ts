@@ -4,17 +4,22 @@ import { CONTROLLER_OFFSET } from '../game/kinematicMove.ts';
 import { BOOM_WALL_GAP_M } from '../game/transformCam.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { FLOOR, MIDDLE } from '../render/seeThrough.ts';
+import { thingAt } from '../world/breakThings.ts';
 import { grownColliders } from '../world/chop.ts';
+import type { FootstepType } from '../world/climate.ts';
+import { COVER_KIND } from '../world/coverKinds.ts';
 import { openWaterFace } from '../world/openWater.ts';
-import { opensForLens } from '../world/structureColliders.ts';
+import { madeOf, opensForLens } from '../world/structureColliders.ts';
+import { groundUnderfoot } from '../world/underfoot.ts';
 import type { Point } from '../types/place.ts';
-import type { Self } from './self.ts';
+import type { Frame, Self } from './self.ts';
 
 export type Sees = (collider: Rapier.Collider) => boolean;
 
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const STILL = { x: 0, y: 0, z: 0 };
 export const UP: Readonly<Point> = Object.freeze({ x: 0, y: 1, z: 0 });
+const DOWN: Readonly<Point> = Object.freeze({ x: 0, y: -1, z: 0 });
 /** The ball the third-person cameras sweep for rock, made on first use (Rapier's classes exist once its module loads). */
 let camBall: Rapier.Ball | null = null;
 
@@ -72,7 +77,6 @@ export function sweepLens(p: Self, floor: number, from: Point, dir: Point, len: 
   return met === null ? free : under + met;
 }
 const low: Point = { x: 0, y: 0, z: 0 };
-const DOWN: Readonly<Point> = Object.freeze({ x: 0, y: -1, z: 0 });
 /** How far under their soles something counts as what they stand on, metres: a jump's height. And how thick a floor on the land may be to be a step. */
 const LANDS_M = 2, STEP_M = 0.5;
 /** Whether something that opens before the lens stands within `r` metres of the way from `from` along `dir`. */
@@ -90,6 +94,22 @@ const roofed = ({ world, rapier, body, others }: Self, p: Point, up: number) =>
 export const openWaterAt = (p: Self, at: Point) => openWaterFace(at.x, at.y, at.z, (up) => roofed(p, at, up));
 /** The height of any water there: a mission room's, or else the open water's. */
 export const waterAt = (p: Self, at: Point) => GameMethods.mission?.waterFace(at.x, at.y, at.z) ?? openWaterAt(p, at);
+
+const CAVE_ROOF_M = 60;
+/** What the feet tread on: planks, an old stone, a trunk or a boulder, what somebody built, or the land. */
+export function treadsOn(p: Self, { aboard, at, feetY }: Pick<Frame, 'aboard' | 'at' | 'feetY'>): FootstepType {
+  if (aboard) return 'wood';
+  const { world, rapier, body, others } = p;
+  const hit = world.castRay(new rapier.Ray(at, DOWN), at.y - feetY + 0.7, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body.current ?? undefined, others);
+  const on = hit?.collider, made = on && madeOf(on);
+  if (made) return made === 'wood' ? 'wood' : 'stone'; // a giant's back is shell
+  if (on && opensForLens(on)) return 'stone';
+  if (on && grownColliders.has(on.handle)) {
+    const kind = thingAt({ x: at.x, y: at.y - hit.timeOfImpact, z: at.z })?.kind;
+    return kind === COVER_KIND.boulderA || kind === COVER_KIND.boulderB ? 'stone' : 'wood';
+  }
+  return groundUnderfoot(at.x, feetY, at.z, roofed(p, at, CAVE_ROOF_M));
+}
 
 /** How far something thrown along `dir` flies, up to `reach`, before it meets a wall. */
 export function wallAhead({ world, rapier, body: { current: body } }: Self, dir: Point, reach: number): number {

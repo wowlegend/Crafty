@@ -39,8 +39,18 @@ export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Ve
 export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
   const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace, building, fighting, ore } = ctx;
   if (button === 0) {
-    if (meleeHit || aimedMobDist <= terrainDist) return 'attack';
-    if (chestTargeted && chestHasItems) return 'interact';
+    if (meleeHit) return 'attack';
+    if (aimedMobDist <= terrainDist) return 'attack'; // through-mob guard; tie -> combat; ALSO the whiff
+    // A LOADED CHEST IS NOT TERRAIN. `button === 0` had no chest branch, so a left-click on a chest fell
+    // straight through to 'mine' — and Terrain.jsx's mine() does not drop the contents, it calls
+    // `newChests.delete(targetCoords)`. One misclick permanently destroyed the chest and everything in it.
+    // This file's own header says the base-destructive mis-routes are "impossible by construction"; this
+    // one was not, and it cost more than a wall.
+    //
+    // Gated on HAS ITEMS, not on being a chest, so removing an empty chest you placed still works (§5-12).
+    // Reached only when the chest is nearer than any mob — the through-mob guard above already returned.
+    // In a fight a press is a blow here too: the chest opened its page over the foe who was striking, and a swing takes nothing out of it.
+    if (chestTargeted && chestHasItems) return fighting ? 'attack' : 'interact';
     if (terrainDist < Infinity) return fighting && !ore ? 'attack' : 'mine';
     return 'attack';
   }

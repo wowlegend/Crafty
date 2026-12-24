@@ -44,11 +44,12 @@ describe('the guard under a thumb', () => {
     render(<GuardPad live />);
     pass(200);
     fireEvent.pointerDown(shield()!, { pointerId: 5 });
-    playerFight.guard(false); // what the controller does meanwhile (player/stride.ts)
-    pass(150);
+    playerFight.hand.forget(); // what the controller does all through it (player/stride.ts), and then
+    expect(playerFight.guardHeld).toBe(false);
+    playerFight.resumes();
     expect(playerFight.guardHeld).toBe(true);
     fireEvent.pointerUp(shield()!, { pointerId: 5 });
-    pass(500);
+    playerFight.resumes();
     expect(playerFight.guardHeld).toBe(false);
   });
 

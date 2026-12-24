@@ -9,6 +9,7 @@ export interface KeyRow {
   readonly code?: string;
   readonly label: string;
   readonly labelKey: Line;
+  /** The line where a controller does it, if it does it another way. */
   readonly group: KeyGroup;
   readonly power?: 'glider' | 'hook' | 'map';
   /** Not on the controls panel. */
@@ -34,8 +35,8 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: '1–4', label: 'Fire, frost, storm, void (hold: the great one)', labelKey: 'controls.elements', group: 'Aspects' },
   { key: 'F', code: 'KeyF', label: 'Throw the last element again', labelKey: 'controls.cast', group: 'Aspects' },
   { key: 'R', code: 'KeyR', label: 'With a full fire: wake the Heart', labelKey: 'controls.awaken', group: 'Aspects' },
-  { key: 'X', code: 'KeyX', label: 'Bind a weak monster, or fuse two bound', labelKey: 'controls.bind', group: 'Aspects' },
-  // --- Panels: three where there were seven ---
+  { key: 'X', code: 'KeyX', label: 'Bind a monster whose bar is green; with nobody there, the squad: let one go, fuse two', labelKey: 'controls.bind', group: 'Aspects' },
+  // --- Panels: three where there were seven (the HUD lane, DECISIONS 2026-10-29 item 96) ---
   { key: 'Tab', code: 'Tab',    label: 'Character: gear and powers', labelKey: 'controls.character', group: 'Panels' },
   { key: 'K',   code: 'KeyK',   label: 'Powers: elements, runes, the Heart', labelKey: 'controls.powers', group: 'Panels' },
   { key: 'J',   code: 'KeyJ',   label: 'Journal: quests, achievements',           labelKey: 'controls.journal',   group: 'Panels' },

@@ -16,12 +16,12 @@ import { think } from '../game/mobBrain.ts';
 import { sharedLights } from '../game/lights.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
+import { provokeCreature } from '../game/mobTypes.ts';
 import { DECOY, LOW, type Prey } from '../game/mobPrey.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { applyMobUpdate, buildMobPayload, type MobAttack } from '../game/mobStateSync.ts';
 import { holdStagger, strikesToApply } from '../game/perfectDodge.ts';
 import { pressPoise } from '../game/poise.ts';
-import { provokeCreature } from '../game/mobTypes.ts';
 import { drainKnockback } from '../game/shove.ts';
 import { simSeed, simStream } from '../game/simRandom.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -63,7 +63,6 @@ export function runWild(land: Land) {
     add: (e) => ecs.add(e),
     // The cap is each neighbourhood's, and the whole world's over it.
     liveCount: () => (mobsQuery.entities.length >= MOST ? Infinity : living(focus.x, focus.z, FAR_M)),
-    liveTypes: () => mobsQuery.entities.map((e) => e.type),
     player: () => focus,
     rng: simStream('spawn-roll'),
     lights: sharedLights,

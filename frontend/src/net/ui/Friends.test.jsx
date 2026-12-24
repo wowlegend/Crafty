@@ -25,7 +25,7 @@ const ANKLE_M = 0.067; // the ankle over its sole
 const friend = (over = {}) => ({
   id: 1, name: [1, 2], colour: 0, x: 0, y: EYE_OVER_FEET_M, z: 0, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false,
   beast: null, weapon: 'Iron Sword', health: 1, level: 3, away: false, swingAt: 0, swingStep: 0, heavy: false,
-  castAt: 0, spell: null, hurtAt: 0, act: 0, acts: 0, actMs: 0, guard: 0, emote: null, ...over,
+  castAt: 0, spell: null, hurtAt: 0, act: 0, acts: 0, actMs: 0, guard: 0, emote: null, ways: {}, ...over,
 });
 
 let now, mounted;
@@ -123,6 +123,25 @@ describe('who is here', () => {
     const head = w.find('head');
     const ahead = w.at(head, 0, 0, 1).sub(w.at(head)).setY(0).normalize();
     expect(ahead.dot(new THREE.Vector3(-Math.sin(0.8), 0, -Math.cos(0.8)))).toBeGreaterThan(0.97);
+  });
+});
+
+describe('what carries them', () => {
+  it('they sit as high as it seats them, face along it, and are on their own feet again once they are off', async () => {
+    const f = friend({ yaw: 0 });
+    const w = await world([f]);
+    const eyes = () => w.at(w.find('head')).y;
+    await whenLoaded(() => { w.find('head').getWorldPosition(new THREE.Vector3()); return eyes() > 1.2 && w.find('friend-body'); }, () => w.root.step(1));
+    await w.step(60);
+    const foot = eyes();
+    f.ways.ride = [0, 240, 157];
+    await w.step(90);
+    expect(eyes() - foot, 'how much higher').toBeGreaterThan(2);
+    const ahead = w.at(w.find('hips'), 0, 0, 1).sub(w.at(w.find('hips'))).setY(0).normalize();
+    expect(ahead.x, 'along the saddle, west, though they look north').toBeLessThan(-0.7);
+    delete f.ways.ride;
+    await w.step(120);
+    expect(eyes()).toBeCloseTo(foot, 1);
   });
 });
 
@@ -327,6 +346,8 @@ describe('a record with holes in it', () => {
     ['only an id', { id: 5 }],
     ['nonsense in every field', { id: 6, name: 'x', colour: 'length', x: NaN, y: null, z: 'a', yaw: undefined, pitch: Infinity, beast: 'toString', weapon: 7, health: NaN, level: 'x', swingAt: 'now', swingStep: 9, castAt: {}, spell: 'constructor', hurtAt: -4, emote: { kind: 'valueOf', at: 49999 } }],
     ['an emote with no time', friend({ emote: { kind: 'wave' } })],
+    ['words of what they do cut short', friend({ ways: { ride: [7], pup: [2, 5], hold: [9], hook: [1, 2] } })],
+    ['all they can do at once', friend({ ways: { ride: [0], pup: [3, 100, 0, 100, 0, 1, 1, 1], hold: [2], hook: [300, 900, 0, 1] } })],
     ['every beast form', friend({ beast: 'ice', swingAt: 49990, castAt: 49990, spell: 'fireball' })],
   ])('%s draws and never writes NaN', async (_, f) => {
     const w = await world([f]);
@@ -365,6 +386,27 @@ describe('aboard the ship', () => {
     let worst = 0;
     await w.step(90, (dt) => { hull.yaw += 0.6 * dt; at(f, 0, 0, 1); worst = Math.max(worst, off()); });
     expect(worst, 'under way in a turn').toBeLessThan(0.12);
+  });
+
+  it('they do not spin round as they climb onto the giant\'s back or step off it, whichever way the ship lies somewhere else', async () => {
+    const f = friend({ yaw: 0.4 }), back = { yaw: 2.2 };
+    hull.yaw = -1;
+    GameMethods.mission = { deck: () => ({ hull: () => ({ yaw: back.yaw, rudder: 0 }), turn: turn.setFromEuler(new THREE.Euler(0, back.yaw, 0)), onShip: (p, out) => out.set(p.x, p.y, p.z).applyQuaternion(turn) }) };
+    const w = await world([f]);
+    await alive(w);
+    const faces = () => new THREE.Vector3(0, 0, 1).applyQuaternion(body(w).getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+    await w.step(120);
+    const was = faces();
+    let worst = 0;
+    const still = async () => { for (let i = 0; i < 40; i++) { await w.step(1); worst = Math.max(worst, faces().angleTo(was)); } };
+    try {
+      f.deck = { x: 0, y: 0, z: 0, yaw: 0.4 - back.yaw, on: 'giant' };
+      await still();
+      expect(worst, 'climbing on').toBeLessThan(0.15);
+      f.deck = null;
+      await still();
+      expect(worst, 'stepping off').toBeLessThan(0.15);
+    } finally { GameMethods.mission = null; }
   });
 
   it('they walk to her bow with their feet before them, though she sails east', async () => {

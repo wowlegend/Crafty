@@ -23,7 +23,7 @@ import { ShutIn } from '../halls/ShutIn.tsx';
 import { BELL_SOLIDS } from './hall.ts';
 import { Burst } from '../Burst.tsx';
 import { bellPlan, ARCH, BOWL_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
-import { RISE, TOLL, type BellRun } from './run.ts';
+import { RISE, type BellRun } from './run.ts';
 import { WARDEN } from './warden.ts';
 import { sanitize } from './rules.ts';
 
@@ -190,10 +190,9 @@ function Mural({ lit }: { lit: boolean }) {
 }
 
 type Band = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-/** Rings that run out over the floor: the Toll's, and the Warden's wave with the glow that warns of it. Drawn in the
- *  world, not the site's frame. */
+/** The Warden's wave as it runs out over the floor, with the glow that warns of it. Drawn in the world, not the site's frame. */
 function Rings({ run }: RunProps) {
-  const toll = useRef<Band>(null), wave = useRef<Band>(null), warn = useRef<Band>(null);
+  const wave = useRef<Band>(null), warn = useRef<Band>(null);
   useFrame(() => {
     const t = worldNow();
     const show = (ref: RefObject<Band | null>, on: boolean, x: number, y: number, z: number, r: number, opacity: number) => {
@@ -204,9 +203,6 @@ function Rings({ run }: RunProps) {
       ref.current.scale.set(r, 1, r);
       ref.current.material.opacity = opacity;
     };
-    const f = run.fx.toll;
-    const k = f ? (t - f.t) / 520 : 2;
-    show(toll, k < 1, f?.x ?? 0, (f?.y ?? 0) + 0.2, f?.z ?? 0, 0.6 + TOLL.reach * Math.sqrt(k), 0.9 * (1 - k));
     const w = run.wave();
     show(wave, !!w, w?.x ?? 0, (w?.y ?? 0) + 0.22, w?.z ?? 0, Math.max(0.1, w?.r ?? 0), 0.95);
     let told: Mob | null = null;
@@ -220,7 +216,7 @@ function Rings({ run }: RunProps) {
       <meshBasicMaterial color={color} transparent opacity={0.8} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
     </mesh>
   );
-  return <>{ring(toll, 0.9, '#FFE2A0', 0.5)}{ring(wave, 0.93, SEA_GLOW, 0.6)}{ring(warn, 0.75, '#FF6A4A', 0.06)}</>;
+  return <>{ring(wave, 0.93, SEA_GLOW, 0.6)}{ring(warn, 0.75, '#FF6A4A', 0.06)}</>;
 }
 
 /** The way in, to be known from afar: a bell cut over its arch, sea lamps by the steps and light down the stair. */

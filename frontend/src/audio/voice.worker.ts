@@ -8,7 +8,7 @@ type Channels = Float32Array<ArrayBuffer>[];
 export interface MadeVoice { name: string; channels: Channels | null }
 
 // Every voice file of the game, by its place: a voice the worker does not know is made on the page, as a frozen frame.
-const files = Object.values(import.meta.glob<Record<string, unknown>>(['../*/voices.{js,ts}', '../missions/*/voices.{js,ts}'], { eager: true }));
+const files = Object.values(import.meta.glob<Record<string, unknown>>(['../*/voices.{js,ts}', '../missions/*/voices.{js,ts}', '../night/lords/voices.ts'], { eager: true }));
 const sets = files.flatMap((m) => Object.entries(m).filter(([name]) => name.endsWith('VOICES')).map(([, voices]) => voices as Record<string, Make>));
 // The shipped bank keeps its names, as in SoundManager's registerVoices.
 const makers: Record<string, Make | undefined> = Object.assign({}, ...sets, VOICES);

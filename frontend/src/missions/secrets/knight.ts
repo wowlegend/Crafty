@@ -81,7 +81,7 @@ export function makeKnight({ found, since, ask, last, away, sees, say, sound, on
       if (step === 'won') return n < OPEN ? last('guardian') : null;
       if (step !== 'bow' || foe(s)) return null;
       const spots = SPOTS.map((p) => fromStatue(s, p)), p = spots.find((q) => away(by, q) > YOURS_M) ?? spots[0];
-      const { health, damage } = madeFor(useGameStore.getState(), players(), DUEL, 'knight'), until = worldNow() + DUEL.wakeMs;
+      const { health, damage } = madeFor(useGameStore.getState(), players().filter((q) => q.alive && away(q, s) < TOLD_M), DUEL, 'knight'), until = worldNow() + DUEL.wakeMs;
       spawn(p.x, p.z, 'sworn', {
         mission: 'knight', missionSworn: s.key, missionBody: true, missionBoss: true, nameKey: 'mission.knight.name', isAggro: true,
         rotation: Math.atan2(by.x - p.x, by.z - p.z), great: 'knight', staggerUntil: until, downUntil: until, health, maxHealth: health, damage,

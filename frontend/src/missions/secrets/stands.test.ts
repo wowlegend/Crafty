@@ -48,6 +48,8 @@ it('takes the blow that would fell a player once a day, and only with all seven 
   expect(stands.catches()).toBe(false);
   state.missions = { stands: Object.fromEntries(SEVEN.map((id) => [id, true])) };
   expect([stands.ready(), stands.catches(), state.playerHealth, stands.ready(), stands.catches()]).toEqual([true, true, 100, false, false]);
+  stands.reset(); // the same world, loaded again
+  expect(stands.catches(), 'a reload is a second rescue').toBe(false);
   Object.assign(state, { isDay: false, nightCount: 4 }); // the night that follows is the same day
   expect(stands.catches()).toBe(false);
   state.isDay = true;

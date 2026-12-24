@@ -6,7 +6,7 @@ import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { Flat } from '../types/place.ts';
 
 /** A room's middle in the world (the middle of the altar block), and its chunk. */
-interface DungeonSite extends Flat { cx: number; cz: number }
+export interface DungeonSite extends Flat { cx: number; cz: number }
 
 /** Where inside its chunk a dungeon is centred, in blocks. */
 export const DUNGEON_CENTRE_OFFSET = 8;

@@ -12,3 +12,9 @@ export function synth(ctx: BaseAudioContext, seconds: number, fn: (t: number, k:
   limitPeak(d, peak);
   return buffer;
 }
+
+// A one-pole low-pass, a filter a sample: `lp(x, hz)`.
+export function lowpass(rate: number) {
+  let y = 0;
+  return (x: number, hz: number) => (y += (x - y) * (1 - Math.exp((-2 * Math.PI * hz) / rate)));
+}

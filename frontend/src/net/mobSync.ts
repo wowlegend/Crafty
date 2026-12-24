@@ -10,7 +10,7 @@ import { isAffix, isTrait } from '../game/traits.ts';
 import { BALANCE, holdGreat } from '../game/greatOnes.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { isMighty } from '../powers/elements.ts';
+import { isMighty } from '../game/eliteRank.ts';
 import * as THREE from 'three';
 import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -337,6 +337,9 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     return out;
   }
 
+  /** Whose squad each monster went to that was bound; and those bound here, or passed on by the leader, that somebody else ran, with whom that was
+   *  told to: two who bind one in the same moment both have it until its runner says who was first. */
+  const boundBy = new Map<number, PlayerId>(), bids = new Map<number, PlayerId>();
   /** The one the player's hand has asked its runner for. */
   let wanted = { id: -1, until: 0 };
   /** Once a second, and at once when this browser is about to stop: hand each mob to the browser that should run it. */
@@ -677,7 +680,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       for (const one of a.slice(0, MOST_TOGETHER)) if (isObject(one) && (one.t === 'hit' || one.t === 'holds')) dispatch(handlers, from, one as { t: string });
     },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
-    bound(from, { id }) {
+    bound(from, { id, b }) {
+      if (!isInt(id)) return;
       if (led && host) {
         // A stranger's: held to what the snare takes. Of one it does not take they are told so, and shown it again as it stands.
         const e = find(id);
@@ -688,7 +692,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
         return;
       }
       if (led) {
-        const ally = isInt(id) ? bound.get(id) : undefined;
+        const ally = bound.get(id);
         if (!ally) return;
         bound.delete(ally.id);
         if (!alliesQuery.has(ally)) return;
@@ -696,14 +700,27 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
         useGameStore.getState().addNotification?.('coop.brokeFree', 'info');
         return;
       }
-      const r = named(id);
+      const by = host ? from : isInt(b) ? b : 0, r = named(id);
       if (r) {
-        if (host && r.owner !== from) send(r.owner, { t: 'bound', id: r.id });
-        forget(r.id);
+        if (host && r.owner !== from) { send(r.owner, { t: 'bound', id, b: from }); bids.set(id, r.owner); }
+        if (host && near(from, r)) emit(EVENTS.mobBound, id);
+        forget(id);
+        boundBy.set(id, from);
         return;
       }
-      const e = find(id);
-      if (isMine(e) && (!host || near(from, e.position))) retireMob(e);
+      const e = find(id), whose = boundBy.get(id);
+      if (isMine(e) && (!host || near(from, e.position))) { emit(EVENTS.mobBound, id); retireMob(e); boundBy.set(id, by); }
+      else if (isMine(e) || (whose !== undefined && whose !== by)) send(from, { t: 'lost', id, ...(!host && { b: by }) });
+    },
+    lost(from, { id, b }) {
+      if (!isInt(id) || bids.get(id) !== from) return;
+      bids.delete(id);
+      const by = host && isInt(b) ? b : self();
+      if (by !== self()) { if (boundBy.get(id) === by) send(by, { t: 'lost', id }); boundBy.set(id, from); return; }
+      const ally = alliesQuery.entities.find((e) => e.id === id);
+      if (!ally) return;
+      ecs.remove(ally);
+      useGameStore.getState().addNotification?.('coop.bindLost', 'info');
     },
     // Only what a hand can lift is given: no guardian, and none in another's (powers/bodies.ts grip lifts it for a minute).
     take(from, { id, b }) {
@@ -788,6 +805,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     return source === 'friend' ? whose(e, by) : source;
   };
   net.retire = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'retire', id: e.id }); };
+  net.runs = (id) => typeof id === 'number' && known.has(id);
   // A server gives none away, so there the hand takes up a stone at once.
   if (!led) net.takes = (e) => {
     const r = known.get(e.id);
@@ -796,16 +814,19 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     send(r.owner, { t: 'take', id: e.id });
   };
   net.taken = (e) => {
+    boundBy.set(e.id, self());
     if (e.remote) {
       if (together) { // how weak it is was struck a moment ago, and has to be known first
         for (const [key, b] of blows) if (b.e === e) blowOut(key, b, worldNow());
         tellSaved(performance.now());
         bound.set(e.id, e);
       }
-      send(known.get(e.id)?.owner ?? 0, { t: 'bound', id: e.id });
+      const owner = known.get(e.id)?.owner ?? 0;
+      bids.set(e.id, host ? owner : 0);
+      send(owner, { t: 'bound', id: e.id });
       known.delete(e.id);
       delete e.remote;
-    }
+    } else if (!host && !led) send(0, { t: 'bound', id: e.id }); // so that no third player gets it too, in the moment before it is gone from theirs
   };
   net.groundFor = (x, z) => friends().some((f) => !f.away && f.alive && Math.hypot(f.x - x, f.z - z) <= TAKE_M);
   net.spawnsHere = () => {
@@ -846,7 +867,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
       holds.stop();
-      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, takes: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
+      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, takes: null, killed: null, taken: null, retire: null, runs: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */
     known,

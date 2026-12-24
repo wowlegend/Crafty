@@ -6,6 +6,8 @@
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { ELITE_RANKS, type EliteRank } from '../game/eliteRank.ts';
 import type { Rng } from '../game/simRandom.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { zoneTier } from '../world/zoneTier.ts';
 
 /** Who draws a row: the ambient refill by day or by night, or a dungeon's guard. */
 export type Context = 'day' | 'night' | 'dungeon';
@@ -108,6 +110,43 @@ export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiv
     if (first && rng() < ELITE_CHANCE && free > 0) first.elite = 'ember';
   }
   return { id: chosen.id, members };
+}
+
+/** The expected hostile share of the members `pickEncounter` spawns in `context` at `zoneTier` under `hostileBias`.
+ *  @internal the table's own tests hold it to the kid-safety band and to today's night shares. */
+export function memberShare({ context, zoneTier = 0, hostileBias = 0 }: { context: Context; zoneTier?: number; hostileBias?: number }) {
+  const expect = (rows: readonly EncounterRow[]) => {
+    const w = rows.reduce((s, r) => s + r.weight, 0);
+    let all = 0;
+    let hostile = 0;
+    for (const r of rows) {
+      for (const m of r.members) {
+        const n = (r.weight / w) * ((m.count[0] + m.count[1]) / 2);
+        all += n;
+        if (isHostile(m.type)) hostile += n;
+      }
+    }
+    return { all, hostile };
+  };
+  const rows = eligibleRows({ context, zoneTier });
+  const hostileRows = rows.filter(allHostile);
+  const b = hostileRows.length ? Math.min(1, Math.max(0, hostileBias)) : 0;
+  const any = expect(rows);
+  const only = hostileRows.length ? expect(hostileRows) : any;
+  return (b * only.hostile + (1 - b) * any.hostile) / (b * only.all + (1 - b) * any.all);
+}
+
+/** What the night made of its monsters it takes back with it: one it let go (night/siegeRun.ts) is worth, and strikes, what its kind does by day,
+ *  hurt as much as it was. Each browser sees to those it runs. */
+export function asByDay(mobs: Iterable<Mob>) {
+  for (const e of mobs) {
+    if (!e.natural || e.siegeRole || e.remote || !(e.health > 0) || !MOB_TYPES[e.type]) continue;
+    const now = scaledStats(e.type, zoneTier(e.position.x, e.position.z), e.elite);
+    if (e.maxHealth <= now.health * 1.2 && e.damage <= now.damage * 1.2) continue; // a step into the next ring of the land is less than this
+    e.health = Math.max(1, Math.round((e.health / e.maxHealth) * now.health));
+    e.maxHealth = now.health;
+    e.damage = now.damage;
+  }
 }
 
 /** A mob's health, damage and XP at `zoneTier`, with an elite's `rank` ('ember' or 'captain') on top. */

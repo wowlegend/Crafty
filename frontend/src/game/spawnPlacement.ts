@@ -71,8 +71,10 @@ export function spawnHold(anchor: Flat | null | undefined): Point {
   return anchor ? { x: anchor.x, y: SPAWN_FREEZE_Y, z: anchor.z } : SPAWN_HOLD;
 }
 
-// A death rises at the lit light nearest to where the body lies. The Hearth is the origin spawn's own, so one nearest to it, or with no light lit, rises
-// at the origin's corner; so does a fall out of the world.
+// THE RESPAWN RISES AT THE LIT LIGHT NEAREST THE FALL (W3-A N8; the brief's rule, game/lights.js). The Hearth is the origin
+// spawn's own plinth, so a fall nearest it, or one with no light lit, rises at the origin corner as before; a fall
+// nearest a lantern, or a shrine, rises beside that light. The fall is where the blow found them (player/place.ts
+// fellAt), whatever the body came down to since. A void fall is not a death and still goes to the origin.
 /** The light a fall at (x, z) rises at ({ kind, x, z, y? }), or null for the origin spawn. */
 export function respawnAnchor(x: number, z: number, lights: readonly Light[]): Light | null {
   const near = nearestLit(x, z, lights);

@@ -45,6 +45,21 @@ describe('what the player set', () => {
     expect(S()).toMatchObject(BOOT);
   });
 
+  it('a tab left open since before does not undo what another one set', () => {
+    const st = browser(), stops = [];
+    const tab = () => {
+      let state = { ...BOOT }; const heard = [];
+      const store = { getState: () => state, setState: (s) => { const was = state; state = { ...state, ...s }; for (const f of heard) f(state, was); }, subscribe: (f) => { heard.push(f); return () => {}; } };
+      stops.push(initSettingsPersistence(store, st));
+      return store;
+    };
+    const old = tab(), young = tab();
+    young.setState({ masterMuted: true, musicVolume: 0.3 });
+    old.setState({ sfxVolume: 0.5 });
+    expect(st.kept).toMatchObject({ masterMuted: true, musicVolume: 0.3, sfxVolume: 0.5 });
+    for (const end of stops) end();
+  });
+
   it('a browser that blocks site data, where the very name throws, still opens the game', () => {
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('denied', 'SecurityError'); } });
     try { expect(() => initSettingsPersistence(useGameStore)()).not.toThrow(); } finally { delete globalThis.localStorage; }

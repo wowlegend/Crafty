@@ -14,8 +14,10 @@ import { fierceness, toughness } from '../../src/night/siegeDirector.ts';
 import { loadNight } from '../../src/night/nightLoader.ts';
 import { currentBeat, PAYS } from '../../src/night/questSpine.ts';
 import { placesAt } from '../../src/game/soulbind.ts';
-import { isOpen } from '../../src/powers/book.ts';
-import { HEART_OF, PLACES, WAKES, runeOf } from '../../src/powers/runes.ts';
+import { gain, isOpen, newBook } from '../../src/powers/book.ts';
+import { isCurse } from '../../src/powers/curses.ts';
+import { bonds } from '../../src/powers/on.ts';
+import { HEART_OF, PLACES, WAKES, isRune, runeOf } from '../../src/powers/runes.ts';
 import { CRATE } from '../../src/game/crates.ts';
 import { onBlow } from '../../src/fight/strike.ts';
 
@@ -111,7 +113,7 @@ async function freshDuel(seed, stepMs) {
   await settle(1300, stepMs);
 }
 
-async function outfit({ level, weapon, stepMs, family = null }) {
+async function outfit({ level, weapon, stepMs, family = null, wear = null }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
   useGameStore.setState({ binds: placesAt(level) });
@@ -126,15 +128,18 @@ async function outfit({ level, weapon, stepMs, family = null }) {
     const worn = family === 'none' ? {} : Object.fromEntries(PLACES.filter((p) => isOpen(p, s.level)).map((p) => [p, runeOf(family, p)]));
     return { runeBook: { ...s.runeBook, owed: [], offer: null, worn, owned: Object.fromEntries(Object.values(worn).map((r) => [r, 1])), heart: Object.keys(worn).length >= WAKES ? HEART_OF[family] : 'beast' } };
   });
+  // The runes that are named, each in its place, and what they wake; and those with a price.
+  if (wear) bonds.on = !wear.includes('apart');
+  if (wear) useGameStore.setState((s) => ({ runeBook: { ...wear.filter(isRune).reduce((b, r) => gain(b, r, 99), { ...newBook(), open: s.runeBook.open }), curses: wear.filter(isCurse) } }));
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
 
 const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 
 /** A group stands up round the player on open ground and is fought to the end. */
-async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null, family = null, ember = 80, asNight = 0, asDay = false, still = false }) {
+async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null, family = null, wear = null, ember = 80, asNight = 0, asDay = false, still = false }) {
   await freshDuel(seed, stepMs);
-  await outfit({ level, weapon, stepMs, family });
+  await outfit({ level, weapon, stepMs, family, wear });
   useGameStore.setState({ ember }); // 80: short of an awakening, and a fight fills the rest
   if (form) useGameStore.setState({ activeSpell: SPELL_FOR[form], ember: 100 });
   const p = body();

@@ -21,7 +21,7 @@ beforeEach(() => {
   resetInput(); setActive(true);
   useGameStore.setState({ gameStarted: true, isAlive: true, isSpawnChunkLoaded: true, worldDrawn: true, showInventory: false });
 });
-afterEach(() => { cleanup(); style.remove(); vi.useRealTimers(); resetInput(); useGameStore.setState({ missionShot: null, showInventory: false }); });
+afterEach(() => { cleanup(); style.remove(); vi.useRealTimers(); resetInput(); useGameStore.setState({ missionShot: null, showInventory: false, showSettings: false }); });
 
 /** The browser gives a finger to `el` only where one can press it; else to the world behind. */
 function tap(el) {
@@ -43,13 +43,14 @@ it('puts every button away while a film shows, and brings each back after it', (
 
 it.each([
   ['touch-bag', () => useGameStore.getState().showInventory],
-  ['touch-pause', () => !getInput().active],
+  ['touch-pause', () => !getInput().active && useGameStore.getState().showSettings],
   ['touch-dodge', () => !!getInput().dodge],
 ])('the tap that ends a film where %s stands unseen presses nothing', (id, pressed) => {
   const at = { x: 0, y: 0, z: 0 };
   render(<div data-app><canvas /><TouchControls /><Shot /></div>);
   act(() => { useGameStore.setState({ missionShot: { at: 0, cuts: [{ from: at, look: at, ms: 9000 }] } }); });
   vi.advanceTimersByTime(HOLD_MS + 1);
+  tap(screen.getByTestId(id));
   tap(screen.getByTestId(id));
   expect([useGameStore.getState().missionShot, pressed()]).toEqual([null, false]);
   tap(screen.getByTestId(id));

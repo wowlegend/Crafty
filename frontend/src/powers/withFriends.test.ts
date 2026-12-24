@@ -19,10 +19,14 @@ import { carryStep, clearSpells, hand, QUICK, press, release, spikes, stepFlight
 import { lightBlade } from './caster.ts';
 import { circling } from '../arms/armsWorld.ts';
 import { bearer, forget, shows, tellAgain, tells, theirs, type Told } from './mirror.ts';
-import { mantle, orbs, pillars, raise } from './fields.ts';
+import { clearFields, mantle, orbs, pillars, raise, stepFields, twisters, whirl } from './fields.ts';
+import { coat } from './bondDeeds.ts';
+import { build } from './build.ts';
 import { NOTE } from './notes.ts';
 import { swingGreat } from './runes/steel.ts';
-import { clearStage, flights, patches, runDue } from './stage.ts';
+import { aside, clearStage, flights, patches, runDue } from './stage.ts';
+import { makeSunstone } from '../missions/sunstone.ts';
+import { rung, theirFlash } from '../missions/thrown.ts';
 
 const mobs: Mob[] = [], was = useGameStore.getState();
 const feet = { x: 0, y: 0.9, z: 0 };
@@ -224,6 +228,24 @@ it('a friend sees the blade in this hand take fire, and go out', () => {
   expect(of([tells()!], NOTE.lit), 'and one who comes back is told that it is out').toEqual([[NOTE.lit, 0, 0]]);
 });
 
+it('a Toll and a flash of the sunstone are seen and heard beside whoever made them, on their friends\' screens', () => {
+  const heard: unknown[] = [], had = useGameStore.getState();
+  useGameStore.setState({ playSpatialSound: ((name: string, at: number[]) => { heard.push([name, at.map(Math.round)]); }) as never, triggerCameraShake: () => {}, triggerGPUSparks: () => {} });
+  setFriends([{ id: 4, self: false, x: 6, y: 1.6, z: 0, alive: true }]);
+  tells(); // somebody is near, so what is made from now on is told
+  const at = { x: 3, y: 1.5, z: -2 };
+  aside(() => [NOTE.toll, at.x, at.y, at.z]);
+  makeSunstone({ getState: useGameStore.getState, now: () => 9000, mobs: () => [], methods: GameMethods } as never, () => []).flash(at, { x: 0, y: 0, z: -1 });
+  const told = JSON.parse(JSON.stringify(tells())) as Told;
+  rung.length = 0; heard.length = 0;
+  shows(4, told);
+  expect(rung).toMatchObject([at]);
+  expect(theirFlash).toMatchObject({ at, dir: { x: 0, y: 0, z: -1 } });
+  expect(heard).toEqual([['toll', [3, 2, -2]], ['sunFlash', [3, 2, -2]]]);
+  expect(tells(), 'and is not told on').toBe(null);
+  useGameStore.setState({ playSpatialSound: had.playSpatialSound, triggerCameraShake: had.triggerCameraShake, triggerGPUSparks: had.triggerGPUSparks });
+});
+
 it('a friend sees the blades that circle who wears the Ghost Blades, as they come, reach wider and go', () => {
   company();
   const { own } = circling, sees = () => { for (const t of telling(600)) shows(FRIEND, t); const c = circling.theirs.get(FRIEND); return c && { ...c }; };
@@ -234,4 +256,25 @@ it('a friend sees the blades that circle who wears the Ghost Blades, as they com
   expect(circling.theirs.get(FRIEND)!.n, 'a page of another build fills nobody\'s sky').toBe(10);
   forget(FRIEND);
   expect(circling.theirs.size).toBe(0);
+});
+
+it('a friend sees which bonds are awake in this hero, what they have caught fire with, and the whirlwind they left, which walks and harms nobody', () => {
+  company();
+  const e = husk(-9, { health: 80 });
+  build.bonds = ['steel-many', 'weave-pull'];
+  Object.assign(coat, { el: 'fire', until: Infinity });
+  whirl('storm', { x: 2, y: 0, z: -3 }, 5000);
+  const told = tells()!;
+  clearFields();
+  shows(FRIEND, told);
+  expect(theirs.get(FRIEND)).toMatchObject({ bonds: ['steel-many', 'weave-pull'], coat: 'fire' });
+  expect(twisters).toMatchObject([{ el: 'storm', theirs: FRIEND }]);
+  for (let i = 0; i < 40; i++) { pass(20); stepFields(0.02); }
+  expect(twisters[0].z).toBeLessThan(-4);
+  expect(e.health).toBe(80);
+  build.bonds = [];
+  coat.el = null;
+  shows(FRIEND, telling(800).find((t) => t.a.some((n) => n[0] === NOTE.bonds))!);
+  pass(400);
+  expect(theirs.get(FRIEND)).toMatchObject({ bonds: [], coat: null });
 });

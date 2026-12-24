@@ -18,6 +18,18 @@ const MOVES = 1.5, RISES = 0.5, AT_ONCE = 20, LEAP = 8;
 /** Heights of the ground over the still water, in tenths of a metre, `step` metres apart from (originX, originZ) on. */
 export interface Tops { tops: Int16Array; originX: number; originZ: number; step: number }
 
+/** The ground at (x, z) over the still water, metres, by the first of `maps` that holds it, or null past them all. */
+export function topOf(maps: readonly (Tops | null)[], x: number, z: number): number | null {
+  for (const m of maps) {
+    if (!m) continue;
+    const u = (x - m.originX) / m.step, v = (z - m.originZ) / m.step, i = Math.floor(u), j = Math.floor(v);
+    if (i < 0 || j < 0 || i >= WATER_MAP_SIZE - 1 || j >= WATER_MAP_SIZE - 1) continue;
+    const k = j * WATER_MAP_SIZE + i, a = u - i, b = v - j, t = m.tops;
+    return ((t[k]! * (1 - a) + t[k + 1]! * a) * (1 - b) + (t[k + WATER_MAP_SIZE]! * (1 - a) + t[k + WATER_MAP_SIZE + 1]! * a) * b) / 10;
+  }
+  return null;
+}
+
 export class WaterSight {
   /** The fine map and the wide one. */
   private maps: (Tops | null)[] = [null, null];
@@ -28,25 +40,13 @@ export class WaterSight {
 
   take(level: 'near' | 'far', map: Tops | null) { this.maps[level === 'near' ? 0 : 1] = map; this.at.x = NaN; }
 
-  /** The ground at (x, z) over the still water, metres, or null past the maps. */
-  private top(x: number, z: number): number | null {
-    for (const m of this.maps) {
-      if (!m) continue;
-      const u = (x - m.originX) / m.step, v = (z - m.originZ) / m.step, i = Math.floor(u), j = Math.floor(v);
-      if (i < 0 || j < 0 || i >= WATER_MAP_SIZE - 1 || j >= WATER_MAP_SIZE - 1) continue;
-      const k = j * WATER_MAP_SIZE + i, a = u - i, b = v - j, t = m.tops;
-      return ((t[k]! * (1 - a) + t[k + 1]! * a) * (1 - b) + (t[k + WATER_MAP_SIZE]! * (1 - a) + t[k + WATER_MAP_SIZE + 1]! * a) * b) / 10;
-    }
-    return null;
-  }
-
   /** Whether water is seen along the way (dx, dz) from an eye `up` metres over it. */
   private along(x: number, up: number, z: number, dx: number, dz: number): boolean {
     let over = -Infinity; // the slope under which the land hides everything further on
     const far = (WAVE - up) / END;
     for (let d = FIRST; ; d += Math.max(STEP, d * GROWS)) {
       if (over >= Math.max(far, (WAVE - up) / d)) return false; // no water further on stands higher in the view than that
-      const top = d < END ? this.top(x + dx * d, z + dz * d) : null;
+      const top = d < END ? topOf(this.maps, x + dx * d, z + dz * d) : null;
       if (top === null) return far > over;
       if (top < SHORE) { if ((WAVE - up) / d > over) return true; }
       else over = Math.max(over, (top - LOWER - LOWER_FAR * d - up) / d);
@@ -57,7 +57,7 @@ export class WaterSight {
   seen({ position: { x, y, z }, quaternion, projectionMatrix: { elements: p } }: Pick<PerspectiveCamera, 'position' | 'quaternion' | 'projectionMatrix'>, level: number): boolean {
     const { maps, wet, at } = this, up = y - level;
     if (!maps[0] || !maps[1]) return true;
-    const under = this.top(x, z);
+    const under = topOf(this.maps, x, z);
     if (under === null || under > up) return true;
     const went = Math.hypot(x - at.x, y - at.y, z - at.z), leapt = !(went < LEAP);
     if (leapt || this.left === 0 && (went > MOVES || Math.abs(y - at.y) > RISES)) { at.x = x; at.y = y; at.z = z; this.left = WAYS; }

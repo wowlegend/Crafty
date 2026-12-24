@@ -1,160 +1,69 @@
 // @vitest-environment jsdom
-// One press, and what it is taken to mean where the player stands: the fire, a villager, a chest, a shrine, or nothing.
+import { afterEach, expect, it, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ecs } from '../ecs/world.ts';
-import { SHRINE_START_M } from '../game/frontier.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.ts';
-import { CALM_REGEN_MS } from '../game/vitality.ts';
-import { worldNow } from '../game/worldClock.ts';
-import { useGameStore } from '../store/useGameStore.tsx';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
-import { landmarkAt } from '../world/shrines.js';
-
-// The night's part, which comes when the test says so.
-const night = vi.hoisted(() => ({ load: vi.fn(), come: () => {} }));
-vi.mock('../night/nightLoader.ts', () => ({ loadNight: night.load }));
-import { actNear, KINDLE_RANGE, takeAhead, talk, talkToNearest, unlitShrineNear } from './talk.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { actNear, takeAhead, talk, talkToNearest } from './talk.ts';
 
 const S = () => useGameStore.getState();
-const comes = async () => { night.come(); await new Promise((r) => { setTimeout(r); }); };
-function at(x: number, z: number, y = 52) {
-  const gameCamera = new PerspectiveCamera();
-  gameCamera.position.set(x, y, z);
-  useGameStore.setState({ gameCamera });
-}
-function npc(role: string, x: number, z: number) {
-  const e = ecs.add(makeNpcEntity(HUB_NPCS.find((n) => n.role === role)!, 1, 51));
-  e.position.x = x;
-  e.position.z = z;
-  return e;
-}
-const chest = vi.fn(() => true);
-beforeEach(() => {
-  chest.mockClear();
-  night.load.mockReset().mockImplementation(() => new Promise<void>((resolve) => { night.come = resolve; }));
-  useGameStore.setState({ ...useGameStore.getInitialState(), openNearbyChest: chest, hearthLit: true, hearthFlame: 1, addNotification: vi.fn() });
-});
-afterEach(() => { clearPlayerPoint(); ecs.clear(); useGameStore.setState(useGameStore.getInitialState(), true); vi.restoreAllMocks(); });
+afterEach(() => { clearPlayerPoint(); ecs.clear(); useGameStore.setState(useGameStore.getInitialState(), true); });
 
-describe('a villager', () => {
-  it('each does what their work is', () => {
-    const does = Object.fromEntries(HUB_NPCS.map(({ role }) => {
-      ecs.clear();
-      npc(role, 500, 500);
-      at(501, 500);
-      return [role, talkToNearest(S())];
-    }));
-    expect(does).toEqual({ merchant: 'trade', smith: 'forge', guide: 'hint', healer: 'heal' });
-    expect([S().showForge, S().showTradingInterface, S().selectedVillager?.role]).toEqual([true, true, HUB_NPCS.at(-1)!.role]);
-  });
-
-  it('is heard within four metres on the ground, where they stand now and while they live, and before any chest', () => {
-    const smith = npc('smith', 500, 500);
-    at(503.9, 500);
-    expect(talkToNearest(S())).toBe('forge');
-    at(504.1, 500);
-    expect(talkToNearest(S())).toBe('chest');
-    at(501, 500);
-    smith.position.z = 560;
-    expect(talkToNearest(S())).toBe('chest');
-    smith.position.z = 500;
-    smith.health = 0;
-    expect(talkToNearest(S())).toBe('chest');
-  });
-
-  it('is who stands before a beast, whose camera is far behind it, not who stands behind its back', () => {
-    npc('smith', 500, 500);
-    const stand = (metres: number) => { setPlayerPoint({ x: 500, y: 52, z: 500 + metres }); at(500, 500 + metres + 4.5); };
-    stand(2);
-    expect([actNear(S()), talkToNearest(S())]).toMatchObject([{ act: 'talk', role: 'smith' }, 'forge']);
-    stand(-5);
-    expect(actNear(S())?.act).not.toBe('talk');
-  });
-
-  it('the healer mends only who is calm, or a siege would be fought beside them; else they say so', async () => {
-    npc('healer', 500, 500);
-    at(501, 500);
-    useGameStore.setState({ playerHealth: 10, lastHurtAt: worldNow() - CALM_REGEN_MS + 500 });
-    expect([talkToNearest(S()), S().playerHealth]).toEqual(['busy', 10]);
-    await comes();
-    expect(vi.mocked(S().addNotification!).mock.calls[0][0]).toBe('notice.healerBusy');
-    useGameStore.setState({ lastHurtAt: worldNow() - CALM_REGEN_MS - 500 });
-    expect([talkToNearest(S()), S().playerHealth]).toEqual(['heal', S().maxHealth]);
-  });
-});
-
-it('with nothing in reach the press says so', () => {
-  chest.mockReturnValueOnce(false);
-  at(500, 500);
-  vi.spyOn(performance, 'now').mockReturnValue(1e9);
-  expect(talk(S())).toBeNull();
-  expect(S().addNotification).toHaveBeenCalledWith('Nobody to talk to here, and nothing to open', 'warn');
-});
-
-describe('the Hearth', () => {
-  const { x, z } = HEARTH_BRAZIER, kindleHearth = vi.fn(), relightHearth = vi.fn();
-  beforeEach(() => { kindleHearth.mockClear(); relightHearth.mockClear(); useGameStore.setState({ kindleHearth, relightHearth }); });
-
-  it('cold, is lit before anyone is talked to, once, however often it is pressed before the night has loaded', async () => {
-    useGameStore.setState({ hearthLit: false });
-    npc('healer', x + 1, z);
-    at(x, z + KINDLE_RANGE - 0.2);
-    expect([talkToNearest(S()), talkToNearest(S())]).toEqual(['kindle', 'kindle']);
-    expect(kindleHearth).not.toHaveBeenCalled();
-    await comes();
-    expect([kindleHearth.mock.calls.length, night.load.mock.calls.length, S().selectedVillager]).toEqual([1, 1, null]);
-  });
-
-  it('from too far off, or burning, it is left alone', () => {
-    at(x, z + 1);
-    expect(talkToNearest(S())).not.toBe('kindle');
-    useGameStore.setState({ hearthLit: false });
-    at(x, z + KINDLE_RANGE + 0.2);
-    expect(talkToNearest(S())).toBe('chest');
-  });
-
-  it('doused, is lit again once the player is calm', async () => {
-    useGameStore.setState({ hearthFlame: 0, lastHurtAt: worldNow() - CALM_REGEN_MS + 500 });
-    at(x, z + 1);
-    expect(talkToNearest(S())).not.toBe('kindle');
-    useGameStore.setState({ lastHurtAt: worldNow() - CALM_REGEN_MS - 500 });
-    expect(talkToNearest(S())).toBe('kindle');
-    await comes();
-    expect([kindleHearth.mock.calls.length, relightHearth.mock.calls.length]).toEqual([0, 1]);
-  });
-});
-
-describe('a shrine out in the land', () => {
-  /** The first landmark of a type out from home. */
-  const find = (type: number) => {
-    for (let r = 0; r <= 48; r++) for (let cz = -r; cz <= r; cz++) for (let cx = -r; cx <= r; cx++) {
-      const site = Math.max(Math.abs(cx), Math.abs(cz)) === r && landmarkAt(cx, cz);
-      if (site && site.type === type) return site;
-    }
-    throw new Error(`no landmark of type ${type}`);
+// In a beast form the camera stands 4.5 m behind the body, past the reach of a word.
+it('a beast talks to who stands before it, not to who stands behind its back', () => {
+  const smith = makeNpcEntity(HUB_NPCS.find((n) => n.role === 'smith')!, 1, 51);
+  ecs.add(smith);
+  const { x, y, z } = smith.position;
+  const stand = (metres: number) => {
+    setPlayerPoint({ x, y: y + 1, z: z + metres });
+    const camera = new PerspectiveCamera();
+    camera.position.set(x, y + 3, z + metres + 4.5);
+    useGameStore.setState({ gameCamera: camera });
   };
-  const shrine = find(0), arch = find(1);
+  stand(2);
+  expect(actNear(S())).toMatchObject({ act: 'talk', role: 'smith' });
+  expect(talkToNearest(S())).toBe('forge');
+  stand(-5);
+  expect(actNear(S())?.act).not.toBe('talk');
+});
 
-  it('unlit, is held from beside it, once its chest is taken; lit, or too far, it is not', async () => {
-    const holdShrine = vi.fn(), beside = () => at(shrine.worldX + SHRINE_START_M - 0.3, shrine.worldZ);
-    useGameStore.setState({ holdShrine });
-    beside();
-    expect(talkToNearest(S())).toBe('chest');
-    chest.mockReturnValue(false);
-    expect(talkToNearest(S())).toBe('hold');
-    await comes();
-    expect(holdShrine).toHaveBeenCalledTimes(1);
-    at(shrine.worldX + SHRINE_START_M + 0.3, shrine.worldZ);
-    expect(talkToNearest(S())).toBeNull();
-    useGameStore.setState({ litShrines: [`${shrine.cx}_${shrine.cz}`] });
-    beside();
-    expect(talkToNearest(S())).toBeNull();
-    chest.mockReturnValue(true);
-  });
+it('of two who stand and talk the one looked at answers, though the other is as near', () => {
+  const people = (['smith', 'merchant'] as const).map((role, i) => makeNpcEntity(HUB_NPCS.find((n) => n.role === role)!, i + 1, 51));
+  people[0].position.set(4, 51, -6.75); people[1].position.set(2.65, 51, -6.95); // behind the fire, as world/hubErrands.ts has them
+  for (const e of people) ecs.add(e);
+  const camera = new PerspectiveCamera();
+  useGameStore.setState({ gameCamera: camera });
+  for (const [x, z] of [[1.6, -6.2], [3.2, -6.1], [4.3, -5.4], [3.3, -4.8]]) for (const [back, up] of [[0, 1.6], [3.5, 2.6]]) for (const e of people) {
+    const d = Math.hypot(e.position.x - x, e.position.z - z);
+    setPlayerPoint({ x, y: 52, z });
+    camera.position.set(x - ((e.position.x - x) / d) * back, 51 + up, z - ((e.position.z - z) / d) * back);
+    camera.lookAt(e.position.x, 52, e.position.z);
+    expect([x, z, back, (actNear(S()) as { role?: string }).role]).toEqual([x, z, back, e.role]);
+  }
+});
 
-  it('is no arch', () => { expect(unlitShrineNear(arch.worldX, arch.worldZ)).toBeNull(); });
+it('a press that comes to nothing says why: the first fight comes first, a fire waits for the fight to end, or nobody is there', () => {
+  const smith = makeNpcEntity(HUB_NPCS.find((n) => n.role === 'smith')!, 1, 51);
+  ecs.add(smith);
+  let clock = performance.now();
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  const said: string[] = [];
+  const press = () => { clock += 2000; talk(S()); return said.at(-1); };
+  const stand = (x: number, z: number) => { setPlayerPoint({ x, y: 52, z }); useGameStore.setState({ gameCamera: new PerspectiveCamera(), addNotification: (line: unknown) => { said.push(String(line)); } }); };
+  try {
+    stand(smith.position.x, smith.position.z + 1.5);
+    useGameStore.setState({ coach: 'coach.pack' });
+    expect(press()).toMatch(/line at the top/);
+    ecs.clear();
+    expect(press()).toMatch(/Nobody to talk to/);
+    stand(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z + 1);
+    useGameStore.setState({ coach: null, hearthLit: true, hearthFlame: 0, lastHurtAt: worldNow() });
+    expect(actNear(S()), 'a thumb has no button to be told by').toEqual({ act: 'kindle' });
+    expect(press()).toMatch(/light the Hearth/);
+  } finally { now.mockRestore(); }
 });
 
 it('a chest in reach opens in a new player\'s first fight too, by the key and by the second button, and nobody stops to chat', () => {

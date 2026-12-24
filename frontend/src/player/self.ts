@@ -17,7 +17,7 @@ import type { travelPlayer } from '../travel/playerTravel.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { Sees } from './probe.ts';
 import { makeTransformState } from '../game/beastTransform.ts';
-import { makeSoulbindState, makeFuseState } from '../game/soulbind.ts';
+import { makeSoulbindState } from '../game/soulbind.ts';
 import { Wedge } from '../game/grounding.ts';
 import { makeStuckWatch } from '../game/stuckInRock.ts';
 import { makeKick } from '../game/cameraKick.ts';
@@ -74,6 +74,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     /** Whether the eye was last left under open water (store.submerged). */
     under: false,
     lastStep: 0,
+    /** The last footfall of a gallop was the second of its pair (view.ts). */
+    gathered: false,
     prevGrounded: true,
     /** How fast it was coming down the frame before. */
     fell: 0,
@@ -97,13 +99,16 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     pendingForm: null as CapsuleSize | null,
     roarPaid: 0,
     soulbind: makeSoulbindState(),
-    fuse: makeFuseState(),
     prevSnare: false,
+    /** When a press was last told that the squad is full, seconds of the play clock. */
+    fullSaidAt: -Infinity,
     mirroredAt: 0,
 
+    /** Where the blow found them that killed them: the body has come down since. */
+    fellAt: null as Point | null,
     // Where it rises (place.ts; game/spawnPlacement.ts returnToSpawn takes the first three)
     spawn: { placed: { current: false }, probeWait: { current: 0 }, anchor: { current: null as Anchor | null } },
-    resumeWait: 0,
+    resumeWait: 0, floorWait: 0,
     /** Seconds a load has waited for the scene of the mission about its spot, and those since that stands (missions/solid.ts). */
     scene: { waited: 0, stood: 0 },
     blindFollow: { left: 0, anchor: null as Anchor | null },
@@ -137,6 +142,8 @@ export interface Frame {
   input: Readonly<Input>;
   /** Input is live: the gate is open, the player lives and nothing covers the game. */
   live: boolean;
+  /** A moment is filmed (missions/shot.ts): what carries the player waits where it is, and goes on as it went once the film is over. */
+  filmed: boolean;
   /** Seconds of the play clock: what the roar and the snare count in. */
   verbNow: number;
   body: PlayerBody;

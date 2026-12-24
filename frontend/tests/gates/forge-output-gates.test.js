@@ -17,7 +17,7 @@ const offers = [...new Map([
 ].flatMap((s) => forgeOffers({ ...BARE, ...s })).map((o) => [o.id, o])).values()];
 
 it.each(offers.map((o) => [o.id, o]))('%s is worth having, can be paid for, and is what is given', (_id, o) => {
-  const below = o.line === 'armour' ? ARMOUR_LINES[o.slot][o.tier - 1] ?? null : null;
+  const below = o.line === 'armour' ? ARMOUR_LINES[o.slot][ARMOUR_LINES[o.slot].indexOf(o.give) - 1] ?? null : null;
   if (o.line === 'weapon') expect([getItemSlot(o.give), getWeaponBaseDamage(o.give) > getWeaponBaseDamage(null)]).toEqual(['weapon', true]);
   else if (o.line === 'relic') {
     const adds = (tier) => Math.abs(wornAdds({ equipment: { relic: o.give }, relicTiers: { [o.give]: tier } }, RELICS[o.give].mod.key));
@@ -28,7 +28,7 @@ it.each(offers.map((o) => [o.id, o]))('%s is worth having, can be paid for, and 
 
   const { blade } = o.price;
   const { ok, state } = buy({
-    inventory: { blocks: Object.fromEntries([...Object.keys(BLOCK_TYPES), ...drops, ...(blade ? [blade] : [])].map((k) => [k, 99])), tools: {}, magic: {} }, coins: 9999,
+    inventory: { blocks: Object.fromEntries([...Object.keys(BLOCK_TYPES), ...Object.keys(o.price.blocks), ...(blade ? [blade] : [])].map((k) => [k, 99])), tools: {}, magic: {} }, coins: 9999,
     equipment: { weapon: blade ?? null, relic: o.line === 'relic' ? o.give : null, ...(o.line === 'armour' && { [o.slot]: below }) },
     relicTiers: o.line === 'relic' ? { [o.give]: o.tier - 1 } : {},
   }, o);

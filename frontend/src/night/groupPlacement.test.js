@@ -25,8 +25,7 @@ function world({ isDay = true, nightCount = 0, ground = () => 10, seed = 1, crea
   };
   const rng = seeded(seed);
   const door = makeSpawnMob({
-    getState: () => state, add: (e) => added.push(e), liveCount: () => added.filter((e) => e.health > 0).length,
-    liveTypes: () => added.map((e) => e.type), player: () => ({ x: 0, z: 0 }), now: () => t, rng,
+    getState: () => state, add: (e) => added.push(e), liveCount: () => added.filter((e) => e.health > 0).length, player: () => ({ x: 0, z: 0 }), now: () => t, rng,
   });
   const placer = makeGroupPlacer({ getState: () => state, spawn: door.spawnMob, mobs: () => added, rng });
   return { ...placer, door, added, state, tick: () => { t += 1000; } };

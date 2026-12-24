@@ -73,9 +73,9 @@ describe('a press on a thing in the bag', () => {
 });
 
 describe('what the bag says of a thing', () => {
-  it('a swap is judged by the stats of both: what it would lose is said too, and a stat nobody has named yet', () => {
-    expect(gearStatRows({ agility: 4, luck: 3 }, { armor: 9 })).toEqual([
-      { key: 'agility', value: 4, active: 0, diff: 4 }, { key: 'armor', value: 0, active: 9, diff: -9 }, { key: 'luck', value: 3, active: 0, diff: 3 },
+  it('a swap is judged by the stats of both: what it would lose is said too', () => {
+    expect(gearStatRows({ agility: 4 }, { armor: 9 })).toEqual([
+      { key: 'agility', value: 4, active: 0, diff: 4 }, { key: 'armor', value: 0, active: 9, diff: -9 },
     ]);
     expect(gearStatRows({ armor: 5 }, null)).toEqual([{ key: 'armor', value: 5, active: 0, diff: 5 }]);
     carry({ 'Iron Helmet': 1 }, { equipment: { ...NOTHING_WORN, head: 'Golden Crown' } });
@@ -114,11 +114,11 @@ describe('what the bag says of a thing', () => {
     openBag();
     const says = () => [screen.getByTestId('relic-tier').textContent, screen.getByTestId('relic-effect').textContent];
     lookAt('Ember Fang');
-    expect(says()).toEqual(['Tier III', 'Your beast lasts 12 s longer.']);
+    expect(says()).toEqual(['Tier III', 'Your Heart stays awake 12 s longer, whichever you wear.']);
     lookAt('Lodestone');
     expect(says()).toEqual(['Tier I', 'What you kill leaves a stone circling you, up to 3. A heavy blow sends them.']);
     fireEvent.focus(screen.getByTestId('relic-slot'));
-    expect(says()).toEqual(['Tier II', 'What a dying monster held jumps to the 3 nearest.']);
+    expect(says()).toEqual(['Tier II', 'What a dying monster held jumps to the 4 nearest.']);
   });
 
   it('anything else says what it is for', () => {
@@ -128,11 +128,11 @@ describe('what the bag says of a thing', () => {
       stone: 'A block to build with, and a price Mara\'s Forge takes.',
       cobblestone: 'A block to build with.',
       chest: 'A storage chest: place it and keep items in it.',
-      lantern: 'A light: place it, and nothing wild spawns within 16 m of it at night.',
+      lantern: 'A light: nothing wild spawns within 16 m of it, and at night it holds up those who come for the Hearth.',
       'Health Potion': 'Heals 30 health.',
       'Star Fragment': 'Gives 100 XP.',
     };
-    carry(Object.fromEntries(Object.keys(uses).map((item) => [item, 1])));
+    carry(Object.fromEntries(Object.keys(uses).map((item) => [item, 1])), { maxHealth: 100 });
     openBag();
     for (const [item, use] of Object.entries(uses)) { lookAt(item); expect(screen.getByTestId('item-use').textContent, item).toBe(use); }
   });

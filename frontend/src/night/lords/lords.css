@@ -1,0 +1,30 @@
+/* A lord's name, its signs and what is said of it (night/lords/hud.tsx), over the fight and by the fire. */
+.lord { width: 100%; text-align: center; }
+.lord .boss-name { text-wrap: balance; }
+.lord-signs { display: flex; justify-content: center; gap: 12px; margin-top: 5px; }
+.lord-sign { filter: drop-shadow(0 0 5px currentColor) drop-shadow(0 1px 2px #000); transition: opacity 260ms, transform 260ms; }
+.lord-sign[data-off] { opacity: 0.28; filter: grayscale(0.8) drop-shadow(0 1px 2px #000); transform: scale(0.82) rotate(-9deg); }
+.lord-word { margin-top: 8px; font-family: theme('fontFamily.display'); font-size: 23px; line-height: 1.1; color: rgb(var(--ui-text)); animation: lord-word 260ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+.lord-is { margin-top: 8px; font-size: 17px; line-height: 1.25; color: rgb(var(--ui-text)); text-wrap: balance; }
+@keyframes lord-word { from { transform: scale(1.5); opacity: 0; } }
+.lord-end, .lord-told { text-align: center; color: rgb(var(--ui-text)); max-width: 460px; text-wrap: balance; }
+.lord-end b, .lord-told b { display: block; font-family: theme('fontFamily.display'); font-weight: 600; font-size: 30px; line-height: 1.1; }
+.lord-end b { animation: lord-word 420ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+.lord-end p { margin-top: 8px; font-size: 18px; line-height: 1.3; }
+.lord-end em { font-style: normal; font-weight: 700; color: #FFC24A; }
+.lord-end small, .lord-told small { display: block; margin-top: 6px; font-size: 15px; opacity: 0.85; }
+.lord-told small { margin: 0 0 2px; letter-spacing: 0.06em; }
+.lord-told b { font-size: 25px; }
+.lord-told p { margin-top: 3px; font-size: 16px; line-height: 1.25; }
+.hud:is([data-hud='phone'], [data-hud='short']) :is(.lord-end, .lord-told) { max-width: 340px; }
+.hud:is([data-hud='phone'], [data-hud='short']) :is(.lord-end b, .lord-told b) { font-size: 21px; }
+.hud:is([data-hud='phone'], [data-hud='short']) :is(.lord-end p, .lord-told p, .lord-is) { font-size: 14px; margin-top: 3px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .lord-word { font-size: 17px; margin-top: 4px; }
+.lord-tonight { padding: 12px 16px 14px; margin-bottom: 14px; background: rgb(var(--ui-ink) / 0.55); border-left: 4px solid #FF8A3C; }
+.lord-tonight > small { letter-spacing: 0.06em; opacity: 0.8; }
+.lord-tonight b { display: block; font-family: theme('fontFamily.display'); font-size: 24px; font-weight: 600; line-height: 1.15; }
+.lord-tonight .lord-signs { justify-content: flex-start; }
+.lord-tonight p { margin-top: 5px; line-height: 1.3; }
+.lord-fallen { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; opacity: 0.85; }
+.lord-fallen span { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; }
+[data-calm] :is(.lord-word, .lord-end b, .lord-sign) { animation: none; transition: none; }

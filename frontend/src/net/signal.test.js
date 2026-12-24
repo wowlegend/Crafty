@@ -86,7 +86,8 @@ describe('what goes wrong', () => {
 describe('the code a friend types', () => {
   it('reads one however it was written, and nothing else', () => {
     for (const text of ['CDF234', 'cdf 234', ' cdf-234\n', 'c d f\u2013234']) expect(normalizeCode(text)).toBe('CDF234');
-    for (const text of ['', null, undefined, 'CDF23', 'CDF2345', 'ABOUT1', '<b>CDF']) expect(normalizeCode(text)).toBe(null);
+    for (const text of ['https://game.test/?join=CDF234', 'Come and play! https://game.test/?a=1&join=cdf234#x see you']) expect(normalizeCode(text)).toBe('CDF234');
+    for (const text of ['', null, undefined, 'CDF23', 'CDF2345', 'ABOUT1', '<b>CDF', 'https://game.test/?join=', 'https://game.test/CDF234']) expect(normalizeCode(text)).toBe(null);
   });
 
   it('goes in a link', () => { expect(inviteLink('CDF234')).toBe('https://game.test/?join=CDF234'); });

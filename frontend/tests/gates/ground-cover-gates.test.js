@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { biomeShares } from '../../src/world/coverBiomes.js';
 import { pickBiome, BIOME_NAMES } from '../../src/world/biomeTable.js';
@@ -7,8 +7,8 @@ import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
 import { APRON, SPAN } from '../../src/world/smoothMesher.js';
 import { coverTile } from '../../src/world/coverTile.js';
 import { SOLIDS, withSolids } from '../../src/world/coverSolids.js';
-import { coverModel, coverModels } from '../../src/render/coverModels.js';
-import { worldSeen } from '../../src/utils/turns.ts';
+import { coverModel } from '../../src/render/coverModels.js';
+import { CORNER, coverMade } from '../../src/render/coverMade.ts';
 import { propLists, listProps } from '../../src/render/propLists.js';
 import { createCoverMap, COVER_SIZE } from '../../src/render/coverMap.js';
 import { LEVELS, PATCH, bladeShare, choosePatches, levelBlades, patchBlades } from '../../src/render/grassPatch.js';
@@ -32,25 +32,11 @@ describe('the soft biomes', () => {
 });
 
 describe('the models', () => {
-  it('are made a few to a frame while the game is played, and not all in one', async () => {
-    const frames = [], names = COVER_KINDS.map((k) => k.name), most = [];
-    vi.stubGlobal('requestAnimationFrame', (f) => frames.push(f));
-    vi.stubGlobal('cancelAnimationFrame', () => {});
-    worldSeen(true);
-    let n = 0, done = null;
-    coverModels(names.map((name) => { return { toString: () => { n++; return name; } }; }), () => true).then((all) => { done = all; });
-    for (let f = 0; f < 400 && !done; f++) {
-      const was = n;
-      for (const go of frames.splice(0)) go(f * 16);
-      await new Promise((go) => { setTimeout(go, 4); });
-      most.push(n - was);
-    }
-    worldSeen(null);
-    vi.unstubAllGlobals();
-    expect(done).toHaveLength(names.length);
-    expect(Math.max(...most)).toBeLessThan(9);
+  it('come from their worker as the card takes them, each corner with the number of its own kind', () => {
+    const names = COVER_KINDS.map((k) => k.name), { kinds, leafy } = coverMade(names), kindOf = ({ points }) => new Set(points.filter((_, i) => i % CORNER === CORNER - 1));
+    kinds.forEach(({ near, far }, k) => { for (const piece of [near, far]) { expect([...kindOf(piece)]).toEqual([k]); expect(Math.max(...piece.index)).toBeLessThan(piece.points.length / CORNER); } });
+    for (const { kind, name, near } of leafy) { expect(names[kind]).toBe(name); expect([...kindOf(near)]).toEqual([kind]); expect(near.index.length).toBeLessThan(kinds[kind].near.index.length); }
   });
-
   it('are all there, sound, and light enough to stand in hundreds', () => {
     for (const kind of COVER_KINDS) {
       const { near, far } = coverModel(kind.name);

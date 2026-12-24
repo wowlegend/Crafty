@@ -94,7 +94,7 @@ export const CREATURE_MOB_TYPES = Object.fromEntries(CREATURE_DEFS.map((def): [C
 export const registerCreatureTypes = () => Object.assign(MOB_TYPES, CREATURE_MOB_TYPES);
 
 /** The element a biome's creatures belong to, or null where none live (water, an unknown biome). */
-const elementForBiome = (biome: string): Element | null => BIOME_ELEMENT[biome as Biome] ?? null;
+export const elementForBiome = (biome: string): Element | null => BIOME_ELEMENT[biome as Biome] ?? null;
 
 /**
  * The creature that turns up in `element`'s lands for roll `r` in [0, 1): a weighted pick over the element's lines,
@@ -123,20 +123,13 @@ export function evolutionAfter(type: string, wins: number): CreatureId | null {
   return c.evolvesTo;
 }
 
-// Of the spawns the day makes, the share that are creatures; the rest are the ordinary mobs. By night a spawn
-// in an element's lands is the element's legendary this rarely, while none of it walks the world.
+// Of the spawns the day makes, the share that are creatures; the rest are the ordinary mobs.
 export const CREATURE_DAY_SHARE = 0.4;
-export const LEGEND_NIGHT_CHANCE = 0.015;
 
 /**
- * The creature a spawn at a column of `biome` makes, or null for the ordinary pick. `rolls` are two numbers in [0, 1):
- * whether it is a creature, then which. `liveTypes` holds the types alive now, so a legendary walks once at a time.
+ * The creature a spawn at a column of `biome` makes, or null for the ordinary pick; none by night, when only a legendary walks
+ * (creatures/legendWalk.ts). `rolls` are two numbers in [0, 1): whether it is a creature, then which.
  */
-export function creatureForSpawn({ biome, isDay, rolls, liveTypes = new Set() }: { biome: string; isDay: boolean; rolls: readonly [number, number]; liveTypes?: ReadonlySet<string> }): CreatureId | null {
-  const element = elementForBiome(biome);
-  if (!element) return null;
-  if (isDay) return rolls[0] < CREATURE_DAY_SHARE ? pickCreature(element, rolls[1]) : null;
-  if (rolls[0] >= LEGEND_NIGHT_CHANCE) return null;
-  const legend = pickCreature(element, rolls[1], { night: true });
-  return legend && liveTypes.has(legend) ? null : legend;
+export function creatureForSpawn({ biome, isDay, rolls }: { biome: string; isDay: boolean; rolls: readonly [number, number] }): CreatureId | null {
+  return isDay && rolls[0] < CREATURE_DAY_SHARE ? pickCreature(elementForBiome(biome), rolls[1]) : null;
 }

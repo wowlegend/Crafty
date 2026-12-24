@@ -16,6 +16,9 @@ export const CALM_OUT_M = KINDLE_CALM_M + 8;
 /** Past this a turned-away hostile is let go, so the edge does not catch it again on its next step. */
 export const CALM_RELEASE_M = KINDLE_CALM_M + 4;
 
+/** One struck this lately stands and fights, ms: a player who brings the fight to the fire has it there. */
+const STRUCK_MS = 8000;
+
 /** PURE. The point CALM_OUT_M from the brazier along (x, z)'s bearing from it. */
 export function calmExit(x: number, z: number): Flat {
   const dx = x - HEARTH_BRAZIER.x;
@@ -42,6 +45,7 @@ export function turnAwayFromCalm(mobs: Iterable<Mob>, state: Parameters<typeof h
   let turned = 0;
   for (const e of mobs) {
     if (e.natural !== true || e.passive || !(e.health > 0) || e.dyingUntil) continue;
+    if (e.lastHit && performance.now() - e.lastHit < STRUCK_MS) { if (e.calmed) letGo(e); continue; }
     const d = Math.hypot(e.position.x - HEARTH_BRAZIER.x, e.position.z - HEARTH_BRAZIER.z);
     if (holds && d < KINDLE_CALM_M) {
       const p = calmExit(e.position.x, e.position.z);

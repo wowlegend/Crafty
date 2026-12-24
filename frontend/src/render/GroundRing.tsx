@@ -17,23 +17,26 @@ const LAND_M = 2.5;
 const EDGE = new THREE.Color('#FFB454');
 const TOP = new THREE.Color('#F2703A');
 
-/** The ground at (x, z) for a ring round someone standing at height `y`: what is dug or raised there, and a floor they built. */
-function groundAt(x: number, z: number, y: number): number {
+const landAt = (x: number, z: number) => surfaceBlockAt(x, z).groundY + 0.5;
+/** The ground at (x, z) for a ring round someone whose feet are at `y`: what is dug or raised there, and a floor they built. `off`: they are
+ *  nowhere near the land, in a cave or a hall under it or up in the Rift, so the ring is about the floor they stand on. */
+function groundAt(x: number, z: number, y: number, off: boolean): number {
   const { getMobFloor, getMobGroundLevel } = useGameStore.getState();
-  const land = surfaceBlockAt(x, z).groundY + 0.5;
+  const level = off ? y : landAt(x, z);
   const g = floorUnderPoint(getMobFloor, getMobGroundLevel, x, z, y + 1);
-  return g !== null && Number.isFinite(g) && (Math.abs(g - land) <= LAND_M || Math.abs(g - y) <= 1) ? g : land;
+  return g !== null && Number.isFinite(g) && (Math.abs(g - level) <= LAND_M || Math.abs(g - y) <= 1) ? g : level;
 }
 
 /** A bright line on the ground and a low fence of light, its stakes taller than what is between them, both walking the
  *  land's own height, about (x, z). An even sheet read as orange hills behind it. */
-function ringGeometry([cx, cy, cz]: [number, number, number], radius: number): THREE.BufferGeometry {
+function ringGeometry([cx, y0, cz]: [number, number | null, number], radius: number): THREE.BufferGeometry {
   const turns = Math.ceil((Math.PI * 2 * radius) / STEP_M / STAKE_EVERY) * STAKE_EVERY;
   const pos: number[] = [], col: number[] = [], index: number[] = [];
+  const cy = y0 ?? landAt(cx, cz), off = Math.abs(cy - landAt(cx, cz)) > LAND_M;
   for (let i = 0; i <= turns; i++) {
     const a = (i / turns) * Math.PI * 2;
     const x = Math.cos(a), z = Math.sin(a);
-    const y = groundAt(cx + x * radius, cz + z * radius, cy);
+    const y = groundAt(cx + x * radius, cz + z * radius, cy, off);
     const stake = i % STAKE_EVERY === 0;
     // inner edge, outer edge, then the fence's foot and top
     for (const [r, up, c, alpha] of [[radius - EDGE_M, LIFT_M, EDGE, 0], [radius, LIFT_M, EDGE, 1], [radius, LIFT_M, TOP, stake ? 1 : 0.25], [radius, stake ? WALL_M : 0.5, TOP, 0]] as const) {
@@ -52,8 +55,8 @@ function ringGeometry([cx, cy, cz]: [number, number, number], radius: number): T
   return g;
 }
 
-/** The ring round (x, z) for someone standing at `y`. `tint` colours it over its own embers. */
-export function GroundRing({ x, y, z, radius, tint = '#ffffff', name }: { x: number; y: number; z: number; radius: number; tint?: string; name: string }) {
+/** The ring round (x, z) for someone whose feet are at `y`, null for on the land. `tint` colours it over its own embers. */
+export function GroundRing({ x, y, z, radius, tint = '#ffffff', name }: { x: number; y: number | null; z: number; radius: number; tint?: string; name: string }) {
   const mesh = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>(null);
   const born = useRef<number | null>(null);
   const geometry = useMemo(() => ringGeometry([x, y, z], radius), [x, y, z, radius]);

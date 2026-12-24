@@ -1,11 +1,16 @@
 // build.ts: what this player wears: the family in each place, how great each rune is, and the Heart.
 import { worldNow } from '../game/worldClock.ts';
 import type { Book } from './book.ts';
+import { bondsIn, countOf, type Bond } from './bonds.ts';
+import { isCurse, type Curse } from './curses.ts';
+import { bonds as asked } from './on.ts';
 import { CAST, type Cast } from './elements.ts';
 import { FAMILIES, HEARTS, HEART_OF, PLACES, TIERS, familyOf, isRune, placeOf, runeOf, type Family, type Heart, type Place, type Rune } from './runes.ts';
 
-export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart; open: Cast[]; /** The rune the worn relic is, and how great (game/relics.ts). */ relic: readonly [Rune, number] | null }
-export const build: Build = { worn: {}, tier: {}, heart: 'beast', open: [...CAST], relic: null };
+export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart; open: Cast[]; /** The rune the worn relic is, and how great (game/relics.ts). */ relic: readonly [Rune, number] | null; bonds: readonly Bond[]; curses: readonly Curse[] }
+export const build: Build = { worn: {}, tier: {}, heart: 'beast', open: [...CAST], relic: null, bonds: [], curses: [] };
+export const bonded = (b: Bond) => build.bonds.includes(b);
+export const cursed = (c: Curse) => build.curses.includes(c);
 
 /** How great the rune of `f` in place `p` is, 1 to 3; 0 when another is worn there or none. */
 export const wears = (f: Family, p: Place) => (build.worn[p] === f ? Math.min(TIERS, (build.tier[runeOf(f, p)] ?? 1) + (build.relic?.[0] === runeOf(f, p) ? 1 : 0)) : 0);
@@ -17,6 +22,8 @@ export function putOn(b: Book) {
   build.tier = b.owned;
   build.heart = b.heart ?? 'beast';
   build.open = b.open;
+  build.bonds = bondsIn(countOf(build.worn, build.tier));
+  build.curses = asked.on ? b.curses ?? [] : [];
 }
 
 /** The two won from the bosses last longer: there is a flight in one, and a walk in the other. */
@@ -31,5 +38,7 @@ export function wearNamed(names: string) {
     if ((FAMILIES as readonly string[]).includes(n)) { for (const p of PLACES) wear(n as Family, p); build.heart = HEART_OF[n as Family]; }
     if ((HEARTS as readonly string[]).includes(n)) build.heart = n as Heart;
     if (isRune(n)) wear(familyOf(n), placeOf(n));
+    if (asked.on && isCurse(n)) build.curses = [...build.curses, n];
   }
+  build.bonds = bondsIn(countOf(build.worn, build.tier));
 }

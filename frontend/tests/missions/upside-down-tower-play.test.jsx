@@ -206,10 +206,8 @@ describe('the Upside-Down Tower, start to finish', () => {
     const hurt = p.hurts.length;
     seconds(SLABBACK.overMs[0] / 1000 - 1);
     expect(e.crusted).toBe(true);
-    e.again = 2; // called back for the second time (missions/rematch.ts), its wave is as much harder as its blows
     seconds(3.2);
-    delete e.again;
-    expect(p.hurts.slice(hurt), 'standing still, the wave hits once').toEqual([Math.round(SLABBACK.waveDamage * strength(2).damage)]);
+    expect(p.hurts.slice(hurt), 'standing still, the wave hits once').toEqual([Math.round(e.damage * SLABBACK.waveHurt)]);
     swing(spot(glass('h3')));
     expect(feet().copy, 'the sand is still running').toBe('up');
     go(5.4, 1.2);
@@ -217,6 +215,7 @@ describe('the Upside-Down Tower, start to finish', () => {
     turn('h3');
     expect(feet().copy).toBe('down');
     expect(e.crusted).toBe(false);
+    e.health = 1; // its last plate: no one blow goes through ten (game/greatOnes.ts)
     p.methods.damageMob(e.id, 9999);
     expect(record().keeper).toBe(true);
     expect(run().shut('works')).toBe(false);

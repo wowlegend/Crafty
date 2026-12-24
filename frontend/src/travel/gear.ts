@@ -13,6 +13,8 @@ export interface Gear {
   stars?: number;
   /** How many rainbows they have ridden to the end (missions/secrets/bow.ts). */
   bows?: number;
+  /** The storms whose light they have taken (missions/secrets/gyre.ts). */
+  gyres?: number;
 }
 type Missions = GameState['missions'] | null | undefined;
 
@@ -28,6 +30,10 @@ const givenBy = (missions: Missions, name: Power) => { const [id, flag] = PRIZES
 /** Whether the player has the power `name`: won by them in any world, or by this world's players. */
 export const holds = ({ travelGear, missions }: { travelGear?: Gear; missions?: Missions }, name: Power) => !!travelGear?.won?.includes(name) || givenBy(missions, name);
 
+/** The powers that are this world's alone: a guest has them here, and not at home. */
+export const lent = ({ travelGear, missions }: { travelGear?: Gear; missions?: Missions }): Power[] =>
+  POWERS.filter((name) => givenBy(missions, name) && !travelGear?.won?.includes(name) && !(name === 'glider' && travelGear?.glider));
+
 /** `gear` with every power that `missions` has given, or only mission `id`'s: the same object when that is no more than it held. */
 export function withPrizes(gear: Gear, missions: Missions, id: string | null = null): Gear {
   const won = gear.won ?? [];
@@ -37,7 +43,7 @@ export function withPrizes(gear: Gear, missions: Missions, id: string | null = n
 
 /** A saved record made safe. */
 export function liveGear(raw: unknown): Gear {
-  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
+  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows' | 'gyres') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
   const won = Array.isArray(had) ? POWERS.filter((name) => had.includes(name)) : [];
-  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...count('stars'), ...count('bows') };
+  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...count('stars'), ...count('bows'), ...count('gyres') };
 }

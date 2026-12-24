@@ -11,8 +11,8 @@ export interface MissionsFields {
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
-  /** `vars` fill the numbers in its words. */
-  missionCard: { id: Line; at: number; title?: Line; text?: Line; over?: Line; vars?: Record<string, string | number>; grand?: boolean } | null;
+  /** `vars` fill the numbers in its words. `prize`: on a grand one, the line that says what was won with it. */
+  missionCard: { id: Line; at: number; title?: Line; text?: Line; over?: Line; vars?: Record<string, string | number>; grand?: boolean; prize?: Line } | null;
   missionShot: import('../missions/shot.ts').MissionShot | null;
   /** The places the missions have mended (missions/mend/mend.ts): where a fall rises. Worked out from the missions' records, never saved. */
   havens: readonly { x: number; y: number; z: number }[];

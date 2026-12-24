@@ -7,7 +7,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { STEP_UP, floorAt, playerBody, setDown } from './spells.ts';
+import { overGround, playerBody, setDown } from './spells.ts';
 
 interface Carry { from: THREE.Vector3; to: THREE.Vector3; at: number; ms: number; high: number; end(): void }
 let going: Carry | null = null;
@@ -36,8 +36,7 @@ export function stepCarry() {
   const u = Math.min(1, (worldNow() - c.at) / c.ms);
   _p.lerpVectors(c.from, c.to, 1 - (1 - u) ** 1.6);
   _p.y += Math.sin(u * Math.PI) * c.high;
-  const g = floorAt(_p.x, _p.z, _p.y);
-  if (g !== null && _p.y < g + 0.95 && g + 0.95 - _p.y < STEP_UP) _p.y = g + 0.95;
+  overGround(_p);
   GameMethods.carry?.({ x: _p.x, y: _p.y, z: _p.z });
   if (u >= 1) { going = null; c.end(); }
 }

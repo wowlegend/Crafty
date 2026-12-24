@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { HYBRIDS, applyFusion } from './hybrids';
+import { HYBRIDS, lookupHybrid, applyFusion } from './hybrids';
+import { natureOf } from './squadAI.ts';
 import { Vector3 } from 'three';
 import { ecs, alliesQuery } from '../ecs/world';
 
@@ -12,7 +13,19 @@ const addAlly = (id, baseType, x = 0) => {
 };
 afterEach(() => { while (added.length) { try { ecs.remove(added.pop()); } catch { /* gone */ } } });
 
-describe('the curated hybrid roster', () => {
+it('a fusion fights as hard as the two it is made of, so what it gives is a place', () => {
+  const does = (type) => { const n = natureOf({ type }); return n.blow / n.every; };
+  for (const h of Object.values(HYBRIDS)) expect(does(h.id), h.id).toBeCloseTo(does(h.of[0]) + does(h.of[1]));
+});
+
+describe('S2-B3-M6: the curated hybrid roster', () => {
+  it('carries the 3 designed hybrids keyed by sorted base pairs', () => {
+    expect(lookupHybrid('spider', 'zombie').id).toBe('dreadweaver');
+    expect(lookupHybrid('zombie', 'spider').id).toBe('dreadweaver'); // order-free
+    expect(lookupHybrid('cow', 'skeleton').id).toBe('bonehide_bulwark');
+    expect(lookupHybrid('skeleton', 'spider').id).toBe('marrowspinner');
+    expect(lookupHybrid('pig', 'pig')).toBeUndefined(); // no entry -> no fuse (the channel never starts)
+  });
   it('applyFusion consumes BOTH allies and spawns the hybrid as an ALLY at their midpoint (first id reused)', () => {
     const a = addAlly(101, 'spider', 0);
     const b = addAlly(102, 'zombie', 4);
@@ -35,7 +48,7 @@ describe('the curated hybrid roster', () => {
   });
 });
 
-describe('where the new one stands', () => {
+describe('S2-B3-M7: the hybrid position contract (the iter-57 invisible-hybrid root cause)', () => {
   it('applyFusion gives the hybrid a place of its own, not the consumed ally\'s', () => {
     const a = ecs.add({ isAlly: true, id: 201, position: new Vector3(0, 10, 0), type: 'spider', baseType: 'spider', health: 60, maxHealth: 60 });
     const b = ecs.add({ isAlly: true, id: 202, position: new Vector3(4, 10, 0), type: 'zombie', baseType: 'zombie', health: 60, maxHealth: 60 });
@@ -47,7 +60,7 @@ describe('where the new one stands', () => {
   });
 });
 
-describe('what its body is drawn from', () => {
+describe('S2-B3-M7: the MobModel entity contract (the iter-59 NaN-rotation root cause)', () => {
   it('the hybrid carries every renderer-read field (rotation foremost — undefined poisons the Euler)', () => {
     const a = ecs.add({ isAlly: true, id: 301, position: new Vector3(0, 10, 0), rotation: 1.2, type: 'spider', baseType: 'spider', health: 60, maxHealth: 60 });
     const b = ecs.add({ isAlly: true, id: 302, position: new Vector3(4, 10, 0), type: 'zombie', baseType: 'zombie', health: 60, maxHealth: 60 });
@@ -58,5 +71,18 @@ describe('what its body is drawn from', () => {
     expect(hy.knockback).toBe(null);
     expect(hy.snapSync).toBe(true);     // the first frame pins the exact pose
     added.push(hy);
+  });
+});
+
+describe('the mob-variety pass: grimhound (duskhound+skeleton)', () => {
+  it('resolves in both orders and carries the full parametric contract', async () => {
+    const { lookupHybrid } = await import('./hybrids');
+    const g1 = lookupHybrid('duskhound', 'skeleton');
+    const g2 = lookupHybrid('skeleton', 'duskhound');
+    expect(g1).toBeDefined();
+    expect(g1).toBe(g2);
+    expect(g1.id).toBe('grimhound');
+    expect(g1.legMode).toBe('quad');
+    expect(g1.health).toBe(130);
   });
 });

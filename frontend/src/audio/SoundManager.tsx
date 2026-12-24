@@ -9,23 +9,28 @@ import { weaponMoves } from '../game/weapons.ts';
 import { setAudioBridge } from './audioBridge.ts';
 import { audioGain } from '../game/audioSettings.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { ambienceAt } from './biomeAmbience.ts';
+import { ambienceAt, gustAt } from './biomeAmbience.ts';
+import { shelter } from './shelter.ts';
+import { playerPoint } from '../game/playerPoint.ts';
+import { skyWeather } from '../render/skyWeather.ts';
 import { subscribeEventSounds } from './soundEvents.ts';
 import { canSound, installAudioRecovery, wakeContext } from './audioRecovery.ts';
+import { tellSilentPad } from './padSilence.ts';
 import { pickVoice, breakVoice, placeVoice, roomFor, type Bank } from './voicePick.ts';
 import type { PlaySpatial, VoiceName } from './voiceNames.ts';
 import { shown } from '../utils/turns.ts';
 
 type Place = Parameters<PlaySpatial>[1];
 type Make = Parameters<typeof holdVoice>[2];
-interface Bus extends ReturnType<typeof createMasterBus> { ctx: AudioContext }
+interface Bus extends NonNullable<ReturnType<typeof createMasterBus>> { ctx: AudioContext }
 
 const SoundContext = createContext<Sounds | null>(null);
 
-// Voices a lazy chunk adds after boot, kept so that a bank built later holds them too.
+// Voices a lazy chunk adds after boot (the night's, W3-A S1), kept so a bank built later holds them too, and the bank of
+// the mounted provider, which takes one at once.
 const addedVoices: Record<string, Make> = {};
 let liveBank: { hold(name: string, make: Make): void; makeTheRest(): void } | null = null; // while a provider with a context is mounted
-// They come right behind boot, not with it: nothing sounds before the page has been up a moment.
+// The synth voices come right behind boot, not with it: nothing sounds before the page has been up a moment.
 let synth: Readonly<Record<string, Make>> | null = null;
 const synthLoad = import('./synthVoices.ts').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
 
@@ -58,8 +63,11 @@ export function wakeVoices(names: readonly string[]) {
   liveBank?.makeTheRest();
 }
 
-/** What a component asks of the sound: the bank, and the way to play one voice. */
+/** What a component asks of the sound: its switches, the bank, and the way to play one voice. */
 export interface Sounds {
+  soundEnabled: boolean; setSoundEnabled(on: boolean): void;
+  musicEnabled: boolean; setMusicEnabled(on: boolean): void;
+  volume: number; setVolume(v: number): void;
   playSound(name: VoiceName, rate?: number): void;
   playBackgroundMusic(): void;
   resumeAudio(): void;
@@ -81,26 +89,37 @@ export const useSounds = () => {
 // for the title (openAfterMs). A press comes sooner: Safari opens sound only inside one.
 const GESTURES = ['pointerdown', 'keydown'];
 
-/** How loud a voice starts, before the sliders. */
-export const VOICE_LEVEL = 0.5;
-/** The wind's share of its noise: a murmur under the music. */
-const WIND_LEVEL = 0.03;
+/** Between two looks at the air about the player, ms, and how long it takes to become what is seen, seconds. */
+const WIND_EVERY_MS = 1000, WIND_GLIDES_S = 1.4;
 
 /** `openAfterMs`: how long the sound device waits; 0 opens it as this mounts. */
 export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactNode; openAfterMs?: number }) => {
-  // Set once the context and the bank stand: they are refs, and whoever reads them from the context's value would go on with
-  // what they were at the first draw.
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [musicEnabled, setMusicEnabled] = useState(true);
+  const [volume, setVolume] = useState(0.5);
+  // B8: the audio-init effect populates the audioContext + sounds REFS, but the context `value` below reads
+  // `.current` at render time — a ref mutation does not re-render, so consumers (SpatialAudioController)
+  // saw stale undefined/{} until an UNRELATED re-render (the first hostile spawn, via the music effect) —
+  // "spatial audio dead until the first hostile spawns". Flip this once, at the end of the init effect, to
+  // re-provide the value with the populated refs immediately.
   const [, setAudioReady] = useState(false);
 
+  // Audio context for sound effects
   const audioContext = useRef<AudioContext | null>(null);
   const sounds = useRef<Bank>({});
+  // SFX overhaul: cache for the single master bus + limiter (audio/masterBus.js). Stores { ctx, input }
+  // so the bus is rebuilt if the AudioContext is ever swapped, rather than wiring voices into a dead bus.
   const masterBusRef = useRef<Bus | null>(null);
   const recordedFor = useRef<AudioContext | null>(null); // the context the recorded bank was asked for on
   const askVoicesAgain = useRef(0), askFightAgain = useRef(0);
   const fightFor = useRef<AudioContext | null>(null); // the context the fight's own sounds were opened on
 
+  // M3 #3: the SFX master volume slider + the master mute -> the WebAudio master-bus input gain (effect below).
   const sfxVolume = useGameStore(state => state.sfxVolume);
   const masterMuted = useGameStore(state => state.masterMuted);
+
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
 
   // The biome's wind: a looping noise voice whose filter and gain follow the ground the player stands on.
   const wind = useRef<{ source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; timer: number } | null>(null);
@@ -108,14 +127,23 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   const stopWind = () => {
     const w = wind.current;
     wind.current = null;
-    if (!w) return;
+    if (!w || !audioContext.current) return;
     clearInterval(w.timer);
-    w.source.stop();
+    try {
+      const now = audioContext.current.currentTime;
+      w.gain.gain.cancelScheduledValues(now);
+      w.gain.gain.setValueAtTime(w.gain.gain.value, now);
+      w.gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+    } catch { /* it is cut off below all the same */ }
+    setTimeout(() => {
+      try { w.source.stop(); } catch { /* it never started */ }
+      for (const node of [w.source, w.filter, w.gain]) node.disconnect();
+    }, 1600);
   };
 
   const startWind = () => {
     const ctx = audioContext.current;
-    if (!ctx) return;
+    if (!musicEnabled || !ctx) return;
     wakeContext(ctx);
     if (wind.current) return;
     try {
@@ -128,14 +156,16 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
       source.connect(filter); filter.connect(gain); gain.connect(getMasterBus() || ctx.destination);
       source.start(now);
       const timer = window.setInterval(() => {
-        // The camera, as the footsteps read it: the store's playerPosition is rounded to whole metres.
-        const { gameCamera, playerPosition } = useGameStore.getState();
-        const pp = gameCamera?.position || playerPosition || { x: 0, z: 0 };
-        const amb = ambienceAt(pp.x, pp.z);
-        const t = ctx.currentTime;
-        glide(filter.frequency, amb.cutoff, t, 2);
-        glide(gain.gain, amb.gain * WIND_LEVEL, t, 2);
-      }, 8000);
+        // The player's own eye: the store's playerPosition is rounded to whole metres (systems/PositionTracker.jsx), which is the
+        // next column over once the player is past a block's middle.
+        const { gameCamera, submerged } = useGameStore.getState();
+        const pp = playerPoint(gameCamera?.position);
+        if (!pp) return;
+        const amb = ambienceAt(pp.x, pp.z, submerged, shelter), t = ctx.currentTime;
+        const blows = amb.label === 'underwater' || amb.label === 'cave' ? 1 : gustAt(t, Math.max(skyWeather.storm, skyWeather.dust, skyWeather.snow));
+        glide(filter.frequency, amb.cutoff, t, WIND_GLIDES_S);
+        glide(gain.gain, amb.gain * blows * volumeRef.current, t, WIND_GLIDES_S);
+      }, WIND_EVERY_MS);
       wind.current = { source, filter, gain, timer };
     } catch (e) {
       console.warn('Error starting the wind:', e);
@@ -143,10 +173,21 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   };
 
   useEffect(() => {
-    if (masterBusRef.current) masterBusRef.current.input.gain.value = audioGain(sfxVolume, masterMuted);
+    if (musicEnabled) {
+      if (audioContext.current) startWind();
+    } else {
+      stopWind();
+    }
+  }, [musicEnabled]);
+
+  // M3 #3: the SFX-volume slider drives the live master-bus input gain (the WebAudio mix point all SFX
+  // route through). Applies whenever the slider changes; getMasterBus seeds a freshly-created bus too.
+  useEffect(() => {
+    const bus = masterBusRef.current?.input;
+    if (bus && bus.gain) bus.gain.value = audioGain(sfxVolume, masterMuted);
   }, [sfxVolume, masterMuted]);
 
-  // Under water every sound but the music, which stands beside the bus, comes through the water (audio/masterBus.ts).
+  // Under water every sound but the music, which stands beside the bus, comes through the water (audio/masterBus.js).
   // Listened for and not drawn from: this stands over the whole game, and a swimmer crosses the surface again and again.
   useEffect(() => useGameStore.subscribe(({ submerged }, was) => {
     const bus = masterBusRef.current;
@@ -166,55 +207,83 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   }, []);
 
   function startAudio() {
-    let ctx: AudioContext;
     try {
-      ctx = audioContext.current = new AudioContext();
-    } catch (error) { // a machine with no way to sound
-      console.warn('No sound:', error);
-      return () => {};
+      audioContext.current = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (error) {
+      console.warn('Web Audio API not supported:', error);
     }
+
+    generateSounds();
+    const ctx = audioContext.current;
     const voices = sounds.current;
-    for (const [name, make] of Object.entries(addedVoices)) holdVoice(voices, name, make, ctx);
     let stopMaking = () => {};
-    const maker = typeof Worker === 'function' ? createVoiceMaker(ctx) : null;
+    const maker = ctx && typeof Worker === 'function' ? createVoiceMaker(ctx) : null;
     const makeTheRest = () => { stopMaking(); stopMaking = makeVoicesWhenIdle(voices, maker, (name) => resting.has(name)); };
-    const bank = { hold: (name: string, make: Make) => { holdVoice(voices, name, make, ctx); makeTheRest(); }, makeTheRest };
+    const bank = ctx ? { hold: (name: string, make: Make) => { holdVoice(voices, name, make, ctx); makeTheRest(); }, makeTheRest } : null;
     liveBank = bank;
     const holdSynth = () => {
-      for (const [name, make] of Object.entries(synth ?? {})) holdVoice(voices, name, make, ctx);
+      if (ctx) for (const [name, make] of Object.entries(synth ?? {})) holdVoice(voices, name, make, ctx);
       makeTheRest();
     };
-    if (synth) holdSynth();
-    else synthLoad.then(() => { if (liveBank === bank) holdSynth(); });
-    setAudioBridge(ctx, getMasterBus());
+    if (ctx && synth) holdSynth();
+    else if (ctx) synthLoad.then(() => { if (liveBank === bank) holdSynth(); });
+    // W4-T9b: publish the shared ctx + master-bus input so the WeatherSystem can route its storm bed
+    // through the same limiter (null-safe: getMasterBus() returns null if the ctx failed to init).
+    setAudioBridge(audioContext.current, getMasterBus());
+    // B8: re-provide the context value now that audioContext.current + sounds.current are populated (refs
+    // don't re-render) — so consumers get the real context immediately, not after the first hostile spawn.
     setAudioReady(true);
     // It stops while the page is hidden, and comes back after that or after the platform stopped it (iOS: a call, Siri).
     const uninstallRecovery = installAudioRecovery(() => audioContext.current);
+    const endPadWatch = tellSilentPad(() => audioContext.current);
     return () => {
-      uninstallRecovery();
+      uninstallRecovery?.();
+      endPadWatch();
       stopMaking();
       maker?.stop();
       if (liveBank === bank) liveBank = null;
     };
   }
 
-  /** Where every sound but the fight's and the music goes in. Null while there is no sound at all. */
+  // SFX overhaul Slice 2: lazily build ONE master bus + limiter on the shared ctx and route every voice
+  // (music pad/arp + every SFX) through it, so the SUMMED mix is limited before the speakers instead of
+  // each voice hitting destination directly (which let peaks sum + clip when many sounds fired at once).
+  // Returns the bus's WORLD node (or null if there's no ctx -> callers fall back to destination so audio
+  // is never silenced). Rebuilt if the ctx is swapped.
   const getMasterBus = () => {
-    const ctx = audioContext.current;
-    if (!ctx) return null;
-    if (masterBusRef.current?.ctx !== ctx) {
-      masterBusRef.current = { ctx, ...createMasterBus(ctx) };
-      const st = useGameStore.getState();
-      masterBusRef.current.input.gain.value = audioGain(st.sfxVolume, st.masterMuted);
+    if (!audioContext.current) return null;
+    if (!masterBusRef.current || masterBusRef.current.ctx !== audioContext.current) {
+      const bus = createMasterBus(audioContext.current);
+      masterBusRef.current = bus ? { ctx: audioContext.current, ...bus } : null;
+      // M3 #3: a freshly-created bus picks up the current SFX-volume + master-mute setting immediately.
+      if (masterBusRef.current?.input?.gain) {
+        const st = useGameStore.getState();
+        masterBusRef.current.input.gain.value = audioGain(st.sfxVolume, st.masterMuted);
+      }
     }
-    return masterBusRef.current.world;
+    return masterBusRef.current ? masterBusRef.current.world : null;
   };
-  /** Where the soundtrack goes (ui/MusicPlayer.tsx): past the limiter, through the gain a heavy blow dips. */
+  /** Where the soundtrack goes (ui/MusicPlayer.jsx): past the limiter, through the gain a heavy blow dips. */
   const getMusicBus = () => { getMasterBus(); return masterBusRef.current?.music ?? null; };
+
+  const generateSounds = () => {
+    if (!audioContext.current) return;
+    for (const [name, make] of Object.entries(addedVoices)) holdVoice(sounds.current, name, make, audioContext.current);
+  };
+
+
+
+  // THE ASPECT-VERB SFX COMMENTS THAT USED TO SIT HERE ARE GONE (2026-08-12).
+  //
+  // A header reading "NEW: Attack sound generation functions" stood above roughly thirty lines
+  // describing eight voices — WILDHEART, VOIDHAND, HURL, SLAM, ANVIL, SOULBIND, the four ELEMANCER
+  // elements — with ZERO functions between any of them. The voices had been extracted to the synth
+  // modules; only their commentary stayed, so this file documented an API it no longer contained and a
+  // reader looking for those generators found paragraphs promising them.
 
   const playSound = (soundName: VoiceName, playbackRate = 1, waited = false) => {
     const ctx = audioContext.current;
-    const voice = canSound(ctx) && (waited || roomFor(ctx, soundName)) ? pickVoice(sounds.current, soundName) : null;
+    const voice = soundEnabled && canSound(ctx) && (waited || roomFor(ctx, soundName)) ? pickVoice(sounds.current, soundName) : null;
     if (!voice || !ctx) return;
     if (voice.soon) { if (!waited) void voice.soon.then(() => playSound(soundName, playbackRate, true)); return; }
 
@@ -224,7 +293,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
 
       source.buffer = voice.buffer;
       source.playbackRate.value = playbackRate * voice.rate;
-      gainNode.gain.value = VOICE_LEVEL;
+      gainNode.gain.value = volume;
 
       source.connect(gainNode);
       gainNode.connect(getMasterBus() || ctx.destination);
@@ -235,21 +304,26 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     }
   };
 
-  // The bus events that have a sound: the level-up, the reward and the victory stings.
-  useEffect(() => subscribeEventSounds(playSound), []);
+  // The bus events that have a sound (audio/soundEvents.js): the level-up, the reward and the victory stings. Keyed on
+  // the two states playSound reads, so the subscribed function always plays at the current setting.
+  useEffect(() => subscribeEventSounds(playSound), [soundEnabled, volume]);
 
-  // On a gesture: a fresh context is suspended until one. Harmless on every one after.
+  // SFX overhaul Slice 3: resume the AudioContext on the entry gesture, INDEPENDENT of music. Browsers
+  // suspend a fresh ctx until a user gesture; the music-start paths resume it but early-return when music
+  // is off -- so without this a music-off player kept a suspended ctx and ALL SFX were silently dropped.
+  // Idempotent (acts only on a context that is not running) -> safe to call on every gesture.
   const resumeAudio = () => {
     wakeContext(audioContext.current);
     primeRecordedVoices();
     openFight();
   };
+  const wantsRecorded = () => !/[?&]sfx=synth(?:&|$)/.test(window.location.search);
 
-  // The recorded bank comes after the first gesture and the world's first picture: its megabyte would share the line with that.
-  // Without it nobody cries out and all else sounds plain, so it is asked for until it comes.
+  // The recorded bank comes after the first gesture and the world's first picture: its megabyte would share the line with that. `?sfx=synth`
+  // keeps the synth voices, to hear one against the other. Without it no creature cries out, so it is asked for until it comes.
   const primeRecordedVoices = (wait = 5000) => {
     const ctx = audioContext.current;
-    if (!ctx || recordedFor.current === ctx) return;
+    if (!ctx || recordedFor.current === ctx || !wantsRecorded()) return;
     recordedFor.current = ctx;
     shown().then(() => import('./recordedVoices.ts'))
       .then((m) => m.loadRecordedVoices(ctx, sounds.current))
@@ -260,10 +334,10 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
       });
   };
 
-  // Asked for until it comes, as the other bank is: until then a fight has the plainer sounds of that one.
+  // Asked for until it comes, as the other bank is: until then a fight sounds as it did before.
   const openFight = (wait = 5000) => {
     const ctx = audioContext.current;
-    if (!ctx || fightFor.current === ctx) return;
+    if (!ctx || fightFor.current === ctx || !wantsRecorded()) return;
     getMasterBus();
     if (!masterBusRef.current) return;
     const { input, world, music } = masterBusRef.current;
@@ -281,9 +355,19 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
       });
   };
 
+  const playBackgroundMusic = () => {
+    startWind();
+  };
+
   const value: Sounds = {
+    soundEnabled,
+    setSoundEnabled,
+    musicEnabled,
+    setMusicEnabled,
+    volume,
+    setVolume,
     playSound,
-    playBackgroundMusic: startWind,
+    playBackgroundMusic,
     resumeAudio,
     audioContext: audioContext.current,
     getMasterBus,
@@ -340,7 +424,7 @@ export const useGameSounds = () => {
     playCraft: () => playSound('craft'),
     playHeartbeat: () => playSound('heartbeat'), // low-health danger pulse (HeartbeatAudio)
     playSiegeHorn: () => playSound('siegeHorn'), // day->night transition sting (DayNightAudio)
-    playBloodHorn: () => playSound('bloodHorn'), // ... on the night of a blood moon (night/voices.ts)
+    playBloodHorn: () => playSound('bloodHorn'), // ... on the night of a blood moon (night/voices.js)
     playCoin, // a coin lands in the purse, each of a run a step higher than the last
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds

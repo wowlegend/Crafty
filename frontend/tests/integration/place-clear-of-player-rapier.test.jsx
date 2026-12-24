@@ -326,8 +326,8 @@ describe('a right-click never puts a block inside the player (real Rapier, real 
 
   it('right after a teleport (a respawn, a load), before any world step, a right-click at the new feet\'s cell is refused', () => {
     // The Player loop's spawn and resume branches move the body with setTranslation; its collider follows only at the next
-    // world step, and a click can land in between (one on the frame of the respawn put a block into the capsule at the
-    // origin). The guard reads where the body is, not where its collider was.
+    // world step, and a click can land in between (chaos session deep, 120 Hz, lag 8, seed 1: a click on the frame of the
+    // respawn put a block into the capsule at the origin). The guard reads where the body is, not where its collider was.
     const S = makeScene({ x: 4.45, z: 8.3 });
     S.p.body.setTranslation({ x: 9.45, y: LAND_TOP + 0.95, z: 8.3 }, true);
     expect(S.p.collider.translation().x, 'SETUP: the collider already followed the teleport').toBeCloseTo(4.45, 3);

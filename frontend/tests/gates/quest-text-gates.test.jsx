@@ -31,6 +31,11 @@ describe('the quest log', () => {
     expect(container.textContent, 'the saved words leaked onto the screen').not.toMatch(/Zombie Slayer|zombies/);
   });
 
+  it('names all that a quest pays, not its XP alone', () => {
+    mount([{ ...PLAIN, id: 'hunter', xpReward: 75, itemReward: { item: 'Iron Sword', count: 1 } }]);
+    expect(screen.getByTestId('quest-pays').textContent).toMatch(/^Iron Sword30/);
+  });
+
   it('in zh-CN the hunt reads in Chinese', () => {
     useGameStore.setState({ locale: 'zh-CN' });
     const { container } = mount([SAVED_HUNT]);

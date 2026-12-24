@@ -11,6 +11,7 @@ import { installSquadPersistence } from '../world/squadPersistence.js';
 import { ecs, alliesQuery } from '../ecs/world';
 import { EMPTY_GUIDE, noteInGuide } from '../game/fieldGuide.js';
 import { FieldGuidePanel } from './FieldGuidePanel.jsx';
+import { BRAID_SEC, stepFusion } from '../world/squadChoices.ts';
 
 let off = null;
 beforeAll(() => { installCreatures(useGameStore); });
@@ -52,5 +53,43 @@ describe('the starter choice in the Field Guide', () => {
     fresh({ fieldGuide: noteInGuide(EMPTY_GUIDE, [], ['rimelet']) });
     render(<FieldGuidePanel onClose={() => {}} />);
     expect(screen.queryByTestId('starter-choice')).toBeNull();
+  });
+});
+
+describe('the squad on its page', () => {
+  const click = (id) => act(() => { fireEvent.click(screen.getByTestId(id)); });
+  const types = () => alliesQuery.entities.map((a) => a.type);
+  const met = (squad, binds = 2) => fresh({ squad: squad.map((type) => ({ type })), binds, fieldGuide: noteInGuide(EMPTY_GUIDE, [], ['coilet']) });
+
+  it('one is let go only once it is asked for by name, and the place is free again', () => {
+    met(['zombie', 'zombie']);
+    render(<FieldGuidePanel onClose={() => {}} />);
+    click('squad-card-1');
+    click('squad-let-go');
+    expect(screen.getByTestId('squad-let-go-ask').textContent).toContain('Husk');
+    expect(types(), 'the first press already let it go').toEqual(['zombie', 'zombie']);
+    click('squad-let-go-yes');
+    expect(types()).toEqual(['zombie']);
+    expect(useGameStore.getState().squad).toEqual([{ type: 'zombie' }]);
+    expect(screen.queryByTestId('squad-let-go-ask'), 'it asks about the next one unasked').toBeNull();
+  });
+
+  it('two become one only by choice: a fusion says who is missing, asks once more, and then they braid', () => {
+    met(['zombie', 'spider']);
+    const onClose = vi.fn();
+    render(<FieldGuidePanel onClose={onClose} />);
+    click('squad-card-bonehide_bulwark');
+    expect(screen.getByTestId('squad-look').textContent).toContain('Not with you yet: Ox');
+    expect(screen.queryByTestId('squad-fuse')).toBeNull();
+    click('squad-card-dreadweaver');
+    click('squad-fuse');
+    expect(stepFusion(useGameStore, 0), 'the first press already began it').toBe(false);
+    click('squad-fuse-yes');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(stepFusion(useGameStore, 1)).toBe(true);
+    expect(types(), 'they are one before the thread has run').toEqual(['zombie', 'spider']);
+    stepFusion(useGameStore, 1 + BRAID_SEC + 0.01);
+    expect(types()).toEqual(['dreadweaver']);
+    expect(useGameStore.getState().squad).toEqual([{ type: 'dreadweaver' }]);
   });
 });

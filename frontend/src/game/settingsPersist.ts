@@ -19,6 +19,18 @@ interface Settings {
 /** What storage held: any of them, holding anything. */
 type Loose = { [K in keyof Settings]?: unknown };
 
+/** @internal Exported for the tests that enumerate it. */
+export const SETTINGS_DEFAULTS: Readonly<Settings> = {
+  juiceIntensity: 1,
+  sfxVolume: 1,
+  musicVolume: 1,
+  masterMuted: false,
+  lookSensitivity: 1,
+  frameCap: 60,
+  locale: 'en',
+};
+/** The language of whoever has not chosen one: Chinese where the browser asks for it first, in any of its scripts. */
+export const deviceLocale = (): Locale => (/^zh\b/i.test(globalThis.navigator?.language ?? '') ? 'zh-CN' : 'en');
 const LOCALES: ReadonlySet<unknown> = new Set(['en', 'zh-CN']);
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -89,22 +101,24 @@ const ours = () => { try { return globalThis.localStorage ?? null; } catch { ret
 
 /** Once, at boot: what was stored goes into the store, and from then on every change is stored. */
 export function initSettingsPersistence(store: Pick<GameStore, 'getState' | 'setState' | 'subscribe'>, storage: Pick<Storage, 'getItem' | 'setItem'> | null = ours()): () => void {
-  if (!storage) return () => {};
+  if (!storage) { store.getState().setLocale?.(deviceLocale()); return () => {}; }
   const loaded: ReturnType<typeof loadSettings> & Partial<Pick<GameState, 'juiceIntensityChoice' | 'reducedMotionChoice'>> = loadSettings(storage);
   // What was saved is the choice, so both are set: the next save reads the choice.
   if (Object.prototype.hasOwnProperty.call(loaded, 'juiceIntensity')) loaded.juiceIntensityChoice = loaded.juiceIntensity;
   if (Object.prototype.hasOwnProperty.call(loaded, 'reducedMotion')) loaded.reducedMotionChoice = loaded.reducedMotion;
   if (loaded.reducedMotion) loaded.juiceIntensity = 0;
-  // setLocale fetches the lines before it flips; written straight in, their keys would show until then.
-  const { locale, ...dials } = loaded;
+  // The locale goes through setLocale, which fetches the Chinese lines before it flips: a raw write would show their
+  // keys until the fetch, and would leave <html lang> behind. The device's is no choice, so it is not saved until something is.
+  const { locale = deviceLocale(), ...dials } = loaded;
   if (Object.keys(dials).length) store.setState(dials);
-  if (locale) store.getState().setLocale?.(locale);
+  store.getState().setLocale?.(locale);
   let prev = pick(store.getState());
   return store.subscribe((state) => {
-    const cur = pick(state);
-    if (!sameSettings(prev, cur)) {
-      prev = cur;
-      saveSettings(cur, storage);
-    }
+    const cur = pick(state), was = prev;
+    if (sameSettings(was, cur)) return;
+    prev = cur;
+    // Only the dials that were turned here go over what is stored: another tab may have turned the rest since.
+    const turned = Object.fromEntries(Object.entries(cur).filter(([k, v]) => v !== was[k as keyof Picked]));
+    saveSettings({ ...cur, ...loadSettings(storage), ...turned }, storage);
   });
 }

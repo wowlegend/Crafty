@@ -3,7 +3,7 @@
 import type { Mob } from '../../ecs/entity.ts';
 import type { Flat } from '../../types/place.ts';
 import { madeFor, type Reads } from '../../night/might.ts';
-import { players } from '../../net/players.ts';
+import type { Player } from '../../net/players.ts';
 import { strength } from '../rematch.ts';
 
 export const WARDEN = Object.freeze({
@@ -17,8 +17,8 @@ export const WARDEN = Object.freeze({
 
 /** What the spawned brute wears. Its health grows with the player, so it is a fight at any level; called back for the
  *  `again`th time (missions/rematch.ts) it is stronger still. */
-export function wardenTag(s: Reads, now: number, again = 0): Partial<Mob> {
-  const by = strength(again), { health, damage } = madeFor(s, players(), { blows: WARDEN.blows * by.health, share: WARDEN.share * by.damage }, 'bell');
+export function wardenTag(s: Reads, here: readonly Player[], now: number, again = 0): Partial<Mob> {
+  const by = strength(again), { health, damage } = madeFor(s, here, { blows: WARDEN.blows * by.health, share: WARDEN.share * by.damage }, 'bell');
   return { great: 'bell', warden: true, again, damage, crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health, npcName: 'Silt Warden', nameKey: 'rematch.bell' };
 }
 

@@ -14,6 +14,7 @@ import { caps } from './caps.js';
 import { cave } from './cave.js';
 import { haul } from './haul.js';
 import { bow } from './bow.js';
+import { gyre } from './gyre.js';
 import { loft } from './loft.js';
 import { whale } from './whale.js';
 import { star } from './star.js';
@@ -42,4 +43,4 @@ export const LEGS = [
   giant,
 ];
 /** Legs of their own, played when they are asked for by name. */
-export const ASKED = [haul, anything, loft, whale, star, caps, bow];
+export const ASKED = [haul, anything, loft, whale, star, caps, bow, gyre];

@@ -19,7 +19,8 @@ export function useDayNightClock({ isWorldBuilt, isAlive }: { isWorldBuilt?: boo
       // With friends in it the world goes on whatever the host does, and a guest's clock is the host's (net/worldSync.ts).
       if (!leadsWorld()) return;
       if (!inSession() && !shouldAdvanceClock({ isWorldBuilt, active: getInput().active, isAlive, hidden })) return;
-      if (GameMethods.mission?.holdsDay()) return; // it waits for whoever is inside a mission
+      if (GameMethods.mission?.holdsDay()) return; // the day waits for whoever is inside a mission (missions/missions.js)
+      if (GameMethods.lords?.holdsDawn()) return; // no dawn while its lord still stands (night/lords/run.ts)
       if (isWorldFrozenNow()) return; // a hitstop holds the sky with the rest of the world
       const step = clockStep(useGameStore.getState(), seconds);
       last = now;

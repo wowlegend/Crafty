@@ -3,10 +3,13 @@
 import type { Siege } from '../store/gameState.ts';
 import { isBloodNight } from './bloodMoon.ts';
 
-/** What a save keeps of `siege`: nothing of one whose captain fell, for that night is won. */
-export const keptSiege = (siege: Siege | null | undefined) => (siege && !siege.broken ? { night: siege.night, wave: siege.wave, felled: siege.felled } : undefined);
+/** What a save keeps of `siege`: of one whose captain fell only that, for the night is won and the sun on its way. */
+export const keptSiege = (siege: Siege | null | undefined) => (!siege ? undefined : siege.broken ? { night: siege.night, broken: true } : { night: siege.night, wave: siege.wave, felled: siege.felled });
 
 const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 10000;
+
+/** Whether the saved siege was won in the night the save is of, so that the sun goes on rising. */
+export const wonTonight = (saved: unknown, { isDay, nightCount }: { isDay: boolean; nightCount: number }) => { const was = (saved ?? {}) as { night?: unknown; broken?: unknown }; return !isDay && was.broken === true && was.night === nightCount; };
 
 /** The siege a save comes back with, for its director to take up (night/siegeRun.ts); null by day, and for one of another night. */
 export function liveSiege(saved: unknown, { isDay, nightCount, worldSeed }: { isDay: boolean; nightCount: number; worldSeed: number }): Siege | null {

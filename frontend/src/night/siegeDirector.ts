@@ -301,9 +301,10 @@ export function chooseBearings({ night, seed = 0, landScore }: { night: number; 
 /**
  * Night `night` in the world of `seed`: { night, theme, blood, sectors, breath, wait, waves, total }, breath and wait in seconds.
  * A wave is { index, members }, a member { type, role: 'wave' | 'lord' | 'captain', hunts, elite, group, side, afterS }: `side` picks its sector, `group` whom it comes with, `afterS` how long after its wave's launch. The captain
- * is the last member of the last wave.
+ * is the last member of the last wave. With a `lord` (night/lords), its kind, it takes the captain's place and is a wave of its own: it comes
+ * a breath after the last one is thinned out.
  */
-export function planNight({ night, seed = 0, blood = false, landScore = () => 0 }: { night: number; seed?: number; blood?: boolean; landScore?: (bearing: number) => number }): NightPlan {
+export function planNight({ night, seed = 0, blood = false, landScore = () => 0, lord = null }: { night: number; seed?: number; blood?: boolean; landScore?: (bearing: number) => number; lord?: string | null }): NightPlan {
   const theme = themeFor({ night, seed, blood });
   const { captain, breath, wait, waves: rows, grow = [] } = NIGHTS[theme];
   const sectors = chooseBearings({ night, seed, landScore });
@@ -325,10 +326,11 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0 
   }));
   const last = waves[n];
   const tail = groups[n].length;
-  last.members.push({
-    type: captain, role: 'captain', hunts: true, elite: rank(true),
-    group: tail, side: (last.index + tail) % sectors.length, afterS: arrives(tail - 1) + CAPTAIN_GAP_S,
-  });
+  const ends: Member = {
+    type: lord ?? captain, role: 'captain', hunts: true, elite: lord && !blood ? 'ember' : rank(true), // a lord wears the crest and no banner
+    group: tail, side: (last.index + tail) % sectors.length, afterS: lord ? 0 : arrives(tail - 1) + CAPTAIN_GAP_S,
+  };
+  if (!lord) last.members.push(ends);
 
   // The ember elites, one to a wave from the last back and round again.
   let embers = blood || night < ROUND_FROM ? 0 : Math.min(MOST_EMBERS, past);
@@ -336,6 +338,7 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0 
     const m = waves[i].members.find((x) => x.role === 'wave' && !x.elite);
     if (m) m.elite = 'ember';
   }
+  if (lord) waves.push({ index: waves.length, members: [ends] });
   const later = Math.max(0, night - ROUND_FROM);
   return {
     night, theme, blood, sectors, waves,

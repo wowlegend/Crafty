@@ -1,7 +1,7 @@
 // guestSave.js — a friend plays their own character in someone else's world, and takes the character home.
 //
 // A save holds both: `player_data`, `progression` and the quest log (their story with it) are the player's; `world_data`,
-// `chests` and `game_state` are the world's. Four keys of `progression` count the world's nights, and two of `game_state` are what is
+// `chests` and `game_state` are the world's. Five keys of `progression` count the world's nights, and two of `game_state` are what is
 // in the player's hands. Joining plays the friend's own save with the host's world in place of theirs (joinedSave);
 // every save made while visiting puts the character back over the friend's own world (homeSave), which the visit never
 // touches. Pure.
@@ -13,7 +13,7 @@ import type { Chest } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { isInt, isObject } from './messages.ts';
 
-const WORLD_NIGHTS = ['nightCount', 'lastRewardedNight', 'emberBuildDay', 'bloodTally'];
+const WORLD_NIGHTS = ['nightCount', 'lastRewardedNight', 'emberBuildDay', 'bloodTally', 'sevenHeld'];
 const IN_HAND = ['selectedBlock', 'activeSpell'];
 const HOST_STATE = ['gameTime', 'isDay', 'gameWon', 'hearthLit', 'shrines', 'landKept', 'ringAt', 'cavesShut'];
 const MAX_BLOCKS = 200000;
@@ -66,8 +66,10 @@ export function readWorldPart(raw: unknown, extra: readonly string[] = []): Worl
 
 // A shrine's chest is each player's own. A guest's opened ones go home in their progression, by the host's slot, newest
 // world first: the world's own record says which its host has opened.
+/** The longest name of a slot that is remembered: a host's page is not always the game's, and a browser keeps some five million letters for the whole of it. */
+export const SLOT_MOST = 80;
 type FriendShrines = [slot: string, opened: string[]][];
-const friendShrines = (save: Obj): FriendShrines => (Array.isArray(obj(save.progression).friendShrines) ? save.progression.friendShrines.filter((e: unknown) => Array.isArray(e) && Array.isArray(e[1])) : []);
+const friendShrines = (save: Obj): FriendShrines => (Array.isArray(obj(save.progression).friendShrines) ? save.progression.friendShrines.filter((e: unknown) => Array.isArray(e) && e[0]?.length <= SLOT_MOST && Array.isArray(e[1])) : []);
 
 /**
  * The save a guest's page loads: `home` (their own latest save, or a new player's) in the host's `world`
@@ -84,7 +86,7 @@ export function joinedSave(home: Obj, world: WorldPart, position: Point, slot: s
     game_state: { ...world.game_state, shrines: { reached: undefined, lit: undefined, ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
     player_data: { ...obj(home.player_data), position },
     // The night in progress still pays at its dawn; the nights before the visit were not this player's.
-    progression: { ...obj(home.progression), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined, bloodTally: undefined },
+    progression: { ...obj(home.progression), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined, bloodTally: undefined, sevenHeld: undefined },
   };
 }
 

@@ -96,6 +96,7 @@ export class TheirBlows {
     const { hero, foes, stranger: f } = this, { me } = hero;
     if (!hero.ready || !from || SEEPS.has(source)) return null;
     if (me.move?.clip === 'finish') return 0;
+    if (!me.guard.up && GameMethods.powers?.slips()) { fightHurts.stood = true; return 0; }
     const id = typeof key === 'string' && source === 'melee' && key.startsWith('mob:') ? Number(key.slice(4)) : NaN;
     for (const e of mobsQuery.entities as Iterable<Mob>) if (e.id === id) return this.struck(e, foes.known(e).f, damage, full, undefined, weighs(e));
     for (const g of foes.greats) {
@@ -107,7 +108,7 @@ export class TheirBlows {
     f.x = p.x; f.y = me.y; f.z = p.z; f.reaction = null; f.move = null;
     if (Math.hypot(f.x - me.x, f.z - me.z) < 0.3) { f.x = me.x + Math.sin(me.yaw); f.z = me.z + Math.cos(me.yaw); }
     // A stamp that shakes an island: a guard breaks some of it, and no blade ever turns it.
-    hero.raise();
+    this.hand.raises();
     if (!LIGHT.has(source)) me.guard.since = Math.max(me.guard.since, PARRY_MS + 1);
     return this.struck(null, f, damage, full, LIGHT.has(source) ? 'yes' : 'heavy', source === 'slam' ? 'throws' : null);
   };
@@ -129,7 +130,7 @@ export class TheirBlows {
     let through = 1;
     f.move = move;
     // A guard asked for since the last frame counts: pressed just as the blow lands is as well timed as it gets.
-    hero.raise();
+    this.hand.raises();
     // No blow throws one who stands as tall as a house, or flies as a dragon.
     const steady = hero.clock < this.steady || form.tall > 1.5 || form.dragon > 0.5;
     if (steady) { me.poise = 0; move.blow.least = 'flinch'; }
@@ -142,6 +143,7 @@ export class TheirBlows {
       through = 0;
       fightHurts.stood = true;
       GameMethods.powers?.parried(e, f);
+      GameMethods.gifts?.parried(f);
       hero.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
       if (e) {
         if (e.great) answered(e, 'parry', worldNow()); else e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);
@@ -153,6 +155,7 @@ export class TheirBlows {
     } else if (l.answer === 'guarded') {
       through = 0.15;
       fightHurts.stood = true;
+      GameMethods.powers?.guarded(e);
       if (kit.moves.guardHit) begin(me, kit.moves.guardHit, null);
       const w = behind(f);
       hero.shake.kick({ z: -0.05 * w, pitch: 0.012 * w, roll: (w - 1) * 0.02 });

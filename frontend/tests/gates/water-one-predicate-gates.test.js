@@ -1,11 +1,25 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { surfaceBlockAt, seedClimate, footstepTypeAt } from '../../src/world/climate.js';
-import { ambienceAt, UNDERWATER } from '../../src/audio/biomeAmbience.js';
+import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { groundUnderfoot } from '../../src/world/underfoot.ts';
+import { ambienceAt } from '../../src/audio/biomeAmbience.js';
 import { SEA_LEVEL, BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
 import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns } from '../_support/terrainWorker.js';
 
-// Is this column under water? The worker fills it, and world/climate.ts `surfaceBlockAt` says so for the footsteps, the ambience and the map: the two must
-// agree on every column.
+/**
+ * ONE FACT, ONE PREDICATE: IS THIS COLUMN UNDER WATER? (AUDIT:ultra:ultra-player-world-9)
+ *
+ * Two producers answer it. The terrain worker fills water into the cells above a column's surface up to SEA_LEVEL,
+ * so a column whose surface IS the sea level (surfaceY 28) is dry sand. world/climate.js `surfaceBlockAt` says
+ * `isWater`, which the footstep and ambience layer (SoundManager) and the far-field ring (farField.js) read from the
+ * main thread. They disagreed on exactly that column: it sounded underwater, and the distant coastline drew one
+ * column inland in ocean colour.
+ *
+ * This drives BOTH: the real worker through its message handler (an `update_block` to air answers a `block_broken`
+ * carrying the id it replaced, which reads a voxel of the generated chunk), and the real climate sampler, over columns
+ * of every surfaceY on either side of the line.
+ *
+ * Mutation-Proof: see the commit trailer.
+ */
 
 const SEEDS = [12345, 777];
 const PER_CLASS = 8;
@@ -62,7 +76,23 @@ describe.each(SEEDS)('seed %i: the climate sampler and the terrain worker agree 
   });
 });
 
-// The same, asked from a place inside a column, as the wind bed and the footsteps ask: the worker builds whole columns, so a float must be read as its column.
+/**
+ * THE SAME FACT, READ FROM A POSITION (the wind bed and the footsteps). The block above compares COLUMNS. A player is not
+ * on a column's integer corner: the footsteps and the wind bed ask about the camera's position, a float inside a column,
+ * and the worker builds whole columns. `surfaceBlockAt` at the float reads a point no column has, and along the shore
+ * (columns of surfaceY 27, 28 and 29, with the sea line between 27 and 28) that point lands in the wrong state about a
+ * fifth of the time: dry sand sounded underwater and the first wet column sounded dry (measured: 12.5% and 22.9% of the
+ * positions inside them). This block holds the samplers; which position the game hands them is
+ * wind-bed-live-chain-gates' question.
+ *
+ * The wind bed's sampler, `ambienceAt` (the one call SoundManager makes), is driven over the 16 positions inside each
+ * shore column, against what the real worker put above that column; the columns are picked where a wet column and a dry
+ * one touch, because that is where the two points differ. The footstep sampler is driven the same way over the columns
+ * where the beach meets the land (surfaceY 29, sand, and 30, the biome's own block), against the block the worker put at
+ * the surface, so its reference holds more than one footstep and is not the sampler's own answer.
+ *
+ * Mutation-Proof: see the commit trailer.
+ */
 const SUBDIV = 4;
 const BEACH_CLASSES = [BEACH_BAND_TOP - 1, BEACH_BAND_TOP];
 const STEP_OF_BLOCK = { 1: 'grass', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'snow', 6: 'wood' }; // the worker's block ids
@@ -112,17 +142,17 @@ describe.each(SEEDS)('seed %i: a player standing anywhere inside a shore column 
     expect(floatStep, 'positions where sampling the float steps on another block than the worker put there').toBeGreaterThan(0);
   });
 
-  it('the wind bed sounds underwater at every position inside a column exactly where the worker put water on top of it', () => {
+  it('the wind bed is the sea\'s at every position inside a column exactly where the worker put water on top of it', () => {
     const wrong = positions()
-      .filter((p) => (ambienceAt(p.px, p.pz) === UNDERWATER) !== p.workerWater)
-      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: worker water ${p.workerWater}, wind bed at ${ambienceAt(p.px, p.pz).cutoff} Hz`);
+      .filter((p) => (ambienceAt(p.px, p.pz).label === 'sea') !== p.workerWater)
+      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: worker water ${p.workerWater}, wind bed ${ambienceAt(p.px, p.pz).label}`);
     expect(wrong.length, `${wrong.length} of ${positions().length} positions: ${wrong.slice(0, 3).join('; ')}`).toBe(0);
   });
 
   it('a footstep at every position inside a beach-edge column is the block the worker put on top of that column', () => {
     const wrong = beachPositions()
-      .filter((p) => footstepTypeAt(p.px, p.pz, p.surfaceY + 1) !== p.step)
-      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: ${footstepTypeAt(p.px, p.pz, p.surfaceY + 1)}, the worker's block steps ${p.step}`);
+      .filter((p) => groundUnderfoot(p.px, p.surfaceY + 0.5, p.pz) !== p.step)
+      .map((p) => `(${p.px}, ${p.pz}) in column (${p.x}, ${p.z}) surfaceY ${p.surfaceY}: ${groundUnderfoot(p.px, p.surfaceY + 0.5, p.pz)}, the worker's block steps ${p.step}`);
     expect(beachPositions().length, 'positions probed').toBe(BEACH_CLASSES.length * PER_CLASS * SUBDIV * SUBDIV);
     expect(wrong.length, `${wrong.length} of ${beachPositions().length} positions: ${wrong.slice(0, 3).join('; ')}`).toBe(0);
   });

@@ -4,6 +4,8 @@ import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { bound, releaseOverCap } from '../game/allegiance.ts';
+import { isSpared } from '../game/spare.ts';
+import { readSnareState } from '../game/snareChannel.ts';
 import { squadCap } from '../game/soulbind.ts';
 import { squadOrders, natureOf } from '../game/squadAI.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
@@ -11,7 +13,7 @@ import { takeTick } from '../game/frameStep.ts';
 import { besidePlayer, settledAt } from '../game/beside.ts';
 import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 import { me } from '../net/players.ts';
-import type { Ally, EntityId } from '../ecs/entity.ts';
+import type { Ally, EntityId, Mob } from '../ecs/entity.ts';
 import type { Flat } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
 import { playerBlow } from '../combat/damage.js';
@@ -45,6 +47,7 @@ export function SquadAISystem() {
     const { moves, attacks, teleports, faces } = squadOrders(alliesQuery.entities, mobsQuery.entities, p, now, store.isAlive, undefined, {
       tickSec, feet,
       beside: settled(p.y, worldNow()) ? (a) => besidePlayer(getMobFloor, feet, Math.atan2(a.position.x - p.x, a.position.z - p.z)) : null,
+      spares: store.binds > 0 ? (foe) => 'isMob' in foe && isSpared(foe as Mob, worldNow(), readSnareState().targetId) : null,
       reaches: (a, foe) => blowLands(getMobFloor, a.position, feetOf(a), foe.position, feetOf(foe)),
     });
     const ally = (id: EntityId) => alliesQuery.entities.find((e) => e.id === id);

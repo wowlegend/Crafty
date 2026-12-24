@@ -11,7 +11,8 @@ import { useGameStore } from '../../src/store/useGameStore.tsx';
 let w, ann, bob, eve;
 function page(key, at) {
   const words = [], states = [], pipe = (send) => ({ readyState: 'open', bufferedAmount: 0, binaryType: 'arraybuffer', onmessage: null, onclose: null, onopen: null, send });
-  const safe = pipe((t) => { if (t[0] === '.') words.push(JSON.parse(t.slice(1))); }), fast = pipe((b) => { states.push(b); });
+  let part = ''; // a long word comes in pieces (src/net/link.ts)
+  const safe = pipe((t) => { if (t[0] === '+') part += t.slice(1); else if (t[0] === '.') { words.push(JSON.parse(part + t.slice(1))); part = ''; } }), fast = pipe((b) => { states.push(b); });
   w.join(makeLink({ safe, fast, wired: () => true, longest: 64_000 }), { key, card: { name: [1, 1], colour: 0 }, at });
   let seq = 0;
   const p = {

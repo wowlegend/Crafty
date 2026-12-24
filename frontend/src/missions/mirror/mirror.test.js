@@ -54,6 +54,14 @@ describe('the light', () => {
     expect(traceBeam(SHAFT, { solid, bodies: [{ id: 'keeper', at: { x: SHAFT.at.x + 5, h: 2, z: SHAFT.at.z }, r: 1.1 }], holder: hand }).thrown.has('keeper')).toBe(true);
   });
 
+  it('goes from a friend\'s hand to the player\'s own, and on to what they look at', () => {
+    const solid = (x, h) => h < 0, bodies = [{ id: 'keeper', at: { x: SHAFT.at.x + 6, h: 2, z: SHAFT.at.z + 5 }, r: 1.1 }];
+    const friend = { at: { ...SHAFT.at, h: 2 }, look: { x: 1, h: 0, z: 0 }, r: 0.75 }, own = { at: { x: SHAFT.at.x + 6, h: 2, z: SHAFT.at.z }, look: { x: 0, h: 0, z: 1 }, r: 0.75 };
+    const b = traceBeam(SHAFT, { solid, bodies, holder: own, others: [friend] });
+    expect([b.held, b.thrown.has('keeper')]).toEqual([true, true]);
+    expect(traceBeam(SHAFT, { solid, bodies, holder: own }).held, 'the light is not theirs without the friend').toBe(false);
+  });
+
   it('leaves a hand where the crosshair points, near and far', () => {
     const eye = { x: 3, h: 1.6, z: -7.4 }, hand = { ...eye, h: 1.25 };
     const to = DOORS.court.eye;

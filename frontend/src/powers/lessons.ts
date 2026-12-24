@@ -5,6 +5,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { settled } from '../game/road.ts';
 import { BIND_LEVEL, PLACES_AT, placesAt } from '../game/soulbind.ts';
 import { ELEMENT_AT } from './book.ts';
+import { bonds } from './on.ts';
 import { CAST, type Cast } from './elements.ts';
 import type { Heart } from './runes.ts';
 
@@ -29,7 +30,8 @@ export function giveLessons() {
     for (const el of CAST) if (SAID[el] && came(ELEMENT_AT[el])) s.addNotification?.(SAID[el], 'success', { vars: { key: String(CAST.indexOf(el) + 1) } });
     if (came(BIND_LEVEL)) s.addNotification?.('notice.bind', 'success', { vars: { key: 'X' } });
     else if (PLACES_AT.some(came)) s.addNotification?.('notice.bind.more', 'success', { vars: { n: String(placesAt(level)) } });
-    if (s.runeBook.owed.length) s.addNotification?.('notice.rune', 'reward', { vars: { key: 'K' } });
+    // The stones say it themselves (stones/stones.ts).
+    if (s.runeBook.owed.length && !bonds.on) s.addNotification?.('notice.rune', 'reward', { vars: { key: 'K' } });
   };
   const look = (s: GameState) => {
     // Another save's levels were learnt when it was played.

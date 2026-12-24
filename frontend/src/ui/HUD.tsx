@@ -32,8 +32,11 @@ import DuskWarning from './DuskWarning.tsx';
 import UISounds from './UISounds.tsx';
 import { BossHealthBar } from './panels/lazyPanels.ts';
 import { PanelBoundary, lazySlot, onceRetrying } from '../utils/late.ts';
+import { bonds } from '../powers/on.ts';
 
 // The music waits for the player's first press anyway.
+// The words of the stones that rise (powers/stones), where they are on.
+const StoneWords = bonds.on ? lazySlot(() => import('./powers/StoneWords.tsx')) : () => null;
 const MusicPlayer = lazySlot(() => import('./MusicPlayer.tsx'));
 
 const loadLate = onceRetrying(() => import('./hudLate.ts'));
@@ -51,7 +54,13 @@ function HoldBarSlot() {
   return Bar ? <Bar /> : null;
 }
 
-// A mission's card (missions/hud.tsx): what was just won or woken, for a few seconds; and a run of the Ember Rift, while it lasts.
+// Who ends the night (night/lords/hud.tsx): its name, what it is and what is left of it; by day, whoever the fire shows.
+function LordBarSlot() {
+  const Bar = useGameStore((s) => s.lordViews?.Bar);
+  return Bar ? <Bar /> : null;
+}
+
+// A mission's card (missions/hud.jsx): what was just won or woken, for a few seconds; and a run of the Ember Rift, while it lasts.
 // The light of a journey between two mended places is over everything the HUD shows.
 function MissionCardSlot() {
   const Card = useGameStore((s) => (s.missionCard || s.riftPowers ? s.missionViews?.Card : null));
@@ -131,6 +140,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
   <div className="fight">
     <ToldSlot />
     <HoldBarSlot />
+    <LordBarSlot />
     <TargetFrame />
     <GreatBar />
     <GiantBarSlot />
@@ -175,6 +185,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
             <RadialMinimap />
             <ActPrompt />
             <WordKeeper />
+            <StoneWords />
             <SpineCardSlot />
             <MissionCardSlot />
             <JourneySlot />

@@ -2,6 +2,7 @@
 import type { Mob } from '../ecs/entity.ts';
 import type { Step } from '../game/story.ts';
 import type { GameState } from '../store/gameState.ts';
+import type { Flat } from '../types/place.ts';
 
 /** Track by scene. The .ogg loops are made and cut on the bar in scripts/audio/music/; the two .mp3 are ElevenLabs'. */
 export const MUSIC = Object.freeze({
@@ -20,6 +21,18 @@ export function musicScene({ endingPending, dragonHere, giantFight = null, fight
   if (dragonHere || fightSize > 3 || (giantFight && missionHere === 'giant')) return { track: 'boss', level: 1 };
   if (fightSize > 0) return { track: 'fight', level: FIGHT_LEVEL[Math.min(3, fightSize)] };
   return { track: PLACE[missionHere as Step] ?? (shipState === 'wheel' ? 'pirate' : isDay ? 'day' : 'night'), level: 1 };
+}
+
+/** How far ahead of a place its music is fetched, metres: a run of some twenty seconds, for 600 KB on a phone's line. */
+export const AHEAD_M = 280;
+/** PURE. What may be wanted soon by where the player is: `nearing`, the missions within AHEAD_M, and `lair`, where the dragon waits. A mission's
+ *  keeper has the boss's music too. */
+export function musicAhead({ playerPosition: p, shipState }: Partial<Pick<GameState, 'playerPosition' | 'shipState'>>, nearing: readonly string[], lair: Readonly<Flat>): Track[] {
+  const out = new Set<Track>();
+  for (const id of nearing) { const own = PLACE[id as Step]; if (own) out.add(own); if (id !== 'pup') out.add('boss'); }
+  if (shipState) out.add('pirate');
+  if (p && Math.hypot(p.x - lair.x, p.z - lair.z) < AHEAD_M) out.add('boss');
+  return [...out];
 }
 
 /** The fight goes on this long after the last hunter fell or lost the player, so one kill in a pack does not stop the band. */

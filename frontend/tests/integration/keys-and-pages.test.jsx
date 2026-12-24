@@ -42,7 +42,7 @@ beforeEach(() => {
   Object.assign(mouse, { held: false, takenUnderPage: false });
   Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => (mouse.held ? document.body : null) });
   document.exitPointerLock = () => { if (mouse.held) { mouse.held = false; lockChanged(); } };
-  useGameStore.setState({ ...useGameStore.getInitialState(), gameStarted: true, isAlive: true, runeBook: { ...S().runeBook, open: ['fire', 'frost'] },
+  useGameStore.setState({ ...useGameStore.getInitialState(), gameStarted: true, isAlive: true, building: 1, runeBook: { ...S().runeBook, open: ['fire', 'frost'] },
     requestPointerLock: () => { mouse.held = true; mouse.takenUnderPage ||= open().length > 0; lockChanged(); } });
   resetInput();
 });

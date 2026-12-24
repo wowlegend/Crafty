@@ -62,6 +62,15 @@ describe('a friendly battle', () => {
     expect(timeUp(start())).toMatchObject({ won: null, n: 2, wins: { 0: 0, 1: 0 } });
   });
 
+  it('on the ship her deck is the ring, wherever she sails with them', () => {
+    const far = (more) => two.map((q) => ({ ...q, x: q.x + 500, ...more }));
+    const d = fight(begin({ in: [0, 1] }, two.map((q) => ({ ...q, aboard: true }))));
+    expect(outside(d, far({ aboard: true }), 1)).toBe(d);
+    expect(strike(d, ...far({}), 'light', 1000).hearts[1]).toBeLessThan(HEARTS);
+    expect(outside(d, far({ aboard: false }), 1).hearts[0]).toBeLessThan(HEARTS);
+    expect(outside(fight(begin({ in: [0, 1] }, [{ ...two[0], aboard: true }, two[1]])), far({ aboard: true }), 1).hearts[0], 'one on the quay: a ring there').toBeLessThan(HEARTS);
+  });
+
   it('one who goes leaves the battle to the other', () => {
     expect(leave(start(), 1)).toMatchObject({ phase: 'over', won: 0 });
     expect(leave(ask(two[0], [two[1]]), 0)).toBe(null);

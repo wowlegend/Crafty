@@ -1,7 +1,7 @@
 // voices.ts: the night's own voices: a windup for each hostile kind, played at the mob; the kindle, the wave call and the dawn swell; and
 // the blood moon's horn, its lords' roar, and the thud and clink of what they drop.
 import { sawFromPhase as saw } from '../audio/phase.ts';
-import { noise, synth } from '../audio/synth.ts';
+import { lowpass, noise, synth } from '../audio/synth.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { EVENTS, type on as busOn } from '../game/eventBus.ts';
 import type { Place, Point, Triple } from '../types/place.ts';
@@ -34,11 +34,6 @@ type BloodVoice = 'bloodHorn' | 'lordRoar' | 'crateThud' | 'coin';
 type NightVoice = Exclude<keyof typeof SECONDS, BloodVoice>;
 type Maker = (ctx: BaseAudioContext) => AudioBuffer;
 
-// A one-pole low-pass, a filter a sample: `lp(x, hz)`.
-function lowpass(rate: number) {
-  let y = 0;
-  return (x: number, hz: number) => (y += (x - y) * (1 - Math.exp((-TAU * hz) / rate)));
-}
 
 /** The night's voices, `(ctx) => AudioBuffer`, by name. */
 export const NIGHT_VOICES: Readonly<Record<NightVoice, Maker>> = {

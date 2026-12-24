@@ -3,6 +3,7 @@
 // The king: three riddles, each answered by the spell it is made of.
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { seedClimate, surfaceBlockAt } from '../../world/climate.ts';
+import { GameMethods } from '../../GameMethods.ts';
 import { newBook, owe } from '../../powers/book.ts';
 import { HOME, mouseAt, hidesOf } from './owl.ts';
 import { FACE, FLY } from './king.ts';
@@ -26,7 +27,7 @@ vi.mock('../../net/role.ts', () => {
   const does: Record<string, (args: unknown, by: unknown) => void> = {};
   return { leadsWorld: () => net.leads, onAct: (name: string, fn: () => void) => { does[name] = fn; }, act: (name: string, args: unknown) => { does[name](args, net.at); return true; } };
 });
-vi.mock('../../net/players.ts', () => ({ me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
+vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
 /** How often the land has been looked over for a mile about: some ms each, longer than a frame has to spare on a phone. */
 const far = vi.hoisted(() => ({ looks: 0 }));
 vi.mock('./statues.ts', async (load) => {
@@ -173,6 +174,13 @@ it('keeps the dreams caught at one head while another stands in reach', () => {
   for (let i = 0; i < DREAMS.n; i++) { Object.assign(net.at, dreamAt(head, i)); run(250); }
   travelPose.mode = null;
   expect(secrets.found(head.key)).toBe(OPEN);
+  // The dragon a Heart makes of the player flies through them as a kite does.
+  const other = heads.find((h) => h !== head && secrets.found(h.key) < OPEN)!;
+  stand(other); run(250);
+  GameMethods.powers = { body: () => 'dragon' } as never;
+  for (let i = 0; i < DREAMS.n; i++) { Object.assign(net.at, dreamAt(other, i)); run(250); }
+  delete GameMethods.powers;
+  expect(secrets.found(other.key)).toBeGreaterThanOrEqual(OPEN);
 });
 
 it('tells a story that begins with Old Pike, turns at the owl and ends with him', () => {

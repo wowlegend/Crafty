@@ -9,7 +9,7 @@ import { HERO_SHAPES, armShapes } from './moves/shapes.ts';
 import { movesOf } from './recorded.ts';
 import type { Move } from './types.ts';
 
-export interface Kit { style: Style; motion: Motion; moves: Record<string, Move> }
+export interface Kit { style: Style; motion: Motion; moves: Record<string, Move>; /** How much further than its kind it reaches, metres. */ more?: number }
 const kits = new Map<string, Promise<Kit>>();
 
 /** The moves of `style` for the traveller whose model is `scene`. `long`: how much further than its kind this one reaches. */
@@ -22,7 +22,8 @@ export function kitOf(scene: THREE.Object3D, style: Style, long = 1): Promise<Ki
       body.add(root);
       root.position.y = -(root.getObjectByName('root')?.position.y ?? 0);
       const { fists } = scene.userData as { fists: { R: { shaft: number[] } } };
-      return { style, motion, moves: movesOf(style, { ...HERO_SHAPES, ...armShapes(style, long) }, body, root, motion, { bone: 'grip_R', shaft: fists.R.shaft }) };
+      const moves: Record<string, Move> = movesOf(style, { ...HERO_SHAPES, ...armShapes(style, long) }, body, root, motion, { bone: 'grip_R', shaft: fists.R.shaft });
+      return { style, motion, moves, more: moves.light1.edge[1] * (1 - 1 / long) };
     });
     kits.set(key, k);
     k.catch(() => kits.delete(key));

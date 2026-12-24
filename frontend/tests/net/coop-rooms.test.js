@@ -159,6 +159,20 @@ describe('the door', () => {
     expect((await next.knock()).status).toBe(404);
   });
 
+  it('is its host\'s to open again under the code they sent, when nobody renewed it, and nobody else\'s', async () => {
+    const { send, code, secret, knock } = await opened({ draw: () => 'CDFHJK' });
+    await vi.advanceTimersByTimeAsync(3 * 60 * MINUTE); // the host's phone was in a pocket
+    expect((await knock()).status).toBe(404);
+    expect((await send({ op: 'poll', code, secret })).status).toBe(404);
+    expect((await send({ op: 'renew', code, secret: 'A'.repeat(32) })).status).toBe(404);
+    expect((await send({ op: 'open' })).status, 'the code is not given to another').toBe(503);
+    expect((await send({ op: 'renew', code, secret })).status).toBe(200);
+    expect((await knock()).ticket).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(30 * MINUTE);
+    expect((await send({ op: 'close', code, secret })).status).toBe(200);
+    expect((await send({ op: 'renew', code, secret })).status, 'one closed stays closed').toBe(404);
+  });
+
   it('answers a wrong secret exactly as it answers a room that never was', async () => {
     const { send, code, secret } = await opened();
     const guess = 'A'.repeat(32);

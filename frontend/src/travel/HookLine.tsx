@@ -1,5 +1,5 @@
 // HookLine.tsx: the hook as a player sees it: a glowing line from the off hand, a claw at its end, a flash where it
-// bites, and before a throw a mark on what it would bite.
+// bites, and before a throw a mark on what it would bite. A friend's line is the same one (FriendHook.tsx).
 import { castPoint } from '../fight/fightView.ts';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -56,31 +56,33 @@ function handInWorld(camera: THREE.PerspectiveCamera, out: THREE.Vector3) {
   return out.set(lineHand.x * k, lineHand.y * k, lineHand.z).applyMatrix4(camera.matrixWorld);
 }
 
-export function HookLine() {
-  const line = useRef<THREE.InstancedMesh>(null), claw = useRef<THREE.Mesh>(null), mark = useRef<THREE.Mesh>(null), flash = useRef<THREE.Mesh>(null);
+/** What a line is doing: how much of the way to its hold it has gone, 0 for none, and where that hold is (travel.ts travelPose). */
+export type LineOut = Pick<typeof travelPose, 'line' | 'hx' | 'hy' | 'hz'>;
+
+/** The line of `of`, out of the hand that `hand` finds in the world, the claw at its end and the flash as it bites. */
+export function Rope({ of, hand }: { of: Readonly<LineOut>; hand: (camera: THREE.PerspectiveCamera, out: THREE.Vector3) => THREE.Vector3 }) {
+  const line = useRef<THREE.InstancedMesh>(null), claw = useRef<THREE.Mesh>(null), flash = useRef<THREE.Mesh>(null);
   const kit = useMemo(() => ({
-    claw: clawGeometry(), mark: markGeometry(), ring: new THREE.RingGeometry(0.82, 1, 28),
+    claw: clawGeometry(), ring: new THREE.RingGeometry(0.82, 1, 28),
     line: new THREE.MeshBasicMaterial({ toneMapped: false }),
     clawMat: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
-    markMat: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }),
     ringMat: new THREE.MeshBasicMaterial({ color: '#FFB25A', transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
   }), []);
-  const st = useRef({ bitten: 9, was: 0, show: 0, x: 0, y: 0, z: 0 });
-  useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); lineHand.k = 0; }, [kit]);
+  const st = useRef({ bitten: 9, was: 0 });
+  useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); }, [kit]);
 
   useFrame((state, delta) => {
     const mesh = line.current, s = st.current, cam = state.camera as THREE.PerspectiveCamera;
-    if (!mesh || !claw.current || !flash.current || !mark.current) return;
-    const dt = worldDelta(delta), time = worldNow() / 1000, out = travelPose.line;
-    lineHand.k = out > 0 ? Math.min(1, lineHand.k + dt / REACH_S) : Math.max(0, lineHand.k - dt / (REACH_S * 2));
+    if (!mesh || !claw.current || !flash.current) return;
+    const dt = worldDelta(delta), time = worldNow() / 1000, out = of.line;
     s.bitten = out >= 1 && s.was < 1 ? 0 : s.bitten + dt;
     s.was = out;
 
     mesh.visible = claw.current.visible = out > 0;
     if (out > 0) {
       cam.updateMatrixWorld();
-      handInWorld(cam, _a);
-      _b.set(travelPose.hx, travelPose.hy, travelPose.hz);
+      hand(cam, _a);
+      _b.set(of.hx, of.hy, of.hz);
       _d.copy(_b).sub(_a);
       const whole = _d.length() || 1;
       _d.divideScalar(whole);
@@ -115,13 +117,37 @@ export function HookLine() {
     const ring = flash.current, k = s.bitten / FLASH_S;
     ring.visible = k < 1;
     if (ring.visible) {
-      ring.position.set(travelPose.hx || ring.position.x, travelPose.hy || ring.position.y, travelPose.hz || ring.position.z);
+      ring.position.set(of.hx || ring.position.x, of.hy || ring.position.y, of.hz || ring.position.z);
       ring.quaternion.copy(cam.quaternion);
       ring.scale.setScalar((0.25 + 1.5 * (1 - (1 - k) * (1 - k))) * (1 + ring.position.distanceTo(cam.position) * 0.03));
       kit.ringMat.opacity = (1 - k) * 0.9;
     }
+  });
 
-    const m = mark.current;
+  return (
+    <>
+      <instancedMesh ref={line} args={[undefined, kit.line, LINKS]} visible={false} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+      </instancedMesh>
+      <mesh ref={claw} geometry={kit.claw} material={kit.clawMat} visible={false} frustumCulled={false} />
+      <mesh ref={flash} geometry={kit.ring} material={kit.ringMat} visible={false} frustumCulled={false} />
+    </>
+  );
+}
+
+export function HookLine() {
+  const mark = useRef<THREE.Mesh>(null);
+  const kit = useMemo(() => ({
+    mark: markGeometry(),
+    markMat: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }),
+  }), []);
+  const st = useRef({ show: 0, x: 0, y: 0, z: 0 });
+  useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); lineHand.k = 0; }, [kit]);
+
+  useFrame(({ camera: cam }, delta) => {
+    const s = st.current, m = mark.current, dt = worldDelta(delta), time = worldNow() / 1000;
+    lineHand.k = travelPose.line > 0 ? Math.min(1, lineHand.k + dt / REACH_S) : Math.max(0, lineHand.k - dt / (REACH_S * 2));
+    if (!m) return;
     s.show = Math.max(0, Math.min(1, s.show + (hookCue.on ? dt / 0.14 : -dt / 0.1)));
     m.visible = s.show > 0;
     if (m.visible) {
@@ -139,11 +165,7 @@ export function HookLine() {
 
   return (
     <group name="hook-line">
-      <instancedMesh ref={line} args={[undefined, kit.line, LINKS]} visible={false} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-      </instancedMesh>
-      <mesh ref={claw} geometry={kit.claw} material={kit.clawMat} visible={false} frustumCulled={false} />
-      <mesh ref={flash} geometry={kit.ring} material={kit.ringMat} visible={false} frustumCulled={false} />
+      <Rope of={travelPose} hand={handInWorld} />
       <mesh ref={mark} geometry={kit.mark} material={kit.markMat} visible={false} frustumCulled={false} renderOrder={20} />
     </group>
   );

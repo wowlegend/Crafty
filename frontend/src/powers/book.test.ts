@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atLevel, choicesNow, choose, fromOld, gain, heartsOf, liveBook, newBook, offered, wearRune } from './book.ts';
+import { atLevel, choicesNow, choose, fromOld, gain, heartsOf, liveBook, newBook, offered, wearHeart, wearRune, type Book } from './book.ts';
 import { FAMILIES, PLACES, TIERS, runeOf, type Rune } from './runes.ts';
 
 const seeded = (n = 7) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
@@ -26,6 +26,13 @@ describe('what a level gives', () => {
     expect([b.worn.blow, b.owned['steel-blow']]).toEqual(['wild-blow', 1]);
     expect(gain(b, 'pull-blow', 9).worn.blow).toBe('wild-blow'); // one that is only found waits
   });
+  it('a rune taken before its place is open goes in as the place opens, and none does that was taken out by hand', () => {
+    let b = choose({ ...newBook(), owed: ['spell'], offer: ['weave-spell', 'pull-spell', 'wild-spell'] }, 'pull-spell', 1);
+    expect(b.worn).toEqual({});
+    b = atLevel(b, 1, 3);
+    expect(b.worn).toEqual({ spell: 'pull-spell' });
+    expect(atLevel(wearRune(b, 'spell', null), 3, 5).worn).toEqual({});
+  });
   it('the same three stay on offer until one is taken', () => {
     const b = offered(atLevel(newBook(), 1, 2), 2, seeded());
     expect(offered(b, 2, seeded(99)).offer).toEqual(b.offer);
@@ -43,7 +50,7 @@ describe('what a level gives', () => {
       b = offered(b, 60, r);
       if (!b.offer) break;
       expect(new Set(b.offer).size).toBe(b.offer.length);
-      for (const o of b.offer) expect(b.owned[o] ?? 0).toBeLessThan(TIERS);
+      for (const o of b.offer) expect((b.owned as Record<string, number>)[o] ?? 0).toBeLessThan(TIERS);
       b = choose(b, b.offer[i % b.offer.length], 60);
     }
   });
@@ -57,6 +64,16 @@ describe('the Heart', () => {
     expect(b.heart).toBe('blade');
     b = wearRune(b, 'heavy', null);
     expect(b.heart).toBe('beast');
+  });
+  it('one won from a boss stays on as three runes wake another, and one whose runes are out gives way to one that is still awake', () => {
+    let b: Book = { ...newBook(), won: ['dragon'], heart: 'dragon' };
+    for (const p of ['blow', 'heavy', 'spell'] as const) b = gain(b, runeOf('steel', p), 9);
+    expect([b.heart, heartsOf(b).includes('blade')]).toEqual(['dragon', true]);
+    expect(wearRune(b, 'heavy', null).heart).toBe('dragon');
+    b = wearHeart(b, 'blade');
+    for (const p of ['great', 'dodge', 'guard'] as const) b = gain(b, runeOf('pull', p), 9);
+    expect(b.heart).toBe('void');
+    expect(wearRune(b, 'guard', null).heart).toBe('blade');
   });
   it('a second copy makes a rune greater, three times at most', () => {
     let b = newBook();

@@ -1,0 +1,29 @@
+/* What the screen says of the stones that rise and of what wakes (ui/powers/StoneWords.tsx) */
+.stone-say { position: absolute; left: 50%; bottom: max(calc(var(--b) + 152px), calc(21% + 30px)); z-index: 30; transform: translateX(-50%); width: min(520px, calc(100vw - 36px)); display: grid; justify-items: center; gap: 4px; text-align: center; padding: 16px 40px 12px; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.8), rgb(var(--ui-ink) / 0.58) 55%, transparent); animation: act-in 160ms cubic-bezier(0.2, 0, 0, 1); }
+.stone-say small { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 700; color: var(--tone); }
+.stone-say p { font-size: 18px; line-height: 1.25; text-wrap: balance; }
+.stone-say b { font: 600 18px/1.2 theme('fontFamily.display'); color: rgb(var(--ui-text-muted)); text-wrap: balance; }
+.stone-say b[data-wakes] { font-size: 20px; color: rgb(var(--ui-accent-raise)); } .stone-say p.stone-wakes { font-size: 17px; color: rgb(var(--ui-text)); }
+.waking { position: absolute; left: 50%; top: 15%; z-index: 31; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); display: grid; justify-items: center; gap: 4px; padding: 26px 44px 30px; text-align: center; pointer-events: none; color: rgb(var(--ui-text));
+  background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.82), rgb(var(--ui-ink) / 0.6) 52%, transparent); animation: waking-in 520ms cubic-bezier(0.16, 1, 0.3, 1), waking-out 420ms ease-in 4.7s forwards; }
+.waking-art { display: flex; gap: 10px; color: var(--tone); filter: drop-shadow(0 0 16px color-mix(in srgb, var(--tone) 70%, transparent)); }
+.waking small { font-size: 18px; font-weight: 700; color: rgb(var(--ui-text-muted)); } .waking small:empty { display: none; }
+.waking h2 { font: 700 44px/1 theme('fontFamily.display'); background: linear-gradient(92deg, var(--tone), #fff 50%, var(--other)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 5px rgb(var(--ui-ink) / 0.9)); padding-bottom: 5px; }
+.waking p { font-size: 20px; line-height: 1.3; text-wrap: balance; } .waking b { display: flex; align-items: center; gap: 8px; margin-top: 6px; font: 600 20px/1.1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); }
+@keyframes waking-in { from { opacity: 0; transform: translateX(-50%) scale(1.14); } }
+@keyframes waking-out { to { opacity: 0; } }
+/* While something wakes, nothing else speaks there. */
+.hud:has(.waking) :is(.objective, .fight, .news, .says) { visibility: hidden; }
+.hud:not([data-hud='keys']) .stone-say { bottom: auto; top: calc(var(--t) + 62px); padding: 14px 30px; gap: 3px; }
+.hud[data-hud='phone'] .stone-say { left: calc(var(--l) + 38px); right: calc(var(--r) + 82px); top: calc(var(--t) + 96px); width: auto; transform: none; animation: none; justify-items: start; text-align: left; padding: 10px 12px 12px;
+  background: linear-gradient(90deg, rgb(var(--ui-ink) / 0.78), rgb(var(--ui-ink) / 0.6) 70%, transparent); }
+.hud[data-hud='phone']:has(.stone-say) .news { visibility: hidden; }
+.hud[data-hud='phone'] .stone-say :is(p, b, b[data-wakes], p.stone-wakes) { font-size: 15px; line-height: 1.2; text-wrap: wrap; }
+.hud[data-hud='short'] .stone-say { top: calc(var(--t) + 30px); width: min(440px, calc(100vw - 420px)); padding: 6px 20px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .stone-say p { font-size: 16px; line-height: 1.25; } .hud:is([data-hud='phone'], [data-hud='short']) .stone-say b { font-size: 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .stone-say small { font-size: 14px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .waking h2 { font-size: 32px; } .hud:is([data-hud='phone'], [data-hud='short']) .waking p { font-size: 17px; } .hud:is([data-hud='phone'], [data-hud='short']) .waking :is(small, b) { font-size: 16px; }
+.hud[data-hud='short'] .waking { top: 6px; padding: 8px 30px 14px; gap: 1px; width: min(460px, calc(100vw - 300px)); } .hud[data-hud='short'] .waking-art svg { width: 38px; height: 38px; }
+.hud:has(.stone-say) :is(.objective, .fight, .says) { visibility: hidden; }
+.hud[data-hud='keys']:has(.stone-say) :is(.objective, .fight) { visibility: visible; }
+[data-calm] .waking { animation: none; }

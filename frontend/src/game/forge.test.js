@@ -1,11 +1,13 @@
-// What Mara sells, what it costs, and that a purchase takes exactly that.
 import { describe, it, expect } from 'vitest';
-import { WEAPON_LINE, ARMOUR_LINES, forgeOffers, shortfall, buy, bestBlade } from './forge.js';
-import { RELIC_MAX_TIER, relicTier } from './relics.js';
+import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, canAfford, shortfall, buy, bestBlade } from './forge.js';
+import { RELIC_MAX_TIER, relicTier, normalizeRelicTiers } from './relics.js';
 import { getWeaponBaseDamage } from './equipment.js';
 import { setNetRole } from '../net/role.js';
 import { setFriends } from '../net/players.js';
 
+// MARA'S FORGE (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-63). Each offer shows its price in mined blocks
+// and coins, and buying spends exactly that price or refuses and changes nothing. The states below are built by hand,
+// so every count the assertions read is one this file set.
 const state = (over = {}) => ({
   inventory: { blocks: { stone: 16, iron: 4, gold: 0, diamond: 0, wood: 16, sand: 16, 'Stone Sword': 1 }, tools: { sword: 1 }, magic: {} },
   coins: 0,
@@ -98,6 +100,10 @@ describe('the weapon line', () => {
 });
 
 describe('the relic line', () => {
+  it('offers nothing with no relic worn', () => {
+    expect(line(state({ coins: 999 }), 'relic')).toEqual([]);
+  });
+
   it('tempers the worn relic one tier at a time, each dearer, and stops at the top tier', () => {
     let s = withBlocks(state({ coins: 10000, equipment: { ...state().equipment, relic: 'Ember Fang' } }), { gold: 99, diamond: 99 });
     const prices = [];
@@ -114,6 +120,19 @@ describe('the relic line', () => {
     }
     expect(line(s, 'relic'), 'a relic at the top tier was offered another').toEqual([]);
     expect(prices[1]).toBeGreaterThan(prices[0]);
+  });
+
+  it('a saved tier is read between I and the top, and a relic that does not exist has none', () => {
+    const saved = { 'Ember Fang': 2, Lodestone: 9, 'Snare Knot': 'x', 'Prism Shard': 0, constructor: 3, 'Golden Spoon': 3 };
+    expect(['Ember Fang', 'Lodestone', 'Snare Knot', 'Prism Shard'].map((n) => relicTier(saved, n))).toEqual([2, RELIC_MAX_TIER, 1, 1]);
+    expect(relicTier(null, 'Ember Fang')).toBe(1);
+    expect([relicTier(saved, 'constructor'), relicTier(saved, 'Golden Spoon')], 'a name no relic has read a tier').toEqual([1, 1]);
+    expect(normalizeRelicTiers(saved), 'an unknown key or a tier I survived the load').toEqual({ 'Ember Fang': 2, Lodestone: RELIC_MAX_TIER });
+  });
+
+  it('a relic\'s tier stays with that relic: another worn relic starts at tier I', () => {
+    const s = state({ relicTiers: { 'Ember Fang': 3 }, equipment: { ...state().equipment, relic: 'Lodestone' } });
+    expect(line(s, 'relic')[0].tier).toBe(2);
   });
 });
 
@@ -146,6 +165,14 @@ describe('buy', () => {
     expect(r.state.inventory.blocks['Stone Sword']).toBe(0);
   });
 
+  it('a better weapon stays in hand, a tempered giant by its temper too, and the new blade goes to the bag', () => {
+    const bag = { blocks: { diamond: 4, 'Iron Sword': 1 }, tools: {}, magic: {} };
+    const buys = (weapon, weaponTemper) => { const s = state({ coins: 80, weaponTemper, inventory: bag, equipment: { ...state().equipment, weapon } }); const r = buy(s, weaponOffer(s)).state; return [r.equipment.weapon, r.inventory.blocks['Diamond Sword'] ?? 0]; };
+    expect(buys('Stormcaller')).toEqual(['Stormcaller', 1]);
+    expect(buys('Giant Emberbrand', { 'Giant Emberbrand': 5 })).toEqual(['Giant Emberbrand', 1]);
+    expect(buys('Giant Emberbrand')).toEqual(['Diamond Sword', 0]);
+  });
+
   it('reforging the blade in hand takes it from the hand, not from a bag', () => {
     const s = state({ coins: 30, inventory: { blocks: { iron: 4, 'Stone Sword': 1 }, tools: {}, magic: {} }, equipment: { ...state().equipment, weapon: 'Stone Sword' } });
     const r = buy(s, weaponOffer(s));
@@ -163,17 +190,41 @@ describe('buy', () => {
   ])('with one short of %s, refuses and returns the same state', (_, short) => {
     const s = short(rich());
     const o = weaponOffer(s);
-    expect(shortfall(s, o)).not.toEqual([]);
+    expect(canAfford(s, o)).toBe(false);
     const r = buy(s, o);
     expect(r.ok).toBe(false);
     expect(r.state, 'a refused buy returned a new state').toBe(s);
     expect(r.short.length, 'a refusal named nothing short').toBe(1);
   });
 
+  it('a diamond won pays as one that was dug, after those', () => {
+    const s = (blocks) => state({ coins: 80, equipment: { ...state().equipment, weapon: 'Iron Sword' }, inventory: { blocks, tools: {}, magic: {} } });
+    const sword = (has) => buy(has, weaponOffer(has));
+    expect(sword(s({ diamond: 3, Diamond: 2 })).state.inventory.blocks).toEqual({ diamond: 0, Diamond: 1 });
+    expect(sword(s({ Diamond: 4 })).state.equipment.weapon).toBe('Diamond Sword');
+    expect(sword(s({ diamond: 1, Diamond: 2 })).short).toEqual([{ key: 'diamond', need: 4, have: 3 }]);
+  });
+
+  it('shortfall names each part held against its price', () => {
+    const s = state({ coins: 5 });
+    const o = weaponOffer(withBlocks(s, { iron: 1 }));
+    expect(shortfall(withBlocks(s, { iron: 1 }), o)).toEqual([{ key: 'iron', need: 4, have: 1 }, { key: 'coins', need: 30, have: 5 }]);
+  });
+
   it('with exactly the price, buys (the comparison includes equality)', () => {
     const s = rich();
+    expect(canAfford(s, weaponOffer(s))).toBe(true);
     expect(shortfall(s, weaponOffer(s))).toEqual([]);
-    expect(shortfall(s, weaponOffer(s))).toEqual([]);
+  });
+
+  it('refuses a stale offer, one this state no longer lists, and changes nothing', () => {
+    const s = rich();
+    const o = weaponOffer(s);
+    const once = buy(s, o).state;
+    const again = buy(withBlocks({ ...once, coins: 999 }, { iron: 99, 'Stone Sword': 1 }), o);
+    expect(again.ok, 'the Iron Sword offer was bought twice').toBe(false);
+    expect(buy(s, { ...o, id: 'weapon:Golden Spoon' }).ok).toBe(false);
+    expect(buy(s, null).ok).toBe(false);
   });
 
   it('charges the listed price, not one carried on the offer passed in', () => {
@@ -188,10 +239,53 @@ describe('buy', () => {
     const s = state({ coins: NaN, inventory: { blocks: { iron: -4, 'Stone Sword': 1 }, tools: {}, magic: {} } });
     expect(shortfall(s, weaponOffer(s))).toEqual([{ key: 'iron', need: 4, have: 0 }, { key: 'coins', need: 30, have: 0 }]);
     const frac = state({ coins: 30.9, inventory: { blocks: { iron: 3.9, 'Stone Sword': 1 }, tools: {}, magic: {} } });
-    expect(shortfall(frac, weaponOffer(frac))).not.toEqual([]);
+    expect(canAfford(frac, weaponOffer(frac))).toBe(false);
     const over = state({ coins: 30.5, inventory: { blocks: { iron: 4.5, 'Stone Sword': 1 }, tools: {}, magic: {} } });
     const r = buy(over, weaponOffer(over));
     expect([r.state.inventory.blocks.iron, r.state.coins], 'a fraction of a block or coin survived the purchase').toEqual([0, 0]);
+  });
+});
+
+describe('goods', () => {
+  it('sells the three blocks the world never makes, never giving more blocks than it spends, for no coins, and the lantern', () => {
+    const offers = line(state(), 'goods');
+    expect(offers.map((o) => [o.give, o.count, o.price.blocks, o.price.coins])).toEqual([
+      ['chest', 1, { wood: 8 }, 0],
+      ['cobblestone', 4, { stone: 4 }, 0],
+      ['glass', 4, { sand: 4 }, 0],
+      ['lantern', 1, { coal: 2, iron: 1 }, 20],
+    ]);
+    expect(offers).toHaveLength(GOODS.length);
+  });
+
+  it('a lantern for 2 coal, 1 iron and 20 coins spends exactly that and lands in the bag, and is sold again', () => {
+    const s = withBlocks({ ...state(), coins: 20 }, { coal: 2, iron: 1 });
+    const r = buy(s, { id: 'goods:lantern' });
+    expect(r.ok).toBe(true);
+    expect([r.state.inventory.blocks.lantern, r.state.inventory.blocks.coal, r.state.inventory.blocks.iron, r.state.coins]).toEqual([1, 0, 0, 0]);
+    expect(line(r.state, 'goods').map((o) => o.id), 'goods stay listed').toContain('goods:lantern');
+  });
+
+  it('short of the lantern\'s price by one coin or one coal, the purchase is refused and nothing changes', () => {
+    for (const [what, s] of [
+      ['a coin', withBlocks({ ...state(), coins: 19 }, { coal: 2, iron: 1 })],
+      ['a coal', withBlocks({ ...state(), coins: 20 }, { coal: 1, iron: 1 })],
+      ['the iron', withBlocks({ ...state(), coins: 20 }, { coal: 2, iron: 0 })],
+    ]) {
+      const r = buy(s, { id: 'goods:lantern' });
+      expect(r.ok, `short ${what}`).toBe(false);
+      expect(r.reason, `short ${what}`).toBe('short');
+      expect(r.state, `short ${what}: the state changed`).toBe(s);
+    }
+  });
+
+  it('a chest for eight wood lands in the bag', () => {
+    const s = state();
+    const chest = line(s, 'goods').find((o) => o.give === 'chest');
+    const r = buy(s, chest);
+    expect(r.state.inventory.blocks.chest).toBe(1);
+    expect(r.state.inventory.blocks.wood).toBe(8);
+    expect(r.state.coins).toBe(0);
   });
 });
 
@@ -224,6 +318,11 @@ describe('the armour line', () => {
     const chested = state({ chests: new Map([['1,2,3', { inventory: { 'Diamond Shield': 1 } }]]) });
     expect(armour(chested, 'offhand'), 'a second Diamond Shield is offered to a player who keeps one in a chest').toBeNull();
     expect(armour(state({ equipment: { ...state().equipment, head: 'Diamond Helmet' } }), 'head')).toBeNull();
+  });
+
+  it('the Golden Crown is no step on the helmet line', () => {
+    const s = state({ equipment: { ...state().equipment, head: 'Golden Crown' } });
+    expect(armour(s, 'head')?.give).toBe('Leather Helmet');
   });
 
   it('buying wears the piece, stows the one it replaces and spends exactly the price', () => {

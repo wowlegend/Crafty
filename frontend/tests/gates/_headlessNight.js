@@ -57,7 +57,7 @@ export function runHeadlessNight({ seed, night = 1 }) {
   };
   const liveCount = () => mobs.filter((e) => e.health > 0).length;
   const door = makeSpawnMob({
-    getState: () => state, add: (e) => mobs.push(e), liveCount, liveTypes: () => mobs.map((e) => e.type),
+    getState: () => state, add: (e) => mobs.push(e), liveCount,
     player: () => ({ x: 0, z: 0 }), now: () => t, rng: simStream('spawn-roll'),
   });
   const groups = makeGroupPlacer({ getState: () => state, spawn: door.spawnMob, mobs: () => mobs, rng: simStream('groups') });

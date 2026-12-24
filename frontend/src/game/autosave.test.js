@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createAutosave } from './autosave.js';
+import { createAutosave, installAutosave } from './autosave.js';
 
 describe('createAutosave', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -47,4 +47,26 @@ describe('createAutosave', () => {
     vi.advanceTimersByTime(1000);
     expect(save).not.toHaveBeenCalled();
   });
+});
+
+// The clock stands still inside a mission by day, so nothing else said that there was something to save.
+it('a page that goes saves where the player has walked to, though nothing else changed since the last save', () => {
+  vi.useFakeTimers();
+  const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' }), win = new EventTarget(), heard = new Set(), saved = [];
+  let state = { playerPosition: { x: 0, y: 5, z: 0 }, coins: 0 };
+  const store = { getState: () => state, subscribe: (f) => { heard.add(f); return () => heard.delete(f); } };
+  const set = (patch) => { const was = state; state = { ...state, ...patch }; for (const f of heard) f(state, was); };
+  const off = installAutosave(store, { save: () => saved.push(state.playerPosition.x), doc, win, delayMs: 5000 });
+  const turnAway = () => { doc.visibilityState = 'hidden'; doc.dispatchEvent(new Event('visibilitychange')); doc.visibilityState = 'visible'; };
+  set({ coins: 1 });
+  vi.advanceTimersByTime(5000);
+  set({ playerPosition: { x: 40, y: 5, z: 0 } });
+  vi.advanceTimersByTime(60_000);
+  expect(saved, 'a step alone is no reason to write the world').toEqual([0]);
+  turnAway();
+  expect(saved).toEqual([0, 40]);
+  turnAway();
+  expect(saved, 'and none where they stood still').toEqual([0, 40]);
+  off();
+  vi.useRealTimers();
 });

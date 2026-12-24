@@ -8,6 +8,7 @@ import { useGameStore } from '../store/useGameStore';
 import { lazySlot } from '../utils/late.ts';
 import { spare } from '../utils/turns.ts';
 import { ShipBody } from './ShipBody.jsx';
+import { NEST } from './deck.ts';
 import { MAST } from './shipShape.js';
 import { look, shipHull, turn } from './ship.ts';
 import { Wake } from './Wake.tsx';
@@ -50,6 +51,7 @@ export function ShipScene() {
         <CuboidCollider args={[2.15, 1.85, 2.3]} position={[0, 0.7, 5.75]} />
         <CuboidCollider args={[1.7, 1.6, 1.6]} position={[0, 0.3, -6]} />
         <CylinderCollider args={[(MAST.top - 2) / 2, 0.3]} position={[0, 2 + (MAST.top - 2) / 2, MAST.z]} />
+        <CylinderCollider args={[0.1, NEST.r]} position={[MAST.x, NEST.y - 0.1, MAST.z]} />
       </RigidBody>
       <Wake />
     </>

@@ -1,10 +1,15 @@
-// The Field Guide's portraits: every catchable creature in its own square of one sheet (npm run draw), over black and again over
-// white, so make.py can tell the picture from what is behind it. See make.py.
+// The Field Guide's portraits: every creature, or with CAST=squad every monster that can follow the player and what two of them become, each
+// in its own square of one sheet (npm run draw), over black and again over white, so make.py can tell the picture from what is behind it.
+// See make.py.
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CREATURE_TYPES } from '/src/game/creatureIds.ts';
+import { HYBRID_MODEL_URLS, MOB_MODEL_URLS } from '/src/render/characterModels.ts';
 
-const COLS = 7, ROWS = 4, FOV = 6;
+const CAST = process.env.CAST === 'squad'
+  ? [...Object.entries(MOB_MODEL_URLS), ...Object.entries(HYBRID_MODEL_URLS)]
+  : CREATURE_TYPES.map((id) => [id, `/src/render/models/creature-${id}.glb`]);
+const COLS = 7, ROWS = Math.ceil(CAST.length / COLS), FOV = 6;
 
 export default async ({ THREE, scene, camera }) => {
   scene.background = new THREE.Color(process.env.BEHIND || '#000000');
@@ -15,10 +20,10 @@ export default async ({ THREE, scene, camera }) => {
   camera.position.set(0, 0, ROWS / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
   camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  for (const [i, id] of CREATURE_TYPES.entries()) {
-    const { scene: body, animations } = await loader.loadAsync(`/src/render/models/creature-${id}.glb`);
-    const mixer = new THREE.AnimationMixer(body);
-    mixer.clipAction(animations.find((a) => a.name === 'idle')).play();
+  for (const [i, [, url]] of CAST.entries()) {
+    const { scene: body, animations } = await loader.loadAsync(url);
+    const mixer = new THREE.AnimationMixer(body), idle = animations.find((a) => a.name === 'idle') ?? animations[0];
+    if (idle) mixer.clipAction(idle).play();
     mixer.update(0.02);
     const box = new THREE.Box3(), v = new THREE.Vector3(), turn = new THREE.Group(), cell = new THREE.Group();
     turn.rotation.set(0.16, 0.6, 0);

@@ -1,15 +1,47 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, isCreature, pickCreature, evolutionAfter, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, registerCreatureTypes } from './creatures.js';
+import {
+  CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, isCreature, pickCreature,
+  evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, registerCreatureTypes,
+} from './creatures.js';
 import { MOB_TYPES, provokeCreature } from './mobTypes.js';
 
 const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];
 
 describe('the wave-one roster', () => {
+  it('holds 28 creatures: six in two lines of three, and one legendary, for each element', () => {
+    expect(CREATURE_IDS).toHaveLength(28);
+    for (const el of ELEMENTS) {
+      const mine = CREATURE_IDS.map((id) => CREATURES[id]).filter((c) => c.element === el);
+      expect(mine.filter((c) => c.legend), el).toHaveLength(1);
+      const lines = new Set(mine.filter((c) => !c.legend).map((c) => c.line));
+      expect(lines.size, el).toBe(2);
+      for (const line of lines) expect(mine.filter((c) => c.line === line).map((c) => c.stage), line).toEqual([1, 2, 3]);
+    }
+  });
+
+  it('has one starter in each element', () => {
+    for (const el of ELEMENTS) expect(CREATURE_IDS.filter((id) => CREATURES[id].element === el && CREATURES[id].starter), el).toHaveLength(1);
+  });
+
   it('names every creature once, and never as a mob already in the game', () => {
     const names = CREATURE_IDS.map((id) => CREATURES[id].name);
     expect(new Set(names).size).toBe(names.length);
     const others = Object.keys(MOB_TYPES).filter((k) => !isCreature(k)).map((k) => MOB_TYPES[k].displayName);
     for (const n of names) expect(others).not.toContain(n);
+  });
+
+  it('grows as a line evolves, and a legendary stands over them all', () => {
+    const long = (id) => Math.max(...CREATURES[id].bodySize);
+    for (const id of CREATURE_IDS) if (CREATURES[id].evolvesTo) expect(long(CREATURES[id].evolvesTo), id).toBeGreaterThan(long(id) * 1.2);
+    const biggest = Math.max(...CREATURE_IDS.filter((id) => !CREATURES[id].legend).map(long));
+    for (const id of CREATURE_IDS.filter((x) => CREATURES[x].legend)) expect(long(id), id).toBeGreaterThan(biggest);
+  });
+
+  it('grows tougher as a line evolves', () => {
+    for (const id of CREATURE_IDS) {
+      const c = CREATURES[id];
+      if (c.evolvesTo) expect(CREATURES[c.evolvesTo].health, id).toBeGreaterThan(c.health);
+    }
   });
 });
 
@@ -24,9 +56,16 @@ describe('creatures as mobs', () => {
       expect(MOB_TYPES[id].creature, id).toBe(true);
     }
   });
+
+  it('leaves the mobs that were there untouched', () => {
+    expect(isCreature('pig')).toBe(false);
+    expect(MOB_TYPES.pig.creature).toBeUndefined();
+  });
 });
 
 describe('where creatures turn up', () => {
+  it('none is of the water', () => expect(elementForBiome('ocean')).toBeNull());
+
   it('picks only its element\'s creatures, the legendary only by night', () => {
     for (const el of ELEMENTS) {
       for (let r = 0; r < 1; r += 0.05) {
@@ -58,6 +97,16 @@ describe('evolution', () => {
     expect(evolutionAfter('orrery', 999)).toBeNull();
     expect(evolutionAfter('pig', 999)).toBeNull();
   });
+
+  it('evolves within its own line', () => {
+    for (const id of CREATURE_IDS) {
+      const c = CREATURES[id];
+      if (c.evolvesTo) {
+        expect(CREATURES[c.evolvesTo].line, id).toBe(c.line);
+        expect(CREATURES[c.evolvesTo].stage, id).toBe(c.stage + 1);
+      }
+    }
+  });
 });
 
 describe('a spawn in the wild', () => {
@@ -67,10 +116,8 @@ describe('a spawn in the wild', () => {
     expect(creatureForSpawn({ biome: 'ocean', isDay: true, rolls: [0, 0.5] })).toBeNull();
   });
 
-  it('is the lands\' legendary by night, rarely, and never while it already walks', () => {
-    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [0, 0.5] })).toBe('ashwhale');
-    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [LEGEND_NIGHT_CHANCE, 0.5] })).toBeNull();
-    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [0, 0.5], liveTypes: new Set(['ashwhale']) })).toBeNull();
+  it('is no creature by night: then only a legendary walks (creatures/legendWalk.ts)', () => {
+    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [0, 0.5] })).toBeNull();
   });
 });
 

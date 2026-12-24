@@ -11,12 +11,12 @@ export const DENIED = {
   // An element, and the binding, before the level it comes at.
   'element-shut': 'deny.elementShut',
   'bind-shut': 'deny.bindShut',
-  // A press of the binding that takes nobody (player/snare.ts whyNot).
+  // Bind, where no thread starts (player/snare.ts): too healthy, a calm one nobody has struck, one that never binds, a full squad, nobody there.
+  'bind-strong': 'deny.bindStrong',
+  'bind-calm': 'deny.bindCalm',
+  'bind-never': 'deny.bindNever',
   'bind-full': 'deny.bindFull',
   'bind-none': 'deny.bindNone',
-  'bind-never': 'deny.bindNever',
-  'bind-calm': 'deny.bindCalm',
-  'bind-strong': 'deny.bindStrong',
   // No key is named: Mara's Forge opens from G on a keyboard and Talk on touch.
   'no-block': 'deny.noBlock',
   'no-block-forge': 'deny.noBlockForge',
@@ -29,8 +29,13 @@ export const DENIED = {
   'delete-rule': 'deny.deleteRule',
   // A beast form with no room where the player stands (game/formFit.ts).
   'no-room': 'deny.noRoom',
+  // A Heart at the ship's wheel, and the beast anywhere on her deck (powers/moments.ts awaken).
+  'at-wheel': 'deny.atWheel',
+  'on-deck': 'deny.onDeck',
   // A mission's own stone, and the crust only the bell's toll breaks (world/mineAtHit.ts, missions/ward.ts).
   'old-stone': 'deny.oldStone',
+  // The world's last layer, with nothing under it (world/mineAtHit.ts).
+  'world-floor': 'deny.worldFloor',
   'crusted-stone': 'deny.crustedStone',
   'crusted-toll': 'deny.crustedToll',
   // A block set down inside a tower that turns over, or on the Ember Rift's island (missions/types.ts Shed).
@@ -41,14 +46,22 @@ export const DENIED = {
   'village-way': 'deny.village.way',
   'village-both': 'deny.village.both',
   'went-back': 'deny.wentBack',
+  // A dodge with Planted Feet on (powers/curses.ts).
+  planted: 'deny.planted',
+  // V in a body, or with something in hand, that is seen one way only (fight/viewPick.ts).
+  'view-shut': 'deny.viewShut',
   // The talk verb (input/talk.ts) with no villager and no chest in reach.
   'no-talk': 'deny.noTalk',
+  // Somebody is, in the first fight, which waits for no chat; and a Hearth that went out, with the fight still on.
+  'talk-later': 'deny.talkLater',
+  'fire-later': 'deny.fireLater',
 } as const;
 export type DenyKind = keyof typeof DENIED;
 
-/** `ctx`: the name of the block the line is about, the level the thing comes at, or how many metres it is. */
+/** `ctx`: the name of the block the line is about, the level the thing comes at, how many a full squad is, or how many metres it is. */
 export function deniedReason(kind: DenyKind, ctx: string | number = ''): string {
-  if (kind === 'element-shut' || kind === 'bind-shut' || kind === 'bind-full') return t(DENIED[kind], { level: ctx });
+  if (kind === 'element-shut' || kind === 'bind-shut') return t(DENIED[kind], { level: ctx });
+  if (kind === 'bind-full') return t(DENIED[kind], { n: ctx });
   if (kind === 'no-block' || kind === 'no-block-forge') return t(DENIED[kind], { item: ctx || t('deny.block') });
   if (kind === 'village' || kind === 'village-way' || kind === 'village-both') return t(DENIED[kind], { m: ctx });
   return t(DENIED[kind]);

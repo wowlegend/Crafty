@@ -9,7 +9,7 @@ const frame = async (ms = 16) => { now += ms; const all = [...frames.values()]; 
 describe('getting ready while the game is played', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    frames.clear(); now = 1000;
+    frames.clear(); now += 10;
     vi.stubGlobal('requestAnimationFrame', (f: (at: number) => void) => { frames.set(++asked, f); return asked; });
     vi.stubGlobal('cancelAnimationFrame', (id: number) => { frames.delete(id); });
   });
@@ -85,7 +85,7 @@ describe('getting ready while the game is played', () => {
     worldSeen(true, true);
     await frame(); await frame(); await frame(); expect(houses).toBe(3);
     worldSeen(false, true); // another world
-    house(); await vi.advanceTimersByTimeAsync(5000); expect(houses, 'a world that does not come').toBe(4);
+    house(); await vi.advanceTimersByTimeAsync(5000); await frame(); await frame(); expect(houses, 'a world that does not come').toBe(4);
   });
 
   it('leaves a frame free after a long one, and goes on where frames are always long', async () => {
@@ -179,5 +179,16 @@ describe('getting ready while the game is played', () => {
     await vi.advanceTimersByTimeAsync(30);
     expect(done).toBe(12);
     letPeopleWait(false);
+  });
+
+  it('lets nobody go all at once when the world does not come', async () => {
+    worldSeen(false, true);
+    let houses = 0;
+    for (let i = 0; i < 6; i++) void turn().then(() => { houses++; });
+    await vi.advanceTimersByTimeAsync(4990); expect(houses).toBe(0);
+    await vi.advanceTimersByTimeAsync(20);
+    for (let i = 0; i < 2 && !houses; i++) await frame();
+    expect(houses).toBe(4);
+    await frame(); expect(houses).toBe(6);
   });
 });

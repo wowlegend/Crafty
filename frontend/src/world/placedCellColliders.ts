@@ -60,6 +60,9 @@ export function createPlacedCellColliders(world: RAPIER.World, rapier: typeof RA
       for (const c of cells) if (c.cx === cx && c.cz === cz && c.seq <= editSeq) c.landed = true;
       chunks.add(`${cx}_${cz}`);
       if (!trimesh) return;
+      // A chunk's first trimesh is made on a body at the origin that moves to the chunk's place only after, and Rapier carries that to the
+      // collider at a step: until then it would lie over the chunk where the player spawns, and the cut would stop them on it.
+      world.propagateModifiedBodyPositionsToColliders();
       unindexed.push(trimesh);
     },
     /** A world step ran: every collider made before it is indexed now, and a landed cell's trimesh with it. */

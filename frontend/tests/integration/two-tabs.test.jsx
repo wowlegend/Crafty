@@ -72,7 +72,7 @@ describe('the page', () => {
 
   it('the World Manager\'s Save is the same save: it renames nothing, and a stale one is refused and said', async () => {
     const [before] = listed(), g = await open();
-    act(() => { g().addCoins(7); });
+    act(() => { g().addCoins(7); tab.store.setState({ gameStarted: true }); });
     await manageWorlds();
     fireEvent.click(screen.getByTestId('world-save'));
     const { saved_at: _, ...entry } = before;

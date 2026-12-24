@@ -9,6 +9,8 @@ import { HOLD } from '../../src/night/shrineHold.js';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { HoldRing } = await import('../../src/night/shrineHoldViews.jsx');
+const { DuelRing } = await import('../../src/net/ui/DuelRing.tsx');
+const { EYE_OVER_SOLES_M } = await import('../../src/net/play.ts');
 
 // The ring of a shrine's hold on the worker's own ground. It was one flat disc: under the ground all the way round at the
 // second shrine from home, and leaving it for a few seconds loses the hold.
@@ -24,7 +26,7 @@ const send = (type, payload) => handler({ data: { type, payload } });
 beforeAll(() => asWorker(() => import('../../src/world/terrain.worker.js')));
 
 let view = null;
-afterEach(async () => { await view?.unmount(); view = null; useGameStore.setState({ shrineHold: null }); });
+afterEach(async () => { await view?.unmount(); view = null; useGameStore.setState({ shrineHold: null, duel: null }); });
 
 async function groundRound(site) {
   await asWorker(() => {
@@ -72,4 +74,14 @@ describe('the ring of a hold at a shrine', () => {
     expect(mesh.geometry).toBe(inside);
     expect(mesh.material.color.r).toBeGreaterThan(mesh.material.color.g * 3);
   });
+});
+
+it('the ring of a friendly battle in a hall under the land lies on the hall\'s floor, in its walls too', async () => {
+  useGameStore.setState({
+    getMobFloor: (x) => (Math.abs(x) < 8 ? 6 : Infinity), getMobGroundLevel: () => 40,
+    duel: { phase: 'fight', in: [0, 1], at: [0, 6 + EYE_OVER_SOLES_M, 0], wins: {}, hearts: {}, n: 1, hit: null, won: null },
+  });
+  view = await mountR3F(<DuelRing />);
+  const p = view.three().scene.getObjectByName('duel-ring').geometry.getAttribute('position');
+  for (let i = 1; i < p.count; i += 4) expect(p.getY(i)).toBeCloseTo(6.12, 1);
 });

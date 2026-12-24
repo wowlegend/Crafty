@@ -78,6 +78,21 @@ describe('a great blow that is held for', () => {
     expect(a.blow.damage).toBeLessThan(b.blow.damage); expect(b.blow.damage).toBeLessThan(c.blow.damage);
     expect(a.edge[1]).toBeLessThan(b.edge[1]); expect(b.edge[1]).toBeLessThan(c.edge[1]);
   });
+  it.each(STYLES)('with the %s and let go in a leap comes down with all that is in it', (style) => {
+    const plunge = (s: number) => {
+      const it = fighter(style), { f, run } = it;
+      f.hand.charge(s > 0); run(s);
+      f.grounded = false; run(0.2);
+      f.hand.charge(false); f.hand.press(s ? 'heavy' : 'light'); run(0.2);
+      const { move } = f.me;
+      f.grounded = true; run(1);
+      return { move: move!, struck: it.struck };
+    };
+    const e = husk(1.2), tap = plunge(0), full = plunge(1.7);
+    expect([tap.move.clip, full.move.clip]).toEqual(['fall', 'fall']);
+    expect(full.move.blow.damage).toBeGreaterThan(tap.move.blow.damage * 2.5);
+    expect([tap.struck, full.struck].map((s) => s.filter((id) => id === e.id).length)).toEqual([1, 1]);
+  });
   it('is not lost to a light blow, and is to a heavy one', () => {
     for (const [damage, holds] of [[4, true], [30, false]] as const) {
       const { f, run } = fighter(), e = husk(1.4);
@@ -310,6 +325,22 @@ describe('a guard', () => {
     f.guard(true);
     run(0.5);
     expect(blow(f, 'melee', `mob:${e.id}`, { x: 0, y: 1, z: -2 })).toBeCloseTo(0.15);
+  });
+  it('is wanted against who shoots from afar as against who is near, and seen from behind turns to them', () => {
+    const { f, run } = fighter(), wants = () => { run(0.05); return f.foes.threatens(); }, archer = husk(0, { type: 'skeleton', position: new Vector3(10, 0.55, 0) });
+    expect(wants(), 'it has not seen the hero').toBe(false);
+    archer.isAggro = true;
+    expect(wants()).toBe(true);
+    f.behind = true;
+    archer.lastAttackTime = worldNow(); // the arrow is on its way
+    f.guard(true);
+    run(0.5);
+    expect(blow(f, 'projectile', 'mob:7', { x: 10, y: 1, z: 0 })).toBeCloseTo(0.15);
+    f.guard(false);
+    f.books = { ...f.books!, sees: () => false };
+    expect(wants(), 'a wall is between them').toBe(false);
+    archer.type = 'zombie';
+    expect(wants(), 'it has nothing to throw').toBe(false);
   });
   it('never turns a stamp that shakes the island, however well timed', () => {
     expect(blow(guarding(0.05).f, 'Isleback', 'Isleback', undefined, 30)).toBe(0.5);
@@ -636,6 +667,17 @@ describe('under a pack', () => {
 });
 
 describe('on the move', () => {
+  it('seen from behind, a run to the side or toward the picture is a run too', () => {
+    const { f } = fighter();
+    for (const [behind, clip] of [[true, 'dash'], [false, 'light1']] as const) {
+      f.behind = behind;
+      for (let i = 0; i < 40; i++) f.step(1 / 60, HERE, 0, 0, 9, -9);
+      f.hand.press('light');
+      f.step(1 / 60, HERE, 0, 0, 9, -9);
+      expect(f.me.move?.clip).toBe(clip);
+      for (let i = 0; i < 120; i++) f.step(1 / 60, HERE, 0, 0, 0, 0);
+    }
+  });
   const step = (f: PlayerFight, seconds: number, v = 0, y = 0) => { for (let t = 0; t < seconds; t += 1 / 60) { f.step(1 / 60, { x: 0, y, z: 0 }, 0, 0, 0, v); stepSlides(mobs, 1 / 60); } };
 
   it('the first cut of a run is a leap ahead, and not where a foe already stands at the chest', () => {

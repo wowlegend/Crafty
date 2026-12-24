@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { HeartPage, RuneChoice } from './HeartPage.tsx';
 import { newBook } from '../../powers/book.ts';
+import { bonds } from '../../powers/on.ts';
+import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { PowersPanel } from './PowersPanel.tsx';
 import { ELEMENTS, PLACES, type PowersView } from './roster.ts';
@@ -33,28 +35,53 @@ describe('the powers page', () => {
     expect(screen.queryByTestId('rune-wild-spell')).toBeNull();
   });
 
-  it('promises no Heart that nothing in the game gives', () => {
+  it('says of every Heart how it is come by, the dragon\'s and the giant\'s too', () => {
     render(<HeartPage view={{ ...view, places: { ...view.places, heavy: { ...view.places.heavy, open: false } } }} acts={{ wear: vi.fn(), wake: vi.fn() }} onClose={() => {}} />);
     expect(screen.getByTestId('heart-beast')).toBeTruthy();
-    expect(screen.queryByText(POWER_STRINGS.en['heart.dragon.what'])).toBeNull();
-    expect(screen.queryByText(POWER_STRINGS.en['heart.giant.what'])).toBeNull();
+    for (const who of ['Shadow Dragon', 'giant']) expect(screen.getByText(`Won from the ${who}`)).toBeTruthy();
   });
 
   it('one of three is taken by the press on its card', () => {
     const take = vi.fn();
-    render(<RuneChoice offer={['pull-heavy', 'steel-kill', 'many-blow']} owned={view.owned} onTake={take} onLater={() => {}} />);
+    render(<RuneChoice offer={['pull-heavy', 'steel-kill', 'many-blow']} view={view} onTake={take} onLater={() => {}} />);
     fireEvent.click(screen.getByTestId('choice-steel-kill'));
     expect(take).toHaveBeenCalledWith('steel-kill');
   });
 
-  it('a choice can wait: a finger has a way out of it, and the same three are there the next time', () => {
+  it('a choice can wait while the player looks at what they wear, and the same three are a press away', () => {
     const was = useGameStore.getState(), close = vi.fn();
     useGameStore.setState({ level: 20, runeBook: { ...newBook(), owed: ['spell', 'any'], offer: ['weave-spell', 'pull-spell', 'wild-spell'] } });
     render(<PowersPanel onClose={close} />);
     fireEvent.click(screen.getByTestId('choice-later'));
-    expect(close).toHaveBeenCalledOnce();
+    expect([screen.queryByTestId('rune-choice'), close.mock.calls.length]).toEqual([null, 0]);
+    fireEvent.click(screen.getByTestId('powers-heart'));
+    fireEvent.click(screen.getByTestId('choice-back'));
+    expect(screen.getByTestId('choice-weave-spell')).toBeTruthy();
     expect(useGameStore.getState().runeBook).toMatchObject({ owed: ['spell', 'any'], offer: ['weave-spell', 'pull-spell', 'wild-spell'] });
     useGameStore.setState({ level: was.level, runeBook: was.runeBook });
+  });
+
+  it('says which bonds are awake and what the nearest wants, changes to the other way in one press, and lays a price down only at the Hearth', () => {
+    const was = useGameStore.getState();
+    bonds.on = true;
+    const owned = { 'steel-blow': 1, 'steel-heavy': 1, 'many-spell': 1, 'many-dodge': 1, 'pull-blow': 1, 'pull-heavy': 1 } as const, worn = { blow: 'steel-blow', heavy: 'steel-heavy', spell: 'many-spell', dodge: 'many-dodge' } as const;
+    useGameStore.setState({ level: 9, runeBook: { ...newBook(), owned, worn, curses: ['ash'], known: ['steel-many'] } });
+    setPlayerPoint({ x: 90, y: 50, z: 0 });
+    const { unmount } = render(<PowersPanel onClose={() => {}} />);
+    expect(screen.getByTestId('bond-row-steel-many').dataset.awake).toBe('true');
+    expect(screen.getByTestId('bond-row-steel-pull').dataset.awake).toBeUndefined();
+    expect(screen.queryByTestId('lay-ash')).toBeNull();
+    fireEvent.click(screen.getByTestId('swap-runes'));
+    expect(useGameStore.getState().runeBook.worn).toMatchObject({ blow: 'pull-blow', heavy: 'pull-heavy' });
+    expect(useGameStore.getState().runeBook.aside!.worn).toEqual(worn);
+    unmount();
+    setPlayerPoint({ x: 2, y: 50, z: 0 });
+    render(<PowersPanel onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('lay-ash'));
+    expect(useGameStore.getState().runeBook).toMatchObject({ curses: [], owed: ['any'] });
+    bonds.on = false;
+    useGameStore.setState({ level: was.level, runeBook: was.runeBook });
+    clearPlayerPoint();
   });
 
   it('every element\'s name is in the page\'s own lines, not only in the creatures\', which come later', () => {

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Vector3 } from 'three';
 import { waveOf } from './rules.ts';
 import { makeRift, type Stage } from './run.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
@@ -31,7 +32,7 @@ describe('the card at the end of a run', () => {
     run.use();
     pass(3000);
     expect(run.view()?.wave).toBe(1);
-    run.catches();
+    run.catches('mob:1');
     expect(card()).toMatchObject({ id: 'mission.rift.card.fell', vars: { wave: 1, best: 0 } });
     run.reset();
     run.use();
@@ -39,7 +40,7 @@ describe('the card at the end of a run', () => {
     act('missions.rift.ready');
     pass(4000);
     expect(run.view()?.wave).toBe(2);
-    run.catches();
+    run.catches('mob:1');
     expect(card()).toMatchObject({ id: 'mission.rift.card.best', vars: { wave: 1, best: 1 } });
   });
 });
@@ -85,4 +86,51 @@ it('shows a monster coming out of the rock once, however many came before and af
   run.tick();
   run.frame(stage);
   expect(pictures.length).toBe(0);
+});
+
+it('keeps the run of whoever flies over the island and out past its rim, and ends that of whoever goes over the edge', () => {
+  const at = (x: number, h: number) => { useGameStore.setState({ playerPosition: { x, y: 98 + h, z: 0 } }); pass(1500); return run.view()?.wave ?? null; };
+  run.use();
+  pass(3000);
+  expect([at(0, 43), at(31, 12), at(12, 1.7)]).toEqual([1, 1, 1]);
+  expect([at(31, -4), card()?.id]).toEqual([null, 'mission.rift.card.left']);
+});
+
+it('begins a run at a blow that meets the burning heart, and not at one struck past it', () => {
+  const at = new Vector3(0, 99.8, 4);
+  expect([run.swing(at, new Vector3(0, 0, 1)), run.record().run]).toEqual([false, null]);
+  expect(run.swing(at, new Vector3(0, 0, -1))).toBe(true);
+  expect(run.record().run).toMatchObject({ wave: 1 });
+});
+
+it('is as strong as those who are up there, wherever the host is: a mean one\'s health, and a beginner\'s blows', () => {
+  const weigh = (host: { level: number; z: number }, friend: number) => {
+    const made: { health: number; damage: number }[] = [];
+    useGameStore.setState({ level: host.level, maxHealth: 150 + host.level * 20, missions: {}, playerPosition: { x: 0, y: 99.8, z: host.z }, spawnMob: ((_x: number, _z: number, _type: string, _y: number, { tag }: { tag: { health: number; damage: number } }) => { made.push(tag); return ++id; }) } as never);
+    run.reset();
+    setFriends([{ id: 2, self: false, x: 3, y: 99.8, z: 8, alive: true, level: friend }]);
+    act('missions.rift.wake', null, { id: 2, x: 3, y: 99.8, z: 8 });
+    pass(2000);
+    return { health: made[0].health, damage: made[0].damage };
+  };
+  const away = weigh({ level: 25, z: 500 }, 3), both = weigh({ level: 25, z: 8 }, 3);
+  expect(away).toEqual(weigh({ level: 1, z: 500 }, 3));
+  expect(both.damage).toBe(away.damage);
+  expect(both.health).toBeGreaterThan(away.health * 1.5);
+  useGameStore.setState({ level: 1 });
+});
+
+it('gives a power to whoever runs into its stone, and none to one who runs on as the wave falls and the stones rise', () => {
+  const RUN_MPS = 14;
+  /** Straight on at a run, from the middle of the lip's side to past the stone before them. */
+  const through = () => { for (let z = 14; z > 2; z -= RUN_MPS / 60) { t += 1000 / 60; useGameStore.setState({ playerPosition: { x: 0, y: 99.8, z } }); run.frame({ ...stage, dt: 1 / 60 }); } };
+  run.use();
+  useGameStore.setState({ playerPosition: { x: 0, y: 99.8, z: 14 } });
+  fight();
+  expect(run.offers().map((o) => [Math.round(o.x), Math.round(o.z)])).toContainEqual([0, 8]);
+  through();
+  expect(run.offers()).toHaveLength(3);
+  t += 1000;
+  through();
+  expect([run.offers().length, Object.keys(run.view()!.boons).length]).toEqual([0, 1]);
 });

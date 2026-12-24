@@ -1,14 +1,16 @@
 // duelRun.js — the friendly battle, run (net/duel.js holds its rules). On the leader it moves the record; on every browser
-// it lands this player's blows on the others, keeps this player from real harm while they fight, and lets them feel a hit.
+// it lands this player's blows on the others, breaks the battle off when something real hurts this player, and lets them feel a hit.
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isPointInCone } from '../combat/cone.js';
 import { inDragonFight } from '../game/bossCombat.ts';
 import { deeds } from '../game/playerDeeds.js';
+import { EVENTS, on } from '../game/eventBus.ts';
+import { GameMethods } from '../GameMethods.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { eyeOf } from '../render/playerEye.ts';
 import { playerFight } from '../fight/playerFight.ts';
-import { BLOWS, HEARTS, OPEN_MS, ASK_M, ASK_MS, COUNT_MS, OVER_MS, ROUND_MS, answer, ask, begin, fight, leave, outside, strike, timeUp } from './duel.ts';
+import { BLOWS, HEARTS, OPEN_MS, ASK_M, ASK_MS, COUNT_MS, OVER_MS, ROUND_MS, answer, ask, begin, breakOff, fight, leave, outside, strike, timeUp } from './duel.ts';
 import type { Battle, Blow, Duel } from './duel.ts';
 import { me, players } from './players.ts';
 import type { Player } from './players.ts';
@@ -24,6 +26,9 @@ export const mayDuel = (s: Pick<GameState, 'duel' | 'siege' | 'bossActive' | 'gi
 /** The friends near enough to be asked. */
 export const nearby = (by: Point & { id: number }, all: readonly Player[]) => all.filter((p) => p.id !== by.id && p.alive && !p.away && Math.hypot(p.x - by.x, p.z - by.z) <= ASK_M);
 
+/** Whether the player at eye height `p` stands on the ship. */
+const aboard = (p: Point) => !!GameMethods.ship?.bears(p);
+
 export function createDuelRun() {
   const store = useGameStore;
   const duel = () => store.getState().duel;
@@ -34,7 +39,7 @@ export function createDuelRun() {
   const openTill = new Map<number, number>(); // whose blow was turned away, and until when they land none
   let feltHit: Battle['hit'] = null;
 
-  const all = (): Player[] => players().map((p) => (p.self ? { ...p, dodging: !!deeds.dodging, guard: playerFight.guarding, yaw: playerFight.facing(store.getState().gameCamera ? eyeOf(store.getState().gameCamera!).rotation.y : 0) } : p));
+  const all = () => players().map((p): Player & { aboard: boolean } => (p.self ? { ...p, aboard: aboard(p), dodging: !!deeds.dodging, guard: playerFight.guarding, yaw: playerFight.facing(store.getState().gameCamera ? eyeOf(store.getState().gameCamera!).rotation.y : 0) } : { ...p, aboard: aboard(p) }));
   const write = (next: Duel | null) => { if (next !== duel()) store.setState({ duel: next }); };
 
   const offs = [
@@ -44,6 +49,8 @@ export function createDuelRun() {
     }),
     onAct('duel.answer', (yes: unknown, by) => { if (by) write(answer(duel(), by.id, yes === true, all())); }),
     onAct('duel.quit', (_, by) => { if (by) write(leave(duel(), by.id)); }),
+    onAct('duel.break', (_, by) => { const d = duel(); if (d && d.phase !== 'ask' && d.in.includes(by?.id)) write(breakOff(d)); }),
+    on(EVENTS.playerHurt, () => { if (store.getState().sparring) act('duel.break', null, me()); }),
     onAct('duel.hit', (a, by) => {
       const now = performance.now();
       const from = all().find((p) => p.id === by?.id), to = all().find((p) => p.id === a?.to);
@@ -116,7 +123,7 @@ export function createDuelRun() {
       if (!d || !leadsWorld()) return;
       const s = store.getState();
       const here = all();
-      if (d.phase !== 'over' && here.some((p) => d.in.includes(p.id) && atWar(s, p))) { write(null); return; }
+      if (d.phase !== 'over' && here.some((p) => d.in.includes(p.id) && atWar(s, p))) { write(breakOff(d)); return; }
       let next: Duel | null = d;
       for (const id of d.in) if (!here.find((p) => p.id === id)?.alive) next = leave(next, id);
       const age = now - since;

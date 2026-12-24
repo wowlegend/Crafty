@@ -20,15 +20,29 @@ export function createAutosave({ save, delayMs = 5000 }: { save: () => void; del
 const TRIGGER_KEYS: readonly (keyof GameState)[] = [...PERSISTED_KEYS, 'isAlive'];
 
 /**
- * Saves `store` as it changes, and at once when the tab is hidden or left. A hidden page saves nothing: with two tabs on one world its write
- * would be newer than what the visible one read, whose next save is then refused. Another page's write is told to the store
- * (noteStorageWrite). `onLeave` runs after the last save of a page that goes for good, not one the browser keeps to show again. Returns
- * the way to stop.
+ * Autosave `store`: a change to any persisted key schedules `save`, and hiding the tab or unloading saves a pending one
+ * at once, or where the player has walked to since the last. While the page is hidden a change schedules nothing; it is held, and scheduled when the page is shown again:
+ * with two tabs on one world, a write from the hidden one is newer than the save the visible one read, which refuses the
+ * visible tab's next save (store saveActiveWorld; DECISIONS 2026-10-31 item 331). Another page's write of the storage
+ * is handed to the store at once (noteStorageWrite), so a stale tab is told when the other saves. At pagehide (a refresh,
+ * a close, a navigation away; HTML's unload steps fire it before the page is hidden, and a browser may fire it without
+ * beforeunload) a pending save is written, then `onLeave` runs, so it sees the slot that save made (game/worldBoot.js
+ * leaveTabNote). A page kept for the back-forward cache is not going: it may be shown again, alive, with no boot, so
+ * `onLeave` does not run for it. Returns the uninstall. The store subscription runs on every write, the per-frame
+ * position writes included, so the comparison is a plain loop over a frozen array.
  */
 export function installAutosave(store: Pick<StoreApi<GameState>, 'getState' | 'subscribe'>, { save, onLeave, delayMs = 5000, doc = document, win = window }: {
   save: () => void; onLeave?: () => void; delayMs?: number; doc?: Document; win?: Window;
 }) {
-  const autosave = createAutosave({ save, delayMs });
+  // Where the player stood at the last save. The clock's second is a change like any other, so in the open a save is always pending; inside a
+  // mission the day waits, and whoever walked on and closed the page there came back where they last solved something.
+  let stood = store.getState().playerPosition;
+  const autosave = createAutosave({ save: () => { stood = store.getState().playerPosition; save(); }, delayMs });
+  const flush = () => {
+    const p = store.getState().playerPosition;
+    if (p && (!stood || Math.hypot(p.x - stood.x, p.y - stood.y, p.z - stood.z) >= 1)) autosave.schedule();
+    autosave.flush();
+  };
   let held = false;
   const unsub = store.subscribe((s, prev) => {
     for (let i = 0; i < TRIGGER_KEYS.length; i++) {
@@ -41,12 +55,12 @@ export function installAutosave(store: Pick<StoreApi<GameState>, 'getState' | 's
     }
   });
   const onVisibility = () => {
-    if (doc.visibilityState === 'hidden') autosave.flush();
+    if (doc.visibilityState === 'hidden') flush();
     else if (held) { held = false; autosave.schedule(); }
   };
-  const onUnload = () => autosave.flush();
+  const onUnload = () => flush();
   const onPageHide = (e: PageTransitionEvent) => {
-    autosave.flush();
+    flush();
     if (!e.persisted) onLeave?.();
   };
   const onStorage = () => store.getState().noteStorageWrite();
