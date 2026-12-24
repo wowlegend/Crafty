@@ -1,0 +1,22 @@
+  ... title, 45 s: 423 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   title (16 s played in 46 s) {} {"steps":479,"films":1}
+ok   first fight (30 s played in 22 s) {"weapon":"Worldbreaker","dug":0} {"steps":917,"swings":24,"casts":7,"dodges":3,"heavies":1,"roars":1,"jumps":2,"metres":138}
+ok   first errand (65 s played in 2 s) {"level":3,"coins":65,"at":"8","left":16} {"steps":146,"metres":32}
+       123s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Worldbreaker"} {"steps":236,"jumps":1,"metres":36}
+ok   works (22 s played in 9 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":666,"jumps":1,"metres":30}
+ok   watchtower (11 s played in 5 s) {"metres":29,"steps":61,"health":260} {"steps":341,"jumps":3,"metres":81}
+  ... first night, 45 s: 6908 steps, {"at":[2,52.9,0.7],"health":"320/320","alive":true,"level":6,"coins":239,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 10481 steps, {"at":[2,52.9,0.7],"health":"320/320","alive":true,"level":6,"coins":245,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 135 s: 14959 steps, {"at":[-9.7,52.9,-5],"health":"163/320","alive":true,"level":6,"coins":271,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 1.9 m","zombie 2 m","duskhound 8.1 m"],"panel":[]}
+ok   first night (394 s played in 153 s) {"night":1,"level":7,"flameLow":1,"lit":true,"lost":1} {"steps":11950,"swings":201,"casts":46,"dodges":48,"heavies":3,"roars":5,"jumps":11,"metres":921}
+       287s the fire went out in night 1
+ok   cave (63 s played in 26 s) {"won":15,"blows":41,"fought":7,"coal":4,"iron":15,"gold":0,"diamond":0,"health":360} {"steps":1912,"swings":8,"casts":5,"dodges":2,"films":1,"metres":272}
+STOP save and reload (21 s played in 12 s) {"moved":0} {}
+::error title=The robot stopped at "save and reload" (touch)::story: {"index":3} came back as {"index":3,"held":true}
+ok   death (5 s played in 12 s) {"fellAt":[56,62],"roseAt":[2,2],"coinsLost":-1,"mobs":13} {"steps":155,"falls":1,"metres":3}
+       6s fell: {"at":[56.5,48.1,61.6],"health":"0/360","alive":false,"level":8,"coins":501,"day":true,"night":2,"story":{"index":3,"held":true},"missionHere":null,"foes":["emberhusk 3.7 m"],"panel":[]}
+  ... powers, 45 s: 5222 steps, {"at":[0.4,52.8,9.1],"health":"277/360","alive":true,"level":8,"coins":503,"day":false,"night":3,"story":{"index":3,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1376 s played in 53 s) {"casts":11,"lit":3,"blows":0,"grown":2,"greats":1,"burst":1,"felled":2} {"steps":5323,"swings":2,"casts":14,"dodges":1,"roars":1,"metres":44}
+       1369s put away for 20 minutes in a fight, and all stood as it was left
+ok   shrine (88 s played in 32 s) {"metres":125,"level":9} {"steps":2660,"swings":44,"casts":22,"dodges":12,"roars":1,"jumps":2,"metres":407}
