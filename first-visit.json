@@ -1,0 +1,32 @@
+{
+ "at once": {
+  "start": 4367,
+  "world": 8956,
+  "stop": 3612,
+  "lost": 20107,
+  "stops": [
+   "3612 ms 2.2 s after Start",
+   "2342 ms 6.3 s after Start",
+   "1584 ms 15.4 s after Start",
+   "1361 ms 30.4 s after Start",
+   "1156 ms 1.0 s after Start"
+  ],
+  "renderer": "drawn",
+  "errors": []
+ },
+ "after ten seconds": {
+  "start": 1448,
+  "world": 3059,
+  "stop": 1937,
+  "lost": 14511,
+  "stops": [
+   "1937 ms on the title",
+   "1935 ms on the title",
+   "968 ms on the title",
+   "840 ms 9.2 s after Start",
+   "835 ms 6.9 s after Start"
+  ],
+  "renderer": "drawn",
+  "errors": []
+ }
+}

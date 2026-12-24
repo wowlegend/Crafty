@@ -1,0 +1,27 @@
+the card: {"webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","webgpu":"apple "}
+Start pressed at once: it could be pressed after 4367 ms, the world showed 8956 ms after the press; the picture stood still for 3612 ms at the longest and 20107 ms in all
+    3612 ms 2.2 s after Start; 2342 ms 6.3 s after Start; 1584 ms 15.4 s after Start; 1361 ms 30.4 s after Start; 1156 ms 1.0 s after Start
+    still to win: start 4367 to 3000 ms, world 8956 to 4000 ms, stop 3612 to 500 ms, lost 20107 to 3000 ms
+::error title=A first visit, Start pressed at once::Start could be pressed after 4367 ms, and 3500 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still for 3612 ms, and 3500 is as long as it may
+Start pressed after ten seconds: it could be pressed after 1448 ms, the world showed 3059 ms after the press; the picture stood still for 1937 ms at the longest and 14511 ms in all
+    1937 ms on the title; 1935 ms on the title; 968 ms on the title; 840 ms 9.2 s after Start; 835 ms 6.9 s after Start
+    still to win: stop 1937 to 500 ms, lost 14511 to 3000 ms
+::error title=A first visit, Start pressed after ten seconds::the world showed, after the press, in 3059 ms, and 2500 is as long as it may
+::error title=A first visit, Start pressed after ten seconds::the picture stood still for 1937 ms, and 1500 is as long as it may
+::error title=A first visit, Start pressed after ten seconds::the picture stood still, in all, for 14511 ms, and 13000 is as long as it may
+[5s] starting iPhone 17 Pro Max, iOS 26.5
+[238s] iPhone 17 Pro Max simulator, iOS 26.5
+[281s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[467s] no picture of title-upright: xcrun simctl io 1DCAEEDC-D5B3-425B-A55F-090F8958E1DB took over 120 s
+[540s] in the world
+[541s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[726s] waited 60 s for the screen to turn sideways; asked again
+[825s] play-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; covered: "Strike the husk!" (objective-line) by "I" (crosshair)
+::error title=In an iPhone's Safari::play-sideways: covered: "Strike the husk!" (objective-line) by "I" (crosshair)
+[955s] no picture of play-sideways: xcrun simctl io 1DCAEEDC-D5B3-425B-A55F-090F8958E1DB took over 120 s
+[970s] bag-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[1476s] another app is in front for 45 s
+::error title=In an iPhone's Safari::it could not be played to the end: waited 90 s for the game to answer after the phone was away (the page did not answer in 60 s)
+
+2 wrong in an iPhone's Safari
