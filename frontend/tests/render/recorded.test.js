@@ -22,6 +22,22 @@ describe.each(BODIES)('%s', (name) => {
     for (const c of motion.clips.values()) for (let i = 0; i < c.turns.length; i += 4) expect(Math.abs(Math.hypot(c.turns[i], c.turns[i + 1], c.turns[i + 2], c.turns[i + 3]) - 1)).toBeLessThan(2e-3);
   });
 
+  it.runIf(motion.joints.includes('lid_L'))('shuts its eyes in every move the way it blinks', () => {
+    const at = motion.joints.indexOf('lid_L') * 4, J = motion.joints.length * 4;
+    /** The line its lid turns about where it is furthest shut, and how far. */
+    const shut = ({ frames, turns }) => {
+      let most = [1, 0, 0, 0];
+      for (let i = 0; i < frames; i++) { const [x, y, z, w] = turns.subarray(i * J + at), a = 2 * Math.acos(Math.min(1, Math.abs(w))); if (a > most[3]) most = [...new Vector3(x, y, z).multiplyScalar(Math.sign(w)).normalize(), a]; }
+      return most;
+    };
+    const blink = shut(motion.clips.get('idle'));
+    for (const c of motion.clips.values()) {
+      const s = shut(c);
+      expect(s[0] * blink[0] + s[1] * blink[1] + s[2] * blink[2], `${c.name}: its lid closes askew`).toBeGreaterThan(0.99);
+      expect(s[3] / blink[3], `${c.name}: and how far`).toBeLessThan(1.2); // a blink is told in few frames
+    }
+  });
+
   it('brings every blow down as its windup runs out, however long the game gives it', () => {
     for (const windup of [380, 600, 900]) {
       const { me } = stand(), e = mob();

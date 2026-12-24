@@ -32,7 +32,7 @@ def keyed(name, *keys, src=STAND, frames=None, base=None, size=1.0, **more):
     return Cut(name, src, frames or [(0, AT), (end, AT + end * 0.03)], lean=lean, **more)
 
 
-def joy(size=1.0, base=None, wag=34):
+def joy(size=1.0, base=None, wag=34, **more):
     """Patted: down on its elbows with its tail going, up, and a hop."""
     t = lambda k: {'tail0': (-14, wag * k, 0), 'hips': (6, 3 * k, 0)}
     return keyed('joy', (0, {}),
@@ -41,12 +41,12 @@ def joy(size=1.0, base=None, wag=34):
                  (480, {'place': (0, -.12, -.05), 'chest': (14, 0, 0), 'neck': (-20, 0, -8), 'head': (-6, 0, -14), 'jaw': (16, 0, 0), **t(1)}),
                  (620, {'place': (0, -.04, 0), 'chest': (0, 0, 0), 'neck': (-10, 0, 0), 'jaw': (14, 0, 0), **t(-1)}),
                  (740, {'place': (0, .16, 0), 'chest': (-8, 0, 0), 'jaw': (10, 0, 0), 'pawF_L': (0, .18, .04), 'pawF_R': (0, .16, .02), 'pawB_L': (0, .06, 0), 'pawB_R': (0, .06, 0), **t(1)}),
-                 (880, {'place': (0, -.05, 0), **t(-1)}), (1100, {}), size=size, base=base)
+                 (880, {'place': (0, -.05, 0), **t(-1)}), (1100, {}), size=size, base=base, **more)
 
 
-def reactions(size=1.0, base=None, slow=1.0):
-    def k(name, *keys, **more):
-        return keyed(name, *((round(ms * slow), d) for ms, d in keys), size=size, base=base, **more)
+def reactions(size=1.0, base=None, slow=1.0, **more):
+    def k(name, *keys, **own):
+        return keyed(name, *((round(ms * slow), d) for ms, d in keys), size=size, base=base, **more, **own)
     jaw, rest = {'jaw': (26, 0, 0), 'ear_L': (-34, 0, 0), 'ear_R': (-34, 0, 0), 'shut': (.9, 0, 0)}, {'shut': (.1, 0, 0)}
     return [
         k('flinchF', (0, rest), (80, {'place': (0, -.02, -.10), 'chest': (-7, 0, 0), 'neck': (-14, 0, 0), 'head': (22, 0, 8), **jaw}), (180, {'place': (0, -.03, -.06), 'neck': (6, 0, 0), 'head': (-6, 0, -4)}), (360, rest)),
