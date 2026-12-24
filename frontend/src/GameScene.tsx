@@ -8,6 +8,7 @@ import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
 import { LightningDriver } from './render/LightningDriver.ts';
 import { Physics } from '@react-three/rapier';
+import { filmCovers, isRecorded, useRecorded } from './night/recorded/recorded.ts';
 import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
@@ -44,7 +45,8 @@ import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
 import { leftTier } from './render/deviceTier.ts';
 import { createGovernor, governorDecline, governorEases, governorIncline, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
 import { quietFor } from './utils/turns.ts';
-import { fetchAhead } from './render/fetchAhead.ts';
+import { useOwnHero } from './game/heroes.ts';
+import { fetchAhead, heroAhead } from './render/fetchAhead.ts';
 import { DRAGON_MODEL_URL } from './dragon/model.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
@@ -118,8 +120,12 @@ export const GameScene = React.memo(function GameSceneRender({
   bossTier,
   showStats
 }: SceneProps) {
-  // The opening film waits for its dragon (night/opening.ts).
-  useEffect(() => { const { hearthLit, opened } = useGameStore.getState(); fetchAhead(hearthLit === false && !opened ? [DRAGON_MODEL_URL] : []); }, []);
+  // The opening film waits for its dragon (night/opening.ts), and the recorded one ends at the player's own hero.
+  useEffect(() => {
+    const { hearthLit, opened } = useGameStore.getState(), films = hearthLit === false && !opened, played = isRecorded();
+    fetchAhead(films && !played ? [DRAGON_MODEL_URL] : []);
+    if (films && played) heroAhead(useOwnHero.getState().hero);
+  }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null); // the canvas (set in onCreated) — the element we pointer-lock
   const withFriends = useGameStore((s) => s.withFriends);
   const qualityTier = useGameStore((s) => s.qualityTier);
@@ -130,6 +136,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
   const drawn = useGameStore((s) => s.worldDrawn); // until then a frame's length says how long shaders take to build
+  const filmCovering = useRecorded(filmCovers);
   const titleIdle = useIdle(titleCovering, TITLE_IDLE_MS);
   // How often this canvas draws — render/canvasPace.js, the one decision.
   // A panel's scrim (MenuSystem publishes it) paces the canvas to 30; an unfocused desktop window to 10 (item g).
@@ -137,7 +144,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
   // A player who asked for friends keeps the full rate there: a friend can come in, or be in, while they look at another window.
-  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !withFriends });
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, filmCovering, panelCovering, unfocused: !focused && !withFriends });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting.
   // Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
@@ -280,9 +287,9 @@ export const GameScene = React.memo(function GameSceneRender({
           canvasRef.current = canvasEl; // the element requestPointerLock targets (desktop mouse-look)
           // The card took the graphics back: counted for the Show Stats readout (render/glDiagnostics.ts), and brought back or offered a way
           // back by game/contextRecovery.ts.
-          watchDeviceLoss(gl, () => {
-            void onDeviceLost({ gl, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])) })
-              .then((back) => { if (back) useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); }); // it does not climb back to what was lost
+          watchDeviceLoss(gl, (away) => {
+            void onDeviceLost({ gl, away, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])),
+              lighter: () => { useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); } }); // it does not climb back to what was lost
           });
           configureCreatedRenderer(gl);
           packWith(gl);

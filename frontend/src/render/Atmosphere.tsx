@@ -4,7 +4,7 @@
 // danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
 // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
 import { setSkyLevel } from './skyLight.ts';
-import { installSkyLight } from './skyLightNode.ts';
+import { fallsFromTheSky, installSkyLight } from './skyLightNode.ts';
 import { followEyeLight } from '../world/caves/eyeLight.ts';
 import { bounceInto, landColour } from './skyAmbient.ts';
 import { softenSunShadow } from './sunShadowFilter.ts';
@@ -18,22 +18,21 @@ import {
 } from './mood.ts';
 import { advanceWind } from './wind.ts';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
+import { inCountry } from './countryAir.ts';
 import { bloodSky } from './colourScript.ts';
 import { cloudTint } from './cloudField.ts';
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
-import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch, type ShadowSchedule } from './shadowSchedule.ts';
-import { CASCADE_COUNT, CASCADE_SPLITS, disposeCascades, type LiveSplits } from './sunCascades.ts';
+import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch, type ShadowFrame, type ShadowSchedule } from './shadowSchedule.ts';
+import { shade, wayGone } from './shadowCasters.ts';
+import { CASCADE_COUNT, CASCADE_SPLITS, cascadeTexelsPerMetre, disposeCascades, type LiveSplits } from './sunCascades.ts';
+import { noSky } from './country.ts';
 import { makeSunCascades } from './sunCascadesNode.ts';
 import { aimShadow, makeShadowAim } from './shadowAim.ts';
-import { cratesQuery, mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
-
-// The shadow's DYNAMIC CASTERS that live in the ECS (render/shadowSchedule.js): mobs and villagers, squad allies, and a lord's
-// crate (the other drops cast none). 
 
 // The lightning flash's colour in the working (linear) space, parsed once.
 const _flashColor = new THREE.Color(FLASH_COLOR);
@@ -56,8 +55,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const sunRef = useRef<THREE.DirectionalLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
-  // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts).
-  useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); }, []);
   const cam = shadowConfig.camera, [mapW, mapH] = shadowConfig.mapSize;
   // THE SUN IN CASCADES (render/sunCascades.ts): three's CSMShadowNode takes the light's shadow, built
   // before the first frame compiles the lights. Its cascades clone the light's shadow when it first builds; until then a
@@ -66,6 +63,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   // `key` below): a new light is a new lighting hash, and every lit material rebuilds with the shadow it now has.
   const cascaded = !!tierSplits;
   const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high ?? [];
+  // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts), and none of the three goes further into a cave than day does.
+  useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); if (ambientRef.current) fallsFromTheSky(ambientRef.current); }, []);
+  useLayoutEffect(() => { if (sunRef.current) fallsFromTheSky(sunRef.current); }, [cascaded]);
   // A tier step in the commit that brings the new size and reach, before any frame: R3F writes the shadow camera's sides and never its projection, and
   // the shadow is drawn on demand (below), so it is asked for.
   useLayoutEffect(() => {
@@ -91,7 +91,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     return () => { scene.remove(sunTarget, shadowStand); };
   }, [scene, sunTarget, shadowStand, cascaded]);
   const cascadesRef = useRef<Cascades>(null);
-  // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
+  // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.ts): three skips a
   // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
   const shadowSched = useMemo(createShadowSchedule, []);
   useLayoutEffect(() => {
@@ -112,8 +112,10 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     for (const { shadow } of c.node.lights) if (shadow) { shadow.mapSize.set(mapW, mapH); shadow.needsUpdate = true; }
     if (c.node.camera) c.node.updateFrustums();
   }, [cascadeSplits, mapW, mapH, cascaded]);
-  // The tree casters' epoch the shadow last rendered with (render/shadowSchedule.js markShadowCastersChanged).
-  const castersDrawnRef = useRef(-1);
+  // What moves asks for the map again once it has gone a third of a texel (render/shadowCasters.ts); each cascade reaches as far to the sides as the view is wide there.
+  const maps = useMemo(() => (tierSplits
+    ? { ends: tierSplits.map((d) => d * 1.7 + 5), steps: cascadeTexelsPerMetre(tierSplits, mapW).map((n) => 1 / n / 3) }
+    : { ends: [cam.right], steps: [(cam.right - cam.left) / mapW / 3] }), [tierSplits, mapW, cam.left, cam.right]);
   useLayoutEffect(() => {
     const sh = sunRef.current?.shadow;
     if (!sh) return;
@@ -172,9 +174,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     advanceWind(delta, st.weatherMoodBoost);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
-    // Under the ground the sky's light is what comes in there. The land wears its own number for it, and is told what this one took (terrainNodeMaterial.ts).
+    inCountry(m, Math.min(1, Math.max(0, moodRef.current - 1)));
+    // Under the ground the sky's light is what comes in there, and the frame stays the sky's own: the lights ask it of each point (skyLightNode.ts).
     const open = followEyeLight(delta);
-    m.hemiIntensity *= open; m.ambientIntensity *= open; m.keyIntensity *= open;
     // The land under the player throws the light back up in its own colour.
     bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
     // Above the horizon? The sun's shaft is a screen-space effect whose light source is the sun
@@ -246,22 +248,15 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       shadowStand.position.copy(aim.centre).addScaledVector(aim.dir, SUN_DISTANCE);
       sunRef.current.position.fromArray(m.keyDir).normalize().multiplyScalar(SUN_DISTANCE).add(aim.centre);
       // SHADOW ON DEMAND.
-      // A dynamic caster is any ECS mob, villager, ally or pickup, the boss, or the beast form.
-      // The camera is not one: nothing in the world scene rides it (the hands are in the viewmodel scene and cast no
-      // shadow, render/viewmodel.js), and the frustum's following the player is the schedule's centre check.
-      // Transient reads only.
       const sh = sunRef.current.shadow;
       const cascades = cascadesRef.current;
-      const casters = shadowCasterEpoch();
-      const dynamic = mobsQuery.entities.length > 0 || alliesQuery.entities.length > 0
-        || cratesQuery.entities.length > 0
-        || !!st.bossActive || !!st.beastFormActive || casters !== castersDrawnRef.current;
+      shade.at.copy(aim.centre); shade.right.copy(aim.right); shade.up.copy(aim.up); shade.ends = maps.ends;
+      const frame: ShadowFrame = { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), casterEpoch: shadowCasterEpoch(), way: wayGone[0]!, step: maps.steps[0]!, unseen: noSky() };
       // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
       // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
-      const frame = { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic };
       if (cascades) {
         const { node, views, schedules, due } = cascades;
-        cascadesDue(schedules, (i) => { frame.dynamic = dynamic || !views[i].equals(camera.matrixWorld); return frame; }, due);
+        cascadesDue(schedules, (i) => { frame.way = wayGone[i]!; frame.step = maps.steps[i]!; frame.turned = !views[i].equals(camera.matrixWorld); return frame; }, due);
         for (const i of due) {
           views[i].copy(camera.matrixWorld);
           const { shadow } = node.lights[i] ?? {};
@@ -269,9 +264,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
         }
         if (due.length) sh.needsUpdate = true;
       } else if (shadowDue(shadowSched, frame)) sh.needsUpdate = true;
-      if (sh.needsUpdate) castersDrawnRef.current = casters;
     }
-    setSkyLevel(m.hemiSky, m.hemiIntensity);
+    setSkyLevel(m.hemiSky, m.hemiIntensity * open);
     if (hemiRef.current) {
       // Sky bounce (top) and ground bounce (bottom). STORM LIGHTNING (render/LightningDriver.jsx): the flash is sky
       // light, so it rides the hemisphere's sky term — as WHITE light added to it, not as intensity on the night sky's

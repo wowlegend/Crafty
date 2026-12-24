@@ -4,14 +4,16 @@ import * as THREE from 'three';
 import type { Glass, Lair, Shape } from './make.ts';
 import LairWorker from './lair.worker.ts?worker';
 import { surface, surfacesHere } from '../surface.ts';
+import { untilItComes } from '../../utils/askAgain.ts';
+import { sureWorker } from '../../utils/sureWorker.ts';
 import { HEART } from './crown.ts';
 import { FLOOR_M, type Picture } from './fields.ts';
 import { glass, heartstone, lava } from './stuffs.ts';
 
 const work = () => new Promise<Lair>((done) => {
-  const here = () => import('./make.ts').then(({ make }) => done(make()));
+  const here = () => untilItComes(() => import('./make.ts')).then(({ make }) => done(make()));
   if (typeof Worker === 'undefined') { void here(); return; }
-  const w = new LairWorker();
+  const w = sureWorker(() => new LairWorker());
   w.onmessage = ({ data }: MessageEvent<Lair>) => { w.terminate(); done(data); };
   w.onerror = () => { w.terminate(); void here(); };
 });
@@ -59,7 +61,8 @@ async function build() {
     if (name === 'floor') mesh.renderOrder = -0.5; // after the sky, and before the land it covers, which then costs nothing
     group.add(mesh);
   }
-  const away = () => { group.removeFromParent(); for (const [, shape] of parts) shape.dispose(); for (const m of own) m.dispose(); for (const t of pictures) t.dispose(); };
+  // Half of what it is made of stays for the whole visit, so the card lets go of each mesh only when that itself says so.
+  const away = () => { group.removeFromParent(); for (const m of group.children as THREE.Mesh[]) m.dispose(); for (const [, shape] of parts) shape.dispose(); for (const m of own) m.dispose(); for (const t of pictures) t.dispose(); };
   return { group, away, seen: false };
 }
 

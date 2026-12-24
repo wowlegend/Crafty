@@ -5,6 +5,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { cloudShadeNode, landGradeNode } from './landNodes.ts';
+import { LEAVES, flowering } from '../world/farSward.ts';
 import { COVER_SIZE, type CoverMap } from './coverMap.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import { moodRef, sunDirRef, cloudCoverRef, landClock } from './mood.ts';
@@ -37,8 +38,9 @@ export function coverReader(textures: CoverMap['textures']) {
  * take it, and so must the ground's own material, or the grass ends in a line.
  */
 export const landUnderGrass = (land: Vec3, tip: Vec3, shape: Vec4, d: Float) => {
-  const thick = shape.w.mul(smoothstep(0.02, 0.3, shape.z));
-  return mix(land.mul(float(1).sub(thick.mul(0.44))), mix(land, tip, thick.mul(0.42)), smoothstep(8, 60, d));
+  const thick = shape.w.mul(smoothstep(0.02, 0.3, shape.z)), flowers = flowering(land).toVar();
+  // Among the flowers one sees their leaves and the turf; from afar only them.
+  return mix(mix(land, LEAVES, flowers.mul(0.75)).mul(float(1).sub(thick.mul(0.44))), mix(land, tip, thick.mul(0.42).mul(flowers.oneMinus())), smoothstep(8, 60, d));
 };
 
 /** The ground's normal from a packed shape texel. */
@@ -108,6 +110,7 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
   constructor(name: string, place: () => Vec3, paint: (c: Vec3) => Vec3 = (c) => c, follows = false) {
     super({ side: THREE.DoubleSide });
     this.name = name;
+    this.userData.openSky = true; // render/skyLightNode.ts
     this.follows = follows;
     const { albedo, normal, world, fx } = coverVaryings;
     this.positionNode = place();

@@ -6,10 +6,12 @@ leather, cord, wood, bone, stone, flint, ice, coal), baked into one small pictur
 
     python3 -m venv bpyenv && bpyenv/bin/pip install bpy==5.3.1 scipy pillow        # once
     bpyenv/bin/python -I frontend/scripts/art/forge/build.py everfrost /tmp/out --quick       # 10 s, half size, for the shape
-    node frontend/scripts/art/forge/sheet.mjs /tmp/out/s.png --views front,turn,edge,back /tmp/out/arm-everfrost.glb       # 3 s
+    cd frontend && FILE=/tmp/out/arm-everfrost.glb POSES=:0:0,:0:35,:0:90,:0:180 WIDE=0.8 LOOK=0.5 \
+        npm run draw -- scripts/art/sculpt/poses.ts --out /tmp/out/s.png
 
-`sheet.mjs` draws with the game's own held materials, sky and tone curve; `--views hand` is the resting fist, `--look 0,0.09 --zoom 3` a
-close look at a hilt, `--time 0.75` midnight. Then see it in the game: `local-eyes.mjs --shots hand:Everfrost/240@0.25,hand:Everfrost/240@0.75`.
+**`sheet.mjs` does not run today**, nor does `item-pictures.mjs`, which calls it: its page draws by WebGL, and the held materials are node materials
+now (`src/render/valueFloor.ts`), which it cannot load. Whoever needs a new picture for the bag first moves it to `npm run draw`, as `../portraits/` does it.
+See a weapon in the hand: `local-eyes.mjs --shots hand:Everfrost/240@0.25,hand:Everfrost/240@0.75`.
 
 - **The contract:** metres, gripped at the origin, shaft along +Y, flat to +-Z, an axe's edge toward -X. Drop `--quick`, copy the file to
   `src/render/models/`: a crate weapon joins by its file's name (`src/render/heldItems.ts`).
@@ -29,4 +31,5 @@ close look at a hilt, `--time 0.75` midnight. Then see it in the game: `local-ey
 - **Rarity is shape first:** black it out and it must still say what it is. Then light, then colour.
 - **A texel is about 0.7 mm.** Nothing under 2 mm shows. Engrave with a stuff's `height`, zone a blade's ground edge with `shape.EDGE`.
 - **Cost:** 80 to 530 KB a weapon, fetched only when it is first held. Triangles cost more than pixels: 2,000 to 6,000.
+- **No free models beside ours:** each has its maker's style. And no rarity colour in an item's picture: the tile behind it says that.
 - Light over 1 turns to pastel in the tone curve: keep a glow's strongest channel near 1 and let white hearts carry the bloom.

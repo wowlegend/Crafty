@@ -65,6 +65,8 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 - **By hand** (`scripts/play/by-hand.mjs`, the label `by-hand`): somebody who knows nothing plays from the pictures alone, with
   the clock held while they look. For what no test can say: is it clear what to do. Give them a player's goal and nothing else.
 
+Every test file has a process of its own. Sharing one would take a third of the time, but tables fill as modules load, and a test would go red by its neighbours.
+
 What makes one mean something:
 1. Prove the instrument before you assert an absence: "nothing moved" means nothing from a dead probe. Put the preconditions
    in the failure message (was the player alive, was input on, was the world built).
@@ -84,4 +86,5 @@ stops the page drawing, for a rules spec that reads no pixel: several times the 
 (`_support/lentLock.js`): the real one, in Chromium with no screen, floods the page with moves and leaves it a frame a second. `E2E_GPU=1` draws on the
 machine's own GPU. Probes live in `scripts/visual/` and start their server with `_serve.mjs`.
 Real Safari, on a Mac and in iPhone and iPad simulators, is `scripts/visual/safari.mjs` (`safari.yml`, asked for by hand or by
-`[safari]` in a commit); it says what a simulator cannot tell about a phone.
+`[safari]` in a commit); it says what a simulator cannot tell about a phone. The Macs that GitHub lends give Safari itself no graphics card either
+(`requestAdapter` null in 21 of 21 tries, Dec 24): the note about it is all that Safari shows there, whatever the page does.

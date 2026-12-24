@@ -53,7 +53,7 @@ export const pupSiteKnown = (noise2D: Noise2D) => byNoise.has(noise2D);
 const searches = new WeakMap<Noise2D, Promise<void>>();
 /** Finds it a few milliseconds at a time, before anything asks; more at a time while nobody sees the world, since the missions and the opening film wait for it,
  *  and on a slow page fifty turns took ten seconds. Whoever asks for it meanwhile waits for the same search. */
-export function findPupSite(noise2D: Noise2D, sliceMs = () => (outOfSight() ? 30 : 4)): Promise<void> {
+export function findPupSite(noise2D: Noise2D, sliceMs = () => (outOfSight() ? 100 : 4)): Promise<void> {
   let on = searches.get(noise2D);
   if (!on) searches.set(noise2D, on = searchSlowly(noise2D, sliceMs));
   return on;

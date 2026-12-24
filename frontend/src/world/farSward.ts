@@ -1,7 +1,7 @@
 import { Fn, If, cameraPosition, clamp, dot, exp2, float, floor, int, log2, max, min, mix, mod, normalize, pow, select, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three';
 import type { Node } from 'three/webgpu';
-import { SMALL } from '../render/sward/swardShaders.ts';
+import { SMALL } from '../render/small.ts';
 import { TUFT_SIDE } from './farTextures.ts';
 import { TOPS, cloths } from './farLandMaps.ts';
 import { skyFrameRef } from '../render/mood.ts';
@@ -45,14 +45,22 @@ const tufts = (xz: Vec2, dx: Vec2, dy: Vec2, far: Float): Vec4 => {
 /** How tall a tuft stands for its breadth, how many times the look into the grass stops on its way down, and the furthest it goes along the ground, in tufts. */
 const STANDS = 0.62, STOPS = SMALL ? 3 : 4, DEEP = 2.6;
 
+/** How far ground of this colour is a river of flowers (world/blooms.ts, whose every kind has more blue in it than green): no other land is. */
+export const flowering = (land: Vec3): Float => {
+  const most = max(land.x, land.z);
+  return smoothstep(0.1, 0.32, most.sub(land.y).div(max(most, 0.01))).mul(smoothstep(-0.01, 0.03, land.z.sub(land.y))) as unknown as Float;
+};
+/** The leaves that flowers stand in. */
+export const LEAVES = vec3(0.2, 0.34, 0.1);
+
 /**
  * What grass from afar does to a point: `tint` over its colour, and `bend` to add to its normal. `grown` 0 to 1 is how much of
- * the point is grass, `n` which way its ground faces. The gradients `dx`, `dy` of the position are taken before any branch.
+ * the point is grass, `land` its ground's own colour, `n` which way it faces. The gradients `dx`, `dy` of the position are taken before any branch.
  *
  * Grass stands: seen along the ground, the tufts in front hide the feet of those behind. So the look goes on from where it meets
  * the land's skin, which is taken for the grass's tops, down through them, and stops at the first tuft that reaches up to it.
  */
-export function farSward({ p, n, dx, dy, far, grown }: { p: Vec3; n: Vec3; dx: Vec3; dy: Vec3; far: Float; grown: Float }): { tint: Vec3; bend: Vec3 } {
+export function farSward({ p, n, dx, dy, far, grown, land }: { p: Vec3; n: Vec3; dx: Vec3; dy: Vec3; far: Float; grown: Float; land: Vec3 }): { tint: Vec3; bend: Vec3 } {
   const on = grown.mul(smoothstep(2, 14, far)).toVar('farGrown');
   const view = p.sub(cameraPosition).div(max(far, 0.01));
   const t = Fn(() => {
@@ -76,7 +84,9 @@ export function farSward({ p, n, dx, dy, far, grown }: { p: Vec3; n: Vec3; dx: V
   const through = pow(max(dot(view, keyDir), 0), 3).mul(smoothstep(0.02, 0.2, keyDir.y)).toVar('through');
   const own = mix(vec3(0.76, 0.9, 0.98), vec3(1.22, 1.06, 0.8), t.w);
   const tip = mix(vec3(1.12, 1.16, 1), vec3(1.6, 1.66, 0.92), through).mul(own), root = vec3(0.42, 0.55, 0.5);
-  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)), on) as unknown as Vec3;
+  // Flowers stand on the tallest tufts, in green.
+  const petals = mix(LEAVES.div(max(land, vec3(0.02))), vec3(1.4), smoothstep(0.1, 0.36, t.z));
+  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)).mul(mix(vec3(1), petals, flowering(land))), on) as unknown as Vec3;
   const bend = vec3(t.x.mul(0.8), 0, t.y.mul(0.8)).add(normalize(keyDir).mul(0.32)).mul(on) as unknown as Vec3;
   return { tint, bend };
 }

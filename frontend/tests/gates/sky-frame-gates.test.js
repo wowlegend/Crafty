@@ -132,8 +132,12 @@ describe('the sky frame: the script under the danger overlays', () => {
       for (let c = 0; c < 3; c++) {
         expect(m.sunDir[c], `f ${f}: sunDir[${c}] is not the sun's arc`).toBeCloseTo(sun[c], 9);
         expect(m.moonDir[c], `f ${f}: moonDir[${c}] is not the moon's arc`).toBeCloseTo(moon[c], 9);
-        expect(m.keyDir[c], `f ${f}: keyDir[${c}] is not the body that is up`).toBeCloseTo(m.keyIsMoon ? moon[c] : sun[c], 9);
       }
+      // The light comes from the bearing of the body that is up, and never from lower than it stands.
+      const up = m.keyIsMoon ? moon : sun, bearing = (d) => Math.atan2(d[0], d[2]);
+      expect(bearing(m.keyDir), `f ${f}: the key is not on the bearing of the body that is up`).toBeCloseTo(bearing(up), 9);
+      expect(m.keyDir[1]).toBeGreaterThanOrEqual(up[1] - 1e-9);
+      expect(m.keyDir[1] - up[1]).toBeLessThan(0.05);
       n++;
     }
     expect(n).toBe(2);

@@ -216,8 +216,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
 
   // ---- The ship, called or brought back -------------------------------------------------------------------------------------
 
-  /** Whether anybody but player `id` is sailing her or standing on her: she is never taken from under them. */
-  const held = (id: number) => (helm() !== NOBODY && helm() !== id) || players().some((p) => p.id !== id && p.alive && !!ship()?.bears(p));
+  /** Whether anybody but player `id` is sailing her or standing on her: she is never taken from under them, unless their page is out of sight. */
+  const held = (id: number) => (helm() !== NOBODY && helm() !== id) || players().some((p) => p.id !== id && p.alive && !p.away && !!ship()?.bears(p));
   onAct('missions.mapsShip', (where: unknown, by) => {
     const door = ship(), s = site();
     if (!door || !s || held(by.id)) return;
@@ -349,6 +349,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       const say = objective(record(), k, k ? barred(k) : false);
       return say === 'mission.maps.go.cave' && climb() ? 'mission.maps.go.path' : say;
     },
+    leaving: () => record().done && kit.here() && !!stranded(),
     /** What Talk would do where the player stands, in a word or two, for the line on screen. */
     offer(): Line | null {
       const h = site() && answers() && !ship()?.steering() ? inHand() : null;

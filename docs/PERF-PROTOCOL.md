@@ -1,6 +1,6 @@
 # How fast Crafty runs on a real phone, tablet or laptop
 
-No machine of ours is a phone. So the game tests itself: **crafty-game.vercel.app/?speed**, or Settings, Picture, Speed test.
+No machine of ours is a phone. So the game tests itself: **crafty.neondrop.gg/?speed**, or Settings, Picture, Speed test.
 One press, and it plays by itself for about two minutes: the first seconds after Start, a walk out of the village, a fight, a crowded night, the parts of the
 picture one by one, the walk again, the three picture settings. Then one screen with the result and a button that copies it as
 text. It plays a world that nobody keeps, touches no save, and sends nothing anywhere. The code is `frontend/src/speedTest/`.
@@ -19,8 +19,7 @@ text. It plays a world that nobody keeps, touches no save, and sends nothing any
 | by part | What a frame gains with that part off. `finish` is what is left with nothing in the world drawn. Less than the whole view's own range is a guess. |
 | end against start | The walk played twice, and a fixed task for each chip at the start and near the end. A hot device does less. |
 
-**What it cannot tell.** Heat and battery: no browser says. The phone's model and system version: Safari hides both. Graphics
-time where only WebGL draws. How long the chip takes in play, when it slows itself down because it has time over: what is
+**What it cannot tell.** Heat and battery: no browser says. The phone's model and system version: Safari hides both. How long the chip takes in play, when it slows itself down because it has time over: what is
 timed is its fastest.
 
 **Reading it.** One run is not an answer: on GitHub's Mac the same build, played twice, differs by up to half. Compare the

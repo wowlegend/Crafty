@@ -18,9 +18,8 @@ import { CONTROLLER_OFFSET } from '../../game/kinematicMove.ts';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { colourHex, whoText } from '../names.ts';
-import { deckOf, type Friend as Known } from '../play.ts';
+import { BREATH_MS, deckOf, type Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
@@ -33,9 +32,11 @@ import { FriendLife } from './friendLife.ts';
 import { FriendFight } from '../../fight/friendFight.ts';
 import { grip } from '../../fight/fightView.ts';
 import { fightEffects } from '../../fight/effects.ts';
+import { askAgain } from '../../utils/askAgain.ts';
 import { holdsBack } from '../../fight/holding.ts';
 import { kitOf } from '../../fight/heroKit.ts';
 import { weaponMoves } from '../../game/weapons.ts';
+import type { FriendRod } from '../../fishing/friendRod.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
 import { TALL } from '../../powers/form.ts';
 import { theirs } from '../../powers/mirror.ts';
@@ -78,7 +79,7 @@ export function makeMotion() {
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
     move: 0, air: 0, glide: 0, away: 0, land: 0, helm: 0, inAir: false,
     downAt: 0, down: 0, sunk: 0,
-    cast: 0, flash: 0, breath: 0,
+    cast: 0, glow: 0, flash: 0, breath: 0,
     pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
   };
 }
@@ -285,6 +286,9 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
     mix(B.armR, 0.45, 0, -0.5, w);
     m.cast = w;
   }
+  // Its light comes up with it where there was room for one more (net/gentle.ts).
+  const litT = since(f.litAt, now);
+  m.glow = alive && litT < CAST_S ? envelope(litT, 0.06, 0.2, CAST_S) : 0;
 
   // --- Struck: the body jolts back and whitens on its lit side, as a mob does.
   m.flash = 0;
@@ -296,8 +300,8 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
     add(B.armL, -0.5 * w, 0, 0.7 * w);
     add(B.armR, -0.3 * w, 0, -0.5 * w);
     m.hipZ -= 0.12 * w;
-    m.flash = 0.75 * (1 - ease(hurtT / 0.16));
   }
+  if (alive) m.flash = 0.75 * (1 - ease(since(f.whiteAt, now) / 0.16));
 
   // --- Down: over on the back, then into the ground, where the soft marker stays until they rise.
   if (!alive) {
@@ -332,7 +336,6 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
 const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker between these
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
 const DRAW_BODY_M = 170;
-const SHADOW_M = 80; // past the sun's shadow at any tier
 const UP = { x: 0, y: 1, z: 0 };
 const FEET_M = 30; // nearer than this their feet stand on the ground's own slope
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
@@ -474,6 +477,8 @@ function Friend({ f }: { f: Known }) {
   useEffect(() => () => { fightEffects().drops(fight.f); grip.theirs.delete(f.id); }, [fight, f.id]);
   const holds = useRef<{ weapon: unknown; hero: typeof hero; style: Style | '' }>({ weapon: undefined, hero: null, style: '' });
   const [element, setElement] = useState<Element | null>(null);
+  const rod = useRef<{ asked: boolean; now: FriendRod | null }>({ asked: false, now: null });
+  const world = useRef<THREE.Group>(null!);
   const beast = useMemo((): BeastRead => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
   const root = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), glow = useRef<Quad>(null!);
   const tag = useRef<THREE.Group>(null!), plate = useRef<Quad>(null!), bar = useRef<Quad>(null!), bubble = useRef<Quad>(null!), marker = useRef<Quad>(null!);
@@ -482,11 +487,13 @@ function Friend({ f }: { f: Known }) {
   const [winged, setWinged] = useState(false); // once seen as a dragon, its body stays at hand
   const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
+  const angles = useCallback(() => f.rod > 0 && f.alive !== false, [f]);
   const weapon = useCallback(() => (axeAway(f.weapon ?? undefined, f.id) ? null : f.weapon), [f]);
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
 
   useEffect(() => () => hero?.skeleton.dispose(), [hero]);
+  useEffect(() => () => { rod.current.now?.dispose(); rod.current = { asked: false, now: null }; }, [hero]);
   useEffect(() => () => label.map.dispose(), [label]);
   // The display face loads with the page, but a first friend can beat it: draw the name again once it is in.
   useEffect(() => {
@@ -501,6 +508,7 @@ function Friend({ f }: { f: Known }) {
     // Aboard, everything about their body is the ship's: their stride is measured on her planks, and she is asked where they
     // are now, after she has moved, so they stand as still on her as she does under them.
     const ship = deckOf(f.deck);
+    if (rod.current.now) rod.current.now.air.visible = false; // unless they are near enough to be posed
     let x = num(f.x), y = num(f.y), z = num(f.z), facing = num(f.yaw);
     if (ship && f.deck) {
       const hull = ship.hull();
@@ -526,7 +534,6 @@ function Friend({ f }: { f: Known }) {
     }
     turnTo(root.current, facing + PI, !!ship); // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
-    if (dist < SHADOW_M) { if (f.act) markShadowCastersChanged(); else casterMoved(root.current); }
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
@@ -540,7 +547,7 @@ function Friend({ f }: { f: Known }) {
     root.current.scale.setScalar(s.size);
     body.current.visible = !!hero && !form && s.wings < 0.5 && m.sunk < 0.999;
     flown.on = s.wings;
-    if (s.wings > 0.01) Object.assign(flown, { x, y: feet + 0.95, z, yaw: num(f.yaw), pitch: num(f.pitch), vx: m.vx, vy: m.vy, vz: m.vz, breathes: now - num(f.swingAt, -1e9) < 750 && !f.heavy });
+    if (s.wings > 0.01) Object.assign(flown, { x, y: feet + 0.95, z, yaw: num(f.yaw), pitch: num(f.pitch), vx: m.vx, vy: m.vy, vz: m.vz, breathes: now - num(f.fireAt, -1e9) < BREATH_MS });
     if (form) {
       const yaw = num((ship ? sailor : f).yaw), v = m.speed, d = beast.deed;
       d.speed = v; d.vy = m.vy; d.grounded = f.grounded !== false; d.strikeAt = num(f.swingAt); d.hurtAt = num(f.hurtAt);
@@ -576,24 +583,30 @@ function Friend({ f }: { f: Known }) {
         const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
         if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow);
         else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow);
-        hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
+        hero.stow.step((l.swims || !!f.gliding) && !f.rod, styleOf(f.weapon), dt);
         turnTo(root.current, l.now.body.yaw + (ship ? ship.hull().yaw : 0), !!ship);
         hero.root.position.y = -0.75 * m.sunk;
+        // The rod comes with the first line they cast (fishing/friendRod.ts).
+        const r = rod.current;
+        if (f.rod && !r.asked) { r.asked = true; askAgain(() => import('../../fishing/friendRod.ts')).then((made) => { if (rod.current !== r) return; r.now = new made.FriendRod(hero); world.current.add(r.now.air); }, () => {}); }
+        r.now?.step(alive ? f.rod : 0, root.current, facing, dt);
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
+      hero.intent = m.speed > 0.5; hero.shut = alive ? 0 : 0.85; hero.watch = dist < 7 ? _cam : null; // near, they look back at you
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
     fight.rest();
     if (hero && dist < DETAIL_M * 3 && alive && root.current.visible && body.current.visible) {
       const mine = grip.theirs.get(f.id);
-      if (mine?.hand === hero.fistR) mine.weapon = weapon(); else grip.theirs.set(f.id, { hand: hero.fistR, weapon: weapon() });
+      const held = angles() ? null : weapon();
+      if (mine?.hand === hero.fistR) mine.weapon = held; else grip.theirs.set(f.id, { hand: hero.fistR, weapon: held });
       grip.posed?.(hero.fistR, dt, f.id);
-      holdsBack(fightEffects(), fight.f, hero.fistR, weapon(), theirs.get(f.id)?.lit?.el ?? null, false, s.size);
+      holdsBack(fightEffects(), fight.f, hero.fistR, held, theirs.get(f.id)?.lit?.el ?? null, false, s.size);
     } else grip.theirs.delete(f.id);
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
     const ghost = m.sunk;
-    g.visible = root.current.visible && (ghost > 0.01 || !!form || (!!hero && m.cast > 0.01));
+    g.visible = root.current.visible && (ghost > 0.01 || !!form || (!!hero && m.glow > 0.01));
     if (g.visible) {
       const pulse = 1 + 0.12 * sin(now * 0.003);
       if (ghost > 0.01) {
@@ -605,12 +618,12 @@ function Friend({ f }: { f: Known }) {
         _p.set(cx, cy + beastLift(el), cz).applyAxisAngle(THREE.Object3D.DEFAULT_UP, root.current.rotation.y);
         g.position.set(x + _p.x, feet + _p.y, z + _p.z);
         if (s.spell !== f.beast) { s.spell = f.beast; g.material.color.set(ELEMENT_COLOR[el].glow).multiplyScalar(1.6); }
-        g.material.opacity = 0.22 + 0.5 * m.cast; g.scale.setScalar(form.height * 1.6 * pulse * (1 + 0.5 * m.cast));
+        g.material.opacity = 0.22 + 0.5 * m.glow; g.scale.setScalar(form.height * 1.6 * pulse * (1 + 0.5 * m.glow));
       } else if (hero) {
         root.current.updateMatrixWorld();
         g.position.set(0, -0.12, 0.05).applyMatrix4(hero.palm.matrixWorld);
         if (s.spell !== f.spell) { s.spell = f.spell; g.material.color.set(spellHex(f.spell)).multiplyScalar(1.4); }
-        g.material.opacity = m.cast; g.scale.setScalar(0.3 + 0.55 * m.cast);
+        g.material.opacity = m.glow; g.scale.setScalar(0.3 + 0.55 * m.glow);
       }
       g.quaternion.copy(_q);
     }
@@ -680,10 +693,10 @@ function Friend({ f }: { f: Known }) {
   });
 
   return (
-    <group name="friend" userData={{ friend: f.id }}>
+    <group ref={world} name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body}>
-          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} />}
+          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} away={angles} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}

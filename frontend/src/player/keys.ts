@@ -10,14 +10,15 @@ import { otherView } from '../fight/viewPick.ts';
 import { cancelHeavy } from '../game/heavyAttack.ts';
 import { BIND_LEVEL } from '../game/soulbind.ts';
 import { aimContext } from '../input/aimContext.ts';
-import { installBlurReset } from '../input/blurReset.ts';
 import { installPrimaryMouse } from '../input/compatMouse.ts';
 import { routeExpressVerb } from '../input/expressVerbs.ts';
 import { padPlay, rumble } from '../input/gamepad.ts';
 import { blockingSurfaceUp, isInputLive } from '../input/inputLive.ts';
 import { clearHeldIntents, getInput, setActive, setIntent, type Intent } from '../input/inputState.ts';
+import { onAway } from '../input/letGo.ts';
 import { releasePointerLock } from '../input/pointerLock.ts';
 import { installPrimaryInput } from '../input/primaryInput.ts';
+import { actNear } from '../input/talk.ts';
 import { routeMouseVerb, routeUse } from '../input/verbRouter.ts';
 import { titleViewOn } from '../render/titleView.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -44,6 +45,14 @@ export function installKeys(p: Self): () => void {
       if (first) setIntent('kite', true);
       setIntent('jump', true);
     }
+    // Held C: a right click places where it would open a chest or cast at a mob (input/verbRouter.ts). C, not Alt: on
+    // Windows an Alt press and release dropped the pointer lock in Chromium before main@{#1577353} (bug 40734020), and
+    // Firefox raises its menu bar on Alt. On macOS a key let go while Cmd is down sends no keyup (Mozilla bug 1299553),
+    // so any keydown with Cmd or Ctrl down, the modifier's own included, lets go of C: a C pressed with one is copy.
+    // Every key that does something with one is the browser's: Cmd+R spent a full fire in the blink before the page went.
+    if (e.metaKey || e.ctrlKey) { setIntent('forcePlace', false); return; }
+    if (code === 'KeyC') setIntent('forcePlace', true);
+
     if (first && live()) {
       // Only the press itself rolls, since Windows repeats a held Shift, and only in play, or a Shift pressed in a panel rolls as it closes.
       if (code === 'ShiftLeft' || code === 'ShiftRight') setIntent('dodge', true);
@@ -52,14 +61,6 @@ export function installKeys(p: Self): () => void {
       else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
     }
     if (code === 'KeyX') setIntent('snare', true);
-
-    // Held C: a right click places where it would open a chest or cast at a mob (input/verbRouter.ts). C, not Alt: on
-    // Windows an Alt press and release dropped the pointer lock in Chromium before main@{#1577353} (bug 40734020), and
-    // Firefox raises its menu bar on Alt. On macOS a key let go while Cmd is down sends no keyup (Mozilla bug 1299553),
-    // so any keydown with Cmd or Ctrl down, the modifier's own included, lets go of C: a C pressed with one is copy.
-    if (e.metaKey || e.ctrlKey) setIntent('forcePlace', false);
-    else if (code === 'KeyC') setIntent('forcePlace', true);
-
     if (titleViewOn()) return;
     if (code === 'KeyE' && live()) playerFight.guard(true);
     const express = routeExpressVerb(code, useGameStore.getState(), getInput().active);
@@ -71,13 +72,15 @@ export function installKeys(p: Self): () => void {
     }
   };
 
+  const letGo = () => { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); };
+
   const onUp = (e: KeyboardEvent) => {
     const { code } = e;
     if (code === 'KeyF') GameMethods.powers?.release();
     else if (/^Digit[1-4]$/.test(code)) GameMethods.powers?.release(Number(code[5]) - 1);
     // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until
     // W was pressed again. What is still held when Cmd comes up is let go here; a key really held repeats itself back.
-    if (code === 'MetaLeft' || code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); }
+    if (code === 'MetaLeft' || code === 'MetaRight') letGo();
     if (code === 'KeyT') primary.releasePrimary('key', e.timeStamp);
     if (code === 'KeyE') playerFight.guard(false);
     if (code === 'Space') { setIntent('kite', false); setIntent('jump', false); }
@@ -125,6 +128,7 @@ export function installKeys(p: Self): () => void {
   registerTestHook('readCompatMouse', () => ({ dropped: mouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
   padPlay.heavy = (at) => { playerFight.hand.mean(); primary.pressKey(at); };
   padPlay.fight = playerFight;
+  padPlay.near = () => { const s = useGameStore.getState(); return s.fishing || !!actNear(s); };
   playerFight.shake.felt = rumble;
 
   /** Input is live while the pointer is locked: the one place the player's loop hears of the lock. */
@@ -145,26 +149,23 @@ export function installKeys(p: Self): () => void {
     if (castHeld) { castHeld = false; GameMethods.powers?.release(); }
     playerFight.guard(false);
   };
-  const onBlur = () => { playerFight.guard(false); GameMethods.powers?.releaseAll(); }; // the other window gets the key's release
 
   onLock();
   window.addEventListener('keydown', onDown);
   window.addEventListener('keyup', onUp);
   window.addEventListener('mouseup', onSecondUp);
-  window.addEventListener('blur', onBlur);
   document.addEventListener('pointerlockchange', onLock);
   document.addEventListener('pointerlockerror', onLockRefused);
-  const removeBlurReset = installBlurReset();
+  const stay = onAway(letGo);
   return () => {
     window.removeEventListener('keydown', onDown);
     window.removeEventListener('keyup', onUp);
     window.removeEventListener('mouseup', onSecondUp);
-    window.removeEventListener('blur', onBlur);
     document.removeEventListener('pointerlockchange', onLock);
     document.removeEventListener('pointerlockerror', onLockRefused);
-    removeBlurReset();
+    stay();
     mouse.remove();
-    padPlay.heavy = padPlay.fight = playerFight.shake.felt = null;
+    padPlay.heavy = padPlay.fight = padPlay.near = playerFight.shake.felt = null;
     primary.remove();
   };
 }

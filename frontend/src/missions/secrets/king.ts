@@ -24,7 +24,7 @@ const HEAR_M = 15, AIM_M = 4, AGAIN_MS = 24000;
 /** Whether a cast from `from` along `dir` is said to his face. */
 export const saidTo = (s: Statue, from: Point, dir: Point) => aimedAt({ ...fromStatue(s, FACE), y: s.y + FACE.up }, from, dir, HEAR_M + 12, AIM_M);
 
-export function makeKing({ found, ask, last, away, say, sound, once, later }: Shared) {
+export function makeKing({ found, ask, last, away, sees, say, sound, once, later }: Shared) {
   let spoke = -1e9, saying = ''; // when he last asked this player, and what
   const at = (s: Statue, p: Flat & { up: number }) => ({ ...fromStatue(s, p), y: s.y + p.up });
   const speak = (s: Statue, n: number) => {
@@ -50,6 +50,7 @@ export function makeKing({ found, ask, last, away, say, sound, once, later }: Sh
       sound('rune', at(s, HANG), 0.8 + 0.15 * n, 40);
       if (n < OPEN) return;
       sound('stoneLaugh', at(s, FACE), 1, 60);
+      if (!sees(s)) return;
       useGameStore.setState({ missionCard: null }); // the picture is of his crown
       later(FLY.to + 900, () => useGameStore.setState({ missionCard: { id: 'secret.king.won', at: worldNow() } }));
       film([{ from: eyeAt(s, 2.6, 3.4, 5.4), to: eyeAt(s, 1, 5.6, 2.6), look: at(s, HANG), lookTo: at(s, { ...SETTING, up: SETTING.up - 1.4 }), ms: FLY.to + 900, title: 'secret.king.won' }]);

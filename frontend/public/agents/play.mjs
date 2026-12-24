@@ -4,7 +4,7 @@
  *
  *   CRAFTY_KEY=crafty_... node play.mjs
  *
- * It looks round, helps whoever is in a fight, keeps the Hearth lit and builds a small tower where nobody lives. There is no model in
+ * It helps whoever is in a fight, keeps the Hearth lit, builds a small tower where nobody lives and by day goes from one old place to the next. There is no model in
  * it: `think` is a list of rules. Put yours there instead: give it what `look` answered, and do what it says.
  * What there is to do, and the rules of the world: /agents.md
  */
@@ -24,7 +24,7 @@ export function crafty({ at = 'https://crafty.neondrop.gg', key }) {
 
 /** What to do next: [tool, arguments]. */
 function think(world, mind) {
-  const { you, monsters, players, hearth, ground } = world;
+  const { you, monsters, players, hearth, ground, time, places } = world;
   if (!you?.alive) return ['look'];
   if (you.health < 35) return ['go', { x: hearth.x + 4, z: hearth.z + 4 }];
   const foe = monsters.find((m) => m.hostile && m.away < 25);
@@ -33,6 +33,7 @@ function think(world, mind) {
   const person = players.find((p) => !p.agent && p.alive);
   if (person && !mind.met.has(person.player)) { mind.met.add(person.player); return ['sign', { sign: 'wave' }]; }
   if (person?.sign === 'help' || person?.sign === 'follow') return ['follow', { player: person.player }];
+  if (mind.tower >= 8 && !time.night && places.length) return ['go', { x: places[0].x, z: places[0].z }];
   if (mind.tower >= 8) return ['go', { x: hearth.x + (Math.random() - 0.5) * 80, z: hearth.z + (Math.random() - 0.5) * 80 }];
   const far = Math.hypot(you.x - mind.home.x, you.z - mind.home.z);
   if (far > 4) return ['go', mind.home];

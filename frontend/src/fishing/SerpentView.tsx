@@ -1,14 +1,33 @@
 // SerpentView.tsx: the Tidewyrm on the line, mounted only while it is: swims where the line leads, rears before it slams, and
 // at the end bows out of the water and goes. Its place is the float's (fishPose), its mood the cast's (line.ts).
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
-import { getToonGradient } from '../render/characterStyle.js';
+import { cloneSkinned } from '../render/cloneSkinned.ts';
+import { drawAs, foldFar } from '../render/characterInstance.ts';
+import { MobRealMaterial } from '../render/MobRealMaterial.tsx';
+import { loadModel } from '../render/modelLoader.ts';
+import { skyLevel } from '../render/skyLight.ts';
+import { askAgain } from '../utils/askAgain.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { BIG, BONES, headGeometry, poseSpine, skinGeometry, wrapSkin } from './serpent.ts';
+import { BIG, BONES, poseSpine, skinGeometry, wrapSkin } from './serpent.ts';
 import { fishPose } from './fishPose.ts';
+import headUrl from './models/tidewyrm.glb?url';
+import hideUrl from './models/tidewyrm-hide.glb?url';
+
+type Real = THREE.MeshStandardMaterial;
+interface Wyrm { head: THREE.Group; hide: Real }
+let wyrm: Promise<Wyrm> | null = null;
+/** Its head and its hide, asked for as soon as a line that it will take is in the water. */
+export function loadWyrm(): Promise<Wyrm> {
+  return wyrm ??= Promise.all([headUrl, hideUrl].map((url) => askAgain(() => loadModel(url)))).then(([head, hide]) => {
+    let worn: Real | null = null;
+    hide!.scene.traverse((o) => { if (o.isMesh) worn = (o as THREE.Mesh).material as Real; });
+    return { head: foldFar(head!).scene, hide: worn! };
+  }).catch((e: unknown) => { wyrm = null; throw e; });
+}
 
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const _p = new THREE.Vector3(), _o = new THREE.Object3D(), _ahead = new THREE.Vector3();
@@ -23,20 +42,34 @@ const burst = (s: Mood, slam: boolean) => {
   if (slam) GameMethods.scatter?.surge(x, SEA_LEVEL, z, 26);
 };
 
+const IDENTITY = new THREE.Matrix4(), SKY = 0.42;
+
 export default function Serpent() {
-  const head = useRef<THREE.Group>(null), jaw = useRef<THREE.Group>(null);
+  const [model, setModel] = useState<Wyrm | null>(null);
+  useEffect(() => {
+    let on = true;
+    loadWyrm().then((m) => { if (on) setModel(m); }, (e: unknown) => { console.warn('The Tidewyrm did not come:', e); });
+    return () => { on = false; };
+  }, []);
+  return model && <Swimming of={model} />;
+}
+
+function Swimming({ of }: { of: Wyrm }) {
+  const head = useRef<THREE.Group>(null), worn = useRef<(THREE.Mesh | null)[]>([]);
   const st = useRef<Mood>({ rear: 0, sunk: 9, was: false, x: 0, z: 0, set: false });
   const spine = useMemo(() => Array.from({ length: BONES }, () => new THREE.Vector3()), []);
-  const kit = useMemo(() => ({
-    skin: skinGeometry(), ...headGeometry(),
-    hide: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient(), side: THREE.DoubleSide }),
-    glow: new THREE.MeshBasicMaterial({ color: '#FFFFFF', vertexColors: true, toneMapped: false }),
-  }), []);
-  useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); }, [kit]);
+  const hide = useMemo(() => skinGeometry(), []);
+  const { root, skull, jaw } = useMemo(() => {
+    const root = cloneSkinned(of.head), jaw = root.getObjectByName('jaw')!, skins: THREE.SkinnedMesh[] = [];
+    root.traverse((o) => { if (o.isSkinnedMesh) skins.push(o as THREE.SkinnedMesh); });
+    for (const m of skins) m.removeFromParent();
+    return { root, jaw, skull: skins[0]! };
+  }, [of]);
+  useEffect(() => () => { hide.dispose(); skull.skeleton.dispose(); }, [hide, skull]);
 
   useFrame((state, delta) => {
     const c = fishPose.cast, from = fishPose.from, dt = worldDelta(delta), time = worldNow() / 1000, s = st.current;
-    if (!c || !from || !head.current || !jaw.current) return;
+    if (!c || !from || !head.current) return;
     const up = c.rear > 0 || c.phase === 'land';
     // It comes up fast and is down faster; beaten, it stands a moment and sinks.
     const want = c.phase === 'land' ? 1 - smooth((c.t - 2.1) / 0.8) : c.rear > 0.22 ? 1 : 0;
@@ -47,17 +80,18 @@ export default function Serpent() {
     const e = 1 - Math.exp(-dt * 6);
     s.x += (fishPose.fx - s.x) * e; s.z += (fishPose.fz - s.z) * e;
     poseSpine(spine, { x: s.x + from.dx, z: s.z + from.dz, face: SEA_LEVEL + 0.2, dx: from.dx, dz: from.dz, time, rear: s.rear, sunk: s.sunk, speed: c.running || c.pullOut ? 3.2 : 0.6 });
-    wrapSkin(kit.skin, spine);
+    wrapSkin(hide, spine, from.dx, from.dz, time);
+    for (const m of worn.current) if (m) (m.material as Real).envMapIntensity = skyLevel.value * SKY;
     // The head: along the neck as it swims, on its angler as it stands.
     _ahead.copy(spine[0]).sub(spine[2]).normalize();
     _p.copy(state.camera.position).sub(spine[0]).normalize();
-    _p.y += 0.18; // its chin up a little, its brow over its eyes
+    _p.y -= 0.2; // it looks down its nose at them, its brow over its eyes
     _ahead.lerp(_p, s.rear * 0.85).normalize();
     head.current.position.copy(spine[0]);
     _o.position.copy(spine[0]);
     _o.lookAt(_p.copy(spine[0]).add(_ahead));
     head.current.quaternion.slerp(_o.quaternion, 1 - Math.exp(-dt * 12));
-    jaw.current.rotation.x = 0.12 + s.rear * (0.62 + 0.08 * Math.sin(time * 30));
+    jaw.rotation.x = 0.12 + s.rear * (0.46 + 0.07 * Math.sin(time * 30));
 
     if (up !== s.was && (up || c.phase === 'fight')) burst(s, !up);
     s.was = up;
@@ -65,11 +99,13 @@ export default function Serpent() {
 
   return (
     <group name="tidewyrm">
-      <mesh geometry={kit.skin} material={kit.hide} frustumCulled={false} castShadow />
+      <mesh ref={(m) => { worn.current[0] = m; }} geometry={hide} frustumCulled={false} castShadow receiveShadow><MobRealMaterial like={of.hide} side={THREE.DoubleSide} /></mesh>
       <group ref={head} scale={BIG * 1.15}>
-        <mesh geometry={kit.skull} material={kit.hide} frustumCulled={false} castShadow />
-        <mesh geometry={kit.eyes} material={kit.glow} frustumCulled={false} />
-        <group ref={jaw} position={[0, -0.16, 0.05]}><mesh geometry={kit.jaw} material={kit.hide} frustumCulled={false} /></group>
+        <primitive object={root} />
+        <skinnedMesh ref={(m) => { worn.current[1] = m; }} geometry={skull.geometry} skeleton={skull.skeleton} frustumCulled={false} castShadow receiveShadow
+          onUpdate={(m) => m.bind(skull.skeleton, IDENTITY)} onBeforeRender={() => drawAs(skull.geometry, 'near')} onBeforeShadow={() => drawAs(skull.geometry, 'far')}>
+          <MobRealMaterial like={skull.material as Real} />
+        </skinnedMesh>
       </group>
     </group>
   );

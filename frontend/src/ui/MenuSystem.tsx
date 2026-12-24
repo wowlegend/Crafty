@@ -35,7 +35,16 @@ import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { HudState } from '../store/hudState.ts';
 import { TitleScreen } from './title/TitleScreen.tsx';
+import { playRecorded } from '../night/recorded/recorded.ts';
 import { TitleBackdrop } from './title/TitleBackdrop.tsx';
+
+/** After the next picture, or soon where none is drawn: the browser still counts it to the press. */
+function onceDrawn(go: () => void) {
+  let done = false;
+  const once = () => { if (!done) { done = true; go(); } };
+  requestAnimationFrame(() => { setTimeout(once, 0); });
+  setTimeout(once, 300);
+}
 
 interface MenuProps {
   gameState: HudState;
@@ -105,12 +114,18 @@ export function MenuSystem({
   // A close control calls this after its own flag write, so the lock request reads the store, not the render's gameState:
   // it is refused while any surface remains (input/pointerLock.js), and the render's copy still shows the panel closing.
   const enterPlay = () => {
-    requestGameLock(useGameStore.getState());
-    if (isTouchDevice()) setIsPointerLocked(true);
-    // W1: touch has no pointerlockchange event, so latch gameStarted here too (one-way; desktop also
-    // re-latches via player/keys.ts's pointer-lock writer -- idempotent).
-    useGameStore.getState().markGameStarted();
-    fillForPlay();
+    const enter = () => {
+      requestGameLock(useGameStore.getState());
+      if (isTouchDevice()) setIsPointerLocked(true);
+      // W1: touch has no pointerlockchange event, so latch gameStarted here too (one-way; desktop also
+      // re-latches via player/keys.ts's pointer-lock writer -- idempotent).
+      useGameStore.getState().markGameStarted();
+      fillForPlay();
+    };
+    const { gameStarted, hearthLit, opened, masterMuted, sfxVolume } = useGameStore.getState();
+    // The recorded opening is on the screen before anything else is done: the game's first step holds the page for up to two seconds, and the title
+    // would stand there as if nobody had pressed.
+    if (!gameStarted && hearthLit === false && !opened && playRecorded(!masterMuted && sfxVolume > 0)) onceDrawn(enter); else enter();
   };
   useEffect(() => watchFullScreen({
     playing: () => isInputLive(useGameStore.getState(), getInput().active),

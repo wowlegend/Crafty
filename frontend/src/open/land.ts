@@ -8,6 +8,7 @@ import { plantChunk, treeCells } from '../world/treePlanting.ts';
 import { makeWorldNoise, vegRandom } from '../world/worldNoise.ts';
 import { floorInColumn, type FloorAt, type TopAt } from '../game/mobFloor.ts';
 import { madeAt } from '../missions/stamp.ts';
+import { cavesNear, floorAt, insideOf, type Cave } from '../world/caves/where.ts';
 
 /** The most chunks kept: every land round two dozen players far apart. */
 const KEPT = 1500;
@@ -63,17 +64,22 @@ export function makeLand(seed: number) {
     const put = changed.get(key), trunk = chunkAt(cx, cz).trunk[i];
     const known = faces.get(key);
     if (known) return known.length ? known : null;
-    const surface = Math.floor(lattice(x, z));
-    const bottom = Math.max(0, surface - DEEP), made = madeAt(noise2D, landAt, x, surface, z) !== null || madeAt(noise2D, landAt, x, surface - 6, z) !== null;
+    const surface = Math.floor(lattice(x, z)), caves = cavesNear(noise2D, x + 0.5, z + 0.5, 0);
+    /** The cave whose air is there: what world/caves/carve.ts takes out of the rock on every page. */
+    const hollow = (y: number) => (y <= surface ? caves.find((c) => insideOf(c, x + 0.5, y + 0.5, z + 0.5) >= 0) : undefined);
+    const bottom = Math.max(0, Math.floor(Math.min(surface - DEEP, ...caves.map((c) => c.y0 - 1)))), made = madeAt(noise2D, landAt, x, surface, z) !== null || madeAt(noise2D, landAt, x, surface - 6, z) !== null;
     let out: number[] = [];
-    if (put || trunk || made) {
+    if (put || trunk || made || caves.length) {
       const top = Math.min(CHUNK_HEIGHT - 1, Math.max(surface + trunk, made ? surface + 30 : 0, ...(put?.keys() ?? [])) + 1);
-      let above = false;
+      let above = false, airOf: Cave | undefined;
       for (let y = top; y >= bottom; y--) {
         const own = put?.get(y), m = made && own === undefined ? madeAt(noise2D, landAt, x, y, z) : null;
-        const solid = own !== undefined ? own > 0 : m !== null ? m !== 'air' : y <= surface + trunk;
-        if (solid !== above) out.push(solid && y === surface && !trunk && own === undefined && m === null ? lattice(x, z) : y + 1);
+        const cave = own === undefined && m === null ? hollow(y) : undefined;
+        const solid = own !== undefined ? own > 0 : m !== null ? m !== 'air' : y <= surface + trunk && !cave;
+        const bare = own === undefined && m === null;
+        if (solid !== above) out.push(solid && y === surface && !trunk && bare ? lattice(x, z) : solid && airOf && bare ? floorAt(airOf, x + 0.5, y + 1.5, z + 0.5) : y + 1);
         above = solid;
+        airOf = cave;
       }
     } else out = [];
     if (faces.size > 20000) faces.clear();
@@ -88,6 +94,8 @@ export function makeLand(seed: number) {
   const top: TopAt = (px, pz) => column(Math.floor(px), Math.floor(pz))?.[0] ?? height(px, pz);
 
   return {
+    /** Whether a tree of the land's own has its trunk in that column, standing or felled. */
+    grew: (x: number, z: number) => { const cx = chunkOf(x), cz = chunkOf(z); return chunkAt(cx, cz).trunk[x - cx * CHUNK_SIZE + (z - cz * CHUNK_SIZE) * CHUNK_SIZE] > 0; },
     floor, top, rev: () => rev,
     /** Cells that changed: [x, y, z, block], null for one put back as it was made. */
     heard(cells: Iterable<readonly [x: number, y: number, z: number, block: number | null]>) {
@@ -99,7 +107,6 @@ export function makeLand(seed: number) {
       }
       rev += 1;
     },
-    /** Whether a player's hand has changed anything within `r` metres of a column. */
     size: () => chunks.size,
   };
 }

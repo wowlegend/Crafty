@@ -9,6 +9,7 @@ import { landmarkStanding } from '../world/landmarkField.ts';
 import { LANDMARK_DESIGNS } from '../world/landmarkDesigns.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
 import { loadPlace } from './placeModels.ts';
+import { untilItComes } from '../utils/askAgain.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { PooledLight } from './lightPool.tsx';
@@ -35,7 +36,7 @@ export default function Chests() {
   const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true, loose: true }), []);
   useEffect(() => {
     let live = true;
-    loadPlace(url).then(({ near }) => { if (live && near) setShape(near); }, (err) => console.warn('[chests] the model did not load', err));
+    void untilItComes(() => loadPlace(url)).then(({ near }) => { if (live && near) setShape(near); });
     return () => { live = false; paint.dispose(); };
   }, [paint]);
   // A chest is none of the casters Atmosphere watches, so the sun's map is drawn anew when one comes or goes.

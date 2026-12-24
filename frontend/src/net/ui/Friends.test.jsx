@@ -13,7 +13,7 @@ modelsFromDisk();
 const { mountR3F } = await import('../../../tests/gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
-const { shadowCasterEpoch } = await import('../../render/shadowSchedule.js');
+const { lookOver, shade, wayGone } = await import('../../render/shadowCasters.ts');
 const { SHIN_M } = await import('../../render/heroBody.tsx');
 const { GameMethods } = await import('../../GameMethods.ts');
 const { useGameStore } = await import('../../store/useGameStore.jsx');
@@ -62,17 +62,29 @@ describe('their shadow', () => {
   it('is drawn anew as they walk or strike, and not while they stand or are far away', async () => {
     const f = friend();
     const w = await world([f]);
-    await w.step(5);
-    const redrawn = async (each) => { const from = shadowCasterEpoch(); await w.step(30, each); return shadowCasterEpoch() - from; };
-    expect(await redrawn(null), 'standing').toBe(0);
-    expect(await redrawn((dt) => { f.x += 5 * dt; }), 'walking').toBeGreaterThan(25);
+    shade.ends = [56];
+    /** How far the sun's map is told that they went in half a second, metres. */
+    const goes = async (each) => {
+      let from = 0;
+      for (let i = 0; i < 32; i++) {
+        await w.step(1, each);
+        const seen = [];
+        w.scene.traverseVisible((o) => { seen.push(o); });
+        lookOver(seen);
+        if (i === 1) from = wayGone[0];
+      }
+      return wayGone[0] - from;
+    };
+    await w.step(60); // their cloak comes to rest
+    expect(await goes(null), 'standing').toBeLessThan(0.15);
+    expect(await goes((dt) => { f.x += 5 * dt; }), 'walking').toBeGreaterThan(2);
     await w.step(30);
     Object.assign(f, { act: moveOf('light1'), acts: 1 });
-    expect(await redrawn((dt) => { f.actMs += dt * 1000; }), 'striking').toBeGreaterThan(5);
+    expect(await goes((dt) => { f.actMs += dt * 1000; }), 'striking').toBeGreaterThan(0.5);
     f.act = 0;
     f.x = 200;
     await w.step(2);
-    expect(await redrawn((dt) => { f.x += 5 * dt; }), 'far away').toBe(0);
+    expect(await goes((dt) => { f.x += 5 * dt; }), 'far away').toBe(0);
   });
 });
 
@@ -217,6 +229,27 @@ describe('what they are doing shows', () => {
     f.weapon = 'Twin Knives';
     expect((await inHand('twin-knives')).map((g) => g.parent.name).sort()).toEqual(['fistL', 'fistR']);
     for (const nothing of [null, 'constructor']) { f.weapon = nothing; expect(await inHand('wand')).toHaveLength(1); }
+  });
+
+  it('a friend who fishes has the rod before them in both hands, and no sword in them; who goes far off leaves no line behind', async () => {
+    const f = friend();
+    const w = await world([f]);
+    expect(await whenLoaded(() => w.find('held-outside'), () => w.step(1)), 'SETUP: the sword').toBeTruthy();
+    f.gliding = true;
+    await w.step(30); // the sword is on their back when the line goes out
+    f.gliding = false; f.rod = 1;
+    const float = () => { let hit = null; w.scene.traverse((o) => { if (o.material?.type === 'MeshLambertMaterial' && o.geometry?.type === 'SphereGeometry') hit = o; }); return hit; };
+    expect(await whenLoaded(float, () => w.step(1)), 'SETUP: the rod').toBeTruthy();
+    await w.step(90);
+    const body = w.bodies()[0].getObjectByName('fistR'), R = body.getWorldPosition(new THREE.Vector3()), hand = w.find('hand_R').getWorldPosition(new THREE.Vector3());
+    const way = new THREE.Vector3(0, 0, 1).transformDirection(body.matrixWorld), to = w.find('fistL').getWorldPosition(new THREE.Vector3()).sub(R);
+    expect(R.distanceTo(hand), 'the rod is in the hand').toBeLessThan(0.15);
+    expect(to.addScaledVector(way, -to.dot(way)).length(), 'the other hand is on it').toBeLessThan(0.07);
+    expect(w.find('held-outside').visible).toBe(false);
+    expect(float().parent.visible).toBe(true);
+    f.x = 400;
+    await w.step(3);
+    expect(float().parent.visible).toBe(false);
   });
 
   it('wears the hero they chose, and changes when they do', async () => {

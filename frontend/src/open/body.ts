@@ -18,11 +18,13 @@ import { EMOTE_KINDS, type EmoteKind } from '../net/ui/emotes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Flat, Point } from '../types/place.ts';
 import { BLOCK_ID, type VoxelName } from '../world/blockIds.ts';
+import { landmarkStanding } from '../world/landmarkField.ts';
+import { nearestLandmark } from '../world/shrines.ts';
+import { isCommon, isWhole, VILLAGE_M, WAY_M, WAY_SIDE_M, WHOLE_M } from '../world/common.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { Vector3 } from 'three';
 import type { Land } from './land.ts';
-import { VILLAGE_M } from './rules.ts';
-import { cellKeyParts } from './cells.ts';
+import { cellKeyParts } from '../utils/cellKey.ts';
 import { stepTo, wayTo } from './ways.ts';
 
 /** What it builds with. */
@@ -36,8 +38,16 @@ const REACH_M = 2.6, BLOW = 22, BLOW_MS = 600;
 const HAND_M = 6, CELLS = 32;
 /** What it is told of: this far for players and monsters, and for what was built. */
 const SEES_M = 60, BUILT_M = 12, MOST_BUILT = 120;
+/** Old places it is told the way to: so many, within so many chunks; and it has found one from this near, metres. */
+const PLACES = 3, PLACES_CHUNKS = 40, FOUND_M = 14;
 /** An errand ends by itself after this long. */
 const ERRAND_MS = 60_000;
+
+/** What it has done, kept from one stay to the next (cloud/agents.ts). `places`: the old places it found, in every world; `found`: the last of those in the one it is in, by
+ *  their chunk. */
+export interface Deeds { nights: number; felled: number; fallen: number; built: number; places: number; found: string[] }
+/** The most places that are kept. */
+const MOST_FOUND = 200;
 
 /** What a program may ask of its body. */
 export type Order =
@@ -47,7 +57,7 @@ export type Order =
 const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
 const round = (v: number) => Math.round(v * 10) / 10;
 
-export function makeBody({ land, friends, whose, maySearch }: { land: Land; friends: readonly Friend[]; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
+export function makeBody({ land, friends, whose, maySearch, blocks, deeds: done }: { deeds?: Deeds; land: Land; friends: readonly Friend[]; /** What is built: a cell as it stands, and all of it written down, which it may not be yet. */ blocks: { at(key: string): number | undefined; settle(): void }; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
   const S = useGameStore.getState;
   const at = { x: 0, y: 0, z: 0 }, arrows: Arrow[] = [];
   const marks: { m: Heard<'hazard'>; due: number; until: number }[] = [];
@@ -56,6 +66,9 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
   const shuns = new Set<number>();
   let id = 0, health = HEALTH, alive = true, yaw = 0, seq = 0, swings = 0, hurts = 0, saidAt = 0, hurtAt = -Infinity, fellAt = 0, blowAt = 0, arrowsMade = 0;
   let order: Order = { do: 'stop' }, since = 0, way: Point[] = [], wayAt = 0, wayGoal: Flat | null = null, stuck = 0;
+  const deeds: Deeds = { nights: 0, felled: 0, fallen: 0, built: 0, places: 0, ...done, found: [...done?.found ?? []] };
+  /** Whether it is night, and whether it was here when the night fell. */
+  let dark: boolean | null = null, fromDusk = false, lookedAt = 0;
   let came = 'you came in';
   const news: string[] = [];
   const tell = (what: string) => { news.push(what); if (news.length > 12) news.shift(); };
@@ -83,6 +96,7 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
     health = 0;
     alive = false;
     fellAt = now;
+    deeds.fallen += 1;
     order = { do: 'stop' };
     tell(`you fell to ${by}, and rise by the Hearth in five seconds`);
   }
@@ -138,6 +152,41 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
   const over = (what: string) => { tell(what); order = { do: 'stop' }; way = []; };
   const foe = (n?: number) => (n !== undefined ? mobOf(n) : mobsQuery.entities.filter((e) => e.health > 0 && isHostile(e) && flat(e.position, at) < SEES_M).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0]);
 
+  /** Night and day, and what lies where it walks. */
+  function notice(now: number) {
+    if (now - lookedAt < 500) return;
+    lookedAt = now;
+    const night = !isDayAtUnit(S().gameTime);
+    if (dark !== null && night !== dark) {
+      if (night) tell('night falls, and monsters come for the Hearth');
+      else if (!S().hearthLit || !(S().hearthFlame > 0)) tell('day breaks, and the Hearth is out');
+      else if (fromDusk) { deeds.nights += 1; tell('day breaks and the Hearth burns: you kept it through the night'); }
+      fromDusk = night;
+    }
+    dark = night;
+    const place = nearestLandmark(at.x, at.z, 1), key = place && `${place.cx}_${place.cz}`;
+    if (key && place.dist <= FOUND_M && !deeds.found.includes(key)) {
+      deeds.found.push(key);
+      if (deeds.found.length > MOST_FOUND) deeds.found.shift();
+      deeds.places += 1;
+      tell(`you found an old ${landmarkStanding(place).kind}, your ${deeds.places}${['th', 'st', 'nd', 'rd'][deeds.places % 100 > 10 && deeds.places % 100 < 14 ? 0 : deeds.places % 10] ?? 'th'}`);
+    }
+  }
+  /** The nearest old places it has not been to. */
+  let told: { x: number; z: number; count: number; to: object[] } | null = null;
+  function places() {
+    if (told && told.count === deeds.places && flat(told, at) < 8) return told.to;
+    const skip = new Set(deeds.found), to: object[] = [];
+    while (to.length < PLACES) {
+      const p = nearestLandmark(at.x, at.z, PLACES_CHUNKS, (key) => skip.has(key));
+      if (!p) break;
+      skip.add(`${p.cx}_${p.cz}`);
+      to.push({ kind: landmarkStanding(p).kind, x: p.worldX, z: p.worldZ, away: Math.round(p.dist) });
+    }
+    told = { x: at.x, z: at.z, count: deeds.places, to };
+    return to;
+  }
+
   function act(dt: number, now: number) {
     if (order.do === 'stop') return;
     if (now - since > ERRAND_MS) { over(`you stopped to ${order.do}: a minute is over`); return; }
@@ -162,23 +211,28 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
       if (!blowLands(land.floor, at, at.y, e.position, feetOf(e))) return;
       const d = Math.max(0.1, flat(at, e.position));
       say({ t: 'hit', id: e.id, d: BLOW, y: 'physical', o: true, k: [(e.position.x - at.x) / d * 4, (e.position.z - at.z) / d * 4], s: 200, w: false, l: null });
+      if (!(e.health > 0)) deeds.felled += 1;
     }
   }
 
   /** Cells it changes now, those within its hand; why others were not. */
   function change(cells: { x: number; y: number; z: number; to: number }[]) {
-    const asked: CellEntry[] = [], why: Record<string, number> = {}, no = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
+    const asked: CellEntry[] = [], named = new Set<string>(), why: Record<string, number> = {}, no = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
     for (const { x, y, z, to } of cells.slice(0, CELLS)) {
       const key = `${x}_${y}_${z}`;
       if (!cellKeyParts(key)) no('no such cell');
-      else if (Math.hypot(x, z) < VILLAGE_M) no(`within ${VILLAGE_M} m of the Hearth nobody builds or digs`);
+      else if (named.has(key)) no('named twice');
+      else if (isCommon(x, z)) no(`nobody builds or digs within ${VILLAGE_M} m of the Hearth, or on the four ways out of the village (${WAY_SIDE_M} m either side of x = 0 and of z = 0, out to ${WAY_M} m)`);
+      else if (isWhole(x, y, z) && blocks.at(key) === undefined) no(`nobody digs into the land within ${WHOLE_M} m of the Hearth`);
       else if (Math.hypot(x + 0.5 - at.x, y - at.y, z + 0.5 - at.z) > HAND_M) no(`farther than ${HAND_M} m from you`);
       else if (to > 0 && Math.abs(x + 0.5 - at.x) < 0.9 && Math.abs(z + 0.5 - at.z) < 0.9 && y > at.y - 1 && y < at.y + 1.8) no('you stand there');
-      else asked.push([key, to]);
+      else { named.add(key); asked.push([key, to]); }
     }
+    const there = asked.filter(([k, v]) => blocks.at(k) === v).length;
     if (asked.length) { swings = (swings + 1) & 255; say({ t: 'dig', c: asked }); }
-    const done = asked.filter(([k, v]) => S().worldBlocks.get(k) === v).length;
-    if (done < asked.length) why['somebody else built or stands there, or your hand is tired: wait a little'] = asked.length - done;
+    const done = asked.filter(([k, v]) => blocks.at(k) === v).length;
+    if (cells[0]?.to > 0) deeds.built += Math.max(0, done - there);
+    if (done < asked.length) why['somebody else built or stands there, your hand is tired (wait a little), or agents have built enough for today'] = asked.length - done;
     if (cells.length > CELLS) why[`more than ${CELLS} at once`] = cells.length - CELLS;
     return { done, ...(Object.keys(why).length && { not: why }) };
   }
@@ -211,6 +265,7 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
         burns(now);
         if (now - hurtAt > MENDS_AFTER_MS) health = Math.min(HEALTH, health + MENDS_A_S * dt);
         act(dt, now);
+        notice(now);
       }
       if (now - saidAt >= SAYS_MS) { saidAt = now; said(now); }
     },
@@ -232,6 +287,7 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
     idle: () => order.do === 'stop',
     /** The world as it stands round it: numbers and the game's own words, never a word that a player chose. */
     look() {
+      blocks.settle();
       const { gameTime, nightCount, hearthLit, hearthFlame, worldBlocks } = S();
       const near = (p: Flat) => flat(p, at) <= SEES_M, away = (p: Flat) => Math.round(flat(p, at));
       const built: object[] = [];
@@ -252,12 +308,14 @@ export function makeBody({ land, friends, whose, maySearch }: { land: Land; frie
         time: { night: !isDayAtUnit(gameTime), nights: nightCount },
         hearth: { x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z, away: away(HEARTH_BRAZIER), lit: hearthLit, flame: Math.round(hearthFlame * 100) },
         ground,
+        places: places(),
         players: friends.filter((f) => f.seen && f.id !== id && !shuns.has(f.id) && near(f)).map((f) => ({ player: f.id, name: nameText(f.name), agent: !!f.agent, x: round(f.x), z: round(f.z), away: away(f), health: Math.round(f.health * 100), alive: f.alive, ...(f.emote && performance.now() - f.emote.at < 15_000 && { sign: f.emote.kind }) })).sort((a, b) => a.away - b.away),
         monsters: mobsQuery.entities.filter((e) => e.health > 0 && near(e.position)).map((e) => ({ monster: e.id, kind: kind(e), hostile: isHostile(e), x: round(e.position.x), z: round(e.position.z), away: away(e.position), health: Math.round((e.health / e.maxHealth) * 100), afterYou: !!e.isAggro && e.prey === id })).sort((a, b) => a.away - b.away).slice(0, 20),
         built,
       };
     },
     at: () => ({ ...at }),
+    deeds: (): Deeds => ({ ...deeds, found: [...deeds.found] }),
   };
 }
 export type AgentBody = ReturnType<typeof makeBody>;

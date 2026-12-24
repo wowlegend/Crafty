@@ -1,5 +1,5 @@
 // scene.tsx — the scene of the mission the player is at, mounted by the boot chunk's slot (world/Terrain.jsx MissionSlot).
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { PetScene } from '../pets/PetScene.tsx';
 import { GameMethods } from '../GameMethods';
@@ -9,17 +9,21 @@ import { CallStones } from './CallStones.tsx';
 import { Shot } from './ShotView.tsx';
 import { Seals } from './mend/Seal.tsx';
 import { HomeRingScene } from './mend/RingView.tsx';
-import { CavesScene } from './caves/CavesView.tsx';
+import { CavePosts, CavesScene } from './caves/CavesView.tsx';
 import { SecretsScene } from './secrets/SecretsView.tsx';
 import { opening } from '../night/opening.ts';
 import { OpeningView } from '../night/OpeningView.tsx';
 import { missionRuns } from './live.ts';
 import { hasPower } from './powers.ts';
 import { MISSIONS } from './list.ts';
+import { sceneStands } from './solid.ts';
 import type { MissionRun } from './types.ts';
 
 /** A mission's scenes are given its own run, whatever it holds past what every run has. */
 const runOf = (id: string) => missionRuns()[id] as MissionRun as never;
+
+/** After a scene, so that its effect comes after all of the scene's own: every box of it has been made. */
+const Stands = ({ id }: { id: string }) => { useEffect(() => sceneStands(id), [id]); return null; };
 
 export function MissionScene() {
   const id = useGameStore((s) => s.missionHere);
@@ -32,7 +36,7 @@ export function MissionScene() {
     <>
       {MISSIONS.map((m) => {
         const site = at && (m.id === id || m.id === at.within) ? missionRuns()[m.id]?.site() : null;
-        return site ? <group name={`mission-${m.id}`} key={`${m.id}:${site.x}:${site.z}`}><m.Scene run={runOf(m.id)} /></group> : null;
+        return site ? <group name={`mission-${m.id}`} key={`${m.id}:${site.x}:${site.z}`}><m.Scene run={runOf(m.id)} /><Stands id={m.id} /></group> : null;
       })}
       {MISSIONS.map((m) => {
         const far = missionRuns()[m.id]?.site();
@@ -44,7 +48,7 @@ export function MissionScene() {
       {GameMethods.mission?.mend && <Later><Seals mend={GameMethods.mission.mend} /></Later>}
       {GameMethods.mission?.ring && <Later soon={opens && 'first'}><HomeRingScene ring={GameMethods.mission.ring} /></Later>}
       {GameMethods.mission?.secrets && <Later><SecretsScene secrets={GameMethods.mission.secrets} /></Later>}
-      {GameMethods.mission?.caves && <Later><CavesScene caves={GameMethods.mission.caves} /></Later>}
+      {GameMethods.mission?.caves && <Later><CavesScene caves={GameMethods.mission.caves} /><CavePosts caves={GameMethods.mission.caves} /></Later>}
       {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
     </>

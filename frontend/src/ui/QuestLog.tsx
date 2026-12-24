@@ -10,6 +10,7 @@ import { begun, goalOf, ground } from '../game/road.ts';
 import { roadLine } from '../world/roadLine.ts';
 import { RingGlyph } from './hud/RoadLine.tsx';
 import { missionRuns } from '../missions/live.ts';
+import { worldHears } from '../net/role.ts';
 import { Icon } from './primitives/index.ts';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 import type { Quest } from '../quests/journal.ts';
@@ -27,6 +28,7 @@ function Path() {
   const game = useGameStore(useShallow(({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, siege, playerPosition, spineViews, missionViews }) => ({ questSpine, missions, bossTier, bossDefeated, missionHere, hearthLit, coach, isDay, hearthFlame, dawnRush, siege, playerPosition, spineViews, missionViews })));
   if (!game.spineViews || !game.missionViews) return null; // its words come with the night's chunk and the missions'
   const goal = goalOf(game), here = ground(game), lit = game.hearthLit !== false, held = begun(game), now = roadLine(game);
+  if (held && !worldHears('missions')) return <p className="menu-key">{t('mission.sleeps')}</p>;
   const steps: { id: string; done: boolean; name: Line; why?: Line; goal?: Line | null }[] = [
     { id: 'fire', done: lit, name: 'path.fire', why: 'path.fire.why' },
     { id: 'night', done: held, name: 'path.night', why: 'path.night.why', goal: now },

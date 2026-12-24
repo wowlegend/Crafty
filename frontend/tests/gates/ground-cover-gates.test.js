@@ -1,11 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { biomeShares } from '../../src/world/coverBiomes.js';
 import { pickBiome, BIOME_NAMES } from '../../src/world/biomeTable.js';
 import { COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.js';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
+import { APRON, SPAN } from '../../src/world/smoothMesher.js';
+import { coverTile } from '../../src/world/coverTile.js';
 import { SOLIDS, withSolids } from '../../src/world/coverSolids.js';
-import { coverModel } from '../../src/render/coverModels.js';
+import { coverModel, coverModels } from '../../src/render/coverModels.js';
+import { worldSeen } from '../../src/utils/turns.ts';
 import { propLists, listProps } from '../../src/render/propLists.js';
 import { createCoverMap, COVER_SIZE } from '../../src/render/coverMap.js';
 import { LEVELS, PATCH, bladeShare, choosePatches, levelBlades, patchBlades } from '../../src/render/grassPatch.js';
@@ -29,6 +32,25 @@ describe('the soft biomes', () => {
 });
 
 describe('the models', () => {
+  it('are made a few to a frame while the game is played, and not all in one', async () => {
+    const frames = [], names = COVER_KINDS.map((k) => k.name), most = [];
+    vi.stubGlobal('requestAnimationFrame', (f) => frames.push(f));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    worldSeen(true);
+    let n = 0, done = null;
+    coverModels(names.map((name) => { return { toString: () => { n++; return name; } }; }), () => true).then((all) => { done = all; });
+    for (let f = 0; f < 400 && !done; f++) {
+      const was = n;
+      for (const go of frames.splice(0)) go(f * 16);
+      await new Promise((go) => { setTimeout(go, 4); });
+      most.push(n - was);
+    }
+    worldSeen(null);
+    vi.unstubAllGlobals();
+    expect(done).toHaveLength(names.length);
+    expect(Math.max(...most)).toBeLessThan(9);
+  });
+
   it('are all there, sound, and light enough to stand in hundreds', () => {
     for (const kind of COVER_KINDS) {
       const { near, far } = coverModel(kind.name);
@@ -48,8 +70,25 @@ const tileOf = (level, density) => {
   const n = CHUNK_SIZE * CHUNK_SIZE;
   const shape = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) shape[i * 4 + 3] = density;
-  return { height: new Float32Array(n).fill(level), shape, tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4), mat: new Uint8Array(n * 4), wild: new Uint8Array(n * 4) };
+  return { height: new Float32Array(n).fill(level), shape, tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4), mat: new Uint8Array(n * 4), wild: new Uint8Array(n * 4), bloom: new Uint8Array(n * 4) };
 };
+
+describe('a chunk of grass', () => {
+  it('stands on every column but one whose neighbour has sunk, so none hangs in the air over a cave\'s mouth', () => {
+    const top = 70, columns = { surface: new Float32Array(SPAN * SPAN).fill(top + 1), topY: new Int32Array(SPAN * SPAN).fill(top), top: new Uint8Array(SPAN * SPAN).fill(1) };
+    const ground = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 32).fill(255), blocks = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 256);
+    // far from the village, in a wood
+    const grass = () => { const { shape } = coverTile({ cx: 200, cz: 300, noise2D: () => 0.1, columns, blocks, ground }); return (x, z) => shape[(z * CHUNK_SIZE + x) * 4 + 3]; };
+    const before = grass(), i = voxelIndex(8, top, 8);
+    expect(before(8, 8)).toBeGreaterThan(20);
+    ground[i >> 3] &= ~(1 << (i & 7));
+    const after = grass();
+    for (let z = 4; z < 13; z++) for (let x = 4; x < 13; x++) {
+      if (Math.max(Math.abs(x - 8), Math.abs(z - 8)) < 2) expect(after(x, z), `${x},${z}`).toBe(0);
+      else expect(after(x, z), `${x},${z}`).toBe(before(x, z));
+    }
+  });
+});
 
 describe('the cover map', () => {
   it('is mown where a blade goes, once, and stands as it was everywhere else', () => {

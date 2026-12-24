@@ -13,6 +13,9 @@ import { loadDragonModel } from '../dragon/model.ts';
 import { ringShown } from '../missions/mend/RingView.tsx';
 import { JOIN } from '../missions/mend/ring.ts';
 import { film, type Cut, type Spot } from '../missions/shot.ts';
+import { isRecorded, recorded, recordingRuns } from './recorded/recorded.ts';
+import { heroHere } from '../render/heroBody.tsx';
+import { useOwnHero } from '../game/heroes.ts';
 import { landLaid, letPeopleWait } from '../utils/turns.ts';
 
 const RING_MS = 3300, DRAGON_MS = 3700, FIRE_MS = 2800, YOU_MS = 4200;
@@ -20,6 +23,9 @@ const RING_MS = 3300, DRAGON_MS = 3700, FIRE_MS = 2800, YOU_MS = 4200;
 const MODEL_MS = 7000;
 /** And the houses, the trees and the ground's pictures so much, or the film would open on half a village. */
 const LAND_MS = 12000;
+/** After the recording that is all in the first picture (render/firstVillage.ts), and what still comes in is a tuft and a stone: so long, and the last picture
+ *  of the recording has stood still enough. On a Mac it stood for six seconds and more. */
+const SETTLE_MS = 1000;
 /** The dragon's way over the ring, in the ring's own frame; how far through its cut it cries, and breaks the ring; and how long the
  *  pieces fall, ms. */
 const FROM: Spot = { x: -12, y: 17, z: -58 }, OVER: Spot = { x: 0, y: 4, z: -12 }, TO: Spot = { x: 5, y: 17, z: 24 };
@@ -52,19 +58,24 @@ const whole = () => { const t = worldNow() - began - RING_MS - DRAGON_MS * BREAK
 
 /** Whether the film can be shown as it is meant: the words, the ring and the dragon are here. */
 const ready = (waited: number) => {
+  if (isRecorded()) {
+    const laid = has('the land', landLaid()), hero = has('the hero', heroHere(useOwnHero.getState().hero));
+    if (hero) alone ??= waited;
+    return (hero && (laid || waited - alone! > SETTLE_MS)) || waited > LAND_MS;
+  }
   has('the dragon', dragon);
   const rest = [has('its words', !!useGameStore.getState().spineViews), has('the ring', ringShown.yet), has('the land', landLaid()) || waited > LAND_MS].every(Boolean);
   if (rest) alone ??= waited;
   return rest && (dragon || waited - (alone ?? 0) > MODEL_MS);
 };
-let alone: number | null = null; // since when only the dragon is wanting
+let fetched = false, alone: number | null = null; // since when only the dragon is wanting, or, after the recording, only the land
 const here = new Set<string>();
 /** tests/phone/first-visit.mjs says what the curtain waited for. */
 const has = (what: string, yes: boolean) => { if (yes && !here.has(what)) { here.add(what); performance.mark(`the film has ${what}`); } return yes; };
 
 export const opening = {
   /** This visit begins at a cold Hearth. */
-  due() { if (state === 'none' && !begun()) { state = 'due'; letPeopleWait(true); void loadDragonModel(); } },
+  due() { if (state === 'none' && !begun()) { state = 'due'; letPeopleWait(true); } },
   /** Whether the first fight waits: until it is over, or cannot come. Asked only in play. */
   holds(): boolean {
     asked ??= worldNow();
@@ -74,19 +85,22 @@ export const opening = {
   /** Its dragon can be drawn. */
   dragonReady() { dragon = true; },
   /** Whether its dragon is wanted, on its way or here (OpeningView.tsx). */
-  wanted: () => state === 'due' || state === 'on',
+  wanted: () => (state === 'due' || state === 'on') && !isRecorded(),
   /** Four times a second (missions/missions.ts). */
   tick() {
     const s = useGameStore.getState();
     if (state === 'on' ? !s.missionShot : state === 'due' && begun()) over();
     if (state !== 'due' || !s.gameStarted || !getInput().active || s.isAlive === false) return;
     asked ??= worldNow();
+    if (recordingRuns()) return;
+    if (!isRecorded() && !fetched) { fetched = true; void loadDragonModel(); }
     if (!ready(worldNow() - asked)) return;
-    film(cuts(), true);
+    if (recorded() === 'left') { over(); return; }
+    film(isRecorded() ? cuts().slice(-1) : cuts(), true);
     if (!useGameStore.getState().missionShot) return;
     state = 'on';
     letPeopleWait(false);
-    began = worldNow();
+    began = worldNow() - (isRecorded() ? RING_MS + DRAGON_MS + FIRE_MS : 0);
     ringShown.age = whole;
     useGameStore.setState({ opened: true });
   },

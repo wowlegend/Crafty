@@ -11,7 +11,7 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { mirroredSky, surface } from '../../render/surface.ts';
 import { skyFrameRef } from '../../render/mood.js';
 import { rockShape } from '../pieces.tsx';
-import { BEAT, REACH, beamAt, rise, waveAt, type Fight } from './moves.ts';
+import { BEAT, REACH, beamAt, boltAt, rise, waveAt, type Fight } from './moves.ts';
 import { BARNACLES, footOf, shellPoint } from './plan.ts';
 import { CELL, fightSheet } from './fxArt.ts';
 import { Quads, type Rgb, type Xyz } from './quads.ts';
@@ -29,6 +29,10 @@ const rgb = (r = 0, g = 0, b = 0): Rgb => ({ r, g, b });
 const xyz = (): Xyz => ({ x: 0, y: 0, z: 0 });
 const frac = (x: number): number => x - Math.floor(x);
 const wave01 = (n: number): number => frac(Math.sin(n * 127.1) * 43758.5);
+/** The `n`th tongue of a fence of fire: how tall it stands, 0 to 1, and where on the painted flames it begins. It sways and never jumps: a ring
+ *  of them round the player that changed fourteen times a second would flicker across the whole view (game/flashes.ts). */
+const tongueUp = (n: number, t: number) => 0.5 + 0.5 * Math.sin(t * (0.006 + 0.006 * wave01(n)) + n * 2.4);
+const tongueAt = (n: number, t: number) => (1 + Math.sin(t * 0.0006 + n * 1.7)) / 3;
 
 /** The marks and scars on the sand. Hot colours are past white, so they burn through full sun and bloom at night. */
 function drawGround(q: Quads, run: GiantRun, f: Fight | null, s: number, t: number, day: number): void {
@@ -58,8 +62,8 @@ function drawGround(q: Quads, run: GiantRun, f: Fight | null, s: number, t: numb
     const high = (0.5 + 0.8 * k) * (m.r / 4.4), top = C.pale;
     top.r = hot.r * 0.85; top.g = hot.g * 0.30; top.b = hot.b * (bolt ? 1 : 0.4); hot.g *= bolt ? 4 : 1.35;
     for (let i = 0; i < RIM; i++) {
-      const a = (i / RIM) * TAU, b = ((i + 1) / RIM) * TAU, u = Math.floor(wave01(i + Math.floor(t / 70) * 3.7) * 6) / 9, d = r * 0.96;
-      q.fence(CELL.veil, x + Math.sin(a) * d, z + Math.cos(a) * d, x + Math.sin(b) * d, z + Math.cos(b) * d, y, high * (0.75 + 0.45 * wave01(i * 3.1 + Math.floor(t / 70))), hot, top, 0.95, u, u + 0.3333);
+      const a = (i / RIM) * TAU, b = ((i + 1) / RIM) * TAU, u = tongueAt(i, t), d = r * 0.96;
+      q.fence(CELL.veil, x + Math.sin(a) * d, z + Math.cos(a) * d, x + Math.sin(b) * d, z + Math.cos(b) * d, y, high * (0.75 + 0.45 * tongueUp(i, t)), hot, top, 0.95, u, u + 0.3333);
     }
   }
   const [p, e] = f.act === 'beam' ? f.spots : [];
@@ -74,16 +78,16 @@ function drawGround(q: Quads, run: GiantRun, f: Fight | null, s: number, t: numb
       const a = at(Math.max(k0, gone), P.a), b = at(Math.min(k1, run1), P.b), v = (k: number) => ((k - k0) / (tile / long));
       dark.r = 0.17 * sun; dark.g = 0.05 * sun; dark.b = 0.06 * sun;
       q.lane(CELL.ray, a.x, a.z, b.x, b.z, y + 0.01, REACH.beam * 1.05, dark, 0.52, v(Math.max(k0, gone)), v(Math.min(k1, run1)));
-      const beat = (0.8 + 0.2 * Math.sin(t * 0.03 - i)) * blaze;
+      const beat = (0.8 + 0.2 * Math.sin(t * 0.012 - i)) * blaze;
       hot.r = 2.5 * beat; hot.g = 0.42 * beat; hot.b = 0.10 * beat;
-      q.lane(CELL.scar, a.x, a.z, b.x, b.z, y + 0.03, REACH.beam * (0.52 + 0.1 * Math.sin(t * 0.02)), hot, 0.95, v(Math.max(k0, gone)), v(Math.min(k1, run1)));
+      q.lane(CELL.scar, a.x, a.z, b.x, b.z, y + 0.03, REACH.beam * (0.52 + 0.1 * Math.sin(t * 0.012)), hot, 0.95, v(Math.max(k0, gone)), v(Math.min(k1, run1)));
     }
     for (let j = 0; j < 3; j++) { // and tongues of it, to be seen from a man's height
       const f0 = k0 + ((k1 - k0) * j) / 3, f1 = k0 + ((k1 - k0) * (j + 1)) / 3;
       if (f0 < gone || f1 > run1) continue;
-      const a = at(f0, P.a), b = at(f1, P.b), n = i * 3 + j, u = Math.floor(wave01(n + Math.floor(t / 70) * 3.7) * 6) / 9;
+      const a = at(f0, P.a), b = at(f1, P.b), n = i * 3 + j, u = tongueAt(n, t);
       C.fire.r = 2.7 * blaze; C.fire.g = 0.75 * blaze; C.fire.b = 0.06 * blaze; C.pale.r = 2.3 * blaze; C.pale.g = 0.14 * blaze; C.pale.b = 0.03 * blaze;
-      q.fence(CELL.veil, a.x, a.z, b.x, b.z, y, (0.6 + 0.7 * wave01(n * 3.1 + Math.floor(t / 70))) * Math.min(1, s / W.warn + 0.2), C.fire, C.pale, 0.95, u, u + 0.3333);
+      q.fence(CELL.veil, a.x, a.z, b.x, b.z, y, (0.6 + 0.7 * tongueUp(n, t)) * Math.min(1, s / W.warn + 0.2), C.fire, C.pale, 0.95, u, u + 0.3333);
     }
     if (k0 < gone) {
       const a = at(k0, P.a), b = at(Math.min(k1, gone), P.b), age = Math.max(0, gone - (k0 + k1) / 2) * W.run + cool * 1.2, heat = Math.exp(-age * 1.5);
@@ -175,16 +179,16 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
   }
   if (f.act !== 'beam' && f.act !== 'storm') return;
   const near = run.target(), top = run.bodyWorld({ x: near.x, y: near.y + 3.4, z: near.z }), warn = f.act === 'beam' ? BEAT.beam.warn : BEAT.storm.first, end = f.act === 'beam' ? BEAT.beam.warn + BEAT.beam.run : f.len - 0.8;
-  const gather = Math.min(1, s / warn) * Math.max(0, 1 - Math.max(0, s - end) * 3), flick = 0.85 + 0.15 * Math.sin(t * 0.05) + 0.1 * Math.sin(t * 0.083);
+  const gather = Math.min(1, s / warn) * Math.max(0, 1 - Math.max(0, s - end) * 3), flick = 0.9 + 0.1 * Math.sin(t * 0.012);
   gives.ball(CELL.glow, top.x, top.y, top.z, (1.5 + 3.4 * gather) * flick, 0, TINT.crystal, 0.95 * gather);
   gives.ball(CELL.star, top.x, top.y, top.z, (1.5 + 5.5 * gather ** 2) * flick, 0.2 + t * 0.0003, TINT.white, gather);
   /** A shaft of light from `p` to `q`: a blue-green body that holds against bright sand, a glow about it, and a white heart. */
   const shaft = (p: Xyz, q: Xyz, wide: number, a0: number): void => {
-    const long = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z), n = Math.min(8, Math.ceil(long / 11)), roll = frac(t / 130);
+    const long = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z), n = Math.min(8, Math.ceil(long / 11)), roll = frac(t / 420);
     for (let i = 0; i < n; i++) {
       const k0 = i / n, k1 = (i + 1) / n;
       a.x = p.x + (q.x - p.x) * k0; a.y = p.y + (q.y - p.y) * k0; a.z = p.z + (q.z - p.z) * k0; b.x = p.x + (q.x - p.x) * k1; b.y = p.y + (q.y - p.y) * k1; b.z = p.z + (q.z - p.z) * k1;
-      const w = wide * (1 + 0.10 * Math.sin(t * 0.06 + i * 1.9)), v0 = roll * 0.5, v1 = v0 + 0.5;
+      const w = wide * (1 + 0.10 * Math.sin(t * 0.012 + i * 1.9)), v0 = roll * 0.5, v1 = v0 + 0.5;
       takes.strip(CELL.ray, a, b, w * 1.15, w * 1.15, C.body, 0.9 * a0, 0.9 * a0, false, v1, v0);
       gives.strip(CELL.glow, a, b, w * 3.2, w * 3.2, C.halo, 0.6 * a0, 0.6 * a0, false, 0.5, 0.52);
       gives.strip(CELL.ray, a, b, w * 0.62, w * 0.62, TINT.white, a0, a0, false, v1, v0);
@@ -203,12 +207,12 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
     if (s < end && s > warn * 0.55) { P.c.x = top.x; P.c.y = top.y + 70; P.c.z = top.z; shaft(top, P.c, 0.6 * flick, Math.min(1, (s - warn * 0.55) * 3) * 0.9); }
     // A bolt comes down on each mark, crooked, there and gone.
     f.spots.forEach((p, i) => {
-      const d = s - (BEAT.storm.first + i * BEAT.storm.every);
-      if (d < -0.07 || d > 0.2) return;
-      const alive = d < 0 ? 1 : 1 - d / 0.2, x = site.x + p.x, z = site.z + p.z;
+      const d = s - boltAt(i);
+      if (d < -0.07 || d > 0.4) return;
+      const alive = d < 0 ? 1 : 1 - d / 0.4, x = site.x + p.x, z = site.z + p.z;
       let px = x, py = site.floor, pz = z;
       for (let j = 0; j < 6; j++) {
-        const h = site.floor + (j + 1) * 10, e = Math.floor(t / 45), x2 = x + (wave01(j + i * 9 + e) - 0.5) * 6, z2 = z + (wave01(j + i * 5 + e + 40) - 0.5) * 6;
+        const h = site.floor + (j + 1) * 10, e = Math.floor(p.x * 7), x2 = x + (wave01(j + i * 9 + e) - 0.5) * 6, z2 = z + (wave01(j + i * 5 + e + 40) - 0.5) * 6;
         a.x = px; a.y = py; a.z = pz; b.x = x2; b.y = h; b.z = z2;
         takes.strip(CELL.ray, a, b, 0.8, 0.8, C.body, alive * 0.9, alive * 0.9);
         gives.strip(CELL.glow, a, b, 2.8, 2.8, C.halo, alive * 0.8, alive * 0.8, false, 0.5, 0.52);
@@ -295,7 +299,7 @@ function Stones({ run }: RunProps) {
     <>
       <instancedMesh ref={rocks} args={[rockShape(3), surface('rock', SANDSTONE), ROCKS]} frustumCulled={false} castShadow />
       <instancedMesh ref={rubble} args={[rockShape(5), surface('rock', RUBBLE), 48]} frustumCulled={false} />
-      <instancedMesh ref={glass} args={[shard, undefined, 48]} frustumCulled={false}><meshStandardMaterial color="#4FE3DC" emissive="#12B8B4" emissiveIntensity={0.9} roughness={0.12} metalness={0} envMap={mirroredSky.texture} envMapIntensity={1.4} flatShading side={THREE.DoubleSide} /></instancedMesh>
+      <instancedMesh ref={glass} args={[shard, undefined, 48]} frustumCulled={false}><meshStandardMaterial color="#4FE3DC" emissive="#12B8B4" emissiveIntensity={0.9} roughness={0.12} metalness={0} envMap={mirroredSky} envMapIntensity={1.4} flatShading side={THREE.DoubleSide} /></instancedMesh>
     </>
   );
 }
@@ -344,7 +348,6 @@ function Shots({ run }: RunProps) {
   useFrame(() => {
     const m = mesh.current, t = worldNow();
     if (!m) return;
-    mirroredSky.paint(skyFrameRef.current);
     let n = 0;
     for (const s of run.spits) {
       if (n >= BLOBS) break;
@@ -355,7 +358,7 @@ function Shots({ run }: RunProps) {
   });
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, BLOBS]} frustumCulled={false} renderOrder={11}>
-      <icosahedronGeometry args={[1, 4]} /><meshStandardMaterial color="#8FE6E8" roughness={0.04} metalness={0.15} transparent opacity={0.8} envMap={mirroredSky.texture} envMapIntensity={1.6} emissive="#1C8F96" emissiveIntensity={0.3} />
+      <icosahedronGeometry args={[1, 4]} /><meshStandardMaterial color="#8FE6E8" roughness={0.04} metalness={0.15} transparent opacity={0.8} envMap={mirroredSky} envMapIntensity={1.6} emissive="#1C8F96" emissiveIntensity={0.3} />
     </instancedMesh>
   );
 }

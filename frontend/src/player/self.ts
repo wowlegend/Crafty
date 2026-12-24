@@ -84,7 +84,7 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     heavyReady: false,
     /** The last `lastHitDir.t` answered, so one hit is one kick of the view. */
     seenHit: 0,
-    hands: { attack: null as Attack, seen: null as Attack, start: { current: 0 }, group: { current: null as Group | null }, show: null as ((attack: Attack, ms: number) => void) | null },
+    hands: { attack: null as Attack, seen: null as Attack, start: { current: 0 }, group: { current: null as Group | null }, show: null as ((attack: Attack, ms: number) => void) | null, /** Asks for their models. */ want: null as (() => void) | null, /** Frames they were to be drawn in. */ drawn: 0 },
 
     // The beast (roar.ts) and the bound (snare.ts)
     roar: makeTransformState(),
@@ -102,6 +102,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     // Where it rises (place.ts; game/spawnPlacement.ts returnToSpawn takes the first three)
     spawn: { placed: { current: false }, probeWait: { current: 0 }, anchor: { current: null as Anchor | null } },
     resumeWait: 0,
+    /** Seconds a load has waited for the scene of the mission about its spot, and those since that stands (missions/solid.ts). */
+    scene: { waited: 0, stood: 0 },
     blindFollow: { left: 0, anchor: null as Anchor | null },
     stuckWatch: makeStuckWatch(),
     worldBuilt: false,
@@ -110,6 +112,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     kick: makeKick(),
     /** The beast's camera: how far it is drawn back, and which way the player looked as the roar began. */
     formCam: { active: false, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 } as TransformCam,
+    /** How far out the beast's camera stands this frame, 0 in the player's own eyes to 1. */
+    boom: 0,
     follow: new Follow(),
     /** The old shake's size as last seen: what it rose by is a new one. */
     quake: 0,

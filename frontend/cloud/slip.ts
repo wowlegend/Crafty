@@ -12,7 +12,8 @@ export class Slip extends DurableObject<Env> {
     return true;
   }
   async read(): Promise<string | null> { return this.ctx.storage.kv.get<string>('text') ?? null; }
-  async write(text: string) { if (await this.read() !== null) this.ctx.storage.kv.put('text', text); }
+  /** Change these fields of what is kept, and no other: two calls may be under way at once. */
+  async mend(part: object) { const was = await this.read(); if (was !== null) this.ctx.storage.kv.put('text', JSON.stringify({ ...JSON.parse(was) as object, ...part })); }
   async drop() { await this.ctx.storage.deleteAll(); }
   /** What is kept here, or `made` from now on when nothing was. */
   async once(made: string): Promise<string> { await this.put(made); return await this.read() ?? made; }

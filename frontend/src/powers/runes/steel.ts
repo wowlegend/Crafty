@@ -7,7 +7,7 @@ import { bodyRadius } from '../../game/mobSlide.ts';
 import { deeds as feet } from '../../game/playerDeeds.ts';
 import { playerFight } from '../../fight/playerFight.ts';
 import { worldNow } from '../../game/worldClock.ts';
-import { dash, hang } from '../bodies.ts';
+import { hang } from '../bodies.ts';
 import { woken } from '../build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from '../caster.ts';
 import { along, breakIt, grow, inOpen, lightUp, nearest, rings, woundDragon, world } from '../deeds.ts';
@@ -22,7 +22,9 @@ import { drink } from '../ward.ts';
 import { pounds, slash, sound } from '../weight.ts';
 
 // ---- up, and down again
-const LEAP = 8.4, SLAM = -26, SLAM_M = 5, UP_M = 2.5, UP_MS = 1900;
+const LEAP = 8.4, SLAM = -26;
+/** How long they hang, and how far the slam reaches, by how great the rune is. */
+const upMs = (n: number) => 1600 + 300 * n, slamM = (n: number) => 4.4 + 0.6 * n;
 /** The player among those a heavy threw up, until their feet are down; `slam` on the way down. */
 export const air = { on: false, slam: false, from: 0 };
 /** The one a heavy is on hung before it: the break has flung that one, and it is not caught again. */
@@ -49,21 +51,21 @@ export function crescent(b: Blow, r: number, worth: number, el: Element | null =
 }
 
 /** From the air to the ground: everything near is broken, and what hung comes down with you. */
-function slamDown() {
-  const b = me();
+function slamDown(n: number) {
+  const b = me(), r = slamM(n);
   air.on = air.slam = false;
   if (!b) return;
   const at = { x: b.x, y: b.y - 0.85, z: b.z }, el = bladeHolds();
-  show('burst', 'dust', at, 420, SLAM_M * 0.8);
-  show('arrive', el ?? 'steel', at, 520, SLAM_M);
+  show('burst', 'dust', at, 420, r * 0.8);
+  show('arrive', el ?? 'steel', at, 520, r);
   pounds(at, 5);
   let any = false;
-  for (const e of nearest(at, SLAM_M, undefined, 6)) {
+  for (const e of nearest(at, r, undefined, 6)) {
     const way = { x: e.position.x - at.x, z: e.position.z - at.z, y: -0.9 };
-    world.hurt(e, world.blow('player') * 2.1, { el, by: 'player', force: 5, from: at, toss: 1.4, stagger: 900 });
     if (breakIt(e, way)) any = true;
+    world.hurt(e, world.blow('player') * (1.7 + 0.4 * n), { el, by: 'player', force: 5, from: at, toss: 1.4, stagger: 900 });
   }
-  if (woundDragon(at, SLAM_M, world.blow('player') * 2.4, el ?? 'steel')) any = true;
+  if (woundDragon(at, r, world.blow('player') * (2 + 0.4 * n), el ?? 'steel')) any = true;
   if (any) { feed(MANA.burst); if (!woken('blade')) emptyBlade(); }
 }
 
@@ -108,36 +110,34 @@ const cut = new Set<Mob>();
 export const steel: Record<Place, Deed> = {
   /** Crescent: the string's last blow flies on. */
   blow: { down(b, n) { if (b.finisher && !woken('blade')) crescent(b, 1.7 + 0.35 * n, 0.75 + 0.2 * n); } },
-  /** Riser: up they go and you with them; fight up there, and end it with a slam. */
+  /** Riser: up they go and you with them; fight up there, and end it with a slam. A greater one leaves more time up there. */
   heavy: {
-    down(b) {
-      if (!b.heavy || high() <= 1.3) return false;
+    down(b, _n, taken) {
+      if (!b.heavy || taken || high() <= 1.3) return false;
       air.on = air.slam = true;
       GameMethods.loft?.(SLAM);
       sound('swing:heavy', b.from, 0.7, 24);
       return true;
     },
     meets(e, _way, _b, burst) { if (!burst) hung = hanging(e, worldNow()); },
-    met(e, _way, b) {
+    met(e, _way, b, n) {
       // Each light blow that lands up there holds the player up. One at the empty air does not, or it would be flight.
       if (!b.heavy) { if (air.on && !air.slam) GameMethods.loft?.(3.1); return; }
       // Up they go after the break, never before it: a break flings whoever hangs.
-      if (hung || high() > 1.3 || !hang(e, UP_MS, 'player', UP_M)) return;
-      e.liftedUntil = worldNow() + UP_MS;
-      e.thrownUp = true;
-      dash(e, 0, 11, 0);
+      if (hung || high() > 1.3 || !hang(e, upMs(n), 'player', true)) return;
+      e.liftedUntil = worldNow() + upMs(n);
     },
     done(b, landed) {
       if (!b.heavy || !landed || high() > 1.3) return;
       Object.assign(air, { on: true, slam: false, from: worldNow() });
       GameMethods.loft?.(LEAP);
     },
-    step() {
+    step(_dt, n) {
       // The weight is on its way back over the head: nobody falls out of the slam that comes of it, however slow the weapon.
       const { move, ms } = playerFight.me;
       if (air.on && !air.slam && move?.clip === 'charged' && ms < move.live[0][0] && playerFight.rises < 0 && high() > 1.3) GameMethods.loft?.(0);
       if (!air.on || high() >= 0.55 || (!air.slam && worldNow() - air.from < 500)) return; // on a slow machine the first frame of the leap still reads the ground
-      if (air.slam) slamDown(); else air.on = false;
+      if (air.slam) slamDown(n); else air.on = false;
     },
     clear() { air.on = air.slam = false; },
   },

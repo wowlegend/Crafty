@@ -13,6 +13,8 @@ import { notifyDenied } from '../store/denyToast.ts';
 import { recordPlaced } from './blockRecord.ts';
 import { placeTarget } from './buildTarget.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { handPaid } from './handPay.ts';
+import { net } from '../net/company.ts';
 import type { BuildRayHit } from './buildRay.ts';
 import type { EditCells } from './cellEdits.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -96,15 +98,18 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     const footprint = buildFootprint(mode, store.buildSize || 1, { x: tx, y: ty, z: tz }, h.normal);
     // Held back before anything is spent: a cell outside the world (the worker has no voxel there and drops it), a block
     // the player built, a chest's wood included (store.worldBlocks records every placed cell; the worker would refuse it
-    // too), and a cell the body fills.
-    const inWorld = footprint.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
+    // too), a cell where nothing stays put (missions' `sheds`), and a cell the body fills.
+    if (footprint.some((c) => net.common?.(c.x, c.z, c.y))) { notifyDenied('village'); return Promise.resolve(0); }
+    const shed = footprint.map((c) => GameMethods.mission?.sheds(c.x, c.y, c.z) ?? null), stays = footprint.filter((_, i) => !shed[i]);
+    const inWorld = stays.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
     const open = inWorld.filter((c) => !((store.worldBlocks.get(`${c.x}_${c.y}_${c.z}`) ?? 0) > 0));
     const body = bodyCapsules(store);
     const cells = open.filter((c) => !body.some((cap) => cellInCapsule(c, cap)));
     // Said whenever a cell is held back, a footprint's included: a gap the player did not see coming reads as a bug. One
     // notice a click (the toast is throttled), the body's first.
     if (cells.length < open.length) notifyDenied('in-the-way');
-    else if (inWorld.length < footprint.length) notifyDenied('off-world');
+    else if (stays.length < footprint.length) notifyDenied(shed.find((why) => why !== null)!);
+    else if (inWorld.length < stays.length) notifyDenied('off-world');
     else if (open.length < inWorld.length) notifyDenied('occupied');
 
     // Placement spends the block, and the debit is the stop condition: a footprint the stack cannot cover pays for what
@@ -148,6 +153,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
 
         const kept = recordable.map((i) => paid[i]);
         if (kept.length) {
+            handPaid(kept.map((c) => `${c.x}_${c.y}_${c.z}`), type as BlockName, -kept.length);
             s.setWorldBlocks(recordPlaced(s.worldBlocks, kept.map((c) => `${c.x}_${c.y}_${c.z}`), numericType));
         }
 

@@ -5,9 +5,10 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods';
 import { isTouchDevice } from '../input/touchDevice.js';
 import { me } from '../net/players.js';
+import { PANEL_FPS } from '../render/canvasPace.ts';
 import { sitesHere } from '../missions/ward.js';
 import { joined, sanitize } from '../missions/maps/rules.ts';
-import { SHEET, drawChart, drawSheet, survey, surveyOf, type Labels } from '../missions/maps/chart.ts';
+import { SHEET, drawMarks, drawPaper, drawSheet, survey, surveyOf, type Labels } from '../missions/maps/chart.ts';
 import type { MapsSite } from '../missions/maps/places.ts';
 
 // The treasure map of the Three Maps (missions/maps/chart.ts draws it): this world's own coast, on as many of the three torn pieces
@@ -37,26 +38,39 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
     out.width = out.height = px;
     const s = surveyOf(site);
     survey(s);
-    const sheet = document.createElement('canvas');
-    sheet.width = sheet.height = px;
-    const k = sheet.getContext('2d')!;
-    k.scale(px / SHEET, px / SHEET);
-    drawSheet(k, s, labels);
+    const paper = (paint: (k: CanvasRenderingContext2D) => void) => {
+      const it = document.createElement('canvas'), k = it.getContext('2d')!;
+      it.width = it.height = px;
+      k.scale(px / SHEET, px / SHEET);
+      paint(k);
+      return it;
+    };
+    const sheet = paper((k) => drawSheet(k, s, labels));
+    let laid: HTMLCanvasElement | null = null; // the pieces won, once they lie still
     useGameStore.getState().playSpatialSound?.('parchment', [me().x, me().y, me().z], 1, 10);
     // The page's own clock: the world stands still behind a panel.
     const from = performance.now(), whole = joined(story), coming = whole && !story.done && joinedShown !== site;
     if (coming) joinedShown = site;
-    let frame = 0, snapped = !coming;
+    let frame = 0, drawnAt = -Infinity, snapped = !coming;
     const draw = () => {
-      const at = (performance.now() - from) / 1000, u = Math.min(1, at / JOIN_S), apart = coming ? 120 * (1 - u) ** 3 : 0;
-      if (!snapped && u >= 1) { snapped = true; useGameStore.getState().playSpatialSound?.('mapPiece', [me().x, me().y, me().z], 1, 10); }
-      const h = GameMethods.ship?.hull();
-      c.setTransform(px / SHEET, 0, 0, px / SHEET, 0, 0);
-      drawChart(c, sheet, s, { story, labels, ship: h ? { x: h.x, z: h.z, yaw: h.yaw } : null, me: { x: me().x, z: me().z } }, apart, at);
       frame = requestAnimationFrame(draw);
+      const now = performance.now();
+      if (laid && now - drawnAt < 1000 / PANEL_FPS - 4) return; // the screen's own beat is a little uneven
+      drawnAt = now;
+      const at = (now - from) / 1000, u = Math.min(1, at / JOIN_S), apart = coming ? 120 * (1 - u) ** 3 : 0;
+      if (!snapped && u >= 1) { snapped = true; useGameStore.getState().playSpatialSound?.('mapPiece', [me().x, me().y, me().z], 1, 10); }
+      const toSheet = () => c.setTransform(px / SHEET, 0, 0, px / SHEET, 0, 0);
+      if (apart > 1) { toSheet(); drawPaper(c, sheet, s, story, apart); return; }
+      if (!laid) { laid = paper((k) => drawPaper(k, sheet, s, story)); sheet.width = 0; }
+      c.resetTransform();
+      c.clearRect(0, 0, px, px);
+      c.drawImage(laid, 0, 0);
+      toSheet();
+      const h = GameMethods.ship?.hull();
+      drawMarks(c, s, { story, labels, ship: h ? { x: h.x, z: h.z, yaw: h.yaw } : null, me: { x: me().x, z: me().z } }, at);
     };
     draw();
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); for (const it of [sheet, laid]) if (it) it.width = 0; };
     // The story as it was when the map was opened: nothing changes it while it is up but a friend, and then it is drawn anew.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [raw, t]);

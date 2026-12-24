@@ -11,7 +11,6 @@ import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { mobsQuery } from '../../ecs/world.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { casterMoved } from '../../render/shadowSchedule.js';
 import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, glowing, type Look } from '../pieces.tsx';
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.ts';
 import { RoomWater } from '../water.tsx';
@@ -19,8 +18,6 @@ import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
 import { siteYaw, toWorld } from '../sites.ts';
 import { placeLandmark, removeLandmark } from '../../world/landmarkDesigns.ts';
 import { FALLEN_KING } from './site.ts';
-import { mirroredSky } from '../../render/surface.ts';
-import { skyFrameRef } from '../../render/mood.js';
 import { HallView } from '../halls/HallView.tsx';
 import { ShutIn } from '../halls/ShutIn.tsx';
 import { BELL_SOLIDS } from './hall.ts';
@@ -42,7 +39,7 @@ const swingOf = (ms: number, reach: number, slow = 1) => (ms > 0 && ms < 9000 ? 
 function TideBell({ run, name, back }: RunProps & { name: BellKey; back: number }) {
   const swing = useRef<THREE.Group>(null);
   const { at, tide } = BELLS[name];
-  useFrame(() => { if (swing.current) { swing.current.rotation.x = swingOf(worldNow() - run.rungAt(name), 0.55); casterMoved(swing.current); } });
+  useFrame(() => { if (swing.current) { swing.current.rotation.x = swingOf(worldNow() - run.rungAt(name), 0.55); } });
   return (
     <group position={[at.x, at.h, at.z]} rotation={[0, back, 0]}>
       <Block position={[0, 0.95, -0.35]} size={[0.22, 0.2, 1.1]} look={IRON} />
@@ -88,7 +85,7 @@ const RUNG: Look = { ...GILT, glow: '#FFB347', glowing: 0.9 };
 function GreatBell({ run, tolled }: RunProps & { tolled: boolean }) {
   const swing = useRef<THREE.Group>(null);
   const { at, height, radius } = GREAT_BELL;
-  useFrame(() => { if (swing.current) { swing.current.rotation.z = swingOf(worldNow() - run.rungAt('great'), run.record().tolled ? 0.2 : 0.02, 0.45); casterMoved(swing.current); } });
+  useFrame(() => { if (swing.current) { swing.current.rotation.z = swingOf(worldNow() - run.rungAt('great'), run.record().tolled ? 0.2 : 0.02, 0.45); } });
   const top = 17 - at.h;
   return (
     <group position={[at.x, at.h, at.z]}>
@@ -114,7 +111,6 @@ function Gate({ open }: { open: boolean }) {
     const to = open ? -(GATE.h[1] + 0.4) : 0;
     const step = worldDelta(delta) * 1.9;
     slab.current.position.y += Math.max(-step, Math.min(step, to - slab.current.position.y));
-    casterMoved(slab.current);
   });
   const x = (GATE.x[0] + GATE.x[1]) / 2, h = GATE.h[1];
   return (
@@ -171,7 +167,7 @@ function TideMarks() {
 const HILL = [[3.7, 2.68], [3.0, 3.1], [2.3, 3.55], [1.5, 4.0], [0.8, 4.4]], FOOT = [[5.4, 2.1], [6.4, 1.6], [5.2, 1.1]];
 const PANEL: Look = { kind: 'marble', color: '#3FB4C8', glow: '#1B7F98', glowing: 0.35 }, SAND: Look = { kind: 'marble', color: '#FFE2A0', glow: '#C98F3E', glowing: 0.3 }, DEEP: Look = { kind: 'marble', color: '#1F6F86' };
 
-/** The sanctum's wall: an island on the sea, five lights over it, and an eye under the water. */
+/** The sanctum's wall: an island on the sea, over it a light for each piece of the great ring (mend/arcs.ts), and an eye under the water. */
 function Mural({ lit }: { lit: boolean }) {
   return (
     <group position={[0.5, 0, HALL_Z - 22.9]}>
@@ -182,7 +178,7 @@ function Mural({ lit }: { lit: boolean }) {
       {HILL.map(([w, y]) => <Block key={y} position={[0, y, 0.09]} size={[w, 0.5, 0.2]} look={SAND} round={0.09} />)}
       {FOOT.map(([w, y]) => <Block key={y} position={[0, y, 0.07]} size={[w, 0.54, 0.16]} look={DEEP} round={0.07} />)}
       <group position={[1.5, 1.6, 0.17]} scale={[1, 0.42, 0.3]}><Glow size={0.62} color="#FFB347" intensity={lit ? 2.6 : 1.2} /></group>
-      {[-3, -1.5, 0, 1.5, 3].map((x, i) => (
+      {[-3, -1.8, -0.6, 0.6, 1.8, 3].map((x, i) => (
         <group key={x} position={[x, 5.15 + 0.22 * Math.cos(x * 0.6), 0.08]} scale={[1, 1, 0.4]}>
           {i === 0 && lit ? <Glow size={0.4} color="#FFD98A" intensity={3} /> : <Rock seed={i} scale={0.19} look={DEEP} />}
           <Ring r={0.26} thick={0.035} look={GILT} />
@@ -266,7 +262,7 @@ export function BellScene({ run }: RunProps) {
     run.frame(worldDelta(delta), p ? { x: p.x, y: p.y - 0.9, z: p.z } : null);
   });
   const face = run.face;
-  useFrame(() => { SEA_LIGHT.face = (site?.floor ?? 0) + face(); SEA_LIGHT.dry = face() < 0.2; mirroredSky.paint(skyFrameRef.current, 8); });
+  useFrame(() => { SEA_LIGHT.face = (site?.floor ?? 0) + face(); SEA_LIGHT.dry = face() < 0.2; });
   const west = () => (face() > MID ? Math.min(face(), MID + 3.6) : null);
   const joined = () => (run.dug() ? face() : null);
   if (!site) return null;

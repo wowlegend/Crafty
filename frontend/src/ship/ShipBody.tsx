@@ -14,7 +14,7 @@ import type { Object3D } from 'three';
 import { worldNow } from '../game/worldClock.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import type { look as shipLook } from './ship.ts';
-import { loadShip, makeShip } from './shipModel.js';
+import { ghostOf, loadShip, makeShip } from './shipModel.js';
 import glb from './models/ship.glb?url';
 import color from './textures/ship-color.webp?url';
 import normal from './textures/ship-normal.webp?url';
@@ -36,17 +36,27 @@ type Ship = ReturnType<typeof makeShip>;
 /** What a ship of this model is drawn by, whoever sails her; the last three may be left out. */
 export type ShipLook = Omit<typeof shipLook, 'sails'> & { sails?: number; ghost?: number; sink?: number };
 
+/** Every sail and line of her is worked out anew for a picture. From this far off, metres, one in three will do, and from further one in ten. */
+const NEAR_M = 90, FAR_M = 260;
+
 export function ShipBody({ look, ghost = false }: { look: Readonly<ShipLook>; ghost?: boolean }) {
   const [ship, setShip] = useState<Ship | null>(null);
   const lamp = useRef<Object3D & { intensity: number }>(null);
   useEffect(() => {
     let gone = false, made: Ship | null = null;
-    preloadShip().then((a) => { if (gone) return; made = makeShip(a, { ghost }); setShip(made); }).catch((err) => console.warn('the ship did not load', err));
+    preloadShip().then(async (a) => {
+      const pale = ghost ? await ghostOf(a) : null;
+      if (gone) { pale?.dispose(); return; }
+      made = makeShip(a, { ghost: pale });
+      setShip(made);
+    }).catch((err) => console.warn('the ship did not load', err));
     return () => { gone = true; made?.dispose(); };
   }, [ghost]);
-  useFrame(() => {
-    if (!ship) return;
-    ship.pose(look, worldNow() / 1000);
+  const frame = useRef(0);
+  useFrame(({ camera }) => {
+    if (!ship || ship.group.parent?.visible === false) return;
+    const { elements: at } = ship.group.matrixWorld, away = Math.hypot(at[12] - camera.position.x, at[14] - camera.position.z);
+    if (frame.current++ % (away < NEAR_M ? 1 : away < FAR_M ? 3 : 10) === 0) ship.pose(look, worldNow() / 1000);
     if (lamp.current) lamp.current.intensity = ghost ? (5 + 13 * look.night) * (look.ghost ?? 1) * (1 - (look.sink ?? 0)) : look.night * 9;
   });
   if (!ship) return null;

@@ -12,17 +12,21 @@ import FarWorker from './farLand.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
 import type { FromFar, LevelMap, ToFar, TreesTile } from './farLand.worker.ts';
 import { getClimateSeed } from './climate.ts';
-import { FAR_LEVELS, LEVEL_ARRAYS, levelOrigin } from './farLevels.ts';
+import { FAR_LEVELS, LEVEL_ARRAYS, followOrigin } from './farLevels.ts';
 import { MAX_PATCHES, PATCH_STRIDE, patchGrid, selectPatches, type PlacedMap } from './farPatches.ts';
-import { finest, setPlace, setKeyLight, writeCloths, writeCrags, writeLayer } from './farLandMaps.ts';
+import { finest, setPlace, setKeyLight, writeCloths, writeCrags, writeLayer, type Card } from './farLandMaps.ts';
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.ts';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { ringSpot } from './ringSpot.ts';
+import { HOME_RING } from './hubLayout.ts';
 import { editsSince } from './farEdits.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from '../render/mood.js';
+import { onGraphicsBack } from '../render/graphicsBack.ts';
+import { FarBuilds } from './FarBuildsView.tsx';
 import { FarTrees } from './FarTreesView.tsx';
 import { createFarRange } from './farRange.ts';
+import { IslebackView } from './IslebackView.tsx';
 import { realDelta } from '../game/worldClock.ts';
 
 type Tier = 'low' | 'med' | 'high';
@@ -54,12 +58,12 @@ function patchMesh(grid: ReturnType<typeof patchGrid>, material: THREE.Material,
 export interface FarSource {
   worker: Omit<Worker, 'postMessage'> & { postMessage(message: ToFar): void };
   generation: number;
-  /** The seed and the great ring's place its land is made of; null until the first frame. */
-  world: string | null;
+  /** What its land is made of: the seed, the great ring's place and the caves it does without (shutKey); null until the first frame. */
+  world: { seed: number; x: number; y: number; z: number; shut: string } | null;
   /** The players' edits the worker has. */
   edits: ReadonlyMap<string, number>;
-  /** The maps' corners last asked for. */
-  asked: string;
+  /** The maps' corners as last asked for, x and z of each. */
+  asked: Float64Array;
   maps: (PlacedMap | null)[];
   layer: number[];
   spare: number;
@@ -84,7 +88,7 @@ function tellEdits(s: FarSource) {
 function createSource() {
   const worker = sureWorker(() => new FarWorker());
   const state: FarSource = {
-    worker, generation: 0, world: null, edits: NONE, asked: '', maps: new Array(FAR_LEVELS).fill(null), layer: Array.from({ length: FAR_LEVELS }, (_, l) => l),
+    worker, generation: 0, world: null, edits: NONE, asked: new Float64Array(FAR_LEVELS * 2).fill(NaN), maps: new Array(FAR_LEVELS).fill(null), layer: Array.from({ length: FAR_LEVELS }, (_, l) => l),
     spare: FAR_LEVELS, inbox: [], arriving: null, trees: new Map(), treesVersion: 0, timings: [],
   };
   worker.onmessage = ({ data }: MessageEvent<FromFar>) => {
@@ -101,12 +105,12 @@ function createSource() {
 }
 
 /** Move one array of an arriving map to the GPU; the map takes its place when its last one is there. */
-function takeMap(s: FarSource): boolean {
+function takeMap(s: FarSource, card: Card): boolean {
   if (!s.arriving) {
     // Only the newest of a level's maps is worth taking.
     const next = s.inbox.shift();
     if (!next) return false;
-    if (s.inbox.some((m) => m.level === next.level)) return takeMap(s);
+    if (s.inbox.some((m) => m.level === next.level)) return takeMap(s, card);
     s.arriving = { map: next, step: 0 };
   }
   const { arriving } = s, { map } = arriving;
@@ -114,7 +118,7 @@ function takeMap(s: FarSource): boolean {
   const all = s.maps[map.level] === null;
   do {
     const name = LEVEL_ARRAYS[arriving.step];
-    writeLayer(name, s.spare, map[name]);
+    writeLayer(card, name, s.spare, map[name]);
     arriving.step += 1;
   } while (all && arriving.step < LEVEL_ARRAYS.length);
   if (arriving.step === LEVEL_ARRAYS.length) {
@@ -128,23 +132,34 @@ function takeMap(s: FarSource): boolean {
   return true;
 }
 
+/** Has the maps' corners go with an eye at (x, z). Whether any did. */
+function follow(corners: Float64Array, x: number, z: number) {
+  let moved = false;
+  for (let i = 0; i < corners.length; i++) {
+    const to = followOrigin(corners[i], i & 1 ? z : x, i >> 1);
+    if (to !== corners[i]) { corners[i] = to; moved = true; }
+  }
+  return moved;
+}
+
 const _view = new THREE.Matrix4();
 const _wide = new THREE.Matrix4();
 const WIDER = 0.8;
+const KINDS = ['edge', 'open'] as const;
 const _frustum = new THREE.Frustum();
 
 /** The tier a render distance belongs to (render/quality.js TIERS), which is what the far field's slot is handed. */
 const tierOf = (renderDistance: number): Tier => (renderDistance >= 4 ? 'high' : renderDistance === 3 ? 'med' : 'low');
 
 export function FarLand({ renderDistance }: { renderDistance: number }) {
-  const camera = useThree((st) => st.camera);
+  const camera = useThree((st) => st.camera), card = useThree((st) => st.gl) as unknown as Card; // the one renderer this is mounted under
   const { step, trees } = FAR_TIERS[tierOf(renderDistance)];
   const source = useMemo(createSource, []);
   const cut = useMemo(() => {
     const data = new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE);
     const tex = new THREE.DataTexture(data, LOADED_MASK_SIZE, LOADED_MASK_SIZE, THREE.RedFormat, THREE.UnsignedByteType);
     tex.needsUpdate = true;
-    return { data, tex, origin: new THREE.Vector2(), of: '', mask: { data, originX: 0, originZ: 0, size: LOADED_MASK_SIZE } };
+    return { data, tex, origin: new THREE.Vector2(), version: -1, cx: 0, cz: 0, mask: { data, originX: 0, originZ: 0, size: LOADED_MASK_SIZE } };
   }, []);
   const forest = useMemo(() => uniform(new THREE.Vector2()), []);
   const draws = useMemo(() => {
@@ -156,10 +171,18 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
   }, [step, forest, cut]);
   const range = useMemo(createFarRange, []);
   useEffect(() => () => range.dispose(), [range]);
-  const seen = useRef({ camera: new THREE.Matrix4(), projection: new THREE.Matrix4() });
+  /** What the patches were last picked for. */
+  const seen = useRef<{ camera: THREE.Matrix4; projection: THREE.Matrix4; draws: typeof draws | null }>({ camera: new THREE.Matrix4(), projection: new THREE.Matrix4(), draws: null });
 
   useEffect(() => () => { for (const d of Object.values(draws)) { d.mesh.geometry.dispose(); d.mesh.material.dispose(); } }, [draws]);
   useEffect(() => () => { source.worker.terminate(); cut.tex.dispose(); }, [source, cut]);
+  // The maps went with the card. There is no far land until the worker's come.
+  useEffect(() => onGraphicsBack(() => {
+    source.maps.fill(null); source.inbox.length = 0; source.arriving = null;
+    finest.value = FAR_LEVELS;
+    seen.current.draws = null;
+    source.worker.postMessage({ type: 'again' });
+  }), [source]);
 
   useFrame((_, frameDelta) => {
     range.follow(camera.position, realDelta(frameDelta));
@@ -167,21 +190,20 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     forest.value.set(trees[0] * 0.62, trees[0] * 1.02);
     setKeyLight(skyFrameRef.current.keyDir);
 
-    const seed = getClimateSeed(), ring = ringSpot(), world = `${seed},${ring},${shutKey()}`;
-    if (s.world !== world) {
-      s.world = world; s.generation += 1; s.asked = '';
+    const seed = getClimateSeed(), shut = shutKey(), { world: w } = s;
+    if (!w || w.seed !== seed || w.shut !== shut || w.x !== HOME_RING.x || w.y !== HOME_RING.y || w.z !== HOME_RING.z) {
+      s.world = { seed, x: HOME_RING.x, y: HOME_RING.y, z: HOME_RING.z, shut }; s.generation += 1; s.asked.fill(NaN);
       s.maps.fill(null); s.inbox.length = 0; s.arriving = null; s.trees.clear(); s.treesVersion += 1;
-      s.worker.postMessage({ type: 'seed', seed, ring, shut: cavesShut(), generation: s.generation });
+      s.worker.postMessage({ type: 'seed', seed, ring: ringSpot(), shut: cavesShut(), generation: s.generation });
       s.edits = NONE;
       tellEdits(s);
     }
-    const want = Array.from({ length: FAR_LEVELS }, (_, l) => `${levelOrigin(x, l)},${levelOrigin(z, l)}`).join(' ');
-    if (s.asked !== want) { s.asked = want; s.worker.postMessage({ type: 'place', x, z }); }
+    if (follow(s.asked, x, z)) s.worker.postMessage({ type: 'place', corners: s.asked.slice() });
 
-    let changed = takeMap(s);
-    const cx = chunkOf(x), cz = chunkOf(z), of = `${loadedChunksVersion()},${cx},${cz}`;
-    if (cut.of !== of) {
-      cut.of = of;
+    let changed = takeMap(s, card);
+    const cx = chunkOf(x), cz = chunkOf(z), version = loadedChunksVersion();
+    if (cut.version !== version || cut.cx !== cx || cut.cz !== cz) {
+      cut.version = version; cut.cx = cx; cut.cz = cz;
       tellEdits(s); // a chunk that goes is seen from afar from now on
       cut.mask = buildLoadedMask(loadedChunkSet(), cx, cz, LOADED_MASK_SIZE, cut.data);
       cut.origin.set(cut.mask.originX, cut.mask.originZ);
@@ -190,8 +212,8 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     }
     const last = seen.current;
     camera.updateMatrixWorld();
-    if (!changed && last.camera.equals(camera.matrixWorld) && last.projection.equals(camera.projectionMatrix)) return;
-    last.camera.copy(camera.matrixWorld); last.projection.copy(camera.projectionMatrix);
+    if (!changed && last.draws === draws && last.camera.equals(camera.matrixWorld) && last.projection.equals(camera.projectionMatrix)) return;
+    last.camera.copy(camera.matrixWorld); last.projection.copy(camera.projectionMatrix); last.draws = draws;
     // A wider view than the camera's: the player may still turn it this frame, after this runs.
     _wide.copy(camera.projectionMatrix);
     _wide.elements[0] *= WIDER; _wide.elements[5] *= WIDER;
@@ -202,7 +224,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     let lowest = FAR_LEVELS;
     while (lowest > 0 && s.maps[lowest - 1]) lowest -= 1;
     finest.value = lowest;
-    for (const name of ['edge', 'open'] as const) {
+    for (const name of KINDS) {
       const d = draws[name];
       d.mesh.geometry.instanceCount = count[name];
       d.mesh.visible = count[name] > 0;
@@ -215,9 +237,11 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
   return (
     <>
       <primitive object={range.mesh} />
+      <IslebackView />
       <primitive object={draws.open.mesh} />
       <primitive object={draws.edge.mesh} />
       <FarTrees source={source} reach={trees} cut={cut} />
+      <FarBuilds />
     </>
   );
 }

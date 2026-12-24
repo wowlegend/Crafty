@@ -12,7 +12,11 @@ declare module 'crafty-game' {
   export interface Link { send(msg: object): void; close(): void; every?: number; onMessage: ((msg: { t: string }) => void) | null; onClose: (() => void) | null }
   export type Placed = [key: string, block: number | null, whose: string];
   export type KeptChest = [key: string, chest: object, whose: string];
-  export interface State { gameTime: number; nightCount: number; hearthFlame: number }
+  export interface State { gameTime: number; nightCount: number; hearthFlame: number; /** What each household built today (src/open/rules.ts Book). */ book?: object }
+  /** Who comes in. `played`: how long they have played here before, ms; `home`: a mark of the household they come from, '' for a program. */
+  /** What an agent has done (src/open/body.ts); `found`: old places of the world it is in. */
+  export interface Deeds { nights: number; felled: number; fallen: number; built: number; places: number; found: string[] }
+  export interface Who { key: string; card: unknown; agent?: boolean; deeds?: Deeds; at?: { x: number; y: number; z: number } | null; world?: string; played?: number; home?: string }
   export interface World {
     people(): number;
     agents(): number;
@@ -21,8 +25,8 @@ declare module 'crafty-game' {
     refuses(hello: unknown, key?: string): 'version' | 'full' | null;
     room(key?: string, agent?: boolean): boolean;
     /** A body for a program (src/open/body.ts), which it orders about and which tells what is round it. */
-    body(who: { key: string; card: unknown; at?: { x: number; y: number; z: number } | null }): { take(order: object): object; look(): object; idle(): boolean };
-    join(link: Link, who: { key: string; card: unknown; agent?: boolean; at?: { x: number; y: number; z: number } | null }): void;
+    body(who: Who): { take(order: object): object; look(): object; idle(): boolean; deeds(): Deeds };
+    join(link: Link, who: Who): void;
     tick(): void;
     places(): { key: string; x: number; y: number; z: number }[];
     /** What is new since `kept` was last called; a chest that is gone is null. */
@@ -30,7 +34,9 @@ declare module 'crafty-game' {
     kept(): void;
     /** Who was reported by whom since it was last asked, by their keys. */
     reported(): { by: string; of: string }[];
-    remove(key: string): void;
+    remove(key: string, why?: 'removed' | 'spent'): void;
+    /** All that they built is gone. */
+    raze(key: string): void;
     stop(why: 'spent' | 'closed'): void;
   }
   export interface Game {

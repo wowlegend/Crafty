@@ -83,16 +83,16 @@ async function page({ webgpu, sharp, paper }, width, height) {
   };
   globalThis.Request = class extends Request { constructor(at, how) { super(typeof at === 'string' ? new URL(at, 'http://localhost/').href : at, how); } };
   const webFetch = globalThis.fetch;
-  globalThis.fetch = window.fetch = async (input, init) => {
+  globalThis.fetch = window.fetch = awaited(async (input, init) => {
     const url = String(input?.url ?? input);
     if (/^(blob|data):/.test(url)) return webFetch(input, init);
     const file = onDisk(url);
     return file ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
-  };
-  globalThis.createImageBitmap = window.createImageBitmap = async (blob) => {
+  });
+  globalThis.createImageBitmap = window.createImageBitmap = awaited(async (blob) => {
     const { data, info } = await sharp(Buffer.from(await blob.arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     return { width: info.width, height: info.height, data, close() {} };
-  };
+  });
   // A canvas the game writes a name or a rune on, and the one the ground's worker cuts its pictures with.
   const papers = new WeakMap();
   const paperOf = (el) => {
@@ -151,6 +151,9 @@ async function page({ webgpu, sharp, paper }, width, height) {
   return { canvas, read };
 }
 
+/** What the page has asked for and not yet got: files, and pictures being unpacked. A slow machine's last two monsters were once missing from the cast. */
+const coming = new Set();
+const awaited = (ask) => (...a) => { const got = ask(...a), done = () => coming.delete(got); coming.add(got); got.then(done, done); return got; };
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 export async function draw(file, { width = 960, height = 540, time = 0, drawn = 0, wgsl = false, finish = false, film = null, parts = [], packed = false } = {}) {
@@ -220,10 +223,11 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     const settle = async () => {
       for (let still = 0, was = -1; still < 5;) {
         await wait(16);
+        await Promise.allSettled([...coming]);
         await Promise.all([...busy].map((w) => w.done));
         let n = modules;
         scene.traverse(() => { n++; });
-        still = loading || n !== was ? 0 : still + 1;
+        still = loading || coming.size || n !== was ? 0 : still + 1;
         was = n;
       }
     };
@@ -244,9 +248,10 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
-      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/WaterSurface', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/audio/SoundManager', '/src/world/climate', '/src/render/WeatherSystem', '/src/render/quality'];
-      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { WaterSurface }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }, { TIERS }] = await Promise.all(at.map(load));
-      const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
+      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/WaterSurface', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/audio/SoundManager', '/src/world/climate', '/src/render/WeatherSystem', '/src/render/quality', '/src/render/heldLook', '/src/render/mood'];
+      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { WaterSurface }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }, { TIERS }, { paintHeldSky }, { skyFrameRef }] = await Promise.all(at.map(load));
+      const [{ createElement: h, Suspense }, { Physics }, { useFrame }] = await Promise.all([import('react'), import('@react-three/rapier'), import('@react-three/fiber')]);
+      const Mirrored = () => { useFrame(() => { paintHeldSky(skyFrameRef.current); }); return null; }; // the hands paint it in the game (render/ViewmodelLayer.tsx)
       (await load('/src/world/groundLook')).fetchGround();
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
       useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
@@ -257,7 +262,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       camera.lookAt(...look);
       return h(Suspense, { fallback: null },
         h(Atmosphere, { cascadeSplits: CASCADE_SPLITS[tier] ?? null, shadowConfig: { mapSize: [2048, 2048], extent, camera: { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: 400 } } }),
-        h(PointLightPool), h(WeatherSystem), h(WaterSurface), h(FarFieldSlot, { renderDistance: TIERS[tier].renderDistance }),
+        h(PointLightPool), h(Mirrored), h(WeatherSystem), h(WaterSurface), h(FarFieldSlot, { renderDistance: TIERS[tier].renderDistance }),
         h(SoundProvider, null, h(Physics, { paused: true }, h(MinecraftWorld))));
     };
 

@@ -1,5 +1,6 @@
 // A loaded character model as a drawable instance (render/CharacterBody.tsx): its own bones, its clips, and how they
 // play by the body's ground speed. Lazy with the body (render/characterModels.ts loads both with the first model).
+import { eyesOf, stepGaze, type Gaze } from './gaze.ts';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Mob } from '../ecs/entity.ts';
@@ -146,8 +147,10 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   if (!meshes.some((m) => m.part === 'body')) throw new Error('character model has no skinned body');
   const mixer = new THREE.AnimationMixer(root);
   const extras: ModelSays = gltf.scene.userData || {};
+  // Its own clips are for a body that nothing else moves: made for one that never steps them, they were a third of what it cost to bring it in.
+  const crawls = canCrawl(root), clips = motion || crawls ? [] : gltf.animations;
   const action = (name: string) => {
-    const c = gltf.animations.find((a) => a.name === name);
+    const c = clips.find((a) => a.name === name);
     if (!c) return null;
     const a = mixer.clipAction(c);
     a.play();
@@ -183,9 +186,9 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   const ms = (a: THREE.AnimationAction | undefined) => (a ? a.getClip().duration * 1000 : 0);
   return {
     recorded: motion ? makeRecorded(root, motion, true) : null,
-    crawling: canCrawl(root) ? makeCrawling(root) : null,
+    crawling: crawls ? makeCrawling(root) : null,
     root, flat, meshes, mixer, idle, walk, run, combat, folk,
-    head, neck, springs, moved, bones, felled: Felled.for(root), headY: head ? head.matrixWorld.elements[13] : 1,
+    head, neck, springs, moved, bones, gaze: eyesOf(root), felled: Felled.for(root), headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
     walkWeight: 0, runWeight: 0, phase: 0, taken: null as THREE.AnimationAction | null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
     strikeMs: ms(combat.strike), hitMs: ms(combat.hit) || HIT_MS, pose: { clip: '', t: 0 } as ClipPose,
@@ -270,11 +273,11 @@ const LOOK_PITCH = 0.5;
  * Turn the head and neck toward a point `to` in the body's own frame (or back, for null), eased, over the clip's pose. Beyond a
  * comfortable turn it gives up and faces ahead.
  */
-export function lookAt(inst: Pick<CharacterInstance, 'look' | 'takenWeight' | 'neck' | 'head'>, dt: number, to: Point | null, headY = 1.4) {
-  let yaw = 0, pitch = 0;
+export function lookAt(inst: Pick<CharacterInstance, 'look' | 'takenWeight' | 'neck' | 'head'> & { gaze?: Gaze | null }, dt: number, to: Point | null, headY = 1.4, shut = 0) {
+  let yaw = 0, pitch = 0, wantYaw = 0, wantPitch = 0;
   if (to) {
-    yaw = Math.atan2(to.x, to.z);
-    pitch = -Math.atan2(to.y - headY, Math.hypot(to.x, to.z));
+    wantYaw = yaw = Math.atan2(to.x, to.z);
+    wantPitch = pitch = -Math.atan2(to.y - headY, Math.hypot(to.x, to.z));
     if (Math.abs(yaw) > LOOK_YAW * 1.5) { yaw = 0; pitch = 0; }
     yaw = Math.min(LOOK_YAW, Math.max(-LOOK_YAW, yaw));
     pitch = Math.min(LOOK_PITCH, Math.max(-LOOK_PITCH, pitch));
@@ -283,6 +286,7 @@ export function lookAt(inst: Pick<CharacterInstance, 'look' | 'takenWeight' | 'n
   inst.look.yaw += (yaw - inst.look.yaw) * k;
   inst.look.pitch += (pitch - inst.look.pitch) * k;
   const w = 1 - inst.takenWeight;
+  if (inst.gaze) stepGaze(inst.gaze, dt, to && Math.abs(wantYaw) < LOOK_YAW * 1.5 ? wantYaw - inst.look.yaw * w : null, wantPitch - inst.look.pitch * w, shut);
   for (const [bone, share] of [[inst.neck, 0.35], [inst.head, 0.65]] as const) {
     if (bone) bone.quaternion.premultiply(_q.setFromEuler(_e.set(inst.look.pitch * share * w, inst.look.yaw * share * w, 0)));
   }

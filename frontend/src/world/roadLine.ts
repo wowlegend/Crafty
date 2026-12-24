@@ -10,6 +10,7 @@ const BY_FIRE_M = 12;
 export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'playerPosition' | 'hearthFlame' | 'dawnRush' | 'siege'>): Line | null {
   const goal = goalOf(s);
   if (!goal || goal === 'fight' || goal === 'free') return null;
+  if (goal === 'pup' && (s.missions?.pup as { pet?: unknown } | undefined)?.pet === true) return 'road.pup.home';
   // Nothing rises over a fire that is being fought for (missions/mend/ring.ts).
   if (goal !== 'night' && !(goal === 'home' && s.siege && !s.siege.broken)) return `road.${goal}`;
   if (s.hearthFlame === 0) return 'road.night.out';

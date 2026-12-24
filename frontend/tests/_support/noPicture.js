@@ -1,7 +1,7 @@
 /**
  * IN THE PAGE, before its own scripts: nothing is drawn while it is on, by the game or by the browser, though the page is laid out
  * and takes a press where it always did; `'the world alone'` leaves the browser its own, and `'what was drawn before'` draws once what is new, for a page that is looked at between. It stands alone, since it is handed to the page as text (page.addInitScript). Answers what
- * turns it on and off.
+ * turns it on and off; its `makeAll()` makes what was put off, drawn or not, and `waiting()` says how much that is.
  *
  * Without a graphics card (softCard.js) a picture is the processor's work, seconds a frame. All that leads up to a draw still happens: the game's own
  * frame, three's, every shader written, every buffer filled. But nothing is told to the card between a pass's begin and its end, and a shader and
@@ -11,7 +11,8 @@ export function noPicture(on = true) {
   // What is painted once and kept is: the sky that metal mirrors, blurred by three into a texture of this name. Once: it is painted anew as the sun
   // goes round, and each time is ten seconds or more of the processor's.
   // And the smaller sizes of a picture that came from a file: the card draws those itself, once, and without them the ground is black.
-  const kept = new WeakMap(), smaller = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), drawn = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
+  const later = new WeakMap(), kept = new WeakMap(), smaller = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), drawn = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
+  const owed = []; // weakly: what the page drops goes
   if (Pass) {
     const { createView } = Texture.prototype, { beginRenderPass, copyTextureToTexture } = Encoder.prototype, { createShaderModule, createRenderPipeline, createRenderPipelineAsync } = Device.prototype, { setPipeline } = Pass.prototype;
     Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (a[0]?.baseMipLevel > 0) smaller.add(v); if (this.label.startsWith('PMREM')) kept.set(v, `${a[0]?.baseMipLevel ?? 0} ${a[0]?.baseArrayLayer ?? 0}`); return v; };
@@ -137,10 +138,11 @@ export function noPicture(on = true) {
       Device.prototype[name] = function compute(how) { return real.call(this, read(how)); };
     }
     // One that the browser lays out is asked for that layout (three's own, for a texture's smaller sizes), and is tiny. The rest is copied: three empties what it hands over.
-    const later = new WeakMap(), waits = ({ layout }) => on && layout !== 'auto';
+    const waits = ({ layout }) => on && layout !== 'auto';
     const putOff = (device, { label, layout, vertex, primitive, depthStencil, multisample, fragment }) => {
       const how = { label, layout, vertex, primitive, depthStencil, multisample: { ...multisample }, fragment }, it = { label };
       let made = null;
+      owed.push(new WeakRef(it));
       later.set(it, () => (made ??= make.call(device, how)));
       return it;
     };
@@ -158,5 +160,5 @@ export function noPicture(on = true) {
   mute(window.WebGL2RenderingContext, ['drawElements', 'drawArrays', 'clear']); // the title's meadow (ui/title/living.ts)
   const paint = () => { if (document.documentElement) document.documentElement.style.opacity = on && on !== 'the world alone' ? '0' : ''; return !!document.documentElement; };
   if (on && !paint()) new MutationObserver((_, seen) => { if (paint()) seen.disconnect(); }).observe(document, { childList: true });
-  return (next) => { on = next; paint(); };
+  return Object.assign((next) => { on = next; paint(); }, { waiting: () => owed.length, makeAll: () => { for (const it of owed.splice(0)) later.get(it.deref())?.(); } });
 }

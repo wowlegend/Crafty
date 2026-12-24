@@ -11,7 +11,7 @@ from _beast import Beast
 from build import Character
 from matter import cells
 from rig import Pose, bake, ease, ease_in, ease_out, frame, keys, wave
-from sdf import Prim, Shell, V, ball, bezier, both, cone, curve, ell, hollow, noise, plane, rot, shift, srgb, without
+from sdf import Prim, Shell, V, ball, bezier, both, cone, curve, ell, noise, plane, rot, shift, srgb, without
 
 # --- The line's colours.
 SKIN = {1: '#FF6A3C', 2: '#F4502F', 3: '#DB3B2C'}
@@ -24,7 +24,7 @@ MAW, TONGUE, NAIL = '#7A1B2E', '#FF8C8C', '#4A4258'
 IRIS, DEEP = '#FFB01E', '#B5410E'
 EYE, PUPIL, GLINT = '#2A1420', '#140A12', '#FFFFFF'
 
-MATTER = {**{c: 'skin' for c in (*SKIN.values(), *BACK.values(), PLUME, PLUME2, BELLY, BLOTCH, FIN, GILL)}, ROCK: 'stone', ROCK2: 'stone', CRUST: 'stone',
+MATTER = {**{c: 'slug' for c in (*SKIN.values(), *BACK.values(), PLUME, PLUME2, BELLY, BLOTCH, FIN, GILL)}, ROCK: 'stone', ROCK2: 'stone', CRUST: 'stone',
           MAW: 'flesh', TONGUE: 'flesh', NAIL: 'chitin', IRIS: 'smooth', DEEP: 'smooth', EYE: 'smooth', PUPIL: 'smooth', GLINT: 'smooth', '*': 'skin'}
 
 
@@ -508,7 +508,6 @@ def furnace(S, body, sh, r):
     fire = Shell('fire', R * .045, 900, 'glow', soft=.1 * R, ao=0)
     iron = Shell('grate', R * .042, 1900, soft=.06 * R, edge=.02 * R)
     for sx in (1, -1):
-        M = V(sx, 1, 1)
         c, n = onto(body, V(sx * 1.6, .66, -.13), (-sx, 0, 0), 1.6)
         F = lay(n, (0, 1, 0))
         body.cut(ell(c, R * V(.80, .30, .56), F), R * .06, MAW)
@@ -716,6 +715,3 @@ def moves(b, S):
     ground = b.grounded(faint, (np.array([p for p, _ in soles]), [j for _, j in soles]))
     return [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', ws, lids(walk, .3, -14), True), bake(r, 'run', vs, lids(run, None, -46), True), bake(r, 'windup', .5, windup), bake(r, 'strike', .55, strike),
             bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, ground), bake(r, 'joy', 1.2, joy, True)]
-
-
-__all__ = ['hollow', 'shift', 'without']

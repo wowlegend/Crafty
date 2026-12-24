@@ -1,5 +1,6 @@
 // RingView.tsx: the great broken ring before the Hearth as it is drawn (ring.ts says which pieces have joined): round steps, six
 // pieces lying where they fell or standing in gold, and the five stones that lead away.
+import { crownLive } from '../../world/crown.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -9,6 +10,7 @@ import { HOME_RING } from '../../world/hubLayout.ts';
 import { useGameStore } from '../../store/useGameStore';
 import { worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
+import { stillToCome } from '../../render/stagedDraws.ts';
 import { surface } from '../../render/surface.ts';
 import { arc, RING, signShape, SIGNS, type Arc } from './arcs.ts';
 import { COLOURS, ease, goldLook, Kerb, mendedSteps, Moss, once, stepsOf, stoneLook } from './Seal.tsx';
@@ -97,9 +99,12 @@ function Ways({ ring }: { ring: HomeRing }) {
 /** The steps: the gold climbs them a share for each piece that has joined, up to the ring's foot. */
 function Steps({ ring, close }: { ring: HomeRing; close: boolean }) {
   const mesh = useRef<THREE.Mesh>(null);
-  useFrame(() => { if (mesh.current) mesh.current.userData.mended = PARTS.reduce((n, id) => n + ease((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
+  useFrame(() => { if (mesh.current) crownLive.mended = mesh.current.userData.mended = PARTS.reduce((n, id) => n + ease((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
   return <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow />;
 }
+
+/** The film waits so many frames for the ring's last stone. */
+const MOST = 15;
 
 /** For the opening film (night/opening.ts): whether the ring has been put in the picture on this page, and, while the film shows it as
  *  it once was, how whole it stands (`age`, ring.ts). */
@@ -108,9 +113,10 @@ const ageOf = (ring: HomeRing, id: Part) => ringShown.age?.() ?? ring.age(id);
 
 export function HomeRingScene({ ring }: { ring: HomeRing }) {
   const [near, setNear] = useState(0), [where, setWhere] = useState(''), asked = useRef(0); // 0 out of sight, 1 seen, 2 close by
+  const all = useRef<THREE.Group>(null), drawn = useRef(0);
   useFrame(() => {
+    if (near === 2 && !ringShown.yet) ringShown.yet = drawn.current++ > MOST || (drawn.current > 2 && !stillToCome(all.current));
     if (asked.current++ % 15) return;
-    if (near === 2) ringShown.yet = true;
     const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
     if (!p) return;
     const d = Math.hypot(p.x - HOME_RING.x, p.z - HOME_RING.z), now = d < 60 ? 2 : d < DRAWN_M ? 1 : 0;
@@ -119,7 +125,7 @@ export function HomeRingScene({ ring }: { ring: HomeRing }) {
   });
   if (!near) return null;
   return (
-    <group key={where} position={[HOME_RING.x, HOME_RING.y, HOME_RING.z]} rotation={[0, HOME_RING.yaw, 0]}>
+    <group ref={all} key={where} position={[HOME_RING.x, HOME_RING.y, HOME_RING.z]} rotation={[0, HOME_RING.yaw, 0]}>
       <Steps ring={ring} close={near === 2} />
       {near === 2 && <><Moss ends={STEPS.ends} rise={STEPS.rise} /><Kerb r={8.1} /></>}
       <Ways ring={ring} />

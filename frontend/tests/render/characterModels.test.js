@@ -13,6 +13,9 @@ import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharact
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { DEATH_DISSOLVE_MS, DEATH_FALL_MS } from '../../src/game/deathFx.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
+import { HYBRIDS, hybridAlly } from '../../src/game/hybrids.js';
+import { MOVES_AS } from '../../src/motion/recordings.ts';
+import { movesOf } from './_bodies.js';
 import { mobEntity } from '../../src/game/mobTypes.js';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
@@ -26,6 +29,10 @@ const CAST = [
   { name: 'mob-ox', foot: -0.6, tall: [1.6, 2.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
   { name: 'mob-boar', foot: -0.6, tall: [1.0, 1.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
   { name: 'mob-spider', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
+  { name: 'mob-dreadweaver', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
+  { name: 'mob-marrowspinner', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
+  { name: 'mob-grimhound', foot: -0.6, tall: [1.4, 2.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, coat: true },
+  { name: 'mob-bonehide', foot: -0.6, tall: [1.6, 2.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'], glow: true, coat: true },
   { name: 'mob-skitterling', foot: -0.6, tall: [0.6, 1.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
   { name: 'boss-gloam', foot: -0.6, tall: [2.2, 3.2], clips: ['idle', 'walk', 'run', ...FIGHT, 'stagger'], glow: true, guardian: true, coat: true },
   { name: 'pet-storm-pup', foot: 0, tall: [0.75, 1.15], clips: HOUND, glow: true, coat: true },
@@ -105,7 +112,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
     expect(hi - lo).toBeLessThan(tall[1]);
   });
 
-  it('keeps out of the ground in every clip, and lies on it when it dies', async () => {
+  it.skipIf(legs)('keeps out of the ground in every clip, and lies on it when it dies', async () => {
     const inst = makeCharacterInstance(await parse(name));
     for (const clip of clips.filter((c) => c !== 'death' && c !== 'joy')) {
       const a = inst.combat[clip] || inst.folk[clip] || inst[clip];
@@ -119,7 +126,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
       }
       a.setEffectiveWeight(0);
     }
-    if (!clips.includes('death') || legs) return; // eight legs curl up over a body that lay low already
+    if (!clips.includes('death')) return;
     for (let i = 0; i < 20; i++) stepCharacter(inst, 1 / 30, 0, { clip: 'death', t: 1 });
     inst.root.updateWorldMatrix(true, true);
     const [lo, , flank] = heights(drawn(inst)); // an ox on its side holds one horn up
@@ -185,16 +192,25 @@ describe('which characters draw a model', () => {
     expect(characterModelUrl(null)).toBeNull();
   });
 
-  it('a wild mob draws its type\'s, and still does once it is bound; a settler is one of two for life; a hybrid keeps the box', () => {
+  it('a wild mob draws its type\'s, and still does once it is bound; a settler is one of two for life; two braided are what they became', () => {
     const at = (type, extra = {}) => ({ ...mobEntity(type, 1, new THREE.Vector3()), ...extra });
     for (const [type, url] of Object.entries(MOB_MODEL_URLS)) {
       expect(characterModelUrl(at(type))).toBe(url);
       expect(characterModelUrl(at(type, { isAlly: true }))).toBe(url);
       expect(characterModelUrl(at(type, { bodySize: [1, 1, 1] }))).toBeNull();
     }
+    const braids = Object.values(HYBRIDS).map((def) => characterModelUrl(hybridAlly(def, 1, new THREE.Vector3())));
+    expect(braids.every(Boolean)).toBe(true);
+    expect(new Set(braids).size).toBe(4);
     expect(new Set([6, 7].map((id) => characterModelUrl({ ...at('villager'), id })))).toEqual(new Set(SETTLER_MODEL_URLS));
     expect(characterModelUrl({ ...at('villager'), id: 6 })).toBe(characterModelUrl({ ...at('villager'), id: 6 }));
   });
+});
+
+it.each(Object.entries(MOVES_AS))('%s stands on the bones of the %s whose moves it borrows', async (name, as) => {
+  const rest = async (n) => { const at = new Map(); (await parse(n)).scene.traverse((o) => { if (o.isBone) at.set(o.name, o.position); }); return at; };
+  const mine = await rest(name);
+  for (const [bone, at] of await rest(as)) expect(mine.get(bone)?.distanceTo(at), bone).toBeLessThan(0.002);
 });
 
 describe('loading', () => {
@@ -241,6 +257,13 @@ describe('a body', () => {
     go(inst.runMps); whole(); expect(weights()[2]).toBeGreaterThan(0.95);
     go(0, 0.1); whole();
     go(0); expect(weights()).toEqual([1, 0, 0]);
+  });
+
+  it('is made without its own clips where it never plays them: it goes by recorded moves, or on its own eight legs', async () => {
+    const made = async (name, motion) => makeCharacterInstance(await parse(name), motion).mixer.stats.actions.total;
+    expect(await made('mob-husk', null), 'one whose moves did not come').toBeGreaterThan(3);
+    expect(await made('mob-husk', movesOf('mob-husk'))).toBe(0);
+    expect(await made('mob-spider', null)).toBe(0);
   });
 
   it('a frozen world holds the pose', async () => {
