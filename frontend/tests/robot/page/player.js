@@ -159,7 +159,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   let held = false;
   const drop = () => { if (held) hands.primary(false); held = false; };
   /** Fight what is within `m` metres until none has been there for a second, `done()` holds, or `limit` seconds pass. */
-  async function fight({ m = 14, limit = 60, done = () => false, home = null, leash = 22, up = 5 } = {}) {
+  async function fight({ m = 14, limit = 60, done = () => false, home = null, leash = 22, up = 5, spells = true } = {}) {
     let missed = 0, dug = 0, hurt = 0, quiet = 0, click = 0, err = 0, errAt = 0, dodgeAt = 0, side = 1, strafe = 1, strafeAt = 0, holdUntil = 0, castAt = 0, roarUntil = 0;
     const seen = new Map();
     for (let t = 0; t < limit; t += DT) {
@@ -212,7 +212,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
             log(`a blow dug the ground, ${at}`);
             if ((dug += 1) > 5) fail(`${dug} blows of one fight dug the ground, the last ${at}`);
           }
-        } else if (f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
+        } else if (spells && f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
         else click = ms + 120;
       }
       await step();
