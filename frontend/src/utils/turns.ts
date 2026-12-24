@@ -107,6 +107,8 @@ export const atRest = (off: AbortSignal) => new Promise<void>((go) => {
 export const quietFor = () => (waits() ? 0 : performance.now() - served);
 /** While the curtain is down (night/opening.ts) nobody misses the people, and the houses, the trees and the ground's pictures go before them. */
 export const letPeopleWait = (yes: boolean) => { peopleLast = yes; };
+/** Whether nobody sees the world yet: the title is up, or the curtain down. Then a long frame costs nobody anything, and a short one only time. */
+export const outOfSight = () => seen === false || (!!seen && peopleLast);
 const LAID_MS = 400;
 /** Whether all that stands in the land had its turn, and nothing more has come for a moment. */
 export const landLaid = () => seen === null || (!!seen && !firsts.length && !things.length && performance.now() - laid > LAID_MS);
