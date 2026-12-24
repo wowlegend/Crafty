@@ -119,7 +119,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     gameWon: treasureTaken(missions),
     endingPending: false, // it belongs to the world that was won
     missionHere: null, missionCard: null, missionShot: null, callStone: null, journey: null,
-    riftPowers: null, riftChoosing: false,
+    riftPowers: null, riftChoosing: false, riftToCome: 0,
 
     ship: game?.ship ?? null,
     travelGear: liveGear(prog?.travelGear),

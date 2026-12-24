@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
+import { waveOf } from './rules.ts';
 import { makeRift } from './run.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { setFriends } from '../../net/players.ts';
@@ -38,4 +39,13 @@ it('waits for a friend who took a power in the middle of the fight to choose aga
   act('missions.rift.ready', null, friend);
   pass(3000);
   expect(run.record().run).toMatchObject({ wave: 3, phase: 'fight' });
+});
+
+it('counts all of a wave as left from the moment it is called', () => {
+  run.use();
+  fight(); pass(500);
+  act('missions.rift.ready');
+  const counts = new Set<number>(), all = waveOf(2).foes.length;
+  for (let i = 0; i < 20; i++) { pass(250); if (run.view()?.phase === 'fight') counts.add(run.view()!.left); }
+  expect([mobs.length > 0, ...counts]).toEqual([true, all]);
 });
