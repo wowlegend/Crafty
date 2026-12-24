@@ -206,6 +206,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'menu.brought': '你的世界跟着过来了。',
   'menu.moved': 'Crafty 搬到这里了，你的世界也跟着过来了。',
   'menu.noRoom': '这个浏览器放不下全部世界。它们还留在原来的地方。',
+  'menu.tooBig': '你有一个世界太大，没法自动带过去。请在“世界”里把它存成文件，再到新的地址导入。',
   'menu.badLink': '这个链接里的世界不完整。请回到原来的地方再复制一次。',
   'menu.move': '把我的世界带到 {to}',
   'menu.goHome': '你最新的世界在 {to}',

@@ -4,7 +4,9 @@ import React, { useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
+import { mayLight } from '../game/flashes.ts';
 import { PooledLight } from '../render/lightPool.jsx';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { FLASH } from './sunstone.ts';
 import { theirFlash, type Flash } from './thrown.ts';
 
@@ -51,7 +53,7 @@ export function TheirFlash() {
 
 export function SunFlash({ fx }: { fx: Flash }) {
   const group = useRef<THREE.Group>(null), rays = useRef<THREE.Mesh>(null), ball = useRef<THREE.Sprite>(null);
-  const light = useRef<{ intensity: number } | null>(null);
+  const light = useRef<{ intensity: number } | null>(null), lit = useRef({ of: -Infinity, k: 1 });
   const geometry = useMemo(fan, []), map = useMemo(glow, []);
   const dir = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
@@ -59,15 +61,17 @@ export function SunFlash({ fx }: { fx: Flash }) {
     if (!g || !rays.current || !ball.current) return;
     const k = (worldNow() - fx.t) / MS, on = !!fx.at && k >= 0 && k < 1;
     g.visible = on;
-    if (light.current) light.current.intensity = on ? 22 * (1 - k) ** 2 : 0;
+    // A friend's has asked for room already (powers/mirror.ts).
+    if (on && lit.current.of !== fx.t) lit.current = { of: fx.t, k: (fx === theirFlash || mayLight('own') ? 1 : 0.3) * (useGameStore.getState().reducedMotion ? 0.4 : 1) };
+    if (light.current) light.current.intensity = on ? 22 * lit.current.k * (1 - k) ** 2 : 0;
     if (!on || !fx.at) return;
     // From the mirror in the hand, a little under the eye and ahead of it.
     g.position.set(fx.at.x + fx.dir.x * 0.7, fx.at.y - 0.3 + fx.dir.y * 0.7, fx.at.z + fx.dir.z * 0.7);
     g.quaternion.setFromUnitVectors(Z, dir.set(fx.dir.x, fx.dir.y, fx.dir.z));
     rays.current.scale.setScalar(FLASH.reach * (0.35 + 0.65 * Math.sqrt(k)));
-    (rays.current.material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - k) ** 1.4;
+    (rays.current.material as THREE.MeshBasicMaterial).opacity = 0.75 * lit.current.k * (1 - k) ** 1.4;
     ball.current.scale.setScalar(1.6 + 2.6 * Math.sqrt(k));
-    ball.current.material.opacity = 0.85 * (1 - k) ** 2;
+    ball.current.material.opacity = 0.85 * lit.current.k * (1 - k) ** 2;
   });
   return (
     <group ref={group} visible={false}>

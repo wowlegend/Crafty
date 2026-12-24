@@ -243,6 +243,7 @@ const EN = {
     'menu.brought': 'Your worlds came along.',
     'menu.moved': 'Crafty lives here now. Your worlds came along.',
     'menu.noRoom': 'Some of your worlds did not fit in this browser. They are still where they came from.',
+    'menu.tooBig': 'One of your worlds is too big to be taken along by itself. Under Worlds, take it as a file, and bring that in at the new address.',
     'menu.badLink': 'That link did not carry a whole world. Copy it again where the world is.',
     'menu.move': 'Take my worlds to {to}',
     'menu.goHome': 'Your newest worlds are at {to}',

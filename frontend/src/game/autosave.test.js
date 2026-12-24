@@ -49,6 +49,16 @@ describe('createAutosave', () => {
   });
 });
 
+it('a page whose saves fail is not closed without a question; one that saves, a title and a deleted world are', () => {
+  const win = new EventTarget(), doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  let state = {};
+  const off = installAutosave({ getState: () => state, subscribe: () => () => {} }, { save: () => {}, doc, win });
+  const asks = (s) => { state = { playerPosition: null, ...s }; return !win.dispatchEvent(new Event('beforeunload', { cancelable: true })); };
+  expect(asks({ gameStarted: true, _saveFailing: true })).toBe(true);
+  expect([asks({ gameStarted: true, _saveFailing: false }), asks({ gameStarted: false, _saveFailing: true }), asks({ gameStarted: true, _saveFailing: true, _slotDeleted: true })]).toEqual([false, false, false]);
+  off();
+});
+
 // The clock stands still inside a mission by day, so nothing else said that there was something to save.
 it('a page that goes saves where the player has walked to, though nothing else changed since the last save', () => {
   vi.useFakeTimers();

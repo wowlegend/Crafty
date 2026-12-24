@@ -240,6 +240,7 @@ function soak() {
 /** The strongest things on stage light the ground about them. */
 function shine(lights: (Lamp | null)[], now: number) {
   let n = 0;
+  const flares = useGameStore.getState().reducedMotion ? 4 : 11;
   const put = (x: number, y: number, z: number, el: keyof typeof LIGHT, k: number, reach: number) => {
     const l = lights[n];
     if (!l?.anchor || k <= 0) return;
@@ -252,7 +253,7 @@ function shine(lights: (Lamp | null)[], now: number) {
   for (let i = pictures.length - 1; i >= 0 && n < LIGHTS; i--) {
     const p = pictures[i], u = (now - p.at) / p.life;
     if (p.calm === 'faint' || p.calm === 'dark') continue;
-    if (p.kind === 'flash' || p.kind === 'arrive' || p.kind === 'bolt' || (p.kind === 'burst' && p.el !== 'steel')) put(p.tx ?? p.x, (p.ty ?? p.y) + 0.6, p.tz ?? p.z, p.el, 11 * Math.min(2.4, p.r) * (1 - u) ** 2, 8 + 1.5 * p.r);
+    if (p.kind === 'flash' || p.kind === 'arrive' || p.kind === 'bolt' || (p.kind === 'burst' && p.el !== 'steel')) put(p.tx ?? p.x, (p.ty ?? p.y) + 0.6, p.tz ?? p.z, p.el, flares * Math.min(2.4, p.r) * (1 - u) ** 2, 8 + 1.5 * p.r);
   }
   for (const f of flights) if (n < LIGHTS && f.el !== 'steel' && (f.theirs === undefined || f.shown)) put(f.x, f.y, f.z, f.el, (f.kind === 'ball' ? 22 : 12) * glows(f, now), 11);
   if (n < LIGHTS && held.el && !step.on) { const e = bladeHolds() ?? 'fire'; const h = eyeHand(); put(h.x, h.y, h.z, held.el ?? e, held.el === 'fire' && held.own ? 18 : 6, 12); }

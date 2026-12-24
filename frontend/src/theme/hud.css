@@ -440,3 +440,4 @@ button.sea-map.cut { position: absolute; }
 /* The Ember Rift takes a fall (missions/rift/hud.tsx). */
 .rift-flash { position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgb(255 226 170 / 0.95), rgb(255 106 30 / 0.85)); animation: rift-flash 900ms ease-out; }
 @keyframes rift-flash { from { opacity: 1; } to { opacity: 0; } }
+[data-calm] .rift-flash { background: radial-gradient(circle, rgb(255 226 170 / 0.3), rgb(255 106 30 / 0.25)); }
