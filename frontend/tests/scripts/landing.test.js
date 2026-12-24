@@ -8,6 +8,7 @@ import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { builtFrom, isSwitch, ledger, next, owes, playable, room } from '../../scripts/ci/live.mjs';
 import { health, landingLines } from '../../scripts/dev/land.mjs';
+import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
 import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
@@ -152,6 +153,7 @@ describe('the guard', () => {
   });
   it('reverts for a game that cannot be played, never for a moved expectation', () => {
     expect(unplayable('pageerror: x is not defined')).toBe(true);
+    expect(unplayable(`Error: ${UNPLAYABLE} the WebGPU renderer drew a blank world`)).toBe(true);
     expect(unplayable('SETUP: the world never built (isSpawnChunkLoaded) within 90000 ms')).toBe(true);
     expect(unplayable('expect(received).toBe(expected) // Expected: 9, Received: 8')).toBe(false);
   });

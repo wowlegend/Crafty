@@ -105,8 +105,9 @@ export function history(file, before, crash = false, holds = () => null) {
   return still ? { old: true } : { since: null };
 }
 
-/** PURE. Whether these errors say the game cannot be played, rather than that a test expected something else. */
-export const unplayable = (errors) => /pageerror:|page crashed|Target crashed|SETUP: (bootDev|the world never built)|context lost|Maximum update depth/i.test(errors);
+/** PURE. Whether these errors say the game cannot be played, rather than that a test expected something else. A spec that saw it says it in the first of these
+ *  words (tests/e2e/_boot.js UNPLAYABLE). */
+export const unplayable = (errors) => /CANNOT BE PLAYED:|pageerror:|page crashed|Target crashed|SETUP: (bootDev|the world never built)|context lost|Maximum update depth/i.test(errors);
 
 const who = (u) => (u.pr ? `#${u.pr}` : u.after.slice(0, 10));
 const names = (l) => l.map((f) => f.file.replace('.spec.js', '')).join(', ');
