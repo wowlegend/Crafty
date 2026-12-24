@@ -80,6 +80,8 @@ interface Body extends Marks {
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
   inPieces?: boolean;
+  /** Its model is still on its way: it is not drawn, and it holds still until it is. */
+  unmade?: boolean;
   // What it holds of the elements, and until when, world (powers/states.ts); one size, 1 to 3, for all of it
   burnUntil?: number;
   chargedUntil?: number;

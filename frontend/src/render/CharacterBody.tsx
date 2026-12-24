@@ -12,6 +12,7 @@ import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from './modelLoader.ts';
+import { WHOLE_M, wantPictures } from './nearPictures.ts';
 import { leaderNow, realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type Skinned } from './characterInstance.ts';
 import { FlatBones } from './flatBones.ts';
@@ -158,6 +159,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
+    if (far < WHOLE_M) wantPictures(gltf);
     if (far > FAR_M || ++inst.unseen > UNSEEN) {
       me.skipped += dt;
       if (++me.frame % 3) return;

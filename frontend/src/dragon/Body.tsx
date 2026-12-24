@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from '../render/modelLoader.ts';
+import { wantPictures } from '../render/nearPictures.ts';
 import { GreatGlowMaterial, MobRealMaterial } from '../render/MobRealMaterial.tsx';
 import { dragonEdge } from '../render/characterStyle.ts';
 import { skyLevel } from '../render/skyLight.ts';
@@ -70,6 +71,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
   useFrame((_, frameDelta) => {
     const root = rootRef.current;
     if (!root) return;
+    wantPictures(gltf);
     const dt = worldDelta(frameDelta);
     // A dragon the lookbook holds shows its held tell (or the stagger) at a fixed point, so a frame is the same frame.
     const hold = poses ? null : lookbookDragonHold();

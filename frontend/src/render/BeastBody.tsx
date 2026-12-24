@@ -10,6 +10,7 @@ import { BEASTS, beastPose, faceWay, makeBeastPose, type BeastDeed, type Element
 import { makeLayers, stepLayers } from './clipLayers.ts';
 import { characterModel, loadCharacterModel } from './characterModels.js';
 import { drawAs } from './characterInstance.js';
+import { wantPictures } from './nearPictures.ts';
 import { makeSprings, stepSprings } from './springBones.js';
 import { BodyGlowMaterial, MobRealMaterial } from './MobRealMaterial.jsx';
 import { skyLevel } from './skyLight.js';
@@ -73,6 +74,7 @@ function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; 
   useFrame(({ camera }, delta) => {
     const g = turn.current, now = read();
     if (!g || !now) return;
+    wantPictures(gltf);
     const dt = it.began ? worldDelta(delta) : 0;
     it.began = true;
     const wnow = worldNow();
