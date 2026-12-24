@@ -185,14 +185,14 @@ describe('switch on: natural ground is one smooth surface', () => {
     expect(remeshed(0, top, 7, COBBLE), 'a cube in place of the ground is ground to the field').toEqual(['3,-3', '2,-3']);
   });
 
-  it('a re-mesh leaves out the cover and the trees the edit did not touch, and a chunk asked for again has everything', () => {
+  it('a re-mesh leaves out the cover, the trees and the ore the edit did not touch, and a chunk asked for again has everything', () => {
     fresh();
     const first = generate(5, 2);
     expect(first.kept).toEqual([]);
     const edit = (x, y, z, blockType) => meshesOf(() => send('update_block', { cx: 5, cz: 2, x, y, z, blockType }))[0];
     // Down in the rock: no grass stands on it and no tree holds it.
     const deep = edit(7, 8, 7, 14);
-    expect(deep.kept).toEqual(['cover', 'trees', 'treeShape']);
+    expect(deep.kept).toEqual(['cover', 'trees', 'treeShape', 'ores']);
     for (const k of deep.kept) expect(k in deep, k).toBe(false);
     // The top of a grass column: its grass goes.
     const { shape } = first.cover.tile, c = shape.findIndex((v, i) => i % 4 === 3 && v > 100 && (i >> 2) % CHUNK_SIZE > 2 && (i >> 2) >= CHUNK_SIZE * 3) >> 2;
@@ -327,7 +327,7 @@ describe('switch on: natural ground is one smooth surface', () => {
     const [x, , z] = rocks(found).map(Math.floor), lx = x - found.cx * CHUNK_SIZE, lz = z - found.cz * CHUNK_SIZE;
     const [m] = meshesOf(() => send('update_block', { cx: found.cx, cz: found.cz, x: lx, y: brokenAt(found.cover.tile.height[lz * CHUNK_SIZE + lx]), z: lz, blockType: 0 }));
     expect(rocks(m)).toEqual([]);
-    expect(Array.from(m.positions), 'the ground moved').toEqual(Array.from(found.positions));
+    expect(m.kept, 'the ground moved').toContain('positions');
   });
 
   it('nothing stands up where a stump is chopped out', () => {

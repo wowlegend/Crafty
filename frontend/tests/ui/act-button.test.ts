@@ -1,9 +1,12 @@
 // Where a phone's button stands that says what Talk would do (src/ui/touch/fightPad.ts ACT_AT). It lies over the touch layer and takes the tap, and the elements to
 // choose from stay up for seconds after a power is thrown: Fire and Frost came up under it. The same in a browser, for one of its sayings: tests/e2e/hud-at-rest.spec.js.
+// And where the line stands that says whose connection broke (MENDING_AT), which was written across that button.
 import { expect, it } from 'vitest';
 import { measureIn } from '../_support/fontWidths.ts';
-import { ACT_AT, FANS, FIGHT_PAD, petalAt } from '../../src/ui/touch/fightPad.ts';
+import { ACT_AT, FANS, FIGHT_PAD, MENDING_AT, petalAt } from '../../src/ui/touch/fightPad.ts';
 import { hudMode } from '../../src/ui/hudLayout.ts';
+import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';
+import { nameText } from '../../src/net/names.ts';
 import { ELEMENTS } from '../../src/ui/powers/roster.ts';
 
 const FACES = ['grenze-600', 'xiaowei-core', 'xiaowei-rest'], wide18 = measureIn(FACES, 18), wide16 = measureIn(FACES, 16);
@@ -32,30 +35,58 @@ function rowsOf(text: string, wide: (s: string) => number, most: number) {
   return rows;
 }
 
+// [w, h, the glass left and right, at the foot, at the head]: an iPhone 17 Pro Max from its home screen and in Safari, both ways up, then smaller ones.
+const PHONES = [[956, 440, 62, 21], [956, 330, 62, 0], [440, 956, 0, 34, 62], [440, 834, 0, 0], [874, 402, 62, 21], [874, 310, 62, 0], [844, 390, 47, 21], [844, 390, 0, 0], [812, 375, 50, 21], [812, 320, 50, 0], [740, 360, 0, 0], [667, 375, 0, 0], [667, 331, 0, 0], [393, 852, 0, 34, 59], [390, 844, 0, 34, 47], [390, 844, 0, 0], [390, 664, 0, 0], [375, 667, 0, 0]];
+interface Box { l: number; r: number; b: number; t: number }
+/** One of them: its lengths in px, and what stands on it, from the lower left corner. */
+function screen([w, h, glass, foot, head = 0]: number[]) {
+  const mode = hudMode(w, h, true) as 'short' | 'phone', low = h <= 372, short = mode === 'short', small = short && (low || w <= 700), inward = short && (w <= 700 || (low && w <= 780));
+  // theme/hud.css: the HUD's own edges (--b, --l, --t), the stick, the belt with the level over it, and what a word on the button has round it.
+  const vars = { '--b': short ? Math.max(12, foot - 6) : Math.max(8, foot), '--l': Math.max(short ? 16 : 14, glass), '--t': short ? 10 : head + 12, ...(small && { '--stick': 122 }), ...(inward && { '--stick-in': 26 }) };
+  const px = (css: unknown, of: number) => measure(String(css), of, { w, side: glass, foot, vars });
+  const stick = short ? { l: Math.max(glass, inward ? 26 : w * 0.07), b: low ? 12 : h * 0.13, d: small ? 122 : 148 } : { l: Math.max(0, w * 0.07), b: Math.max(h * 0.11 + 42, 120, foot + 112), d: 148 };
+  const belt = vars['--b'] + 69 * (short ? (low && w <= 780 ? 0.62 : low && w <= 900 ? 0.68 : w <= 920 ? 0.72 : 0.84) : 0.72);
+  const others: (Box & { id: string })[] = [...Object.entries(FIGHT_PAD), ...ELEMENTS.map((e) => [e, petalAt(FANS[short ? 'beside' : 'under'][e])] as const)].map(([id, s]) => {
+    const r = px(s.right, w), b = px(s.bottom, h);
+    return { id, l: w - r - (s.width as number), r: w - r, b, t: b + (s.height as number) };
+  });
+  others.push({ id: 'stick', l: stick.l, r: stick.l + stick.d, b: stick.b, t: stick.b + stick.d }, { id: 'belt', l: 0, r: w, b: 0, t: belt });
+  return { w, h, mode, short, vars, px, others };
+}
+const onIt = (me: Box, others: readonly (Box & { id: string })[]) => others.filter((o) => me.l < o.r - 0.5 && o.l < me.r - 0.5 && me.b < o.t - 0.5 && o.b < me.t - 0.5).map((o) => o.id);
+
 it('the button that says what Talk would do lies on no element that is up, on no other button, the sight or the belt, whatever it says', () => {
-  // [w, h, the glass left and right, at the foot]: an iPhone 17 Pro Max from its home screen and in Safari, both ways up, then smaller ones.
-  const PHONES = [[956, 440, 62, 21], [956, 330, 62, 0], [440, 956, 0, 34], [440, 834, 0, 0], [874, 402, 62, 21], [874, 310, 62, 0], [844, 390, 47, 21], [844, 390, 0, 0], [812, 375, 50, 21], [812, 320, 50, 0], [740, 360, 0, 0], [667, 375, 0, 0], [667, 331, 0, 0], [390, 844, 0, 34], [390, 844, 0, 0], [390, 664, 0, 0], [375, 667, 0, 0]];
   const said = everyPrompt();
   expect(said.length).toBeGreaterThan(50);
-  for (const [w, h, glass, foot] of PHONES) {
-    const mode = hudMode(w, h, true) as 'short' | 'phone', low = h <= 372, short = mode === 'short', small = short && (low || w <= 700), inward = short && (w <= 700 || (low && w <= 780));
-    // theme/hud.css: the HUD's own foot (--b), the stick, the belt with the level over it, and what a word on the button has round it.
-    const vars = { '--b': short ? Math.max(12, foot - 6) : Math.max(8, foot), ...(small && { '--stick': 122 }), ...(inward && { '--stick-in': 26 }) };
-    const px = (css: unknown, of: number) => measure(String(css), of, { w, side: glass, foot, vars });
-    const stick = short ? { l: Math.max(glass, inward ? 26 : w * 0.07), b: low ? 12 : h * 0.13, d: small ? 122 : 148 } : { l: Math.max(0, w * 0.07), b: Math.max(h * 0.11 + 42, 120, foot + 112), d: 148 };
-    const belt = vars['--b'] + 69 * (short ? (low && w <= 780 ? 0.62 : low && w <= 900 ? 0.68 : w <= 920 ? 0.72 : 0.84) : 0.72), round = { x: short && w > 700 ? 68 : 57, y: short ? 15 : 19 };
+  for (const phone of PHONES) {
+    const { w, h, mode, short, px, others } = screen(phone), round = { x: short && w > 700 ? 68 : 57, y: short ? 15 : 19 };
     const tall = w <= 380 ? 16 : 18, wide = tall === 16 ? wide16 : wide18, at = ACT_AT[mode]!, most = short ? px(at.maxWidth, w) : w - 212;
-    const others = [...Object.entries(FIGHT_PAD), ...ELEMENTS.map((e) => [e, petalAt(FANS[short ? 'beside' : 'under'][e])] as const)].map(([id, s]) => {
-      const r = px(s.right, w), b = px(s.bottom, h);
-      return { id, l: w - r - (s.width as number), r: w - r, b, t: b + (s.height as number) };
-    });
-    others.push({ id: 'stick', l: stick.l, r: stick.l + stick.d, b: stick.b, t: stick.b + stick.d }, { id: 'sight', l: w / 2 - 24, r: w / 2 + 24, b: h / 2 - 24, t: h / 2 + 24 }, { id: 'belt', l: 0, r: w, b: 0, t: belt });
+    others.push({ id: 'sight', l: w / 2 - 24, r: w / 2 + 24, b: h / 2 - 24, t: h / 2 + 24 });
     for (const text of said) {
       const words = wide(text), rows = words + round.x <= most ? 1 : rowsOf(text, wide, most - round.x), size = { x: rows > 1 ? most : words + round.x, y: Math.max(24, rows * tall) + round.y };
       if (rows > (short ? 3 : 2)) { expect(text, `${rows} rows at ${w}x${h}`).toMatch(/Risen VIII/); continue; } // a boss's stone alone says so much, late in the game
       const r = short ? w - px(at.right, w) : 10 + size.x, t = short ? h - px(at.top, h) : px(at.bottom, h) + size.y, act = { l: r - size.x, r, t, b: t - size.y };
-      const on = others.filter((o) => act.l < o.r - 0.5 && o.l < act.r - 0.5 && act.b < o.t - 0.5 && o.b < act.t - 0.5).map((o) => o.id);
-      expect(on, `"${text}" at ${w}x${h}: ${JSON.stringify(act)}`).toEqual([]);
+      expect(onIt(act, others), `"${text}" at ${w}x${h}: ${JSON.stringify(act)}`).toEqual([]);
+    }
+  }
+});
+
+it('the line that says whose connection broke lies on none of them either, on no friend\'s name, no news and nothing of the fight\'s', () => {
+  const wide = measureIn(FACES, 15), long = [[19, 13], [23, 14], [19, 19]];
+  for (const phone of PHONES) {
+    const { w, h, mode, short, vars, px, others } = screen(phone), at = MENDING_AT[mode], top = h - vars['--t'];
+    expect(at.fontSize).toBe(15);
+    others.push({ id: 'sight', l: w / 2 - 20, r: w / 2 + 20, b: h / 2 - 20, t: h / 2 + 20 }, { id: 'what Talk would do', l: 0, r: w, b: 0, t: short ? h - px(ACT_AT.short!.top, h) : px(ACT_AT.phone!.bottom, h) + 53 });
+    // theme/hud.css and friends.css: the way, the errand and whom one aims at; two pieces of news; three friends, in a row on a low screen.
+    others.push({ id: 'the fight', l: 0, r: w, b: top - (short ? 82 : 140), t: h });
+    if (short) others.push({ id: 'the news', l: 0, r: 222 + vars['--l'], b: top - 140, t: top - 74 });
+    else others.push(h <= 770 ? { id: 'friends', l: w - 118, r: w - 12, b: top - 226, t: top - 200 } : { id: 'friends', l: w - 126, r: w - 12, b: top - 295, t: top - 200 });
+    for (const locale of ['en', 'zh-CN'] as const) for (const names of [[long[0]], long]) {
+      const text = COOP_STRINGS[locale]['coop.mending'].replace('{name}', names.map((n) => nameText(n, locale)).join(', '));
+      const most = short ? px(at.maxWidth, w) : w * 0.88, rows = rowsOf(text, wide, most), size = Math.min(most, wide(text)), b = px(at.bottom, h);
+      const line = { l: (w - size) / 2, r: (w + size) / 2, b, t: b + rows * 15 * 1.25 };
+      // Three who drop at once on the lowest screens come up to whom one aims at.
+      expect(onIt(line, others).filter((id) => id !== 'the fight' || names.length < 2), `"${text}" at ${w}x${h}: ${JSON.stringify(line)}`).toEqual([]);
     }
   }
 });
