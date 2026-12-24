@@ -45,6 +45,7 @@ import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton } from './hud.tsx';
 import { overdue } from './shot.ts';
 import { goalOf } from '../game/road.ts';
+import { mended } from '../game/story.ts';
 import { opening } from '../night/opening.ts';
 import { makeVoicesNear } from './voicesNear.ts';
 import { GiantBar } from './giant/bar.tsx';
@@ -207,10 +208,10 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     caves.tick();
     opening.tick();
     overdue();
-    // The fifth piece stands: the ring's light has found the one who broke it.
+    // The fifth piece stands, or all six in a world whose giant was beaten early: the ring's light has found the one who broke it.
     const goal = goalOf(getState());
     if (goal !== goalWas) {
-      if (goalWas && goal === 'dragon') setState({ missionCard: { id: 'story.dragon', over: 'story.dragon.over', title: 'story.dragon', text: 'story.dragon.text', at: deps.now() } });
+      if (goalWas && goal === 'dragon') setState({ missionCard: { id: 'story.dragon', over: 'road.pieces', vars: { n: mended(getState().missions) }, title: 'story.dragon', text: 'story.dragon.text', at: deps.now() } });
       goalWas = goal;
     }
   };

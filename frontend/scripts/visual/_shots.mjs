@@ -117,11 +117,11 @@ const sailing = ({ ms }) => {
   h.x = x - Math.sin(yaw) * run; h.z = z - Math.cos(yaw) * run; h.yaw = yaw;
   h.vx = -Math.sin(yaw) * 7.5; h.vz = -Math.cos(yaw) * 7.5; h.set = window.__sails.fill = 1;
 };
-/** The treasure island, whose hill is a giant asleep: it wakes as the film starts. */
+/** The treasure island, whose hill is a giant asleep, last in the story: it wakes as the film starts. */
 const island = async ({ store, S, use, clock }) => {
   const { missionRuns } = await use('/src/missions/live.ts');
   while (!missionRuns().giant?.site?.()) await clock.step(50);
-  store.setState({ missions: { ...S().missions, maps: { ...S().missions?.maps, done: true }, giant: { heard: true, seen: true, woke: true } } });
+  store.setState({ bossTier: 1, missions: { ...S().missions, ...Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps'].map((id) => [id, { ...S().missions?.[id], done: true }])), giant: { heard: true, seen: true, woke: true } } });
   const { x, z, floor } = missionRuns().giant.site();
   return { x, y: floor, z, yaw: 0 };
 };

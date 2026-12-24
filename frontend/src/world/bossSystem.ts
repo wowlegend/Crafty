@@ -6,7 +6,7 @@ import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
-import { treasureTaken } from '../game/story.ts';
+import { mended, PIECES, treasureTaken } from '../game/story.ts';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.ts';
 import { STAGGER_MS } from '../game/perfectDodge.ts';
 import { shrineWard } from '../game/frontier.ts';
@@ -110,7 +110,7 @@ function slain(tier: number): Effect[] {
         // The dragon's fall is told once its death has played.
         ['victory', () => {
             if (!first) return;
-            const id = treasureTaken(store.missions) ? 'mission.dragon.fell' : 'mission.dragon.fellFirst';
+            const left = PIECES.length - mended(store.missions), id = !left ? 'mission.dragon.fell' : left === 1 && !treasureTaken(store.missions) ? 'mission.dragon.fellFirst' : 'mission.dragon.fellEarly';
             afterItsDeath(() => { emit(EVENTS.victory); useGameStore.setState({ missionCard: { id, at: worldNow(), grand: true } }); });
         }],
     ];
