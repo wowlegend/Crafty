@@ -1,0 +1,39 @@
+ok   title (16 s played in 18 s) {} {"steps":479}
+ok   first fight (28 s played in 9 s) {"weapon":"Bramble Blade","dug":0} {"steps":844,"swings":13,"casts":10,"dodges":4,"roars":1,"metres":157}
+ok   first errand (66 s played in 1 s) {"level":3,"coins":59,"at":"12","left":17} {"steps":169,"metres":33}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Bramble Blade"} {"steps":279,"swings":1,"casts":1,"metres":40}
+  ... works, 45 s: 3524 steps, {"at":[22.7,54.6,-7.6],"health":"225/225","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 72 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":4,"broken":4} {"steps":685,"metres":29}
+ok   watchtower (13 s played in 2 s) {"metres":29,"steps":61,"health":225} {"steps":379,"jumps":3,"metres":81}
+ok   first night (66 s played in 18 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":2004,"swings":94,"casts":15,"dodges":13,"heavies":1,"roars":3,"jumps":2,"metres":375}
+  ... cave, 45 s: 8599 steps, {"at":[89.3,35.2,20.8],"health":"285/285","alive":true,"level":6,"coins":337,"day":true,"night":1,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-36.2,4.3,49.7],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   cave (70 s played in 51 s) {"won":15,"blows":45,"fought":10,"coal":0,"iron":19,"gold":0,"diamond":0,"health":285} {"steps":2119,"swings":20,"casts":2,"dodges":2,"jumps":2,"metres":266}
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+ok   death (3 s played in 2 s) {"fellAt":[57,62],"roseAt":[2,2],"coinsLost":0,"mobs":13} {"steps":104,"falls":1,"metres":3}
+       19s fell: {"at":[56.6,48.1,61.5],"health":"0/285","alive":false,"level":6,"coins":337,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1316 s played in 28 s) {"casts":4,"lit":1,"blows":0,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3502,"casts":4,"jumps":2,"metres":14}
+       1338s put away for 20 minutes in a fight, and all stood as it was left
+ok   shrine (94 s played in 25 s) {"metres":113,"level":7} {"steps":2862,"swings":84,"casts":16,"dodges":24,"heavies":2,"roars":1,"jumps":5,"metres":487}
+ok   bell (1321 s played in 30 s) {"walked":181,"level":8,"picks":3,"falls":1} {"steps":3664,"swings":7,"casts":4,"jumps":16,"metres":457}
+       1485s walked 181 m to the bell
+       2724s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (55 s played in 15 s) {"walked":172,"level":8,"falls":1} {"steps":1660,"swings":7,"casts":3,"dodges":1,"jumps":12,"metres":328}
+       2820s walked 172 m to the mirror
+ok   pup (135 s played in 38 s) {"metres":513,"rode":457,"rodeFor":30} {"steps":4076,"swings":12,"casts":6,"dodges":4,"roars":2,"jumps":12,"metres":1257}
+  ... tower, 45 s: 23113 steps, {"at":[-159.5,7,386.3],"health":"345/345","alive":true,"level":9,"coins":1287,"day":true,"night":3,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.wake","local":[-1.5,-51.9,1.7],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":true,"hall":true,"keeper":false,"done":false,"stone":{"ix":4,"iz":4},"turns":5,"from":"up"},"foes":["moss_brute 4.9 m"],"panel":[]}
+ok   tower (194 s played in 54 s) {"walked":402,"level":10,"falls":1} {"steps":5876,"swings":153,"casts":20,"dodges":32,"heavies":2,"roars":4,"jumps":16,"metres":1186}
+       3040s a blow dug the ground, at a zombie 2.2 m off, 2.8 m up, with 75 left
+       3121s walked 402 m to the tower
+  ... another night, 45 s: 33125 steps, {"at":[-10.7,52.8,-2.5],"health":"350/365","alive":true,"level":10,"coins":1674,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["zombie 1.6 m"],"panel":[]}
+ok   another night (304 s played in 50 s) {"night":4,"level":10,"flameLow":0.5,"lit":true,"lost":0} {"steps":9205,"swings":75,"casts":26,"dodges":16,"heavies":2,"jumps":49,"falls":1,"metres":683}
+       3456s fell: {"at":[-36.9,57.9,61.4],"health":"0/365","alive":false,"level":10,"coins":1594,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["duskhound 0.9 m","zombie 5.6 m","duskhound 7.6 m","emberhusk 7.9 m"],"panel":[]}
+ok   dragon (134 s played in 25 s) {"tries":1,"level":10,"weapon":"Bramble Blade"} {"steps":4053,"swings":62,"casts":16,"dodges":4,"heavies":6,"jumps":5,"metres":1196}
+  ... maps, 45 s: 44767 steps, {"at":[-198.8,29.5,-654.9],"health":"385/385","alive":true,"level":11,"coins":1922,"day":false,"night":5,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.box","record":{"heard":true,"seen":true,"wreck":true,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  ... maps, 90 s: 50458 steps, {"at":[-93.2,32.6,-967.9],"health":"385/385","alive":true,"level":11,"coins":2106,"day":true,"night":5,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.duel","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":true,"m3":false,"island":false,"dig":false,"done":false,"eyes":3,"ghost":1,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   maps (1657 s played in 104 s) {"captain":147,"kegBalls":1,"wreck":1432,"eyeBalls":2,"skull":1536,"shown":1,"ghostBalls":9,"ghost ship":1600,"bottle":1618,"the X":1657,"level":11} {"steps":13845,"swings":77,"casts":31,"dodges":13,"roars":3,"jumps":47,"metres":5027}
+       5048s put away for 20 minutes at the ship's wheel, and all stood as it was left
+ok   giant (120 s played in 33 s) {"acts":{"stomp":3,"stand":23,"walk":4,"buck":11,"reel":3,"swat":5},"falls":0,"thrown":2,"level":11} {"steps":3650,"swings":88,"jumps":1,"metres":786}
+       5455s the giant lies down: {"acts":{"stomp":3,"stand":23,"walk":4,"buck":11,"reel":3,"swat":5},"falls":0,"thrown":2}
+
+robot (keys, dice 1): 20 of 20 legs, 94 min of play in 9.8 min
