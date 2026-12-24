@@ -307,9 +307,10 @@ async function main() {
     }
     if (arg('storage') === 'full' && !await page.evaluate(() => window.useGameStore.getState()._saveFailing)) { console.log('STOP nothing could be kept, and the game does not know it'); process.exitCode = 1; }
     if (drops) {
-      const lost = server.lost();
+      const needing = () => server.lost().filter((p) => /\.(js|glb|css|wasm)$/.test(p) && !p.includes('/clay.worker')); // what that one shapes, the page then shapes itself
+      for (let i = 0; i < 6 && needing().length; i++) await page.evaluate(() => window.__robot.wait(5)); // what was cut a moment ago is asked for in some seconds
+      const lost = server.lost(), needed = needing();
       console.log(`  the line cut ${server.cut.size} files, and ${lost.length} never came: ${lost.join(', ')}`);
-      const needed = lost.filter((p) => /\.(js|glb|css|wasm)$/.test(p) && !p.includes('/clay.worker')); // what that one shapes, the page then shapes itself
       if (needed.length) { console.log(`STOP the game never asked again for ${needed.join(', ')}`); process.exitCode = 1; }
     }
     if (theirs) console.log(`  drawn by ${await page.evaluate(() => (window.__gpuMemory?.held.size ? 'WebGPU' : 'WebGL'))}`);
