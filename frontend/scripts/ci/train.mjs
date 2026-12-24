@@ -25,7 +25,7 @@ import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
 import { goesLive, ledger, owes, pair, publish, room } from './live.mjs';
 import { REPO, api, dispatch, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
-import { putRight } from '../dev/names.mjs';
+import { marked, putRight } from '../dev/names.mjs';
 
 export const LAND = 'land';
 export const STOPPED = 'land:stopped';
@@ -173,7 +173,7 @@ function board(pr) {
     writeFileSync(REGISTRY, mergeRegistry(at(base), at(ours), at(pr.sha)));
     git('add', REGISTRY);
   }
-  if (tryGit('rev-parse', '-q', '--verify', 'MERGE_HEAD')) git('commit', '--quiet', '-m', `Land #${pr.number}: ${pr.title}`);
+  if (tryGit('rev-parse', '-q', '--verify', 'MERGE_HEAD')) git('commit', '--quiet', '-m', marked(`Land #${pr.number}: ${pr.title}`));
   return null;
 }
 
