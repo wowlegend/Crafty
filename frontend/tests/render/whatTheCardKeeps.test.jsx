@@ -83,14 +83,19 @@ describe('what the card keeps of a thing that is gone', () => {
   }, 60_000);
 
   it('the buffers that a wood of many kinds has outgrown', async () => {
-    const { PiecePool } = await import('../../src/render/pieces.ts');
+    const { PiecePool, poolsLieOn } = await import('../../src/render/pieces.ts');
+    poolsLieOn(renderer._geometries.attributes); // as render/quickDraws.ts does
     const pool = new PiecePool([{ of: Float32Array, stride: 3, parts: [['position', 3, 0]] }], { stride: 4, parts: [['at', 4, 0]] }, { vertices: 1024, indices: 1024, placed: 4 });
     const scene = new THREE.Scene().add(pool.mesh(new MeshStandardNodeMaterial())), before = new Set(card.buffers), held = () => [...card.buffers].filter((b) => !before.has(b) && b.usage & (GPUBufferUsage.VERTEX | GPUBufferUsage.INDEX)).map((b) => b.size);
     pool.geometry.instanceCount = 1;
+    const sent = vi.spyOn(renderer.backend.device, 'createBuffer');
     for (let i = 0; i < 12; i++) { for (let k = 0; k <= i % 2; k++) pool.add([new Float32Array(900 * 3)], new Uint16Array(900)); pool.sent(1); renderer.render(scene, camera); }
     const now = [pool.geometry.getAttribute('position').data.array.byteLength, pool.geometry.index.array.byteLength];
     expect(held().filter((size) => size > 1000)).toEqual(now);
     expect(now[0] / (18 * 900 * 12), 'how much larger than what is in it').toBeLessThan(1.3);
+    const sizes = sent.mock.calls.map(([b]) => b.size).filter((size) => size > 1000);
+    expect(new Set(sizes).size, 'what still has room is not sent anew with what has not').toBe(sizes.length);
+    sent.mockRestore();
   });
 
   it('a tree that was felled and carried off', async () => {
