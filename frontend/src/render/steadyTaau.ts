@@ -7,7 +7,7 @@ import TAAUNode from 'three/addons/tsl/display/TAAUNode.js';
 import { clipAABB, flickerReduction, sampleCurrentDepth } from 'three/addons/tsl/utils/TAAUtils.js';
 import { Fn, context, convertToTexture, float, ivec2, mix, nodeObject, safeHalfFloat, uv, vec2, vec4 } from 'three/tsl';
 import { Matrix4, Vector2, type Camera, type NodeBuilder, type NodeFrame, type WebGPURenderer } from 'three/webgpu';
-import { TaauTiles, writable } from './taauTiles.ts';
+import { TaauTiles, UNCOVERED, writable } from './taauTiles.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's Fn and three's own node are not typed that far */
 type N = any;
@@ -87,7 +87,7 @@ class SteadyTAAU extends (TAAUNode as unknown as new (...args: N[]) => N) {
       const spread: N = two.div(TAPS.length).sub(mean.mul(mean)).max(0).sqrt().mul(mix(float(MOVING), float(STILL), moved.oneMinus().pow(2)));
       const kept = (clipAABB as N)(mean, safeHalfFloat(history.sample(was)), mean.sub(spread), mean.add(spread));
       const share: N = covered.select(weight.mul(scale.x.mul(scale.y)), 0).mul(this.currentFrameWeight).add(moved).saturate();
-      return (flickerReduction as N)(now, kept, valid.select(share, 1));
+      return (flickerReduction as N)(now, valid.select(kept, mean), valid.select(share, UNCOVERED));
     });
     // oxlint-disable-next-line crafty/never -- a quad over the whole frame, as three draws it, and not a thing in the scene
     (this as N)._resolveMaterial.fragmentNode = (resolve as N)();
