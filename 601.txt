@@ -1,0 +1,5 @@
+ok   title (0 s played in 10 s) {} {"steps":15}
+  ... first fight, 45 s: 551 steps, {"at":[9.4,52.7,-11.6],"health":"178/190","alive":true,"level":2,"coins":39,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (59 s played in 72 s) {"weapon":"Galewing Knives","dug":1} {"steps":1801,"swings":22,"casts":11,"dodges":3,"heavies":1,"roars":1,"jumps":2,"metres":179}
+
+robot (touch): 2 of 2 legs, 1 min of play in 1.4 min

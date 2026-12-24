@@ -1,0 +1,4 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (30 s played in 35 s) {"weapon":"Twin Knives","dug":0} {"steps":913,"swings":15,"casts":9,"dodges":4,"roars":1,"metres":147}
+
+robot (keys): 2 of 2 legs, 1 min of play in 0.7 min

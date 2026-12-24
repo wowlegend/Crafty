@@ -1,0 +1,5 @@
+ok   title (1 s played in 6 s) {} {"steps":18}
+  ... first fight, 45 s: 636 steps, {"at":[1.4,52.8,-0.9],"health":"210/210","alive":true,"level":3,"coins":46,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 5.4 m"],"panel":[]}
+ok   first fight (34 s played in 55 s) {"weapon":"Twin Knives","dug":0} {"steps":1039,"swings":18,"casts":12,"dodges":7,"roars":1,"metres":229}
+
+robot (keys): 2 of 2 legs, 1 min of play in 1.0 min
