@@ -1,0 +1,55 @@
+ok   title (24 s played in 8 s) {} {"steps":737}
+       27s the opening film was not ready in time
+ok   first fight (41 s played in 13 s) {"weapon":"Militia Sword","dug":0} {"steps":1240,"swings":44,"casts":14,"dodges":5,"roars":2,"jumps":7,"metres":71}
+STOP first errand (61 s played in 0 s) {} {"steps":41}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: the hero is 3.1 m from where they were left | {"at":[23.2,55.1,18.7],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (81 s played in 14 s) {"level":4,"coins":79,"at":"7","left":16} {"steps":623,"swings":8,"casts":3,"dodges":2,"roars":1,"metres":121}
+       67s put away for 1 minutes on open ground, and all stood as it was left
+       84s talking to the smith opened showTradingInterface
+ok   mine and forge (8 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":233,"metres":42}
+ok   works (23 s played in 5 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":6,"broken":6} {"steps":687,"metres":33}
+STOP watchtower (22 s played in 6 s) {} {"steps":669,"jumps":1,"metres":301}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-4,64,-0.8],"health":"235/235","alive":true,"level":4,"coins":82,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (42 s played in 19 s) {"metres":171,"steps":837,"health":235} {"steps":1271,"swings":7,"casts":2,"dodges":1,"jumps":2,"metres":262}
+ok   first night (96 s played in 20 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":2910,"swings":114,"casts":28,"dodges":32,"roars":3,"metres":660}
+ok   cave (148 s played in 29 s) {"won":15,"blows":40,"fought":89,"coal":4,"iron":15,"gold":0,"diamond":0,"health":295} {"steps":4471,"swings":125,"casts":17,"dodges":16,"heavies":2,"jumps":4,"drinks":3,"films":1,"metres":510}
+       234s a blow dug the ground, at a oreheart 4.3 m off, 2.1 m up, with 4871 left
+       245s a blow dug the ground, at a oreheart 4.3 m off, 3.0 m up, with 3697 left
+       249s a blow dug the ground, at a oreheart 2.5 m off, 2.4 m up, with 3355 left
+       251s a blow dug the ground, at a oreheart 4.1 m off, 2.8 m up, with 3205 left
+       253s a blow dug the ground, at a oreheart 2.0 m off, 2.4 m up, with 3105 left
+ok   save and reload (20 s played in 7 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[55,61],"roseAt":[2,2],"coinsLost":0,"mobs":11} {"steps":94,"falls":1,"metres":3}
+       14s fell: {"at":[55.3,48.1,61.3],"health":"0/295","alive":false,"level":7,"coins":364,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1254 s played in 10 s) {"casts":9,"lit":3,"blows":1,"grown":2,"greats":1,"burst":1,"felled":1} {"steps":1635,"casts":9,"metres":28}
+       1262s put away for 20 minutes in a fight, and all stood as it was left
+ok   shrine (97 s played in 21 s) {"metres":115,"level":8} {"steps":2951,"swings":133,"casts":26,"dodges":25,"heavies":3,"roars":3,"metres":621}
+ok   bell (1411 s played in 40 s) {"walked":182,"level":8,"picks":2,"falls":1} {"steps":6394,"swings":148,"casts":16,"dodges":20,"heavies":3,"jumps":22,"drinks":3,"films":4,"metres":783}
+       1422s walked 182 m to the bell
+       2660s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+  ... mirror, 45 s: 19015 steps, {"at":[287.7,87,-107.2],"health":"104/335","alive":true,"level":9,"coins":790,"day":true,"night":2,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.keeper","local":[3.8,0.1,-19.7],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":false,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":false,"done":false},"foes":["duskhound 5.8 m","duskhound 16.8 m"],"panel":[]}
+ok   mirror (269 s played in 58 s) {"walked":169,"level":9,"falls":2} {"steps":8152,"swings":220,"casts":30,"dodges":30,"heavies":8,"roars":2,"jumps":12,"drinks":3,"falls":1,"films":6,"metres":1097}
+       2840s walked 169 m to the mirror
+       2932s fell: {"at":[280.2,87,-118.5],"health":"0/335","alive":false,"level":9,"coins":790,"day":true,"night":2,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.keeper","local":[-7.5,0.1,-12.2],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":false,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":false,"done":false},"foes":["duskhound 1.2 m"],"panel":[]}
+ok   pup (118 s played in 29 s) {"metres":513,"rode":457,"rodeFor":25} {"steps":3584,"swings":12,"casts":4,"dodges":3,"jumps":1,"films":5,"metres":1217}
+  ... tower, 45 s: 31109 steps, {"at":[-198.9,52.6,354.5],"health":"355/355","alive":true,"level":10,"coins":1678,"day":true,"night":3,"story":{"index":3},"missionHere":"tower","goal":null,"local":[37.9,-6.3,33.5],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":true,"hall":true,"keeper":true,"done":true,"stone":{"ix":4,"iz":4},"turns":8,"from":"down"},"foes":[],"panel":[]}
+ok   tower (201 s played in 45 s) {"walked":389,"level":10,"falls":2} {"steps":6084,"swings":171,"casts":27,"dodges":35,"heavies":2,"roars":3,"jumps":2,"films":10,"metres":1170}
+       3334s walked 389 m to the tower
+  ... another night, 45 s: 38303 steps, {"at":[24,53.2,-11.5],"health":"208/355","alive":true,"level":10,"coins":1791,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["emberhusk 4.6 m","zombie 6.8 m","emberhusk 12.7 m"],"panel":[]}
+  ... another night, 90 s: 46578 steps, {"at":[-17.9,49.3,18.3],"health":"309/355","alive":true,"level":10,"coins":1843,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":["zombie 7 m","zombie 8.5 m","zombie 9.5 m","zombie 14.4 m"],"panel":[]}
+ok   another night (587 s played in 112 s) {"night":4,"level":11,"flameLow":0.75,"lit":true,"lost":1} {"steps":17788,"swings":287,"casts":63,"dodges":50,"heavies":5,"roars":2,"jumps":10,"drinks":3,"films":1,"metres":1377}
+       3692s the fire went out in night 4
+  ... dragon, 45 s: 55707 steps, {"at":[723.6,47.4,710.6],"health":"326/375","alive":true,"level":11,"coins":2106,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":["dragon 2.2 m"],"panel":[]}
+ok   dragon (346 s played in 81 s) {"tries":1,"level":11,"weapon":"Militia Sword"} {"steps":10476,"swings":406,"casts":71,"dodges":57,"heavies":9,"roars":6,"jumps":28,"drinks":8,"metres":2678}
+       4213s a blow dug the ground, at a undefined 2.9 m off, -0.2 m up, with 533 left
+       4348s a blow dug the ground, at a undefined 1.6 m off, -4.8 m up, with 59 left
+       4359s a blow dug the ground, at a undefined 2.4 m off, -2.8 m up, with 40 left
+  ... maps, 45 s: 65483 steps, {"at":[-204.6,28.6,-658.7],"health":"375/375","alive":true,"level":11,"coins":2395,"day":true,"night":6,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.crew","record":{"heard":true,"seen":true,"wreck":true,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  ... maps, 90 s: 71289 steps, {"at":[-73.8,31,-838.3],"health":"375/375","alive":true,"level":11,"coins":2530,"day":true,"night":6,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.duel","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":true,"m3":false,"island":false,"dig":false,"done":false,"eyes":3,"ghost":3,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   maps (1621 s played in 112 s) {"captain":128,"kegBalls":1,"wreck":1392,"eyeBalls":2,"skull":1504,"shown":1,"ghostBalls":9,"ghost ship":1567,"bottle":1585,"the X":1621,"level":11} {"steps":12746,"swings":30,"casts":13,"dodges":5,"heavies":1,"roars":2,"jumps":33,"drinks":1,"metres":4860}
+       5726s put away for 20 minutes at the ship's wheel, and all stood as it was left
+       5780s taken out of rock at -224.4, 29.4, -658.7
+ok   giant (118 s played in 24 s) {"acts":{"buck":10,"stand":22,"walk":3,"reel":3,"stomp":2,"swat":7},"falls":0,"thrown":1,"level":12} {"steps":3583,"swings":102,"jumps":1,"films":2,"metres":674}
+       6124s the giant lies down: {"acts":{"buck":10,"stand":22,"walk":3,"reel":3,"stomp":2,"swat":7},"falls":0,"thrown":1}
+
+robot (touch, dice 1376): 20 of 20 legs, 108 min of play in 10.9 min, "first errand","watchtower" at the second try
