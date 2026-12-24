@@ -320,10 +320,10 @@ function atMouth({ nodes, roof, mouth, into }: Cave, x: number, z: number, more:
   return out > 0 && out < CLEAR_OUT + more && side < 4 + out * 0.2 + more;
 }
 
-/** The three round home, nearest first. */
-export function homeCaves(noise2D: Noise): Cave[] {
+/** The three round home, nearest first; with `all`, as cavesNear's. */
+export function homeCaves(noise2D: Noise, all = false): Cave[] {
   const world = worldOf(noise2D);
-  return world.home.filter((c) => !shut.has(c.id) && !trodden(world, c));
+  return world.home.filter((c) => all || (!shut.has(c.id) && !trodden(world, c)));
 }
 
 /** How near to a cave's walls something built or dug before it was there keeps it shut, metres; and a mine, whose way may go on through a
