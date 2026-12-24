@@ -385,4 +385,89 @@ export const arms = [
       return { lies: lies.length };
     },
   },
+  // ---- in the middle of a fight
+  {
+    id: 'arms-potion-in-a-fight', proves: ['arms-potion-key'], from: { health: 40, bag: { 'Health Potion': 3 } },
+    does: 'one press drinks a potion in the middle of a fight: no page opens, a hasty second press wastes none, and the next blow lands',
+    async play(player, _s, t) {
+      const e = post(t, {});
+      t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.3);
+      const had = S().playerHealth;
+      for (let i = 0; i < 2; i++) {
+        if (t.hands.kind === 'pad') { t.hands.press('l2', 'up'); await t.step(2); } else if (t.hands.kind === 'keys') await t.press('KeyZ'); else await player.tap('potion');
+      }
+      t.ok(await t.soon(() => S().playerHealth >= had + 25, 0.6), `health went from ${had.toFixed(0)} to ${S().playerHealth.toFixed(0)}`);
+      t.is(count('Health Potion'), 2, 'potions left');
+      t.is(t.openPanel(), [], 'pages open');
+      const was = e.health;
+      t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.5);
+      t.ok(e.health < was, 'the blow after the draught hit nobody');
+    },
+  },
+  {
+    id: 'arms-falls-with-axe-out', proves: ['arms-mix-axe-death'], from: { weapon: 'Wood Axe' }, limit: 120,
+    does: 'a hero who falls while their axe is in the air rises with it in hand, and can throw it again',
+    async play(player, _s, t) {
+      const e = post(t, { d: 8 });
+      t.lookAt(t.chest(e)); await t.step(2);
+      await t.strike(1.3);
+      if (!t.ok(await t.soon(() => lost(e) > 0, 1.5), 'the thrown axe never met one 8 m off')) return;
+      t.set({ _spawnTime: 0 }); S().damagePlayer(99999, 'corner');
+      if (!t.ok(await t.soon(() => !S().isAlive, 1), 'the blow did not kill')) return;
+      await t.seconds(1.5);
+      await player.rise();
+      t.is(S().equipment.weapon, 'Wood Axe', 'worn after it');
+      t.is(count('Wood Axe'), 1, 'Wood Axes owned');
+      await t.soon(() => t.hero().ready, 5);
+      const near = post(t, {});
+      t.ok((await string(t, near, 2)).some((n) => n > 0), 'two blows with it hit nobody');
+      t.alone();
+      const e2 = post(t, { d: 6 });
+      await t.seconds(0.6); t.lookAt(t.chest(e2)); await t.step(2);
+      await t.strike(1.3); await t.seconds(1.2);
+      t.ok(lost(e2) > 0, 'thrown again it did not reach one 6 m off');
+    },
+  },
+  {
+    id: 'arms-level-while-fallen', proves: ['arms-mix-level-dead'], from: { level: 6 }, limit: 120,
+    does: 'a level that comes to a fallen hero is kept, and neither fills their bar nor stands them up: they rise with it by Respawn',
+    async play(player, _s, t) {
+      const most = S().maxHealth;
+      t.set({ _spawnTime: 0 }); S().damagePlayer(99999, 'corner');
+      if (!t.ok(await t.soon(() => !S().isAlive, 1), 'the blow did not kill')) return;
+      S().grantXP(3000);
+      await t.seconds(1.5);
+      t.ok(S().level > 6, `level ${S().level} after 3000 XP`);
+      t.is(S().playerHealth, 0, 'health behind the death screen');
+      t.is(S().isAlive, false, 'alive without Respawn');
+      const level = S().level;
+      await player.rise();
+      t.is(S().level, level, 'level after the rise');
+      t.ok(S().playerHealth > most, `risen with ${S().playerHealth.toFixed(0)} health, before it the most was ${most}`);
+      if (t.openPanel().length) await player.close();
+    },
+  },
+  {
+    id: 'arms-changed-and-swung', proves: ['fight-mix-weapon-change'], from: { bag: { "Mason's Maul": 1 } },
+    does: 'a hammer put on in the bag strikes at the first press after it, and its great blow gathers and lands',
+    async play(player, _s, t) {
+      const e = post(t, {});
+      t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.4);
+      t.ok(lost(e) > 0, 'the sword hit nobody');
+      await t.page('bag'); await wear(t, "Mason's Maul"); await player.close();
+      t.is(S().equipment.weapon, "Mason's Maul", 'worn');
+      e.health = e.maxHealth;
+      t.lookAt(t.chest(e)); await t.strike();
+      t.ok(await t.soon(() => lost(e) > 0, 1.2), `the first press with it hit nobody: the hero was at ${t.hero().move || 'nothing'}`);
+      const light = lost(e);
+      await t.seconds(1.5);
+      e.health = e.maxHealth; t.lookAt(t.chest(e));
+      t.hands.primary(true); await t.seconds(1.3);
+      const stage = t.hero().stage;
+      t.hands.primary(false); await t.seconds(1);
+      t.ok(stage >= 1, 'a press held 1.3 s gathered nothing');
+      t.ok(lost(e) > light, `the great blow took ${lost(e).toFixed(0)}, a light one ${light.toFixed(0)}`);
+      return { light, great: lost(e) };
+    },
+  },
 ];

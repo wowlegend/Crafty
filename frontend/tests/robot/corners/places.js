@@ -9,6 +9,11 @@ import { pupSite } from '../../../src/missions/pup/where.ts';
 import { riftSite } from '../../../src/missions/rift/site.ts';
 import { seaCalm } from '../../../src/sea/seaCalm.ts';
 import { TREE_STRIDE } from '../../../src/world/treeKinds.ts';
+import { SEA_LEVEL } from '../../../src/world/oceanProfile.ts';
+import { nearestShrine } from '../../../src/world/shrines.ts';
+import { dungeonSiteNear, isDungeonChunk, roomCovered } from '../../../src/world/dungeonStamp.ts';
+import { seaHere } from '../../../src/sea/seaHere.ts';
+import { DECK } from '../../../src/ship/shipShape.ts';
 
 const LAND = new Map();
 /** A column of the land as it was made: `y` its top, where soles stand. */
@@ -67,4 +72,24 @@ export function treeNear(chunks, at) {
   let near = Infinity;
   for (const t of chunks.values()) for (let i = 0; i < t.length; i += TREE_STRIDE) near = Math.min(near, Math.hypot(t[i] - at.x, t[i + 2] - at.z));
   return near;
+}
+
+// ---- where the sea, the shrines and the sealed rooms are, for the scenes that begin there
+/** The pirate sea of `seed`: its cove, her berth, its islands. */
+export function sea(seed) { seedClimate(seed); return seaHere(); }
+/** A point of the ship's own space in the world, for a hull at { x, z, yaw } (src/ship/shipShape.ts: z -9 is her bow, x to starboard). */
+export const onHull = (h, x, z) => ({ x: h.x + Math.cos(h.yaw) * x + Math.sin(h.yaw) * z, z: h.z - Math.sin(h.yaw) * x + Math.cos(h.yaw) * z });
+/** A start on her deck, `out` metres of open water before her berth, or beside her wheel; `from` is the rest of it. */
+export function onDeck(seed, { out = 60, wheel = false, ...from } = {}) {
+  const { x, z, yaw } = sea(seed).cove.berth, ship = { x: x - Math.sin(yaw) * out, z: z - Math.cos(yaw) * out, yaw };
+  return { ...from, at: { ...onHull(ship, 0, wheel ? 6.3 : 1), y: SEA_LEVEL + (wheel ? DECK.quarter : DECK.waist), yaw }, save: (data, at) => { data.game_state.ship = ship; from.save?.(data, at, ship); } };
+}
+/** The dark shrine nearest to home, as { x, y, z, key }: `y` the land about it. */
+export function shrineOf(seed) { seedClimate(seed); const s = nearestShrine(0, 0, 40); return { x: s.worldX, z: s.worldZ, y: s.surfaceY, key: `${s.cx}_${s.cz}` }; }
+/** The middle of the sealed room under the land that is nearest to (x, z). */
+export function roomOf(seed, x = 0, z = 0) {
+  seedClimate(seed);
+  const all = [], cx = Math.floor(x / 16), cz = Math.floor(z / 16), top = (px, pz) => surfaceBlockAt(px, pz).surfaceY;
+  for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) if (isDungeonChunk(cx + i, cz + j)) { const s = dungeonSiteNear((cx + i) * 16 + 8, (cz + j) * 16 + 8); if (roomCovered(s.x, s.z, top) && !seaCalm(s.x, s.z)) all.push(s); }
+  return all.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
 }

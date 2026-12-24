@@ -1,5 +1,12 @@
 // world.js: what is built, dug, flown, climbed and saved, where two ways of doing it meet.
+import { BLOCK_ID } from '../../../src/world/blockIds.ts';
+import { liveSiege } from '../../../src/game/cutSiege.ts';
+import { SEA_LEVEL } from '../../../src/world/oceanProfile.ts';
+import { MAST } from '../../../src/ship/shipShape.ts';
+import { palmSpots } from '../../../src/sea/pirateSea.ts';
+import { DUNGEON_FLOOR_Y } from '../../../src/world/dungeonStamp.ts';
 import { S, body, count, eyes, far, mobs } from '../page/see.js';
+import { landAt, onDeck, onHull, roomOf, sea, shrineOf } from './places.js';
 
 const post = (t, more = {}) => t.foe('zombie', { still: true, hp: 9000, d: 4, ...more });
 const lost = (e) => e.maxHealth - e.health;
@@ -29,6 +36,26 @@ async function fly(t, up = 40) {
   return false;
 }
 const flies = async (t) => { const p = await pace(t); return p.along > 8 && p.down < 10; };
+
+const GIANT = { ember: 100, heart: 'giant', won: ['giant'] }, DRAGON = { ember: 100, heart: 'dragon', won: ['dragon'] };
+/** What a press of Talk is offered for now: 'ship', 'fish', 'talk'... or null. */
+const act = (t) => t.byId('act-prompt')?.dataset.act ?? null;
+const offers = (t, what, s = 2.5) => t.soon(() => act(t) === what, s);
+const hull = () => { const { x, y, z, yaw } = eyes().ship.hull(); return { x, y, z, yaw }; };
+const aboard = () => eyes().ship.aboard();
+/** Metres the hero's soles are over her waterline. */
+const overKeel = () => body().feet - hull().y;
+/** On the cove's dock, `m` metres in from its end, looking out to sea. */
+const dock = (m, more = {}) => { const { cove } = sea(42), { to, y, yaw } = cove.dock; return { ...more, at: { x: to.x + Math.sin(yaw) * m, z: to.z + Math.cos(yaw) * m, y, yaw } }; };
+/** The dock's planks come a moment after the land: once the hero stands on them. */
+const onDock = async (t) => t.ok(await t.soon(() => eyes().ship.hull() && t.hero()?.grounded && Math.abs(body().feet - t.spot.y) < 0.6, 14), `the hero stands at ${body().feet.toFixed(1)}, and the dock at ${t.spot.y}`);
+/** Her wheel in the hero's hands, by Talk. */
+async function takeWheel(t) {
+  if (!t.ok(await t.soon(aboard, 12), 'the hero is not aboard her')) return false;
+  await t.soon(() => S().shipState === 'near', 4);
+  await t.talk();
+  return t.ok(await t.soon(() => S().shipState === 'wheel', 3), `Talk beside her wheel, and it is not in the hero's hands (${S().shipState})`);
+}
 
 export const world = [
   ...['iron', 'gold', 'diamond', 'cactus', 'glass', 'lantern', 'snow'].map((block) => ({
@@ -260,6 +287,349 @@ export const world = [
       t.is(mobs().filter((m) => m.isAlly && m.health > 0).length, 1, 'of the squad');
       t.is(S().squad.length, 1, 'in its book');
       t.is(eyes().hero().doing, '', 'the hero is');
+    },
+  },
+  // ---- the ship
+  {
+    id: 'world-crows-nest', proves: ['world-ship-crows-nest'], from: () => onDeck(42, { out: 60 }),
+    does: 'whoever comes down on her crow\'s nest from the air stands in it, eleven metres over her deck, and steps off it onto the deck unhurt',
+    async play(_p, _s, t) {
+      if (!t.ok(await t.soon(aboard, 12), 'the hero is not aboard her')) return;
+      await t.put({ ...onHull(hull(), MAST.x, MAST.z), y: hull().y + MAST.nest + 4 });
+      if (!t.ok(await t.soon(aboard, 4), `nobody stands on her: the hero is ${overKeel().toFixed(1)} m over the water`)) return;
+      const held = await t.watch(overKeel, 2);
+      t.ok(Math.min(...held.slice(15)) > MAST.nest - 0.6, `they fell through it to ${Math.min(...held).toFixed(1)} m`);
+      await t.run({ f: 1 }, 0.9);
+      t.ok(await t.soon(() => overKeel() < 4 && t.hero().grounded, 4), 'they cannot step off it');
+      t.ok(aboard(), 'off the nest they missed her deck');
+      t.is(S().playerHealth, t.was.health, 'health');
+    },
+  },
+  {
+    id: 'world-fall-on-deck', proves: ['world-ship-board-land', 'world-mix-kite-sea-landing'], from: () => onDeck(42, { out: 60 }),
+    does: 'a fall of forty metres onto her deck ends on it, at any speed, and not in the hull or the sea',
+    async play(_p, _s, t) {
+      if (!t.ok(await t.soon(aboard, 12), 'the hero is not aboard her')) return;
+      for (const [x, z, what] of [[1.2, 0.4, 'her waist'], [0.9, 5.4, 'her quarterdeck']]) {
+        await t.put({ ...onHull(hull(), x, z), y: hull().y + 42 });
+        t.ok(await t.soon(() => aboard() && t.hero().grounded, 6), `falling on ${what} the hero came to be ${overKeel().toFixed(1)} m over the water, ${t.hero().doing || 'on foot'}`);
+        await t.seconds(0.5);
+        t.between(overKeel(), 1, 3.4, `metres over the water on ${what}`);
+      }
+      t.is(S().playerHealth, t.was.health, 'health');
+    },
+  },
+  {
+    id: 'world-beast-on-deck', proves: ['world-mix-form-ship'], from: () => onDeck(42, { out: 60, ember: 100, heart: 'beast' }),
+    does: 'R on her deck wakes no beast, keeps the fire, and says why',
+    async play(_p, _s, t) {
+      if (!t.ok(await t.soon(aboard, 12), 'the hero is not aboard her')) return;
+      const said = await t.heard(() => t.wake(), 2);
+      t.is(S().beastFormActive, false, 'a beast on her deck');
+      t.is(S().ember, 100, 'the fire');
+      t.ok(said.length > 0, 'and no word says why');
+      t.ok(aboard(), 'the hero is off her');
+      return { said };
+    },
+  },
+  {
+    id: 'world-giant-at-wheel', proves: ['world-mix-awaken-wheel'], from: () => onDeck(42, { out: 60, wheel: true, ...GIANT }),
+    does: 'R with her wheel in hand keeps the fire, wakes nobody and says to let go first; and once it is let go the giant wakes',
+    async play(_p, _s, t) {
+      if (!await takeWheel(t)) return;
+      const said = await t.heard(() => t.wake(), 2);
+      t.is(t.hero().body, null, 'the body at the wheel');
+      t.is(S().ember, 100, 'the fire');
+      if (t.hands.kind !== 'touch') t.ok(said.length > 0, 'R does nothing and says nothing');
+      await t.talk();
+      t.ok(await t.soon(() => S().shipState !== 'wheel', 3), 'the wheel cannot be let go');
+      await t.seconds(0.4); await t.wake();
+      t.ok(await t.soon(() => t.hero().body === 'giant', 2), 'off the wheel a full fire wakes no giant');
+      return { said };
+    },
+  },
+  {
+    id: 'world-giant-beside-ship', proves: ['world-ship-form-refused'], from: () => dock(8, GIANT), limit: 120,
+    does: 'beside her the hero is offered to climb aboard, a giant is not, and a press takes no giant aboard',
+    async play(_p, _s, t) {
+      if (!await onDock(t)) return;
+      t.lookAt({ ...hull(), y: hull().y + 6 });
+      if (!t.ok(await offers(t, 'ship', 4), `beside her the prompt is ${act(t) ?? 'empty'}`)) return;
+      await t.wake();
+      if (!t.ok(await t.soon(() => t.hero().body === 'giant', 2), 'no giant came of a full fire')) return;
+      await t.seconds(1);
+      const words = await t.watch(() => act(t), 2);
+      t.ok(!words.includes('ship'), 'a giant is offered to climb aboard');
+      if (t.hands.kind !== 'touch') { await t.press('KeyG'); await t.seconds(0.8); }
+      t.is(aboard(), false, 'a giant on her deck');
+      t.is(S().shipState === 'wheel', false, 'at her wheel');
+    },
+  },
+  {
+    id: 'world-dock-line', proves: ['world-fish-shore-ship-call'], from: () => dock(2),
+    does: 'on the end of the dock beside her, a look down at the water offers the line and a look up offers the ship; the press does the one that is offered',
+    async play(_p, _s, t) {
+      if (!await onDock(t)) return;
+      t.look(t.spot.yaw, 0.15);
+      t.ok(await offers(t, 'ship', 4), `looking up beside her the prompt is ${act(t) ?? 'empty'}`);
+      t.look(t.spot.yaw, -0.38);
+      if (!t.ok(await offers(t, 'fish', 4), `looking down at the water the prompt is ${act(t) ?? 'empty'}`)) return;
+      await t.talk(); await t.seconds(0.4);
+      t.is(S().fishing, true, 'a line in the water');
+      t.is(aboard(), false, 'the press for the line took the hero aboard');
+    },
+  },
+  {
+    id: 'world-ship-bell', proves: ['world-ship-bell'], from: () => dock(2, { save: (d) => { const { x, z, yaw } = sea(42).cove.berth; d.game_state.ship = { x: x - Math.sin(yaw) * 170, z: z - Math.cos(yaw) * 170, yaw }; } }),
+    does: 'the bell on the dock\'s end brings a ship that was left far out back to her berth',
+    async play(_p, _s, t) {
+      const { berth } = sea(42).cove;
+      if (!await onDock(t)) return;
+      if (!t.ok(far(hull(), berth) > 120, `she lies ${far(hull(), berth).toFixed(0)} m from her berth already: this says nothing`)) return;
+      t.look(t.spot.yaw, 0.15);
+      if (!t.ok(await offers(t, 'ship', 6), `by the bell the prompt is ${act(t) ?? 'empty'}`)) return;
+      await t.talk();
+      t.ok(await t.soon(() => far(hull(), berth) < 6, 6), `after the bell she lies ${far(hull(), berth).toFixed(0)} m from her berth`);
+    },
+  },
+  {
+    id: 'world-ship-meets-wall', proves: ['world-mix-ship-built-wall'], limit: 120,
+    from: () => onDeck(42, { out: 60, wheel: true, save: (d, _at, ship) => { for (let x = -11; x <= 11; x++) { const p = onHull(ship, x, -32); for (let y = SEA_LEVEL - 2; y <= SEA_LEVEL + 3; y++) d.world_data.blocks.push([`${Math.floor(p.x)}_${y}_${Math.floor(p.z)}`, BLOCK_ID.stone]); } } }),
+    does: 'a wall that players built in the sea stops the ship like a shore, and she backs off it again',
+    async play(_p, _s, t) {
+      if (!await takeWheel(t)) return;
+      const a = hull();
+      t.hands.move({ f: 1 }); await t.seconds(7);
+      const m = far(a, hull());
+      t.hands.move();
+      t.between(m, 8, 25, 'metres she made toward a wall 32 m ahead of her middle');
+      t.is(S().shipState, 'wheel', 'her wheel after the bump');
+      const b = hull();
+      t.hands.move({ f: -1 }); await t.seconds(4); t.hands.move();
+      t.ok(far(b, hull()) > 2, `she backed off ${far(b, hull()).toFixed(1)} m: she is held at the wall`);
+      return { m };
+    },
+  },
+  {
+    id: 'world-spells-under-way', proves: ['powers-mix-ridge-ship'], from: () => onDeck(42, { out: 60, wheel: true }), limit: 120,
+    does: 'on the deck of a ship under way a ridge of ice, a ball of fire and a blow leave the sailor on their feet aboard her',
+    async play(_p, _s, t) {
+      if (!await takeWheel(t)) return;
+      t.hands.move({ f: 1 }); await t.seconds(5); t.hands.move();
+      await t.talk();
+      if (!t.ok(await t.soon(() => S().shipState !== 'wheel', 3), 'the wheel cannot be let go')) return;
+      const a = hull(), mana = S().mana;
+      t.look(hull().yaw, 0);
+      const on = await t.during(() => aboard(), async () => { await t.cast('frost', 0.6); await t.seconds(1.2); await t.cast('fire'); await t.seconds(0.4); await t.strike(); await t.seconds(0.6); await t.jump(); }, 1.4);
+      t.ok(far(a, hull()) > 5, `she made only ${far(a, hull()).toFixed(1)} m meanwhile: this says nothing`);
+      t.ok(S().mana < mana - 20, 'no spell came on her deck');
+      t.ok(on.every(Boolean), 'the hero was swept off her');
+      t.is(S().playerHealth, t.was.health, 'health');
+    },
+  },
+  // ---- the shore and the land
+  {
+    id: 'world-palm-stands', proves: ['world-sea-palm-solid'],
+    from: () => { const { cove } = sea(42), all = palmSpots(sea(42)).filter((p) => far(p, cove) < 80), flat = (p) => Math.abs(landAt(p.x + 3, p.z).y - landAt(p.x, p.z).y) < 2 && !landAt(p.x + 3, p.z).wet && !all.some((q) => q !== p && far(q, { x: p.x + 1.5, z: p.z }) < 2.6), p = all.find(flat) ?? all[0]; return { at: { x: p.x + 3, z: p.z, yaw: Math.PI / 2 }, palm: p }; },
+    does: 'a palm on the pirate shore stops whoever walks into it, as any tree does',
+    async play(_p, _s, t) {
+      await t.soon(() => eyes().ship.hull(), 10); await t.seconds(2); // their trunks come with the cove
+      const p = palmSpots(sea(42)).sort((a, b) => far(a, t.spot) - far(b, t.spot))[0];
+      t.between(far(p, body()), 1.5, 5, 'metres to the palm at first');
+      t.lookAt({ x: p.x, y: body().y, z: p.z }); await t.step(2);
+      t.hands.move({ f: 1 });
+      const least = Math.min(...await t.watch(() => far(p, body()), 2.2));
+      t.hands.move();
+      t.ok(least < 1.6, `the hero never came to it: ${least.toFixed(1)} m`);
+      t.ok(least > 0.42, `they walked through its trunk: ${least.toFixed(2)} m from its middle`);
+    },
+  },
+  {
+    id: 'world-room-prize', proves: ['world-room-reward'], from: {}, limit: 150,
+    does: 'a sealed room under the land has guards, and once the last of them has fallen its altar gives up a crate, a relic and coins',
+    async play(_p, _s, t) {
+      const at = roomOf(42, t.spot.x, t.spot.z);
+      await t.put({ x: at.x + 2, z: at.z + 4, y: DUNGEON_FLOOR_Y });
+      if (!t.ok(Math.abs(body().feet - DUNGEON_FLOOR_Y) < 1.5, `the hero stands at ${body().feet.toFixed(1)}: not in the room`)) return;
+      const guards = () => mobs().filter((m) => !m.isNPC && !m.isAlly && m.health > 0 && !m.dyingUntil && far(m.position, at) < 8 && Math.abs(m.position.y - DUNGEON_FLOOR_Y) < 5);
+      if (!t.ok(await t.soon(() => guards().length > 0, 8), 'nobody guards it')) return;
+      await t.seconds(2.5);
+      const were = guards().length, crates = () => (S().cratesOut ?? 0) + count('Weapon Crate'), had = crates(), won = () => Object.keys(S().missions.rooms ?? {}).length;
+      t.is(won(), 0, 'rooms won before a blow');
+      for (let i = 0; i < 60 && guards().length; i++) {
+        const e = guards().sort((a, b) => far(a.position, body()) - far(b.position, body()))[0];
+        t.set({ playerHealth: S().maxHealth }); e.health = Math.min(e.health, 5);
+        t.lookAt(t.chest(e));
+        if (far(e.position, body()) > 2.4) await t.run({ f: 1 }, 0.25); else { await t.strike(); await t.seconds(0.4); }
+      }
+      if (!t.ok(!guards().length, `${guards().length} of ${were} guards stand after sixty steps and blows`)) return;
+      t.ok(await t.soon(() => won() > 0, 6), 'with its guards beaten the room is not won');
+      t.ok(await t.soon(() => crates() > had, 4), 'its altar gave no crate');
+      return { were };
+    },
+  },
+  {
+    id: 'world-walled-fire', proves: ['world-mix-siege-build', 'foes-night-stuck-marcher'], limit: 240,
+    from: { at: { x: -50.5, z: -4.5, yaw: -Math.PI / 2 }, time: 'night', night: 1, save: (d) => { for (let x = -7; x <= 7; x++) for (let z = -11; z <= 3; z++) { const m = Math.hypot(x, z + 4); if (m > 4.3 && m < 5.6) for (const y of [52, 53, 54]) d.world_data.blocks.push([`${x}_${y}_${z}`, BLOCK_ID.stone]); } } },
+    does: 'a ring of blocks round the Hearth does not make the night harmless: who finds no way in to the fire comes for the hero, fifty metres off',
+    async play(_p, _s, t) {
+      const night = () => mobs().filter((m) => m.siegeRole && !m.isAlly && m.health > 0 && !m.dyingUntil), whole = () => t.set({ playerHealth: S().maxHealth });
+      t.set({ siege: liveSiege({ night: 1, wave: 2, felled: [] }, S()) });
+      const goes = () => night().filter((m) => !m.hunts);
+      if (!t.ok(await t.soon(() => { whole(); return goes().length > 1; }, 16), 'in the first two waves nobody goes for the fire')) return;
+      const two = goes().slice(0, 2);
+      two.forEach((e, i) => { Object.assign(e.position, { x: -7.5, y: 52.5, z: -5 + i * 2 }); e.health = e.maxHealth = 9000; });
+      const rest = () => { whole(); for (const m of night()) if (!two.includes(m)) eyes().mobs.world.remove(m); };
+      await t.watch(rest, 10);
+      t.ok(two.every((e) => far(e.position, { x: 0.5, z: -3.9 }) > 4), 'one of them is through the wall and at the fire');
+      t.is(S().hearthFlame, 1, 'the flame behind its wall');
+      const came = await t.soon(() => { rest(); return two.some((e) => far(e.position, body()) < 6); }, 85);
+      t.ok(came, `95 seconds later they stand ${two.map((e) => far(e.position, body()).toFixed(0)).join(' and ')} m from the hero: a wall ends the night`);
+    },
+  },
+  {
+    id: 'world-shrine-from-above', proves: ['world-mix-shrine-from-above'], limit: 120,
+    from: () => { const s = shrineOf(42), x = Math.floor(s.x), z = Math.floor(s.z) + 7; return { at: { x: x + 0.5, z: z + 0.5, yaw: 0 }, save: (d) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) d.world_data.blocks.push([`${x + i}_${s.y + 15}_${z + j}`, BLOCK_ID.stone]); } }; },
+    does: 'a shrine is not held from a perch fifteen metres over its ring: the hold is lost, with a word, and the shrine stays dark',
+    async play(_p, _s, t) {
+      const { key, y } = shrineOf(42);
+      if (!t.ok(await offers(t, 'hold', 6), `beside the shrine the prompt is ${act(t) ?? 'empty'}`)) return;
+      await t.talk();
+      if (!t.ok(await t.soon(() => S().shrineHold, 4), 'Talk woke nothing')) return;
+      await t.put({ ...t.spot, y: y + 16 });
+      t.ok(body().feet > y + 14, `the hero stands ${(body().feet - y).toFixed(0)} m over the ring`);
+      const said = await t.heard(() => t.soon(() => !S().shrineHold, 7), 0.5);
+      t.is(S().shrineHold, null, 'the hold, seven seconds on the perch');
+      t.is(S().litShrines.includes(key), false, 'lit');
+      t.ok(said.length > 0, 'and nothing says why');
+      return { said };
+    },
+  },
+  {
+    id: 'world-giant-in-a-room', proves: ['world-mix-giant-ladder'], limit: 90,
+    from: { ...GIANT, at: 'floor', half: 14, build: (put) => { for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) { put(x, 5, z); if (Math.max(Math.abs(x), Math.abs(z)) === 4 && !(z === -4 && Math.abs(x) < 2)) for (const y of [1, 2, 3, 4]) put(x, y, z); } } },
+    does: 'a giant who wakes in a room four metres high goes through none of its walls, walks out by the door, and is no prisoner in it after',
+    async play(_p, _s, t) {
+      const y0 = body().feet;
+      t.look(0, 0);
+      await t.wake();
+      if (!t.ok(await t.soon(() => t.hero().body === 'giant', 2), 'no giant came of a full fire')) return;
+      await t.seconds(1);
+      for (const way of [{ s: 1 }, { s: -1 }, { f: -1 }]) {
+        await t.run(way, 1.3);
+        t.ok(Math.abs(body().x - t.spot.x) < 4 && body().z - t.spot.z < 4, `pressing on a wall he stands at ${(body().x - t.spot.x).toFixed(1)}, ${(body().z - t.spot.z).toFixed(1)} of it`);
+      }
+      t.ok(Math.abs(body().feet - y0) < 0.7, `his soles are ${(body().feet - y0).toFixed(1)} m over the floor`);
+      const c = { x: t.spot.x, y: body().y, z: t.spot.z };
+      for (let i = 0; i < 12 && far(body(), c) > 0.6; i++) { t.lookAt(c); await t.run({ f: 1 }, 0.12); }
+      t.look(0, 0); await t.run({ f: 1 }, 2);
+      t.ok(body().z < t.spot.z - 5, `after two seconds through the door he is ${(t.spot.z - body().z).toFixed(1)} m on`);
+    },
+  },
+  // ---- the kite, the hook and the wings
+  {
+    id: 'world-kite-film', proves: ['world-mix-film-in-flight'], from: { gear: KITE },
+    does: 'a film that begins in flight holds the kite where it is, and the flight goes on after it',
+    async play(_p, _s, t) {
+      if (!t.ok(await fly(t, 45), 'the kite never opened')) return;
+      const a = body(), eye = { x: a.x + 6, y: a.y + 2, z: a.z + 6 };
+      t.set({ missionShot: { at: t.now(), cuts: [{ from: eye, look: { ...a }, ms: 3000 }], hero: true } });
+      // The film is watched, or tapped away after a second, within this one step.
+      const seen = (await t.during(() => (S().missionShot ? body() : null), () => t.step(1), 0)).filter(Boolean), b = seen.at(-1);
+      t.is(S().missionShot, null, 'the film');
+      t.ok(seen.length > 15, `the film was on for ${seen.length} frames: this says nothing`);
+      t.ok(far(a, b) < 4 && Math.abs(a.y - b.y) < 3, `through the film the hero went ${far(a, b).toFixed(0)} m on and ${(a.y - b.y).toFixed(0)} m down`);
+      t.hands.move({ f: 1 }); await t.seconds(0.3);
+      t.ok(await flies(t), 'after the film the kite is folded');
+      t.hands.move();
+      t.is(S().playerHealth, t.was.health, 'health');
+    },
+  },
+  {
+    id: 'world-kite-storm-step', proves: ['world-mix-storm-kite'], from: { gear: KITE },
+    does: 'the storm step under the kite throws the hero on through the air, and they come down unhurt and ready',
+    async play(_p, _s, t) {
+      if (!t.ok(await fly(t, 45), 'the kite never opened')) return;
+      t.look(t.yaw(), 0);
+      const mana = S().mana, at = await t.during(() => body(), () => t.cast('storm', 0.6), 0.5);
+      const leap = Math.max(...at.slice(12).map((b, i) => far(b, at[i]))); // in 0.4 s, in which the kite alone makes under 8 m
+      t.ok(S().mana < mana - 10, 'no storm came of the held press');
+      t.ok(leap > 12, `the most the hero made in 0.4 s was ${leap.toFixed(1)} m`);
+      t.hands.move();
+      t.ok(await t.soon(() => t.hero().grounded || t.hero().doing === 'swim', 24), 'they never came down');
+      t.is(S().playerHealth, t.was.health, 'health');
+      t.ok(await t.soon(() => t.hero().ready, 3), 'on the ground they cannot fight');
+    },
+  },
+  {
+    id: 'world-kite-plunge', proves: ['fight-mix-kite-fold-plunge'], from: { gear: KITE },
+    does: 'a press after the kite is folded is the plunge, and it lands the hero unhurt',
+    async play(_p, _s, t) {
+      if (!t.ok(await fly(t, 40), 'the kite never opened')) return;
+      t.hands.move();
+      await t.jump(); await t.seconds(0.3);
+      t.hands.primary(true); await t.step(2); t.hands.primary(false);
+      const did = (await t.watch(() => t.hero().move, 0.6)).filter((c, i, l) => c && c !== l[i - 1]);
+      t.ok(did.some((c) => c.startsWith('fall')), `the press after the fold was ${did.join(', ') || 'nothing'}`);
+      t.ok(await t.soon(() => t.hero().grounded || t.hero().doing === 'swim', 14), 'they never came down');
+      t.is(S().playerHealth, t.was.health, 'health');
+    },
+  },
+  {
+    id: 'world-hook-twice', proves: ['world-hook-hang-again'],
+    from: { gear: HOOK, at: 'floor', half: 18, build: (put) => { for (let y = 1; y <= 13; y++) { for (let x = -4; x <= 4; x++) put(x, y, -12); for (let z = -10; z <= 2; z++) put(13, y, z); } } },
+    does: 'who hangs on the hook throws it again from there, and hangs at the next wall; a step back lets go',
+    async play(_p, _s, t) {
+      const y = body().feet;
+      if (t.hands.kind === 'touch' && !t.ok(await t.soon(() => t.byId('touch-hook'), 2), 'no hook button on the screen')) return;
+      const toss = async () => { t.hands.hook(true); await t.step(3); t.hands.hook(false); };
+      t.lookAt({ x: t.spot.x, y: y + 6, z: Math.floor(t.spot.z) - 11 }); await t.seconds(0.3);
+      await toss();
+      if (!t.ok(await t.soon(() => t.hero().doing === 'hang' && body().feet > y + 2.5 && Math.abs(body().z - (Math.floor(t.spot.z) - 11)) < 1.6, 5), 'the first throw left the hero hanging nowhere')) return;
+      await t.seconds(0.6);
+      t.lookAt({ x: Math.floor(t.spot.x) + 13, y: y + 8, z: Math.floor(t.spot.z) - 4 }); await t.seconds(0.4);
+      await toss();
+      t.ok(await t.soon(() => t.hero().doing === 'hang' && body().x > t.spot.x + 10, 6), `after a second throw the hero is ${(body().x - t.spot.x).toFixed(1)} m along and ${t.hero().doing || 'on foot'}`);
+      await t.seconds(0.5);
+      await t.run({ f: -1 }, 0.4);
+      t.ok(await t.soon(() => t.hero().grounded, 5), 'a step back does not let go');
+      t.is(S().playerHealth, t.was.health, 'health');
+    },
+  },
+  {
+    id: 'world-hook-to-dragon', proves: ['powers-mix-dragon-hook'],
+    from: { ...DRAGON, gear: HOOK, at: 'floor', half: 18, build: (put) => { for (let x = -4; x <= 4; x++) for (let y = 1; y <= 12; y++) put(x, y, -15); } },
+    does: 'the Dragon woken while the hook hauls the hero is free of the line and flies',
+    async play(_p, _s, t) {
+      if (t.hands.kind === 'touch' && !t.ok(await t.soon(() => t.byId('touch-hook'), 2), 'no hook button on the screen')) return;
+      t.lookAt({ x: t.spot.x, y: body().feet + 7, z: Math.floor(t.spot.z) - 14 }); await t.seconds(0.3);
+      t.hands.hook(true); await t.seconds(0.25);
+      await t.wake(); t.hands.hook(false);
+      if (!t.ok(await t.soon(() => t.hero().body === 'dragon', 2), 'no dragon came of a full fire on the line')) return;
+      await t.seconds(1);
+      t.look(Math.PI, 0.1);
+      const a = body();
+      await t.run({ f: 1 }, 2);
+      t.ok(far(a, body()) > 14, `in two seconds away from the wall the dragon came ${far(a, body()).toFixed(1)} m: the line holds it`);
+    },
+  },
+  {
+    id: 'world-dragon-outruns-land', proves: ['world-mix-dragon-unloaded', 'fight-dragon-fly', 'fight-dragon-end-high'], from: DRAGON, limit: 150,
+    does: 'a dragon who flies one way till its time is up comes down unhurt on the land there, and not through it or at home',
+    async play(_p, _s, t) {
+      await t.wake();
+      if (!t.ok(await t.soon(() => t.hero().body === 'dragon', 2), 'no dragon came of a full fire')) return;
+      t.look(0, 0.45); t.hands.move({ f: 1 }); await t.seconds(3); t.look(0, 0.02);
+      await t.soon(() => !t.hero().body, 26);
+      t.hands.move();
+      t.ok(await t.soon(() => t.hero().grounded || t.hero().doing === 'swim', 16), 'they never came down');
+      await t.seconds(0.5);
+      const land = t.landAt(body().x, body().z);
+      t.ok(far(body(), t.spot) > 120, `the flight ended ${far(body(), t.spot).toFixed(0)} m from where it began`);
+      t.ok(body().feet > Math.min(land.y, SEA_LEVEL) - 2.5, `they are ${(land.y - body().feet).toFixed(1)} m under the land`);
+      t.is(S().isAlive, true, 'alive');
+      t.is(S().playerHealth, t.was.health, 'health');
+      return { m: Math.round(far(body(), t.spot)) };
     },
   },
 ];
