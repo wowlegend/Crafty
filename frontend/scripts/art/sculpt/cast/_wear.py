@@ -338,8 +338,8 @@ def face(m, skin, blush, lip, shade, keep, freckles=0.0, tris=4600, more=None, s
     return s
 
 
-def browed(s, m, colour, thick=1.0, lift=0.0, arch=0.004, strength=0.62):
-    """The skin under a brow, as seen through its hairs: what is left of it from ten metres."""
+def browed(s, m, colour, thick=1.0, lift=0.0, arch=0.004, strength=0.62, thin=0.0):
+    """The skin under a brow, as seen through its hairs: what is left of it from ten metres. thin: 1 for one whose hairs show apart, with skin between them."""
     e = marks(m)['eye']
 
     def f(p):
@@ -348,9 +348,9 @@ def browed(s, m, colour, thick=1.0, lift=0.0, arch=0.004, strength=0.62):
         half = 0.0036 * thick * np.clip(1.15 - 26 * np.maximum(0, x), 0.28, 1) * np.clip(1 + 20 * np.minimum(0, x + 0.012), 0.6, 1)
         # Each hair a slanting line: up at the nose, out along the bone, down at the end.
         lean = np.clip(0.9 - 45 * (x + 0.018), -0.55, 1.2)
-        hairs = 0.0016 * noise(np.stack([x - (p[:, 1] - y) * lean * 0.7, (p[:, 1] - y) * 0.10, 0 * x], 1), 0.00085, 91)
+        hairs = (0.0016 + 0.0016 * thin) * noise(np.stack([x - (p[:, 1] - y) * lean * 0.7, (p[:, 1] - y) * 0.10, 0 * x], 1), 0.00085, 91)
         return np.maximum.reduce([np.abs(p[:, 1] - y) - half, -0.0195 - x, x - 0.0235, e[2] - 0.02 - p[:, 2]]) + hairs
-    s.paint(Prim(f, (0, e[1] + 0.02, e[2]), 0.09), colour, 0.0018, strength + 0.12)
+    s.paint(Prim(f, (0, e[1] + 0.02, e[2]), 0.09), colour, 0.0018 + 0.0012 * thin, strength + 0.12)
 
 
 def rooted(shell, m, scalp, colour, by=None):
