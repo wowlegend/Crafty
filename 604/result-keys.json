@@ -1,0 +1,44 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 604,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.726,
+   "real": 5.838299999999989,
+   "did": {
+    "steps": 22
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 1
+   },
+   "game": 30.558,
+   "real": 58.00390000000002,
+   "did": {
+    "steps": 926,
+    "swings": 20,
+    "casts": 9,
+    "dodges": 8,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 166
+   },
+   "said": [
+    "31s a blow dug the ground, at a zombie 3.3 m off, 1.1 m up, with 100 left"
+   ]
+  }
+ ],
+ "turned": []
+}

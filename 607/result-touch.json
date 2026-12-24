@@ -1,0 +1,41 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 607,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 14.701899999999995,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Stormcaller",
+    "dug": 0
+   },
+   "game": 35.904,
+   "real": 56.5965,
+   "did": {
+    "steps": 1088,
+    "swings": 24,
+    "casts": 17,
+    "dodges": 11,
+    "roars": 3,
+    "metres": 230
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

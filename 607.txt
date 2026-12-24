@@ -1,0 +1,5 @@
+ok   title (0 s played in 15 s) {} {"steps":15}
+  ... first fight, 45 s: 572 steps, {"at":[3.8,50.6,25],"health":"210/210","alive":true,"level":3,"coins":47,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 7.2 m","skeleton 9.8 m","spider 16.4 m"],"panel":[]}
+ok   first fight (36 s played in 57 s) {"weapon":"Stormcaller","dug":0} {"steps":1088,"swings":24,"casts":17,"dodges":11,"roars":3,"metres":230}
+
+robot (touch): 2 of 2 legs, 1 min of play in 1.2 min

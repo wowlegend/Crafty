@@ -1,0 +1,42 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 602,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 12.127100000000006,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 56.793,
+   "real": 66.91789999999999,
+   "did": {
+    "steps": 1721,
+    "swings": 22,
+    "casts": 12,
+    "dodges": 4,
+    "roars": 2,
+    "jumps": 1,
+    "metres": 245
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}

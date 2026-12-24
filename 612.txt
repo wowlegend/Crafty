@@ -1,0 +1,4 @@
+ok   title (1 s played in 7 s) {} {"steps":19}
+ok   first fight (37 s played in 41 s) {"weapon":"Reaver","dug":0} {"steps":1107,"swings":24,"casts":13,"dodges":5,"roars":1,"jumps":2,"metres":206}
+
+robot (keys): 2 of 2 legs, 1 min of play in 0.8 min

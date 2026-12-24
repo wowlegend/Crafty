@@ -1,0 +1,6 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+  ... first fight, 45 s: 884 steps, {"at":[6,53,-12.9],"health":"210/210","alive":true,"level":3,"coins":43,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+ok   first fight (31 s played in 46 s) {"weapon":"Galewing Knives","dug":1} {"steps":946,"swings":21,"casts":11,"dodges":7,"roars":1,"jumps":1,"metres":204}
+       20s a blow dug the ground, at a skitterling 0.2 m off, -0.3 m up, with 30 left
+
+robot (keys): 2 of 2 legs, 1 min of play in 0.8 min

@@ -1,0 +1,41 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 609,
+ "reached": 2,
+ "of": 2,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.66,
+   "real": 11.64029999999999,
+   "did": {
+    "steps": 20
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 28.479,
+   "real": 52.64589999999996,
+   "did": {
+    "steps": 863,
+    "swings": 16,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 156
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
