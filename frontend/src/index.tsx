@@ -106,8 +106,9 @@ function boot(installSeam: (() => void) | null) {
   startTerrain(); // the ground of that world, built while the scene's code is still arriving
   // From here on what gets the game ready takes turns once there is a picture to hold up (utils/turns.ts).
   const seen = ({ isSpawnChunkLoaded, worldDrawn }: ReturnType<typeof useGameStore.getState>) => isSpawnChunkLoaded && worldDrawn;
-  worldSeen(seen(useGameStore.getState()));
-  useGameStore.subscribe((s, was) => { if (seen(s) !== seen(was)) worldSeen(seen(s)); });
+  const now = useGameStore.getState();
+  worldSeen(seen(now), now.gameStarted);
+  useGameStore.subscribe((s, was) => { if (seen(s) !== seen(was) || s.gameStarted !== was.gameStarted) worldSeen(seen(s), s.gameStarted); });
   // The First Night's chunk, fetched once that world is built (night/nightLoader.js). It and the missions wait for nobody: a
   // game may be saved at dusk, or behind a mission's shut door.
   loadNightWhenBuilt();
