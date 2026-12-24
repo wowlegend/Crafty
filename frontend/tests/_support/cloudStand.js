@@ -71,6 +71,7 @@ export class Ctx {
   constructor(bill) { this.storage = new Storage(bill); this.bill = bill; this.waits = []; this.sockets = []; }
   waitUntil(p) { this.waits.push(p); }
   acceptWebSocket(ws) { ws.owner = this; this.sockets = this.sockets.filter((s) => s.open); this.sockets.push(ws); }
+  getWebSockets() { return this.sockets; }
   /** The end of the object, at once: its lines are cut, and who asks for it next finds a new one. */
   abort() { for (const ws of this.sockets) ws.close(); this.storage.hush(); this.gone?.(); }
 }
@@ -80,6 +81,8 @@ export class Socket {
   sent = []; bytes = 0; open = true; readyState = 1;
   send(data) { if (!this.open) throw new Error('closed'); this.sent.push(data); this.bytes += typeof data === 'string' ? data.length : data.byteLength; }
   close() { if (!this.open) return; this.open = false; this.readyState = 3; }
+  serializeAttachment(v) { this.kept = structuredClone(v); }
+  deserializeAttachment() { return this.kept ?? null; }
 }
 globalThis.WebSocketPair = class { constructor() { const ws = new Socket(); this[0] = ws; this[1] = ws; } };
 const Real = globalThis.Response;

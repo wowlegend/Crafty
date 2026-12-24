@@ -1,7 +1,7 @@
 // hero.ts: one player's saved hero: its saves, the passkeys and the codes that open it, and who is signed in. No name, no e-mail, no
 // address. What has not been opened for a year and a half is gone, what was played on one day only after three months, and what its player deletes is gone at once.
 import { DurableObject } from 'cloudflare:workers';
-import { A_HERO, BLOCK } from './budget.ts';
+import { A_HERO, BLOCK, dayOf } from './budget.ts';
 import type { Env } from './env.ts';
 
 const HOUR_MS = 3_600_000, DAY_MS = 24 * HOUR_MS, FORGOTTEN_MS = 550 * DAY_MS;
@@ -30,7 +30,7 @@ export class Hero extends DurableObject<Env> {
   #rows<T extends Row>(query: string, ...values: SqlStorageValue[]): T[] { return this.#is ? this.#sql.exec<T>(query, ...values).toArray() : []; }
   #opened() {
     const now = Date.now(), { first } = this.#rows<{ first: number | null }>('SELECT min(made) AS first FROM keys')[0];
-    this.ctx.storage.kv.put('till', now + (now - (first ?? now) < DAY_MS ? TRIED_MS : FORGOTTEN_MS));
+    this.ctx.storage.kv.put('till', now + (dayOf(now) === dayOf(first ?? now) ? TRIED_MS : FORGOTTEN_MS));
     return this.#tidy();
   }
   /** What is over goes: a short code after its minutes, a sign-in nobody used for its days. Then the next that will be over is waited for. */
@@ -152,6 +152,7 @@ export class Hero extends DurableObject<Env> {
       if (instead) copy('now', 'other');
       this.#sql.exec("INSERT OR REPLACE INTO saves VALUES ('now', ?, ?, ?)", last.rev + 1, now, body);
     });
+    if (!last.at || dayOf(last.at) !== dayOf(now)) await this.#opened(); // played on another day than before
     return { ok: true, rev: last.rev + 1, at: now, grew: grew * BLOCK };
   }
   async load(slot: string): Promise<Kept | null> { return this.#rows<{ slot: string; rev: number; at: number; body: string }>('SELECT * FROM saves WHERE slot = ?', slot)[0] ?? null; }
@@ -167,7 +168,11 @@ export class Hero extends DurableObject<Env> {
     const blocks = this.ctx.storage.kv.get<number>('blocks') ?? 0;
     this.#is = false;
     await this.ctx.storage.deleteAll();
-    if (blocks) await this.#hall().room(-blocks);
+    if (blocks) await this.#giveBack(blocks);
   }
-  override async alarm() { if (this.#is && (this.ctx.storage.kv.get<number>('till') ?? 0) > Date.now()) await this.#tidy(); else await this.forget(); }
+  /** The room it took is free again, when the hall cannot be told now, then later. */
+  async #giveBack(blocks: number) {
+    try { await this.#hall().room(-blocks); await this.ctx.storage.deleteAll(); } catch { this.ctx.storage.kv.put('owes', blocks); await this.ctx.storage.setAlarm(Date.now() + HOUR_MS); }
+  }
+  override async alarm() { const owes = this.ctx.storage.kv.get<number>('owes'); if (owes && !this.#is) await this.#giveBack(owes); else if (this.#is && (this.ctx.storage.kv.get<number>('till') ?? 0) > Date.now()) await this.#tidy(); else await this.forget(); }
 }

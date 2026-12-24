@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { A_HOUSE, A_HOUSE_IN_ALL, AGENTS_A_WORLD, ALONE_MS, aloneSpent, AWAKE_MS, count, DAY_USD, FILLED, MOST_AGENTS, MOST_WORLDS, pick, SEATS, spent, takesAgent, type Known, type Purse } from '../../cloud/budget.ts';
+import { A_HOUSE, A_HOUSE_IN_ALL, AGENTS_A_WORLD, AWAKE_MS, count, DAY_USD, FILLED, MOST_AGENTS, MOST_WORLDS, pick, SEATS, spent, takesAgent, type Known, type Purse } from '../../cloud/budget.ts';
 import { makeRules, type Placed } from '../../src/open/rules.ts';
 import { surfaceBlockAt } from '../../src/world/climate.ts';
 import { isCommon } from '../../src/world/common.ts';
@@ -35,19 +35,13 @@ describe('where somebody goes who was here before', () => {
 
 describe('where an agent goes', () => {
   const with_ = (...of: [people: number, agents: number][]) => new Map<string, Known>(of.map(([people, agents], i) => [`open-${i + 1}`, { people, agents, at: T }]));
-  it('is to people who have a place for one more, and else to a world of its own while agents have a share of the day', () => {
+  it('is to people who have a place for one more, and else to a world of its own', () => {
     const w = with_([9, AGENTS_A_WORLD], [3, 1], [2, 2]);
-    expect([pick(w, T, { agent: { mayWake: true } }), pick(with_([2, 2]), T, { agent: { mayWake: false } }), pick(with_([2, 2], [0, 0]), T, { agent: { mayWake: true } })]).toEqual(['open-2', null, 'open-1']);
+    expect([pick(w, T, { agent: true }), pick(with_([9, AGENTS_A_WORLD], [0, 0]), T, { agent: true })]).toEqual(['open-2', 'open-2']);
   });
   it('is nowhere when there are sixty', () => {
     const w = with_(...Array.from({ length: MOST_AGENTS / AGENTS_A_WORLD }, (): [number, number] => [7, AGENTS_A_WORLD]), [1, 0]);
-    expect([pick(w, T, { agent: { mayWake: true } }), pick(w, T), takesAgent(w, 'open-11', T, true)]).toEqual([null, 'open-1', false]);
-  });
-  it('is back where it was, but wakes no world when agents had their share', () => {
-    const w = with_([0, 0], [2, 1], [1, 1]);
-    expect(['open-1', 'open-2', 'open-3'].map((n) => takesAgent(w, n, T, false))).toEqual([false, true, false]);
-    const used = count(undefined, 'worlds', 0, T, ALONE_MS);
-    expect([aloneSpent(used, T), spent(used, 'worlds', T), aloneSpent(used, T + 86_400_000)]).toEqual([true, false, false]);
+    expect([pick(w, T, { agent: true }), pick(w, T), takesAgent(w, 'open-11', T)]).toEqual([null, 'open-1', false]);
   });
 });
 

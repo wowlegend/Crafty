@@ -6,10 +6,10 @@ import { device } from '../../scripts/cloud/passkey.mjs';
 vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } } }));
 vi.mock('crafty-game', async () => ({ default: (await import('../_support/cloudSite.js')).smallGame }));
 
-const real = { fetch: globalThis.fetch }, DAY = 86_400_000;
+const real = { fetch: globalThis.fetch, pair: globalThis.WebSocketPair, socket: globalThis.WebSocket }, DAY = 86_400_000;
 let s, B;
 beforeEach(async () => { vi.useFakeTimers({ now: Date.UTC(2026, 11, 24, 1), toFake: ['Date', 'performance', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'] }); vi.resetModules(); s = await site(); B = await import('../../cloud/budget.ts'); globalThis.cloudGame.ticks = 0; for (const k of ['warn', 'error']) vi.spyOn(console, k).mockImplementation(() => {}); });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); globalThis.fetch = real.fetch; });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); globalThis.fetch = real.fetch; globalThis.WebSocketPair = real.pair; globalThis.WebSocket = real.socket; });
 const pass = (ms) => vi.advanceTimersByTimeAsync(ms), usd = () => s.used()?.usd ?? {}, hall = () => s.env.HALLS.objects.get('open');
 const post = (path, body, address) => s.ask(path, { method: 'POST', body: JSON.stringify(body) }, address);
 const phone = () => { globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init); return device(s.AT); };
@@ -35,6 +35,28 @@ it('what makes no sense costs nothing, and one address closes nothing for others
   vi.resetModules();
   const again = await import('../../cloud/purse.ts');
   expect([await again.pay(s.env, 'friends', 1e-4, 'quiet'), usd().friends < 0.2]).toEqual([true, true]);
+});
+
+it('phones of strangers that share a net each have a seat, and pay together', async () => {
+  const all = [];
+  for (let n = 0; n < 40; n++) { all.push((await s.come(`2001:db8:1:${(n * 256).toString(16)}::1`, who(n))).status); await pass(200); }
+  expect(all.every((r) => r === 101)).toBe(true);
+  await pass(61_000);
+  expect(Object.keys(s.used().houses).length).toBe(1);
+});
+
+it('who goes on talking after the goodbye is counted, cut off, and out for the day', async () => {
+  const good = await s.come('198.51.100.1', who(1)), bad = await s.come('203.0.113.7', who(2));
+  await pass(500);
+  bad.ws.close(); bad.o.webSocketClose(bad.ws); // our own goodbye, which it does not answer
+  await pass(500);
+  for (let i = 0; i < 2000; i++) bad.say(new ArrayBuffer(9));
+  await pass(1000);
+  expect(s.env.WORLDS.objects.has('open-1'), 'the object is ended').toBe(false);
+  expect(usd().worlds).toBeGreaterThan(B.cost({ words: 500 }));
+  expect((await s.come('203.0.113.7', who(2))).status).toBe(429);
+  const back = await s.come('198.51.100.1', who(1), { world: good.world });
+  expect([good.ws.open, back.status, back.world]).toEqual([false, 101, 'open-1']);
 });
 
 it('a purse is asked once, however many want of it at the same time, and a server that has just started takes little', async () => {
@@ -97,7 +119,7 @@ it('what the hall hears while it asks a world is not forgotten', async () => {
   s.bill.latency = 50;
   const asks = hall().place({ wants: 'open-1', house: 'zz' });
   await pass(10);
-  await hall().heard('open-2', { people: 0, agents: 0, use: { ms: 1 }, seats: {}, houses: {} });
+  await hall().heard('open-2', { people: 0, agents: 0, use: { ms: 1 }, byAgents: 0, seats: {}, paid: {} });
   await pass(200); await asks;
   expect(s.worlds().get('open-2').people).toBe(0);
 });
@@ -142,4 +164,96 @@ it('kept heroes have so much room in all, by their bytes, and give it back', asy
   const was = blocks();
   await d.open(); await d.say('forget');
   expect(was - blocks()).toBeGreaterThan(18);
+});
+
+class Line extends EventTarget { readyState = 1; sent = []; accept() {} send(d) { this.sent.push(d); } close(code) { if (this.readyState > 1) return; this.readyState = 3; this.dispatchEvent(Object.assign(new Event('close'), { code })); } hear(data) { this.dispatchEvent(Object.assign(new Event('message'), { data })); } }
+it('one household cannot use up the relay for all friends', async () => {
+  globalThis.WebSocketPair = class { constructor() { this[0] = this[1] = new Line(); } }; globalThis.WebSocket = { OPEN: 1 };
+  const coop = async (op, args, a) => (await s.ask('/api/coop', { method: 'POST', body: JSON.stringify({ op, ...args }) }, a)).json();
+  const tick = async (until = () => false) => { for (let i = 0; i < 400 && !until(); i++) await new Promise((d) => setImmediate(d)); };
+  async function meet(a, b) {
+    const { code, secret } = await coop('open', {}, a), { ticket } = await coop('knock', { code, name: { first: 0, second: 0, colour: 0 }, offer: 'v=0\r\n' }, b);
+    await coop('answer', { code, secret, slot: ticket.slot, id: ticket.id, sdp: 'v=0\r\n' }, a);
+    const to = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${code}:${ticket.id}`))).toString('base64url'), line = [];
+    for (const [side, from] of [['host', a], ['friend', b]]) { const { webSocket: ws } = await s.ask(`/api/relay?to=${to}`, { headers: { upgrade: 'websocket' } }, from); ws.hear(JSON.stringify({ code, id: ticket.id, side })); line.push(ws); await tick(); }
+    await tick(() => line.every((l) => l.sent.includes('!ready')) || line.some((l) => l.readyState > 1));
+    const ok = line.every((l) => l.sent.includes('!ready')); line[0].close(4000); return ok;
+  }
+  let n = 0;
+  while (n < 200) { if (!await meet('203.0.113.7', '203.0.113.7').catch(() => false)) break; n++; await pass(13_000); }
+  expect(await meet('198.51.100.1', '198.51.100.2'), 'two friends elsewhere').toBe(true);
+}, 60_000);
+
+const db = (w = 'open-1') => s.env.WORLDS.objects.get(w).ctx.storage.db;
+it('agents pay for the worlds they wake out of their own purse, each its part, and one home gets few keys', async () => {
+  globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init, '203.0.113.7');
+  const keys = [];
+  for (let i = 0; i < 10; i++) { const d = device(s.AT); await d.make(); const { key } = await d.say('agent', { make: true, card: { name: [1, 1], colour: 1 } }); keys.push(key); await pass(6000); }
+  expect(keys.filter(Boolean).length).toBe(5);
+  const call = async (key, name) => { const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name } }); return JSON.parse((await (await s.ask('/api/agent', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-length': String(body.length) }, body }, '203.0.113.7')).json()).result.content[0].text); };
+  await call(keys[0], 'look'); await call(keys[0], 'leave');
+  const d = db(), cell = d.prepare('INSERT INTO cells VALUES (?, ?, ?, 3, 1, ?)'); d.exec('BEGIN'); for (let i = 0; i < 40_000; i++) cell.run(60 + i % 200, 40, 60 + Math.floor(i / 200), Date.now()); d.exec('COMMIT'); // a world that has been lived in
+  await pass(5000);
+  const was = usd(); let n = 0;
+  for (let i = 0; i < 40; i++) { expect((await call(keys[0], 'look')).error).toBeUndefined(); await pass(1000); expect(await call(keys[0], 'leave')).toEqual({ left: true }); await pass(1000); n += 2; }
+  await pass(1000);
+  expect(usd().worlds - was.worlds, 'the people of the day pay the book-keeping, no more').toBeLessThan(n * 5e-6);
+  expect(usd().agents - was.agents).toBeGreaterThan(n * 40_000 * B.PRICE.reads / 2);
+  hall().ctx.storage.db.prepare("UPDATE houses SET usd = 1 WHERE purse = 'agents'").run();
+  await pass(61_000);
+  expect((await call(keys[0], 'look')).error).toBeTruthy();
+  expect((await call(keys[1], 'look')).error).toBeUndefined();
+}, 60_000);
+
+it('one household cannot take the ground from everybody in a world', async () => {
+  const seat = async (i, a) => { const c = await s.come(a, who(i), { world: 'open-1' }); await pass(100); return c; };
+  const first = await seat(900, '198.51.100.9'); await pass(1000); first.leave(); await pass(1000);
+  const at = {}; let put = 0, full = false;
+  for (let round = 0; round < 40 && !full; round++) {
+    const names = Array.from({ length: 8 }, (_, k) => (round * 8 + k) % 12), them = [];
+    for (const i of names) { const c = await seat(i, '203.0.113.7'); if (c.ws?.open) them.push(c); await pass(2500); }
+    const w = globalThis.cloudGame.last;
+    for (let t = 0; t < 60; t++) {
+      for (const h of w.here.values()) for (let k = 0; k < 700; k++) { const x = at[h.key] ??= 0, c = `${200 + Number(h.key) * 100 + x % 40}_${40 + Math.floor(x / 1600)}_${200 + Math.floor(x / 40) % 40}`; if (!w.rules.mayDig(h.key, c, 3, undefined)) break; w.blocks.set(c, 3); w.rules.dug(h.key, [[c, 3]]); at[h.key]++; put++; }
+      await pass(1000); for (const c of them) if (c.ws.open) c.echo();
+    }
+    full = put >= 60_000;
+    for (const c of them) c.leave(); await pass(1000);
+  }
+  for (const from of [0, 4]) { const them = []; for (let i = from; i < from + 8; i++) { them.push(await seat(i, '203.0.113.7')); await pass(1000); } for (let t = 0; t < 660; t++) { await pass(1000); for (const c of them) if (c.ws?.open) c.echo(); } for (const c of them) c.leave?.(); await pass(1000); }
+  await pass(29 * DAY);
+  const ann = await seat(700, '198.51.100.1'); await pass(1000);
+  const w = globalThis.cloudGame.last, h = [...w.here.values()][0], may = w.rules.mayDig(h.key, '900_40_900', 3, undefined);
+  expect(may, 'somebody else puts one block down').toBe(true);
+}, 60_000);
+
+it('the book of who used what is gone the next day though nobody comes', async () => {
+  const c = await s.come('203.0.113.7', who(1)); await pass(70_000); c.leave(); await pass(DAY + 60_000); // the first day
+  const book = () => hall().ctx.storage.db.prepare('SELECT count(*) AS n FROM houses').get().n;
+  expect(book()).toBe(0);
+  const { pay } = await import('../../cloud/purse.ts'); await pay(s.env, 'friends', 3e-5, 'aaaa'); await pay(s.env, 'friends', 3e-4, 'aaaa'); // the second, somebody opens a door
+  expect(book()).toBe(1);
+  await pass(10 * DAY);
+  expect(book(), 'codes made from an address, ten days on').toBe(0);
+});
+
+it('a hero played on two days is kept longer than three months', async () => {
+  globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init); const d = device(s.AT); await d.make(); await d.say('save', { from: 0, body: 'CRAFTY1.a' });
+  await pass(23 * 3_600_000); expect(await d.say('save', { from: 1, body: 'CRAFTY1.b' })).toMatchObject({ ok: true }); // the next afternoon
+  await pass(95 * DAY);
+  expect((await d.say('load')).save?.body, 'their hero').toBe('CRAFTY1.b');
+});
+
+it('room is given back though the hall has a bad moment, and signing out needs no hall', async () => {
+  globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init); const d = device(s.AT); await d.make(); await d.say('save', { from: 0, body: `CRAFTY1.${'x'.repeat(1e6)}` });
+  const room = hall().room, share = hall().share, blocks = () => hall().ctx.storage.kv.get('blocks');
+  hall().room = async () => { throw new Error('overloaded'); };
+  await d.say('forget').catch(() => {});
+  hall().room = room;
+  const hero = [...s.env.HEROES.objects.values()][0]; await hero.alarm(); // Cloudflare tries again
+  const left = blocks(), e = device(s.AT); await e.make(); await s.elsewhere();
+  hall().share = async () => { throw new Error('overloaded'); };
+  const out = await e.say('out').then((r) => r.status, () => 'threw');
+  hall().share = share;
+  expect([left, out]).toEqual([0, 200]);
 });

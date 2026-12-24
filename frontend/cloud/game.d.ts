@@ -12,7 +12,7 @@ declare module 'crafty-game' {
   export interface Link { send(msg: object): void; close(): void; every?: number; onMessage: ((msg: { t: string }) => void) | null; onClose: (() => void) | null }
   export type Placed = [key: string, block: number | null, whose: string];
   export type KeptChest = [key: string, chest: object, whose: string];
-  export interface State { gameTime: number; nightCount: number; hearthFlame: number }
+  export interface State { gameTime: number; nightCount: number; hearthFlame: number; /** What each household built today (src/open/rules.ts Book). */ book?: object }
   /** Who comes in. `played`: how long they have played here before, ms; `home`: a mark of the household they come from, '' for a program. */
   export interface Who { key: string; card: unknown; agent?: boolean; at?: { x: number; y: number; z: number } | null; world?: string; played?: number; home?: string }
   export interface World {
