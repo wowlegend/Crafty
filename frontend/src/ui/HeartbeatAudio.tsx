@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useGameSounds } from '../SoundManager.jsx';
+import { useGameSounds } from '../audio/SoundManager.jsx';
 import { heartbeatPeriod } from '../game/lowHealth.js';
 import { useDanger } from './useDanger.ts';
 

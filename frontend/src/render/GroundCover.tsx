@@ -27,7 +27,6 @@ import { SwardView, swardShows } from './sward/SwardView.tsx';
 interface Factories { grass: typeof createGrassNodeMaterial; props: typeof createCoverPropNodeMaterial }
 let materials: Factories | null = null;
 export function setCoverMaterials(factories: Factories) { materials = factories; }
-export const coverMaterials = () => materials;
 
 /** More patches than any tier can hold in view at once. */
 const PATCH_CAPACITY = 1000;

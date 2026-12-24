@@ -1,4 +1,4 @@
-// deniedReason.ts — what the player is told when a press does nothing (ui/denyToast.ts): one line for each reason.
+// deniedReason.ts — what the player is told when a press does nothing (store/denyToast.ts): one line for each reason.
 import { t } from '../i18n/i18n.ts';
 
 export const DENIED = {

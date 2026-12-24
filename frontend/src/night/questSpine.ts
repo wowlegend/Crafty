@@ -1,6 +1,6 @@
 // questSpine.js — the story the Hearth's people tell (W3-B, the quest spine; plans/2026-10-28-crafty-brief-quest-spine.md),
 // pure. Six beats, each offered and handed in by the villager who asks it, leading from the gate to the dragon. This is
-// the one place the story's order lives: nothing else sequences it. The counter quests (QuestSystem.jsx QUEST_LIST) stay
+// the one place the story's order lives: nothing else sequences it. The counter quests (quests/list.ts) stay
 // as optional bounties beside it.
 //
 // The record is { index, accepted, done }: the beat the story stands at (0..BEATS.length, the length when it is told),

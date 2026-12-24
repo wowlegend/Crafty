@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { useGameSounds } from '../SoundManager.jsx';
+import { useGameSounds } from '../audio/SoundManager.jsx';
 import { isAnyPanelOpen } from './panelState.ts';
 
 /**

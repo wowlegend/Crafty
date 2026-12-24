@@ -18,7 +18,6 @@ const C = BLOCK_ID.crackstone;
 
 /** The hall's middle, z. */
 export const HALL_Z = -21;
-export const HALL_R = 9;
 /** The gallery, the walkway and the chest stand here; the high water's face too. */
 export const HIGH = 10;
 /** The west ledge, the barred room and the middle water's face. */

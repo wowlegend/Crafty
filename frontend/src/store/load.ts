@@ -110,7 +110,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     bossKillNight: boss.killNight,
     dragonCalled: boss.called === true,
 
-    // No log is a fresh log, never the session's. The quest log checks each part of it where it reads one (QuestSystem.tsx).
+    // No log is a fresh log, never the session's. The quest log checks each part of it where it reads one (quests/journal.ts).
     questState: liveQuestState(save.questState ?? null, owed.claimedQuestIds) as GameState['questState'],
     questSpine: save.questState?.spine && typeof save.questState.spine === 'object' ? save.questState.spine : null,
     spineCard: null, coach: null,

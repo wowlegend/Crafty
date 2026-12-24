@@ -22,7 +22,7 @@ import { routeMouseVerb, routeUse } from '../input/verbRouter.ts';
 import { titleViewOn } from '../render/titleView.ts';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { notifyDenied } from '../ui/denyToast.ts';
+import { notifyDenied } from '../store/denyToast.ts';
 import type { Self } from './self.ts';
 import { swing } from './swing.ts';
 

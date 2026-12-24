@@ -1,7 +1,6 @@
 // rag.ts: a body with nobody in it. At the killing blow it leaves its move and falls as weights on rods, with the speed it had and the push
 // of the blow, over whatever ground is there. Fourteen points, so a crowd of them costs less than one skinned mesh's bones.
 import * as THREE from 'three';
-import type { Rig } from './rig.ts';
 import type { Vec3 } from './types.ts';
 
 export const POINTS = ['hips', 'chest', 'head', 'arm_L', 'fore_L', 'hand_L', 'arm_R', 'fore_R', 'hand_R', 'thigh_L', 'shin_L', 'foot_L', 'thigh_R', 'shin_R', 'foot_R', 'crown', 'tip_L', 'tip_R', 'toe_L', 'toe_R'] as const;
@@ -97,16 +96,6 @@ export class Rag {
 }
 
 const _v = new THREE.Vector3();
-/** Where `rig` has every point of a rag, through `world` (the body's own space to the world). */
-export function pointsOf(rig: Rig, world: THREE.Matrix4): THREE.Vector3[] {
-  return POINTS.map((n) => {
-    if (n === 'crown') _v.set(0, 0.34, 0.04).applyQuaternion(delta(rig, 'head')).add(rig.placeOf('head'));
-    else if (n === 'tip_L' || n === 'tip_R') { const s = n.slice(-1); _v.subVectors(rig.placeOf(`hand_${s}`), rig.placeOf(`fore_${s}`)).setLength(0.16).add(rig.placeOf(`hand_${s}`)); }
-    else if (n === 'toe_L' || n === 'toe_R') _v.set(0, -0.06, 0.16).applyQuaternion(delta(rig, `foot_${n.slice(-1)}`)).add(rig.placeOf(`foot_${n.slice(-1)}`));
-    else _v.copy(rig.placeOf(n));
-    return _v.clone().applyMatrix4(world);
-  });
-}
 /** The same from the bones themselves, whatever posed them: world. */
 export function pointsOfBones(root: THREE.Object3D): THREE.Vector3[] {
   root.updateWorldMatrix(true, true);
@@ -124,6 +113,3 @@ export function throwOf(dir: Vec3, away: Vec3, force: number) {
   const w = force > 3 ? 0.8 : 0.62, x = dir.x * (1 - w) + away.x * w, z = dir.z * (1 - w) + away.z * w, n = Math.hypot(x, z) || 1;
   return { dir: { x: x / n, y: Math.max(-0.3, dir.y) * (1 - w), z: z / n }, speed: force > 3 ? 3.5 + force * 1.7 : 4.2 + force * 1.3, lift: force > 3 ? 3.3 : 1.5 };
 }
-const _d = new THREE.Quaternion();
-const delta = (rig: Rig, name: string) => _d.copy(rig.turnOf(name)).multiply(rig.restOf(name).q.clone().invert());
-export const indexOf = (n: Point) => I[n];

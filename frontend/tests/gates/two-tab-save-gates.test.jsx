@@ -36,12 +36,12 @@ import { STRINGS } from '../../src/i18n/strings.js';
 // jsdom has touch events, so it reads as a touch device; two tabs side by side are a desktop's.
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
-vi.mock('../../src/HUD', () => ({ HUD: () => null }));
+vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
@@ -198,7 +198,7 @@ describe('the World Manager\'s Save is the same save', () => {
   it('it keeps the world\'s name, creation date and visibility, and a stale tab\'s is refused and says so', async () => {
     await seed();
     const A = await openTab();
-    const { WorldManager } = await import('../../src/WorldManager.jsx');
+    const { WorldManager } = await import('../../src/ui/menu/WorldManager.jsx');
     tick(); act(() => { A.S().addCoins(7); });
     render(<WorldManager onClose={() => {}} />);
     await act(async () => { await Promise.resolve(); });

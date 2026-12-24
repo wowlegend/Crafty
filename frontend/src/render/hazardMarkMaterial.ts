@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sightline } from './seeThrough.ts';
 
 // The material of the monsters' marks on the ground (systems/MobHazardSystem.tsx): every ring, lane and burning patch is
 // one sheet of one mesh (render/groundDrape.ts lays them), and this draws each from its cell and its slot's numbers.
@@ -35,12 +36,17 @@ const vertexShader = /* glsl */ `
   varying vec3 vCell;
   varying vec4 vMark;
   varying vec4 vMore;
+  uniform vec4 uSight;
+  varying vec2 vStep;                // metres from where the hero stands
+  varying float vNear;               // how far from the lens, 1 at the hero
   void main() {
     int slot = int(aCell.w + 0.5);
     vCell = aCell.xyz;
     vMark = uMark[slot];
     vMore = uMore[slot];
     vec4 mv = modelViewMatrix * vec4(position + vec3(0.0, aCell.z * vMore.w, 0.0), 1.0);
+    vNear = length(mv.xyz) / max(length(uSight.xyz), 0.001);
+    vStep = ((mv.xyz - uSight.xyz) * mat3(viewMatrix)).xz;
     // Nearer the eye by a hair along the same ray: the ground it lies on never shows through it.
     mv.xyz *= 0.985;
     gl_Position = vMark.w > 0.0 ? projectionMatrix * mv : vec4(0.0, 0.0, -99999.0, 1.0);
@@ -52,6 +58,9 @@ const fragmentShader = /* glsl */ `
   varying vec3 vCell;
   varying vec4 vMark;
   varying vec4 vMore;
+  uniform vec4 uSight;
+  varying vec2 vStep;
+  varying float vNear;
   ${NOISE_GLSL}
   void main() {
     float reach = vMark.y;
@@ -67,7 +76,7 @@ const fragmentShader = /* glsl */ `
     float cover = 0.6;
     if (vCell.z > 0.001) {
       float low = 1.0 - vCell.z;
-      a = low * low * (0.34 + 0.4 * fill) * (0.7 + 0.6 * n);
+      a = low * low * (0.34 + 0.4 * fill) * (0.7 + 0.6 * n) * mix(1.0, smoothstep(0.75, 1.1, vNear), uSight.w); // no curtain before the hero
       color = mix(vec3(0.95, 0.03, 0.008), vec3(1.0, 0.17, 0.025), low * (0.3 + 0.5 * fill)) * 1.15;
       cover = 0.35;
     } else if (vMark.x > 2.5) {
@@ -108,7 +117,8 @@ const fragmentShader = /* glsl */ `
       float hot = clamp(edge * 0.9 + rim * 0.3 + flash, 0.0, 1.0);
       color = mix(vec3(0.95, 0.028, 0.008), vec3(1.0, 0.2, 0.03), hot) * (0.95 + edge * 0.6 + flash * 1.4);
     }
-    a = min(a, 1.0) * vMark.w;
+    // It lies over the grass, higher than a foot: round the feet of the hero one sees, the ground is left as it is.
+    a = min(a, 1.0) * vMark.w * mix(1.0, smoothstep(0.32, 0.74, length(vStep)), uSight.w);
     if (a < 0.004) discard;
     gl_FragColor = vec4(color * a, cover * a);
     #include <tonemapping_fragment>
@@ -126,6 +136,8 @@ export const PREMULTIPLIED = Object.freeze({
 export interface MarkUniforms {
   /** The hazards' clock, seconds. */
   uTime: { value: number };
+  /** Where the hero stands from the lens (render/seeThrough.ts). */
+  uSight?: { value: THREE.Vector4 };
   /** Each slot's look, reach (m), fill 0..1 and opacity. */
   uMark: { value: THREE.Vector4[] };
   /** Each slot's length (m), flash 0..1, seed, and the rim wall's height (m). */
@@ -140,14 +152,12 @@ export function markSlots() {
 
 /** The marks' WebGL material. Its uniforms are written each frame by the system. */
 function makeClassicHazardMarkMaterial(): HazardMaterial<MarkUniforms> {
-  const uniforms: MarkUniforms = { uTime: { value: 0 }, uMark: { value: markSlots() }, uMore: { value: markSlots() } };
+  const uniforms: MarkUniforms = { uSight: sightline, uTime: { value: 0 }, uMark: { value: markSlots() }, uMore: { value: markSlots() } };
   return Object.assign(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...uniforms }, ...PREMULTIPLIED }), { uniforms });
 }
 
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin before the scene mounts.
 let make = makeClassicHazardMarkMaterial;
 export function setHazardMarkMaterialFactory(m: typeof make) { make = m; }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const hazardMarkMaterialFactory = () => make;
 /** The marks' material from whichever factory is installed. */
 export function makeHazardMarkMaterial() { return make(); }

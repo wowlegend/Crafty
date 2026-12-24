@@ -8,7 +8,7 @@ import { runSpawnPlacement, spawnCandidates } from '../../src/systems/spawnPlace
 import { makeGroupPlacer } from '../../src/night/groupPlacement.js';
 import { createSiegeDirector } from '../../src/night/siegeRun.js';
 import { rollWander } from '../../src/game/mobWander.js';
-import { solveMeleeDamage } from '../../src/utils/combat.js';
+import { solveMeleeDamage } from '../../src/combat/damage.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 

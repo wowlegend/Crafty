@@ -1,4 +1,4 @@
-// Narrative layer over the EXISTING QUEST_LIST (QuestSystem.jsx) + the reach_shrine -> Blight-Heart
+// Narrative layer over the EXISTING QUEST_LIST (quests/list.ts) + the reach_shrine -> Blight-Heart
 // spine. Pure data + helpers (no new quest SYSTEM): lore/giver fields + a re-theming map that turns
 // generic chores ("Defeat 5 mobs") into frontier story beats, WITHOUT changing each quest's type/
 // target (so the existing drivers + claim flow are untouched). The hub NPCs are the givers.
@@ -7,17 +7,7 @@
 // champion), and a second order here would contradict the real one. The LORE map below is what the game
 // reads (loreFor / themedDescription).
 
-import type { QuestId } from '../QuestSystem.tsx';
-
-/**
- * Quest ids this module writes lore for. EXPORTED so a gate can walk the map's own keys: the first draft
- * of that gate iterated a hardcoded list instead, so renaming a key here just made loreFor return null and
- * the check passed. A denominator that does not come from the thing under test is not a denominator.
- */
-/** @internal Exported for the tests that enumerate it. */
-export function loreQuestIds() {
-  return Object.keys(LORE);
-}
+import type { QuestId } from '../quests/list.ts';
 
 const LORE: Readonly<Partial<Record<QuestId, { readonly giver: string; readonly lore: string }>>> = {
   hunter: { giver: 'Mara the Smith', lore: 'Five more, and I will forge you something worth carrying past the shrines.' },

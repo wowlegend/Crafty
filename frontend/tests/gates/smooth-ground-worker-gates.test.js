@@ -200,7 +200,7 @@ describe('switch on: natural ground is one smooth surface', () => {
     expect(dug.kept).toContain('trees');
     expect(dug.kept).not.toContain('cover');
     expect(dug.cover.tile.shape[c * 4 + 3]).toBe(0);
-    // A tree's trunk: it falls, and is drawn as blocks.
+    // A tree's trunk at its foot: it falls, and leaves nothing.
     const [tx, , tz] = first.trees;
     const cut = edit(Math.floor(tx) - 80, topOf(5, 2, Math.floor(tx) - 80, Math.floor(tz) - 32) + 1, Math.floor(tz) - 32, 0);
     expect(cut.trees.length).toBe(first.trees.length - 5);

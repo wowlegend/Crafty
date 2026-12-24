@@ -1,7 +1,7 @@
 // questClaim.ts — the PURE quest-claim reduction (R1).
 //
 // WHY THIS MODULE EXISTS (the bug it kills):
-// `QuestSystem.claimQuest` used to do two things that are unsafe under React batching:
+// `claimQuest` (quests/useQuestSystem.ts) used to do two things that are unsafe under React batching:
 //   1. it mutated a closure variable (`claimedQuest`) from INSIDE a `setQuests(prev => ...)` updater and
 //      then read it AFTER the call, to decide whether to grant the reward. React only evaluates that
 //      updater eagerly when the fiber has no pending lanes — so on a SECOND claim in the same tick the

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, renderHook, act } from '@testing-library/react';
 vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
-import { useQuestSystem } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
@@ -14,7 +14,7 @@ import { tIn } from '../../src/i18n/i18n.js';
 // by its id and mob key through game/questText.js, never by the words a save carried, so a hunt saved as "Defeat 10
 // zombies" reads "Defeat 10 Husks", and in zh-CN reads Chinese. The HUD's one line is
 // tests/gates/hud-pieces-gates.test.jsx's. The completion notice is English and names the hunt by its English
-// title, which a load takes from QUEST_LIST rather than from the save (QuestSystem.jsx withCurrentAsk).
+// title, which a load takes from QUEST_LIST rather than from the save (quests/journal.ts withCurrentAsk).
 //
 // WHAT THIS DOES NOT CHECK: the HUD in the running game, its pointer lock or a real kill (tests/e2e/quest-text.spec.js).
 
@@ -57,7 +57,7 @@ describe('the completion notice', () => {
     const { result } = renderHook(() => useQuestSystem());
     act(() => emitMobKill('zombie', [0, 0, 0], 'player'));
     const notices = result.current.notifications.map((n) => notificationText(n, (k, v) => tIn('en', k, v)));
-    // The feed is topped up on load (QuestSystem.jsx fillFeed), so the same kill may finish First Blood beside it.
+    // The feed is topped up on load (quests/journal.ts fillFeed), so the same kill may finish First Blood beside it.
     const done = notices.filter((s) => s.startsWith('Quest Complete'));
     expect(done.length, `SETUP: the kill completed no quest (${JSON.stringify(notices)})`).toBeGreaterThan(0);
     expect(done, 'the hunt\'s completion notice does not name the Husk').toContain('Quest Complete: Husk Slayer!');

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { NOISE_GLSL, PREMULTIPLIED } from './hazardMarkMaterial.ts';
 import type { HazardMaterial } from './hazardMarkMaterial.ts';
+import { grain, SPAN } from './grain.ts';
+import { sightline } from './seeThrough.ts';
 
 // Fire, smoke and dust of the monsters' hazards (systems/MobHazardSystem.tsx): one instanced quad a puff, in one draw. A
 // puff is written once, when it is born, and flies by itself after that: its place, its size and its fading are all read
@@ -18,6 +20,8 @@ const vertexShader = /* glsl */ `
   varying vec2 vAt;
   varying vec4 vLook;   // what, thickness, seed, share of its life
   varying vec4 vTone;   // colour, age (s)
+  uniform vec4 uSight;
+  varying float vClear; // how much of it is left where it hangs between the lens and the hero
   void main() {
     float t = uTime - aFrom.w;
     float life = aTone.w;
@@ -32,13 +36,16 @@ const vertexShader = /* glsl */ `
     vec3 at = aFrom.xyz + aMove.xyz * way + vec3(0.0, 0.5 * aMove.w * t * t, 0.0);
     float size = mix(aLook.z, aLook.w, 1.0 - (1.0 - k) * (1.0 - k));
     vec4 mv = modelViewMatrix * vec4(at, 1.0);
+    float sl = max(length(uSight.xyz), 0.001), sa = dot(mv.xyz, uSight.xyz) / sl;
+    vClear = 1.0 - 0.86 * uSight.w * (1.0 - smoothstep(sl - 1.1, sl - 0.2, sa)) * (1.0 - smoothstep(0.6, 1.7, length(mv.xyz - uSight.xyz * (sa / sl))));
+    vClear *= smoothstep(0.4, 1.2 + 1.4 * uSight.w, length(mv.xyz)); // at the lens one would be the whole picture
     float turn = aLook.y * 6.283 + k * (aLook.y - 0.5) * 1.6;
     vec2 q = vec2(position.x * cos(turn) - position.y * sin(turn), position.x * sin(turn) + position.y * cos(turn));
     if (what > 0.5 && what < 1.5) {
       // A tongue stands on the ground, turned to the eye, and leaps.
       float alive = smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(life - 0.7, life, t));
       float leap = 1.0 + 0.16 * sin(t * 11.0 + aLook.y * 40.0) + 0.1 * sin(t * 17.0 + aLook.y * 90.0);
-      mv.xyz += vec3(position.x * aLook.z * 0.8, 0.0, 0.0) + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * (position.y + 0.5) * aLook.z * alive * leap;
+      mv.xyz += vec3(position.x * aLook.z, 0.0, 0.0) + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * (position.y + 0.5) * aLook.z * alive * leap;
     } else {
       mv.xy += q * size;
     }
@@ -53,6 +60,9 @@ const fragmentShader = /* glsl */ `
   varying vec2 vAt;
   varying vec4 vLook;
   varying vec4 vTone;
+  varying float vClear;
+  uniform sampler2D uGrain;
+  float fbm(vec2 p) { return texture2D(uGrain, p / ${SPAN.toFixed(1)}).g; }
   ${NOISE_GLSL}
   vec3 blaze(float heat) {
     vec3 c = mix(vec3(0.7, 0.03, 0.004), vec3(1.0, 0.17, 0.018), smoothstep(0.08, 0.45, heat));
@@ -63,7 +73,7 @@ const fragmentShader = /* glsl */ `
     float seed = vLook.z;
     float k = vLook.w;
     float t = vTone.w;
-    vec2 swirl = what > 0.5 && what < 1.5 ? vec2(vAt.x * 1.5, vAt.y * 1.1 - t * 2.4) : vAt * 1.7 + vec2(0.0, -t * (what < 0.5 ? 0.4 : 1.6));
+    vec2 swirl = vAt * 1.7 + vec2(0.0, -t * (what < 0.5 ? 0.4 : 1.6));
     float n = rough(swirl + seed * 37.0);
     float d = length(vAt);
     vec3 color;
@@ -74,13 +84,16 @@ const fragmentShader = /* glsl */ `
       color = vTone.rgb * uLight * (0.62 + 0.7 * n);
       cover = 1.0;
     } else if (what < 1.5) {
-      float y = vAt.y * 0.5 + 0.5;
-      float x = abs(vAt.x + (n - 0.5) * 1.1 * y);
-      float wide = 0.78 * pow(1.0 - y, 0.75) * smoothstep(-0.25, 0.12, y);
-      float heat = (1.0 - smoothstep(0.2, 1.0, x / max(wide, 0.001))) * (1.0 - y * 0.62) * (0.55 + 0.75 * n);
-      a = smoothstep(0.04, 0.34, heat);
-      color = blaze(heat);
-      cover = 0.5;
+      // The powers' own flame (powers/fx): wide at the foot, licking from side to side the higher it goes, torn at its top, hot only low down in
+      // the middle. Its foot thins away: where grass stands before the ground a straight edge would show.
+      float y = vAt.y * 0.5 + 0.5, x = vAt.x, s = t + seed * 37.0;
+      float bend = (fbm(vec2(x * 1.7 + seed * 17.0, y * 1.9 - s * 1.9)) - 0.5) * (y * 1.5 + 0.15);
+      float wide = pow(max(1.0 - y, 0.0), 0.75) * 0.86 * (smoothstep(0.0, 0.2, y) * 0.45 + 0.55);
+      float torn = 1.0 - abs(x + bend) / max(wide, 0.02) + (fbm(vec2(x * 3.6 - seed * 9.0, y * 3.4 - s * 3.1)) - 0.55) * 1.1 - y * 0.55;
+      float heat = clamp(torn * 1.35 - y * 0.35, 0.0, 1.0);
+      a = smoothstep(0.0, 0.34, torn) * smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.72, 1.0, y));
+      color = mix(mix(vec3(0.77, 0.079, 0.01), vec3(1.13, 0.234, 0.025), smoothstep(0.05, 0.4, heat)), vec3(1.5, 0.78, 0.16), smoothstep(0.42, 0.95, heat)) * (0.72 + 0.55 * heat);
+      cover = 0.82;
     } else if (what < 2.5) {
       float heat = 1.0 - smoothstep(0.05, 0.95, d + (n - 0.5) * 0.55);
       a = smoothstep(0.02, 0.3, heat);
@@ -98,6 +111,7 @@ const fragmentShader = /* glsl */ `
       color = vTone.rgb * 3.0;
       cover = 0.2;
     }
+    a *= vClear;
     if (a < 0.004) discard;
     gl_FragColor = vec4(color * a, cover * a);
     #include <tonemapping_fragment>
@@ -109,18 +123,19 @@ const fragmentShader = /* glsl */ `
 export interface PuffUniforms {
   uTime: { value: number };
   uLight: { value: THREE.Vector3 };
+  /** Where the hero stands from the lens (render/seeThrough.ts), and what tears the flames. */
+  uSight?: { value: THREE.Vector4 };
+  uGrain?: { value: THREE.Texture };
 }
 
 /** The puffs' WebGL material. */
 function makeClassicHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
-  const uniforms: PuffUniforms = { uTime: { value: 0 }, uLight: { value: new THREE.Vector3(1, 1, 1) } };
+  const uniforms: PuffUniforms = { uTime: { value: 0 }, uLight: { value: new THREE.Vector3(1, 1, 1) }, uSight: sightline, uGrain: { value: grain() } };
   return Object.assign(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...uniforms }, ...PREMULTIPLIED }), { uniforms });
 }
 
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin before the scene mounts.
 let make = makeClassicHazardPuffMaterial;
 export function setHazardPuffMaterialFactory(m: typeof make) { make = m; }
-/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const hazardPuffMaterialFactory = () => make;
 /** The puffs' material from whichever factory is installed. */
 export function makeHazardPuffMaterial() { return make(); }

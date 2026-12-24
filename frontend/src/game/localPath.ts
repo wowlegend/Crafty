@@ -135,7 +135,7 @@ export function clampMove(heightGrid: Heights, fromX: number, fromZ: number, toX
 /**
  * THE sub-step walk: from (fromX, fromZ) toward (toX, toZ) in steps of at most SUBSTEP, asking
  * canEnter(fromX, fromZ, toX, toZ) of each; a refused step slides along whichever axis is free. clampMove (the AI's
- * moves, on the height grid) and the knockback shove (game/captureRest.js, on the floor probe) both run it — the
+ * moves, on the height grid) and the knockback shove (game/shove.ts, on the floor probe) both run it — the
  * shove had its own copy without the slide, so a shove glancing along a wall stopped dead (review #6, R7.5).
  * CONTRACT: every step canEnter allows is taken, so a stateful canEnter can track where the walker stands.
  */

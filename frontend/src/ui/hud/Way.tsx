@@ -3,7 +3,7 @@ import React, { useEffect, useState, type ReactNode } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
-import { leadQuest, type Quest } from '../../QuestSystem.tsx';
+import { leadQuest, type Quest } from '../../quests/journal.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import type { MissionId } from '../../missions/types.ts';
 import { Compass, type CompassSources } from '../Compass.tsx';
