@@ -71,7 +71,7 @@ export function TorrentsView() {
         const d = Math.hypot((cx + i + 0.5) * CELL - x, (cz + j + 0.5) * CELL - z), k = `${cx + i}_${cz + j}`;
         if (d < best && !kit.cells.has(k)) { best = d; key = k; bx = cx + i; bz = cz + j; }
       }
-      if (key) look(all, { seed: kit.seed, cx: bx, cz: bz }); else if (kit.worker) rest();
+      if (key && typeof Worker !== 'undefined') look(all, { seed: kit.seed, cx: bx, cz: bz }); else if (kit.worker) rest();
       for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); } }
     }
     for (const f of kit.cells.values()) if (f) f.spray.visible = f.torrent.spray.length > 0 && f.foot.distanceTo(camera.position) < SPRAY;
