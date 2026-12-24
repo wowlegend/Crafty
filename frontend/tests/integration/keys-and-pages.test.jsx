@@ -91,6 +91,16 @@ describe('a page\'s key', () => {
   });
 });
 
+it.each([['Escape', [], 1], ['j', ['showQuestLog'], 0]])('%s puts a chest away, and the chest closes nothing more as it goes', async (key, left, asks) => {
+  set({ chests: new Map([['1_2_3', { position: [1, 2, 3], inventory: { stone: 4 } }]]), activeChestCoords: '1_2_3', showChestInterface: true });
+  render(<Menus />);
+  await whenLoaded(() => screen.queryByTestId('chest-inside')?.querySelector('[data-item="stone"]'));
+  const asked = vi.fn(), backToPlay = vi.fn();
+  set({ requestPointerLock: asked, markGameStarted: backToPlay });
+  press(key);
+  expect([open(), asked.mock.calls.length, backToPlay.mock.calls.length, screen.queryByTestId('chest-inside')]).toEqual([left, asks, 0, null]);
+});
+
 describe('a key that is not the game\'s', () => {
   it('typed into a field is text, and Esc there closes the page', async () => {
     set({ showWorldManager: true });

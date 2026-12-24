@@ -7,7 +7,7 @@
 // advertised NOWHERE in here, so the controls panel never taught either. Q was on the title screen only;
 // L was invisible entirely, sitting right beside the E/M/C/B/U toggles that ARE listed. An advertised key
 // with no handler is a lie; a handler with no advertisement is a feature the player never finds. A new
-// key needs its row here: only the EXPRESS_VERBS keys are checked against this table.
+// key needs its row here, and nothing checks that it has one.
 //   • `code` rows are keydown-handled — each must have a live handler.
 //   • Move / mouse / wheel rows are informational (no `code`).
 //   • a row with `power` is taught once the player owns what it is for (src/travel/powers.js).

@@ -6,7 +6,7 @@ import { Blob as NodeBlob } from 'node:buffer';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
-import { whenDrawn } from '../_support/whenLoaded.js';
+import { whenDrawn, whenLoaded } from '../_support/whenLoaded.js';
 
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
@@ -54,7 +54,6 @@ vi.mock('../../src/GameScene', () => ({
 }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
-vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
@@ -88,7 +87,7 @@ async function pageLoad() {
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
   await act(async () => { startGame({ render: (el) => render(el) }); });
-  for (let i = 0; i < 200 && !globalThis.__scene; i++) await act(async () => { await new Promise((r) => { setImmediate(r); }); }); // its file comes when this machine gets to it
+  if (!await whenLoaded(() => globalThis.__scene)) throw new Error('the scene, a download of its own, never came');
   await act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); }); // nothing moves before it is seen
   const S = () => useGameStore.getState();
   return {

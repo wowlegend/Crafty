@@ -183,10 +183,10 @@ export default defineConfig({
         'max-lines': ['error', { max: 900 }],
       },
     },
-    // The debug overlay and the capture tools are never drawn for a player.
+    // The capture tools are never drawn for a player.
     {
       files: ['src/**/*.{jsx,tsx}'],
-      excludeFiles: ['src/**/*.test.*', 'src/devtest/**', 'src/ui/DebugOverlay.tsx'],
+      excludeFiles: ['src/**/*.test.*', 'src/devtest/**'],
       rules: { 'crafty/never': ['error', ...GAME, ...COPY] },
     },
     // The types already say these two of TypeScript, where a type's name is no value.

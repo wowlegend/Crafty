@@ -31,8 +31,14 @@ const Feats = ({ onClose }: Closes) => {
   return <AchievementsPanel achievements={ACHIEVEMENTS} unlockedAchievements={new Set(log?.unlockedAchievements)} stats={statsOr(log?.stats)} onClose={onClose} />;
 };
 const Quests = ({ onClose }: Closes) => <QuestLog quests={useGameStore((s) => s.questState?.quests) ?? []} onClose={onClose} />;
-const Chest = ({ onClose }: Closes) => <ChestInventoryPanel coords={useGameStore((s) => s.activeChestCoords)} onClose={onClose} />;
-const Trade = ({ onClose }: Closes) => <TradingInterface villager={useGameStore((s) => s.selectedVillager)} onClose={onClose} />;
+/** What a panel was opened on, to its end: the store lets go of it as it closes, and to an open chest that is a chest broken under its reader. */
+function useOpenedOn<T>(now: T | null) {
+  const [on, setOn] = useState(now);
+  if (now !== null && now !== on) setOn(now);
+  return now ?? on;
+}
+const Chest = ({ onClose }: Closes) => <ChestInventoryPanel coords={useOpenedOn(useGameStore((s) => s.activeChestCoords))} onClose={onClose} />;
+const Trade = ({ onClose }: Closes) => <TradingInterface villager={useOpenedOn(useGameStore((s) => s.selectedVillager))} onClose={onClose} />;
 
 /** Begin or go on: the mouse is asked for (input/pointerLock.ts says when not), and a finger, which has no lock to be granted, is in at once. */
 function enterPlay() {
