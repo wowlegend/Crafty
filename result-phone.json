@@ -1,0 +1,41 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.62720000000007,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "the first fight ended with no crate opened | {\"at\":[10.8,56.7,4.4],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":53,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 68.805,
+   "real": 47.355199999999954,
+   "did": {
+    "steps": 2085,
+    "swings": 20,
+    "casts": 7,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 5,
+    "metres": 131
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  }
+ ],
+ "turned": []
+}
