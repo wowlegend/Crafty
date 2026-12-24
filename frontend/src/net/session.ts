@@ -114,7 +114,7 @@ const FOR_GOOD = 2;
 const shutOut = (k: Caller) => [k.id, k.who].some((mark) => !!mark && (refusals.get(mark) ?? 0) >= FOR_GOOD);
 /** The browser each friend who is in came from. */
 const inside = new Map<PlayerId, string>();
-/** The browsers of the friends who were in when this page went, and until when they come in again unasked. */
+/** The browsers of the friends who were in when this page went or their line broke, and until when they come in again unasked. */
 const expected = new Map<string, number>();
 const isExpected = (who?: string) => !!who && (expected.get(who) ?? 0) > Date.now();
 /** What is left here of this caller, whose page went away without a word and is back: they take their own place again. */
@@ -202,7 +202,14 @@ let unanswer = () => {};
 function holdOpen(r: Room) {
   room = r;
   ourGame(); // now, not while a friend is let in and the world runs
-  play = createPlay({ host: true, card: get().card, changed, said: say });
+  play = createPlay({
+    host: true, card: get().card, changed,
+    said(what, f) {
+      const who = (what === 'left' || what === 'lost' || what === 'spent') && !f.gone && f.id !== undefined ? inside.get(f.id) : null;
+      if (who) expected.set(who, Date.now() + EXPECTS_MS); // nobody is asked twice about a friend whose phone was in another app
+      say(what, f);
+    },
+  });
   set({ role: 'host', status: 'open', problem: null, code: r.code, link: inviteLink(r.code) });
   keepGoing(play);
   window.addEventListener('pagehide', pageGoes);
@@ -267,7 +274,7 @@ async function answerDoor(r: Room) {
         if (known?.taken) continue;
         if (shutOut(k)) refuse(k);
         else if (full(play, k)) refuse(k, 'full');
-        else if (!known) { doors.set(k.id, k); if (isExpected(k.who)) letIn(k.id); }
+        else if (!known) { doors.set(k.id, k); if (isExpected(k.who) || ghosts(play, k).length) letIn(k.id); }
       }
       noteDoor();
       showDoor();
@@ -407,7 +414,7 @@ export function removeFriend(id: PlayerId) {
   const who = inside.get(id);
   if (who) { refusals.set(who, FOR_GOOD); say('shut', f); }
   link.send({ t: 'bye', r: 'removed' });
-  setTimeout(link.close, 200);
+  setTimeout(() => play?.putOut(id), 200);
 }
 
 /** Nobody is in this world any more, and it asks nobody in. */
@@ -629,6 +636,10 @@ export function arrive() {
   return true;
 }
 
+/** Where this player stands in the friend's world, to come back to: a line that broke, or a host's page that loaded again, takes nobody out of
+ *  the hall they are in. The dead come in beside the host. */
+const stoodAt = () => { const s = useGameStore.getState(); return s.isAlive === false ? null : savePosition(s); };
+
 // The visit is over but the page still stands in the host's world, so the player is told, and goes home by a load.
 function end(why: Problem, moved?: unknown) {
   if (!play || get().role !== 'guest') return;
@@ -645,7 +656,7 @@ function end(why: Problem, moved?: unknown) {
   const code = why === 'back' ? normalizeCode(moved) ?? get().code : null;
   if (!code) return;
   history.replaceState(null, '', `${location.pathname}?join=${code}`);
-  keepWait(code);
+  keepWait(code, false, stoodAt());
   location.reload();
 }
 
@@ -662,7 +673,7 @@ export function goHome() {
 /** To the same friend's door, which the address still names. */
 export function knockAgain() {
   const { code, open } = get();
-  if (code && !open) keepWait(code, true);
+  if (code && !open) keepWait(code, true, stoodAt());
   location.reload();
 }
 

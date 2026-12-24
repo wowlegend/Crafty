@@ -17,8 +17,8 @@ it('a door is found once, by the tab that left it, and not after the service has
 it('a friend waits at the door they were told of, and at no other', () => {
   keepWait('CDF234');
   expect(takeWait('CDF235')).toBe(null);
-  keepWait('CDF234', true);
-  expect(takeWait('CDF234')).toEqual({ asked: true });
+  keepWait('CDF234', true, { x: 1.5, y: 30, z: -7, stood: true });
+  expect(takeWait('CDF234')).toEqual({ asked: true, at: { x: 1.5, y: 30, z: -7, stood: true } });
 });
 
 it('a copied tab does not open the door that the first still holds', async () => {

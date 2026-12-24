@@ -136,6 +136,8 @@ export interface Friend extends Player, Acting {
   seen: boolean;
   /** They said so, to the leader. */
   here?: boolean;
+  /** They said goodbye, or were put out: a line that ends otherwise has broken. */
+  gone?: true;
   /** What they last said they wear, for whoever comes later; when that changed; and what they have said since, too soon to be shown. */
   look?: Messages['look'];
   dressedAt: number;
@@ -161,7 +163,7 @@ export interface Friend extends Player, Acting {
   jumpedAt: [before: number, last: number];
 }
 /** What the HUD is told: who, and for a ping, where. */
-export type Said = Pick<Friend, 'name' | 'colour'> & { id?: PlayerId } & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
+export type Said = Pick<Friend, 'name' | 'colour' | 'gone'> & { id?: PlayerId } & { agent?: boolean } & { emote?: { kind: string } | null; at?: Triple };
 
 /** How a friend went: home, by a line that would not mend, or because the relay's day is used up. */
 type Gone = 'left' | 'lost' | 'spent';
@@ -354,6 +356,11 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
 
   /* ---------- what the others do ---------- */
 
+  function turnTo(f: Friend, k: keyof typeof TURNS_MS, on: boolean, now: number, first = false) {
+    if (on === f[k] || (!first && now - (f.turned[k] ?? -Infinity) < TURNS_MS[k])) return;
+    f[k] = on;
+    f.turned[k] = now;
+  }
   function hearPlayer(f: Friend, p: PlayerState, time: number, now: number) {
     if (!f.seen) {
       f.seen = true;
@@ -372,12 +379,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     f.track.push({ at: time, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, deck: p.deck ?? null, act: p.act ?? 0, acts: p.acts ?? 0, actMs: p.actMs ?? 0 });
     if (f.track.length > 24) f.track.shift();
     const first = f.swings === null;
-    for (const k of ['alive', 'gliding', 'away'] as const) {
-      const on = !!(p.flags & P[k]);
-      if (on === f[k] || (!first && now - (f.turned[k] ?? -Infinity) < TURNS_MS[k])) continue;
-      f[k] = on;
-      f.turned[k] = now;
-    }
+    for (const k of ['alive', 'gliding', 'away'] as const) turnTo(f, k, !!(p.flags & P[k]), now, first);
     f.grounded = !!(p.flags & P.grounded);
     f.dodging = !!(p.flags & P.dodging);
     f.health = p.health;
@@ -467,6 +469,9 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     mobs.onState(0, s.mobs);
   }
 
+  /** Whoever runs monsters must know at once: handed back to a page that has stopped, they would stand still for as long as it does. */
+  const wentAway = (from: PlayerId, { v }: Heard<'away'>) => { const f = friend(from); if (f?.seen && typeof v === 'boolean') turnTo(f, 'away', v, performance.now()); };
+
   /** Another player of this world, as they are named here. */
   const isCard = (p: unknown): p is { id: PlayerId } => isObject(p) && isInt(p.id) && p.id !== id && p.id >= 0 && p.id < 256;
 
@@ -500,6 +505,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       for (const o of friends) if (o !== f && o.look && !veiled(from, o.id)) send(from, { t: 'look', ...o.look, i: o.id });
       said('join', f);
     },
+    away: wentAway,
     look(from, msg) { dress(friend(from), msg); },
     emote(from, { k }) { if (emoted(from, k)) for (const o of friends) if (o.id !== from && !veiled(o.id, from)) send(o.id, { t: 'emote', i: from, k }); },
     ping(from, { p }) {
@@ -515,13 +521,14 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       if (y === 'hide') veil(i, by);
       else if (y === 'show') { const v = veils.get(i)?.get(from); if (v) v.ends = true; }
     },
-    bye(from) { links.get(from)?.link.close(); },
+    bye: putOut,
   };
   const forGuest: Handlers = {
+    away: wentAway,
     // Somebody hidden before is here again. Said back, for the server to keep this player from them too.
     about(from, { i, y }) { if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
-    left(from, { i }) { drop(i); },
+    left(from, { i, l }) { drop(i, l === true ? 'lost' : 'left'); },
     look(from, msg) { dress(friend(msg.i), msg); },
     again() { party.again(); },
     emote(from, { i, k }) { if (!hides(i)) emoted(i, k); },
@@ -535,6 +542,9 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     if (over || ((msg.t === 'fx' || msg.t === 'pack') && !host && hidden.has((msg as { i?: number }).i ?? -1))) return;
     if (!dispatch(host ? forHost : forGuest, from, msg) && !world.on(from, msg) && !party.on(from, msg)) mobs.on(from, msg);
   }
+
+  /** End the line of one who goes for good. */
+  function putOut(fid: PlayerId) { const f = friend(fid); if (f) f.gone = true; links.get(fid)?.link.close(); }
 
   function drop(fid: unknown, how: Gone = 'left') {
     const i = friends.findIndex((f) => f.id === fid);
@@ -554,7 +564,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     const most = led ? MAX_FROM_STRANGERS : WORDS_PER_S, past = allowance(most, () => !!link.mends);
     link.onMessage = (msg) => {
       const more = host ? past() : 0;
-      if (more > 0) { if (more > most * 3) link.close(); return; }
+      if (more > 0) { if (more > most * 3) putOut(fid); return; }
       try { hear(fid, msg); } catch (err) { console.warn('coop: a message from a friend failed', msg.t, err); }
     };
     link.onFast = (buf) => { try { hearFast(fid, buf); } catch (err) { console.warn('coop: a packet from a friend failed', err); } };
@@ -579,8 +589,8 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       attach(fid, link);
       link.onClose = () => {
         links.delete(fid);
-        drop(fid, link.spent ? 'spent' : link.mending ? 'lost' : 'left');
-        for (const o of friends) send(o.id, { t: 'left', i: fid });
+        drop(fid, link.spent ? 'spent' : f.gone ? 'left' : 'lost');
+        for (const o of friends) send(o.id, { t: 'left', i: fid, ...(!f.gone && { l: true }) });
       };
       welcome({ id: fid, colour, players: [...(bodiless ? [] : [{ id: 0, ...card }]), ...friends.map(named)], state: world.now() });
       for (const o of friends) send(o.id, { t: 'join', f: named(f) });
@@ -604,6 +614,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     /** @internal whether this browser sends where it is: a guest only once it is in the world */
     shown: host,
     link: (fid: PlayerId) => links.get(fid)?.link ?? null,
+    putOut,
     /** Whose line is broken, and being mended. */
     mending: () => [...links].filter(([, { link }]) => link.mending).map(([fid]) => fid),
 
@@ -625,7 +636,10 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     away(v: boolean) {
       if (self.away === v) return;
       setAway(self.away = v);
-      if (v && this.shown) { mobs.settle(); broadcast(performance.now()); }
+      if (!this.shown) return;
+      if (v) mobs.settle();
+      if (host) for (const f of friends) send(f.id, { t: 'away', v }); else if (!led) send(0, { t: 'away', v });
+      if (v) broadcast(performance.now());
     },
     /** What this player does about another, in a world open to strangers. */
     about(i: PlayerId, y: Messages['about']['y']) {

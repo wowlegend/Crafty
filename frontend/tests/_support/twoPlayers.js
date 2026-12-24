@@ -118,6 +118,7 @@ export async function start(page, { land, night }) {
     playSpatialSound: (name, where) => page.sounds.push([name, where]), addNotification: (key, kind) => page.notices.push([key, kind]), triggerCameraShake: nothing,
   });
   page.go({ x: at.x, z: at.z, y: S().resumeSpawn ? at.y - 0.9 : ground.top(at.x, at.z) });
+  store.setState({ resumeSpawn: null }); // stood there, as player/place.ts says it
   if (land) {
     const w = new page.window.Worker('/src/world/terrain.worker.ts');
     await w.ready;

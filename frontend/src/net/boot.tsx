@@ -60,7 +60,8 @@ export function saveHome(home: Home, slot: string | null) {
 
 /** `code` is a friend's; null, a world open to all. `go` renders the game, or starts this player's own world instead. */
 export function joinFromInvite(root: { render(el: ReactElement): void }, code: string | null, go: { play(): void; home(): void }) {
-  // This page was in that world a moment ago, whose host's page went or whose line broke: it knocks by itself, and goes straight in.
+  // This page was in that world a moment ago, whose host's page went or whose line broke: it knocks by itself, goes straight in,
+  // and stands where it stood.
   let again = code === null ? null : takeWait(code);
   const enter = async () => {
     const back = again;
@@ -72,7 +73,7 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     const guestOfSelf = home.id !== null && home.id === found.slot;
     const store = useGameStore;
     try {
-      store.getState().loadWorldData(joinedSave(home.data, found.world, found.at, found.slot));
+      store.getState().loadWorldData(joinedSave(home.data, found.world, back?.at ?? found.at, found.slot));
     } catch (err) {
       console.error('coop: the world did not load', err);
       forgetLoad(store);

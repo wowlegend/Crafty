@@ -3,7 +3,8 @@
 // wait at. Both are the tab's own (sessionStorage) and are read once.
 import { CODE_SHAPE } from '../../api/_coop/rooms.js';
 import { OPEN_DOOR_KEY } from './invited.ts';
-import { isInt, isObject } from './messages.ts';
+import type { SavedSpot } from '../types/place.ts';
+import { isInt, isObject, isPlace } from './messages.ts';
 import type { Room } from './signal.ts';
 
 const WAIT_KEY = 'crafty.hostGone', DOORS = 'crafty.doors';
@@ -42,10 +43,12 @@ export function takeDoor(): OpenDoor | null {
 }
 
 /** The friend's: wait at `code`, whose host is loading the game again; `asked`: the line broke, and the friend has pressed to try again. */
-export const keepWait = (code: string, asked = false) => put(WAIT_KEY, { code, asked });
-export function takeWait(code: string): { asked: boolean } | null {
+export const keepWait = (code: string, asked = false, at: SavedSpot | null = null) => put(WAIT_KEY, { code, asked, spot: at });
+export function takeWait(code: string): { asked: boolean; /** Where they stood, for them to stand there again. */ at: SavedSpot | null } | null {
   const note = take(WAIT_KEY, WAIT_MS);
-  return note && note.code === code && CODE_SHAPE.test(code) ? { asked: note.asked === true } : null;
+  if (!note || note.code !== code || !CODE_SHAPE.test(code)) return null;
+  const { x, y, z, stood } = isObject(note.spot) ? note.spot : {}, at = [x, y, z];
+  return { asked: note.asked === true, at: isPlace(at) ? { x: at[0], y: at[1], z: at[2], ...(stood === true && { stood }) } : null };
 }
 
 /** A tab that was copied carries the note of the one it was copied from, whose door is still its own. */

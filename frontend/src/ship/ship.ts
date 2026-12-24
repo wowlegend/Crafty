@@ -108,7 +108,7 @@ function settle() {
   const fresh = world !== s.worldLoadedAt;
   known = s.ship;
   world = s.worldLoadedAt;
-  if (fresh) woke = ashore = leadsWorld();
+  if (fresh) { woke = true; ashore = leadsWorld(); }
   // Whoever sails her says it better (follow), and a friend aboard is never put off her by a word of where she was.
   if (!fresh && (rider.steering || (!leadsWorld() && (rider.on || performance.now() - toldAt < 10000)))) return;
   const at = isBerth(s.ship) && waters.depth(s.ship.x, s.ship.z) > 0.8 ? s.ship : berth();

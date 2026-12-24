@@ -171,8 +171,9 @@ it('a friend whose page died comes back into a full world and takes their own pl
   late.join();
   await pass(5000);
   expect([atTheDoor(), late.coop().problem]).toEqual([[], 'full']);
-  await comeIn(back);
-  expect(names(host)).toEqual([2, 3, 1]);
+  back.join();
+  await pass(5000);
+  expect([atTheDoor(), names(host)], 'in again, with nobody asked').toEqual([[], [2, 3, 1]]);
   expect(back.coop().status).toBe('loading');
 });
 

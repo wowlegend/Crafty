@@ -1222,7 +1222,8 @@ describe('one leaves the other playing', () => {
 
   it('the host loads the page again: the friend waits a moment at the door, is let in with no question, and both play on', async () => {
     const { host, friend } = w, { code } = host.coop(), said = [];
-    friend.give('Iron Sword', 2);
+    friend.give('Iron Sword', 2).go({ x: 180, z: 40 });
+    await w.seconds(0.5);
     const had = friend.bag()['Iron Sword'];
     host.save();
     host.page.close();
@@ -1238,8 +1239,38 @@ describe('one leaves the other playing', () => {
     await back.playing;
     expect([host.coop().code, said, host.page.notices.map(([key]) => key).filter((key) => key.startsWith('coop.'))]).toEqual([code, [], ['coop.openAgain']]);
     expect(friend.bag()['Iron Sword']).toBe(had);
+    expect(friend.at(), 'and stand where they stood, not at the host\'s side').toMatchObject({ x: 180, z: 40 });
     for (const p of w.both) expect(await stopped(w, p)).toEqual([]);
   });
+
+  for (const who of ['host', 'friend']) {
+    it(`the ${who}'s phone shows another app: the monsters beside the other go on, and after a longer look away the friend is let in again unasked`, async () => {
+      const { host, friend } = w, me = w[who], { other } = me, said = [], off = host.game.session.useCoop.subscribe(({ requests }) => { if (requests.length) said.push(requests); });
+      other.go({ x: 24, z: 0 });
+      friend.go({ x: friend === other ? 24 : 40, z: 0 });
+      const id = host.spawn('zombie', 34, 0);
+      await w.seconds(0.5);
+      me.page.sleep();
+      await w.seconds(5);
+      expect([!!other.mob(id).remote, Math.abs(other.mob(id).position.x - 24) < 5], 'the other runs it, and it has come').toEqual([false, true]);
+      me.page.wake();
+      await w.seconds(1);
+      expect([host.coop().status, friend.coop().status]).toEqual(['open', 'playing']);
+      me.page.sleep();
+      await w.seconds(30);
+      me.page.wake();
+      await w.seconds(1);
+      expect([friend.coop().status, friend.coop().problem, host.coop().friends]).toEqual(['ended', 'lost', []]);
+      expect(host.coop().news.kind, 'nobody went home').toBe('lost');
+      const { x } = friend.at();
+      friend.game.session.knockAgain();
+      const back = await w.openInvite(`?join=${host.coop().code}`);
+      expect(await w.until(() => back.playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen), 20)).toBe(true);
+      await back.playing;
+      off();
+      expect([said, friend.at().x]).toEqual([[], x]);
+    });
+  }
 
   it.each([
     ['does not come back', 75, () => {}],
@@ -1297,7 +1328,7 @@ describe('one leaves the other playing', () => {
 
 const JUNK = [undefined, null, true, -1, 0, 1.5, 1e99, -1e99, '', 'x'.repeat(5000), '__proto__', [], [[]], {}, { __proto__: null, x: 1e308 }, [null, null, null], [1e99, 1e99, 1e99], ['0_0_0'], [['0_50_0', 9999], ['0_50_0', 'stone'], [1, 2]]];
 const FIELDS = {
-  hello: ['v'], welcome: ['v', 'id', 'world'], here: [], join: ['f'], left: ['i'], look: ['w', 'l', 'b'], emote: ['k'], ping: ['p'], pack: ['a'], cast: ['s', 'p', 'd'], act: ['n', 'a'],
+  hello: ['v'], welcome: ['v', 'id', 'world'], here: [], join: ['f'], left: ['i'], look: ['w', 'l', 'b'], away: ['v'], emote: ['k'], ping: ['p'], pack: ['a'], cast: ['s', 'p', 'd'], act: ['n', 'a'],
   dig: ['c'], cells: ['c', 'b'], stow: ['k', 'r', 'd'], chest: ['k', 'r', 'b'], clock: ['v'], world: ['v'], notice: ['k', 'y'], moment: ['n', 'a'], dragon: ['m', 'a', 'w'],
   mob: ['o', 'm', 'p'], gone: ['id'], give: ['to', 'm', 'p', 'r', 'h', 'a', 'w'], lead: ['id', 'f'], retire: ['id'], hit: ['id', 'd', 'y', 'k', 's', 'l'], kill: ['id', 'b', 'p'], strike: ['id', 'to', 'y', 'd', 'p'], arrow: ['p', 'q'], bound: ['id'],
 };

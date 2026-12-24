@@ -155,7 +155,10 @@ function peerConnection(page) {
           const copy = typeof data === 'string' ? data : data.slice(0);
           const at = space.t + delay * (1 + space.roll() * 0.3) + (lost ? 200 + 2 * delay : 0);
           this.lastAt = ordered ? Math.max(at, this.lastAt) : at;
-          space.at((ordered ? this.lastAt : at) - space.t, () => { const c = pc.to?.channels.get(id); if (c?.readyState === 'open' && !pc.to.page.closed) c.onmessage?.({ data: copy }); });
+          space.at((ordered ? this.lastAt : at) - space.t, () => {
+            const comes = () => { const c = pc.to?.channels.get(id); if (c?.readyState === 'open' && !pc.to.page.closed) c.onmessage?.({ data: copy }); };
+            if (pc.to?.page.asleep) pc.to.page.asleep.push(comes); else comes();
+          });
         },
       };
       this.channels.set(id, channel);
@@ -214,7 +217,7 @@ const element = () => ({ ...listening(), style: {}, dataset: {}, classList: { ad
  * both to the next page for a reload. `load(path)` answers a module of the game's, this page's own copy; `log` is its console.
  */
 export async function openPage(space, { search = '', disk = makeStorage(), tab = makeStorage() } = {}) {
-  const page = { space, n: space.pages.length, disk, tab, hidden: false, closed: false, frame: null, connections: [], workers: [], log: [] };
+  const page = { space, n: space.pages.length, disk, tab, hidden: false, closed: false, asleep: null, frame: null, connections: [], workers: [], log: [] };
   space.pages.push(page);
   const opened = space.t - 1500 - page.n * 700; // it took a while to load, each its own
   const now = () => space.t - opened;
@@ -225,6 +228,7 @@ export async function openPage(space, { search = '', disk = makeStorage(), tab =
     const id = (ids += 1);
     const ring = () => {
       if (page.closed) return;
+      if (page.asleep) { page.asleep.push(ring); return; }
       // A tab out of sight has its timers held to one a second.
       const late = page.hidden ? 1000 - ((space.t - page.hiddenAt) % 1000) : 1000;
       if (late > 1 && late < 999) { jobs.set(id, space.at(late, ring)); return; }
@@ -265,6 +269,20 @@ export async function openPage(space, { search = '', disk = makeStorage(), tab =
   /** Another tab is in front, or this one again. */
   page.hide = () => { page.hiddenAt = space.t; page.hidden = true; say(document, 'visibilitychange'); };
   page.show = () => { page.hidden = false; say(document, 'visibilitychange'); };
+  /** A phone puts another app in front: the page stops whole, with what it is sent kept for it, and after five seconds its friends' browsers hear
+   *  nothing of its own any more. */
+  page.sleep = () => {
+    page.hide();
+    const now = page.asleep = [];
+    space.at(5000, () => { if (page.asleep === now) for (const pc of page.connections) if (pc.connectionState === 'connected') pc.to?.turn('disconnected'); });
+  };
+  page.wake = () => {
+    const kept = page.asleep;
+    page.asleep = null;
+    for (const pc of page.connections) if (pc.connectionState === 'connected' && pc.to?.connectionState === 'disconnected') pc.to.turn('connected');
+    for (const fn of kept) fn();
+    page.show();
+  };
   const end = (how) => { page.closed = true; page.frame = null; for (const job of jobs.values()) space.drop(job); jobs.clear(); for (const pc of page.connections) pc[how](); space.pages.splice(space.pages.indexOf(page), 1); };
   /** The tab is closed, reloaded or left for another address. */
   page.close = () => { if (page.closed) return; page.hidden = true; page.hiddenAt = space.t; say(document, 'visibilitychange'); say(own, 'pagehide'); end('close'); };

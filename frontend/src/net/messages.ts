@@ -38,12 +38,14 @@ export interface Messages {
   /** Their world stands and they are in it. */
   here: object;
   join: { f: Named };
-  left: { i: PlayerId };
+  left: { i: PlayerId; /** Their line broke: they did not go home. */ l?: boolean };
   /** Why; 'back': the host's page goes and may be here again in a moment, at the door `c` (net/leftOpen.ts). */
   bye: { r: string; c?: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
   look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number };
+  /** Their page went out of sight, or is back. A phone stops it whole a moment later, so it is no matter for the state packets, which may be lost. */
+  away: { v: boolean };
   emote: { i?: PlayerId; k: string };
   ping: { i?: PlayerId; p: Triple };
   pack: { i: PlayerId; a: PackMember[] };
