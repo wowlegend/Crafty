@@ -35,6 +35,7 @@ import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { HudState } from '../store/hudState.ts';
 import { TitleScreen } from './title/TitleScreen.tsx';
+import { playRecorded } from '../night/recorded/recorded.ts';
 import { TitleBackdrop } from './title/TitleBackdrop.tsx';
 
 interface MenuProps {
@@ -105,6 +106,7 @@ export function MenuSystem({
   // A close control calls this after its own flag write, so the lock request reads the store, not the render's gameState:
   // it is refused while any surface remains (input/pointerLock.js), and the render's copy still shows the panel closing.
   const enterPlay = () => {
+    { const { gameStarted, hearthLit, opened, masterMuted, sfxVolume } = useGameStore.getState(); if (!gameStarted && hearthLit === false && !opened) playRecorded(!masterMuted && sfxVolume > 0); }
     requestGameLock(useGameStore.getState());
     if (isTouchDevice()) setIsPointerLocked(true);
     // W1: touch has no pointerlockchange event, so latch gameStarted here too (one-way; desktop also
