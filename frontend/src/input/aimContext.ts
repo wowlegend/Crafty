@@ -44,8 +44,8 @@ interface Aim {
   /** performance.now(), the string's clock. */
   now: number;
   forcePlace: boolean;
-  /** Whether a fight is on (fight/playerFight.ts). */
-  fighting: boolean;
+  /** Whether a fight is on, for a press that would dig the `floor` or something that stands on it (fight/playerFight.ts). */
+  fighting: (floor: boolean) => boolean;
 }
 
 /** The router's ctx, and the build ray's hit the terrain verbs act on. */
@@ -107,7 +107,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
       chestTargeted: !!(hit && hit.chestTargeted),
       chestHasItems: !!(hit && hit.chestHasItems),
       forcePlace,
-      fighting,
+      fighting: fighting((hit?.normal?.y ?? 0) > 0.6),
     },
   };
 }

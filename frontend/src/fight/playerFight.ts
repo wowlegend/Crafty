@@ -547,21 +547,22 @@ export class PlayerFight {
   }
 
   /** A press is a blow now, wherever the ground is: a sword that dug at each step a monster was out of its reach made a pit where neither could strike the other. */
-  fights(): boolean {
+  fights(floor = false): boolean {
     if (!this.ready) return false;
-    if (this.faces(ARM_M) || this.throws() || this.meets()) this.metAt = this.clock;
+    if (this.faces(ARM_M) || this.throws() || this.meets(floor)) this.metAt = this.clock;
     return this.clock - this.metAt < AFTER_S;
   }
   private metAt = -1e9;
 
-  /** One who means harm is a few steps off, before the eye and in the open. Who looks down at their feet digs. */
-  private meets(): boolean {
+  /** One who means harm is a few steps off, before the eye and in the open; or closer, whatever stands between, where the press would only dig
+   *  the `floor`: a wall with somebody behind it is there to be dug through. Who looks down at their feet digs. */
+  private meets(floor: boolean): boolean {
     if (this.pitch < -0.9) return false;
     const { me } = this;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
       const dx = e.position.x - me.x, dz = e.position.z - me.z;
       const d = Math.hypot(dx, dz), wide = d > 4.5 ? 0.8 : this.behind ? 1.4 : 1; // from over the shoulder, one at the hero's feet stands well off the way the eye looks
-      if (d < NEAR_M && e.health > 0 && isHostile(e) && Math.abs(e.position.y - me.y) < 4 && Math.abs(wrap(Math.atan2(dx, dz) - this.look)) < wide && (this.books?.sees?.(e, me) ?? true)) return true;
+      if (d < NEAR_M && e.health > 0 && isHostile(e) && Math.abs(e.position.y - me.y) < 4 && Math.abs(wrap(Math.atan2(dx, dz) - this.look)) < wide && (floor && d < 4.5 || (this.books?.sees?.(e, me) ?? true))) return true;
     }
     return false;
   }

@@ -17,7 +17,7 @@ const aim = (pitch = -0.2, toi = 5, fighting = false) => {
   camera.updateMatrixWorld();
   const ground = { toi } as BuildHit;
   return aimContext({
-    camera, body: { translation: () => ({ x: 0, y: 40, z: 0 }) }, store: useGameStore.getState(), now: 0, forcePlace: false, fighting,
+    camera, body: { translation: () => ({ x: 0, y: 40, z: 0 }) }, store: useGameStore.getState(), now: 0, forcePlace: false, fighting: () => fighting,
     methods: { castBuildRay: () => ground, checkMobsInMeleeCone: (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r ?? 4.5, a ?? 1.6) },
   }).ctx;
 };
