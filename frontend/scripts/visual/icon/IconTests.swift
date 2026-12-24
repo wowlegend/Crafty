@@ -12,20 +12,21 @@ final class IconTests: XCTestCase {
     guard let out = env["OUT"] else { return }
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
   }
-  /// The first of the app's elements that carries one of these words, waited for.
-  func find(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6) -> XCUIElement? {
+  /// The first of the app's elements that carries one of these words, waited for. One question at a time, and few of them: a
+  /// Safari that is busy with a page answers slowly, and one that does not answer for half a minute ends the test.
+  func find(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6, buttons: Bool = false) -> XCUIElement? {
     let any = NSPredicate(format: "identifier IN %@ OR label IN %@", words, words), end = Date().addingTimeInterval(seconds)
     repeat {
-      for query in [app.buttons, app.cells, app.menuItems, app.otherElements, app.staticTexts] {
-        let found = query.matching(any).allElementsBoundByIndex.first { $0.exists && $0.isHittable }
-        if let found { return found }
+      for query in buttons ? [app.cells, app.buttons] : [app.buttons, app.cells, app.staticTexts, app.otherElements] {
+        let found = query.matching(any).firstMatch
+        if found.exists && found.isHittable { return found }
       }
-      usleep(300_000)
+      usleep(500_000)
     } while Date() < end
     return nil
   }
-  func press(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6) -> Bool {
-    guard let it = find(app, words, seconds) else { return false }
+  func press(_ app: XCUIApplication, _ words: [String], _ seconds: Double = 6, buttons: Bool = false) -> Bool {
+    guard let it = find(app, words, seconds, buttons: buttons) else { return false }
     it.tap()
     return true
   }
@@ -38,10 +39,14 @@ final class IconTests: XCTestCase {
 
   /// Adds the page at `address` to the home screen as it stands and opens its icon. `before` are the page's own buttons to press first.
   func addAndOpen(_ address: String, icon: String, before: [String], name: String) {
-    XCUIDevice.shared.system.open(URL(string: address)!)
-    _ = safari.wait(for: .runningForeground, timeout: 20)
-    sleep(UInt32(env["SETTLE"] ?? "6")!)
-    _ = press(safari, ["Continue", "Not Now", "Close"], 1)
+    // Safari's first start loses an address handed to it meanwhile, so a page that does not come is asked for again.
+    for time in 1...3 {
+      XCUIDevice.shared.system.open(URL(string: address)!)
+      _ = safari.wait(for: .runningForeground, timeout: 30)
+      sleep(UInt32(env["SETTLE"] ?? "6")!)
+      if before.isEmpty || find(safari, [before[0]], 40) != nil { break }
+      say("AGAIN \(name) \(time)")
+    }
     shot("\(name)-1-page")
     for button in before { if !press(safari, [button], 30) { return lost("page-\(button)", safari) }; sleep(2); shot("\(name)-2-\(button.prefix(12))") }
     if !press(safari, ["ShareButton", "Share"], 4) {
@@ -50,16 +55,17 @@ final class IconTests: XCTestCase {
       if !press(safari, ["Share", "ShareButton"], 4) { return lost("share", safari) }
     }
     sleep(2); shot("\(name)-4-sheet")
-    let add = ["Add to Home Screen"]
-    if find(safari, add, 2) == nil { _ = press(safari, ["View More", "More", "Show More"], 1); sleep(1) }
-    for _ in 0..<4 where find(safari, add, 1) == nil { safari.swipeUp() }
-    if !press(safari, add, 3) { return lost("add-to-home", safari) }
+    let add = ["Add to Home Screen"] // the game's own page says it too, as plain words
+    // iOS 26 shows four of the actions; the rest, this one with them, are behind the last. "More" beside the apps is another list.
+    if find(safari, add, 2, buttons: true) == nil { _ = press(safari, ["View More"], 3) || press(safari, ["Show More"], 1); sleep(2); shot("\(name)-4-sheet-more") }
+    for _ in 0..<4 where find(safari, add, 1, buttons: true) == nil { safari.swipeUp() }
+    if !press(safari, add, 3, buttons: true) { return lost("add-to-home", safari) }
     sleep(2); shot("\(name)-5-add")
     if !press(safari, ["Add"], 6) { return lost("add", safari) }
     sleep(3)
     XCUIDevice.shared.press(.home)
-    sleep(2)
     var found = board.icons[icon].firstMatch
+    _ = found.waitForExistence(timeout: 20)
     for _ in 0..<4 where !(found.exists && found.isHittable) { board.swipeLeft(); sleep(1); found = board.icons[icon].firstMatch }
     shot("\(name)-6-board")
     if !(found.exists && found.isHittable) { return lost("icon", board) }

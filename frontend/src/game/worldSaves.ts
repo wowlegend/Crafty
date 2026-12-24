@@ -53,7 +53,7 @@ export function readWorld(id: string): WorldSave | null {
   try { return JSON.parse(raw); } catch { return null; }
 }
 
-export function writeWorld(id: string, meta: WorldMeta, saveData: WorldSave): boolean {
+export function writeWorld(id: string, meta: WorldMeta, saveData: WorldSave, { atAnyCost = true } = {}): boolean {
   // write the blob FIRST and confirm it landed; only then update the index — a quota failure must
   // not leave a dangling index entry pointing at a missing blob. Returns whether both landed: a refused
   // index orphans the blob, and the caller must know the save did not fully land.
@@ -61,7 +61,7 @@ export function writeWorld(id: string, meta: WorldMeta, saveData: WorldSave): bo
   const land = () => safeSet(BLOB_PREFIX + id, blob) && saveIndex([{ id, ...meta }, ...listWorlds().filter((w) => w.id !== id)]);
   if (land()) return true;
   // A copy kept for later never costs the save of now.
-  if (!worldCopy()) return false;
+  if (!atAnyCost || !worldCopy()) return false;
   dropWorldCopy();
   return land();
 }

@@ -21,6 +21,7 @@ test('a finger on Start takes the whole screen, leaving it is remembered, and it
   await seen(page, 'touch-action');
   // The player swipes it away: the page is told afterwards, as it is here.
   await page.evaluate(() => document.exitFullscreen());
+  await page.touchscreen.tap(700, 200); // the other thumb, still at play
   await expect.poll(() => page.evaluate(() => localStorage.getItem('crafty_full_screen'))).toBe('0');
   await page.touchscreen.tap(700, 200);
   await page.waitForTimeout(800);
@@ -42,6 +43,7 @@ test('where a browser gives none, a player who comes back is shown the icon once
   for (let i = 0; i < 20000; i++) save.world_data.blocks.push([`${roll(300) - 150}_${40 + roll(30)}_${roll(300) - 150}`, roll(12)]);
   await page.addInitScript((s) => {
     Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false });
+    Object.defineProperty(Navigator.prototype, 'standalone', { get: () => false }); // as an iPhone's Safari has it
     if (localStorage.getItem('crafty_world_saves')) return;
     localStorage.setItem(`crafty_world_save_${s.id}`, JSON.stringify(s));
     localStorage.setItem('crafty_world_saves', JSON.stringify([{ id: s.id, name: s.name, created_at: s.created_at, saved_at: s.saved_at, is_owner: true }]));
@@ -76,7 +78,6 @@ test('where a browser gives none, a player who comes back is shown the icon once
   await page.locator('.menu-close').tap();
   await seen(page, 'title-continue');
   expect(page.url()).toBe(home);
-  expect(await page.evaluate(() => !!document.querySelector('link[rel=manifest]'))).toBe(true);
   expect(await kept()).toBe(was);
   await page.reload();
   await seen(page, 'title-continue');

@@ -1,4 +1,5 @@
 // The player's fight as the controller and the store use it: who is struck, how often, and what a guard keeps out.
+import { begin } from '../../src/fight/fighter.ts';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
@@ -301,6 +302,7 @@ describe('a blade', () => {
     f.feel = (from, to) => (to.z > from.z ? { at: to, out: { x: 0, y: 0, z: -1 }, of: 'stone' } : null);
     f.grazed = (s, m) => { met.push(`${s.of} ${m.id}`); };
     f.press('light'); run(0.6); f.press('light'); run(1);
+    begin(f.me, f.kit!.moves.dodgeF ?? f.kit!.moves.parry!, null); run(0.6); // what has no edge meets nothing
     expect(met).toEqual(['stone sword.light1', 'stone sword.light2']);
     expect(f.me.move).toBeNull();
   });

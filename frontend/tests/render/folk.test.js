@@ -5,11 +5,13 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { makeFolkMind, stepFolk, WAVE_AGAIN_MS } from '../../src/render/folk.ts';
 import { BodyMotion } from '../../src/motion/body.ts';
+import { LivingBody } from '../../src/motion/life.ts';
+import { ERRANDS } from '../../src/world/hubErrands.ts';
 import { makeRecorded, stepRecorded } from '../../src/render/recorded.ts';
 import { movesOf, skeleton } from './_bodies.js';
 import { withoutPictures } from './_modelsFromDisk.js';
 
-const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'fidget', 'hub-guide': 'fidget', 'hub-healer': 'work', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
+const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'work', 'hub-guide': 'fidget', 'hub-healer': 'work', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
 const DT = 1 / 60, at = (name) => new URL(`../../src/render/models/${name}.glb`, import.meta.url);
 
 // Everyone on a person's skeleton whose moves are all recorded, the dead ones too.
@@ -47,7 +49,7 @@ describe.each(Object.keys(FOLK))('%s', (name) => {
   it('waves as you come up, once, and goes about its own again when you have gone', () => {
     const { body, mind } = stand();
     let now = 0;
-    const go = (s, met) => { const seen = new Set(); for (let i = 0; i < s * 60; i++) { now += DT * 1000; stepFolk(mind, body, { met, stops: true, standing: true }, now); if (body.clip) seen.add(body.clip.name); if (body.clip && body.done) body.play(null); body.step(DT); } return [...seen]; };
+    const go = (s, met) => { const seen = new Set(); for (let i = 0; i < s * 60; i++) { now += DT * 1000; stepFolk(mind, body, { met, stops: true, standing: true, doing: name.startsWith('hub') ? 'work' : undefined }, now); if (body.clip) seen.add(body.clip.name); if (body.clip && body.done) body.play(null); body.step(DT); } return [...seen]; };
     expect(go(1, false)).toEqual([]);
     expect(go(4, true)).toEqual(['wave']);
     expect(go(20, false)).toEqual([FOLK[name]]);
@@ -57,8 +59,76 @@ describe.each(Object.keys(FOLK))('%s', (name) => {
   });
 });
 
+describe('a neighbour out about the village', () => {
+  const ROLES = { smith: 'hub-smith', merchant: 'hub-merchant', guide: 'hub-guide', healer: 'hub-healer' };
+  /** What the body does, clip by clip, while its day has it `doing` that. */
+  const live = (role, doing, s, more = {}) => {
+    const root = skeleton(`render/models/${ROLES[role]}.glb`), body = new LivingBody(root, movesOf(ROLES[role])), mind = makeFolkMind(), seen = [], hips = new THREE.Vector3();
+    let now = 0;
+    const go = (doing, s) => { for (let i = 0; i < s * 60; i++) { now += DT * 1000; stepFolk(mind, body, { met: false, stops: true, standing: true, doing, clock: now, ...more }, now); const n = body.clip?.name; if (n && n !== seen[seen.length - 1]) seen.push(n); body.go(DT, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true }); } root.updateMatrixWorld(true); return root.getObjectByName('hips').getWorldPosition(hips).y + 0.5; };
+    return { up: go(doing, s), seen, go };
+  };
+
+  it.each(Object.keys(ERRANDS))('%s has a move for all they go to do', (role) => {
+    for (const { does } of ERRANDS[role]) expect([...movesOf(ROLES[role]).clips.keys()]).toContain(does);
+  });
+  it('sits down on the bench, stays there, and gets up before they walk', () => {
+    const { up, seen, go } = live('guide', 'sit', 12);
+    expect(seen).toEqual(['sitDown', 'sit']);
+    expect(up, 'the seat is 0.53 m up').toBeGreaterThan(0.56);
+    expect(up).toBeLessThan(0.7);
+    expect(go(undefined, 2.6)).toBeGreaterThan(0.85);
+    expect(seen).toEqual(['sitDown', 'sit', 'rise']);
+  });
+  it('talks in turn with the other, who nods', () => {
+    const one = live('smith', 'talk', 24, { first: true }).seen, two = live('merchant', 'talk', 24).seen;
+    expect(one).toEqual(['talk', 'nod', 'talk', 'nod']);
+    expect(two).toEqual(['nod', 'talk', 'nod', 'talk']);
+  });
+  it('is given planted feet only where it is told each frame where it stands: a stone knight with the same moves walks by his speed', () => {
+    const root = () => skeleton('render/models/hub-smith.glb'), moves = movesOf('hub-smith');
+    expect(makeRecorded(root(), moves, true).life).toBeTruthy();
+    expect(makeRecorded(root(), moves).life).toBe(null);
+  });
+  it('lets go of what it was at to turn, for with that in hand its feet could not step round', () => {
+    const one = live('guide', 'fidget', 4);
+    expect(one.seen).toContain('fidget');
+    const root = skeleton('render/models/hub-healer.glb'), body = new LivingBody(root, movesOf('hub-healer')), mind = makeFolkMind();
+    body.play('tend');
+    stepFolk(mind, body, { met: false, stops: true, standing: true, doing: undefined, turning: true }, 0);
+    expect(body.clip).toBe(null);
+  });
+  it.each([['hub-healer', 1.15], ['hub-healer', 1.55], ['hub-smith', 1.4], ['hub-guide', 1.1], ['hub-merchant', 1.3], ['mob-settler-a', 1.2], ['mob-settler-b', 1.15], ['mob-settler-b', 2.2]])('%s walks at %s m/s with one foot or the other still, however low they carry the other', (name, v) => {
+    const root = skeleton(`render/models/${name}.glb`), body = new LivingBody(root, movesOf(name)), g = new THREE.Group().add(root), at = { L: new THREE.Vector3(), R: new THREE.Vector3() }, p = new THREE.Vector3();
+    let slid = 0, n = 0;
+    for (let k = 0, z = 0; k < 480; k++) {
+      z += v * DT;
+      body.go(DT, { x: 0, y: 0, z, vx: 0, vy: 0, vz: v, yaw: 0, ground: true });
+      g.position.z = z; g.updateMatrixWorld(true);
+      let least = Infinity;
+      for (const s of ['L', 'R']) { root.getObjectByName(`foot_${s}`).getWorldPosition(p); least = Math.min(least, Math.hypot(p.x - at[s].x, p.z - at[s].z)); at[s].copy(p); }
+      if (k > 90) { slid += least; n++; }
+    }
+    expect(slid / (n * DT * v)).toBeLessThan(0.08);
+  });
+  it('turns to face you by steps: one foot or the other holds its place all through', () => {
+    const root = skeleton('render/models/hub-smith.glb'), me = makeRecorded(root, movesOf('hub-smith'), true), turns = new THREE.Group().add(root), at = { L: new THREE.Vector3(), R: new THREE.Vector3() }, v = new THREE.Vector3();
+    let slid = 0;
+    for (let k = -30; k < 150; k++) {
+      me.stands.yaw = k < 0 ? 0 : 1.75; me.stands.y = -0.5;
+      stepRecorded(me, { rotation: 0 }, DT, 0, 1000 + k * 16.7, 1000 + k * 16.7);
+      turns.updateMatrixWorld(true);
+      let least = Infinity;
+      for (const s of ['L', 'R']) { root.getObjectByName(`foot_${s}`).getWorldPosition(v); least = Math.min(least, Math.hypot(v.x - at[s].x, v.z - at[s].z)); at[s].copy(v); }
+      if (k > 0) slid += least;
+    }
+    expect(me.life.yaw).toBeCloseTo(1.75, 1);
+    expect(slid).toBeLessThan(0.15);
+  });
+});
+
 it.each(['mob-settler-a', 'mob-settler-b'])('%s gives when it is struck, and stays down when it falls', (name) => {
-  const root = skeleton(`render/models/${name}.glb`), me = makeRecorded(root, movesOf(name)), v = new THREE.Vector3();
+  const root = skeleton(`render/models/${name}.glb`), me = makeRecorded(root, movesOf(name), true), v = new THREE.Vector3();
   const at = (bone) => { root.updateMatrixWorld(true); return root.getObjectByName(bone).getWorldPosition(v).clone(); };
   const e = { rotation: 0, windupUntil: 0, lastHit: 0, hitDirection: new THREE.Vector3(0, 0, -1) };
   stepRecorded(me, e, DT, 0, 1000, 1000);

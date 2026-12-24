@@ -7,6 +7,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID, type BlockName } from './blockIds.ts';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { brokenAt, COVER_KIND as K, PROP_STRIDE } from './coverKinds.ts';
+import { SOLIDS } from './coverSolids.ts';
 import { loadedCover, type Cover } from './loadedCover.ts';
 import type { ToLand } from './landMessages.ts';
 import type { Point } from '../types/place.ts';
@@ -18,6 +19,8 @@ const THINGS: Record<number, { wide: number; blows: (scale: number) => number; p
   [K.log]: { wide: 1.4, blows: () => 2, pays: ['wood', () => 4], pale: '#dcb57c', dark: '#6b5238' },
   [K.stump]: { wide: 0.6, blows: () => 2, pays: ['wood', () => 2], pale: '#dcb57c', dark: '#6b5238' },
 };
+
+const LEAST = Object.fromEntries(SOLIDS.map((s) => [s.kind, s.least]));
 
 export interface Thing extends Point { kind: number; scale: number; /** The cell the edit goes in. */ cell: [x: number, y: number, z: number] }
 
@@ -33,11 +36,11 @@ export function thingAt(at: Point, chunks: ReadonlyMap<string, Cover> = loadedCo
     const { data, starts } = cover.props;
     for (const kind of [K.boulderA, K.boulderB, K.log, K.stump]) for (let n = starts[kind]; n < starts[kind + 1]; n++) {
       const o = n * PROP_STRIDE, x = data[o], y = data[o + 1], z = data[o + 2], scale = data[o + 3];
-      if (at.y < y - 0.6 || at.y > y + 1.6 * scale) continue;
-      const near = Math.hypot(at.x - x, at.z - z) / (THINGS[kind].wide * scale + 0.15);
-      if (near >= best) continue;
-      best = near;
-      const wx = Math.floor(x), wz = Math.floor(z);
+      if (scale < LEAST[kind] || at.y < y - 0.6 || at.y > y + 1.6 * scale) continue; // the small ones a body walks through
+      const near = Math.hypot(at.x - x, at.z - z) / (THINGS[kind].wide * scale + 0.15), wx = Math.floor(x), wz = Math.floor(z);
+      // Two on one column go together, as the bigger of them.
+      if (near >= 1 || (found?.cell[0] === wx && found.cell[2] === wz ? scale <= found.scale : near >= best)) continue;
+      best = Math.min(best, near);
       found = { kind, x, y, z, scale, cell: [wx, brokenAt(cover.tile.height[(wz - cz * CHUNK_SIZE) * CHUNK_SIZE + wx - cx * CHUNK_SIZE]), wz] };
     }
   }
@@ -50,7 +53,9 @@ const blows = new Map<string, number>();
 /** A blow of the player's lands on `thing` at `at`. */
 export function breakThing(thing: Thing, at: Point, { post, play }: { post(msg: ToLand): void; play?: ((at: Point, block: number) => void) | null }) {
   const { blows: needs, pays: [block, much], pale, dark } = THINGS[thing.kind], store = useGameStore.getState();
-  const key = thing.cell.join('_'), n = (blows.get(key) ?? 0) + 1, last = n >= needs(thing.scale), id = BLOCK_ID[block];
+  const key = thing.cell.join('_');
+  if (store.worldBlocks.get(key) === 0) return; // broken and paid: the worker's new chunk is on its way
+  const n = (blows.get(key) ?? 0) + 1, last = n >= needs(thing.scale), id = BLOCK_ID[block];
   play?.(at, id);
   store.onBlockBreak?.();
   store.triggerCameraShake?.(last ? 0.3 : 0.18, 0, 0);

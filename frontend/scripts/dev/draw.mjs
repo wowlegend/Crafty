@@ -276,7 +276,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       const root = createRoot(canvas);
       await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });
       renderer.toneMapping = THREE.NeutralToneMapping;
-      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finish)));
+      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finish, { withAmbient: true })));
       step = shoot = (t) => store.getState().advance(t);
     }
     await settle();

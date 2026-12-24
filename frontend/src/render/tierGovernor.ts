@@ -17,6 +17,12 @@
 //      point-light pool changes NUM_POINT_LIGHTS and re-links every lit shader; shadow and composer targets reallocate)
 //      lands in that window, and a capable machine could read its own step as a slow GPU and walk itself down to low. Boot
 //      and every return to the play pace mount a fresh monitor too, and get the same warm-up.
+//   5. fewer points come first (governorEases): where TAAU rebuilds the frame, a slow window makes the world be shaded at four fifths of its points, then
+//      two thirds, which costs no shader and no new light. A step of the tier builds every lit shader again: on a rented Mac the picture stood
+//      still for two seconds, eight seconds into nearly every first visit. There the tier no longer climbs in play either: what the
+//      card holds was measured before play (render/deviceTier.ts);
+//   6. nothing is judged while the game is still getting ready (useSettled): bodies, houses and their pictures arrive for some twenty seconds, and a
+//      device read as slow by those was sent a tier down, for three days (deviceTier.ts leftTier).
 //
 // WHY NO "DOUBLING PER REPEAT" (the brief's third rule). With the settle at 2 declines, at most ONE block is ever set
 // before the governor settles, so a block that doubles on each repeat can never reach its second value: it would be dead
@@ -35,13 +41,18 @@ export const SETTLE_AFTER_DECLINES = 2;
 const up = (t: Tier): Tier => (t === 'low' ? 'med' : 'high');
 const down = (t: Tier): Tier => (t === 'high' ? 'med' : 'low');
 
-export interface Governor { declines: number; settled: boolean; blockedUntil: Partial<Record<Tier, number>> }
+/** Of the points it would shade, how many the world does, step by step. */
+const SHARES = [1, 0.8, 0.65];
+/** After a step down in points, how long until one up is tried; twice as long after each next one, to five minutes at most. */
+const RAISE_MS = 30000;
+
+export interface Governor { declines: number; settled: boolean; blockedUntil: Partial<Record<Tier, number>>; /** How far down SHARES. */ eased: number; raiseAt: number; raiseWait: number }
 /**
  * A fresh governor: one per game canvas, for the session. It never climbs to `lostAt`, the tier this tab lost its graphics
  * at (quality.js graphicsLostAt), nor past it.
  */
 export function createGovernor(lostAt: Tier | null = null): Governor {
-  return { declines: 0, settled: false, blockedUntil: lostAt ? { [lostAt]: Infinity } : {} };
+  return { declines: 0, settled: false, blockedUntil: lostAt ? { [lostAt]: Infinity } : {}, eased: 0, raiseAt: 0, raiseWait: RAISE_MS };
 }
 
 /**
@@ -67,6 +78,20 @@ export function governorIncline(g: Governor, cur: Tier, now: number, ceiling: Ti
   if (now < (g.blockedUntil[next] || 0)) return null;
   return next;
 }
+
+/** Rule 5: the share of its points the world is shaded at from this decision on, or null when points have no more to give and the tier must. */
+export function governorEases(g: Governor, kind: 'decline' | 'incline', now: number): number | null {
+  if (kind === 'decline') {
+    if (g.eased === SHARES.length - 1) return null;
+    g.eased += 1;
+    g.raiseAt = now + g.raiseWait;
+    g.raiseWait = Math.min(g.raiseWait * 2, 300000);
+  } else if (g.eased > 0 && now >= g.raiseAt) g.eased -= 1;
+  return SHARES[g.eased]!;
+}
+
+/** What is judged once everything is in: `since` play began, and `quiet` since the last thing came, ms. */
+export const settledAfter = (since: number, quiet: number) => since > 40000 || (since > 8000 && quiet > 3000);
 
 /** drei PerformanceMonitor's `iterations` (its default; GameScene passes none): the samples in one decision window. */
 export const MONITOR_ITERATIONS = 10;
