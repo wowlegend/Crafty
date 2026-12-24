@@ -256,7 +256,7 @@ describe('the component', () => {
       const [rays] = shaftsIn(pipelines[1]);
       expect(rays).toBeDefined();
       useGameStore.setState({ qualityTier: 'med', sunAboveHorizon: true });
-      await act(async () => useGameStore.setState({ worldDrawn: false, titleCovering: true }));
+      await act(async () => useGameStore.setState({ worldDrawn: false, atTitle: true }));
       skyFrameRef.current.sunDir[1] = 0.07;
       await h.step();
       expect(pipelines[1].renders).toBe(1);
@@ -268,7 +268,7 @@ describe('the component', () => {
       s.position.copy(h.three().camera.position).z += 500;
       await h.step();
       expect(rays.gate.value, 'behind the title').toBeGreaterThan(0);
-      useGameStore.setState({ worldDrawn: true, titleCovering: false });
+      useGameStore.setState({ worldDrawn: true, atTitle: false });
       const gates = [];
       for (let i = 0; i < 4; i++) { await h.step(); gates.push(rays.gate.value > 0); }
       expect(gates).toEqual([true, true, false, false]);
@@ -276,7 +276,7 @@ describe('the component', () => {
       await h.step();
       expect(rays.gate.value).toBe(0);
     } finally {
-      useGameStore.setState({ qualityTier: before.qualityTier, sunAboveHorizon: before.sunAboveHorizon, worldDrawn: before.worldDrawn, titleCovering: before.titleCovering });
+      useGameStore.setState({ qualityTier: before.qualityTier, sunAboveHorizon: before.sunAboveHorizon, worldDrawn: before.worldDrawn, atTitle: before.atTitle });
       skyFrameRef.current.sunDir[1] = sunY;
       await h.unmount();
     }

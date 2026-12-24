@@ -18,9 +18,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   reload.mockClear();
   window.sessionStorage.clear();
-  useGameStore.setState({ graphicsLost: false, isSpawnChunkLoaded: true, titleCovering: true, gameStarted: false });
+  useGameStore.setState({ graphicsLost: false, isSpawnChunkLoaded: true, atTitle: true, gameStarted: false });
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState({ graphicsLost: false, titleCovering: false }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState({ graphicsLost: false, atTitle: false }); });
 
 describe('graphics lost behind the title', () => {
   it('no panel covers the title, and the page reloads by itself once a tab', () => {

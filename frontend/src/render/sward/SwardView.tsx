@@ -37,8 +37,8 @@ export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]
     mesh.userData.stands = false;
     mesh.onBeforeRender = (_renderer, _scene, camera) => {
       drawn = calls();
-      const { worldDrawn, titleCovering } = useGameStore.getState();
-      if (!worldDrawn || titleCovering) return;
+      const { worldDrawn, atTitle } = useGameStore.getState();
+      if (!worldDrawn || atTitle) return;
       if (!sward.ready) firstTime.begins();
       sward.update(gl, camera as THREE.PerspectiveCamera, gl.getRenderTarget() as THREE.RenderTarget | null);
     };

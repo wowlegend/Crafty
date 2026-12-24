@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, onAct, setNetRole, leadsWorld, inSession } from './role.js';
-import { players, nearestPlayer, anyPlayerWithin, setFriends } from './players.js';
+import { players, nearestPlayer, anyPlayerWithin, inCompany, onCompany, setFriends } from './players.js';
 import { setPlayerPoint, clearPlayerPoint } from '../game/playerPoint.js';
 
 let off = null;
@@ -37,5 +37,12 @@ describe('everyone in the world', () => {
     expect(anyPlayerWithin(48, 0, 5)).toBe(true);
     near.alive = false;
     expect(anyPlayerWithin(48, 0, 5)).toBe(false);
+  });
+
+  it('whoever asked hears the first friend come and the last one go', () => {
+    const a = { id: 1, self: false, x: 0, y: 0, z: 0, alive: true }, b = { ...a, id: 2 }, heard = [];
+    off = onCompany(() => heard.push(inCompany()));
+    for (const friends of [[a], [a, b], [b], []]) setFriends(friends);
+    expect(heard).toEqual([true, false]);
   });
 });

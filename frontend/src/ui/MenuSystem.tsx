@@ -85,23 +85,25 @@ export function MenuSystem({
   // player's own ESC, so the optimistic relock every panel's onClose performs is guaranteed to fail on
   // that path and the player was left with no input and no UI. Derived from state, so no close path —
   // present or future — can strand a player again.
-  // Published for the game canvas, which paces itself down while this opaque layer covers it (render/canvasPace.js).
-  // atTitle holds through a panel opened from the title: its picture stays behind the panel, and under it the world goes on
-  // being filmed (render/titleView.js).
+  // Published for the game canvas, which paces itself down while the title's opaque picture covers it (render/canvasPace.js). It holds through a page
+  // opened from the title: the picture stays behind the page, and under it the world goes on being filmed (render/titleView.js).
   const atTitle = !isPointerLocked && !gameState.gameStarted;
   useEffect(() => {
-    useGameStore.setState({ titleCovering: titleMenuVisible, atTitle });
-  }, [titleMenuVisible, atTitle]);
+    useGameStore.setState({ atTitle });
+  }, [atTitle]);
   // And whether a panel's full-screen scrim covers it (the same canvas pacing, plan 2026-10-27-crafty-steady-cool item g).
   // Published here, where every panel flag arrives (two of them as props from App). Every panel draws
   // a full-screen scrim (panelState.js says what a panel is); Show Stats is not one, so F3 does not pace the game it is
   // measuring.
   const panelCovering = isAnyPanelOpen({ ...gameState, showPowers, showAchievements });
-  useEffect(() => {
-    useGameStore.setState({ panelCovering });
-  }, [panelCovering]);
   const wayBackOwed = useGameStore(shouldShowResumeOverlay);
   const resumeOverlayVisible = !isPointerLocked && wayBackOwed;
+  // PAUSED and the ending lie over it as a panel does.
+  const ending = useGameStore((s) => s.endingPending);
+  const pageCovering = panelCovering || resumeOverlayVisible || ending;
+  useEffect(() => {
+    useGameStore.setState({ panelCovering: pageCovering });
+  }, [pageCovering]);
   // Whether play was ever live. Until then the overlay is the last step of a Start pressed early, not a pause.
   const [played, setPlayed] = useState(isPointerLocked);
   if (isPointerLocked && !played) setPlayed(true);

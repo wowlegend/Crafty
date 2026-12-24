@@ -30,6 +30,7 @@ export function grabInit() {
   const paint = ({ w, h, px }) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0); return c; };
   window.__grab = async () => {
     st.last = null; st.tex = null; st.want = true;
+    window.useGameStore?.setState({}); // a paused game draws nothing twice unless there is news (render/stillPicture.ts)
     for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
     st.want = false;
     return paint(await read()).toDataURL('image/png');

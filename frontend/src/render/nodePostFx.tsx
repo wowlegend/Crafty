@@ -576,8 +576,8 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   // Behind all else that waits for the page: what the picture is made of comes in many short steps, and each stood behind one of these.
   whenNothingWaits(() => {
     chain.again = false;
-    const { worldDrawn, titleCovering } = useGameStore.getState();
-    if (worldDrawn && !titleCovering) return;
+    const { worldDrawn, atTitle } = useGameStore.getState();
+    if (worldDrawn && !atTitle) return;
     (gl as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update(); // a pass draws once for each of these
     warm(chain, gl);
   });
@@ -617,7 +617,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
     // A chain that takes over in play builds all its passes in its first frame.
-    if (useGameStore.getState().worldDrawn && !useGameStore.getState().titleCovering) c.bloom.shown.value = 1;
+    if (useGameStore.getState().worldDrawn && !useGameStore.getState().atTitle) c.bloom.shown.value = 1;
     const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
     return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0, young: YOUNG };
@@ -653,13 +653,13 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
-      const unseen = !st.worldDrawn || st.titleCovering;
+      const unseen = !st.worldDrawn || st.atTitle;
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
       if (!unseen && chain.shafts.casts && chain.young > 0) chain.young -= 1;
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (!chain.stage) { chain.bloom.shown.value = 1; chain.pipeline.render(); return; }
-    if (st.worldDrawn && !st.titleCovering) {
+    if (st.worldDrawn && !st.atTitle) {
       if (chain.warmed) chain.stage.play(late(chain));
       chain.warmed = chain.bloom.held = false;
       chain.pipeline.render();
