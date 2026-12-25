@@ -4,9 +4,9 @@ import type { Step } from '../game/story.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
 
-/** Track by scene. The .ogg loops are made and cut on the bar in scripts/audio/music/; the two .mp3 are ElevenLabs'. */
+/** Track by scene. The .ogg loops are cut on the bar in scripts/audio/music/; day and boss are ElevenLabs' tracks, the rest are made there. */
 export const MUSIC = Object.freeze({
-  day: '/music/day.mp3', night: '/music/night.ogg', fight: '/music/fight.ogg', boss: '/music/boss.mp3', temple: '/music/temple.ogg', pirate: '/music/pirate.ogg',
+  day: '/music/day.mp3', night: '/music/night.ogg', fight: '/music/fight.ogg', boss: '/music/boss.ogg', temple: '/music/temple.ogg', pirate: '/music/pirate.ogg',
 });
 export type Track = keyof typeof MUSIC;
 

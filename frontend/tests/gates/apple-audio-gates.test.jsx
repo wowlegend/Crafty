@@ -408,7 +408,7 @@ describe('the soundtrack on a bad line', () => {
     const tracks = bootGame('iphone');
     act(() => ios.tap(screen.getByRole('button', { name: /start adventure/i })));
     await advance(2000);
-    const [day, boss] = [track(tracks, 'day.mp3'), track(tracks, 'boss.mp3')];
+    const [day, boss] = [track(tracks, 'day.mp3'), track(tracks, 'boss.ogg')];
     boss.late();
     act(() => useGameStore.setState({ dragonHere: true }));
     await advance(3000);
