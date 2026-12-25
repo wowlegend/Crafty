@@ -16,10 +16,9 @@ import type { MissionDeps, MissionRun, Placed } from '../types.ts';
 import type { Flat } from '../../types/place.ts';
 import { missionPlan, siteYaw, toWorld } from '../sites.ts';
 import { film } from '../shot.ts';
+import { STONE } from './sealShapes.ts';
 import { stepHeight } from './shards.ts';
 
-/** The stone: its radius and depth, the steps it stands on by how far out each ends, how tall one is. Metres. */
-export const STONE = Object.freeze({ r: 2.35, deep: 0.62, ends: Object.freeze([4.1, 3.35, 2.6]), rise: 0.27 });
 /** Where its tree stands, in the stone's own frame. */
 export const TREE = Object.freeze({ x: 4.9, z: -2.6 });
 /** The mending, ms from its start: the pieces leave the ground over `lift`, each taking `join`; the gold runs from `gold` to

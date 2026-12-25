@@ -13,26 +13,13 @@ import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import { film } from '../shot.ts';
-import { PIECES } from '../../game/story.ts';
 import { clearRound, type Mend } from './mend.ts';
-import { RING } from './arcs.ts';
+import { MIDDLE, PARTS, STEPS, wayAt, type Part } from './ringShapes.ts';
 import { stepHeight } from './shards.ts';
 import { riding } from '../../pets/ride.ts';
 
-/** The story in its order: the pieces' order too, from the foot up, a side at a time. */
-export const PARTS = PIECES;
-export type Part = typeof PARTS[number];
 /** The five with a stone before the ring; the giant's place needs none. */
 type Stone = Exclude<Part, 'giant'>;
-/** Which joint each piece stands on (arcs.ts arc). */
-export const JOINT: Readonly<Record<Part, number>> = Object.freeze({ bell: 5, mirror: 0, pup: 4, tower: 1, maps: 3, giant: 2 });
-
-/** The steps under it, and its middle's height over the ground. */
-export const STEPS = Object.freeze({ ends: Object.freeze([5.5, 4.7, 3.9]), rise: 0.27 });
-export const MIDDLE = STEPS.ends.length * STEPS.rise + RING.in - 0.04;
-/** The stones that lead away: how far before the ring's middle, and round. */
-export const WAY = Object.freeze({ far: 6.75, r: 0.62, h: 0.13 });
-export const wayAt = (i: number) => { const a = (i - 2) * 0.36; return { x: Math.sin(a) * WAY.far, z: Math.cos(a) * WAY.far }; };
 /** A piece's joining, ms from its own start; `each` between one's and the next's. */
 export const JOIN = Object.freeze({ rise: 1700, gold: 1400, full: 3000, each: 1100, over: 4800 });
 

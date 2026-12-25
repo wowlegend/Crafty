@@ -17,6 +17,7 @@ import { ShipBody } from '../../ship/ShipBody.jsx';
 import { look as shipLook } from '../../ship/ship.ts';
 import { missionRuns } from '../live.js';
 import { Worn } from '../pieces.tsx';
+import { useStock } from '../stockUp.ts';
 import { MouthRock } from '../MouthRock.tsx';
 import { wayIntoSkull } from '../wayIn.ts';
 import { surfaceBlockUnderfoot } from '../../world/climate.ts';
@@ -66,12 +67,12 @@ function Captain({ run, at }: RunProps & { at: Places }) {
 
 function Face() {
   const { points, faces } = useMemo(() => {
-    const g = solid.whole();
+    const g = solid();
     return { points: g.getAttribute('position').array as Float32Array, faces: new Uint32Array(g.index!.array) };
   }, []);
   return (
     <>
-      <Worn geometry={face.whole()} look={{ kind: 'rock', color: '#FFFFFF', shaded: true, tile: 3.4 }} />
+      <Worn geometry={face()} look={{ kind: 'rock', color: '#FFFFFF', shaded: true, tile: 3.4 }} />
       <RigidBody type="fixed" colliders={false}><TrimeshCollider args={[points, faces]} /></RigidBody>
     </>
   );
@@ -327,7 +328,7 @@ function Treasure({ run, open }: RunProps & { open: boolean }) {
 }
 
 export function MapsScene({ run }: RunProps) {
-  const at = run.places()!;
+  const at = run.places()!, here = useStock('farShapes');
   const raw = useGameStore((s) => s.missions?.maps);
   const r = useMemo(() => sanitize(raw), [raw]);
   const night = useNight();
@@ -349,7 +350,7 @@ export function MapsScene({ run }: RunProps) {
       <At at={at.wreck} m={420}><Wreck open={r.wreck} /></At>
       <At at={at.wreckBox} m={60}><Strongbox open={r.m1} /></At>
       <Blast run={run} at={at.kegs} sea={at.wreck.yaw + Math.PI} />
-      <group position={[at.skull.x, SEA_LEVEL, at.skull.z]} rotation={[0, at.skull.yaw, 0]}><Face /></group>
+      <group position={[at.skull.x, SEA_LEVEL, at.skull.z]} rotation={[0, at.skull.yaw, 0]}>{here && <Face />}</group>
       {at.eyes.map((e, i) => <Eye key={i} at={e} lit={(r.eyes & (1 << i)) !== 0} both={both} />)}
       <Cave at={at} open={both} taken={r.m2} />
       <GhostShip run={run} />
