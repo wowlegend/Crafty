@@ -1,0 +1,37 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1499,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.395899999999907,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood; before that: \"menu-close 关闭\", strike 17, Digit7+KeyG, KeyM+Digit7+KeyU, KeyH+KeyV+Space, \"key-KeyV 从身后看，或用主角的眼睛看：V。更换按\", \"key-KeyZ 喝一瓶药：任何燃着的火都能把三瓶灌满：\", Space+KeyJ, \"key-KeyZ 喝一瓶药：任何燃着的火都能把三瓶灌满：\", \"key-KeyR 火焰充满时觉醒：R。更换按键 R\", \"key-KeyK 力量：K。更换按键 K\", \"key-Digit2 霜：2。更换按键 2\" | {\"at\":[765,52.6,682.9],\"health\":\"310/310\",\"alive\":true,\"level\":9,\"coins\":2,\"day\":true,\"night\":5,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[\"showQuestLog\"]}",
+   "out": null,
+   "game": 156.915,
+   "real": 78.5255,
+   "did": {
+    "steps": 4755,
+    "metres": 519
+   },
+   "said": [
+    "10s presses anything at shrine"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  }
+ ],
+ "turned": []
+}
