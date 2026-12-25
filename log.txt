@@ -1,0 +1,8 @@
+ok   title (10 s played in 16 s) {} {"steps":293,"films":1}
+ok   first fight (35 s played in 20 s) {"weapon":"Militia Sword","dug":0} {"steps":1053,"swings":18,"casts":11,"dodges":4,"roars":1,"metres":201}
+  ... anything goes, 45 s: 4506 steps, {"at":[-17.7,49.1,-39.8],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 14.3 m"],"panel":[]}
+ok   anything goes (261 s played in 86 s) {"where":"home","acts":397,"buttons":42,"panels":"Forge Settings Controls QuestLog FieldGuide Inventory BuildingTools","falls":0} {"steps":7921,"metres":1579}
+       64s presses anything at home
+ok   save and reload (21 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1480): 4 of 4 legs, 5 min of play in 2.2 min
