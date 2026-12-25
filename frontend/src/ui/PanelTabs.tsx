@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '../i18n/i18n.ts';
+import { PAGES, useBinds } from '../input/bindings.ts';
+import { usePad } from '../input/pad.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { Icon, Key } from './primitives/index.ts';
 import { FullScreenButton } from './FullScreenButton.tsx';
@@ -11,7 +13,7 @@ type PanelFlags = NonNullable<Parameters<typeof openTab>[1]> & { readonly gameSt
 // The head of the menu: its tabs, the keys that step along them, and the way out. It stays up from one tab to the next, so
 // turning a page never blinks. Before a game has begun only the settings can be open, and there is nothing to turn to.
 export const PanelTabs = ({ flags, onSelect, onClose }: { flags: PanelFlags; onSelect: (flag: PanelFlag) => void; onClose: () => void }) => {
-  const t = useT();
+  const t = useT(), pad = usePad(), binds = useBinds();
   const open = openTab(null, flags);
   const strip = useRef<HTMLDivElement>(null);
   // On a phone the strip is wider than the screen: the lit tab comes to its middle, and stays there when the phone is turned.
@@ -26,10 +28,11 @@ export const PanelTabs = ({ flags, onSelect, onClose }: { flags: PanelFlags; onS
   }, [open]);
   if (!open) return null;
   const tabs = flags.gameStarted === false ? MENU_TABS.filter((tab) => tab.id === open) : MENU_TABS;
-  const keys = tabs.length > 1 && !isTouchDevice();
+  // One that lies on a key the page is worked with turns none (input/InputManager.tsx).
+  const turns = (deed: string) => tabs.length > 1 && !isTouchDevice() && (!!pad || !PAGES.test(binds[deed] ?? deed));
   return (
     <div className="menu-head" data-testid="panel-tabs">
-      {keys && <Key aria-hidden pad="l1">Q</Key>}
+      {turns('KeyQ') && <Key aria-hidden pad="l1">Q</Key>}
       <div ref={strip} role="tablist" className="menu-strip">
         {tabs.map((tab) => (
           <button key={tab.id} type="button" role="tab" aria-selected={tab.id === open} aria-label={t(tab.labelKey)} data-testid={`panel-tab-${tab.id}`}
@@ -38,7 +41,7 @@ export const PanelTabs = ({ flags, onSelect, onClose }: { flags: PanelFlags; onS
           </button>
         ))}
       </div>
-      {keys && <Key aria-hidden pad="r1">E</Key>}
+      {turns('KeyE') && <Key aria-hidden pad="r1">E</Key>}
       <FullScreenButton className="menu-fill" />
       <button type="button" className="menu-close" aria-label={t('ui.close')} data-testid="menu-close" onClick={onClose}>
         <Icon name="close" size={20} />

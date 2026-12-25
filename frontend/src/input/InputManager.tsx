@@ -2,6 +2,7 @@ import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { useState, useEffect, useRef } from 'react';
 import { HOTBAR_BLOCKS } from '../world/Blocks.js';
+import { keyOf, PAGES } from './bindings.ts';
 import { getInput, digitsTaken } from './inputState.ts';
 import { isAnyPanelOpen, coveringSurfaceUp } from '../ui/panelState.ts';
 import { holdBlock } from './inHand.ts';
@@ -53,7 +54,8 @@ export function useInputManager(isAlive: boolean) {
       // b, h and j are panel keys, and World Manager's name field must take them. Esc still closes the field's panel.
       if (event.isComposing || event.keyCode === 229) return;
       if (event.code !== 'Escape' && isTextEntry(event.target)) return;
-      if (event.repeat && TOGGLE_KEYS.has(event.code)) return;
+      const code = keyOf(event);
+      if (event.repeat && TOGGLE_KEYS.has(code)) return;
       const state = useGameStore.getState();
       if (state.endingPending) return; // the ending answers its own keys (ui/ending/EndingScreen.tsx), Esc among them
       // Show Stats is not a panel (ui/panelState.js): spells, claims and every other key act with the readout up.
@@ -78,14 +80,16 @@ export function useInputManager(isAlive: boolean) {
       if (event.metaKey || event.ctrlKey) return; // the browser's: Cmd+1 turns to its first tab, and throws no fire
 
       // Tab in any other dialog is that dialog's: it reaches the focus trap (ui/primitives/Modal.jsx). It only closes
-      // Character, whose key it is.
-      if (event.code === 'Tab' && anyPanelOpen && !openTab('character', state)) return;
+      // the pages whose key it is: Character, unless the player has laid something else there. What presses a button, moves a dial or
+      // scrolls is the page's as well, whatever they have laid on it for play.
+      const group = code === 'Tab' ? 'character' : code === 'KeyJ' ? 'journal' : null;
+      if (anyPanelOpen && PAGES.test(event.code) && !(event.code === 'Tab' && group && openTab(group, state))) return;
 
       // Q and E turn the menu's pages.
-      if ((event.code === 'KeyQ' || event.code === 'KeyE') && openTab(null, state) && state.gameStarted) {
+      if ((code === 'KeyQ' || code === 'KeyE') && openTab(null, state) && state.gameStarted) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        applyPanelWrites(panelWrites(stepTab(state, event.code === 'KeyQ' ? -1 : 1)), state);
+        applyPanelWrites(panelWrites(stepTab(state, code === 'KeyQ' ? -1 : 1)), state);
         return;
       }
 
@@ -93,17 +97,16 @@ export function useInputManager(isAlive: boolean) {
         // B opens Build and H the controls panel, or closes it when it is up. Tab opens Character (gear, powers)
         // and J the Journal (quests, feats), each on its first tab, or closes the group when one of its tabs is up
         // (ui/panelGroups.js), and M the treasure map. Each closes every other panel first, from the one list.
-        const group = event.code === 'Tab' ? 'character' : event.code === 'KeyJ' ? 'journal' : null;
-        const runes = event.code === 'KeyK';
-        const map = event.code === 'KeyM' && state.missions?.maps?.seen === true; // the pirate's, once there is one
-        if (group || runes || map || event.code === 'KeyH' || event.code === 'KeyB') {
+        const runes = code === 'KeyK';
+        const map = code === 'KeyM' && state.missions?.maps?.seen === true; // the pirate's, once there is one
+        if (group || runes || map || code === 'KeyH' || code === 'KeyB') {
           event.preventDefault();
           event.stopImmediatePropagation();
           let target: PanelFlag | null;
           if (group) target = toggleGroupTarget(group, state);
           else if (runes) target = state.showPowers ? null : 'showPowers';
           else if (map) target = state.showSeaMap ? null : 'showSeaMap';
-          else if (event.code === 'KeyH') target = state.showControls ? null : 'showControls';
+          else if (code === 'KeyH') target = state.showControls ? null : 'showControls';
           else target = state.showBuildingTools ? null : 'showBuildingTools';
           applyPanelWrites(panelWrites(target), state);
           if (target === 'showControls') state.markControlsSeen?.();
@@ -113,15 +116,15 @@ export function useInputManager(isAlive: boolean) {
         }
       }
 
-      const nth = /^Digit[1-4]$/.test(event.code) ? Number(event.code[5]) : 0;
+      const nth = /^Digit[1-4]$/.test(code) ? Number(code[5]) : 0;
       if (live && nth && GameMethods.powers && !digitsTaken()) { if (!event.repeat) GameMethods.powers.press(nth - 1); }
       else if (live && !digitsTaken()) {
         // The powers' own file is still on its way: the choice waits for it, of those the player has.
         const { open } = state.runeBook;
-        if (event.code === 'Digit1') state.setActiveSpell('fireball');
-        if (event.code === 'Digit2' && open.includes('frost')) state.setActiveSpell('iceball');
-        if (event.code === 'Digit3' && open.includes('storm')) state.setActiveSpell('lightning');
-        if (event.code === 'Digit4' && open.includes('void')) state.setActiveSpell('arcane');
+        if (code === 'Digit1') state.setActiveSpell('fireball');
+        if (code === 'Digit2' && open.includes('frost')) state.setActiveSpell('iceball');
+        if (code === 'Digit3' && open.includes('storm')) state.setActiveSpell('lightning');
+        if (code === 'Digit4' && open.includes('void')) state.setActiveSpell('arcane');
       }
 
       if (event.key === 'F3') {
@@ -130,7 +133,7 @@ export function useInputManager(isAlive: boolean) {
         return;
       }
 
-      if (event.code === 'KeyG' && live) {
+      if (code === 'KeyG' && live) {
         event.preventDefault();
         // The talk verb (input/talk.js): the smith opens Mara's Forge, the merchant trades, the healer heals, the warden
         // hints, and with no villager near a chest beside the player opens. Only a panel exits pointer lock, through the

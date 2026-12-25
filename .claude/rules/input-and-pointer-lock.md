@@ -34,6 +34,9 @@ Mobs keep swinging when the player's input is dead, so a player left with no inp
   and a press that only ends something (a film) stops there, or the game acts on it as well.
 - **A finger is granted no lock,** so a way back on touch raises `active` itself: `leavePanel` and `enterPlay` in
   `MenuSystem.tsx` do, and Respawn (`touch-way-back-gates`).
-- **A new key needs a `KEY_MAP` row** (`game/keyMap.ts`), or no player is told it exists. Only the `EXPRESS_VERBS` keys are
-  checked against it.
+- **A new key needs a `KEY_MAP` row** (`game/keyMap.ts`), or no player is told it exists, and none can move it. Only the
+  `EXPRESS_VERBS` keys are checked against it.
+- **The player may have laid any key elsewhere** (`input/bindings.ts`): a listener asks `keyOf(event)`, never `event.code`, and compares it with
+  the code the key has from the first; a line names a key `{E}`, markup `<Key>E</Key>`, other code `keyName('E')`. Only Esc, F3, a digit on a
+  numbered tile and what works an open page (`PAGES`) are the key itself.
 - After changing mouse look, run `npm run test:look`: CI does not. Exit 2 means the lock was faked, not granted.

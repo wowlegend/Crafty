@@ -12,7 +12,7 @@ import { onTap } from '../../input/touchTap.ts';
 import { useT } from '../../i18n/i18n.ts';
 import { EMBER_MAX } from '../../game/ember.ts';
 import { weaponMoves } from '../../game/weapons.ts';
-import { padForKey, usePad, type PadButton } from '../../input/pad.ts';
+import { keyName, padForKey, usePad, type PadButton } from '../../input/pad.ts';
 import { Icon, Key } from '../primitives/index.ts';
 import { Flame } from '../title/Flame.tsx';
 import { Flasks } from './Flasks.tsx';
@@ -82,14 +82,14 @@ export const Elements = React.memo(function Elements({ keys }: { keys: boolean }
       {pad && open.length > 0 && <Key pad="l2" className="self-center" />}
       {keys && ELEMENTS.map((e, i) => open.includes(e) && (
         <span key={e} className="power element-key" data-testid={`element-${e}`} data-inhand={SPELL_OF[e] === inHand} data-lit={!short.split(',').includes(e)} style={{ '--tone': ELEMENT_LOOK[e].tone } as React.CSSProperties}>
-          <Icon name={ELEMENT_LOOK[e].icon} size={22} />{pad ? <Key pad={padForKey(`${i + 1}`)?.at(-1) as PadButton} className="power-key" /> : <b className="power-key halo">{i + 1}</b>}
+          <Icon name={ELEMENT_LOOK[e].icon} size={22} />{pad ? <Key pad={padForKey(`${i + 1}`)?.at(-1) as PadButton} className="power-key" /> : <b className="power-key halo">{keyName(`${i + 1}`)}</b>}
         </span>
       ))}
-      {full && heart && keys && <Beside k={pad && 'R'}><span className="power" data-lit data-testid="awaken-key"><Icon name="ember" size={22} />{!pad && <b className="power-key halo">R</b>}</span></Beside>}
+      {full && heart && keys && <Beside k={pad && 'R'}><span className="power" data-lit data-testid="awaken-key"><Icon name="ember" size={22} />{!pad && <b className="power-key halo">{keyName('R')}</b>}</span></Beside>}
       {calm && owed > 0 && (
         <Beside k={pad && 'K'}>
           <button type="button" data-hud-interactive data-testid="rune-waiting" className="power rune-waiting" title={t('hud.runeWaiting')} aria-label={t('hud.runeWaiting')} {...onTap(() => applyPanelWrites(panelWrites('showPowers'), useGameStore.getState()))}>
-            <Icon name="magic" size={22} />{keys && !pad && <b className="power-key halo">K</b>}{owed > 1 && <i className="num">{owed}</i>}
+            <Icon name="magic" size={22} />{keys && !pad && <b className="power-key halo">{keyName('K')}</b>}{owed > 1 && <i className="num">{owed}</i>}
           </button>
         </Beside>
       )}

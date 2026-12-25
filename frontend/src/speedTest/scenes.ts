@@ -1,6 +1,7 @@
 // scenes.ts: the speed test plays by itself. The places and the crowds are those of scripts/perf/_scenes.mjs, so that a
 // phone's numbers and the Mac runner's are of the same scenes. Every press goes in where a key's or a thumb's does.
 import { ecs, mobsQuery } from '../ecs/world.ts';
+import { deedEvent } from '../input/bindings.ts';
 import { setIntent } from '../input/inputState.ts';
 import { newBook } from '../powers/book.ts';
 import { CAST } from '../powers/elements.ts';
@@ -60,7 +61,7 @@ function aim() {
   const dx = near.position.x - b.x, dz = near.position.z - b.z;
   look((Math.atan2(dx, -dz) * 180) / Math.PI, -Math.min(40, (Math.atan2(0.7, Math.hypot(dx, dz)) * 180) / Math.PI));
 }
-const key = (code: string, type: 'keydown' | 'keyup') => window.dispatchEvent(new KeyboardEvent(type, { code, key: code.slice(-1).toLowerCase(), bubbles: true }));
+const key = (code: string, type: 'keydown' | 'keyup') => window.dispatchEvent(deedEvent(type, code, code.slice(-1).toLowerCase()));
 async function press(code: string, ms = 60) { key(code, 'keydown'); await wait(ms); key(code, 'keyup'); }
 
 /** Runs `turn` over and over until told to stop. */

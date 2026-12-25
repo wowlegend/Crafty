@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Icon } from './primitives/index.js';
+import { Modal, Icon, Key } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods';
@@ -92,7 +92,7 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
         </div>
         <div className="flex flex-wrap items-baseline justify-center gap-x-4 text-center">
           <span className="font-display text-base text-text" data-testid="sea-map-line">{line}</span>
-          <span className="text-xs text-text-muted">{t(isTouchDevice() ? 'maps.chart.tap' : 'maps.chart.key')}</span>
+          <span className="text-xs text-text-muted">{isTouchDevice() ? t('maps.chart.tap') : <><Key pad="east">M</Key> {t('maps.chart.key')}</>}</span>
         </div>
       </div>
     </Modal>

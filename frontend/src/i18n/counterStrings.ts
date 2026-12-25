@@ -6,6 +6,9 @@ import type { LinesOf } from './strings.ts';
 export const COUNTER_STRINGS = {
   en: {
     ...HERO_STRINGS.en,
+    'keys.how': 'Choose a key to change it.', 'keys.press': 'Press the new key for {key}. Esc leaves it as it is.', 'keys.shut': 'The game cannot have that key. Press another, or Esc.',
+    'keys.now': '{key} is {to} now.', 'keys.swapped': '{key} and {to} have changed places.', 'keys.back': 'Put every key back', 'keys.areBack': 'Every key is where it was.', 'keys.change': '{what}: {key}. Change the key',
+    'keys.ahead': 'Forward', 'keys.left': 'Left', 'keys.backward': 'Back', 'keys.right': 'Right',
     'forge.who': 'Mara works iron, hide and stone into something better.', 'forge.doForge': 'Forge it', 'forge.doTemper': 'Temper it',
     'forge.inBag': 'Forged: {give}. It is in your bag.', 'forge.kept': 'Forged: {give}. It is in your bag: what you have on is better.',
     'trade.title': 'Merchant', 'trade.who': 'Coins for potions, and a fair price for what the night left behind.', 'trade.wares': 'For sale', 'trade.yours': 'Wants from you',
@@ -29,6 +32,9 @@ export const COUNTER_STRINGS = {
   },
   'zh-CN': {
     ...HERO_STRINGS['zh-CN'],
+    'keys.how': '点一个按键即可更换。', 'keys.press': '按下要代替 {key} 的新按键。按 Esc 保持不变。', 'keys.shut': '游戏用不了这个按键。换一个，或按 Esc。',
+    'keys.now': '{key} 现在是 {to}。', 'keys.swapped': '{key} 和 {to} 互换了位置。', 'keys.back': '全部恢复', 'keys.areBack': '所有按键都恢复了。', 'keys.change': '{what}：{key}。更换按键',
+    'keys.ahead': '向前', 'keys.left': '向左', 'keys.backward': '向后', 'keys.right': '向右',
     'forge.who': '玛拉能把铁、皮革和石头变成更好的东西。', 'forge.doForge': '锻造', 'forge.doTemper': '淬炼',
     'forge.inBag': '已锻造：{give}，在你的背包里。', 'forge.kept': '已锻造：{give}，在你的背包里。你身上的那件更好。',
     'trade.title': '商人', 'trade.who': '用金币买药水，夜里的战利品也能卖个好价钱。', 'trade.wares': '出售中', 'trade.yours': '收购',

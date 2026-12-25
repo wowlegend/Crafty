@@ -178,7 +178,7 @@ export function RuneChoice({ offer, view, onTake, onLater, stirs }: { offer: rea
             <span className="choice-art"><Drawn glyph={curseGlyph(r)} size={104} /></span>
             <b>{t(`curse.${r}`)}</b>
             <span className="choice-what">{t(`curse.${r}.what`)}</span>
-            {keys && <Key className="choice-key">{String(i + 1)}</Key>}
+            {keys && <Key className="choice-key">{i + 1}</Key>}
           </button>
         ) : (
           <button key={r} type="button" className="cut choice-card" data-testid={`choice-${r}`} style={{ ...tone(FAMILY_TONE[familyOf(r)]), '--turn': i } as CSSProperties} onClick={() => onTake(r)}>
@@ -190,7 +190,7 @@ export function RuneChoice({ offer, view, onTake, onLater, stirs }: { offer: rea
             {owned[r] ? <span className="choice-again"><Tier n={Math.min(TIERS, (owned[r] ?? 0) + 1)} />{t('powers.greater')}</span> : null}
             {places[i] && !places[i].open && <span className="choice-again"><Icon name="lock" size={15} />{t('powers.opens', { n: places[i].level })}</span>}
             <Stirs s={stirs?.(r)} t={t} />
-            {keys && <Key className="choice-key">{String(i + 1)}</Key>}
+            {keys && <Key className="choice-key">{i + 1}</Key>}
           </button>
         )))}
       </div>
