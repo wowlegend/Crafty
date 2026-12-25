@@ -8,6 +8,7 @@ import { nametagFor } from '../game/nametagData.ts';
 import { nametagY } from '../night/eliteLook.ts';
 import { useEntities } from '../systems/_npcShared.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { pictureAsked } from './snapshot.ts';
 import { titleViewOn } from './titleView.ts';
 import { skipWhileHidden } from './matrixWalk.ts';
 import { t } from '../i18n/i18n.ts';
@@ -78,7 +79,7 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     const g = groupRef.current;
     if (!g) return;
     const st = useGameStore.getState();
-    if (titleViewOn() || st.missionShot) { g.visible = false; return; } // the title and a filmed moment name no one
+    if (titleViewOn() || st.missionShot || pictureAsked()) { g.visible = false; return; } // the title, a filmed moment and a picture name no one
     const pp = st.playerPosition;
     if (!pp || !entity.position || entity.missionLord || entity.missionHidden) { g.visible = false; return; } // a lord's name is at the top of the screen (night/lords/hud.tsx)
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;

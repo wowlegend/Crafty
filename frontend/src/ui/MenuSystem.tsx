@@ -18,7 +18,7 @@ import {
   AchievementsPanel,
   ControlsPanel,
   FieldGuidePanel, PupNamePanel, SeaMapPanel,
-  CoopPanel, HomeScreenPage,
+  CoopPanel, HomeScreenPage, PicturePage,
 } from './panels/lazyPanels.ts';
 import { Standstill } from './Standstill.tsx';
 import { PanelTabs } from './PanelTabs.tsx';
@@ -240,6 +240,16 @@ export function MenuSystem({
             <SeaMapPanel
               onClose={() => {
                 gameState.setShowSeaMap(false);
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showPicture && (
+          <Suspense key="PicturePage" fallback={null}>
+            <PicturePage
+              onClose={() => {
+                gameState.setShowPicture(false);
                 leavePanel();
               }}
             />

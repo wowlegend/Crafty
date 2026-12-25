@@ -60,6 +60,7 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: 'U',   code: 'KeyU',   label: 'Put on what you have just won',    labelKey: 'controls.wear',      group: 'Panels' },
   { key: 'G',   code: 'KeyG',   label: 'Talk (Mara: the Forge) / open chest', labelKey: 'controls.talk',   group: 'Panels' },
   { key: 'M',   code: 'KeyM',   label: 'Treasure map',                     labelKey: 'controls.map',       group: 'Panels', power: 'map' },
+  { key: 'I',   code: 'KeyI',   label: 'Take a picture',                   labelKey: 'controls.picture',   group: 'Panels' },
   { key: 'H',   code: 'KeyH',   label: 'Controls',                         labelKey: 'controls.controls',  group: 'Panels' },
   { key: 'F3',  code: 'F3',     label: 'Show stats',                       labelKey: 'controls.stats',     group: 'Panels', panelHide: true },
   { key: 'ESC', code: 'Escape', label: 'Settings / pause',                 labelKey: 'controls.pause',     group: 'Panels' },

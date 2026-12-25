@@ -253,6 +253,7 @@ const EN = {
     'notice.fullLeft': 'Full screen is off. The button for it is in the menu.',
     'save.otherTab': 'This world was saved in another tab, so this tab no longer saves it. Reload to play on from that save.',
     'save.switchRefused': 'This browser blocked the switch to another world, so nothing changed.',
+    'picture.failed': 'The picture did not come out. Try once more.',
     'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world, under Worlds in Settings, makes room.',
     // Chest prompt, world-gen splash (App), objective banner (HUD).
     'world.generating': 'Waking the world',
@@ -357,7 +358,7 @@ const EN = {
     'controls.melee': 'Melee (hold: heavy)', 'controls.elements': 'Fire, frost, storm, void (hold: the great one)', 'controls.powers': 'Powers',
     'controls.awaken': 'Awaken, when your fire is full', 'controls.bind': 'On a monster whose bar is green: it joins you. With nobody there: your squad', 'controls.wheel': 'Cycle block',
     'controls.character': 'Character: gear and powers', 'controls.journal': 'Journal: quests, achievements', 'controls.build': 'Build',
-    'controls.talk': 'Talk (Mara: the Forge) / open chest', 'controls.map': 'Treasure map', 'controls.controls': 'Controls', 'controls.stats': 'Show stats',
+    'controls.talk': 'Talk (Mara: the Forge) / open chest', 'controls.map': 'Treasure map', 'controls.picture': 'Take a picture', 'controls.controls': 'Controls', 'controls.stats': 'Show stats',
     'controls.pause': 'Settings / pause',
     'controls.group.move': 'Move', 'controls.group.combat': 'Combat', 'controls.group.aspects': 'Powers', 'controls.group.panels': 'Panels', 'controls.group.friends': 'With friends',
     'controls.greet': 'Say something, or ask for a friendly battle', 'controls.point': 'Point at something', 'controls.yes': 'Yes, to a friend who asks', 'controls.no': 'No, to a friend who asks',

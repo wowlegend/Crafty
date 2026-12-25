@@ -7,12 +7,16 @@ import type { Triple } from '../types/place.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { Flag, SetState, Slice } from './gameState.ts';
 
+/** A moment of the game, kept (render/snapshot.ts): the file, and the same as an address to show it by. */
+export interface Picture { file: File; src: string; width: number; height: number }
 export interface PanelsFields {
   titleNotice: Line | null;
   /** Where more of the player's worlds are, for the title to offer (game/newHome.ts). */
   titleWay: { say: Line; to: string; href: string } | null;
   /** The open chest's key in `chests`, 'x_y_z'. */
   activeChestCoords: string | null;
+  /** What the picture page shows. */
+  picture: Picture | null;
   selectedVillager: { id: EntityId; type: string; role?: NeighbourRole; npcName?: string; position: Triple } | null;
 }
 export interface PanelsTakes {
@@ -36,6 +40,7 @@ export interface PanelsTakes {
   setShowPupName: [show: boolean];
   setShowSeaMap: [show: boolean];
   setShowHomeScreen: [show: boolean];
+  setShowPicture: [show: boolean];
 }
 
 export const panels = (set: SetState) => ({
@@ -74,6 +79,10 @@ export const panels = (set: SetState) => ({
   // The way to an iPhone's whole screen, its home screen icon (ui/HomeScreenPage.tsx).
   showHomeScreen: false,
   setShowHomeScreen: (show) => set({ showHomeScreen: !!show }),
+  // The picture just taken (ui/PicturePage.tsx): it is let go with its page.
+  showPicture: false,
+  picture: null,
+  setShowPicture: (show) => set(show ? { showPicture: true } : { showPicture: false, picture: null }),
   showFriends: false,
   // The friends' part of the game is a download of its own: fetched when the player first asks for it, or comes by an invite.
   withFriends: invitedTo !== null || toOpenWorld || doorLeftOpen,

@@ -5,7 +5,7 @@
 import { S, body, far, mission, nearestShrine, openPanel } from '../page/see.js';
 
 const ACTS = 420, ASKS_EVERY = 14;
-const KEYS = ['Space', 'ShiftLeft', 'KeyQ', 'KeyC', 'KeyE', 'KeyV', 'KeyT', 'KeyF', 'KeyR', 'KeyX', 'KeyG', 'KeyG', 'KeyB', 'KeyK', 'KeyJ', 'KeyM', 'KeyH', 'Tab', 'F3', 'KeyZ', 'KeyP', 'KeyU', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit7'];
+const KEYS = ['Space', 'ShiftLeft', 'KeyQ', 'KeyC', 'KeyE', 'KeyV', 'KeyT', 'KeyF', 'KeyR', 'KeyX', 'KeyG', 'KeyG', 'KeyB', 'KeyK', 'KeyJ', 'KeyM', 'KeyH', 'KeyI', 'Tab', 'F3', 'KeyZ', 'KeyP', 'KeyU', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit7'];
 /** What ends the visit, throws a world away, or has to do with someone or somewhere else. */
 const NOT_THIS = /delet|remove|erase|new.?world|world-|start.?over|reset|leave|quit|title|import|export|share|copy|link|install|home.?screen|invite|join|host|friend|visit|reload|report|speed|test.?my|file|删|移除|新世界|重新开始|重置|离开|退出|标题|导入|导出|分享|复制|链接|安装|邀请|加入|好友|访问|测试|文件/i;
 

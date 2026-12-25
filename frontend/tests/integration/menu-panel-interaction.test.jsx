@@ -110,3 +110,10 @@ describe('with Show Stats on, gameplay keys still act', () => {
     expect(useGameStore.getState().selectedBlock, 'the wheel did not scroll the hotbar with the readout up').not.toBe(before);
   });
 });
+
+it('I puts the picture just taken away', () => {
+  renderHook(() => useInputManager(true));
+  act(() => useGameStore.getState().setShowPicture(true));
+  pressKey('KeyI');
+  expect(useGameStore.getState().showPicture).toBe(false);
+});

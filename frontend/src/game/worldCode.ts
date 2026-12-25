@@ -4,6 +4,7 @@
 // that link has the worlds (game/worldArrival.ts). Or it is kept as a file. The worlds it was made from are never touched.
 //
 // `CRAFTY1.` and then the worlds as JSON, deflated, in base64url. A build that writes another shape writes another number.
+import { saveFile, shareFile, sharesFile } from './keepFile.ts';
 import type { WorldCopy, WorldEntry, WorldSave } from './worldSaves.ts';
 import { dropWorldCopy, emptyPlaceholder, keepWorldCopy, listWorlds, worldCopy, mintWorldId, readWorld, worldText, writeWorld, deleteWorld } from './worldSaves.ts';
 import { SETTINGS_KEY } from './settingsPersist.ts';
@@ -177,11 +178,7 @@ export async function toClipboard(text: string): Promise<boolean> {
 /** The code as a file, handed to the phone's share sheet where a finger is at work, or saved. Call it inside a press. */
 export async function keepAsFile(code: string, byFinger: boolean): Promise<boolean> {
   const file = new File([code], 'crafty-worlds.txt', { type: 'text/plain' });
-  if (byFinger && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return true; } catch { return false; }
-  }
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  if (byFinger && sharesFile(file)) return await shareFile(file) === 'shared';
+  saveFile(file);
   return true;
 }
