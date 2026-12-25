@@ -1,0 +1,15 @@
+ok   title (13 s played in 15 s) {} {"steps":380,"films":1}
+ok   first fight (32 s played in 15 s) {"weapon":"Hunting Spear","dug":1} {"steps":967,"swings":24,"casts":8,"dodges":5,"roars":1,"metres":153}
+       21s a blow dug the ground, at a zombie 3.8 m off, -1.0 m up, with 80 left
+ok   first errand (65 s played in 2 s) {"level":3,"coins":67,"at":"7","left":16} {"steps":151,"metres":28}
+       122s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":232,"metres":37}
+ok   works (22 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":6,"broken":6} {"steps":681,"metres":30}
+STOP watchtower (21 s played in 9 s) {} {"steps":633,"jumps":1,"metres":307}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-19,92.5,25.5],"health":"215/215","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (21 s played in 11 s) {} {"steps":648,"jumps":2,"metres":308}
+::error title=The robot stopped at "watchtower" (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.5,92.4,25.8],"health":"215/215","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1348 s played in 32 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":1,"burst":2,"felled":0} {"steps":4488,"casts":2,"jumps":2,"metres":47}
+       1337s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 6 of 7 legs, 25 min of play in 1.4 min; stopped at "watchtower"

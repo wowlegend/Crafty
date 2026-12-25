@@ -1,0 +1,142 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 12.54,
+   "real": 14.517599999999977,
+   "did": {
+    "steps": 380,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 1
+   },
+   "game": 31.911,
+   "real": 15.001399999999965,
+   "did": {
+    "steps": 967,
+    "swings": 24,
+    "casts": 8,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 153
+   },
+   "said": [
+    "21s a blow dug the ground, at a zombie 3.8 m off, -1.0 m up, with 80 left"
+   ]
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 67,
+    "at": "7",
+    "left": 16
+   },
+   "game": 64.983,
+   "real": 2.061100000000035,
+   "did": {
+    "steps": 151,
+    "metres": 28
+   },
+   "said": [
+    "122s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Hunting Spear"
+   },
+   "game": 7.656,
+   "real": 3.159799999999988,
+   "did": {
+    "steps": 232,
+    "metres": 37
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 12,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 22.473,
+   "real": 7.7745,
+   "did": {
+    "steps": 681,
+    "metres": 30
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": false,
+   "error": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-18.5,92.4,25.8],\"health\":\"215/215\",\"alive\":true,\"level\":3,\"coins\":67,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 21.384,
+   "real": 11.357100000000093,
+   "did": {
+    "steps": 648,
+    "jumps": 2,
+    "metres": 308
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/watchtower-touch.jpg",
+   "first": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-19,92.5,25.5],\"health\":\"215/215\",\"alive\":true,\"level\":3,\"coins\":67,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 2,
+    "felled": 0
+   },
+   "game": 1348.104,
+   "real": 31.597099999999976,
+   "did": {
+    "steps": 4488,
+    "casts": 2,
+    "jumps": 2,
+    "metres": 47
+   },
+   "said": [
+    "1337s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
