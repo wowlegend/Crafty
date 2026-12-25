@@ -1,5 +1,5 @@
 // compassMarkers.js: what the compass shows this frame: the letters, the boss while one is up, the Hearth (cold, its brazier),
-// the mission under way, a villager's story and its distance, the nearest shrine still dark, a legendary that walks near, the mouth of a cave close by, the Blight Heart, unopened chests nearby
+// the mission under way, a villager's story and its distance, a star that fell tonight and its distance, the nearest shrine still dark, a legendary that walks near, the mouth of a cave close by, the Blight Heart, unopened chests nearby
 // (these four once the first night is behind the player: game/road.ts settled; the Heart once a piece of the ring is mended), each bearing a siege comes from while one runs
 // (store.siege.bearings, directions from the Hearth, so they read the same wherever the player stands), every friend further off than a few
 // steps, by name and in their own colour, and the one place followed (ui/following.js), which alone of the places carries its distance.
@@ -21,7 +21,7 @@ import { mates } from '../net/players.ts';
 export const CARDINALS: readonly (readonly [Line, degrees: number])[] = [['compass.n', 0], ['compass.ne', 45], ['compass.e', 90], ['compass.se', 135], ['compass.s', 180],
   ['compass.sw', -135], ['compass.w', -90], ['compass.nw', -45]];
 // Hide a destination while standing on it, and far chests, which are not where the player is going.
-const HIDE_WITHIN_M: Readonly<Partial<Record<MarkerKind, number>>> = { home: 6, hearth: 3, shrine: 8, legend: 6, cave: 5, blight: 12, npc: 3, tale: 4, foe: 2, mate: 12 };
+const HIDE_WITHIN_M: Readonly<Partial<Record<MarkerKind, number>>> = { home: 6, hearth: 3, star: 5, shrine: 8, legend: 6, cave: 5, blight: 12, npc: 3, tale: 4, foe: 2, mate: 12 };
 const CHEST_RANGE_M = 80;
 export const CHEST_SLOTS = 6;
 export const SIEGE_SLOTS = 2; // a night's waves come from at most two bearings (night/siegeDirector.js bearingCount)
@@ -38,7 +38,7 @@ export interface CompassCache extends ShrineCache { goal?: ShrineCache }
 /**
  * The markers to show this frame: [{ id, kind, bearing, text, followed }]. `pp` is the player's position, `props` what the
  * HUD hands the compass ({ bossActive, chests, openedChestIds }), `cache` an object the caller keeps between frames (start it
- * empty: the first call scans). Slot ids: `cardinal:<key>`, `siege:<n>`, hearth, boss, home, mission, shrine, legend, cave, blight, npc, `mate:<n>`,
+ * empty: the first call scans). Slot ids: `cardinal:<key>`, `siege:<n>`, hearth, boss, home, mission, star, shrine, legend, cave, blight, npc, `mate:<n>`,
  * `chest:<n>`.
  */
 export function markersNow(state: GameState, pp: Flat, props: CompassProps, cache: CompassCache): Mark[] {
@@ -66,6 +66,8 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
   if (mission) dest('mission', mission.x, mission.z, mission.hideWithin);
   const tale = taleMark();
   if (tale?.kind === 'tale') dest('tale', tale.x, tale.z, HIDE_WITHIN_M.tale, true);
+  const star = GameMethods.mission?.secrets.stars.lying(pp);
+  if (star) dest('star', star.x, star.z, HIDE_WITHIN_M.star, true);
   const shrine = far ? darkShrine(state, pp, cache) : null;
   if (shrine) dest('shrine', shrine.worldX, shrine.worldZ);
   const legend = mobsQuery.entities.find((e) => isLegend(e.type) && e.health > 0);
