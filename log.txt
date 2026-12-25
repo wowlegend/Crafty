@@ -1,0 +1,20 @@
+ok   title (6 s played in 11 s) {} {"steps":172,"films":1}
+ok   first fight (34 s played in 19 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1042,"swings":14,"casts":12,"dodges":3,"roars":1,"jumps":2,"metres":205}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (83 s played in 13 s) {"level":4,"coins":69,"at":"12","left":16} {"steps":683,"jumps":2,"metres":75}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":312,"metres":32}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  ... powers, 45 s: 7806 steps, {"at":[0.9,53,1.9],"health":"194/245","alive":true,"level":4,"coins":72,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.2 m","zombie 3.2 m","zombie 3.4 m","zombie 14.8 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1365 s played in 54 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":1,"felled":1} {"steps":4996,"casts":1,"metres":34}
+       1530s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 399 files, and 7 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /assets/place.worker-CZIxE_-s.js, /assets/seek.worker-C4Rj1aBq.js, /assets/clay.worker-DHVPYsxw.js, /fonts/alegreya-sans-700.woff2
+STOP the game never asked again for /assets/seek.worker-C4Rj1aBq.js
+
+robot (phone, dice 1503): 5 of 5 legs, 25 min of play in 1.7 min
