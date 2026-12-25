@@ -1,0 +1,215 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1503,
+ "reached": 7,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 5.229099999999977,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     43,
+     -78
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 8.085,
+   "real": 12.901599999999977,
+   "did": {
+    "steps": 245,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "20s fell: {\"at\":[272.5,95,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8.1,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "level": 7
+   },
+   "game": 38.379,
+   "real": 31.386800000000047,
+   "did": {
+    "steps": 1163,
+    "swings": 50,
+    "casts": 10,
+    "dodges": 8,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 5,
+    "metres": 248
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 179,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 1373.415,
+   "real": 103.49129999999992,
+   "did": {
+    "steps": 5255,
+    "swings": 121,
+    "casts": 8,
+    "dodges": 12,
+    "heavies": 2,
+    "jumps": 13,
+    "drinks": 2,
+    "films": 4,
+    "metres": 582
+   },
+   "said": [
+    "97s walked 179 m to the bell",
+    "1335s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 169,
+    "level": 8,
+    "falls": 1
+   },
+   "game": 128.898,
+   "real": 81.891,
+   "did": {
+    "steps": 3906,
+    "swings": 90,
+    "casts": 16,
+    "dodges": 10,
+    "jumps": 2,
+    "drinks": 1,
+    "films": 6,
+    "metres": 619
+   },
+   "said": [
+    "1479s walked 169 m to the mirror"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 456,
+    "rodeFor": 25
+   },
+   "game": 241.395,
+   "real": 186.4881000000001,
+   "did": {
+    "steps": 7315,
+    "swings": 170,
+    "casts": 38,
+    "dodges": 43,
+    "heavies": 3,
+    "roars": 3,
+    "jumps": 11,
+    "falls": 1,
+    "films": 6,
+    "metres": 2018
+   },
+   "said": [
+    "131s fell: {\"at\":[143.4,45.3,209.9],\"health\":\"0/365\",\"alive\":false,\"level\":9,\"coins\":2028,\"day\":false,\"night\":4,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"glacimane 2 m\"],\"panel\":[]}"
+   ],
+   "first": "waited 6 s for the pup's name to be asked for | {\"at\":[110.5,56.7,451],\"health\":\"281/365\",\"alive\":true,\"level\":9,\"coins\":2113,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.home\",\"record\":{\"heard\":true,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":false,\"way\":7,\"calm\":3},\"foes\":[\"skitterling 18 m\",\"skitterling 19.9 m\"],\"panel\":[]}"
+  },
+  {
+   "name": "tower",
+   "ok": false,
+   "error": "walking to (-5.4, -, 1.2) of the tower (-156, 387) took over 20 s | {\"at\":[-156.1,59.9,379.6],\"health\":\"385/385\",\"alive\":true,\"level\":10,\"coins\":2278,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.back\",\"local\":[-4.9,1,8.4],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":true,\"works\":true,\"hall\":true,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":4,\"iz\":4},\"turns\":15,\"from\":\"up\"},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 241.428,
+   "real": 175.94519999999994,
+   "did": {
+    "steps": 7316,
+    "swings": 78,
+    "casts": 5,
+    "dodges": 1,
+    "heavies": 2,
+    "jumps": 15,
+    "drinks": 3,
+    "falls": 1,
+    "films": 4,
+    "metres": 812
+   },
+   "said": [
+    "45s walked 400 m to the tower",
+    "217s fell: {\"at\":[-165.6,6.9,388.6],\"health\":\"0/385\",\"alive\":false,\"level\":10,\"coins\":2278,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.keeper\",\"local\":[4.6,-52,-0.6],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":true,\"works\":true,\"hall\":true,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":4,\"iz\":4},\"turns\":15,\"from\":\"up\"},\"foes\":[\"moss_brute 2.5 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save/tower-touch.jpg",
+   "first": "waited 2 s for the tortoise to fall | {\"at\":[-155.9,59,387],\"health\":\"365/365\",\"alive\":true,\"level\":9,\"coins\":2257,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.turn\",\"local\":[-5.1,0.1,1],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":true,\"works\":true,\"hall\":true,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":4,\"iz\":4},\"turns\":6,\"from\":\"down\"},\"foes\":[\"skitterling 18.9 m\"],\"panel\":[]}"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 161.403,
+   "real": 133.8027000000002,
+   "did": {
+    "steps": 4891,
+    "swings": 147,
+    "casts": 18,
+    "dodges": 4,
+    "heavies": 7,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 1418
+   },
+   "said": [
+    "112s a blow dug the ground, at a undefined 2.4 m off, 1.4 m up, with 411 left"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": false,
+   "error": "night: 4 came back as 5",
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 23.383,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
