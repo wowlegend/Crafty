@@ -1,0 +1,7 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 2138 steps, {"at":[27.6,45.5,-110.6],"health":"185/185","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (236 s played in 76 s) {"where":"rift","acts":416,"buttons":127,"panels":"BuildingTools FieldGuide Achievements QuestLog Powers Settings Inventory Controls WorldManager Credits","falls":0} {"steps":7157,"metres":1040}
+       12s presses anything at rift
+ok   save and reload (20 s played in 11 s) {"moved":0} {}
+
+robot (keys, dice 1480): 3 of 3 legs, 4 min of play in 1.5 min
