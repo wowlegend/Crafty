@@ -1,0 +1,143 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 7.346099999999977,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "29s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Worldbreaker",
+    "dug": 0
+   },
+   "game": 30.624,
+   "real": 30.408300000000047,
+   "did": {
+    "steps": 928,
+    "swings": 22,
+    "casts": 9,
+    "dodges": 9,
+    "roars": 1,
+    "metres": 180
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 59,
+    "at": "12",
+    "left": 16
+   },
+   "game": 66.303,
+   "real": 2.75070000000007,
+   "did": {
+    "steps": 191,
+    "metres": 45
+   },
+   "said": [
+    "132s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Worldbreaker"
+   },
+   "game": 6.666,
+   "real": 3.1060999999999765,
+   "did": {
+    "steps": 202,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 12,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 25.41,
+   "real": 11.005600000000094,
+   "did": {
+    "steps": 770,
+    "metres": 40
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 180,
+    "steps": 525,
+    "health": 260
+   },
+   "game": 25.641,
+   "real": 24.158799999999932,
+   "did": {
+    "steps": 777,
+    "metres": 233
+   },
+   "said": [],
+   "first": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-18.4,92.4,25.8],\"health\":\"260/260\",\"alive\":true,\"level\":3,\"coins\":67,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 4,
+    "lit": 3,
+    "blows": 0,
+    "grown": 1,
+    "greats": 1,
+    "burst": 1,
+    "felled": 1
+   },
+   "game": 1319.493,
+   "real": 67.44959999999998,
+   "did": {
+    "steps": 3621,
+    "casts": 4,
+    "jumps": 23,
+    "metres": 231
+   },
+   "said": [
+    "1337s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
