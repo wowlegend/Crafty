@@ -12,6 +12,7 @@ import { BIND_LEVEL } from '../game/soulbind.ts';
 import { aimContext } from '../input/aimContext.ts';
 import { installPrimaryMouse } from '../input/compatMouse.ts';
 import { routeExpressVerb } from '../input/expressVerbs.ts';
+import { keyOf } from '../input/bindings.ts';
 import { padPlay, rumble } from '../input/gamepad.ts';
 import { onGlass } from '../input/hands.ts';
 import { buildKeyDown, buildKeyUp, holdBlock } from '../input/inHand.ts';
@@ -34,7 +35,7 @@ import { greatFrom, watch } from '../fight/watch.ts';
 const live = () => isInputLive(useGameStore.getState(), getInput().active);
 
 /** What a key holds for as long as it is down. */
-const HELD: Readonly<Record<string, Intent>> = { KeyW: 'moveF', KeyS: 'moveB', KeyA: 'moveL', KeyD: 'moveR', KeyX: 'snare', KeyC: 'forcePlace', KeyQ: 'hook', ShiftLeft: 'dodge', ShiftRight: 'dodge' };
+const HELD: Readonly<Record<string, Intent>> = { KeyW: 'moveF', KeyS: 'moveB', KeyA: 'moveL', KeyD: 'moveR', KeyX: 'snare', KeyC: 'forcePlace', KeyQ: 'hook', ShiftLeft: 'dodge' };
 
 /** Listen for the player `p`; returns the way to stop. */
 export function installKeys(p: Self): () => void {
@@ -43,7 +44,9 @@ export function installKeys(p: Self): () => void {
   /** Eyes on the great one they fight, or off it again (fight/watch.ts): the key's, and the wheel's own button's. */
   const look = () => { if (watch.toggle(greatFrom(p.camera.position) !== null)) useGameStore.getState().playSpatialSound?.('bowNote', [p.camera.position.x, p.camera.position.y, p.camera.position.z], watch.on ? 2 : 1.33, 4); };
   const onDown = (e: KeyboardEvent) => {
-    const first = !e.repeat, { code } = e;
+    const first = !e.repeat, code = keyOf(e);
+    // On a key of the player's own choosing the browser has its own use for it: Tab goes from button to button, and in Firefox a slash looks for words.
+    if (code !== e.code && !e.metaKey && !e.ctrlKey && live()) e.preventDefault();
     if (/^Key[WASD]$/.test(code)) setIntent(HELD[code], true);
     // The hook: a press throws it, and holding the key past the bite lets go at the release (travel/hook.ts).
     if (code === 'KeyQ' && first) setIntent('hook', true);
@@ -61,7 +64,7 @@ export function installKeys(p: Self): () => void {
 
     if (first && live()) {
       // Only the press itself rolls, since Windows repeats a held Shift, and only in play, or a Shift pressed in a panel rolls as it closes.
-      if (code === 'ShiftLeft' || code === 'ShiftRight') setIntent('dodge', true);
+      if (code === 'ShiftLeft') setIntent('dodge', true);
       else if (code === 'KeyV' && playerFight.able) turnView();
       else if (code === 'KeyL') look();
       else if (code === 'KeyR') GameMethods.powers?.awaken();
@@ -83,7 +86,7 @@ export function installKeys(p: Self): () => void {
   const letGo = () => { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); };
 
   const onUp = (e: KeyboardEvent) => {
-    const { code } = e;
+    const code = keyOf(e);
     if (code === 'KeyF') GameMethods.powers?.release();
     else if (/^Digit[1-4]$/.test(code)) GameMethods.powers?.release(Number(code[5]) - 1);
     // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until

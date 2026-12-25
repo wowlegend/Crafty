@@ -2,6 +2,7 @@
 // (ui/primitives/Key.tsx), so a button that moves is one line here.
 import { useSyncExternalStore } from 'react';
 import { callKeys } from '../i18n/i18n.ts';
+import { capOf, onKeys } from './bindings.ts';
 
 export type PadButton = 'south' | 'east' | 'west' | 'north' | 'l1' | 'r1' | 'l2' | 'r2' | 'l3' | 'r3' | 'up' | 'down' | 'left' | 'right' | 'start' | 'select' | 'lstick' | 'rstick';
 export type PadMaker = 'xbox' | 'playstation' | 'nintendo';
@@ -33,11 +34,13 @@ const PAD_WORD: Record<PadMaker, Partial<Record<PadButton, string>>> = {
 
 export const padForKey = (key: string): PadPress | null => PAD_FOR_KEY[key] ?? null;
 
-/** `key` as a line of words names it: itself, or the controller's own buttons while one is in hand. */
+/** `key` as a line of words names it: as it is printed where the player has laid it, or the controller's own buttons while one is in hand. */
 export function keyName(key: string): string {
   const press = held && padForKey(key);
-  return press ? press.map((b) => (b === '+' || b === '\u2192' ? b : PAD_WORD[held!][b] ?? PAD_LABEL[held!][b] ?? b)).join(' ') : key;
+  return press ? press.map((b) => (b === '+' || b === '\u2192' ? b : PAD_WORD[held!][b] ?? PAD_LABEL[held!][b] ?? b)).join(' ') : capOf(key);
 }
+callKeys(keyName);
+onKeys(() => callKeys(keyName));
 
 /** The mouse presses a controller makes: none of them is the echo of a finger on the glass (compatMouse.ts). */
 export const padPresses = new WeakSet<object>();

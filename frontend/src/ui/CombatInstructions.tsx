@@ -4,6 +4,7 @@ import { useT, type Line } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { Key } from './primitives/index.ts';
 import { getInput } from '../input/inputState.ts';
+import { keyOf } from '../input/bindings.ts';
 import { padForKey, usePad } from '../input/pad.ts';
 
 // The first-run controls: the keys a new player needs before anything else, in one line over the belt, once. A key leaves
@@ -51,7 +52,7 @@ export const ControlsCardUntilSeen = React.memo(() => {
   const used = useGameStore((s) => s.controlsUsed);
   useEffect(() => {
     if (!showing) return undefined;
-    const press = (e: KeyboardEvent | MouseEvent) => useGameStore.getState().markControlUsed(PRESSED['code' in e ? e.code : e.button]);
+    const press = (e: KeyboardEvent | MouseEvent) => useGameStore.getState().markControlUsed(PRESSED['code' in e ? keyOf(e) : e.button]);
     window.addEventListener('keydown', press, true);
     window.addEventListener('mousedown', press, true);
     // A stick says nothing when it is moved: it is looked at.

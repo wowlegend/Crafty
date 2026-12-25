@@ -15,6 +15,7 @@ import { emit, EVENTS } from '../game/eventBus.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { isCalm } from '../game/vitality.ts';
 import { deeds } from '../game/playerDeeds.ts';
+import { keyOf } from '../input/bindings.ts';
 import { talkIsTaken } from '../input/talk.js';
 import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
@@ -212,8 +213,8 @@ export function installFishing() {
     step,
   };
   // The use key held is the rod's button held: its verb is a press alone (input/talk.js).
-  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG') keyHeld = !!line; });
-  window.addEventListener('keyup', (e) => { if (e.code === 'KeyG') keyHeld = false; });
+  window.addEventListener('keydown', (e) => { if (keyOf(e) === 'KeyG') keyHeld = !!line; });
+  window.addEventListener('keyup', (e) => { if (keyOf(e) === 'KeyG') keyHeld = false; });
   onAway(() => { keyHeld = held = false; });
   let loadedAt = state().worldLoadedAt;
   useGameStore.subscribe((s) => { if (s.worldLoadedAt !== loadedAt) { loadedAt = s.worldLoadedAt; if (line) stop(); } });

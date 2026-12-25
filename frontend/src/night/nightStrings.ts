@@ -14,7 +14,7 @@ import { STRINGS, LOCALES } from '../i18n/strings.ts';
  */
 export const NIGHT_STRINGS = {
   en: {
-    'notice.hearthLends': 'The Hearth lends you its fire. Press R!',
+    'notice.hearthLends': 'The Hearth lends you its fire. Press {R}!',
     'notice.emberSleeps': 'Your fire is spent. Fight with your magic to fill it again.',
     'notice.kindled': 'The Hearth burns again! But the dark has seen it: a pack is coming.',
     'coach.husk': 'A husk comes! Strike it, and its fire lights the Hearth',
@@ -67,7 +67,7 @@ export const NIGHT_STRINGS = {
     'spine.who.merchant': 'Bram the Trader',
   },
   'zh-CN': {
-    'notice.hearthLends': '炉火借你一身火力。按 R！',
+    'notice.hearthLends': '炉火借你一身火力。按 {R}！',
     'notice.emberSleeps': '火焰已用尽。用魔法战斗来重新积满。',
     'notice.kindled': '炉火重新燃起！可是黑暗也看见了它：一群怪物来了。',
     'coach.husk': '尸傀来了！打倒它，它的火能点燃炉火',

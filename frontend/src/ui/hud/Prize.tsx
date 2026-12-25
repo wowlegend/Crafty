@@ -9,6 +9,7 @@ import { playerPoint } from '../../game/playerPoint.ts';
 import { prizeOf, type Prize } from '../../game/prize.ts';
 import { relicTier } from '../../game/relics.ts';
 import { useT, type Line } from '../../i18n/i18n.ts';
+import { keyOf } from '../../input/bindings.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { getInput } from '../../input/inputState.ts';
 import { onTap } from '../../input/touchTap.ts';
@@ -84,7 +85,7 @@ export function PrizeCard() {
       useWonGear.setState({ up: next });
       ring(p);
     }, LOOK_MS);
-    const key = (e: KeyboardEvent) => { if (e.code === 'KeyU' && !e.repeat && isInputLive(useGameStore.getState(), getInput().active)) wearPrize(); };
+    const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && isInputLive(useGameStore.getState(), getInput().active)) wearPrize(); };
     window.addEventListener('keydown', key);
     return () => { clearInterval(id); window.removeEventListener('keydown', key); };
   }, []);

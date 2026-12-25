@@ -157,29 +157,37 @@ giant, everyone's own loot. No account, no strangers and no open chat.
 |  | <kbd>Q</kbd> | Throw the Ember Hook (hold, then let go to swing) |
 |  | <kbd>Shift</kbd> | Dodge-roll (at a lunge: perfect) |
 | **Combat** | <kbd>Left click</kbd> | Attack (hold: heavy) / mine |
-|  | <kbd>Right click</kbd> | Cast / place / interact |
-|  | <kbd>C</kbd> | Hold with right click: place at a chest or a mob |
+|  | <kbd>Right click</kbd> | Cast; with a block in hand, place it; open what is before you |
+|  | <kbd>C</kbd> | Take a block in hand, or put it back |
 |  | <kbd>E</kbd> | Guard, held; raised just in time: parry |
+|  | <kbd>Z</kbd> | Drink a flask, or a potion (any lit fire fills the flasks) |
+|  | <kbd>L</kbd> | Keep your eyes on the great one you fight, or let go |
 |  | <kbd>V</kbd> | Look from behind the hero, or through their eyes |
 |  | <kbd>T</kbd> | Melee (hold: heavy) |
 |  | <kbd>Mouse wheel</kbd> | Cycle block |
 | **Aspects** | <kbd>1</kbd> to <kbd>4</kbd> | Fire, frost, storm, void (hold: the great one) |
 |  | <kbd>F</kbd> | Throw the last element again |
 |  | <kbd>R</kbd> | With a full fire: wake the Heart |
-|  | <kbd>X</kbd> | Bind a weak monster, or fuse two bound |
+|  | <kbd>X</kbd> | Bind a monster whose bar is green; with nobody there, the squad: let one go, fuse two |
 | **Panels** | <kbd>Tab</kbd> | Character: gear and powers |
 |  | <kbd>K</kbd> | Powers: elements, runes, the Heart |
 |  | <kbd>J</kbd> | Journal: quests, achievements |
 |  | <kbd>B</kbd> | Build |
+|  | <kbd>U</kbd> | Put on what you have just won |
 |  | <kbd>G</kbd> | Talk (Mara: the Forge) / open chest |
 |  | <kbd>M</kbd> | Treasure map |
 |  | <kbd>H</kbd> | Controls |
 |  | <kbd>F3</kbd> | Show stats |
 |  | <kbd>Esc</kbd> | Settings / pause |
+| **Friends** | <kbd>Y</kbd> | Say something, or ask for a friendly battle |
+|  | <kbd>N</kbd> | Point at something |
+|  | <kbd>O</kbd> | Yes, to a friend who asks |
+|  | <kbd>P</kbd> | No, to a friend who asks |
 <!-- END CONTROLS -->
 
-Press a button on an Xbox, PlayStation or Nintendo controller, and every hint in the game changes to its buttons. On a
-touchscreen the left thumb runs, and the right one looks and fights.
+Any key can be another: choose it on the Controls page, then press the one you want. Press a button on an Xbox,
+PlayStation or Nintendo controller, and every hint in the game changes to its buttons. On a touchscreen the left
+thumb runs, and the right one looks and fights.
 
 </details>
 

@@ -6,6 +6,7 @@ import { GameMethods } from '../GameMethods.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { playerFight } from '../fight/playerFight.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { deedEvent } from './bindings.ts';
 import { isInputLive } from './inputLive.ts';
 import { getInput, setActive, setStick } from './inputState.ts';
 import { onAway } from './letGo.ts';
@@ -47,7 +48,7 @@ const READ = 1100;
 
 const NAMES: Readonly<Record<string, string>> = { Space: ' ', ShiftLeft: 'Shift', Tab: 'Tab', Escape: 'Escape' };
 function key(type: 'keydown' | 'keyup', code: string) {
-  (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(type, { code, key: NAMES[code] ?? code.slice(-1).toLowerCase(), bubbles: true, cancelable: true }));
+  (document.activeElement ?? document.body).dispatchEvent(deedEvent(type, code, NAMES[code] ?? code.slice(-1).toLowerCase()));
 }
 const tap = (code: string) => { key('keydown', code); key('keyup', code); };
 const mouse = (type: 'mousedown' | 'mouseup', button: number) => { const e = new MouseEvent(type, { button, bubbles: true, cancelable: true }); padPresses.add(e); window.dispatchEvent(e); };

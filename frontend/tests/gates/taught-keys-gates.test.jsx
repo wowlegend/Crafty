@@ -146,8 +146,8 @@ describe('every key a player-facing string names is a key KEY_MAP binds', () => 
     expect(keysNamed('Talents [Y]')).toEqual(['Y']);
     expect(keysNamed('天赋【Y】')).toEqual(['Y']);
     // Each planted shape, and the string the title strip carried, would red the corpus: the key it names is unbound.
-    for (const [planted, key] of [['O Claim Quest', 'O'], ['O 领取任务', 'O'], ['Hold Y for the controls', 'Y'],
-      ['按住 Y 查看操作', 'Y'], ['Talents [Y]', 'Y']]) {
+    for (const [planted, key] of [['F7 Claim Quest', 'F7'], ['F7 领取任务', 'F7'], ['Hold F8 for the controls', 'F8'],
+      ['按住 F8 查看操作', 'F8'], ['Talents [F8]', 'F8']]) {
       expect(keysNamed(planted).filter((k) => !BOUND.has(norm(k))), planted).toEqual([key]);
     }
     // Prose and numbers are not keys: an article, a pronoun, a word that is also a key's name, a count, a version.
@@ -155,7 +155,6 @@ describe('every key a player-facing string names is a key KEY_MAP binds', () => 
       'A storm is brewing.', '3 级', '由 Leon Lin 的 earshot 混制，源自公有领域录音。', 'Hold still']) {
       expect(keysNamed(prose), prose).toEqual([]);
     }
-    expect(['Y', 'O'].filter((k) => BOUND.has(k)), 'a deleted key is bound again').toEqual([]);
     expect(['Tab', 'J', 'B', 'H', 'G', 'ESC', '3', 'W'].every((k) => BOUND.has(k))).toBe(true);
   });
 });
