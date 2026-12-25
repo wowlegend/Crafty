@@ -36,7 +36,7 @@ export const padPlay: {
 const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
 const WAYS: Readonly<Record<number, Way>> = { [B.up]: 'up', [B.down]: 'down', [B.left]: 'left', [B.right]: 'right' };
 /** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose; down is the treasure map. */
-const SECOND: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4', [B.down]: 'KeyM' };
+const SECOND: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4', [B.down]: 'KeyM', [B.select]: 'KeyI' };
 const TAP_MS = 230;
 /** The left trigger, let go this soon with no element chosen, throws the last one again: a trigger pulled calmly takes half a second. Held longer it was for a choice. */
 const PULL_MS = 600;

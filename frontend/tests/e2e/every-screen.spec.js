@@ -15,7 +15,7 @@ test.use({ lean: 'blind' }); // the page's boxes and words, never a pixel of the
 /** Every panel by its flag in the game's own list, so a new one is opened, read and left here from the day it is made. */
 const PAGES = Object.fromEntries(PANEL_FLAGS.map((flag) => [flag.slice(4).replace(/(?<=[a-z])(?=[A-Z])/g, ' ').toLowerCase(), flag]));
 /** What closes one: the strip's X for the menu's pages, its own for the rest. */
-const X = ':is([data-testid="menu-close"], .counter-close, [data-testid="pup-name-panel"] button[aria-label], [data-testid="sea-map-close"])';
+const X = ':is([data-testid="menu-close"], .counter-close, [data-testid="pup-name-panel"] button[aria-label], [data-testid="sea-map-close"], [data-testid="picture-close"])';
 /** What covers the game without being a panel: how to raise it, what the store goes back to, and what says it is all there. */
 const NOTICES = {
   death: { up: { isAlive: false }, down: { isAlive: true } },
@@ -94,6 +94,11 @@ for (const { name, touch, sizes } of HANDS) {
             if (f === 'showChestInterface') s.setActiveChestCoords('0_0_0');
             if (f === 'showTradingInterface') s.setSelectedVillager({ id: 'e2e', type: 'villager', role: 'merchant', position: [at.x, at.y, at.z] });
             if (f === 'showForge') s.setSelectedVillager({ id: 'e2e', type: 'villager', role: 'blacksmith', position: [at.x, at.y, at.z] });
+            if (f === 'showPicture') { // this page draws no world to take one of
+              const c = Object.assign(document.createElement('canvas'), { width: innerWidth, height: innerHeight }), k = c.getContext('2d');
+              k.fillStyle = '#8fb4d6'; k.fillRect(0, 0, c.width, c.height);
+              window.useGameStore.setState({ picture: { src: c.toDataURL(), file: new File(['x'], 'crafty.jpg', { type: 'image/jpeg' }), width: c.width, height: c.height } });
+            }
             s[`set${f[0].toUpperCase()}${f.slice(1)}`](true);
           }, flag);
           await read(screen, lang);

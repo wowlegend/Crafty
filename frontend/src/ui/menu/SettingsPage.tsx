@@ -11,6 +11,7 @@ import { ViewRow } from '../viewChoice.tsx';
 import { setView, useView } from '../../fight/viewPick.ts';
 import { onGlass } from '../../input/hands.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
+import { takePicture } from '../../render/snapshot.ts';
 import { canFill, needsIcon, setFull, useIsFull } from '../../input/fullScreen.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { HowItRan } from './HowItRan.tsx';
@@ -70,6 +71,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
       <div className="menu-cols settings">
         <div className="menu-col settings-links" style={{ gap: 8 }}>
           <Button variant="primary" size="lg" className="w-full" onClick={onClose} data-testid="settings-resume">{t(s.playing ? 'ui.resume' : 'set.back')}</Button>
+          {s.playing && link('camera', t('controls.picture'), () => void takePicture(), 'settings-picture')}
           {onOpenControls && link('keyboard', t('panel.controls'), onOpenControls, 'settings-controls')}
           {s.playing && link('compass', t('set.howTo'), () => { onClose(); replayOnboardingTips(useGameStore.getState().addNotification); }, 'settings-how')}
           {onOpenFriends && link('heart', t('menu.friends'), onOpenFriends, 'settings-friends')}

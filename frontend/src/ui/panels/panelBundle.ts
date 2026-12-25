@@ -29,4 +29,5 @@ export { FieldGuidePanel } from '../FieldGuidePanel.tsx';
 export { PupNamePanel } from '../PupNamePanel.tsx';
 export { SeaMapPanel } from '../SeaMapPanel.tsx';
 export { HomeScreenPage, HomeScreenOffer } from '../HomeScreenPage.tsx';
+export { PicturePage } from '../PicturePage.tsx';
 export { InsideAppOffer } from '../InsideAppOffer.tsx';

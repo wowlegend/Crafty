@@ -176,6 +176,7 @@ giant, everyone's own loot. No account, no strangers and no open chat.
 |  | <kbd>U</kbd> | Put on what you have just won |
 |  | <kbd>G</kbd> | Talk (Mara: the Forge) / open chest |
 |  | <kbd>M</kbd> | Treasure map |
+|  | <kbd>I</kbd> | Take a picture |
 |  | <kbd>H</kbd> | Controls |
 |  | <kbd>F3</kbd> | Show stats |
 |  | <kbd>Esc</kbd> | Settings / pause |

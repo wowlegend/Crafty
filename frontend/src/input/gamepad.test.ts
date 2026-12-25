@@ -77,7 +77,7 @@ describe('in play', () => {
   it('every hint of a key names the buttons that send it', () => {
     padPlay.fight = { ready: true, foes: { threatens: () => true } } as unknown as typeof padPlay.fight; // near a foe the left bumper guards
     const SENDS: Record<string, string> = { Space: 'Space', Shift: 'ShiftLeft', Tab: 'Tab', LMB: 'mouse0', RMB: 'mouse2' };
-    for (const key of ['Space', 'Shift', 'G', 'X', 'Q', 'LMB', 'E', 'RMB', 'T', 'F', '1', '2', '3', '4', 'R', 'Tab', 'V', 'O', 'Y', 'N', 'Z', 'M', 'C']) {
+    for (const key of ['Space', 'Shift', 'G', 'X', 'Q', 'LMB', 'E', 'RMB', 'T', 'F', '1', '2', '3', '4', 'R', 'Tab', 'V', 'O', 'Y', 'N', 'Z', 'M', 'I', 'C']) {
       if (key === 'RMB') padPlay.fight = null;
       const held = padForKey(key)!.filter((b) => b !== '+').map((b) => B[b as keyof typeof B]);
       const press = (ms: number) => { held.forEach((_, i) => read(held.slice(0, i + 1))); read(held, undefined, ms); read(); };

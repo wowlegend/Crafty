@@ -96,6 +96,11 @@ export const VOICES = {
       return (low * 0.8 + Math.sin(turn(600 - 450 * k)) * 0.25) * Math.min(t * 25, 1) * Math.exp(-t * 6) * 0.5;
     });
   },
+  // A picture is taken: the blind goes up, and comes down a little lower.
+  shutter: (ctx: BaseAudioContext) => {
+    const blade = (t: number, f: number, loud: number) => (t < 0 ? 0 : (noise() * 0.7 + Math.sin(TAU * f * t) * 0.5) * Math.min(t * 2000, 1) * Math.exp(-t * 95) * loud);
+    return synth(ctx, 0.2, (t) => (blade(t, 1900, 0.8) + blade(t - 0.075, 1250, 1)) * 0.4);
+  },
   // The snare closes: G up to C, where it rests.
   bind: (ctx: BaseAudioContext) => synth(ctx, 0.45, (t, _, turn) => {
     const p = turn(t < 0.18 ? 392 : C5);

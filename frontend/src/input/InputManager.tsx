@@ -13,9 +13,10 @@ import { toggleGroupTarget, openTab, stepTab, panelWrites, applyPanelWrites, clo
 import type { PanelFlag } from '../ui/panelState.ts';
 import { releasePointerLock, requestGameLock } from './pointerLock.ts';
 import { makeWheelStepper, nextHotbarSlot } from './wheelStep.ts';
+import { takePicture } from '../render/snapshot.ts';
 
 // The keys that toggle something: a held one's auto-repeat must not toggle it again at the repeat rate.
-const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyK', 'KeyM', 'Tab', 'KeyG', 'KeyQ', 'KeyE', 'F3']);
+const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyK', 'KeyM', 'Tab', 'KeyG', 'KeyI', 'KeyQ', 'KeyE', 'F3']);
 
 export function useInputManager(isAlive: boolean) {
   const [showStats, setShowStats] = useState(false);
@@ -99,13 +100,15 @@ export function useInputManager(isAlive: boolean) {
         // (ui/panelGroups.js), and M the treasure map. Each closes every other panel first, from the one list.
         const runes = code === 'KeyK';
         const map = code === 'KeyM' && state.missions?.maps?.seen === true; // the pirate's, once there is one
-        if (group || runes || map || code === 'KeyH' || code === 'KeyB') {
+        const picture = code === 'KeyI' && state.showPicture; // I takes one, below, and puts it away
+        if (group || runes || map || picture || code === 'KeyH' || code === 'KeyB') {
           event.preventDefault();
           event.stopImmediatePropagation();
           let target: PanelFlag | null;
           if (group) target = toggleGroupTarget(group, state);
           else if (runes) target = state.showPowers ? null : 'showPowers';
           else if (map) target = state.showSeaMap ? null : 'showSeaMap';
+          else if (picture) target = null;
           else if (code === 'KeyH') target = state.showControls ? null : 'showControls';
           else target = state.showBuildingTools ? null : 'showBuildingTools';
           applyPanelWrites(panelWrites(target), state);
@@ -140,6 +143,11 @@ export function useInputManager(isAlive: boolean) {
         // covering-surface effect below.
         talk(state);
         return;
+      }
+
+      if (code === 'KeyI' && live) {
+        event.preventDefault();
+        void takePicture();
       }
 
     };

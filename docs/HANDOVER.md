@@ -59,7 +59,7 @@ Each works on a branch of its own and lands in small PRs. "Next" is in order.
 | **Tests and robots** | Nine robots play the whole game after every landing | every behaviour of the game, one by one |
 | **Reading** | Every landing is read by somebody who did not write it (`memory/reads/`) | the next batch, then the whole source |
 | **How fun it is** | Begun 24 December | play for hours, find where a player would stop, build the boldest few answers |
-| **From the registry** | Landed 25 December: boss music without its silent gaps (#737), up and down turned round for a mouse, a controller or a thumb (#738), every key changeable on the Controls page (`input/bindings.ts`) | a picture button (`OPEN_ITEMS:OI-67`), begun |
+| **From the registry** | Landed 25 December: boss music without its silent gaps (#737), up and down turned round for a mouse, a controller or a thumb (#738), every key changeable on the Controls page (`input/bindings.ts`), a picture of the moment without the HUD, by I or from the pause page (`render/snapshot.ts`) | any row owned by `anyone`; short clips, once it is seen that pictures get shared |
 | **Clearing out** | The old documents are gone (390 files to some 40). Under way: code nothing reaches, tests and tools that catch nothing | see the `cloud/clear-out-*` PRs |
 
 Open work that no line has taken is `memory/registry.jsonl`.
