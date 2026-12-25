@@ -1,0 +1,7 @@
+ok   title (7 s played in 19 s) {} {"steps":212,"films":1}
+  ... first fight, 45 s: 1628 steps, {"at":[-5.2,54.3,-3.3],"health":"197/210","alive":true,"level":3,"coins":42,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["moss_brute 8.3 m"],"panel":[]}
+ok   first fight (58 s played in 53 s) {"weapon":"Militia Sword","dug":0} {"steps":1747,"swings":14,"casts":12,"roars":1,"jumps":2,"metres":138}
+ok   death (3 s played in 3 s) {"fellAt":[2,1],"roseAt":[2,2],"coinsLost":0,"mobs":17} {"steps":102,"falls":1,"metres":5}
+       88s fell: {"at":[1.6,52.9,0.8],"health":"0/210","alive":false,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 1503): 3 of 3 legs, 1 min of play in 1.3 min
