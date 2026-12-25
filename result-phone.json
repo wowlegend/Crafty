@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 21.549,
+   "real": 11.648399999999993,
+   "did": {
+    "steps": 653,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 32.274,
+   "real": 31.513099999999977,
+   "did": {
+    "steps": 978,
+    "swings": 18,
+    "casts": 10,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 158
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 290,
+       "card": 806,
+       "cardMost": 812,
+       "models": 65
+      },
+      "dawn": {
+       "page": 292,
+       "card": 862,
+       "cardMost": 862,
+       "models": 67
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 310,
+       "card": 910,
+       "cardMost": 910,
+       "models": 70
+      },
+      "dawn": {
+       "page": 300,
+       "card": 921,
+       "cardMost": 921,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 314,
+       "card": 973,
+       "cardMost": 973,
+       "models": 74
+      },
+      "dawn": {
+       "page": 304,
+       "card": 967,
+       "cardMost": 973,
+       "models": 75
+      }
+     }
+    ],
+    "most": 973,
+    "mobs": 16
+   },
+   "game": 1163.019,
+   "real": 504.9149,
+   "did": {
+    "steps": 35243,
+    "swings": 759,
+    "casts": 196,
+    "dodges": 199,
+    "heavies": 20,
+    "roars": 11,
+    "jumps": 19,
+    "drinks": 6,
+    "falls": 1,
+    "films": 3,
+    "metres": 7944
+   },
+   "said": [
+    "458s fell: {\"at\":[-1.3,53,-1.5],\"health\":\"0/250\",\"alive\":false,\"level\":5,\"coins\":199,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"pyrehorn 5 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
