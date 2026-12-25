@@ -1,6 +1,6 @@
 // hands.js: how the robot presses. Every verb goes in as the events a keyboard, a mouse or a finger sends, at the element
 // under the point, so a control that is covered, missing or dead stops the robot as it would stop a player.
-import { S } from './see.js';
+import { S, eyes } from './see.js';
 
 const PX = 0.002; // radians a pixel of look, both ways in (src/input/touchMath.js LOOK_BASE_SENSITIVITY)
 const canvas = () => [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0] ?? document.body;
@@ -51,8 +51,11 @@ const keyEvent = (type, code) => {
 const at = (x, y, more) => ({ clientX: x, clientY: y, bubbles: true, cancelable: true, composed: true, view: window, ...more });
 
 function mouse() {
-  const held = new Set();
-  const hold = (code, on) => { if (on === held.has(code)) return; if (on) held.add(code); else held.delete(code); keyEvent(on ? 'keydown' : 'keyup', code); };
+  // Every key is asked for by what it does from the first, and pressed where that lies now: whoever presses anything lays keys elsewhere too
+  // (src/input/bindings.ts). It is let go where it went down.
+  const lies = (deed) => eyes()?.keys?.()[deed] ?? deed, held = new Map();
+  const hold = (deed, on) => { if (on === held.has(deed)) return; if (on) held.set(deed, lies(deed)); keyEvent(on ? 'keydown' : 'keyup', held.get(deed)); if (!on) held.delete(deed); };
+  const key = (deed) => { const code = lies(deed); keyEvent('keydown', code); keyEvent('keyup', code); };
   const button = (b, on) => {
     const c = document.pointerLockElement ?? canvas();
     if (on) pressed();
@@ -84,17 +87,17 @@ function mouse() {
     use: () => { button(2, true); button(2, false); },
     /** The other button, held: a guard near a foe, a spell or a block elsewhere. */
     second: (on) => button(2, on),
-    cast: () => { keyEvent('keydown', 'KeyF'); keyEvent('keyup', 'KeyF'); },
+    cast: () => key('KeyF'),
     /** The key of element `n`, 0 to 3 (fire, frost, storm, void): down, and up again. */
     spell: async (n, on) => hold(`Digit${n + 1}`, on),
     guard: (on) => hold('KeyE', on),
     bind: (on) => hold('KeyX', on),
-    view: () => { keyEvent('keydown', 'KeyV'); keyEvent('keyup', 'KeyV'); },
+    view: () => key('KeyV'),
     roar: (on) => hold('KeyR', on),
     hook: (on) => hold('KeyQ', on),
-    drink: () => { keyEvent('keydown', 'KeyZ'); keyEvent('keyup', 'KeyZ'); },
-    talk: async () => { keyEvent('keydown', 'KeyG'); keyEvent('keyup', 'KeyG'); },
-    key: (code) => { keyEvent('keydown', code); keyEvent('keyup', code); },
+    drink: () => key('KeyZ'),
+    talk: async () => key('KeyG'),
+    key,
     /** Esc: the browser takes it to end a lock, and the page hears no key. */
     escape: () => { if (document.pointerLockElement) document.exitPointerLock(); else { keyEvent('keydown', 'Escape'); keyEvent('keyup', 'Escape'); } },
     tap(el, what) {
@@ -104,7 +107,7 @@ function mouse() {
       (top.closest('button,input,select,textarea,a,[tabindex]') ?? el).focus?.({ preventScroll: true });
       for (const [C, t] of [[PointerEvent, 'pointerup'], [MouseEvent, 'mouseup'], [MouseEvent, 'click']]) top.dispatchEvent(new C(t, at(x, y, { button: 0, pointerType: 'mouse', pointerId: 1 })));
     },
-    rest() { for (const c of [...held]) hold(c, false); },
+    rest() { for (const c of [...held.keys()]) hold(c, false); },
   };
 }
 
