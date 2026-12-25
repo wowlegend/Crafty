@@ -1,0 +1,75 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1503,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 27.324,
+   "real": 13.406700000000011,
+   "did": {
+    "steps": 828,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Worldbreaker",
+    "dug": 0
+   },
+   "game": 31.35,
+   "real": 17.366600000000005,
+   "did": {
+    "steps": 950,
+    "swings": 18,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 177
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 386,
+    "buttons": 99,
+    "panels": "Settings Credits Inventory FieldGuide BuildingTools Achievements QuestLog Powers Picture WorldManager Controls",
+    "falls": 0
+   },
+   "game": 233.772,
+   "real": 81.07920000000001,
+   "did": {
+    "steps": 7084,
+    "metres": 1547
+   },
+   "said": [
+    "77s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 10.7,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

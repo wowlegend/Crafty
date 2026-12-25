@@ -1,0 +1,8 @@
+ok   title (27 s played in 13 s) {} {"steps":828,"films":1}
+ok   first fight (31 s played in 17 s) {"weapon":"Worldbreaker","dug":0} {"steps":950,"swings":18,"casts":9,"dodges":5,"roars":1,"metres":177}
+  ... anything goes, 45 s: 5061 steps, {"at":[14.4,43,83.6],"health":"193/255","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 12.9 m"],"panel":[]}
+ok   anything goes (234 s played in 81 s) {"where":"home","acts":386,"buttons":99,"panels":"Settings Credits Inventory FieldGuide BuildingTools Achievements QuestLog Powers Picture WorldManager Controls","falls":0} {"steps":7084,"metres":1547}
+       77s presses anything at home
+ok   save and reload (20 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 1503): 4 of 4 legs, 5 min of play in 2.0 min
