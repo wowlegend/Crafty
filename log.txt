@@ -1,0 +1,7 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 3562 steps, {"at":[72.2,42,48.9],"health":"305/315","alive":true,"level":7,"coins":768,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["skitterling 0.7 m","skitterling 1.8 m"],"panel":[]}
+ok   anything goes (223 s played in 69 s) {"where":"home","acts":399,"buttons":133,"panels":"PupName ChestInterface BuildingTools FieldGuide QuestLog Picture Controls Achievements Inventory Settings Powers Credits","falls":0} {"steps":6756,"films":1,"metres":948}
+       5s presses anything at home
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (keys, dice 1503): 3 of 3 legs, 4 min of play in 1.4 min
