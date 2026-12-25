@@ -1,0 +1,16 @@
+ok   title (16 s played in 12 s) {} {"steps":498,"films":1}
+ok   first fight (33 s played in 41 s) {"weapon":"Tidepiercer","dug":1} {"steps":993,"swings":29,"casts":6,"dodges":6,"roars":1,"jumps":2,"metres":167}
+       25s a blow dug the ground, at a zombie 3.9 m off, -1.0 m up, with 80 left
+ok   first errand (67 s played in 4 s) {"level":4,"coins":67,"at":"12","left":16} {"steps":222,"metres":59}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":196,"metres":31}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":680,"metres":29}
+STOP watchtower (21 s played in 12 s) {} {"steps":630,"jumps":1,"metres":307}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.9,92.5,25.5],"health":"265/265","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (22 s played in 28 s) {} {"steps":657,"jumps":4,"metres":276}
+::error title=The robot stopped at "watchtower" (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-17.4,74.3,10.2],"health":"265/265","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 4471 steps, {"at":[-3.6,53,0.1],"health":"97/265","alive":true,"level":4,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 3 m","zombie 3.4 m","zombie 6.2 m"],"panel":[]}
+ok   powers (1357 s played in 49 s) {"casts":4,"lit":3,"blows":0,"grown":1,"greats":1,"burst":2,"felled":1} {"steps":4765,"casts":4,"jumps":2,"metres":55}
+       1341s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 6 of 7 legs, 25 min of play in 2.5 min; stopped at "watchtower"
