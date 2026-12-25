@@ -1,0 +1,9 @@
+ok   title (6 s played in 22 s) {} {"steps":192,"films":1}
+ok   first fight (31 s played in 23 s) {"weapon":"Galewing Knives","dug":0} {"steps":935,"swings":22,"casts":9,"dodges":3,"roars":1,"jumps":1,"metres":161}
+  ... anything goes, 45 s: 4031 steps, {"at":[55.9,52.3,-14.4],"health":"237/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["emberhusk 12.5 m"],"panel":[]}
+  ... anything goes, 90 s: 6074 steps, {"at":[39.6,52.5,-43.3],"health":"223/240","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["emberhusk 3 m"],"panel":[]}
+ok   anything goes (258 s played in 127 s) {"where":"home","acts":398,"buttons":63,"panels":"Settings Inventory Achievements BuildingTools QuestLog FieldGuide Powers Controls WorldManager","falls":0} {"steps":7824,"metres":1638}
+       60s presses anything at home
+ok   save and reload (20 s played in 15 s) {"moved":0} {}
+
+robot (touch, dice 1489): 4 of 4 legs, 5 min of play in 3.1 min
