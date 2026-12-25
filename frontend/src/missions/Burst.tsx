@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
 import { surface } from '../render/surface.ts';
-import { rockShape, type Look } from './pieces.tsx';
+import type { Look } from './pieces.tsx';
+import { rockShape } from './rocks.ts';
 
 const roll = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 const m = new THREE.Matrix4(), q = new THREE.Quaternion(), at = new THREE.Vector3(), size = new THREE.Vector3(), spin = new THREE.Euler();

@@ -1,6 +1,7 @@
 // ownArms.ts: one's own arms as one's own eyes see them. The hands do just what the recording has them do, but held up into sight and off the
 // face; the arms are bent to reach them from shoulders below the view, so no shoulder ever comes before the eye.
 import * as THREE from 'three';
+import { plainNumbers } from '../utils/plainNumbers.ts';
 
 type Side = 'L' | 'R';
 interface Arm { arm: THREE.Object3D; fore: THREE.Object3D; hand: THREE.Object3D; upper: number; lower: number; rest: [THREE.Object3D, THREE.Vector3][] }
@@ -27,15 +28,15 @@ export class OwnArms {
 
   /** Only the triangles of the arms, out of the body's own `geometry`. */
   static only(mesh: THREE.SkinnedMesh, geometry: THREE.BufferGeometry): THREE.BufferGeometry {
-    const own = new Set(mesh.skeleton.bones.map((b, i) => (/^(arm|fore|hand|grip|fing|thumb)/.test(b.name) ? i : -1)));
-    const bones = geometry.getAttribute('skinIndex'), weights = geometry.getAttribute('skinWeight'), index = geometry.index!, keep: number[] = [];
-    const known = new Int8Array(bones.count).fill(-1); // a corner is in six triangles
+    const own = mesh.skeleton.bones.map((b) => /^(arm|fore|hand|grip|fing|thumb)/.test(b.name)), count = geometry.getAttribute('skinIndex').count;
+    const bones = plainNumbers(geometry.getAttribute('skinIndex')), weights = plainNumbers(geometry.getAttribute('skinWeight')), index = geometry.index!.array, keep: number[] = [];
+    const known = new Int8Array(count).fill(-1); // a corner is in six triangles
     const mine = (v: number) => {
-      if (known[v] < 0) { let w = 0; for (let k = 0; k < 4; k++) if (own.has(bones.getComponent(v, k))) w += weights.getComponent(v, k); known[v] = w > 0.6 ? 1 : 0; }
+      if (known[v] < 0) { let w = 0; for (let k = 0; k < 4; k++) if (own[bones.numbers[bones.from + v * bones.step + k]]) w += weights.numbers[weights.from + v * weights.step + k]; known[v] = w / weights.one > 0.6 ? 1 : 0; }
       return known[v] === 1;
     };
     const { near } = geometry.userData.ranges;
-    for (let i = near[0]; i < near[0] + near[1]; i += 3) { const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2); if (mine(a) && mine(b) && mine(c)) keep.push(a, b, c); }
+    for (let i = near[0]; i < near[0] + near[1]; i += 3) { const a = index[i], b = index[i + 1], c = index[i + 2]; if (mine(a) && mine(b) && mine(c)) keep.push(a, b, c); }
     const out = new THREE.BufferGeometry(); // of the body's own corners
     for (const [name, attribute] of Object.entries(geometry.attributes)) out.setAttribute(name, attribute);
     out.boundingSphere = geometry.boundingSphere;

@@ -25,7 +25,7 @@ export const FRAME_MS = 1000 / 30;
 /* ---------- the modules ---------- */
 
 const GLOBALS = ['globalThis', 'window', 'self', 'document', 'location', 'history', 'navigator', 'localStorage', 'sessionStorage', 'performance', 'Date', 'Math',
-  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'fetch', 'Worker', 'RTCPeerConnection', 'BroadcastChannel', 'console'];
+  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'fetch', 'crypto', 'Worker', 'RTCPeerConnection', 'BroadcastChannel', 'console'];
 const KEYS = [ssrModuleExportsKey, ssrImportMetaKey, ssrImportKey, ssrDynamicImportKey, ssrExportAllKey, ssrExportNameKey];
 const AsyncFunction = (async () => {}).constructor;
 
@@ -255,6 +255,8 @@ export async function openPage(space, { search = '', disk = makeStorage(), tab =
     Date: PageDate, Math: Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(Math), random: { value: dice(Math.floor(space.roll() * 2 ** 31)) } }),
     setTimeout: (fn, ms, ...a) => wait(fn, ms, false, a), setInterval: (fn, ms, ...a) => wait(fn, ms, true, a), clearTimeout: stop, clearInterval: stop,
     requestAnimationFrame: (fn) => wait(() => fn(now()), FRAME_MS, false, []), cancelAnimationFrame: stop,
+    // Hashed for real, on another thread: the stepped time waits, or on a slow machine a minute of it is gone before the answer is there.
+    crypto: { getRandomValues: (into) => crypto.getRandomValues(into), randomUUID: () => crypto.randomUUID(), subtle: { digest: (how, what) => space.hold(crypto.subtle.digest(how, what)) } },
     fetch: space.fetch, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
     console: Object.fromEntries(['log', 'info', 'debug', 'warn', 'error'].map((level) => [level, (...said) => { page.log.push([level, ...said]); }])),
     innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, isSecureContext: true, scrollTo() {}, BroadcastChannel: undefined, // Node's would carry words between two tests' computers

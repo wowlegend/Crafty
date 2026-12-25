@@ -10,7 +10,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { mirroredSky, surface } from '../../render/surface.ts';
 import { skyFrameRef } from '../../render/mood.js';
-import { rockShape } from '../pieces.tsx';
+import { rockShape } from '../rocks.ts';
 import { BEAT, REACH, beamAt, boltAt, rise, waveAt, type Fight } from './moves.ts';
 import { BARNACLES, footOf, shellPoint } from './plan.ts';
 import { CELL, fightSheet } from './fxArt.ts';

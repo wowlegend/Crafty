@@ -5,7 +5,8 @@ import { standRing } from '../../world/ringSpot.ts';
 import { MISSION_STRINGS } from '../strings.ts';
 import { WORDS as MIRROR } from '../mirror/words.ts';
 import { WORDS as TOWER } from '../tower/words.ts';
-import { JOIN, makeRing, PARTS, wayAt } from './ring.ts';
+import { JOIN, makeRing } from './ring.ts';
+import { PARTS, wayAt } from './ringShapes.ts';
 
 vi.mock('../../net/role.ts', () => { const does: Record<string, (args: object) => void> = {}; return { leadsWorld: () => true, act: (name: string, args: object) => does[name](args), onAct: (name: string, fn: () => void) => { does[name] = fn; } }; });
 const at = vi.hoisted(() => ({ x: 0, y: 0, z: 0 }));
