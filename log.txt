@@ -1,0 +1,9 @@
+ok   title (6 s played in 19 s) {} {"steps":192,"films":1}
+ok   first fight (29 s played in 21 s) {"weapon":"Watchman's Pike","dug":0} {"steps":892,"swings":19,"casts":8,"dodges":5,"roars":1,"metres":147}
+  ... anything goes, 45 s: 3790 steps, {"at":[46.6,51.1,-37.1],"health":"220/220","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 8029 steps, {"at":[16.3,54.1,-20.7],"health":"220/220","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (246 s played in 98 s) {"where":"home","acts":402,"buttons":91,"panels":"Settings Inventory Achievements FieldGuide Powers WorldManager BuildingTools QuestLog Credits Controls","falls":0} {"steps":7466,"metres":1538}
+       60s presses anything at home
+ok   save and reload (20 s played in 15 s) {"moved":0} {}
+
+robot (touch, dice 1499): 4 of 4 legs, 5 min of play in 2.5 min
