@@ -46,11 +46,11 @@ export const MAX_PITCH = Math.PI / 2 - 0.05;
 
 /**
  * Accumulate a touch-drag delta into yaw/pitch, mirroring PointerLockControls' math:
- * yaw −= dx·k, pitch −= dy·k, pitch clamped to ±MAX_PITCH (yaw unclamped). k = base·sensitivity.
+ * yaw −= dx·k, pitch −= dy·k, pitch clamped to ±MAX_PITCH (yaw unclamped). k = base·sensitivity. `inverted`: up looks down.
  */
-export function applyLook(yaw: number, pitch: number, dx: number, dy: number, sensitivity = 1) {
+export function applyLook(yaw: number, pitch: number, dx: number, dy: number, sensitivity = 1, inverted = false) {
   const k = LOOK_BASE_SENSITIVITY * sensitivity;
-  const nextPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch - dy * k));
+  const nextPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch - dy * (inverted ? -k : k)));
   return { yaw: yaw - dx * k, pitch: nextPitch };
 }
 

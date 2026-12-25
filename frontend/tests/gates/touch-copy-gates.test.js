@@ -28,6 +28,7 @@ const NOT_FOR_TOUCH = {
   'ui.awake_hint': 'the click a desktop\'s browser wants before play; a finger is in play at once',
   'gear.hint': 'the bag shows a finger its own line, gear.hintTouch (ui/menu/GearPage.jsx)',
   'chest.move': 'its press is any press',
+  'set.invert.mouse': 'names the mouse whose switch it is, which only a device with one shows (ui/menu/SettingsPage.tsx)',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
   'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.jsx)',
   'maps.chart.key': 'the map shows a finger its own line, maps.chart.tap',

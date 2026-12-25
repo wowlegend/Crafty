@@ -63,6 +63,7 @@ describe('the juice dial across sessions, through the real store', () => {
       ['mute', () => S().setMasterMuted(true)],
       ['look', () => S().setLookSensitivity(1.7)],
       ['frame cap', () => S().setFrameCap(0)],
+      ['invert', () => S().setInvertPad(true)],
     ];
     const kept = [];
     for (const [name, change] of changes) {

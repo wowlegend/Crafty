@@ -6,12 +6,13 @@ import { cleanup, render } from '@testing-library/react';
 const camera = { rotation: { x: 0, y: 0, order: 'XYZ' } };
 vi.mock('@react-three/fiber', () => ({ useThree: (sel) => sel({ camera }) }));
 
+const { padPlay } = await import('../input/gamepad.ts');
 const { useGameStore } = await import('../store/useGameStore');
 const { PointerLook } = await import('./PointerLook');
 
 const lockDesc = Object.getOwnPropertyDescriptor(document, 'pointerLockElement');
 const setLock = (el) => Object.defineProperty(document, 'pointerLockElement', { value: el, configurable: true });
-const move = (mx) => document.dispatchEvent(Object.assign(new Event('mousemove'), { movementX: mx, movementY: 0 }));
+const move = (mx, my = 0) => document.dispatchEvent(Object.assign(new Event('mousemove'), { movementX: mx, movementY: my }));
 
 /** Fresh camera + known store state per case, so no case inherits another's rotation (R12). */
 function setup({ sensitivity = 1, locked = true } = {}) {
@@ -27,7 +28,7 @@ afterEach(() => {
   cleanup();
   if (lockDesc) Object.defineProperty(document, 'pointerLockElement', lockDesc);
   else delete document.pointerLockElement;
-  useGameStore.setState({ lookSensitivity: 1 });
+  useGameStore.setState({ lookSensitivity: 1, invertMouse: false, invertPad: false });
 });
 
 describe('PointerLook', () => {
@@ -40,6 +41,21 @@ describe('PointerLook', () => {
     expect(camera.rotation.order).toBe('YXZ');
     useGameStore.getState().setLookSensitivity(2);
     expect(turned()).toBeCloseTo(once * 2, 6);
+  });
+
+  it('looks down for up where the player asked, and a mouse and a stick are asked apart', () => {
+    setup();
+    const pitch = (turn) => { camera.rotation.x = 0; turn(); return Math.sign(camera.rotation.x); };
+    const mouseUp = () => move(0, -50), stickUp = () => padPlay.look(0, -50);
+    expect([pitch(mouseUp), pitch(stickUp)]).toEqual([1, 1]);
+    useGameStore.getState().setInvertPad(true);
+    expect([pitch(mouseUp), pitch(stickUp)]).toEqual([1, -1]);
+    useGameStore.getState().setInvertPad(false);
+    useGameStore.getState().setInvertMouse(true);
+    expect([pitch(mouseUp), pitch(stickUp)]).toEqual([-1, 1]);
+    camera.rotation.y = 0;
+    move(50);
+    expect(camera.rotation.y, 'right is still right').toBeLessThan(0);
   });
 
   it('turns nothing once it is gone, nor while the pointer is free', () => {
