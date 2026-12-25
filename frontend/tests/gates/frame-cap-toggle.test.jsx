@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { SettingsPanel } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -29,6 +29,24 @@ describe('Settings — Frame Rate', () => {
   it('names what the choice does for a screen reader', () => {
     render(<SettingsPanel onClose={() => {}} showStats={false} setShowStats={() => {}} />);
     expect(toggle().getAttribute('aria-label'), 'the toggle has no accessible name').toMatch(/Frame rate/i);
+  });
+});
+
+// Up and down are turned round for the hands the player has: a laptop is asked of its mouse and a controller, never of a finger.
+describe('Settings: up and down turned round', () => {
+  beforeEach(() => { Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true }); vi.stubGlobal('PointerEvent', class extends Event {}); });
+  afterEach(() => { delete navigator.maxTouchPoints; vi.unstubAllGlobals(); });
+  it('has a switch for each of these hands, and each turns its own', () => {
+    render(<SettingsPanel onClose={() => {}} showStats={false} setShowStats={() => {}} />);
+    expect(screen.queryByTestId('invert-touch')).toBeNull();
+    const now = () => { const s = useGameStore.getState(); return [s.invertMouse, s.invertPad, s.invertTouch]; };
+    fireEvent.click(screen.getByTestId('invert-pad'));
+    expect(now()).toEqual([false, true, false]);
+    fireEvent.click(screen.getByRole('switch', { name: /up and down.*mouse/i }));
+    expect(now()).toEqual([true, true, false]);
+    fireEvent.click(screen.getByTestId('invert-pad'));
+    expect(now()).toEqual([true, false, false]);
+    useGameStore.setState({ invertMouse: false });
   });
 });
 

@@ -9,11 +9,32 @@ import { sessionStore } from '../../game/worldSwitch.ts';
 import { replayOnboardingTips } from '../../game/onboardingTips.ts';
 import { ViewRow } from '../viewChoice.tsx';
 import { setView, useView } from '../../fight/viewPick.ts';
+import { onGlass } from '../../input/hands.ts';
+import { isTouchDevice } from '../../input/touchDevice.ts';
 import { canFill, needsIcon, setFull, useIsFull } from '../../input/fullScreen.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { HowItRan } from './HowItRan.tsx';
 
 const Row = ({ name, what, children }: { name: string; what?: string; children: ReactNode }) => <div className="set-row"><b>{name}</b>{what && <small>{what}</small>}<div className="set-ctl">{children}</div></div>;
+
+/** Up and down turned round, for each kind of hands that looks about here: a computer's mouse, a phone's or a tablet's glass, both on a laptop
+ *  with a touch screen, and a controller, which goes with any. */
+function InvertRow() {
+  const t = useT();
+  const invert = {
+    mouse: [useGameStore((g) => g.invertMouse), useGameStore((g) => g.setInvertMouse)],
+    touch: [useGameStore((g) => g.invertTouch), useGameStore((g) => g.setInvertTouch)],
+    pad: [useGameStore((g) => g.invertPad), useGameStore((g) => g.setInvertPad)],
+  } as const;
+  const both = onGlass() !== null, glass = isTouchDevice();
+  const hands = (['mouse', 'touch', 'pad'] as const).filter((h) => h === 'pad' || both || glass === (h === 'touch'));
+  return (
+    <div className="set-row set-row-wide" role="group" aria-label={t('set.invert')}>
+      <b>{t('set.invert')}</b><small>{t('set.invert.what')}</small>
+      <div className="set-ctl">{hands.map((h) => <span key={h} className="set-one">{t(`set.invert.${h}`)}<Toggle on={invert[h][0]} onChange={invert[h][1]} label={`${t('set.invert')}: ${t(`set.invert.${h}`)}`} data-testid={`invert-${h}`} /></span>)}</div>
+    </div>
+  );
+}
 
 /** Off to the speed test (speedTest/page.tsx), a page of its own; the way back from it is into the world this tab holds. A refusal (that
  *  world cannot be saved first) is said in the row: a notice would wait behind this page. */
@@ -71,6 +92,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
             </Row>
             <ViewRow view={view} onPick={setView} />
             <Row name={t('panel.lookSensitivity')}>{dial(s.look, s.setLook, t('a11y.lookSensitivity'), { min: 0.3, max: 2.5, step: 0.1, say: (v) => v.toFixed(1) })}</Row>
+            <InvertRow />
             <Row name={t('panel.feedbackIntensity')} what={t('set.feedback.what')}>{dial(s.juice, s.setJuice, t('a11y.feedbackIntensity'))}</Row>
             <Row name={t('panel.reducedMotion')} what={t('set.motion.what')}><Toggle on={s.still} onChange={s.setStill} label={t('panel.reducedMotion')} /></Row>
           </section>

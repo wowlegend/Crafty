@@ -14,14 +14,14 @@ interface Look { rotation: { x: number; y: number } }
 
 /**
  * Apply a touchmove event's changed touches: move-zone -> the stick;
- * look-zone -> camera.rotation yaw/pitch (reusing the M0 clamp). deps = {camera,setStick,sensitivity}.
+ * look-zone -> camera.rotation yaw/pitch (reusing the M0 clamp). deps = {camera,setStick,sensitivity,inverted}.
  */
 // Max knob travel from the floating ring center (px) — the 64px knob in the 148px ring (~42px before it clips).
 export const NUB_MAX = 42;
 /** A thumb this far out runs, px: short of the ring, since nobody looks at it. */
 const RUNS_PX = 26;
 
-export function handleTouchMove(router: Pick<Router, 'onMove'>, touchList: Fingers, { camera, setStick, sensitivity = 1 }: { camera?: Look | null; setStick: SetStick; sensitivity?: number }): { x: number; y: number } | null {
+export function handleTouchMove(router: Pick<Router, 'onMove'>, touchList: Fingers, { camera, setStick, sensitivity = 1, inverted = false }: { camera?: Look | null; setStick: SetStick; sensitivity?: number; inverted?: boolean }): { x: number; y: number } | null {
   let nub = null; // {x,y} clamped knob offset for the move-zone touch (caller renders it; cosmetic only)
   for (const t of touchList) {
     const r = router.onMove(t);
@@ -32,7 +32,7 @@ export function handleTouchMove(router: Pick<Router, 'onMove'>, touchList: Finge
       const k = len > NUB_MAX ? NUB_MAX / len : 1; // clamp the visual knob inside the ring
       nub = { x: r.vecX * k, y: r.vecY * k };
     } else if (camera && camera.rotation) {
-      const { yaw, pitch } = applyLook(camera.rotation.y, camera.rotation.x, r.dx, r.dy, sensitivity);
+      const { yaw, pitch } = applyLook(camera.rotation.y, camera.rotation.x, r.dx, r.dy, sensitivity, inverted);
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
     }

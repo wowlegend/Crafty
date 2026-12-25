@@ -13,26 +13,24 @@ import { applyLook } from './touchMath.ts';
  * plain {rotation:{x,y}} stub). movementX/Y are the pointer-lock raw deltas (px). Reuses applyLook's pitch
  * clamp + sensitivity scaling so desktop + touch look identically.
  */
-export function applyMouseLook(camera: Pick<Camera, 'rotation'> | null | undefined, movementX: number, movementY: number, sensitivity = 1) {
+export function applyMouseLook(camera: Pick<Camera, 'rotation'> | null | undefined, movementX: number, movementY: number, sensitivity = 1, inverted = false) {
   if (!camera || !camera.rotation) return;
-  const { yaw, pitch } = applyLook(camera.rotation.y, camera.rotation.x, movementX || 0, movementY || 0, sensitivity);
+  const { yaw, pitch } = applyLook(camera.rotation.y, camera.rotation.x, movementX || 0, movementY || 0, sensitivity, inverted);
   camera.rotation.order = 'YXZ';
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 }
 
 /**
- * Attach a document `mousemove` listener that rotates `camera` while a pointer lock is active. Lenient gate
+ * Attach a document `mousemove` listener that calls `turn` with each move while a pointer lock is active. Lenient gate
  * (`document.pointerLockElement` truthy) so it works regardless of which element holds the lock — the free
- * cursor (menus/UI, no lock) never rotates the view. getSensitivity() pulls the live setting each move.
+ * cursor (menus/UI, no lock) never rotates the view.
  * Returns a cleanup fn. (Game-Loop-Isolation: raw event -> camera mutation, never React state.)
  */
-export function attachPointerLook({ camera, getSensitivity }: { camera?: Pick<Camera, 'rotation'>; getSensitivity?: () => number } = {}): () => void {
-  if (typeof document === 'undefined' || !camera) return () => {};
+export function attachPointerLook(turn: (dx: number, dy: number) => void): () => void {
   const onMove = (e: MouseEvent) => {
     if (!document.pointerLockElement) return; // only while locked
-    const s = (getSensitivity && getSensitivity()) || 1;
-    applyMouseLook(camera, e.movementX, e.movementY, s);
+    turn(e.movementX, e.movementY);
   };
   document.addEventListener('mousemove', onMove);
   return () => document.removeEventListener('mousemove', onMove);

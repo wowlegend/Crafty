@@ -36,6 +36,14 @@ describe('handleTouchMove (DI glue)', () => {
     expect(setStick).not.toHaveBeenCalled();
   });
 
+  it('a thumb that asked for it looks down as it slides up, and left is still left', () => {
+    const router = makeTouchRouter(), camera = fakeCamera();
+    router.onStart(T(2, 900, 400), 1000);
+    handleTouchMove(router, [T(2, 850, 380)], { camera, setStick: vi.fn(), inverted: true });
+    expect(camera.rotation.x).toBeLessThan(0);
+    expect(camera.rotation.y).toBeGreaterThan(0);
+  });
+
   it('a null camera is tolerated (look no-ops, no throw)', () => {
     const router = makeTouchRouter();
     router.onStart(T(2, 900, 400), 1000);

@@ -4,7 +4,7 @@ import {
   SETTINGS_KEY, SETTINGS_DEFAULTS,
 } from './settingsPersist.js';
 
-// Anti-tamper settings persistence: only the 5 known dials are ever read/written, each clamped, and a
+// Anti-tamper settings persistence: only the known dials are ever read/written, each clamped, and a
 // corrupt/tampered/throwing blob can never inject bad state or throw. Storage is injected so this is a
 // pure unit (no jsdom/localStorage needed).
 
@@ -29,6 +29,10 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ masterMuted: 1 })).toEqual({ masterMuted: true });
     expect(sanitizeSettings({ masterMuted: 0 })).toEqual({ masterMuted: false });
     expect(sanitizeSettings({ masterMuted: 'yes' })).toEqual({ masterMuted: true });
+  });
+
+  it('turns up and down round only for a plain yes', () => {
+    expect(sanitizeSettings({ invertMouse: true, invertPad: 'false', invertTouch: false })).toEqual({ invertMouse: true, invertPad: false, invertTouch: false });
   });
 
   it('clamps numeric dials to their ranges', () => {
