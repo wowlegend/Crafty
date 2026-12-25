@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 8.576199999999954,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "32s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 28.281,
+   "real": 28.321399999999965,
+   "did": {
+    "steps": 857,
+    "swings": 16,
+    "casts": 7,
+    "dodges": 3,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 146
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 286,
+       "card": 865,
+       "cardMost": 867,
+       "models": 68
+      },
+      "dawn": {
+       "page": 285,
+       "card": 900,
+       "cardMost": 900,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 11,
+      "run": {
+       "page": 302,
+       "card": 915,
+       "cardMost": 922,
+       "models": 70
+      },
+      "dawn": {
+       "page": 298,
+       "card": 937,
+       "cardMost": 938,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 9,
+      "crowd": 11,
+      "run": {
+       "page": 301,
+       "card": 977,
+       "cardMost": 983,
+       "models": 74
+      },
+      "dawn": {
+       "page": 297,
+       "card": 978,
+       "cardMost": 991,
+       "models": 74
+      }
+     }
+    ],
+    "most": 991,
+    "mobs": 14
+   },
+   "game": 1235.487,
+   "real": 530.4577999999999,
+   "did": {
+    "steps": 37439,
+    "swings": 913,
+    "casts": 217,
+    "dodges": 189,
+    "heavies": 13,
+    "roars": 9,
+    "jumps": 58,
+    "drinks": 4,
+    "films": 3,
+    "metres": 7701
+   },
+   "said": [
+    "339s a blow dug the ground, at a pyrehorn 3.6 m off, -4.8 m up, with 10493 left"
+   ]
+  }
+ ],
+ "turned": []
+}
