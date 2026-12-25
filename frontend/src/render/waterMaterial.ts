@@ -81,6 +81,17 @@ export const sheetTargets = (up: number) => mrt({
   normal: vec4(packNormalToRGB(normalize(cameraViewMatrix.mul(vec4(0, up, 0, 0)).xyz)), 1),
 });
 
+/** Plates of young ice, pressed together and worn round, in the cells `at` counts in: how far inside its plate a point is (under 0 between two), the plate's
+ *  own number, and which way its middle lies. */
+const plates = Fn(([at]: [Vec2]) => {
+  const cell = floor(at).toVar(), here = at.sub(cell).toVar(), first = float(9).toVar(), next = float(9).toVar(), own = float(0).toVar(), way = vec2(0).toVar();
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const c = cell.add(vec2(i, j)), n = hash(c.x.add(c.y.mul(1931)).add(70001)).toVar(), to = vec2(i, j).add(vec2(n, fract(n.mul(57.31))).mul(0.62).add(0.19)).sub(here).toVar(), d = length(to).toVar();
+    If(d.lessThan(first), () => { next.assign(first); first.assign(d); own.assign(fract(n.mul(311.7))); way.assign(to); }).Else(() => { next.assign(min(next, d)); });
+  }
+  return vec4(min(next.sub(first).mul(0.5), float(0.52).sub(first)), own, way);
+});
+
 /** The sheet's position and what its fragments need of the undisplaced point, shared by both faces. */
 export function waterVertex() {
   const centre = uniform(new THREE.Vector2());
@@ -268,6 +279,25 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
       const near = float(1).sub(smoothstep(5, 14, dist)), leaf = float(1).sub(smoothstep(0.34, 0.5, length(fract(cell).sub(0.5))));
       const weed = smoothstep(0.6, 0.7, leafy.add(own.sub(0.5).mul(0.12).mul(near))).mul(kind.z).mul(mix(0.94, leaf.mul(0.5).add(0.5), near));
       lit.assign(mix(lit, mix(lin('#5F8420'), lin('#B2CC48'), mix(lace, own, near.mul(0.7))).mul(white).mul(0.62), weed));
+    });
+    // Cold water is freezing over: plates of young ice, their rims turned up where they rub, close along the shore and scattered out on the open water. They part
+    // round whoever wades.
+    const cold = smoothstep(0.45, 0.9, kind.y).toVar();
+    If(cold.greaterThan(0.02), () => {
+      const on = p.sub(drift.mul(0.6)).toVar(), raft = texture(water.webs, on.div(61).add(0.43)).a, far = smoothstep(60, 190, dist).toVar();
+      const close = cold.mul(raft.mul(1.5).add(smoothstep(26, 2, shore).mul(0.5)).sub(0.32)).sub(smoothstep(0.2, 1.1, speed).add(wakeFoam.mul(1.6)).add(ringed.mul(0.35)).add(storm.mul(0.25))).toVar();
+      const ice = float(0).toVar(), tone = float(0.8).toVar();
+      const lay = (across: number, share: Float) => {
+        const it = plates(on.add(b.ag.sub(0.5).mul(0.22)).div(across)).toVar(), px = dist.div(across * 700), lies = smoothstep(-0.05, 0.05, share.sub(it.y));
+        const inside = smoothstep(float(0.018).sub(px), px.add(0.03), it.x).mul(lies).mul(ice.oneMinus()).toVar(), rim = smoothstep(0.13, 0.03, it.x);
+        const lean = dot(normalize(it.zw.add(1e-4)), water.keyDir.xz).negate(); // the side of the rim that faces the light
+        tone.assign(mix(tone, it.y.mul(0.14).add(0.74).add(lace.sub(0.4).mul(0.13)).add(rim.mul(lean.mul(0.3).add(0.2))), inside)); ice.assign(max(ice, inside));
+      };
+      lay(3.1, close);
+      if (!plain) lay(1.15, close.sub(0.12));
+      ice.assign(mix(ice, clamp(close, 0, 1).mul(0.72), far)); tone.assign(mix(tone, 0.78, far));
+      lit.assign(mix(lit, mix(lin('#6FB4D6'), lin('#F6FBFF'), smoothstep(0.6, 0.95, tone)).mul(white).mul(tone.mul(1.08)), ice.mul(0.95)));
+      foam.mulAssign(ice.oneMinus());
     });
     lit.assign(mix(lit, foamLit, foam));
     // By night what lives in it shines where it is stirred: round whoever wades, along the rings they send out, and faintly where a wave turns over.
