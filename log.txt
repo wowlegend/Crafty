@@ -1,0 +1,28 @@
+ok   title (17 s played in 12 s) {} {"steps":514,"films":1}
+ok   first fight (29 s played in 38 s) {"weapon":"Gravecleaver","dug":0} {"steps":877,"swings":15,"casts":7,"dodges":3,"roars":1,"metres":163}
+ok   first errand (66 s played in 4 s) {"level":3,"coins":62,"at":"8","left":17} {"steps":191,"metres":39}
+       124s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":218,"metres":36}
+ok   works (21 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":3,"broken":3} {"steps":645,"metres":30}
+ok   watchtower (12 s played in 8 s) {"metres":29,"steps":77,"health":245} {"steps":363,"jumps":3,"metres":77}
+  ... first night, 45 s: 6736 steps, {"at":[3.4,53,0.7],"health":"285/285","alive":true,"level":5,"coins":180,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 9422 steps, {"at":[2.1,53,0.7],"health":"305/305","alive":true,"level":6,"coins":222,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 135 s: 12542 steps, {"at":[2.1,53,0.7],"health":"305/305","alive":true,"level":6,"coins":222,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 180 s: 14445 steps, {"at":[-10.8,52.9,15.8],"health":"305/305","alive":true,"level":6,"coins":244,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 7.4 m"],"panel":[]}
+  ... first night, 225 s: 15989 steps, {"at":[4.6,52.8,-1.6],"health":"325/325","alive":true,"level":7,"coins":306,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 1.9 m","zombie 2.4 m","zombie 2.5 m","zombie 3.3 m"],"panel":[]}
+  ... first night, 270 s: 18010 steps, {"at":[0,51.6,14.3],"health":"184/325","alive":true,"level":7,"coins":321,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["pyrehorn 5.7 m"],"panel":[]}
+  ... first night, 315 s: 20143 steps, {"at":[1.5,52.9,0.6],"health":"325/325","alive":true,"level":7,"coins":345,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 360 s: 23039 steps, {"at":[1.5,53,0.6],"health":"325/325","alive":true,"level":7,"coins":345,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 405 s: 25747 steps, {"at":[1.5,52.9,0.6],"health":"325/325","alive":true,"level":7,"coins":345,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+STOP first night (739 s played in 420 s) {} {"steps":22393,"swings":415,"casts":82,"dodges":75,"heavies":7,"roars":6,"jumps":13,"drinks":3,"falls":1,"films":2,"metres":1543}
+       291s the fire went out in night 1
+       717s fell: {"at":[-7.7,52.9,20.3],"health":"0/325","alive":false,"level":7,"coins":325,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["pyrehorn 2.1 m","pyrehorn 3.4 m","pyrehorn 5.4 m","pyrehorn 5.7 m"],"panel":[]}
+       723s the fire went out in night 2
+::warning title=The robot stopped at "first night" the first time (keys)::this leg ran out of real time | {"at":[1.5,52.9,0.6],"health":"325/325","alive":true,"level":7,"coins":345,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[1.5,52.9,0.6],"health":"325/325","alive":true,"level":7,"coins":345,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://127.0.0.1:42483/nothing.txt", waiting until "load"
+
+
+robot (keys, dice 1): 6 of 20 legs, 3 min of play in 1.4 min; stopped at the start

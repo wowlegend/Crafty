@@ -1,0 +1,117 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 20,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 16.962,
+   "real": 11.9195,
+   "did": {
+    "steps": 514,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 28.941,
+   "real": 38.000100000000096,
+   "did": {
+    "steps": 877,
+    "swings": 15,
+    "casts": 7,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 163
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 62,
+    "at": "8",
+    "left": 17
+   },
+   "game": 66.303,
+   "real": 4.4495,
+   "did": {
+    "steps": 191,
+    "metres": 39
+   },
+   "said": [
+    "124s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Gravecleaver"
+   },
+   "game": 7.194,
+   "real": 5.6895999999999765,
+   "did": {
+    "steps": 218,
+    "metres": 36
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 13,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 21.285,
+   "real": 14.351599999999976,
+   "did": {
+    "steps": 645,
+    "metres": 30
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 77,
+    "health": 245
+   },
+   "game": 11.979,
+   "real": 8.129800000000047,
+   "did": {
+    "steps": 363,
+    "jumps": 3,
+    "metres": 77
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
