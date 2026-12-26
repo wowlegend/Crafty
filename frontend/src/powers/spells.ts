@@ -25,6 +25,7 @@ import { me } from '../net/players.ts';
 import { mayFlash } from '../net/gentle.ts';
 import { net } from '../net/role.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
+import { spreadsTo } from '../world/onTheGround.ts';
 import { getInput } from '../input/inputState.ts';
 import { isInputLive } from '../input/inputLive.ts';
 import { QUICK_SHARE, SPELL, type Cast } from './elements.ts';
@@ -718,7 +719,7 @@ export function stepPatches() {
     if (now > p.until) { patches.splice(i, 1); continue; }
     if (now < p.tick || p.theirs !== undefined) continue;
     p.tick = now + 400;
-    for (const e of nearest(p, p.r, undefined, 2)) lightUp(e, p.el, p.by, p.el === 'frost' ? 0.2 : 0.5);
+    for (const e of nearest(p, p.r, undefined, 2)) if (spreadsTo(p, e)) lightUp(e, p.el, p.by, p.el === 'frost' ? 0.2 : 0.5);
   }
   for (let i = spikes.length - 1; i >= 0; i--) if (now > spikes[i].until) spikes.splice(i, 1);
 }

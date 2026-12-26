@@ -15,6 +15,7 @@ vi.spyOn(performance, 'now').mockImplementation(() => clock);
 import { ElementZoneSystem, getLiveZones } from '../../src/world/ElementZoneSystem.jsx';
 import { clearZones, requestZone } from '../../src/game/elementZones.js';
 import { ecs } from '../../src/ecs/world.js';
+import { bossCombat } from '../../src/game/bossCombat.js';
 import { GameMethods } from '../../src/GameMethods.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
@@ -83,5 +84,45 @@ describe('a burning zone hurts by world time, whatever the frame rate', () => {
     expect(fast.hits, `SETUP: the zone hurt the mob in it fewer than 7 times in 3 s at 14 fps: ${JSON.stringify(fast)}`).toBeGreaterThanOrEqual(7);
     expect(slow.hits, `at 4 fps the zone hurt the mob ${slow.hits} times in 3 s of world time, at 14 fps ${fast.hits}: ${JSON.stringify({ fast, slow })}`)
       .toBeGreaterThanOrEqual(fast.hits - 1);
+  });
+});
+
+// A comet's fire took 80 of a monster's 100 through three metres of stone, from a pen it could not leave (seen in play, 26 December 2026).
+describe('a wall stops it', () => {
+  /** Stone three high all along the column x = 1, on flat land at 0. */
+  const walled = (x, z, feet) => (Math.floor(x) !== 1 ? 0 : feet < 3 ? Infinity : 3);
+  const burnt = () => {
+    const hit = new Set();
+    GameMethods.damageMob = (id) => { hit.add(id); return {}; };
+    requestZone({ x: 0.5, y: 0.2, z: 0 });
+    for (let i = 0; i < 20; i++) { clock += 70; act(() => { frame({}, 0.07); }); }
+    return [...hit];
+  };
+  beforeEach(() => useGameStore.setState({ getMobFloor: walled }));
+  afterEach(() => {
+    useGameStore.setState({ getMobFloor: null });
+    delete GameMethods.wallBetween;
+    Object.assign(bossCombat, { active: false, health: 0 });
+  });
+
+  it('who stands behind it is not burnt, and who stands in the open is', () => {
+    mob(1, 2.4, 0); mob(2, -1.4, 0);
+    expect(burnt()).toEqual([2]);
+  });
+
+  it('nor who stands behind the stone of a tower, which the land\'s index does not know', () => {
+    GameMethods.wallBetween = (a, b) => (b.x < 0 ? 1 : null);
+    mob(1, -1.4, 0); mob(2, 0.5, 1.5);
+    expect(burnt()).toEqual([2]);
+  });
+
+  it('the dragon burns with its head over the wall, and not with all of it behind', () => {
+    Object.assign(bossCombat, { active: true, health: 300, airborne: false, position: { x: 3.5, y: 1.5, z: 0 } });
+    const [head, chest, hips] = bossCombat.hitPoints;
+    Object.assign(chest, { x: 3.5, y: 1.5, z: 0 }); Object.assign(hips, { x: 5, y: 1.2, z: 0 });
+    Object.assign(head, { x: 2.5, y: 1.5, z: 0 });
+    expect(burnt()).toEqual([]);
+    Object.assign(head, { x: 0.8, y: 4, z: 0 });
+    expect(burnt()).toEqual(['shadow-dragon']);
   });
 });
