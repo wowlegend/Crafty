@@ -9,7 +9,10 @@
 //   wait      ms of real time for what `ready` put there to load, `each` keeping its place
 //   begin     runs in the page as the film starts
 //   each      runs in the page before every frame, with { t, ms, ...the same }; `window.__film.over = true` ends it sooner
+//   keep      the seconds of it that will be shown, [[from, to], ...]: the rest is played and not drawn
 //   loop      the seconds its end is laid over its beginning, so it comes round with no cut (0: it does not)
+
+import { TRAILER } from './_trailer.mjs';
 
 const TAU = Math.PI * 2;
 /** Once round a slow path and back to where it began. */
@@ -359,6 +362,11 @@ const rolls = async ({ S, store, clock, use }) => {
   if (!S().missionShot) throw new Error(`the opening film did not begin: ${JSON.stringify([opening.wanted(), S().hearthLit, S().opened, S().gameStarted, S().isAlive, performance.getEntriesByType('mark').map((m) => m.name).filter((n) => /film/.test(n))])}`);
 };
 
+/** The same with no dragon in it, though everything it does is done. */
+const rollsBare = (0, eval)(`(${String(rolls).replace('opening.due();', 'opening.due(); const flies = opening.dragon; opening.dragon = () => { flies(); return null; };')})`);
+/** Seven tenths of its size, with more of the land about it. */
+const further = ({ L }) => { const { camera } = L.three(); if (camera.zoom !== 0.7) { camera.zoom = 0.7; camera.updateProjectionMatrix(); } };
+
 /** The end of a night: a lord of the dark (night/lords) comes up by the fire, the hero fights it with blade, guard and spell till it falls, and the sun
  *  rises. It has a fifth of the health it has in play, so that one film holds the whole of it. */
 const lord = async ({ S, store, use, clock }) => {
@@ -429,13 +437,24 @@ const leaper = ({ S, ms }) => {
 };
 
 export const SHOTS = {
+  ...TRAILER,
+  ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
+  ...Object.fromEntries([['t-lord', [1280, 720]], ['t-lord-tall', [720, 1280]]].map(([k, size]) => [k, { size, at: null, weather: 'clear', seconds: 4, keep: [[1.4, 4]], ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 }])),
+  't-ship': { size: [1280, 720], at: 0.47, weather: 'fair', seconds: 6, keep: [[2.4, 6]], where: atSea, each: sailing, wait: 1500,
+    camera: (t, p) => { const run = t * 6 * SAIL_MS; return { eye: inPlace(p, [13 - ease(t) * 6, 2.6, -20 - run + t * 5]), look: inPlace(p, [0, 6.5, 1 - run]), fov: 62 }; } },
   opening: { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
   'opening-tall': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
+  // Seen from further back, and once more without its dragon: what differs between the two is the dragon, so a trailer can let it out of its frame.
+  'opening-out': { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, each: further, wait: 3000 },
+  'opening-out-bare': { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rollsBare, each: further, wait: 3000 },
+  'opening-out-tall': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, each: further, wait: 3000 },
+  'opening-out-tall-bare': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rollsBare, each: further, wait: 3000 },
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
   lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
-  carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 18, ready: carp, each: leaper, begin: () => {}, wait: 6000 },
+  'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[1.9, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
+  carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[3.2, 6.6], [7.1, 9.2], [9.7, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
