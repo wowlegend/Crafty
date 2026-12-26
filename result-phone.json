@@ -1,0 +1,71 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1510,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 9.794699999999983,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "33s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 58.905,
+   "real": 38.421899999999994,
+   "did": {
+    "steps": 1785,
+    "swings": 17,
+    "casts": 16,
+    "dodges": 6,
+    "roars": 2,
+    "jumps": 6,
+    "metres": 316
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     3,
+     -12
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.234,
+   "real": 2.1428999999999943,
+   "did": {
+    "steps": 98,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "102s fell: {\"at\":[2.9,53,-11.8],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":59,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
