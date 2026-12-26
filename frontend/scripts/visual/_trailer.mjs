@@ -258,15 +258,15 @@ const flies = (air, o) => ({ where: setAir(AIR[air]), ready: asDragon, begin: sp
 
 export const TRAILER = {
   ...both('t-skies', { at: 0.7, weather: 'clear', seconds: 8.5, ready: skies, each: skied, wait: 5000 }),
-  ...both('t-rise', { at: 0.1, weather: 'fair', seconds: 8, where: beach, ready: ashore, begin: wakes, each: rising, wait: 3000 }),
+  ...both('t-rise', { at: 0.1, weather: 'fair', seconds: 6.5, where: beach, ready: ashore, begin: wakes, each: rising, wait: 3000 }),
   ...both('t-giant', { at: 0.44, weather: 'fair', seconds: 13, where: beach, ready: ashore, begin: inFight, each: fought, wait: 3000 }),
-  ...both('t-dragon', { at: 0.5, weather: 'fair', seconds: 18, ready: lair, each: duelled, wait: 3000 }),
+  ...both('t-dragon', { at: 0.5, weather: 'fair', seconds: 14.5, ready: lair, each: duelled, wait: 3000 }),
   ...both('t-burn', flies('burn', { at: 0.7, weather: 'clear', seconds: 7.5 })),
   ...both('t-soar', flies('soar', { at: 0.02, weather: 'fair', seconds: 6 })),
   ...both('t-home', flies('home', { at: 0.02, weather: 'fair', seconds: 6 })),
   ...both('t-titan', { at: 0.1, weather: 'clear', seconds: 6, ready: crowd, begin: grows, each: grown, wait: 4000 }),
   ...both('t-whale', { at: 0.3, weather: 'clear', seconds: 7, ready: under, each: over, wait: 4000, camera: (t) => ({ eye: [-10 + t * 3, 3.5, 74 - t * 6], look: [-5, 88 + t * 14, 0], fov: 74 }) }, { camera: (t) => ({ eye: [-6 + t * 2, 3.5, 74 - t * 6], look: [-4, 92 + t * 14, 0], fov: 88 }) }),
   ...both('t-horde', { at: 0.7, weather: 'clear', seconds: 5, ready: nothing, each: nothing, wait: 3000, camera: (t) => ({ eye: [-1.2 + t * 0.6, 1.5, -27.6], look: [-3, 53.4, -42], fov: 60 }) }, { camera: (t) => ({ eye: [-1.8 + t * 0.4, 1.5, -26.6], look: [-3, 54.4, -42], fov: 78 }) }),
-  ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 6, where: attic, ready: inside, each: turned, wait: 5000 }),
+  ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 3.6, where: attic, ready: inside, each: turned, wait: 5000 }),
   ...both('t-storm', { at: 0.47, weather: 'fair', seconds: 5, camera: drift({ eye: [2322, 30, 770], look: [2365, 34, 1043] }, { eye: [2334, 24, 840], look: [2365, 40, 1043] }) }),
 };
