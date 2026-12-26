@@ -9,6 +9,7 @@
 //   wait      ms of real time for what `ready` put there to load, `each` keeping its place
 //   begin     runs in the page as the film starts
 //   each      runs in the page before every frame, with { t, ms, ...the same }; `window.__film.over = true` ends it sooner
+//   keep      the seconds of it that will be shown, [[from, to], ...]: the rest is played and not drawn
 //   loop      the seconds its end is laid over its beginning, so it comes round with no cut (0: it does not)
 
 import { TRAILER } from './_trailer.mjs';
@@ -438,8 +439,8 @@ const leaper = ({ S, ms }) => {
 export const SHOTS = {
   ...TRAILER,
   ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
-  ...Object.fromEntries([['t-lord', [1280, 720]], ['t-lord-tall', [720, 1280]]].map(([k, size]) => [k, { size, at: null, weather: 'clear', seconds: 6.5, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 }])),
-  't-ship': { size: [1280, 720], at: 0.47, weather: 'fair', seconds: 6, where: atSea, each: sailing, wait: 1500,
+  ...Object.fromEntries([['t-lord', [1280, 720]], ['t-lord-tall', [720, 1280]]].map(([k, size]) => [k, { size, at: null, weather: 'clear', seconds: 4, keep: [[1.4, 4]], ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 }])),
+  't-ship': { size: [1280, 720], at: 0.47, weather: 'fair', seconds: 6, keep: [[2.4, 6]], where: atSea, each: sailing, wait: 1500,
     camera: (t, p) => { const run = t * 6 * SAIL_MS; return { eye: inPlace(p, [13 - ease(t) * 6, 2.6, -20 - run + t * 5]), look: inPlace(p, [0, 6.5, 1 - run]), fov: 62 }; } },
   opening: { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
   'opening-tall': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
@@ -452,7 +453,7 @@ export const SHOTS = {
   rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
   lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
-  'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 18, ready: carp, each: leaper, begin: () => {}, wait: 6000 },
+  'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[1.9, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 18, ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,

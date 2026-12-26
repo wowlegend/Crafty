@@ -36,6 +36,8 @@ const hands = (o) => (window.__H ??= (() => {
       c.rotation.y += off * k; c.rotation.x += (Math.atan2(p.y - b.y - 0.7, Math.hypot(dx, dz)) + up - c.rotation.x) * k;
       return Math.abs(off);
     },
+    /** However near they are, the view keeps the land in it. */
+    level(least) { const c = S().gameCamera; c.rotation.x = Math.max(least, c.rotation.x); },
     come(type, x, z, more = {}) {
       const id = S().spawnMob(x, z, type), e = [...H.M.world.mobsQuery.entities].find((m) => m.id === id);
       if (!e) return null;
@@ -217,7 +219,7 @@ const flown = now(({ ms }, H) => {
   if (ms < 1) { H.hold(); if (A.y !== undefined) H.put(A.x, A.z, A.y); return; }
   H.play(ms);
   const all = H.alive();
-  if (A.moon && all.length) { const n = all.length; H.look({ x: all.reduce((k, e) => k + e.position.x, 0) / n, y: all[0].position.y + 1.5, z: all.reduce((k, e) => k + e.position.z, 0) / n }, dt, 1.6); }
+  if (A.moon && all.length) { const n = all.length; H.look({ x: all.reduce((k, e) => k + e.position.x, 0) / n, y: all[0].position.y + 1.5, z: all.reduce((k, e) => k + e.position.z, 0) / n }, dt, 1.6); H.level(-0.3); }
   else H.turn(A.yaw + A.sway * Math.sin(ms / 1900), A.pitch + 0.05 * Math.sin(ms / 1300));
 });
 
@@ -240,6 +242,7 @@ const grown = now(({ ms }, H) => {
   H.play(ms);
   const n = H.near();
   if (n) H.look({ x: n.e.position.x, y: n.e.position.y + 0.4, z: n.e.position.z }, dt, 2, -0.04);
+  H.level(-0.3);
 });
 
 /** The Isleback comes over the village from the mountain. */
@@ -280,25 +283,25 @@ const both = (name, shot, tall = {}) => ({ [name]: { size: [1280, 720], begin: n
 const drift = (from, to) => (t) => ({ eye: lerp(from.eye, to.eye, ease(t)), look: lerp(from.look, to.look, ease(t)), fov: from.fov ?? 60 });
 
 const AIR = {
-  burn: { x: -3, z: -6, yaw: 0.03, pitch: -0.1, moon: true, keys: [[0, 1050, 'Space'], [250, 1500, 'KeyW'], [2600, 4200, 'KeyD'], [4600, 6500, 'KeyW']], blows: [[900, 5600]] },
+  burn: { x: -3, z: -6, yaw: 0.03, pitch: -0.1, moon: true, keys: [[0, 800, 'Space'], [250, 700, 'KeyW'], [3000, 3600, 'KeyD']], blows: [[900, 5600]] },
   soar: { x: 355, y: 196, z: 2080, yaw: 0.593, pitch: -0.1, sway: 0.16, keys: [[0, 9000, 'KeyW']] },
   home: { x: -14, y: 74, z: 104, yaw: -0.1, pitch: -0.12, sway: 0.1, keys: [[0, 9000, 'KeyW']] },
 };
 const flies = (air, o) => ({ where: setAir(AIR[air]), ready: asDragon, begin: spreads, each: flown, wait: 5000, ...o });
 
 export const TRAILER = {
-  ...both('t-skies', { at: 0.7, weather: 'clear', seconds: 8.5, ready: skies, each: skied, wait: 5000 }),
-  ...both('t-rise', { at: 0.1, weather: 'fair', seconds: 6.5, where: beach, ready: ashore, begin: wakes, each: rising, wait: 3000 }),
-  ...both('t-giant', { at: 0.44, weather: 'fair', seconds: 13, where: beach, ready: ashore, begin: inFight, each: fought, wait: 3000 }),
-  ...both('t-dragon', { at: 0.5, weather: 'fair', seconds: 14.5, ready: lair, each: duelled, wait: 3000 }),
-  ...both('t-burn', flies('burn', { at: 0.7, weather: 'clear', seconds: 7.5 })),
-  ...both('t-soar', flies('soar', { at: 0.02, weather: 'fair', seconds: 6 })),
-  ...both('t-home', flies('home', { at: 0.02, weather: 'fair', seconds: 6 })),
+  ...both('t-skies', { at: 0.7, weather: 'clear', seconds: 5.8, keep: [[0.3, 5.8]], ready: skies, each: skied, wait: 5000 }),
+  ...both('t-rise', { at: 0.1, weather: 'fair', seconds: 6.5, keep: [[0.4, 6]], where: beach, ready: ashore, begin: wakes, each: rising, wait: 3000 }),
+  ...both('t-giant', { at: 0.44, weather: 'fair', seconds: 13, keep: [[0, 3], [6, 8.3], [9.3, 13]], where: beach, ready: ashore, begin: inFight, each: fought, wait: 3000 }),
+  ...both('t-dragon', { at: 0.5, weather: 'fair', seconds: 12.3, keep: [[1, 4], [8.5, 12.3]], ready: lair, each: duelled, wait: 3000 }),
+  ...both('t-burn', flies('burn', { at: 0.7, weather: 'clear', seconds: 6.4, keep: [[1, 6.4]] })),
+  ...both('t-soar', flies('soar', { at: 0.02, weather: 'fair', seconds: 4.6, keep: [[1.1, 4.6]] })),
+  ...both('t-home', flies('home', { at: 0.02, weather: 'fair', seconds: 6, keep: [[1.1, 6]] })),
   ...both('t-titan', { at: 0.1, weather: 'clear', seconds: 6, ready: crowd, begin: grows, each: grown, wait: 4000 }),
-  ...both('t-whale', { at: 0.3, weather: 'clear', seconds: 7, ready: under, each: over, wait: 4000, camera: (t) => ({ eye: [-10 + t * 3, 3.5, 74 - t * 6], look: [-5, 88 + t * 14, 0], fov: 74 }) }, { camera: (t) => ({ eye: [-6 + t * 2, 3.5, 74 - t * 6], look: [-4, 92 + t * 14, 0], fov: 88 }) }),
-  ...both('t-horde', { at: 0.7, weather: 'clear', seconds: 5, ready: nothing, each: nothing, wait: 3000, camera: (t) => ({ eye: [-1.2 + t * 0.6, 1.5, -27.6], look: [-3, 53.4, -42], fov: 60 }) }, { camera: (t) => ({ eye: [-1.8 + t * 0.4, 1.5, -26.6], look: [-3, 54.4, -42], fov: 78 }) }),
+  ...both('t-whale', { at: 0.3, weather: 'clear', seconds: 7, keep: [[3.4, 7]], ready: under, each: over, wait: 4000, camera: (t) => ({ eye: [-10 + t * 3, 3.5, 74 - t * 6], look: [-5, 88 + t * 14, 0], fov: 57 }) }, { camera: (t) => ({ eye: [-6 + t * 2, 3.5, 74 - t * 6], look: [-4, 92 + t * 14, 0], fov: 88 }) }),
+  ...both('t-horde', { at: 0.7, weather: 'clear', seconds: 5, keep: [[2.4, 5]], ready: nothing, each: nothing, wait: 3000, camera: (t) => ({ eye: [-1.2 + t * 0.6, 1.5, -27.6], look: [-3, 53.4, -42], fov: 60 }) }, { camera: (t) => ({ eye: [-1.8 + t * 0.4, 1.5, -26.6], look: [-3, 54.4, -42], fov: 78 }) }),
   ...both('t-crown', { at: 0.43, weather: 'fair', seconds: 9.5, ready: crown, each: crowning, wait: 12000, camera: (t) => ({ eye: [4 - ease(t) * 2.4, 2.5 + ease(t) * 0.6, -22], look: [-8, 61, -60], fov: 45 - ease(t) * 6 }) }, { camera: (t) => ({ eye: [3 - ease(t) * 2, 2.5 + ease(t) * 0.6, -22], look: [-8.6, 62, -60], fov: 68 - ease(t) * 8 }) }),
-  ...both('t-climb', { at: 0.27, weather: 'fair', seconds: 6, ready: lane, each: homeward, wait: 6000 }),
-  ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 3.6, where: attic, ready: inside, each: turned, wait: 5000 }),
+  ...both('t-climb', { at: 0.27, weather: 'fair', seconds: 3.6, keep: [[0.8, 3.6]], ready: lane, each: homeward, wait: 6000 }),
+  ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 3, keep: [[0.6, 3]], where: attic, ready: inside, each: turned, wait: 5000 }),
   ...both('t-storm', { at: 0.47, weather: 'fair', seconds: 5, camera: drift({ eye: [2322, 30, 770], look: [2365, 34, 1043] }, { eye: [2334, 24, 840], look: [2365, 40, 1043] }) }),
 };
