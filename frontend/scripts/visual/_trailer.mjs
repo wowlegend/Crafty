@@ -203,7 +203,7 @@ const asDragon = later(async ({ store, clock }, H) => {
   H.turn(A.yaw, A.pitch);
   if (A.moon) for (let i = 0; i < 26; i++) { // in ranks, the great ones among them
     const row = Math.floor(i / 6), type = ['zombie', 'skeleton', 'duskhound', 'zombie', 'moss_brute', 'spider', 'zombie'][i % 7];
-    H.come(type, A.x + (i % 6 - 2.5) * 3 + (row % 2) * 1.4, A.z - 25 - row * 4.4, { health: type === 'moss_brute' ? 620 : 300 });
+    H.come(type, A.x + (i % 6 - 2.5) * 3 + (row % 2) * 1.4, A.z - 30 - row * 4.4, { health: type === 'moss_brute' ? 620 : 300 });
   }
 });
 const setAir = (air) => `async ({ store }) => { window.__air = ${JSON.stringify(air)}; const A = window.__air; store.getState().playerRigidBodyRef.current.setTranslation({ x: A.x, y: A.y ?? 62, z: A.z }, true); return null; }`;
@@ -218,7 +218,7 @@ const flown = now(({ ms }, H) => {
   if (ms < 1) { H.hold(); if (A.y !== undefined) H.put(A.x, A.z, A.y); return; }
   H.play(ms);
   const all = H.alive();
-  if (A.moon && all.length) { const n = all.length; H.look({ x: all.reduce((k, e) => k + e.position.x, 0) / n, y: all[0].position.y + 1.5, z: all.reduce((k, e) => k + e.position.z, 0) / n }, dt, 1.6); H.level(-0.3); }
+  if (A.moon && all.length) { const n = all.length; H.look({ x: all.reduce((k, e) => k + e.position.x, 0) / n, y: all[0].position.y + 1.5, z: all.reduce((k, e) => k + e.position.z, 0) / n }, dt, 1.6); H.level(-0.26); }
   else H.turn(A.yaw + A.sway * Math.sin(ms / 1900), A.pitch + 0.05 * Math.sin(ms / 1300));
 });
 
@@ -280,7 +280,7 @@ const homeward = now(({ ms }, H) => {
 const both = (name, shot, tall = {}) => ({ [name]: { size: [1280, 720], begin: nothing, ...shot }, [`${name}-tall`]: { size: [720, 1280], begin: nothing, ...shot, ...tall } });
 
 const AIR = {
-  burn: { x: -3, z: -6, yaw: 0.03, pitch: -0.1, moon: true, keys: [[0, 800, 'Space'], [250, 700, 'KeyW'], [3000, 3600, 'KeyD']], blows: [[900, 5600]] },
+  burn: { x: -3, z: -6, yaw: 0.03, pitch: -0.1, moon: true, keys: [[0, 200, 'Space']], blows: [[1100, 5600]] },
   soar: { x: 355, y: 196, z: 2080, yaw: 0.593, pitch: -0.1, sway: 0.16, keys: [[0, 9000, 'KeyW']] },
   home: { x: -14, y: 74, z: 104, yaw: -0.1, pitch: -0.12, sway: 0.1, keys: [[0, 9000, 'KeyW']] },
 };
