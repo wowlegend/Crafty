@@ -454,7 +454,7 @@ export const SHOTS = {
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
   lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
   'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[1.9, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
-  carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 18, ready: carp, each: leaper, begin: () => {}, wait: 6000 },
+  carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[3.2, 6.6], [7.1, 9.2], [9.7, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
