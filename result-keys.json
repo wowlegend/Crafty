@@ -1,0 +1,55 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1510,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.2195,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 364,
+    "buttons": 113,
+    "panels": "Powers FieldGuide Picture QuestLog Settings BuildingTools Inventory PupName Controls Achievements",
+    "falls": 0
+   },
+   "game": 226.479,
+   "real": 84.6345,
+   "did": {
+    "steps": 6863,
+    "films": 2,
+    "metres": 829
+   },
+   "said": [
+    "6s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 14.329,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
