@@ -438,6 +438,7 @@ const leaper = ({ S, ms }) => {
 export const SHOTS = {
   ...TRAILER,
   ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
+  ...Object.fromEntries([['t-lord', [1280, 720]], ['t-lord-tall', [720, 1280]]].map(([k, size]) => [k, { size, at: null, weather: 'clear', seconds: 6.5, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 }])),
   't-ship': { size: [1280, 720], at: 0.47, weather: 'fair', seconds: 6, where: atSea, each: sailing, wait: 1500,
     camera: (t, p) => { const run = t * 6 * SAIL_MS; return { eye: inPlace(p, [13 - ease(t) * 6, 2.6, -20 - run + t * 5]), look: inPlace(p, [0, 6.5, 1 - run]), fov: 62 }; } },
   opening: { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
