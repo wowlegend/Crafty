@@ -6,13 +6,15 @@ import type { Mob } from '../ecs/entity.ts';
 import { ecs } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { mobEntity } from '../game/mobTypes.ts';
+import { worldNow } from '../game/worldClock.ts';
 import { setActive } from '../input/inputState.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { createGroundIndex } from '../world/groundIndex.ts';
 import { createEditSeq, createPlacedCellColliders } from '../world/placedCellColliders.ts';
 import { eye } from './eye.ts';
 import { clearSpells, press, release, spikes, stepHeld, stepPatches } from './spells.ts';
-import { clearStage, runDue } from './stage.ts';
+import { burning } from './states.ts';
+import { clearStage, lay, runDue } from './stage.ts';
 import { dropWalls, stepWalls } from './wall.ts';
 
 beforeAll(() => RAPIER.init());
@@ -76,4 +78,13 @@ it('it closes on nobody: where a monster stands it is solid once they have gone'
   e.position.set(9, 0.5, -6);
   pass(100);
   expect(stops(at())).toEqual([true, true]);
+});
+
+it('fire that a wall threw back burns on this side of it, and nobody behind it', () => {
+  useGameStore.setState({ getMobFloor: ((x: number, _z: number, feet: number) => (Math.floor(x) !== 1 ? 0 : feet < 3 ? Infinity : 3)) as never });
+  const stand = (id: number, x: number) => { const e = mobEntity('zombie', id, new THREE.Vector3(x, 0.5, 0)); ecs.add(e); mobs.push(e); return e; };
+  const behind = stand(801, 2.4), before = stand(802, 0);
+  lay('fire', { x: 1, y: 0, z: 0 }, 1.7, 3000, 'player'); // on the wall's very face
+  pass(1500);
+  expect([burning(before, worldNow()), burning(behind, worldNow())]).toEqual([true, false]);
 });

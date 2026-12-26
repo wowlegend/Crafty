@@ -64,7 +64,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
   it('an element zone burns it while it stands in the zone (the player\'s own fire: the riposte applies)', () => {
     bossCombat.staggerUntil = worldNow() + STAGGER_MS;
     act(() => applyZoneEffects([{ pos: { x: AT.x + 3, y: AT.y, z: AT.z }, radius: 2.5 }],
-      bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob));
+      bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob, () => true));
     settle();
     expect(hp()).toBeCloseTo(300 - (1.5 * BURN_TICK) / BOSS_HIDE, 1);
   });
@@ -114,7 +114,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
   it('zones and allies cannot reach it in the air; the systems\' lists leave it out', () => {
     bossCombat.airborne = true;
     act(() => applyZoneEffects([{ pos: { x: AT.x, y: AT.y, z: AT.z }, radius: 2.5 }],
-      bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob));
+      bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob, () => true));
     const ally = { id: 1, position: { x: AT.x + 2, y: AT.y, z: AT.z }, lastAllyAttack: 0 };
     expect(stepSquad([ally], bossTargets([], bossCombat, GROUND_ONLY), { x: AT.x, y: AT.y, z: AT.z }, 10, true).attacks).toEqual([]);
     settle();
