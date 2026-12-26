@@ -361,6 +361,11 @@ const rolls = async ({ S, store, clock, use }) => {
   if (!S().missionShot) throw new Error(`the opening film did not begin: ${JSON.stringify([opening.wanted(), S().hearthLit, S().opened, S().gameStarted, S().isAlive, performance.getEntriesByType('mark').map((m) => m.name).filter((n) => /film/.test(n))])}`);
 };
 
+/** The same with no dragon in it, though everything it does is done. */
+const rollsBare = (0, eval)(`(${String(rolls).replace('opening.due();', 'opening.due(); const flies = opening.dragon; opening.dragon = () => { flies(); return null; };')})`);
+/** Seven tenths of its size, with more of the land about it. */
+const further = ({ L }) => { const { camera } = L.three(); if (camera.zoom !== 0.7) { camera.zoom = 0.7; camera.updateProjectionMatrix(); } };
+
 /** The end of a night: a lord of the dark (night/lords) comes up by the fire, the hero fights it with blade, guard and spell till it falls, and the sun
  *  rises. It has a fifth of the health it has in play, so that one film holds the whole of it. */
 const lord = async ({ S, store, use, clock }) => {
@@ -434,6 +439,11 @@ export const SHOTS = {
   ...TRAILER,
   opening: { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
   'opening-tall': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
+  // Seen from further back, and once more without its dragon: what differs between the two is the dragon, so a trailer can let it out of its frame.
+  'opening-out': { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, each: further, wait: 3000 },
+  'opening-out-bare': { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rollsBare, each: further, wait: 3000 },
+  'opening-out-tall': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, each: further, wait: 3000 },
+  'opening-out-tall-bare': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rollsBare, each: further, wait: 3000 },
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
