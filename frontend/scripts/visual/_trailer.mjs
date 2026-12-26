@@ -247,15 +247,15 @@ const grown = now(({ ms }, H) => {
 /** The Isleback comes over the village from the mountain. */
 const over = now(({ ms, t }, H) => { H.dt(ms); window.__whale.clock = 360 - 44 + t * 32; });
 
-/** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs; and then it stands. */
+/** The last piece of the mountain's crown, its summit, falls home and strikes five seconds in (world/crownFall.ts); the end card stands on what comes after. */
 const crown = later(async ({ use }, H) => {
   await H.load();
   const { crownLive } = await use('/src/world/crown.ts');
   (await use('/src/world/isleback.ts')).islebackLive.clock = 440; // the beast is elsewhere
-  window.__crown = 0;
+  window.__crown = 5 / 6;
   Object.defineProperty(crownLive, 'mended', { configurable: true, get: () => window.__crown, set() {} }); // the ring at the fire is whole in no world this young
 });
-const crowning = now(({ ms, L }, H) => { H.dt(ms); L.clearHostiles({ radius: 400 }); window.__crown = Math.min(1, Math.max(0, (ms - 200) / 3300)); });
+const crowning = now(({ ms, L }, H) => { H.dt(ms); L.clearHostiles({ radius: 400 }); window.__crown = Math.min(1, 5 / 6 + ms / 2400); });
 
 /** Up the lane, through the gate and to the fire, at a run. */
 const lane = later(async ({ store, clock, use }, H) => {
@@ -297,7 +297,7 @@ export const TRAILER = {
   ...both('t-titan', { at: 0.1, weather: 'clear', seconds: 6, ready: crowd, begin: grows, each: grown, wait: 4000 }),
   ...both('t-whale', { at: 0.3, weather: 'clear', seconds: 7, keep: [[3.4, 7]], ready: under, each: over, wait: 4000, camera: (t) => ({ eye: [-10 + t * 3, 3.5, 74 - t * 6], look: [-5, 88 + t * 14, 0], fov: 57 }) }, { camera: (t) => ({ eye: [-6 + t * 2, 3.5, 74 - t * 6], look: [-4, 92 + t * 14, 0], fov: 88 }) }),
   ...both('t-horde', { at: 0.7, weather: 'clear', seconds: 5, keep: [[2.4, 5]], ready: nothing, each: nothing, wait: 3000, camera: (t) => ({ eye: [-1.2 + t * 0.6, 1.5, -27.6], look: [-3, 53.4, -42], fov: 60 }) }, { camera: (t) => ({ eye: [-1.8 + t * 0.4, 1.5, -26.6], look: [-3, 54.4, -42], fov: 78 }) }),
-  ...both('t-crown', { at: 0.43, weather: 'fair', seconds: 9.5, ready: crown, each: crowning, wait: 12000, camera: (t) => ({ eye: [4 - ease(t) * 2.4, 2.5 + ease(t) * 0.6, -22], look: [-8, 61, -60], fov: 45 - ease(t) * 6 }) }, { camera: (t) => ({ eye: [3 - ease(t) * 2, 2.5 + ease(t) * 0.6, -22], look: [-8.6, 62, -60], fov: 68 - ease(t) * 8 }) }),
+  ...both('t-crown', { at: 0.43, weather: 'fair', seconds: 10.8, keep: [[1.4, 10.8]], ready: crown, each: crowning, wait: 12000, camera: (t) => ({ eye: [4 - ease(t) * 2.4, 2.5 + ease(t) * 0.6, -22], look: [-8, 61, -60], fov: 45 - ease(t) * 6 }) }, { camera: (t) => ({ eye: [3 - ease(t) * 2, 2.5 + ease(t) * 0.6, -22], look: [-8.6, 62, -60], fov: 68 - ease(t) * 8 }) }),
   ...both('t-climb', { at: 0.27, weather: 'fair', seconds: 3.6, keep: [[0.8, 3.6]], ready: lane, each: homeward, wait: 6000 }),
   ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 3, keep: [[0.6, 3]], where: attic, ready: inside, each: turned, wait: 5000 }),
 };
