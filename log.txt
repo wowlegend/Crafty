@@ -1,0 +1,20 @@
+ok   title (5 s played in 13 s) {} {"steps":152,"films":1}
+ok   first fight (31 s played in 21 s) {"weapon":"Twin Knives","dug":0} {"steps":925,"swings":23,"casts":10,"dodges":6,"roars":1,"metres":200}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (78 s played in 14 s) {"level":4,"coins":65,"at":"12","left":16} {"steps":559,"metres":45}
+       124s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":312,"metres":31}
+  ... powers, 45 s: 6788 steps, {"at":[4.1,53,1],"health":"235/235","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1372 s played in 74 s) {"casts":1,"lit":1,"blows":0,"grown":2,"greats":1,"burst":2,"felled":0} {"steps":5211,"casts":1,"metres":30}
+       1531s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 399 files, and 7 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /assets/place.worker-CZIxE_-s.js, /assets/seek.worker-C4Rj1aBq.js, /fonts/alegreya-sans-700.woff2, /assets/clay.worker-DHVPYsxw.js
+STOP the game never asked again for /assets/seek.worker-C4Rj1aBq.js
+
+robot (phone, dice 1506): 5 of 5 legs, 25 min of play in 2.1 min
