@@ -1,0 +1,70 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1507,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.019,
+   "real": 19.900100000000094,
+   "did": {
+    "steps": 243,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 61.083,
+   "real": 53.70240000000014,
+   "did": {
+    "steps": 1851,
+    "swings": 21,
+    "casts": 11,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 188
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     4,
+     3
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.234,
+   "real": 2.388600000000093,
+   "did": {
+    "steps": 98,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "92s fell: {\"at\":[4.4,52.9,2.8],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":54,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
