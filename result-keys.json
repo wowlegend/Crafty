@@ -1,0 +1,37 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1506,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.8175,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood; before that: KeyM+KeyQ+KeyI, KeyP, wheel, KeyB, \"Stone Stone124\", \"Dirt Dirt97\", \"Grass Block Grass Block33\", \"Stone Stone124\", \"Glass Glass8\", \"menu-close Close\", KeyZ, strike 42 | {\"at\":[722.7,48.2,674],\"health\":\"310/310\",\"alive\":true,\"level\":7,\"coins\":1462,\"day\":true,\"night\":3,\"story\":{\"index\":1,\"held\":true},\"missionHere\":null,\"foes\":[\"dragon 24.9 m\"],\"panel\":[\"showPicture\"]}",
+   "out": null,
+   "game": 143.88,
+   "real": 58.85929999999999,
+   "did": {
+    "steps": 4360,
+    "metres": 422
+   },
+   "said": [
+    "4s presses anything at home"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  }
+ ],
+ "turned": []
+}
