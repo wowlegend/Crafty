@@ -11,6 +11,8 @@
 //   each      runs in the page before every frame, with { t, ms, ...the same }; `window.__film.over = true` ends it sooner
 //   loop      the seconds its end is laid over its beginning, so it comes round with no cut (0: it does not)
 
+import { TRAILER } from './_trailer.mjs';
+
 const TAU = Math.PI * 2;
 /** Once round a slow path and back to where it began. */
 const sway = (t, by, turns = 1, lag = 0) => Math.sin((t * turns + lag) * TAU) * by;
@@ -429,12 +431,14 @@ const leaper = ({ S, ms }) => {
 };
 
 export const SHOTS = {
+  ...TRAILER,
   opening: { size: [1280, 720], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
   'opening-tall': { size: [720, 1280], at: 0.02, weather: 'clear', seconds: 9.8, ready: coldHearth, begin: rolls, wait: 3000 },
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
   lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
+  'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 18, ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 18, ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
