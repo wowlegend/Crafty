@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1507,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 22.341,
+   "real": 14.606400000000024,
+   "did": {
+    "steps": 677,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 59.763,
+   "real": 27.6035,
+   "did": {
+    "steps": 1811,
+    "swings": 33,
+    "casts": 10,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 279
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 368,
+    "buttons": 76,
+    "panels": "Settings WorldManager Inventory QuestLog FieldGuide Credits BuildingTools Powers Achievements Picture Controls",
+    "falls": 1
+   },
+   "game": 233.706,
+   "real": 71.8089,
+   "did": {
+    "steps": 7082,
+    "falls": 1,
+    "metres": 1316
+   },
+   "said": [
+    "101s presses anything at home",
+    "310s fell: {\"at\":[36.8,54.1,10.4],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":70,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 1.7 m\",\"skeleton 8.8 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 9.043,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
