@@ -1,0 +1,17 @@
+{
+ "wrong": [
+  "title-upright: covered: \"Keep the last fire. Mend the great ring.\" (title-tagline) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: \"Start adventure\" (title-start) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: \"Play with friends\" (title-friends) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: \"Worlds\" (title-worlds) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: \"Settings\" (title-settings) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: \"Waking the world\" (title-screen) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: \"中文\" (locale-toggle) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: the button \"Start adventure\" (title-start) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: the button \"Play with friends\" (title-friends) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: the button \"Worlds\" (title-worlds) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: the button \"Settings\" (title-settings) by \"The graphics did not start\" (no-card)",
+  "title-upright: covered: the button \"Language: switch between English and Chinese\" (locale-toggle) by \"The graphics did not start\" (no-card)",
+  "it could not be played to the end: waited 240 s for the land under the player"
+ ]
+}
