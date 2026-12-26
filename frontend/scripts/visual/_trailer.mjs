@@ -1,10 +1,8 @@
 // _trailer.mjs: the shots of the trailer (docs/HANDOVER.md, "The trailer"), beside those of the README (_shots.mjs, which says what a shot is). Most are play as the player
 // sees it, from behind the hero, with the keys a player has; the rest are a camera sent through the land. `-tall` is the same for a phone held upright.
 
-const TAU = Math.PI * 2;
 const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-const inPlace = (p, [x, h, z]) => [p.x + Math.cos(p.yaw) * x + Math.sin(p.yaw) * z, p.y + h, p.z - Math.sin(p.yaw) * x + Math.cos(p.yaw) * z];
 
 /** In the page: what every shot of play needs. Made once, kept on the window. */
 const hands = (o) => (window.__H ??= (() => {
@@ -79,11 +77,14 @@ const skies = later(async ({ store }, H) => {
   await H.load({ moon: '/src/game/bloodMoon.ts' });
   H.clear();
   store.setState({ nightCount: H.M.moon.FIRST_BLOOD_NIGHT, hearthLit: true, hearthFlame: 1 });
-  H.hero({ weapon: 'Worldbreaker', level: 12, runes: { great: 'weave-great', heavy: 'weave-heavy', spell: 'weave-spell' }, heart: 'prism' });
+  H.hero({ weapon: 'Worldbreaker', level: 12, heart: 'prism' });
   await H.stand(-3, -25, 60, 30);
-  H.turn(0.03, -0.05);
-  for (const [type, x, z] of [['zombie', -3, -35], ['skeleton', -7, -36], ['duskhound', 1, -36.5], ['zombie', 0.4, -38], ['emberhusk', -5.4, -38], ['moss_brute', -2.5, -41], ['duskhound', -8, -40], ['zombie', 3, -40], ['skeleton', 1.5, -42.5], ['zombie', -6, -43], ['spider', -9.5, -43], ['zombie', -1, -44], ['duskhound', 4.5, -44], ['moss_brute', -8, -47], ['emberhusk', 2, -47], ['zombie', -4, -48]]) H.come(type, x, z, { health: type === 'moss_brute' ? 900 : 420 });
-  H.script(H.keysFor([[500, 860, 'Digit4'], [3300, 3680, 'Digit1'], [6100, 6460, 'Digit3'], [8300, 8660, 'Digit2']]), H.keysFor([[9000, 9500, 'KeyW']]), H.blows([[9350, 10100]]));
+  H.turn(0.03, 0.02);
+  for (let i = 0; i < 24; i++) { // ranks, so that a spell takes many
+    const row = Math.floor(i / 6), type = ['zombie', 'skeleton', 'zombie', 'duskhound', 'moss_brute', 'spider'][(i * 5 + row) % 6];
+    H.come(type, -3 + (i % 6 - 2.5) * 2.3 + (row % 2), -35.5 - row * 3.2, { health: type === 'moss_brute' ? 1500 : 760 });
+  }
+  H.script(H.keysFor([[350, 760, 'Digit4'], [2500, 2900, 'Digit1'], [4700, 5080, 'Digit3']]), H.keysFor([[6000, 6500, 'KeyW']]), H.blows([[6300, 7150]]));
 });
 const skied = now(({ ms }, H) => {
   const dt = H.dt(ms);
@@ -126,7 +127,7 @@ const rising = now(({ ms }, H) => {
 const inFight = later(async ({ store }, H) => {
   const I = window.__isle, { wakeFight, begin } = await window.__film.tools.use('/src/missions/giant/brain.ts'), { BEAT, stormLen } = await window.__film.tools.use('/src/missions/giant/moves.ts');
   const t = H.M.clock.worldNow, home = { x: 0, z: 0, yaw: 0 }, now0 = t();
-  store.setState({ giantFight: { ...wakeFight(now0 - 9000, 1, 2), act: 'stand', len: 0.35, from: now0 } });
+  store.setState({ giantFight: { ...wakeFight(now0 - 9000, 0, 2), act: 'stand', len: 0.35, from: now0 } });
   const go = (next) => () => { const f = store.getState().giantFight; if (f) store.setState({ giantFight: begin(f, next(), home, t()) }); };
   const me = () => { const b = H.at(); return { x: b.x - I.x, z: b.z - I.z }; };
   H.script(
@@ -159,20 +160,13 @@ const lair = later(async ({ store, clock }, H) => {
 });
 const duelled = now(({ ms }, H) => { const dt = H.dt(ms); if (ms >= 1) H.bot.tick(performance.now(), dt); });
 
-/** The Isleback over the village: the hero at the fire looks up. */
+/** The Isleback, by a clock of the film's own. */
 const under = later(async ({ store, use }, H) => {
   await H.load();
   window.__whale = (await use('/src/world/isleback.ts')).islebackLive;
   H.clear();
   store.setState({ hearthLit: true, hearthFlame: 1 });
-  await H.stand(-4.5, 13, 60, 30);
-  H.turn(0.12, 0.16);
 });
-const passing = now(({ ms, t }, H) => { H.dt(ms); window.__whale.clock = 360 - 34 + t * 34; H.turn(0.12 - t * 0.1, 0.2 + t * 0.62); });
-
-/** A day in the village, dawn to midnight, from the path. */
-const aDay = now(({ L, t }, H) => { H.dt(0); L.setCycle(0.985 + (t * 0.76)); });
-const village = later(async ({ store }, H) => { await H.load(); H.clear(); store.setState({ hearthLit: true, hearthFlame: 1 }); });
 
 /** Inside the Upside-Down Tower: the great glass is struck, and what was the ceiling is the floor. */
 const attic = later(async ({ use, clock }, H) => {
@@ -195,71 +189,84 @@ const inside = later(async ({ clock }, H) => {
 });
 const turned = now(({ ms }, H) => { H.dt(ms); if (ms >= 1) H.play(ms); });
 
-/** The rainbow near home, ridden from its foot. */
-const bow = later(async ({ store, clock, use }, H) => {
-  await H.load();
-  while (!H.M.methods.GameMethods.mission?.secrets?.bow) await clock.step(50);
-  store.setState({ gameTime: 1200 * 1.28, isDay: true });
-  const b = H.M.methods.GameMethods.mission.secrets.bow;
-  let q = null;
-  for (let i = 0; i < 400 && !q; i++) { await clock.step(50); q = b.near().find((x) => x.key.endsWith('home')); }
-  if (!q) throw new Error('no rainbow stands');
-  window.__bow = { q, b };
-  H.put(q.a.x, q.a.z, q.a.y + 1.6);
-  return null;
-});
-const afoot = later(async ({ clock }, H) => {
-  const { q } = window.__bow, d = Math.hypot(q.b.x - q.a.x, q.b.z - q.a.z), ux = (q.b.x - q.a.x) / d, uz = (q.b.z - q.a.z) / d;
+/** The player as the dragon: a Heart of the game's own, awake as the film begins. `from` is where, `horde` who is below. */
+const asDragon = later(async ({ store, clock }, H) => {
+  await H.load({ model: '/src/dragon/model.ts', moon: '/src/game/bloodMoon.ts' });
+  await H.M.model.loadDragonModel();
   H.clear();
-  H.hero({ level: 6 });
-  await H.stand(q.a.x - ux * 13, q.a.z - uz * 13, q.a.y + 2, 120);
-  H.turn(Math.atan2(-ux, -uz), 0.12);
-  H.way = Math.atan2(-ux, -uz);
-  H.script(H.keysFor([[200, 2600, 'KeyW']]));
-  void clock;
+  H.hero({ level: 14, health: 3000, heart: 'dragon' });
+  const A = window.__air;
+  store.setState({ hearthLit: true, hearthFlame: 1, ...(A.moon && { nightCount: H.M.moon.FIRST_BLOOD_NIGHT }) });
+  if (A.y === undefined) await H.stand(A.x, A.z, 60, 40);
+  else for (let i = 0; i < 60; i++) { H.put(A.x, A.z, A.y); await clock.step(33); }
+  H.turn(A.yaw, A.pitch);
+  if (A.moon) for (let i = 0; i < 26; i++) { // in ranks, the great ones among them
+    const row = Math.floor(i / 6), type = ['zombie', 'skeleton', 'duskhound', 'zombie', 'moss_brute', 'spider', 'zombie'][i % 7];
+    H.come(type, A.x + (i % 6 - 2.5) * 3 + (row % 2) * 1.4, A.z - 25 - row * 4.4, { health: type === 'moss_brute' ? 620 : 300 });
+  }
 });
-const ridden = now(({ ms, S }, H) => {
-  const dt = H.dt(ms);
-  if (ms < 1) return;
+const setAir = (air) => `async ({ store }) => { window.__air = ${JSON.stringify(air)}; const A = window.__air; store.getState().playerRigidBodyRef.current.setTranslation({ x: A.x, y: A.y ?? 62, z: A.z }, true); return null; }`;
+const spreads = later(async (o, H) => {
+  const A = window.__air;
+  if (A.y !== undefined) H.put(A.x, A.z, A.y);
+  H.M.methods.GameMethods.powers.wake('dragon', 30000);
+  H.script(H.keysFor(A.keys), H.blows(A.blows ?? []));
+});
+const flown = now(({ ms }, H) => {
+  const dt = H.dt(ms), A = window.__air;
+  if (ms < 1) { H.hold(); if (A.y !== undefined) H.put(A.x, A.z, A.y); return; }
   H.play(ms);
-  const c = S().gameCamera, u = window.__bow.b.riding();
-  c.rotation.x += ((u < 0 ? 0.12 : 0.34 - u * 0.9) - c.rotation.x) * Math.min(1, dt * 1.5);
+  const all = H.alive();
+  if (A.moon && all.length) { const n = all.length; H.look({ x: all.reduce((k, e) => k + e.position.x, 0) / n, y: all[0].position.y + 1.5, z: all.reduce((k, e) => k + e.position.z, 0) / n }, dt, 1.6); }
+  else H.turn(A.yaw + A.sway * Math.sin(ms / 1900), A.pitch + 0.05 * Math.sin(ms / 1300));
 });
 
-/** The Ember Kite off the hill in the sky, over the wild lands. */
-const kite = (from, yaw, pitch) => `async (o) => (${String(async ({ store }, H, [x, y, z], yaw0, pitch0) => {
+/** The other Heart: the hero as tall as the trees, and what stood round them. */
+const crowd = later(async ({ store }, H) => {
   await H.load();
-  H.hero({ level: 8 });
-  store.setState((s) => ({ travelGear: { ...s.travelGear, kite: true, hook: true } }));
-  H.kite = { x, y, z, yaw: yaw0, pitch: pitch0 };
-  H.put(x, z, y);
-  return null;
-})})(o, (${String(hands)})(o), ${JSON.stringify(from)}, ${yaw}, ${pitch})`;
-const aloft = later(async ({ clock }, H) => {
   H.clear();
-  const K = H.kite;
-  for (let i = 0; i < 30; i++) { H.put(K.x, K.z, K.y); await clock.step(33); }
-  H.turn(K.yaw, K.pitch);
-  H.key('Space', true); await clock.step(33); H.key('Space', false);
-  for (let i = 0; i < 25; i++) { H.turn(K.yaw, K.pitch); await clock.step(33); }
+  H.hero({ weapon: 'Iron Sword', level: 14, health: 3000, heart: 'giant' });
+  store.setState({ hearthLit: true });
+  await H.stand(-26, 44, 60, 40);
+  H.turn(-0.46, -0.06);
+  for (const [type, x, z] of [['zombie', -23, 38], ['skeleton', -25.5, 36.5], ['zombie', -20.5, 37], ['moss_brute', -21.5, 32.5], ['zombie', -26.5, 33], ['duskhound', -18.5, 34], ['skeleton', -23.5, 31], ['zombie', -18, 30.5], ['zombie', -20.5, 28], ['moss_brute', -16, 28], ['duskhound', -25, 28.5], ['skeleton', -17.5, 25.5]]) H.come(type, x, z, { health: type === 'moss_brute' ? 700 : 260 });
 });
-const gliding = now(({ ms, t }, H) => { H.dt(ms); const K = H.kite; H.turn(K.yaw + 0.25 * Math.sin(t * 5), K.pitch + 0.1 * Math.sin(t * 6.3)); });
+const grows = later(async (o, H) => {
+  H.script([[250, () => H.M.methods.GameMethods.powers.wake('giant', 20000)]], H.blows([[1500, 2350], [2900, 2980], [3300, 3380], [3800, 4700]]), H.keysFor([[900, 1500, 'KeyW'], [2500, 3300, 'KeyW']]));
+});
+const grown = now(({ ms }, H) => {
+  const dt = H.dt(ms);
+  if (ms < 1) { H.hold(); return; }
+  H.play(ms);
+  const n = H.near();
+  if (n) H.look({ x: n.e.position.x, y: n.e.position.y + 0.4, z: n.e.position.z }, dt, 2, -0.04);
+});
+
+/** The Isleback comes over the village from the mountain. */
+const over = now(({ ms, t }, H) => { H.dt(ms); window.__whale.clock = 360 - 44 + t * 32; });
 
 const both = (name, shot, tall = {}) => ({ [name]: { size: [1280, 720], begin: nothing, ...shot }, [`${name}-tall`]: { size: [720, 1280], begin: nothing, ...shot, ...tall } });
 /** A camera from one place to the next. */
 const drift = (from, to) => (t) => ({ eye: lerp(from.eye, to.eye, ease(t)), look: lerp(from.look, to.look, ease(t)), fov: from.fov ?? 60 });
 
+const AIR = {
+  burn: { x: -3, z: -6, yaw: 0.03, pitch: -0.1, moon: true, keys: [[0, 1050, 'Space'], [250, 1500, 'KeyW'], [2600, 4200, 'KeyD'], [4600, 6500, 'KeyW']], blows: [[900, 5600]] },
+  soar: { x: 355, y: 196, z: 2080, yaw: 0.593, pitch: -0.1, sway: 0.16, keys: [[0, 9000, 'KeyW']] },
+  home: { x: -14, y: 74, z: 104, yaw: -0.1, pitch: -0.12, sway: 0.1, keys: [[0, 9000, 'KeyW']] },
+};
+const flies = (air, o) => ({ where: setAir(AIR[air]), ready: asDragon, begin: spreads, each: flown, wait: 5000, ...o });
+
 export const TRAILER = {
-  ...both('t-skies', { at: 0.7, weather: 'clear', seconds: 11, ready: skies, each: skied, wait: 5000 }),
+  ...both('t-skies', { at: 0.7, weather: 'clear', seconds: 8.5, ready: skies, each: skied, wait: 5000 }),
   ...both('t-rise', { at: 0.1, weather: 'fair', seconds: 8, where: beach, ready: ashore, begin: wakes, each: rising, wait: 3000 }),
   ...both('t-giant', { at: 0.44, weather: 'fair', seconds: 13, where: beach, ready: ashore, begin: inFight, each: fought, wait: 3000 }),
   ...both('t-dragon', { at: 0.5, weather: 'fair', seconds: 18, ready: lair, each: duelled, wait: 3000 }),
-  ...both('t-whale', { at: 0.3, weather: 'fair', seconds: 9, ready: under, each: passing, wait: 4000 }),
-  ...both('t-day', { at: null, weather: 'fair', seconds: 7, ready: village, each: aDay, camera: (t) => ({ eye: [-9.5 + t * 2, 11, 62 - t * 5], look: [-5.5, 50.4, 0], fov: 62 }) }, { camera: (t) => ({ eye: [-9.5 + t * 2, 11, 60 - t * 5], look: [-5.5, 52, 0], fov: 74 }) }),
+  ...both('t-burn', flies('burn', { at: 0.7, weather: 'clear', seconds: 7.5 })),
+  ...both('t-soar', flies('soar', { at: 0.02, weather: 'fair', seconds: 6 })),
+  ...both('t-home', flies('home', { at: 0.02, weather: 'fair', seconds: 6 })),
+  ...both('t-titan', { at: 0.1, weather: 'clear', seconds: 6, ready: crowd, begin: grows, each: grown, wait: 4000 }),
+  ...both('t-whale', { at: 0.3, weather: 'clear', seconds: 7, ready: under, each: over, wait: 4000, camera: (t) => ({ eye: [-10 + t * 3, 3.5, 74 - t * 6], look: [-5, 88 + t * 14, 0], fov: 74 }) }, { camera: (t) => ({ eye: [-6 + t * 2, 3.5, 74 - t * 6], look: [-4, 92 + t * 14, 0], fov: 88 }) }),
+  ...both('t-horde', { at: 0.7, weather: 'clear', seconds: 5, ready: nothing, each: nothing, wait: 3000, camera: (t) => ({ eye: [-1.2 + t * 0.6, 1.5, -27.6], look: [-3, 53.4, -42], fov: 60 }) }, { camera: (t) => ({ eye: [-1.8 + t * 0.4, 1.5, -26.6], look: [-3, 54.4, -42], fov: 78 }) }),
   ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 6, where: attic, ready: inside, each: turned, wait: 5000 }),
-  ...both('t-bow', { at: null, seconds: 12, where: bow, ready: afoot, each: ridden, wait: 4000 }),
-  ...both('t-kite', { at: 0.44, weather: 'fair', seconds: 7, where: kite([-30, 130, 150], 0.1, -0.12), ready: aloft, each: gliding, wait: 4000 }),
   ...both('t-storm', { at: 0.47, weather: 'fair', seconds: 5, camera: drift({ eye: [2322, 30, 770], look: [2365, 34, 1043] }, { eye: [2334, 24, 840], look: [2365, 40, 1043] }) }),
-  ...both('t-vista', { at: 0.02, weather: 'fair', seconds: 5, camera: drift({ eye: [372, 14, 2110], look: [-568, 150, 712] }, { eye: [340, 40, 2050], look: [-568, 130, 712] }) }),
 };
-void TAU; void inPlace;
