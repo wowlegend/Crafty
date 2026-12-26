@@ -1,0 +1,8 @@
+ok   title (9 s played in 14 s) {} {"steps":273,"films":1}
+ok   first fight (33 s played in 21 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1007,"swings":23,"casts":10,"dodges":4,"roars":1,"jumps":1,"metres":166}
+  ... anything goes, 45 s: 4211 steps, {"at":[-93.3,34.2,-15.9],"health":"240/240","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (241 s played in 87 s) {"where":"home","acts":388,"buttons":85,"panels":"Settings Credits Powers Picture Inventory BuildingTools FieldGuide Controls Achievements QuestLog WorldManager","falls":0} {"steps":7297,"metres":1460}
+       63s presses anything at home
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 1510): 4 of 4 legs, 5 min of play in 2.2 min
