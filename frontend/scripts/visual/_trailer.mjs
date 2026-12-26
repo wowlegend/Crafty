@@ -1,4 +1,4 @@
-// _trailer.mjs: the shots of the trailer (docs/HANDOVER.md, "The trailer"), beside those of the README (_shots.mjs, which says what a shot is). Most are play as the player
+// _trailer.mjs: the shots of the trailer, beside those of the README (_shots.mjs, which says what a shot is). Most are play as the player
 // sees it, from behind the hero, with the keys a player has; the rest are a camera sent through the land. `-tall` is the same for a phone held upright.
 
 const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
