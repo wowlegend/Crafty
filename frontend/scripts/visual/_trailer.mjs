@@ -245,6 +245,36 @@ const grown = now(({ ms }, H) => {
 /** The Isleback comes over the village from the mountain. */
 const over = now(({ ms, t }, H) => { H.dt(ms); window.__whale.clock = 360 - 44 + t * 32; });
 
+/** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs; and then it stands. */
+const crown = later(async ({ use }, H) => {
+  await H.load();
+  const { crownLive } = await use('/src/world/crown.ts');
+  (await use('/src/world/isleback.ts')).islebackLive.clock = 440; // the beast is elsewhere
+  window.__crown = 0;
+  Object.defineProperty(crownLive, 'mended', { configurable: true, get: () => window.__crown, set() {} }); // the ring at the fire is whole in no world this young
+});
+const crowning = now(({ ms, L }, H) => { H.dt(ms); L.clearHostiles({ radius: 400 }); window.__crown = Math.min(1, Math.max(0, (ms - 200) / 3300)); });
+
+/** Up the lane, through the gate and to the fire, at a run. */
+const lane = later(async ({ store, clock, use }, H) => {
+  await H.load();
+  H.clear();
+  H.hero({ level: 5 });
+  store.setState({ hearthLit: true, hearthFlame: 1 });
+  (await use('/src/world/isleback.ts')).islebackLive.clock = 440;
+  H.put(8, 35);
+  H.turn(0.36, 0.02);
+  H.way = [[5, 30], [2.7, 25], [2, 20.4], [1.1, 16.6], [0.5, 12.6], [0.5, 8], [0.5, 2]];
+  for (let i = 0; i < 30; i++) await clock.step(33);
+});
+const homeward = now(({ ms }, H) => {
+  const dt = H.dt(ms), b = H.at();
+  if (ms < 1) return;
+  while (H.way.length > 1 && b.z < H.way[0][1] + 0.6) H.way.shift();
+  H.look({ x: H.way[0][0], y: b.y + 1.6, z: H.way[0][1] }, dt, 3.5);
+  H.key('KeyW', ms > 100);
+});
+
 const both = (name, shot, tall = {}) => ({ [name]: { size: [1280, 720], begin: nothing, ...shot }, [`${name}-tall`]: { size: [720, 1280], begin: nothing, ...shot, ...tall } });
 /** A camera from one place to the next. */
 const drift = (from, to) => (t) => ({ eye: lerp(from.eye, to.eye, ease(t)), look: lerp(from.look, to.look, ease(t)), fov: from.fov ?? 60 });
@@ -267,6 +297,8 @@ export const TRAILER = {
   ...both('t-titan', { at: 0.1, weather: 'clear', seconds: 6, ready: crowd, begin: grows, each: grown, wait: 4000 }),
   ...both('t-whale', { at: 0.3, weather: 'clear', seconds: 7, ready: under, each: over, wait: 4000, camera: (t) => ({ eye: [-10 + t * 3, 3.5, 74 - t * 6], look: [-5, 88 + t * 14, 0], fov: 74 }) }, { camera: (t) => ({ eye: [-6 + t * 2, 3.5, 74 - t * 6], look: [-4, 92 + t * 14, 0], fov: 88 }) }),
   ...both('t-horde', { at: 0.7, weather: 'clear', seconds: 5, ready: nothing, each: nothing, wait: 3000, camera: (t) => ({ eye: [-1.2 + t * 0.6, 1.5, -27.6], look: [-3, 53.4, -42], fov: 60 }) }, { camera: (t) => ({ eye: [-1.8 + t * 0.4, 1.5, -26.6], look: [-3, 54.4, -42], fov: 78 }) }),
+  ...both('t-crown', { at: 0.43, weather: 'fair', seconds: 9.5, ready: crown, each: crowning, wait: 12000, camera: (t) => ({ eye: [4 - ease(t) * 2.4, 2.5 + ease(t) * 0.6, -22], look: [-8, 61, -60], fov: 45 - ease(t) * 6 }) }, { camera: (t) => ({ eye: [3 - ease(t) * 2, 2.5 + ease(t) * 0.6, -22], look: [-8.6, 62, -60], fov: 68 - ease(t) * 8 }) }),
+  ...both('t-climb', { at: 0.27, weather: 'fair', seconds: 6, ready: lane, each: homeward, wait: 6000 }),
   ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 3.6, where: attic, ready: inside, each: turned, wait: 5000 }),
   ...both('t-storm', { at: 0.47, weather: 'fair', seconds: 5, camera: drift({ eye: [2322, 30, 770], look: [2365, 34, 1043] }, { eye: [2334, 24, 840], look: [2365, 40, 1043] }) }),
 };
