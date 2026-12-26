@@ -1,0 +1,8 @@
+ok   title (9 s played in 16 s) {} {"steps":283,"films":1}
+ok   first fight (30 s played in 20 s) {"weapon":"Gravecleaver","dug":0} {"steps":910,"swings":20,"casts":8,"dodges":5,"roars":1,"metres":176}
+  ... anything goes, 45 s: 4695 steps, {"at":[18.6,53.5,20.1],"health":"260/260","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showPowers"]}
+ok   anything goes (246 s played in 83 s) {"where":"home","acts":395,"buttons":79,"panels":"Settings BuildingTools FieldGuide Inventory QuestLog WorldManager Powers Picture Achievements Credits Controls","falls":0} {"steps":7464,"metres":1441}
+       61s presses anything at home
+ok   save and reload (21 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1506): 4 of 4 legs, 5 min of play in 2.2 min
