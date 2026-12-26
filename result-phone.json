@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 8.64690000000001,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "32s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 32.208,
+   "real": 32.50819999999998,
+   "did": {
+    "steps": 976,
+    "swings": 23,
+    "casts": 8,
+    "dodges": 6,
+    "roars": 1,
+    "metres": 172
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 6,
+      "run": {
+       "page": 280,
+       "card": 853,
+       "cardMost": 861,
+       "models": 65
+      },
+      "dawn": {
+       "page": 281,
+       "card": 871,
+       "cardMost": 883,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 304,
+       "card": 920,
+       "cardMost": 920,
+       "models": 69
+      },
+      "dawn": {
+       "page": 289,
+       "card": 913,
+       "cardMost": 926,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 13,
+      "run": {
+       "page": 301,
+       "card": 941,
+       "cardMost": 947,
+       "models": 71
+      },
+      "dawn": {
+       "page": 296,
+       "card": 956,
+       "cardMost": 957,
+       "models": 72
+      }
+     }
+    ],
+    "most": 957,
+    "mobs": 16
+   },
+   "game": 1126.488,
+   "real": 512.0022999999999,
+   "did": {
+    "steps": 34136,
+    "swings": 820,
+    "casts": 174,
+    "dodges": 173,
+    "heavies": 22,
+    "roars": 11,
+    "jumps": 24,
+    "drinks": 3,
+    "films": 3,
+    "metres": 7494
+   },
+   "said": [
+    "290s a blow dug the ground, at a zombie 3.7 m off, -1.6 m up, with 54 left"
+   ]
+  }
+ ],
+ "turned": []
+}
