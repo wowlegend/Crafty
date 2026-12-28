@@ -12,6 +12,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { createGroundIndex } from '../world/groundIndex.ts';
 import { createEditSeq, createPlacedCellColliders } from '../world/placedCellColliders.ts';
 import { eye } from './eye.ts';
+import { clearFields, raise, stepFields, whirl } from './fields.ts';
 import { clearSpells, press, release, spikes, stepHeld, stepPatches } from './spells.ts';
 import { burning } from './states.ts';
 import { clearStage, lay, runDue } from './stage.ts';
@@ -32,9 +33,10 @@ beforeEach(() => {
   useGameStore.setState({ isAlive: true, useMana: () => true, playerPosition: { x: 0, y: 1.6, z: 0 }, gameCamera: null, getMobFloor: () => 0, getMobGroundLevel: () => 0, playerRigidBodyRef: { current: { translation: () => ({ x: 0, y: 0.9, z: 0 }) } } } as never);
 });
 afterEach(() => {
-  clearSpells(); dropWalls(physics); clearStage();
+  clearSpells(); clearFields(); dropWalls(physics); clearStage();
   for (const e of mobs.splice(0)) ecs.remove(e);
   delete GameMethods.placedCells;
+  delete GameMethods.damageMob;
   useGameStore.setState({ useMana: was.useMana, getMobFloor: was.getMobFloor, getMobGroundLevel: was.getMobGroundLevel, playerRigidBodyRef: was.playerRigidBodyRef, playerPosition: was.playerPosition });
   setActive(false);
   vi.useRealTimers();
@@ -80,11 +82,35 @@ it('it closes on nobody: where a monster stands it is solid once they have gone'
   expect(stops(at())).toEqual([true, true]);
 });
 
+/** Stone three high all along the column x = 1. */
+const walled = () => useGameStore.setState({ getMobFloor: ((x: number, _z: number, feet: number) => (Math.floor(x) !== 1 ? 0 : feet < 3 ? Infinity : 3)) as never });
+const stand = (id: number, x: number, z = 0) => { const e = mobEntity('zombie', id, new THREE.Vector3(x, 0.5, z)); ecs.add(e); mobs.push(e); return e; };
+
 it('fire that a wall threw back burns on this side of it, and nobody behind it', () => {
-  useGameStore.setState({ getMobFloor: ((x: number, _z: number, feet: number) => (Math.floor(x) !== 1 ? 0 : feet < 3 ? Infinity : 3)) as never });
-  const stand = (id: number, x: number) => { const e = mobEntity('zombie', id, new THREE.Vector3(x, 0.5, 0)); ecs.add(e); mobs.push(e); return e; };
+  walled();
   const behind = stand(801, 2.4), before = stand(802, 0);
   lay('fire', { x: 1, y: 0, z: 0 }, 1.7, 3000, 'player'); // on the wall's very face
   pass(1500);
   expect([burning(before, worldNow()), burning(behind, worldNow())]).toEqual([true, false]);
+});
+
+it('a pillar touches and draws who is in the open, and nobody behind the wall', () => {
+  walled();
+  const hurt = new Set<unknown>();
+  GameMethods.damageMob = ((id: number) => { hurt.add(id); return mobs.find((e) => e.id === id) ?? null; }) as never;
+  const behind = stand(811, 2.4), open = stand(812, -2.4);
+  raise('void', { x: 0.4, y: 0, z: 0 }, 4000, 1);
+  for (let t = 0; t < 1500; t += 50) { vi.advanceTimersByTime(50); stepFields(0.05); }
+  expect([...hurt]).toEqual([812]);
+  expect([!!behind.slide, !!behind.gripped, !!open.slide || !!open.gripped]).toEqual([false, false, true]);
+});
+
+it('a whirlwind goes to one it can reach, past a nearer one behind the wall', () => {
+  walled();
+  const hurt = new Set<unknown>();
+  GameMethods.damageMob = ((id: number) => { hurt.add(id); return mobs.find((e) => e.id === id) ?? null; }) as never;
+  stand(821, 2.4); stand(822, -7);
+  whirl('storm', { x: 0, y: 0, z: 0 }, 5000);
+  for (let t = 0; t < 3000; t += 50) { vi.advanceTimersByTime(50); stepFields(0.05); }
+  expect([...hurt]).toEqual([822]);
 });

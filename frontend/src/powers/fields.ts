@@ -3,6 +3,7 @@
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { spreadsTo } from '../world/onTheGround.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { hang, isLoose, nudge } from './bodies.ts';
 import { lightUp, nearDragon, nearest, ringsRound, TOUCH, woundDragon, world } from './deeds.ts';
@@ -80,19 +81,21 @@ export function whirl(el: Cast, at: Point, ms: number) {
 const TWISTER_MPS = 6.5, TAKEN_MS = 2600;
 /** When one last took each up: it goes on to whoever it has not had. */
 const taken = new WeakMap<Mob, number>();
-/** A friend's walks here as it does there, near enough, and harms nobody. */
+/** It goes to whom it can get to: at a wall it would stand and whirl before one it cannot. A friend's walks here as it does there, near enough,
+ *  and harms nobody. */
 function stepTwisters(dt: number, now: number) {
   for (let i = twisters.length - 1; i >= 0; i--) {
     const w = twisters[i], own = w.theirs === undefined;
     if (now > w.until) { twisters.splice(i, 1); ends(w, () => show('burst', w.el, { ...w, y: w.y + 1 }, 420, 2)); continue; }
-    const near = nearest(w, 16, undefined, 5), to = near.find((e) => now - (taken.get(e) ?? -Infinity) > TAKEN_MS) ?? near[0];
+    const near = nearest(w, 16, undefined, 5), gets = (e: Mob) => spreadsTo(w, e);
+    const to = near.find((e) => now - (taken.get(e) ?? -Infinity) > TAKEN_MS && gets(e)) ?? near.find(gets);
     const x = to ? to.position.x - w.x : Math.cos(now / 900 + w.seed * 9), z = to ? to.position.z - w.z : Math.sin(now / 700 + w.seed * 9), d = Math.hypot(x, z) || 1, k = 1 - Math.exp(-dt * 3.5), v = to ? Math.min(TWISTER_MPS, 1.5 + d * 2) : 2;
     w.vx += ((x / d) * v - w.vx) * k; w.vz += ((z / d) * v - w.vz) * k;
     const nx = w.x + w.vx * dt, nz = w.z + w.vz * dt, g = floorAt(nx, nz, w.y + 0.8);
     if (g === null || Math.abs(g - w.y) > 1.4) { w.vx *= -0.6; w.vz *= -0.6; } else { w.x = nx; w.z = nz; w.y += (g + 0.03 - w.y) * Math.min(1, dt * 10); }
     if (!own || now < w.next) continue;
     w.next = now + 420;
-    for (const e of nearest(w, 2, undefined, 3.5)) {
+    for (const e of nearest(w, 2, undefined, 3.5).filter(gets)) {
       world.hurt(e, world.blow('player') * 0.26, { el: w.el, by: 'player', quiet: true });
       lightUp(e, w.el, 'player', 0.7);
       taken.set(e, now);
@@ -102,10 +105,11 @@ function stepTwisters(dt: number, now: number) {
   }
 }
 
-/** Everyone within `r` of a place comes nearer, faster the nearer, `dt` world seconds. */
-export function gather(at: Point, r: number, power: number, dt: number) {
+/** Everyone within `r` of a place, or whoever of them it `gets` to, comes nearer, faster the nearer, `dt` world seconds. */
+export function gather(at: Point, r: number, power: number, dt: number, gets?: (e: Mob) => boolean) {
   const now = worldNow();
   for (const e of nearest(at, r, undefined, 6)) {
+    if (gets && !gets(e)) continue;
     const x = at.x - e.position.x, z = at.z - e.position.z, d = Math.hypot(x, z);
     if (d < 0.8) continue;
     const k = power * (0.6 + 0.4 * (1 - d / r));
@@ -123,10 +127,11 @@ export function stepFields(dt: number) {
     const p = pillars[i];
     if (now > p.until) { pillars.splice(i, 1); ends(p, () => show('burst', p.el === 'steel' ? 'dust' : p.el, { ...p, y: p.y + 0.6 }, 320, 1.4)); continue; }
     if (p.theirs !== undefined) continue;
-    if (p.el === 'void') gather({ ...p, y: p.y + 1 }, PILLAR_M + 2, 0.8, dt);
+    const gets = (e: Mob) => spreadsTo(p, e);
+    if (p.el === 'void') gather({ ...p, y: p.y + 1 }, PILLAR_M + 2, 0.8, dt, gets);
     if (now < p.next || !isElement(p.el)) continue;
     p.next = now + 620;
-    const el = p.el, near = nearest(p, PILLAR_M, undefined, 4);
+    const el = p.el, near = nearest(p, PILLAR_M, undefined, 4).filter(gets);
     show('ring', el, p, 560, PILLAR_M);
     for (const e of near) {
       world.hurt(e, world.blow('player') * (0.18 + 0.1 * p.n), { el, by: 'player', quiet: true });

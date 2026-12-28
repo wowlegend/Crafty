@@ -1,5 +1,6 @@
 // powers.js: spells, runes, Hearts and forms, each once, in the ways a story never brings together.
 import { S, body, eyes, far, mobs } from '../page/see.js';
+import { fair } from './tools.js';
 
 /** Somebody who stands there and takes it, for whatever is counted. */
 const post = (t, more = {}) => t.foe('zombie', { still: true, hp: 9000, d: 4, ...more });
@@ -24,6 +25,27 @@ async function fed(t, act, s) {
   await t.seconds(s - (performance.now() - since) / 1000);
   return S().mana - had - 10 * Math.floor(s);
 }
+/** A floor with a wall four high all along it, a step to the hero's right. */
+const WALLED = { at: 'floor', half: 20, build: (put) => { for (let z = -20; z <= 20; z++) for (let y = 1; y <= 4; y++) put(1, y, z); } };
+/** From the middle of a hero who keeps to that wall to a body close behind it. */
+const BEHIND_M = 2.05;
+/** The hero beside the wall as the beast of `spell`, looking along it. */
+async function beastByWall(t, spell) {
+  await t.put({ ...t.spot, x: t.spot.x - 0.25 });
+  t.look(0); t.set({ activeSpell: spell });
+  await t.wake(); await t.seconds(1.6);
+  t.look(0);
+  return t.ok(S().beastFormActive, 'no beast came of a full fire');
+}
+/** What a power made of whoever stood in the open, and of whoever the wall hid: `took` what each lost and how far it was moved. */
+function hidden(t, open, behind, was, more = () => false) {
+  const took = (all) => all.map((e) => ({ lost: Math.round(lost(e)), moved: Math.round(far(e.position, was.get(e)) * 10) / 10, held: more(e) }));
+  const out = { open: took(open), behind: took(behind) };
+  t.ok(out.open.every((o) => o.lost > 0), `SETUP: it did not hurt all in the open: ${JSON.stringify(out)}`);
+  t.ok(out.behind.every((o) => !o.lost && o.moved < 0.2 && !o.held), `it went through the wall: ${JSON.stringify(out)}`);
+  return out;
+}
+const places = (...all) => new Map(all.flat().map((e) => [e, { x: e.position.x, z: e.position.z }]));
 /** The ground `d` metres ahead as it lies there, for a spell that is to end on it: the meadow goes up and down by a metre. */
 const ground = (t, d) => { const p = t.ahead(d); return { ...p, y: S().getMobFloor?.(p.x, p.z, p.y + 1.5) ?? p.y }; };
 
@@ -637,6 +659,75 @@ export const powers = [
       if (!t.ok(await t.mountUp(), 'nobody got into the pup\'s saddle')) return;
       const said = await t.heard(() => t.wake(), 2);
       t.ok(S().beastFormActive || said.length, 'R in the saddle with a full fire does nothing and says nothing');
+    },
+  },
+  // ---- a wall between
+  {
+    id: 'powers-wall-comet', proves: ['powers-walls'], from: { ...WALLED, ember: 100, heart: 'beast' },
+    does: 'a comet that dashes along a wall hurts and lights who is in the open, and nobody behind the wall',
+    async play(_p, _s, t) {
+      if (!await beastByWall(t, 'fireball')) return;
+      const open = [post(t, { d: 6, side: -BEHIND_M })], behind = [post(t, { d: 6, side: BEHIND_M })], was = places(open, behind);
+      await fair(() => t.strike(1)); await t.seconds(0.8);
+      return hidden(t, open, behind, was, (e) => t.holds(e, 'burn'));
+    },
+  },
+  {
+    id: 'powers-wall-bull', proves: ['powers-walls'], from: { ...WALLED, ember: 100, heart: 'beast' },
+    does: 'a bull that charges along a wall carries off and freezes who is in the open, and nobody behind the wall',
+    async play(_p, _s, t) {
+      if (!await beastByWall(t, 'iceball')) return;
+      const open = [post(t, { d: 5, side: -BEHIND_M })], behind = [post(t, { d: 5, side: BEHIND_M }), post(t, { d: 9, side: BEHIND_M })], was = places(open, behind);
+      await fair(() => t.strike(1)); await t.seconds(1.2);
+      return hidden(t, open, behind, was, (e) => t.holds(e, 'frozen'));
+    },
+  },
+  {
+    id: 'powers-wall-hawk', proves: ['powers-walls'], from: { ...WALLED, ember: 100, heart: 'beast' },
+    does: 'a hawk that comes down beside a wall strikes who is in the open, near with its landing and far with lightning, and nobody behind the wall',
+    async play(_p, _s, t) {
+      if (!await beastByWall(t, 'lightning')) return;
+      const open = [post(t, { d: 7, side: -1 }), post(t, { d: 13, side: -5 })], behind = [post(t, { d: 7, side: BEHIND_M }), post(t, { d: 13, side: 5 })], was = places(open, behind);
+      await fair(() => t.strike(1)); await t.seconds(1.4);
+      return hidden(t, open, behind, was);
+    },
+  },
+  {
+    id: 'powers-wall-golem', proves: ['powers-walls'], from: { ...WALLED, ember: 100, heart: 'beast' },
+    does: 'a golem beside a wall draws in and strikes who is in the open, and nobody behind the wall',
+    async play(_p, _s, t) {
+      if (!await beastByWall(t, 'arcane')) return;
+      const open = [post(t, { d: 0, side: -5 })], behind = [post(t, { d: 0, side: BEHIND_M }), post(t, { d: 3, side: 5 })], was = places(open, behind);
+      await fair(() => t.strike(1)); await t.seconds(1.2);
+      return hidden(t, open, behind, was);
+    },
+  },
+  {
+    id: 'powers-wall-pillar', proves: ['powers-walls'], from: { ...WALLED, runes: { 'weave-heavy': 1 } },
+    does: 'a pillar of fire beside a wall burns who is in the open, and nobody behind the wall',
+    async play(_p, _s, t) {
+      const lit = post(t, { d: 1.8 });
+      Object.assign(lit, { burnUntil: t.now() + 9000, burnBy: 'player' });
+      await t.strike(1); await t.seconds(0.6);
+      if (!t.ok(t.met('burst:fire') > 0, 'SETUP: the heavy did not burst the fire')) return;
+      // Out of the fire that the burst left on the ground, which is no pillar.
+      const open = [post(t, { d: 1.8, side: -3 })], behind = [post(t, { d: 1.8, side: BEHIND_M + 0.25 })], was = places(open, behind);
+      await t.seconds(2.5);
+      return hidden(t, open, behind, was, (e) => t.holds(e, 'burn'));
+    },
+  },
+  {
+    id: 'powers-wall-whirlwind', proves: ['powers-walls'], from: { ...WALLED, runes: { 'weave-guard': 1, 'weave-dodge': 1, 'pull-kill': 1, 'pull-great': 1 } },
+    does: 'a whirlwind beside a wall goes to whom it can reach, and neither waits at the wall for who is behind it nor takes them up',
+    async play(_p, _s, t) {
+      const lit = post(t, { d: 1.8 });
+      Object.assign(lit, { burnUntil: t.now() + 9000, burnBy: 'player' });
+      await t.strike(1); await t.seconds(0.3);
+      if (!t.ok(t.met('burst:fire') > 0, 'SETUP: the heavy did not burst the fire')) return;
+      t.alone(); // and so it looks for another
+      const open = [post(t, { d: 8, side: -4 })], behind = [post(t, { d: 1.8, side: BEHIND_M + 0.25 })], was = places(open, behind);
+      await t.seconds(4);
+      return hidden(t, open, behind, was, (e) => t.holds(e, 'burn') || e.gripped);
     },
   },
   // ---- the page

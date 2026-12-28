@@ -1,5 +1,5 @@
 // Each beast's power, through the real monsters and the real clock, on a body that goes where it is pushed.
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
@@ -41,7 +41,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const e of [...mobsQuery.entities]) ecs.remove(e);
   delete GameMethods.damageMob;
-  useGameStore.setState({ beastFormActive: false, activeBeastForm: null, playerRigidBodyRef: null });
+  useGameStore.setState({ beastFormActive: false, activeBeastForm: null, playerRigidBodyRef: null, getMobFloor: null });
   vi.useRealTimers();
 });
 
@@ -75,6 +75,29 @@ it('the golem draws them in and strikes them all', () => {
   const ring = [stand(8, 0), stand(-8, 0), stand(0, 8)];
   play('arcane');
   expect(hurt()).toEqual(ring);
+});
+
+describe('beside a wall', () => {
+  // Four high all along the column x = 1, on flat land at 0.5.
+  beforeEach(() => useGameStore.setState({ getMobFloor: (x, _z, feet) => (Math.floor(x) !== 1 ? 0.5 : feet < 4 ? Infinity : 4) }));
+
+  it.each(['fire', 'ice', 'lightning', 'arcane'])('%s strikes who is in the open, and leaves alone who is behind it', (form) => {
+    const open = stand(-1.9, -6), behind = [stand(2.3, -6), stand(2.3, -2), stand(4, -9)];
+    if (form === 'arcane') open.position.set(-4, 1, 0);
+    const were = behind.map((e) => e.position.toArray());
+    play(form);
+    expect(hurt()).toEqual([open]);
+    expect(behind.map((e) => e.position.toArray()), 'none of them was moved').toEqual(were);
+    expect(behind.some((e) => isFrozen(e, worldNow()))).toBe(false);
+  });
+
+  it('the hawk comes down on one it can see, not at the wall before one it cannot', () => {
+    const seen = stand(-4, -8), hidden = stand(2.6, -6); // the hidden one nearer the middle of the view
+    useGameStore.setState({ getMobFloor: (x, _z, feet) => (Math.floor(x) !== 1 ? 0.5 : feet < 40 ? Infinity : 40) });
+    play('lightning');
+    expect(Math.hypot(at.x - seen.position.x, at.z - seen.position.z)).toBeLessThan(POWERS.lightning.radius);
+    expect(hidden.health).toBe(500);
+  });
 });
 
 it('it rests between two, and ends with the form', () => {

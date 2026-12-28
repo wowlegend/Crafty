@@ -1,6 +1,6 @@
-// onTheGround.ts: whom something that lies on the ground gets to, a spell's fire or ice (powers/spells.ts) and what a comet's dash leaves
-// alight (ElementZoneSystem.tsx). A wall stops it by the one rule for every blow (combat/blowPath.ts), and so does the stone of a tower or an
-// arch, which is not ground.
+// onTheGround.ts: whom something that lies or stands on the ground gets to: a spell's fire or ice (powers/spells.ts), a pillar and a whirlwind
+// (powers/fields.ts), and what a comet's dash leaves alight (ElementZoneSystem.tsx). A wall stops it by the one rule for every blow
+// (combat/blowPath.ts), and so does the stone of a tower or an arch, which is not ground.
 import { blowLands, feetOf, lineOpen } from '../combat/blowPath.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { BossCombat } from '../game/bossCombat.ts';
