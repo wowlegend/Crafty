@@ -75,6 +75,9 @@ interface Methods {
   wallBetween(a: Point, b: Point): number | null;
   terrainVerbs: { mine(hit: BuildHit): void; place(hit: BuildHit): void; open(hit: BuildHit): void };
 
+  /** ui/useNotices.ts: a line of news or something just won is up, for the player to read. */
+  telling(): boolean;
+
   /** powers/stones/stones.ts: a rune's stone that a press of Talk would take. */
   stones: { here(): boolean; take(): boolean };
   // powers/PowersRig.tsx: the elements, the runes and the Heart. Missing until its chunk is in, and then a blow is a blow.
