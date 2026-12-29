@@ -277,6 +277,49 @@ const homeward = now(({ ms }, H) => {
   H.key('KeyW', ms > 100);
 });
 
+/** Pictures for a cover, many a film: `angles` in turn, HOLD ms each, the wings spread in its first half and beating in its second. An angle is from where
+ *  (`eye`) to where (`look`) with the player's dragon `wing: [ahead, to the right, up, turned]` of the camera, or (`isle`) from beside the hero to the giant. */
+const HOLD = 1400;
+const angles = (list) => ({ seconds: list.length * HOLD / 1000, keep: list.flatMap((_, i) => [[(i + 0.34) * HOLD / 1000, (i + 0.49) * HOLD / 1000], [(i + 0.74) * HOLD / 1000, (i + 0.98) * HOLD / 1000]]) });
+const posing = (list) => `(o) => { window.__angles = ${JSON.stringify(list)}; return (${now(({ ms, store }, H) => {
+  H.dt(ms);
+  const all = window.__angles, half = ms % 1400 / 1400, a = all[Math.min(all.length - 1, Math.floor(ms / 1400))], K = window.__cover;
+  if (!K) return;
+  K.whale.clock = 440; // the Isleback is elsewhere
+  let { eye, look } = a;
+  if (a.isle) { const I = window.__isle, b = H.at(); eye = [b.x + a.isle[0][0], b.y + a.isle[0][1], b.z + a.isle[0][2]]; look = [I.x + a.isle[1][0], I.y + a.isle[1][1], I.z + a.isle[1][2]]; }
+  window.__film.L.pose({ position: eye, lookAt: look, fov: a.fov });
+  store.setState({ missionShot: { at: 0, hero: !!a.isle, cuts: [{ from: { x: eye[0], y: eye[1], z: eye[2] }, look: { x: look[0], y: look[1], z: look[2] }, ms: 1e11 }] } });
+  if (a.isle) { const t = H.M.clock.worldNow(), f = store.getState().giantFight; if (f) store.setState({ giantFight: a.roars ? { ...f, act: 'rise', from: t - a.roars - (half * 300) } : { ...f, act: 'stand', len: 99, crystal: 1, from: t - 500 } }); return; }
+  const d = [0, 1, 2].map((i) => look[i] - eye[i]), n = Math.hypot(...d), f = d.map((v) => v / n), m = Math.hypot(f[0], f[2]), r = [-f[2] / m, 0, f[0] / m], u = [-f[0] * f[1] / m, m, -f[2] * f[1] / m];
+  const g = K.dragon ??= window.__film.L.three().scene.getObjectByName('worn-dragon');
+  const [ahead, side, up, turn, roll = 0, pitch = 0] = a.wing ?? [0, 0, -400, 0];
+  H.put(eye[0] + f[0] * ahead + r[0] * side + u[0] * up, eye[2] + f[2] * ahead + r[2] * side + u[2] * up, eye[1] + f[1] * ahead + u[1] * up);
+  if (g && !g.turned) { const set = g.rotation.set.bind(g.rotation); g.turned = true; g.rotation.set = (x, y, z, order) => set(window.__wing[2], y + window.__wing[0], window.__wing[1], order); }
+  window.__wing = [turn, roll, pitch];
+  const go = Math.atan2(-f[0], -f[2]);
+  Object.assign(K.form, { vx: -Math.sin(go) * 14, vz: -Math.cos(go) * 14, vy: half < 0.5 ? -2.2 : 0 });
+})})(o); }`;
+const covered = later(async ({ use, store }, H) => {
+  await H.load();
+  const [isle, { form }] = await Promise.all(['/src/world/isleback.ts', '/src/powers/form.ts'].map(use));
+  window.__cover = { whale: isle.islebackLive, form };
+  store.setState({ hearthLit: true, hearthFlame: 1 });
+});
+const fresh = (where) => `async (o) => { window.__film.L.clear(); o.store.setState({ missionShot: null }); window.__cover = null; return (${where})(o); }`;
+const both2 = (a, b) => `async (o) => { await (${a})(o); await (${b})(o); }`;
+
+const wakesWings = later(async (o, H) => { H.M.methods.GameMethods.powers.wake('dragon', 60000); });
+const DAWN = (x, o = {}) => ({ eye: [-12, 68, 70], look: [x, 65, -20], fov: 58, ...o });
+const COVERS = {
+  valley: [ // the ring of the dragon's waking still shows in the first
+    { ...DAWN(-8), wing: [8, -2.8, 0.9, -2.1, -0.3] }, { ...DAWN(4), wing: [9, 3.2, 0.9, 2.2, 0.15] }, { ...DAWN(4), wing: [8, 2.9, 0.8, 2.35, 0.22] }, { ...DAWN(2, { eye: [-10, 64, 62], look: [2, 64, -20] }), wing: [8, 2.8, 0.9, 2.1, 0.3] },
+  ],
+  giant: [
+    { isle: [[-1.5, -0.5, 3.4], [0, 18, 8]], fov: 74, roars: 6150 }, { isle: [[-2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[-1.6, 0.4, 5.5], [1, 13, 8]], fov: 55, roars: 5000 },
+  ],
+};
+
 const both = (name, shot, tall = {}) => ({ [name]: { size: [1280, 720], begin: nothing, ...shot }, [`${name}-tall`]: { size: [720, 1280], begin: nothing, ...shot, ...tall } });
 
 const AIR = {
@@ -300,4 +343,7 @@ export const TRAILER = {
   ...both('t-crown', { at: 0.43, weather: 'fair', seconds: 10.8, keep: [[1.4, 10.8]], ready: crown, each: crowning, wait: 12000, camera: (t) => ({ eye: [4 - ease(t) * 2.4, 2.5 + ease(t) * 0.6, -22], look: [-8, 61, -60], fov: 45 - ease(t) * 6 }) }, { keep: [[4.8, 10.8]], camera: (t) => ({ eye: [3 - ease(t) * 2, 2.5 + ease(t) * 0.6, -22], look: [-8.6, 62, -60], fov: 68 - ease(t) * 8 }) }),
   ...both('t-climb', { at: 0.27, weather: 'fair', seconds: 3.6, keep: [[0.8, 3.6]], ready: lane, each: homeward, wait: 6000 }),
   ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 3, keep: [[0.6, 3]], where: attic, ready: inside, each: turned, wait: 5000 }, { keep: [[0.6, 2.7]] }),
+  // For a cover: pictures, not films (`--scale 2 --fps 30`); an angle is held 1.4 s, and its still is best at 0.45 or 0.94 of that.
+  'cover-valley': { size: [1280, 720], at: 0.02, weather: 'fair', ...angles(COVERS.valley), where: fresh(setAir(AIR.home)), ready: both2(asDragon, covered), begin: wakesWings, each: posing(COVERS.valley), wait: 5000 },
+  'cover-giant': { size: [1280, 720], at: 0.1, weather: 'fair', ...angles(COVERS.giant), where: fresh(beach), ready: both2(ashore, covered), begin: wakes, each: posing(COVERS.giant), wait: 3000 },
 };
