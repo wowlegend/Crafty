@@ -1,0 +1,16 @@
+ok   title (11 s played in 12 s) {} {"steps":320,"films":1}
+  ... first fight, 45 s: 1237 steps, {"at":[-9.1,52.9,-5.7],"health":"210/210","alive":true,"level":3,"coins":51,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (30 s played in 45 s) {"weapon":"Twin Knives","dug":0} {"steps":919,"swings":22,"casts":7,"dodges":5,"roars":1,"metres":183}
+ok   first errand (73 s played in 8 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":403,"jumps":5,"metres":52}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":200,"metres":32}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":677,"jumps":1,"metres":31}
+STOP watchtower (21 s played in 14 s) {} {"steps":635,"jumps":1,"metres":306}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-19,92.5,25.4],"health":"235/235","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (22 s played in 27 s) {} {"steps":659,"jumps":2,"metres":294}
+::error title=The robot stopped at "watchtower" (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-0.7,62.9,1.7],"health":"235/235","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 3351 steps, {"at":[4.3,52.9,1.2],"health":"235/235","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1345 s played in 58 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":4390,"casts":1,"jumps":2,"metres":25}
+       1343s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 6 of 7 legs, 25 min of play in 2.8 min; stopped at "watchtower"
