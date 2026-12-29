@@ -304,6 +304,21 @@ export const foes = [
       return out;
     },
   },
+  ...[
+    ['giant', { heart: 'giant' }, 'the great blow of a giant', async (t) => { if (!eyes().hero()?.body) { t.set({ ember: 100 }); await t.wake(); await t.seconds(1.4); } t.lookAt(eyes().boss.hitPoints[1]); t.set({ bossHealth: 700 }); await t.strike(1.4); await t.seconds(1); }],
+    ['stream', {}, 'a stream of fire', async (t) => { t.set({ mana: 100 }); await t.cast('fire', 1.2); }],
+    ['meteor', { runes: { 'weave-great': 1 } }, 'a meteor', async (t) => { t.set({ mana: 100 }); await t.cast('fire', 0.6); await t.seconds(1.5); }],
+  ].map(([id, more, what, act]) => ({
+    id: `foes-dragon-behind-stone-${id}`, proves: ['foes-dragon-stones'], from: () => ({ level: 12, at: lair(), night: 3, ember: 100, ...more }), limit: 150,
+    does: `an old stone between them stops ${what}, and in the open it hurts the dragon`,
+    async play(_p, _s, t) {
+      if (!await awake(t)) return null;
+      const out = await byStone(t, act);
+      t.ok(out.open > 0, 'SETUP: it does nothing to the dragon in the open');
+      t.is(out.behind, 0, 'what it took off the dragon through the stone');
+      return out;
+    },
+  })),
   {
     id: 'foes-dragon-behind-stone-golem', proves: ['foes-dragon-stones'], from: () => ({ level: 12, at: lair(), night: 3, ember: 100, heart: 'beast' }), limit: 150,
     does: 'an old stone between them stops what a golem\'s blow sends out, and in the open it hurts the dragon',

@@ -1,6 +1,6 @@
 # Handover: where Crafty stands
 
-Kestrel cloud, 29 December 2026, 13:10 UTC. For a session that knows nothing but this repository. First written on 24 December and written again
+Kestrel cloud, 29 December 2026, 13:50 UTC. For a session that knows nothing but this repository. First written on 24 December and written again
 after each big landing; what changes by the hour is `cd frontend && npm run orient`, and where the two differ, orient is right.
 
 ## Whose work is whose
@@ -60,22 +60,26 @@ All of it is on main and live.
 | #746 | A wall stops fire and ice that lie on the ground (`world/onTheGround.ts`) |
 | #747 | A wall stops the four beasts' powers (`arms/beastPower.ts`), pillars and whirlwinds (`powers/fields.ts`) |
 | #750 | Old ruins, towers and arches stop the hero's weapons and the four beasts' powers at the dragon (`reachesDragon` in `arms/armsWorld.ts`) |
+| #751 | A wall stops holes, orbs, the mantle, cataclysms, elemental bursts, shards of ice, a monster that is thrown, and the powers of the Hearts, the giant and the dragon (`inOpen` and `onOpenGround` in `powers/deeds.ts`, `ahead` in `powers/runes/kit.ts`) |
 
 ## What Kestrel left open
 
 Nothing is half built. These are the ends that are loose, and how much is known of each.
 
 **Seen in the code only, never tried in play** (each has a row in the registry)
-- Holes, orbs, the mantle, cataclysms, elemental bursts, and the Hearts' and the titan's powers still go through walls: they ask `nearest`
-  (`powers/deeds.ts`) or `reached` (`arms/armsWorld.ts`) and not `opens`. Copy the scenes `powers-wall-*` in `tests/robot/corners/powers.js` for a new one.
+- Some runes (Undertow, Stillness, Passing, Split, Bite, Pounce, Ram, Blood Rush, Chorus, Decoy, Riser, Through), the curse Giant's Arm, the bonds, the
+  relics, the lords' gifts and the rift's own powers still go through walls: they ask `nearest` (`powers/deeds.ts`) or `reached` (`arms/armsWorld.ts`)
+  and not `inOpen` or `onOpenGround`. Copy the scenes `powers-wall-*` in `tests/robot/corners/powers.js` for a new one.
 
 **Seen in play on 29 December, not mended** (each has a row in the registry)
 - The dragon's bite and breath hurt the hero through the old stones of its lair (`dragon/deeds.ts`), though the hero's blows no longer go through them.
 - Weapons hit an ordinary monster through old ruins, towers and arches: `blowLands` (`combat/blowPath.ts`) asks only the ground, and those stones are
   not ground. `GameMethods.wallBetween` knows them, and `reachesDragon` (`arms/armsWorld.ts`) shows how to ask it.
+- A heavy blow throws a monster through the stone of an old arch: a thrown body asks only the ground (`game/mobSlide.ts`).
 
 **Not tried by anybody**
-- The dragon behind other stones than its lair's, and with friends in. #747 by the walls of houses, towers, arches or ruins (it was played by a wall built for the test).
+- The dragon behind other stones than its lair's, and with friends in. A power beside a wall with friends in. How it feels to fight with powers in a tight room:
+  they are weaker there now, on purpose.
 - How the softer tower boss feels to a person, and with friends in. Of robots, all four that go there beat it after #744, after #746 and
   after #747, in 4 to 9 turns; two, three and two of them went on to the ending.
 - On a real iPhone: the share sheet for a picture, and a finger held on it. By ear: the shutter, and the join in the boss's music.
@@ -137,7 +141,7 @@ Each works on a branch of its own and lands in small PRs. "Next" is in order.
 | **Tests and robots** | Nine robots play the whole game after every landing | every behaviour of the game, one by one |
 | **Reading** | Every landing is read by somebody who did not write it (`memory/reads/`) | the next batch, then the whole source |
 | **How fun it is** | Begun 24 December | play for hours, find where a player would stop, build the boldest few answers |
-| **From the registry** | Kestrel's, 25 to 29 December: see what it landed and what it left open, above | any row owned by `anyone`; the powers that still go through walls; short clips, once it is seen that pictures get shared |
+| **From the registry** | Kestrel's, 25 to 29 December: see what it landed and what it left open, above | any row owned by `anyone`; the runes that still go through walls; short clips, once it is seen that pictures get shared |
 | **The launch video** | A one-minute trailer and three upright cuts, made 26 December from the running game. Its shots are `scripts/visual/_trailer.mjs`, each also `-tall`; push a commit that says `[film t-rise --scale 2]` and `film.yml` films them | its owner has the files and posts them. No advertisement or paid promotion with the game's own sound: some of it may not be used commercially (`docs/licences/NONCOMMERCIAL.md`). Then more of whichever short people watch |
 | **Clearing out** | The old documents are gone (390 files to some 40). Under way: code nothing reaches, tests and tools that catch nothing | see the `cloud/clear-out-*` PRs |
 

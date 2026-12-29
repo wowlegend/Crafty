@@ -33,7 +33,7 @@ beforeEach(() => {
   GameMethods.damageMob = (mobId, damage) => {
     const e = mobsQuery.entities.find((m) => m.id === mobId);
     if (!e || e.health <= 0) return null;
-    if (isFrozen(e, worldNow())) { e.health -= shatter(e, damage); throwShards(e.position, e.maxHealth); } else e.health -= damage;
+    if (isFrozen(e, worldNow())) { e.health -= shatter(e, damage); throwShards(e.position, e.maxHealth, () => true); } else e.health -= damage;
     return e;
   };
   useGameStore.setState({ frostCharge: 0, bossActive: false });

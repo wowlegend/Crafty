@@ -6,7 +6,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { spreadsTo } from '../world/onTheGround.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { hang, isLoose, nudge } from './bodies.ts';
-import { lightUp, nearDragon, nearest, ringsRound, TOUCH, woundDragon, world } from './deeds.ts';
+import { inOpen, lightUp, nearDragon, nearest, opens, ringsRound, TOUCH, woundDragon, world } from './deeds.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import type { Cast, Element, Tint } from './elements.ts';
 import { clearOwn, later, middle, show, stage, stand, type Mirrored } from './stage.ts';
@@ -105,13 +105,12 @@ function stepTwisters(dt: number, now: number) {
   }
 }
 
-/** Everyone within `r` of a place, or whoever of them it `gets` to, comes nearer, faster the nearer, `dt` world seconds. */
-export function gather(at: Point, r: number, power: number, dt: number, gets?: (e: Mob) => boolean) {
+/** Everyone within `r` of a place whom it `gets` to comes nearer, faster the nearer, `dt` world seconds. */
+export function gather(at: Point, r: number, power: number, dt: number, gets: (e: Mob) => boolean) {
   const now = worldNow();
   for (const e of nearest(at, r, undefined, 6)) {
-    if (gets && !gets(e)) continue;
     const x = at.x - e.position.x, z = at.z - e.position.z, d = Math.hypot(x, z);
-    if (d < 0.8) continue;
+    if (d < 0.8 || !gets(e)) continue;
     const k = power * (0.6 + 0.4 * (1 - d / r));
     if (isLoose(e)) nudge(e, (x / d) * 15 * k * dt, 0, (z / d) * 15 * k * dt);
     else { slideMob(e, x, z, Math.min(d - 0.6, 1.4) * 0.55 * k, now); e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + 260); }
@@ -145,18 +144,18 @@ export function stepFields(dt: number) {
       holes.splice(i, 1);
       ends(h, () => { show('implode', 'void', h, 380, 2.6); if (h.end) goesOff('void', 2, h); });
       if (h.end && h.theirs === undefined) {
-        for (const e of nearest(h, 3.2, undefined, 5)) { world.hurt(e, world.blow('player') * h.end, { el: 'void', by: 'player', force: 3, stagger: 600 }); lightUp(e, 'void'); }
+        for (const e of inOpen(h, 3.2, 5)) { world.hurt(e, world.blow('player') * h.end, { el: 'void', by: 'player', force: 3, stagger: 600 }); lightUp(e, 'void'); }
       }
       continue;
     }
-    if (h.theirs === undefined) gather(h, h.r, h.power, dt);
+    if (h.theirs === undefined) gather(h, h.r, h.power, dt, (e) => opens(h, e));
   }
   if (twisters.length) stepTwisters(dt, now);
   if (me) {
     orbs.forEach((o, i) => {
       Object.assign(o, orbit(me, i, orbs.length, o.since, now));
       for (const e of nearest(o, 0.9, undefined, 2)) {
-        if (now - (o.touched.get(e) ?? -Infinity) < 700) continue;
+        if (now - (o.touched.get(e) ?? -Infinity) < 700 || !opens(me, e)) continue; // it goes round through a wall, and is of the one it circles
         o.touched.set(e, now);
         world.hurt(e, world.blow('player') * (o.rock ? 0.3 : 0.22), { el: o.rock ? null : o.el, by: 'player', force: 1 });
         if (!o.rock) lightUp(e, o.el, 'player', 0.8);
@@ -166,7 +165,7 @@ export function stepFields(dt: number) {
     if (mantle.el && now < mantle.until && now >= mantle.next) {
       mantle.next = now + 380;
       if (now >= mantle.rings) { mantle.rings = now + 1500; ringsRound({ x: me.x, y: me.y - 0.9, z: me.z }, 2.6, 3, TOUCH); }
-      for (const e of nearest(me, 2.7 + 0.3 * mantle.n, undefined, 3)) { world.hurt(e, world.blow('player') * 0.22, { el: mantle.el, by: 'player', quiet: true }); lightUp(e, mantle.el, 'player', 0.7); }
+      for (const e of inOpen(me, 2.7 + 0.3 * mantle.n, 3)) { world.hurt(e, world.blow('player') * 0.22, { el: mantle.el, by: 'player', quiet: true }); lightUp(e, mantle.el, 'player', 0.7); }
       woundDragon(me, 2.7 + 0.3 * mantle.n, world.blow('player') * 0.22, mantle.el, true);
     }
     if (mantle.el && now >= mantle.until) mantle.el = null;

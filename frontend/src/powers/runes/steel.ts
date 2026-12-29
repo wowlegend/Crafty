@@ -99,7 +99,7 @@ export function swingGreat(el: Cast, n: number) {
   later(GREAT_MS * 0.5, () => {
     shake(met ? 1.9 : 0.8);
     along(b, d0, GREAT_M, rings);
-    woundDragon({ x: b.x + d0.x * 5, y: b.y, z: b.z + d0.z * 5 }, 4.5, world.blow('player') * (2.4 + 0.5 * n), el);
+    woundDragon({ x: b.x + d0.x * 5, y: b.y, z: b.z + d0.z * 5 }, 4.5, world.blow('player') * (2.4 + 0.5 * n), el, false, b);
     if (el !== 'storm' && el !== 'void') for (const k of [-0.7, 0, 0.7]) lay(el, { x: b.x + (d0.x * Math.cos(k) - d0.z * Math.sin(k)) * 5.4, y: b.y - 0.9, z: b.z + (d0.z * Math.cos(k) + d0.x * Math.sin(k)) * 5.4 }, 1.6, 3800, 'player');
   });
 }

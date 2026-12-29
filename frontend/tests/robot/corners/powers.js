@@ -1,5 +1,6 @@
 // powers.js: spells, runes, Hearts and forms, each once, in the ways a story never brings together.
 import { S, body, eyes, far, mobs } from '../page/see.js';
+import { HUB_BUILDINGS, standsAt } from '../../../src/world/hubLayout.ts';
 import { fair } from './tools.js';
 
 /** Somebody who stands there and takes it, for whatever is counted. */
@@ -27,6 +28,8 @@ async function fed(t, act, s) {
 }
 /** A floor with a wall four high all along it, a step to the hero's right. */
 const WALLED = { at: 'floor', half: 20, build: (put) => { for (let z = -20; z <= 20; z++) for (let y = 1; y <= 4; y++) put(1, y, z); } };
+/** The same, higher than a dragon hangs. */
+const HIGH_WALLED = { ...WALLED, build: (put) => { for (let z = -20; z <= 20; z++) for (let y = 1; y <= 24; y++) put(1, y, z); } };
 /** From the middle of a hero who keeps to that wall to a body close behind it. */
 const BEHIND_M = 2.05;
 /** The hero beside the wall as the beast of `spell`, looking along it. */
@@ -46,8 +49,16 @@ function hidden(t, open, behind, was, more = () => false) {
   return out;
 }
 const places = (...all) => new Map(all.flat().map((e) => [e, { x: e.position.x, z: e.position.z }]));
+/** A place by the smith's forge, `x` to its left and `z` before its middle: its back wall, half a metre thick, stands at -2.3. */
+const byForge = (x, z) => { const b = HUB_BUILDINGS.find((o) => o.kind === 'forge'), c = standsAt(b), si = Math.sin(b.rot), co = Math.cos(b.rot); return { x: c.x + x * co + z * si, z: c.z - x * si + z * co }; };
 /** The ground `d` metres ahead as it lies there, for a spell that is to end on it: the meadow goes up and down by a metre. */
 const ground = (t, d) => { const p = t.ahead(d); return { ...p, y: S().getMobFloor?.(p.x, p.z, p.y + 1.5) ?? p.y }; };
+
+/** On a page that has just opened the title's camera may still turn the view after it was set, and everybody would be stood on the hero's side of the wall. */
+const straight = (scene) => (!scene.id.startsWith('powers-wall-') ? scene : { ...scene, async play(p, s, t) {
+  for (let i = 0; i < 5; i++) { t.look(0, 0); await t.step(4); if (Math.abs(t.yaw()) < 0.01) break; }
+  return scene.play(p, s, t);
+} });
 
 export const powers = [
   // ---- the four
@@ -730,6 +741,169 @@ export const powers = [
       return hidden(t, open, behind, was, (e) => t.holds(e, 'burn') || e.gripped);
     },
   },
+  {
+    id: 'powers-wall-hole', proves: ['powers-walls'], from: { ...WALLED, runes: { 'pull-heavy': 1 } },
+    does: 'the hole a heavy leaves beside a wall draws in and hurts who is in the open, and nobody behind the wall',
+    async play(_p, _s, t) {
+      await t.strike(1); await t.seconds(0.4); // the blow itself meets nobody
+      const open = [post(t, { d: 3.6, side: -3 })], behind = [post(t, { d: 3.6, side: BEHIND_M + 0.25 }), post(t, { d: 5, side: 4.5 })], was = places(open, behind);
+      await t.seconds(3);
+      return hidden(t, open, behind, was, (e) => t.holds(e, 'lifted'));
+    },
+  },
+  {
+    id: 'powers-wall-orbs', proves: ['powers-walls'], from: { ...WALLED, runes: { 'pull-spell': 1 } },
+    does: 'the spells that circle a hero beside a wall burn who is in the open, and nobody behind the wall',
+    async play(_p, _s, t) {
+      for (let i = 0; i < 3; i++) { await t.cast('fire'); await t.seconds(0.4); }
+      const open = [post(t, { d: 0, side: -BEHIND_M - 0.25 })], behind = [post(t, { d: 0, side: BEHIND_M + 0.25 })], was = places(open, behind);
+      await t.seconds(3);
+      return hidden(t, open, behind, was, (e) => t.holds(e, 'burn'));
+    },
+  },
+  {
+    id: 'powers-wall-mantle', proves: ['powers-walls'], from: { ...WALLED, runes: { 'pull-great': 1 } },
+    does: 'the mantle of fire of a hero beside a wall burns who is in the open, and nobody behind the wall',
+    async play(_p, _s, t) {
+      await t.cast('fire', 0.6); await t.seconds(0.3);
+      const open = [post(t, { d: 0, side: -BEHIND_M - 0.25 })], behind = [post(t, { d: 0, side: BEHIND_M + 0.25 })], was = places(open, behind);
+      await t.seconds(2);
+      return hidden(t, open, behind, was, (e) => t.holds(e, 'burn'));
+    },
+  },
+  ...[['fire', 'meteor', 2.6], ['frost', 'blizzard', 2], ['storm', 'thunderstorm', 6.8], ['void', 'black hole', 4.2]].map(([el, name, s]) => ({
+    id: `powers-wall-cataclysm-${el}`, proves: ['powers-walls'], from: { ...WALLED, runes: { 'weave-great': 3 } },
+    does: `a ${name} called down beside a wall strikes who is in the open, and nobody behind the wall`,
+    async play(_p, _s, t) {
+      const open = [post(t, { d: 6, side: -1 }), post(t, { d: 5, side: -4 })], behind = [post(t, { d: 6, side: BEHIND_M + 0.25 }), post(t, { d: 4, side: 3 })], was = places(open, behind);
+      t.lookAt(t.chest(open[0])); await t.step(2);
+      await t.cast(el, 0.6); await t.seconds(s);
+      return hidden(t, open, behind, was, (e) => ['burn', 'frozen', 'charged', 'lifted'].some((h) => t.holds(e, h)) || (e.chill ?? 0) > 0);
+    },
+  })),
+  ...[
+    ['fire', 'a break bursts the fire out of a body', 'burst:fire', (t, e) => { e.burnUntil = t.now() + 9000; e.burnBy = 'player'; }, (t) => t.strike(1)],
+    ['frost', 'a blow breaks a frozen body and its shards fly', null, (t, e) => { e.frozenUntil = t.now() + 9000; }, (t) => t.strike(1)],
+    ['storm', 'a break bursts the lightning out of a body', 'burst:storm', (t, e) => { e.chargedUntil = t.now() + 9000; }, (t) => t.strike(1)],
+    ['blast', 'fire and lightning meet in a body', 'blast', (t, e) => { e.chargedUntil = t.now() + 9000; }, (t) => t.cast('fire')],
+    ['run', 'lightning runs from one wet body to the next', 'run', (t, e, all) => { for (const o of [e, ...all]) o.wetUntil = t.now() + 9000; }, (t) => t.cast('storm')],
+    ['leap', 'a charge leaps off the body that a light blow lands on', 'grow', (t, e) => { e.chargedUntil = t.now() + 9000; }, (t) => t.strike()],
+  ].map(([id, what, meets, sets, act]) => ({
+    id: `powers-wall-burst-${id}`, proves: ['powers-walls'], from: WALLED,
+    does: `beside a wall ${what}: it reaches who is in the open, and nobody behind the wall`,
+    async play(_p, _s, t) {
+      const lit = post(t, { d: 2 }), open = [post(t, { d: 4.6, side: -2.4 })], behind = [post(t, { d: 2, side: BEHIND_M + 0.25 }), post(t, { d: 4.5, side: BEHIND_M + 0.25 })], was = places(open, behind);
+      sets(t, lit, [...open, ...behind]);
+      t.lookAt(t.chest(lit)); await t.step(2);
+      await act(t); await t.seconds(1.2);
+      if (!t.ok(meets ? t.met(meets) > 0 : lost(lit) > 0, `SETUP: ${meets ?? 'a broken body'} never came of it`)) return null;
+      return hidden(t, open, behind, was, (e) => ['burn', 'frozen', 'charged'].some((h) => t.holds(e, h)));
+    },
+  })),
+  {
+    id: 'powers-wall-thrown', proves: ['powers-walls'], from: { ...WALLED, ...heart('void') },
+    does: 'one whom the Void throws against a wall strikes those about it as it ends there, and nobody behind the wall',
+    async play(_p, _s, t) {
+      await t.put({ ...t.spot, x: t.spot.x - 5 });
+      const stone = post(t, { d: 4 });
+      await t.wake(); await t.seconds(1.2);
+      if (!t.ok(stone.gripped, 'SETUP: nobody was taken up')) return null;
+      t.look(-Math.PI / 2, 0); await t.step(2);
+      // It is thrown from wherever it circles just then, so along the wall somebody is near where it ends.
+      const row = (d) => [-3, -1, 1, 3].map((side) => post(t, { d, side })), open = row(4.7), behind = row(7.3), was = places(open, behind);
+      await t.strike(); await t.seconds(1.2);
+      return hidden(t, open.filter((e) => lost(e) > 0).concat(open.every((e) => !lost(e)) ? open : []), behind, was);
+    },
+  },
+  {
+    id: 'powers-wall-prism', proves: ['powers-walls'], from: { ...WALLED, ...heart('prism') },
+    does: 'the Prism that wakes beside a wall strikes who is in the open with its wave and its rings, and nobody behind the wall',
+    async play(_p, _s, t) {
+      const open = [post(t, { d: 0, side: -4 })], behind = [post(t, { d: 0, side: BEHIND_M + 0.25 }), post(t, { d: 2, side: 3 })], was = places(open, behind);
+      await t.wake(); await t.seconds(0.1);
+      const wave = hidden(t, open, behind, was);
+      await t.seconds(2.2);
+      return { wave, rings: hidden(t, open, behind, was, (e) => ['burn', 'frozen', 'charged', 'lifted'].some((h) => t.holds(e, h))) };
+    },
+  },
+  {
+    id: 'powers-wall-void', proves: ['powers-walls'], from: { ...WALLED, ...heart('void') },
+    does: 'the Void that wakes beside a wall takes up who is in the open, and nobody behind the wall',
+    async play(_p, _s, t) {
+      const open = [post(t, { d: 0, side: -4 })], behind = [post(t, { d: 0, side: BEHIND_M + 0.25 }), post(t, { d: 5, side: 4 })], was = places(open, behind);
+      await t.wake(); await t.seconds(1.5);
+      t.ok(open[0].gripped, 'SETUP: it did not take up the one in the open');
+      return hidden(t, open, behind, was, (e) => !!e.gripped);
+    },
+  },
+  ...[['shades', {}], ['pack', { squad: ['zombie', 'wolf'] }]].map(([id, more]) => ({
+    id: `powers-wall-${id}`, proves: ['powers-walls'], from: { ...WALLED, ...heart('pack', more) },
+    does: `the ${id === 'pack' ? 'giants of the Pack come down on' : 'shades of the Pack strike'} who is in the open, and nobody behind the wall`,
+    async play(_p, _s, t) {
+      await t.wake(); await t.seconds(0.3);
+      for (const a of mobs()) if (a.isAlly) a.position.x = Math.min(a.position.x, body().x - 1); // all on the hero's side of it
+      const open = [post(t, { d: 6, side: -4 })], behind = [post(t, { d: 2, side: BEHIND_M + 0.25 }), post(t, { d: 7, side: 4 })], was = places(open, behind);
+      await t.seconds(4);
+      return hidden(t, open, behind, was);
+    },
+  })),
+  {
+    id: 'powers-wall-giant', proves: ['powers-walls'], from: { ...WALLED, ...heart('giant') },
+    does: 'the feet and the blade of a giant beside a wall strike who is in the open, and nobody behind the wall',
+    async play(_p, _s, t) {
+      const fresh = () => { t.alone(); const open = [post(t, { d: 4, side: -2 })], behind = [post(t, { d: 2, side: BEHIND_M + 0.25 }), post(t, { d: 5, side: 3 })]; return [open, behind, places(open, behind)]; };
+      await t.wake();
+      const a = fresh(); await t.seconds(1);
+      const lands = hidden(t, ...a);
+      const b = fresh(); await fair(() => t.strike()); await t.seconds(1);
+      return { lands, blade: hidden(t, ...b) };
+    },
+  },
+  {
+    id: 'powers-wall-giant-ground', proves: ['powers-walls'], from: { ...WALLED, ...heart('giant') },
+    does: 'the ground that a giant\'s great blow opens ends at a wall, and strikes nobody behind it',
+    async play(_p, _s, t) {
+      await t.put({ ...t.spot, x: t.spot.x - 6 });
+      await t.wake(); await t.seconds(1);
+      t.look(-Math.PI / 2, 0); await t.step(2);
+      const open = [post(t, { d: 4 })], behind = [post(t, { d: 8.4 }), post(t, { d: 12 })], was = places(open, behind);
+      await fair(() => t.strike(1.4)); await t.seconds(1.4);
+      return hidden(t, open, behind, was);
+    },
+  },
+  {
+    id: 'powers-wall-dragon', proves: ['powers-walls'], from: { ...HIGH_WALLED, ...heart('dragon') },
+    does: 'a dragon beside a high wall breathes on and beats away who is on its own side, and nobody behind the wall',
+    async play(_p, _s, t) {
+      await t.wake(); await t.seconds(1.4);
+      const open = [post(t, { at: { ...t.ahead(12, -0.6), y: t.spot.y } })], behind = [post(t, { at: { ...t.ahead(12, BEHIND_M + 0.25), y: t.spot.y } })], was = places(open, behind);
+      t.lookAt(t.chest(open[0])); await t.step(2);
+      await t.strike(1.2); await t.seconds(0.4);
+      const breath = hidden(t, open, behind, was, (e) => t.holds(e, 'burn'));
+      t.alone(); t.look(0, 0);
+      const near = [post(t, { at: { ...t.ahead(1, -3), y: t.spot.y } })], beyond = [post(t, { at: { ...t.ahead(1, BEHIND_M + 0.25), y: t.spot.y } })], were = places(near, beyond);
+      await t.step(2); await t.dodge({ f: 0 }); await t.seconds(0.6);
+      return { breath, wings: hidden(t, near, beyond, were) };
+    },
+  },
+  {
+    id: 'powers-wall-forge', proves: ['powers-walls'], from: { at: 'home', runes: { 'weave-great': 1 } },
+    does: 'behind the smith\'s forge a burst of fire and a meteor strike who is in the open, and nobody at the hearth on the other side of its thin wall',
+    async play(_p, _s, t) {
+      await t.put(byForge(2.2, -6.2));
+      const stand = (x, z) => { const p = byForge(x, z); return post(t, { at: { ...p, y: t.landAt(p.x, p.z).y } }); };
+      const round = async (act, s) => {
+        t.alone();
+        const lit = stand(2.2, -3.9), open = [lit, stand(0.2, -4.6)], behind = [stand(2.1, -0.9), stand(0.6, 0.7)], was = places(open, behind);
+        t.lookAt(t.chest(lit)); await t.step(2);
+        await act(lit); await t.seconds(s);
+        return hidden(t, open, behind, was, (e) => t.holds(e, 'burn'));
+      };
+      const burst = await round((lit) => { Object.assign(lit, { burnUntil: t.now() + 9000, burnBy: 'player' }); return t.strike(1); }, 1.2);
+      await t.put(byForge(2.2, -6.2));
+      return { burst, meteor: await round(() => t.cast('fire', 0.6), 2.6) };
+    },
+  },
   // ---- the page
   {
     id: 'powers-page-walk', proves: ['powers-page-pad', 'powers-page-element', 'powers-heart-choose'], from: { won: ['dragon', 'giant'], runes: { 'steel-blow': 1, 'wild-heavy': 1 }, owned: { 'weave-blow': 2 } },
@@ -908,4 +1082,4 @@ export const powers = [
       return { lick, ball };
     },
   },
-];
+].map(straight);
