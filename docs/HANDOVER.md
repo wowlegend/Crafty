@@ -1,7 +1,25 @@
 # Handover: where Crafty stands
 
-For a session that knows nothing but this repository. Written 24 December 2026, 15:45 UTC, and written again after each big landing; what
-changes by the hour is `cd frontend && npm run orient`, and where the two differ, orient is right.
+Kestrel cloud, 29 December 2026, 11:45 UTC. For a session that knows nothing but this repository. First written on 24 December and written again
+after each big landing; what changes by the hour is `cd frontend && npm run orient`, and where the two differ, orient is right.
+
+## Whose work is whose
+
+Two Claude accounts work here for one owner, and each marks what it makes, as in the owner's other project: **Kestrel** is account 1, **Marlin**
+is account 2. Players never see either name.
+
+- **Commit titles and pull request titles** begin with the name and where it ran: `[Kestrel cloud]`, `[Kestrel Mac]`, `[Marlin cloud]`, `[Marlin Mac]`.
+  The pull request's title matters most, since the train writes it on main (`Land #n: <title>`).
+- **Branches** keep their first word: `cloud/kestrel-<job>`, `cloud/marlin-<job>`, `mac/marlin-<job>`. One that began `kestrel/` or `marlin/`
+  would land, but `[film ...]`, `[safari]`, `[speed]` and `[measure]` in a commit would start nothing there: those workflows listen to `cloud/`, `mac/`
+  and `claude/` only. A session that was given its branch (`claude/project-thread-...`) keeps it.
+- **Reports and documents** name the account in their first line.
+- **Left as they are:** the author, always `wowlegend`, and the last line `Made-by: cloud session`, which the hook writes and which is the same for both
+  accounts. No email and no AI footer. Commits from before this page are not renamed: #734 to #747 are Kestrel's.
+
+**Marlin's lines** are the world's picture, characters, speed, open worlds, landing, tests and robots, how fun it is, and clearing out. Its scheduled
+work begins again on Thursday 31 December 2026, 07:00 in Hong Kong (30 December, 23:00 UTC). Kestrel took rows of the registry owned by `anyone`,
+the address and the launch video. It has stopped, with no branch or pull request of its own left open, so all of that is free to take.
 
 ## The game
 
@@ -20,6 +38,62 @@ Ember Rift's waves, New World and free play. Three heroes (the Warden first), si
 
 An account that is new to this needs: the repository attached with write access to GitHub, Node 24, and, from its owner, their word that
 Crafty pull requests may be merged without asking (that rule lives in the account, not here).
+
+## What Kestrel landed, 25 to 28 December
+
+All of it is on main and live.
+
+| PR | What it did |
+|---|---|
+| #734 (was #732) | A fallen star is on the compass, a ship aground says so and how to get free, the storm leaves a shrine's ring alone |
+| #735 (was #733) | Young ice on the snow lands' water; young trees without dark balls between their leaves |
+| #736 (was #731) | Fewer lost frames in the first minutes: workers shape the ring, the stones and the corals and unpack the houses' photographs |
+| #737 | The boss's music goes round without falling silent |
+| #738 | Up and down can be turned round, each on its own for mouse, controller and thumb (Settings, Play) |
+| #739 | Every key can be changed on the Controls page (`input/bindings.ts`) |
+| #740 | A picture of the moment without the HUD, to save or share: `I`, or the pause page (`render/snapshot.ts`) |
+| #741 | Nothing for players: two registry rows that were done are gone |
+| #742 | Nothing for players: this page says that Cloudflare builds the live game by itself |
+| #743 | Nothing for players: the robot presses a key where the player has laid it |
+| #744 | The Upside-Down Tower's boss is shorter and gentler (`SLABBACK` in `missions/tower/run.ts`), and robots know the way back to it |
+| #745 | Nothing for players: the launch video's shots, to film again |
+| #746 | A wall stops fire and ice that lie on the ground (`world/onTheGround.ts`) |
+| #747 | A wall stops the four beasts' powers (`arms/beastPower.ts`), pillars and whirlwinds (`powers/fields.ts`) |
+
+## What Kestrel left open
+
+Nothing is half built. These are the ends that are loose, and how much is known of each.
+
+**Seen in the code only, never tried in play** (each has a row in the registry)
+- Holes, orbs, the mantle, cataclysms, elemental bursts, and the Hearts' and the titan's powers still go through walls: they ask `nearest`
+  (`powers/deeds.ts`) or `reached` (`arms/armsWorld.ts`) and not `opens`. Copy the scenes `powers-wall-*` in `tests/robot/corners/powers.js` for a new one.
+- The dragon can be hit through old ruins, towers and arches, by the comet, the bull, the hawk and the golem and by every weapon: `reachesDragon`
+  (`arms/armsWorld.ts`) asks only the ground, and those stones are not ground. `GameMethods.wallBetween` knows them.
+
+**Not tried by anybody**
+- #747 by the walls of houses, towers, arches or ruins (it was played by a wall built for the test), and with the dragon behind cover.
+- How the softer tower boss feels to a person, and with friends in. Of robots, all four that go there beat it after #744, after #746 and
+  after #747, in 4 to 9 turns; two, three and two of them went on to the ending.
+- On a real iPhone: the share sheet for a picture, and a finger held on it. By ear: the shutter, and the join in the boss's music.
+- Turned looks and changed keys with a real controller, a real phone or a keyboard that is not English.
+
+**Looked at again on 29 December**
+- *The phone robot loses to the Mirror Shrine's boss:* it did up to #744 (`4d39c5b8a0`), and won after #746 and after #747, all 20 legs to the ending
+  both times. The fight is still close: robots of every kind fall there one to four times, and some need the leg's second try. Whether it is too hard
+  for a person nobody has looked at.
+- *A friend is stuck on "Hold on a moment" when the host leaves:* not so. Tried with two browsers: the friend waits one minute with "Go back to my
+  world" on the screen, then reads that the world is closed, and gets home (`decisions.d/2026-12-24-a-visit-survives-a-reload.md`). A minute is
+  long, and the host who closes a tab for good costs them that.
+
+**Waiting for the owner's ear:** the boss's music goes round in 26 seconds, without its quiet opening. That stays unless they say otherwise. The other cut,
+32 seconds with the opening, is not in the repository; `scripts/audio/music/README.md` says how to cut it again and where the whole track is.
+
+**Red on main and not from these landings** (`8fdabbf5a7`): `coop`, because `coop.spec.js:339` waits for `coop-ended` while the game now shows the
+waiting page above, so the spec is what is wrong; `pictures`; the iPhone's first visit; the `line` robot, whose lost `seek.worker` is never asked for
+again; the `keys` robot, out of time at `another night`.
+
+**In a cloud container:** `npm run draw` wants `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` in front, and Node 24 from `/opt/node24/bin`. Playwright's
+`channel: 'chromium'` finds no browser there: use a throwaway config without `channel` and with `executablePath: '/opt/pw-browsers/chromium'`.
 
 ## Settled by its owner: build on it
 
@@ -41,8 +115,8 @@ Crafty pull requests may be merged without asking (that rule lives in the accoun
 
 - Opening the worlds for strangers, "Save my hero" and players that are AI agents. All three are built and shut: `vars` in `wrangler.jsonc`.
 - Anything that costs money, GitHub's settings and releases, what a real phone feels like, the sound mix by ear.
-- Main refuses a forced push by a rule of theirs. The commits before 24 December carry other names; putting that right waits for them to
-  lift the rule themselves. Never go round it.
+- Main refuses a forced push by a rule of theirs. Never go round it. Its history was written anew once, on 24 December (16:05 UTC), so that every
+  commit carries the owner's name. Never merge a branch from before that: bring over only what main lacks, on a new branch.
 
 ## The lines of work
 
@@ -51,16 +125,16 @@ Each works on a branch of its own and lands in small PRs. "Next" is in order.
 | Line | Where it is | Next |
 |---|---|---|
 | **The world's picture** | Live: grass, firs, jungle, rivers of flowers, halls of the missions, the dragon's lair, blue nights, overgrown ruins, caves that have grown and are cut in split rock; mountains cut by rain and swamps that hold water (a new land version, `CARVED` in `world/worldSeed.ts`: an old save keeps its land), each kind of land with its own air; far builds seen from afar; the broken mountain, the Isleback, the hill in the sky, the sky whale, falling stars, mushrooms as tall as houses, a rainbow to ride, waterfalls to walk up to, a storm that walks with a still eye, footprints, young ice on cold water | a crowded night by the Hearth at the lowest tier (16.2 ms of a phone's 16.7 on a rented Mac, `scripts/perf/card-parts.mjs`); more places that look odd from afar and pay off when you get there |
-| **Characters** | Heroes, villagers, monsters in recorded motion are live. #443 (less memory for bodies far off) is agreed to; it lands when `look frames` and `two players · real GPU` pass on it merged with main | #443; the rod and the sea serpent; four new hybrids; real skin for the 28 creatures |
+| **Characters** | Heroes, villagers, monsters in recorded motion are live, and bodies far off keep only small pictures (#443, landed 24 December) | the rod and the sea serpent; four new hybrids; real skin for the 28 creatures |
 | **Speed** | A first visit shows the world 5 to 6 s after Start on a rented Mac, its film after about 11 s; a returning player 2 s | why the film waits; the page's own work a frame (18 to 33 ms on that Mac); the up to 2 s stop as a first visit begins, which is Chrome's own there and unknown on an iPhone |
-| **Open worlds** | Built and shut. #606 mends what fresh readers found before anybody may come in | #606, then fresh readers once more, then a proof that a day's bill ends, then the owner's yes |
+| **Open worlds** | Built and shut. #606 landed on 24 December, and mends of what fresh readers found after it (#699, #713, #717); whether every one is in was not checked for this page | fresh readers once more, then a proof that a day's bill ends, then the owner's yes |
 | **The address** | crafty.neondrop.gg serves the game, from the branch `live`, which follows main once an hour (`scripts/ci/live.mjs`). The old address sends players on with their worlds | nothing owed. Cloudflare builds `live` by itself since 25 December, 18:32 UTC, when its GitHub app was let see this repository. Not built a quarter of an hour after `live` moved (`npm run orient` says so)? Look first whether the app still may |
 | **Landing** | The train, the guard and the full suite run by themselves | keep them quick |
 | **Tests and robots** | Nine robots play the whole game after every landing | every behaviour of the game, one by one |
 | **Reading** | Every landing is read by somebody who did not write it (`memory/reads/`) | the next batch, then the whole source |
 | **How fun it is** | Begun 24 December | play for hours, find where a player would stop, build the boldest few answers |
-| **From the registry** | Landed 25 December: boss music without its silent gaps (#737), up and down turned round for a mouse, a controller or a thumb (#738), every key changeable on the Controls page (`input/bindings.ts`), a picture of the moment without the HUD, by I or from the pause page (`render/snapshot.ts`). 26 December: a wall stops fire and ice that lie on the ground (`world/onTheGround.ts`). 28 December: a wall also stops the four beasts' powers (`arms/beastPower.ts`), pillars and whirlwinds (`powers/fields.ts`); holes, orbs, the mantle, cataclysms, bursts and the Hearts' and titan's powers still go through one, by the code, and are left for later | any row owned by `anyone`; short clips, once it is seen that pictures get shared |
-| **The launch video** | A one-minute trailer and three upright cuts, made 26 December from the running game. Its shots are `scripts/visual/_trailer.mjs`, each also `-tall`; push a commit that says `[film t-rise --scale 2]` and `film.yml` films them | its owner posts it; then more of whichever short people watch |
+| **From the registry** | Kestrel's, 25 to 28 December: see what it landed and what it left open, above | any row owned by `anyone`; the powers that still go through walls; short clips, once it is seen that pictures get shared |
+| **The launch video** | A one-minute trailer and three upright cuts, made 26 December from the running game. Its shots are `scripts/visual/_trailer.mjs`, each also `-tall`; push a commit that says `[film t-rise --scale 2]` and `film.yml` films them | its owner has the files and posts them. No advertisement or paid promotion with the game's own sound: some of it may not be used commercially (`docs/licences/NONCOMMERCIAL.md`). Then more of whichever short people watch |
 | **Clearing out** | The old documents are gone (390 files to some 40). Under way: code nothing reaches, tests and tools that catch nothing | see the `cloud/clear-out-*` PRs |
 
 Open work that no line has taken is `memory/registry.jsonl`.
