@@ -368,7 +368,7 @@ const EN = {
     // The keys a panel's footer and a hint name are keys KEY_MAP binds (tests/gates/taught-keys-gates.test.jsx).
     'hud.distance': '{m}m',
     'compass.n': 'N', 'compass.ne': 'NE', 'compass.e': 'E', 'compass.se': 'SE',
-    'compass.s': 'S', 'compass.sw': 'SW', 'compass.w': 'W', 'compass.nw': 'NW',
+    'compass.s': 'S', 'compass.sw': 'SW', 'compass.w': 'W', 'compass.nw': 'NW', 'compass.behind': 'Behind you',
     'compass.villager': 'Villager',
     'deny.bindCalm': 'It minds its own business: strike it first',
     'bind.now': 'It joins you', 'bind.tag': '{key}: {name}',

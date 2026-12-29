@@ -49,7 +49,7 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
     const m = Math.round(Math.hypot(x - pp.x, z - pp.z));
     if (m <= near) return;
     const on = goal?.kind === kind;
-    out.push({ id: kind, kind, bearing: bearingTo(x, z, pp.x, pp.z), text: on || says ? t('hud.distance', { m }) : '', followed: on });
+    out.push({ id: kind === 'chest' ? 'chest:0' : kind, kind, bearing: bearingTo(x, z, pp.x, pp.z), text: on || says ? t('hud.distance', { m }) : '', followed: on });
   };
   // A new player's first fight: what comes at them, and nothing else.
   if (state.coach) { if (goal) dest(goal.kind, goal.x, goal.z); return out; }
