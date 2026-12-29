@@ -13,6 +13,9 @@ import { setActive } from '../../src/input/inputState.ts';
 import { EVENTS, emit } from '../../src/game/eventBus.js';
 import { newBook } from '../../src/powers/book.ts';
 import { giveLessons } from '../../src/powers/lessons.ts';
+import { useWonGear } from '../../src/ui/wonGear.ts';
+import { GameMethods } from '../../src/GameMethods.ts';
+import { CRATE } from '../../src/game/crates.ts';
 
 // ONE NOTIFICATION CHANNEL, driven through the REAL hook that publishes addNotification to the store (the HUD lane's
 // task script, decision 5): the same news twice inside one toast's life shows once, and a dictionary key renders in the
@@ -76,6 +79,34 @@ describe('the notification channel', () => {
     act(() => { vi.advanceTimersByTime(12000); });
     act(() => useGameStore.setState({ showPowers: false }));
     expect(shown(), 'the second line was told behind the page').toEqual(['notice.rune']);
+  });
+
+  it('after the first fight one thing is told at a time, what was won stands alone, and no crate is spoken of that was opened', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
+    useGameStore.setState((s) => ({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, coach: 'coach.brute', questSpine: { index: 0 }, inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, [CRATE]: 1 } } }));
+    setActive(true);
+    const { result } = renderHook(() => useQuestSystem());
+    const say = (...args) => act(() => useGameStore.getState().addNotification(...args)), shown = () => result.current.notifications.map((n) => n.key);
+    const wait = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+    say('notice.element.frost', 'success', { vars: { key: '2' } });
+    say('notice.questReward', 'reward', { vars: { parts: ['+75 XP'] }, each: true });
+    say('notice.blood.crate', 'reward', { each: true });
+    say('notice.weather.rain', 'quest');
+    expect(GameMethods.telling()).toBe(false);
+    act(() => useGameStore.setState((s) => ({ coach: null, inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, [CRATE]: 0 } } })));
+    expect(shown()).toEqual(['notice.element.frost']);
+    expect(GameMethods.telling(), 'the first stones would rise under it').toBe(true);
+    wait(TOAST_MS);
+    expect(shown()).toEqual([]);
+    act(() => useWonGear.setState({ up: 'Iron Sword' }));
+    wait(5000);
+    expect(shown(), 'told beside what was won').toEqual([]);
+    expect(GameMethods.telling()).toBe(true);
+    act(() => useWonGear.setState({ up: null }));
+    expect(shown()).toEqual(['notice.weather.rain']);
+    wait(10000);
+    expect(shown()).toEqual([]);
+    expect(GameMethods.telling()).toBe(false);
   });
 
   describe('in a friends\' world, which runs on behind a page', () => {

@@ -59,6 +59,8 @@ describe('the first fight', () => {
     expect(of('notice.element.frost', 'success')).toEqual([false, true]);
     expect(of('a plain line', 'success')).toEqual([false, false]);
     expect(waits(toNotification('notice.element.frost'), null)).toBe(false);
+    // Nobody has told a new player of bounties, so neither is what one pays.
+    expect(['notice.questComplete', 'notice.questReward'].map((key) => [true, false].map((early) => hushed(toNotification(key, 'reward'), null, early)))).toEqual([[true, false], [true, false]]);
     // Before the first night the first two powers are enough to learn.
     expect(['notice.element.frost', 'notice.rune', 'notice.bind'].map((key) => waits(toNotification(key), null, true))).toEqual([false, true, true]);
   });
