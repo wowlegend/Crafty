@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 13.86,
+   "real": 11.762700000000011,
+   "did": {
+    "steps": 420,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 37.884,
+   "real": 45.783200000000015,
+   "did": {
+    "steps": 1148,
+    "swings": 24,
+    "casts": 13,
+    "dodges": 10,
+    "roars": 1,
+    "metres": 251
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 298,
+       "card": 871,
+       "cardMost": 877,
+       "models": 71
+      },
+      "dawn": {
+       "page": 295,
+       "card": 911,
+       "cardMost": 911,
+       "models": 72
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 11,
+      "run": {
+       "page": 303,
+       "card": 906,
+       "cardMost": 916,
+       "models": 72
+      },
+      "dawn": {
+       "page": 293,
+       "card": 923,
+       "cardMost": 928,
+       "models": 73
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 12,
+      "run": {
+       "page": 302,
+       "card": 934,
+       "cardMost": 939,
+       "models": 74
+      },
+      "dawn": {
+       "page": 301,
+       "card": 934,
+       "cardMost": 947,
+       "models": 74
+      }
+     }
+    ],
+    "most": 947,
+    "mobs": 16
+   },
+   "game": 1209.582,
+   "real": 685.8417000000001,
+   "did": {
+    "steps": 36654,
+    "swings": 978,
+    "casts": 190,
+    "dodges": 184,
+    "heavies": 27,
+    "roars": 11,
+    "jumps": 45,
+    "drinks": 9,
+    "falls": 2,
+    "films": 3,
+    "metres": 8084
+   },
+   "said": [
+    "847s fell: {\"at\":[-3.5,52.7,11.7],\"health\":\"0/290\",\"alive\":false,\"level\":7,\"coins\":459,\"day\":false,\"night\":2,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 1.4 m\"],\"panel\":[]}",
+    "1274s fell: {\"at\":[-17.9,49,11.7],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":578,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 2.4 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
