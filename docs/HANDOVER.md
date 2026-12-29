@@ -61,7 +61,7 @@ All of it is on main and live.
 | #747 | A wall stops the four beasts' powers (`arms/beastPower.ts`), pillars and whirlwinds (`powers/fields.ts`) |
 | #750 | Old ruins, towers and arches stop the hero's weapons and the four beasts' powers at the dragon (`reachesDragon` in `arms/armsWorld.ts`) |
 | #751 | A wall stops holes, orbs, the mantle, cataclysms, elemental bursts, shards of ice, a monster that is thrown, and the powers of the Hearts, the giant and the dragon (`inOpen` and `onOpenGround` in `powers/deeds.ts`, `ahead` in `powers/runes/kit.ts`) |
-| PRNUM | The same stones stop the dragon's bite, tail, breath, roar, dives, charges and fireballs at the player, and any wall stops its lava (`behindStone` in `dragon/step.ts`) |
+| #753 | The same stones stop the dragon's bite, tail, breath, roar, dives, charges and fireballs at the player, and any wall stops its lava (`behindStone` in `dragon/step.ts`) |
 
 ## What Kestrel left open
 
