@@ -1,0 +1,96 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 2.739,
+   "real": 20.473100000000095,
+   "did": {
+    "steps": 83,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 30.261,
+   "real": 36.19180000000004,
+   "did": {
+    "steps": 917,
+    "swings": 16,
+    "casts": 11,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 196
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "12",
+    "left": 16
+   },
+   "game": 67.326,
+   "real": 8.775199999999954,
+   "did": {
+    "steps": 222,
+    "metres": 57
+   },
+   "said": [
+    "128s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Hunting Spear"
+   },
+   "game": 6.633,
+   "real": 7.270300000000047,
+   "did": {
+    "steps": 201,
+    "metres": 32
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 24.431,
+   "did": {},
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-brave/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}

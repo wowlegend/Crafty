@@ -1,0 +1,9 @@
+brave 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":8,"storage":"2048 MB","worker":true,"sound":48000,"clock":0.1,"canvas":"made up a little","agent":"Chrome/159.0.0.0 Safari/537.36"}
+ok   title (3 s played in 20 s) {} {"steps":83,"films":1}
+ok   first fight (30 s played in 36 s) {"weapon":"Hunting Spear","dug":0} {"steps":917,"swings":16,"casts":11,"dodges":3,"roars":1,"metres":196}
+ok   first errand (67 s played in 9 s) {"level":3,"coins":63,"at":"12","left":16} {"steps":222,"metres":57}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":201,"metres":32}
+ok   save and reload (20 s played in 24 s) {"moved":0} {}
+
+robot (keys, dice 1): 5 of 5 legs, 2 min of play in 1.6 min
