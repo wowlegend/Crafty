@@ -312,8 +312,8 @@ const both2 = (a, b) => `async (o) => { await (${a})(o); await (${b})(o); }`;
 const wakesWings = later(async (o, H) => { H.M.methods.GameMethods.powers.wake('dragon', 60000); });
 const DAWN = (x, o = {}) => ({ eye: [-12, 68, 70], look: [x, 65, -20], fov: 58, ...o });
 const COVERS = {
-  valley: [
-    { ...DAWN(2, { eye: [-10, 64, 62], look: [2, 64, -20] }), wing: [8, 2.8, 0.9, 2.1, 0.3] }, { ...DAWN(4), wing: [9, 3.2, 0.9, 2.2, 0.15] }, { ...DAWN(4), wing: [8, 2.9, 0.8, 2.35, 0.22] }, { ...DAWN(-8), wing: [8, -2.8, 0.9, -2.1, -0.3] },
+  valley: [ // the ring of the dragon's waking still shows in the first
+    { ...DAWN(-8), wing: [8, -2.8, 0.9, -2.1, -0.3] }, { ...DAWN(4), wing: [9, 3.2, 0.9, 2.2, 0.15] }, { ...DAWN(4), wing: [8, 2.9, 0.8, 2.35, 0.22] }, { ...DAWN(2, { eye: [-10, 64, 62], look: [2, 64, -20] }), wing: [8, 2.8, 0.9, 2.1, 0.3] },
   ],
   giant: [
     { isle: [[-1.5, -0.5, 3.4], [0, 18, 8]], fov: 74, roars: 6150 }, { isle: [[-2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[-1.6, 0.4, 5.5], [1, 13, 8]], fov: 55, roars: 5000 },
