@@ -1,0 +1,69 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1541,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 15.345,
+   "real": 14.5995,
+   "did": {
+    "steps": 465,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Stormcaller",
+    "dug": 0
+   },
+   "game": 31.482,
+   "real": 26.525299999999987,
+   "did": {
+    "steps": 954,
+    "swings": 25,
+    "casts": 5,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 180
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -1,
+     -4
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.333,
+   "real": 2.1472999999999884,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "67s fell: {\"at\":[-0.7,53.5,-3.9],\"health\":\"0/255\",\"alive\":false,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
