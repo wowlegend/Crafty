@@ -1,6 +1,6 @@
 # Handover: where Crafty stands
 
-Kestrel cloud, 29 December 2026, 14:45 UTC. For a session that knows nothing but this repository. First written on 24 December and written again
+Kestrel cloud, 29 December 2026, 15:30 UTC. For a session that knows nothing but this repository. First written on 24 December and written again
 after each big landing; what changes by the hour is `cd frontend && npm run orient`, and where the two differ, orient is right.
 
 ## Whose work is whose
@@ -19,9 +19,9 @@ is account 2. Players never see either name.
 
 **Marlin's lines** are the world's picture, characters, speed, open worlds, landing, tests and robots, how fun it is, and clearing out. Its scheduled
 work begins again on Thursday 31 December 2026, 07:00 in Hong Kong (30 December, 23:00 UTC). Kestrel took rows of the registry owned by `anyone`,
-the address and the launch video. On the owner's word of 29 December it also has **what confuses new players** in the first ten minutes: the wait for the first
-night (from the line "how fun it is"), leaving the dragon by accident, the first chest, the phone's flask, notices that come all at once, and the words of the
-runes. Leave those to it until this page says they landed; everything else is free to take. Three findings of the same play are Marlin's: the Lodestone's boulders
+the address and the launch video. On the owner's word of 29 December it also took **what confuses new players** in the first ten
+minutes, with the wait for the first night from the line "how fun it is": six findings, all landed (#752 to #757 and #759, below), and that line is Marlin's again.
+Three findings of the same play are Marlin's: the Lodestone's boulders
 stand between the hero and the lens, the first night's lord says only "Fire feeds it!" and never that cold makes it brittle, and after that night
 "Mend the great ring" stands about 27 seconds before the compass leads anywhere.
 
@@ -45,7 +45,7 @@ Crafty pull requests may be merged without asking (that rule lives in the accoun
 
 ## What Kestrel landed, 25 to 29 December
 
-All of it is on main and live.
+All of it is on main; which version is live, orient says.
 
 | PR | What it did |
 |---|---|
@@ -66,6 +66,12 @@ All of it is on main and live.
 | #750 | Old ruins, towers and arches stop the hero's weapons and the four beasts' powers at the dragon (`reachesDragon` in `arms/armsWorld.ts`) |
 | #751 | A wall stops holes, orbs, the mantle, cataclysms, elemental bursts, shards of ice, a monster that is thrown, and the powers of the Hearts, the giant and the dragon (`inOpen` and `onOpenGround` in `powers/deeds.ts`, `ahead` in `powers/runes/kit.ts`) |
 | #753 | The same stones stop the dragon's bite, tail, breath, roar, dives, charges and fireballs at the player, and any wall stops its lava (`behindStone` in `dragon/step.ts`) |
+| #752 | Before the first night the road says to look around or start the night at the fire, and the fire's button says so (`world/roadLine.ts nightAwaits`) |
+| #754 | One press no longer ends the dragon: it says how to turn back, and the next one does it (`player/roar.ts askRoar`) |
+| #755 | The compass says "Behind you" of the place it leads to, and the first chest has a chest's picture on it (`ui/Compass.tsx`) |
+| #756 | On a phone the flask's button is off the coins and nearer the thumb (`ui/touch/fightPad.ts DRINK_LOW`); `hud-at-rest.spec.js` asks for it now |
+| #757 | After the first fight one thing is told at a time, and the first stones rise when all has been read, never behind the player (`ui/useNotices.ts`) |
+| #759 | What each rune does is said in plain words, in English and Chinese (`i18n/powerStrings.ts`) |
 
 ## What Kestrel left open
 
@@ -82,6 +88,7 @@ Nothing is half built. These are the ends that are loose, and how much is known 
 - A heavy blow throws a monster through the stone of an old arch: a thrown body asks only the ground (`game/mobSlide.ts`).
 
 **Not tried by anybody**
+- Whether a real newcomer is less lost since #752 to #759: they were found and tried by an agent playing as one, on a computer's screen and a phone's.
 - The dragon behind other stones than its lair's, and with friends in. A power beside a wall with friends in. How it feels to fight with powers in a tight room:
   they are weaker there now, on purpose.
 - How the softer tower boss feels to a person, and with friends in. Of robots, all four that go there beat it after #744, after #746 and
