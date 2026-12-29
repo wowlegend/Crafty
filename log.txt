@@ -1,0 +1,9 @@
+ok   title (7 s played in 19 s) {} {"steps":202,"films":1}
+ok   first fight (58 s played in 37 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1770,"swings":21,"casts":11,"dodges":2,"roars":1,"jumps":4,"metres":169}
+  ... anything goes, 45 s: 5369 steps, {"at":[137.2,50.3,-91.8],"health":"212/220","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showSettings"]}
+ok   anything goes (240 s played in 89 s) {"where":"bell","acts":391,"buttons":89,"panels":"Settings Powers Inventory Credits Controls Achievements BuildingTools QuestLog FieldGuide Forge WorldManager","falls":1} {"steps":7271,"swings":2,"casts":1,"dodges":1,"falls":1,"metres":1669}
+       103s presses anything at bell
+       304s fell: {"at":[148.5,45,9.5],"health":"0/240","alive":false,"level":4,"coins":68,"day":false,"night":1,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-47.5,14.1,-9.5],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 1.1 m","zombie 2 m","zombie 3.9 m"],"panel":[]}
+ok   save and reload (20 s played in 16 s) {"moved":0.6} {}
+
+robot (touch, dice 1541): 4 of 4 legs, 5 min of play in 2.7 min

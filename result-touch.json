@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1541,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.666,
+   "real": 19.477400000000024,
+   "did": {
+    "steps": 202,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 58.41,
+   "real": 36.589599999999976,
+   "did": {
+    "steps": 1770,
+    "swings": 21,
+    "casts": 11,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 169
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 391,
+    "buttons": 89,
+    "panels": "Settings Powers Inventory Credits Controls Achievements BuildingTools QuestLog FieldGuide Forge WorldManager",
+    "falls": 1
+   },
+   "game": 239.943,
+   "real": 88.91269999999996,
+   "did": {
+    "steps": 7271,
+    "swings": 2,
+    "casts": 1,
+    "dodges": 1,
+    "falls": 1,
+    "metres": 1669
+   },
+   "said": [
+    "103s presses anything at bell",
+    "304s fell: {\"at\":[148.5,45,9.5],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":68,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.dig\",\"local\":[-47.5,14.1,-9.5],\"record\":{\"tide\":2,\"heard\":false,\"seen\":false,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[\"zombie 1.1 m\",\"zombie 2 m\",\"zombie 3.9 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0.6
+   },
+   "game": 20.495,
+   "real": 16.246,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
