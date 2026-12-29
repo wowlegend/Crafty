@@ -152,6 +152,29 @@ describe('a wall stops every weapon', () => {
     expect(land(builtLand())).toBe(true);
     expect(land(builtLand(hut({ high: 3 })))).toBe(false);
   });
+  it('nor does old stone, which is no ground: no weapon hurts the dragon through it, however long the frames, and every one does past its edge', () => {
+    let dealt = 0, stone = true;
+    // A slab as thin as a sheet, two metres before the hero, as the way to `b` crosses it.
+    GameMethods.wallBetween = (a, b) => (stone && a.z > -2 && b.z <= -2 ? Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * ((a.z + 2) / (a.z - b.z)) : null);
+    Object.assign(bossCombat, { active: true, health: 500 });
+    Object.assign(bossCombat.position, { x: 0, y: 1.2, z: -3.4 });
+    for (const p of bossCombat.hitPoints) Object.assign(p, bossCombat.position);
+    useGameStore.setState({ bossActive: true, getBossPosition: () => [0, 1.2, -3.4], damageBoss: (n) => { dealt += n; } });
+    const hurting = (frame) => ALL_WEAPONS.filter(({ name }) => {
+      dealt = 0;
+      for (const { s } of blowsOf(swing(name, { heavy: true }))) landStrike(s, env());
+      for (let i = 0; i < 200 && flights.length; i++) stepArms(frame, body.translation());
+      useGameStore.setState({ frostCharge: 1 });
+      if (name === 'Everfrost') landNova(swing(name, { heavy: true }), env());
+      useGameStore.setState({ frostCharge: 0 });
+      return dealt > 0;
+    }).map((w) => w.name);
+    try {
+      expect([hurting(1 / 60), hurting(1 / 8)]).toEqual([[], []]);
+      stone = false;
+      expect(hurting(1 / 60)).toEqual(ALL_WEAPONS.map((w) => w.name));
+    } finally { delete GameMethods.wallBetween; }
+  });
 });
 
 describe('every heavy reaches more than monsters', () => {

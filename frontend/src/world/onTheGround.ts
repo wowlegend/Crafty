@@ -16,10 +16,13 @@ const FLAME_M = 0.9;
 /** Whether nothing stands between what lies at `at`, on the ground there, and a body near it. */
 export function spreadsTo(at: Point, e: Mob | BossCombat): boolean {
   const { getMobFloor } = useGameStore.getState();
+  const toward = (p: Point) => {
+    const dx = p.x - at.x, dz = p.z - at.z, k = Math.min(1, OFF_FACE_M / (Math.hypot(dx, dz) || 1));
+    return { x: at.x + dx * k, y: at.y + FLAME_M, z: at.z + dz * k };
+  };
+  const noStone = (from: Point, to: Point) => (GameMethods.wallBetween?.(from, to) ?? null) === null;
   // Its position is no guide to where the dragon's feet are: head, chest or hips in the open will do, as for a blow (arms/armsWorld.ts).
-  if ('hitPoints' in e) return e.hitPoints.some((p) => lineOpen(getMobFloor, at.x, at.y + FLAME_M, at.z, p.x, p.y, p.z));
-  const dx = e.position.x - at.x, dz = e.position.z - at.z, k = Math.min(1, OFF_FACE_M / (Math.hypot(dx, dz) || 1));
-  const from = { x: at.x + dx * k, y: at.y + FLAME_M, z: at.z + dz * k };
-  return blowLands(getMobFloor, from, at.y, e.position, feetOf(e))
-    && (GameMethods.wallBetween?.(from, { x: e.position.x, y: feetOf(e) + FLAME_M, z: e.position.z }) ?? null) === null;
+  if ('hitPoints' in e) return e.hitPoints.some((p) => { const from = toward(p); return lineOpen(getMobFloor, from.x, from.y, from.z, p.x, p.y, p.z) && noStone(from, p); });
+  const from = toward(e.position);
+  return blowLands(getMobFloor, from, at.y, e.position, feetOf(e)) && noStone(from, { x: e.position.x, y: feetOf(e) + FLAME_M, z: e.position.z });
 }
