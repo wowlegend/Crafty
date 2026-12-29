@@ -14,11 +14,13 @@ const OFF_FACE_M = 0.3;
 /** How high over the ground the fire is taken to stand, and over its feet a body to be met. */
 const FLAME_M = 0.9;
 
+const noStone = (from: Point, to: Point) => (GameMethods.wallBetween?.(from, to) ?? null) === null;
+
 /** Whether nothing stands between what lies at `at`, on the ground there, and a body near it. */
 export function spreadsTo(at: Point, e: Mob | BossCombat): boolean {
   const { getMobFloor } = useGameStore.getState();
   // Its position is no guide to where the dragon's feet are: head, chest or hips in the open will do, as for a blow (arms/armsWorld.ts).
-  if ('hitPoints' in e) return e.hitPoints.some((p) => lineOpen(getMobFloor, at.x, at.y + FLAME_M, at.z, p.x, p.y, p.z));
+  if ('hitPoints' in e) return e.hitPoints.some((p) => { const from = offFace(at, p, FLAME_M); return lineOpen(getMobFloor, from.x, from.y, from.z, p.x, p.y, p.z) && noStone(from, p); });
   return runsTo(at, { x: e.position.x, y: feetOf(e), z: e.position.z });
 }
 /** `up` metres over a place, and off the face of a wall it may lie on, towards `to`. */
@@ -31,5 +33,5 @@ export function runsTo(at: Point, to: Point): boolean {
   // On the very spot: a body that was thrown against a house stands in the column of its wall, where no line begins.
   if (Math.hypot(to.x - at.x, to.z - at.z) < OFF_FACE_M && Math.abs(to.y - at.y) < 2) return true;
   const from = offFace(at, to, FLAME_M);
-  return blowLands(useGameStore.getState().getMobFloor, from, at.y, to, to.y) && (GameMethods.wallBetween?.(from, { x: to.x, y: to.y + FLAME_M, z: to.z }) ?? null) === null;
+  return blowLands(useGameStore.getState().getMobFloor, from, at.y, to, to.y) && noStone(from, { x: to.x, y: to.y + FLAME_M, z: to.z });
 }

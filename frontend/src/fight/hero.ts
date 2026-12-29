@@ -20,6 +20,8 @@ export interface Books {
   ends?(e: Mob, share: number): boolean;
   /** Whether a blow gets from `from`, the soles, to this one, or a wall stops it. */
   reaches?(e: Mob, from: Vec3): boolean;
+  /** The same of a great one, whom an edge met at `met`. */
+  reachesGreat?(from: Vec3, met: Vec3): boolean;
   /** Whether open air lies between the eye over `from`, the soles, and this one's head. */
   sees?(e: Mob, from: Vec3): boolean;
   /** The way to a rival near `from`, the soles, no more than `wide` off `way`, as a body yaw: a rival is no monster of `gather`. */
