@@ -59,7 +59,7 @@ All of it is on main and live.
 | #745 | Nothing for players: the launch video's shots, to film again |
 | #746 | A wall stops fire and ice that lie on the ground (`world/onTheGround.ts`) |
 | #747 | A wall stops the four beasts' powers (`arms/beastPower.ts`), pillars and whirlwinds (`powers/fields.ts`) |
-| `[Kestrel cloud] Old stones shield the dragon` | Old ruins, towers and arches stop the hero's weapons and the four beasts' powers at the dragon (`reachesDragon` in `arms/armsWorld.ts`) |
+| #750 | Old ruins, towers and arches stop the hero's weapons and the four beasts' powers at the dragon (`reachesDragon` in `arms/armsWorld.ts`) |
 
 ## What Kestrel left open
 
