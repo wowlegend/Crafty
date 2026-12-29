@@ -10,7 +10,7 @@ import type { Heart } from './runes.ts';
 import { awake, awakeMs, build, wears, woken } from './build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from './caster.ts';
 import { dropCarry } from './carry.ts';
-import { breakIt, grow, lightUp, mayHold, melt, nearest, world } from './deeds.ts';
+import { breakIt, grow, lightUp, mayHold, melt, onOpenGround, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
 import { BOND_DEEDS } from './bondDeeds.ts';
@@ -166,7 +166,7 @@ export function wake(heart: Heart, ms: number) {
     show('flash', el, { ...at, y: b.y }, 200, 2.4);
     sound('thunder', at, 0.8, 60);
     sound('rune', at, 0.6, 40);
-    for (const e of nearest(at, 7)) world.hurt(e, world.blow('player') * 0.6, { el, by: 'player', force: 4, from: at, toss: 1.5, stagger: 1200 });
+    for (const e of onOpenGround(at, 7)) world.hurt(e, world.blow('player') * 0.6, { el, by: 'player', force: 4, from: at, toss: 1.5, stagger: 1200 });
   }
   shake(2.6);
   s.triggerBloomSpike?.(200);

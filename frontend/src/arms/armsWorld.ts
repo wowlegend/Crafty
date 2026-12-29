@@ -126,12 +126,12 @@ export function callAxe() {
   for (const f of flights) if (f.kind === 'axe' && f.theirs === undefined) { if (!f.back) { f.back = true; f.hit.clear(); f.onTurn?.(); } f.speed = 75; }
 }
 
-/** The shards of a monster that broke at `at` ({ x, y, z }): everything near takes some, and the frozen break in turn. */
-export function throwShards(at: Point, maxHealth: number) {
+/** The shards of a monster that broke at `at` ({ x, y, z }): everything near that they get to (`gets`) takes some, and the frozen break in turn. */
+export function throwShards(at: Point, maxHealth: number, gets: (e: Mob) => boolean) {
   const now = worldNow();
   show('burst', 700, { x: at.x, y: at.y + 0.9, z: at.z, seed: Math.random() });
   for (const e of reached(at.x, at.y, at.z, SHARD_RADIUS)) {
-    if (e.passive) continue;
+    if (e.passive || !gets(e)) continue;
     const far = Math.hypot(e.position.x - at.x, e.position.z - at.z);
     due.push({ at: now + SHARD_DELAY_MS * (isFrozen(e, now) ? 0.6 + far / SHARD_RADIUS : 0.4), id: e.id, damage: Math.max(4, Math.round(maxHealth * SHARD_SHARE)) });
   }

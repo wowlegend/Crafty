@@ -209,7 +209,7 @@ function stream() {
     slideMob(e, eye.dir.x, eye.dir.z, 0.1, now);
   }
   if (now - seared >= STREAM.rivalMs && net.swing?.(eye.at, eye.dir, STREAM.m, STREAM.arc, 'spell')) seared = now;
-  woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire', true);
+  woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire', true, eye.at);
   // It licks the ground where it falls, and a mission's own thing in it takes it as a blow, though not at every breath.
   const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, STREAM.m);
   if (now >= rangAt && along(eye.hand, eye.dir, hit?.toi ?? STREAM.m, rings) !== null) rangAt = now + 600;

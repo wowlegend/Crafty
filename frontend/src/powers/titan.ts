@@ -11,10 +11,10 @@ import type { Point } from '../types/place.ts';
 import { fling, heightOf } from './bodies.ts';
 import { awake, cursed, woken } from './build.ts';
 import { bladeHolds } from './caster.ts';
-import { along, breakIt, grow, lightUp, nearest, rings, woundDragon, world } from './deeds.ts';
+import { along, breakIt, grow, inOpen, lightUp, nearest, onOpenGround, opens, rings, woundDragon, world } from './deeds.ts';
 import { eye } from './eye.ts';
 import { TALL, THIMBLE, flight, form } from './form.ts';
-import { me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
+import { ahead, me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
 import { GREAT_MS, great } from './runes/steel.ts';
 import { QUICK, aimed, floorAt } from './spells.ts';
 import { later, lay, middle, show } from './stage.ts';
@@ -50,7 +50,7 @@ export const giant: Deed & { wakes?(): void } = {
     if (walked > STRIDE_M) {
       walked = 0; foot = -foot;
       const f = Math.hypot(eye.dir.x, eye.dir.z) || 1;
-      stamp(onFloor({ x: p.x - (eye.dir.z / f) * 0.8 * foot, y: p.y, z: p.z + (eye.dir.x / f) * 0.8 * foot }), 1);
+      stamp(ahead(p, { x: (-eye.dir.z / f) * foot, z: (eye.dir.x / f) * foot }, 0.8), 1);
     }
     // From a leap it comes down on them.
     if (up > 1.6) fell = Math.max(fell, up); else if (up < 0.4 && fell) { if (form.tall > 2) stamp(onFloor(p), 3); fell = 0; }
@@ -66,14 +66,16 @@ export const giant: Deed & { wakes?(): void } = {
     if (b.heavy) {
       const line = 7 + 11 * k;
       const seen = new Set<Mob>();
+      let open: Point | null = at; // how far it has come, until a wall ends it
       shake(3);
       for (let m = 2.5, i = 0; m < line; m += 1.9, i++) later(i * 34, () => {
-        const to = onFloor({ x: p.x + b.dir.x * m, y: p.y + 1, z: p.z + b.dir.z * m });
+        const to = open &&= ahead(open, b.dir, i ? 1.9 : m, true);
+        if (!to) return;
         show('burst', 'dust', to, 560, 3.6); show('ring', el ?? 'dust', to, 520, 4.6);
         if (el) show('burst', el, { ...to, y: to.y + 1 }, 460, 3.4);
         if (i % 2 === 0) show('flash', el ?? 'steel', { ...to, y: to.y + 0.8 }, 180, 2.4);
         if (i % 3 === 0) pounds(to, 4);
-        for (const e of nearest(to, 2.8)) {
+        for (const e of onOpenGround(to, 2.8)) {
           if (seen.has(e)) continue;
           seen.add(e);
           breakIt(e, { x: b.dir.x, z: b.dir.z, y: 0.5 });
@@ -85,7 +87,7 @@ export const giant: Deed & { wakes?(): void } = {
     }
     Object.assign(great, { el: el ?? 'steel', at: worldNow(), side: great.side === 1 ? -1 : 1, reach, over: OVER_M * k - 0.5 });
     great.dir.copy(b.dir);
-    for (const e of nearest(p, reach, undefined, 6)) {
+    for (const e of inOpen(p, reach, 6)) {
       const x = e.position.x - p.x, z = e.position.z - p.z, d = Math.hypot(x, z) || 1, ahead = (x * b.dir.x + z * b.dir.z) / d, side = ((x * -b.dir.z + z * b.dir.x) / d) * great.side;
       if (ahead < -0.1 && d > 2 + bodyRadius(e)) continue;
       later(GREAT_MS * (0.25 + 0.25 * (1 - side)), () => {
@@ -94,7 +96,7 @@ export const giant: Deed & { wakes?(): void } = {
         if (el) lightUp(e, el);
       });
     }
-    woundDragon({ x: p.x + b.dir.x * 6, y: p.y + 2, z: p.z + b.dir.z * 6 }, 5, blow * 1.8, el ?? 'steel');
+    woundDragon({ x: p.x + b.dir.x * 6, y: p.y + 2, z: p.z + b.dir.z * 6 }, 5, blow * 1.8, el ?? 'steel', false, p);
     later(GREAT_MS * 0.5, () => { shake(1.4); show('ring', 'dust', at, 380, reach * 0.8); });
     return true;
   },
@@ -137,12 +139,12 @@ export const dragon: Deed & { wakes?(): void } = {
     for (const e of nearest(_mouth, BREATH.m, undefined, 14)) {
       const c = middle(e, heightOf(e));
       _c.set(c.x - _mouth.x, c.y - _mouth.y, c.z - _mouth.z);
-      if (_c.length() > BREATH.m || _c.angleTo(_way) - Math.atan(bodyRadius(e) / Math.max(0.5, _c.length())) > BREATH.wide) continue;
+      if (_c.length() > BREATH.m || _c.angleTo(_way) - Math.atan(bodyRadius(e) / Math.max(0.5, _c.length())) > BREATH.wide || !opens(_mouth, e)) continue;
       world.hurt(e, blow, { el: 'fire', by: 'player', quiet: true });
       lightUp(e, 'fire', 'player', 0.5);
       slideMob(e, _way.x, _way.z, 0.16, now);
     }
-    woundDragon(_c.copy(_way).multiplyScalar(8).add(_mouth), 6, blow, 'fire', true);
+    woundDragon(_c.copy(_way).multiplyScalar(8).add(_mouth), 6, blow, 'fire', true, _mouth);
     const hit = GameMethods.castWorldRay?.(_mouth, _way, BREATH.m);
     breath.lands = hit?.toi ?? Infinity;
     if (now >= rang && along(_mouth, _way, hit?.toi ?? BREATH.m, rings) !== null) rang = now + 600; // a mission's own thing in it takes a blow now and then
@@ -156,7 +158,7 @@ export const dragon: Deed & { wakes?(): void } = {
     const at = onFloor(p);
     show('ring', 'dust', at, 520, GUST_M); show('burst', 'dust', at, 520, 3);
     sound('hurl', p, 0.6, 40);
-    for (const e of nearest(at, GUST_M, undefined, 6)) {
+    for (const e of nearest(at, GUST_M, undefined, 6).filter((m) => opens(p, m))) {
       const x = e.position.x - p.x, z = e.position.z - p.z, d = Math.hypot(x, z) || 1;
       world.hurt(e, world.blow('player') * 0.7, { el: null, by: 'player', force: 5, from: at, stagger: 700 });
       if (!e.dyingUntil) fling(e, { x: x / d, y: 0.35, z: z / d }, 'player', 1.2);

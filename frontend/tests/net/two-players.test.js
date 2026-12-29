@@ -965,7 +965,7 @@ describe('one crowd of monsters', () => {
       await w.seconds(0.6);
       expect(!!friend.mob(id).remote, 'SETUP: the host runs it').toBe(true);
       const { x, y, z } = e.position, said = vi.spyOn(friend.game.session.currentPlay().link(0), 'send');
-      await w.seconds(1.5, () => gather({ x: x + 5, y, z }, 6.5, 1.1, 1 / 60));
+      await w.seconds(1.5, () => gather({ x: x + 5, y, z }, 6.5, 1.1, 1 / 60, () => true));
       await w.seconds(0.5);
       const words = said.mock.calls.filter(([m]) => m.t === 'hit').length;
       said.mockRestore();
