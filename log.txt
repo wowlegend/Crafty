@@ -1,0 +1,10 @@
+ok   title (12 s played in 17 s) {} {"steps":364,"films":1}
+ok   first fight (29 s played in 15 s) {"weapon":"Bramble Blade","dug":0} {"steps":893,"swings":20,"casts":11,"dodges":5,"roars":1,"jumps":1,"metres":187}
+  ... anything goes, 45 s: 4249 steps, {"at":[-207,50,495.3],"health":"240/240","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["emberhusk 8.3 m","emberhusk 9 m"],"panel":[]}
+  ... anything goes, 90 s: 7693 steps, {"at":[-140.1,46.9,511.7],"health":"227/240","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["spider 2.2 m","skeleton 15.6 m"],"panel":[]}
+ok   anything goes (300 s played in 119 s) {"where":"tower","acts":395,"buttons":46,"panels":"Settings Controls BuildingTools WorldManager FieldGuide Picture Powers Credits QuestLog","falls":1} {"steps":9079,"swings":2,"casts":1,"falls":1,"metres":1912}
+       92s presses anything at tower
+       289s fell: {"at":[-144.5,46.4,513.1],"health":"0/240","alive":false,"level":4,"coins":77,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 2.2 m","zombie 4 m","zombie 5 m","skeleton 11.9 m"],"panel":[]}
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1548): 4 of 4 legs, 6 min of play in 2.7 min

@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1548,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 12.012,
+   "real": 17.413300000000046,
+   "did": {
+    "steps": 364,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 29.469,
+   "real": 14.888900000000023,
+   "did": {
+    "steps": 893,
+    "swings": 20,
+    "casts": 11,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 187
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 395,
+    "buttons": 46,
+    "panels": "Settings Controls BuildingTools WorldManager FieldGuide Picture Powers Credits QuestLog",
+    "falls": 1
+   },
+   "game": 299.607,
+   "real": 119.08029999999994,
+   "did": {
+    "steps": 9079,
+    "swings": 2,
+    "casts": 1,
+    "falls": 1,
+    "metres": 1912
+   },
+   "said": [
+    "92s presses anything at tower",
+    "289s fell: {\"at\":[-144.5,46.4,513.1],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":77,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 2.2 m\",\"zombie 4 m\",\"zombie 5 m\",\"skeleton 11.9 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.733,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
