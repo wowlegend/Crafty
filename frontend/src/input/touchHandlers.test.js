@@ -114,6 +114,14 @@ describe('touch router — a stray second left-half touch must not hijack or kil
     expect(router.onMove(T(2, 220, 520))).toBeNull();
   });
 
+  it('a thumb with the number of one that was lost unsaid while the page was away takes the stick', () => {
+    const router = makeTouchRouter();
+    router.onStart(T(0, 100, 300), W); // its lift never came
+    router.keep([T(0, 120, 320)]);
+    expect(router.onStart(T(0, 120, 320), W).zone).toBe('move');
+    expect(router.onMove(T(0, 120, 286))).toEqual({ zone: 'move', vecX: 0, vecY: -34 });
+  });
+
   it("the stray tap's release does NOT end the walk (no freeze); the owner's release does", () => {
     const router = makeTouchRouter();
     router.onStart(T(1, 100, 300), W); // joystick owner

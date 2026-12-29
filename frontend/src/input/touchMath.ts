@@ -74,6 +74,9 @@ export function makeTouchRouter() {
       // a stray tap while the joystick is held -- must NOT become a move touch: otherwise its release runs
       // the move-zone cleanup (handleTouchEnd clears all four move intents), freezing the player mid-run.
       // Route the extra to an inert 'ignore' zone (no move vector, no look, no cleanup on release). (B7.)
+      // A finger that comes down with the number of one still held here is a new one: Chrome counts them from 0 each time, and the old one's lift was
+      // never told, as may happen while the page is away. The old one still owned the stick, and the new one, taken for a second thumb, walked nowhere.
+      touches.delete(touch.identifier);
       let zone: TouchZone;
       if (touch.clientX < viewportWidth / 2) {
         const moveHeld = [...touches.values()].some((t) => t.zone === 'move');
