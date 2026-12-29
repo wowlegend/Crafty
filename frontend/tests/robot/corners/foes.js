@@ -1,5 +1,6 @@
 // foes.js: monsters, creatures bound and wild, the pup, the dragon and the night, where a story does not lead.
 import { blightHeartSite } from '../../../src/world/blightHeart.ts';
+import { windUp } from '../../../src/game/dragonMoves.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../../src/world/homeAnchor.ts';
 import { S, body, eyes, far, mobs } from '../page/see.js';
 import { fair } from './tools.js';
@@ -333,6 +334,32 @@ export const foes = [
       });
       t.ok(out.open > 0, 'SETUP: its blow does nothing to the dragon in the open');
       t.is(out.behind, 0, 'what it took off the dragon through the stone');
+      return out;
+    },
+  },
+  {
+    id: 'foes-dragon-strikes-stone', proves: ['foes-dragon-stones'], from: () => ({ level: 12, at: lair(), night: 3 }), limit: 240,
+    does: 'an old stone between them stops the dragon\'s bite, tail, breath, roar and fireballs, and in the open each hurts the hero',
+    async play(_p, _s, t) {
+      if (!await awake(t)) return null;
+      const out = {}, here = BY_STONE(), { damagePlayer } = S();
+      let took = 0; // by the dragon alone: monsters of the land may come by
+      t.set({ damagePlayer: (n, source, ...more) => { const had = S().playerHealth; damagePlayer(n, source, ...more); if (/Dragon/.test(source)) took += had - S().playerHealth; } });
+      for (const move of ['bite', 'tailSweep', 'breath', 'roar', 'fireball']) {
+        out[move] = {};
+        for (const [name, side] of [['open', -1], ['behind', 1]]) {
+          await t.put(here);
+          const boss = await dragonStays(t, here.x + BEHIND.x * side, here.z + BEHIND.z * side);
+          whole(t); await t.seconds(0.6); whole(t);
+          const b = body(), feet = { x: b.x, y: b.y - 0.95, z: b.z }, now = eyes().now();
+          if (move === 'tailSweep') boss.yaw += Math.PI; // it strikes behind it
+          windUp(move, boss, feet, now + 700, now);
+          took = 0; await t.seconds(3.4);
+          out[move][name] = Math.round(took);
+        }
+        t.ok(out[move].open > 0, `SETUP: its ${move} does nothing to the hero in the open`);
+        t.is(out[move].behind, 0, `what its ${move} took off the hero through the stone`);
+      }
       return out;
     },
   },

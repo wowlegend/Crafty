@@ -65,6 +65,7 @@ All of it is on main and live.
 | #747 | A wall stops the four beasts' powers (`arms/beastPower.ts`), pillars and whirlwinds (`powers/fields.ts`) |
 | #750 | Old ruins, towers and arches stop the hero's weapons and the four beasts' powers at the dragon (`reachesDragon` in `arms/armsWorld.ts`) |
 | #751 | A wall stops holes, orbs, the mantle, cataclysms, elemental bursts, shards of ice, a monster that is thrown, and the powers of the Hearts, the giant and the dragon (`inOpen` and `onOpenGround` in `powers/deeds.ts`, `ahead` in `powers/runes/kit.ts`) |
+| #753 | The same stones stop the dragon's bite, tail, breath, roar, dives, charges and fireballs at the player, and any wall stops its lava (`behindStone` in `dragon/step.ts`) |
 
 ## What Kestrel left open
 
@@ -76,7 +77,6 @@ Nothing is half built. These are the ends that are loose, and how much is known 
   and not `inOpen` or `onOpenGround`. Copy the scenes `powers-wall-*` in `tests/robot/corners/powers.js` for a new one.
 
 **Seen in play on 29 December, not mended** (each has a row in the registry)
-- The dragon's bite and breath hurt the hero through the old stones of its lair (`dragon/deeds.ts`), though the hero's blows no longer go through them.
 - Weapons hit an ordinary monster through old ruins, towers and arches: `blowLands` (`combat/blowPath.ts`) asks only the ground, and those stones are
   not ground. `GameMethods.wallBetween` knows them, and `reachesDragon` (`arms/armsWorld.ts`) shows how to ask it.
 - A heavy blow throws a monster through the stone of an old arch: a thrown body asks only the ground (`game/mobSlide.ts`).
