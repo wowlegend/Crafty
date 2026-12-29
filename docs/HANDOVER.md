@@ -1,6 +1,6 @@
 # Handover: where Crafty stands
 
-Kestrel cloud, 29 December 2026, 13:50 UTC. For a session that knows nothing but this repository. First written on 24 December and written again
+Kestrel cloud, 29 December 2026, 14:45 UTC. For a session that knows nothing but this repository. First written on 24 December and written again
 after each big landing; what changes by the hour is `cd frontend && npm run orient`, and where the two differ, orient is right.
 
 ## Whose work is whose
@@ -19,7 +19,11 @@ is account 2. Players never see either name.
 
 **Marlin's lines** are the world's picture, characters, speed, open worlds, landing, tests and robots, how fun it is, and clearing out. Its scheduled
 work begins again on Thursday 31 December 2026, 07:00 in Hong Kong (30 December, 23:00 UTC). Kestrel took rows of the registry owned by `anyone`,
-the address and the launch video. It has stopped, with no branch or pull request of its own left open, so all of that is free to take.
+the address and the launch video. On the owner's word of 29 December it also has **what confuses new players** in the first ten minutes: the wait for the first
+night (from the line "how fun it is"), leaving the dragon by accident, the first chest, the phone's flask, notices that come all at once, and the words of the
+runes. Leave those to it until this page says they landed; everything else is free to take. Three findings of the same play are Marlin's: the Lodestone's boulders
+stand between the hero and the lens, the first night's lord says only "Fire feeds it!" and never that cold makes it brittle, and after that night
+"Mend the great ring" stands about 27 seconds before the compass leads anywhere.
 
 ## The game
 
