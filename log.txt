@@ -1,0 +1,9 @@
+ok   title (10 s played in 19 s) {} {"steps":303,"films":1}
+ok   first fight (34 s played in 21 s) {"weapon":"Tidepiercer","dug":0} {"steps":1019,"swings":28,"casts":10,"dodges":5,"heavies":1,"roars":1,"metres":183}
+  ... anything goes, 45 s: 3877 steps, {"at":[46,50.5,32.7],"health":"240/240","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 8486 steps, {"at":[71.9,53.6,21.6],"health":"240/260","alive":true,"level":4,"coins":73,"day":false,"night":1,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-35.4,22.7,67.1],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 1.4 m","zombie 2.1 m","zombie 2.9 m"],"panel":[]}
+ok   anything goes (254 s played in 100 s) {"where":"home","acts":399,"buttons":68,"panels":"Inventory FieldGuide Settings Powers BuildingTools Credits Achievements QuestLog Picture Controls WorldManager","falls":0} {"steps":7695,"metres":1474}
+       64s presses anything at home
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1522): 4 of 4 legs, 5 min of play in 2.5 min
