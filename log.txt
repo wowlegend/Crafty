@@ -1,0 +1,15 @@
+ok   title (8 s played in 25 s) {} {"steps":253,"films":1}
+ok   first fight (32 s played in 27 s) {"weapon":"Mason's Maul","dug":1} {"steps":980,"swings":23,"casts":8,"dodges":5,"roars":1,"metres":186}
+       26s a blow dug the ground, at a zombie 4.1 m off, -1.0 m up, with 80 left
+  ... anything goes, 45 s: 3125 steps, {"at":[-215.2,56.7,404.8],"health":"220/220","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[54.2,-2.2,-16.8],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4950 steps, {"at":[-239.1,47.1,412.5],"health":"240/240","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[78.1,-11.8,-24.5],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":["emberhusk 6 m"],"panel":[]}
+STOP anything goes (140 s played in 99 s) {} {"steps":4254,"swings":1,"casts":2,"dodges":1,"metres":969}
+       100s presses anything at tower
+::warning title=The robot stopped at "anything goes" the first time (touch)::no touch-jump on the screen%0AError: no touch-jump on the screen%0A    at reach (<anonymous>:3075:18)%0A    at button (<anonymous>:3335:26)%0A    at Object.jump (<anonymous>:3384:18)%0A    at answers (<anonymous>:8434:13)%0A    at async Object.play (<anonymous>:8476:31)%0A    at async Object.play (<anonymous>:10306:11)%0A    at async <anonymous>:381:23
+  ... anything goes, 45 s: 2969 steps, {"at":[-49.7,47.9,-107.2],"health":"190/240","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["spider 0.8 m"],"panel":[]}
+  ... anything goes, 90 s: 7152 steps, {"at":[-5.9,51.2,-186],"health":"240/240","alive":true,"level":4,"coins":69,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (251 s played in 95 s) {"where":"home","acts":398,"buttons":69,"panels":"Settings BuildingTools Inventory QuestLog WorldManager Achievements Controls Powers FieldGuide Credits Picture","falls":0} {"steps":7610,"metres":1539}
+       5s presses anything at home
+ok   save and reload (20 s played in 14 s) {"moved":0} {}
+
+robot (touch, dice 1514): 4 of 4 legs, 5 min of play in 2.7 min, "anything goes" at the second try
