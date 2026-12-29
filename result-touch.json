@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1528,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 15.015,
+   "real": 18.29570000000001,
+   "did": {
+    "steps": 455,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 59.532,
+   "real": 21.805400000000024,
+   "did": {
+    "steps": 1804,
+    "swings": 23,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 2,
+    "metres": 223
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 382,
+    "buttons": 66,
+    "panels": "Settings WorldManager BuildingTools Achievements Inventory QuestLog FieldGuide Controls Credits Powers Picture",
+    "falls": 0
+   },
+   "game": 296.241,
+   "real": 94.9,
+   "did": {
+    "steps": 8977,
+    "swings": 2,
+    "films": 1,
+    "metres": 1409
+   },
+   "said": [
+    "126s presses anything at tower"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 10.786,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
