@@ -1,0 +1,54 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1515,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.235,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 395,
+    "buttons": 92,
+    "panels": "Inventory Powers FieldGuide Controls Settings Achievements QuestLog BuildingTools Picture",
+    "falls": 0
+   },
+   "game": 225.852,
+   "real": 76.07090000000002,
+   "did": {
+    "steps": 6844,
+    "metres": 928
+   },
+   "said": [
+    "8s presses anything at shrine"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.487,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
