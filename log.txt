@@ -1,0 +1,10 @@
+ok   title (5 s played in 15 s) {} {"steps":144,"films":1}
+ok   first fight (30 s played in 24 s) {"weapon":"Reaver","dug":0} {"steps":911,"swings":15,"casts":10,"dodges":4,"roars":1,"jumps":1,"metres":168}
+ok   first errand (66 s played in 3 s) {"level":3,"coins":65,"at":"7","left":17} {"steps":181,"metres":44}
+       116s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":229,"metres":38}
+STOP works (22 s played in 10 s) {} {"steps":659,"metres":29}
+::warning title=The robot stopped at "works" the first time (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:3075:18)%0A    at tap (<anonymous>:3339:26)%0A    at Object.use (<anonymous>:3389:15)%0A    at Object.put (<anonymous>:5196:10)%0A    at async Object.play (<anonymous>:10083:7)%0A    at async Object.play (<anonymous>:10306:11)%0A    at async <anonymous>:381:23
+ok   works (23 s played in 23 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":708,"jumps":1,"metres":36}
+STOP watchtower (21 s played in 23 s) {} {"steps":632,"jumps":2,"metres":228}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-6.3,83.1,10.2],"health":"225/225","alive":true,"level":3,"coins":68,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
