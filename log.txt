@@ -1,0 +1,23 @@
+ok   title (5 s played in 15 s) {} {"steps":162,"films":1}
+ok   first fight (32 s played in 29 s) {"weapon":"Wood Axe","dug":0} {"steps":972,"swings":20,"casts":12,"dodges":7,"roars":1,"jumps":1,"metres":206}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 18 s) {"level":4,"coins":70,"at":"12","left":16} {"steps":643,"metres":61}
+       126s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":310,"metres":32}
+  ... powers, 45 s: 5884 steps, {"at":[4.1,53,1],"health":"235/235","alive":true,"level":4,"coins":74,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 91 s: 7906 steps, {"at":[2.8,53,5.6],"health":"145/235","alive":true,"level":4,"coins":74,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 3 m","zombie 3.4 m","zombie 3.8 m","zombie 15.1 m"],"panel":[]}
+ok   powers (1382 s played in 109 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":1,"burst":1,"felled":0} {"steps":5516,"casts":2,"falls":1,"metres":54}
+       1533s put away for 20 minutes in a fight, and all stood as it was left
+       1545s fell: {"at":[0,53.5,-3.2],"health":"0/235","alive":false,"level":4,"coins":83,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m"],"panel":[]}
+  the line cut 404 files, and 8 never came: /first-programs.bin, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-500.woff2, /assets/place.worker-CZIxE_-s.js, /assets/seek.worker-C4Rj1aBq.js, /assets/clay.worker-DHVPYsxw.js, /fonts/alegreya-sans-700.woff2, /assets/snare-knot-C--VlGj9.webp
+::warning title=A known fault (line)::1 pictures that the line cut were never asked for again: /assets/snare-knot-C--VlGj9.webp
+STOP the game never asked again for /assets/seek.worker-C4Rj1aBq.js
+
+robot (phone, dice 1515): 5 of 5 legs, 25 min of play in 3.0 min
