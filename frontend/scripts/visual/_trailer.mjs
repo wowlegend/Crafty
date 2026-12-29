@@ -280,7 +280,7 @@ const homeward = now(({ ms }, H) => {
 /** Pictures for a cover, many a film: `angles` in turn, HOLD ms each, the wings spread in its first half and beating in its second. An angle is from where
  *  (`eye`) to where (`look`), the player's dragon `wing: [ahead, to the right, up, turned]` of the camera, the Isleback at `beast` on its clock. */
 const HOLD = 1400;
-const angles = (list) => ({ seconds: list.length * HOLD / 1000, keep: list.flatMap((_, i) => [[(i + 0.4) * HOLD / 1000, (i + 0.48) * HOLD / 1000], [(i + 0.9) * HOLD / 1000, (i + 0.98) * HOLD / 1000]]) });
+const angles = (list) => ({ seconds: list.length * HOLD / 1000, keep: list.flatMap((_, i) => [[(i + 0.34) * HOLD / 1000, (i + 0.49) * HOLD / 1000], [(i + 0.74) * HOLD / 1000, (i + 0.98) * HOLD / 1000]]) });
 const posing = (list) => `(o) => { window.__angles = ${JSON.stringify(list)}; return (${now(({ ms, store }, H) => {
   H.dt(ms);
   const all = window.__angles, half = ms % 1400 / 1400, a = all[Math.min(all.length - 1, Math.floor(ms / 1400))], K = window.__cover;
@@ -315,7 +315,16 @@ const both2 = (a, b) => `async (o) => { await (${a})(o); await (${b})(o); }`;
 
 const wakesWings = later(async (o, H) => { H.M.methods.GameMethods.powers.wake('dragon', 60000); });
 const VALE = { eye: [-16, 76, 92], look: [-2, 60, 0], fov: 50 }, LOW = { eye: [-12, 68, 70], look: [0, 60, -20], fov: 56 }, TOP = { eye: [-22, 94, 112], look: [0, 62, -30], fov: 46 };
+const DAWN = (x, o = {}) => ({ eye: [-12, 68, 70], look: [x, 65, -20], fov: 58, ...o });
 const COVERS = {
+  fair: [
+    { ...DAWN(0), wing: [9, -3.2, 0.9, -2.2, -0.15] }, { ...DAWN(0), wing: [8, -2.9, 0.8, -2.35, -0.22] }, { ...DAWN(-6), wing: [8.6, -3, 0.8, -2.55, -0.25] }, { ...DAWN(-8), wing: [8, -2.8, 0.9, -2.1, -0.3] },
+    { ...DAWN(4), wing: [9, 3.2, 0.9, 2.2, 0.15] }, { ...DAWN(4), wing: [8, 2.9, 0.8, 2.35, 0.22] }, { ...DAWN(8), wing: [8.6, 3, 0.8, 2.55, 0.25] }, { ...DAWN(2, { eye: [-10, 64, 62], look: [2, 64, -20] }), wing: [8, 2.8, 0.9, 2.1, 0.3] },
+  ],
+  wakes: [
+    { isle: [[-2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 5900 }, { isle: [[-2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[-2.6, -0.5, 5.5], [1, 18, 8]], fov: 74, roars: 6150 }, { isle: [[2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 },
+    { isle: [[2.6, -0.5, 5.5], [0, 18, 8]], fov: 74, roars: 5900 }, { isle: [[-1.5, -0.5, 3.4], [0, 18, 8]], fov: 74, roars: 6150 }, { isle: [[-3.4, 0.2, 8], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[3.4, 0.2, 8], [0, 17, 8]], fov: 70, roars: 6050 },
+  ],
   vale: [
     { ...VALE, wing: [11, 3.6, 0.4, 2.1] }, { ...VALE, wing: [11, -3.6, 0.4, -2.1] }, { ...VALE, wing: [10, 3.2, 0.2, 2.6, 0.2] }, { ...VALE, wing: [11, 3.4, 0.6, 1.3, -0.35] }, { ...VALE, wing: [11, -3.4, 0.6, -1.3, 0.35] },
     { ...LOW, wing: [10, 3.6, 1.4, 2.2, 0.15] }, { ...LOW, wing: [10, -3.6, 1.4, -2.2, -0.15] }, { ...TOP, wing: [12, 4, 0, 2.2, 0.2] },
@@ -356,6 +365,8 @@ export const TRAILER = {
   ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 3, keep: [[0.6, 3]], where: attic, ready: inside, each: turned, wait: 5000 }, { keep: [[0.6, 2.7]] }),
   // For a cover: pictures, not films (`--fps 30`).
   'cover-vale': { size: [1280, 720], at: 0.02, weather: 'fair', ...angles(COVERS.vale), where: fresh(setAir(AIR.home)), ready: both2(asDragon, covered), begin: wakesWings, each: posing(COVERS.vale), wait: 5000 },
+  'cover-fair': { size: [1280, 720], at: 0.02, weather: 'fair', ...angles(COVERS.fair), where: fresh(setAir(AIR.home)), ready: both2(asDragon, covered), begin: wakesWings, each: posing(COVERS.fair), wait: 5000 },
+  'cover-wakes': { size: [1280, 720], at: 0.1, weather: 'fair', ...angles(COVERS.wakes), where: fresh(beach), ready: both2(ashore, covered), begin: wakes, each: posing(COVERS.wakes), wait: 3000 },
   'cover-beast': { size: [1280, 720], at: 0.06, weather: 'fair', ...angles(COVERS.beast), where: fresh(setAir(AIR.home)), ready: both2(asDragon, covered), begin: wakesWings, each: posing(COVERS.beast), wait: 5000 },
   'cover-isle': { size: [1280, 720], at: 0.1, weather: 'fair', ...angles(COVERS.isle), where: fresh(beach), ready: both2(ashore, covered), begin: wakes, each: posing(COVERS.isle), wait: 3000 },
 };
