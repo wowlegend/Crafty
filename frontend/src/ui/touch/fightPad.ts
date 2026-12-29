@@ -21,10 +21,14 @@ export const FIGHT_PAD = {
   /** The full fire, only while it is full, the hook, for who owns one, and the binding. */
   awaken: at(-98, 105, 68),
   /** A flask, while they are hurt. */
-  drink: at(-101, 168, 50),
+  drink: at(-107, 167, 48),
   hook: at(-29, 158, 56),
   bind: at(38, 156, 52),
 } satisfies Record<string, CSSProperties>;
+
+/** The flask where the map and the coins come down over the pad, on a phone on its side: beside the full fire's place and over the elements'. In its
+ *  own it lay on the coins, half under the map, and a new player died there with five flasks in the bag. */
+export const DRINK_LOW: CSSProperties = at(-159, 138, 48);
 
 /** How far across one of the four elements is, and where each stands while they are up: px right of the power's middle and over it. On a phone
  *  on its side there is no room under the button, so they stand left of the guard, where a thumb that sweeps a flame from side to side passes

@@ -10,7 +10,7 @@ test.use({ lean: 'blind' });
 // none leaves the screen: at rest, with two notices and a foe in the aim, in the dragon's fight, and by the pirate's dock.
 
 const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'radial-minimap', 'coin-readout'];
-const THUMBS = ['touch-pause', 'touch-bag', 'touch-view', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
+const THUMBS = ['touch-pause', 'touch-bag', 'touch-view', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind', 'touch-drink'];
 const PETALS = ['pad-petal-fire', 'pad-petal-frost', 'pad-petal-storm', 'pad-petal-void'];
 const CENTRE = 48; // the crosshair's keep-out, px on a side
 
