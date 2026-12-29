@@ -1,0 +1,117 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 13.53,
+   "real": 12.164599999999977,
+   "did": {
+    "steps": 410,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 34.749,
+   "real": 46.283100000000005,
+   "did": {
+    "steps": 1053,
+    "swings": 22,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 185
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 7,
+      "crowd": 6,
+      "run": {
+       "page": 292,
+       "card": 882,
+       "cardMost": 882,
+       "models": 69
+      },
+      "dawn": {
+       "page": 290,
+       "card": 892,
+       "cardMost": 892,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 9,
+      "run": {
+       "page": 304,
+       "card": 932,
+       "cardMost": 932,
+       "models": 71
+      },
+      "dawn": {
+       "page": 295,
+       "card": 932,
+       "cardMost": 938,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 13,
+      "run": {
+       "page": 306,
+       "card": 966,
+       "cardMost": 968,
+       "models": 74
+      },
+      "dawn": {
+       "page": 306,
+       "card": 959,
+       "cardMost": 968,
+       "models": 75
+      }
+     }
+    ],
+    "most": 968,
+    "mobs": 16
+   },
+   "game": 1194.501,
+   "real": 701.5068,
+   "did": {
+    "steps": 36197,
+    "swings": 839,
+    "casts": 193,
+    "dodges": 187,
+    "heavies": 15,
+    "roars": 11,
+    "jumps": 46,
+    "drinks": 4,
+    "films": 3,
+    "metres": 7855
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
