@@ -506,8 +506,9 @@ export const fight = [
       await t.seconds(1.5);
       const ys = await t.watch(() => body().y, 4);
       t.ok(Math.min(...ys) > SEA_LEVEL - 3 && Math.max(...ys) < SEA_LEVEL + 3.5, `the beast was from ${(Math.min(...ys) - SEA_LEVEL).toFixed(1)} to ${(Math.max(...ys) - SEA_LEVEL).toFixed(1)} m of the sea's face`);
+      await t.wake(); await t.seconds(0.6);
       await t.wake();
-      t.ok(await t.soon(() => !S().beastFormActive, 6), 'a second R does not end it');
+      t.ok(await t.soon(() => !S().beastFormActive, 6), 'R, told how, and R again does not end it');
       t.ok(await t.soon(() => t.hero().doing === 'swim', 4), `after it the hero is ${t.hero().doing || 'on foot'} at ${(body().y - SEA_LEVEL).toFixed(1)} m`);
       t.is(S().playerHealth, t.was.health, 'health');
     },

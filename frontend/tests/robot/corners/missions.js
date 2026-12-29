@@ -237,8 +237,10 @@ export const missions = [
       const wet = await t.soon(() => where('bell').z < -16.4, 6);
       t.hands.move(); await t.seconds(1.5);
       if (!t.ok(wet, 'the golem never left the gallery')) return;
+      await t.wake(); await t.seconds(0.6);
+      t.ok(S().beastFormActive, 'one press turned them back');
       await t.wake();
-      t.ok(await t.soon(() => !S().beastFormActive, 4), 'the second press did not turn them back');
+      t.ok(await t.soon(() => !S().beastFormActive, 4), 'the press after the one that was told how did not turn them back');
       t.ok(await t.soon(() => where('bell').h > 7.4 && where('bell').h < 11, 6), `they float at ${where('bell').h.toFixed(1)} m, and the water stands at 9.8`);
       t.is(S().playerHealth, t.was.health, 'health');
       t.ok(await stirs(t) > 1, 'they cannot swim from there');

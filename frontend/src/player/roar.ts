@@ -11,6 +11,7 @@ import { cutTransformCam, refuseFormSwap } from '../game/formRefusal.ts';
 import { wornAdds } from '../game/relics.ts';
 import { playNow } from '../game/worldClock.ts';
 import { riding } from '../pets/ride.ts';
+import { keyName } from '../input/pad.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { notifyDenied } from '../store/denyToast.ts';
 import { unindexed } from './probe.ts';
@@ -89,11 +90,22 @@ export function stepRoar(p: Self, f: Frame) {
   }
 }
 
-/** One press turns: the roar is held for as long as the change takes, however few frames that is. One more turns back, but not the
- *  second tap of the press that turned. */
+/** The press that means it comes this soon after the one that was told so, and is no finger's double tap, s. */
+const AGAIN_SEC = 2.5, TWITCH_SEC = 0.3;
+/**
+ * One press turns: the roar is held for as long as the change takes, however few frames that is. Turning back takes two: a full fire has paid
+ * for the beast, and a new player pressed the button that had just made a dragon of them once more, and lost it after three seconds without a
+ * word. So the first says how, and the next one does it. The second tap of the press that turned is neither.
+ */
 export function askRoar(p: Self) {
-  const { beastFormActive, beastCharging } = useGameStore.getState();
-  if (beastCharging || (beastFormActive && playNow() / 1000 - p.roar.activeSince < 1)) return false;
+  const { beastFormActive, beastCharging } = useGameStore.getState(), now = playNow() / 1000;
+  if (beastCharging || (beastFormActive && now - p.roar.activeSince < 1)) return false;
+  if (beastFormActive) {
+    const since = now - p.backAsked;
+    if (since < TWITCH_SEC) return false;
+    if (since > AGAIN_SEC) { p.backAsked = now; notifyDenied('beast-back', keyName('R')); return false; }
+  }
+  p.backAsked = -Infinity;
   p.roarAsked = true;
   return true;
 }
