@@ -96,11 +96,12 @@ export function* reached(x: number, y: number, z: number, r: number, up = 3): Ge
 }
 /** Whether a blow from chest height at `from` gets to this mob, or a wall stops it. */
 export const reachesMob = (floorAt: GameState['getMobFloor'], from: Point, e: Mob) => blowLands(floorAt, from, feetUnderSwing(from.y), e.position, feetOf(e));
-/** The same of the dragon: to its head, its chest or its hips. */
-export function reachesDragon(floorAt: GameState['getMobFloor'], from: Point) {
+/** The same of the dragon: to its head, its chest or its hips, or to where an edge met it (`met`), past the ground and past the stone of ruins,
+ *  towers and arches, which is not ground. It fights among those of its lair. */
+export function reachesDragon(floorAt: GameState['getMobFloor'], from: Point, met?: Point) {
   if (!bossCombat.active) return true; // no body to look for yet
-  const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
-  return pts.some((p: Point) => lineOpen(floorAt, from.x, from.y, from.z, p.x, p.y, p.z));
+  const open = (p: Point) => lineOpen(floorAt, from.x, from.y, from.z, p.x, p.y, p.z) && (GameMethods.wallBetween?.(from, p) ?? null) === null;
+  return (bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position]).some(open) || !!met && open(met);
 }
 
 /** Whether the dragon's head, chest or hips come within `r` of the segment from (x, y, z) along (dx, dz) for `len`. */
@@ -153,13 +154,21 @@ export function stepArms(dt: number, player: Point, floorAt: GameState['getMobFl
   for (let i = flights.length - 1; i >= 0; i--) if (stepFlight(flights[i], dt, player, floorAt)) flights.splice(i, 1);
 }
 
+/** What flies stops this far before old stone, metres. */
+const OFF_STONE_M = 0.1;
+
 /** Moves one flight; true when it is over. */
 function stepFlight(f: Flight, dt: number, player: Point, floorAt: GameState['getMobFloor']) {
   f.spin += dt * 22;
   if (f.theirs !== undefined) f.shown ||= f.kind === 'axe' || !!mayFlash(f, f.width);
   if (f.theirs !== undefined) { const p = players().find((q) => q.id === f.theirs); if (!p) return true; player = p; }
-  const step = f.speed * dt;
-  if (f.back) {
+  let step = f.speed * dt;
+  if (!f.back) {
+    // Out it goes no further than it may, however long the frame: past the end of its way is past the wall that ends it. Old stone stops it too.
+    step = Math.min(step, Math.max(0, f.reach - f.gone));
+    const stone = GameMethods.wallBetween?.(f, { x: f.x + f.dx * step, y: f.y, z: f.z + f.dz * step }) ?? null;
+    if (stone !== null) { step = Math.max(0, stone - OFF_STONE_M); f.reach = f.gone + step; }
+  } else {
     const tx = player.x - f.x, ty = player.y + 0.2 - f.y, tz = player.z - f.z;
     const d = Math.hypot(tx, ty, tz);
     if (d <= step + 0.8) { f.home?.(player); return true; }

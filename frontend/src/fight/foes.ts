@@ -171,8 +171,11 @@ export class Foes {
     for (const { f } of this.greats) if (!f.dead && this.near.includes(f)) yield f; // as it stands before this player
   }
 
-  /** Whether nothing solid stands between whoever is at `from` and `f`. */
-  clearTo(f: Fighter, from: Vec3) { const k = this.all.get(f.id as number); return !k || (this.hero.books?.reaches?.(k.e, from) ?? true); }
+  /** Whether nothing solid stands between whoever is at `from` and `f`, whom their edge met at `met`. */
+  clearTo(f: Fighter, from: Vec3, met: Vec3) {
+    const k = this.all.get(f.id as number), { books } = this.hero;
+    return (k ? books?.reaches?.(k.e, from) : this.great(f) && books?.reachesGreat?.(from, met)) ?? true;
+  }
 
   known(e: Mob): Foe {
     let k = this.all.get(e.id as number);
