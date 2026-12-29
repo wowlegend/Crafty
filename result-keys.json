@@ -1,0 +1,174 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 3.993,
+   "real": 27.913599999999978,
+   "did": {
+    "steps": 121,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 29.964,
+   "real": 31.596899999999966,
+   "did": {
+    "steps": 908,
+    "swings": 20,
+    "casts": 6,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 190
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 70,
+    "at": "12",
+    "left": 16
+   },
+   "game": 66.567,
+   "real": 7.6285999999999765,
+   "did": {
+    "steps": 199,
+    "metres": 49
+   },
+   "said": [
+    "145s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Hunting Spear"
+   },
+   "game": 6.633,
+   "real": 8.657200000000012,
+   "did": {
+    "steps": 201,
+    "metres": 33
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 32.153,
+   "did": {},
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/save-and-reload-keys.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 317,
+       "card": 370,
+       "cardMost": 388,
+       "models": 62
+      },
+      "dawn": {
+       "page": 320,
+       "card": 386,
+       "cardMost": 396,
+       "models": 64
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 15,
+      "run": {
+       "page": 341,
+       "card": 388,
+       "cardMost": 411,
+       "models": 67
+      },
+      "dawn": {
+       "page": 331,
+       "card": 398,
+       "cardMost": 415,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 12,
+      "run": {
+       "page": 343,
+       "card": 396,
+       "cardMost": 423,
+       "models": 69
+      },
+      "dawn": {
+       "page": 335,
+       "card": 393,
+       "cardMost": 423,
+       "models": 70
+      }
+     }
+    ],
+    "most": 423,
+    "mobs": 16
+   },
+   "game": 1119.822,
+   "real": 903.4886,
+   "did": {
+    "steps": 33934,
+    "swings": 928,
+    "casts": 122,
+    "dodges": 173,
+    "heavies": 25,
+    "roars": 10,
+    "jumps": 26,
+    "drinks": 4,
+    "films": 3,
+    "metres": 7427
+   },
+   "said": [
+    "715s a blow dug the ground, at a moss_brute 2.8 m off, -0.5 m up, with 4867 left",
+    "1003s a blow dug the ground, at a zombie 3.4 m off, -1.3 m up, with 301 left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/long-haul-keys.jpg"
+  }
+ ],
+ "turned": []
+}
