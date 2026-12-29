@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 23.034,
+   "real": 11.722600000000005,
+   "did": {
+    "steps": 698,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 1
+   },
+   "game": 32.043,
+   "real": 35.6831,
+   "did": {
+    "steps": 971,
+    "swings": 22,
+    "casts": 8,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 155
+   },
+   "said": [
+    "36s a blow dug the ground, at a zombie 3.8 m off, -1.0 m up, with 80 left"
+   ]
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 6,
+      "run": {
+       "page": 286,
+       "card": 866,
+       "cardMost": 867,
+       "models": 67
+      },
+      "dawn": {
+       "page": 284,
+       "card": 865,
+       "cardMost": 867,
+       "models": 67
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 300,
+       "card": 880,
+       "cardMost": 882,
+       "models": 68
+      },
+      "dawn": {
+       "page": 289,
+       "card": 897,
+       "cardMost": 897,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 300,
+       "card": 931,
+       "cardMost": 931,
+       "models": 71
+      },
+      "dawn": {
+       "page": 300,
+       "card": 926,
+       "cardMost": 933,
+       "models": 72
+      }
+     }
+    ],
+    "most": 933,
+    "mobs": 16
+   },
+   "game": 1037.619,
+   "real": 565.324,
+   "did": {
+    "steps": 31443,
+    "swings": 616,
+    "casts": 132,
+    "dodges": 138,
+    "heavies": 19,
+    "roars": 9,
+    "jumps": 13,
+    "drinks": 4,
+    "films": 3,
+    "metres": 7035
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
