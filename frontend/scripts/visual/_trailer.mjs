@@ -278,19 +278,15 @@ const homeward = now(({ ms }, H) => {
 });
 
 /** Pictures for a cover, many a film: `angles` in turn, HOLD ms each, the wings spread in its first half and beating in its second. An angle is from where
- *  (`eye`) to where (`look`), the player's dragon `wing: [ahead, to the right, up, turned]` of the camera, the Isleback at `beast` on its clock. */
+ *  (`eye`) to where (`look`) with the player's dragon `wing: [ahead, to the right, up, turned]` of the camera, or (`isle`) from beside the hero to the giant. */
 const HOLD = 1400;
 const angles = (list) => ({ seconds: list.length * HOLD / 1000, keep: list.flatMap((_, i) => [[(i + 0.34) * HOLD / 1000, (i + 0.49) * HOLD / 1000], [(i + 0.74) * HOLD / 1000, (i + 0.98) * HOLD / 1000]]) });
 const posing = (list) => `(o) => { window.__angles = ${JSON.stringify(list)}; return (${now(({ ms, store }, H) => {
   H.dt(ms);
   const all = window.__angles, half = ms % 1400 / 1400, a = all[Math.min(all.length - 1, Math.floor(ms / 1400))], K = window.__cover;
   if (!K) return;
-  K.whale.clock = a.beast ?? 440;
+  K.whale.clock = 440; // the Isleback is elsewhere
   let { eye, look } = a;
-  if (a.round) { // about the beast, by the way it swims: ahead of it, to its right, over it
-    const w = K.at.value, h = K.heads.value, of = ([f, r, u]) => [w.x + h.x * f - h.y * r, w.y + u, w.z + h.y * f + h.x * r];
-    eye = of(a.round[0]); look = of(a.round[1]);
-  }
   if (a.isle) { const I = window.__isle, b = H.at(); eye = [b.x + a.isle[0][0], b.y + a.isle[0][1], b.z + a.isle[0][2]]; look = [I.x + a.isle[1][0], I.y + a.isle[1][1], I.z + a.isle[1][2]]; }
   window.__film.L.pose({ position: eye, lookAt: look, fov: a.fov });
   store.setState({ missionShot: { at: 0, hero: !!a.isle, cuts: [{ from: { x: eye[0], y: eye[1], z: eye[2] }, look: { x: look[0], y: look[1], z: look[2] }, ms: 1e11 }] } });
@@ -306,37 +302,21 @@ const posing = (list) => `(o) => { window.__angles = ${JSON.stringify(list)}; re
 })})(o); }`;
 const covered = later(async ({ use, store }, H) => {
   await H.load();
-  const [isle, shade, { form }] = await Promise.all(['/src/world/isleback.ts', '/src/render/islebackShade.ts', '/src/powers/form.ts'].map(use));
-  window.__cover = { whale: isle.islebackLive, at: shade.islebackAt, heads: shade.islebackHeads, form };
+  const [isle, { form }] = await Promise.all(['/src/world/isleback.ts', '/src/powers/form.ts'].map(use));
+  window.__cover = { whale: isle.islebackLive, form };
   store.setState({ hearthLit: true, hearthFlame: 1 });
 });
 const fresh = (where) => `async (o) => { window.__film.L.clear(); o.store.setState({ missionShot: null }); window.__cover = null; return (${where})(o); }`;
 const both2 = (a, b) => `async (o) => { await (${a})(o); await (${b})(o); }`;
 
 const wakesWings = later(async (o, H) => { H.M.methods.GameMethods.powers.wake('dragon', 60000); });
-const VALE = { eye: [-16, 76, 92], look: [-2, 60, 0], fov: 50 }, LOW = { eye: [-12, 68, 70], look: [0, 60, -20], fov: 56 }, TOP = { eye: [-22, 94, 112], look: [0, 62, -30], fov: 46 };
 const DAWN = (x, o = {}) => ({ eye: [-12, 68, 70], look: [x, 65, -20], fov: 58, ...o });
 const COVERS = {
-  fair: [
-    { ...DAWN(0), wing: [9, -3.2, 0.9, -2.2, -0.15] }, { ...DAWN(0), wing: [8, -2.9, 0.8, -2.35, -0.22] }, { ...DAWN(-6), wing: [8.6, -3, 0.8, -2.55, -0.25] }, { ...DAWN(-8), wing: [8, -2.8, 0.9, -2.1, -0.3] },
-    { ...DAWN(4), wing: [9, 3.2, 0.9, 2.2, 0.15] }, { ...DAWN(4), wing: [8, 2.9, 0.8, 2.35, 0.22] }, { ...DAWN(8), wing: [8.6, 3, 0.8, 2.55, 0.25] }, { ...DAWN(2, { eye: [-10, 64, 62], look: [2, 64, -20] }), wing: [8, 2.8, 0.9, 2.1, 0.3] },
+  valley: [
+    { ...DAWN(2, { eye: [-10, 64, 62], look: [2, 64, -20] }), wing: [8, 2.8, 0.9, 2.1, 0.3] }, { ...DAWN(4), wing: [9, 3.2, 0.9, 2.2, 0.15] }, { ...DAWN(4), wing: [8, 2.9, 0.8, 2.35, 0.22] }, { ...DAWN(-8), wing: [8, -2.8, 0.9, -2.1, -0.3] },
   ],
-  wakes: [
-    { isle: [[-2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 5900 }, { isle: [[-2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[-2.6, -0.5, 5.5], [1, 18, 8]], fov: 74, roars: 6150 }, { isle: [[2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 },
-    { isle: [[2.6, -0.5, 5.5], [0, 18, 8]], fov: 74, roars: 5900 }, { isle: [[-1.5, -0.5, 3.4], [0, 18, 8]], fov: 74, roars: 6150 }, { isle: [[-3.4, 0.2, 8], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[3.4, 0.2, 8], [0, 17, 8]], fov: 70, roars: 6050 },
-  ],
-  vale: [
-    { ...VALE, wing: [11, 3.6, 0.4, 2.1] }, { ...VALE, wing: [11, -3.6, 0.4, -2.1] }, { ...VALE, wing: [10, 3.2, 0.2, 2.6, 0.2] }, { ...VALE, wing: [11, 3.4, 0.6, 1.3, -0.35] }, { ...VALE, wing: [11, -3.4, 0.6, -1.3, 0.35] },
-    { ...LOW, wing: [10, 3.6, 1.4, 2.2, 0.15] }, { ...LOW, wing: [10, -3.6, 1.4, -2.2, -0.15] }, { ...TOP, wing: [12, 4, 0, 2.2, 0.2] },
-    { ...VALE, beast: 300, wing: [11, 3.6, -0.6, 2.1] }, { ...VALE, beast: 318, wing: [11, 3.6, -1, 2.1] }, { ...VALE, beast: 332, wing: [11, -3.6, -1, -2.1] }, { ...TOP, beast: 325, wing: [12, 4, -0.8, 2.2] },
-  ],
-  beast: [
-    { beast: 340, round: [[105, 60, 22], [0, -8, 0]], fov: 52 }, { beast: 340, round: [[105, -60, 22], [0, 8, 0]], fov: 52 }, { beast: 340, round: [[120, 20, 46], [0, 0, 0]], fov: 48 }, { beast: 330, round: [[95, 55, -14], [0, -6, 4]], fov: 58 },
-    { beast: 356, round: [[125, 60, 58], [0, 0, -16]], fov: 50 }, { beast: 356, round: [[125, -60, 58], [0, 0, -16]], fov: 50 }, { beast: 320, round: [[110, 45, 30], [0, -10, 0]], fov: 54, wing: [12, -4, -0.6, -2.0] }, { beast: 340, round: [[115, -40, 34], [0, 10, 0]], fov: 54, wing: [12, 4.2, -0.6, 2.0] },
-  ],
-  isle: [
-    { isle: [[-1.6, 0.4, 5.5], [1, 13, 8]], fov: 55, roars: 5000 }, { isle: [[1.8, 0.4, 5], [-1, 13, 8]], fov: 58, roars: 5400 }, { isle: [[-2.5, -0.2, 8], [0, 14, 8]], fov: 46, roars: 5000 }, { isle: [[0.9, -0.4, 4], [0, 16, 8]], fov: 66, roars: 5200 },
-    { isle: [[-3.5, 1.4, 11], [0, 12, 8]], fov: 40, roars: 5000 }, { isle: [[-9, 8, 22], [0, 10, 0]], fov: 42, roars: 5000 }, { isle: [[-2.2, 0.3, 6.5], [0, 13, 8]], fov: 50 }, { isle: [[2.4, 0.3, 6.5], [0, 13, 8]], fov: 50 },
+  giant: [
+    { isle: [[-1.5, -0.5, 3.4], [0, 18, 8]], fov: 74, roars: 6150 }, { isle: [[-2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[2, -0.3, 5], [0, 17, 8]], fov: 70, roars: 6150 }, { isle: [[-1.6, 0.4, 5.5], [1, 13, 8]], fov: 55, roars: 5000 },
   ],
 };
 
@@ -363,10 +343,7 @@ export const TRAILER = {
   ...both('t-crown', { at: 0.43, weather: 'fair', seconds: 10.8, keep: [[1.4, 10.8]], ready: crown, each: crowning, wait: 12000, camera: (t) => ({ eye: [4 - ease(t) * 2.4, 2.5 + ease(t) * 0.6, -22], look: [-8, 61, -60], fov: 45 - ease(t) * 6 }) }, { keep: [[4.8, 10.8]], camera: (t) => ({ eye: [3 - ease(t) * 2, 2.5 + ease(t) * 0.6, -22], look: [-8.6, 62, -60], fov: 68 - ease(t) * 8 }) }),
   ...both('t-climb', { at: 0.27, weather: 'fair', seconds: 3.6, keep: [[0.8, 3.6]], ready: lane, each: homeward, wait: 6000 }),
   ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 3, keep: [[0.6, 3]], where: attic, ready: inside, each: turned, wait: 5000 }, { keep: [[0.6, 2.7]] }),
-  // For a cover: pictures, not films (`--fps 30`).
-  'cover-vale': { size: [1280, 720], at: 0.02, weather: 'fair', ...angles(COVERS.vale), where: fresh(setAir(AIR.home)), ready: both2(asDragon, covered), begin: wakesWings, each: posing(COVERS.vale), wait: 5000 },
-  'cover-fair': { size: [1280, 720], at: 0.02, weather: 'fair', ...angles(COVERS.fair), where: fresh(setAir(AIR.home)), ready: both2(asDragon, covered), begin: wakesWings, each: posing(COVERS.fair), wait: 5000 },
-  'cover-wakes': { size: [1280, 720], at: 0.1, weather: 'fair', ...angles(COVERS.wakes), where: fresh(beach), ready: both2(ashore, covered), begin: wakes, each: posing(COVERS.wakes), wait: 3000 },
-  'cover-beast': { size: [1280, 720], at: 0.06, weather: 'fair', ...angles(COVERS.beast), where: fresh(setAir(AIR.home)), ready: both2(asDragon, covered), begin: wakesWings, each: posing(COVERS.beast), wait: 5000 },
-  'cover-isle': { size: [1280, 720], at: 0.1, weather: 'fair', ...angles(COVERS.isle), where: fresh(beach), ready: both2(ashore, covered), begin: wakes, each: posing(COVERS.isle), wait: 3000 },
+  // For a cover: pictures, not films (`--scale 2 --fps 30`); an angle is held 1.4 s, and its still is best at 0.45 or 0.94 of that.
+  'cover-valley': { size: [1280, 720], at: 0.02, weather: 'fair', ...angles(COVERS.valley), where: fresh(setAir(AIR.home)), ready: both2(asDragon, covered), begin: wakesWings, each: posing(COVERS.valley), wait: 5000 },
+  'cover-giant': { size: [1280, 720], at: 0.1, weather: 'fair', ...angles(COVERS.giant), where: fresh(beach), ready: both2(ashore, covered), begin: wakes, each: posing(COVERS.giant), wait: 3000 },
 };
