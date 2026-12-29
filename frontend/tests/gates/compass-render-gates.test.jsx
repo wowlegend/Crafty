@@ -78,6 +78,13 @@ describe('the compass strip under a re-render', () => {
       expect(words()).not.toBe(before);
       expect(laid.mock.calls.length, 'SETUP: walking moves the strip').toBeGreaterThan(20);
       expect(widths.mock.calls.length, 'the page laid out again for a number as wide as the last').toBe(0);
+      // Held at the edge, a place just off the strip and one at their back looked the same, and a new player walked away from their first chest.
+      const from = (x, z) => { useGameStore.setState({ playerPosition: { x, y: 30, z } }); frame(); return words(); };
+      expect(from(BELL.x + 40, BELL.z - 5)).not.toMatch(/Behind you/); // a little behind their left shoulder
+      expect(from(BELL.x + 40, BELL.z - 60)).toMatch(/^\u2039 Behind you/);
+      expect(from(BELL.x + 40, BELL.z - 20), 'once said it stays through a small turn').toMatch(/Behind you/);
+      expect(from(BELL.x + 40, BELL.z - 5)).not.toMatch(/Behind you/);
+      expect(from(BELL.x, BELL.z + 60)).toMatch(/^\d/);
     } finally { unmount(); delete GameMethods.mission; vi.unstubAllGlobals(); vi.restoreAllMocks(); }
   });
 });

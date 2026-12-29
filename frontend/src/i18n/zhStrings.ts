@@ -330,7 +330,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   
   'hud.distance': '{m}米',
   'compass.n': '北', 'compass.ne': '东北', 'compass.e': '东', 'compass.se': '东南',
-  'compass.s': '南', 'compass.sw': '西南', 'compass.w': '西', 'compass.nw': '西北',
+  'compass.s': '南', 'compass.sw': '西南', 'compass.w': '西', 'compass.nw': '西北', 'compass.behind': '在身后',
   'compass.villager': '村民',
   'deny.bindCalm': '它没惹你：先打它一下',
   'bind.now': '让它加入你', 'bind.tag': '{key}：{name}',
