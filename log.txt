@@ -1,0 +1,10 @@
+ok   title (16 s played in 12 s) {} {"steps":490,"films":1}
+ok   first fight (30 s played in 37 s) {"weapon":"Militia Sword","dug":0} {"steps":896,"swings":19,"casts":11,"dodges":5,"roars":1,"jumps":1,"metres":168}
+ok   first errand (66 s played in 3 s) {"level":3,"coins":63,"at":"8","left":16} {"steps":167,"metres":33}
+       123s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":202,"metres":36}
+ok   works (25 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":760,"jumps":1,"metres":41}
+STOP watchtower (20 s played in 12 s) {} {"steps":620,"jumps":1,"metres":302}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.9,92.5,25.5],"health":"235/235","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (22 s played in 29 s) {} {"steps":655,"jumps":2,"metres":313}
+::error title=The robot stopped at "watchtower" (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-19.2,92.5,25.3],"health":"235/235","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
