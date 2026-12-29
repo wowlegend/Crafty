@@ -20,8 +20,8 @@ import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
 import { goalOf } from '../game/road.ts';
-import { roadLine } from '../world/roadLine.ts';
-import { inSession, leadsWorld, worldHears } from '../net/role.ts';
+import { nightAwaits, roadLine } from '../world/roadLine.ts';
+import { worldHears } from '../net/role.ts';
 import type { Flat } from '../types/place.ts';
 import { chestInReach, nearestChest } from '../game/chestBoard.ts';
 import { setActive } from './inputState.ts';
@@ -35,7 +35,7 @@ export const KINDLE_RANGE = 3;
 const BESIDE_M = 2.2;
 /** Whether the player stands at the fire with nothing left to do but wait for the first night (game/road.ts). */
 function waitsForNight(store: GameState, p: Flat | null | undefined): boolean {
-  if (!p || goalOf(store) !== 'night' || !store.isDay || store.dawnRush || !leadsWorld() || inSession()) return false;
+  if (!p || !nightAwaits(store)) return false;
   const fire = Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z), by = fire <= KINDLE_RANGE + 1 ? nearestVillager(p.x, p.z) : null;
   return fire <= KINDLE_RANGE + 1 && !(by && Math.hypot(by.position.x - p.x, by.position.z - p.z) < Math.min(fire, BESIDE_M)); // someone right beside them is who they mean
 }

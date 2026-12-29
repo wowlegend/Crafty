@@ -152,7 +152,7 @@ it('Old Pike says what the screen says to do now, and thanks whoever has mended 
     const [[key, , { vars }]] = S().addNotification.mock.calls;
     return notificationText({ key, vars });
   };
-  expect(says({ questSpine: { index: 2 } })).toMatch(/^Old Pike: Get ready: at night/);
+  expect(says({ questSpine: { index: 2 } })).toMatch(/^Old Pike: Ready\? Start the night/);
   expect(says({ missions: { bell: { heard: true } } })).toMatch(/: Find the Sunken Bell$/);
   expect(says({ missions: { bell: { done: true } } })).toMatch(/: Go home and see the ring rise$/);
   expect(says(TOLD)).toMatch(/Thank you, keeper/);
@@ -192,7 +192,7 @@ it('the card says who speaks, what they say and what is next, as it is', () => {
   const card = () => screen.getByTestId('spine-card').textContent;
   expect(card()).toMatch(/Old Pike the Warden.*You are its keeper.*Next: Mara/);
   const mara = (more) => { act(() => { useGameStore.setState({ questSpine: { index: 1 }, nightCount: 0, isDay: true, ...more }); talkTo('smith'); }); return card().split('better.')[1]; };
-  expect(mara()).toBe('You wear the Wooden Shield.Next: get to the fire before dark.');
+  expect(mara()).toBe('You wear the Wooden Shield.Next: the night. Look around first, or start it at the fire.');
   expect(mara({ isDay: false })).toMatch(/Next: keep them off the fire until dawn/);
   expect(mara({ equipment: { ...S().equipment, offhand: 'Iron Shield' }, nightCount: 3 }), 'a night already held').toBe('The Wooden Shield is in your bag.');
 });
