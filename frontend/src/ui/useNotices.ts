@@ -5,9 +5,13 @@ import { gameIsUp } from '../input/inputLive.ts';
 import { getInput } from '../input/inputState.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
 import type { AddNotification, GameState, NoticeKind, NoticeOptions } from '../store/gameState.ts';
+import { CRATE } from '../game/crates.ts';
 import { settled } from '../game/road.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { inTrouble } from '../store/words.ts';
 import { hudModeNow, useHudMode } from './hudLayout.ts';
+import { useWonGear } from './wonGear.ts';
 import { WAIT_MS, admits, grave, hushed, joined, joins, lifeOf, stillNews, toNotification, waits, type Notification } from './notifications.ts';
 
 type Notice = ReturnType<typeof toNotification> & { id: number; timestamp: number };
@@ -25,7 +29,9 @@ const followTab = (changed: () => void) => { document.addEventListener('visibili
  *  (index.css, data-shot) or a tab that is put away. */
 const inSight = (s: GameState, active: boolean) => s.isSpawnChunkLoaded && gameIsUp(s, active) && !s.missionShot;
 
-const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard, !settled(s)) || spokenOver(n, s.spineCard); };
+/** What was just won is shown by itself (ui/hud/Prize.tsx), but in a fight it goes, and what is said of the fight does not wait for it. */
+const prizeUp = () => !!useWonGear.getState().up && !inTrouble();
+const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard || prizeUp(), !settled(s)) || spokenOver(n, s.spineCard); };
 
 /** One a page: the quest log mounts it and publishes `addNotification` to the store, which is how everything else speaks. */
 export function useNotices() {
@@ -71,7 +77,12 @@ export function useNotices() {
     const inPlay = useGameStore((s) => inSight(s, active)) && up;
     const phone = useHudMode() === 'phone';
     const coached = useGameStore((s) => !!s.coach || !!s.missionCard || s.showCrates || (phone && !!s.spineCard));
+    const prize = useWonGear((s) => !!s.up);
     const calm = useGameStore(settled);
+    useEffect(() => {
+        GameMethods.telling = () => useShownNotices.getState().notices.length > 0 || !!useWonGear.getState().up;
+        return () => { delete GameMethods.telling; };
+    }, []);
     useEffect(() => {
         if (inPlay) begun.current = true;
         else {
@@ -85,12 +96,12 @@ export function useNotices() {
                 waiting.current.push({ args: ['save.failed', up.type], at: Date.now() });
             }
         }
-        if (!inPlay || coached) return undefined;
+        if (!inPlay || coached || prize) return undefined;
         // One after another: together they would share the one four seconds.
         const next = () => {
-            const { runeBook, isDay } = useGameStore.getState(), now = Date.now();
-            // A rune chosen in the meantime (the menu's page is open to anyone) is no longer one to choose.
-            waiting.current = waiting.current.filter(({ args, at }) => (args[0] !== 'notice.rune' || runeBook.owed.length) && stillNews(toNotification(...args), now - at, isDay));
+            const { runeBook, inventory, isDay } = useGameStore.getState(), now = Date.now();
+            // A rune chosen in the meantime (the menu's page is open to anyone) is no longer one to choose, nor a crate one to open that was.
+            waiting.current = waiting.current.filter(({ args, at }) => (args[0] !== 'notice.rune' || runeBook.owed.length) && (args[0] !== 'notice.blood.crate' || (inventory.blocks[CRATE] ?? 0) > 0) && stillNews(toNotification(...args), now - at, isDay));
             const first = (which: (n: Notification) => boolean) => waiting.current.findIndex(({ args }) => { const n = toNotification(...args); return which(n) && !tellLater(n); });
             const worst = first(grave), i = worst < 0 ? first(() => true) : worst; // before a tip, for whoever closes the page now loses all of it
             if (i < 0) return false;
@@ -100,6 +111,6 @@ export function useNotices() {
         if (!next()) return undefined;
         const id = setInterval(() => { if (!next()) clearInterval(id); }, WAIT_MS);
         return () => clearInterval(id);
-    }, [inPlay, coached, calm, addNotification]);
+    }, [inPlay, coached, prize, calm, addNotification]);
     return { notifications, addNotification };
 }

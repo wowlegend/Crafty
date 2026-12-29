@@ -2,7 +2,6 @@
 // The crown of the dragon once went into the bag without a word (playtest, 24 Dec 2026). It listens to the bag, so whatever pays, a chest, a boss or
 // a quest, is told of; what is bought, forged or drawn from a crate comes with a page up, which shows it itself.
 import { useEffect, useRef, useState } from 'react';
-import { create } from 'zustand';
 import type { BagKey, ItemName } from '../../data/items.ts';
 import { getItemSlot } from '../../game/equipment.ts';
 import { playerPoint } from '../../game/playerPoint.ts';
@@ -22,9 +21,9 @@ import { ItemIcon } from '../panels/itemUi.tsx';
 import { Icon, Key, RarityPips } from '../primitives/index.ts';
 import { relicEffectText } from '../relicText.ts';
 import { inTrouble } from '../../store/words.ts';
+import { useShownNotices } from '../useNotices.ts';
+import { useWonGear } from '../wonGear.ts';
 
-/** What has been won and not told yet, the oldest first; and a door for the key that puts on what is up. */
-const useWonGear = create<{ waiting: readonly ItemName[]; up: ItemName | null }>()(() => ({ waiting: [], up: null }));
 const SHOWN_S = 11, LOOK_MS = 200, MOST = 6;
 
 const owned = (s: GameState, item: string) => (s.inventory.blocks[item as BagKey] ?? 0) + (Object.values(s.equipment) as unknown[]).filter((x) => x === item).length;
@@ -58,8 +57,8 @@ export function wearPrize(): boolean {
   return true;
 }
 
-/** Whether there is room for it now: nobody to fight, no words up, nothing else in the middle of the screen. */
-const calm = (s: GameState) => !inTrouble() && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
+/** Whether there is room for it now: nobody to fight, no words up, nothing else in the middle of the screen, no news but what was picked up. */
+const calm = (s: GameState) => !inTrouble() && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
 
 export function PrizeCard() {
   const t = useT(), keys = useHudMode() === 'keys';
