@@ -1,0 +1,37 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1541,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 1.7372000000000698,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood; before that: swipe, use, \"rune-waiting A rune to choos\", Esc, strike 9, strike 3, use, \"25\", Digit2+KeyI, \"33\", \"70\", KeyX | {\"at\":[265.8,83.4,-144.4],\"health\":\"320/320\",\"alive\":true,\"level\":7,\"coins\":1471,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-33.4,-3.5,2.2],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[\"showPicture\"]}",
+   "out": null,
+   "game": 110.847,
+   "real": 74.98630000000004,
+   "did": {
+    "steps": 3359,
+    "metres": 242
+   },
+   "said": [
+    "7s presses anything at home"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  }
+ ],
+ "turned": []
+}
