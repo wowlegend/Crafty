@@ -1,0 +1,116 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 10.164,
+   "real": 12.294100000000036,
+   "did": {
+    "steps": 308,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 30.459,
+   "real": 38.3915,
+   "did": {
+    "steps": 923,
+    "swings": 21,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 156
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 286,
+       "card": 822,
+       "cardMost": 822,
+       "models": 66
+      },
+      "dawn": {
+       "page": 281,
+       "card": 866,
+       "cardMost": 866,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 291,
+       "card": 895,
+       "cardMost": 897,
+       "models": 69
+      },
+      "dawn": {
+       "page": 290,
+       "card": 923,
+       "cardMost": 928,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 12,
+      "run": {
+       "page": 299,
+       "card": 930,
+       "cardMost": 932,
+       "models": 71
+      },
+      "dawn": {
+       "page": 297,
+       "card": 925,
+       "cardMost": 932,
+       "models": 72
+      }
+     }
+    ],
+    "most": 932,
+    "mobs": 15
+   },
+   "game": 1014.849,
+   "real": 608.3923000000001,
+   "did": {
+    "steps": 30753,
+    "swings": 610,
+    "casts": 101,
+    "dodges": 127,
+    "heavies": 13,
+    "roars": 8,
+    "jumps": 10,
+    "drinks": 7,
+    "films": 3,
+    "metres": 7017
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
