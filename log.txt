@@ -1,0 +1,8 @@
+ok   title (10 s played in 17 s) {} {"steps":313,"films":1}
+ok   first fight (38 s played in 18 s) {"weapon":"Mason's Maul","dug":0} {"steps":1141,"swings":19,"casts":12,"dodges":6,"roars":1,"metres":207}
+  ... anything goes, 45 s: 4001 steps, {"at":[-197.6,58.7,379.1],"health":"220/220","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[36.6,-0.2,8.9],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+ok   anything goes (265 s played in 89 s) {"where":"tower","acts":387,"buttons":94,"panels":"Settings Inventory Powers Achievements FieldGuide BuildingTools WorldManager Controls QuestLog Credits Picture","falls":0} {"steps":8041,"jumps":1,"metres":1615}
+       96s presses anything at tower
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 1515): 4 of 4 legs, 6 min of play in 2.3 min

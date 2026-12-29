@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1515,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 10.329,
+   "real": 17.439300000000046,
+   "did": {
+    "steps": 313,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 37.653,
+   "real": 18.330400000000022,
+   "did": {
+    "steps": 1141,
+    "swings": 19,
+    "casts": 12,
+    "dodges": 6,
+    "roars": 1,
+    "metres": 207
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 387,
+    "buttons": 94,
+    "panels": "Settings Inventory Powers Achievements FieldGuide BuildingTools WorldManager Controls QuestLog Credits Picture",
+    "falls": 0
+   },
+   "game": 265.353,
+   "real": 89.12490000000014,
+   "did": {
+    "steps": 8041,
+    "jumps": 1,
+    "metres": 1615
+   },
+   "said": [
+    "96s presses anything at tower"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 10.8,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
