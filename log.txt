@@ -1,0 +1,14 @@
+ok   title (5 s played in 17 s) {} {"steps":143,"films":1}
+ok   first fight (32 s played in 29 s) {"weapon":"Bramble Blade","dug":0} {"steps":962,"swings":21,"casts":9,"dodges":4,"heavies":1,"roars":1,"jumps":1,"metres":188}
+ok   first errand (65 s played in 3 s) {"level":4,"coins":65,"at":"8","left":16} {"steps":147,"metres":34}
+       122s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Bramble Blade"} {"steps":231,"metres":37}
+ok   works (23 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":696,"jumps":1,"metres":33}
+STOP watchtower (21 s played in 14 s) {} {"steps":631,"jumps":1,"metres":308}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.5,92.4,25.8],"health":"245/245","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (26 s played in 21 s) {"metres":180,"steps":530,"health":245} {"steps":794,"jumps":2,"metres":228}
+  ... powers, 45 s: 4558 steps, {"at":[4.4,52.9,-2.1],"health":"175/245","alive":true,"level":4,"coins":92,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 3.1 m","zombie 3.7 m","zombie 8.1 m"],"panel":[]}
+ok   powers (1315 s played in 46 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":1,"burst":2,"felled":1} {"steps":3491,"casts":2,"jumps":1,"metres":245}
+       1347s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.3 min, "watchtower" at the second try
