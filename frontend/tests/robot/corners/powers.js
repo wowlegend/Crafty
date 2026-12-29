@@ -1054,7 +1054,7 @@ export const powers = [
       const said = await t.heard(() => t.wake(), 1.6);
       t.ok(S().beastFormActive || said.some((w) => no.test(w)), `R on the edge of day gave no beast and said ${said.join(' / ') || 'nothing'}`);
       t.is(S().isDay, true, 'day after it');
-      if (S().beastFormActive) { await t.wake(); await t.soon(() => !S().beastFormActive, 6); }
+      if (S().beastFormActive) { await t.wake(); await t.seconds(0.6); await t.wake(); await t.soon(() => !S().beastFormActive, 6); }
       t.is(S().ember, 0, 'fire left after sunrise');
       await t.seconds(1.2);
       const told = await t.heard(() => t.wake(), 1.2);

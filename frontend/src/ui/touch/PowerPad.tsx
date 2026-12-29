@@ -45,8 +45,8 @@ export function PowerPad({ live }: { live: boolean }) {
   const [up, setUp] = useState<'held' | 'after' | null>(null);
   const [over, setOver] = useState<ElementId | null>(null);
   const [aims, setAims] = useState(false);
-  // A full fire wakes the Heart, and in the beast's body the same button leaves it.
-  const full = useGameStore((s) => (s.ember ?? 0) >= 100 || s.beastFormActive);
+  // A full fire wakes the Heart, and in the beast's body the same button leaves it: there it does not call for a thumb.
+  const beast = useGameStore((s) => s.beastFormActive), full = useGameStore((s) => (s.ember ?? 0) >= 100) || beast;
   /** The mana is short for these: they are dark, as they are over a keyboard's keys. */
   const dry = useGameStore((s) => ELEMENTS.filter((e) => (s.mana || 0) < SPELL_COST[e]).join()).split(',');
   const press = useRef<Press | null>(null);
@@ -136,7 +136,7 @@ export function PowerPad({ live }: { live: boolean }) {
         <div className="fp fp-power" data-testid="pad-power" data-element={el} data-held={held || undefined} data-dry={dry.includes(el) || undefined} style={{ ...at, ...tone(el) }}>
           <i key={el} className="fp-took" /><Icon name={ELEMENT_LOOK[el].icon} size={40} />
         </div>
-        {full && <div className="fp fp-awaken" style={THUMB_CLUSTER.awaken}><Icon name="ember" size={46} /></div>}
+        {full && <div className="fp fp-awaken" data-back={beast || undefined} style={THUMB_CLUSTER.awaken}><Icon name="ember" size={beast ? 30 : 46} /></div>}
       </div>
       <button type="button" data-touch-btn data-power data-testid="touch-power" aria-label={t('a11y.cast')} style={{ position: 'absolute', opacity: 0, touchAction: 'none', pointerEvents: 'auto', ...at }}
         onPointerDown={(e) => {
