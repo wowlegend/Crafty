@@ -251,6 +251,7 @@ const EN = {
     'menu.leftBehind': 'Some worlds had no room here. They are at {to}',
     'full.enter': 'Full screen', 'full.leave': 'Leave full screen',
     'notice.fullLeft': 'Full screen is off. The button for it is in the menu.',
+    'save.deletedInTab': 'This world was deleted in another tab, so this tab no longer saves it. Reload to play another.',
     'save.otherTab': 'This world was saved in another tab, so this tab no longer saves it. Reload to play on from that save.',
     'save.switchRefused': 'This browser blocked the switch to another world, so nothing changed.',
     'picture.failed': 'The picture did not come out. Try once more.',

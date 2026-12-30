@@ -161,6 +161,47 @@ describe('the stale tab is told when the other tab writes, not at its own next s
   });
 });
 
+describe('the world a tab plays is gone from the list', () => {
+  const saves = () => import('../../src/game/worldSaves.js');
+  const listed = () => JSON.parse(localStorage.getItem('crafty_world_saves')).map((w) => w.id);
+  /** A plays the world and saved it; `goes` takes it off the list from another tab. */
+  const playedOn = async (goes) => {
+    await seed();
+    const A = await openTab();
+    tick(); act(() => { A.S().addCoins(5); });
+    expect(A.save()).toBeNull();
+    goes(await saves());
+    expect(listed(), 'SETUP: it is still there').toEqual([]);
+    return A;
+  };
+
+  it('deleted by the player in another tab: the tab that plays it is told, and never writes it back', async () => {
+    const told = { id: WORLD, deleted: true };
+    const A = await playedOn((s) => s.deleteWorldByHand(WORLD));
+    act(() => { A.S().addCoins(5); });
+    expect(A.save()).toEqual(told);
+    tick(); A.save();
+    expect([listed(), localStorage.getItem(`crafty_world_save_${WORLD}`)], 'the deleted world came back').toEqual([[], null]);
+
+    localStorage.clear();
+    const B = await playedOn((s) => s.deleteWorldByHand(WORLD));
+    act(() => { B.S().noteStorageWrite(); });
+    expect(B.S().slotConflict, 'it is told as the other tab deletes it, before any save').toEqual(told);
+  });
+
+  it('gone any other way (pruned while nothing was earned in it, or brought back and pruned since): what is played in it is saved', async () => {
+    const A = await playedOn((s) => s.deleteWorld(WORLD));
+    tick(); act(() => { A.S().addCoins(5); });
+    expect([A.save(), listed(), diskCoins()]).toEqual([null, [WORLD], 110]);
+    const s = await saves(), kept = s.readWorld(WORLD);
+    s.deleteWorldByHand(WORLD);
+    s.writeWorld(WORLD, { name: 'Skyhold Keep', saved_at: kept.saved_at }, kept);
+    s.deleteWorld(WORLD);
+    tick(); act(() => { A.S().addCoins(5); });
+    expect([A.save(), diskCoins()]).toEqual([null, 115]);
+  });
+});
+
 describe('the stale tab is told, and its way back is a reload into the newer save', () => {
   it('App shows the conflict panel; Reload leaves a note naming the world', async () => {
     await seed();

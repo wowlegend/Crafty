@@ -15,7 +15,7 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
  * The page is the real entry (startGame.jsx) with the real autosave; the World Manager is the real one, rendered beside
  * it as the panel mounts it; the reload is recorded with the note it leaves, and the unload it causes is the flush a
  * browser runs (beforeunload).
- * BLIND SPOT: a delete of the world in play from another tab (that tab's next save writes it back, as before).
+ * A delete of the world in play from another tab: two-tab-save-gates.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
  *   W1 the delete of the world in play keeps the tab's claim                -> RED expected

@@ -214,6 +214,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'menu.leftBehind': '这里放不下全部世界，其余的在 {to}',
   'full.enter': '全屏', 'full.leave': '退出全屏',
   'notice.fullLeft': '已退出全屏。菜单里的按钮可以重新打开。',
+  'save.deletedInTab': '这个世界已在另一个标签页里被删除，这个标签页不再保存它。重新加载，就能去玩别的世界。',
   'save.otherTab': '这个世界已在另一个标签页里保存，这个标签页不再保存它。重新加载，就能从那份存档接着玩。',
   'save.switchRefused': '这个浏览器拦下了换世界的操作，所以什么都没变。',
   'picture.failed': '这张没拍成，再试一次。',

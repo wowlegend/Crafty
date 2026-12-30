@@ -10,11 +10,11 @@ import { goToWorld } from '../game/worldSwitch.ts';
 // slot: its save is refused too, and the boot loads the newer save. Where sessionStorage refuses the note it reloads as
 // a plain visit, which continues the newest world earned in or named: this one, just saved by the other tab, unless it
 // is an empty placeholder (game/worldBoot.js latestOwnedWorld). A refused switch would leave a dead button under an
-// opaque panel.
+// opaque panel. A world that was deleted in the other tab has no save to go to: the same reload lands on the newest of those left.
 export function SlotConflictPanel() {
   const t = useT();
   const conflict = useGameStore((s) => s.slotConflict);
   if (!conflict) return null;
   // Solid, as the context-loss panel is: the world under it is no longer saved.
-  return <Standstill solid role="alertdialog" testId="slot-conflict-panel" actionTestId="slot-conflict-reload" text={t('save.otherTab')} action={t('ui.reload')} onAction={() => goToWorld({ world: conflict.id }, true)} />;
+  return <Standstill solid role="alertdialog" testId="slot-conflict-panel" actionTestId="slot-conflict-reload" text={t(conflict.deleted ? 'save.deletedInTab' : 'save.otherTab')} action={t('ui.reload')} onAction={() => goToWorld({ world: conflict.id }, true)} />;
 }
