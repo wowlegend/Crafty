@@ -1,0 +1,12 @@
+ok   title (9 s played in 15 s) {} {"steps":258,"films":1}
+ok   first fight (33 s played in 16 s) {"weapon":"Emberbrand","dug":1} {"steps":991,"swings":22,"casts":7,"dodges":3,"roars":2,"jumps":1,"metres":155}
+       20s a blow dug the ground, at a zombie 3.8 m off, -1.0 m up, with 80 left
+ok   first errand (66 s played in 3 s) {"level":4,"coins":71,"at":"9","left":16} {"steps":176,"metres":42}
+       122s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 2 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":212,"metres":34}
+ok   works (22 s played in 9 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":666,"metres":29}
+ok   watchtower (13 s played in 5 s) {"metres":151,"seconds":5.8,"health":265} {"steps":404,"jumps":2,"metres":196}
+ok   powers (1333 s played in 40 s) {"casts":5,"lit":2,"blows":1,"grown":2,"greats":1,"burst":1,"felled":1} {"steps":4043,"casts":5,"jumps":25,"metres":207}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.5 min
