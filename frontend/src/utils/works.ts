@@ -1,4 +1,4 @@
-// works.ts: what is made of numbers alone, by name, in a worker: one message a work, asked for once. A list of them is `serve`d by a worker of its own and
+// works.ts: what is made of numbers alone, by name, in a worker: one message a work, asked for once and kept, unless who asks says to `forget` it as it comes. A list of them is `serve`d by a worker of its own and
 // asked for through `works`; with no worker to be had, the page makes them.
 import { sureWorker } from './sureWorker.ts';
 import { untilItComes } from './askAgain.ts';
@@ -25,9 +25,10 @@ export function works<W extends Works>(make: () => Worker, list: () => Promise<{
     }
     worker.postMessage(name);
   });
-  return <N extends Name>(name: N): Promise<ReturnType<W[N]>> => {
+  return <N extends Name>(name: N, forget = false): Promise<ReturnType<W[N]>> => {
     let work = made.get(name);
     if (!work) made.set(name, work = typeof Worker === 'undefined' ? here(name) : there(name));
+    if (forget) void work.then(() => { made.delete(name); });
     return work as Promise<ReturnType<W[N]>>;
   };
 }
