@@ -17,6 +17,8 @@ export interface Gear {
   gyres?: number;
   /** The waterfalls they have leapt with the carp (missions/secrets/carp.ts). */
   leaps?: number;
+  /** The times they have been on the Isleback's back (missions/secrets/isle.ts). */
+  isle?: number;
   /** What of the land has paid them, the last few: a rainbow's end or a storm's light pays once, also when the page is opened again. */
   paid?: readonly string[];
 }
@@ -52,8 +54,8 @@ export const withPaid = ({ paid = [] }: Gear, seed: number, what: string) => [..
 
 /** A saved record made safe. */
 export function liveGear(raw: unknown): Gear {
-  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows' | 'gyres' | 'leaps') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
+  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows' | 'gyres' | 'leaps' | 'isle') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
   const paid = Array.isArray(saved.paid) ? saved.paid.filter((k): k is string => typeof k === 'string' && k.length < 60).slice(-PAID_MOST) : [];
   const won = Array.isArray(had) ? POWERS.filter((name) => had.includes(name)) : [];
-  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...(paid.length && { paid }), ...count('stars'), ...count('bows'), ...count('gyres'), ...count('leaps') };
+  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...(paid.length && { paid }), ...count('stars'), ...count('bows'), ...count('gyres'), ...count('leaps'), ...count('isle') };
 }
