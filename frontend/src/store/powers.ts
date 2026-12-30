@@ -26,6 +26,8 @@ export interface PowersFields {
   gainRune?: (rune: Rune, tiers?: number) => void;
   activeBeastForm: Element | null;
   abilityCooldowns: { snare: AbilityCooldown | null };
+  /** How much of the awakened Heart's time is left, 1 to 0, or null while none is awake (player/mirror.ts). */
+  heartLeft: number | null;
   /** Rounds beside the vitals (ui/hud/Vitals.tsx). */
   powers: { id: string; icon: IconName; label: string }[];
   activeSpell: SpellId;
@@ -64,6 +66,7 @@ export const powers = (set: SetState, get: GetState) => ({
   // Ember (game/ember.ts), the one meter: a day's kills fill it, and its building up to the day's allowance; the roar spends it; dawn
   // empties it, on the clock's own crossing (night.ts setGameTime). A gain that changes nothing returns the same state, so nobody is told.
   ember: 0,
+  heartLeft: null,
   emberBuildDay: { night: 0, built: 0 },
   gainEmber: (n) => set((s) => {
     const ember = clampEmber(s.ember + n);

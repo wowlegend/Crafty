@@ -287,7 +287,7 @@ const EN = {
     'chest.backpackEmpty': 'Your bag is empty.',
     'chest.vaultEmpty': 'Nothing in here yet.',
     // The fire (game/ember.js): its HUD bar, and the notice for a Heart it cannot wake yet.
-    'hud.ember': 'Ember', 'hud.frost': 'Frost',
+    'hud.ember': 'Ember', 'hud.heartLeft': 'Heart, time left', 'hud.frost': 'Frost',
     'act.kindle': 'Light the Hearth',
     'act.talk': 'Talk to {who}',
     'act.chest': 'Open the chest',

@@ -251,7 +251,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'a11y.pause': '暂停',
   'chest.backpackEmpty': '你的背包是空的。',
   'chest.vaultEmpty': '里面还没有东西。',
-  'hud.ember': '余烬', 'hud.frost': '寒霜',
+  'hud.ember': '余烬', 'hud.heartLeft': '觉醒剩余', 'hud.frost': '寒霜',
   'act.kindle': '点燃火塘',
   'act.talk': '与{who}交谈',
   'act.chest': '打开宝箱',
