@@ -101,7 +101,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [night-phone]
+        what: [ready]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -161,6 +161,13 @@ jobs:
               npm run -s build | tail -1
               node scripts/perf/card-parts.mjs --shots ../vista-out/air --screens laptop --tiers high --places rainforest,field,open --rounds 6 --cases 'no light on the air'
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places rainforest,field,open --rounds 6 --cases 'no light on the air' ;;
+            # Main against main with all that waits, turn about, and main once more under another name for the machine's own noise.
+            ready) mkdir -p ../b; mv build ../b/was; cp -R ../b/was ../b/twin
+              for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
+              npm run -s build | tail -1; mv build ../b/now
+              for b in was now twin now was; do echo "== $b"
+                node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low --places dunes,first --rounds 6 --cases 'without the birds'
+                node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places dunes,first,rainforest --rounds 4 --cases 'without the birds'; done ;;
             # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
             birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
@@ -234,7 +241,7 @@ jobs:
       # `[of main]`: the game as main has it at this moment, seen by this branch's own places and shots.
       - if: contains(github.event.head_commit.message, '[of main]')
         run: |
-          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/door/*.patch "$RUNNER_TEMP/"
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/visual/_look.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/door/*.patch "$RUNNER_TEMP/"
           git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
           (cd .. && git apply "$RUNNER_TEMP"/*.patch) # the tour asks whether the sky's clouds are whole, and main has no use for that

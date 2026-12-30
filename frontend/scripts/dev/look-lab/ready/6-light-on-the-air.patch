@@ -14,10 +14,10 @@ index 000000000..c48ddf582
 +It is worked out at half the size the soft light has, by day and night, only where it shows: under trees, and in the open while the light is low. Elsewhere
 +the pass does not run. `window.__craftyPasses` has it as `air`.
 diff --git a/frontend/scripts/perf/play-perf.mjs b/frontend/scripts/perf/play-perf.mjs
-index e276c57fc..aeb3eaf94 100644
+index 9e27f819f..1e928c133 100644
 --- a/frontend/scripts/perf/play-perf.mjs
 +++ b/frontend/scripts/perf/play-perf.mjs
-@@ -62,7 +62,7 @@ const PLACES = {
+@@ -61,7 +61,7 @@ const PLACES = {
  // Parts by the name of an object or of the group it hangs in, and the passes by name.
  const PARTS = { land: '^land', grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|trees-.*)$', far: '^far-(land|trees)', built: '^(village|surface-|landmark-|ship-)', beasts: '^mob-', water: '^water', everything: '.' };
  const TURNS = 5;
@@ -27,27 +27,27 @@ index e276c57fc..aeb3eaf94 100644
  const PASSES = has('--passes'), BUSY = has('--busy');
  /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
 diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
-index 41679bc42..ac55e4bbd 100644
+index 8c98a1649..4ee00dcb0 100644
 --- a/frontend/src/render/Atmosphere.tsx
 +++ b/frontend/src/render/Atmosphere.tsx
-@@ -29,7 +29,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
+@@ -28,7 +28,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
  import { shade, wayGone } from './shadowCasters.ts';
- import { CASCADE_COUNT, CASCADE_SPLITS, cascadeTexelsPerMetre, disposeCascades, type LiveSplits } from './sunCascades.ts';
+ import { CASCADE_COUNT, cascadeTexelsPerMetre, disposeCascades } from './sunCascades.ts';
  import { noSky } from './country.ts';
 -import { makeSunCascades } from './sunCascadesNode.ts';
 +import { makeSunCascades, sunMaps } from './sunCascadesNode.ts';
  import { aimShadow, makeShadowAim } from './shadowAim.ts';
  import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
  import { createHeightFogNode } from './heightFogNode.ts';
-@@ -102,7 +102,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+@@ -93,7 +93,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
      sun.shadow.shadowNode = node;
      const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
-     cascadesRef.current = { node, live, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
+     cascadesRef.current = { node, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
 -    return () => { cascadesRef.current = null; sun.shadow.shadowNode = null; disposeCascades(node); };
 +    return () => { cascadesRef.current = null; sun.shadow.shadowNode = null; if (sunMaps.node === node) sunMaps.node = null; disposeCascades(node); };
-   }, [cascaded]); // built with its sun: a change between cascaded tiers moves it in place, below
-   useLayoutEffect(() => {
-     const c = cascadesRef.current;
+   }, [cascaded]); // built with its sun
+   // What moves asks for the map again once it has gone a third of a texel (render/shadowCasters.ts); each cascade reaches as far to the sides as the view is wide there.
+   const maps = useMemo(() => (tierSplits
 diff --git a/frontend/src/render/airLight.test.ts b/frontend/src/render/airLight.test.ts
 new file mode 100644
 index 000000000..d4409904b
@@ -215,7 +215,7 @@ index 000000000..0c5661a64
 +  return (0.36 * woods + 0.08 * low * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
 +}
 diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
-index d7850c60f..a45f342bc 100644
+index b447493eb..f16e5b745 100644
 --- a/frontend/src/render/nodePostFx.tsx
 +++ b/frontend/src/render/nodePostFx.tsx
 @@ -28,6 +28,8 @@ import { Crowd } from './crowd.ts';
@@ -305,9 +305,9 @@ index d7850c60f..a45f342bc 100644
 +    if (chain.ambient) { driveAmbient(chain.ambient, q, state.camera); driveAir(chain.ambient.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, inTheDark()), state.camera); }
      if (chain.shafts) {
        const unseen = !st.worldDrawn || st.titleCovering;
-       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
+       driveSunShafts(chain.shafts, q, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
 diff --git a/frontend/src/render/sunCascadesNode.ts b/frontend/src/render/sunCascadesNode.ts
-index 1ff0f6788..9d8d17814 100644
+index dd2c0aef0..f2892d7f4 100644
 --- a/frontend/src/render/sunCascadesNode.ts
 +++ b/frontend/src/render/sunCascadesNode.ts
 @@ -42,6 +42,9 @@ class SunCascades extends CSMShadowNode {
@@ -320,8 +320,8 @@ index 1ff0f6788..9d8d17814 100644
  /** The sun's cascades (render/sunCascades.ts): three r187's CSMShadowNode over the light, its splits read
   *  through `live`, blended across each split and faded out at the reach. The node takes the light's shadow and then reads
   *  the light for its place alone, so it is given `stand`, which holds still between the shadow's turns (shadowAim.ts). */
-@@ -49,5 +52,6 @@ export function makeSunCascades(light: DirectionalLight, live: LiveSplits, stand
-   const node = new SunCascades(light, cascadeData(live));
+@@ -49,5 +52,6 @@ export function makeSunCascades(light: DirectionalLight, splits: readonly number
+   const node = new SunCascades(light, cascadeData(splits));
    node.light = stand as Object3D as Light;
    node.fade = true;
 +  sunMaps.node = node;
