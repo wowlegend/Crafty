@@ -6,8 +6,8 @@
  * could not get past, says what it was doing, and leaves a picture.
  *
  *   node tests/robot/run.mjs                       the whole journey, on a keyboard and mouse
- *   node tests/robot/run.mjs --hands touch         the same on an iPad held sideways; --hands phone, on an iPhone held sideways,
- *                                                  which is turned upright and back now and then
+ *   node tests/robot/run.mjs --hands touch         the same on an iPad held sideways; --hands phone, on an iPhone held sideways;
+ *                                                  each is turned upright and back now and then
  *   node tests/robot/run.mjs --legs "title,first fight,first errand"      some of it (each leg starts where the last ended)
  *   node tests/robot/run.mjs --save tests/saves/2026-12-23-pup-and-glider.json --legs "title,death"    from a save
  *   --pictures all leaves one after every leg, as it does in somebody else's browser, and stops only where it stopped: a card made of the
@@ -47,7 +47,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
  *  screen anyone plays on (tests/phone/run.mjs reads it off the phone's own). `up` and `upright` are the same turned. */
 const FINGERS = { hasTouch: true, isMobile: true };
 const HELD = {
-  touch: { ...FINGERS, deviceScaleFactor: 2, viewport: { width: 1210, height: 834 }, safe: { top: 24, right: 0, bottom: 20, left: 0 } }, // iPad Pro 11
+  touch: { ...FINGERS, deviceScaleFactor: 2, viewport: { width: 1210, height: 834 }, safe: { top: 24, right: 0, bottom: 20, left: 0 }, up: { width: 834, height: 1210 }, upright: { top: 24, right: 0, bottom: 20, left: 0 } }, // iPad Pro 11
   phone: { ...FINGERS, deviceScaleFactor: 3, viewport: { width: 956, height: 330 }, safe: { top: 0, right: 62, bottom: 21, left: 62 }, up: { width: 440, height: 796 }, upright: { top: 0, right: 0, bottom: 0, left: 0 } }, // iPhone 17 Pro Max
 };
 /** A page in the hands asked for, with the edge its screen takes of it. */
@@ -59,7 +59,7 @@ export async function openPage(browser, hands) {
   const edges = (insets) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...insets, topMax: insets.top, rightMax: insets.right, bottomMax: insets.bottom, leftMax: insets.left } });
   if (safe) await edges(safe);
   // An iPhone gives no page the whole screen; a tablet and a computer do.
-  if (up) await page.addInitScript(() => { Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false }); });
+  if (hands === 'phone') await page.addInitScript(() => { Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false }); });
   return { page, held, safe, up, upright, edges };
 }
 /** What of the game's screen is looked at when the phone is turned. */
@@ -168,6 +168,7 @@ async function main() {
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(theirs ? () => { window.__robotSees = true; } : takeSoftCard);
     await page.addInitScript(code);
+    if (drops) await page.addInitScript(() => { window.__robotDrops = true; });
     // As New World leaves it for the page that comes up (WorldManager.tsx create, worldBoot.ts): a slot with the land in it, and the tab's note.
     if (land) await page.addInitScript((worldSeed) => {
       if (localStorage.getItem('robot-save')) return;
@@ -317,9 +318,10 @@ async function main() {
     };
     await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 60000 });
     if (theirs) console.log(`${theirs} ${browser.version()} gives ${JSON.stringify(results.gives = await page.evaluate(offers))}`);
-    if (upright) for (const way of ['upright', 'sideways', 'upright', 'sideways']) { await turnTo(way); await new Promise((ok) => setTimeout(ok, 700)); } // turned while the world loads
+    const loads = hands === 'phone'; // a landing waits for the tablet's first legs (ci.yml), so that one is turned later alone
+    if (loads) for (const way of ['upright', 'sideways', 'upright', 'sideways']) { await turnTo(way); await new Promise((ok) => setTimeout(ok, 700)); } // turned while the world loads
     await open();
-    if (upright) { const at = await sharp(); if (Math.abs(at.shape / (at.screen[0] / at.screen[1]) - 1) > 0.02) throw new Error(`turned while the world loads, the picture came up ${at.box} on a screen of ${at.screen}`); }
+    if (loads) { const at = await sharp(); if (Math.abs(at.shape / (at.screen[0] / at.screen[1]) - 1) > 0.02) throw new Error(`turned while the world loads, the picture came up ${at.box} on a screen of ${at.screen}`); }
     if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= (was?.level ?? 1), results.kept)) throw new Error('the title does not go on with the save it was given');
     const all = await page.evaluate(() => window.__robot.legs);
     const want = arg('legs')?.split(',').map((s) => s.trim()), asked = await page.evaluate(() => window.__robot.asked);
@@ -356,13 +358,10 @@ async function main() {
     if (arg('storage') === 'full' && !await page.evaluate(() => window.useGameStore.getState()._saveFailing)) { console.log('STOP nothing could be kept, and the game does not know it'); process.exitCode = 1; }
     if (drops) {
       // What clay.worker shapes, place.worker lays out and block-texels holds, the page then makes itself, and what first-programs asks the card for it asks for later. The .bin are the moves and the sounds, the .gz a giant.
-      const needing = () => server.lost().filter((p) => /\.(js|glb|css|wasm|bin|gz)$/.test(p) && !/\/(clay\.worker|place\.worker|block-texels|first-programs)/.test(p));
+      const needing = () => server.lost().filter((p) => /\.(js|glb|css|wasm|bin|gz|avif|webp|png|jpg)$/.test(p) && !/\/(clay\.worker|place\.worker|block-texels|first-programs)/.test(p));
       for (let i = 0; i < 6 && needing().length; i++) await page.evaluate(() => window.__robot.wait(5)); // what was cut a moment ago is asked for in some seconds
       const lost = server.lost(), needed = needing();
       console.log(`  the line cut ${server.cut.size} files, and ${lost.length} never came: ${lost.join(', ')}`);
-      // On 24 Dec 2026 no picture is asked for a second time (src/render/surface.ts), and the place stays bare. Fixed, they join the list above.
-      const bare = lost.filter((p) => /\.(avif|webp|png|jpg)$/.test(p));
-      if (bare.length) console.log(`${process.env.GITHUB_ACTIONS ? '::warning title=A known fault (line)::' : '  KNOWN '}${bare.length} pictures that the line cut were never asked for again: ${bare.join(', ')}`);
       if (needed.length) { console.log(`STOP the game never asked again for ${needed.join(', ')}`); process.exitCode = 1; }
     }
   } catch (e) {

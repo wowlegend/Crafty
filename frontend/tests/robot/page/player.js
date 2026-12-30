@@ -43,6 +43,9 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** A fault that has its owner and not yet its fix: said at every run, and red for nobody. The fix turns it into a `fail`. */
   const known = (what) => { log(`KNOWN ${what}`); };
   let stopAt = Infinity; // real time: a leg that takes this long is stuck
+  /** While `act` runs, the page's seconds last `times` as long as ours, or longer: for a film, and for what comes over the line, which keep to ours. */
+  let pace = null;
+  async function paced(times, act) { pace = { real: clock.realNow(), game: performance.now(), times }; try { return await act(); } finally { pace = null; } }
   let last = null, wasAlive = true;
   const crumbs = []; // the way that was walked, for whoever has to go back by it
 
@@ -99,6 +102,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function step(n = 1) {
     for (let i = 0; i < n; i++) {
       await clock.step(STEP_MS);
+      while (pace && clock.realNow() - pace.real < (performance.now() - pace.game) * pace.times) await clock.breathe();
       if (S().missionShot && alone && !filming) { filming = true; try { await film(); } finally { filming = false; } }
       tally.steps += 1;
       if (tally.steps % 15 === 0) walled();
@@ -106,9 +110,9 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const p = body();
       // Land is meshed on real time in a worker: the ground round the player is waited for, as a slow clock would.
       if (p) {
-        const until = clock.realNow() + 8000;
+        const until = clock.realNow() + 30_000;
         while (clock.landWanted(chunk(p.x), chunk(p.z), 2) && clock.realNow() < until) await clock.breathe();
-        if (clock.realNow() >= until) log(`land asked for and not come in 8 s: ${clock.landLost().slice(0, 12).join(' ')}, standing in chunk ${chunk(p.x)}_${chunk(p.z)}`);
+        if (clock.realNow() >= until) fail(`land asked for and not come in 30 s: ${clock.landLost().slice(0, 12).join(' ')}, standing in chunk ${chunk(p.x)}_${chunk(p.z)}`);
         if (last) { const d = far(p, last); if (d < 3) tally.metres += d; else crumbs.length = 0; }
         if (!crumbs.length || far(p, crumbs.at(-1)) > 0.8) { crumbs.push({ x: p.x, z: p.z }); if (crumbs.length > 60) crumbs.shift(); }
         last = { x: p.x, z: p.z };
@@ -414,7 +418,10 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     const gone = [...was.near].filter(([k, v]) => v.health > 0 && !is.near.has(k)), ran = [...was.near].filter(([k, v]) => is.near.has(k) && far(is.near.get(k), v) > 5); // a leap that was in the air lands
     if (gone.length) faults.push(`${gone.length} of the ${was.near.size} monsters near are gone`);
     if (ran.length) faults.push(`${ran.length} monsters moved on by up to ${Math.max(...ran.map(([k, v]) => far(is.near.get(k), v))).toFixed(1)} m`);
+    // The last save of play is there anyhow, up to five seconds old: this one has them where they stand (src/game/autosave.ts flush).
+    const kept = save?.player_data?.position, late = kept ? far(kept, was.at) : 0;
     if (!save) faults.push('nothing was saved as the page went out of sight');
+    else if (late > 1.5) faults.push(`nothing was saved as the page went out of sight: the save has them ${late.toFixed(1)} m from where they stood`);
     else if ((save.progression?.coins ?? was.coins) !== was.coins) faults.push(`the save made as the page went out of sight has ${save.progression.coins} coins, and the game had ${was.coins}`);
     if (openPanel().length) await close(); else await play(); // a computer's mouse was let go, and the game stands at its menu
     if (running) {
@@ -428,7 +435,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const picture = async (name) => { await window.__robotPicture?.(name); };
 
   return {
-    turn, away, picture,
+    turn, away, picture, paced,
     hands, tally, said, log, fail, known, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, press, talkTo, play, close, show, tap, still,
     limit: (ms) => { stopAt = clock.realNow() + ms; }, byHand: () => { alone = false; },
   };
