@@ -73,8 +73,8 @@ const strikeHome = (e: Mob) => {
   world.hurt(e, world.blow('player') * 1.9, { el, by: 'player', arm: true, force: 4, from: p, stagger: 1100 });
 };
 const reel: Deed = {
-  down(b) {
-    const p = me(), e = b.heavy && !carried() && !reeled ? aimed(REEL_M, 0.22, mayStrike) : null;
+  down(b, _n, taken) {
+    const p = me(), e = b.heavy && !taken && !carried() && !reeled ? aimed(REEL_M, 0.22, mayStrike) : null;
     if (!p || !e || flat(e.position, p) < 3.4 + bodyRadius(e)) return false;
     show('bolt', 'void', { ...eye.hand }, 260, 0.7, middle(e, heightOf(e)));
     sound('hookShot', p, 0.8, 34);

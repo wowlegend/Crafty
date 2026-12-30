@@ -189,6 +189,15 @@ describe('in a fight', () => {
     expect(down(blow({ heavy: true }))).toBe(false);
     expect(lost(near)).toBe(0);
   });
+  it('Reel leaves a heavy alone that another power has taken: the slam out of the air pulls nobody in', () => {
+    wearBond('steel-pull'); build.worn = { heavy: 'steel' };
+    const far = husk(0, -11);
+    me = { x: 0, y: 23.5, z: 0 }; feet.grounded = false;
+    expect(down(blow({ heavy: true }))).toBe(true);
+    pass(0.4);
+    feet.grounded = true;
+    expect(far.position.z).toBeCloseTo(-11, 0);
+  });
   it('Rampage: the last blow of a string goes on to the next two, and stops when there is nobody', () => {
     wearBond('steel-wild');
     const all = [husk(0, -2), husk(4, -4), husk(-3, -6)];
