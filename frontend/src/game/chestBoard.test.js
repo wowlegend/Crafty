@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CHEST_CAP, CHEST_COUNT_RADIUS, CHEST_RETIRE_RADIUS, CHEST_BOARD_MAX, countNearChests, retireFarChests } from './chestBoard.js';
+import { CHEST_CAP, CHEST_COUNT_RADIUS, CHEST_RETIRE_RADIUS, CHEST_BOARD_MAX, chestInReach, countNearChests, nearestChest, retireFarChests } from './chestBoard.js';
 
 // AUDIT:leaks:chest-board-slots-never-reclaimed. The periodic spawner capped the board at 5 UNOPENED chests wherever they
 // stood, so five the player walked away from held every slot for the session. The cap now counts the chests within reach,
@@ -15,6 +15,15 @@ describe('the chest board is bounded by where the player is', () => {
     expect(CHEST_COUNT_RADIUS).toBe(CAP_R);
     expect(CHEST_RETIRE_RADIUS).toBe(RETIRE_R);
     expect(CHEST_BOARD_MAX).toBe(BOARD_MAX);
+  });
+
+  it('a press opens every chest that the words offer to open: a shrine\'s too, on its stone over the head of whoever stands at its rim', () => {
+    const board = [chest(1, 0, 0), chest(2, 2, 0)];
+    for (const y of [56, 60, 65]) for (let x = -6; x <= 6; x += 0.5) {
+      const at = { x, y, z: 0 };
+      expect(!!nearestChest(board, at), `${x}, ${y}`).toBe(chestInReach(board, at));
+    }
+    expect(nearestChest(board, { x: 1.4, y: 57, z: 0 }).id).toBe(2);
   });
 
   describe('countNearChests', () => {
