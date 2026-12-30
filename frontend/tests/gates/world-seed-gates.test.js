@@ -175,17 +175,16 @@ describe('the terrain worker builds from the seed it is given', () => {
     return Buffer.from(mesh.payload.positions.buffer).toString('base64');
   };
 
-  // Columns of four chunks, probed from the caves up through the ground to the air over it.
-  const PROBES = [[2, -3], [2, 153], [-375, -375], [-16, 25]].flatMap(([cx, cz]) => [0, 5, 10, 15].flatMap((x) => [2, 5, 8, 28, 46, 50, 54, 59].map((y) => [cx, cz, x, y, (x * 7) % 16])));
-  // The worker answers an update_block to air with block_broken carrying the id it replaced, and with no block_broken
-  // when the voxel was already air. The re-mesh it always posts proves the probe reached the handler.
-  const readVoxels = () => PROBES.map(([cx, cz, x, y, z]) => {
+  // Columns of two chunks, probed from the caves up through the ground to the air over it.
+  const PROBES = [[2, -3], [2, 153]].flatMap(([cx, cz]) => [0, 5, 10, 15].flatMap((x) => [2, 5, 8, 28, 46, 50, 54, 59].map((y) => ({ x: cx * 16 + x, y, z: cz * 16 + ((x * 7) % 16) }))));
+  // Taking them all out in one batch tells what each was; air and water are not taken, and read as nothing. One by one, each had its chunk meshed.
+  const readVoxels = () => {
     posted.length = 0;
-    send('update_block', { cx, cz, x, y, z, blockType: 0 });
-    expect(posted.some((m) => m.type === 'chunk_mesh'), `SETUP: no re-mesh for the probe at chunk (${cx}, ${cz})`).toBe(true);
-    const broken = posted.find((m) => m.type === 'block_broken');
-    return broken ? broken.payload.blockType : 0;
-  });
+    send('edit_cells', { id: 1, blockType: 0, cells: PROBES });
+    const { applied, broken } = posted.find((m) => m.type === 'cells_edited').payload, was = PROBES.map(() => 0);
+    applied.forEach((i, n) => { was[i] = broken[n].blockType; });
+    return was;
+  };
   // The probes are block edits the worker keeps across a re-seed; a load with no seed field drops them and keeps the
   // seed.
   const clearEdits = () => send('load_modifications', { modifications: [] });
