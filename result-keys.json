@@ -1,0 +1,70 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1576,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.3455,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 410,
+    "buttons": 130,
+    "panels": "Settings Controls Inventory BuildingTools QuestLog Achievements FieldGuide Powers Picture Credits WorldManager",
+    "falls": 0
+   },
+   "game": 265.188,
+   "real": 104.70660000000001,
+   "did": {
+    "steps": 8036,
+    "swings": 11,
+    "casts": 6,
+    "dodges": 2,
+    "metres": 1162
+   },
+   "said": [
+    "42s presses anything at mirror"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 12.49,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 5961232091
+   },
+   "game": 20.495,
+   "real": 33.936,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
