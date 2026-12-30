@@ -30,6 +30,10 @@ it('whoever has walked off is not building any more', () => {
   expect(building()).toBe(false);
 });
 
+it('C with a click, as a controller\'s two triggers send them, builds block after block however quickly, and leaves it in hand', () => {
+  for (let n = 1; n <= 4; n++) { t += 400; buildKeyDown(); holdBlock(); t += 60; buildKeyUp(); expect(building(), `block ${n}`).toBe(true); }
+});
+
 it('a tap of C takes the block in hand and another puts it back; held through a click it stays', () => {
   buildKeyDown(); t += 100; buildKeyUp();
   expect(building()).toBe(true);

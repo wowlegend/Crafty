@@ -12,8 +12,10 @@ const AWAY_M = 30;
 
 const last = { stamp: 0, x: 0, z: 0 };
 
+/** C is down, since when, and whether letting it go puts back a block that was in hand before. */
+let downAt = 0, puts = false;
 /** Take the block in hand, or go on holding it: every block placed says so. */
-export const holdBlock = () => useGameStore.setState({ building: playNow() || 1 });
+export const holdBlock = () => { puts = false; useGameStore.setState({ building: playNow() || 1 }); };
 /** Put it back on the belt: the second button casts again. */
 export const stowBlock = () => { if (useGameStore.getState().building) useGameStore.setState({ building: 0 }); };
 
@@ -29,6 +31,5 @@ export function minHand(at: Flat, fight: boolean) {
 }
 
 /** C, let go: a tap takes the block in hand or puts it back; held through a click it only placed one (input/verbRouter.ts forcePlace). */
-let downAt = 0, had = false;
-export function buildKeyDown() { downAt = playNow(); had = useGameStore.getState().building > 0; if (!had) holdBlock(); }
-export function buildKeyUp() { if (had && playNow() - downAt < 260) stowBlock(); }
+export function buildKeyDown() { downAt = playNow(); if (useGameStore.getState().building) puts = true; else holdBlock(); }
+export function buildKeyUp() { if (puts && playNow() - downAt < 260) stowBlock(); }
