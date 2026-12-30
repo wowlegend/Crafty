@@ -318,7 +318,7 @@ export const screens = [
     async play(player, _s, t) {
       await t.page('powers');
       if (!t.ok(await t.soon(() => t.byId('rune-choice'), 5), 'no runes to choose from')) return;
-      const offer = [...S().runeBook.offer ?? []], want = offer[t.hands.kind === 'keys' ? 1 : 2];
+      const offer = [...S().runeBook.offer ?? []], want = offer[1]; // the third may be a bargain, and that is no rune
       if (t.hands.kind === 'keys') t.hands.key('Digit2'); else await t.tap(css(`choice-${want}`), want);
       await t.seconds(0.6);
       t.is(Object.keys(S().runeBook.owned), [want], 'runes owned');
