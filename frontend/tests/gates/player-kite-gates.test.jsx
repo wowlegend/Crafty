@@ -10,7 +10,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
  * mesher's trimeshes. The unit tests fly the numbers; this proves the loop hands them the body, the keys and the sweep.
  */
 
-const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, owns: ['glider'] }));
+const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, owns: ['glider'], cap: 0 }));
 vi.mock('@react-three/fiber', () => ({
   useFrame: (cb) => { h.frame = cb; },
   useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }),
@@ -33,6 +33,7 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => h.owns.includes(name) }));
+vi.mock('../../src/travel/springs.ts', () => ({ sprung: () => h.cap })); // a mushroom under the feet, for a frame
 
 const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
@@ -45,6 +46,7 @@ const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
 const { hookCue, travelPose } = await import('../../src/travel/travel.ts');
 const { mount, dismount } = await import('../../src/pets/ride.ts');
+const { playerFight } = await import('../../src/fight/playerFight.ts');
 const { markChunkLoaded, markChunkUnloaded } = await import('../../src/world/loadedChunks.js');
 
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step
@@ -495,4 +497,17 @@ describe('the keys, on the real Player', () => {
     key('keyup', 'MetaLeft');
     expect(getInput().moveF).toBe(false);
   });
+});
+
+it('a mushroom throws them as a leap does: the fight stays in their hands, and a blow or its charge goes on', () => {
+  playerFight.kit = { style: 'sword', moves: {} };
+  try {
+    standPlayer(60);
+    expect(playerFight.ready, 'SETUP: no fight on their own feet').toBe(true);
+    const from = y(), afoot = vi.spyOn(playerFight, 'afoot'), doing = [];
+    h.cap = 9;
+    for (let i = 0; i < 20; i++) { frame(60); h.cap = 0; doing.push(playerFight.doing); }
+    expect(y() - from, 'SETUP: it threw nobody').toBeGreaterThan(1);
+    expect([afoot.mock.calls.every(([on]) => on), doing.every((d) => d === '')]).toEqual([true, true]);
+  } finally { playerFight.afoot(false); playerFight.kit = null; h.cap = 0; }
 });

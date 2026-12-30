@@ -93,7 +93,7 @@ export function stepStride(p: Self, f: Frame) {
 
 /** THE FIGHT (fight/playerFight.ts) says how much of the walk is left while a blow is thrown, and carries the body itself. */
 export function stepFight(p: Self, f: Frame) {
-  const { camera, travel } = p, { at, dt, live, mounted, trip } = f;
+  const { camera, travel } = p, { at, dt, live, mounted } = f, trip = f.trip && 'thrown' in f.trip ? null : f.trip;
   const fights = playerFight.able && !f.asBeast && !mounted && !trip?.on && !f.swimming && !f.aboard?.steering && !GameMethods.fishing?.out();
   playerFight.afoot(fights);
   playerFight.grounded = f.grounded; playerFight.shell = travel.ride.on; playerFight.rises = p.velocityY;
