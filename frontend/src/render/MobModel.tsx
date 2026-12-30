@@ -105,7 +105,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const unmade = !!bodyModelUrl && !failed && !bodyReady && !entity.missionBody;
   const risen = useRef(unmade ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
   if (bodyModel?.crawls || entity.passive) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
-  const riseRef = useRef<THREE.Group>(null);
+  const riseRef = useRef<THREE.Group>(null), wornRef = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     if (!unmade) return undefined;
     entity.unmade = true;
@@ -165,6 +165,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       risen.current = Math.min(1, risen.current + realDelta(frameDelta) / RISE_S);
       const left = (1 - risen.current) ** 2;
       riseRef.current.position.y = -left * (bodyH + headH + 0.4);
+      if (wornRef.current) wornRef.current.position.y = riseRef.current.position.y;
     }
 
     // 1. Sync position/rotation from the ECS entity (No React State!). The AI worker ticks at
@@ -417,7 +418,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         </>)}
         </>)}
       </group></group></group>
-      {(entity.trait || entity.affix) && <TraitLook entity={entity} />}
+      {!unmade && (entity.trait || entity.affix) && <group ref={wornRef} position={[0, risen.current < 1 ? -(bodyH + headH + 0.4) : 0, 0]}><TraitLook entity={entity} /></group>}
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled,
           name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the
