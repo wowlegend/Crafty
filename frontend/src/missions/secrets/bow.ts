@@ -31,7 +31,8 @@ const clock = () => worldNow() / 1000;
 export function makeBow({ say, sound, once, away, free }: Shared) {
   let near: readonly Bow[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, ride: { q: Bow; from: 0 | 1; since: number; note: number } | null = null, down = -1e9, rode = -1e9, search: ReturnType<typeof bowsNear> | null = null;
   const by: Point = { x: 0, y: 0, z: 0 };
-  const leave = () => { if (!ride) return; ride = null; down = rode = clock(); };
+  let out = true; // since the last ride they have been out of every foot: where one sets them down they may stand and read
+  const leave = () => { if (!ride) return; ride = null; out = false; down = rode = clock(); };
   const there = () => shows(getClimateSeed(), useGameStore.getState().gameTime ?? 0);
   function home(q: Bow, end: Point) {
     leave();
@@ -70,12 +71,13 @@ export function makeBow({ say, sound, once, away, free }: Shared) {
         return;
       }
       if (k < 0.5 || st.isAlive === false) return;
+      if (near.every((q) => footAt(q, p, FOOT_M) === null)) out = true;
       for (const q of near) {
         const d = Math.min(away(p, q.a), away(p, q.b));
         if (d < TOLD_M && once(`${q.key} bow`)) say('secret.bow.seen');
         if (d < HINT_M && once('bow foot')) say('secret.bow.hint');
         const at = footAt(q, p, FOOT_M);
-        if (at === null || clock() - rode < 6 || !free()) continue;
+        if (at === null || !out || clock() - rode < 6 || !free()) continue;
         ride = { q, from: at, since: clock(), note: -1 };
         if (once('bow rides')) say('secret.whale.taken');
         return;
@@ -92,7 +94,7 @@ export function makeBow({ say, sound, once, away, free }: Shared) {
     /** They jump off: not in the first moments, when they still ran and jumped to get here. */
     leave() { if (ride && clock() - ride.since > HOLDS_S) leave(); },
     soft: () => (clock() - down < DOWN_S ? SOFT : Infinity),
-    reset() { near = []; from = search = null; ride = null; down = rode = -1e9; },
+    reset() { near = []; from = search = null; ride = null; out = true; down = rode = -1e9; },
   };
 }
 export type Bows = ReturnType<typeof makeBow>;

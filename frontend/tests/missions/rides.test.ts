@@ -99,7 +99,17 @@ it('a rainbow ridden to its end pays once, though the page is loaded again', () 
   expect(coins()).toBe(90);
 });
 
-it('and so does the light in a storm\'s eye', () => {
+it('whoever stands where a rainbow sets them down stays there, and rides back once they step out and in again', () => {
+  const q = atBow();
+  play((q.secs + 3) * 1000);
+  play(12000);
+  expect(Math.hypot(net.at.x - q.b.x, net.at.z - q.b.z)).toBeLessThan(5);
+  stand(q.b.x + 12, q.b.z); play(500);
+  stand(q.b.x, q.b.z); play(1000);
+  expect(secrets.bow.riding()).toBeGreaterThan(0);
+});
+
+it('the light in a storm\'s eye pays once, though the page is loaded again', () => {
   const q = storm(), eye = () => { const m = secrets.gyre.at(q); stand(m.x, m.z); look(); };
   eye();
   expect([coins(), secrets.gyre.has(q)]).toEqual([100, false]);
