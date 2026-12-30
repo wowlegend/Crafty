@@ -66,7 +66,7 @@ export class PadReader {
   private down: boolean[] = Array<boolean>(COUNT).fill(false);
   /** What each held button has begun, and what ends it. */
   private readonly ends = new Map<number, () => void>();
-  /** Held since before the screen changed: it does nothing until it is let go. */
+  /** Held since before the screen changed, or its press has done its work: it does nothing until it is let go. */
   private readonly stale = new Set<number>();
   private playing = false;
   private since: number[] = Array<number>(COUNT).fill(0);
@@ -161,7 +161,7 @@ export class PadReader {
       if (GameMethods.fishing?.out() || (!store.targetEntity?.binds && padPlay.near?.())) this.hold(i, 'KeyG');
       return;
     }
-    if ((i === B.l3 || i === B.r3) && now[B.l3] && now[B.r3]) { tap('KeyR'); return; }
+    if ((i === B.l3 || i === B.r3) && now[B.l3] && now[B.r3]) { tap('KeyR'); this.stale.add(B.l3).add(B.r3); return; } // and no more: two thumbs never come up together
     if (i === B.start) { releasePointerLock(); setActive(false); return; }
     // With the trigger down the D-pad turns through what is in hand.
     if (now[B.l2] && (i === B.left || i === B.right)) { this.cast = true; window.dispatchEvent(new WheelEvent('wheel', { deltaY: i === B.right ? 100 : -100 })); return; }
@@ -173,8 +173,8 @@ export class PadReader {
     const held = at - this.since[i];
     if (i === B.l2 && held < PULL_MS && !this.cast) tap('KeyF'); // the last element again
     if (i === B.west && held < TAP_MS && !this.bound && !this.ends.has(i)) tap('KeyG');
-    if (i === B.r3 && held < TAP_MS && !this.down[B.l3]) tap('KeyZ'); // a drink; with the other stick it is the Heart
-    if (i === B.l3 && held < TAP_MS && !this.down[B.r3]) tap('KeyL'); // eyes on the great one
+    if (i === B.r3 && held < TAP_MS) tap('KeyZ'); // a drink
+    if (i === B.l3 && held < TAP_MS) tap('KeyL'); // eyes on the great one
   }
 
   private menu(now: readonly boolean[], fresh: (i: number) => boolean, stick: { x: number; y: number }, at: number) {

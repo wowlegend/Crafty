@@ -49,6 +49,16 @@ describe('in play', () => {
     read([B.l2]); read([B.l2], undefined, 900); read(); // looked for one, and thought better of it
     expect(heard()).toBe('');
   });
+  it('both sticks wake the Heart, and whichever thumb comes up first neither drinks nor looks for a foe; each by itself does', () => {
+    for (const first of [B.r3, B.l3]) for (const last of [B.l3, B.r3]) {
+      read([first]); read([B.l3, B.r3]); read([B.l3, B.r3]); read([last]); read();
+      expect(heard()).toBe('+KeyR -KeyR');
+    }
+    read([B.r3]); read();
+    expect(heard()).toBe('+KeyZ -KeyZ');
+    read([B.l3]); read();
+    expect(heard()).toBe('+KeyL -KeyL');
+  });
   it('X talks at a tap and binds when held', () => {
     read([B.west]); read();
     expect(heard()).toBe('+KeyG -KeyG');
