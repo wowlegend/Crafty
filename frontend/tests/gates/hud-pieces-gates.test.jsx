@@ -88,6 +88,14 @@ describe('the vitals', () => {
     awake.heart = null;
   });
 
+  it('the flasks beat for somebody badly hurt who can drink one, and not for a beast, who cannot', () => {
+    set({ ...FULL, playerHealth: 20, flasks: 2 });
+    render(<Vitals />);
+    expect(screen.getByTestId('flasks').dataset.low).toBe('true');
+    set({ beastFormActive: true });
+    expect(screen.getByTestId('flasks').dataset.low).toBe('false');
+  });
+
   it('the full fire shows the key that wakes the Heart, and a rune to choose shows the key to its page', () => {
     set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     book({ owed: ['spell', 'heavy'] });
