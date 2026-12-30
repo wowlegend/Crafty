@@ -3,6 +3,8 @@
 // run stops at the first thing a player could not get past, and names it.
 import { S, body, eye, eyes, far, foes, mobs, openPanel, state, villager } from './see.js';
 import { isHostile } from '../../../src/combat/targeting.js';
+import { MAX_FRAME_STEP_SEC } from '../../../src/game/frameStep.ts';
+import { BASE_MOVE_SPEED } from '../../../src/game/locomotion.ts';
 import { byId } from './hands.js';
 import { roadWay } from './road.js';
 import { villageWay } from './village.js';
@@ -393,8 +395,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function away(name, minutes = 20) {
     const running = !openPanel().length && S().shipState !== 'wheel' && S().isAlive;
     if (running) { hands.move({ f: 1 }); await seconds(0.3); }
-    const near = () => new Map(foes(30, 12).filter((f) => !f.boss).map((f) => [f.e.id ?? f.e, { ...f.at, health: f.e.health }]));
-    const keep = () => ({ at: body(), health: S().health ?? S().playerHealth, hour: S().gameTime, alive: S().isAlive, near: near(), coins: S().coins + window.__craftyEyes.lying().coins }); // those that lie about are theirs (src/ecs/lying.ts)
+    const near = foes(30, 12).filter((f) => !f.boss && f.e.health > 0).map(({ e }) => ({ e, x: e.position.x, z: e.position.z }));
+    const keep = () => ({ at: body(), now: eyes().now(), health: S().health ?? S().playerHealth, hour: S().gameTime, alive: S().isAlive, coins: S().coins + window.__craftyEyes.lying().coins }); // those that lie about are theirs (src/ecs/lying.ts)
     const was = keep();
     sight('hidden');
     window.dispatchEvent(new Event('blur'));
@@ -410,14 +412,17 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     window.dispatchEvent(new Event('focus'));
     await step(2);
     const is = keep(), faults = [];
+    // The first frame after a stall is a quarter of a second at most, and only that much of a fight goes on: a roll or a shove, a leap, a blow already on its way.
+    if (is.now - was.now > 5000) faults.push(`the world went on by ${((is.now - was.now) / 1000).toFixed(0)} s`);
     const moved = far(was.at, is.at);
-    if (moved > 1.5) faults.push(`the hero is ${moved.toFixed(1)} m from where they were left`);
+    if (moved > (near.length ? BASE_MOVE_SPEED * MAX_FRAME_STEP_SEC : 1.5)) faults.push(`the hero is ${moved.toFixed(1)} m from where they were left`);
     if (!is.alive) faults.push('the hero died');
     else if (is.health < was.health - S().maxHealth / 4) faults.push(`${was.health.toFixed(0)} health became ${is.health.toFixed(0)}`); // more than the one blow that was on its way
     if (Math.abs(is.hour - was.hour) > 15) faults.push(`the day went on from ${was.hour.toFixed(0)} to ${is.hour.toFixed(0)}`);
-    const gone = [...was.near].filter(([k, v]) => v.health > 0 && !is.near.has(k)), ran = [...was.near].filter(([k, v]) => is.near.has(k) && far(is.near.get(k), v) > 5); // a leap that was in the air lands
-    if (gone.length) faults.push(`${gone.length} of the ${was.near.size} monsters near are gone`);
-    if (ran.length) faults.push(`${ran.length} monsters moved on by up to ${Math.max(...ran.map(([k, v]) => far(is.near.get(k), v))).toFixed(1)} m`);
+    // Whoever was felled in that moment is no fault; whoever is not there any more and still had health is.
+    const here = new Set(mobs()), stand = near.filter(({ e }) => e.health > 0 && !e.dyingUntil), gone = stand.filter(({ e }) => !here.has(e)), ran = stand.filter((f) => here.has(f.e) && far(f.e.position, f) > 7);
+    if (gone.length) faults.push(`${gone.length} of the ${near.length} monsters near are gone`);
+    if (ran.length) faults.push(`${ran.length} monsters moved on by up to ${Math.max(...ran.map((f) => far(f.e.position, f))).toFixed(1)} m`);
     // The last save of play is there anyhow, up to five seconds old: this one has them where they stand (src/game/autosave.ts flush).
     const kept = save?.player_data?.position, late = kept ? far(kept, was.at) : 0;
     if (!save) faults.push('nothing was saved as the page went out of sight');
