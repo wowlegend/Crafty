@@ -10,7 +10,8 @@ import { realDelta, worldDelta, worldNow } from '../../game/worldClock.ts';
 import { attachIsle, isle as beast } from '../../world/islebackHere.ts';
 import { surfaceBlockAt } from '../../world/climate.ts';
 import { once } from '../mend/Seal.tsx';
-import { light, roll, streak } from './glows.ts';
+import { light, streak } from '../glows.ts';
+import { roll } from '../../utils/maths.ts';
 import type { Isle } from './isle.ts';
 
 const TALL = 150, MOST = 24, NEAR_M = 420;

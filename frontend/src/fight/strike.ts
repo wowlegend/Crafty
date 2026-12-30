@@ -1,6 +1,6 @@
 // strike.ts: a blow lands. Whether it is taken, guarded, turned away or slipped; how long it holds the two who meet; how the struck body
 // answers. Everything that shows or sounds a blow listens to `events`: nothing is drawn or played from here.
-import { BACK_MS, HOLD_MS, begin, hold, inBody, toBody, type Fighter } from './fighter.ts';
+import { BACK_MS, HOLD_MS, begin, hold, inBody, toBody, wrap, type Fighter } from './fighter.ts';
 import { readOne } from './track.ts';
 import type { Meeting } from './contact.ts';
 import type { Answer, Blow, Move, Reaction, Vec3 } from './types.ts';
@@ -11,7 +11,7 @@ export const PARRY_MS = 240;
 const GUARD_ARC = 1.25;
 /** How far a body goes for a blow of each force, metres, on top of the move's own push; and for how long it is out of the fight. */
 const ANSWER: Record<Reaction, { ms: number; rank: number }> = {
-  flinch: { ms: 260, rank: 0 }, stagger: { ms: 720, rank: 1 }, reel: { ms: 1500, rank: 2 }, launch: { ms: 1100, rank: 3 }, knockdown: { ms: 1500, rank: 3 }, crumple: { ms: 2000, rank: 4 },
+  flinch: { ms: 260, rank: 0 }, stagger: { ms: 720, rank: 1 }, reel: { ms: 1500, rank: 2 }, knockdown: { ms: 1500, rank: 3 },
 };
 
 export interface Landed { blow: Blow; answer: Answer; by: Fighter; to: Fighter; hold: number; reaction: Reaction | null }
@@ -37,7 +37,7 @@ function sideOf(own: Vec3) {
   if (Math.abs(own.x) > Math.abs(own.z) * 1.5) return own.x < 0 ? 'L' : 'R';
   return own.z > 0 ? 'B' : 'F';
 }
-const NAMES: Record<Reaction, readonly string[]> = { flinch: ['flinch'], stagger: ['stagger', 'reel'], reel: ['reel', 'stagger'], launch: ['knock'], knockdown: ['knock'], crumple: ['knock'] };
+const NAMES: Record<Reaction, readonly string[]> = { flinch: ['flinch'], stagger: ['stagger', 'reel'], reel: ['reel', 'stagger'], knockdown: ['knock'] };
 /** `f` gives way: the move its body has for that, and what comes after it. How far that move takes it is given back. */
 export function react(f: Fighter, kind: Reaction, own: Vec3, ms = ANSWER[kind].ms): number {
   const { answers } = f;
@@ -58,7 +58,6 @@ export function react(f: Fighter, kind: Reaction, own: Vec3, ms = ANSWER[kind].m
 /** What counts is overdone: a great blow throws a body much further than its push alone, a light one no further. */
 const FARTHER = { 1: 1, 2: 1.1, 3: 1.5, 4: 1.9, 5: 2.3 } as const;
 
-const near = (a: number) => Math.abs(a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI)));
 const HARD = new Set(['stone', 'metal']);
 
 /** How much body stands behind a blow that is caught on a blade: 1 a person's, 2.2 at most. */
@@ -70,7 +69,7 @@ const armOf = (by: Fighter) => ((by.move?.path[0][1] ?? 0) < 0 ? 'R' : 'L');
 /** The edge of `by`'s move met `to`: settles it, holds both and bends the struck body. */
 export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules: Rules, bodies: { by?: Bends; to?: Bends }, turned: Move | null = null): Landed {
   const blow: Blow = { ...move.blow, by: by.id, to: to.id, at: hit.at, dir: hit.dir, move: move.id };
-  const face = near(Math.atan2(by.x - to.x, by.z - to.z) - to.yaw);
+  const face = Math.abs(wrap(Math.atan2(by.x - to.x, by.z - to.z) - to.yaw));
   let answer: Answer = 'hit', reaction: Reaction | null = null, ms: number = HOLD_MS[blow.force];
   const inGuard = to.guard.up && face < GUARD_ARC && blow.guard !== 'no';
   const own = inBody(to, hit.dir), at = toBody(to, hit.at);

@@ -41,7 +41,7 @@ const { columnSurface } = await import('../../src/world/columnSurface.js');
 const { makeWorldNoise } = await import('../../src/world/worldNoise.js');
 const { DEFAULT_WORLD_SEED } = await import('../../src/world/worldSeed.js');
 
-const TOL = 0.05 / 10; // the chaos gate's I1 tolerance (tests/integration/chaosPlay/suite.js says why)
+const TOL = 0.05 / 10; // the controller keeps a body 0.05 m clear of what it sees: a tenth of that into a cell is no rounding
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step
 
 // The real world's chunks round the spawn, -1 to 1 on each axis (x and z -16 to 31), as terrain.worker.js posts them. The

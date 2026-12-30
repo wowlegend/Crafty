@@ -11,13 +11,8 @@ import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
 import { POWER_STRINGS } from '../../src/i18n/powerStrings.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
-// ON A TOUCH DEVICE NO LINE NAMES A KEY THE TABLET LACKS (AUDIT:replica-1101:4-ui-21). A touch device loads
-// i18n/touchStrings.js (App.jsx), and t() then reads each line that names a key, a mouse button or a hover from it: what a
-// finger does (the power button, the Talk button) or, where the line was only keys, nothing. A desktop never loads it.
-// Every table of words the game merges is swept here, so a new line that names a key fails until it has its touch line.
-//
-// BLIND SPOT: the strings are read through the real t() with the real table installed, not off a mounted panel on a
-// real iPad; that App calls loadTouchStrings(isTouchDevice()) at import is held by review.
+// No line that a finger's player reads names a key, a mouse button or a hover: a touch device loads i18n/touchStrings.ts, which says what a finger does
+// instead. Every table of words is looked through, so a new line that names a key fails until it has its own there.
 const TABLES = [NIGHT_STRINGS, COOP_STRINGS, FISHING_STRINGS, CREATURE_STRINGS, MENU_STRINGS, COUNTER_STRINGS, POWER_STRINGS,
   ...Object.values(import.meta.glob(['../../src/missions/strings.ts', '../../src/missions/*/words.ts', '../../src/ship/words.ts'], { eager: true })).flatMap(Object.values)];
 for (const table of TABLES) if (table?.en && table['zh-CN']) mergeStrings(table);
@@ -26,11 +21,11 @@ const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B
 /** Lines a finger never reads, or that name no key: why each is here. */
 const NOT_FOR_TOUCH = {
   'ui.awake_hint': 'the click a desktop\'s browser wants before play; a finger is in play at once',
-  'gear.hint': 'the bag shows a finger its own line, gear.hintTouch (ui/menu/GearPage.jsx)',
   'chest.move': 'its press is any press',
   'set.invert.mouse': 'names the mouse whose switch it is, which only a device with one shows (ui/menu/SettingsPage.tsx)',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
-  'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.jsx)',
+  'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.tsx)',
+  'maps.chart.key': 'the map shows a finger its own line, maps.chart.tap',
   ...Object.fromEntries(['keys.press', 'keys.shut', 'keys.now', 'keys.swapped', 'keys.change'].map((k) => [k, 'a key is changed on a keyboard\'s own list (ui/ControlsPanel.tsx)'])),
   ...Object.fromEntries(['compass.maps.x', 'mission.maps.go.dig', 'mission.maps.card.captain.joined.text', 'maps.chart.whole'].map((k) => [k, 'its X is on the sand'])),
   'notice.keyHint': 'the key of a line that a touch device gets without one (game/ember.ts)',

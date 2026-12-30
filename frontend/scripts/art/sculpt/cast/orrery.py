@@ -8,7 +8,7 @@ import numpy as np
 from _rune import Floor, close, eyes, shut, unit
 from build import Character
 from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, wave
-from sdf import Prim, Shell, V, ball, cone, curve, ell, noise, rot, srgb, torus, without
+from sdf import Prim, Shell, V, ball, both, cone, curve, ell, noise, rot, srgb, torus, without
 
 BRASS, BRASS2, ROSE, STEEL = '#B98A3E', '#D9B26A', '#FF8A5E', '#A9BEEE'
 NIGHT, VIOLET, CYAN, MOON, MOON2 = '#2C4FD6', '#8440E6', '#1FB4EA', '#EEF2FF', '#BFCBF2'
@@ -177,7 +177,7 @@ def make():
         c = ringat(R, deg)
         worlds.add(ball(c, w), colour, bone, 0)
         for prim, col, fe in paints:
-            worlds.paint(both_(ball(c, w * 1.2), prim(c)), col, fe)
+            worlds.paint(both(ball(c, w * 1.2), prim(c)), col, fe)
         t = unit(np.cross(c - O, (0, 1, 0)))
         for k in (1, -1):                                              # held in a collar, as a jewel is
             mounts.add(torus(c + t * k * w * .88, w * .42, .011, axis=t), BRASS2, bone, 0)
@@ -244,10 +244,6 @@ def make():
     sh += [hang, lamp, flat]
     ex = {'walkMps': 1.2, 'runMps': 4.2}
     return Character('creature-orrery', r, sh, turning(r, Floor(r, [globe, moon])), scale=1.0, lift=-.6, size=1.5, extras=ex)
-
-
-def both_(a, b):
-    return Prim(lambda p: np.maximum(a(p), b(p)), a.centre, a.radius)
 
 
 # --- Moves. A ring is laid by (tilt toward you, tilt to its left, how far round it leans, how far round it has turned, ahead).

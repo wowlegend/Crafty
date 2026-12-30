@@ -9,7 +9,7 @@ import { BIOME_TINT, AO_FLOOR } from './biomeTable.ts';
 import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { biomeTintMask } from './terrainTint.ts';
 import { terrainTextures } from './terrainTextures.ts';
-import { sunDirRef, cloudCoverRef } from '../render/mood.ts';
+import { sunDirRef } from '../render/mood.ts';
 import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.ts';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.ts';
 import { BLOCK_NAME } from './blockIds.ts';
@@ -50,7 +50,6 @@ export function createTerrainNodeMaterial() {
     uAoFloor: uniform(new THREE.Color(AO_FLOOR, AO_FLOOR, AO_FLOOR)),
     uTime: uniform(0),
     uSunDir: uniform(sunDirRef.current.clone()),
-    uCloudCover: uniform(cloudCoverRef.current),
   };
   const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
   // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there.
@@ -217,7 +216,7 @@ export function createTerrainNodeMaterial() {
   material.userData.openSky = true; // its own number says how much of the sky's light comes to a wall
   material.aoNode = found.ao.mul(vCave.w);
   material.emissiveNode = emissive();
-  const shade = cloudShadeNode(worldPos, u.uSunDir, u.uTime, u.uCloudCover);
+  const shade = cloudShadeNode(worldPos, u.uSunDir);
   material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y).mul(smoothstep(...CAVE_SUN, vCave.w))) as unknown as () => Node; // called with the shadow
   material.userData.shader = { uniforms: { ...u, uOreGlow: { value: oreGlowK.array } } };
   material.name = 'terrain';

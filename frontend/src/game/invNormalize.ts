@@ -1,8 +1,6 @@
 import { normalizeItemName } from '../data/items.js';
 
-// Legacy saves keyed inventory items by an emoji-prefixed name; the registry decoupled
-// identity from emoji, so on load we strip a leading emoji from every inventory key,
-// merging quantities when two legacy keys normalize to the same clean name. Safe + minimal.
+// Old saves have an emoji before each name: the names without it, and the counts of two that come to the same added up.
 type Bags = Readonly<Record<string, Readonly<Record<string, number>>>>;
 export const normalizeInventoryKeys = <Inventory extends Bags | null | undefined>(inventory: Inventory): Inventory => {
   if (!inventory || typeof inventory !== 'object') return inventory;

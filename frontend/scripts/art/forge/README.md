@@ -9,19 +9,17 @@ leather, cord, wood, bone, stone, flint, ice, coal), baked into one small pictur
     cd frontend && FILE=/tmp/out/arm-everfrost.glb POSES=:0:0,:0:35,:0:90,:0:180 WIDE=0.8 LOOK=0.5 \
         npm run draw -- scripts/art/sculpt/poses.ts --out /tmp/out/s.png
 
-**`sheet.mjs` does not run today**, nor does `item-pictures.mjs`, which calls it: its page draws by WebGL, and the held materials are node materials
-now (`src/render/valueFloor.ts`), which it cannot load. Whoever needs a new picture for the bag first moves it to `npm run draw`, as `../portraits/` does it.
 See a weapon in the hand: `local-eyes.mjs --shots hand:Everfrost/240@0.25,hand:Everfrost/240@0.75`.
 
 - **The contract:** metres, gripped at the origin, shaft along +Y, flat to +-Z, an axe's edge toward -X. Drop `--quick`, copy the file to
   `src/render/models/`: a crate weapon joins by its file's name (`src/render/heldItems.ts`).
-- **Its small picture,** for the bag and the crates: `sheet.mjs --icons src/ui/arms src/render/models/arm-everfrost.glb`, 7 to 17 KB.
+- **A new picture for the bag or the crates** (`src/ui/arms/<slug>.webp`, 256 px, on nothing): a scene file with the model slantwise in it, drawn by
+  `npm run draw` over black and over white and cut out as `../portraits/creatures.tsx` and `make.py` do it. No script draws one by itself.
 - **The crate** (`crate.glb`) stands on its origin facing +Z. The lid is the node `lid`, its pivot on the hinge: open it with
   `rotation.x = -angle`. Its seam, gem and inner light are white, for the game to tint by rarity. The crate panel shows it opening from
-  two strips of frames: `sheet.mjs --film src/ui/arms src/render/models/crate.glb`.
+  two strips of 14 frames, `src/ui/arms/crate-film.webp` and its light alone, `crate-light.webp`.
 - **Everything else in the bag** (potions, drops, relics, crowns, shields, armour, coins) is in `goods.py`, made only to be drawn:
-  `node scripts/visual/item-pictures.mjs health-potion,emerald --python bpyenv/bin/python` puts `src/ui/arms/<slug>.webp`, 6 to 21 KB, and no
-  model ships. `extras={'view': (yaw, pitch, roll)}` turns a thing to the camera. Use `gilt` there and not `gold`: seen this close, under
+  `bpyenv/bin/python frontend/scripts/art/forge/goods.py health-potion,emerald /tmp/goods` writes the models, and none of them ships. `extras={'view': (yaw, pitch, roll)}` turns a thing to the camera. Use `gilt` there and not `gold`: seen this close, under
   this much blue sky, plain gold goes green.
 - **The same things as they lie on the ground** (`src/render/models/drops.glb`, drawn by `src/drops/goods.ts`): `drops.py out.glb all --png /tmp/png`
   thins those models to about 800 triangles each, paints them on one picture and packs the file, 90 s. A new thing that monsters drop goes in

@@ -1,5 +1,5 @@
-// hud.jsx: what fishing says on screen: the line's gauge under the sight while a fish is on, and the card of what came up. The
-// offer to cast is the HUD's own prompt (ui/hud/ActPrompt.jsx).
+// hud.tsx: what fishing says on screen: the line's gauge under the sight while a fish is on, and the card of what came up. The
+// offer to cast is the HUD's own prompt (ui/hud/ActPrompt.tsx).
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { useT } from '../i18n/i18n.ts';

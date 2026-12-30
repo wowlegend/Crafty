@@ -1,4 +1,4 @@
-// spawnMob.js — the one door a mob enters the world by (W3-A N2, encounters-siege plan Moves B and C).
+// spawnMob.js — the one door a mob enters the world by.
 //
 // SpawnerSystem publishes the spawnMob this makes on the store. A caller that names a source (ambient, boot, siege,
 // kindle, dungeon, shrine) is a game spawn and meets four rules; a caller that names none is a dev, test or fixture
@@ -10,7 +10,7 @@
 //   down, and a guardian refused at a full cap left the sealed room empty (dungeon-guardians e2e, 11 mobs at its door).
 // - The ward: a natural spawn (ambient, boot) never puts a hostile within a lit light's ward (game/lights.js); the
 //   siege and the kindle are the night's own and are admitted.
-// - The kindle window: while the Hearth is cold (a fresh profile before its kindle, W3-A D2), a natural spawn places
+// - The kindle window: while the Hearth is cold, a natural spawn places
 //   only passives within KINDLE_CALM_M of the brazier, so the first minute is the first fight's own
 //   (the `kindle` source).
 // - A mission's guardians (`mission`), the first fight (`kindle`, night/firstFight.js) and a legendary on its walk (`legend`,
@@ -176,26 +176,8 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
     return mob.id;
   }
 
-  /**
-   * The door's verdict on a hostile at (x, z) for `source`, placing nothing and spending no budget: [x, z] when a game
-   * spawn there would stand a hostile (ground under it, a hostile picked as the door picks, and not kept out by the
-   * ward or the kindle calm), else null. The budget and the cap are left out because they say when, not where. The DEV
-   * hook ambientAttempts reads it (systems/SpawnerSystem.jsx), so beat (g) reads the ward the door applies.
-   */
-  function hostileAt(x: number, z: number, source: SpawnSource = 'ambient'): [number, number] | null {
-    const store = getState();
-    if (!store.getMobGroundLevel) return null;
-    const y = spawnGroundAt(store.getMobFloor, landTop(store.getMobGroundLevel, store.getMobFloor), x, z);
-    if (y === null || Number.isNaN(y)) return null;
-    const type = pickCreature(store, x, z) || pickType(store, x, z);
-    const config = type && MOB_TYPES[type];
-    if (!config || config.passive || wardedFromNature(store, x, z, source)) return null;
-    return [x, z];
-  }
-
   return {
     spawnMob,
-    hostileAt,
     /** An id from the same series, for an entity placed another way (the hub NPCs). */
     takeId: () => idBase() + nextId++,
     /** The last 64 game spawns, oldest first. */

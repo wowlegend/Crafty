@@ -1,18 +1,10 @@
-/**
- * The game's event bus: the system that knows a moment emits it, and whatever reacts (quests, the ember accrual, the
- * sound layer) subscribes. Emitters never call a reactor directly, so a reactor that is not mounted costs nothing and
- * a second one needs no change at the emitter.
- *
- * The names are a closed set, each with what it carries (`Events`): a name or a payload that is not there does not compile, and
- * from JavaScript a mistyped name throws where it is written instead of becoming a moment nobody hears. Each name's
- * subscribers live in an array replaced on every subscribe and unsubscribe, so an emit walks a snapshot without copying it: a
- * subscriber added or removed during a dispatch takes effect from the next one, and an emit allocates nothing. One throwing
- * subscriber never stops the rest, and is reported (isolatedEffects.js).
- */
-import type { Verb } from './feats.ts';
+// eventBus.ts: a system that knows of a moment emits it, and whoever cares hears it: the quests, the ember, the sounds. Neither knows the other. The
+// names are a closed set, each with what it carries, and a wrong one throws where it is written. A subscriber that comes or goes while an event
+// is out counts from the next one, and one that throws does not silence the rest.
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
+import type { Verb } from './feats.ts';
 import { reportIsolatedFailure } from './isolatedEffects.js';
 
 export interface Events {
@@ -50,23 +42,19 @@ export interface Events {
   /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
    *  rise at the origin spawn sends none. */
   risen: [kind: string, x: number, z: number];
-  /** A Forge purchase went through (store buyForgeOffer). */
-  forgeBought: [];
   /** The player's verb went out: one of game/feats.js VERBS, or what they travel with. */
   verbUsed: [verb: Verb | 'glide' | 'hook' | 'fish'];
   /** Everfrost let its frost go (arms/strike.js). */
   frostNova: [x: number, z: number, radius: number, giant: boolean];
   /** A blow of `amount` reached the player; `from` names who struck (`mob:<id>`, game/mobDamage.js). */
   playerHurt: [from: string, amount: number];
-  /** A weapon crate was opened (store openCrate). */
-  crateOpened: [weapon: string, rarity: string];
 }
 export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
   windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', kindle: 'kindle', dragonSlain: 'dragonSlain',
-  risen: 'risen', forgeBought: 'forgeBought', verbUsed: 'verbUsed', frostNova: 'frostNova', crateOpened: 'crateOpened', playerHurt: 'playerHurt',
+  risen: 'risen', verbUsed: 'verbUsed', frostNova: 'frostNova', playerHurt: 'playerHurt',
 });
 
 type Subscriber = (...payload: any[]) => void;

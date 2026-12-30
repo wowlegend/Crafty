@@ -9,7 +9,7 @@ import { floorAt, insideOf, outOf } from '../../world/caves/shape.ts';
 import type { Cave } from '../../world/caves/where.ts';
 import type { Glow } from '../../world/caves/light.ts';
 import type { Point, Triple } from '../../types/place.ts';
-import { mix } from '../../utils/curves.ts';
+import { mix } from '../../utils/maths.ts';
 import { Skin } from './skin.ts';
 
 /** What a corner's light and its colour are written as shares of. */

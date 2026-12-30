@@ -6,14 +6,13 @@
 import { makeWorldNoise } from '../world/worldNoise.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import type { Flat } from '../types/place.ts';
+import { mix, smooth } from '../utils/maths.ts';
 
 const { sand: SAND, stone: STONE, dirt: DIRT } = BLOCK_ID;
 const shape = makeWorldNoise(417).noise2D;
 
 /** The noise at (u, v), one bend every `metres`; `salt` picks another field. */
 const lump = (u: number, v: number, metres: number, salt: number) => shape(u / metres + salt, v / metres - salt * 1.7);
-export const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** The lower (upper) of two heights, rounded over where they come within `k` of each other. */
 export const smin = (a: number, b: number, k: number) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k * 0.25; };
 export const smax = (a: number, b: number, k: number) => -smin(-a, -b, k);
@@ -43,15 +42,15 @@ function trodden(up: number, u: number, v: number, points: readonly PathPoint[],
   }
   if (best >= half + soft) return up;
   if (best < half - 0.35 + 0.5 * lump(u, v, 4, 131)) made.paint = DIRT;
-  return mix(at, up, ease((best - half) / soft));
+  return mix(at, up, smooth((best - half) / soft));
 }
 
 /** A level place `r` metres round (cu, cv), easing back to the ground over `soft`. */
-const level = (up: number, d: number, r: number, soft: number, at: number) => (d >= r + soft ? up : mix(at, up, ease((d - r) / soft)));
+const level = (up: number, d: number, r: number, soft: number, at: number) => (d >= r + soft ? up : mix(at, up, smooth((d - r) / soft)));
 
 /** What a shape makes of a column: its height, the block it asks for (0: what the climate grows there), and whether trees
  *  may stand. */
-export interface IsleColumn { up: number; paint: 0 | typeof SAND | typeof STONE | typeof DIRT; grove: boolean }
+interface IsleColumn { up: number; paint: 0 | typeof SAND | typeof STONE | typeof DIRT; grove: boolean }
 // The last one's. One object, rewritten: the terrain worker asks this of every column of the sea.
 const made: IsleColumn = { up: 0, paint: 0, grove: false };
 
@@ -62,7 +61,7 @@ function wreck(u: number, v: number) {
   let q = 43 + 5 * lump(u, v, 50, 5) - Math.hypot(wu / 1.14, wv / 0.94);
   q = smin(q, Math.hypot(wu - 6, wv - 47) - 21, 7); // the bay
   if (q < 0) return seabedOff(-q);
-  let up = sands(q) + 8.6 * ease((q - 8) / 21) * (0.86 + 0.3 * lump(u, v, 17, 3));
+  let up = sands(q) + 8.6 * smooth((q - 8) / 21) * (0.86 + 0.3 * lump(u, v, 17, 3));
   up = level(up, Math.hypot(u + 19, v - 4), 6, 6, 5.2); // a clearing on the west shoulder
   return up;
 }
@@ -79,13 +78,13 @@ function skull(u: number, v: number) {
   const a = Math.atan2(u, v + 6);
   const cracks = Math.abs(lump(a * 9, 3.1, 4.2, 41)) * 3.4 - 1.5;
   const crag = cracks + 1.3 * lump(u, v, 7, 59);
-  const d = (Math.hypot(u / 1.1, (v + 6) / (v < -6 ? 1.02 : 0.98)) - crag * ease((Math.hypot(u, v + 6) - 8) / 9)) / 26;
+  const d = (Math.hypot(u / 1.1, (v + 6) / (v < -6 ? 1.02 : 0.98)) - crag * smooth((Math.hypot(u, v + 6) - 8) / 9)) / 26;
   let up = q < 0 ? seabedOff(-q) : sands(q);
   if (d < 1) up = Math.max(up, Math.min(up, 0) + 30 * Math.pow(1 - Math.pow(Math.max(0, d), 3.4), 0.8));
   for (const [at, half, back, floor] of SKULL_FACE) {
     // Round under, open to the front: seen from the water a dark arch in the wall.
     const across = Math.abs(u - at) / half;
-    if (across < 1.25 && v > back - 1.5) up = Math.min(up, floor + 3.2 * across * across + 14 * ease((back + 0.6 - v) / 1.8) + 14 * ease((across - 0.95) / 0.3));
+    if (across < 1.25 && v > back - 1.5) up = Math.min(up, floor + 3.2 * across * across + 14 * smooth((back + 0.6 - v) / 1.8) + 14 * smooth((across - 0.95) / 0.3));
     if (across < 1 && v > back && up > 12) made.paint = STONE;
   }
   up = trodden(up, u, v, SKULL_CLIMB, 1.6, 2);
@@ -104,7 +103,7 @@ function reef(u: number, v: number) {
   if (q > 1) {
     // Stacks: what the sea has left of a wall of rock.
     const rock = lump(u, v, 11, 97) - 0.3 + 0.12 * lump(u, v, 4, 98);
-    if (rock > 0) { up += (9.5 * Math.pow(rock, 0.55) - 1) * ease((q - 1) / 3) * ease(rock / 0.12); if (rock > 0.03) made.paint = STONE; }
+    if (rock > 0) { up += (9.5 * Math.pow(rock, 0.55) - 1) * smooth((q - 1) / 3) * smooth(rock / 0.12); if (rock > 0.03) made.paint = STONE; }
   }
   for (const [gu, gv] of REEF_GAPS) {
     if (u * gu + v * gv < 18) continue;
@@ -131,7 +130,7 @@ function sleeper(u: number, v: number) {
   const q = SLEEPER_R + 2 * lump(u, v, 34, 7) + 1 * lump(u, v, 12, 8) - r;
   if (q < 0) return seabedOff(-q);
   const beach = SLEEPER_SAND * (1 - Math.pow(1 - Math.min(1, q / 8), 2));
-  return beach + 0.5 * Math.max(0, lump(u, v, 9, 15)) * ease((r - SLEEPER_FLAT) / 3) * ease(q / 5);
+  return beach + 0.5 * Math.max(0, lump(u, v, 9, 15)) * smooth((r - SLEEPER_FLAT) / 3) * smooth(q / 5);
 }
 
 // Five small secrets.
@@ -141,37 +140,37 @@ function horseshoe(u: number, v: number) {
   let q = 6.2 - Math.abs(r - 14.5);
   if (open > 0.55) q = Math.min(q, 6.2 - (open - 0.55) * 26);
   if (q < 0) return r < 14 ? Math.max(seabedOff(-q), -3.6) : seabedOff(-q);
-  return sands(q) + 4.2 * ease((q - 2.5) / 3.5) * ease((-open + 0.45) / 0.9);
+  return sands(q) + 4.2 * smooth((q - 2.5) / 3.5) * smooth((-open + 0.45) / 0.9);
 }
 function pillar(u: number, v: number) {
   const r = Math.hypot(u, v);
-  const q = 13.5 + 2.4 * lump(u, v, 12, 29) + 2.5 * ease(v / 14) - r;
+  const q = 13.5 + 2.4 * lump(u, v, 12, 29) + 2.5 * smooth(v / 14) - r;
   const up = q < 0 ? seabedOff(-q) : sands(q);
   const t = 8.6 + 1.5 * lump(u, v, 7, 31) - r;
   if (t <= 0) return up;
   // A step of fallen rock, then the sheer stack.
-  return Math.min(24, up + 5 * ease(t / 1.8) + 21 * ease((t - 1.7) / 2));
+  return Math.min(24, up + 5 * smooth(t / 1.8) + 21 * smooth((t - 1.7) / 2));
 }
 function sandbank(u: number, v: number) {
   const q = 11 + 2 * lump(u, v, 22, 43) - Math.hypot(Math.max(0, Math.abs(u + 3 * Math.sin(v / 7)) - 10), v);
   if (q < 0) return seabedOff(-q);
-  return sands(q) * 0.72 + 3.1 * ease(1 - Math.hypot(u - 9, v + 1) / 8.5);
+  return sands(q) * 0.72 + 3.1 * smooth(1 - Math.hypot(u - 9, v + 1) / 8.5);
 }
 function twins(u: number, v: number) {
   const bend = 1.6 * lump(u, v, 11, 49);
   const a = 12.5 + bend - Math.hypot(u + 8.5, (v - 1) * 1.1), b = 10.5 - bend - Math.hypot((u - 9) * 1.08, v + 2);
   const q = smax(a, b, 9) + 1.4 * lump(u, v, 13, 47);
   if (q < 0) return seabedOff(-q);
-  return sands(q) + 7.2 * ease((a - 1) / 10) + 4.4 * ease((b - 1) / 8.5);
+  return sands(q) + 7.2 * smooth((a - 1) / 10) + 4.4 * smooth((b - 1) / 8.5);
 }
 function crater(u: number, v: number) {
   const r = Math.hypot(u, v) + 1.3 * lump(u, v, 13, 53);
   const q = 21 + 1.4 * lump(u, v, 7, 54) - r;
   if (q < 0) return seabedOff(-q);
   // The rim is down to a sill on the side toward home, so feet can walk in.
-  const sill = ease((v / Math.max(1, r) - 0.72) / 0.22);
+  const sill = smooth((v / Math.max(1, r) - 0.72) / 0.22);
   const rim = mix(9, 2.6, sill) * (1 + 0.18 * lump(u, v, 9, 61));
-  const side = r > 12.5 ? ease((20 - r) / 7.5) : ease((r - 4.5) / 8);
+  const side = r > 12.5 ? smooth((20 - r) / 7.5) : smooth((r - 4.5) / 8);
   return mix(sands(q), Math.max(rim, 1.6), side);
 }
 
@@ -263,22 +262,22 @@ const ARMS = [[-84, 474, -67, 385, 21], [80, 472, 65, 392, 19]];
 export function coveShore(lx: number, lz: number) {
   const x = lx * 1.18, z = lz - (FRONT + 104);
   const ax = x * x, az = z * z;
-  const calm = ease((Math.abs(lx) - 10) / 16);
+  const calm = smooth((Math.abs(lx) - 10) / 16);
   return 104 - Math.sqrt(Math.sqrt(ax * ax + az * az)) + 3.4 * calm * lump(lx, lz, 26, 89);
 }
 
 /** How much of the ground at a column is the cove's own beach, 0..1. */
 export function coveHold(lx: number, lz: number) {
   const stray = 5 * lump(lx, lz, 23, 139);
-  return (1 - ease((Math.abs(lx) - 41 + stray) / 24)) * (1 - ease((lz - 478 + stray) / 42));
+  return (1 - smooth((Math.abs(lx) - 41 + stray) / 24)) * (1 - smooth((lz - 478 + stray) / 42));
 }
 
 /** The cove's beach `q` metres inland of its shore: a slope up from the water, then the level sand. */
 export function coveBeach(lx: number, lz: number, q: number) {
   if (q < 0) return seabedOff(-q);
-  const run = 9 + 7 * ease((Math.abs(lx - DOCK.x) - 5) / 15);
+  const run = 9 + 7 * smooth((Math.abs(lx - DOCK.x) - 5) / 15);
   let up = 3 * (1 - Math.pow(1 - Math.min(1, q / run), 1.6)) + 0.02 * Math.max(0, q - run);
-  up += 0.16 * lump(lx, lz, 14, 101) * ease((q - 4) / 10);
+  up += 0.16 * lump(lx, lz, 14, 101) * smooth((q - 4) / 10);
   const d = Math.max(Math.abs(lx - TAVERN.x), Math.abs(lz - TAVERN.z));
   return level(up, d, TAVERN.half + 1, 4, 3.6);
 }
@@ -292,7 +291,7 @@ export function coveArms(lx: number, lz: number) {
     const d = toSegment(lx, lz, ax, az, bx, bz);
     if (d > half + 46) continue;
     const q = half - 6 * along - d + 4.6 * lump(lx, lz, 24, 107) + 1.4 * lump(lx, lz, 8, 108);
-    up = Math.max(up, q < 0 ? seabedOff(-q) : 0.5 * q + mix(8.5, 5, along) * (1 - Math.exp(-Math.pow(q / 7.5, 1.6))) + 1.2 * lump(lx, lz, 9, 109) * ease(q / 6));
+    up = Math.max(up, q < 0 ? seabedOff(-q) : 0.5 * q + mix(8.5, 5, along) * (1 - Math.exp(-Math.pow(q / 7.5, 1.6))) + 1.2 * lump(lx, lz, 9, 109) * smooth(q / 6));
   }
   return up;
 }

@@ -109,7 +109,6 @@ export function makeLand(seed: number) {
       }
       rev += 1;
     },
-    size: () => chunks.size,
   };
 }
 export type Land = ReturnType<typeof makeLand>;

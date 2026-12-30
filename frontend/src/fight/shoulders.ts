@@ -16,7 +16,7 @@ const EASES = 7, EASES_MPS = 1.8;
 export function heldBack(me: Fighter, vx: number, vz: number, foes: Iterable<Fighter>, out: { x: number; z: number }) {
   let x = 0, z = 0, held = 0;
   for (const f of foes) {
-    const feet = f.y + f.up, [body, head] = f.shape;
+    const feet = f.y, [body, head] = f.shape;
     if (f.dead || me.y > feet + (head ?? body).b[1] || feet > me.y + 1.6) continue;
     const dx = me.x - f.x, dz = me.z - f.z, far = Math.hypot(dx, dz), deep = MINE + body.r - far;
     if (deep <= 0) continue;

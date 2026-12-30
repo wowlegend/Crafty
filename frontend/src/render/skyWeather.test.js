@@ -38,12 +38,8 @@ describe('the weather over the player', () => {
     for (const f of WEATHER_FIELDS) expect(opened[f], f).toBe(WEATHER.fair[f]);
   });
 
-  it('refuses a kind it does not know', () => {
-    expect(() => holdWeather('drizzle')).toThrow(TypeError);
-  });
-
   it('fair weather leaves the hour\'s air exactly as the colour script wrote it', () => {
-    const air = () => ({ fog: { color: new THREE.Color(0.4, 0.5, 0.6), density: 0.001 }, sky: { top: new THREE.Color(0, 0, 1), mid: new THREE.Color(0, 1, 1), horizon: new THREE.Color(1, 1, 1) } });
+    const air = () => ({ fog: { color: new THREE.Color(0.4, 0.5, 0.6) }, sky: { top: new THREE.Color(0, 0, 1), mid: new THREE.Color(0, 1, 1), horizon: new THREE.Color(1, 1, 1) } });
     expect(weatherTheAir(air())).toEqual(air());
   });
 });

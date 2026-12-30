@@ -16,7 +16,7 @@ import numpy as np
 from source import HOME
 
 AT = 'https://huggingface.co/datasets/introvoyz041/ai4animationpy/resolve/main/data/Demos/'
-POSTURES = ['Canter', 'Trot', 'Pace', 'Walk', 'Idle', 'Jump', 'Stand', 'Lie']    # its own names; Stand is up on its hind legs
+POSTURES = ['Canter', 'Trot', 'Pace', 'Walk', 'Idle', 'Stand', 'Lie']    # its own names; Stand is up on its hind legs
 CLIPS = {'stand': 'D1_001_KAN01_001', 'lie': 'D1_005_KAN01_001'}
 STANDING = 1300     # the frame of `stand` where it stands square, which our beasts' rest poses are taken to be
 FPS = 60
@@ -216,12 +216,9 @@ if __name__ == '__main__':
         'Walk': ('stand', STANDING, [(2, 0.9, 'Walk', 0, 0.3), (4, 0.9, 'Walk', 0, 0.3)]),
         'Trot': ('stand', STANDING, [(5, 1.6, 'Trot', 0, 0)]),
         'Gallop': ('stand', STANDING, [(1, 3.0, 'Trot', 0, 0.15), (4, 8.0, 'Canter', 0, 0.15)]),
-        'Leap': ('stand', STANDING, [(0.3, 0, 'Idle'), (0.65, 9.0, 'Canter'), (1.2, 0, 'Idle', 0, 0.2)]),
-        'Rush': ('stand', STANDING, [(0.3, 0, 'Idle'), (0.5, 9.0, 'Jump'), (1.2, 0, 'Idle', 0, 0.2)]),
         'Rear': ('stand', STANDING, [(0.3, 0, 'Idle'), (1.2, 0, 'Stand'), (1.5, 0, 'Idle', 0, 0.2)]),
         'Spring': ('lie', 500, [(0.4, 0, 'Lie'), (0.6, 9.0, 'Canter'), (1.2, 0, 'Idle', 0, 0.2)]),
         'Lie': ('stand', STANDING, [(0.3, 0, 'Idle'), (2, 0, 'Lie', 0, 0.15)]),
-        'Turn': ('stand', STANDING, [(0.2, 0, 'Idle'), (1.6, 0.6, 'Walk', 2.0)]),
     }
     for name, (clip, frame, plan) in plans.items():
         save(name, dog, *Dog(net, clip, frame).go(*plan), rest, standing)

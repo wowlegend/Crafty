@@ -1,4 +1,4 @@
-// buildMemory.js — where the player has been building, for the siege to march on (W3-A N7; the encounters plan's Move F).
+// buildMemory.js — where the player has been building, for the siege to march on.
 // Walls matter: a night that ignores the player's newest build and walks around it to the Hearth makes building moot.
 // The store's worldBlocks holds every edit in the order it was made (world/blockRecord.js moves a re-placed cell to the
 // end), so the newest placements are the Map's last non-zero entries.

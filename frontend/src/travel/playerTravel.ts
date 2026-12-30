@@ -79,12 +79,12 @@ function cast(now: Now, o: Readonly<Point>, d: Readonly<Point>, reach: number) {
 }
 
 /** Where a hook thrown along the gaze would bite, or null: the first of hook.ts AIM_RINGS that meets anything in reach. */
-export function aimHook(now: Now, rings = AIM_RINGS): Bite | null {
+function aimHook(now: Now): Bite | null {
   const eye = now.camera.position;
   now.camera.getWorldDirection(_dir);
   _right.set(1, 0, 0).applyQuaternion(now.camera.quaternion);
   _up.set(0, 1, 0).applyQuaternion(now.camera.quaternion);
-  for (const [r, u] of rings) {
+  for (const [r, u] of AIM_RINGS) {
     _aim.copy(_dir).addScaledVector(_right, r).addScaledVector(_up, u).normalize();
     const hit = cast(now, eye, _aim, HOOK.reach);
     if (!hit || hit.timeOfImpact < HOOK_NEAR_M) continue;

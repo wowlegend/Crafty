@@ -1,23 +1,18 @@
-// Dev-only bridge that lets the play specs and the probes drive the running
-// app into known states (start game, set time-of-day, later set dangerLevel).
-// In production builds this module's installer is a no-op.
+// testBridge.ts: the hooks by which play specs and probes drive the running game. DEV only: in the shipped game nothing here runs.
 
 /** A page calls a hook by its name, with whatever it takes. */
 type Hook = (...args: any[]) => unknown;
-let registry: Record<string, Hook> = {};
+const registry: Record<string, Hook> = {};
 
-// The guard and the annotation keep every registration out of the production bundle: with DEV false the body is empty, and
-// the annotation lets the bundler drop each call site with its arrow argument (bundle-budget.mjs fails on a shipped name).
-// The build the play specs run on has DEV true and ignores the annotation (vite.config.js, `treeshake.annotations`).
+// The guard and the annotation keep every hook out of the shipped game: with DEV false the body is empty, and the annotation lets
+// the bundler drop each call with its argument (scripts/ci/bundle-budget.mjs fails on a shipped name).
 /* @__NO_SIDE_EFFECTS__ */
 export function registerTestHook(name: string, fn: Hook) { if (import.meta.env?.DEV) registry[name] = fn; }
 export function callTestHook(name: string, ...args: unknown[]): any {
   return Object.prototype.hasOwnProperty.call(registry, name) ? registry[name](...args) : undefined;
 }
-/** @internal Test seam: resets module state between cases. */
-export function _resetBridge() { registry = {}; } // test-only
 
-/** Expose window.__craftyTest in dev so a Playwright spec or probe can call registered hooks. */
+/** Expose window.__craftyTest in DEV. */
 export function installTestBridge() {
   if (typeof window === 'undefined') return;
   if (!import.meta.env || !import.meta.env.DEV) return; // dev-only

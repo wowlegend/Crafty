@@ -1,11 +1,10 @@
 // voices.ts: the lords' own sounds, synth, made when the night's chunk has a quiet moment (night/night.ts): one comes up out of the dark, laughs
 // over whom it beat, falls; and what a child must hear to know what it is doing: the ground under them, a mirror, a lamp going out, a
 // spell snatched, a mouthful of fire.
-import { synth, lowpass } from '../voices.ts';
+import { lowpass, noise, synth } from '../../audio/synth.ts';
 import { sawFromPhase as saw } from '../../audio/phase.ts';
 
 const TAU = 2 * Math.PI;
-const noise = () => Math.random() * 2 - 1;
 type Maker = (ctx: BaseAudioContext) => AudioBuffer | null;
 
 export const LORD_VOICES = {

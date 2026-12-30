@@ -48,8 +48,6 @@ export const hero = (set: SetState, get: GetState) => ({
   level: 1,
   currentXP: 0,
   totalXP: 0,
-  getPlayerLevel: () => get().level,
-  getPlayerXP: () => ({ current: get().currentXP, total: get().totalXP, level: get().level, required: xpForLevel(get().level) }),
   grantXP: (amount, _reason = 'Action') => set((state) => {
     let level = state.level;
     let currentXP = state.currentXP + (amount || 0);

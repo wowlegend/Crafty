@@ -78,13 +78,10 @@ export const skyUniforms = {
   topColor: uniform(new THREE.Color('#2E4A7A')) as unknown as Tint,
   midColor: uniform(new THREE.Color('#6FB7C9')) as unknown as Tint,
   horizonColor: uniform(new THREE.Color('#FFD9A0')) as unknown as Tint,
-  sunColor: uniform(new THREE.Color('#FFE9B0')),
   sunDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)),
   uStar: uniform(0),
   uMoonDir: uniform(new THREE.Vector3(...MOON_NOON).normalize()),
   uTime: uniform(0),
-  uCloudTint: uniform(new THREE.Color(1, 1, 1)),
-  uCloudCover: uniform(1),
   uBlood: uniform(0),
   ...palette,
   lightDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)), // what lights the clouds: the sun, then the moon
@@ -254,7 +251,7 @@ export function createSkyDomeNodeMaterial() {
     });
 
     // THE CLOUDS, lit by the hour: the sun on them, the sky in their shade, a bright rim where it stands behind them.
-    const cloud = cloudMap.node(dir).mul(u.uCloudCover).toVar();
+    const cloud = cloudMap.node(dir).toVar();
     const cover = cloud.w;
     const p = max(dot(dir, normalize(u.lightDir)), 0);
     const thin = cover.mul(float(1).sub(cover)).mul(4);

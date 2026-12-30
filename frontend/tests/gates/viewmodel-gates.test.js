@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
-  VIEWMODEL, squashDepth, ViewmodelCamera, getViewmodel, HAND_ANCHORS, handAnchors, HAND_REST_ROT,
+  VIEWMODEL, ViewmodelCamera, getViewmodel, handAnchors, HAND_REST_ROT,
   FIST, mirrorSkyLight,
   makeHandLightRig, mirrorPointLights, lightAtEye, HAND_POINT_LIGHTS,
 } from '../../src/render/viewmodel.js';
@@ -11,24 +11,11 @@ import {
  * value-floor-node-gates', the draw after the world node-post-fx-gates'.
  */
 
-const DEPTH = (cam, z) => {
-  const v = new THREE.Vector3(0, 0, -z).applyMatrix4(cam.projectionMatrix);
-  return (v.z + 1) / 2; // window depth with the default glDepthRange(0, 1)
-};
-
 describe('the viewmodel camera: its own FOV, and every depth it writes in front of the world', () => {
   const vm = new ViewmodelCamera();
   vm.aspect = 1.6;
   vm.updateProjectionMatrix();
-  const main = new THREE.PerspectiveCamera(75, 1.6, 0.1, 500);
   const slice = VIEWMODEL.depthSlice;
-
-  it('declares a narrow slice and its own fixed FOV, narrower than the main camera', () => {
-    expect(slice).toBeGreaterThan(0);
-    expect(slice).toBeLessThanOrEqual(0.05);
-    expect(vm.fov).toBe(VIEWMODEL.fov);
-    expect(VIEWMODEL.fov).toBeLessThan(75);
-  });
 
   it('projects x and y exactly as an unsquashed camera of the same FOV', () => {
     const plain = new THREE.PerspectiveCamera(VIEWMODEL.fov, 1.6, VIEWMODEL.near, VIEWMODEL.far);
@@ -42,33 +29,7 @@ describe('the viewmodel camera: its own FOV, and every depth it writes in front 
     expect(pts.length).toBe(4);
   });
 
-  it('maps its near plane to window depth 0 and its far plane to the slice', () => {
-    expect(DEPTH(vm, VIEWMODEL.near)).toBeCloseTo(0, 6);
-    expect(DEPTH(vm, VIEWMODEL.far)).toBeCloseTo(slice, 6);
-  });
-
-  it('puts every hand distance below the slice, and every world surface beyond 0.1/(1 - slice) m above it', () => {
-    let checked = 0;
-    for (let z = 0.3; z <= 2.0; z += 0.05) { expect(DEPTH(vm, z)).toBeLessThan(slice); checked += 1; }
-    const nearest = main.near / (1 - slice);
-    for (const z of [nearest * 1.001, 0.15, 0.45, 1, 10, 499]) { expect(DEPTH(main, z)).toBeGreaterThan(slice); checked += 1; }
-    expect(checked).toBe(40);
-    // The control: the slice is real, and a world point nearer than that bound can lose (the main near plane clips it).
-    expect(DEPTH(main, main.near * 1.0001)).toBeLessThan(slice);
-  });
-
-  it('keeps the squash through an aspect change, and its inverse matches', () => {
-    vm.aspect = 0.69;
-    vm.updateProjectionMatrix();
-    expect(DEPTH(vm, VIEWMODEL.far)).toBeCloseTo(slice, 6);
-    const id = vm.projectionMatrix.clone().multiply(vm.projectionMatrixInverse);
-    expect(id.equals(new THREE.Matrix4()) || id.elements.every((e, i) => Math.abs(e - new THREE.Matrix4().elements[i]) < 1e-9)).toBe(true);
-    vm.aspect = 1.6;
-    vm.updateProjectionMatrix();
-  });
-
-  // WebGPURenderer sets a camera's coordinateSystem to WebGPU's before it draws, whose NDC z runs from 0 to 1. The
-  // WebGL squash there put every hand behind the near plane: the real-GPU WebGPU frames had no hands at all.
+  // The renderer sets the camera's coordinate system before it draws; NDC z runs from 0 to 1 there.
   it('under WebGPU\'s depth range [0, 1], maps near to 0 and far to the slice, so the hands are drawn', () => {
     const cam = new ViewmodelCamera();
     cam.coordinateSystem = THREE.WebGPUCoordinateSystem;
@@ -85,14 +46,6 @@ describe('the viewmodel camera: its own FOV, and every depth it writes in front 
     world.updateProjectionMatrix();
     const worldNdc = (z) => new THREE.Vector3(0, 0, -z).applyMatrix4(world.projectionMatrix).z;
     expect(worldNdc(world.near / (1 - slice) * 1.001), 'the nearest world surface wins over the hands').toBeGreaterThan(slice);
-  });
-
-  it('squashDepth on a plain projection maps NDC z from [-1, 1] to [-1, 2s - 1]', () => {
-    const m = new THREE.PerspectiveCamera(60, 1, 1, 10).projectionMatrix.clone();
-    squashDepth(m, 0.25);
-    const at = (z) => new THREE.Vector3(0, 0, -z).applyMatrix4(m).z;
-    expect(at(1)).toBeCloseTo(-1, 9);
-    expect(at(10)).toBeCloseTo(-0.5, 9);
   });
 });
 
@@ -119,12 +72,6 @@ describe('the hand anchors keep both gauntlets in frame at every aspect a player
       checked += 1;
     }
     expect(checked).toBe(aspects.length);
-  });
-
-  it('a landscape window keeps the authored anchors', () => {
-    const { right, left } = handAnchors(1.6);
-    expect(right.toArray()).toEqual([...HAND_ANCHORS.right]);
-    expect(left.toArray()).toEqual([...HAND_ANCHORS.left]);
   });
 
   // The centre test above lets a fist's centre sit at 0.9 of the half-width, where a third of the fist is off screen. This

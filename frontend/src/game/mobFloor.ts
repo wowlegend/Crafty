@@ -1,22 +1,8 @@
-// mobFloor.ts — the floor a mob stands on, which is NOT the top of its column (QUEUE R7.1).
-//
-// The store's getMobGroundLevel answers the first surface down from the sky: the TOP of the column. Under
-// a roof, a bridge, an overhang or a tree canopy (leaves are solid in the collider) that is the wrong floor. The
-// snap used to lift a mob onto the roof; after P1's step rule it REFUSED the move instead, so a mob could not walk
-// under a tree at all — and R6.4's own-column exemption brought the lift back for any mob a roof was built over.
-// The floor is the bottom of the AIR GAP the mob's feet are in.
-//
-// Why the gaps can be read off a vertical line: the terrain's meshes are the ground's boundary, a horizontal face exactly
-// where a solid block meets a non-solid one (world/mesher.js: water emits no faces, leaves are solid, solid-against-solid
-// is culled), each wound toward the air. So a line down from the sky crosses faces that alternate TOP (entering solid),
-// BOTTOM (leaving it), TOP, ... and every air gap of the column is [a top, the bottom above it].
-// With smooth ground the faces do NOT always alternate: where a cube (a dungeon's stone, a trunk's foot) meets natural
-// ground, the cube's face and the smooth surface lie on the same plane, back to back, and counting faces flips every gap
-// below (a dungeon room read as a wall). So each face says which side it is met from, and the walk skips one that does not
-// change the side it is on.
-//
-// Pure: columnFaces reduces a column's crossings to its faces; floorInColumn picks the floor from them. world/groundIndex.js
-// finds the crossings in the chunks' meshes; Terrain.jsx registers the result as the store's getMobFloor.
+// mobFloor.ts: the floor a mob stands on, which is not the top of its column: under a roof, a bridge or a tree that is over its head. It is the bottom of the
+// air gap its feet are in.
+// The gaps are read off a line down from the sky. The land's meshes are its boundary, each face wound toward the air, so the line meets a top (into the
+// solid), a bottom (out of it), a top, and so on. Where a cube meets natural ground two faces lie on one plane back to back, so each face says which side it
+// is met from, and one that does not change the side is skipped. world/groundIndex.ts finds the crossings.
 
 /** The floor under a mover whose feet are at `feet`: Infinity for a wall, null with no ground there yet (the store's getMobFloor). */
 export type FloorAt = (x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null;
@@ -29,19 +15,17 @@ type Maybe<F> = F | null | undefined;
 /** A gap lower than this cannot be stood in: a mob is ~2 blocks tall, and 1.5 still lets it through a 2-high door. */
 export const MOB_CLEARANCE = 1.5;
 /** How far above its feet a mob looks for a floor to climb to: the 9x9 grid's half-width, plus slack for stairs. */
-export const FLOOR_REACH = 4.5;
+const FLOOR_REACH = 4.5;
 /** The feet are tested this far above the feet: the snap sets them exactly ON a face. */
 const FEET_EPS = 0.1;
 /** Crossings this close, in metres, are on one plane: the rounding of a mesh's 32-bit heights, far under any real gap. */
 const SAME_PLANE = 1e-4;
 
 /**
- * The floor under a mob whose feet are at `feet`, given the column's faces from the sky down (descending,
- * alternating top, bottom, top, ...):
- *  - the top of the gap the feet are in, if the mob fits there at its current height;
- *  - else the LOWEST roomy top above the feet within FLOOR_REACH (a step, a stair, a block built under it);
- *  - else Infinity: the column is a wall to this mob. The caller's step rule refuses it like any tall wall.
- * null when the column has no faces (nothing loaded there).
+ * The floor for feet at `feet`, from the column's faces, the highest first:
+ *  - the top of the gap the feet are in, if there is room in it;
+ *  - else the lowest roomy top above them within `reach`: a step, a stair, a block built under it;
+ *  - else Infinity, a wall. Null with no faces: nothing is loaded there.
  */
 export function floorInColumn(faces: readonly number[], feet: number, clearance = MOB_CLEARANCE, reach = FLOOR_REACH): number | null {
   if (faces.length === 0) return null;
@@ -50,8 +34,7 @@ export function floorInColumn(faces: readonly number[], feet: number, clearance 
   for (let i = 0; i < faces.length; i += 2) {
     const top = faces[i];
     const ceiling = i === 0 ? Infinity : faces[i - 1];
-    // Room from where the mob would STAND: on the top when it steps up, at its own feet when it walks level or
-    // drops — a gap it would have to squeeze into at its current height is not one it can enter.
+    // Room for where it would stand: on the top when it steps up, at its own feet when it walks level or drops.
     const roomy = ceiling - Math.max(top, feet) >= clearance;
     if (top > p) {
       if (roomy && top - feet <= reach) above = top; // descending: the last one kept is the lowest
@@ -92,12 +75,8 @@ export function columnFaces(ys: ArrayLike<number>, entering: ArrayLike<boolean |
   return out;
 }
 
-/**
- * The floor under a POINT — a spell in flight, a dropped orb (QUEUE R7.9): the bottom of the air gap containing
- * it, with no headroom asked. A point inside solid gets the top of that solid — the column top when it is taller
- * than FLOOR_REACH — so a caller's "y <= floor + r" reads it as a hit and an orb buried in a wall surfaces on it.
- * Falls back to the column top when no floor probe is registered.
- */
+/** The floor under a point (a spell in flight, a dropped orb), with no headroom asked. A point inside solid gets the top of that solid, so a spell reads it as
+ *  a hit and an orb buried in a wall comes up on it. */
 export function floorUnderPoint(getFloor: Maybe<FloorAt>, getTop: Maybe<TopAt>, x: number, z: number, y: number): number | null {
   if (!getFloor) return getTop ? getTop(x, z) : null;
   const floor = getFloor(x, z, y - FEET_EPS, 0);
@@ -111,12 +90,8 @@ export const floorWithSteps = (land: number | null, steps: number | null, feet: 
 /** How deep the solid under a column's top must run for it to be GROUND a mob may spawn on, not an overhang. */
 export const SPAWN_SOLID_DEPTH = 4;
 
-/**
- * Is this column's top GROUND — solid SPAWN_SOLID_DEPTH down? One point query that far below the top: inside solid it
- * answers the top; in an air gap under an overhang, that gap's floor. It asks with its OWN reach — borrowing a mob's
- * FLOOR_REACH made the refusal hold only while SPAWN_SOLID_DEPTH < FLOOR_REACH, and past it every canopy read as
- * ground (review #7, R8.10). An answer of Infinity (nothing in reach) refuses: the safe direction.
- */
+/** The column's top, if the solid under it goes SPAWN_SOLID_DEPTH down. The probe has a reach of its own: with a mob's, every tree's top read as ground once
+ *  the depth was more than that. */
 function groundTop(getFloor: FloorAt, getTop: TopAt, x: number, z: number) {
   const top = getTop(x, z);
   if (top === null || !Number.isFinite(top)) return null;
@@ -126,13 +101,8 @@ function groundTop(getFloor: FloorAt, getTop: TopAt, x: number, z: number) {
 
 const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-/**
- * Where a mob may SPAWN in a column: its top, only when it and its four neighbours are ground (QUEUE R7.9b, R8.3).
- * A tree canopy, a roof or a bridge is not: spawning ON one looks broken, and spawning UNDER a roof puts a mob inside
- * the player's sealed base, which is what building walls exists to prevent. The neighbours are what catch a TREE
- * TOP: its trunk column is one solid run from the ground to the canopy top, which a depth probe reads as ground,
- * but its neighbours are canopy. null = spawn elsewhere. (A canopy thicker than the depth reads as ground.)
- */
+/** Where a mob may spawn in a column: its top, when it and its four neighbours are ground. On a tree or a roof it looks broken, and under a roof it is inside
+ *  the player's walls. The neighbours catch a tree's top: the trunk's own column is solid all the way down. */
 export function spawnGroundAt(getFloor: Maybe<FloorAt>, getTop: Maybe<TopAt>, x: number, z: number): number | null {
   if (!getTop) return null;
   if (!getFloor) { const t = getTop(x, z); return t === null || !Number.isFinite(t) ? null : t; }

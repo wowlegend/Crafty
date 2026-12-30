@@ -4,7 +4,7 @@
 
 import type { Flat } from '../types/place.ts';
 import type { Noise } from './worldNoise.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 
 /** Metres from the Hearth: inside INNER the land is the home valley, by OUTER the wild lands are at full height. */
 export const HOME_CALM_INNER = 500;

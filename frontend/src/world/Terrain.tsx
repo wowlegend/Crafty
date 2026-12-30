@@ -14,7 +14,7 @@ import { grownAt } from './breakThings.ts';
 import { landMaterial } from './terrainNodeMaterial.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput } from '../input/inputState.ts';
-import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef, landClock } from '../render/mood.ts';
+import { moodRef, skyFrameRef, sunDirRef } from '../render/mood.ts';
 import { HubRender } from '../render/HubRender.tsx';
 import { LookoutSlot } from '../travel/LookoutSlot.tsx';
 import { LAND_ONLY } from './structureColliders.ts';
@@ -216,10 +216,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // It multiplies the albedo of every occluded corner, so a sky colour here (blue by day, navy at night)
         // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
         u.uAoFloor.value.copy(frame.aoFloor);
-        // Cloud shadows: the sky dome's clock and the sun Atmosphere resolved.
-        u.uTime.value = landClock.current = state.clock.elapsedTime;
+        u.uTime.value = state.clock.elapsedTime;
         u.uSunDir.value.copy(sunDirRef.current);
-        u.uCloudCover.value = cloudCoverRef.current;
     });
     // The chunks that stand, drawn, solid and answering for their floor (world/land.ts). Which are asked for, in what order,
     // and when each lands is the streamer's (world/chunkStreamer.ts).

@@ -17,7 +17,7 @@ import { useGameStore } from '../../store/useGameStore.tsx';
 import type { Float, Vec3, Vec4 } from '../../types/nodes.ts';
 import { GYRE_SEEN_M, type Gyres } from './gyre.ts';
 import { EDGE, HIGH, WALL, type Gyre } from './gyreWay.ts';
-import { GOLD } from './glows.ts';
+import { GOLD } from '../glows.ts';
 
 const c3 = (hex: string) => vec3(...hexLinear(hex));
 /** What the air in its wall is, over how light the hour is. */

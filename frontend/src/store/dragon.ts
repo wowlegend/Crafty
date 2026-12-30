@@ -6,7 +6,6 @@ import type { Triple } from '../types/place.ts';
 import type { Published, SetState, Slice } from './gameState.ts';
 
 export interface DragonFields {
-  /** A friend's spell, for show: it flies and bursts and harms nothing. */
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
   damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;

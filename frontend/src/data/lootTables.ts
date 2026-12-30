@@ -1,14 +1,7 @@
-// lootTables.ts: what each creature and each chest may leave. Read by drops/mobLoot.ts and drops/useTreasureChests.ts. Kept as a
-// standalone data module so the loot-coverage gate (tests/gates/loot-coverage-gates.test.js)
-// can assert "every hostile MOB_TYPES key drops something" against pure data — no React import.
-//
-// Every `item` is a name in src/data/items.ts (ItemName), so the spawned pickup has an icon and a rarity: add a new
-// drop there first.
-
+// lootTables.ts: what each creature and each chest may leave (drops/mobLoot.ts, drops/useTreasureChests.ts).
 import type { ItemName } from './items.ts';
 
-// Per-mob drop tables. Keyed by MOB_TYPES key. Each row: { item, chance (0..1], xp }.
-// Relics come from any hostile, by arms/relicPowers.ts.
+// By the creature's kind; `chance` from 0 to 1. Relics come from any hostile, by arms/relicPowers.ts.
 export interface MobLoot { readonly item: ItemName; readonly chance: number; readonly xp: number }
 export const LOOT_TABLES: Readonly<Record<string, readonly MobLoot[]>> = {
     pig: [
@@ -32,25 +25,21 @@ export const LOOT_TABLES: Readonly<Record<string, readonly MobLoot[]>> = {
         { item: 'String', chance: 0.8, xp: 3 },
         { item: 'Ender Pearl', chance: 0.03, xp: 30 },
     ],
-    // --- content-coherence pass (2026-06-14): loot for the variety/content hostiles ---
-    // skitterling: tiny purple spider-kin swarmer -> spider-flavoured low loot + a rare purple pearl.
     skitterling: [
         { item: 'String', chance: 0.7, xp: 3 },
         { item: 'Spider Eye', chance: 0.4, xp: 4 },
         { item: 'Ender Pearl', chance: 0.02, xp: 30 },
     ],
-    // duskhound: fast quadruped predator -> a beast's hide + bone.
     duskhound: [
         { item: 'Bone', chance: 0.8, xp: 3 },
         { item: 'Leather', chance: 0.5, xp: 4 },
     ],
-    // moss_brute: rare 220-HP heavy tank -> the high-value kill (iron + emerald + a rare diamond payoff).
+    // The rare brute takes long to bring down.
     moss_brute: [
         { item: 'Iron Nugget', chance: 0.7, xp: 10 },
         { item: 'Emerald', chance: 0.35, xp: 25 },
         { item: 'Diamond', chance: 0.06, xp: 60 },
     ],
-    // emberhusk: charred night-siege husk -> a burnt scavenger's bone + salvaged metal.
     emberhusk: [
         { item: 'Bone', chance: 0.7, xp: 4 },
         { item: 'Iron Nugget', chance: 0.4, xp: 8 },

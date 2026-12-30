@@ -41,7 +41,7 @@ let state: any, clock: number, said: string[], secrets: ReturnType<typeof makeSe
 beforeAll(() => { seedClimate(12345); });
 beforeEach(() => {
   clock = 5000; said = []; net.leads = true;
-  state = { missions: {}, isDay: true, gameTime: 100, level: 1, runeBook: newBook(), coins: 0, addNotification: (k: string) => said.push(k), addCoins: (n: number) => { state.coins += n; } };
+  state = { missions: {}, isDay: true, gameTime: 100, level: 1, runeBook: newBook(), coins: 0, addNotification: (k: string) => said.push(k), addCoins: (n: number) => { state.coins += n; }, grantXP: () => {} };
   secrets = makeSecrets({ getState: () => state, setState: (p) => { const was = state.missions; Object.assign(state, p); if (state.missions !== was) secrets.changed(); }, now: () => clock, mobs: () => mobs, remove: (e) => { mobs = mobs.filter((m) => m !== e); } });
 });
 const run = (ms: number) => { for (const end = clock + ms; clock < end; clock += 250) secrets.tick(); };

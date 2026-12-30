@@ -12,7 +12,8 @@ import { once } from '../mend/Seal.tsx';
 import type { Carp } from './carp.ts';
 import { CARP_SEEN_M } from './carp.ts';
 import { leapAt, type Gate } from './carpWay.ts';
-import { light, patch, roll, smooth } from './glows.ts';
+import { light, patch } from '../glows.ts';
+import { roll, smooth } from '../../utils/maths.ts';
 
 const MANY = 13, KOI: FishId = 'emberkoi', RINGS_M = 60;
 /** A leap at the fall: how long one carp takes from one to the next, seconds, and which share of that it is out of the water. */

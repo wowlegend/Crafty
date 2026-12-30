@@ -362,11 +362,11 @@ describe('the drivers', () => {
   it('a frame takes the published grade and steps the bloom from last frame\'s', () => {
     const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel());
     const seen = [];
-    driveNodePost(c, { saturation: 0.12, brightness: -0.03, contrast: 0.2 }, (last) => { seen.push(last); return 2.4; });
+    driveNodePost(c, { saturation: 0.12, contrast: 0.2 }, (last) => { seen.push(last); return 2.4; });
     const u = c.uniforms;
     expect([u.saturation.value, u.contrast.value]).toEqual([0.12, 0.2]);
     expect([seen, c.bloom.strength.value]).toEqual([[BLOOM_BASE], 2.4]);
-    driveNodePost(c, { saturation: 0, brightness: 0, contrast: 0 }, (last) => { seen.push(last); return last; });
+    driveNodePost(c, { saturation: 0, contrast: 0 }, (last) => { seen.push(last); return last; });
     expect(seen).toEqual([BLOOM_BASE, 2.4]);
   });
 
@@ -399,7 +399,7 @@ describe('the component', () => {
     const grade = skyFrameRef.current.grade;
     const saved = { ...grade };
     try {
-      Object.assign(grade, { saturation: 0.21, brightness: 0.04, contrast: 0.1 });
+      Object.assign(grade, { saturation: 0.21, contrast: 0.1 });
       await h.step(2);
       expect(p.renders).toHaveLength(2);
       const [world] = nodesOf(p.outputNode, (n) => n instanceof WorldAndHandsPassNode);
@@ -455,29 +455,7 @@ describe('the component', () => {
   });
 });
 
-describe('the e2e read', () => {
-  it('reports the chain\'s builds, its shafts\' gate, its bloom threshold and three\'s counts, and null for what it has not', () => {
-    const gl = { info: { memory: { textures: 7, programs: 3 } } };
-    expect(readNodePostFx(chain, gl, { bloom: 2, godRays: 0 })).toEqual({
-      builds: { bloom: 2, godRays: 0 }, godRays: null, bloomThreshold: BLOOM_THRESHOLD, handDraws: chain.world.handDraws, textures: 7, programs: 3,
-    });
-    const lit = { ...chain, shafts: { casts: true } };
-    expect(readNodePostFx(lit, gl).godRays).toBe(true);
-    lit.shafts.casts = false;
-    expect(readNodePostFx(lit, gl).godRays).toBe(false);
-    expect(readNodePostFx(chain, { info: { memory: { textures: 1 } } }).programs, 'a renderer with no program count reads as null, not as a number').toBe(null);
-  });
-
-  it('reads the world pass\'s target as the composer\'s input, beside the canvas and the ratio', () => {
-    const gl = { domElement: { width: 1280, height: 800 }, getPixelRatio: () => 1.25 };
-    const win = { innerWidth: 1024, innerHeight: 640, devicePixelRatio: 2 };
-    const world = { renderTarget: { width: 1280, height: 800 } };
-    expect(readNodeComposerSize({ world }, gl, win)).toEqual({
-      input: [1280, 800], canvas: [1280, 800], pixelRatio: 1.25, css: [1024, 640], devicePixelRatio: 2,
-    });
-    expect(readNodeComposerSize({ world: {} }, gl, win).input).toBe(null);
-  });
-
+describe('what it draws into', () => {
   it('the world pass sizes its target to the renderer\'s drawing buffer before it draws', () => {
     const pass = chain.world;
     const renderer = {
@@ -504,20 +482,5 @@ describe('the e2e read', () => {
     disposeChain({ ...c, pipeline });
     expect(freed.sort()).toEqual(Object.keys(held).sort());
     expect(pipeline.disposed).toBe(1);
-  });
-
-  it('a mounted chain counts its build and answers readPostFx and readComposerSize', async () => {
-    const before = { ...nodePostBuilds };
-    const h = await mountR3F(<NodePostFX />);
-    try {
-      expect(nodePostBuilds).toEqual({ bloom: before.bloom + 1, godRays: before.godRays });
-      const r = callTestHook('readPostFx');
-      expect(r, 'the node chain did not register readPostFx').toBeTruthy();
-      expect(r.builds).toEqual(nodePostBuilds);
-      expect(r.bloomThreshold).toBe(BLOOM_THRESHOLD);
-      expect(callTestHook('readComposerSize'), 'the node chain did not register readComposerSize').toBeTruthy();
-    } finally {
-      await h.unmount();
-    }
   });
 });

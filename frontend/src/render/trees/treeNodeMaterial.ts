@@ -11,7 +11,7 @@ import { carriedBy } from './carriedTrees.ts';
 import { gone, sight } from '../seeThroughNode.ts';
 import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.ts';
 import { cloudShadeNode } from '../landNodes.js';
-import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
+import { skyFrameRef, sunDirRef } from '../mood.js';
 
 // The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
 // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
@@ -95,11 +95,8 @@ export class TreeNodeMaterial extends NodeMaterial {
     keyLight: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)) as unknown as Tint,
     sunDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.copy(sunDirRef.current)),
     haze: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyHorizon)) as unknown as Tint,
-    cover: uniform(1).onFrameUpdate(() => cloudCoverRef.current),
     wine: uniform(new THREE.Color(1, 1, 1)).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.leaf)) as unknown as Tint, // a red moon's night takes the green out
-    // render/TreeField.jsx writes these two: the frames drawn, and the cloud shadows' clock, the terrain's own.
-    tick: uniform(0),
-    time: uniform(0),
+    tick: uniform(0), // the frames drawn (render/TreeField.tsx)
   };
 
   constructor(layers: FoliageTextures) {
@@ -194,7 +191,7 @@ export class TreeNodeMaterial extends NodeMaterial {
     })();
 
     // A great mushroom gives its own light by night: its gills most, its warts and its rim, each breathing in its own time.
-    const own = paint.rgb.mul(paint.rgb), breath = sin(u.time.mul(0.9).add(look2.z.mul(6.283))).mul(0.18).add(0.82);
+    const own = paint.rgb.mul(paint.rgb), breath = sin(windTime.mul(0.9).add(look2.z.mul(6.283))).mul(0.18).add(0.82);
     this.emissiveNode = capLight(own, smoothstep(0.31, 0.39, given.y), u.sunDir as unknown as Node<'vec3'>).mul(given.y).mul(breath);
 
     const slopes = texture(layers.relief, uv()).depth(int(layer.add(0.5))).xy.mul(2).sub(1);
@@ -209,7 +206,7 @@ export class TreeNodeMaterial extends NodeMaterial {
     // A leaf asks for the sun's shadow from a step toward the sun: its own crown's front never speckles it, and the masses
     // between it and the sun still shade it.
     this.receivedShadowPositionNode = positionWorld.add(u.keyDir.mul(mix(0.06, 0.75, leaf)));
-    const shade = varying(cloudShadeNode(at.xyz, u.sunDir, u.time, u.cover), 'vCloud');
+    const shade = varying(cloudShadeNode(at.xyz, u.sunDir), 'vCloud');
     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
     this.surface = { leaf, through: through.mul(texel.b).mul(leaf), ao: clamp(paint.a, 0, 1), key: u.keyLight };
   }

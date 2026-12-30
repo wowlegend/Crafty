@@ -18,7 +18,7 @@ import { pixelBudgetDpr, renderScaleFor, shadedShare, upscaledDpr } from '../../
 test.use({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 2, e2eDprCap: null });
 
 const STEP_FRAMES = 4;
-/** What is judged begins 8 to 40 s into play (render/tierGovernor.ts rule 6), sooner where the world is all in. From the first time fewer points are
+/** What is judged begins 8 to 40 s into play (render/tierGovernor.ts settledAfter), sooner where the world is all in. From the first time fewer points are
  *  shaded, or from then at the latest, a decline takes two of the monitor's windows more. "It never declined" is about the governor only once it
  *  has had twice that. */
 const JUDGED_MS = 41000;
@@ -74,10 +74,9 @@ test('slow frames step the tier down; low gives the chunks back; every tier draw
     expect(after.declines > before.declines || drawn >= STALL_FRAMES, `SETUP: only ${drawn} frames were drawn, too few for the monitor to decide: ${where}`).toBe(true);
     expect(after.declines, `the governor never stepped down over ${drawn} frames of 70 ms: ${where}`).toBeGreaterThan(before.declines);
     expect(after.tier, `the governor declined and the tier stayed: ${where}`).toBe('low');
-    // A second decline settles it, so it never steps back up under what follows. At low there is nothing left to decline.
     await page.evaluate(() => window.__craftyTest.call('setQualityTier', 'med'));
     await page.evaluate(() => window.__craftyTest.call('governorSignal', 'decline'));
-    expect((await governor()).settled, 'SETUP: the governor did not settle after its second decline').toBe(true);
+    expect(await page.evaluate(() => window.useGameStore.getState().qualityTier), 'SETUP: nothing is left to step down from under what follows').toBe('low');
   });
 
   await test.step('high to low gives the far chunks back', async () => {

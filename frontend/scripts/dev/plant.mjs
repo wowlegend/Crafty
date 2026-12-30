@@ -17,7 +17,7 @@ const TS_VALUE = ['TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpressio
 function placesIn(file, code) {
   const out = [];
   const src = (n) => code.slice(n.start, n.end);
-  const add = (n, kind, wrong) => out.push({ file, start: n.start, end: n.end, kind, wrong, line: code.slice(0, n.start).split('\n').length, was: src(n).replace(/\s+/g, ' ').slice(0, 80) });
+  const add = (n, kind, wrong) => /import\.meta/.test(src(n)) || out.push({ file, start: n.start, end: n.end, kind, wrong, line: code.slice(0, n.start).split('\n').length, was: src(n).replace(/\s+/g, ' ').slice(0, 80) });
   const words = (n) => n.type === 'TemplateLiteral' || (n.type === 'Literal' && typeof n.value === 'string');
   const walk = (n, parent, key) => {
     if (!n || typeof n.type !== 'string') return;
@@ -74,7 +74,8 @@ const vitest = await createVitest('test', { watch: false, reporters: [{}], setup
     transform(code, id) {
       const mine = planted(id);
       if (!mine.length || /\?(raw|url|worker)/.test(id)) return null;
-      return { map: null, code: mine.reduce((s, b) => `${s.slice(0, b.start)}(globalThis.__planted?.(${b.id}) ? (${b.wrong}) : (${s.slice(b.start, b.end)}))${s.slice(b.end)}`, code) };
+      // Into the file's own text: another plugin has been over what comes here, and where it wrote `import.meta.env` anew every place after that has moved.
+      return { map: null, code: mine.reduce((s, b) => `${s.slice(0, b.start)}(globalThis.__planted?.(${b.id}) ? (${b.wrong}) : (${s.slice(b.start, b.end)}))${s.slice(b.end)}`, readFileSync(resolve(mine[0].file), 'utf8')) };
     },
   }],
 });

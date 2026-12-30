@@ -1,10 +1,10 @@
+import { CHUNK_SIZE } from './chunkLayout.ts';
 import { isLandmarkChunk, landmarkTypeAt, type LandmarkType } from './landmarks.ts';
 import { surfaceBlockAt, continentAt, getClimateSeed } from './climate.ts';
 import { LANDMARK_MIN_SURFACE_Y, LAIR_CLEAR_M, onStrand } from './landmarkGrade.ts';
 import { blightHeartSite } from './blightHeart.ts';
 import { seaClearHere } from '../sea/seaClear.ts';
 
-const CHUNK = 16;
 
 /** A landmark that stands: its chunk, the middle of it, and the ground there. */
 export interface Landmark { cx: number; cz: number; worldX: number; worldZ: number; type: LandmarkType; surfaceY: number }
@@ -23,13 +23,13 @@ let siteCacheSeed: number | null = null;
  */
 export function landmarkAt(cx: number, cz: number): Landmark | null {
   if (!isLandmarkChunk(cx, cz)) return null;
-  if (Math.hypot(cx * CHUNK + CHUNK / 2 - LAIR.x, cz * CHUNK + CHUNK / 2 - LAIR.z) < LAIR_CLEAR_M) return null;
+  if (Math.hypot(cx * CHUNK_SIZE + CHUNK_SIZE / 2 - LAIR.x, cz * CHUNK_SIZE + CHUNK_SIZE / 2 - LAIR.z) < LAIR_CLEAR_M) return null;
   const seed = getClimateSeed();
   if (seed !== siteCacheSeed) { siteCache.clear(); siteCacheSeed = seed; }
   const key = `${cx}_${cz}`;
   let site = siteCache.get(key);
   if (site === undefined) {
-    const worldX = cx * CHUNK + CHUNK / 2, worldZ = cz * CHUNK + CHUNK / 2;
+    const worldX = cx * CHUNK_SIZE + CHUNK_SIZE / 2, worldZ = cz * CHUNK_SIZE + CHUNK_SIZE / 2;
     const { surfaceY, isWater } = surfaceBlockAt(worldX, worldZ);
     site = isWater || surfaceY < LANDMARK_MIN_SURFACE_Y || seaClearHere(worldX, worldZ) || onStrand(continentAt(worldX, worldZ)) ? null : { cx, cz, worldX, worldZ, type: landmarkTypeAt(cx, cz), surfaceY };
     siteCache.set(key, site);
@@ -40,7 +40,7 @@ export function landmarkAt(cx: number, cz: number): Landmark | null {
 /** The nearest landmark of either kind within `maxChunks` of the player's chunk, or null: for what every one has, its chest and a good view. What
  *  the player is sent to is a shrine (nearestShrine). `skip(key, site)` passes over one; its key is its chunk's `${cx}_${cz}`. */
 export function nearestLandmark(playerX: number, playerZ: number, maxChunks = 8, skip: ((key: string, site: Landmark) => boolean) | null = null) {
-  const pcx = Math.floor(playerX / CHUNK), pcz = Math.floor(playerZ / CHUNK);
+  const pcx = Math.floor(playerX / CHUNK_SIZE), pcz = Math.floor(playerZ / CHUNK_SIZE);
   let best: Landmark & { dist: number } | null = null;
   for (let dz = -maxChunks; dz <= maxChunks; dz++) {
     for (let dx = -maxChunks; dx <= maxChunks; dx++) {

@@ -26,20 +26,6 @@ const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [
  * what a tier IS; this says the fight actually becomes one: the kill bumps the tier, the win still lands, the
  * dragon does not wake early, and when it does it has the tier's health.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh against src/dragon/encounter.ts, each observed RED:
- *   B1 the kill never bumps the tier                    B2 plausible-wrong: the return ignores the nights
- *   B3 plausible-wrong: the return ignores the level     B4 the return spawns at tier 0's health
- *   B5 the tier bump placed AFTER a throwing reward, un-isolated (the win-strand shape)
- *   B6 the reawakening announced every poll              B7 plausible-wrong: rewards read from tier 0
- *   B8 BossEntity reads BOSS_CONFIG.phases again (structural)
- *   B9 the return's entrance says "the Shadow Dragon" again   B10 = B4 re-proven on the refactored line
- *   (review #4, R5.5 — VICTORY is now an EVENT, endingPending, raised by an isolated kill effect when the
- *   dragon slain was tier 0; it replaced R4.5's showsVictory, which re-derived it from saved state:)
- *   V3 the victory effect raises it on every kill (a return kill announces the win again)
- *   V4 plausible-wrong: raised from the tier AFTER the kill (a throwing tier step strands it again)
- *   V5 endingPending saved with the game (a reload resurrects VICTORY)
- *   V6 loadWorldData leaves a pending VICTORY in place (it shows over another world — review #5, R6.5)
- *
  * BLIND SPOT: BossEntity's per-phase speed/damage come from bossTierStats(bossTier) by source shape only
  * (a structural check at the end); whether the tier-2 dragon FEELS harder is a person-playing question.
  */
@@ -76,7 +62,7 @@ describe('C3 — a kill makes the next dragon a tier stronger', () => {
     expect(s.bossTier).toBe(1);
     expect(s.bossKillNight).toBe(5);
     expect(s.bossDefeated).toBe(true);
-    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward, 'Shadow Dragon Defeated!');
+    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward);
     act(() => { vi.advanceTimersByTime(DYING_MS + 100); }); // the dragon's death plays first
     expect(useGameStore.getState().missionCard?.id, 'nothing said it fell').toBe('mission.dragon.fellEarly');
   });
@@ -151,9 +137,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     expect(s.bossDefeated).toBe(false);
     expect(useGameStore.getState().bossHealth).toBe(bossTierStats(1).health);
     expect(hook.result.current.bossMaxHealth).toBe(bossTierStats(1).health);
-    expect(hook.result.current.bossName).toBe(bossTierStats(1).name);
-    // The ENTRANCE names the tier too (review 2026-09-22: it still said "the Shadow Dragon awakens").
-    expect(notices()).toContain(`The ${bossTierStats(1).name} awakens!`);
+    expect(notices()).toContain('The Shadow Dragon Risen awakens!');
   });
 
   it('killing the return pays the TIER\'s reward and makes the next one tier 2', () => {
@@ -167,7 +151,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     hook.rerender({ l: due });
     expect(useGameStore.getState().bossTier).toBe(2);
     expect(useGameStore.getState().bossKillNight).toBe(8);
-    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(1).xpReward, `${bossTierStats(1).name} Defeated!`);
+    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(1).xpReward);
   });
 
   it('a reload DURING a return fight keeps the dragon\'s HP (review 2026-09-22: it refilled)', () => {

@@ -14,6 +14,8 @@ import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModel
 import { BRONZE, GILT, GLASS, Glow, Post, Ring, type Look } from '../pieces.tsx';
 import { Chest, GlowLamp } from '../props.tsx';
 import { Burst } from '../Burst.tsx';
+import { light, shaded } from '../glows.ts';
+import { mix, wrapAngle } from '../../utils/maths.ts';
 import { BLAZE } from './run.ts';
 import { siteYaw, toLocal } from '../sites.ts';
 import { mirrorRoomAt } from './hall.ts';
@@ -95,7 +97,7 @@ function StandingMirror({ run, name }: RunProps & { name: MirrorKey }) {
     // The glass faces its normal, (cos, sin) on (x, z): a turn about y the other way round.
     const to = -(run.record().turns[name] * Math.PI) / 4;
     const cur = head.current.rotation.y;
-    const gap = Math.atan2(Math.sin((to - cur) * 2), Math.cos((to - cur) * 2)) / 2; // either face will do
+    const gap = wrapAngle((to - cur) * 2) / 2; // either face will do
     head.current.rotation.y = cur + gap * Math.min(1, worldDelta(delta) * 9);
   });
   return (
@@ -168,14 +170,9 @@ function Door({ door, open }: { door: Doorway; open: boolean }) {
 }
 
 // A length of sunlight, bright where it starts and gone where it ends: the unit cone down -y, or the unit rod along +z.
-const fading = (geometry: THREE.BufferGeometry, axis: number, from: number, to: number) => {
-  const p = geometry.attributes.position, c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) c.fill(from + (to - from) * p.array[i * 3 + axis], i * 3, i * 3 + 3);
-  return geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
-};
-const FALL = fading(new THREE.CylinderGeometry(0.42, 1, 1, 28, 6, true).translate(0, 0.5, 0), 1, 0.12, 1);
-const THROW = fading(new THREE.CylinderGeometry(1, 1, 1, 20, 8, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), 2, 1, 0.25);
-const sunlight = (opacity: number) => new THREE.MeshBasicMaterial({ color: '#FFE3A0', vertexColors: true, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+const FALL = shaded(new THREE.CylinderGeometry(0.42, 1, 1, 28, 6, true).translate(0, 0.5, 0), (_x, y) => mix(0.12, 1, y));
+const THROW = shaded(new THREE.CylinderGeometry(1, 1, 1, 20, 8, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), (_x, _y, z) => mix(1, 0.25, z));
+const sunlight = (opacity: number) => light('#FFE3A0', opacity);
 const DAWN_MS = 1500;
 /** Where the sun comes down in the court once its keeper is gone: [x, z, how wide, how strong]. */
 const FALLS = [[0.5, -19.5, 3.4, 0.5], [-5.2, -15.6, 1.7, 0.34], [5.8, -23.4, 1.9, 0.34], [-4.4, -24, 1.5, 0.3], [6, -15.4, 1.4, 0.3]] as const;
@@ -231,7 +228,7 @@ function Blaze({ run }: RunProps) {
   );
 }
 const aim = new THREE.Vector3();
-const FLARE = fading(new THREE.SphereGeometry(1, 24, 16), 1, 1, 1);
+const FLARE = shaded(new THREE.SphereGeometry(1, 24, 16), () => 1);
 
 const HAND_MIRROR = (
   <>

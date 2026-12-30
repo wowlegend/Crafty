@@ -32,7 +32,7 @@ const GAME = [
   // Above 60 Hz a bare write loses the moves of frames that took no physics step; Rapier's own flag counts a wall as ground.
   {
     selector: 'CallExpression[callee.property.name=/^(setNextKinematicTranslation|computedGrounded)$/]',
-    message: 'use moveKinematic() (src/game/kinematicMove.ts) or supportedGround() (src/game/grounding.ts)',
+    message: 'use moveKinematic() (src/game/kinematicMove.ts) or groundUnder() (src/game/grounding.ts)',
   },
   // Both move the frame clock's last reading to now, so the next frame's delta comes up short by all the work done since
   // this frame began: with 4 ms of it the whole game ran a quarter slow.
@@ -195,10 +195,10 @@ export default defineConfig({
         'max-lines': ['error', { max: 900 }],
       },
     },
-    // The debug overlay and the capture tools are never drawn for a player.
+    // The capture tools are never drawn for a player.
     {
       files: ['src/**/*.{jsx,tsx}'],
-      excludeFiles: ['src/**/*.test.*', 'src/devtest/**', 'src/ui/DebugOverlay.tsx'],
+      excludeFiles: ['src/**/*.test.*', 'src/devtest/**'],
       rules: { 'crafty/never': ['error', ...GAME, ...COPY] },
     },
     // The types already say these two of TypeScript, where a type's name is no value.

@@ -118,7 +118,6 @@ button.crate-window { cursor: pointer; }
   .offer { gap: 10px; padding-right: 10px; } .offer-name b { font-size: 18px; } .offer-price { flex-direction: column; align-items: flex-end; }
   .world { flex-wrap: wrap; gap: 8px 14px; padding: 14px; } .world-do { flex-basis: 100%; } .world-do .btn:last-child { flex: 1; } .world-ask p { flex-basis: 100%; } .world-ask .btn { flex: 1; } .field { flex-basis: 100%; } .world-name .btn { flex: 1; }
   .credits, .controls { grid-template-columns: minmax(0, 1fr); }
-  .victory-choices { grid-auto-flow: row; grid-auto-columns: minmax(0, 420px); gap: 10px; } .victory-choice { grid-template-columns: 42px minmax(0, 1fr); justify-items: start; text-align: left !important; gap: 2px 14px; padding: 13px 16px; } .victory-choice svg { grid-row: 1 / span 2; align-self: center; } .victory dd { font-size: 36px; } .victory-mark svg:first-child { width: 116px; height: 116px; } .victory-crown { width: 44px; height: 44px; } .victory-body > p { font-size: 18px; } .victory dl { margin: 4px 0 14px; }
   .crate-odds { gap: 6px 8px; } .crate-odds li { padding: 4px 6px; } .crate-odds b { font-size: 16px; } .crate-reveal { --prize: clamp(96px, 16.5vh, 180px); grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 12px; } .crate-light, .crate-burst { left: 50%; top: calc(var(--prize) / 2); } .crate-rarity { justify-content: center; } .crate-until { gap: 8px 18px; } .crate-until span { font-size: 15px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
@@ -127,12 +126,11 @@ button.crate-window { cursor: pointer; }
   .ware { grid-template-columns: 52px minmax(0, 1fr) auto; padding: 7px 10px 7px 7px; gap: 8px 10px; } .ware .slot { width: 52px; }
   .counter-look .look { padding: 10px 14px; gap: 4px; } .counter-look .look-art { display: none; } .counter-look .look > .btn { position: sticky; bottom: 0; min-height: 44px; margin-top: 4px; padding-block: 6px; } .price { min-height: 30px; font-size: 16px; }
   .world { min-height: 60px; padding-block: 7px; }
-  .victory-body { gap: 6px; } .victory-mark { display: none; } .victory h1 { font-size: 34px; } .victory-body > p { font-size: 16px; } .victory dl { margin: 2px 0 6px; } .victory dl div { display: flex; align-items: baseline; gap: 8px; } .victory dd { font-size: 26px; } .victory-choice { padding: 10px 12px; gap: 3px; } .victory-choice svg { width: 26px; height: 26px; } .victory-choice b { font-size: 19px; } .victory-choice small { font-size: 14px; }
   .standstill-fire { width: 36px; height: 54px; } .standstill { gap: 8px; } .standstill h2 { font-size: 32px; } .standstill-first p { max-width: 38em; }
   .crate { gap: 8px; } .crate-window { --tile: 92px; padding: 9px 0; } .crate-foot { gap: 6px; } .crate-odds li { padding: 0 4px; gap: 3px; } .crate-until i { display: none; } .crate-do { min-height: 44px; } .crate-do .btn { padding-block: 7px; } .crate-reveal { --prize: 116px; gap: 26px; } .crate-told { gap: 3px; } .crate-told h3 { font-size: 27px; } .crate-lines, .crate-note { font-size: 15px; line-height: 1.25; }
 }
 /* what was won has a small screen to itself; the odds come back with the next crate */
 @media (max-width: 760px), (max-height: 480px) { .crate:has(.crate-reveal) .crate-foot { display: none; } }
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
-[data-calm] :is(.counter-frame, .counter-body, .counter-said, .victory, .victory-sun, .victory-body > *, .crate-told, .crate-prize > img, .crate-box-rattle, .crate-box-open, .crate-light, .animate-pulse) { animation: none; }
+[data-calm] :is(.counter-frame, .counter-body, .counter-said, .crate-told, .crate-prize > img, .crate-box-rattle, .crate-box-open, .crate-light, .animate-pulse) { animation: none; }
 [data-calm] .crate-burst { display: none; }

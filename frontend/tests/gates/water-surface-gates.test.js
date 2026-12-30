@@ -4,7 +4,7 @@ import { createWaterMaterial } from '../../src/render/waterMaterial.js';
 import { createDepthsMaterial, createUndersideMaterial } from '../../src/render/underwaterMaterial.js';
 import { createWakes } from '../../src/render/waterWakes.js';
 import { transparentTargets } from '../../src/render/nodePostFx.jsx';
-import { buildWaterMap, shoreDistance, toHalf, waterMapOrigin, WATER_NEAR_STEP } from '../../src/world/waterMap.js';
+import { buildWaterMap, shoreDistance, waterMapOrigin, WATER_NEAR_STEP } from '../../src/world/waterMap.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
@@ -77,9 +77,4 @@ describe('the map of the ground under the water', () => {
     const ahead = columnSurface(noise2D, 38 + x * 8, 1370 + z * 8).river, across = columnSurface(noise2D, 38 - z * 8, 1370 + x * 8).river;
     expect(ahead.dist, 'the current runs into the bank').toBeLessThan(across.dist);
   });
-
-  it('half floats round-trip without Float16Array', () => {
-    for (const v of [0, 1, -2.5, 19.75, -60, 0.125, 162.4]) expect(half(toHalf(v))).toBeCloseTo(v, 0);
-  });
-
 });

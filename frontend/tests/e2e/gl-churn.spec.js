@@ -24,8 +24,7 @@ async function castsAndChests(page) {
     const call = (...a) => window.__craftyTest.call(...a);
     call('setQualityTier', 'high'); call('governorSignal', 'decline'); call('governorSignal', 'decline');
   });
-  const gov = await page.evaluate(() => window.__craftyTest.call('readGovernor'));
-  expect(gov.settled, `SETUP: the governor did not settle, so the tier could move mid-run: ${JSON.stringify(gov)}`).toBe(true);
+  expect(await page.evaluate(() => window.useGameStore.getState().qualityTier), 'SETUP: a tier over the lowest could step down mid-run').toBe('low');
 
   const read = () => page.evaluate(() => {
     let lights = 0;

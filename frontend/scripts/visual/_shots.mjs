@@ -156,7 +156,7 @@ const fighting = ({ S, ms }) => {
   while (window.__do[window.__did]?.[0] <= ms) window.__do[window.__did++][1](S());
   // The player looks at whoever is nearest, as a player does.
   const cam = S().gameCamera, at = S().playerRigidBodyRef.current.translation();
-  const near = window.__foes.map(([m]) => m).filter((m) => m.health > 0 && !m.dying).map((m) => [Math.hypot(m.position.x - at.x, m.position.z - at.z), m]).sort((a, b) => a[0] - b[0])[0]?.[1];
+  const near = window.__foes.map(([m]) => m).filter((m) => m.health > 0).map((m) => [Math.hypot(m.position.x - at.x, m.position.z - at.z), m]).sort((a, b) => a[0] - b[0])[0]?.[1];
   if (near) { const off = Math.atan2(at.x - near.position.x, at.z - near.position.z) - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * 0.03; }
 };
 /** A whole fight on the path below the village, from behind the hero, played by one who knows it (`dueller`): who comes, and when. */
@@ -187,7 +187,7 @@ const dueller = ({ S, ms }) => {
   const press = () => { s.pressPrimary(0, 'mouse'); F.down = true; }, lift = () => { s.releasePrimary('mouse'); F.down = false; };
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const cam = s.gameCamera, at = s.playerRigidBodyRef.current.translation();
-  const near = F.foes.map(([e]) => e).filter((e) => e.health > 0 && !e.dying).map((e) => ({ e, d: Math.hypot(e.position.x - at.x, e.position.z - at.z) })).sort((a, b) => a.d - b.d);
+  const near = F.foes.map(([e]) => e).filter((e) => e.health > 0).map((e) => ({ e, d: Math.hypot(e.position.x - at.x, e.position.z - at.z) })).sort((a, b) => a.d - b.d);
   // The next of them come as the last of these falls, from where the player looks.
   if (near.length < 2 && F.waves.length) for (const [type, far, aside] of F.waves.shift()) F.come(type, at.x - Math.sin(cam.rotation.y + aside) * far, at.z - Math.cos(cam.rotation.y + aside) * far);
   const f = near[0];
@@ -338,7 +338,7 @@ const rounding = ({ S, ms }) => {
     if (Math.hypot(x - at.x, z - at.z) < 0.7 && R.at < leg.way.length - 1) R.at++;
     R.setIntent('moveF', toward(x, z, 4.5) < 1.2 && R.at < leg.way.length - 1);
   } else R.setIntent('moveF', false);
-  const foe = R.foes.filter((e) => e?.health > 0 && !e.dying).sort((a, b) => Math.hypot(a.position.x - at.x, a.position.z - at.z) - Math.hypot(b.position.x - at.x, b.position.z - at.z))[0];
+  const foe = R.foes.filter((e) => e?.health > 0).sort((a, b) => Math.hypot(a.position.x - at.x, a.position.z - at.z) - Math.hypot(b.position.x - at.x, b.position.z - at.z))[0];
   if (foe) {
     toward(foe.position.x, foe.position.z, 3.2);
     if (ms > R.next) { s.pressPrimary(0, 'mouse'); R.lift = ms + 60; R.next = ms + 420; }

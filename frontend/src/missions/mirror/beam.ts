@@ -21,8 +21,6 @@ export interface Beam {
   thrown: Set<string>;
   /** The holder caught it. */
   held: boolean;
-  /** The mirrors it met. */
-  turned: Set<string>;
 }
 
 /** A mirror's glass stands in one of four ways, an eighth of a turn apart; the beam turns at the slanted two, runs along the
@@ -36,7 +34,7 @@ const MAX_LENGTH = 80;
 const BODY_M = 0.7;
 
 /** The unit normal of a mirror standing at `turn` (0 to 3), on the ground plane. */
-export function mirrorNormal(turn: number): Local {
+function mirrorNormal(turn: number): Local {
   const a = (turn * Math.PI) / 4;
   return { x: Math.cos(a), h: 0, z: Math.sin(a) };
 }
@@ -48,7 +46,7 @@ export function reflect(d: P, n: P): Local {
 }
 
 /** How far along a ray from `o` in unit direction `d` the first solid cell lies, up to `max` (a walk over the cells). */
-export function clearRun(o: P, d: P, solid: Solid, max = MAX_LENGTH): number {
+function clearRun(o: P, d: P, solid: Solid, max = MAX_LENGTH): number {
   let x = Math.floor(o.x), h = Math.floor(o.h), z = Math.floor(o.z);
   const step = (v: number) => (v > 0 ? 1 : -1);
   const first = (p: number, c: number, v: number) => (v === 0 ? Infinity : ((v > 0 ? c + 1 - p : p - c) / Math.abs(v)));
@@ -75,7 +73,7 @@ export function passes(o: P, d: P, p: P, r: number): { t: number; off: number } 
 
 /** Trace the light from `source` through the hall. */
 export function traceBeam(source: { at: P; dir: P }, { mirrors = [], eyes = [], holder = null, others = [], bodies = [], solid }: Hall): Beam {
-  const out: Beam = { segments: [], lit: new Set(), bodies: new Set(), thrown: new Set(), held: false, turned: new Set() };
+  const out: Beam = { segments: [], lit: new Set(), bodies: new Set(), thrown: new Set(), held: false };
   let o = source.at, d = source.dir;
   const hands = holder ? [holder, ...others] : others;
   let left = MAX_LENGTH;
@@ -89,7 +87,7 @@ export function traceBeam(source: { at: P; dir: P }, { mirrors = [], eyes = [], 
       if (m === skip) continue;
       // Edge-on, the glass is a line and the light goes by it.
       if (Math.abs(dot(d, mirrorNormal(m.turn))) < 0.05) continue;
-      nearer(passes(o, d, m.at, TOUCH), () => { out.turned.add(m.id); skip = m; o = { ...m.at }; d = reflect(d, mirrorNormal(m.turn)); return true; });
+      nearer(passes(o, d, m.at, TOUCH), () => { skip = m; o = { ...m.at }; d = reflect(d, mirrorNormal(m.turn)); return true; });
     }
     // An eye lies flat in its wall, so a slanted beam reaches the stone beside its middle first: that is still the eye.
     for (const e of eyes) { const hit = passes(o, d, e.at, e.r ?? TOUCH); if (hit) nearer({ t: hit.t - EYE_DEPTH }, () => { out.lit.add(e.id); return false; }); }

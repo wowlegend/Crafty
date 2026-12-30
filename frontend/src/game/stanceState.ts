@@ -1,10 +1,5 @@
-// stanceState.ts — the live combat stance and its stall clocks, without the caps (game/combatStance.js).
-//
-// The store teleports the body on a save load and must leave the fight behind with it, but it must not load
-// combatStance.js: that module imports worldClock.js, which imports the store, so the two would form an import cycle,
-// in which a top-level read of the other's exports meets a binding not yet initialised. So the state and the two calls
-// the store needs live here, with no roster or store import, and combatStance.js steps the same objects.
-
+// stanceState.ts: the live stance and its reset, apart from game/combatStance.ts, which imports the world clock and so the store: the store
+// itself needs these two, and would close a ring.
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { Point } from '../types/place.ts';
 
@@ -20,28 +15,20 @@ export interface Stance {
   lastEngagedAt: number;
   threatX: number;
   threatZ: number;
-  playerX: number;
-  playerY: number;
-  playerZ: number;
-  frame: number;
-  atS: number;
-  stepS: number;
-  /** Where stanceFrame last saw the body, and the real seconds of that frame's step: a body further from it than any mover
-   *  covers in that step was teleported (combatStance.ts stanceFrame). */
+  /** Where the last frame saw the body, and that frame's step. */
   bodyX: number;
   bodyY: number;
   bodyZ: number;
   bodyStepS: number;
   bodySeen: boolean;
-  /** The stance's own clock (ms), which the calm and the stall clocks read: each frame adds the world clock's advance, at
-   *  most the frame's step; and the world clock's reading it last saw, null before the first frame. */
+  /** The fight's own clock (ms), and what the world's read when it was last moved. */
   clockMs: number;
   worldSeenMs: number | null;
 }
-/** The live stance (combatStance.ts stanceStep documents each field). Never subscribed: read transiently. */
+/** The live stance: read it in a frame, never subscribe. */
 export const stance: Stance = {
   w: 0, engaged: false, threatId: null, awayX: 0, awayZ: 0, gap: 0, lastEngagedAt: -Infinity,
-  threatX: 0, threatZ: 0, playerX: 0, playerY: 0, playerZ: 0, frame: 0, atS: 0, stepS: 0,
+  threatX: 0, threatZ: 0,
   bodyX: 0, bodyY: 0, bodyZ: 0, bodyStepS: 0, bodySeen: false,
   clockMs: 0, worldSeenMs: null,
 };
@@ -57,13 +44,8 @@ export function resetStance() {
   stallAnchors.clear();
 }
 
-/**
- * A save load's teleport (useGameStore loadWorldData): the body is moved, stopped when `stop`, and the stance is reset:
- * the fight it was in is somewhere else now. The void guard and the respawn go back to the spawn through
- * game/spawnPlacement.js returnToSpawn, which resets the stance too.
- */
-export function teleportPlayer(rb: Pick<RapierRigidBody, 'setTranslation' | 'setLinvel'>, pos: Point, stop = false) {
+/** A save load puts the body somewhere else; the fight it was in stays behind. */
+export function teleportPlayer(rb: Pick<RapierRigidBody, 'setTranslation'>, pos: Point) {
   rb.setTranslation(pos, true);
-  if (stop) rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
   resetStance();
 }

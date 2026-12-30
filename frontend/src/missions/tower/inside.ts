@@ -81,7 +81,8 @@ function archFrame(put: Put, w: number, h: number, out: number, fill: Stuff, fil
   }
 }
 /** What is in that frame: two metres of passage in the copy that is `open` there, stone in the other. */
-function archWay(own: Put, w: number, h: number, out: number, open: boolean, fill: Stuff, fillTint: V3) {
+function archWay(own: Put, h: number, out: number, open: boolean, fill: Stuff, fillTint: V3) {
+  const w = 4;
   own('trim', sweep([[0, out - 0.05], [0, open ? -2 : 0]], along(archPath(w, h, 18))));
   if (open) own('floor', pave(null, steps(-w / 2, w / 2, 1), [0, 1, 2]), [0, OFF, 0, 0, -Math.PI / 2]);
   else own(fill, stretch(pave(arch(w, h, 18), steps(-w / 2, w / 2, 1), steps(0, h, 1)), CLOUD[fill]), [], fillTint);
@@ -97,7 +98,7 @@ function hatchFrames(kit: Kit) {
     }
   }
 }
-interface Bare { wall: Stuff; tint: V3; floor: Stuff; floorTint?: V3; ceiling: Stuff; ceilingTint?: V3 }
+interface Bare { wall: Stuff; tint: V3; floor: Stuff; ceiling: Stuff; ceilingTint?: V3 }
 type Gap = readonly [half: number, from: number, to: number];
 interface Hole { x: readonly [number, number]; z: readonly [number, number] }
 /** Walls, floor and ceiling of a room. `bare` names what they are made of; `gaps[k]` is a wall's opening [half width, from, to]. */
@@ -108,7 +109,7 @@ function lining(kit: Kit, r: Lined, bare: Bare, gaps: Record<number, Gap>, holes
     const up = lines(0, r.H, 2.4, [0.18, 0.5, r.H - 0.5, r.H - 0.18, ...(r.name === 'library' ? [4.5, 4.98, 6.02, 6.5] : []), ...(g ? [g[1], g[2]] : [])]);
     put(bare.wall, stretch(pave(null, across, up, g ? (x, y) => Math.abs(x) < g[0] && y > g[1] && y < g[2] : null), CLOUD[bare.wall]), [], bare.tint);
   }
-  for (const [mat, tint, up] of [[bare.floor, bare.floorTint, true], [bare.ceiling, bare.ceilingTint, false]] as const) {
+  for (const [mat, tint, up] of [[bare.floor, undefined, true], [bare.ceiling, bare.ceilingTint, false]] as const) {
     const h = holes[up ? 0 : 1], z = !h ? [] : up ? [-h.z[1], -h.z[0]] : h.z, b = r.A;
     const edge = (must: readonly number[]) => lines(-b, b, 2, [-b + 0.3, b - 0.3, ...must]);
     kit.hand(T(0, up ? r.n[0] + OFF : r.n[1] - OFF, 0, 0, up ? -Math.PI / 2 : Math.PI / 2), r.shade)(mat,
@@ -329,8 +330,8 @@ const LAMP = { attic: [8, 14], library: [12, 18], works: [11, 16], hall: [14, 20
 export function buildInside(copy: Copy, made?: Record<string, Clay>, twin?: THREE.Group): THREE.Group {
   const shared: ReturnType<typeof meshes> = twin ? twin.userData.shared : meshes(made ?? insideClay());
   const own = makeKit(7), group = new THREE.Group(), open = copy === 'up', { attic: top, hall: foot } = ROOM;
-  archWay(own.hand(top.wall(0), top.shade).at(0, top.H, 0, 0, 0, Math.PI), 4, 4, 0.2, open, 'trim', PLASTER);
-  archWay(own.hand(foot.wall(0), foot.shade), 4, 5, 0.4, open, 'wall', STONE);
+  archWay(own.hand(top.wall(0), top.shade).at(0, top.H, 0, 0, 0, Math.PI), 4, 0.2, open, 'trim', PLASTER);
+  archWay(own.hand(foot.wall(0), foot.shade), 5, 0.4, open, 'wall', STONE);
   group.name = `tower-inside-${copy}`;
   group.userData.shared = shared;
   for (const [name, geo] of [...shared, ...meshes(fired(own))]) {
@@ -349,7 +350,7 @@ type Stood = readonly [room: RoomName, wall: number, along: number, out: number,
 export const insideSolids: readonly Solid[] = ([
   ...Object.values(ROOM).flatMap((r) => [1, 3, 5, 7].map((k): Solid => {
     const q = (k * Math.PI) / 4, d = r.dist(k) + 0.25;
-    return { room: r.name, half: [r.half(k) + 0.2, r.H / 2, 0.25], at: [Math.sin(q) * d, (r.n[0] + r.n[1]) / 2, Math.cos(q) * d], turnY: q };
+    return { half: [r.half(k) + 0.2, r.H / 2, 0.25], at: [Math.sin(q) * d, (r.n[0] + r.n[1]) / 2, Math.cos(q) * d], turnY: q };
   })),
   ...([
     ['attic', 2, 0, 0.1, 1.66, 0.72, 2.44], ['attic', 5, 0.15, 0.12, 1.5, 0.82, 0.72], ['attic', 1, 0.55, 0.14, 1.1, 0.68, 0.66], ['attic', 3, 0.1, 0.12, 0.7, 2.4, 0.44], ['attic', 7, 0, 0.12, 2.4, 1.55, 0.48],
@@ -358,10 +359,10 @@ export const insideSolids: readonly Solid[] = ([
     ['works', 2, 0.1, 0, 3.1, 0.94, 0.76],
   ] satisfies Stood[]).map(([room, k, u, out, w, h, d, from = 0]: Stood): Solid => {
     const r = ROOM[room], q = (k * Math.PI) / 4, f = r.dist(k) - out - d / 2;
-    return { room, half: [w / 2, h / 2, d / 2], at: [Math.sin(q) * f - Math.cos(q) * u, r.n[0] + from + h / 2, Math.cos(q) * f + Math.sin(q) * u], turnY: q };
+    return { half: [w / 2, h / 2, d / 2], at: [Math.sin(q) * f - Math.cos(q) * u, r.n[0] + from + h / 2, Math.cos(q) * f + Math.sin(q) * u], turnY: q };
   }),
-  { room: 'attic', half: [0.45, 0.4, 0.45], at: [3.75, 37.4, 2.75], turnY: -2.5 },
-  { room: 'library', half: [1.36, 0.42, 0.53], at: [3.55, 24.44, -3.45], turnY: -Math.PI / 4 + 0.08 },
+  { half: [0.45, 0.4, 0.45], at: [3.75, 37.4, 2.75], turnY: -2.5 },
+  { half: [1.36, 0.42, 0.53], at: [3.55, 24.44, -3.45], turnY: -Math.PI / 4 + 0.08 },
 ] satisfies Solid[]).map((b) => Object.freeze(b));
 export interface Lamp { room: RoomName; at: V3; color: string; intensity: number; reach: number }
 /** Where the rooms' light comes from: in front of the glowing things, halfway up, so that floor and ceiling get the same. */

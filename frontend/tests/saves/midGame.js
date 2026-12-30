@@ -222,7 +222,6 @@ async function terrain({ load, store, act, Vector3 }) {
         S().setWorldBlocks(new Map(S().worldBlocks).set(`${x}_${y}_${z}`, 0));
         if (took) S().addToInventory(took, 1);
         if (S().isDay) S().accrueResonance?.(2);
-        S().onBlockBreak?.();
       });
     },
     put(name, x, y, z) {

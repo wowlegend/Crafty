@@ -13,8 +13,7 @@ import { crownsOver, landShadowNode, levelFor } from './farLandMaps.ts';
 import { wine } from './farGround.ts';
 import { TreeLighting, capLight, type TreeSurface } from '../render/trees/treeNodeMaterial.ts';
 import { cloudShadeNode } from '../render/landNodes.js';
-import { sunDirRef, cloudCoverRef, skyFrameRef } from '../render/mood.js';
-import { windTime } from '../render/windNode.js';
+import { sunDirRef, skyFrameRef } from '../render/mood.js';
 
 // One far tree: a square that faces the eye, showing the picture of its own shape (world/farTreeAtlas.js) taken from the side
 // and height nearest to where the eye stands, under the near trees' own light.
@@ -43,7 +42,6 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
   const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onRenderUpdate((_, self) => self.value.fromArray(skyFrameRef.current.keyDir));
   const key = uniform(new THREE.Color()).onRenderUpdate((_, self) => self.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)) as unknown as Node<'vec3'>; // three's types multiply a colour by nothing but a float
   const sunDir = uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current);
-  const cover = uniform(1).onRenderUpdate(() => cloudCoverRef.current);
   const origin = uniform(cut.origin);
   const bounds = uniformArray(atlas.bounds, 'vec2');
 
@@ -88,7 +86,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
   const hue = varying(mix(wine, vec3(1), dead), 'vTreeHue').setInterpolation('flat');
   // The light a tree gets is its own middle's: the hills', the clouds' and the trees' between it and the key light.
   const between = crownsOver(at.xz.add(keyDir.xz.div(max(keyDir.y, 0.2)).mul(5)), levelFor(away));
-  const light = varying(landShadowNode(middle).mul(cloudShadeNode(middle, sunDir, windTime, cover)).mul(float(1).sub(between.mul(0.3))), 'vTreeLight');
+  const light = varying(landShadowNode(middle).mul(cloudShadeNode(middle, sunDir)).mul(float(1).sub(between.mul(0.3))), 'vTreeLight');
 
   const paint = atlas.colour.picture.sample(uv).toVar('treePaint');
   const shape = atlas.shape.picture.sample(uv).toVar('treeShape');
