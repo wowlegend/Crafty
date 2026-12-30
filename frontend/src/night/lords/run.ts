@@ -295,7 +295,7 @@ export function installLords(): NightLord {
       lampsLeft = lord.natures.includes('tethered') ? LAMP.most : 0;
       return {
         missionLord: lord.natures.join(','), missionBoss: true, missionSize: body.size, missionStandoff: body.stands, missionReach: body.stands + 0.5, nameKey: 'mission.lord',
-        missionPart: 0, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0, missionGone: '', missionHidden: false, missionSleeps: false, missionLamps: lampsLeft, missionDrinks: false,
+        missionPart: 0, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0, missionGone: '', missionHidden: false, missionSleeps: false, missionLamps: 0, missionDrinks: false, // its lamps are counted once they stand
         missionThirst: false, missionUp: false, missionSips: 0, missionTossed: 0, missionHalves: 0, missionBumped: false, missionLost: false, missionFull: 1, passive: false, isAggro: true,
       };
     },

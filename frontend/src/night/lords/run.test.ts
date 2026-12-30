@@ -187,6 +187,15 @@ it('one that has drunk and falls in two takes nothing from the fire by it, and w
 describe('the Tethered\'s dark lamps', () => {
   const tethered = () => oneOf(['tethered'], 'pyrehorn');
 
+  it('are not heard to go out before there is one, and then each is', () => {
+    const play = vi.fn(), out = () => play.mock.calls.filter(([name]) => name === 'lampOut').length;
+    useGameStore.setState({ playSpatialSound: play });
+    const e = tethered(); go(2000);
+    expect([out(), e.missionLamps]).toEqual([0, 3]);
+    ecs.remove(lampsUp()[0]); go(300);
+    expect([out(), e.missionLamps]).toEqual([1, 2]);
+  });
+
   it('are told to a friend, who has to put them out as well', () => {
     tethered(); go(2000);
     const told: PackedMob[] = [], who = (n: number) => ({ id: n, x: 60, y: 52.5, z: n, alive: true }) as Player;
