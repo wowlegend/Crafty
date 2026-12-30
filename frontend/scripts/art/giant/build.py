@@ -1,8 +1,9 @@
 """Build the giant: its meshes, its pictures and src/missions/giant/solids.ts, all from src/missions/giant/plan.ts.
 
-    CRAFTY_LIBRARY=<folder> python3 -I frontend/scripts/art/giant/build.py [--quick] [--out DIR]     (numpy, scipy, pillow, gcc, Node 24)
+    CRAFTY_LIBRARY=<folder> python3 -I frontend/scripts/art/giant/build.py [--quick] [--only A,B] [--out DIR]     (numpy, scipy, pillow, gcc, Node 24)
 
-80 seconds; `--quick` draws the pictures at half size in 30. The same input gives the same bytes. CRAFTY_LIBRARY is the surface
+80 seconds; `--quick` draws the pictures at half size in 30, and `--only A,B` leaves the other limbs out: neither is the game's, so both go to
+a folder of their own, which is said, unless --out names one. The same input gives the same bytes on one machine. CRAFTY_LIBRARY is the surface
 library (textures/ and leaves/; NOTICE says what is taken from it), NODE24 a node that runs .ts. See it with `npm run draw`,
 from a scene that calls loadGiantBody (src/missions/giant/body.ts), as gold.ts does.
 
@@ -29,9 +30,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NODE = os.environ.get('NODE24', 'node')
 
 
-def solids(rows):
+def solids(rows, to):
     lines = ''.join(f"  {{ kind: '{k}', x: {p[0]:.2f}, y: {p[1]:.2f}, z: {p[2]:.2f}, r: {r:.2f}, h: {h:.2f} }},\n" for k, p, r, h in rows)
-    with open(os.path.join(HERE, '../../../src/missions/giant/solids.ts'), 'w') as f:
+    with open(os.path.join(to, 'solids.ts'), 'w') as f:
         f.write(f"""// solids.ts: what stands on the giant's back and stops a player: palms, boulders, driftwood. `x, y, z` is the foot's middle in
 // the giant's frame, `r` how wide it is and `h` how tall. Written by scripts/art/giant/build.py with the model, so the two agree.
 
@@ -44,8 +45,11 @@ export const SOLIDS: readonly Solid[] = [
 
 def main():
     quick = '--quick' in sys.argv
-    out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else os.path.join(HERE, '../../../src/missions/giant/model')
     only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
+    game = os.path.join(HERE, '../../../src/missions/giant')
+    own = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else tempfile.mkdtemp(prefix='crafty-giant-') if quick or only else None
+    out = own or os.path.join(game, 'model')
+    print(f'into {out}')
     tmp = os.path.join(tempfile.gettempdir(), 'crafty-giant-parts')
     if not os.path.isdir(os.path.join(kit.LIB, 'textures')):
         sys.exit('CRAFTY_LIBRARY must name the folder of the surface library')
@@ -87,7 +91,7 @@ def main():
     half = (int(1024 * q),) * 2
     total = chitin.save(out, quality=(79, 73, 70), sizes={'orm': half}) + ground.save(out, quality=(77, 82, 70), sizes={'normal': half, 'orm': half})
     kit.save_parts(parts, tmp, {})
-    solids(hill.solids)
+    solids(hill.solids, own or game)
     subprocess.run([NODE, os.path.join(HERE, 'pack.mjs'), tmp, out], check=True)
     print(f'{time.time() - t0:.1f}s')
 
