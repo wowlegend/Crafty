@@ -14,7 +14,7 @@ import type { Flat } from '../types/place.ts';
 /** Drawn whole; one line under the compass; or not at all for now. */
 export type Stand = 'whole' | 'line' | 'waits';
 /** How the two stand: somebody's speech, and a mission's card. Whole until the keeper says otherwise. */
-export const useWords = create<{ says: Stand; card: Stand }>()(() => ({ says: 'whole', card: 'whole' }));
+export const useWords = create<{ says: Stand; card: Stand; /** Something greater has the middle of the screen: a lord that fell. All else waits as it does in a fight. */ taken: boolean }>()(() => ({ says: 'whole', card: 'whole', taken: false }));
 
 /** What a card has told so far: seconds it stood whole, as a line, and out of sight, and where the player was when it came. */
 export interface Told { whole: number; line: number; waited: number; from: Flat | null }
@@ -46,7 +46,7 @@ export function stands(kind: 'says' | 'card', told: Told, need: number, fight: b
 }
 
 /** Somebody to fight is near, or the dragon is. The giant's own cards tell of his fight and stand in it. */
-const fighting = (s: GameState, here: Flat | null) => stance.engaged || (!!s.giantFight && s.missionHere === 'giant' && !s.missionCard?.id.startsWith('mission.giant'))
+const fighting = (s: GameState, here: Flat | null) => stance.engaged || useWords.getState().taken || (!!s.giantFight && s.missionHere === 'giant' && !s.missionCard?.id.startsWith('mission.giant'))
   || (bossCombat.active && !!here && Math.hypot(bossCombat.position.x - here.x, bossCombat.position.z - here.z) < DRAGON_M);
 
 /** The same, for whatever else waits for a calm moment (ui/hud/Prize.tsx). */

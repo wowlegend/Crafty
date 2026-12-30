@@ -6,6 +6,7 @@ import { GameMethods } from '../GameMethods.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { playerFight } from '../fight/playerFight.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { deedEvent } from './bindings.ts';
 import { isInputLive } from './inputLive.ts';
 import { getInput, setActive, setStick } from './inputState.ts';
 import { onAway } from './letGo.ts';
@@ -35,7 +36,7 @@ export const padPlay: {
 const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
 const WAYS: Readonly<Record<number, Way>> = { [B.up]: 'up', [B.down]: 'down', [B.left]: 'left', [B.right]: 'right' };
 /** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose; down is the treasure map. */
-const SECOND: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4', [B.down]: 'KeyM' };
+const SECOND: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4', [B.down]: 'KeyM', [B.select]: 'KeyI' };
 const TAP_MS = 230;
 /** The left trigger, let go this soon with no element chosen, throws the last one again: a trigger pulled calmly takes half a second. Held longer it was for a choice. */
 const PULL_MS = 600;
@@ -47,7 +48,7 @@ const READ = 1100;
 
 const NAMES: Readonly<Record<string, string>> = { Space: ' ', ShiftLeft: 'Shift', Tab: 'Tab', Escape: 'Escape' };
 function key(type: 'keydown' | 'keyup', code: string) {
-  (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(type, { code, key: NAMES[code] ?? code.slice(-1).toLowerCase(), bubbles: true, cancelable: true }));
+  (document.activeElement ?? document.body).dispatchEvent(deedEvent(type, code, NAMES[code] ?? code.slice(-1).toLowerCase()));
 }
 const tap = (code: string) => { key('keydown', code); key('keyup', code); };
 const mouse = (type: 'mousedown' | 'mouseup', button: number) => { const e = new MouseEvent(type, { button, bubbles: true, cancelable: true }); padPresses.add(e); window.dispatchEvent(e); };
@@ -171,6 +172,7 @@ export class PadReader {
     if (i === B.l2 && held < PULL_MS && !this.cast) tap('KeyF'); // the last element again
     if (i === B.west && held < TAP_MS && !this.bound && !this.ends.has(i)) tap('KeyG');
     if (i === B.r3 && held < TAP_MS && !this.down[B.l3]) tap('KeyZ'); // a drink; with the other stick it is the Heart
+    if (i === B.l3 && held < TAP_MS && !this.down[B.r3]) tap('KeyL'); // eyes on the great one
   }
 
   private menu(now: readonly boolean[], fresh: (i: number) => boolean, stick: { x: number; y: number }, at: number) {

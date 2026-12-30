@@ -23,7 +23,7 @@ import { pet, playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts'
 import { dismount, mount, riding } from '../../pets/ride.ts';
 
 /** What the story reads of the store past what the pup does. */
-type PupGame = PetGame & Partial<Pick<GameState, 'gameStarted' | 'playerRigidBodyRef' | 'setWeatherMoodBoost' | 'exitBeastForm'>>;
+type PupGame = PetGame & Partial<Pick<GameState, 'gameStarted' | 'shrineHold' | 'playerRigidBodyRef' | 'setWeatherMoodBoost' | 'exitBeastForm'>>;
 interface Place extends Spot { y: number }
 /** A body the story moves: its mother, or the pup before it is anyone's. */
 interface Body { x: number; y: number; z: number; yaw: number; mps: number }
@@ -178,7 +178,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
 
   const stepGust = (p: Spot & { alive: boolean }, dt: number) => {
     const n = windyLeg(), g = n ? gustNow() : 0;
-    if (!g || !(dt > 0) || riding() || !p.alive) return;
+    if (!g || !(dt > 0) || riding() || !p.alive || getState().shrineHold) return; // it would blow them out of a shrine's ring
     const a = point(n - 1), b = point(n), w = windOver(a, b);
     if (!by(p, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, 26)) return;
     // In a stone's lee: close behind it, down the wind from it.

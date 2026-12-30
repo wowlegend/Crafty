@@ -23,10 +23,9 @@ const NODE_CLASS: Readonly<Partial<Record<string, NodeClass>>> = {
 
 const floored = new Map<NodeClass, NodeClass>();
 /**
- * The node class `Base` with the floor on its output: `max(light, albedo * floor)`, then fog. One subclass per base.
- * three shares one program among materials whose cache keys match, and a node made in setupOutput is not in that key:
- * the floor is read through a material reference, which three points at the drawn material before each draw, and the
- * key carries the floor, so no plain material of the base draws with this program, nor a floored one with a plain one's.
+ * The node class `Base` with the floor on its output: `max(light, albedo * floor)`, then fog. One subclass per base. The floor is read
+ * through a material reference, and the cache key carries it: three shares one program among materials whose keys match, and a node made in
+ * setupOutput is not in that key.
  */
 function flooredClass(Base: NodeClass): NodeClass {
   let made = floored.get(Base);

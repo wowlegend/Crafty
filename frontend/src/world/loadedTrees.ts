@@ -1,6 +1,5 @@
-// The standing trees of every drawn chunk, as the terrain worker sent them (world/treeSpots.js): world/Terrain.jsx sets a
-// chunk's while its mesh is drawn, and the tree field (render/trees/forest.js, loaded later) places them. Kept apart from
-// the field so the boot code holds a Map and a counter, not the forest.
+// The standing trees of every drawn chunk, as the terrain worker sent them: Terrain.tsx sets a chunk's while its mesh is drawn, and the tree field,
+// loaded later, places them. Kept apart so that the boot holds a Map and a counter, not the forest.
 export function createLoadedTrees() {
   const chunks = new Map<string, Float32Array>();
   return {

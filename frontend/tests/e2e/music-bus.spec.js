@@ -89,7 +89,7 @@ test.describe('the soundtrack in Chromium', () => {
     await page.waitForFunction(() => { const p = window.__musicProbe; return p.routes > 0 && p.routes === p.audios.length; }, null, { timeout: 30000, polling: 250 })
       .catch(async (e) => { throw new Error(`the tracks were never all routed into the context: ${JSON.stringify(await state('routes'))} — ${e.message}`); });
     expect((await state('the tracks')).tracks.map((t) => t.src).sort(), 'SETUP: the tracks the MusicPlayer made')
-      .toEqual(['boss.mp3', 'day.mp3', 'fight.ogg', 'night.ogg', 'pirate.ogg', 'temple.ogg']);
+      .toEqual(['boss.ogg', 'day.mp3', 'fight.ogg', 'night.ogg', 'pirate.ogg', 'temple.ogg']);
 
     await startPlayActive(page);
     // The day track may play already: Playwright runs every evaluate as a user gesture, so a page it has read may start

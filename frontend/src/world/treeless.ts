@@ -1,5 +1,5 @@
 // Ground kept clear of trees and cacti: the Hearth, the landmarks' walls, the missions' sites, the pup's trail, the caves' mouths and what the pirate sea keeps bare. The planting near
-// (world/treePlanting.js, in the terrain worker) and far (world/farTrees.js) both ask here, so the two never disagree.
+// (world/treePlanting.ts, in the terrain worker) and far (world/farTrees.ts) both ask here, so the two never disagree.
 import { onLandmarkGround } from './landmarkGround.js';
 import { outpostDistance, HEARTH_CLEAR } from './homeAnchor.js';
 import { HOME_RING } from './hubLayout.js';

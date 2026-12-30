@@ -8,6 +8,7 @@ import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
 import { LightningDriver } from './render/LightningDriver.ts';
 import { Physics } from '@react-three/rapier';
+import './game/goneBodies.ts'; // before the first body is made
 import { filmCovers, isRecorded, useRecorded } from './night/recorded/recorded.ts';
 import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
@@ -39,6 +40,7 @@ import { watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiag
 import { configureCreatedRenderer } from './render/createdRenderer.js';
 import { packWith } from './render/packer.ts';
 import { ChainDrawsAlone, NodePostFX } from './render/nodePostFx.tsx';
+import { Shutter } from './render/Shutter.tsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
@@ -172,7 +174,7 @@ export const GameScene = React.memo(function GameSceneRender({
     const next = kind === 'decline'
       ? governorDecline(governor, st.qualityTier, now)
       : governorIncline(governor, st.qualityTier, now, st.qualityCeiling);
-    if (next && kind === 'decline') leftTier(st.qualityTier);
+    if (kind === 'decline' && (next || st.qualityTier === 'low')) leftTier(st.qualityTier);
     if (next) { governor.eased = 0; useGameStore.setState({ pointsEased: 1 }); st.setQualityTier(next, st.litAs ?? st.qualityTier); }
     return next;
   }).current;
@@ -452,6 +454,7 @@ export const GameScene = React.memo(function GameSceneRender({
             first visit waited six seconds for programs that began only once the land stood. */}
         <Sun onReady={setSunMesh} />
         <NodePostFX sunMesh={sunMesh} withGodRays={withGodRays} withAmbient={withAmbient} budgetDpr={budgetDpr} />
+        <Shutter />
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would
             hide the world and unsubscribe its useFrame callbacks (dragon/loader.ts says how). */}

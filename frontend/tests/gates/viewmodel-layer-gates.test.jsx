@@ -3,18 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act } from 'react';
 import * as THREE from 'three';
 
-/**
- * THE VIEWMODEL LAYER AND THE WAND, MOUNTED THROUGH R3F (plan docs/superpowers/plans/2026-10-29-crafty-w2e-hands.md).
- *
- * viewmodel-gates drives mirrorSkyLight and handAnchors as functions. This mounts render/ViewmodelLayer.jsx through
- * R3F's own reconciler (tests/gates/_r3f.jsx) and steps its frame, so the wiring itself is read back from the live
- * objects: its children land in the viewmodel's hands group and not in the world scene, the viewmodel camera takes the
- * main camera's aspect, and the hand rig's key and sky are the sky frame's, turned by the main camera's world rotation;
- * the key fades where the physics world blocks a ray from the eye toward the key light (a fake world here, so the ray's
- * origin, direction, reach, filter and cadence are read back), and the storm's flash reaches the hands' sky light.
- * BLIND SPOT: nothing is drawn. The pass's place in GameScene's composer is viewmodel-composer-gates, and that the live
- * composer draws it every frame is tests/e2e/smoke.spec.js.
- */
+// The hands' layer mounted through R3F and stepped: where its children go, its camera, and the world's light on it.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 /** The physics world the layer probes: `blocked` decides every ray, and each cast is recorded. */
 const physics = vi.hoisted(() => ({ blocked: false, casts: [] }));

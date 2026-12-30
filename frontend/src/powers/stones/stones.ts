@@ -41,7 +41,7 @@ export const standing: { stones: readonly Stone[]; from: number; sinks: number; 
 export const useStones = create<{ looked: Stone | null }>()(() => ({ looked: null }));
 
 let quietFrom = 0, rests = 0, asked = 0, look = -1;
-/** Quiet for so long with no room before their eyes, they come up where there is any. */
+/** Quiet for so long with no room before their eyes, they come up where there is any; but the first of all, which nobody knows to look for, never behind them. */
 const SETTLES_MS = 9000;
 const UP = { x: 0, y: 1, z: 0 };
 const foeWithin = (p: Point, r: number) => { for (const e of mobsQuery.entities) if (isHostile(e) && !e.dyingUntil && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < r) return true; return false; };
@@ -70,12 +70,15 @@ function onMission(p: Point): boolean {
   if (!id) return false;
   return !(s.missions as Record<string, { done?: boolean } | undefined> | undefined)?.[id]?.done || !!GameMethods.castWorldRay?.(p, UP, 40);
 }
+/** Whether they have had a choice before. */
+const chosen = (s: ReturnType<typeof S>) => Object.keys(s.runeBook.owned).length > 0;
 /** Whether this is a moment for it: on their feet on open land, with nothing to fight, to hear or to watch. */
 function quiet(p: Point): boolean {
   const s = S();
   return isInputLive(s, getInput().active) && !s.coach && !s.missionCard && !s.spineCard && !s.missionShot && !onMission(p) && !s.fishing && s.hearthLit !== false && !hasOffer()
     && !s.beastFormActive && !s.beastCharging && !reshaped() && !woken() && !riding() && !GameMethods.ship?.steering() && feet.grounded && !playerFight.doing
-    && !(bossCombat.active && bossCombat.health > 0) && isCalm(getStance(), s.lastHurtAt, worldNow()) && !chestInReach(s.treasureChestsList, s.playerPosition) && !foeWithin(p, QUIET_M);
+    && !(bossCombat.active && bossCombat.health > 0) && isCalm(getStance(), s.lastHurtAt, worldNow()) && !chestInReach(s.treasureChestsList, s.playerPosition) && !foeWithin(p, QUIET_M)
+    && (chosen(s) || !GameMethods.telling?.()); // the first choice of all comes when everything else has been said
 }
 
 /** The rune's own three notes, each a little higher than the last: nothing else in the game climbs like that. */
@@ -95,7 +98,7 @@ function rise(p: Point, anywhere: boolean, mps: number): boolean {
   standing.sinks = 0;
   standing.taken = -1;
   sound('slam', at[1], 0.45, 30);
-  if (!Object.keys(runeBook.owned).length) s.addNotification?.('stones.first', 'reward');
+  if (!chosen(s)) s.addNotification?.('stones.first', 'reward');
   return true;
 }
 function sink() {
@@ -141,7 +144,7 @@ export function stepStones() {
   if (!choicesNow(s.runeBook, s.level) || now < rests || !quiet(p)) { quietFrom = 0; return; }
   if (!quietFrom) quietFrom = now;
   if (now - quietFrom < QUIET_MS) return;
-  rise(p, now - quietFrom > SETTLES_MS, mps); // with no room here, a few steps on there may be
+  rise(p, chosen(s) && now - quietFrom > SETTLES_MS, mps); // with no room here, a few steps on there may be
 }
 
 /** What the talk verb asks (input/talk.ts): whether a press would take a rune, and to take it. */

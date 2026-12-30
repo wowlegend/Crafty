@@ -32,11 +32,11 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
 - **A chunk's surface reads two cells into its neighbours** (`APRON`). An edit that near a border re-meshes the neighbour
   too (`seamNeighbours`), and a wider reach needs a wider `APRON`, or the seam cracks (`smooth-ground-worker-gates`).
 - **Cube faces:** +Y and -Y wind in different orders, and on side faces `v` climbs with world Y, so X faces need their own
-  UV branch. Test with a footprint that is not square: on a square quad a swapped UV looks right (`mesher-geometry-gates`).
+  UV branch. Test with a footprint that is not square: on a square quad a swapped UV looks right (`tests/world/mesher.test.js`).
 - **No mesher emits water** (`render/WaterSurface.tsx` draws it), and the land shaders have no guard for it.
 - **An output change made on purpose re-pins the digests** in `smooth-ground-worker-gates`, in the same commit. For a speed-up
   the ones `scripts/bench/mesher-bench.mjs` prints must not move; it times it too.
 - **The cube mesher's mask clears itself:** each slice's faces come from occupancy bits and the greedy pass zeroes every cell
-  it consumes, so there is no `fill`. Meshing chunk B after A and C must equal meshing B alone (`mesher-geometry-gates`).
+  it consumes, so there is no `fill`. Meshing chunk B after A and C must equal meshing B alone (`tests/world/mesher.test.js`).
 - **Cave triangles come last in the index** (`surfaceIndexCount`), and `sections` says which 16 m sections join through air
   (`caveCull.ts`), so the drawing can leave out caves nobody can see.

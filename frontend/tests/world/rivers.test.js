@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { computeHeight, riverCut, RIVER_BED_Y, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE, RIVER_SEA_LEVEL } from '../../src/world/heightAt.js';
+import { computeHeight, riverCut, RIVER_BED_Y } from '../../src/world/heightAt.js';
+import { HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE } from '../../src/world/wilds.ts';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { SEA_LEVEL, OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
 import { seedClimate } from '../../src/world/climate.js';
 
-// RIVERS (World W2; registry REVIEW:world-w1:rivers; world/heightAt.js riverAt). Measured on seed 12345 over a 4.8 km
-// square of wild land at 8 m: rivers hold about 3% of its land as water, four fifths of that water is one body with the
+// Measured on seed 12345 over a 4.8 km square of wild land at 8 m: rivers hold about 3% of its land as water, four fifths of that water is one body with the
 // sea, a river is swimmable down its middle, and the home valley and the lair's arena are not touched.
 
 const { noise2D } = makeWorldNoise(12345);
@@ -50,10 +50,6 @@ function waterBodies() {
 }
 
 describe('rivers in the wild lands, seed 12345', () => {
-  it('the height formula types the sea level it carves to as the ocean profile has it', () => {
-    expect(RIVER_SEA_LEVEL).toBe(SEA_LEVEL);
-  });
-
   it('rivers hold between 1.5% and 6% of the land as water', () => {
     let land = 0, river = 0;
     for (let k = 0; k < N * N; k++) {

@@ -5,16 +5,17 @@ import { alliesQuery, ecs } from '../ecs/world.ts';
 import { raiseFallen } from '../world/squadPersistence.ts';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
+import { feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { asks, fling, grip, heightOf, heldAt, inFlight } from './bodies.ts';
 import { awake } from './build.ts';
 import { bladeHolds, lightBlade } from './caster.ts';
-import { grow, lightUp, mayHold, nearest, world } from './deeds.ts';
+import { grow, inOpen, lightUp, mayHold, nearest, opens, world } from './deeds.ts';
 import { CAST } from './elements.ts';
 import { eye } from './eye.ts';
 import { orbs, shade } from './fields.ts';
 import type { Heart } from './runes.ts';
-import { S, flat, me, onFloor, wave, type Deed } from './runes/kit.ts';
+import { S, ahead, flat, me, onFloor, wave, type Deed } from './runes/kit.ts';
 import { crescent } from './runes/steel.ts';
 import { nextOf } from './runes/weave.ts';
 import { QUICK, aimed } from './spells.ts';
@@ -41,7 +42,7 @@ const prism: Woken = {
     beat = 0;
     const el = CAST[Math.floor(worldNow() / 450) % CAST.length], at = onFloor(p);
     show('ring', el, at, 620, 4.6);
-    for (const e of nearest(p, 4.8, undefined, 4).slice(0, 3)) {
+    for (const e of inOpen(p, 4.8, 4).slice(0, 3)) {
       show('bolt', el, { x: p.x, y: p.y + 0.4, z: p.z }, 200, 0.5, middle(e, heightOf(e)));
       world.hurt(e, world.blow('player') * 0.35, { el, by: 'player', force: 1 });
       lightUp(e, el, 'player', 0.8);
@@ -65,7 +66,7 @@ const voidHeart: Woken = {
     round.length = 0;
     const p = me();
     if (!p) return;
-    for (const e of nearest(p, 10)) take(e);
+    for (const e of inOpen(p, 10)) take(e);
     // Stones too, so there is always something to throw.
     for (let i = 0; i < 3; i++) orbs.push({ el: 'void', rock: true, since: worldNow(), touched: new Map(), x: p.x, y: p.y, z: p.z });
     pounds(onFloor(p), 4);
@@ -74,7 +75,7 @@ const voidHeart: Woken = {
     const p = me(), now = worldNow();
     if (!p) return;
     // The first second reaches as far as the waking did, for those a friend's browser has to send over.
-    for (const e of nearest(p, now - awake.from < 1000 ? 10 : 4.6, undefined, 4)) take(e);
+    for (const e of inOpen(p, now - awake.from < 1000 ? 10 : 4.6, 4)) take(e);
     round.forEach((e, i) => {
       const a = now * 0.0021 + (i / round.length) * Math.PI * 2, r = ROUND_M + bodyRadius(e);
       if (e.dyingUntil || !heldAt(e, p.x + Math.cos(a) * r, p.y + 0.5 + 0.35 * Math.sin(now * 0.002 + i * 1.7), p.z + Math.sin(a) * r, 1 - Math.exp(-dt * 7))) round.splice(i, 1);
@@ -117,7 +118,7 @@ function callPack() {
   for (const type of S().fieldGuide.bound) {
     if (beasts.length >= PACK || here.has(type)) continue;
     const n = beasts.length, turn = Math.atan2(eye.dir.x, eye.dir.z) + (n % 2 ? 1 : -1) * (0.7 + 0.55 * Math.floor(n / 2));
-    const a = raiseFallen(type, onFloor({ x: p.x + Math.sin(turn) * 3.4, y: p.y, z: p.z + Math.cos(turn) * 3.4 }), awake.until);
+    const a = raiseFallen(type, ahead(p, { x: Math.sin(turn), z: Math.cos(turn) }, 3.4), awake.until);
     if (a) { a.position.y += 0.5; beasts.push({ a, raised: true, was: undefined, next: now + 700 }); }
   }
   beasts.forEach(({ a }, i) => {
@@ -156,11 +157,15 @@ const pack: Woken = {
     const up = beasts.filter((b) => alliesQuery.has(b.a) && b.a.health > 0);
     if (up.length) {
       const foes = nearest(p, 18, undefined, 6);
-      up.forEach((b, i) => { if (now >= b.next && foes.length) pounce(b, foes[i % foes.length]); });
+      up.forEach((b, i) => {
+        if (now < b.next || !foes.length) return;
+        const { a } = b, gets = foes.filter((e) => opens(a.position, e, feetOf(a)));
+        if (gets.length) pounce(b, gets[i % gets.length]); else b.next = now + 250; // a wall is in its way: it looks again
+      });
       return;
     }
     if (now < nextAt) return;
-    const near = nearest(p, 15, undefined, 5);
+    const near = inOpen(p, 15, 5);
     nextAt = now + (near.length ? 210 : 300);
     const e = near[turn++ % Math.max(1, near.length)];
     if (!e) return;

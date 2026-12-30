@@ -10,25 +10,8 @@ import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex, chunkOf } from '../../src/world/c
 import { isDungeonChunk } from '../../src/world/dungeonStamp.js';
 import { raycastFloor, raycastTop } from '../_support/rapierGroundProbes.js';
 
-/**
- * THE GROUND INDEX ANSWERS WHAT THE COLLIDERS WOULD (src/world/groundIndex.js, the store's getMobFloor and
- * getMobGroundLevel).
- *
- * A mob stands, plans and is stopped by the index's floors while the player stands on Rapier's trimeshes, so the two must
- * hold the same ground. The real terrain worker's chunks (caves, trees, a dungeon, the Hearth) go into both, and thousands
- * of columns are asked of both at the centres the AI grids read and at random points; then the worker edits the ground,
- * chunks come and go, and cells are placed, with every kept answer asked for before the change, so a stale one shows.
- *
- * ONE DIFFERENCE IS THE RAY'S OWN FAULT and is allowed only where it is found: of two faces on one plane, back to back (a
- * tree's foot on the ground, a room's ceiling against rock), a ray meets one and steps past the other, and then reads the
- * solid below as air. The index reads both. Where the answers differ, the column must hold such a pair, and the index must
- * give what every triangle of the world gives. mob-floor-gates holds the rule for the pair itself.
- *
- * BLIND SPOT: that Terrain.jsx feeds the index in the commit that makes the trimesh is structural in mob-floor-gates; the
- * running game's is tests/e2e/mob-floor.spec.js.
- *
- * Mutation-Proof: see the commit's trailer.
- */
+// The ground index answers what the colliders would (world/groundIndex.ts): mobs stand by the index and the player on Rapier's meshes, so both must hold the
+// same ground. The real worker's chunks go into both, and thousands of columns are asked of both.
 
 const posted = [];
 let handler;
@@ -49,7 +32,7 @@ function seeded(s = 12345) {
   return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
 }
 
-/** The worker's chunks in a ground index and in a Rapier world, kept in step as Terrain.jsx keeps them. */
+/** The worker's chunks in a ground index and in a Rapier world, kept in step as Terrain.tsx keeps them. */
 function twoGrounds(ground) {
   send('init', { ground });
   posted.length = 0;

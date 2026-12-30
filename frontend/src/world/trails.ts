@@ -1,5 +1,5 @@
 // The trodden trails round the Hearth: from the village's paving to the nearest standing stones, wandering as feet do. Grass
-// stands off them (world/coverTile.js) and the ground on them is packed earth and pebbles (world/terrainNodeMaterial.js). Pure.
+// stands off them (world/coverTile.ts) and the ground on them is packed earth and pebbles (world/terrainNodeMaterial.ts). Pure.
 import { getClimateSeed } from './climate.ts';
 import { landmarkAt } from './shrines.ts';
 import { CHUNK_SIZE } from './chunkLayout.js';

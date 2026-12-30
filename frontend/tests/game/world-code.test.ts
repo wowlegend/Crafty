@@ -5,6 +5,7 @@ import { deleteWorld, listWorlds, readWorld, writeWorld } from '../../src/game/w
 import { arriveWithWorlds } from '../../src/game/worldArrival.ts';
 import { useOwnHero } from '../../src/game/heroes.ts';
 import { viewNow } from '../../src/fight/viewPick.ts';
+import { keyOf } from '../../src/input/bindings.ts';
 
 /** One browser's storage, with `room` for so many characters. */
 function browser(room = 5e6) {
@@ -146,11 +147,11 @@ describe('worlds as a link', () => {
     expect(localStorage.getItem('crafty_onboarded')).toBe('mine');
   });
 
-  it('the page the link opened has the hero, the view and the name for friends that the player picked', async () => {
-    for (const [key, v] of [['crafty.hero', '2'], ['crafty-view', 'eyes'], ['crafty.friendCard', '{"name":[1,2],"colour":3}'], ['crafty_kite_told_glider', '1']]) localStorage.setItem(key, v);
+  it('the page the link opened has the hero, the view, the keys and the name for friends that the player picked', async () => {
+    for (const [key, v] of [['crafty.hero', '2'], ['crafty-view', 'eyes'], ['crafty-keys', '{"KeyE":"ArrowUp"}'], ['crafty.friendCard', '{"name":[1,2],"colour":3}'], ['crafty_kite_told_glider', '1']]) localStorage.setItem(key, v);
     const link = linkOf((await packWorlds(['local_1']))!, 'https://example.org/');
     open(icon);
     await visit(link);
-    expect({ hero: useOwnHero.getState().hero, view: viewNow(), card: localStorage.getItem('crafty.friendCard'), told: localStorage.getItem('crafty_kite_told_glider') }).toEqual({ hero: 2, view: 'eyes', card: '{"name":[1,2],"colour":3}', told: '1' });
+    expect({ hero: useOwnHero.getState().hero, view: viewNow(), guard: keyOf({ code: 'ArrowUp' }), card: localStorage.getItem('crafty.friendCard'), told: localStorage.getItem('crafty_kite_told_glider') }).toEqual({ hero: 2, view: 'eyes', guard: 'KeyE', card: '{"name":[1,2],"colour":3}', told: '1' });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FANS, FIGHT_PAD, petalAt, reaching } from './fightPad.ts';
+import { DRINK_LOW, FANS, FIGHT_PAD, petalAt, reaching } from './fightPad.ts';
 import { hudMode } from '../hudLayout.ts';
 import { ELEMENTS } from '../powers/roster.ts';
 
@@ -11,8 +11,8 @@ const at = (style: { right?: unknown; bottom?: unknown; width?: unknown }, h: nu
 describe('the fight\'s buttons', () => {
   it('keep clear of one another, of the screen\'s edge and of the stick, on a phone either way up and an iPad', () => {
     for (const [w, h] of [[390, 844], [375, 667], [844, 390], [956, 330], [812, 320], [820, 1180], [1180, 820]]) {
-      const fan = FANS[hudMode(w, h, true) === 'short' ? 'beside' : 'under'];
-      const all = [...Object.entries(FIGHT_PAD), ...ELEMENTS.map((e) => [e, petalAt(fan[e])] as const)].map(([id, s]) => ({ id, ...at(s, h) }));
+      const low = hudMode(w, h, true) === 'short', fan = FANS[low ? 'beside' : 'under'];
+      const all = [...Object.entries(low ? { ...FIGHT_PAD, drink: DRINK_LOW } : FIGHT_PAD), ...ELEMENTS.map((e) => [e, petalAt(fan[e])] as const)].map(([id, s]) => ({ id, ...at(s, h) }));
       const petal = (id: string) => ELEMENTS.some((e) => e === id); // up only while one chooses: it may stand closer
       for (const a of all) {
         expect(a.right - a.r, `${a.id} off the right of ${w}x${h}`).toBeGreaterThanOrEqual(4);

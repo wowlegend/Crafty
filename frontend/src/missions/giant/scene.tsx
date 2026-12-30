@@ -16,7 +16,7 @@ import { ALL_CRYSTALS } from './rules.ts';
 import { BARNACLES } from './plan.ts';
 import type { GiantRun } from './run.ts';
 import { GiantFx } from './fx.tsx';
-import { CELL, fightSheet, onCell, paintAhead } from './fxArt.ts';
+import { CELL, fightSheet, onCell } from './fxArt.ts';
 
 interface RunProps { run: GiantRun }
 /** How far off its body is fetched and drawn, metres: the whole of the sea it lies in. */
@@ -36,15 +36,14 @@ function letGo() {
 
 export function GiantFar({ run }: RunProps) {
   const [near, setNear] = useState(false), [close, setClose] = useState(false);
-  const wait = useRef(0), painting = useRef(false);
+  const wait = useRef(0);
   useEffect(() => { run.onWin(() => showEnding()); return () => run.onWin(null); }, [run]);
   useFrame(({ camera }) => {
-    if (painting.current) painting.current = !paintAhead();
     if (wait.current-- > 0) return;
     wait.current = 30;
     const s = run.site();
     const d = s ? Math.hypot(camera.position.x - s.x, camera.position.z - s.z) : Infinity;
-    if (d < SEEN_M + 300 && !near) painting.current = true;
+    if (d < SEEN_M + 300 && !near) fightSheet();
     if (d < SEEN_M) setNear(true); else if (d > SEEN_M + 80) { if (near) setNear(false); else letGo(); }
     if (d < SOLID_M) setClose(true); else if (d > SOLID_M + 40) setClose(false);
   });
@@ -119,7 +118,7 @@ function Treasure({ run }: RunProps) {
   const group = useRef<THREE.Group>(null), mark = useRef<THREE.Group>(null);
   const open = useGameStore((s) => (s.missions?.giant as { open?: boolean } | undefined)?.open === true);
   // Lifted out while its crown is still open round whoever took it, and shut on top again once that has closed.
-  const [lifted, setLifted] = useState(false), [painted, setPainted] = useState(false);
+  const [lifted, setLifted] = useState(false);
   const taken = useRef(0), stroke = useMemo(() => onCell(new THREE.PlaneGeometry(0.78, 4.3), CELL.paint), []);
   useFrame((_, delta) => {
     if (!group.current || !mark.current) return;
@@ -132,13 +131,12 @@ function Treasure({ run }: RunProps) {
     group.current.visible = sink < 1 && !mapped;
     mark.current.visible = !f && !won && !mapped;
     if (out !== lifted) setLifted(out);
-    if (!painted && paintAhead()) setPainted(true);
   });
   return (
     <>
       <group ref={group}><Chest at={{ x: 0, h: 0, z: 0 }} yaw={Math.PI / 2} open={lifted} glow="#FFD36B" prize={TREASURE} /></group>
       <group ref={mark} position={[3.1, 16.25, 0]}>
-        {painted && [0.78, -0.72].map((a, i) => (
+        {[0.78, -0.72].map((a, i) => (
           <mesh key={a} geometry={stroke} rotation={[-Math.PI / 2, 0, a]} position={[0, 0.06 + i * 0.012, 0]} receiveShadow>
             <meshStandardMaterial map={fightSheet()} color="#D93421" roughness={0.85} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2 - i} />
           </mesh>

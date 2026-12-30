@@ -279,28 +279,32 @@ export class World extends DurableObject<Env> {
     const played = this.#sql<{ played: number }>('SELECT played FROM people WHERE id = ?', Number(by))[0]?.played ?? 0;
     if (played + now - Math.max(this.#placedAt, caller.came) < KNOWN_MS && this.env.CROWD !== 'yes') return;
     const house = this.#mark(this.env.CROWD === 'yes' ? by : caller.payer, now);
-    this.#sql('INSERT OR REPLACE INTO reports VALUES (?, ?, ?, ?)', Number(by), house, Number(of), now);
+    this.#sql('INSERT OR IGNORE INTO reports VALUES (?, ?, ?, ?)', Number(by), house, Number(of), now);
     this.#sql('DELETE FROM reports WHERE at < ?', now - DAY_MS);
     this.ctx.waitUntil(this.#alarmBy(now + DAY_MS + 1000));
     const n = this.#sql<{ n: number }>('SELECT min(count(DISTINCT by), count(DISTINCT house)) AS n FROM reports WHERE of = ?', Number(of))[0].n;
     if (n >= (agent ? REPORTS_AGENT : REPORTS)) this.#putOut(of, now);
   }
-  /** Out for a day. By the word of who keeps this site (env KEEPER) all goes that they built. By three homes' only what is younger than an hour: a word
-   * written in blocks goes with its writer, and three phones can't take the house that a child has had since yesterday. */
+  /** Out for a day. By the word of who keeps this site (env KEEPER) all goes that they built. By three homes' (two, of an agent) only the blocks that
+   * came in the hour before the first of them spoke, or since, and no more than three hours back: a word written in blocks goes with its writer, and three
+   * phones can't take the house that a child has had since yesterday. */
   #putOut(key: string, now: number, byKeeper = false) {
     this.#place([key]);
     const agent = this.#agents.has(key), caller = [...this.#callers.values()].find((c) => c.key === key);
     console.warn('somebody was put out', { world: this.#name, agent, keeper: byKeeper });
     this.#sql('UPDATE people SET out = ? WHERE id = ?', now + DAY_MS, Number(key));
+    const first = this.#sql<{ at: number | null }>('SELECT min(at) AS at FROM reports WHERE of = ?', Number(key))[0].at ?? now;
     this.#sql('DELETE FROM reports WHERE of = ?', Number(key));
     if (caller) {
       const net = this.#mark(caller.payer, now), all = this.ctx.storage.kv.get<number[]>('barred') ?? [];
       if (!all.includes(net)) this.#keep('barred', [...all, net].slice(-500));
     }
     if (agent) this.#agentGone(key); else this.#world?.remove(key);
-    if (byKeeper) { this.#world?.raze(key); return; }
-    this.#save(now); // what they built since the last time is looked for in the table too
-    this.#world?.raze(key, new Set(this.#sql<{ x: number; y: number; z: number }>('SELECT x, y, z FROM cells WHERE who = ? AND at > ?', Number(key), now - RAZED_MS).map((c) => `${c.x}_${c.y}_${c.z}`)));
+    const world = this.#world;
+    if (!world || byKeeper) { world?.raze(key); return; }
+    const kept = new Map(this.#sql<{ x: number; y: number; z: number; at: number }>('SELECT x, y, z, at FROM cells WHERE who = ? AND v > 0', Number(key)).map((c) => [`${c.x}_${c.y}_${c.z}`, c.at])), since = Math.max(first - RAZED_MS, now - 3 * RAZED_MS);
+    const fresh = world.changes().cells.filter(([k, v, who]) => who === key && v && !kept.has(k)).map(([k]) => k); // not kept yet
+    world.raze(key, new Set([...fresh, ...[...kept].filter(([, at]) => at > since).map(([k]) => k)]));
   }
 
   /* ---------- an agent ---------- */
@@ -465,7 +469,8 @@ export class World extends DurableObject<Env> {
         for (const [key, v, who] of cells) this.#by(this.#agents.get(who)?.payer ?? payers.get(who), () => {
           const [x, y, z] = key.split('_').map(Number);
           if (v === null) this.#sql('DELETE FROM cells WHERE x = ? AND y = ? AND z = ?', x, y, z);
-          else this.#sql('INSERT OR REPLACE INTO cells VALUES (?, ?, ?, ?, ?, ?)', x, y, z, v, Number(who), now);
+          // A block that its own builder changes for another stays as old as it is (#putOut).
+          else this.#sql('INSERT INTO cells VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (x, y, z) DO UPDATE SET v = excluded.v, who = excluded.who, at = CASE WHEN who = excluded.who AND v > 0 AND excluded.v > 0 THEN at ELSE excluded.at END', x, y, z, v, Number(who), now);
         });
         for (const [cell, body, who] of chests) {
           if (!body) this.#sql('DELETE FROM chests WHERE cell = ?', cell);

@@ -18,6 +18,8 @@ import { killXP } from '../game/killReward.ts';
 import { killCoins } from '../game/killCoins.ts';
 import { isFrozen, shatter } from '../game/frost.ts';
 import { throwShards } from '../arms/armsWorld.ts';
+import { feetOf } from '../combat/blowPath.ts';
+import { spreadsTo } from '../world/onTheGround.ts';
 import { provokeCreature } from '../game/mobTypes.ts';
 import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 import { hitstopForHit } from '../game/hitstop.ts';
@@ -109,7 +111,7 @@ export const CombatSystem = () => {
       if (broken) {
         damage = shatter(entity, damage);
         type = 'iceball';
-        throwShards(entity.position, entity.maxHealth || 60);
+        throwShards(entity.position, entity.maxHealth || 60, (e) => spreadsTo({ x: entity.position.x, y: feetOf(entity), z: entity.position.z }, e));
       } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
       if (entity.trait || entity.affix) {
         damage = Math.round(throughTrait(entity, damage, type, source, playerBlow(useGameStore.getState())));

@@ -4,7 +4,7 @@
 import type { Camera, BufferGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import type { ComponentProps, RefObject } from 'react';
 import type { Flight } from '../game/dragonMoves.ts';
-import type { DragonHold } from '../render/lookbookSeam.ts';
+import type { DragonHold } from '../render/lookbookState.ts';
 import type { Point, Triple } from '../types/place.ts';
 import type { DragonBody } from './Body.tsx';
 import { makeFire } from './Fire.tsx';

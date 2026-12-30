@@ -27,7 +27,7 @@ import { eyeOf } from '../render/playerEye.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
 export type PetGame = Pick<GameState, 'pup' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
-  | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'>;
+  | 'siege' | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'> & Partial<Pick<GameState, 'riftPowers'>>;
 interface Feet { x: number; y: number; z: number; alive: boolean }
 /** What a bite reads of a creature, or of the dragon while it is down. */
 interface Foe {
@@ -177,7 +177,7 @@ export function stepPet(dt: number) {
 /** It grows once nothing is near and nothing else is on the screen: a film of it, and its new body in the middle of the lightning. */
 function grow(s: PetGame, g: { since: number; turns: number }, now: number, busy: boolean) {
   if (!g.turns) {
-    const quiet = !busy && !s.missionShot && !blockingSurfaceUp(useGameStore.getState());
+    const quiet = !busy && !s.missionShot && !s.siege && !s.riftPowers && !blockingSurfaceUp(useGameStore.getState()); // nor between two waves, of a night or of the Rift, where three stones wait
     if (!quiet) { g.since = now; return; }
     if (now - g.since < QUIET_MS) return;
     g.turns = now + GROWS_MS;
@@ -187,8 +187,8 @@ function grow(s: PetGame, g: { since: number; turns: number }, now: number, busy
     // Never from under a rise of the ground.
     const eye = (x: number, y: number, z: number) => { const e = at(x, y, z), land = floorAt(s, e.x, e.z, pet.y + 2); return { ...e, y: Number.isFinite(land) ? Math.max(e.y, land + 0.55) : e.y }; };
     film([
-      { from: eye(2 * big, 0.9, 3 * big), to: eye(1.5 * big, 0.8, 2.5 * big), look: at(0, 0.6 * big, 0.2), ms: GROWS_MS },
-      { from: eye(-1.7 * big, 0.5, 3 * big), to: eye(-2.6 * big, 0.75, 3.7 * big), look: at(0, 0.8 * big, 0), ms: 2700, title: GROWN[s.pup!.stage] },
+      { from: eye(2 * big, 0.9, 3 * big), to: eye(1.5 * big, 0.8, 2.5 * big), look: at(0, 0.6 * big, 0.2), ms: GROWS_MS, opens: big },
+      { from: eye(-1.7 * big, 0.5, 3 * big), to: eye(-2.6 * big, 0.75, 3.7 * big), look: at(0, 0.8 * big, 0), ms: 2700, title: GROWN[s.pup!.stage], opens: big },
     ]);
     return;
   }

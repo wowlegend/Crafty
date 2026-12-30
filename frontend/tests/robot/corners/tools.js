@@ -133,8 +133,14 @@ export function makeTools(player, see) {
   /** `look()` at every frame while `act` is done and `s` seconds after: all it answered. Two things that wait at once would step the clock twice. */
   async function during(look, act, s = 1) { const out = [look()], id = setInterval(() => out.push(look()), STEP_MS); try { await act(); await seconds(s); } finally { clearInterval(id); } return out; }
 
-  /** The mana that `act` took, and `s` seconds after. Never by what is left: ten come back at once every second (src/systems/useVitality.ts), a whole ball of fire. */
-  async function spends(act, s = 0.2) { const m = await during(() => S().mana, act, s); return m.slice(1).reduce((n, v, i) => n + Math.max(0, m[i] - v), 0); }
+  /** The mana that `act` took, and `s` seconds after, by every single change of it. Never by what is left, nor by looking now and then: ten come back at once
+   *  every second (src/systems/useVitality.ts), a whole ball of fire, and in the same frame as the ball nothing seems to have gone. */
+  async function spends(act, s = 0.2) {
+    let paid = 0;
+    const off = window.useGameStore.subscribe((now, was) => { paid += Math.max(0, was.mana - now.mana); });
+    try { await act(); await seconds(s); } finally { off(); }
+    return paid;
+  }
 
   // ---- the start
   /** Nobody walks into a scene who is not in it: what the land puts out by itself goes, until `wild()`. */
@@ -237,9 +243,10 @@ export function makeTools(player, see) {
   // ---- the hands
   /** The element by its own key, button and face, or petal: a tap, or held `held` seconds. */
   async function cast(el, held = 0) {
-    const n = EL.indexOf(el);
+    const n = EL.indexOf(el), slides = hands.kind === 'touch' && byId('pad-power')?.dataset.element !== el;
     await hands.spell(n, true, step);
-    if (hands.kind === 'touch') await seconds(0.12); // a thumb's press is sent after 90 ms
+    // A thumb's press is sent after 90 ms. One that slid onto another element rested there till it was thrown (hands.js): any longer and it asks for the great one as well.
+    if (hands.kind === 'touch' && !slides) await seconds(0.12);
     if (held) await seconds(held); else await step(2);
     await hands.spell(n, false, step);
     await step(2);

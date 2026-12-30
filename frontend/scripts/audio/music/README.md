@@ -12,3 +12,8 @@ boss are ElevenLabs' tracks, which the first takes of these two did not better.
 they are against a typical pair (`join` well under `median` is a loop nobody hears). To add a scene: a song here, a line in
 `src/audio/musicScene.ts`. A take is chosen by ear where somebody can listen; until then by the scores `make.py` cannot give: no clipping,
 no silence, a steady tempo, the closest match to its own words by CLAP.
+
+The boss's track came as 40 seconds with an ending (`boss.mp3`, in git until 25 December 2026). What plays is its fight: the sixteen bars, at 150 beats a minute,
+between the quiet opening and the last chord. That chord goes into the first bar, so the way round is the band playing on:
+
+    ffmpeg -i boss.mp3 -i boss.mp3 -filter_complex "[0]atrim=32.42:33.02,asetpts=PTS-STARTPTS[a];[1]atrim=6.82:32.42,asetpts=PTS-STARTPTS[b];[a][b]acrossfade=d=0.6:c1=qsin:c2=qsin" -c:a libopus -b:a 128k -map_metadata -1 -fflags +bitexact boss.ogg

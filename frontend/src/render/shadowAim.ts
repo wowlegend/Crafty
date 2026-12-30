@@ -2,20 +2,14 @@ import { Matrix4, Object3D, Vector3 } from 'three';
 import type { Point } from '../types/place.ts';
 import type { Dir } from './sunArc.ts';
 
-// shadowAim.js: where the sun's shadow map is drawn from.
-//
-// The map is a grid of texels laid over the world along the light, and an edge is drawn where the grid samples it. Lay
-// the grid down differently and every edge moves, so a map redrawn 30 times a second (render/shadowSchedule.js) crawls
-// unless the grid keeps its place. Two rules keep it:
-//   - It slides only in whole texels along ITS OWN axes, the light camera's right and up. Whole texels of the world's x
-//     and z are fractions of a texel in the light's view, so snapping those moved every edge at each step of the player.
-//   - It turns only in steps of SUN_STEP_DEG, about the spot where it stands. The sun moves 0.75 degrees a second, and a
-//     grid that turned with it moved every edge at every redraw. The light itself follows the sun smoothly; only its
-//     shadow waits.
+// shadowAim.ts: where the sun's shadow map is drawn from. The map is a grid of texels laid over the world along the light, so a map
+// redrawn 30 times a second crawls at every edge unless the grid keeps its place. Two rules keep it:
+//  - it slides only in whole texels along its own axes, the light camera's right and up, never the world's;
+//  - it turns only in steps of SUN_STEP_DEG, about the spot where it stands. The light itself follows the sun; only its shadow waits.
 
 /** The least the sun turns before its shadows turn with it: a 10 m tree's shadow moves 5 cm, well inside its
  *  soft edge (render/sunShadowFilter.ts), so the shade creeps and never steps. */
-export const SUN_STEP_DEG = 0.25;
+const SUN_STEP_DEG = 0.25;
 const COS_STEP = Math.cos((SUN_STEP_DEG * Math.PI) / 180);
 
 const ORIGIN = new Vector3();
@@ -33,7 +27,7 @@ export function makeShadowAim() {
     held: false,
   };
 }
-export type ShadowAim = ReturnType<typeof makeShadowAim>;
+type ShadowAim = ReturnType<typeof makeShadowAim>;
 
 /**
  * Aim the map for this frame. `pos` is the player's place, `keyDir` the light's direction, `extent` half the map's width

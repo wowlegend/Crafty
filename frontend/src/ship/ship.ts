@@ -64,6 +64,7 @@ let savedAt = 0;
 let drifting = false;
 let creakAt = 0;
 let bumpAt = -Infinity;
+let held = 0, agroundAt = -Infinity;
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _i = new THREE.Quaternion();
 
@@ -242,7 +243,7 @@ function arrived() {
   sound('splash', hull, 0.6, 90);
 }
 
-let look0 = { yaw: 0, pitch: 0, idle: 9 };
+let look0 = { yaw: 0, pitch: 0, idle: 9, shot: 0 };
 const own = { position: new THREE.Vector3(), roll: 0, fov: 75 };
 let filmed = false;
 let back = 0; // how far the view has drawn back from the eye, 0 to 1
@@ -319,6 +320,9 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   }
   if (rider.steering) {
     rider.since += dt;
+    // Full sail and no way on her: the shore under her has her, and nothing on the picture shows it (playtest, 25 Dec 2026).
+    held = keys?.go && Math.abs(headway(hull)) < 0.8 ? held + dt : 0;
+    if (held > 2.2 && worldNow() - agroundAt > 30_000) { agroundAt = worldNow(); s.addNotification?.('ship.aground', 'warning'); }
     keepAstern(camera, dt, !!keys && Object.values(keys).some(Boolean));
     const v = Math.hypot(hull.vx, hull.vz);
     Object.assign(travelPose, { mode: 'sail', speed: v, heading: hull.yaw, path: 0, bank: 0, vx: hull.vx, vz: hull.vz });
@@ -431,6 +435,9 @@ function come(p: Vec, body: Body) {
   publish();
 }
 
+/** How long the view is left alone before it comes round behind her again, seconds; and after a shot, or while it looks well over her side: whoever fights
+ *  another ship aims there, and three shots went into the sea for it (playtest, 24 Dec 2026). */
+const ASTERN = { after: 1.1, aiming: 5, side: 0.5 };
 /** After a second with the view left alone, it comes round behind her again. */
 function keepAstern(camera: THREE.PerspectiveCamera, dt: number, steering: boolean) {
   camera.rotation.order = 'YXZ';
@@ -438,8 +445,10 @@ function keepAstern(camera: THREE.PerspectiveCamera, dt: number, steering: boole
   const moved = Math.abs(wrap(r.y - look0.yaw)) > 1e-4 || Math.abs(r.x - look0.pitch) > 1e-4;
   look0.idle = moved ? 0 : look0.idle + dt;
   if (rider.since < 0.05) look0.idle = 9;
-  if (look0.idle > 1.1 && (steering || headway(hull) > 3 || rider.since < 1.5)) {
-    const k = 1 - Math.exp(-(rider.since < 1.5 ? 4 : 1.7 * Math.min(1, (look0.idle - 1.1) / 0.8)) * dt);
+  const after = look0.shot > 0 || (look0.idle < ASTERN.aiming && Math.abs(wrap(r.y - hull.yaw)) > ASTERN.side) ? ASTERN.aiming : ASTERN.after;
+  look0.shot -= dt;
+  if (look0.idle > after && (steering || headway(hull) > 3 || rider.since < 1.5)) {
+    const k = 1 - Math.exp(-(rider.since < 1.5 ? 4 : 1.7 * Math.min(1, (look0.idle - after) / 0.8)) * dt);
     r.y += wrap(hull.yaw + hull.spin * 0.35 - r.y) * k;
     r.x += (-0.17 - r.x) * k;
   }
@@ -544,6 +553,7 @@ function room() {
 function verb() {
   if (!rider.steering) return false;
   if (!fire()) return true;
+  look0.shot = ASTERN.aiming;
   count.shots++;
   Object.assign(lastShot, { x: gun.mark.x, y: gun.mark.y, z: gun.mark.z });
   hull.vx += Math.sin(hull.yaw) * 0.8; hull.vz += Math.cos(hull.yaw) * 0.8;

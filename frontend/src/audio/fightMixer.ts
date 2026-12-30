@@ -4,7 +4,7 @@
  * the last. One fight sound is a few short sources into one panner, all of it gone when the longest ends.
  */
 import { canSound } from './audioRecovery.ts';
-import type { Dip, Force, Grain, Layer, Sound } from './fightSound.ts';
+import type { Dip, Grain, Layer, Sound } from './fightSound.ts';
 import { nextTake, type Takes } from './takes.ts';
 import type { Triple } from '../types/place.ts';
 
@@ -211,4 +211,3 @@ export function createFightMixer(desk: Desk, { random = Math.random, ear = () =>
   return { play, dip, get live() { return live; } };
 }
 export type FightMixer = ReturnType<typeof createFightMixer>;
-export type { Force };

@@ -6,10 +6,11 @@ import type { BossCombat } from '../game/bossCombat.ts';
 import { wornAdds } from '../game/relics.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { again, dropBodies, fling, isLoose } from './bodies.ts';
+import type { Heart } from './runes.ts';
 import { awake, awakeMs, build, wears, woken } from './build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from './caster.ts';
 import { dropCarry } from './carry.ts';
-import { breakIt, grow, lightUp, mayHold, melt, nearest, world } from './deeds.ts';
+import { breakIt, grow, lightUp, mayHold, melt, onOpenGround, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
 import { BOND_DEEDS } from './bondDeeds.ts';
@@ -149,7 +150,14 @@ export function awaken(): boolean {
   if ((beast || heart === 'dragon' || heart === 'giant') && riding()) dismount();
   if (beast) return GameMethods.roar!();
   s.spendEmber?.(100);
-  const ms = awakeMs(heart) + wornAdds(s, 'roarSec') * 1000; // Ember Fang's
+  wake(heart, awakeMs(heart) + wornAdds(s, 'roarSec') * 1000); // Ember Fang's
+  if (!on) teach(heart);
+  return true;
+}
+/** `heart` is awake from now for `ms`, or for so much longer, whether it was paid for or is a gift. */
+export function wake(heart: Heart, ms: number) {
+  const s = S(), on = woken(heart);
+  if (!on && woken()) rest();
   if (on) awake.until += ms; else Object.assign(awake, { heart, from: worldNow(), until: worldNow() + ms });
   const b = me(), el = bladeHolds() ?? 'storm';
   if (b) {
@@ -159,17 +167,16 @@ export function awaken(): boolean {
     show('flash', el, { ...at, y: b.y }, 200, 2.4);
     sound('thunder', at, 0.8, 60);
     sound('rune', at, 0.6, 40);
-    for (const e of nearest(at, 7)) world.hurt(e, world.blow('player') * 0.6, { el, by: 'player', force: 4, from: at, toss: 1.5, stagger: 1200 });
+    for (const e of onOpenGround(at, 7)) world.hurt(e, world.blow('player') * 0.6, { el, by: 'player', force: 4, from: at, toss: 1.5, stagger: 1200 });
   }
   shake(2.6);
   GameMethods.castPose?.(AWAKENS);
-  S().triggerBloomSpike?.(200);
+  s.triggerBloomSpike?.(200);
   lightBlade(el, awake.until - worldNow());
-  if (on) return true;
-  HEARTS_DO[heart]?.wakes?.();
-  teach(heart);
-  return true;
+  if (!on) HEARTS_DO[heart]?.wakes?.();
 }
+/** The Heart that is awake sleeps again. */
+function rest() { HEARTS_DO[awake.heart!]?.clear?.(); awake.heart = null; emptyBlade(); }
 export const floats = () => air.on && !air.slam;
 
 /** One frame of what the moments left under way. */
@@ -178,7 +185,7 @@ export function stepMoments(dt: number) {
   stepForm(dt);
   stepWard();
   stepSeeds();
-  if (awake.heart && worldNow() >= awake.until) { HEARTS_DO[awake.heart]?.clear?.(); awake.heart = null; emptyBlade(); }
+  if (awake.heart && worldNow() >= awake.until) rest();
 }
 export function clearMoments() {
   for (const f of Object.values(DEEDS)) for (const p of PLACES) f[p].clear?.();

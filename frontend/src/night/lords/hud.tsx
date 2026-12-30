@@ -9,6 +9,7 @@ import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { me } from '../../net/players.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { tonight } from '../../game/bloodMoon.ts';
+import { useWords } from '../../store/words.ts';
 import { lordsUp, naturesOf, said } from './fight.ts';
 import { book, comingIn, moment, SEEN_M } from './run.ts';
 import { stoneAt } from './stones.ts';
@@ -52,7 +53,7 @@ function wordOf(a: Was, b: Was, up: readonly Mob[]): [string, string] | null {
 }
 
 interface Seen { lord: Lord; share: number; off: readonly Nature[]; word: string; el: string; fresh: boolean }
-type Shown = { is: 'fight'; seen: Seen } | { is: 'end'; won: boolean; lord: Lord } | { is: 'fire'; lord: Lord | null } | { is: 'stone'; mark: Mark } | null;
+type Shown = { is: 'fight'; seen: Seen } | { is: 'end'; won: boolean; lord: Lord } | { is: 'fire'; lord: Lord } | { is: 'stone'; mark: Mark } | null;
 const WORD_MS = 1900, END_MS = 9000, LOST_MS = 5200, LOOK_MS = 120;
 let was: Was | null = null;
 
@@ -75,7 +76,8 @@ function shown(): Shown {
   const mark = stoneAt(book(s).marks, p.x, p.z);
   if (mark) return { is: 'stone', mark };
   if (!s.isDay || s.hearthLit === false || far > SEEN_M || s.spineCard || s.missionCard || !book(s).coming) return null;
-  return { is: 'fire', lord: comingIn(s) };
+  const lord = comingIn(s); // nobody on the first day, whose road says what the night asks (world/roadLine.ts)
+  return lord && { is: 'fire', lord };
 }
 
 const Row = ({ natures, off = [], size }: { natures: readonly Nature[]; off?: readonly Nature[]; size?: number }) => <div className="lord-signs">{natures.map((n) => <Sign key={n} nature={n} size={size} off={off.includes(n)} />)}</div>;
@@ -93,6 +95,7 @@ function Fight({ t, seen: { lord, share, off, word, el, fresh } }: { t: Say; see
 }
 
 function End({ t, won, lord }: { t: Say; won: boolean; lord: Lord }) {
+  useEffect(() => { useWords.setState({ taken: true }); return () => useWords.setState({ taken: false }); }, []);
   const name = nameOf(t, lord.name);
   if (!won) return <div className="lord-end halo" data-testid="lord-end" data-won={false}><b>{name}</b></div>;
   return (

@@ -1,4 +1,4 @@
-// uniformArena.js — every uniform buffer three's WebGPU backend makes, as slices of a few large ones. The backend (three
+// uniformArena.ts — every uniform buffer three's WebGPU backend makes, as slices of a few large ones. The backend (three
 // r188) gives each drawn object its own GPUBuffer and sends its matrices with a queue.writeBuffer of its own: some 1,200
 // calls into the browser on a crowded night, the largest single cost in a frame's JavaScript. Here an update is a copy into
 // this page's memory, and each page of slices that changed goes up in one write just before the commands that read it are

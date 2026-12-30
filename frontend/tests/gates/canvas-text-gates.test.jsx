@@ -7,10 +7,7 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 const { mountR3F } = await import('./_r3f.jsx');
 const { CanvasText, CanvasTextComponent } = await import('../../src/render/canvasText.jsx');
 
-/**
- * NAMETAGS (render/canvasText.jsx): the label is drawn into a canvas on a plane, on both renderers. jsdom has no 2D
- * canvas, so the canvas's context is a recorder: this reads what was drawn, in what colour, and where the plane sits.
- */
+// The name tags (render/canvasText.tsx): what is drawn, in what colour, and where the plane sits. jsdom has no canvas, so its context is a recorder.
 
 let calls;
 beforeEach(() => {

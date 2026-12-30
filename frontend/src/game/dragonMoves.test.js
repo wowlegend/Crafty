@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createBossCombat } from './bossCombat.js';
 import { flyDragon, LANDED_Y } from '../dragon/flight.ts';
 import { perfectDodgeTargets } from './perfectDodge.js';
-import { barrageMarks, breathLands, CORE_MOVES, CRASH_MS, DRAGON_MOVES, dragonCtx, FALLEN_MS, lavaBurns, roarFalloff, stepDragon, windUp } from './dragonMoves.js';
+import { barrageMarks, breathLands, CORE_MOVES, CRASH_MS, DRAGON_MOVES, dragonCtx, FALLEN_MS, launchFireball, lavaBurns, roarFalloff, stepDragon, stepFireball, windUp } from './dragonMoves.js';
 
 const T0 = 10000;
 const DT = 1 / 30;
@@ -196,4 +196,17 @@ it('the marks', () => {
   for (const from of falls) expect(falls.filter((t) => t >= from && t < from + 1000).length).toBeLessThanOrEqual(3);
   expect(breathLands({ position: { x: 0, y: 0.8, z: 0 }, yaw: 0 }, { x: 0, y: 0, z: 12 })).toBe(true);
   expect(breathLands({ position: { x: 0, y: 0.8, z: 0 }, yaw: 0 }, { x: 8, y: 0, z: 8 })).toBe(false);
+});
+
+it('a fireball bursts on old stone in its way, however long the frame, and on its mark where none is', () => {
+  const stone = (a, b) => (a.z > 5 && b.z <= 5 ? Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * ((a.z - 5) / (a.z - b.z)) : null);
+  for (const dt of [1 / 60, 1 / 5]) {
+    const player = { x: 0, y: 0, z: 0 }, ends = [undefined, stone].map((wall) => {
+      const f = launchFireball({ x: 0, y: 10, z: 12 }, player);
+      let is = 'flying';
+      for (let i = 0; i < 300 && is === 'flying'; i++) is = stepFireball(f, dt, player, wall);
+      return [is, Math.abs(Math.round(f.z * 100) / 100)];
+    });
+    expect(ends).toEqual([['hit', 0], ['miss', 5]]);
+  }
 });

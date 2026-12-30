@@ -167,19 +167,22 @@ async function film(page, name, shot) {
   const { place } = await stage(page, shot, 0);
   mkdirSync(join(OUT, name), { recursive: true });
   const total = Math.round((shot.seconds + (shot.loop ?? 0)) * FPS), from = await page.evaluate(() => window.__hear?.now() ?? 0);
-  let n = 0;
+  let n = 0, last = null;
+  const kept = (s) => !shot.keep || shot.keep.some(([a, b]) => s >= a && s <= b);
   // The game steps twice for a picture and is drawn once: only what is kept.
   await page.evaluate(() => window.__film.blind());
   for (let k = 0; k < total; k++) {
     if (k / FPS > TO || (k % FPS === 0 && await page.evaluate(() => window.__film.over))) break;
-    const wanted = k % SHEET === 0 && k / FPS >= FROM;
+    const due = k % SHEET === 0 && k / FPS >= FROM, wanted = due && (!last || kept(k / FPS));
     for (const half of HALVES) {
       const t = (k + half) / (shot.seconds * FPS), take = half === HALVES.at(-1) && wanted;
       if (take) await page.evaluate(() => window.__film.see());
       const data = await step(page, { pose: poseAt(shot, t, place), cycle: shot.at, at: ((k + half) * 1000) / FPS, t, ms: 1000 / FPS / HALVES.length, take });
       if (take) await page.evaluate(() => window.__film.blind());
-      if (data) save(join(OUT, name, `${String(n++).padStart(4, '0')}.jpg`), data);
+      if (data) save(join(OUT, name, `${String(n++).padStart(4, '0')}.jpg`), last = data);
     }
+    // Outside what a shot keeps the last picture stands still, so that a second of the film is a second of the shot.
+    if (due && !wanted) save(join(OUT, name, `${String(n++).padStart(4, '0')}.jpg`), last);
   }
   const ffmpeg = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
   if (TRY) ffmpeg('-i', join(OUT, name, '%04d.jpg'), '-vf', `scale=480:-1,tile=5x${Math.ceil(n / 5)}`, '-frames:v', '1', '-q:v', '3', join(OUT, `${name}-sheet.jpg`));

@@ -9,6 +9,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { useFrame, type ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
+import { pictureAsked } from '../../render/snapshot.ts';
 import { titleViewOn } from '../../render/titleView.ts';
 import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift, isBeast, type Element } from '../../render/beastForms.ts';
 import { BeastBody, type BeastRead } from '../../render/BeastBody.tsx';
@@ -643,7 +644,7 @@ function Friend({ f }: { f: Known }) {
     const over = feet + c.lift + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
     const size = max(1, dist / 7.5);
-    const named = !titleViewOn() && !useGameStore.getState().missionShot; // as every other name (render/Nametags.tsx)
+    const named = !titleViewOn() && !useGameStore.getState().missionShot && !pictureAsked(); // as every other name (render/Nametags.tsx)
     tag.current.visible = named && near > 0.01;
     if (tag.current.visible) {
       const locale = useGameStore.getState().locale || 'en';

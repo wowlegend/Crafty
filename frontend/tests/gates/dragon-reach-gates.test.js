@@ -30,7 +30,7 @@ describe('a zone under the dragon', () => {
   const burning = [{ pos: { x: 0, y: 0, z: 0 }, radius: 2 }];
   const burns = (patch) => {
     const damage = vi.fn();
-    tickZoneEffects(burning, [zombie(7, 1, 0, 0)], damage, dragonAt(1, 0, 0, patch));
+    tickZoneEffects(burning, [zombie(7, 1, 0, 0)], damage, () => true, dragonAt(1, 0, 0, patch));
     return damage.mock.calls.map(([id, amount]) => [id, amount]);
   };
 

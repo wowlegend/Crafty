@@ -7,6 +7,7 @@ import { hurts } from './hurts.ts';
 import { DRAGON_MOVES, lavaBurns } from '../game/dragonMoves.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { runsTo } from '../world/onTheGround.ts';
 import type { Frame, Glow, Pool, Self } from './self.ts';
 
 /** How long it only warns, on the world's clock: heavier than a monster's 380, as it is wide and must be walked out of. */
@@ -38,7 +39,7 @@ export function stepLava(d: Self, { now, delta, clock, tier, did }: Frame) {
       const a = Math.random() * Math.PI * 2, r = RADIUS_M * Math.sqrt(Math.random());
       fire.spark(l.position.x + Math.cos(a) * r, l.position.y + 0.2, l.position.z + Math.sin(a) * r, 0, 1.6, 0, 1.5, 0.8, 'flame', 2.5);
     }
-    if (!forming && lavaBurns(l.position, did.player) && now - l.lastDamageTime > TICK_MS) {
+    if (!forming && lavaBurns(l.position, did.player) && now - l.lastDamageTime > TICK_MS && runsTo(l.position, did.player)) {
       l.lastDamageTime = now;
       useGameStore.getState().damagePlayer?.(hurts(tierDamage(TICK_DAMAGE, tier)), 'Burning Lava AOE', [l.position.x, l.position.y, l.position.z]);
     }
