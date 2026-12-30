@@ -18,7 +18,7 @@ import { act, inSession, isNumber, net, onAct, worldHears } from '../net/role.ts
 import { me } from '../net/players.ts';
 import type { Triple } from '../types/place.ts';
 import { outpostDistance } from '../world/homeAnchor.ts';
-import { altarOf, chestFloor } from '../world/chestSpot.ts';
+import { altarOf, chestFloor, outOfReach } from '../world/chestSpot.ts';
 import { FIRST_CHEST } from '../world/hubLayout.ts';
 import { nearestLandmark } from '../world/shrines.ts';
 import { zoneTier } from '../world/zoneTier.ts';
@@ -50,6 +50,11 @@ function standsAt(x: number, z: number) {
     return h !== null ? { y: h + 1, resolved: true } : { y: 15, resolved: false };
 }
 const levelAt = (x: number, z: number) => chestFloor(x, z, useGameStore.getState().getMobGroundLevel?.(x, z));
+/** One nobody could open would hold one of the few places for as long as the player is near it. */
+function lost(x: number, z: number) {
+    const level = useGameStore.getState().getMobGroundLevel;
+    return outOfReach(x, z, level?.(x, z), level?.(x, z, true));
+}
 
 export const useTreasureChests = () => {
     const addNotification = useGameStore(state => state.addNotification);
@@ -64,7 +69,7 @@ export const useTreasureChests = () => {
     const known = useRef(new Set<string>());
     useEffect(() => on(EVENTS.chestLies, (x, z, by) => {
         const p = useGameStore.getState().playerPosition, key = `${x}_${z}`;
-        if (by === me().id || known.current.has(key) || Math.hypot(x - p.x, z - p.z) > TOLD_M * 2 || countNearChests(chestsRef.current, openedRef.current, p) >= CHEST_BOARD_MAX) return;
+        if (by === me().id || known.current.has(key) || Math.hypot(x - p.x, z - p.z) > TOLD_M * 2 || countNearChests(chestsRef.current, openedRef.current, p) >= CHEST_BOARD_MAX || lost(x, z)) return;
         known.current.add(key);
         const { y, resolved } = standsAt(x, z);
         setChests(prev => [...prev, { id: chestId.current++, position: [x, y, z], opened: false, resolved }]);
@@ -89,7 +94,7 @@ export const useTreasureChests = () => {
             const dist = 20 + CHEST_PLACE() * 40;
             const x = Math.round(playerPos.x + Math.cos(angle) * dist);
             const z = Math.round(playerPos.z + Math.sin(angle) * dist);
-            if (outpostDistance(x, z) < 2.5) return; // none in a house or on the square: the next comes in its turn
+            if (outpostDistance(x, z) < 2.5 || lost(x, z)) return; // none in a house, on the square or in the sea: the next comes in its turn
 
             const { y, resolved } = standsAt(x, z);
 
@@ -116,6 +121,7 @@ export const useTreasureChests = () => {
             const home = Math.hypot(playerPos.x, playerPos.z) < 25; // in the village it lies by the road, not in a wall
             const x = home ? FIRST_CHEST.x : playerPos.x + Math.cos(angle) * 15;
             const z = home ? FIRST_CHEST.z : playerPos.z + Math.sin(angle) * 15;
+            if (!home && lost(x, z)) return;
 
             known.current.add(`${x}_${z}`);
             const { y, resolved } = standsAt(x, z);
@@ -254,7 +260,11 @@ export const useTreasureChests = () => {
         const interval = setInterval(() => {
             // Identity-preserving: returns the SAME array when nothing resolved, so a no-op tick does
             // not mint a new React state value and re-render every consumer once every 3 seconds forever.
-            setChests(prev => resolveChestHeights(prev, levelAt).chests);
+            // One whose ground turns out to be a tree's crown gives its place back.
+            setChests(prev => {
+                const kept = prev.filter(c => c.resolved || c.shrine || !lost(c.position[0], c.position[2]));
+                return resolveChestHeights(kept.length === prev.length ? prev : kept, levelAt).chests;
+            });
         }, 3000);
         return () => clearInterval(interval);
     }, []);
