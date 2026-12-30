@@ -37,10 +37,11 @@ const way: N = uniform(new THREE.Vector4(0, 0, 0, 1)).setGroup(renderGroup).onRe
 export const skyShareNode = (point: Vec3) => clamp(dot(point, way.xyz).add(way.w), eye, 1) as unknown as Float;
 /** What the lights ask of a point of the picture. The land is asked nothing (`userData.openSky`): its rock wears a light of its own. */
 const comes = Fn((_: unknown, builder: N) => (builder.material?.userData.openSky ? float(1) : skyShareNode(positionWorld as unknown as Vec3)) as N);
-/** Has a light of the sky's, the sun or the ambient, come only so far under the ground. Before it is first drawn. */
-export function fallsFromTheSky(light: THREE.Light) {
+/** Has a light of the sky's, the sun or the ambient, come only so far under the ground, and only so much of it as gets `past` what stands before it. Before
+ *  it is first drawn. */
+export function fallsFromTheSky(light: THREE.Light, past: Float = float(1)) {
   const colour: N = uniform(new THREE.Color()).setGroup(renderGroup).onRenderUpdate((_: unknown, self: N) => self.value.copy(light.color).multiplyScalar(light.intensity));
-  (light as N).colorNode = colour.mul((comes as N)());
+  (light as N).colorNode = colour.mul((comes as N)()).mul(past);
 }
 
 const Hemi = HemisphereLightNode as unknown as new (light: THREE.HemisphereLight) => N;

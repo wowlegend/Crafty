@@ -1,5 +1,5 @@
-// The shadow of the Isleback (world/isleback.ts), which every lit thing takes with the sun's own shadows (render/sunCascadesNode.ts), as far as
-// the eye sees: worked out from the beast's outline, since it swims far over what the shadow maps hold.
+// The shadow of the Isleback (world/isleback.ts), which every lit thing takes with the sun's own light (render/Atmosphere.tsx), as far as
+// the eye sees and at every quality: worked out from the beast's outline, since it swims far over what the shadow maps hold.
 import * as THREE from 'three';
 import { Fn, If, abs, dot, float, max, min, positionWorld, pow, smoothstep, uniform, vec2 } from 'three/tsl';
 import type { Float } from '../types/nodes.ts';
