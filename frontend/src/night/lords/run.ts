@@ -5,7 +5,7 @@ import { Color } from 'three';
 import type { Ally, Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat, Point } from '../../types/place.ts';
-import { GameMethods, type DamageKind, type DamageSource } from '../../GameMethods.ts';
+import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobsQuery } from '../../ecs/world.ts';
 import { EVENTS, on } from '../../game/eventBus.ts';
@@ -33,8 +33,8 @@ import { calledOf, hintOf, nameNow, nameOf } from './words.ts';
 import { SIGNS } from './signs.ts';
 
 export interface LordDoor {
-  /** What a blow on `e` comes to: a lord's by its natures; any other's as it was, and counted. */
-  takes(e: Mob, damage: number, type: DamageKind, source: DamageSource, seeps: boolean): number;
+  /** What a blow on `e` comes to: a lord's by its natures; any other's as it was, and counted. `how` and `told` as fight.ts strikes. */
+  takes(e: Mob, damage: number, type: DamageKind, source: DamageSource, seeps: boolean, how?: Judged, told?: boolean): number;
   /** The clock waits: a lord stands, and the night is all but over. */
   holdsDawn(): boolean;
   /** The light on a lord's edge says what it is. */
@@ -98,8 +98,8 @@ export function installLords(): NightLord {
   };
 
   GameMethods.lords = {
-    takes(e, damage, type, source, seeps) {
-      if (isLord(e)) return strikes(e, damage, type, source, seeps, worldNow());
+    takes(e, damage, type, source, seeps, how, told) {
+      if (isLord(e)) return strikes(e, damage, type, source, seeps, worldNow(), how, told);
       if (e.missionLamp || !isHostile(e)) return damage;
       if (source === 'ally') { add('friend', Math.min(damage, e.maxHealth) / Math.max(1, playerBlow(get()))); return damage; }
       if (!isPlayerSource(source)) return damage;

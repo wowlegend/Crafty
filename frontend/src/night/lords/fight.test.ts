@@ -117,6 +117,23 @@ describe('struck', () => {
     expect(strikes(e, light() * 3, 'physical', 'friend', false, worldNow())).toBe(light() * 3);
     expect(e.missionOpen).toBe(true);
   });
+
+  it('a friend\'s great blows are great by their own strength: they bring the stone face down as the player\'s do, and their beasts\' are no lighter for it', () => {
+    /** What a page that does not run `e` tells of a blow (systems/CombatSystem.tsx, net/mobSync.ts), and what it does where it is run. */
+    const theirs = (e: Mob, k: number, source: 'player' | 'ally' = 'player') => {
+      const how = {}, copy = { ...e, remote: true } as Mob, told = Math.round(strikes(copy, light() * k, 'physical', source, false, worldNow(), how));
+      return strikes(e, told, 'physical', source === 'ally' ? 'ally' : 'friend', false, worldNow(), how, true) / (light() * k);
+    };
+    const e = lord('stone');
+    for (let i = 0; i < 3; i++) { expect(e.missionOpen).toBe(false); expect(theirs(e, 2.5)).toBeCloseTo(0.07, 1); }
+    expect(e.missionOpen).toBe(true);
+    const lit = lord('tethered', 60, 0, { missionLamps: 3 });
+    expect(theirs(lit, 1, 'ally')).toBeCloseTo(0.14, 1);
+    // Whose sword is far below that of whoever runs it.
+    const mirror = lord('mirrored');
+    strikes(mirror, light() * 0.9, 'physical', 'friend', false, worldNow(), { great: true }, true);
+    expect(mirror.missionOpen).toBe(true);
+  });
 });
 
 describe('as it steps', () => {

@@ -122,7 +122,7 @@ export const CombatSystem = () => {
       if (entity.great) damage = onGreat(entity, damage, source, seeps);
       // A lord of the dark takes a blow by its natures' own rules, and what the player fights with is what the next one is made against.
       if (GameMethods.lords) {
-        damage = Math.round(GameMethods.lords.takes(entity, damage, made, source, seeps));
+        damage = Math.round(GameMethods.lords.takes(entity, damage, made, source, seeps, judged, !!told || source === 'friend'));
         if (!(damage > 0)) return null;
       }
 

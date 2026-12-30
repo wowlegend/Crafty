@@ -3,7 +3,7 @@
 // browser shows. Nothing here ends a night: run.ts does.
 import type { Ally, EntityId, Mob } from '../../ecs/entity.ts';
 import type { Flat, Point } from '../../types/place.ts';
-import type { DamageKind, DamageSource } from '../../GameMethods.ts';
+import type { DamageKind, DamageSource, Judged } from '../../GameMethods.ts';
 import { mobsQuery } from '../../ecs/world.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { playerBlow } from '../../combat/damage.js';
@@ -159,16 +159,18 @@ function sober(e: Mob, o: Own, now: number) {
 }
 
 /**
- * A blow on a lord, in whatever has struck it: what is left of the damage, 0 for none. `source` 'friend' has been judged where it was struck, and
- * only does here what else comes of it.
+ * A blow on a lord, in whatever has struck it: what is left of the damage, 0 for none. A friend's (`told`) has been judged where it was struck, and
+ * only does here what else comes of it; what was a great blow there is one here, though little is left of it (`how`).
  */
-export function strikes(e: Mob, damage: number, type: DamageKind, source: DamageSource, seeps: boolean, now: number): number {
-  const natures = naturesOf(e), s = useGameStore.getState(), light = Math.max(1, playerBlow(s)), o = e.remote ? null : ownOf(e, now), friend = source === 'friend';
+export function strikes(e: Mob, damage: number, type: DamageKind, source: DamageSource, seeps: boolean, now: number, how: Judged = {}, told = source === 'friend'): number {
+  const natures = naturesOf(e), s = useGameStore.getState(), light = Math.max(1, playerBlow(s)), o = e.remote ? null : ownOf(e, now), friend = told;
   if (o && now < o.readyFrom) return 0; // it is still being looked at
   const by = friend ? players().find((p) => p.id === e.hitBy) ?? me() : me();
   const mood: Mood = { open: !!e.missionOpen, lamps: Number(e.missionLamps) || 0, stolen: String(e.missionStolen ?? ''), brittle: !!e.missionBrittle, gone: !!e.missionGone };
-  const front = (friend || isPlayerSource(source)) && natures.includes('stone') && atItsFace(e.position, e.rotation, by.x, by.z);
-  const { damage: judged, deeds } = judge(natures, mood, { damage, type, light, front, seeps });
+  if (!told) how.great = isGreat({ damage, type, light, seeps });
+  const great = how.great ?? isGreat({ damage, type, light, seeps }); // a page of before does not say
+  const front = (source === 'friend' || isPlayerSource(source)) && natures.includes('stone') && atItsFace(e.position, e.rotation, by.x, by.z);
+  const { damage: judged, deeds } = judge(natures, mood, { damage, type, light, front, seeps, great });
   // Nor is it cut down in a breath by a player whose Heart is awake: no one blow has more of it than this, till little is left.
   const left = e.health > e.maxHealth * MOST_AT_ONCE * 2 ? Math.min(judged, e.maxHealth * MOST_AT_ONCE) : judged;
   const at = chest(e);
@@ -189,7 +191,7 @@ export function strikes(e: Mob, damage: number, type: DamageKind, source: Damage
   let take = friend ? damage : left;
   if (!(take > 0)) return 0;
   o.litUntil = now + VEIL.litMs;
-  if (o.thirstEnd && isGreat({ damage, type, light, seeps })) o.aloneAt = 0;
+  if (o.thirstEnd && great) o.aloneAt = 0;
   if (natures.includes('thieving') && !e.missionStolen && !seeps && source !== 'ally' && type !== 'physical' && (o.hits[type] = (o.hits[type] ?? 0) + 1) >= STEAL.after) {
     e.missionStolen = type; o.stoleAt = now; o.tossAt = now + 1200;
     sound('snatch', at, 0.7, 0);
