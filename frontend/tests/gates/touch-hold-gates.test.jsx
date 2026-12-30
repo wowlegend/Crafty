@@ -149,7 +149,12 @@ describe('the action button is press-and-hold: the light swing at the press, the
     fireEvent.pointerMove(action(), at(720, 300));
     expect([rotation.x, rotation.y]).toEqual([0, expect.closeTo(-0.2)]);
     expect(calls, 'and the hold went on').toEqual([['press', 0, 'touch']]);
-    useGameStore.setState({ gameCamera: null });
+    fireEvent.pointerMove(action(), at(720, 290));
+    expect(rotation.x, 'up looks up').toBeGreaterThan(0);
+    useGameStore.setState({ invertTouch: true });
+    fireEvent.pointerMove(action(), at(720, 270));
+    expect(rotation.x, 'and down once the player has turned it round').toBeLessThan(0);
+    useGameStore.setState({ gameCamera: null, invertTouch: false });
   });
 
   it('the press calls pressPrimary(0, "touch") AT ONCE — the light swing is never delayed to the release', () => {

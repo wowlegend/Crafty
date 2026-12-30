@@ -29,6 +29,13 @@ import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, replaced, se
 import { marked, today } from '../dev/names.mjs';
 
 export const GREEN = 'refs/full/green';
+/** The last commit that every spec passed on, or null. The ref holds its id as the message of an empty commit: the token of a workflow may not
+ *  point a ref at a commit with other workflows than main has by then. */
+function lastGreen() {
+  tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
+  const said = tryGit('log', '-1', '--format=%s', GREEN);
+  return today(/^[0-9a-f]{40}$/.test(said) ? said : tryGit('rev-parse', '-q', '--verify', GREEN)); // until 25 Dec 2026 it was the commit itself
+}
 const SIGNED = 'Posted by the guard (`frontend/scripts/ci/guard.mjs`).';
 const log = (s) => console.log(`[guard] ${s}`);
 
@@ -284,8 +291,7 @@ export function firstBad(line, ok) {
 function untested(head, error, others, say) {
   if (builds(head)) return others === null && (say('failure', 'the full suite tested nothing: its machines stopped before the game ran, though it builds'), true);
   const drew = ({ sha, ran }) => [...ran.keys()].some((f) => !isBlind(tryGit('show', `${sha}:frontend/tests/e2e/${f}`) || ''));
-  tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
-  const from = earlier(head).find(drew)?.sha ?? today(tryGit('rev-parse', '-q', '--verify', GREEN));
+  const from = earlier(head).find(drew)?.sha ?? lastGreen();
   const line = pushes(from, head)?.flatMap(carried);
   // Where the last good one does not build here either it is this machine, or npm: no landing did that.
   if (!line?.length || !builds(from)) return say('failure', `NOTHING IS TESTED: the game does not build on a Mac, and no landing to look in${others ?? ''}`), true;
@@ -319,8 +325,9 @@ function earlier(head) {
 
 /** Mark a commit good, unless a later one already is: a newer full suite can finish while the guard works. */
 function setGreen(sha) {
-  git('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
-  if (tryGit('merge-base', '--is-ancestor', sha, today(git('rev-parse', GREEN))) === null) git('push', '--quiet', '--force', 'origin', `${sha}:${GREEN}`);
+  const last = lastGreen();
+  if (last && tryGit('merge-base', '--is-ancestor', sha, last) !== null) return;
+  git('push', '--quiet', '--force', 'origin', `${git('commit-tree', git('hash-object', '-t', 'tree', '/dev/null'), '-m', sha)}:${GREEN}`);
 }
 
 /** PURE. The PR comment: what broke, with each spec's first error, since which landings: one, when it could be told. */
@@ -415,8 +422,7 @@ async function main(dir) {
     return say('success', 'every spec passed');
   }
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
-  tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
-  const green = today(tryGit('rev-parse', '-q', '--verify', GREEN));
+  const green = lastGreen();
   if (green && tryGit('merge-base', '--is-ancestor', head, green) !== null) return say('success', `main passed since, at ${green.slice(0, 10)}; failed here: ${names(all)}`);
   const before = earlier(head);
   const within = (a, b) => tryGit('merge-base', '--is-ancestor', a, b) !== null;

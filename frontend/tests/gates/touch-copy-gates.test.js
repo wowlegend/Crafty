@@ -22,9 +22,11 @@ const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B
 const NOT_FOR_TOUCH = {
   'ui.awake_hint': 'the click a desktop\'s browser wants before play; a finger is in play at once',
   'chest.move': 'its press is any press',
+  'set.invert.mouse': 'names the mouse whose switch it is, which only a device with one shows (ui/menu/SettingsPage.tsx)',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
   'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.tsx)',
   'maps.chart.key': 'the map shows a finger its own line, maps.chart.tap',
+  ...Object.fromEntries(['keys.press', 'keys.shut', 'keys.now', 'keys.swapped', 'keys.change'].map((k) => [k, 'a key is changed on a keyboard\'s own list (ui/ControlsPanel.tsx)'])),
   ...Object.fromEntries(['compass.maps.x', 'mission.maps.go.dig', 'mission.maps.card.captain.joined.text', 'maps.chart.whole'].map((k) => [k, 'its X is on the sand'])),
   'notice.keyHint': 'the key of a line that a touch device gets without one (game/ember.ts)',
 };

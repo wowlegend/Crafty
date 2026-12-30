@@ -26,8 +26,9 @@ export function isPlayPaused(s: Flags = {}, active = s.active) {
 
 const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
+/** Whoever puts the page away stops the world, the fallen too: they came back to the death screen in another day. */
 function pausedIn(state: GameState) {
-  return isPlayPaused(state, getInput().active && !hidden());
+  return hidden() ? !!state.gameStarted && !inSession() : isPlayPaused(state, getInput().active);
 }
 
 /** One frame of the world's clock: the wall's, less every span it stood still or ran slow. Each finished span is in the store's totals and the one going on is

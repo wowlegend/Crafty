@@ -5,6 +5,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { makeZoneRegistry, spawnZone, stepZones, clearZones, tickZoneEffects, consumeZoneRequest } from '../game/elementZones.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { spreadsTo } from './onTheGround.ts';
 
 const AI_TICK_SEC = 1 / 15; // the bridge cadence (the SquadAISystem stencil)
 const FX_TICK_SEC = 0.3;    // zone effects at ~3.3Hz — the React-thrash damper (<=4Hz, load-bearing)
@@ -68,7 +69,7 @@ export function ElementZoneSystem() {
     fxSinceRef.current = 0;
 
     if (GameMethods.damageMob) {
-      tickZoneEffects(liveZones.zones, mobsQuery.entities, GameMethods.damageMob);
+      tickZoneEffects(liveZones.zones, mobsQuery.entities, GameMethods.damageMob, spreadsTo);
     }
   });
   return null;

@@ -20,6 +20,7 @@ import spellblade from './models/hero-spellblade.glb?url';
 import warden from './models/hero-warden.glb?url';
 import wayfinder from './models/hero-wayfinder.glb?url';
 import { HEROES, type HeroId } from '../game/heroes.ts';
+import { plainNumbers } from '../utils/plainNumbers.ts';
 
 const MODELS: Readonly<Record<HeroId, string>> = { warden, wayfinder, spellblade };
 
@@ -61,9 +62,10 @@ function dye(of: THREE.BufferGeometry, colour: string): THREE.BufferGeometry {
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6);
   drawAs(g, 'near');
   const cloth = of.getAttribute('color'), c = new THREE.Color(colour), rgb = new Float32Array(cloth.count * 3);
-  for (let i = 0; i < cloth.count; i++) {
-    const k = 1 - cloth.getW(i); // what may be dyed has no alpha
-    rgb[i * 3] = cloth.getX(i) * (1 + (c.r - 1) * k); rgb[i * 3 + 1] = cloth.getY(i) * (1 + (c.g - 1) * k); rgb[i * 3 + 2] = cloth.getZ(i) * (1 + (c.b - 1) * k);
+  const { numbers: n, from, step, one } = plainNumbers(cloth);
+  for (let i = 0, o = from; i < cloth.count; i++, o += step) {
+    const k = 1 - n[o + 3] / one; // what may be dyed has no alpha
+    rgb[i * 3] = (n[o] / one) * (1 + (c.r - 1) * k); rgb[i * 3 + 1] = (n[o + 1] / one) * (1 + (c.g - 1) * k); rgb[i * 3 + 2] = (n[o + 2] / one) * (1 + (c.b - 1) * k);
   }
   g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
   dyed.set(key, g);

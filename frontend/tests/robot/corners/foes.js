@@ -1,7 +1,9 @@
 // foes.js: monsters, creatures bound and wild, the pup, the dragon and the night, where a story does not lead.
 import { blightHeartSite } from '../../../src/world/blightHeart.ts';
+import { windUp } from '../../../src/game/dragonMoves.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../../src/world/homeAnchor.ts';
 import { S, body, eyes, far, mobs } from '../page/see.js';
+import { fair } from './tools.js';
 import { landAt, levels, onDeck, shrineOf } from './places.js';
 import { BLOCK_ID } from '../../../src/world/blockIds.ts';
 import { liveSiege } from '../../../src/game/cutSiege.ts';
@@ -19,6 +21,32 @@ const allies = () => mobs().filter((m) => m.isAlly && m.health > 0);
 async function bind(t, s = 1.5) { t.hands.bind(true); await t.seconds(s); t.hands.bind(false); await t.seconds(0.2); }
 /** Beside the lair's tower, in the land all scenes are played in. */
 const lair = () => { const l = blightHeartSite(), x = l.x - 14, z = l.z - 14; return { x, z, y: landAt(x, z).y + 1, yaw: Math.PI * 1.25 }; };
+
+/** Close to one of the stones that stand round the lair, broad enough to hide a dragon; it goes behind that, or as far off the other way with nothing between. */
+const BY_STONE = () => { const l = blightHeartSite(); return { x: l.x - 34.5, z: l.z - 6.5 }; }, BEHIND = { x: -2.6, z: -3.9 };
+/** The dragon stays where it is put, down on the ground, and begins nothing. */
+async function dragonStays(t, x, z) {
+  const { boss } = eyes(), at = S().getBossPosition();
+  Object.assign(boss, { pinned: true, stance: 'ground', stanceUntil: 1e15, nextAt: 1e15, move: null, strike: null, windupUntil: 0, castUntil: 0, staggerUntil: 0, knockdownUntil: 0, strain: 0, heavyChain: 0 });
+  Object.assign(at, [x, S().getMobGroundLevel(x, z) + 0.8, z]);
+  await t.step(3);
+  return boss;
+}
+/** What `act(t)` takes off the dragon behind the stone, and off the one in the open. */
+async function byStone(t, act) {
+  const out = {}, here = BY_STONE();
+  for (const [name, side] of [['open', -1], ['behind', 1]]) {
+    await t.put(here);
+    const boss = await dragonStays(t, here.x + BEHIND.x * side, here.z + BEHIND.z * side), a = body();
+    whole(t); t.set({ bossHealth: 700 }); t.lookAt(boss.hitPoints[1]); await t.step(3);
+    await fair(() => act(t)); await t.seconds(1);
+    out[name] = Math.round(700 - S().bossHealth);
+    if (side > 0) t.ok(far(a, body()) < 1.5, `SETUP: the blow took the hero ${far(a, body()).toFixed(1)} m, round the stone`);
+  }
+  return out;
+}
+/** Whoever comes to the lair wakes it. */
+const awake = async (t) => t.ok(await t.soon(() => { whole(t); return eyes().boss.active; }, 12), 'no dragon came');
 
 /** The first `waves` waves of tonight come now, all at once, as after a reload in the middle of them (night/siegeRun.ts); the night's last brings its captain first. */
 const besiege = (t, waves) => t.set({ siege: liveSiege({ night: S().nightCount, wave: waves, felled: [] }, S()) });
@@ -223,16 +251,22 @@ export const foes = [
     async play(_p, _s, t) {
       if (!t.ok(await t.soon(() => eyes().boss.active, 12), 'no dragon came')) return;
       const boss = eyes().boss, falls = { fire: [], frost: [] };
+      // It flies on while a spell is on its way, a ball at 30 m/s and a spear at 52 (src/powers/spells.ts QUICK), and nothing turns after it: whoever throws leads it.
+      const ahead = async (mps) => {
+        const was = { ...boss.position }; await t.step(3);
+        const p = boss.position, c = S().gameCamera.position, k = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) / mps / 0.099;
+        return { x: p.x + (p.x - was.x) * k, y: p.y + (p.y - was.y) * k, z: p.z + (p.z - was.z) * k };
+      };
       await t.seconds(4);
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 10 || (i < 20 && !(falls.fire.length && falls.frost.length)); i++) {
         const el = i % 2 ? 'frost' : 'fire';
         t.set({ playerHealth: S().maxHealth, mana: S().maxMana });
-        t.look(...(() => { const c = S().gameCamera.position, p = boss.position, d = Math.hypot(p.x - c.x, p.z - c.z); return [Math.atan2(-(p.x - c.x), -(p.z - c.z)), Math.atan2(p.y + 1 - c.y, d)]; })());
+        t.lookAt(await ahead(el === 'fire' ? 30 : 52), 1);
         const hp = await t.during(() => S().bossHealth, () => t.cast(el), 1.5);
         const n = hp.slice(1).map((v, k) => hp[k] - v).filter((v) => v > 0.5);
         if (n.length) falls[el].push(n);
       }
-      if (!t.ok(falls.fire.length && falls.frost.length, `of ten spells ${falls.fire.length} balls and ${falls.frost.length} spears met it`)) return;
+      if (!t.ok(falls.fire.length && falls.frost.length, `of all that were thrown ${falls.fire.length} balls and ${falls.frost.length} spears met it`)) return;
       t.ok(falls.fire.every((n) => n.length === 1), `one ball hurt it ${Math.max(...falls.fire.map((n) => n.length))} times`);
       return falls;
     },
@@ -254,6 +288,79 @@ export const foes = [
         if (!streams) return;
       }
       t.ok(false, 'three times the plain stream came and not the Great Blade');
+    },
+  },
+  {
+    id: 'foes-dragon-behind-stone', proves: ['foes-dragon-stones'], from: () => ({ level: 12, at: lair(), night: 3 }), limit: 240,
+    does: 'an old stone between them stops the great blow of every kind of weapon, and in the open each hurts the dragon',
+    async play(_p, _s, t) {
+      if (!await awake(t)) return null;
+      const out = {};
+      for (const weapon of ['Militia Sword', 'Hunting Spear', 'Wood Axe', "Mason's Maul", 'Sunsplitter', 'Everfrost']) {
+        S().addToInventory(weapon, 1); S().equipItem('weapon', weapon); await t.seconds(0.4);
+        out[weapon] = await byStone(t, async () => { if (weapon === 'Everfrost') t.set({ frostCharge: 1 }); await t.strike(1.2); await t.seconds(0.6); });
+        t.ok(out[weapon].open > 0, `SETUP: ${weapon} does nothing to the dragon in the open`);
+        t.is(out[weapon].behind, 0, `what ${weapon} took off it through the stone`);
+      }
+      return out;
+    },
+  },
+  ...[
+    ['giant', { heart: 'giant' }, 'the great blow of a giant', async (t) => { if (!eyes().hero()?.body) { t.set({ ember: 100 }); await t.wake(); await t.seconds(1.4); } t.lookAt(eyes().boss.hitPoints[1]); t.set({ bossHealth: 700 }); await t.strike(1.4); await t.seconds(1); }],
+    ['stream', {}, 'a stream of fire', async (t) => { t.set({ mana: 100 }); await t.cast('fire', 1.2); }],
+    ['meteor', { runes: { 'weave-great': 1 } }, 'a meteor', async (t) => { t.set({ mana: 100 }); await t.cast('fire', 0.6); await t.seconds(1.5); }],
+  ].map(([id, more, what, act]) => ({
+    id: `foes-dragon-behind-stone-${id}`, proves: ['foes-dragon-stones'], from: () => ({ level: 12, at: lair(), night: 3, ember: 100, ...more }), limit: 150,
+    does: `an old stone between them stops ${what}, and in the open it hurts the dragon`,
+    async play(_p, _s, t) {
+      if (!await awake(t)) return null;
+      const out = await byStone(t, act);
+      t.ok(out.open > 0, 'SETUP: it does nothing to the dragon in the open');
+      t.is(out.behind, 0, 'what it took off the dragon through the stone');
+      return out;
+    },
+  })),
+  {
+    id: 'foes-dragon-behind-stone-golem', proves: ['foes-dragon-stones'], from: () => ({ level: 12, at: lair(), night: 3, ember: 100, heart: 'beast' }), limit: 150,
+    does: 'an old stone between them stops what a golem\'s blow sends out, and in the open it hurts the dragon',
+    async play(_p, _s, t) {
+      if (!await awake(t)) return null;
+      const out = await byStone(t, async () => {
+        if (S().beastFormActive) S().exitBeastForm();
+        t.set({ activeSpell: 'arcane', ember: 100 }); await t.wake(); await t.seconds(1.6);
+        t.ok(S().beastFormActive, 'no beast came of a full fire');
+        t.lookAt(eyes().boss.hitPoints[1]); t.set({ bossHealth: 700 });
+        await t.strike(1); await t.seconds(0.8);
+      });
+      t.ok(out.open > 0, 'SETUP: its blow does nothing to the dragon in the open');
+      t.is(out.behind, 0, 'what it took off the dragon through the stone');
+      return out;
+    },
+  },
+  {
+    id: 'foes-dragon-strikes-stone', proves: ['foes-dragon-stones'], from: () => ({ level: 12, at: lair(), night: 3 }), limit: 240,
+    does: 'an old stone between them stops the dragon\'s bite, tail, breath, roar and fireballs, and in the open each hurts the hero',
+    async play(_p, _s, t) {
+      if (!await awake(t)) return null;
+      const out = {}, here = BY_STONE(), { damagePlayer } = S();
+      let took = 0; // by the dragon alone: monsters of the land may come by
+      t.set({ damagePlayer: (n, source, ...more) => { const had = S().playerHealth; damagePlayer(n, source, ...more); if (/Dragon/.test(source)) took += had - S().playerHealth; } });
+      for (const move of ['bite', 'tailSweep', 'breath', 'roar', 'fireball']) {
+        out[move] = {};
+        for (const [name, side] of [['open', -1], ['behind', 1]]) {
+          await t.put(here);
+          const boss = await dragonStays(t, here.x + BEHIND.x * side, here.z + BEHIND.z * side);
+          whole(t); await t.seconds(0.6); whole(t);
+          const b = body(), feet = { x: b.x, y: b.y - 0.95, z: b.z }, now = eyes().now();
+          if (move === 'tailSweep') boss.yaw += Math.PI; // it strikes behind it
+          windUp(move, boss, feet, now + 700, now);
+          took = 0; await t.seconds(3.4);
+          out[move][name] = Math.round(took);
+        }
+        t.ok(out[move].open > 0, `SETUP: its ${move} does nothing to the hero in the open`);
+        t.is(out[move].behind, 0, `what its ${move} took off the hero through the stone`);
+      }
+      return out;
     },
   },
   // ---- the night
@@ -505,14 +612,15 @@ export const foes = [
   },
   {
     id: 'foes-lantern-lures', proves: ['foes-mix-lantern-mid-siege', 'foes-night-lantern-draws'], limit: 200,
-    from: { at: { x: -57.5, z: -3.5, yaw: -Math.PI / 2 }, time: 'night', night: 1, save: (d) => { d.world_data.blocks.push([`-30_${landAt(-29.5, -3.5).y}_-4`, BLOCK_ID.lantern]); } },
+    // From here half the ground round the Hearth is loaded on the lowest setting (two chunks each way), and those who go for the fire can be stood on it.
+    from: { at: { x: -47.5, z: -3.5, yaw: -Math.PI / 2 }, time: 'night', night: 1, save: (d) => { d.world_data.blocks.push([`-30_${landAt(-29.5, -3.5).y}_-4`, BLOCK_ID.lantern]); } },
     does: 'a lantern holds those who go for the fire for some twenty seconds, and then they go on to it: it buys the Hearth time and no more',
     async play(_p, _s, t) {
       const light = { x: -29.5, z: -3.5 }, fire = HEARTH_BRAZIER;
       t.is(S().lanterns.length, 1, 'lanterns in the world');
       besiege(t, 2);
       const goes = () => besiegers().filter((m) => !m.hunts);
-      // Whoever hunts the hero is taken away as they come: their blows drove them back, and past sixty metres from the Hearth, two from here, the whole night comes for the hero
+      // Whoever hunts the hero is taken away as they come: their blows drove them back, and past sixty metres from the Hearth, twelve from here, the whole night comes for the hero
       // and nobody for the fire (src/night/siegeRun.ts ROAM.away).
       if (!t.ok(await t.soon(() => { whole(t); for (const m of besiegers()) if (m.hunts) eyes().mobs.world.remove(m); return goes().length > 1; }, 16), `nobody goes for the fire of a night that ${far(body(), { x: 0, z: 0 }).toFixed(1)} m from it has the hero`)) return;
       const two = goes().slice(0, 2);

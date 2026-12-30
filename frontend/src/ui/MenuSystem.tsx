@@ -4,7 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import {
   AchievementsPanel, BuildingTools, ChestInventoryPanel, ControlsPanel, CoopPanel, CratePanel, CreditsScreen, FieldGuidePanel, ForgePanel, HomeScreenPage,
-  Inventory, PowersPanel, PupNamePanel, QuestLog, SeaMapPanel, SettingsPanel, TradingInterface, WorldManager,
+  Inventory, PicturePage, PowersPanel, PupNamePanel, QuestLog, SeaMapPanel, SettingsPanel, TradingInterface, WorldManager,
 } from './panels/lazyPanels.ts';
 import { Standstill } from './Standstill.tsx';
 import { PanelTabs } from './PanelTabs.tsx';
@@ -14,6 +14,7 @@ import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, PANEL_FLA
 import { ACHIEVEMENTS, statsOr } from '../quests/journal.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
+import { inSession } from '../net/role.ts';
 import { fillForPlay, watchFullScreen } from '../input/fullScreen.ts';
 import { isInputLive } from '../input/inputLive.ts';
 import { getInput, setActive } from '../input/inputState.ts';
@@ -107,6 +108,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
         {panel('showFieldGuide', (onClose) => <FieldGuidePanel onClose={onClose} />)}
         {panel('showPupName', (onClose) => <PupNamePanel onClose={onClose} />)}
         {panel('showSeaMap', (onClose) => <SeaMapPanel onClose={onClose} />)}
+        {panel('showPicture', (onClose) => <PicturePage onClose={onClose} />)}
         {panel('showQuestLog', (onClose) => <Quests onClose={onClose} />)}
         {panel('showForge', (onClose) => <ForgePanel onClose={onClose} />)}
         {panel('showCrates', (onClose) => <CratePanel onClose={onClose} />)}
@@ -126,8 +128,8 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
 
       {/* Not lazy and not animated: whoever sees it has lost control. The whole screen is the button, since only a fresh press gives the mouse
           back. Before play was ever live nothing was lost: it comes in late, since App asks for the mouse itself as the world is built. */}
-      {stopped && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? 'ui.paused' : 'ui.awake')}
-        text={t(played ? 'ui.resume_hint' : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
+      {stopped && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? (inSession() ? 'ui.goes_on' : 'ui.paused') : 'ui.awake')}
+        text={t(played ? (inSession() ? 'ui.goes_on_hint' : 'ui.resume_hint') : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
       {stopped && played && <FullScreenButton className="pause-fill" />}
     </>
   );

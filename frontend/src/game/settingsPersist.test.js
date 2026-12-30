@@ -3,7 +3,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { initSettingsPersistence, sanitizeSettings, SETTINGS_KEY } from './settingsPersist.js';
 
 const S = () => useGameStore.getState();
-const BOOT = { juiceIntensity: 1, juiceIntensityChoice: 1, reducedMotion: false, reducedMotionChoice: null, sfxVolume: 1, musicVolume: 1, masterMuted: false, lookSensitivity: 1, frameCap: 60 };
+const BOOT = { juiceIntensity: 1, juiceIntensityChoice: 1, reducedMotion: false, reducedMotionChoice: null, sfxVolume: 1, musicVolume: 1, masterMuted: false, lookSensitivity: 1, frameCap: 60, invertMouse: false, invertPad: false, invertTouch: false };
 const browser = (seed) => {
   const m = new Map(seed === undefined ? [] : [[SETTINGS_KEY, typeof seed === 'string' ? seed : JSON.stringify(seed)]]);
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), get kept() { return JSON.parse(m.get(SETTINGS_KEY) ?? '{}'); } };
@@ -25,6 +25,7 @@ describe('what the player set', () => {
       ['masterMuted', () => S().setMasterMuted(true), true],
       ['lookSensitivity', () => S().setLookSensitivity(1.7), 1.7],
       ['frameCap', () => S().setFrameCap(0), 0],
+      ['invertPad', () => S().setInvertPad(true), true],
     ];
     const st = browser();
     visit(st);
@@ -35,6 +36,10 @@ describe('what the player set', () => {
       visit(st);
       expect([S().juiceIntensity, S()[name]], name).toEqual([0.4, value]);
     }
+  });
+
+  it('up and down are turned round only for a plain yes', () => {
+    expect(sanitizeSettings({ invertMouse: true, invertPad: 'false', invertTouch: false })).toEqual({ invertMouse: true, invertPad: false, invertTouch: false });
   });
 
   it('what is damaged is brought in range or dropped, and what is no setting is left out', () => {

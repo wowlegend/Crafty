@@ -4,6 +4,7 @@
 //   hawk   up, then down on the monster in view, with a bolt for each of the nearest
 //   golem  draws everything about it in, then brings both fists down on them
 // The arms' chunk owns it (arms/ArmsVfx.tsx steps it on the world's clock and hands `GameMethods.beastPower` out).
+// A wall stops each of them, as it stops any blow.
 import { beastAct } from '../game/beastAct.ts';
 import * as THREE from 'three';
 import type { VoiceName } from '../audio/voiceNames.ts';
@@ -12,6 +13,7 @@ import type { Flat, Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods, type DamageKind } from '../GameMethods.ts';
 import { isHostile } from '../combat/targeting.ts';
+import { BEAST_FORMS } from '../game/beasts.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { requestZone } from '../game/elementZones.ts';
 import { freezeMob } from '../game/frost.ts';
@@ -19,8 +21,9 @@ import { slideMob } from '../game/mobSlide.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { sparkFor } from '../game/mobHitFx.ts';
+import { opens } from '../powers/deeds.ts';
 import { lay } from '../powers/stage.ts';
-import { reached, dragonOnLine, lightning, show } from './armsWorld.ts';
+import { reached, reachesDragon, dragonOnLine, lightning, show } from './armsWorld.ts';
 import { hurtDragon, stagger } from './strike.ts';
 
 /** The numbers: `mult` on the form's own blow, `ms` how long the move carries the body, `mps` how fast. */
@@ -42,6 +45,12 @@ const _look = new THREE.Vector3();
 const place = () => useGameStore.getState().playerRigidBodyRef?.current?.translation?.() ?? null;
 const push = (x: number, y: number, z: number) => useGameStore.getState().playerRigidBodyRef?.current?.applyImpulse?.({ x, y, z }, true);
 const sound = (name: VoiceName, p: Point, rate = 1) => useGameStore.getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, 40);
+
+/** Whom a power gets to from the beast's middle at `p`: everything within `r` metres and `up` over or under it that no wall hides. */
+function inReach(form: Form, p: Point, r: number, up?: number): Mob[] {
+  const { halfHeight, radius } = BEAST_FORMS[form];
+  return [...reached(p.x, p.y, p.z, r, up)].filter((e) => opens(p, e, p.y - halfHeight - radius));
+}
 
 /** Let `form` (an element) go for a blow worth `dealt`. False while the last one rests. */
 const isForm = (form: string): form is Form => Object.hasOwn(POWERS, form);
@@ -69,7 +78,7 @@ export function startBeastPower(form: string, dealt: number, camera: THREE.Camer
     const power = POWERS.arcane;
     sound('roar', p, 0.7);
     show('whirl', power.ms, { x: p.x, y: p.y - 0.4, z: p.z, r: power.pull, color: '#C58BFF' });
-    for (const e of reached(p.x, p.y, p.z, power.pull, 5)) {
+    for (const e of inReach(form, p, power.pull, 5)) {
       if (!isHostile(e)) continue;
       const d = Math.hypot(e.position.x - p.x, e.position.z - p.z);
       if (d > 2) slideMob(e, p.x - e.position.x, p.z - e.position.z, d - 1.8, now, 0.5);
@@ -88,7 +97,7 @@ function hurt(e: Mob, damage: number, spark: DamageKind, { away = null, shove = 
 
 /** The dragon, once a power: its body is in the way like any other. */
 function dragonToo(act: Act, p: Point, r: number, damage: number) {
-  if (act.dragon || !dragonOnLine(p.x, p.y, p.z, 0, 0, 0, r)) return;
+  if (act.dragon || !dragonOnLine(p.x, p.y, p.z, 0, 0, 0, r) || !reachesDragon(useGameStore.getState().getMobFloor, p)) return;
   act.dragon = true;
   hurtDragon(Math.round(damage), POWERS[act.form].spark);
   sound('hit:scale', bossCombat.position);
@@ -108,11 +117,11 @@ function boom(p: Point, r: number, color: string, shake: number) {
   s.triggerHitstop?.(HITSTOP.heavy * (s.juiceIntensity ?? 1));
 }
 
-/** Whom the hawk comes down on: the hostile nearest the middle of the view, else the ground ahead. */
+/** Whom the hawk comes down on: of the hostile that it sees from up there, the one nearest the middle of the view, else the ground ahead. */
 function prey(act: Act, p: Point, camera: THREE.Camera, far: number): Point {
   camera.getWorldDirection(_look);
   let best = null, off = 0.8;
-  for (const e of reached(p.x, p.y, p.z, far, 14)) {
+  for (const e of inReach('lightning', p, far, 14)) {
     if (!isHostile(e)) continue;
     const x = e.position.x - p.x, z = e.position.z - p.z, d = Math.hypot(x, z) || 1;
     const a = Math.acos(Math.min(1, Math.max(-1, (x * _look.x + z * _look.z) / d / (Math.hypot(_look.x, _look.z) || 1))));
@@ -135,7 +144,7 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
     const power = POWERS[form];
     if (age < power.ms) {
       push(mine.dx * power.mps * 8 * dt, 0, mine.dz * power.mps * 8 * dt); // as fast as the shove's own drag takes away
-      for (const e of [...reached(p.x, p.y, p.z, power.reach)]) {
+      for (const e of inReach(form, p, power.reach)) {
         const met = mine.hit.has(e.id);
         if (form === 'fire' && !met) {
           mine.hit.add(e.id);
@@ -164,7 +173,7 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
       boom(p, stamp, '#BFEFFF', 1.6);
       missionToo(mine, p, true);
       sound('freeze', p, 1.2);
-      for (const e of [...reached(p.x, p.y, p.z, stamp)]) { if (isHostile(e)) freezeMob(e, worldNow(), holdMs); }
+      for (const e of inReach(form, p, stamp)) { if (isHostile(e)) freezeMob(e, worldNow(), holdMs); }
     }
     act = null;
     return;
@@ -182,9 +191,9 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
     if (age < power.ms) return;
     boom(p, power.radius, '#FFE36B', 1.7);
     missionToo(mine, p, true);
-    for (const e of [...reached(p.x, p.y, p.z, power.radius)]) { mine.hit.add(e.id); hurt(e, dealt * power.mult, power.spark, { away: p, shove: 1.8, toss: 1, staggerMs: 800 }); }
+    for (const e of inReach(form, p, power.radius)) { mine.hit.add(e.id); hurt(e, dealt * power.mult, power.spark, { away: p, shove: 1.8, toss: 1, staggerMs: 800 }); }
     dragonToo(mine, p, power.radius, dealt * power.mult * 1.4);
-    const near = [...reached(p.x, p.y, p.z, power.far, 8)].filter((e) => isHostile(e) && !mine.hit.has(e.id))
+    const near = inReach(form, p, power.far, 8).filter((e) => isHostile(e) && !mine.hit.has(e.id))
       .sort((a, b) => Math.hypot(a.position.x - p.x, a.position.z - p.z) - Math.hypot(b.position.x - p.x, b.position.z - p.z)).slice(0, power.bolts);
     for (const e of near) {
       lightning({ x: p.x, y: p.y + 0.6, z: p.z }, { x: e.position.x, y: e.position.y + 0.4, z: e.position.z }, 1.1, 320);
@@ -198,7 +207,7 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
   if (age < power.ms) return;
   boom(p, power.radius, '#B583FF', 2);
   missionToo(mine, p, true);
-  for (const e of [...reached(p.x, p.y, p.z, power.radius)]) hurt(e, dealt * power.mult, power.spark, { away: p, shove: 2.4, toss: 1.7, staggerMs: power.staggerMs });
+  for (const e of inReach('arcane', p, power.radius)) hurt(e, dealt * power.mult, power.spark, { away: p, shove: 2.4, toss: 1.7, staggerMs: power.staggerMs });
   dragonToo(mine, p, power.radius, dealt * power.mult * 1.4);
   act = null;
 }

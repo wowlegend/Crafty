@@ -23,6 +23,7 @@ import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
 import { drawFor, villageColumns, villageSmoke, villageSolids, villageThings, villageWays, WALL_FOOT_M, WALL_TOP_M, type Thing } from './villageGeometry.ts';
+import { setRoofs } from './groundMapNode.ts';
 import { me } from '../net/players.ts';
 import { meetVillage, wakesHere } from './firstVillage.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
@@ -122,6 +123,7 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
     // Each waits for a player it would close on, but not for one held over it until it is there (player/place.ts).
     let waiting = villageSolids(world, rapier, village, ground, PAD_TOP);
     index?.setWalls(villageColumns(ground, PAD_TOP), PAD_TOP + WALL_FOOT_M, PAD_TOP + WALL_TOP_M);
+    setRoofs(village.roofs?.getAttribute('position').array);
     const walls: RAPIER.Collider[] = [];
     const close = () => {
       const p = me(), held = useGameStore.getState().resumeSpawn?.stood;
@@ -132,6 +134,7 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
     close();
     return () => {
       clearInterval(timer);
+      setRoofs(null);
       for (const c of walls) if (world.getCollider(c.handle)) world.removeCollider(c, false);
       for (const g of villageParts(village)) g.dispose();
     };

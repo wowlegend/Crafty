@@ -144,7 +144,7 @@ function nova(s: Strike, store: GameState) {
   const now = worldNow();
   const { x, y, z } = _from;
   for (const e of reached(x, y, z, f.radius, 8)) freezeMob(e, now, f.holdMs, true);
-  if (dragonOnLine(x, y, z, 0, 0, 0, f.radius)) {
+  if (dragonOnLine(x, y, z, 0, 0, 0, f.radius) && reachesDragon(store.getMobFloor, _from)) {
     // A dragon is too hot to freeze: it takes a blow and loses its footing.
     hurtDragon(Math.round(s.dealt * (s.moves.giant ? 5 : 3)), 'iceball');
     if (now >= bossCombat.immuneUntil) bossCombat.staggerUntil = Math.max(bossCombat.staggerUntil || 0, now + 1600);

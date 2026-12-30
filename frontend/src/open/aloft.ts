@@ -3,6 +3,7 @@
 import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { playerBlow } from '../combat/damage.ts';
+import { feetOf } from '../combat/blowPath.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -11,6 +12,7 @@ import { fling, hang, stepBodies } from '../powers/bodies.ts';
 import { KIND } from '../powers/elements.ts';
 import type { World } from '../powers/states.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { spreadsTo } from '../world/onTheGround.ts';
 
 /** How far over or under a place a body still counts as near it, metres (powers/deeds.ts nearest). */
 const UP_M = 4.5;
@@ -19,9 +21,10 @@ const nothing = () => {};
 const air: World = {
   now: worldNow,
   blow: () => playerBlow(useGameStore.getState()),
-  near(at, r, but) {
+  near(who, r) {
+    const at = who.position;
     const far = (e: Mob) => Math.hypot(e.position.x - at.x, e.position.z - at.z);
-    return mobsQuery.entities.filter((e) => e !== but && isHostile(e) && !e.crusted && !e.isStatic && Math.abs(e.position.y - at.y) <= UP_M && far(e) <= r).sort((a, b) => far(a) - far(b));
+    return mobsQuery.entities.filter((e) => e !== who && isHostile(e) && !e.crusted && !e.isStatic && Math.abs(e.position.y - at.y) <= UP_M && far(e) <= r && spreadsTo({ x: at.x, y: feetOf(who), z: at.z }, e)).sort((a, b) => far(a) - far(b));
   },
   hurt(e, damage, { el, force = 1, stagger, from, quiet, toss = 0 }) {
     if (!(damage > 0) || !GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), el ? KIND[el] : 'physical', 'friend', quiet) || !(e.health > 0)) return;

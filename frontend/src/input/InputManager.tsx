@@ -3,6 +3,7 @@ import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { useState, useEffect } from 'react';
 import { HOTBAR_BLOCKS } from '../world/Blocks.js';
+import { keyOf, PAGES } from './bindings.ts';
 import { getInput, digitsTaken } from './inputState.ts';
 import { isAnyPanelOpen } from '../ui/panelState.ts';
 import { holdBlock } from './inHand.ts';
@@ -13,9 +14,10 @@ import { toggleGroupTarget, openTab, stepTab, openOnly } from '../ui/panelGroups
 import { releasePointerLock, requestGameLock } from './pointerLock.ts';
 import { makeWheelStepper, nextHotbarSlot } from './wheelStep.ts';
 import type { GameState } from '../store/gameState.ts';
+import { takePicture } from '../render/snapshot.ts';
 
 // The keys that toggle something: a held one's auto-repeat must not toggle it again at the repeat rate.
-const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyK', 'KeyM', 'Tab', 'KeyG', 'KeyQ', 'KeyE', 'F3']);
+const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyK', 'KeyM', 'Tab', 'KeyG', 'KeyI', 'KeyQ', 'KeyE', 'F3']);
 
 /** The page each key opens, or null where the key closes it. */
 const PAGE_KEYS: Readonly<Record<string, (s: GameState) => Parameters<typeof openOnly>[0]>> = {
@@ -25,6 +27,7 @@ const PAGE_KEYS: Readonly<Record<string, (s: GameState) => Parameters<typeof ope
   KeyM: (s) => (s.showSeaMap ? null : 'showSeaMap'),
   KeyH: (s) => (s.showControls ? null : 'showControls'),
   KeyB: (s) => (s.showBuildingTools ? null : 'showBuildingTools'),
+  KeyI: () => null, // it takes a picture, below, and puts it away
 };
 
 export function useInputManager() {
@@ -50,7 +53,8 @@ export function useInputManager() {
       // and one aimed at a text field is text. Esc still closes the field's panel.
       if (event.isComposing || event.keyCode === 229) return;
       if (event.code !== 'Escape' && isTextEntry(event.target)) return;
-      if (event.repeat && TOGGLE_KEYS.has(event.code)) return;
+      const code = keyOf(event);
+      if (event.repeat && TOGGLE_KEYS.has(code)) return;
       const state = useGameStore.getState();
       if (state.endingPending) return; // the ending answers its own keys (ui/ending/EndingScreen.tsx), Esc among them
       const anyPanelOpen = isAnyPanelOpen(state), live = isInputLive(state, getInput().active);
@@ -69,18 +73,20 @@ export function useInputManager() {
 
       if (event.metaKey || event.ctrlKey) return; // the browser's: Cmd+1 turns to its first tab, and throws no fire
 
-      // Tab in any other dialog is that dialog's, for its focus (ui/primitives/Modal.tsx).
-      if (event.code === 'Tab' && anyPanelOpen && !openTab('character', state)) return;
+      // Tab in any other dialog is that dialog's, for its focus (ui/primitives/Modal.tsx): it closes only the pages whose key it is. What presses a
+      // button, moves a dial or scrolls is the page's as well, whatever the player has laid on it for play.
+      const group = code === 'Tab' ? 'character' : code === 'KeyJ' ? 'journal' : null;
+      if (anyPanelOpen && PAGES.test(event.code) && !(event.code === 'Tab' && group && openTab(group, state))) return;
 
       // Q and E turn the menu's pages.
-      if ((event.code === 'KeyQ' || event.code === 'KeyE') && openTab(null, state) && state.gameStarted) {
+      if ((code === 'KeyQ' || code === 'KeyE') && openTab(null, state) && state.gameStarted) {
         taken();
-        openOnly(stepTab(state, event.code === 'KeyQ' ? -1 : 1));
+        openOnly(stepTab(state, code === 'KeyQ' ? -1 : 1));
         return;
       }
 
-      const page = PAGE_KEYS[event.code];
-      if (page && (live || (anyPanelOpen && !state.atTitle)) && (event.code !== 'KeyM' || state.missions?.maps?.seen === true)) {
+      const page = PAGE_KEYS[code];
+      if (page && (live || (anyPanelOpen && !state.atTitle)) && (code !== 'KeyM' || state.missions?.maps?.seen === true) && (code !== 'KeyI' || state.showPicture)) {
         taken();
         const opens = page(state);
         openOnly(opens);
@@ -90,7 +96,7 @@ export function useInputManager() {
       }
 
       if (live && !digitsTaken()) {
-        const nth = /^Digit[1-4]$/.test(event.code) ? Number(event.code[5]) : 0;
+        const nth = /^Digit[1-4]$/.test(code) ? Number(code[5]) : 0;
         if (nth && GameMethods.powers) { if (!event.repeat) GameMethods.powers.press(nth - 1); }
         else {
           // The powers' own file is still on its way: the choice waits for it, of those the player has.
@@ -107,9 +113,13 @@ export function useInputManager() {
         event.preventDefault();
         return;
       }
-      if (event.code === 'KeyG' && live) {
+      if (code === 'KeyG' && live) {
         event.preventDefault();
         talk(state);
+      }
+      if (code === 'KeyI' && live) {
+        event.preventDefault();
+        void takePicture();
       }
     };
 

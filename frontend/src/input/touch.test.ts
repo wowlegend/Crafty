@@ -39,6 +39,21 @@ it('a finger on the right turns the view by how far it went since last time, tho
   expect(setStick).not.toHaveBeenCalled();
 });
 
+it('a thumb that asked for it looks down as it slides up, and left is still left', () => {
+  const { router, camera, setStick } = hands(at(2, 900, 400));
+  handleTouchMove(router, [at(2, 850, 380)], { camera, setStick, inverted: true });
+  expect(camera.rotation.x).toBeLessThan(0);
+  expect(camera.rotation.y).toBeGreaterThan(0);
+});
+
+it('a thumb with the number of one that was lost unsaid while the page was away takes the stick', () => {
+  const { router, move, setStick } = hands(at(0, 100, 300)); // its lift never came
+  router.keep([at(0, 120, 320)]);
+  expect(router.onStart(at(0, 120, 320), WIDE).zone).toBe('move');
+  move(at(0, 120, 200));
+  expect(setStick).toHaveBeenLastCalledWith(0, 1);
+});
+
 it('the view stops short of straight up and straight down', () => {
   expect([applyLook(0, 0, 0, -1e5).pitch, applyLook(0, 0, 0, 1e5).pitch]).toEqual([MAX_PITCH, -MAX_PITCH]);
 });

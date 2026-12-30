@@ -49,6 +49,13 @@ beforeEach(() => {
 afterEach(() => { cleanup(); resetInput(); h.touch = false; for (const e of [...ecs.with('isMob')]) ecs.remove(e); delete document.exitPointerLock; delete document.pointerLockElement; });
 const play = () => act(() => { if (h.touch) setActive(true); else S().requestPointerLock(); });
 
+it('I puts the picture just taken away', () => {
+  render(<Keys />);
+  set({ showPicture: true });
+  press('i');
+  expect(S().showPicture).toBe(false);
+});
+
 const PAGES = [['Tab', 'showInventory'], ['j', 'showQuestLog'], ['k', 'showPowers'], ['h', 'showControls'], ['b', 'showBuildingTools']];
 describe('a page\'s key', () => {
   it.each(PAGES)('%s opens it once however long it is held, closes it, and takes the player from another page', (key, flag) => {

@@ -42,9 +42,4 @@ jobs:
         if: always()
         env:
           REF: refs/pictures/${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          [ -d pictures ] || exit 0
-          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/pictures-index"
-          cd pictures && git read-tree --empty && git --work-tree=. add -A -f .
-          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "$REF")
-          git push --quiet --force origin "$commit:$REF"
+        run: scripts/ci/publish-ref.sh pictures "$REF"

@@ -56,6 +56,12 @@ export function makeStars({ getState, setState, now }: Pick<MissionDeps<GameStat
     /** How long since it began to fall, ms: below 0 for one that has not; and since it was taken, or -1. */
     age: (s: Star) => { const at = fell.get(s.key); return at === undefined ? -1 : now() - at; },
     gone: (s: Star) => { const at = taken.get(s.key); return at === undefined ? -1 : now() - at; },
+    /** The nearest that lies on the ground, of those told of. */
+    lying(p: { x: number; z: number }): Star | null {
+      let best: Star | null = null, far = TOLD_M;
+      for (const s of near) { const d = Math.hypot(p.x - s.x, p.z - s.z); if (landed.has(s.key) && !taken.has(s.key) && !mine(s) && d < far) { best = s; far = d; } }
+      return best;
+    },
     /** Four times a second. */
     tick() {
       const st = getState(), t = st.gameTime ?? 0, p = me(), night = nightOf(t), seed = getClimateSeed(), out = st.isDay === false && (st.nightCount ?? 0) >= FIRST_NIGHT && worldHears('missions.stars');

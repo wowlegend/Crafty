@@ -12,7 +12,7 @@ import { worldHears } from '../net/role.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { Flat } from '../types/place.ts';
 
-export interface Followed extends Flat { kind: 'foe' | 'npc' | 'mission' | 'tale' | 'shrine' | 'blight' | 'home' }
+export interface Followed extends Flat { kind: 'foe' | 'npc' | 'mission' | 'tale' | 'shrine' | 'blight' | 'home' | 'chest' }
 /** The nearest shrine still dark, when it was looked for and what was lit then: the caller's, kept between calls, empty at first. */
 export interface ShrineCache { at?: number; shrine?: ReturnType<typeof nearestShrine>; lit?: GameState['litShrines'] }
 type State = Pick<GameState, 'litShrines' | 'coachAt' | 'isDay' | 'gameTime'> & Traveller;
@@ -34,7 +34,7 @@ const HOME: Followed = Object.freeze({ kind: 'home', x: 0, z: 0 });
 
 /** The place followed now, or null: on a trail the eyes are for the prints. `cache` is the caller's, kept between calls (start it empty). */
 export function followed(state: State, pp: Flat, cache: ShrineCache): Followed | null {
-  if (state.coach) return state.coachAt && { kind: state.coachAt.foe ? 'foe' : 'mission', x: state.coachAt.x, z: state.coachAt.z };
+  if (state.coach) return state.coachAt && { kind: state.coachAt.foe ? 'foe' : 'chest', x: state.coachAt.x, z: state.coachAt.z };
   if (!story.told && calledToFire(state)) return HOME;
   const goal = goalOf(state);
   if (ground(state)) return missionMark();

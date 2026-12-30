@@ -10,6 +10,8 @@ export interface WayPoint { x: number; y: number; z: number; wide: number; air: 
 /** `spray`: where it throws up mist, and how much, metres across. The first strand is the greatest, the others leave it on the way. */
 export interface Torrent { strands: WayPoint[][]; top: number; spray: { x: number; y: number; z: number; size: number }[] }
 
+/** Those round the eye, by their square of land: what draws them (render/TorrentsView.tsx) finds them and lets them go. */
+export const falls = new Map<string, Torrent>();
 /** The side of the square of land that may have one, metres. */
 export const CELL = 400;
 const TRIES = 44, HIGH = 66, DROP = 32, STEP = 3, STEPS = 60, SHEER = 1.3;

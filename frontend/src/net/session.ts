@@ -240,6 +240,8 @@ function noteDoor() {
 /** The page goes: closed, or only loading again. Its door stays for as long as the service keeps it, and the friends wait at it. */
 function pageGoes() {
   if (get().role !== 'host') return;
+  // The world was deleted or put back (ui/menu/WorldManager.tsx): there is none for them to wait at.
+  if (useGameStore.getState()._slotDeleted) { closeWorld(); return; }
   noteDoor();
   putAway('back');
   window.addEventListener('pageshow', (e) => { if (e.persisted) comeBack(); }, { once: true });

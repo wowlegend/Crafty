@@ -19,7 +19,8 @@ import { playerBlow } from '../combat/damage.js';
 import type { PlayerId } from '../net/messages.ts';
 import { mayFlash, mayShake, maySound } from '../net/gentle.ts';
 import { stage, stand, type Mirrored } from '../powers/stage.ts';
-import { reached, dragonOnLine, lightning, show } from './armsWorld.ts';
+import { spreadsTo } from '../world/onTheGround.ts';
+import { reached, reachesDragon, dragonOnLine, lightning, show } from './armsWorld.ts';
 import { freezeSea } from './iceWalk.ts';
 import { hurtDragon, stagger } from './strike.ts';
 
@@ -38,7 +39,9 @@ interface Cataclysm extends Point, Mirrored { kind: Kind; at: number; u: number;
 export const sky: Cataclysm[] = [];
 
 const sound = (name: VoiceName, c: Point, rate = 1) => { if (!stage.theirs || maySound()) useGameStore.getState().playSpatialSound?.(name, [c.x, c.y, c.z], rate, 60); };
-const near = (c: Point, r: number) => [...reached(c.x, c.y, c.z, r, 6)].filter((e) => isHostile(e));
+/** Whom it gets to from where it comes down: it stops at a wall, as every blow does. */
+const near = (c: Point, r: number) => [...reached(c.x, c.y, c.z, r, 6)].filter((e) => isHostile(e) && spreadsTo(c, e));
+const nearDragon = (c: Point, r: number) => dragonOnLine(c.x, c.y, c.z, 0, 0, 0, r) && reachesDragon(useGameStore.getState().getMobFloor, { x: c.x, y: c.y + 1, z: c.z });
 
 const isKind = (kind: string): kind is Kind => Object.hasOwn(CATACLYSMS, kind);
 
@@ -64,7 +67,7 @@ function blast(c: Cataclysm, r: number, mult: number, { shove, toss, color }: { 
     if (e.health > 0) stagger(e, 1100);
     slideMob(e, e.position.x - c.x, e.position.z - c.z, shove, worldNow(), toss);
   }
-  if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, r)) hurtDragon(Math.round(blow * 1.4), CATACLYSMS[c.kind].spark);
+  if (nearDragon(c, r)) hurtDragon(Math.round(blow * 1.4), CATACLYSMS[c.kind].spark);
 }
 
 /** One frame, `dt` world seconds. */
@@ -92,7 +95,7 @@ function step() {
       lightning({ x: to.x + (Math.random() - 0.5) * 3, y: c.y + 13, z: to.z + (Math.random() - 0.5) * 3 }, { x: to.x, y: to.y + 0.3, z: to.z }, 2.4);
       const blow = Math.round(playerBlow(s) * k.mult);
       if (!own) { /* their page's */ } else if (e) { GameMethods.damageMob?.(e.id, blow, 'lightning', 'player-dot'); if (e.health > 0) stagger(e, 350); }
-      else if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) hurtDragon(Math.round(blow * 0.3), 'lightning', 'player-dot'); // it is alone, and takes every bolt
+      else if (nearDragon(c, k.r)) hurtDragon(Math.round(blow * 0.3), 'lightning', 'player-dot'); // it is alone, and takes every bolt
       sound('zap', to, 0.8 + Math.random() * 0.4);
     } else if (c.kind === 'resonant') {
       if (own) for (const e of near(c, k.r)) {
@@ -126,7 +129,7 @@ function step() {
         GameMethods.damageMob?.(e.id, blow, 'iceball', 'player-dot');
         if (e.health > 0) freezeMob(e, now, CATACLYSMS.frozen.holdMs);
       }
-      if (dragonOnLine(c.x, c.y, c.z, 0, 0, 0, k.r)) hurtDragon(blow * 2, 'iceball');
+      if (nearDragon(c, k.r)) hurtDragon(blow * 2, 'iceball');
     }
   }
 }

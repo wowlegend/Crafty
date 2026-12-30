@@ -107,7 +107,8 @@ export const world = [
       if (!t.ok(await fly(t), 'the kite never opened')) return;
       t.hands.dodge(true); await t.step(2); t.hands.dodge(false); await t.seconds(0.4);
       t.ok(await flies(t), 'the dodge folded the kite');
-      t.ok(await t.spends(() => t.cast('fire')) > 5, 'no spell from under the kite');
+      const paid = await t.spends(() => t.cast('fire'));
+      t.ok(paid > 5, `no spell from under the kite: ${paid} mana paid of ${S().mana.toFixed(0)}, ${t.hero().doing || 'on foot'}, input ${t.hero().ready ? 'on' : 'off'}`);
       await t.strike(); await t.seconds(0.4);
       t.ok(await flies(t), 'after a spell and a blow the kite is folded');
       t.hands.move();
@@ -299,9 +300,14 @@ export const world = [
       if (!t.ok(await t.soon(aboard, 4), `nobody stands on her: the hero is ${overKeel().toFixed(1)} m over the water`)) return;
       const held = await t.watch(overKeel, 2);
       t.ok(Math.min(...held.slice(15)) > MAST.nest - 0.6, `they fell through it to ${Math.min(...held).toFixed(1)} m`);
-      await t.run({ f: 1 }, 0.9);
-      t.ok(await t.soon(() => overKeel() < 4 && t.hero().grounded, 4), 'they cannot step off it');
-      t.ok(aboard(), 'off the nest they missed her deck');
+      // A step and no run: in the second that the fall lasts a hero at full speed is over her bow and in the sea.
+      const mast = () => far(body(), onHull(hull(), MAST.x, MAST.z));
+      t.look(hull().yaw, 0); t.hands.move({ f: 1 });
+      const off = await t.soon(() => mast() > 1 || overKeel() < MAST.nest - 0.3, 2);
+      t.hands.move();
+      if (!t.ok(off, 'they cannot step off it')) return;
+      t.ok(await t.soon(() => overKeel() < 4 && t.hero().grounded, 4), `they never came down: ${overKeel().toFixed(1)} m over the water, ${t.hero().doing || 'on foot'}`);
+      t.ok(aboard(), `off the nest they missed her deck, ${mast().toFixed(1)} m from the mast`);
       t.is(S().playerHealth, t.was.health, 'health');
     },
   },

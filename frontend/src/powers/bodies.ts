@@ -9,6 +9,8 @@ import { GameMethods } from '../GameMethods.ts';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { spreadsTo } from '../world/onTheGround.ts';
+import { feetOf } from '../combat/blowPath.ts';
 import { net } from '../net/role.ts';
 import { reached, dragonOnLine } from '../arms/armsWorld.ts';
 import { hurtDragon } from '../arms/strike.ts';
@@ -139,6 +141,9 @@ function passOn(from: Mob, to: Mob, w: World, by: By) {
   if (wet(from, now)) touch(to, 'water', w, by);
 }
 
+/** Whether one that flies or falls gets to another, or a wall is between them. */
+const meets = (e: Mob, o: Mob) => spreadsTo({ x: e.position.x, y: feetOf(e), z: e.position.z }, o);
+
 function land(l: Loose, w: World, wall: boolean) {
   const { e } = l, at = e.position, blow = w.blow(l.by), thrown = e.thrownUp;
   letGo(l);
@@ -149,7 +154,7 @@ function land(l: Loose, w: World, wall: boolean) {
   w.hurt(e, blow * worth, { el, by: l.by, force: l.flying ? 4 : 2, stagger: 900 });
   if (!l.flying) return;
   for (const o of [...reached(at.x, at.y, at.z, 2.6, 3)]) {
-    if (o === e || l.hit.has(o.id) || !isHostile(o)) continue;
+    if (o === e || l.hit.has(o.id) || !isHostile(o) || !meets(e, o)) continue;
     w.hurt(o, blow * 0.9, { el, by: l.by, force: 3, from: at, stagger: 700 });
     passOn(e, o, w, l.by);
   }
@@ -198,7 +203,7 @@ export function stepBodies(dt: number, w: World) {
       e.position.y += (l.vy * dt) / steps;
       if (e.position.y <= g + 0.5) { e.position.y = g + 0.5; land(l, w, false); break; }
       for (const o of [...reached(e.position.x, e.position.y, e.position.z, bodyRadius(e) + 0.55, 2.2)]) {
-        if (l.hit.has(o.id) || !isHostile(o)) continue;
+        if (l.hit.has(o.id) || !isHostile(o) || !meets(e, o)) continue;
         l.hit.add(o.id);
         const blow = w.blow(l.by);
         w.hurt(o, blow * WORTH.through * (0.7 + 0.3 * l.size), { el: e.thrownUp ? null : 'void', by: l.by, force: 4, stagger: 900 });

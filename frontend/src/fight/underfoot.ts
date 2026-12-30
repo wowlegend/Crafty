@@ -18,8 +18,10 @@ export class Underfoot {
   private yaw = 0;
   private readonly local = new Vector3();
 
-  /** `p`: where they stand now; `shell`: the body that carries them, where that is no ship. False on the frame they step on or off: that is no step. */
+  /** `p`: where they stand now; `shell`: the body that carries them, where that is no ship. False on the frame they step on or off: that is no step.
+   *  Who says so is the player's own frame, which a load and a rise hold for as long as the land takes to come: the giant may be gone meanwhile. */
   step(p: Vector3Like, shell: RigidBody | null): boolean {
+    if (shell && !shell.isValid()) shell = null;
     const ship = GameMethods.ship?.aboard() ? GameMethods.ship : null, on = ship ?? shell, same = on === this.on;
     _q.identity(); _o.set(0, 0, 0);
     if (ship) { _q.copy(ship.turn); _o.copy(ship.hull()); } else if (shell) { _q.copy(shell.rotation()); _o.copy(shell.translation()); }

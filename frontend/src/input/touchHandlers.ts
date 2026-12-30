@@ -13,7 +13,7 @@ export const NUB_MAX = 42;
 const RUNS_PX = 26;
 
 /** Answers where the knob stands, or null where no finger of these is on the stick. */
-export function handleTouchMove(router: Pick<Router, 'onMove'>, touchList: Fingers, { camera, setStick, sensitivity = 1 }: { camera?: Look | null; setStick: SetStick; sensitivity?: number }): { x: number; y: number } | null {
+export function handleTouchMove(router: Pick<Router, 'onMove'>, touchList: Fingers, { camera, setStick, sensitivity = 1, inverted = false }: { camera?: Look | null; setStick: SetStick; sensitivity?: number; inverted?: boolean }): { x: number; y: number } | null {
   let nub = null;
   for (const t of touchList) {
     const r = router.onMove(t);
@@ -24,7 +24,7 @@ export function handleTouchMove(router: Pick<Router, 'onMove'>, touchList: Finge
       const k = len > NUB_MAX ? NUB_MAX / len : 1;
       nub = { x: r.vecX * k, y: r.vecY * k };
     } else if (camera) {
-      const { yaw, pitch } = applyLook(camera.rotation.y, camera.rotation.x, r.dx, r.dy, sensitivity);
+      const { yaw, pitch } = applyLook(camera.rotation.y, camera.rotation.x, r.dx, r.dy, sensitivity, inverted);
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
     }

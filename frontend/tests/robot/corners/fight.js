@@ -375,12 +375,17 @@ export const fight = [
       t.hands.primary(true); await t.seconds(1.2);
       t.ok(t.hero().stage >= 1 || t.hero().move === 'charge', `holding the button did ${t.hero().move || 'nothing'}`);
       if (t.hands.kind === 'touch' && !t.byId('touch-guard')) { t.hands.primary(false); return; }
-      const had = e.health;
-      t.hands.guard(true); await t.seconds(0.4);
+      const had = e.health, saw = [];
+      let hp = had;
+      // What the hero was at as the foe lost something, for whoever reads why.
+      const look = () => { if (e.health < hp - 0.5) saw.push(`${(hp - e.health).toFixed(0)} in "${t.hero().move}"${t.hero().guard ? ' under the guard' : ''}`); hp = e.health; };
+      await t.during(look, () => t.hands.guard(true), 0.4);
       t.is(t.hero().guard, true, 'the guard up');
-      t.hands.primary(false); await t.seconds(0.5);
+      const before = e.health;
+      await t.during(look, () => t.hands.primary(false), 0.5);
       t.hands.guard(false);
-      t.ok(e.health >= had - 1, 'letting go of the button under the guard struck all the same');
+      t.ok(before >= had - 1, `under the raised guard, the button still down, the foe lost ${saw.join(', ')}`);
+      t.ok(e.health >= before - 1, `letting go of the button under the guard struck all the same: ${saw.join(', ')}`);
     },
   },
   {
@@ -501,8 +506,9 @@ export const fight = [
       await t.seconds(1.5);
       const ys = await t.watch(() => body().y, 4);
       t.ok(Math.min(...ys) > SEA_LEVEL - 3 && Math.max(...ys) < SEA_LEVEL + 3.5, `the beast was from ${(Math.min(...ys) - SEA_LEVEL).toFixed(1)} to ${(Math.max(...ys) - SEA_LEVEL).toFixed(1)} m of the sea's face`);
+      await t.wake(); await t.seconds(0.6);
       await t.wake();
-      t.ok(await t.soon(() => !S().beastFormActive, 6), 'a second R does not end it');
+      t.ok(await t.soon(() => !S().beastFormActive, 6), 'R, told how, and R again does not end it');
       t.ok(await t.soon(() => t.hero().doing === 'swim', 4), `after it the hero is ${t.hero().doing || 'on foot'} at ${(body().y - SEA_LEVEL).toFixed(1)} m`);
       t.is(S().playerHealth, t.was.health, 'health');
     },

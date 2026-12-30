@@ -105,14 +105,18 @@ async function page({ webgpu, sharp, paper }, width, height) {
   };
   globalThis.Path2D = window.Path2D = paper.Path2D;
   window.HTMLCanvasElement.prototype.getContext = function getContext(kind) { return kind === '2d' ? paperOf(this).getContext('2d') : null; };
-  // The workers' own (src/world/groundSheets.worker.ts, render/trees/leafLayers.js): a copy of a picture or a part, read back.
+  // The workers' own (src/world/groundSheets.worker.ts, render/trees/leafLayers.ts): a copy of a picture or a part, read back.
   globalThis.OffscreenCanvas = class {
     constructor(w, h) { Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }); }
     getContext() {
-      return {
-        drawImage: (from, x, y, w = from.width, h = from.height) => { for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
-        getImageData: () => ({ data: this.data }),
+      const pen = paper.createCanvas(this.width, this.height).getContext('2d');
+      let copied = false;
+      const own = {
+        drawImage: (from, x, y, w = from.width, h = from.height) => { copied = true; for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
+        getImageData: (...at) => (copied ? { data: this.data } : pen.getImageData(...at)),
       };
+      // What is drawn by hand there (missions/giant/giantSheet.ts) is drawn on paper.
+      return new Proxy(pen, { get: (on, k) => own[k] ?? (typeof on[k] === 'function' ? on[k].bind(on) : on[k]), set: (on, k, v) => { on[k] = v; return true; } });
     }
   };
   // three hands a picture to the card by a call only a browser's own pictures can take.

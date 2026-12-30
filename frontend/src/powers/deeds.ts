@@ -8,7 +8,9 @@ import { GameMethods, type DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isHostile } from '../combat/targeting.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
+import { reachesDragon } from '../arms/armsWorld.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { offFace, spreadsTo } from '../world/onTheGround.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
 import { mindOf, playerBlow } from '../combat/damage.ts';
@@ -45,6 +47,8 @@ export const opens = (from: Point, e: Mob, feet = from.y - 1.1) =>
   blowLands(useGameStore.getState().getMobFloor, from, feet, e.position, feetOf(e)) && (GameMethods.wallBetween?.(from, middle(e, heightOf(e))) ?? null) === null;
 /** `nearest`, but for whoever a wall hides from that place. */
 export const inOpen = (at: Point, r: number, up?: number) => nearest(at, r, undefined, up).filter((e) => opens(at, e));
+/** The same of a place on the ground. */
+export const onOpenGround = (at: Point, r: number, but?: Mob, up?: number) => nearest(at, r, but, up).filter((e) => spreadsTo(at, e));
 
 // The Heart fills from what the player makes happen: the same thing again gives half, something new double.
 // A thaw is the ice bursting as well, which fills it by itself.
@@ -85,7 +89,7 @@ function lands(by: By) {
 export const world: World = {
   now: worldNow,
   blow: () => playerBlow(useGameStore.getState()),
-  near: (at, r, but) => nearest(at, r, but),
+  near: (e, r) => nearest(e.position, r, e).filter((m) => opens(e.position, m, feetOf(e))),
   hurt(e: Mob, damage: number, h: Hurt) {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;
@@ -163,15 +167,18 @@ export function breakIt(e: Mob, way: Way, by: By = 'player') {
   return any;
 }
 
+const OVER_M = 0.6;
 /** Whether the dragon's body comes within `r` of a place. */
 export function nearDragon(at: Point, r: number) {
   if (!bossCombat.active || !(bossCombat.health > 0)) return false;
   const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
   return pts.some((p) => Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) <= r + BOSS_BODY_RADIUS);
 }
-/** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. `quiet`: again and again, as a tick of something. */
-export function woundDragon(at: Point, r: number, damage: number, el: Tint, quiet = false) {
-  if (!nearDragon(at, r)) return false;
+/** The dragon, when its body comes within `r` of a place and no wall hides it from there, or from `from`: it takes the wound and holds nothing yet.
+ *  `quiet`: again and again, as a tick of something. */
+export function woundDragon(at: Point, r: number, damage: number, el: Tint, quiet = false, from = at) {
+  // What went off on the ground, or a little in it, is asked about from over it.
+  if (!nearDragon(at, r) || !reachesDragon(useGameStore.getState().getMobFloor, offFace(from, bossCombat.position, OVER_M))) return false;
   GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], quiet ? 'player-dot' : 'player', quiet);
   return true;
 }

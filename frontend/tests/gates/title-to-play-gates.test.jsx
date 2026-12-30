@@ -88,9 +88,9 @@ describe('what a new player is told waits for play', () => {
     await grant();
     await wait(50);
     expect(said.now).toEqual(['Second thing owed']);
-    await wait(4000);
+    await wait(4600); // one is gone before the next comes
     expect(said.now).toEqual(['Dusk is near']);
-    await wait(4000);
+    await wait(4600);
     expect(said.now).toEqual([]);
   });
 });
@@ -170,7 +170,7 @@ describe('a fight', () => {
     const drew = {};
     const during = async (what, does) => { const was = scene.drawn; await act(async () => { does(); }); drew[what] = scene.drawn - was; };
     await during('a spell cast', () => { S().onSpellCast(); S().onSpellHit(); });
-    await during('a block placed', () => S().onBlockPlace());
+    await during('a block placed', () => S().onBlockPlace(1));
     await during('a block picked up', () => S().addToInventory('dirt', 1));
     await during('a kill\'s XP', () => S().grantXP(5, 'kill'));
     await during('a blow taken', () => useGameStore.setState({ playerHealth: 40 }));

@@ -3,16 +3,16 @@ import type { Camera } from 'three';
 import { applyLook } from './touchMath.ts';
 
 /** One move of the mouse, in pixels. */
-export function applyMouseLook(camera: Pick<Camera, 'rotation'>, movementX: number, movementY: number, sensitivity = 1) {
-  const { yaw, pitch } = applyLook(camera.rotation.y, camera.rotation.x, movementX || 0, movementY || 0, sensitivity);
+export function applyMouseLook(camera: Pick<Camera, 'rotation'>, movementX: number, movementY: number, sensitivity = 1, inverted = false) {
+  const { yaw, pitch } = applyLook(camera.rotation.y, camera.rotation.x, movementX || 0, movementY || 0, sensitivity, inverted);
   camera.rotation.order = 'YXZ';
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 }
 
-/** Turn `camera` with the mouse for as long as it is held. Returns what ends it. */
-export function attachPointerLook({ camera, getSensitivity }: { camera: Pick<Camera, 'rotation'>; getSensitivity: () => number }): () => void {
-  const onMove = (e: MouseEvent) => { if (document.pointerLockElement) applyMouseLook(camera, e.movementX, e.movementY, getSensitivity()); };
+/** Hand `turn` each move of the mouse for as long as it is held. Returns what ends it. */
+export function attachPointerLook(turn: (dx: number, dy: number) => void): () => void {
+  const onMove = (e: MouseEvent) => { if (document.pointerLockElement) turn(e.movementX, e.movementY); };
   document.addEventListener('mousemove', onMove);
   return () => document.removeEventListener('mousemove', onMove);
 }

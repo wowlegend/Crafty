@@ -301,7 +301,8 @@ export function ArmsVfx() {
     const off = on(EVENTS.frostNova, (x, z, r) => freezeSea(x, z, Math.min(r, 14)));
     return () => { off(); resetIce(physics); };
   }, [physics]);
-  // A beast form's power, and what it is called the first two times each form is worn.
+  // A beast form's power, and what it is called the first two times each form is worn. The first fight has its own line up, and there it is not said:
+  // it would be told when the fight is over and the claws are gone.
   useEffect(() => {
     GameMethods.beastPower = startBeastPower;
     const told: Partial<Record<Element, number>> = {};
@@ -309,8 +310,8 @@ export function ArmsVfx() {
     const stopGifts = giveVerbs();
     const stop = useGameStore.subscribe((s, was) => {
       const f = s.activeBeastForm;
-      if (!f || f === was.activeBeastForm || (told[f] = (told[f] || 0) + 1) > 2) return;
-      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchDevice() ? 'beast.holdTouch' : 'beast.hold') }), 'quest');
+      if (!f || f === was.activeBeastForm || s.coach || (told[f] = (told[f] || 0) + 1) > 2) return;
+      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchDevice() ? 'beast.holdTouch' : 'beast.hold') }), 'info');
     });
     return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetCataclysms(); delete GameMethods.beastPower; resetBeastPower(); };
   }, []);

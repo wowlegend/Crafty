@@ -2,6 +2,7 @@
 // three stones stand before them, what to do; and the flash of a fall.
 import React, { useEffect, useState } from 'react';
 import { useT } from '../../i18n/i18n.js';
+import { mayLight } from '../../game/flashes.ts';
 import { missionRuns } from '../live.ts';
 import { BOONS, BOON_IDS, boonWords, held } from './boons.ts';
 import { shapesOf } from './icons.ts';
@@ -50,12 +51,12 @@ export function RiftLine() {
   );
 }
 
-/** The world goes white with fire for a moment as the Rift takes a fall, or a second wind. */
+/** The world goes white with fire for a moment as the Rift takes a fall, or a second wind, once there is room for its light. */
 export function RiftFlash() {
   const [flash, setFlash] = useState(0);
   useEffect(() => {
     let lit = run()?.flashAt() ?? -Infinity;
-    const id = setInterval(() => { const at = run()?.flashAt() ?? -Infinity; if (at > lit) { lit = at; setFlash(at); } }, 60);
+    const id = setInterval(() => { const at = run()?.flashAt() ?? -Infinity; if (at > lit && mayLight('great')) { lit = at; setFlash(at); } }, 60);
     return () => clearInterval(id);
   }, []);
   if (!flash) return null;

@@ -14,6 +14,8 @@ import { ELEMENT_SPARK, HIT_TYPE } from '../world/creatureEvolution.ts';
 
 type Of<Kind extends Effect['type']> = Extract<Effect, { type: Kind }>;
 const BURN_TICK_MS = 1000;
+/** The highest and the deepest place a skill's leap ends at, metres from where it began. */
+const LEAPS_M = 4;
 
 /**
  * The runner for one session: its burns (the squad's own, so their ticks are the squad's) live in it. `store` is the
@@ -82,9 +84,10 @@ export function makeCreatureSkillRunner(store: Pick<StoreApi<GameState>, 'getSta
         else if (e.type === 'blink') {
           s.triggerGPUSparks?.({ x: ally.position.x, y: ally.position.y + 0.6, z: ally.position.z }, ELEMENT_SPARK[element], 18, HIT_TYPE[element]);
           const gy = setDown(s, e.x, e.z, ally.position.y - 0.5);
+          if (gy === null || Math.abs(gy + 0.5 - ally.position.y) > LEAPS_M) continue; // not into a wall, onto a roof or over an edge: it strikes from where it is
           ally.position.x = e.x;
           ally.position.z = e.z;
-          if (gy !== null) ally.position.y = gy + 0.5;
+          ally.position.y = gy + 0.5;
         } else if (e.type === 'fetch') {
           const gy = setDown(s, e.x, e.z, p.y - 1);
           e.drop.position.x = e.x;

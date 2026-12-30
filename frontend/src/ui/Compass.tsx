@@ -3,7 +3,8 @@
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { subscribeHudTick } from './hudTicker.ts';
-import { layoutCompass, type Marker, type MarkerKind } from './compassLayout.ts';
+import { t } from '../i18n/i18n.ts';
+import { layoutCompass, wrapAngle, type Marker, type MarkerKind } from './compassLayout.ts';
 import { markersNow, CARDINALS, CHEST_SLOTS, MATE_SLOTS, SIEGE_SLOTS, type CompassCache, type CompassProps } from './compassMarkers.ts';
 import { Icon } from './primitives/index.ts';
 import type { IconName } from './primitives/Icon.tsx';
@@ -22,6 +23,7 @@ const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>
   home: { color: 'rgb(var(--ui-accent-raise))', icon: 'hearth' },
   mission: { color: 'rgb(var(--ui-ember))', icon: 'scroll' },
   tale: { color: 'rgb(var(--ui-accent-raise))', icon: 'rune' },
+  star: { color: 'rgb(var(--ui-magic))', icon: 'star' },
   shrine: { color: 'rgb(var(--ui-magic))', icon: 'shrine' },
   legend: { color: 'rgb(var(--ui-magic))', icon: 'paw' },
   cave: { color: 'rgb(var(--ui-warn))', icon: 'pickaxe' },
@@ -33,19 +35,22 @@ const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>
 const SLOTS: readonly { id: string; kind: MarkerKind }[] = [
   ...CARDINALS.map(([key]) => ({ id: `cardinal:${key}`, kind: 'cardinal' as const })),
   ...Array.from({ length: SIEGE_SLOTS }, (_, i) => ({ id: `siege:${i}`, kind: 'siege' as const })),
-  ...(['foe', 'hearth', 'boss', 'home', 'mission', 'tale', 'shrine', 'legend', 'cave', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
+  ...(['foe', 'hearth', 'boss', 'home', 'mission', 'tale', 'star', 'shrine', 'legend', 'cave', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
   ...Array.from({ length: MATE_SLOTS }, (_, i) => ({ id: `mate:${i}`, kind: 'mate' as const })),
   ...Array.from({ length: CHEST_SLOTS }, (_, i) => ({ id: `chest:${i}`, kind: 'chest' as const })),
 ];
 
 // The turn a held mark asks for, by the edge it is held at.
 const TURN = { left: '\u2039', right: '\u203A' };
+/** Further round than this the place followed is said to be behind: a mark held at the edge looks the same for one just off the strip, and a new
+ *  player walked away from their first chest. Once said it stays until they have turned this much closer, radians. */
+const BEHIND = (120 * Math.PI) / 180, SAID = (15 * Math.PI) / 180;
 
 /** A mark's nodes: its glyph's point on the strip, its label, and in that the words and the turn sign. */
 interface Nodes { pip?: HTMLElement | null; label?: HTMLElement | null; text?: HTMLElement | null; turn?: HTMLElement | null }
 type SetRef = (id: string, part: keyof Nodes, node: HTMLElement | null) => void;
 /** What each part was last given. */
-interface Written { text?: string; shape?: string; followed?: boolean; width?: number | null; turn?: string; pip?: string; pipShown?: boolean; label?: string; labelShown?: boolean; who?: string }
+interface Written { text?: string; shape?: string; followed?: boolean; width?: number | null; held?: 'left' | 'right' | null; behind?: boolean; pip?: string; pipShown?: boolean; label?: string; labelShown?: boolean; who?: string }
 
 const Marks = React.memo(({ setRef, letters }: { setRef: SetRef; letters: boolean }) => SLOTS.filter((s) => (s.kind === 'cardinal') === letters).map(({ id, kind }) => {
   const look = KIND_LOOK[kind];
@@ -135,9 +140,9 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
         const s = slotRefs.current[m.id];
         if (!s?.turn) continue;
         const w = written[m.id];
-        const held = placed.get(m.id)?.pinned, turn = held ? TURN[held] : '';
-        if (w.turn === turn) continue;
-        w.turn = turn; write(s.turn, turn);
+        const held = placed.get(m.id)?.pinned ?? null, behind = !!held && !!m.followed && Math.abs(wrapAngle(m.bearing - heading)) > BEHIND - (w.behind ? SAID : 0);
+        if (w.held === held && w.behind === behind) continue;
+        w.held = held; w.behind = behind; write(s.turn, !held ? '' : behind ? `${TURN[held]} ${t('compass.behind')}` : TURN[held]);
         w.width = s.label!.offsetWidth; m.labelWidth = w.width; measured = true;
       }
       if (measured) placed = place(markers);

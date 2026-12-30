@@ -11,6 +11,9 @@ interface Settings {
   musicVolume: number;
   masterMuted: boolean;
   lookSensitivity: number;
+  invertMouse: boolean;
+  invertPad: boolean;
+  invertTouch: boolean;
   frameCap: number;
   locale: Locale;
   /** The player's own say; none yet follows the device. */
@@ -26,6 +29,9 @@ export const SETTINGS_DEFAULTS: Readonly<Settings> = {
   musicVolume: 1,
   masterMuted: false,
   lookSensitivity: 1,
+  invertMouse: false,
+  invertPad: false,
+  invertTouch: false,
   frameCap: 60,
   locale: 'en',
 };
@@ -34,6 +40,7 @@ export const deviceLocale = (): Locale => (/^zh\b/i.test(globalThis.navigator?.l
 const LOCALES: ReadonlySet<unknown> = new Set(['en', 'zh-CN']);
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const INVERTS = ['invertMouse', 'invertPad', 'invertTouch'] as const;
 const NUM = {
   juiceIntensity: (v: number) => clamp(v, 0, 1),
   sfxVolume: (v: number) => clamp(v, 0, 1),
@@ -48,6 +55,7 @@ export function sanitizeSettings(raw: Loose | null | undefined): Partial<Setting
   // Its own properties only: `in` would read what somebody put on Object.prototype.
   const has = (k: keyof Settings) => Object.prototype.hasOwnProperty.call(raw, k);
   if (has('masterMuted')) out.masterMuted = !!raw.masterMuted;
+  for (const k of INVERTS) if (has(k)) out[k] = raw[k] === true;
   // Kept only as the player's own say: absent, the game follows the device's preference.
   if (has('reducedMotion') && typeof raw.reducedMotion === 'boolean') out.reducedMotion = raw.reducedMotion;
   // 60, or 0 for no cap.
@@ -86,15 +94,15 @@ const pick = (state: GameState) => ({
   musicVolume: state.musicVolume,
   masterMuted: state.masterMuted,
   lookSensitivity: state.lookSensitivity,
+  invertMouse: state.invertMouse,
+  invertPad: state.invertPad,
+  invertTouch: state.invertTouch,
   frameCap: state.frameCap,
   locale: state.localeChoice,
 });
 
 type Picked = ReturnType<typeof pick>;
-const sameSettings = (a: Picked, b: Picked) =>
-  a.juiceIntensity === b.juiceIntensity && a.reducedMotion === b.reducedMotion && a.sfxVolume === b.sfxVolume &&
-  a.musicVolume === b.musicVolume && a.masterMuted === b.masterMuted &&
-  a.lookSensitivity === b.lookSensitivity && a.frameCap === b.frameCap && a.locale === b.locale;
+const sameSettings = (a: Picked, b: Picked) => (Object.keys(a) as (keyof Picked)[]).every((k) => a[k] === b[k]);
 
 /** This browser's storage, or null where there is none. With cookies blocked, reading its name throws. */
 const ours = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };

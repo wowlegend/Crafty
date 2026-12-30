@@ -19,7 +19,7 @@ const husk = (x: number, z = 0, over: Partial<Mob> = {}) => {
 const world: World = {
   now: () => now,
   blow: () => 40,
-  near: (at, r, but) => mobs.filter((m) => m !== but && m.health > 0 && Math.hypot(m.position.x - at.x, m.position.z - at.z) <= r)
+  near: ({ position: at, id }, r) => mobs.filter((m) => m.id !== id && m.health > 0 && Math.hypot(m.position.x - at.x, m.position.z - at.z) <= r)
     .sort((a, b) => Math.hypot(a.position.x - at.x, a.position.z - at.z) - Math.hypot(b.position.x - at.x, b.position.z - at.z)),
   hurt: (e, damage) => { e.health -= damage; },
   later: (ms, act) => { due.push({ at: now + ms, act }); },

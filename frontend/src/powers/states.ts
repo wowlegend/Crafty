@@ -21,8 +21,8 @@ export interface World {
   now(): number;
   /** The caster's own light blow: every number here is a share of it. */
   blow(by: By): number;
-  /** The hostile bodies within `r` metres of a place, the nearest first. */
-  near(at: Point, r: number, but?: Mob): Mob[];
+  /** The hostile bodies within `r` metres of `e` that no wall hides from it, the nearest first. */
+  near(e: Mob, r: number): Mob[];
   hurt(e: Mob, damage: number, how: Hurt): void;
   /** Do it `ms` from now on the world's clock. */
   later(ms: number, act: () => void): void;
@@ -109,7 +109,7 @@ function run(e: Mob, w: World, by: By, share: number) {
   const leap = (from: Mob, n: number) => {
     if (seen.size >= RUN_MAX) return;
     // To two at once, so a crowd lights up like a web and not like a queue.
-    const next = w.near(from.position, RUN_M, from).filter((m) => !seen.has(m) && wet(m, w.now())).slice(0, 2);
+    const next = w.near(from, RUN_M).filter((m) => !seen.has(m) && wet(m, w.now())).slice(0, 2);
     for (const m of next) {
       if (seen.size >= RUN_MAX) return;
       seen.add(m);
@@ -129,7 +129,7 @@ function blast(e: Mob, w: World, by: By) {
   const r = 4.6 + 0.8 * sizeOf(e);
   w.show('blast', e, { r, by });
   w.hurt(e, w.blow(by) * 2.2 * sized(e), { el: 'fire', by, force: 4, stagger: 1100 });
-  for (const m of w.near(e.position, r, e)) {
+  for (const m of w.near(e, r)) {
     const far = Math.hypot(m.position.x - e.position.x, m.position.z - e.position.z) / r;
     w.hurt(m, w.blow(by) * 2 * sized(e) * (1 - 0.5 * far), { el: 'fire', by, force: 4, from: e.position, toss: 1.8, stagger: 900 });
   }
@@ -141,7 +141,7 @@ function steam(e: Mob, w: World, by: By, share: number, r = 3.2) {
   e.steamedAt = now;
   w.show('steam', e, { r, by });
   w.hurt(e, w.blow(by) * share, { el: 'fire', by, force: 2 });
-  for (const m of w.near(e.position, r, e)) if (!iced(m, now) && now - (m.steamedAt ?? -Infinity) > DRY_MS) soak(m, w);
+  for (const m of w.near(e, r)) if (!iced(m, now) && now - (m.steamedAt ?? -Infinity) > DRY_MS) soak(m, w);
 }
 const soak = (e: Mob, w: World) => { e.wetUntil = Math.max(e.wetUntil ?? 0, w.now() + WET_MS); w.show('soak', e); };
 
@@ -238,7 +238,7 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
 export function struck(e: Mob, w: World, by: By = 'player') {
   const now = w.now();
   if (charged(e, now)) {
-    const next = w.near(e.position, 7.5, e)[0];
+    const next = w.near(e, 7.5)[0];
     if (next) {
       w.show('bolt', e, { to: next, size: sizeOf(e), el: 'storm' });
       w.later(60, () => { w.hurt(next, w.blow(by) * 0.4, { el: 'storm', by, force: 1 }); touch(next, 'storm', w, by, 0.5); });
@@ -280,7 +280,7 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
     e.iceShare = undefined;
     w.hurt(e, (e.maxHealth || 60) * share * (0.8 + 0.2 * n) + blow * 0.6, { el: 'frost', by, force: 4 });
     if (e.health <= 0) e.inPieces = true; // the shards are the body
-    for (const m of w.near(at, r, e)) {
+    for (const m of w.near(e, r)) {
       if (onward(m, iced)) continue;
       w.later(STEP_MS * 0.6, () => { w.hurt(m, blow * 0.9 * size, { el: 'frost', by, force: 2, from: at }); if (how === 'break') touch(m, 'frost', w, by, 0.6); });
     }
@@ -290,7 +290,7 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
     e.chargedUntil = 0;
     w.show('burst:storm', e, { size: n, by });
     w.hurt(e, blow * 0.9 * size, { el: 'storm', by, force: 3, stagger: 900 });
-    for (const m of w.near(at, 8 + n, e).slice(0, 1 + 2 * n)) {
+    for (const m of w.near(e, 8 + n).slice(0, 1 + 2 * n)) {
       w.show('bolt', e, { to: m, size: n, el: 'storm' });
       if (onward(m, charged)) continue;
       w.later(STEP_MS * 0.7, () => {
@@ -308,7 +308,7 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
     w.show('burst:fire', e, { r, size: n, by });
     w.hurt(e, blow * 1.0 * size, { el: 'fire', by, force: 3 });
     w.ground('fire', at, 1.6 + 0.3 * n, 3500, by);
-    for (const m of w.near(at, r, e)) {
+    for (const m of w.near(e, r)) {
       if (onward(m, (b, t) => burning(b, t) && bornOf(b) !== 'fire')) continue;
       w.later(STEP_MS * 0.5, () => { w.hurt(m, blow * 0.85 * size, { el: 'fire', by, force: 3, from: at }); touch(m, 'fire', w, by); });
     }
@@ -317,7 +317,7 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
     out.push('burst:water');
     e.wetUntil = 0;
     w.show('burst:water', e, { r: 3.4, by });
-    for (const m of w.near(at, 3.4, e)) touch(m, 'water', w, by);
+    for (const m of w.near(e, 3.4)) touch(m, 'water', w, by);
   }
   if (up) {
     out.push('burst:void');
@@ -337,7 +337,7 @@ export function smoulder(e: Mob, w: World, dt: number) {
   if (holds(e.burnUntil, now) && bornOf(e) !== 'fire' && e.burnBy !== 'friend' && !(e.remote && (e.burnBy ?? 'world') === 'world')) w.hurt(e, w.blow(e.burnBy ?? 'world') * 0.22 * sizeOf(e) * dt, { el: 'fire', by: e.burnBy ?? 'world', quiet: true });
   // Rule one, on legs: what burns lights what it brushes against. An Emberhusk's own fire does not: it burnt its pack to death on the way to
   // the player, who was paid nothing for it. Where it is run and nowhere else, or two screens would each set it off.
-  if (!e.remote && holds(e.burnUntil, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) {
+  if (!e.remote && holds(e.burnUntil, now)) for (const m of w.near(e, 1.7)) if (!burning(m, now) && !iced(m, now)) {
     // Caught here from a friend's fire, no friend's screen counts it: it is the world's.
     if (touch(m, 'fire', w, e.burnBy ?? 'world', 0.35) === 'lit' && m.burnBy === 'friend') m.burnBy = 'world';
   }

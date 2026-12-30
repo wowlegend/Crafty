@@ -28,7 +28,7 @@ export function shotEnd(camera: THREE.Camera) {
   const now = cutAt(shot, worldNow() - shot.at);
   // A pause ends it too: the world's clock has stopped, and the pause menu must be seen.
   if (!now || !gameIsUp(s, getInput().active)) { endShot(); return; }
-  const { cut } = now, k = now.k * now.k * (3 - 2 * now.k);
+  const { cut } = now, k = s.reducedMotion ? 1 : now.k * now.k * (3 - 2 * now.k); // each cut stands as it would have ended
   own.position.copy(camera.position);
   own.quaternion.copy(camera.quaternion);
   borrowed = true;

@@ -5,8 +5,8 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { IconName } from './primitives/Icon.tsx';
 import { PANEL_FLAGS, type PanelFlag } from './panelState.ts';
 
-/** What a panel was opened on, a villager or a chest, which closing it lets go of. */
-const OPENED_ON = { showTradingInterface: { selectedVillager: null }, showForge: { selectedVillager: null }, showChestInterface: { activeChestCoords: null } };
+/** What a panel was opened on, a villager, a chest or a picture, which closing it lets go of. */
+const OPENED_ON = { showTradingInterface: { selectedVillager: null }, showForge: { selectedVillager: null }, showChestInterface: { activeChestCoords: null }, showPicture: { picture: null } };
 /** The panels a key or a press may open by the flag alone. The friends' page has a door of its own (store/panels.ts setShowFriends). */
 type Page = Exclude<PanelFlag, keyof typeof OPENED_ON | 'showFriends'>;
 interface Tab { readonly id: string; readonly flag: Page; readonly icon: IconName; readonly labelKey: Line; readonly also?: readonly Page[] }
@@ -50,7 +50,7 @@ export function stepTab(flags: Flags, dir: 1 | -1): Page | null {
 /** Leave exactly `page` open, or no panel at all. */
 export function openOnly(page: Page | null): void {
   const flags = Object.fromEntries(PANEL_FLAGS.map((f) => [f, f === page])) as Record<PanelFlag, boolean>;
-  useGameStore.setState({ ...flags, selectedVillager: null, activeChestCoords: null });
+  useGameStore.setState({ ...flags, selectedVillager: null, activeChestCoords: null, picture: null });
 }
 
 /** Close `flag` and touch no other. */

@@ -95,6 +95,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     prevRoar: false,
     /** A press asked for the roar, which is held until the change is made or refused. */
     roarAsked: false,
+    /** When a beast last asked for its own shape back and was told to ask again, s of play. */
+    backAsked: -Infinity,
     /** The form's capsule, waiting for the frame's sweep; and the ember it cost, given back if it finds no room. */
     pendingForm: null as CapsuleSize | null,
     roarPaid: 0,

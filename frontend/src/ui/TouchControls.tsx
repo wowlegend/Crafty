@@ -103,7 +103,8 @@ export default function TouchControls() {
     };
     const onMove = (e: TouchEvent) => {
       if (!live()) return; // a panel scrolls
-      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setStick, sensitivity: useGameStore.getState().lookSensitivity ?? 1 });
+      const { lookSensitivity: sensitivity, invertTouch: inverted } = useGameStore.getState();
+      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setStick, sensitivity, inverted });
       e.preventDefault();
       if (n) { // null when only the look moved
         nubRef.current = n;

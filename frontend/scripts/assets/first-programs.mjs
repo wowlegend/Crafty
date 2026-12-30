@@ -38,6 +38,7 @@ else {
       if (e) console.log(`first programs, ${tier}: NOT WRITTEN, a first visit waits longer for its world. ${(errors || e.message).trim().split('\n').slice(0, 12).join('\n')}`);
       let list = { at: [], after: [], spot: [] };
       if (!e) try { list = JSON.parse(said); } catch { console.log(`first programs, ${tier}: NOT WRITTEN, something else was printed: ${said.slice(0, 300)}`); }
+      if (list.never?.length) console.log(`first programs, ${tier}: never asked for ${list.never.join(' ')}, though it was waited for: a first visit waits for them, and every build ${ON.most / 1000} s for nothing`);
       done([tier, list]);
     });
   })));
@@ -232,7 +233,7 @@ async function one(tier) {
   if (!drawn() || opened !== tier || !at.length) { process.stderr.write(`drawn ${drawn()}, at ${opened}, ${at.length} programs\n${[...said].join('\n')}\n`); process.exit(1); }
   // The count of materials made so far, which three writes after a name, is nobody's.
   const once = (list, but = []) => [...new Set(list.map(([how, what]) => JSON.stringify([how, { ...what, label: what.label.replace(/^renderPipeline_|_\d+$/g, '') }])))].filter((p) => !but.includes(p));
-  const text = JSON.stringify({ at: once(at), after: once(after, once(at)), spot: once(spot) });
+  const text = JSON.stringify({ at: once(at), after: once(after, once(at)), spot: once(spot), never: ON.most ? missing().map(String) : [] });
   await new Promise((done) => { process.stdout.write(text, done); });
   process.exit(0);
 }

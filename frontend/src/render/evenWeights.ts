@@ -1,19 +1,13 @@
 // evenWeights.ts: the shares by which a corner of a body follows its joints, made to add up to one. three does it corner by corner through four calls each, as
 // a model is unpacked: a fifth of a second for the greatest body on a slow machine, over files whose shares add up already. This looks at the numbers themselves.
-import { SkinnedMesh, type BufferAttribute, type InterleavedBufferAttribute } from 'three';
+import { SkinnedMesh } from 'three';
+import { plainNumbers } from '../utils/plainNumbers.ts';
 
-/** What stands for one in numbers of this kind, or 0 where three's own way is left to it. */
-const wholeOf = (a: BufferAttribute | InterleavedBufferAttribute) => {
-  const { array } = a;
-  return array instanceof Float32Array ? 1 : !a.normalized ? 0 : array instanceof Uint8Array ? 255 : array instanceof Uint16Array ? 65535 : 0;
-};
 const { normalizeSkinWeights: slowly } = SkinnedMesh.prototype;
 
 export function evenWeights(this: SkinnedMesh) {
-  const a = this.geometry.getAttribute('skinWeight'), one = wholeOf(a);
-  if (!one || a.itemSize !== 4) { slowly.call(this); return; }
-  const inside = 'isInterleavedBufferAttribute' in a && a.isInterleavedBufferAttribute, step = inside ? (a as InterleavedBufferAttribute).data.stride : 4, from = inside ? (a as InterleavedBufferAttribute).offset : 0;
-  const w = a.array;
+  const a = this.geometry.getAttribute('skinWeight'), { numbers: w, from, step, one } = plainNumbers(a);
+  if (a.itemSize !== 4 || !(w instanceof Float32Array || one === 255 || one === 65535)) { slowly.call(this); return; } // none of ours: three's own way
   for (let i = 0, o = from; i < a.count; i++, o += step) {
     const p = w[o]!, q = w[o + 1]!, r = w[o + 2]!, s = w[o + 3]!, sum = p + q + r + s;
     if (sum === one) continue;

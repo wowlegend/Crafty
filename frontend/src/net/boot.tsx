@@ -32,7 +32,6 @@ function homeWorld(): Home {
 /** Every save made on this page writes the character home, and never the world it visits, which its host keeps in `slot`. */
 export function saveHome(home: Home, slot: string | null) {
   let savedAt = home.id ? listWorlds().find((w) => w.id === home.id)?.saved_at ?? null : null;
-  let failing = false;
   return (position?: Point): boolean => {
     const st = useGameStore.getState();
     if (!st.gameStarted || !home) return false;
@@ -52,8 +51,8 @@ export function saveHome(home: Home, slot: string | null) {
     if (entry && 'is_public' in entry) meta.is_public = entry.is_public;
     const ok = writeWorld(home.id, meta, homeSave(home.data, live, slot));
     if (ok) savedAt = now;
-    else if (!failing) st.addNotification?.('save.failed', 'warning');
-    failing = !ok;
+    else if (!st._saveFailing) st.addNotification?.('save.failed', 'warning');
+    useGameStore.setState({ _saveFailing: !ok });
     return ok;
   };
 }

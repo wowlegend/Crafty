@@ -37,6 +37,7 @@ import { travelLead } from '../travel/travel.ts';
 import { lazySlot } from '../utils/late.ts';
 import { askEyeLight } from './caves/eyeLight.ts';
 import { MinersLight } from '../render/MinersLight.tsx';
+import { pictureAsked } from '../render/snapshot.ts';
 import type { ToLand } from './landMessages.ts';
 
 const Chests = lazySlot(() => import('../render/Chests.tsx'));
@@ -84,7 +85,7 @@ const TargetOutline = () => {
     const direction = React.useMemo(() => new THREE.Vector3(), []);
 
     useFrame((state) => {
-        if (!meshRef.current || !world || !getInput().active || useGameStore.getState().missionShot) {
+        if (!meshRef.current || !world || !getInput().active || useGameStore.getState().missionShot || pictureAsked()) {
             if (meshRef.current) meshRef.current.visible = false;
             return;
         }

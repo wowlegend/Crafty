@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // What a player sets is set, is there at the next start, and is not lost to a change of something else. Each "session" is a fresh
 // page: the store as it starts, and the real persistence over one storage.
-import { it, expect, beforeEach, afterEach } from 'vitest';
+import { it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { SettingsPanel } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
@@ -26,6 +26,22 @@ it('the frame rate is a switch: the cap comes off, and goes back on', () => {
   expect(state()).toEqual([0, 'true']);
   fireEvent.click(toggle);
   expect(state()).toEqual([was, 'false']);
+});
+
+it('up and down are turned round for the hands the player has, each by its own switch: a laptop is asked of its mouse and a controller, never of a finger', () => {
+  Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true });
+  vi.stubGlobal('PointerEvent', class extends Event {});
+  try {
+    panel();
+    expect(screen.queryByTestId('invert-touch')).toBeNull();
+    const now = () => [g().invertMouse, g().invertPad, g().invertTouch];
+    fireEvent.click(screen.getByTestId('invert-pad'));
+    expect(now()).toEqual([false, true, false]);
+    fireEvent.click(screen.getByRole('switch', { name: /up and down.*mouse/i }));
+    expect(now()).toEqual([true, true, false]);
+    fireEvent.click(screen.getByTestId('invert-pad'));
+    expect(now()).toEqual([true, false, false]);
+  } finally { delete navigator.maxTouchPoints; vi.unstubAllGlobals(); }
 });
 
 it('the language chosen is read at once, and at the next start', async () => {

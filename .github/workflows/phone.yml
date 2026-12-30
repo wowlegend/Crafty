@@ -47,14 +47,10 @@ jobs:
         env: { REF: "refs/phone/${{ github.event.pull_request.head.sha || github.sha }}" }
         run: |
           mkdir -p phone-out
-          publish() (
-            export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/phone-index"
-            git read-tree --empty
+          publish() {
             cp "$RUNNER_TEMP/log.txt" phone-out/ # a file still being written cannot be added
-            cd phone-out && git --work-tree=. add -A -f .
-            commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "phone, $REF")
-            git push --quiet --force origin "$commit:$REF"
-          )
+            scripts/ci/publish-ref.sh phone-out "$REF"
+          }
           (
             ok=0
             node tests/phone/first-visit.mjs --out phone-out || ok=$?

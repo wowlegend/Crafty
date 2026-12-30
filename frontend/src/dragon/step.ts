@@ -2,7 +2,9 @@
 // what the leader's dragon does to the world. The component (dragon/Dragon.tsx) steps it each frame and draws what came of it; while the
 // leader's page is out of sight with friends in the fight, no frame is drawn and it is stepped all the same (net/heartbeat.ts).
 import * as THREE from 'three';
+import { BODY_OVER_FEET_M, SWING_APEX_OVER_BODY_M } from '../combat/swingOrigin.ts';
 import { mobsQuery } from '../ecs/world.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { followDragon } from '../net/dragonFeed.ts';
 import { leadsWorld, net } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -55,7 +57,21 @@ export interface DragonStep { tier: number; phase: number; speed: number; damage
 /** What came of a step. `prey`: the feet of whom it hunts; `player`: this page's own. */
 export interface DragonStepped { ground: number; met: 'landed' | null; events: DragonEvent[]; hunts: boolean; prey: Point; player: Point }
 
-const cin: Parameters<typeof dragonCtx>[0] = { bossTier: 0, shrinesLit: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0, prey: null, follows: false };
+const _chest = { x: 0, y: 0, z: 0 };
+/** Whether old stone (ruins, towers, arches) hides whoever stands at `feet` from its head, its chest and its hips alike, as it hides those from their
+ *  blows (arms/armsWorld.ts reachesDragon). Fire comes out of its head alone. It walks through such stones, so they shelter nobody for long. */
+function behindStone({ hitPoints, strike }: typeof bossCombat, feet: Point) {
+  const met = GameMethods.wallBetween;
+  if (!met) return false;
+  _chest.x = feet.x; _chest.y = feet.y + BODY_OVER_FEET_M + SWING_APEX_OVER_BODY_M; _chest.z = feet.z;
+  for (const p of hitPoints) {
+    if (met(_chest, p) === null) return false;
+    if (strike === 'breath') break;
+  }
+  return true;
+}
+
+const cin: Parameters<typeof dragonCtx>[0] = { bossTier: 0, shrinesLit: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0, prey: null, follows: false, sheltered: false };
 const ctxOut: Partial<DragonCtx> = {}, prey = { x: 0, y: 0, z: 0 };
 const out: DragonStepped = { ground: 0, met: null, events: [], hunts: false, prey, player: cin.player };
 
@@ -96,6 +112,7 @@ export function dragonStep(at: Flier, { tier, phase, speed, damage, eye, away = 
   cin.invincible = !!s.isPlayerInvincible?.();
   cin.groundY = ground;
   cin.damage = damage;
+  cin.sheltered = !!(rec.move || rec.strike) && behindStone(rec, cin.player);
   cin.wall = false;
   if (rec.move === 'charge' || rec.strike === 'charge') {
     const wx = at.x + hx * WALL_AHEAD_M, wz = at.z + hz * WALL_AHEAD_M, lair = blightHeartSite();

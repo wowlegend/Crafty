@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
 import { surface } from '../render/surface.ts';
-import { rockShape, type Look } from './pieces.tsx';
+import type { Look } from './pieces.tsx';
+import { rockShape } from './rocks.ts';
 import { roll } from '../utils/maths.ts';
 
 const m = new THREE.Matrix4(), q = new THREE.Quaternion(), at = new THREE.Vector3(), size = new THREE.Vector3(), spin = new THREE.Euler();

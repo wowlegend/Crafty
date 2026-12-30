@@ -248,12 +248,12 @@ export function createSiegeDirector(deps: SiegeDeps) {
     } else if (atFire.length) { for (const q of atFire) queue.push({ ...q, at: t, group: { angle: null, turn: turn++ } }); atFire = []; }
     if (away && players().every(outOfReach)) { waited = true; return; } // the rest wait for them, not on the sea's bed
     if (waited) { waited = false; let n = 0; for (const q of queue) if (q.at <= t) q.at = t + 1000 * n++; } // and meet them one by one, not all on the beach
-    // The captain takes the first free place: a world full of what nobody fought must not keep the night's end out of it.
+    // The captain comes first, and into a full world as well: what nobody fought must not keep the night's end out of it.
     const due = queue.filter((q) => q.at <= t).sort((a, b) => Number(b.member.role === 'captain') - Number(a.member.role === 'captain'));
     const room = Math.min(PLACE_PER_TICK, due.length);
     if (!room) return;
     if (cap() - alive() < room) clearRoom(room);
-    let budget = Math.min(room, cap() - alive());
+    let budget = Math.max(due[0].member.role === 'captain' ? 1 : 0, Math.min(room, cap() - alive()));
     const members: Siege['members'] = [];
     const byWave = new Map<number, number[]>();
     let captainId: number | null = null;

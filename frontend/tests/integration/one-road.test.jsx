@@ -14,6 +14,7 @@ import { sitesHere } from '../../src/missions/ward.ts';
 import { toCopy } from '../../src/missions/tower/plan.ts';
 import { mergeStrings } from '../../src/night/nightStrings.ts';
 import { STORY_STRINGS } from '../../src/night/storyWords.ts';
+import { company } from '../../src/net/company.ts';
 
 const HERE = { x: 0, y: 60, z: 0 };
 /** A player whose first night is behind them. */
@@ -66,9 +67,15 @@ describe('the line, the compass and the Journal name the same next thing', () =>
     render(<QuestLog quests={[]} onClose={() => {}} />).getByTestId('quest-sea-map').click();
     expect([S().showSeaMap, S().showQuestLog]).toEqual([true, false]);
   });
-  it('by a place nobody has told of, before the first night: the night, and home', () => {
-    const night = { line: 'Night is coming. Go to the fire', journal: 'Night is coming. Go to the fire', row: 'night', to: HOME };
-    for (const id of ['bell', 'mirror']) expect(says(id, 75, { questSpine: { index: 2 } }), id).toEqual(night);
+  it('before the first night: the day is theirs, with the night at the fire for whoever is ready, and home once dusk is near', () => {
+    const first = (line, more) => [{ line, journal: line, row: 'night', to: HOME }, { questSpine: { index: 2 }, isDay: true, dawnRush: null, ...more }];
+    for (const [says_, more] of [first('Look around, or start the night at the fire', { gameTime: 100 }), first('Night is coming. Go to the fire', { gameTime: 560 })]) {
+      for (const id of ['bell', 'mirror']) expect(says(id, 75, more), id).toEqual(says_);
+    }
+    expect(says(null, 0, { questSpine: { index: 2 }, isDay: true, gameTime: 100 }).line).toBe('Ready? Start the night at the fire');
+    // A friend may be anywhere, so nobody calls the night over them (input/talk.ts).
+    company.friends = 1;
+    try { expect(says('bell', 75, { questSpine: { index: 2 }, isDay: true, gameTime: 100 }).line).toBe('Look around, and be at the fire by dark'); } finally { company.friends = 0; }
   });
   it('by one place on the way to another: the one they look for', () => {
     expect(says('tower', 60, { missions: { bell: { heard: true } } })).toEqual({ line: 'Find the Sunken Bell', journal: 'Find the Sunken Bell', row: 'bell', to: mark('bell') });

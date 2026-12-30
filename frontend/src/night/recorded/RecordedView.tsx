@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { useT } from '../../i18n/i18n.ts';
+import { keyOf } from '../../input/bindings.ts';
 import { getInput } from '../../input/inputState.ts';
 import { HOLD_MS } from '../../missions/shot.ts';
 import { leadsWorld } from '../../net/role.ts';
@@ -53,7 +54,7 @@ function Film() {
     let had = false;
     // As a film the game makes ends (missions/ShotView.tsx): at a press, which is the film's alone, or as the game is paused.
     const pass = (e: Event) => { if (performance.now() - from <= HOLD_MS) return; if (e.type !== 'touchstart') e.stopImmediatePropagation(); leaveFilm(); };
-    const key = (e: KeyboardEvent) => { if (!e.repeat && PASSES.has(e.code)) pass(e); };
+    const key = (e: KeyboardEvent) => { if (!e.repeat && (PASSES.has(e.code) || keyOf(e) === 'Space')) pass(e); };
     const paused = setInterval(() => { const { active } = getInput(); if (had && !active) leaveFilm(); had = active; }, 100);
     const away = () => { if (document.visibilityState === 'hidden') film.current?.pause(); else if (recorded() === 'rolling') film.current?.play().catch(filmMissing); };
     addEventListener('mousedown', pass, true);

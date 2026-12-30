@@ -29,10 +29,10 @@ export const LOOK_BASE_SENSITIVITY = 0.002;
 /** As far up or down as the view goes. */
 export const MAX_PITCH = Math.PI / 2 - 0.05;
 
-/** The view after a drag of (dx, dy) px. */
-export function applyLook(yaw: number, pitch: number, dx: number, dy: number, sensitivity = 1) {
+/** The view after a drag of (dx, dy) px. `inverted`: up looks down. */
+export function applyLook(yaw: number, pitch: number, dx: number, dy: number, sensitivity = 1, inverted = false) {
   const k = LOOK_BASE_SENSITIVITY * sensitivity;
-  const nextPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch - dy * k));
+  const nextPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch - dy * (inverted ? -k : k)));
   return { yaw: yaw - dx * k, pitch: nextPitch };
 }
 
@@ -46,6 +46,9 @@ export function makeTouchRouter() {
   const touches = new Map<number, { zone: TouchZone; originX: number; originY: number; lastX: number; lastY: number }>(); // by identifier
   return {
     onStart(touch: Finger, viewportWidth: number) {
+      // A finger that comes down with the number of one still held here is a new one: Chrome counts them from 0 each time, and the old one's lift was
+      // never told, as may happen while the page is away.
+      touches.delete(touch.identifier);
       // One stick at a time: a stray tap at the left must not take the walk over, nor end it as it lifts.
       let zone: TouchZone;
       if (touch.clientX < viewportWidth / 2) {

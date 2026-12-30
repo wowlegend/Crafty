@@ -7,6 +7,7 @@
  * that one changes seldom, so React may subscribe to it (useActiveInput.ts).
  */
 
+import { digitsUp } from './bindings.ts';
 import { padHeld } from './pad.ts';
 import { joystickToMove } from './touchMath.ts';
 
@@ -98,6 +99,4 @@ export function clearHeldIntents() {
 
 /** Whether a row of choices numbered 1 to 9 is up (net/ui/CoopLayer.tsx), so that a digit chooses there and picks no spell. A controller goes over them by
  *  its D-pad, and its digits are the elements still (gamepad.ts). */
-let digits = false;
-export const takeDigits = (taken: boolean) => { digits = taken; };
-export const digitsTaken = () => digits && !padHeld();
+export const digitsTaken = () => digitsUp() && !padHeld();

@@ -77,7 +77,7 @@ export const firstErrand = {
     await says('road.shield');
     await p.talkTo('smith', () => S().questSpine.index > 1, 'getting the shield');
     if (!S().equipment.offhand) p.fail('Mara\'s shield is not on the arm');
-    await says(S().isDay ? far(body(), HEARTH_BRAZIER) < 12 ? 'road.night.here' : 'road.night' : 'road.night.dark');
+    await p.until(() => /^road\.night/.test(byId('road-line')?.dataset.road ?? ''), 6, 'the night under the compass');
     return { level: S().level, coins: S().coins, at: far(body(), HEARTH).toFixed(0), left: eyes().mobs.size };
   },
 };

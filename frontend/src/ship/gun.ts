@@ -140,7 +140,9 @@ function struck(p: Vec) {
   for (const e of mobsQuery.entities) {
     if (canPlayerDamage(e) && !e.isAlly && Math.hypot(e.position.x - p.x, e.position.y + 0.5 - p.y, e.position.z - p.z) < 1.8) return true;
   }
-  return targets.some((t) => t.meets?.(p));
+  if (targets.some((t) => t.meets?.(p))) return true;
+  // The giant stops a ball with its shell, and claw, buds and eyes feel one as a spell: under a weight of 1 no other place is asked (missions/missions.ts).
+  return !!GameMethods.mission?.struckBySpell(p, 0.99);
 }
 function land(b: Ball, water: boolean) {
   b.on = false;

@@ -20,6 +20,9 @@ export interface SettingsTakes {
   setMusicVolume: [share: number];
   setMasterMuted: [muted: boolean];
   setLookSensitivity: [times: number];
+  setInvertMouse: [on: boolean];
+  setInvertPad: [on: boolean];
+  setInvertTouch: [on: boolean];
   addControlsCardMs: [ms: number];
 }
 
@@ -74,6 +77,13 @@ export const settings = (set: SetState, get: GetState) => ({
   // The mouse's and a dragging finger's, 0.3 to 2.5.
   lookSensitivity: 1,
   setLookSensitivity: (v) => set({ lookSensitivity: Math.max(0.3, Math.min(2.5, Number(v) || 1)) }),
+  // Whether up looks down. Each kind of hands has its own say: many who want it of a stick do not want it of a mouse.
+  invertMouse: false,
+  setInvertMouse: (on) => set({ invertMouse: on }),
+  invertPad: false,
+  setInvertPad: (on) => set({ invertPad: on }),
+  invertTouch: false,
+  setInvertTouch: (on) => set({ invertTouch: on }),
 
   // Whether this browser has opened the controls panel once; whether its first-run card has had its time on screen and folded to the hint
   // (ui/CombatInstructions.tsx), how long it has been up this session, and the keys of it used this session, each of which leaves it.

@@ -40,6 +40,8 @@ export function makeKing({ found, ask, last, away, sees, say, sound, once, later
     tick(s, d) {
       const n = found(s.key);
       if (n >= ANSWERS.length || d > HEAR_M || me().y < s.y - 6) return; // the Sunken Bell's halls lie under one of them
+      const told = useGameStore.getState().missionCard;
+      if (told && !told.id.startsWith('secret.king')) return; // the bell begins before him, and has its say first
       const again = saying === `${s.key} ${n}`;
       // The next one waits for the last answer to be seen.
       if (worldNow() - spoke > (again ? AGAIN_MS : saying.startsWith(s.key) ? 2600 : 0)) speak(s, n);
