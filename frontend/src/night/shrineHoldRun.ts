@@ -113,6 +113,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     ev = createHold({ ...site, tier }, now());
     queue = [];
     placedIn.clear();
+    for (const e of [...mobs()]) if (e.holdKey === ev.key && e.health > 0 && !e.isAlly) retireMob(e, wallNow()); // of the try before: two keepers at once are no second try
     room(ev, Math.max(...shrineWaves(tier).map((w) => w.length)) + 2);
     setState({ shrineHold: { key: ev.key, x: ev.x, y: site.y ?? null, z: ev.z, startedAt: ev.startedAt, wave: 0, left: 0, outsideSince: null } });
     notify(HOLD_NOTICE.begun, 'quest');
