@@ -5,6 +5,9 @@ import { act, leadsWorld, onAct } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
 import { isDuskApproaching } from '../../game/dayPhase.ts';
 import { owe } from '../../powers/book.ts';
+import { reshaped } from '../../powers/form.ts';
+import { dismount, riding } from '../../pets/ride.ts';
+import { leaveTravel } from '../../travel/travel.ts';
 import type { Cast } from '../../powers/elements.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -67,6 +70,13 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     mobs, remove,
     spawn: (x, z, type, tag) => { getState().spawnMob?.(x, z, type, null, { source: 'mission', group: 'secrets', tag }); },
     look: () => { const e = getState().gameCamera?.matrixWorld.elements, x = -(e?.[8] ?? 0), z = -(e?.[10] ?? 1), l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; },
+    boards: () => {
+      const s = getState();
+      if (s.beastFormActive || s.beastCharging || reshaped() || riding() === 'mother') return false;
+      dismount();
+      leaveTravel();
+      return true;
+    },
     push: (by) => { getState().playerRigidBodyRef?.current?.applyImpulse?.(by, true); },
   };
   const { found, away, say } = shared;

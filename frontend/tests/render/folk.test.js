@@ -11,7 +11,7 @@ import { makeRecorded, stepRecorded } from '../../src/render/recorded.ts';
 import { movesOf, skeleton } from './_bodies.js';
 import { withoutPictures } from './_modelsFromDisk.js';
 
-const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'work', 'hub-guide': 'fidget', 'hub-healer': 'work', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
+const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'work', 'hub-guide': 'fidget', 'hub-healer': 'work', 'hub-captain': 'fidget', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
 const DT = 1 / 60, at = (name) => new URL(`../../src/render/models/${name}.glb`, import.meta.url);
 
 // Everyone on a person's skeleton whose moves are all recorded, the dead ones too.

@@ -12,7 +12,6 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { gun } from '../../ship/gun.ts';
-import { me } from '../../net/players.js';
 import { ShipBody } from '../../ship/ShipBody.jsx';
 import { look as shipLook } from '../../ship/ship.ts';
 import { missionRuns } from '../live.js';
@@ -46,22 +45,6 @@ function At({ at, m, children }: { at: Stand; m: number; children: ReactNode }) 
 
 /** The hour, 1 at night. */
 const useNight = () => useGameStore((s) => (s.isDay === false ? 1 : 0));
-
-function Captain({ run, at }: RunProps & { at: Places }) {
-  const turn = useRef<THREE.Group>(null);
-  const [talking, setTalking] = useState(false);
-  useFrame((_, delta) => {
-    const said = worldNow() - run.times().talked < 3600;
-    if (said !== talking) setTalking(said);
-    const g = turn.current;
-    if (!g) return;
-    const p = me(), dx = p.x - at.captain.x, dz = p.z - at.captain.z;
-    const want = Math.hypot(dx, dz) < 13 ? Math.atan2(-dx, -dz) - at.captain.yaw : 0;
-    const by = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y));
-    g.rotation.y += by * (1 - Math.exp(-4 * worldDelta(delta)));
-  });
-  return <group ref={turn}><OldCaptain talking={talking} /></group>;
-}
 
 // ---- Skull Rock ------------------------------------------------------------------------------------------------------------
 
@@ -346,7 +329,7 @@ export function MapsScene({ run }: RunProps) {
   return (
     <>
       <At at={at.tavern} m={260}><Tavern night={night} /></At>
-      <At at={at.captain} m={120}><Captain run={run} at={at} /></At>
+      <At at={at.captain} m={120}><OldCaptain home={at.captain.yaw + Math.PI} until={() => run.times().talked + 3600} /></At>
       <At at={at.wreck} m={420}><Wreck open={r.wreck} /></At>
       <At at={at.wreckBox} m={60}><Strongbox open={r.m1} /></At>
       <Blast run={run} at={at.kegs} sea={at.wreck.yaw + Math.PI} />

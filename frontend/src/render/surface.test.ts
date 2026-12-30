@@ -41,3 +41,19 @@ it('on a card its photographs lie packed, the same way up as they were unpacked'
   expect(Math.max(...all), 'plain they are 1.4 MB').toBeLessThan(400_000);
   expect((laid.mock.calls as unknown as [{ flipY: boolean }][]).map(([from]) => from.flipY)).toEqual([true, true]);
 });
+
+it('a photograph that a card short of memory never packed stays plain, not black', async () => {
+  const { device } = fakeDevice(), buffer = device.createBuffer;
+  device.createBuffer = (d: { size: number }) => Object.assign(buffer(d), { getMappedRange: () => new ArrayBuffer(d.size) });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal('navigator', { gpu: {} });
+  vi.stubGlobal('fetch', async () => ({ ok: true, blob: async () => new Blob([]) }));
+  const picture = { width: 512, height: 512, close: vi.fn() };
+  vi.stubGlobal('createImageBitmap', async () => picture);
+  vi.resetModules();
+  (await import('./packer.ts')).packWith({ backend: { device } } as never);
+  (await import('./pictureLoader.ts')).installPictureLoader();
+  const { photograph: shown, surfacesHere: here } = await import('./surface.ts');
+  await here(['wood']);
+  expect([shown('wood.color', true).value.image === picture as never, picture.close.mock.calls.length]).toEqual([true, 0]);
+});
