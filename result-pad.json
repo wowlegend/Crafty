@@ -1,0 +1,741 @@
+{
+ "area": "fight",
+ "hands": "pad",
+ "results": [
+  {
+   "id": "fight-body-blocks",
+   "does": "the hero who walks at a standing monster stops at its body",
+   "proves": [
+    "fight-walk-into-monster"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "13s fell: {\"at\":[10.5,53,10.5],\"health\":\"315/315\",\"alive\":false,\"level\":8,\"coins\":796,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"pup\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":true,\"found\":true,\"pack\":true,\"pet\":true,\"done\":true,\"way\":7,\"calm\":3},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "least": 0.6308640123046979
+   },
+   "game": 4.818,
+   "real": 20.878
+  },
+  {
+   "id": "fight-ledge-sideways",
+   "does": "running sideways at a wall two blocks high and jumping climbs it, as running ahead does",
+   "proves": [
+    "fight-ledge-not-sideways"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "18s fell: {\"at\":[124.6,48.8,82.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4 m\"],\"panel\":[]}"
+   ],
+   "game": 1.452,
+   "real": 4.292
+  },
+  {
+   "id": "fight-ledge-ahead",
+   "does": "running ahead at a wall two blocks high and jumping climbs it",
+   "proves": [
+    "fight-ledge-not-sideways"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "19s fell: {\"at\":[136.2,104.1,82.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 1.518,
+   "real": 4.4555999999999765
+  },
+  {
+   "id": "fight-dash-side",
+   "does": "a press while running at one to the side is the same leap cut as ahead",
+   "proves": [
+    "fight-dash-cut-sideways"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "21s fell: {\"at\":[131.5,104,78.6],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.607,
+   "real": 7.820200000000011
+  },
+  {
+   "id": "fight-dash-ahead",
+   "does": "a press while running at one ahead is the leap cut",
+   "proves": [
+    "fight-dash-cut-sideways"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "23s fell: {\"at\":[138.6,49.1,84.7],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 1.6 m\"],\"panel\":[]}"
+   ],
+   "game": 2.574,
+   "real": 5.929900000000023
+  },
+  {
+   "id": "fight-guard-archer",
+   "does": "a guard can be raised against an archer ten metres off",
+   "proves": [
+    "fight-guard-archers"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "26s fell: {\"at\":[132.2,48.9,76.6],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 0.9 m\"],\"panel\":[]}"
+   ],
+   "game": 1.287,
+   "real": 3.3893000000000466
+  },
+  {
+   "id": "fight-guard-blow",
+   "does": "a real blow of a Husk taken on the guard costs a small part of what it does without",
+   "proves": [
+    "fight-guard-touch-real"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "27s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"skeleton 10 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "bare": 17,
+    "held": 2
+   },
+   "game": 4.455,
+   "real": 8.393299999999988
+  },
+  {
+   "id": "fight-parry",
+   "does": "a guard raised at the last moment turns the blow, and the next press is the answer to it",
+   "proves": [
+    "fight-parry-mash"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "32s fell: {\"at\":[131.2,47.5,85],\"health\":\"288/290\",\"alive\":false,\"level\":6,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 0.9 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "tries": 1
+   },
+   "game": 2.871,
+   "real": 4.253299999999989
+  },
+  {
+   "id": "fight-perfect-counter",
+   "does": "a roll at the last moment slips the blow, the next press is the counter, and the roll can be had again at once",
+   "proves": [
+    "fight-perfect-counter",
+    "fight-perfect-refund"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "35s fell: {\"at\":[131.4,47.8,82.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3.7 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "tries": 1
+   },
+   "game": 2.838,
+   "real": 6.629399999999965
+  },
+  {
+   "id": "fight-dead-fall",
+   "does": "a hero killed in the air falls to the ground and lies there",
+   "proves": [
+    "fight-death-in-air"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "37s fell: {\"at\":[132.3,48.2,81.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3.1 m\"],\"panel\":[]}",
+    "38s fell: {\"at\":[131.5,54.6,83.5],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.808,
+   "real": 10.008
+  },
+  {
+   "id": "fight-beast-fire",
+   "does": "the comet strikes whom it faces and breaks no ground",
+   "proves": [
+    "fight-beast-strike"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "43s fell: {\"at\":[0,53,0],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "took": 552
+   },
+   "game": 5.28,
+   "real": 10.793600000000035
+  },
+  {
+   "id": "fight-beast-frost",
+   "does": "the bull strikes whom it faces and breaks no ground",
+   "proves": [
+    "fight-beast-strike"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "48s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.2 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "took": 7806
+   },
+   "game": 5.28,
+   "real": 10.5125
+  },
+  {
+   "id": "fight-beast-storm",
+   "does": "the hawk strikes whom it faces and breaks no ground",
+   "proves": [
+    "fight-beast-strike"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "54s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 3.9 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "took": 450
+   },
+   "game": 5.313,
+   "real": 12.988900000000024
+  },
+  {
+   "id": "fight-beast-void",
+   "does": "the golem strikes whom it faces and breaks no ground",
+   "proves": [
+    "fight-beast-strike"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "59s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.2 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "took": 864
+   },
+   "game": 5.313,
+   "real": 8.444699999999953
+  },
+  {
+   "id": "fight-beast-builds",
+   "does": "a beast lays no blocks",
+   "proves": [
+    "fight-beast-rmb",
+    "fight-big-rmb"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "64s fell: {\"at\":[131.5,102,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.772,
+   "real": 3.7670999999999766
+  },
+  {
+   "id": "fight-view-in-form",
+   "does": "V as a beast does not change the view that waits after",
+   "proves": [
+    "fight-view-in-form"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "67s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 17.226,
+   "real": 18.149899999999967
+  },
+  {
+   "id": "fight-great-in-air",
+   "does": "a great blow held full and let go in a jump comes with all it held",
+   "proves": [
+    "fight-great-air"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "84s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 9.471,
+   "real": 11.868400000000022
+  },
+  {
+   "id": "fight-plunge",
+   "does": "a press in the fall is the plunge, and staggers those round where it lands",
+   "proves": [
+    "fight-plunge-quake"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "94s fell: {\"at\":[131,48,80.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 5.2 m\"],\"panel\":[]}"
+   ],
+   "game": 1.848,
+   "real": 5.161099999999977
+  },
+  {
+   "id": "fight-jump-early",
+   "does": "a jump pressed just before the feet touch leaps on landing",
+   "proves": [
+    "fight-jump-buffer"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "96s fell: {\"at\":[131.5,47.7,83.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.3 m\",\"zombie 2.5 m\",\"zombie 2.8 m\"],\"panel\":[]}"
+   ],
+   "game": 2.541,
+   "real": 5.333299999999988
+  },
+  {
+   "id": "fight-jump-late",
+   "does": "a jump pressed just after running off an edge still leaps, and the fall of fifty metres after it hurts nobody",
+   "proves": [
+    "fight-jump-coyote",
+    "fight-fall-no-damage"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "98s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.092,
+   "real": 8.856700000000012
+  },
+  {
+   "id": "fight-roll-in-water",
+   "does": "a roll in deep water darts the swimmer on, and a blow there strikes who is beside them",
+   "proves": [
+    "fight-dodge-water",
+    "fight-swim-attack"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "the one put beside the swimmer sank 19.0 m",
+    "102s fell: {\"at\":[131.5,50.1,67.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.323,
+   "real": 11.775700000000011
+  },
+  {
+   "id": "fight-in-saddle",
+   "does": "in the saddle a press strikes who is beside the mount, a spell flies, and a dodge keeps the rider up",
+   "proves": [
+    "fight-ride-attack",
+    "fight-ride-dodge",
+    "fight-hit-off-feet"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "107s fell: {\"at\":[-393.4,28.3,-151.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.521,
+   "real": 11.729099999999976
+  },
+  {
+   "id": "fight-charge-put-away",
+   "does": "the guard raised while a great blow is held puts the blow away, and no blow comes when the button is let go",
+   "proves": [
+    "fight-guard-breaks-charge"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "111s fell: {\"at\":[131.3,48.9,76.3],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.4 m\"],\"panel\":[]}"
+   ],
+   "game": 3.003,
+   "real": 4.398200000000012
+  },
+  {
+   "id": "fight-view-mid-charge",
+   "does": "changing the view while a great blow is held loses nothing of it",
+   "proves": [
+    "fight-view-mid-blow",
+    "fight-view-switch-touch"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "114s fell: {\"at\":[131.4,47.8,82.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 1.7 m\"],\"panel\":[]}"
+   ],
+   "game": 4.587,
+   "real": 7.891200000000012
+  },
+  {
+   "id": "fight-in-the-eyes",
+   "does": "through the hero's own eyes a string lands three times, a great blow once, and the guard goes up",
+   "proves": [
+    "fight-view-eyes-hands",
+    "fight-guard-eyes-turn"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "119s fell: {\"at\":[131.4,47.8,82.7],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 8.1 m\"],\"panel\":[]}"
+   ],
+   "game": 5.61,
+   "real": 9.510299999999988
+  },
+  {
+   "id": "fight-pad-great",
+   "does": "R2 by itself is a great blow: a tap swings a heavy, held it goes through its stages",
+   "proves": [
+    "fight-great-r2",
+    "fight-pad-connect"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "124s fell: {\"at\":[131.5,48.2,80.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 5.9 m\"],\"panel\":[]}"
+   ],
+   "game": 6.072,
+   "real": 7.511600000000035
+  },
+  {
+   "id": "fight-pillar",
+   "does": "jumping and laying a block under the own feet goes up a pillar, block by block",
+   "proves": [
+    "fight-mix-block-under-self",
+    "world-build-pillar"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "130s fell: {\"at\":[131.6,48.1,80.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 8.2 m\"],\"panel\":[]}"
+   ],
+   "game": 4.455,
+   "real": 6.062200000000011
+  },
+  {
+   "id": "fight-hook-mid-blow",
+   "does": "the hook thrown while a great blow is held puts the blow away and hauls the hero up, and on their feet there they strike as ever",
+   "proves": [
+    "fight-mix-hook-charge"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "135s fell: {\"at\":[131.5,105,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.478,
+   "real": 11.578800000000047
+  },
+  {
+   "id": "fight-beast-swims",
+   "does": "a swimmer who becomes the beast floats, and is a swimmer again after it, unhurt",
+   "proves": [
+    "fight-mix-beast-in-water"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "140s fell: {\"at\":[131.5,57.7,44],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 10.296,
+   "real": 25.242099999999976
+  },
+  {
+   "id": "fight-roll-in-string",
+   "does": "a roll between the second and the third cut does not begin the string anew: the next cut is its last",
+   "proves": [
+    "fight-dodge-keeps-string"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "151s fell: {\"at\":[-385,28.2,-151.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.607,
+   "real": 9.070900000000023
+  },
+  {
+   "id": "fight-ice-at-feet",
+   "does": "a ridge of ice raised at the hero's own feet does not close them in",
+   "proves": [
+    "fight-mix-frost-wall-lift"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "153s fell: {\"at\":[138,48.5,78.6],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 6.8 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "went": [
+     1.8,
+     5.5,
+     8
+    ],
+    "off": 2.6411822597941437
+   },
+   "game": 5.082,
+   "real": 8.70270000000001
+  },
+  {
+   "id": "fight-falls-swimming",
+   "does": "a hero killed while swimming floats at the sea's face, and rises on dry land",
+   "proves": [
+    "fight-death-in-water"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "158s fell: {\"at\":[134,48.4,84.6],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 12.3 m\"],\"panel\":[]}",
+    "162s fell: {\"at\":[-389.2,28,-151.5],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 9.867,
+   "real": 14.404599999999977
+  },
+  {
+   "id": "fight-falls-on-deck",
+   "does": "a hero killed on the deck of a ship under way lies on it and goes with her",
+   "proves": [
+    "fight-death-on-ship"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "168s fell: {\"at\":[0,53,0],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+    "175s fell: {\"at\":[-632.1,31.8,-29.8],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 11.814,
+   "real": 13.812
+  },
+  {
+   "id": "fight-bitten-angler",
+   "does": "who fishes and is bitten has their hands free: the line comes in by itself, and the next press strikes the foe",
+   "proves": [
+    "fight-mix-fishing-foe"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "180s fell: {\"at\":[-461.5,32.2,-32.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.257,
+   "real": 5.341400000000023
+  },
+  {
+   "id": "fight-beside-full-chest",
+   "does": "in a fight a press with a full chest under the sight is a blow at the foe beside it, and does not open the chest; with nobody about it opens it",
+   "proves": [
+    "fight-mix-chest-in-fight"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "184s fell: {\"at\":[-365,29.7,-151.3],\"health\":\"400/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[\"zombie 2.5 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "e": 80
+   },
+   "game": 5.181,
+   "real": 5.6185
+  },
+  {
+   "id": "fight-hammers-into-death",
+   "does": "a player who goes on hammering the attack as they fall does not press Respawn by accident",
+   "proves": [
+    "fight-death-click-through"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "189s fell: {\"at\":[132.7,102,81.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+    "190s fell: {\"at\":[131.5,47.7,83.2],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 1.7 m\"],\"panel\":[]}"
+   ],
+   "game": 4.785,
+   "real": 5.669900000000023
+  },
+  {
+   "id": "fight-dragon-against-dragon",
+   "does": "as the dragon the hero wounds the Shadow Dragon with their breath, and its answers do not end the form",
+   "proves": [
+    "fight-mix-dragon-as-dragon"
+   ],
+   "limit": 240,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "194s fell: {\"at\":[0,53,0],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 13.2,
+   "real": 8.960099999999978
+  },
+  {
+   "id": "fight-pad-builds-at-chest",
+   "does": "with a controller L2 and L1 put a block against a full chest, where L1 alone opens it",
+   "proves": [
+    "fight-pad-force-place"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "207s fell: {\"at\":[716.5,52.9,695.9],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 3.3 m\"],\"panel\":[]}"
+   ],
+   "game": 2.079,
+   "real": 1.81
+  }
+ ]
+}
