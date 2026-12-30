@@ -158,7 +158,7 @@ const fighting = ({ S, ms }) => {
 };
 /** A whole fight on the path below the village, from behind the hero, played by one who knows it (`dueller`): who comes, and when. */
 const battle = async ({ S, store, use, clock }) => {
-  const [{ mobsQuery, ecs }, { playerFight, onBlow }] = await Promise.all(['/src/ecs/world.ts', '/src/fight/playerFight.ts'].map(use));
+  const [{ mobsQuery, ecs }, { playerFight }, { onBlow }] = await Promise.all(['/src/ecs/world.ts', '/src/fight/playerFight.ts', '/src/fight/strike.ts'].map(use));
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
   store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 5, equipment: { ...s.equipment, weapon: 'Iron Sword' }, maxHealth: 240, playerHealth: 240, mana: s.maxMana }));
   const at = { x: -26, z: 44 }, rb = S().playerRigidBodyRef.current;
