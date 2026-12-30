@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 9.905899999999994,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "35s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 34.089,
+   "real": 41.88919999999998,
+   "did": {
+    "steps": 1033,
+    "swings": 21,
+    "casts": 10,
+    "dodges": 3,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 172
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 291,
+       "card": 817,
+       "cardMost": 817,
+       "models": 66
+      },
+      "dawn": {
+       "page": 284,
+       "card": 827,
+       "cardMost": 827,
+       "models": 66
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 9,
+      "run": {
+       "page": 306,
+       "card": 871,
+       "cardMost": 873,
+       "models": 69
+      },
+      "dawn": {
+       "page": 290,
+       "card": 883,
+       "cardMost": 889,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 309,
+       "card": 935,
+       "cardMost": 936,
+       "models": 73
+      },
+      "dawn": {
+       "page": 302,
+       "card": 928,
+       "cardMost": 936,
+       "models": 74
+      }
+     }
+    ],
+    "most": 936,
+    "mobs": 16
+   },
+   "game": 1138.005,
+   "real": 616.5168000000001,
+   "did": {
+    "steps": 34485,
+    "swings": 876,
+    "casts": 151,
+    "dodges": 173,
+    "heavies": 18,
+    "roars": 11,
+    "jumps": 20,
+    "drinks": 5,
+    "films": 3,
+    "metres": 7624
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
