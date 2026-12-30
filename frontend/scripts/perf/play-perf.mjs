@@ -32,7 +32,7 @@ import os from 'node:os';
 import { standInPointerLock } from '../visual/_probe.mjs';
 import { probePort } from '../visual/_serve.mjs';
 import { CouldNotMeasure, LINE, cardOf, census, clocks, delay, launch, openPage, openPlay, serveBuild, settle, viewReading, watch } from './_page.mjs';
-import { SCENES } from './_scenes.mjs';
+import { SCENES, openBook } from './_scenes.mjs';
 import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
 import { passTable } from './_gpuPasses.mjs';
 import { timeCallbacks, callbackCosts } from './_scriptCosts.mjs';
@@ -324,6 +324,7 @@ async function measureFight(browser, url, report) {
   const p = await openPlay(browser, url, { ...PAGE, tier: TIER, search: '&powers=steel' });
   const took = { blade: [], powers: [], bare: [] }, NAMES = Object.keys(took);
   try {
+    await openBook(p);
     await p.page.evaluate(() => {
       const lb = window.__craftyLookbook, store = window.useGameStore;
       lb.clearHostiles({ radius: 200 }); lb.look({ heading: 0, pitch: -6 });
