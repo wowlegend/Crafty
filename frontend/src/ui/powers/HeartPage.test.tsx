@@ -61,6 +61,17 @@ describe('the powers page', () => {
     useGameStore.setState({ level: was.level, runeBook: was.runeBook });
   });
 
+  it('a choice that takes the use from something worn says so', () => {
+    const was = useGameStore.getState();
+    bonds.on = true;
+    useGameStore.setState({ level: 9, runeBook: { ...newBook(), owned: { 'wild-dodge': 1 }, worn: { dodge: 'wild-dodge' }, owed: ['any'], offer: ['rooted', 'pull-blow', 'many-blow'] } });
+    render(<PowersPanel onClose={() => {}} />);
+    expect(screen.getByTestId('choice-rooted').textContent).toMatch(/do nothing: \w/);
+    expect(screen.getByTestId('choice-pull-blow').textContent).not.toMatch(/do nothing/);
+    bonds.on = false;
+    useGameStore.setState({ level: was.level, runeBook: was.runeBook });
+  });
+
   it('says which bonds are awake and what the nearest wants, changes to the other way in one press, and lays a price down only at the Hearth', () => {
     const was = useGameStore.getState();
     bonds.on = true;

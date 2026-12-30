@@ -15,7 +15,7 @@ import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { Button, Drawn, Icon, Key } from '../primitives/index.ts';
 import { MenuPage, Heading } from '../menu/MenuPage.jsx';
-import { ELEMENTS, ELEMENT_LOOK, FAMILIES, FAMILY_TONE, HEARTS, HEART_OF, HEART_TONE, PLACES, TIERS, TO_WAKE, familyGlyph, familyOf, heartGlyph, runeGlyph, runeId, worn,
+import { ELEMENTS, ELEMENT_LOOK, FAMILIES, FAMILY_TONE, HEARTS, HEART_OF, HEART_TONE, PLACES, TIERS, TO_WAKE, familyGlyph, familyOf, heartGlyph, idleNames, runeGlyph, runeId, worn,
   type ElementId, type Family, type HeartId, type Place, type PowersActs, type PowersView } from './roster.ts';
 
 import '../../theme/powers.css'; // after the boot's own sheets, in the page's chunk
@@ -155,11 +155,14 @@ export function HeartPage({ view, acts, onClose, onChoose, bonds = null }: { vie
   );
 }
 
-/** With this, something wakes. */
+/** With this, something wakes; or something has no use. */
 function Stirs({ s, t }: { s: Stir | undefined; t: T }) {
-  if (!s || (!s.heart && !s.wakes.length)) return null;
+  if (!s) return null;
   const [a, b] = s.wakes[0]?.split('-') as [Family, Family] | undefined ?? [];
-  return <span className="choice-stirs">{s.heart ? t('stones.heart', { heart: t(`heart.${s.heart}`) }) : t('stones.wakes', { a: t(`family.${a!}`), b: t(`family.${b!}`), name: t(`bond.${s.wakes[0]}`) })}</span>;
+  return <>
+    {(s.heart || a) && <span className="choice-stirs">{s.heart ? t('stones.heart', { heart: t(`heart.${s.heart}`) }) : t('stones.wakes', { a: t(`family.${a!}`), b: t(`family.${b!}`), name: t(`bond.${s.wakes[0]}`) })}</span>}
+    {s.idle && <span className="choice-again">{t('stones.idle', { what: idleNames(s.idle, t) })}</span>}
+  </>;
 }
 
 /** A level's gift, or a boss's: one of three. The choice is the button, so there is nothing to press after it. It covers the page, so it has a way
@@ -178,6 +181,7 @@ export function RuneChoice({ offer, view, onTake, onLater, stirs }: { offer: rea
             <span className="choice-art"><Drawn glyph={curseGlyph(r)} size={104} /></span>
             <b>{t(`curse.${r}`)}</b>
             <span className="choice-what">{t(`curse.${r}.what`)}</span>
+            <Stirs s={stirs?.(r)} t={t} />
             {keys && <Key className="choice-key">{i + 1}</Key>}
           </button>
         ) : (
