@@ -60,7 +60,7 @@ function Captain({ run, at }: RunProps & { at: Places }) {
     const by = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y));
     g.rotation.y += by * (1 - Math.exp(-4 * worldDelta(delta)));
   });
-  return <group ref={turn}><OldCaptain talking={talking} /></group>;
+  return <group ref={turn} name="captain"><OldCaptain talking={talking} /></group>;
 }
 
 // ---- Skull Rock ------------------------------------------------------------------------------------------------------------
