@@ -17,13 +17,13 @@ export const PARTS = {
   shadows: null,
   light: ['ambient', 'shafts', 'glow'],
   clouds: ['clouds'],
-  land: /^(land$|far-(land|range|plain|crown)|isleback$|mouth-rock|cave-|ore-|tracks$)/,
+  land: /^(land$|far-(land|range|plain|crown|dust)|isleback$|mouth-rock|cave-|ore-|tracks$)/,
   grass: /^(grass-|sward$|cover)/,
   trees: /^(forest|trees|tree-|far-trees|felled-)/,
   water: /^(water|depths|torrent|far-falls|isleback-water|gyre)/,
-  buildings: /^(village|hearth-|landmark-|far-builds|mission-|ship$|chests)/,
-  creatures: /^(mob$|crowd |fight-hero|friend-body|beast|storm-hound|dragon|tidewyrm|ghost-whale)/,
-  rest: /^(sky$|in-the-air$|lookout-kite$|aimed-block$)/,
+  buildings: /^(village|hearth-|landmark-|far-builds|mission-|small-|lord-stones|ship$|chests)/,
+  creatures: /^(mob$|crowd |lord-(gear|vision)|fight-hero|friend-body|sworn-body|beast|storm-hound|dragon|worn-dragon|tidewyrm|ghost-whale)/,
+  rest: /^(sky$|in-the-air$|lookout-kite$|aimed-block$|wonders$)/,
 } as const satisfies Record<string, null | readonly string[] | RegExp>;
 export type Part = keyof typeof PARTS;
 
