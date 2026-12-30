@@ -3,7 +3,7 @@
 // them down where it found them. Seen from a kilometre off (GhostWhales.tsx).
 import { me } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
-import { worldNow } from '../../game/worldClock.ts';
+import { leaderNow, worldNow } from '../../game/worldClock.ts';
 import { surfaceBlockAt } from '../../world/climate.ts';
 import type { Point } from '../../types/place.ts';
 import { isHostile } from '../../combat/targeting.js';
@@ -30,6 +30,8 @@ export function wayOf(s: Statue): Way {
   return way;
 }
 const clock = () => worldNow() / 1000;
+/** The time it swims by, seconds: every friend's page has its own clock, and all of them see it, and ride it, in one place. */
+export const swimsBy = () => leaderNow() / 1000;
 
 export function makeWhale({ found, ask, last, say, sound, once, away, free, night, mobs }: Shared) {
   let ride: { s: Statue; since: number; z: number } | null = null, down = -1e9, owed: string | null = null, sung = -1;
@@ -39,15 +41,15 @@ export function makeWhale({ found, ask, last, say, sound, once, away, free, nigh
     kind: 'whale',
     prize: { rune: 'secret.whale.rune', coins: 'secret.whale.coins' },
     tick(s, d) {
-      const t = clock(), dark = night(), p = me();
+      const t = swimsBy(), dark = night(), p = me();
       if (d < HEAR_M && !ride && found(s.key) < OPEN) {
         if (once(`${s.key} whale ${dark}`)) say(dark ? 'secret.whale.night' : 'secret.whale.hint');
         if (d > 30 && once('whale seen')) film([{ from: eyeAt(s, 34, 5, 58), to: eyeAt(s, 30, 9, 44), look: { x: s.x, y: s.y + 8, z: s.z }, lookTo: { x: s.x, y: s.y + 9, z: s.z }, ms: 3600 }]);
       }
       if (dark && Math.floor(t / SONG_S) !== sung) { sung = Math.floor(t / SONG_S); sound('whaleSong', wayOf(s).at(t), 0.94 + 0.05 * (sung % 3), 260); }
-      if (ride?.s.key === s.key && (!dark || letsGo(t, ride.since))) leave();
+      if (ride?.s.key === s.key && (!dark || letsGo(t, t - (clock() - ride.since)))) leave();
       if (dark && !ride && takes(s, t, p) && free()) {
-        ride = { s, since: t, z: toStatue(s, p).z };
+        ride = { s, since: clock(), z: toStatue(s, p).z };
         sound('whaleSong', p, 1.12, 60);
         if (once(`${s.key} rides`)) say('secret.whale.taken');
       }
@@ -68,13 +70,13 @@ export function makeWhale({ found, ask, last, say, sound, once, away, free, nigh
     /** How the ghost carries this player, m/s, or null: they are not with it. */
     carry(p: Readonly<Point>) {
       if (!ride) return null;
-      const t = clock(), a = wayOf(ride.s).at(t, by);
+      const t = swimsBy(), a = wayOf(ride.s).at(t, by);
       if (Math.hypot(p.x - a.x, p.z - a.z) > 70) { leave(); return null; } // held up by something, or gone off some other way
-      return carried(wayOf(ride.s), t, p, ride.z, t - ride.since < 20, by);
+      return carried(wayOf(ride.s), t, p, ride.z, clock() - ride.since < 20, by);
     },
     soft: () => (clock() - down < DOWN_S ? SOFT : Infinity),
     reset() { ride = null; owed = null; down = -1e9; },
     /** Seconds to its next coming home; for a robot that waits for it. */
-    due: () => { const lap = lapOf(clock()); return lap < 0 ? -lap : LAP_S - lap; },
+    due: () => { const lap = lapOf(swimsBy()); return lap < 0 ? -lap : LAP_S - lap; },
   };
 }

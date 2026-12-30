@@ -15,8 +15,9 @@ import { liveGear } from '../../src/travel/gear.ts';
 import { makeTravel } from '../../src/travel/travel.ts';
 import { getClimateSeed, seedClimate, surfaceBlockAt } from '../../src/world/climate.ts';
 
-let clock = 5000;
-vi.mock('../../src/game/worldClock.ts', async (load) => ({ ...await load<object>(), worldNow: () => clock, isWorldFrozen: () => false }));
+/** This page's clock, and how far ahead of it the one of whoever leads the world is. */
+let clock = 5000, ahead = 0;
+vi.mock('../../src/game/worldClock.ts', async (load) => ({ ...await load<object>(), worldNow: () => clock, leaderNow: () => clock + ahead, isWorldFrozen: () => false }));
 const net = vi.hoisted(() => ({ at: { id: 0, x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/net/players.ts', async (load) => ({ ...await load<object>(), me: () => net.at, players: () => [net.at] }));
 
@@ -128,6 +129,12 @@ it('a storm that walks over a cave leaves whoever is in it alone', () => {
   };
   expect(wall(-30)).toEqual([false, false]);
   expect(wall(0)).toEqual([true, true]);
+});
+
+it('friends see the storm and the whale in one place, whenever each of them opened the page', () => {
+  const q = storm(), where = () => [secrets.gyre.at(q), secrets.whale.due()], hosts = where();
+  clock -= 45000; ahead = 45000;
+  try { expect(where()).toEqual(hosts); } finally { clock += 45000; ahead = 0; }
 });
 
 it('whoever jumps off a rainbow and opens their kite has let go of it, and is not paid for its end', () => {

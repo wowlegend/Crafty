@@ -3,7 +3,7 @@
 // And the way out is through the wall again, high into the air.
 import { me } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
-import { worldNow } from '../../game/worldClock.ts';
+import { leaderNow, worldNow } from '../../game/worldClock.ts';
 import { climateNoise, getClimateSeed, surfaceBlockAt } from '../../world/climate.ts';
 import { nearestLandmark } from '../../world/shrines.ts';
 import { BLOCK_ID } from '../../world/blockIds.ts';
@@ -33,13 +33,15 @@ const country: Country = (x, z, middle) => {
   return kind;
 };
 const clock = () => worldNow() / 1000;
+/** The time a storm walks by, seconds: every friend's page has its own clock, and all of them see it, and meet in it, in one place. */
+const walksBy = () => leaderNow() / 1000;
 
 export function makeGyre({ say, sound, once, away, free }: Shared) {
-  let near: readonly Gyre[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, whirl: { q: Gyre; w: Whirl } | null = null, down = -1e9, search: ReturnType<typeof gyresNear> | null = null;
+  let near: readonly Gyre[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, whirl: { q: Gyre; w: Whirl; since: number } | null = null, down = -1e9, search: ReturnType<typeof gyresNear> | null = null;
   const by: Point = { x: 0, y: 0, z: 0 }, taken = new Set<string>();
   const leave = () => { if (whirl) { whirl = null; down = clock(); } };
   const shows = () => { const t = (useGameStore.getState().gameTime ?? 0) / CYCLE_UNITS; return stands(t - Math.floor(t)); };
-  const at = (q: Gyre): Point => { const p = walks(q, clock()); return { x: p.x, y: ground(p.x, p.z), z: p.z }; };
+  const at = (q: Gyre): Point => { const p = walks(q, walksBy()); return { x: p.x, y: ground(p.x, p.z), z: p.z }; };
   function take(q: Gyre, p: Point) {
     taken.add(q.key);
     const first = pay('gyres', q.key, COINS, XP);
@@ -57,11 +59,11 @@ export function makeGyre({ say, sound, once, away, free }: Shared) {
     /** How far into the wall of one a place is, 0 to 1: how thick what flies there is. */
     thick(p: Readonly<Point>) {
       let most = 0;
-      for (const q of near) { const m = walks(q, clock()), off = Math.hypot(p.x - m.x, p.z - m.z), k = Math.min((off - EYE) / 6, (EDGE + 8 - off) / 12, 1); if (k <= most) continue; const up = p.y - ground(p.x, p.z); if (up < 60 && up > UNDER) most = k; }
+      for (const q of near) { const m = walks(q, walksBy()), off = Math.hypot(p.x - m.x, p.z - m.z), k = Math.min((off - EYE) / 6, (EDGE + 8 - off) / 12, 1); if (k <= most) continue; const up = p.y - ground(p.x, p.z); if (up < 60 && up > UNDER) most = k; }
       return most * shows();
     },
     /** How far through a whirl the player is, 0 to 1, or -1. */
-    whirling: () => (whirl ? Math.min(1, (clock() - whirl.w.since) / WHIRL_S[whirl.w.way]) : -1),
+    whirling: () => (whirl ? Math.min(1, (clock() - whirl.since) / WHIRL_S[whirl.w.way]) : -1),
     /** Four times a second. */
     tick() {
       const st = useGameStore.getState(), seed = getClimateSeed(), day = Math.floor((st.gameTime ?? 0) / CYCLE_UNITS), p = me();
@@ -84,7 +86,7 @@ export function makeGyre({ say, sound, once, away, free }: Shared) {
         if (off < TAKES_M && Math.abs(p.y - m.y) < 7 && !taken.has(q.key)) { take(q, p); return; }
         const way = off < EDGE ? catches(off, p.y - ground(p.x, p.z)) : null;
         if (!way || clock() - down < RESTS_S || !free()) continue;
-        whirl = { q, w: { since: clock(), way, angle: Math.atan2(p.z - m.z, p.x - m.x), off, y: p.y } };
+        whirl = { q, since: clock(), w: { since: walksBy(), way, angle: Math.atan2(p.z - m.z, p.x - m.x), off, y: p.y } };
         sound('wingFlap', p, 0.7, 60);
         if (once('gyre takes')) say('secret.whale.taken');
         return;
@@ -93,13 +95,14 @@ export function makeGyre({ say, sound, once, away, free }: Shared) {
     /** How it carries this player, m/s, or null. */
     carry(p: Readonly<Point>) {
       if (!whirl) return null;
-      const t = clock(), { q, w } = whirl;
-      if (t - w.since >= WHIRL_S[w.way]) { leave(); return null; }
-      if (t - w.since > 2.5 && lost(q, w, t, p, ground) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
+      const { q, w, since } = whirl, s = clock() - since, t = walksBy();
+      w.since = t - s; // how long it has had them is by their own clock, which no change of leader moves
+      if (s >= WHIRL_S[w.way]) { leave(); return null; }
+      if (s > 2.5 && lost(q, w, t, p, ground) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
       return drives(q, w, t, p, ground, by);
     },
     /** They jump off: not in the first moments, when they still ran and jumped to get here. */
-    leave() { if (whirl && clock() - whirl.w.since > HOLDS_S) leave(); },
+    leave() { if (whirl && clock() - whirl.since > HOLDS_S) leave(); },
     soft: () => (clock() - down < DOWN_S ? SOFT : Infinity),
     reset() { near = []; from = search = null; whirl = null; down = -1e9; taken.clear(); },
   };
