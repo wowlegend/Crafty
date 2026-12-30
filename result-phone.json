@@ -1,0 +1,121 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 8.849200000000012,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "33s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 46.431,
+   "real": 45.576100000000004,
+   "did": {
+    "steps": 1407,
+    "swings": 15,
+    "casts": 15,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 272
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 6,
+      "run": {
+       "page": 289,
+       "card": 807,
+       "cardMost": 808,
+       "models": 64
+      },
+      "dawn": {
+       "page": 284,
+       "card": 820,
+       "cardMost": 820,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 298,
+       "card": 930,
+       "cardMost": 930,
+       "models": 71
+      },
+      "dawn": {
+       "page": 296,
+       "card": 927,
+       "cardMost": 932,
+       "models": 73
+      }
+     },
+     {
+      "minutes": 13,
+      "crowd": 4,
+      "run": {
+       "page": 305,
+       "card": 988,
+       "cardMost": 996,
+       "models": 77
+      },
+      "dawn": {
+       "page": 307,
+       "card": 989,
+       "cardMost": 996,
+       "models": 77
+      }
+     }
+    ],
+    "most": 996,
+    "mobs": 16
+   },
+   "game": 1516.251,
+   "real": 650.5518000000001,
+   "did": {
+    "steps": 45947,
+    "swings": 1217,
+    "casts": 181,
+    "dodges": 192,
+    "heavies": 28,
+    "roars": 14,
+    "jumps": 91,
+    "drinks": 11,
+    "falls": 1,
+    "films": 5,
+    "metres": 9081
+   },
+   "said": [
+    "1175s fell: {\"at\":[49.5,43.3,-203.8],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":626,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 2.1 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
