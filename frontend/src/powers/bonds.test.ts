@@ -24,6 +24,7 @@ import { guarded } from './curseDeeds.ts';
 import { isCurse, type Curse } from './curses.ts';
 import { world } from './deeds.ts';
 import { eye } from './eye.ts';
+import { THIMBLE, form, hide, strides } from './form.ts';
 import { shades, stepFields, twisters } from './fields.ts';
 import { clearMoments, dodging, done, down, killed, meets, met, stepMoments, thrown } from './moments.ts';
 import { bonds } from './on.ts';
@@ -328,6 +329,15 @@ describe('in a fight', () => {
     pass(6);
     expect(damage).toHaveBeenCalled();
     useGameStore.setState({ damagePlayer: was });
+  });
+  it('Thimble: quick and easily hurt on their own feet, and a beast is as big, as slow and as tough as any', () => {
+    bears('small');
+    pass(2);
+    expect([form.tall, strides()!.moveMult > 1, hide() > 1]).toEqual([THIMBLE, true, true]);
+    useGameStore.setState({ beastFormActive: true, activeBeastForm: 'arcane' });
+    pass(1);
+    expect([strides(), hide()]).toEqual([null, 1]);
+    useGameStore.setState({ beastFormActive: false, activeBeastForm: null });
   });
   it('Hungry Heart: it eats, and a kill keeps it awake', () => {
     bears('hungry');

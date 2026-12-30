@@ -14,7 +14,7 @@ import { bladeHolds } from './caster.ts';
 import { along, breakIt, grow, inOpen, lightUp, mayStrike, nearest, onOpenGround, opens, rings, woundDragon, world } from './deeds.ts';
 import { eye } from './eye.ts';
 import { TALL, THIMBLE, flight, form } from './form.ts';
-import { ahead, me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
+import { S, ahead, me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
 import { GREAT_MS, great } from './runes/steel.ts';
 import { QUICK, aimed, floorAt } from './spells.ts';
 import { later, lay, middle, show } from './stage.ts';
@@ -187,9 +187,9 @@ export function flies(yaw: number, pitch: number, live: boolean, wet: boolean, d
 
 /** A giant in a tunnel two metres high: still a giant to whoever draws one (fight/FightHero.tsx), and his head out of the rock. */
 const LEAST = 1.15;
-/** The body goes to what the Heart makes of it, and comes back. */
+/** The body goes to what the Heart makes of it, and comes back. A beast's is its own, whatever the hero's was. */
 export function stepForm(dt: number) {
-  const tall = woken('giant') ? Math.max(LEAST, Math.min(TALL, room / 1.9)) : cursed('small') ? THIMBLE : 1, winged = woken('dragon') ? 1 : 0;
+  const tall = woken('giant') ? Math.max(LEAST, Math.min(TALL, room / 1.9)) : cursed('small') && !S().beastFormActive ? THIMBLE : 1, winged = woken('dragon') ? 1 : 0;
   form.tall += (tall - form.tall) * (1 - Math.exp(-dt * (tall > form.tall ? 5.5 : 7)));
   if (Math.abs(tall - form.tall) < 0.01) form.tall = tall;
   form.dragon += (winged - form.dragon) * (1 - Math.exp(-dt * 7));
