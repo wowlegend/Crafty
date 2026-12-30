@@ -17,6 +17,7 @@ import { castOf } from '../../powers/elements.ts';
 import { burning, charged, iced } from '../../powers/states.ts';
 import { HEARTH_BRAZIER, hearthDistance } from '../../world/homeAnchor.ts';
 import { HUB_BUILDINGS } from '../../world/hubLayout.ts';
+import { groundUnderfoot } from '../../world/underfoot.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import { atItsFace, isGreat, isNature, judge, SPLIT, type Deed, type Mood, type Nature } from './rules.ts';
 
@@ -90,7 +91,8 @@ function builtOn(x: number, y: number, z: number) {
   for (let dy = -2; dy <= 1; dy++) if ((blocks.get(`${cx}_${cy + dy}_${cz}`) ?? 0) > 0) return true;
   return false;
 }
-const shut = (x: number, y: number, z: number) => paved(x, z) || builtOn(x, y, z);
+/** Where it cannot come up: through stone, a hill's as well, or through anything that was built. */
+const shut = (x: number, y: number, z: number) => paved(x, z) || builtOn(x, y, z) || groundUnderfoot(x, y, z) === 'stone';
 
 function ownOf(e: Mob, now: number): Own {
   let o = own.get(e.id);

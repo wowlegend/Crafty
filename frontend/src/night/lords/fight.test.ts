@@ -9,6 +9,8 @@ import { mobEntity } from '../../game/mobTypes.ts';
 import { clearHazards, hazards } from '../../game/mobHazards.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { HEARTH_BRAZIER } from '../../world/homeAnchor.ts';
+import { surfaceBlockUnderfoot } from '../../world/climate.ts';
+import { BLOCK_ID } from '../../world/blockIds.ts';
 import { forgetFight, stepFight, strikes, thrown } from './fight.ts';
 
 let id = 900;
@@ -166,6 +168,18 @@ describe('as it steps', () => {
     expect(e.missionBumped).toBe(true);
     expect(hazards).toHaveLength(0);
     expect((e.staggerUntil ?? 0) - worldNow()).toBeGreaterThan(3000);
+  });
+
+  it('nor does it come up through the bare rock of a hill', () => {
+    let x = 0, z = 0, land = surfaceBlockUnderfoot(0, 0);
+    for (let r = 120; land.surfaceBlock !== BLOCK_ID.stone && r < 2000; r += 5) { x = Math.round(r * Math.cos(r)) + 0.5; z = Math.round(r * Math.sin(r)) + 0.5; land = surfaceBlockUnderfoot(x, z); }
+    expect(land.surfaceBlock, 'SETUP: no hill of rock').toBe(BLOCK_ID.stone);
+    useGameStore.setState({ getMobFloor: () => land.groundY });
+    at(x, z);
+    const e = lord('digging', x + 6, z);
+    e.position.y = land.groundY + 0.5;
+    for (let i = 0; i < 500 && !e.missionBumped && !hazards.length; i++) go(50);
+    expect([e.missionBumped, hazards.length]).toEqual([true, 0]);
   });
 
   it('the Veiled is seen by what burns on it, by a light it stands beside and as it winds up', () => {
