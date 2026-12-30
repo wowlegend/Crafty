@@ -436,6 +436,36 @@ const leaper = ({ S, ms }) => {
   if (C.over) { cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt); if (ms > C.over + 2500) cam.rotation.y += dt * 0.16; }
 };
 
+/** The Isleback comes down over the square, and the hero goes up its water with the carp, over its back and off the edge (missions/secrets/isle.ts). */
+const isle = async ({ S, store, use }) => {
+  const [{ islebackLive, isle: beast }, { visitAt, SQUARE }, { mobsQuery, ecs }] = await Promise.all(['/src/world/islebackHere.ts', '/src/world/islebackWay.ts', '/src/ecs/world.ts'].map(use));
+  const visit = visitAt(1775), rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ questSpine: { ...S().questSpine, held: true } });
+  const x = SQUARE.x + 1.5, z = SQUARE.z + 10;
+  rb.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.2, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.5, 0, 0);
+  islebackLive.clock = visit.at - 13;
+  window.__isle = { beast, live: islebackLive, from: visit.at - 13, keys: new Set() };
+  window.__film.told = () => JSON.stringify({ at: rb.translation(), beast: beast.place, solid: beast.solid, t: beast.t, gear: S().travelGear, held: S().questSpine?.held });
+};
+const rider = ({ S, ms }) => {
+  const C = window.__isle, cam = S().gameCamera, rb = S().playerRigidBodyRef.current, p = rb.translation();
+  C.live.clock = C.from + (ms / 1000) * 2.5;
+  const key = (code, on) => { if (on === C.keys.has(code)) return; if (on) C.keys.add(code); else C.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true })); };
+  const dt = Math.min(0.1, Math.max(0, ms - (C.ms ?? 0)) / 1000); C.ms = ms;
+  if (ms < 1) return;
+  const up = p.y > C.beast.place.y + 4;
+  if (up) C.up ??= ms;
+  const on = C.up ? ms - C.up : 0, look = (yaw, pitch, k) => { const off = yaw - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * k); cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt * k); };
+  if (!C.up) { if (ms > 3200) look(0, p.y > 60 ? 0.35 : 0.12, 1.4); key('KeyW', ms > 4200 && p.y < 55); key('ShiftLeft', false); return; }
+  // Along its back to the pond, round to the house and the gold tree, and off over the edge, looking down at the land.
+  const ahead = Math.atan2(-C.beast.pose.heads.x, -C.beast.pose.heads.y);
+  if (on < 4500) look(ahead, -0.05, 1.5); else if (on < 9000) look(ahead + Math.PI * 0.85, -0.02, 0.9); else look(ahead - Math.PI / 2, on < 13000 ? -0.3 : -0.55, 1.2);
+  key('KeyW', (on > 1500 && on < 3500) || (on > 9800 && on < 20000));
+  key('Space', on > 12500 && on < 12900);
+};
+
 export const SHOTS = {
   ...TRAILER,
   ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
@@ -455,6 +485,7 @@ export const SHOTS = {
   lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
   'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[1.9, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[3.2, 6.6], [7.1, 9.2], [9.7, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
+  isle: { size: [1280, 720], at: 0.42, weather: 'fair', seconds: 30, ready: isle, each: rider, begin: () => {}, wait: 4000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
