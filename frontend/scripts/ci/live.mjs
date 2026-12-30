@@ -189,10 +189,10 @@ export async function watch(log) {
 function judging() {
   try { return ['full.yml', 'guard.yml'].some((w) => api(`repos/${REPO}/actions/workflows/${w}/runs?branch=main&per_page=5`).workflow_runs.some((r) => r.status !== 'completed')); } catch { return false; }
 }
-/** Whether what comes with `range` takes back a broken landing that was there before it. */
-function mends(range) {
-  const words = (tryGit('log', '--format=%s', range) || '').split('\n');
-  return words.map(takesBack).some((pr) => pr && !words.some((w) => w.startsWith(`Land ${pr}:`)));
+/** Whether what comes after `was` up to `sha` takes back a broken landing that `was` has. One without a pull request goes by its commit. */
+function mends(was, sha) {
+  const words = (tryGit('log', '--format=%s', `${was}..${sha}`) || '').split('\n');
+  return words.map(takesBack).some((it) => it && (it.startsWith('#') ? !words.some((w) => w.startsWith(`Land ${it}:`)) : tryGit('merge-base', '--is-ancestor', it, was) !== null));
 }
 /** Point the branch, which stood at `was`, at a commit. True when it went; never throws: what did not go after three tries is said. */
 function give(sha, was, log) {
@@ -238,7 +238,7 @@ export function mirror(sha, log, { good = true, now = Date.now(), urgent = false
   if (was) {
     // It can have a later one: the guard's, while the train still had the main of before.
     if (tryGit('merge-base', '--is-ancestor', sha, was) !== null || !differ(was, sha, [...GAME, ...WORKER])) return false;
-    if (!urgent && !mends(`${was}..${sha}`)) {
+    if (!urgent && !mends(was, sha)) {
       if (now - moved(was, now) < MIRROR_GAP) return true;
       if (!good) return judging();
     }

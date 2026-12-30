@@ -379,6 +379,9 @@ describe('what goes live', () => {
     // Taken back before crafty.neondrop.gg ever had it: that is no hurry there.
     commit({ 'src/a': 'throws' }, 'Land #7: x');
     commit({ 'src/a': '1' }, 'Revert #7: it broke the game on main');
+    const past = commit({ 'src/a': 'throws' }); // past the train, so what takes it back names the commit
+    const undone = commit({ 'src/a': '2' }, `Revert ${past.slice(0, 10)}: it broke the game on main`);
+    expect([to(undone, 20, false), there()]).toEqual([true, one]);
     const two = commit({ 'src/a': 'throws again' });
     expect([to(two, 20, false), to(two, 61, false), there()]).toEqual([true, false, one]);
     const at = (suite, guard) => { for (const [w, status] of [['full', suite], ['guard', guard]]) answer(`actions/workflows/${w}.yml/runs?branch=main&per_page=5`, { workflow_runs: [{ status }] }); };
