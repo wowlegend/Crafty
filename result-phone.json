@@ -1,0 +1,124 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 23.661,
+   "real": 13.278100000000006,
+   "did": {
+    "steps": 717,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Worldbreaker",
+    "dug": 0
+   },
+   "game": 28.017,
+   "real": 22.387199999999982,
+   "did": {
+    "steps": 849,
+    "swings": 17,
+    "casts": 7,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 165
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 12,
+      "crowd": 12,
+      "run": {
+       "page": 312,
+       "card": 876,
+       "cardMost": 878,
+       "models": 66
+      },
+      "dawn": {
+       "page": 291,
+       "card": 902,
+       "cardMost": 903,
+       "models": 68
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 9,
+      "run": {
+       "page": 305,
+       "card": 927,
+       "cardMost": 927,
+       "models": 69
+      },
+      "dawn": {
+       "page": 292,
+       "card": 938,
+       "cardMost": 938,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 9,
+      "run": {
+       "page": 329,
+       "card": 1002,
+       "cardMost": 1002,
+       "models": 73
+      },
+      "dawn": {
+       "page": 303,
+       "card": 989,
+       "cardMost": 1002,
+       "models": 73
+      }
+     }
+    ],
+    "most": 1002,
+    "mobs": 16
+   },
+   "game": 1819.818,
+   "real": 760.9107,
+   "did": {
+    "steps": 55146,
+    "swings": 994,
+    "casts": 225,
+    "dodges": 178,
+    "heavies": 26,
+    "roars": 12,
+    "jumps": 182,
+    "drinks": 6,
+    "falls": 2,
+    "films": 6,
+    "metres": 9063
+   },
+   "said": [
+    "695s fell: {\"at\":[3.1,53.8,-16],\"health\":\"0/335\",\"alive\":false,\"level\":7,\"coins\":473,\"day\":false,\"night\":2,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"pyrehorn 3.5 m\"],\"panel\":[]}",
+    "1381s a blow dug the ground, at a duskhound 1.9 m off, -0.2 m up, with 519 left",
+    "1469s walking to corner 6 (117, -197) took over 150 s | {\"at\":[56.1,54.5,-183],\"health\":\"24/375\",\"alive\":true,\"level\":9,\"coins",
+    "1813s fell: {\"at\":[-3.2,53.2,-9.2],\"health\":\"0/395\",\"alive\":false,\"level\":10,\"coins\":1182,\"day\":false,\"night\":5,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"pyrehorn 1.4 m\",\"skitterling 14.1 m\"],\"panel\":[]}"
+   ],
+   "first": "the graphics card held 1022 MB, and 1010 is as much as it may | {\"at\":[1.4,53,0.2],\"health\":\"395/395\",\"alive\":true,\"level\":10,\"coins\":1161,\"day\":true,\"night\":4,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
