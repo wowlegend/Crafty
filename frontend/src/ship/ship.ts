@@ -22,6 +22,7 @@ import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { act, leadsWorld, worldHears, type Actor } from '../net/role.ts';
 import { company } from '../net/company.ts';
+import { whoText } from '../net/names.ts';
 import { anyPlayerWithin, me, players } from '../net/players.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { eyeOf } from '../render/playerEye.ts';
@@ -207,6 +208,21 @@ let calledAt = -Infinity, askedAt = -Infinity, calls: 'bell' | 'call' | null = n
 /** Where she would come to for whoever calls her from `p`: her berth when that is at hand, else the nearest water she swims in, or null. */
 const landing = (p: Flat): Berth | null => { const home = berth(); return Math.hypot(home.x - p.x, home.z - p.z) < 80 ? home : anchorage(p, waters); };
 const isAboard = (q: Vec) => besideHer(q) === 0 && q.y > hull.y + 1;
+/** When each friend last stood on her, for the one at the wheel, who looks ahead and sees nobody go. Whoever is in the sea so soon after fell from her. */
+const stood = new Map<number, number>();
+const FALL_MS = 5000;
+function minds(now: number) {
+  for (const q of players()) {
+    if (q.self || q.hidden) continue;
+    if (q.alive && isAboard(q)) { stood.set(q.id, now); continue; }
+    const at = stood.get(q.id);
+    if (at === undefined) continue;
+    const wet = q.alive && now - at < FALL_MS && q.y < waters.face(q.x, q.z) + 1.2 && waters.depth(q.x, q.z) > 1.5;
+    if (wet || !q.alive || now - at > FALL_MS) stood.delete(q.id);
+    const { locale, addNotification } = useGameStore.getState();
+    if (wet) addNotification?.('ship.overboard', 'warning', { vars: { name: whoText({ name: q.name, agent: !!q.agent }, locale) }, each: true });
+  }
+}
 /** Whether the player at `p` (eye) stands where she can be called from, with her far off and nobody awake on her. */
 function mayCall(p: Vec): 'bell' | 'call' | null {
   if (helm() !== NOBODY || Math.hypot(p.x - hull.x, p.z - hull.z) < FAR_M || players().some((q) => !q.away && isAboard(q))) return null;
@@ -318,7 +334,9 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
       look0.yaw += hull.yaw - yaw;
     }
   }
-  if (rider.steering) {
+  if (!rider.steering) stood.clear();
+  else {
+    minds(performance.now());
     rider.since += dt;
     // Full sail and no way on her: the shore under her has her, and nothing on the picture shows it (playtest, 25 Dec 2026).
     held = keys?.go && Math.abs(headway(hull)) < 0.8 ? held + dt : 0;
