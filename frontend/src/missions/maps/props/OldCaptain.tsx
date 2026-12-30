@@ -1,29 +1,38 @@
-// OldCaptain.tsx: the old captain at the cove, sculpted and moved like every other neighbour (scripts/art/sculpt/cast/captain.py). He looks at
-// whoever comes near, waves them over, and while he speaks he tells it with his free hand.
-import React, { useEffect, useMemo, useState } from 'react';
+// OldCaptain.tsx: the old captain at the cove, sculpted and moved like every neighbour at home (scripts/art/sculpt/cast/captain.py, motion/moves/folk.py). He
+// waves you over, comes round to you on his peg, and tells his tale to your face with his free hand.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CylinderCollider, RigidBody } from '@react-three/rapier';
+import { useFrame } from '@react-three/fiber';
+import type { Group } from 'three';
 import { FLESH } from '../../../world/structureColliders.ts';
-import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { loadCharacterModel } from '../../../render/characterModels.js';
-import url from './models/captain.glb?url';
+import { loadCharacterModel } from '../../../render/characterModels.ts';
+import { me } from '../../../net/players.ts';
+import url from '../../../render/models/hub-captain.glb?url';
+import type { Entity } from '../../../ecs/entity.ts';
 
-/** The stamps his body reads (render/CharacterBody.tsx): his talk is the clip a glad body plays, for as long as he is glad. */
-interface Mind { happyUntil: number }
-interface Model { gltf: GLTF; Body: React.ComponentType<{ gltf: GLTF; entity?: Mind | null; outline?: boolean }> }
+type Model = NonNullable<Awaited<ReturnType<typeof loadCharacterModel>>>;
+/** How near you are, metres, when he turns to you, and when he waves. */
+const TURNS_M = 13, GREETS_M = 7;
 
-/** Two metres tall to his hat, his feet at y 0, facing -z. `talking` while he speaks. He turns only his head himself: whoever places him turns him. */
-export function OldCaptain({ talking = false }: { talking?: boolean }) {
+/** Two metres tall to his hat, his feet at y 0. `home`: the way he faces with nobody by. `until`: when he will have said what he is saying, on the world's clock. */
+export function OldCaptain({ home, until }: { home: number; until: () => number }) {
   const [model, setModel] = useState<Model | null>(null);
-  const mind = useMemo<Mind>(() => ({ happyUntil: 0 }), []);
-  mind.happyUntil = talking ? Infinity : 0;
+  const at = useRef<Group>(null), mind = useMemo(() => ({ isNPC: true, met: false, toward: home, speaksUntil: 0 }) as unknown as Entity, [home]);
   useEffect(() => {
     let on = true;
-    loadCharacterModel(url).then((m: Model | null) => { if (on && m) setModel(m); });
+    void loadCharacterModel(url).then((m) => { if (on && m) setModel(m); });
     return () => { on = false; };
   }, []);
+  useFrame(() => {
+    if (!at.current) return;
+    const p = me(), { elements: m } = at.current.matrixWorld, dx = p.x - m[12], dz = p.z - m[14], far = Math.hypot(dx, dz);
+    mind.toward = far < TURNS_M ? Math.atan2(dx, dz) : home;
+    mind.met = far < GREETS_M;
+    mind.speaksUntil = until();
+  });
   return (
     <>
-      {model && <group rotation={[0, Math.PI, 0]}><model.Body gltf={model.gltf} entity={mind} /></group>}
+      <group ref={at} position={[0, 0.5, 0]}>{model && <model.Body gltf={model.gltf} motion={model.motion} entity={mind} />}</group>
       <RigidBody type="fixed" colliders={false} userData={FLESH}><CylinderCollider args={[0.95, 0.42]} position={[0, 0.95, 0]} /></RigidBody>
     </>
   );

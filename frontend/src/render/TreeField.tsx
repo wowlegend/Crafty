@@ -21,6 +21,7 @@ import { landStands, loadedChunksVersion } from '../world/loadedChunks.ts';
 import { beyondTrees } from '../world/beyondTrees.ts';
 import { getClimateSeed } from '../world/climate.ts';
 import { ruinsHere, type RuinKind } from './trees/ruinsHere.ts';
+import { carriedTrees } from './trees/carriedTrees.ts';
 import { greatTreesAround, greatTreesKnown } from './trees/greatTrees.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from './mood.ts';
@@ -92,7 +93,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
   const here = new Set<string>(), leafless = new Map<string, boolean>();
   /** Whether leaves are drawn as leaves on this tier. */
   let leafy = false;
-  let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null, ruins = -1, beyond = '', dealt: Draw[] = [];
+  let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null, ruins = -1, carried = -1, beyond = '', dealt: Draw[] = [];
   grow({ type: 'layers' });
 
   /** Asks the worker for a level of a shape, once. A part of a felled tree comes with all the levels it has. */
@@ -167,6 +168,13 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
         forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT, useGameStore.getState().worldBlocks), TREE_KIND.great);
       }
       if (ruins !== ruinsHere.version) { ruins = ruinsHere.version; forest.setRuins(ruinsHere.list); }
+      // Those on a beast's back, once all their shapes are here.
+      const { wanted } = carriedTrees, list = wanted && painter ? carriedTrees.list : [];
+      if (list.length && !carriedTrees.drawn) { let all = true; for (const { shape } of list) if (!here.has(shape)) { want(shape, 2); want(shape, 1); all = false; } carriedTrees.drawn = all; }
+      if (!list.length) carriedTrees.drawn = false;
+      const stand = carriedTrees.drawn ? carriedTrees.version : -1;
+      if (carried !== stand) { carried = stand; forest.setCarried(stand < 0 ? [] : list); }
+      if (stand >= 0) { carriedTrees.step?.(now, dt); forest.carry(carriedTrees.at); }
       // Real trees past the chunks, once there are leaves for them and until the tier asks for none.
       const reach = painter ? beyondTrees.reach : 0, asked = `${beyondTrees.version} ${loadedChunksVersion()} ${reach}`;
       if (beyond !== asked) { beyond = asked; forest.setBeyond(reach ? beyondTrees.list : NO_TREES, reach, landStands); beyondTrees.drawn = reach; }
@@ -183,6 +191,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
     },
     dispose() {
       ruinsHere.drawn.clear();
+      carriedTrees.drawn = false;
       beyondTrees.drawn = 0;
       felling.dispose();
       if (!painter) return;

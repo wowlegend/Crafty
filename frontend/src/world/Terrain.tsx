@@ -36,6 +36,7 @@ import { stance } from '../game/stanceState.ts';
 import { travelLead } from '../travel/travel.ts';
 import { lazySlot } from '../utils/late.ts';
 import { askEyeLight } from './caves/eyeLight.ts';
+import { CapLights } from '../render/CapLight.tsx';
 import { MinersLight } from '../render/MinersLight.tsx';
 import { pictureAsked } from '../render/snapshot.ts';
 import type { ToLand } from './landMessages.ts';
@@ -345,6 +346,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <GroundCover />
             <TreeField />
             <OreField />
+            <CapLights />
             <MinersLight />
             <TargetOutline />
             <Chests />
