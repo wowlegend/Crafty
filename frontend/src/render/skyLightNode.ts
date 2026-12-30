@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { skyFrameRef } from './mood.js';
 import { skyGradientNode as gradient } from './skyDomeNodeMaterial.js';
 import { eyeLight } from '../world/caves/eyeLight.ts';
+import type { Float, Vec3 } from '../types/nodes.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- three's TSL types do not cover a light node's insides */
 type N = any;
@@ -31,10 +32,11 @@ const glow: N = uniform(new THREE.Color()).onRenderUpdate((_: unknown, self: N) 
 // Once a picture for all that is drawn, as three keeps a light's own colour.
 const eye: N = uniform(1).setGroup(renderGroup).onRenderUpdate(() => eyeLight.open);
 const way: N = uniform(new THREE.Vector4(0, 0, 0, 1)).setGroup(renderGroup).onRenderUpdate((_: unknown, self: N) => self.value.copy(eyeLight.way));
-/** THE SHARE OF THE SKY'S LIGHT that comes to a point of the picture (world/caves/eyeLight.ts): from inside a cave what is in there with the eye is
- *  dark, and what is seen past its mouth is not. What always stands under the sky says so (`userData.openSky`) and is asked nothing; so does the land,
- *  whose rock wears a light of its own. */
-const comes = Fn((_: unknown, builder: N) => (builder.material?.userData.openSky ? float(1) : clamp(dot(positionWorld, way.xyz).add(way.w), eye, 1)) as N);
+/** THE SHARE OF THE SKY'S LIGHT that comes to a point of the world (world/caves/eyeLight.ts): from inside a cave what is in there with the eye is
+ *  dark, and what is seen past its mouth is not. */
+export const skyShareNode = (point: Vec3) => clamp(dot(point, way.xyz).add(way.w), eye, 1) as unknown as Float;
+/** What the lights ask of a point of the picture. The land is asked nothing (`userData.openSky`): its rock wears a light of its own. */
+const comes = Fn((_: unknown, builder: N) => (builder.material?.userData.openSky ? float(1) : skyShareNode(positionWorld as unknown as Vec3)) as N);
 /** Has a light of the sky's, the sun or the ambient, come only so far under the ground. Before it is first drawn. */
 export function fallsFromTheSky(light: THREE.Light) {
   const colour: N = uniform(new THREE.Color()).setGroup(renderGroup).onRenderUpdate((_: unknown, self: N) => self.value.copy(light.color).multiplyScalar(light.intensity));
