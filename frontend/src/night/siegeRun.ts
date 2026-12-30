@@ -380,10 +380,11 @@ export function createSiegeDirector(deps: SiegeDeps) {
     writeSiege({ captainId: null });
   };
 
-  /** Each routed marcher keeps running from its light until its rout ends, then marches afresh. */
+  /** Each routed marcher keeps running from its light until its rout ends, then marches afresh. A lord turns its back by itself as well, on
+   *  its way to the fire (night/lords/fight.ts thirsts), and that is not a rout to end here. */
   const routs = (t: number) => {
     for (const e of mobs()) {
-      if (!e.routed || !tracks.has(e.id) || e.missionLord) continue;
+      if (!e.routed || !tracks.has(e.id) || (e.missionLord && !e.routFrom)) continue;
       if (e.routFrom && t < (e.routUntil ?? 0)) {
         const r = routPoint(e.position.x, e.position.z, e.routFrom);
         anchor(e, r.x, r.z);

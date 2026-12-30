@@ -674,6 +674,19 @@ describe('a night with a lord', () => {
     expect(up(w)).toBeTruthy();
   });
 
+  it('runs from a light at which somebody rose, as the rest do, and comes back', () => {
+    const lord = Object.assign(lordOf(), { where: () => ({ x: 9, z: 9 }) }), w = world({ lord });
+    lord.late = true;
+    w.run(FIRST_WAVE_S + 20);
+    expect(w.director.rout(0, 0)).toBeGreaterThan(0);
+    expect(up(w).routed).toBe(true);
+    w.run(ROUT.ms / 1000 + 1);
+    expect(up(w).routed, 'it stands with its back turned for the rest of the night').toBeFalsy();
+    up(w).routed = true; // on its own way to the fire
+    w.run(3);
+    expect(up(w).routed).toBe(true);
+  });
+
   it('while it stands the rest draw back about the fight, and turn on nobody', () => {
     const lord = lordOf(), w = world({ lord });
     w.run(FIRST_WAVE_S + 12);
