@@ -7,7 +7,7 @@
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
-import { bossTargets, ON_THE_GROUND, type BossCombat } from './bossCombat.ts';
+import { bossTargets, ON_THE_GROUND, type BossCombat, type Target } from './bossCombat.ts';
 
 export const MAX_ZONES = 8;
 const DEDUPE_DIST = 2;
@@ -18,6 +18,8 @@ export interface Zone { id: number; pos: Point; radius: number; expiresAt: numbe
 export interface ZoneRegistry { zones: Zone[]; nextId: number }
 /** What a zone acts on: a mob, or the dragon's record. */
 type Body = { id: EntityId; health: number; position: Point; bodyRadius?: number };
+/** Whether no wall stands between a place on the ground and one near it (world/onTheGround.ts). */
+type Spreads<B> = (at: Point, e: B) => boolean;
 type DamageFn = (id: EntityId, damage: number, type: DamageKind, source: DamageSource, seeps?: boolean) => unknown;
 
 export function makeZoneRegistry(): ZoneRegistry {
@@ -61,18 +63,18 @@ function inZone(e: Pick<Body, 'position' | 'bodyRadius'>, z: Zone) {
   return dx * dx + dz * dz <= r * r && Math.abs(e.position.y - z.pos.y) <= ZONE_REACH_UP_M + (e.bodyRadius || 0);
 }
 
-/** One effects tick: each body in fire takes one burn, however many zones overlap there. It is the player's own fire, so what falls in it is theirs. */
-export function applyZoneEffects(zones: readonly Zone[], mobs: readonly Body[], damageFn: DamageFn) {
+/** One effects tick: each body that a fire gets to takes one burn, however many zones overlap there. It is the player's own fire, so what falls in it is theirs. */
+export function applyZoneEffects<B extends Body>(zones: readonly Zone[], mobs: readonly B[], damageFn: DamageFn, spreads: Spreads<B>) {
   for (const e of mobs) {
     if (!e || e.health <= 0) continue;
-    if (zones.some((z) => inZone(e, z))) damageFn(e.id, BURN_TICK, 'fireball', 'player-dot', true);
+    if (zones.some((z) => inZone(e, z) && spreads(z.pos, e))) damageFn(e.id, BURN_TICK, 'fireball', 'player-dot', true);
   }
 }
 
 // A zone paints the ground, so it reaches the dragon only when the dragon is down on it (bossCombat bossTargets).
 /** One FX tick over `mobs` and the dragon's record while it fights on the ground: what the bridge runs. */
-export function tickZoneEffects(zones: readonly Zone[], mobs: readonly Mob[], damageFn: DamageFn, rec?: BossCombat) {
-  applyZoneEffects(zones, bossTargets(mobs, rec, ON_THE_GROUND), damageFn);
+export function tickZoneEffects(zones: readonly Zone[], mobs: readonly Mob[], damageFn: DamageFn, spreads: Spreads<Target>, rec?: BossCombat) {
+  applyZoneEffects(zones, bossTargets(mobs, rec, ON_THE_GROUND), damageFn, spreads);
 }
 
 // The one slot a dash asks through; a second ask before the bridge's next tick takes its place.

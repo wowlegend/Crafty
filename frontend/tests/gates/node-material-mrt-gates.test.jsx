@@ -15,16 +15,8 @@ const { createCoverMap } = await import('../../src/render/coverMap.js');
 const { TREE_KINDS } = await import('../../src/world/treeKinds.js');
 const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
 
-/**
- * EVERY NODE MATERIAL DRAWS INTO EVERY TARGET OF THE WORLD PASS. With temporal AA on, the world
- * pass draws into several textures at once (the colour, the velocity, and with ambient the albedo and the normal), and
- * WebGPU rejects a pipeline whose fragment shader writes fewer outputs than the pass has targets: the draw is skipped,
- * with one console warning ("Invalid RenderPipeline"). A material that sets `fragmentNode` writes only its own colour,
- * so three never adds the pass's other outputs; that is how the sky dome went missing under WebGPU (the frame showed the
- * flat background colour where the gradient and the clouds should be), and the outlines, motes and the sword
- * ribbon with it. This builds every node material the game makes, by WGSL, for the pass's own targets (the transparent
- * ones for a transparent material) and counts the outputs of the program's entry point.
- */
+// Every material draws into every target of the world pass: WebGPU rejects a pipeline whose shader writes fewer outputs than the pass has targets, and the
+// thing is not drawn, with one warning in the console.
 
 // Every module that exports a node material factory; a new one is built here without being listed.
 const MODULES = import.meta.glob(['../../src/**/*Material.ts', '../../src/render/Outlines.tsx']);

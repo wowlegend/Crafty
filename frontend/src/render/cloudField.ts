@@ -9,33 +9,15 @@ export const CLOUD_SHADOW_STRENGTH = 0.6;
 const WHITE = new THREE.Color(1, 1, 1);
 // A night cloud is its sky's colour lifted this many times: enough to read as a shape (at least twice the sky).
 const NIGHT_CLOUD_LIFT = 2.6;
-/**
- * How much a full storm (the sky frame's `storm` = 1) darkens a cloud's SUNLIT body: an overcast cloud is lit through
- * itself. Calibrated against main's own tint (17e06ecd), which darkened storm clouds through the dusk mood's weaker
- * sun: at noon main drew 0.4610 / 0.2526 / 0.1744 cloud luminance at storm 0.5 / 0.85 (the live boost) / 1, and 0.8
- * here gives 0.4835 / 0.2579 / 0.1612 (tests/gates/cloud-field-gates.test.js holds it within 15% of main at all three).
- */
-export const STORM_CLOUD_DIM = 0.8;
+/** How much a full storm darkens a cloud's sunlit body: an overcast cloud is lit through itself. */
+const STORM_CLOUD_DIM = 0.8;
 const _night = new THREE.Color();
 const _day = new THREE.Color();
 
 /**
- * The cloud colour for a sampled mood (render/mood.js sampleMood), written into `out`.
- *
- * By day, a sunlit body: the sky's mid colour carried most of the way to white. By night, the sky's own
- * colour lifted enough that a cloud still reads as a shape (NIGHT_CLOUD_LIFT times the sky's luminance), never
- * a glow. Blended by the frame's `daylight` CUBED (render/colourScript.js: smoothstep from the twilight key to the
- * day key, and 0 under the boss), so the horizon is already night: a first version blended linearly and put night
- * clouds at six times the night sky's luminance, which is a lamp, not a cloud. (A warm sun-tinted underside was
- * tried and deleted: at the strength that kept night clouds dark it changed nothing a test or an eye could tell
- * apart.)
- *
- * Keyed on `daylight` (the sky frame carries no sun intensity). The night lift is 2.6: a true night (daylight 0)
- * keeps none of the day's white, and at 1.8 a night cloud would sit under twice its sky's luminance and not read.
- *
- * A STORM DARKENS THE SUNLIT BODY: `daylight` never moves under a storm, so keying on it alone would leave a daytime
- * storm's clouds sunlit white. The body is dimmed by STORM_CLOUD_DIM x the frame's `storm`. The night body is not: a
- * night cloud is the sky's own glow, which a storm does not change.
+ * The clouds' colour in a sampled sky, written into `out`: by day the sky's mid colour carried most of the way to white, by night
+ * the sky's own colour lifted enough to read as a shape (NIGHT_CLOUD_LIFT), never a glow. Blended by `daylight` cubed, so that the
+ * horizon is already night: linearly, night clouds are six times as bright as their sky. A storm darkens the sunlit body alone.
  */
 export function cloudTint(m: Pick<SkyFrame, 'daylight' | 'storm' | 'skyMid'>, out: THREE.Color) {
   const day = THREE.MathUtils.clamp(m.daylight, 0, 1);

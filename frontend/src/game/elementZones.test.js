@@ -32,7 +32,7 @@ describe('the ground a dash leaves alight', () => {
 
 describe('who burns in it', () => {
   const zones = [{ pos: at(0, 0), radius: 2.5 }, { pos: at(2, 0), radius: 2.5 }];
-  const burnt = (mobs) => { const hits = []; applyZoneEffects(zones, mobs, (...a) => hits.push(a)); return hits; };
+  const burnt = (mobs) => { const hits = []; applyZoneEffects(zones, mobs, (...a) => hits.push(a), () => true); return hits; };
 
   it('who stands in it, once however many zones overlap there, and nobody dead or beside it', () => {
     expect(burnt([{ id: 1, health: 9, position: at(1, 0) }, { id: 2, health: 9, position: at(50, 0) }, { id: 3, health: 0, position: at(0, 0) }]))

@@ -46,11 +46,11 @@ export const MAX_PITCH = Math.PI / 2 - 0.05;
 
 /**
  * Accumulate a touch-drag delta into yaw/pitch, mirroring PointerLockControls' math:
- * yaw −= dx·k, pitch −= dy·k, pitch clamped to ±MAX_PITCH (yaw unclamped). k = base·sensitivity.
+ * yaw −= dx·k, pitch −= dy·k, pitch clamped to ±MAX_PITCH (yaw unclamped). k = base·sensitivity. `inverted`: up looks down.
  */
-export function applyLook(yaw: number, pitch: number, dx: number, dy: number, sensitivity = 1) {
+export function applyLook(yaw: number, pitch: number, dx: number, dy: number, sensitivity = 1, inverted = false) {
   const k = LOOK_BASE_SENSITIVITY * sensitivity;
-  const nextPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch - dy * k));
+  const nextPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch - dy * (inverted ? -k : k)));
   return { yaw: yaw - dx * k, pitch: nextPitch };
 }
 
@@ -74,6 +74,9 @@ export function makeTouchRouter() {
       // a stray tap while the joystick is held -- must NOT become a move touch: otherwise its release runs
       // the move-zone cleanup (handleTouchEnd clears all four move intents), freezing the player mid-run.
       // Route the extra to an inert 'ignore' zone (no move vector, no look, no cleanup on release). (B7.)
+      // A finger that comes down with the number of one still held here is a new one: Chrome counts them from 0 each time, and the old one's lift was
+      // never told, as may happen while the page is away. The old one still owned the stick, and the new one, taken for a second thumb, walked nowhere.
+      touches.delete(touch.identifier);
       let zone: TouchZone;
       if (touch.clientX < viewportWidth / 2) {
         const moveHeld = [...touches.values()].some((t) => t.zone === 'move');

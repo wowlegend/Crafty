@@ -48,8 +48,9 @@ export const SAND_MS = 1900, HALL_SAND_MS = 11000;
 /** The tortoise: how long it lies on its back at each third of its health, how long it takes to get up, and the wave its
  *  landing sends over the floor. */
 export const SLABBACK = Object.freeze({
-  /** Light blows of whoever is here, and what of their health its plainest blow costs them (night/might.ts); its wave costs as much again and a little. */
-  blows: 165, share: 0.1, waveHurt: 1.1, overMs: Object.freeze([5600, 5000, 4400]), riseMs: 1500, landsMs: 1150, wakeM: 5,
+  /** Light blows of whoever is here, and what of their health its plainest blow costs them (night/might.ts); its wave costs as much again and a little.
+   *  Blows count only while it lies on its back: 165 of them were twelve turns of the tower to a robot that never fell, 110 are seven. */
+  blows: 110, share: 0.09, waveHurt: 1.1, overMs: Object.freeze([6600, 6000, 5400]), riseMs: 1500, landsMs: 1150, wakeM: 5,
   waveMps: 8, waveReach: 17, shellM: 1.75, standsM: 2.5, tallM: 2.5,
 });
 /** What it is born with, for whoever is here, called back for the `again`th time. */

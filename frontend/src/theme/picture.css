@@ -1,0 +1,11 @@
+/* The picture just taken (ui/PicturePage.tsx): as big as the screen lets it be with its buttons under it, whatever its shape. */
+.picture-page { --in: 14px; display: grid; place-items: center; padding: max(env(safe-area-inset-top, 0px), var(--in)) max(env(safe-area-inset-right, 0px), var(--in)) max(env(safe-area-inset-bottom, 0px), var(--in)) max(env(safe-area-inset-left, 0px), var(--in)); }
+.picture { --shape: 1.6; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 100%; pointer-events: none; }
+.picture > * { pointer-events: auto; }
+.picture-sheet { position: relative; width: min(100cqw, (100cqh - 60px) * var(--shape)); aspect-ratio: var(--shape); background: rgb(var(--ui-ink)); box-shadow: 0 0 0 1px rgb(var(--ui-text) / 0.5), 0 0 0 5px rgb(var(--ui-ink) / 0.7), 0 18px 44px rgb(0 0 0 / 0.6); }
+.picture-sheet img { display: block; width: 100%; height: 100%; animation: develop 420ms ease-out; -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
+@keyframes develop { from { filter: brightness(2.6) saturate(0.2); } }
+.picture-close { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: rgb(var(--ui-text)); background: rgb(var(--ui-ink) / 0.7); }
+.picture-ways { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; min-height: 46px; }
+.picture-ways p { font: 600 18px/1.25 theme('fontFamily.display'); text-align: center; text-wrap: balance; color: rgb(var(--ui-text)); }
+[data-calm] .picture-sheet img { animation: none; }

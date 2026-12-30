@@ -14,6 +14,7 @@ import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
 import { floorUnderPoint, withBuilt } from '../game/mobFloor.ts';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
+import { dryFor, staysAshore } from './shore.ts';
 
 // The point the tick posts, and the one an arrow or a leap aims at: scratch, written in place.
 const _sense = { x: 0, y: 0, z: 0 };
@@ -196,7 +197,7 @@ export const AIWorkerSystem = () => {
             // knockback shove, the first aggro tick — lands here, so the wall rule holds for all of them. It snaps
             // to the FLOOR under the feet, not the column top — a roof or a canopy (review #6, R7.1).
             if (entity.gripped) entity.position.y = gripY; // held or thrown (powers/bodies.ts)
-            else snapMob(entity, store.getMobFloor && floorsFor(entity, store.getMobFloor), store.getMobGroundLevel, worldNow());
+            else snapMob(entity, store.getMobFloor && dryFor(entity, floorsFor(entity, store.getMobFloor)), store.getMobGroundLevel, worldNow());
             // A windup the stagger above has not cancelled, and not the one already winding: its voice plays at the mob.
             if ((entity.windupUntil ?? 0) > 0 && entity.windupUntil !== windupBefore) {
               emit(EVENTS.windupStart, entity.type, [entity.position.x, entity.position.y, entity.position.z], entity);
@@ -278,12 +279,12 @@ export const AIWorkerSystem = () => {
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps && (e.passive || !nobodyYet)).map((e) => {
       const { x, y, z } = e.position;
       // One held or thrown (powers/bodies.ts), or whose body is still on its way (render/MobModel.tsx), does nothing at all.
-      const slow = e.gripped || e.unmade ? 0 : spellSlowFactor(e, now);
+      const slow = e.gripped || e.unmade ? 0 : spellSlowFactor(e, now), ashore = staysAshore(e, e.isAggro ? markOf(e, prey) : null);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       // Of FLOORS as its feet see them: a roof over a column is not a wall in it.
-      const heightGrid = floors ? heightGridAt(x, z, y - FEET_M, floorsFor(e, floors)) : [];
-      // One that keeps to a height of its own (floorsFor) finds its own way: the shortest may be over the edge.
-      const way = e.isAggro && e.missionFloor == null ? _ways.step(e.prey ?? 0, x, z, y - FEET_M) : null;
+      const heightGrid = floors ? heightGridAt(x, z, y - FEET_M, dryFor(e, floorsFor(e, floors))) : [];
+      // One that keeps to a height of its own (floorsFor), or out of the water, finds its own way: the shortest may be over the edge.
+      const way = e.isAggro && e.missionFloor == null && !ashore ? _ways.step(e.prey ?? 0, x, z, y - FEET_M) : null;
       if (e.isAggro) lookFirst(e, prey, now, store.arrowFlies);
       return buildMobPayload(e, { slow, heightGrid, way, walled: walledOff(e, prey, getMobFloor), now });
     });

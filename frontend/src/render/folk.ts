@@ -11,7 +11,7 @@ const FIDGET_MS = 9000;
 /** Two who talk take turns this long, and the one who listens nods this far into the other's. */
 const TURN_MS = 6400, NOD_MS = 3000;
 
-export interface FolkMind { met: boolean; greets: boolean; waved: number; alone: number; fidget: number; said: number }
+interface FolkMind { met: boolean; greets: boolean; waved: number; alone: number; fidget: number; said: number }
 export const makeFolkMind = (): FolkMind => ({ met: false, greets: false, waved: -Infinity, alone: 0, fidget: 0, said: -1 });
 
 const SEATED: ReadonlySet<string> = new Set(['sitDown', 'sit', 'rise']);

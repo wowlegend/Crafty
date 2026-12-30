@@ -29,6 +29,13 @@ describe('a filmed moment', () => {
     expect(camera.position.toArray()).toEqual([5, 6, 7]);
   });
 
+  it('holds each cut still for a player who asked for less motion', () => {
+    useGameStore.setState({ reducedMotion: true });
+    const seen = [100, 400, 400].map((ms) => { clock.t += ms; shotEnd(camera); const { x } = camera.position; shotBegin(camera); return x; });
+    useGameStore.setState({ reducedMotion: false });
+    expect(seen).toEqual([10, 10, 10]);
+  });
+
   it('leaves the world running and the player out of reach, their hands still', () => {
     expect(gameIsUp(S(), true)).toBe(true);
     expect(isInputLive(S(), true)).toBe(false);

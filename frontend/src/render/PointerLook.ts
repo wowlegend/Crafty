@@ -4,14 +4,13 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { applyMouseLook, attachPointerLook } from '../input/pointerLook.ts';
 import { padPlay } from '../input/gamepad.ts';
 
-// PointerLook -- mounts the desktop pointer-lock camera-look handler (attachPointerLook) while playing;
-// renders nothing (returns null). Extracted VERBATIM from GameScene.jsx (v6 de-monolith A2.4); behavior unchanged.
+/** The look by pointer lock and by a controller's stick, while playing, each by the settings as they are now. */
 export function PointerLook() {
   const camera = useThree((s) => s.camera);
   useEffect(() => {
     if (!camera) return undefined;
-    const off = attachPointerLook({ camera, getSensitivity: () => useGameStore.getState().lookSensitivity });
-    padPlay.look = (px, py) => applyMouseLook(camera, px, py, useGameStore.getState().lookSensitivity || 1);
+    const off = attachPointerLook((dx, dy) => { const s = useGameStore.getState(); applyMouseLook(camera, dx, dy, s.lookSensitivity, s.invertMouse); });
+    padPlay.look = (px, py) => { const s = useGameStore.getState(); applyMouseLook(camera, px, py, s.lookSensitivity, s.invertPad); };
     return () => { off(); padPlay.look = null; };
   }, [camera]);
   return null;

@@ -2,7 +2,7 @@
 // React, no three, no store, no Math.random.
 
 /** Debris falls under this, in m/s², harder than the sparks' 14: matter, not embers. */
-export const DEBRIS_GRAVITY = 20;
+const DEBRIS_GRAVITY = 20;
 
 type Range = readonly [from: number, to: number];
 /** What is thrown up: how many, the colours to choose from, edge lengths in m, launch speeds in m/s, life in ms. */

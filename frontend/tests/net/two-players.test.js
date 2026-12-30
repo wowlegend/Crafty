@@ -970,7 +970,7 @@ describe('one crowd of monsters', () => {
       await w.seconds(0.6);
       expect(!!friend.mob(id).remote, 'SETUP: the host runs it').toBe(true);
       const { x, y, z } = e.position, said = vi.spyOn(friend.game.session.currentPlay().link(0), 'send');
-      await w.seconds(1.5, () => gather({ x: x + 5, y, z }, 6.5, 1.1, 1 / 60));
+      await w.seconds(1.5, () => gather({ x: x + 5, y, z }, 6.5, 1.1, 1 / 60, () => true));
       await w.seconds(0.5);
       const words = said.mock.calls.filter(([m]) => m.t === 'hit').length;
       said.mockRestore();
@@ -1380,6 +1380,24 @@ describe('one leaves the other playing', () => {
     await w.join();
     expect(w.friend.bag()['Iron Sword']).toBe(had + 2);
     expect(await stopped(w, w.friend)).toEqual([]);
+  });
+
+  it('the host deletes the world: the friends are told and keep what they earned, and nobody walks into the host\'s next one', async () => {
+    const { host, friend } = w, had = friend.bag()['Iron Sword'] ?? 0;
+    friend.give('Iron Sword', 1);
+    host.save();
+    await w.seconds(0.5);
+    // As ui/menu/WorldManager.tsx does it.
+    host.game.saves.deleteWorld(host.S()._sessionWorldId);
+    host.store.setState({ _sessionWorldId: null, _slotDeleted: true });
+    host.page.close();
+    await w.seconds(1);
+    expect(friend.coop()).toMatchObject({ status: 'ended', problem: 'closed' });
+    await host.open();
+    await w.seconds(1);
+    expect(host.coop(), 'the new world is the host\'s alone').toMatchObject({ role: 'solo', status: 'idle' });
+    await w.join();
+    expect(friend.bag()['Iron Sword']).toBe(had + 1);
   });
 
   it('a world opened again gives a friend\'s monsters numbers of their own', async () => {

@@ -3,6 +3,7 @@ import type { Line } from '../i18n/i18n.ts';
 import type { GameState } from '../store/gameState.ts';
 import { GAME_UNITS_PER_SECOND, HALF_CYCLE_UNITS } from '../game/dayNight.ts';
 import { goalOf, story, type Traveller } from '../game/road.ts';
+import { inSession, leadsWorld } from '../net/company.ts';
 import { HUB_FIRE } from './hubLayout.ts';
 
 /** How near the fire is by it, metres. */
@@ -12,6 +13,8 @@ const DUSK_S = 40;
 const byFire = ({ playerPosition: p }: Pick<GameState, 'playerPosition'>) => !!p && Math.hypot(p.x - HUB_FIRE.x, p.z - HUB_FIRE.z) < BY_FIRE_M;
 /** Whether strangers are to be at the fire: by night, and a little before. */
 export const calledToFire = (s: Pick<GameState, 'isDay' | 'gameTime'>) => !s.isDay || HALF_CYCLE_UNITS - (s.gameTime % HALF_CYCLE_UNITS) < DUSK_S * GAME_UNITS_PER_SECOND;
+/** Whether the first night comes when the player calls it at the fire (input/talk.ts): not with friends in, who may be anywhere. */
+export const nightAwaits = (s: Traveller & Pick<GameState, 'isDay' | 'dawnRush'>) => goalOf(s) === 'night' && s.isDay && !s.dawnRush && leadsWorld() && !inSession();
 /** The line for where the player is on the road, or null when the road has nothing to say. */
 export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'gameTime' | 'playerPosition' | 'hearthFlame' | 'dawnRush' | 'siege'>): Line | null {
   const goal = goalOf(s);
@@ -28,5 +31,7 @@ export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'gameTime' | '
   if (s.hearthFlame === 0) return 'road.night.out';
   if (!s.isDay) return 'road.night.dark';
   if (s.dawnRush) return 'road.night.falls';
+  // Noon is no time to be told that night is coming: the day is theirs, and so is the word that ends it.
+  if (!calledToFire(s)) return !nightAwaits(s) ? 'road.night.later' : byFire(s) ? 'road.night.ready' : 'road.night.free';
   return byFire(s) ? 'road.night.here' : 'road.night';
 }

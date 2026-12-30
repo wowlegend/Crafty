@@ -250,8 +250,8 @@ export const useQuestSystem = () => {
     }, [updateQuestProgress]);
 
     // Record block place
-    const onBlockPlace = useCallback(() => {
-        applyStats(prev => ({ ...prev, blocks_placed: prev.blocks_placed + 1 }));
+    const onBlockPlace = useCallback((blocks: number) => {
+        applyStats(prev => ({ ...prev, blocks_placed: prev.blocks_placed + blocks }));
     }, [applyStats]);
 
     // Record block break

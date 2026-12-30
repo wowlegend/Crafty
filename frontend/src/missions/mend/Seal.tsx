@@ -4,59 +4,24 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { realDelta, worldNow } from '../../game/worldClock.ts';
 import { useGameStore } from '../../store/useGameStore';
+import { useStock } from '../stockUp.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface } from '../../render/surface.ts';
 import { colourLossRef } from '../../render/mood.js';
 import { TIMBER } from '../../world/structureColliders.ts';
-import { rockShape } from '../pieces.tsx';
-import { breakDisc, fallen, roll, stepHeight, type Broken, type Pose } from './shards.ts';
-import { MEND, STONE, TREE, type Mend, type Place } from './mend.ts';
+import { rockShape } from '../rocks.ts';
+import { close, far, MID, slabbed, STONE, TOP } from './sealShapes.ts';
+import { roll } from './shards.ts';
+import { MEND, TREE, type Mend, type Place } from './mend.ts';
 
-const TOP = STONE.ends.length * STONE.rise, SUNK = 0.14, MID = TOP + STONE.r - SUNK;
 const DRAWN_M = 240, CLOSE_M = 60;
 export const COLOURS = { stone: '#C2B49D', step: '#AFA28C', moss: '#5F7A2C', gold: '#FFC46A', glow: '#FFBE30', coral: '#FF7E6E', sign: '#6E6456' };
 
 export const ease = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
 export const once = <T,>(make: () => T) => { let made: T | undefined; return () => made ??= make(); };
-// Each built once: every place has the same stone, turned its own way.
-const broke = (rings: number): { stone: Broken; broken: Pose[] } => {
-  const stone = breakDisc(STONE.r, STONE.deep, 14, 4, rings);
-  return { stone, broken: fallen(stone.shards, STONE.r, STONE.deep / 2, 4, (r) => stepHeight(r, STONE.ends, STONE.rise) - MID) };
-};
-const close = once(() => broke(19));
-/** From far off: the pieces as they lie, and as they stand, a mesh each. */
-const far = once(() => {
-  const { stone, broken } = broke(6);
-  const of = (pose: (i: number) => THREE.Matrix4) => mergeGeometries(stone.shards.map((s, i) => s.geometry.clone().applyMatrix4(pose(i))));
-  const lying = of((i) => new THREE.Matrix4().compose(broken[i].at, broken[i].turn, new THREE.Vector3(1, 1, 1))), standing = of((i) => new THREE.Matrix4().setPosition(stone.shards[i].at));
-  stone.shards.forEach((s) => s.geometry.dispose());
-  return { lying, standing, seams: stone.seams };
-});
-/** Round steps, each a ring of worn slabs, deep enough to stand on a slope. */
-export function stepsOf(ends: readonly number[], rise: number) {
-  const slabs = ends.flatMap((out, ring) => {
-    const inner = Math.max(0, (ends[ring + 1] ?? 0) - 0.12), n = Math.round(out * 2.7), top = (ring + 1) * rise;
-    return Array.from({ length: n }, (_, i) => {
-      const gap = 0.022 / out, a = ((i + 0.3 * roll(ring, i)) / n) * Math.PI * 2 + gap, b = ((i + 1 + 0.3 * roll(ring, (i + 1) % n)) / n) * Math.PI * 2 - gap;
-      const edge = out - 0.07 * roll(ring + 3, i), shape = new THREE.Shape();
-      shape.absarc(0, 0, edge, a, b, false);
-      if (inner > 0) shape.absarc(0, 0, inner, b, a, true); else shape.lineTo(0, 0);
-      const deep = ring === 0 ? 2.2 : rise + 0.05;
-      const g = new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.045, bevelOffset: -0.045, bevelSegments: 2, curveSegments: 5 });
-      return g.rotateX(-Math.PI / 2).translate(0, top - deep - 0.045 + 0.02 * (roll(ring + 9, i) - 0.5), 0);
-    });
-  });
-  const steps = mergeGeometries(slabs);
-  slabs.forEach((g) => g.dispose());
-  return steps;
-}
-const slabbed = once(() => stepsOf(STONE.ends, STONE.rise));
-/** What takes milliseconds to build, for the idle moments before a stone is in sight (missions/pieces.tsx). */
-export const sealShapes = [far, slabbed, close];
 
 const v = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), size = new THREE.Vector3(), turn = new THREE.Euler();
 const ONE = new THREE.Quaternion();
@@ -227,7 +192,7 @@ function lostAt(mend: Mend, near: readonly { place: Place; by: boolean }[]) {
 
 /** The stones near enough to be seen. */
 export function Seals({ mend }: { mend: Mend }) {
-  const [near, setNear] = useState<{ place: Place; by: boolean }[]>([]);
+  const [near, setNear] = useState<{ place: Place; by: boolean }[]>([]), here = useStock('farShapes');
   const asked = useRef(0);
   useEffect(() => () => { colourLossRef.current = 0; }, []);
   useFrame((_, dt) => {
@@ -238,5 +203,6 @@ export function Seals({ mend }: { mend: Mend }) {
     const now = mend.places().map((place) => ({ place, d: Math.hypot(p.x - place.x, p.z - place.z) })).filter((e) => e.d < DRAWN_M).map(({ place, d }) => ({ place, by: d < CLOSE_M }));
     if (now.length !== near.length || now.some((e, i) => e.place !== near[i].place || e.by !== near[i].by)) setNear(now);
   });
+  if (!here) return null;
   return <>{near.map(({ place, by }) => { const Is = by ? Seal : FarSeal; return <Is key={`${place.id} ${place.x} ${place.z}`} place={place} age={() => mend.age(place.id)} />; })}</>;
 }

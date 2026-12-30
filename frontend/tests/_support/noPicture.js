@@ -9,7 +9,7 @@
  */
 export function noPicture(on = true) {
   // What is painted once and kept is: the smaller sizes of a picture that came from a file. The card draws those itself, once, and without them the ground is black.
-  const later = new WeakMap(), smaller = new WeakSet(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), drawn = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
+  const later = new WeakMap(), smaller = new WeakSet(), kept = new WeakMap(), empty = new WeakSet(), of = new WeakMap(), drawnTo = new WeakSet(), drawn = new WeakSet(), quiet = new WeakSet(), { GPURenderPassEncoder: Pass, GPUCommandEncoder: Encoder, GPUDevice: Device, GPUTexture: Texture } = window;
   const owed = []; // weakly: what the page drops goes
   if (Pass) {
     const { createView } = Texture.prototype, { beginRenderPass, copyTextureToTexture } = Encoder.prototype, { createShaderModule, createRenderPipeline, createRenderPipelineAsync } = Device.prototype, { setPipeline } = Pass.prototype;
@@ -17,7 +17,11 @@ export function noPicture(on = true) {
     const nothing = Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Pass.prototype)).filter(([, how]) => typeof how.value === 'function').map(([name]) => [name, () => {}]));
     Encoder.prototype.beginRenderPass = function begin(how) {
       const view = [...how.colorAttachments][0]?.view;
-      if (!on || smaller.has(view) && !drawnTo.has(of.get(view)) || on === 'what was drawn before' && of.has(view) && !drawn.has(of.get(view))) {
+      // So are the far trees, from every side, in a picture that has smaller sizes: without them a wood afar is a wall of grey slabs. Its first drawing
+      // or two only have its programs built (render/buildAhead.ts), and leave it empty.
+      const pic = of.get(view), times = kept.get(pic) ?? 0, once = pic?.mipLevelCount > 1 && !smaller.has(view) && times < 3;
+      if (once) kept.set(pic, times + 1);
+      if (!on || once || smaller.has(view) && !drawnTo.has(of.get(view)) || on === 'what was drawn before' && of.has(view) && !drawn.has(of.get(view))) {
         quiet.delete(this);
         if (of.has(view)) drawn.add(of.get(view));
         return beginRenderPass.call(this, how);
@@ -139,10 +143,16 @@ export function noPicture(on = true) {
     Device.prototype.createRenderPipelineAsync = async function createRenderPipelineAsync(how) { return waits(how) ? putOff(this, how) : makeAside.call(this, how); };
     Pass.prototype.setPipeline = function set(it) { setPipeline.call(this, later.get(it)?.() ?? it); };
   }
+  // Nor is a picture packed twice (render/packPictures.ts): left out, whoever wears it stands there black.
+  const packs = new WeakSet();
+  if (Pass) {
+    const { beginComputePass } = Encoder.prototype;
+    Encoder.prototype.beginComputePass = function begin(how) { const pass = beginComputePass.call(this, how); if (this.label === 'pack a picture') { packs.add(pass); quiet.delete(this); } return pass; };
+  }
   const mute = (what, names) => {
     for (const name of names) {
       const real = what?.prototype[name];
-      if (real) what.prototype[name] = function draw(...a) { if (!on) real.apply(this, a); };
+      if (real) what.prototype[name] = function draw(...a) { if (!on || packs.has(this)) real.apply(this, a); };
     }
   };
   mute(window.GPUComputePassEncoder, ['dispatchWorkgroups', 'dispatchWorkgroupsIndirect']);

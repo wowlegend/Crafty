@@ -7,20 +7,7 @@ import { voxelIndex } from '../../src/world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';
 
-// M6 dead-wire fix: the onBlockPlace/onBlockBreak callbacks are registered by QuestSystem (and increment
-// blocks_placed/blocks_broken + updateQuestProgress) but the mine and place executors never invoked them,
-// so building/mining silently advanced NO quest (builder/architect/world_builder/miner) or achievement
-// (Master Builder / Deep Digger). This pins the wiring by driving the executors Terrain.jsx's verbs call
-// (world/mineAtHit.js, world/placeAtHit.js): break fires from a mine, place from a placement, each once per
-// action (no cross-wire, no double-count), and neither for an action the worker did nothing for: a single mine counts
-// when the worker's block_broken says it broke a block (world/mineAtHit.js creditBrokenBlock), never at the click. Then
-// the same verbs over the real terrain worker, every reply heard as Terrain.jsx hears it (world/cellEdits.js `heard`):
-// a mine is one break and not two. The callback BODIES are covered by QuestSystem tests.
-//
-// WHAT THIS DOES NOT CHECK: that Terrain.jsx's verbs call these executors (tests/e2e/the-cut.spec.js places and
-// tests/e2e/input-live.spec.js mines through real clicks).
-//
-// Mutation-Proof: see the commit trailer.
+// Mining and building advance their quests and achievements: the real verbs against the callbacks the quests register.
 
 const S = () => useGameStore.getState();
 /** The worker answering a batched edit: it changes every cell it is sent, or none. */

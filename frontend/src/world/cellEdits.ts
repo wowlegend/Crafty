@@ -1,20 +1,15 @@
-// The build tools' batched cell edits and the worker's answer to each. Only the terrain worker holds the voxels, so only
-// it can tell an empty cell from a solid one: a footprint is sent as one `edit_cells` message, the worker changes only
-// the cells whose kind the edit changes (a block fills only air or water; a removal takes only a solid block) and replies
-// `cells_edited` with the cells it changed and the blocks it removed. The caller debits, records and credits only those
-// (world/placeAtHit.ts, world/mineAtHit.ts; DECISIONS 2026-10-31 items 230 and 270-272).
+// cellEdits.ts: the build tools' batched cell edits and the worker's answer to each. Only the terrain worker holds the voxels, so a footprint
+// is sent as one `edit_cells` message, the worker changes only the cells whose kind the edit changes (a block fills only air or water, a
+// removal takes only a solid block) and answers with those. The caller debits, records and credits only them (placeAtHit.ts, mineAtHit.ts).
 
 import type { Point } from '../types/place.ts';
 import type { TakeId } from './handPay.ts';
 import type { BrokenBlock, Drop, FromLand, ToLand } from './landMessages.ts';
 
-// The worker applies edits in the order they are posted and answers batches in that order, but a single mine and the
-// dragon's smash write the store's record at the click while a batch writes it on its answer, so a batch posted before
-// such a writer is answered after it, and its block would land in the record over the writer's air (the save then holds
-// a block the world does not). So every edit takes a number as it is posted, and a batch's answer records a cell only
-// when no writer at the click has recorded that cell since the batch was posted. "The newest number wins" would be wrong:
-// a later batch the worker refused at a cell leaves the earlier batch's block there, and that block must be recorded.
-// One terrain worker per page, so one ledger; it is emptied whenever no batch is owed, as nothing can be compared to it.
+// A single mine and the dragon's smash write the record at the click, a batch on its answer. So a batch posted before such a writer is answered
+// after it, and its block would land in the record over the writer's air. So every edit takes a number as it is posted, and an answer records a
+// cell only when no writer at the click has recorded it since. "The newest number wins" would be wrong: a later batch the worker refused at a
+// cell leaves the earlier one's block there, which must be recorded. The ledger is emptied whenever no batch is owed.
 let lastPosted = 0;
 let owed = 0;
 // A friend's word on a cell (net/worldSync.ts) goes the same way: the worker takes it after the batch and over it. The first of either after a batch
@@ -58,7 +53,7 @@ export interface CellBatch { blockType: number; cells: readonly (Point & { seq?:
 /** The worker's answer, as indices into the batch's cells: those it changed and no friend has since, those of them this answer may record, and each
  *  block a removal took; and which take of the player's own answers for which of the others now. */
 type Applied = (applied: number[], recordable: number[], broken: BrokenBlock[], over?: ReadonlyMap<number, TakeId>) => void;
-/** Sends a batch (world/Terrain.jsx hands it to the verbs). */
+/** Sends a batch (world/Terrain.tsx hands it to the verbs). */
 export type EditCells = (edit: CellBatch, onApplied: Applied) => void;
 
 /** `post` is the worker's postMessage; `onBroken` hears a lone `block_broken` (a single mine's, the smash's). */
@@ -91,7 +86,7 @@ export function createCellEdits(post: (msg: ToLand) => void, { onBroken }: { onB
       if (owed === 0) { since.clear(); owedDrops.clear(); }
       w.onApplied(stands, recordable, kept, over);
     },
-    /** Every worker message the build verbs wait on, heard for as long as the worker lives (Terrain.jsx). */
+    /** Every worker message the build verbs wait on, heard for as long as the worker lives. */
     heard(msg: FromLand) {
       if (msg.type === 'cells_edited') edits.settle(msg.payload);
       else if (msg.type === 'block_broken') onBroken?.(msg.payload);

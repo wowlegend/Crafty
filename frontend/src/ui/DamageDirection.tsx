@@ -37,7 +37,7 @@ function Red({ angle, told }: { angle: number; told?: boolean }) {
 export function DamageFlash() {
   const struck = useGameStore((s) => s.damageFlash), lit = useRoom(struck, struck);
   if (!struck && !lit) return null;
-  const hard = Math.min(1, useGameStore.getState().screenShake || 0), fades = { className: 'hud-edge', initial: { opacity: 0.8 }, animate: { opacity: 0 }, transition: { duration: 0.3 } };
+  const hard = Math.min(1, useGameStore.getState().screenShake || 0), fades = { className: 'hud-edge hud-hurt', initial: { opacity: 0.8 }, animate: { opacity: 0 }, transition: { duration: 0.3 } };
   return <>
     {struck && <m.div data-testid="hit-flash" {...fades} style={{ ...EDGE, zIndex: 40, boxShadow: `inset 0 0 1.8vmin 0.5vmin rgb(232 58 40 / ${(0.5 + 0.4 * hard).toFixed(2)})` }} />}
     {lit && <m.div {...fades} style={{ ...EDGE, zIndex: 40, background: `radial-gradient(74% 74% at 50% 50%, transparent 62%, rgb(214 40 30 / ${(0.2 + 0.4 * hard).toFixed(2)}))` }} />}

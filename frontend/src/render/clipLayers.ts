@@ -7,7 +7,7 @@ import { cloneSkinned } from './cloneSkinned.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /** How fast one loop fades into the next, a second; how fast a held clip takes its bones, and lets them go. */
-export interface LayerRates { fade: number; take: number; give: number }
+interface LayerRates { fade: number; take: number; give: number }
 /** What plays: `loop` at `rate`, and `held`, if any, `t` seconds in. */
 export interface LayerPose { loop: string; rate: number; held: string | null; t: number }
 

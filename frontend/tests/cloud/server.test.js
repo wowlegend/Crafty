@@ -184,11 +184,14 @@ it('three who want somebody gone send them out for a day, with what they built i
   const builds = (z) => { for (let i = 0; i < 20; i++) { world.blocks.set(`${100 + i}_40_${z}`, 3); world.rules.dug(id(9), [[`${100 + i}_40_${z}`, 3]]); } };
   builds(100);
   await pass(11_000, all);
-  row('open-1', `UPDATE cells SET at = ${Date.now() - 2 * 60 * 60_000}`); // since longer than an hour
+  row('open-1', `UPDATE cells SET at = ${Date.now() - 4 * 60 * 60_000}`); // since longer than an hour
+  world.blocks.set('100_40_100', 5); world.rules.dug(id(9), [['100_40_100', 5]]); // a wall of the old house in another stone
   builds(130);
-  for (let i = 0; i < 3; i++) world.report(id(i), id(9));
+  await pass(11_000, all);
+  // The word is up for more than an hour before the third of them comes by.
+  for (let i = 0; i < 3; i++) { world.report(id(i), id(9)); await pass(35 * 60_000, all); if (i === 1) builds(160); }
   await pass(13_000, all);
-  expect([kid.ws.open, row('open-1', 'SELECT DISTINCT z FROM cells').map((c) => c.z)]).toEqual([false, [100]]);
+  expect([kid.ws.open, row('open-1', 'SELECT z, count(*) AS n FROM cells GROUP BY z')]).toEqual([false, [{ z: 100, n: 20 }]]);
 });
 
 it('an agent that only ever leaves pays for it itself', async () => {

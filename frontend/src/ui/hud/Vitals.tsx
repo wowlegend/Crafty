@@ -6,20 +6,18 @@ import { settled } from '../../game/road.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { choicesNow } from '../../powers/book.ts';
 import { SPELL as SPELL_OF } from '../../powers/elements.ts';
-import { ELEMENTS, ELEMENT_LOOK } from '../powers/roster.ts';
+import { ELEMENTS, ELEMENT_LOOK, SPELL_COST } from '../powers/roster.ts';
 import { applyPanelWrites, panelWrites } from '../panelGroups.ts';
 import { onTap } from '../../input/touchTap.ts';
 import { useT } from '../../i18n/i18n.ts';
 import { EMBER_MAX } from '../../game/ember.ts';
 import { weaponMoves } from '../../game/weapons.ts';
-import { padForKey, usePad, type PadButton } from '../../input/pad.ts';
+import { keyName, padForKey, usePad, type PadButton } from '../../input/pad.ts';
 import { Icon, Key } from '../primitives/index.ts';
 import { Flame } from '../title/Flame.tsx';
 import { Flasks } from './Flasks.tsx';
 import { useHudMode } from '../hudLayout.ts';
 
-/** What each quick spell costs (powers/spells.ts COST). */
-const SPELL_COST = { fire: 10, frost: 8, storm: 12, void: 14 };
 const NUMBER_MS = 2600;
 const LOW = 0.3;
 
@@ -84,14 +82,14 @@ export const Elements = React.memo(function Elements({ keys }: { keys: boolean }
       {pad && open.length > 0 && <Key pad="l2" className="self-center" />}
       {keys && ELEMENTS.map((e, i) => open.includes(e) && (
         <span key={e} className="power element-key" data-testid={`element-${e}`} data-inhand={SPELL_OF[e] === inHand} data-lit={!short.split(',').includes(e)} style={{ '--tone': ELEMENT_LOOK[e].tone } as React.CSSProperties}>
-          <Icon name={ELEMENT_LOOK[e].icon} size={22} />{pad ? <Key pad={padForKey(`${i + 1}`)?.at(-1) as PadButton} className="power-key" /> : <b className="power-key halo">{i + 1}</b>}
+          <Icon name={ELEMENT_LOOK[e].icon} size={22} />{pad ? <Key pad={padForKey(`${i + 1}`)?.at(-1) as PadButton} className="power-key" /> : <b className="power-key halo">{keyName(`${i + 1}`)}</b>}
         </span>
       ))}
-      {full && heart && keys && <Beside k={pad && 'R'}><span className="power" data-lit data-testid="awaken-key"><Icon name="ember" size={22} />{!pad && <b className="power-key halo">R</b>}</span></Beside>}
+      {full && heart && keys && <Beside k={pad && 'R'}><span className="power" data-lit data-testid="awaken-key"><Icon name="ember" size={22} />{!pad && <b className="power-key halo">{keyName('R')}</b>}</span></Beside>}
       {calm && owed > 0 && (
         <Beside k={pad && 'K'}>
           <button type="button" data-hud-interactive data-testid="rune-waiting" className="power rune-waiting" title={t('hud.runeWaiting')} aria-label={t('hud.runeWaiting')} {...onTap(() => applyPanelWrites(panelWrites('showPowers'), useGameStore.getState()))}>
-            <Icon name="magic" size={22} />{keys && !pad && <b className="power-key halo">K</b>}{owed > 1 && <i className="num">{owed}</i>}
+            <Icon name="magic" size={22} />{keys && !pad && <b className="power-key halo">{keyName('K')}</b>}{owed > 1 && <i className="num">{owed}</i>}
           </button>
         </Beside>
       )}
@@ -124,14 +122,14 @@ export const EarnedPowers = React.memo(function EarnedPowers() {
 export const Vitals = () => {
   const { mana, maxMana, playerHealth, maxHealth } = useGameStore(useShallow((s) => ({ mana: s.mana, maxMana: s.maxMana, playerHealth: s.playerHealth, maxHealth: s.maxHealth })));
   const t = useT();
-  const keys = useHudMode() === 'keys';
+  const mode = useHudMode(), keys = mode === 'keys';
   return (
     <div data-testid="stat-stack" className="vitals">
       <EmberFire />
       <div className="vitals-bars">
         <div data-testid="powers" className="powers empty:hidden"><FrostCharge /><Elements keys={keys} /><EarnedPowers /></div>
         {keys ? null : <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} />}
-        <div className="vital-row"><Vital kind="health" label={t('hud.health')} value={playerHealth} max={maxHealth} /><Flasks keys={keys} /></div>
+        <div className="vital-row"><Vital kind="health" label={t('hud.health')} value={playerHealth} max={maxHealth} />{keys || mode === 'tall' ? <Flasks keys={keys} /> : null}</div>{/* a phone has no room: its own button says how many */}
         {keys ? <Vital kind="mana" label={t('hud.mana')} value={mana} max={maxMana} /> : null}
       </div>
     </div>

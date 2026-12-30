@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { GameMethods } from '../GameMethods.ts';
 import { fire, gun, loadGun, onBlast, setTargets, stepGun } from './gun.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { ecs } from '../ecs/world.js';
@@ -27,6 +28,22 @@ describe('the bow gun', () => {
     off();
     expect(landed).toHaveLength(1);
     expect(landed[0]).toBeLessThan(2.3);
+  });
+
+  it('bursts on the giant\'s shell, and no bell or mirror hears of it', () => {
+    const camera = new THREE.PerspectiveCamera(), shell = at.z - 40, asked = new Set<number | undefined>();
+    camera.position.set(at.x, SEA_LEVEL + 8, at.z + 20);
+    camera.lookAt(at.x, SEA_LEVEL, at.z - 90);
+    camera.updateMatrixWorld();
+    for (let i = 0; i < 120; i++) stepGun(1 / 60, camera, true);
+    GameMethods.mission = { struckBySpell: (p, weight) => { asked.add(weight); return p.z < shell && 'wall'; } } as typeof GameMethods.mission;
+    const landed: number[] = [], off = onBlast((p) => landed.push(p.z - shell));
+    fire();
+    for (let i = 0; i < 240 && !landed.length; i++) stepGun(1 / 60, camera, true);
+    off();
+    delete GameMethods.mission;
+    expect(Math.abs(landed[0])).toBeLessThan(2);
+    expect([...asked].every((w) => w! < 1)).toBe(true);
   });
 
   it('flies past a neighbour, whom nothing hurts, and bursts on a monster', () => {

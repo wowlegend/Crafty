@@ -63,7 +63,12 @@ export function installAutosave(store: Pick<StoreApi<GameState>, 'getState' | 's
     if (doc.visibilityState === 'hidden') flush();
     else if (held) { held = false; autosave.schedule(); }
   };
-  const onUnload = () => flush();
+  const onUnload = (e: BeforeUnloadEvent) => {
+    flush();
+    // Told once that there is no room, perhaps an hour ago: the browser asks before all that was won since goes with the page.
+    const { _saveFailing, _slotDeleted, gameStarted } = store.getState();
+    if (_saveFailing && gameStarted && !_slotDeleted) e.preventDefault();
+  };
   const onPageHide = (e: PageTransitionEvent) => {
     flush();
     if (!e.persisted) onLeave?.();

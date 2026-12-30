@@ -10,7 +10,7 @@ type P3 = readonly [x: number, y: number, z: number];
 export type PropKind = 'lamp' | 'gate' | 'sign' | 'banner' | 'bench' | 'well' | 'cart' | 'flowers' | 'woodpile' | 'barrel' | 'crate' | 'washing' | 'fence' | 'step' | 'step2';
 export interface StandingProp { kind: PropKind; at: P2; yaw?: number }
 /** A string of flags from one post to another: [x, z, metres up] at each end. */
-export interface Bunting { kind: 'bunting'; from: P3; to: P3 }
+interface Bunting { kind: 'bunting'; from: P3; to: P3 }
 
 /**
  * The small things: { kind (a mesh of building-props.glb), at: [x, z], yaw? }, or a string of flags { kind, from, to }. They stand
