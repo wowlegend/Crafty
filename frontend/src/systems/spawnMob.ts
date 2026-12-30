@@ -69,14 +69,15 @@ export interface SpawnDeps {
   player: () => Flat;
   /** Milliseconds. */
   now?: () => number;
-  rng?: Rng;
+  /** The run's own dice (game/simRandom.ts), as for all that has one: with the page's, `?seed=` would not play a night again. */
+  rng: Rng;
   /** The lights that keep monsters off. */
   lights?: typeof litLights;
   /** Added to every id: friends' browsers each take a range (net/). */
   idBase?: () => number;
 }
 
-export function makeSpawnMob({ getState, add, liveCount, player, now = () => performance.now(), rng = Math.random, lights = litLights, idBase = () => 0 }: SpawnDeps) {
+export function makeSpawnMob({ getState, add, liveCount, player, now = () => performance.now(), rng, lights = litLights, idBase = () => 0 }: SpawnDeps) {
   let nextId = 1;
   let tokens = SPAWNS_PER_SECOND;
   let filledAt: number | null = null;

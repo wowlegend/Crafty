@@ -95,8 +95,8 @@ function drawRow(rows: readonly EncounterRow[], r: number) {
  * its first hostile member; a row's own affix (the dungeon warden) also counts, and neither passes `elitesAlive` up to
  * the cap. `rng` is consumed in a fixed order (bias, row, counts, elite), so a seeded stream replays.
  */
-export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiveOnly = false, hostileBias = 0, elitesAlive = 0 }: {
-  context: Context; zoneTier?: number; rng?: Rng; passiveOnly?: boolean; hostileBias?: number; elitesAlive?: number;
+export function pickEncounter({ context, zoneTier = 0, rng, passiveOnly = false, hostileBias = 0, elitesAlive = 0 }: {
+  context: Context; zoneTier?: number; rng: Rng; passiveOnly?: boolean; hostileBias?: number; elitesAlive?: number;
 }): Group | null {
   let rows = eligibleRows({ context, zoneTier, passiveOnly });
   if (!rows.length) return null;
