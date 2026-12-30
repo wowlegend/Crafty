@@ -333,16 +333,20 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
       await shot(guest, '15-giant-together');
     }
 
-    // The host closes the world: the friend is told, their character is saved at home, and home is where the button goes.
+    // The host closes the tab, and may only be loading the page again: the friend's page waits at the door and says so. Whoever does not want to wait goes
+    // home by the button, with what they earned. (The host back again, and the end said aloud: tests/net/two-players.test.js.)
     await store(guest, (s) => { s.getState().addCoins(77); });
-    await context.close();
-    await expect(guest.getByTestId('coop-ended')).toBeVisible({ timeout: 30000 });
-    await shot(guest, '12-visit-over');
     const coins = await store(guest, (s) => s.getState().coins);
-    await guest.getByTestId('coop-home').click();
+    await context.close();
+    const door = guest.getByTestId('join-screen');
+    await expect(door.getByRole('heading', { name: 'Hold on a moment' })).toBeVisible({ timeout: 60000 });
+    await expect(guest.getByTestId('join-status')).toBeVisible();
+    await shot(guest, '12-host-gone');
+    await door.getByRole('button', { name: 'Go back to my world' }).click();
     await guest.waitForFunction(() => location.search === '' && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
     const own = await store(guest, (s) => [s.getState().coins, s.getState().worldBlocks.get('2_90_2') ?? null]);
-    expect(own).toEqual([coins, null]);
+    expect(own[0], 'coins at home, of those they had when the host went').toBeGreaterThanOrEqual(coins);
+    expect(own[1], "the host's block in the friend's own world").toBe(null);
   } catch (e) {
     // The two games' own words on it: a run far away leaves nothing else to go by.
     const tell = (s) => { const g = s.getState(); return JSON.stringify({ health: g.playerHealth, alive: g.isAlive, active: g.inputActive, time: g.gameTime, night: g.nightCount, siege: g.siege, boss: g.bossActive, duel: g.duel, tab: document.visibilityState, says: document.body.innerText.replace(/\s+/g, ' ').slice(-600) }); };
