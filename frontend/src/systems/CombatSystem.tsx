@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
-import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
+import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../GameMethods.ts';
 import { bound, convertMobToAlly } from '../game/allegiance.ts';
 import { isCreature } from '../game/creatures.ts';
 import { REACH_MS, reached, spared } from '../game/spare.ts';
@@ -80,7 +80,7 @@ export const CombatSystem = () => {
       entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS;
     };
 
-    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', seeps = false) => {
+    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', seeps = false, told?: Judged) => {
       // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): the
       // squad, the element zones and the burns find the dragon beside the mobs (game/bossCombat.js bossTargets) and
       // hand its id here, as they hand a mob's.
@@ -113,8 +113,9 @@ export const CombatSystem = () => {
         type = 'iceball';
         throwShards(entity.position, entity.maxHealth || 60, (e) => spreadsTo({ x: entity.position.x, y: feetOf(entity), z: entity.position.z }, e));
       } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      const judged: Judged = told ?? {};
       if (entity.trait || entity.affix) {
-        damage = Math.round(throughTrait(entity, damage, type, source, playerBlow(useGameStore.getState())));
+        damage = Math.round(throughTrait(entity, damage, type, source, playerBlow(useGameStore.getState()), judged, !!told));
         if (!(damage > 0)) return null;
         answersStorm(entity, source);
       }
@@ -218,7 +219,7 @@ export const CombatSystem = () => {
       // A mob a friend's browser runs is struck there; here it only shows the blow, and never dies of it (net/mobSync.js).
       if (entity.remote) {
         entity.health = Math.max(1, entity.health - damage);
-        net.hit?.(entity, damage, type, source, seeps);
+        net.hit?.(entity, damage, type, source, seeps, judged);
       } else entity.health -= damage;
       const wall = performance.now();
       if (!seeps) entity.lastHit = wall;

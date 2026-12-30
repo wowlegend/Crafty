@@ -20,14 +20,17 @@ export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'ar
 export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.ts). */
 export type DamageSource = 'player' | 'player-blade' | 'player-dot' | 'ally' | 'friend' | 'hazard';
+/** What of a blow only the page that struck it can tell (net/mobSync.ts), for whoever runs the monster has no more than what is left of it. `great`: to a
+ *  lord, it was a great one by the striker's own light blow; to a shield, it broke it. Left out by a page of before, and asked of the damage then. */
+export interface Judged { great?: boolean }
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
 export type Tint = string | number | Color;
 
 interface Methods {
   // systems/CombatSystem.tsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. `seeps`: nothing struck it, it burns or
-   *  freezes: it takes the hurt and shows no blow. */
-  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, seeps?: boolean): { id?: EntityId; health: number } | null;
+   *  freezes: it takes the hurt and shows no blow. `told`: it was struck on another page, which has judged what the monster wears. */
+  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, seeps?: boolean, told?: Judged): { id?: EntityId; health: number } | null;
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;

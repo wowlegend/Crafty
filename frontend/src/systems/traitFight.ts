@@ -2,7 +2,7 @@
 // a plate, a mender's mending, thorns, a storm's answer, and the two that one splits into.
 import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import type { DamageKind, DamageSource } from '../GameMethods.ts';
+import type { DamageKind, DamageSource, Judged } from '../GameMethods.ts';
 import { isPlayersBlow, isPlayerSource } from '../combat/damageSource.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { castHazard } from '../game/mobHazards.ts';
@@ -39,20 +39,31 @@ function rings(e: Mob, tint: 'frost' | 'steel') {
   show('ring', tint, { x: e.position.x + (dx / d) * 0.7, y: e.position.y + 0.5, z: e.position.z + (dz / d) * 0.7 }, 260, 0.9);
 }
 
-/** What of `damage` gets through what `e` wears, before it is anything else's business. 0 is nothing at all. */
-export function throughTrait(e: Mob, damage: number, type: DamageKind, source: DamageSource, light: number): number {
+/** Broken: the shield is gone for good, and it stands there without it. */
+function breaks(e: Mob, now: number) {
+  e.trait = null;
+  e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + TRAIT.staggerMs);
+  e.windupUntil = 0;
+  show('shards', 'frost', at(e, 0.6), 800, 2.2);
+  sound('freezeShatter', e, 1.25, 34);
+}
+
+/** What of `damage` gets through what `e` wears, before it is anything else's business. 0 is nothing at all. `how` is told whether it broke a shield. One
+ *  that was struck on another page (`told`) has been judged there, by where its player stands and how hard they strike: only the breaking is done here. */
+export function throughTrait(e: Mob, damage: number, type: DamageKind, source: DamageSource, light: number, how: Judged = {}, told = false): number {
   const now = worldNow(), mine = isPlayerSource(source) || source === 'friend';
   if (!mine || e.isAlly) return damage;
   const great = damage >= light * GREAT_BLOWS, spell = type !== 'physical';
+  if (told) {
+    if (e.trait === 'ward' && (how.great ?? (great && !spell))) breaks(e, now);
+    return damage;
+  }
+  if (e.trait === 'ward') how.great = false;
   if (e.trait === 'ward' && facesBlow(e, me())) {
     if (spell) { rings(e, 'frost'); teach('ward'); return 0; }
     if (!great) { rings(e, 'frost'); teach('ward'); return damage * TRAIT.onShield; }
-    // Broken: the shield is gone for good, and it stands there without it.
-    e.trait = null;
-    e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + TRAIT.staggerMs);
-    e.windupUntil = 0;
-    show('shards', 'frost', at(e, 0.6), 800, 2.2);
-    sound('freezeShatter', e, 1.25, 34);
+    how.great = true;
+    breaks(e, now);
     return damage;
   }
   if (e.trait === 'plate') {

@@ -1,0 +1,43 @@
+// What a friend's blow does to a monster that another page runs (net/mobSync.ts) is what the blow of whoever runs it does: two whole copies of the game in
+// one world (tests/_support/twoPlayers.js), and what the monster is worth to a blow is asked of each in turn.
+import { afterAll, beforeEach, expect, it } from 'vitest';
+import { twoPlayers } from '../_support/twoPlayers.js';
+
+const w = await twoPlayers();
+afterAll(() => w.end?.());
+beforeEach(async () => {
+  for (const p of w.both) {
+    p.store.setState({ isAlive: true, playerHealth: p.S().maxHealth, isPlayerInvincible: () => true });
+    for (const e of [...p.game.ecs.mobsQuery.entities]) p.game.ecs.ecs.remove(e);
+    p.game.session.currentPlay().mobs.known.clear();
+  }
+  w.host.store.setState({ gameTime: 100, isDay: true, hearthLit: true });
+  w.host.go({ x: 0, z: 0 }); w.friend.go({ x: 8, z: 0 });
+  await w.seconds(0.3);
+});
+/** It thinks of nothing and stays where it is put, between the two. */
+const STILL = { speed: 0, readyAt: Infinity };
+
+it('a friend\'s blow on one in plate or behind a shield does what the host\'s does, and a shield they broke is broken for both', async () => {
+  const { host, friend } = w, now = () => host.game.clock.worldNow();
+  /** What a blow of `who`'s takes from one between the two that wears `trait` and looks along `turn`, and what it wears then on the page of either. */
+  const takes = async (who, trait, turn, damage, type, struck = false) => {
+    const id = host.spawn('zombie', 4, 0, { trait, maxHealth: 1000, health: 1000, ...STILL });
+    await w.seconds(0.5);
+    if (struck) Object.assign(host.mob(id), { act: 'slam', actPhase: 'rest', actAt: now(), lastAttackTime: now() }); // as game/mobBrain.ts perform leaves it
+    await w.seconds(0.2);
+    for (const p of w.both) p.mob(id).rotation = turn;
+    who.hit(id, damage, type);
+    await w.seconds(0.4);
+    const e = host.mob(id), left = [who.mob(id), e].map((m) => m.trait ?? null);
+    host.game.ecs.ecs.remove(e);
+    return [1000 - e.health, ...left];
+  };
+  const toHost = -Math.PI / 2, toFriend = Math.PI / 2;
+  for (const [open, took] of [[false, 22], [true, 160]]) for (const who of w.both) expect(await takes(who, 'plate', toHost, 100, 'physical', open), `${who.name}, open: ${open}`).toEqual([took, 'plate', 'plate']);
+  expect(await takes(friend, 'ward', toHost, 20), 'from behind it').toEqual([20, 'ward', 'ward']);
+  expect(await takes(friend, 'ward', toHost, 20, 'fireball'), 'a spell from behind it').toEqual([20, 'ward', 'ward']);
+  expect(await takes(friend, 'ward', toFriend, 20), 'on the shield').toEqual([6, 'ward', 'ward']);
+  expect(await takes(friend, 'ward', toFriend, 200), 'a great blow on the shield').toEqual([200, null, null]);
+  expect(await takes(friend, 'ward', toHost, 200), 'a great blow past it').toEqual([200, 'ward', 'ward']);
+});

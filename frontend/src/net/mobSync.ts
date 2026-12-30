@@ -18,7 +18,7 @@ import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { snareTakes } from '../game/allegiance.ts';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { DAMAGE_KINDS, GameMethods, type DamageKind } from '../GameMethods.ts';
-import type { DamageSource } from '../GameMethods.ts';
+import type { DamageSource, Judged } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -197,9 +197,10 @@ interface Known extends MobState {
 const isShove = (k: unknown): k is [number, number] => Array.isArray(k) && k.length === 2 && k.every(isNumber);
 const isSlow = (l: unknown): l is [number, number] => isShove(l) && l[0] >= 0 && l[0] <= 1 && l[1] > 0 && l[1] < 20000;
 /** A blow as it arrived, each part held to what one can be. */
-const readHit = ({ id, d, y, o, q, a, k, g, s, w, l }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
+const readHit = ({ id, d, y, o, q, a, k, g, s, w, l, h }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
   id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: DAMAGE_KINDS.find((kind) => kind === y) ?? 'physical', o: o === true, q: q === true, a: a === true,
   k: isShove(k) ? k : null, g: isShove(g) ? g : null, s: isNumber(s) && s > 0 && s < 10000 ? s : 0, w: w === true, l: isSlow(l) ? l : null,
+  h: typeof h === 'boolean' ? h : undefined,
 } : null);
 
 const orLeft = (v: unknown) => (isNumber(v) ? v : undefined);
@@ -241,7 +242,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   /** Who first told the leader of a mob. */
   const brought = new Map<number, PlayerId>();
   /** The blows landed here and not told yet: those of one kind on one mob go as one. */
-  interface Landed { e: Mob; d: number; y: DamageKind; own: boolean; seeps: boolean; due: number }
+  interface Landed { e: Mob; d: number; y: DamageKind; own: boolean; seeps: boolean; due: number; how: Judged }
   const blows = new Map<string, Landed>();
 
   const together = led && !host, saved: Messages['blows']['a'] = [];
@@ -607,7 +608,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (d > 0) {
         e.hitBy = by;
         // A friend's squad or a trap of theirs strikes for nobody's reward, as here.
-        GameMethods.damageMob?.(e.id, d, blow.y, blow.o ? 'friend' : 'ally', !!blow.q);
+        GameMethods.damageMob?.(e.id, d, blow.y, blow.o ? 'friend' : 'ally', !!blow.q, { great: blow.h });
       }
       if (k) {
         const len = Math.hypot(k[0], k[1]);
@@ -759,11 +760,11 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   }
 
   /** One of `blows` to whoever runs the mob it landed on. */
-  function blowOut(key: string, { e, d, y, own, seeps }: Landed, now: number) {
+  function blowOut(key: string, { e, d, y, own, seeps, how }: Landed, now: number) {
     const r = known.get(e.id), k = e.knockback, g = e.slide;
     blows.delete(key);
     if (!r) return;
-    tellBlow(r.owner, { t: 'hit', id: e.id, d, y, o: own, q: seeps || undefined, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
+    tellBlow(r.owner, { t: 'hit', id: e.id, d, y, o: own, q: seeps || undefined, h: how.great, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
     // Its runner throws it, and this screen sees it go from there.
     e.knockback = null;
     e.slide = null;
@@ -785,12 +786,13 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     return p.alive && Math.hypot(p.x - e.position.x, p.z - e.position.z) <= SHARE_M ? 'player' : 'friend';
   }
 
-  net.hit = (e, damage, type, source, seeps = false) => {
+  net.hit = (e, damage, type, source, seeps = false, how = {}) => {
     const r = known.get(e.id);
     if (!r) return;
     const now = r.blowAt = performance.now(), own = isPlayerSource(source), key = `${e.id} ${type} ${own} ${seeps}`;
-    const b = blows.get(key) ?? { e, d: 0, y: type, own, seeps, due: Infinity };
+    const b = blows.get(key) ?? { e, d: 0, y: type, own, seeps, due: Infinity, how: {} };
     b.d += Math.round(damage);
+    if (how.great !== undefined) b.how.great = b.how.great || how.great;
     b.due = Math.min(b.due, now + (source === 'player-dot' ? TICKS_MS : 0));
     blows.set(key, b);
   };
