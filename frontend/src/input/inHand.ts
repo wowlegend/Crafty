@@ -20,12 +20,15 @@ export const stowBlock = () => { if (useGameStore.getState().building) useGameSt
 /** PURE. Whether a block taken up or placed `sinceMs` ago is still what the hand is about. */
 export const stillBuilding = (sinceMs: number, wentM: number, fight: boolean): boolean => sinceMs < (fight ? FIGHT_MS : IDLE_MS) && wentM < AWAY_M;
 
-/** Asked a few times a second in play (player/mirror.ts). */
+/** Asked a few times a second in play (player/mirror.ts). A fight takes the block out of the hand and leaves its shape (a wall, a cube, the Remove tool),
+ *  which goes back to one block when the building is over: a wall stood up, or nothing could be dug, an hour after the page was closed. */
 export function minHand(at: Flat, fight: boolean) {
-  const { building } = useGameStore.getState();
-  if (!building) return;
-  if (building !== last.stamp) { last.stamp = building; last.x = at.x; last.z = at.z; }
-  if (!stillBuilding(playNow() - building, Math.hypot(at.x - last.x, at.z - last.z), fight)) stowBlock();
+  const { building, buildingMode } = useGameStore.getState();
+  if (!building && buildingMode === 'single') return;
+  if (building && building !== last.stamp) { last.stamp = building; last.x = at.x; last.z = at.z; }
+  const since = playNow() - last.stamp, went = Math.hypot(at.x - last.x, at.z - last.z);
+  if (!stillBuilding(since, went, fight)) stowBlock();
+  if (buildingMode !== 'single' && !stillBuilding(since, went, false)) useGameStore.setState({ buildingMode: 'single' });
 }
 
 /** C, let go: a tap takes the block in hand or puts it back; held through a click it only placed one (input/verbRouter.ts forcePlace). */

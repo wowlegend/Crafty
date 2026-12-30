@@ -41,14 +41,18 @@ function SpellInHand() {
   return <SpellRing spell={g} active size={54} data-testid="spell-in-hand" data-spell={spell}><Icon name={g} size={32} /></SpellRing>;
 }
 
-/** The level, and how far to the next one. */
+/** What a press will build where it is more than one block, or that it takes back what was built: picked on the Build page and out of sight there. */
+const SHAPES = { wall: 'wall', floor: 'floor', cube: 'cube', delete: 'trash' } as const;
+
+/** The level, and how far to the next one; and the shape that is being built with. */
 function Level() {
-  const t = useT();
+  const t = useT(), shape = useGameStore((s) => s.buildingMode);
   const { level, currentXP } = useGameStore(useShallow((s) => ({ level: s.level, currentXP: s.currentXP })));
   return (
     <div data-testid="hotbar-xp-row" className="belt-xp">
       <span data-testid="hotbar-level" className="belt-level num halo" >{t('hud.level', { level })}</span>
       <span className="belt-thread"><i data-testid="hotbar-xp" style={{ width: `${Math.max(0, Math.min(100, (currentXP / xpForLevel(level)) * 100 || 0))}%` }} /></span>
+      {shape !== 'single' && <span data-testid="belt-shape" className="belt-level belt-shape halo"><Icon name={SHAPES[shape]} size={18} />{t(`build.${shape}`)}</span>}
     </div>
   );
 }

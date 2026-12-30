@@ -126,6 +126,12 @@ describe('the belt', () => {
     render(<Belt />);
     expect([screen.getByTestId('hotbar-xp').style.width, screen.getByTestId('hotbar-level').textContent]).toEqual([width, 'Lv 2']);
   });
+  it('names the shape that is being built with, and says nothing of single blocks', () => {
+    render(belt({}));
+    expect(screen.queryByTestId('belt-shape')).toBeNull();
+    set({ buildingMode: 'wall' });
+    expect(screen.getByTestId('belt-shape').querySelector('svg')).not.toBeNull();
+  });
   it('shows the spell in hand on a keyboard, and owns its taps on touch', () => {
     set({ activeSpell: 'iceball' });
     render(belt({}));
