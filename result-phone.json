@@ -1,0 +1,70 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1572,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 13.992,
+   "real": 13.492700000000012,
+   "did": {
+    "steps": 424,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 36.333,
+   "real": 26.44030000000002,
+   "did": {
+    "steps": 1101,
+    "swings": 27,
+    "casts": 15,
+    "dodges": 7,
+    "heavies": 1,
+    "roars": 3,
+    "metres": 212
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     19,
+     31
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.3,
+   "real": 1.7027999999999883,
+   "did": {
+    "steps": 100,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "69s fell: {\"at\":[18.6,50.4,30.6],\"health\":\"0/240\",\"alive\":false,\"level\":4,\"coins\":70,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
