@@ -2,6 +2,7 @@
 // Blood Price in what a spell costs (spells.ts), Thimble in the hero's size (form.ts, titan.ts), Planted Feet in the roll (player/dodge.ts).
 import type { Mob } from '../ecs/entity.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { fling } from './bodies.ts';
 import { awake, cursed, woken } from './build.ts';
@@ -81,9 +82,15 @@ const ash: Deed = { killed() { drink(Math.round(S().maxHealth * 0.14)); } };
 // ---- Hungry Heart: it stays for as long as it is fed, and eats you meanwhile
 const FED_MS = 7000;
 let ate = 0;
+/** The beast is a Heart too, whose time player/roar.ts keeps. */
+const isUp = () => woken() || !!S().beastFormActive;
 const hungry: Deed = {
-  killed() { if (woken()) { awake.until = Math.max(awake.until, worldNow() + FED_MS); show('motes', 'fire', me() ?? { x: 0, y: 0, z: 0 }, 420, 1.4); } },
-  step(dt) { if (!woken()) { ate = 0; return; } ate += dt; if (ate < 0.5) return; ate -= 0.5; bleed(0.012); },
+  killed() {
+    if (!isUp()) return;
+    if (woken()) awake.until = Math.max(awake.until, worldNow() + FED_MS); else GameMethods.feedForm?.(FED_MS / 1000);
+    show('motes', 'fire', me() ?? { x: 0, y: 0, z: 0 }, 420, 1.4);
+  },
+  step(dt) { if (!isUp()) { ate = 0; return; } ate += dt; if (ate < 0.5) return; ate -= 0.5; bleed(0.012); },
 };
 
 /** Planted Feet: a blow the guard stops goes back into everybody near. */

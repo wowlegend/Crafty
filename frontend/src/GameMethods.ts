@@ -88,6 +88,8 @@ interface Methods {
   loft(speed: number): void;
   /** Turn into the beast, as holding the roar's key does: false when the fire does not pay for it. */
   roar(): boolean;
+  /** The beast that is worn stays for at least `sec` more. */
+  feedForm(sec: number): void;
   /** Put the player's body, and its collider with it, at `p`: a power carries it. */
   carry(p: Point): void;
   /** Where a player who fell at `fell` will rise, or null for home (player/place.ts). */

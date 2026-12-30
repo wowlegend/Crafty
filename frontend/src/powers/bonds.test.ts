@@ -4,8 +4,11 @@ import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import { mobEntity } from '../game/mobTypes.ts';
-import { tickWorldClock, worldNow } from '../game/worldClock.ts';
+import { FORM_DURATION_SEC, makeTransformState } from '../game/beastTransform.ts';
+import { playNow, tickWorldClock, worldNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { feedForm, stepRoar } from '../player/roar.ts';
+import type { Frame, Self } from '../player/self.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { inFlight, isLoose, stepBodies } from './bodies.ts';
 import { atLevel, bondsOf, choose, gain, heartsOf, layDown, liveBook, newBook, offerOf, offered, stirOf, swap, wearRune, type Book } from './book.ts';
@@ -309,6 +312,22 @@ describe('in a fight', () => {
     expect(awake.heart).toBe('blade');
     pass(4);
     expect(awake.heart).toBeNull();
+  });
+  it('Hungry Heart: the beast is fed and eats as any other Heart', () => {
+    bears('hungry');
+    const p = { roar: makeTransformState() } as Self, f = { input: {}, live: true } as Frame;
+    const frame = () => { f.verbNow = playNow() / 1000; stepRoar(p, f); };
+    GameMethods.feedForm = (sec) => feedForm(p, sec);
+    p.roar.activeSince = playNow() / 1000;
+    useGameStore.setState({ beastFormActive: true, activeBeastForm: 'fire' });
+    pass(FORM_DURATION_SEC - 1, frame);
+    expect(S().playerHealth).toBeLessThan(80);
+    killed(husk(0, -2));
+    pass(6, frame);
+    expect(S().beastFormActive).toBe(true);
+    pass(2, frame);
+    expect(S().beastFormActive).toBe(false);
+    delete GameMethods.feedForm;
   });
   it('Planted Feet: what the guard stops is thrown back, and nobody else\'s guard does it', () => {
     const e = husk(0, -2);
