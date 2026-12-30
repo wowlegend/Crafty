@@ -1,0 +1,45 @@
+// shoals.ts: where fish swim in company (render/Shoals.tsx draws them): one shoal at most to a square of sea, always the same one, round a
+// middle that keeps clear of the bed, the shore and the waves. Pure.
+import { hash01 } from '../game/grassVariation.ts';
+import type { BiomeName } from './biomeTable.ts';
+import { SEA_LEVEL } from './oceanProfile.ts';
+
+/** How a kind of fish looks and keeps company: metres long, how tall for that, how many, how far apart they keep, metres a second. */
+export interface ShoalKind { long: number; tall: number; many: number; apart: number; speed: number; back: string; side: string; bars: string; barred: number }
+const KINDS = {
+  tang: { long: 0.56, tall: 1.55, many: 49, apart: 2.2, speed: 0.8, back: '#1838C8', side: '#2E7BFF', bars: '#FFD41E', barred: 0.35 },
+  butterfly: { long: 0.53, tall: 1.8, many: 30, apart: 2.3, speed: 0.55, back: '#F0A800', side: '#FFE23C', bars: '#1A1A22', barred: 0.9 },
+  anthias: { long: 0.4, tall: 1.05, many: 91, apart: 2.5, speed: 0.75, back: '#FF4A2E', side: '#FF9A4A', bars: '#FF5FB8', barred: 0.4 },
+  sergeant: { long: 0.46, tall: 1.4, many: 57, apart: 2.0, speed: 0.7, back: '#3E8FA0', side: '#EAF6F4', bars: '#15202C', barred: 1 },
+  silverside: { long: 0.37, tall: 0.75, many: 91, apart: 2.2, speed: 1.25, back: '#2F6E86', side: '#E6F4FA', bars: '#9CC4D4', barred: 0.2 },
+  mackerel: { long: 0.78, tall: 0.8, many: 60, apart: 3.0, speed: 1.5, back: '#1F6A5A', side: '#DCEDE8', bars: '#12332E', barred: 0.7 },
+  perch: { long: 0.65, tall: 1.2, many: 26, apart: 2.6, speed: 0.6, back: '#5A6A2A', side: '#C9C46A', bars: '#2E3A18', barred: 0.85 },
+} satisfies Record<string, ShoalKind>;
+const WARM = [KINDS.tang, KINDS.butterfly, KINDS.anthias, KINDS.sergeant, KINDS.silverside, KINDS.anthias], COOL = [KINDS.silverside, KINDS.mackerel, KINDS.perch, KINDS.silverside];
+const HOT: ReadonlySet<BiomeName> = new Set<BiomeName>(['jungle', 'savanna', 'desert', 'mesa', 'meadow']);
+/** The most fish one shoal has. */
+export const SHOAL_MOST = 91;
+
+/** `wide` how far its round goes from its middle, `rise` how far up and down, `turn` where in it they are. */
+export interface Shoal { x: number; y: number; z: number; wide: number; rise: number; turn: number; kind: ShoalKind }
+export const SQUARE_M = 26;
+export interface Bed { groundY: number; isWater: boolean; biome: BiomeName }
+
+/** The shoal of square (i, j), or null: `bed` is the land's own shape there, `now` what stands on it today, or null where that isn't known. */
+export function shoalIn(i: number, j: number, bed: (x: number, z: number) => Bed, now: (x: number, z: number) => number | null | undefined): Shoal | null {
+  const roll = (salt: number) => hash01(i, j, 5200 + salt);
+  if (roll(0) > 0.62) return null;
+  const x = (i + 0.3 + 0.4 * roll(1)) * SQUARE_M, z = (j + 0.3 + 0.4 * roll(2)) * SQUARE_M, wide = 3.5 + 3.5 * roll(3), middle = bed(x, z);
+  if (!middle.isWater || middle.biome === 'swamp') return null;
+  let floor = 0;
+  for (let k = 0; k < 9; k++) {
+    const a = (k / 8) * Math.PI * 2, r = k === 8 ? 0 : wide + 1.5, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, { groundY, isWater } = bed(px, pz), stands = now(px, pz);
+    // Something is built there: a hall on the bed of the sea is dry inside.
+    if (!isWater || (stands != null && stands > groundY + 1.6)) return null;
+    floor = Math.max(floor, groundY);
+  }
+  const room = SEA_LEVEL - 0.7 - (floor + 0.7);
+  if (room < 0.9) return null;
+  const kinds = HOT.has(middle.biome) ? WARM : COOL, rise = Math.min(1.1, room * 0.22), up = Math.min(room - rise, 0.8 + rise + 3 * roll(4));
+  return { x, y: floor + 0.7 + Math.max(rise, up), z, wide, rise, turn: roll(5) * 100, kind: kinds[Math.floor(roll(6) * kinds.length)]! };
+}

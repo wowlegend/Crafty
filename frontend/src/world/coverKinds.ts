@@ -43,9 +43,22 @@ export const COVER_KINDS = Object.freeze([
   kind('campion', 10, 50, { share: true }),
   kind('banana', 18, 90, { casts: true }),
   kind('treefern', 20, 96, { casts: true }),
+  // Under the sea (world/seaBed.ts), where nothing is seen past some 40 m.
+  kind('kelp', 14, 52),
+  kind('eelgrass', 9, 34, { share: true }),
+  kind('staghorn', 12, 48),
+  kind('seafan', 12, 46),
+  kind('braincoral', 12, 48),
+  kind('tablecoral', 14, 52),
+  kind('spongetubes', 11, 44),
+  kind('anemone', 9, 32),
+  kind('starfish', 7, 24),
 ]);
 export type CoverName = (typeof COVER_KINDS)[number]['name'];
 export const COVER_KIND = Object.freeze(Object.fromEntries(COVER_KINDS.map((k, i) => [k.name, i]))) as Readonly<Record<CoverName, number>>;
+
+/** How high a kelp stands, its highest blade included, metres at scale 1. */
+export const KELP_TALL = 5;
 
 /** Floats a placed thing: x, y, z, scale; yaw, lean x, lean z (the axis it stands along), seed; tint r, g, b (linear), cap. */
 export const PROP_STRIDE = 12;

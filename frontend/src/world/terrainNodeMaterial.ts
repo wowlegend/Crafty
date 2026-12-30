@@ -17,6 +17,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
 import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
 import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
+import { SEA_LEVEL } from './oceanProfile.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
 import { countryNow } from '../render/countryAir.ts';
 import { skyWeather } from '../render/skyWeather.ts';
@@ -160,6 +161,8 @@ export function createTerrainNodeMaterial() {
     If(smoothV.greaterThan(SMOOTH_MARK), () => {
       const rain = wetness.mul(smoothstep(0.5, 0.8, n.y)).mul(0.86); // puddles, and not a flood
       layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, found);
+      // Only a skin of water over a thing shines: under the sea itself nothing does.
+      found.rough.assign(max(found.rough, wet.mul(smoothstep(0.05, 0.5, float(SEA_LEVEL).sub(worldPos.y))).mul(0.95)));
       found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
     }).Else(() => {
       const pair = wears.element(int(clamp(blockType.add(0.5), 0, BLOCK_LAYER_COUNT - 1)));
