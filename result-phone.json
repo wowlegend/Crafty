@@ -1,0 +1,69 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1559,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 9.669,
+   "real": 17.306099999999976,
+   "did": {
+    "steps": 293,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 29.832,
+   "real": 25.2685,
+   "did": {
+    "steps": 904,
+    "swings": 17,
+    "casts": 6,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 195
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     6,
+     -16
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 17
+   },
+   "game": 3.366,
+   "real": 2.168400000000023,
+   "did": {
+    "steps": 102,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "61s fell: {\"at\":[5.9,53,-16],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":52,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
