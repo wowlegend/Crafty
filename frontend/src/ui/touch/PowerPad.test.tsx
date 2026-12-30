@@ -42,6 +42,13 @@ describe('the choice of an element under a thumb', () => {
     expect(screen.getByTestId('pad-power').dataset.dry).toBeUndefined();
     act(() => useGameStore.setState({ mana: 5 }));
     expect(screen.getByTestId('pad-power').dataset.dry).toBe('true');
+    // Blood Price asks for life, and no mana.
+    const { runeBook } = useGameStore.getState();
+    act(() => useGameStore.setState({ playerHealth: 100, maxHealth: 100, runeBook: { ...runeBook, curses: ['blood'] } }));
+    expect(screen.getByTestId('pad-power').dataset.dry).toBeUndefined();
+    act(() => useGameStore.setState({ playerHealth: 2 }));
+    expect(screen.getByTestId('pad-power').dataset.dry).toBe('true');
+    act(() => useGameStore.setState({ playerHealth: 100, runeBook }));
   });
 
   it('stays for as long as the thumb is down', () => {
