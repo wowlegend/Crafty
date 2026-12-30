@@ -9,10 +9,10 @@ import { nearestLandmark } from '../../world/shrines.ts';
 import { BLOCK_ID } from '../../world/blockIds.ts';
 import { woodland } from '../../world/treePlanting.ts';
 import { HEARTH_BRAZIER } from '../../world/homeAnchor.ts';
-import { owe } from '../../powers/book.ts';
 import { CYCLE_UNITS } from '../../game/dayNight.ts';
 import type { Point } from '../../types/place.ts';
 import type { Shared } from './kind.ts';
+import { pay, paid } from './skyPrize.ts';
 import { sitesHere } from '../ward.ts';
 import { catches, drives, EDGE, EYE, gyresNear, lost, ROUND, stands, walks, WHIRL_S, type Country, type Gyre, type Whirl } from './gyreWay.ts';
 
@@ -42,10 +42,8 @@ export function makeGyre({ say, sound, once, away, free }: Shared) {
   const at = (q: Gyre): Point => { const p = walks(q, clock()); return { x: p.x, y: ground(p.x, p.z), z: p.z }; };
   function take(q: Gyre, p: Point) {
     taken.add(q.key);
-    const s = useGameStore.getState(), first = !s.travelGear.gyres;
-    s.addCoins?.(COINS); s.grantXP?.(XP, 'Quest');
-    const st = useGameStore.getState();
-    useGameStore.setState({ ...(st.isAlive !== false && { playerHealth: st.maxHealth ?? st.playerHealth, mana: st.maxMana ?? st.mana }), travelGear: { ...st.travelGear, gyres: (st.travelGear.gyres ?? 0) + 1 }, ...(first && { runeBook: owe(st.runeBook, st.level) }), missionCard: { id: 'secret.gyre.won', at: worldNow() } });
+    const first = pay('gyres', q.key, COINS, XP);
+    useGameStore.setState({ missionCard: { id: 'secret.gyre.won', at: worldNow() } });
     sound('starTaken', p, 0.8, 40);
     say(first ? 'secret.gyre.rune' : 'secret.gyre.coins', { coins: COINS });
     if (first) say('notice.rune', { key: 'K' });
@@ -75,6 +73,7 @@ export function makeGyre({ say, sound, once, away, free }: Shared) {
         const { done, value } = search.next();
         if (!done) continue;
         search = null;
+        for (const q of value) if (paid('gyres', q.key)) taken.add(q.key);
         if (value.length !== near.length || value.some((q, i) => q.key !== near[i]!.key)) near = value;
       }
       if (whirl || shows() < 0.6 || st.isAlive === false) return;

@@ -17,7 +17,11 @@ export interface Gear {
   gyres?: number;
   /** The waterfalls they have leapt with the carp (missions/secrets/carp.ts). */
   leaps?: number;
+  /** Which of those three have paid them, the last few (missions/secrets/skyPrize.ts). */
+  paid?: readonly string[];
 }
+/** More than anybody comes by while the first of them still stands. */
+export const PAID_KEPT = 24;
 type Missions = GameState['missions'] | null | undefined;
 
 export const GEAR = Object.freeze(['glider', 'flown'] as const);
@@ -47,5 +51,6 @@ export function withPrizes(gear: Gear, missions: Missions, id: string | null = n
 export function liveGear(raw: unknown): Gear {
   const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows' | 'gyres' | 'leaps') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
   const won = Array.isArray(had) ? POWERS.filter((name) => had.includes(name)) : [];
-  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...count('stars'), ...count('bows'), ...count('gyres'), ...count('leaps') };
+  const paid = Array.isArray(saved.paid) ? saved.paid.filter((k): k is string => typeof k === 'string' && k.length < 80).slice(-PAID_KEPT) : [];
+  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...count('stars'), ...count('bows'), ...count('gyres'), ...count('leaps'), ...(paid.length && { paid }) };
 }

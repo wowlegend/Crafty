@@ -6,11 +6,11 @@ import { worldNow } from '../../game/worldClock.ts';
 import { climateNoise, getClimateSeed, surfaceBlockAt } from '../../world/climate.ts';
 import { woodland } from '../../world/treePlanting.ts';
 import { HEARTH_BRAZIER } from '../../world/homeAnchor.ts';
-import { owe } from '../../powers/book.ts';
 import { CYCLE_UNITS } from '../../game/dayNight.ts';
 import type { Point } from '../../types/place.ts';
 import { astray, borneAlong, bowsNear, clears, dayOf, footAt, shows, type Bow, type Footing } from './bowWay.ts';
 import type { Shared } from './kind.ts';
+import { pay, paid } from './skyPrize.ts';
 import { lies } from './stars.ts';
 
 /** How far off one is drawn, metres. */
@@ -30,17 +30,14 @@ const clock = () => worldNow() / 1000;
 
 export function makeBow({ say, sound, once, away, free }: Shared) {
   let near: readonly Bow[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, ride: { q: Bow; from: 0 | 1; since: number; note: number } | null = null, down = -1e9, rode = -1e9, search: ReturnType<typeof bowsNear> | null = null;
-  const by: Point = { x: 0, y: 0, z: 0 }, paid = new Set<string>();
+  const by: Point = { x: 0, y: 0, z: 0 };
   const leave = () => { if (!ride) return; ride = null; down = rode = clock(); };
   const there = () => shows(getClimateSeed(), useGameStore.getState().gameTime ?? 0);
   function home(q: Bow, end: Point) {
     leave();
-    if (paid.has(q.key)) return;
-    paid.add(q.key);
-    const s = useGameStore.getState(), first = !s.travelGear.bows;
-    s.addCoins?.(COINS); s.grantXP?.(XP, 'Quest');
-    const st = useGameStore.getState();
-    useGameStore.setState({ ...(st.isAlive !== false && { playerHealth: st.maxHealth ?? st.playerHealth, mana: st.maxMana ?? st.mana }), travelGear: { ...st.travelGear, bows: (st.travelGear.bows ?? 0) + 1 }, ...(first && { runeBook: owe(st.runeBook, st.level) }), missionCard: { id: 'secret.bow.won', at: worldNow() } });
+    if (paid('bows', q.key)) return;
+    const first = pay('bows', q.key, COINS, XP);
+    useGameStore.setState({ missionCard: { id: 'secret.bow.won', at: worldNow() } });
     sound('starTaken', end, 1, 40);
     say(first ? 'secret.bow.rune' : 'secret.bow.coins', { coins: COINS });
     if (first) say('notice.rune', { key: 'K' });
@@ -95,7 +92,7 @@ export function makeBow({ say, sound, once, away, free }: Shared) {
     /** They jump off: not in the first moments, when they still ran and jumped to get here. */
     leave() { if (ride && clock() - ride.since > HOLDS_S) leave(); },
     soft: () => (clock() - down < DOWN_S ? SOFT : Infinity),
-    reset() { near = []; from = search = null; ride = null; down = rode = -1e9; paid.clear(); },
+    reset() { near = []; from = search = null; ride = null; down = rode = -1e9; },
   };
 }
 export type Bows = ReturnType<typeof makeBow>;

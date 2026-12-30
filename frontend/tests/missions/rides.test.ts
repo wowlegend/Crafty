@@ -11,6 +11,7 @@ import { makeSecrets } from '../../src/missions/secrets/secrets.ts';
 import { statuesNear } from '../../src/missions/secrets/statues.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { travelPlayer } from '../../src/travel/playerTravel.ts';
+import { liveGear } from '../../src/travel/gear.ts';
 import { makeTravel } from '../../src/travel/travel.ts';
 import { getClimateSeed, seedClimate, surfaceBlockAt } from '../../src/world/climate.ts';
 
@@ -70,6 +71,39 @@ function atBow() {
   stand(q.a.x, q.a.z);
   return q;
 }
+
+/** A storm that stands, on the first day that one does near one of a few places. */
+function storm() {
+  for (let day = 1; day < 40; day++) for (const [x, z] of [[0, 0], [1500, 0], [-1500, 0], [0, 1500], [0, -1500], [3000, 3000], [-3000, 3000], [3000, -3000], [-3000, -3000]] as const) {
+    S.setState({ gameTime: (day + 0.3) * CYCLE_UNITS });
+    stand(x, z);
+    for (let i = 0; i < 60; i++) { clock += 250; secrets.tick(); }
+    const [q] = secrets.gyre.near();
+    if (q) { S.setState({ coins: 0, travelGear: {} }); secrets.reset(); return q; }
+  }
+  throw new Error('no storm');
+}
+/** The page is loaded anew: the player's save comes back, and what the secrets knew does not. */
+const reload = () => { S.setState({ travelGear: liveGear(JSON.parse(JSON.stringify(S.getState().travelGear))) }); secrets.reset(); };
+
+it('a rainbow ridden to its end pays once, though the page is loaded again', () => {
+  const q = atBow();
+  play((q.secs + 3) * 1000);
+  expect(coins()).toBe(90);
+  reload();
+  stand(q.a.x, q.a.z);
+  play((q.secs + 4) * 1000);
+  expect(Math.hypot(net.at.x - q.b.x, net.at.z - q.b.z), 'SETUP: it did not carry them again').toBeLessThan(5);
+  expect(coins()).toBe(90);
+});
+
+it('and so does the light in a storm\'s eye', () => {
+  const q = storm(), eye = () => { const m = secrets.gyre.at(q); stand(m.x, m.z); for (let i = 0; i < 100; i++) { clock += 1; secrets.tick(); } };
+  eye();
+  expect([coins(), secrets.gyre.has(q)]).toEqual([100, false]);
+  reload(); eye();
+  expect([coins(), secrets.gyre.has(q)]).toEqual([100, false]);
+});
 
 it('whoever jumps off a rainbow and opens their kite has let go of it, and is not paid for its end', () => {
   atBow();
