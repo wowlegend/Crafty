@@ -1,0 +1,10 @@
+ok   title (7 s played in 22 s) {} {"steps":222,"films":1}
+ok   first fight (34 s played in 27 s) {"weapon":"Wood Axe","dug":0} {"steps":1019,"swings":22,"casts":10,"dodges":6,"roars":1,"metres":203}
+  ... anything goes, 45 s: 3227 steps, {"at":[69.2,53.4,381.8],"health":"230/230","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":["skitterling 2.9 m"],"panel":[]}
+  ... anything goes, 90 s: 5018 steps, {"at":[47.5,43.7,324.1],"health":"203/230","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":["skitterling 0.7 m"],"panel":[]}
+  ... anything goes, 135 s: 8718 steps, {"at":[178.3,55.5,307.3],"health":"195/230","alive":true,"level":4,"coins":80,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["spider 6.7 m"],"panel":[]}
+ok   anything goes (286 s played in 151 s) {"where":"pup","acts":399,"buttons":81,"panels":"Settings Inventory Powers Achievements BuildingTools QuestLog WorldManager Credits Controls FieldGuide Picture","falls":0} {"steps":8653,"swings":6,"casts":3,"dodges":2,"roars":1,"films":1,"metres":1799}
+       100s presses anything at pup
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+
+robot (touch, dice 1559): 4 of 4 legs, 6 min of play in 3.5 min
