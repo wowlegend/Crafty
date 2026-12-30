@@ -93,7 +93,7 @@ const isFlag: Check = (v) => typeof v === 'boolean';
 const isTime: Check = (v) => typeof v === 'number' && v >= 0 && v < 1e12;
 const between = (lo: number, hi: number): Check => (v) => typeof v === 'number' && v >= lo && v <= hi;
 const FACTS: { [K in keyof Mob]?: Check } = {
-  trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, natural: isFlag, letGo: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
+  trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, natural: isFlag, letGo: isFlag, calmed: isFlag, routed: isFlag, isStatic: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), hunts: isFlag, marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
   nameKey: isLine, great: isText, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong, missionRung: isTime,
@@ -104,7 +104,7 @@ const LED: readonly string[] = ['siegeRole', 'siegeWave', 'hunts', 'holdKey', 'm
 const isLed = (k: string) => LED.includes(k);
 const isRunners = (k: string) => !isLed(k);
 /** What only the leader's own missions put on a mob: nobody else makes a guardian. */
-const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted' || k === 'again' || k === 'nameKey' || k === 'great';
+const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted' || k === 'again' || k === 'nameKey' || k === 'great' || k === 'isStatic';
 /** Moments on the world's clock. Each browser's clock is its own, so these travel as the leader's. */
 const TIMES = ['warnAt', 'waveAt', 'missionRung'] as const satisfies (keyof Mob)[];
 const MARK = /^(quest|mission)[A-Za-z0-9]{0,24}$/;
@@ -253,7 +253,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   const tellSaved = (now: number) => { savedAt = now; while (saved.length) send(0, { t: 'blows', a: saved.splice(0, MOST_TOGETHER) }); };
 
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
-  const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isStatic;
+  /** The village's four stand on every page by themselves. What else keeps its post, a lord's lamp, is told of as any monster is. */
+  const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isNPC;
   const mine = () => mobsQuery.entities.filter((e) => isMine(e) && e.health > 0);
   const find = (id: unknown) => mobsQuery.entities.find((e) => e.id === id) ?? null;
   const peers = (): Peer[] => (host ? friends() : [{ id: 0, x: 0, z: 0, all: true }]);
@@ -347,6 +348,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     const all = everyone(), leaving = all.some((p) => p.id === self() && p.away);
     for (const e of mine()) {
       if ((e.gripped || e.id === wanted.id && performance.now() < wanted.until) && !leaving) continue; // in a hand or on its way there, hanging or thrown: it goes once it is on its feet
+      if (e.isStatic) continue; // nothing to run: it stays with whoever put it there
       const to = ownerFor(e.position.x, e.position.z, self(), all);
       if (to !== self()) give(e, to);
     }

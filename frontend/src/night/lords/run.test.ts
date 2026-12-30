@@ -8,6 +8,9 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { registerCreatureTypes } from '../../game/creatures.ts';
 import { setActive } from '../../input/inputState.ts';
+import { createMobSync } from '../../net/mobSync.ts';
+import type { PackedMob } from '../../net/messages.ts';
+import type { Player } from '../../net/players.ts';
 import { book, comingIn, giftOf, installLords, moment } from './run.ts';
 import { forgetFight } from './fight.ts';
 import type { NightLord } from '../siegeRun.ts';
@@ -132,5 +135,22 @@ describe('when it wins', () => {
     night.fell(e); ecs.remove(e);
     go(600);
     expect(GameMethods.takeRelic).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the Tethered\'s dark lamps', () => {
+  /** On a night of its own, with the door that stands what it brings (systems/spawnMob.ts). */
+  const tethered = () => {
+    useGameStore.setState({ lords: { coming: { ...book().coming!, natures: ['tethered'], type: 'pyrehorn' }, marks: [], tally: {} },
+      spawnMob: ((x: number, z: number, type: string, _y: null, o: { tag: object; onAdd?: (m: Mob) => void }) => { const m = ecs.add({ ...mobEntity(type, ++id, new THREE.Vector3(x, 51.5, z), 0), ...o.tag } as never) as Mob; o.onAdd?.(m); return m.id; }) as never });
+    falls();
+    return comes();
+  };
+
+  it('are told to a friend, who has to put them out as well', () => {
+    tethered(); go(2000);
+    const told: PackedMob[] = [], who = (n: number) => ({ id: n, x: 60, y: 52.5, z: n, alive: true }) as Player;
+    createMobSync({ host: true, self: () => 0, send: (_to, msg) => { if (msg.t === 'mob') told.push(msg.m); }, friends: () => [who(1)], everyone: () => [who(0), who(1)], mends: () => false }).roll();
+    expect(told.map((m) => (m.f as Partial<Mob>).missionLamp).filter(Boolean)).toEqual([1, 2, 3]);
   });
 });
