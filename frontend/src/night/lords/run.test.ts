@@ -8,6 +8,8 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { registerCreatureTypes } from '../../game/creatures.ts';
 import { setActive } from '../../input/inputState.ts';
+import { EVENTS, emit } from '../../game/eventBus.ts';
+import { HALF_CYCLE_UNITS } from '../../game/dayNight.ts';
 import { snareTakes } from '../../game/allegiance.ts';
 import { createMobSync } from '../../net/mobSync.ts';
 import type { PackedMob } from '../../net/messages.ts';
@@ -127,6 +129,24 @@ describe('when it wins', () => {
     expect(book().coming).toMatchObject({ beat: 1, how: 'fire' });
   });
 
+  it('or the dawn comes with neither beaten: it comes again tonight, and nothing is said of a win', () => {
+    falls();
+    const was = book().coming!, e = comes();
+    go(2000);
+    // Its players are out at sea and it stands where it can reach no fire: the night does not wait for it for ever.
+    useGameStore.setState({ siege: { night: 1 } as never, gameTime: HALF_CYCLE_UNITS * 1.98 });
+    expect(GameMethods.lords!.holdsDawn()).toBe(true);
+    useGameStore.setState({ playerPosition: { x: 400, y: 52.5, z: 0 } });
+    expect(GameMethods.lords!.holdsDawn()).toBe(false);
+    e.missionDrinks = true;
+    expect(GameMethods.lords!.holdsDawn()).toBe(true);
+    useGameStore.setState({ isDay: true, gameTime: 100, siege: null }); emit(EVENTS.dawn, 1, 0);
+    go(6000);
+    expect(book().coming).toMatchObject({ name: was.name, beat: 0, night: 2 });
+    expect(moment.end).toBe('');
+    expect(vi.mocked(s().addNotification!).mock.calls.map(([k]) => k).filter((k) => k.startsWith('lord.lost'))).toEqual([]);
+  });
+
   it('beating it then pays twice', () => {
     const lord = { ...book().coming!, natures: ['stone', 'digging'] as const, beat: 1, how: 'fell' as const, type: 'geodolith' as const };
     useGameStore.setState({ lords: { coming: lord, marks: [], tally: {} } as never });
@@ -153,6 +173,13 @@ describe('the Tethered\'s dark lamps', () => {
     const told: PackedMob[] = [], who = (n: number) => ({ id: n, x: 60, y: 52.5, z: n, alive: true }) as Player;
     createMobSync({ host: true, self: () => 0, send: (_to, msg) => { if (msg.t === 'mob') told.push(msg.m); }, friends: () => [who(1)], everyone: () => [who(0), who(1)], mends: () => false }).roll();
     expect(told.map((m) => (m.f as Partial<Mob>).missionLamp).filter(Boolean)).toEqual([1, 2, 3]);
+  });
+
+  it('are three again when it comes a second time in a night, though it was lost with no fall', () => {
+    const e = tethered(); go(2000);
+    ecs.remove(e); go(1000);
+    comes(); go(2000);
+    expect(lampsUp()).toHaveLength(3);
   });
 
   it('are nobody\'s to bind, however dim', () => {

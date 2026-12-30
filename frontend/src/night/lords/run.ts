@@ -20,7 +20,7 @@ import { isPlayerSource } from '../../combat/damageSource.ts';
 import { playerBlow } from '../../combat/damage.js';
 import { isHostile } from '../../combat/targeting.ts';
 import { leadsWorld } from '../../net/role.ts';
-import { me, players } from '../../net/players.ts';
+import { anyPlayerWithin, me, players } from '../../net/players.ts';
 import { t } from '../../i18n/i18n.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { film } from '../../missions/shot.ts';
@@ -53,6 +53,8 @@ const HURRIES_AT = 0.68, HOLDS_AT = 0.965;
 const LAMP = Object.freeze({ out: 7.5, blows: 2.6, most: 3 });
 /** Whoever was this near while it stood has fought it; and whoever was this near as it fell is paid. */
 const FOUGHT_M = 46, PAID_M = 70;
+/** With nobody this near and no fire to drink, the clock waits for a lord no longer: it is stuck somewhere, or its players are out at sea. */
+const LEFT_M = 100;
 /** This near the Hearth by day, whoever is coming is seen in it. */
 export const SEEN_M = 7.5;
 const PAY = Object.freeze({ coins: 45, aNight: 9, most: 200, xp: 60, xpANight: 18, xpMost: 420 });
@@ -109,7 +111,7 @@ export function installLords(): NightLord {
     },
     holdsDawn() {
       const s = get();
-      return !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && lordsUp().length > 0;
+      return !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && lordsUp().some((e) => e.missionDrinks || anyPlayerWithin(e.position.x, e.position.z, LEFT_M));
     },
     edge(e, look) {
       const n = naturesOf(e)[0];
@@ -252,9 +254,13 @@ export function installLords(): NightLord {
     // It was here and is gone, and has no stone: it won.
     if (moment.lord && !moment.end && !up.length && book(s).coming && (book(s).coming!.night > moment.lord.night) && performance.now() - moment.at > 1500) {
       const back = book(s).coming!;
-      Object.assign(moment, { end: 'lost', endAt: performance.now() });
-      s.playSpatialSound?.('lordLaughs', [lastAt.x, HEARTH_Y + 2, lastAt.z], 1, 200);
-      loss = { how: back.how ?? 'fell', name: moment.lord.name, back: back.beat > 0 };
+      // Or the dawn came with neither beaten: it is the same one that comes again, and the fire shows it.
+      if (back.beat === moment.lord.beat && back.name.join() === moment.lord.name.join()) moment.lord = null;
+      else {
+        Object.assign(moment, { end: 'lost', endAt: performance.now() });
+        s.playSpatialSound?.('lordLaughs', [lastAt.x, HEARTH_Y + 2, lastAt.z], 1, 200);
+        loss = { how: back.how ?? 'fell', name: moment.lord.name, back: back.beat > 0 };
+      }
     }
     if (loss && s.isDay && s.isAlive !== false) {
       const { how, name, back } = loss;
@@ -291,6 +297,7 @@ export function installLords(): NightLord {
     },
     stand(mob, night, might) {
       const lord = book().coming!, { health, damage } = strengthOf(lord, might);
+      for (const l of lampsUp()) retireMob(l); // of one that was lost with no fall (night/siegeRun.ts keepCaptain)
       forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped = 0; flameWas = get().hearthFlame ?? 1;
       mob.health = mob.maxHealth = health;
       mob.damage = damage;
