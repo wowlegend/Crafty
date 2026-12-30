@@ -11,7 +11,7 @@ import { ATLAS_SIDES, ATLAS_LIFTS, ATLAS_COLUMNS, ATLAS_KINDS, type TreeAtlas } 
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 import { crownsOver, landShadowNode, levelFor } from './farLandMaps.ts';
 import { wine } from './farGround.ts';
-import { TreeLighting, type TreeSurface } from '../render/trees/treeNodeMaterial.ts';
+import { TreeLighting, capLight, type TreeSurface } from '../render/trees/treeNodeMaterial.ts';
 import { cloudShadeNode } from '../render/landNodes.js';
 import { sunDirRef, cloudCoverRef, skyFrameRef } from '../render/mood.js';
 import { windTime } from '../render/windNode.js';
@@ -21,6 +21,7 @@ import { windTime } from '../render/windNode.js';
 
 class FarTreeMaterial extends NodeMaterial {
   surface!: TreeSurface; // createFarTreeNodeMaterial, below
+  declare emissiveNode: Node | null; // three's own (NodeMaterial.setupLighting), missing from its types
 
   constructor() {
     super();
@@ -97,6 +98,9 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
   const material = new FarTreeMaterial();
   material.positionNode = Fn(() => { positionPrevious.assign(world); return world; })();
   material.colorNode = vec4(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))).mul(own2.y).mul(hue), 1);
+  // By night the mushrooms' gills, which look down, shine across the water.
+  const caps = varying(step(1, kind.sub(TREE_KIND.bigcap).mul(kind.sub(TREE_KIND.stool)).abs()).oneMinus(), 'vTreeCap').setInterpolation('flat');
+  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), smoothstep(-0.05, -0.4, n.y), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps);
   // A crown's fringe is thinner than a coarse mip can hold: the cut eases as the picture shrinks, so a wood keeps its mass.
   material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
