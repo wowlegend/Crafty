@@ -24,6 +24,7 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 - **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. One file a theme, one boot a file: a new check
   joins its theme's file as a `test.step`, and another size is a `setViewportSize`, not another boot. One that reads no pixel
   says `test.use({ lean: 'blind' })`: it draws nothing, and any of twenty Linux machines plays it. What draws waits for a Mac.
+  Whatever a page of a spec throws fails it: a page that a spec opens for itself is given to `equip` (`_fixtures.js`).
   A spec that sees that nobody could play says it with `UNPLAYABLE` (`_boot.js`): the guard takes a landing back for that and for what throws, and only names the rest.
   `full.yml` runs them all on main. A landing waits only for the robot's title, first fight and reload, by keys and by fingers
   (`ci.yml`), half a minute of play: add nothing to it.
@@ -34,8 +35,10 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
   On main it plays the whole journey after every landing, by keys, on a tablet, on a phone and on from an old save; on a pull
   request the first minutes, and the whole with the label `robot`. `git show refs/robot/<sha>-<keys|touch|phone|save|long|line|full|wild|mash>:log.txt`.
-  On main and with the label all but `keys` and `long` go into a new world, with dice of their own: the log's last line says which, and
-  `--seed <dice>` plays it again. Something rare in a fight? Play fifty with fifty seeds before you say it is gone.
+  On main and with the label all but `keys` and `long` play with dice of their own, and `phone`, `line` and `mash` in a land of their own, as New World
+  makes one: the log's last line says which, and `--seed <dice>`, with `--land new` for those three, plays it again. `wild` presses New World at its end.
+  A leg asks the game where a place is and how the land lies, never a number that held in the first land; `tests/world/new-lands.test.ts` walks ten lands
+  from place to place in seconds. Something rare in a fight? Play fifty with fifty seeds before you say it is gone.
   `line` is a first visit over a line that cuts every file off halfway once (`--line drops`), `full` one that can keep nothing (`--storage full`).
 - **Who presses anything** (`tests/robot/legs/anything.js`, the players `wild`, on from one of the old saves, and `mash`): at home, at a mission or a
   shrine, four hundred things nobody planned, and after every
@@ -58,7 +61,8 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   hero out of rock more than three times in six seconds (they are held there), when
   blows dig, or when eighty of them hurt nobody: what must hold everywhere goes there (`page/player.js`), not in a leg. `p.known(...)` says a fault that has an owner without turning red: the
   fix makes it a `p.fail`.
-- **Brave, Firefox and Chrome** (`run.mjs --browser`, `browsers.yml`, with a landing once a day and by the label `browsers`), as they come, on a Mac.
+- **Brave, Firefox and Chrome** (`run.mjs --browser`, `browsers.yml`, with a landing once a day and by the label `browsers`), as they come, on a Mac; but the
+  robot's presses and its mouse lock are made up there too, so what a browser does with a real mouse, Esc and the first sound is still to be tried by hand.
 - **Pictures** (`node tests/pictures/run.mjs`, `pictures.yml`, two minutes, no browser): the land, each mission's place, every
   model and the cast, each part looked for by taking it away. A new place or kind of thing is an entry in `scenes.tsx` and what
   it must hold in `run.mjs`. Whether it is beautiful is for an eye: `npm run draw`, or `refs/pictures/<sha>`.

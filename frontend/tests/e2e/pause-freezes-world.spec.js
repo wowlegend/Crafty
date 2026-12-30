@@ -27,6 +27,9 @@ import { archetypeFor } from '../../src/game/mobArchetypes.js';
 //
 // Mutation-Proof: in commit trailers, not here (DECISIONS 2026-10-28 15c).
 
+// The frames it counts are FrameCap's, which a page that draws nothing runs as well (_fixtures.js lean).
+test.use({ lean: 'blind' });
+
 const PAUSE_MS = 5000;
 const MIN_FRAMES = 3;
 const FRAME_WAIT_MS = 60000; // how long past PAUSE_MS a hold waits for MIN_FRAMES game frames before it reports none

@@ -83,7 +83,7 @@ export const cave = {
           if (S().isAlive && !won_()) { const e = guard(), b = body(); p.fail(e ? `the guard stands ${Math.hypot(e.position.x - b.x, e.position.z - b.z).toFixed(1)} m off and ${(e.position.y - b.y).toFixed(1)} up, ${Math.round(e.health)} of ${e.maxHealth}, ${e.missionSleeps ? 'asleep' : e.routed ? 'on its way home' : 'awake'}` : 'the guard is gone, and nobody won'); }
         }
         fought = Math.round((p.now() - from) / 1000);
-        await p.until(() => count('iron') > 0, 2, 'its heart');
+        await p.until(() => count(c.veins.find((v) => v.heart).ore) > 0, 2, 'its heart');
         await strike(16);
       }
     }

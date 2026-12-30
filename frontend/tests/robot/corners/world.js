@@ -303,7 +303,7 @@ export const world = [
       // A step and no run: in the second that the fall lasts a hero at full speed is over her bow and in the sea.
       const mast = () => far(body(), onHull(hull(), MAST.x, MAST.z));
       t.look(hull().yaw, 0); t.hands.move({ f: 1 });
-      const off = await t.soon(() => mast() > 1 || overKeel() < MAST.nest - 0.3, 2);
+      const off = await t.soon(() => overKeel() < MAST.nest - 0.3, 2);
       t.hands.move();
       if (!t.ok(off, 'they cannot step off it')) return;
       t.ok(await t.soon(() => overKeel() < 4 && t.hero().grounded, 4), `they never came down: ${overKeel().toFixed(1)} m over the water, ${t.hero().doing || 'on foot'}`);
@@ -490,7 +490,8 @@ export const world = [
       if (!t.ok(await t.soon(() => { whole(); return goes().length > 1; }, 16), 'in the first two waves nobody goes for the fire')) return;
       const two = goes().slice(0, 2);
       two.forEach((e, i) => { Object.assign(e.position, { x: -7.5, y: 52.5, z: -5 + i * 2 }); e.health = e.maxHealth = 9000; });
-      const rest = () => { whole(); for (const m of night()) if (!two.includes(m)) eyes().mobs.world.remove(m); };
+      // The rest of the night stands still where it is. Taken away, its waves would follow at once, and all give way to the lord that ends them.
+      const rest = () => { whole(); for (const m of night()) if (!two.includes(m)) m.isStatic = true; };
       await t.watch(rest, 10);
       t.ok(two.every((e) => far(e.position, { x: 0.5, z: -3.9 }) > 4), 'one of them is through the wall and at the fire');
       t.is(S().hearthFlame, 1, 'the flame behind its wall');
