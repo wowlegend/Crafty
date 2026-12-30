@@ -202,7 +202,13 @@ it('a step is heard as what is trodden on, and a great beast\'s falls lower and 
   expect(steps()).toEqual(['footstep:wood 1']);
   useGameStore.setState({ worldBlocks: new Map() });
   expect(steps(), 'the floor lies twenty metres under the land').toEqual(['footstep:stone 1']);
+  GameMethods.mission = new Proxy({ waterFace: () => TOP + 0.4 }, { get: (own, k) => own[k] ?? (() => null) });
+  try { expect(steps(), 'wading').toEqual(['splash 1.6']); } finally { delete GameMethods.mission; }
   setIntent('moveF', false);
+  run(0.3);
+  const lands = (from) => { placeBody(h.world, h.body, { x: 0, y: STAND + from, z: 0 }); heard.length = 0; run(3); return heard.find(([name]) => name.startsWith('land:'))?.[1]; };
+  expect(lands(2), 'off a wall').toBe(1);
+  expect(lands(25), 'off a cliff').toBeLessThan(0.8);
   useGameStore.setState({ ember: 100, activeSpell: 'iceball' });
   setIntent('roar', true);
   run(1.2);
