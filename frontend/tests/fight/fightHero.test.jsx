@@ -180,6 +180,23 @@ describe('a great spell that is held for', () => {
     }
   });
 
+  it('goes on with another weapon in the hand, and is over in the body that comes back from a beast\'s', async () => {
+    const wide = () => bone('fistL').distanceTo(bone('fistR'));
+    el = 'void';
+    await step(1);
+    expect(wide()).toBeGreaterThan(1.2);
+    useGameStore.setState({ equipment: { ...saved.equipment, weapon: 'Wood Axe' } });
+    await whenDrawn(() => playerFight.kit?.style === 'axe', () => step(0.1));
+    await step(0.6);
+    expect(wide()).toBeGreaterThan(1.2);
+    useGameStore.setState({ beastFormActive: true });
+    await step(0.3);
+    el = null;
+    useGameStore.setState({ beastFormActive: false });
+    await step(0.6);
+    expect(wide()).toBeLessThan(1);
+  });
+
   it('from behind the hero turns with the look, and does not go on facing the way they ran', async () => {
     el = null;
     await step(0.6, () => { at.x += 5 / 60; });
