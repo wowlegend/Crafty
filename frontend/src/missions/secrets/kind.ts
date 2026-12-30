@@ -27,6 +27,8 @@ export interface Shared {
   /** Whether this player is by the statue, `within` metres and not in some hall under it: a friend who is off about something else is paid, and
    *  told in a line, but keeps their eyes, their hands and the card they were reading. */
   sees(s: Statue, within?: number): boolean;
+  /** Whether something in the air can take this player along: they are on their own feet, with no kite open and no line out. */
+  free(): boolean;
   say(key: Line, vars?: Vars): void;
   sound(name: VoiceName, at: Point, rate?: number, reach?: number): void;
   /** Once until another world is loaded: true the first time it is asked of `what`. */

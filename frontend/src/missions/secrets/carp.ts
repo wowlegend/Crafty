@@ -88,8 +88,8 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
     carry(p: Readonly<Point>) {
       if (!leap) return null;
       const t = clock() - leap.since;
-      if (t >= leap.g.secs) { top(leap.g); return null; }
       if (t > 1.5 && behind(leap.g, t, p) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
+      if (t >= leap.g.secs) { top(leap.g); return null; }
       facesOut(leap.g, t);
       return borneUp(leap.g, t, p, by);
     },

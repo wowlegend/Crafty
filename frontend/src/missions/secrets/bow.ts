@@ -28,7 +28,7 @@ const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 21, 19, 16, 14, 12, 9, 7, 
 const foot: Footing = (x, z, open) => (open && woodland(climateNoise(), x, z) > -0.1 ? null : lies(x, z));
 const clock = () => worldNow() / 1000;
 
-export function makeBow({ say, sound, once, away }: Shared) {
+export function makeBow({ say, sound, once, away, free }: Shared) {
   let near: readonly Bow[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, ride: { q: Bow; from: 0 | 1; since: number; note: number } | null = null, down = -1e9, rode = -1e9, search: ReturnType<typeof bowsNear> | null = null;
   const by: Point = { x: 0, y: 0, z: 0 }, paid = new Set<string>();
   const leave = () => { if (!ride) return; ride = null; down = rode = clock(); };
@@ -78,7 +78,7 @@ export function makeBow({ say, sound, once, away }: Shared) {
         if (d < TOLD_M && once(`${q.key} bow`)) say('secret.bow.seen');
         if (d < HINT_M && once('bow foot')) say('secret.bow.hint');
         const at = footAt(q, p, FOOT_M);
-        if (at === null || clock() - rode < 6) continue;
+        if (at === null || clock() - rode < 6 || !free()) continue;
         ride = { q, from: at, since: clock(), note: -1 };
         if (once('bow rides')) say('secret.whale.taken');
         return;
@@ -88,8 +88,8 @@ export function makeBow({ say, sound, once, away }: Shared) {
     carry(p: Readonly<Point>) {
       if (!ride) return null;
       const t = clock() - ride.since, { q } = ride, end = ride.from ? q.a : q.b;
-      if (t >= q.secs + 0.4) { home(q, end); return null; }
       if (t > 3 && astray(q, ride.from, t, p) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
+      if (t >= q.secs + 0.4) { home(q, end); return null; }
       return borneAlong(q, ride.from, t, p, by);
     },
     /** They jump off: not in the first moments, when they still ran and jumped to get here. */

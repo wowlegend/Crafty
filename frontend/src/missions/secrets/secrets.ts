@@ -4,8 +4,11 @@
 import { act, leadsWorld, onAct } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
 import { isDuskApproaching } from '../../game/dayPhase.ts';
+import { riding } from '../../pets/ride.ts';
 import { owe } from '../../powers/book.ts';
 import type { Cast } from '../../powers/elements.ts';
+import { reshaped } from '../../powers/form.ts';
+import { travelPose } from '../../travel/travel.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat, Point } from '../../types/place.ts';
@@ -58,6 +61,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     last: (kind) => (Object.keys(record()).some((key) => record()[key] === OPEN && statueAt(key)?.kind === kind) ? OPEN + 1 : OPEN),
     away: (p, q) => Math.hypot(p.x - q.x, p.z - q.z),
     sees: (s, within = SEES_M) => { const p = me(); return away(p, s) < within && p.y > s.y - UNDER_M; },
+    free: () => !travelPose.mode && !riding() && !reshaped() && !getState().beastFormActive,
     say: (key, vars) => getState().addNotification?.(key, 'quest', vars && { vars }),
     sound: (name, p, rate = 1, reach = 40) => getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach),
     once: (what) => !once.has(what) && !!once.add(what),

@@ -31,7 +31,7 @@ export function wayOf(s: Statue): Way {
 }
 const clock = () => worldNow() / 1000;
 
-export function makeWhale({ found, ask, last, say, sound, once, away, night, mobs }: Shared) {
+export function makeWhale({ found, ask, last, say, sound, once, away, free, night, mobs }: Shared) {
   let ride: { s: Statue; since: number; z: number } | null = null, down = -1e9, owed: string | null = null, sung = -1;
   const by: Point = { x: 0, y: 0, z: 0 };
   const leave = () => { if (!ride) return; if (clock() - ride.since > 40) owed = ride.s.key; ride = null; down = clock(); };
@@ -46,7 +46,7 @@ export function makeWhale({ found, ask, last, say, sound, once, away, night, mob
       }
       if (dark && Math.floor(t / SONG_S) !== sung) { sung = Math.floor(t / SONG_S); sound('whaleSong', wayOf(s).at(t), 0.94 + 0.05 * (sung % 3), 260); }
       if (ride?.s.key === s.key && (!dark || letsGo(t, ride.since))) leave();
-      if (dark && !ride && takes(s, t, p)) {
+      if (dark && !ride && takes(s, t, p) && free()) {
         ride = { s, since: t, z: toStatue(s, p).z };
         sound('whaleSong', p, 1.12, 60);
         if (once(`${s.key} rides`)) say('secret.whale.taken');

@@ -34,7 +34,7 @@ const country: Country = (x, z, middle) => {
 };
 const clock = () => worldNow() / 1000;
 
-export function makeGyre({ say, sound, once, away }: Shared) {
+export function makeGyre({ say, sound, once, away, free }: Shared) {
   let near: readonly Gyre[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, whirl: { q: Gyre; w: Whirl } | null = null, down = -1e9, search: ReturnType<typeof gyresNear> | null = null;
   const by: Point = { x: 0, y: 0, z: 0 }, taken = new Set<string>();
   const leave = () => { if (whirl) { whirl = null; down = clock(); } };
@@ -84,7 +84,7 @@ export function makeGyre({ say, sound, once, away }: Shared) {
         if (off < HINT_M && off > EDGE && !taken.has(q.key) && once('gyre wall')) say('secret.gyre.hint');
         if (off < TAKES_M && Math.abs(p.y - m.y) < 7 && !taken.has(q.key)) { take(q, p); return; }
         const way = catches(off, p.y - m.y);
-        if (!way || clock() - down < RESTS_S) continue;
+        if (!way || clock() - down < RESTS_S || !free()) continue;
         whirl = { q, w: { since: clock(), way, angle: Math.atan2(p.z - m.z, p.x - m.x), off, y: p.y } };
         sound('wingFlap', p, 0.7, 60);
         if (once('gyre takes')) say('secret.whale.taken');
