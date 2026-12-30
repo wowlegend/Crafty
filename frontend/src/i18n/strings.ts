@@ -380,7 +380,7 @@ const EN = {
     'deny.noFlask': 'Your flasks are empty. Any lit fire fills them', 'deny.notHurt': 'You are not hurt. Save it', 'deny.beastDrink': 'A beast cannot hold a flask: take your own shape first',
     'deny.beastBack': 'Press {key} again to turn back into yourself',
     'flask.filled': 'The fire fills your flasks', 'flask.low': 'You are hurt: {how} drinks a flask',
-    'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody to talk to here, and nothing to open', 'deny.planted': 'Your feet are planted. Raise your guard instead!',
+    'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noLife': 'Too little life left to pay with', 'deny.noTalk': 'Nobody to talk to here, and nothing to open', 'deny.planted': 'Your feet are planted. Raise your guard instead!',
     'deny.talkLater': 'Not yet! First do what the line at the top says', 'deny.fireLater': 'Not in a fight! Get clear of it, then light the Hearth',
     'deny.block': 'block', 'deny.noBlock': 'No {item} left', 'deny.noBlockForge': 'No {item} left. Mara\'s Forge makes more.',
     'deny.inTheWay': 'No room: you\'re standing there',

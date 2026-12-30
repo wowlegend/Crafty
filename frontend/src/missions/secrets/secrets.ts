@@ -1,6 +1,7 @@
 // secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts, knight.ts, lions.ts, spirit.ts, skull.ts, loft.ts, whale.ts). No
 // needle on the compass points at one: a player finds it by looking. How far each has been found is the world's, in the
 // missions' records' `secrets` by the statue's place; what it gives is each player's own.
+import { GameMethods } from '../../GameMethods.ts';
 import { act, leadsWorld, onAct } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
 import { isDuskApproaching } from '../../game/dayPhase.ts';
@@ -72,7 +73,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     look: () => { const e = getState().gameCamera?.matrixWorld.elements, x = -(e?.[8] ?? 0), z = -(e?.[10] ?? 1), l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; },
     boards: () => {
       const s = getState();
-      if (s.beastFormActive || s.beastCharging || reshaped() || riding() === 'mother') return false;
+      if (s.beastFormActive || s.beastCharging || reshaped() || riding() === 'mother' || GameMethods.ship?.steering()) return false;
       dismount();
       leaveTravel();
       return true;

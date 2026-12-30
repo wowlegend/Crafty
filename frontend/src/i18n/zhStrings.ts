@@ -338,7 +338,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'deny.noFlask': '药瓶空了，任何燃着的火都能灌满它们', 'deny.notHurt': '你没有受伤，留着吧', 'deny.beastDrink': '野兽拿不了药瓶：先变回自己',
   'deny.beastBack': '再按一次 {key}，变回自己',
   'flask.filled': '火焰灌满了你的药瓶', 'flask.low': '你受伤了：{how}可以喝一瓶药',
-  'deny.noEmber': '火焰还没有满', 'deny.noMana': '魔力不足', 'deny.noTalk': '这里没有人可以说话，也没有东西可以打开', 'deny.planted': '你的脚生了根，改用格挡吧！',
+  'deny.noEmber': '火焰还没有满', 'deny.noMana': '魔力不足', 'deny.noLife': '剩下的命不够付了', 'deny.noTalk': '这里没有人可以说话，也没有东西可以打开', 'deny.planted': '你的脚生了根，改用格挡吧！',
   'deny.talkLater': '等一下！先照上方的提示做', 'deny.fireLater': '战斗中不行！先脱身，再点燃炉火',
   'deny.block': '方块', 'deny.noBlock': '{item}用完了', 'deny.noBlockForge': '{item}用完了，玛拉的锻炉可以再做。',
   'deny.inTheWay': '放不下：你正站在那里',

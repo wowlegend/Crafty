@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { settled } from '../../game/road.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { choicesNow } from '../../powers/book.ts';
+import { canPay } from '../../powers/curses.ts';
 import { SPELL as SPELL_OF } from '../../powers/elements.ts';
 import { ELEMENTS, ELEMENT_LOOK, SPELL_COST } from '../powers/roster.ts';
 import { applyPanelWrites, panelWrites } from '../panelGroups.ts';
@@ -73,7 +74,7 @@ export const Elements = React.memo(function Elements({ keys }: { keys: boolean }
   const { open, owed, heart } = useGameStore(useShallow((s) => ({ open: s.runeBook.open, owed: choicesNow(s.runeBook, s.level), heart: s.runeBook.heart })));
   const calm = useGameStore(settled); // a new player's runes keep till the first night is over
   const inHand = useGameStore((s) => s.activeSpell);
-  const short = useGameStore((s) => ELEMENTS.filter((e) => (s.mana || 0) < SPELL_COST[e]).join());
+  const short = useGameStore((s) => ELEMENTS.filter((e) => !canPay(s, SPELL_COST[e])).join());
   const full = useGameStore((s) => (s.ember || 0) >= EMBER_MAX && !s.beastFormActive);
   const t = useT();
   const pad = usePad() !== null && keys;
