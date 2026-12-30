@@ -101,7 +101,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [night-phone]
+        what: [air, birds]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -161,6 +161,11 @@ jobs:
               npm run -s build | tail -1
               node scripts/perf/card-parts.mjs --shots ../vista-out/air --screens laptop --tiers high --places rainforest,field,open --rounds 6 --cases 'no light on the air'
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places rainforest,field,open --rounds 6 --cases 'no light on the air' ;;
+            # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
+            birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
+              npm run -s build | tail -1
+              node scripts/perf/card-parts.mjs --screens phone --tiers low --places first,open --rounds 8 --cases 'without the birds'
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places first,open --rounds 8 --cases 'without the birds' ;;
             falls) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places falls,painted,isle,open --rounds 4 --search '&grass=small' --cases 'without the waterfalls,without the great veils' ;;
             falls-laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places falls,painted,open --rounds 4 --cases 'without the waterfalls,without the great veils' ;;
             shots) node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points' --screens laptop,phone --tiers high,low --places falls,painted,isle,open ;;
