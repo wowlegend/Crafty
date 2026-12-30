@@ -1,7 +1,7 @@
 import { Object3D, Mesh, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { borrow } from './borrowed.ts';
-import { perFrame, without } from './card.ts';
+import { PARTS, perFrame, without } from './card.ts';
 import { deviceOf } from './device.ts';
 import { FRAME_MS, pictures, watchFrames, type Frame } from './frames.ts';
 import { asText, limitOf, sceneOf, slowed, spare, type SpeedResult } from './result.ts';
@@ -89,6 +89,16 @@ describe('a part of the picture is taken off', () => {
     expect([forest, trees, leaves, land].map((o) => o.layers.mask)).toEqual([0, 0, 0, 1]);
     put();
     expect([forest, trees, leaves].map((o) => o.layers.mask)).toEqual([1, 1, 1]);
+  });
+  it('and what nobody put in a part is in the last one, so that no cost goes untold', () => {
+    const named = (name: string) => Object.assign(new Mesh(), { name }), sky = named('sky'), land = named('land'), unheard = named('something new'), nameless = named(''), mob = Object.assign(new Object3D(), { name: 'mob' });
+    mob.add(named(''));
+    const scene = new Scene().add(sky, land, unheard, nameless, mob), all = [sky, land, unheard, nameless, mob.children[0]];
+    // As scripts/perf/play-perf.mjs hands it to a page: its own words, and the table beside it.
+    const sent = new Function(`return ${without}`)() as typeof without, put = sent(scene, 'rest', PARTS);
+    expect(all.map((o) => o.layers.mask)).toEqual([0, 1, 0, 0, 1]);
+    put();
+    expect(all.map((o) => o.layers.mask)).toEqual([1, 1, 1, 1, 1]);
   });
   it('no shadow is drawn while they are off, a cascade\'s neither, which is no light of three\'s', () => {
     const cascade = Object.assign(new Object3D(), { shadow: { needsUpdate: false } }), scene = new Scene().add(cascade), put = without(scene, 'shadows');

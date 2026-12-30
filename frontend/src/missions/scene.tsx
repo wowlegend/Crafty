@@ -46,11 +46,13 @@ export function MissionScene() {
       <PetScene />
       <Shot />
       <Later soon="first"><OpeningView /></Later>
-      {GameMethods.mission?.mend && <Later><Seals mend={GameMethods.mission.mend} /></Later>}
-      {GameMethods.mission?.ring && <Later soon={opens && 'first'}><HomeRingScene ring={GameMethods.mission.ring} /></Later>}
-      {GameMethods.mission?.secrets && <Later><SecretsScene secrets={GameMethods.mission.secrets} /></Later>}
+      <group name="mission-stones">
+        {GameMethods.mission?.mend && <Later><Seals mend={GameMethods.mission.mend} /></Later>}
+        {GameMethods.mission?.ring && <Later soon={opens && 'first'}><HomeRingScene ring={GameMethods.mission.ring} /></Later>}
+        {GameMethods.mission?.secrets && <Later><SecretsScene secrets={GameMethods.mission.secrets} /></Later>}
+        {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
+      </group>
       {GameMethods.mission?.caves && <Later><CavesScene caves={GameMethods.mission.caves} /><CavePosts caves={GameMethods.mission.caves} /></Later>}
-      {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
       <TheirFlash />
       <TollRings />

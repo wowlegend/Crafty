@@ -8,6 +8,7 @@ const { crowdMembers, joinCrowd } = await import('../../src/render/crowdMembers.
 const { crowdNumbers, BODY } = await import('../../src/render/crowdNodeMaterial.ts');
 const { MobRealNodeMaterial } = await import('../../src/render/mobNodeMaterials.ts');
 const { FlatBones } = await import('../../src/render/flatBones.ts');
+const { without } = await import('../../src/speedTest/card.ts');
 
 const shape = new THREE.BufferGeometry();
 shape.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 1, 0, 0.4, 1.8, 0], 3));
@@ -74,6 +75,20 @@ describe('a crowd', () => {
     expect([...pieces.list.slice(5, 9)]).toEqual([3, 1, 6, 0]);
     expect(far.seen).toHaveBeenCalled();
     expect(behind.seen).not.toHaveBeenCalled();
+  });
+
+  it('is gone from the picture while the speed test asks what the creatures cost', () => {
+    const scene = new THREE.Scene(), crowd = new Crowd(scene), a = body(scene, 0, -4), eye = new THREE.Layers();
+    a.root.name = 'mob';
+    scene.updateMatrixWorld();
+    crowd.gather(camera, 800);
+    const both = ['crowd husk', 'crowd shadow husk'].map((name) => scene.getObjectByName(name)!), seen = () => both.map((o) => o.layers.test(eye));
+    expect(seen()).toEqual([true, true]);
+    const put = without(scene, 'creatures');
+    crowd.gather(camera, 800);
+    expect(seen()).toEqual([false, false]);
+    put();
+    expect(seen()).toEqual([true, true]);
   });
 
   it('gives a body back to be drawn by itself when it leaves, changes its coat or the crowd ends', () => {
