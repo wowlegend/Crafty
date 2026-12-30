@@ -1,0 +1,122 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 24.321,
+   "real": 8.248699999999953,
+   "did": {
+    "steps": 737
+   },
+   "said": [
+    "32s the opening film was not ready in time"
+   ]
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 30.129,
+   "real": 30.940399999999908,
+   "did": {
+    "steps": 913,
+    "swings": 17,
+    "casts": 7,
+    "dodges": 4,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 190
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 278,
+       "card": 785,
+       "cardMost": 791,
+       "models": 61
+      },
+      "dawn": {
+       "page": 278,
+       "card": 813,
+       "cardMost": 819,
+       "models": 63
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 289,
+       "card": 844,
+       "cardMost": 850,
+       "models": 66
+      },
+      "dawn": {
+       "page": 293,
+       "card": 914,
+       "cardMost": 914,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 311,
+       "card": 964,
+       "cardMost": 965,
+       "models": 73
+      },
+      "dawn": {
+       "page": 298,
+       "card": 958,
+       "cardMost": 965,
+       "models": 73
+      }
+     }
+    ],
+    "most": 965,
+    "mobs": 16
+   },
+   "game": 1098.009,
+   "real": 403.3751000000001,
+   "did": {
+    "steps": 33273,
+    "swings": 714,
+    "casts": 154,
+    "dodges": 156,
+    "heavies": 19,
+    "roars": 10,
+    "jumps": 29,
+    "drinks": 6,
+    "falls": 1,
+    "films": 3,
+    "metres": 7324
+   },
+   "said": [
+    "1061s a blow dug the ground, at a zombie 2.4 m off, -4.7 m up, with 63 left",
+    "1160s fell: {\"at\":[-12.1,53.5,12.3],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":668,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"spider 0.2 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
