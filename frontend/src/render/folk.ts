@@ -20,9 +20,9 @@ const IDLE: ReadonlySet<string> = new Set(['work', 'fidget', 'talk', 'nod', 'ten
 
 /**
  * One frame, before the body steps. `stops`: it is a neighbour, who stands and turns to you; a settler goes on as they were.
- * `turning`: it is not round to you yet. `doing`: what its day has it do here. `clock`: the world's, ms, the same for the two who talk; `first` is the one who begins.
+ * `tells`: it is speaking to you. `turning`: it is not round to you yet. `doing`: what its day has it do here. `clock`: the world's, ms, the same for the two who talk; `first` is the one who begins.
  */
-export function stepFolk(me: FolkMind, body: BodyMotion, { met, stops, standing, doing, turning = false, first = false, clock = 0 }: { met: boolean; stops: boolean; standing: boolean; doing?: string | undefined; turning?: boolean; first?: boolean; clock?: number }, wnow: number): void {
+export function stepFolk(me: FolkMind, body: BodyMotion, { met, stops, standing, doing, tells = false, turning = false, first = false, clock = 0 }: { met: boolean; stops: boolean; standing: boolean; doing?: string | undefined; tells?: boolean | undefined; turning?: boolean; first?: boolean; clock?: number }, wnow: number): void {
   const now = body.clip?.name ?? '';
   // One on a bench keeps their seat, whoever comes: the head turns to you (characterInstance.ts lookAt).
   if (doing === 'sit' && body.has('sit') && (!turning || SEATED.has(now))) {
@@ -34,6 +34,12 @@ export function stepFolk(me: FolkMind, body: BodyMotion, { met, stops, standing,
   if (SEATED.has(now)) {
     if (now !== 'rise') body.play('rise', { blend: 240 });
     me.alone = me.fidget = wnow;
+    return;
+  }
+  // What it says to you it says with its hands too, for as long as it says it.
+  if (tells && standing && !turning && now !== 'wave' && body.has('talk')) {
+    if (now !== 'talk') body.play('talk', { blend: 380 });
+    me.met = met;
     return;
   }
   met &&= stops || standing;
