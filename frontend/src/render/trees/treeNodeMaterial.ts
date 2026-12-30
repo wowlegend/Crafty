@@ -77,6 +77,9 @@ export class TreeLighting extends LightingModel {
 /** What sunlight becomes through a leaf: its blue gone, its green gold. */
 const GLOW = vec3(1.22, 1.45, 0.62);
 
+/** The light a great mushroom gives by night: its gills (`deep` 1) the sea's, its rim and warts its own colour (linear). */
+export const capLight = (own: Node<'vec3'>, deep: Node<'float'>, sunDir: Node<'vec3'>) => mix(own.mul(own).mul(0.9), mix(own.mul(own).mul(0.5), vec3(0, 0.95, 1.1), 0.9), deep).mul(smoothstep(0.08, -0.16, sunDir.y)).mul(1.7);
+
 /** Moss, linear: in its hollows and on its cushions. */
 const MOSS_DEEP = vec3(0.05, 0.1, 0.018), MOSS_TIP = vec3(0.2, 0.3, 0.045);
 /** Moss grows on the side the sun never reaches (render/sunArc.js: its noon stands over -x, -z). */
@@ -85,6 +88,7 @@ const SHADED = vec3(0.62, 0.35, 0.7);
 /** `layers`: { detail, relief }, treeGeometry.js leafTexture's. */
 export class TreeNodeMaterial extends NodeMaterial {
   declare surface: TreeSurface;
+  declare emissiveNode: Node | null; // three's own (NodeMaterial.setupLighting), missing from its types
   uniforms = {
     keyDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.fromArray(skyFrameRef.current.keyDir).normalize()),
     keyLight: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)) as unknown as Tint,
@@ -143,7 +147,7 @@ export class TreeNodeMaterial extends NodeMaterial {
 
     const leaf = varying(step(0.5, skin.y), 'vLeaf').setInterpolation('flat');
     const layer = varying(skin.x.mul(255), 'vLayer').setInterpolation('flat');
-    const through = varying(skin.z, 'vThrough');
+    const given = varying(skin.zw, 'vThrough'), through = given.x;
     const paint = varying(tint, 'vPaint');
     const share = varying(look.w, 'vShare').setInterpolation('flat');
     // The field's own meshes stand unturned; a tree on its way down is a mesh of its own, turned about its cut (felling.ts).
@@ -187,6 +191,10 @@ export class TreeNodeMaterial extends NodeMaterial {
       const green = mix(MOSS_DEEP, MOSS_TIP, texel.b).mul(lightOf(texel).mul(0.7).add(0.4));
       return vec4(mix(mix(wood, green, mossed().mul(0.88)), own, leaf), 1);
     })();
+
+    // A great mushroom gives its own light by night: its gills most, its warts and its rim, each breathing in its own time.
+    const own = paint.rgb.mul(paint.rgb), breath = sin(u.time.mul(0.9).add(look2.z.mul(6.283))).mul(0.18).add(0.82);
+    this.emissiveNode = capLight(own, smoothstep(0.31, 0.39, given.y), u.sunDir as unknown as Node<'vec3'>).mul(given.y).mul(breath);
 
     const slopes = texture(layers.relief, uv()).depth(int(layer.add(0.5))).xy.mul(2).sub(1);
     this.normalNode = Fn(() => {

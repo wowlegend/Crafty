@@ -14,10 +14,10 @@ const LOW = 20, TALL = 24, MOST = 30, BACK = 0.95;
 /** So far under a tall one's skin the soles may have come, metres. A runner's foot meets the rim of a low one at any height. */
 const INTO_M = 0.7;
 
-interface Spring extends Cap, Point { up: number }
+export interface Spring extends Cap, Point { up: number }
 let near: Spring[] = [], from = '', version = -1;
 /** The caps of the chunks round (x, z), read again when the player or the trees have moved on. */
-function around(x: number, z: number) {
+export function capsNear(x: number, z: number): readonly Spring[] {
   const cx = Math.floor(x / CHUNK_SIZE), cz = Math.floor(z / CHUNK_SIZE), key = `${cx}_${cz}`;
   if (key === from && version === loadedTrees.version) return near;
   from = key; version = loadedTrees.version; near = [];
@@ -51,7 +51,7 @@ export function thrownBy(caps: readonly Spring[], feet: Readonly<Point>, vy: num
 const feet = { x: 0, y: 0, z: 0 };
 /** This frame's throw for the player, whose body's middle is at `pos`, m/s, or 0; heard and seen. */
 export function sprung(pos: Readonly<Point>, vy: number, dt: number): number {
-  const caps = around(pos.x, pos.z);
+  const caps = capsNear(pos.x, pos.z);
   if (!caps.length) return 0;
   feet.x = pos.x; feet.y = pos.y - BODY_OVER_FEET_M; feet.z = pos.z;
   const up = thrownBy(caps, feet, vy, dt);
