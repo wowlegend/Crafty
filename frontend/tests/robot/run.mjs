@@ -14,7 +14,8 @@
  *   processor takes a minute or more over its first, and it is the game's pictures (tests/pictures, look.yml) that say how it looks
  *   --profile says after each leg where the page's processor time went
  *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
- *   --browser brave|chrome|firefox plays in that one, on the machine's own card (browsers.yml)
+ *   --browser brave|chrome|firefox plays in that one, on the machine's own card (browsers.yml). The mouse, its lock and every press are the robot's own there
+ *   too: whether that browser holds the mouse, lets it go at Esc and lets the sound begin is tried by nobody
  *   --line drops  every file of the game is cut off halfway the first time it is asked for, but the page's own first ones
  *   --land new  begins in a land that New World could have made, drawn from the dice; --land 4300806564 in that one. Without it a visit begins where a
  *   first visit does, in the land of world/worldSeed.ts FIRST_WORLD_SEED: the dice change what happens there and not the ground
@@ -276,15 +277,14 @@ async function main() {
       const was = await world();
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       await open();
-      const gone = page.waitForEvent('framenavigated', { timeout: 60000 }).then(() => null, () => 'the page stayed as it was');
+      await page.evaluate(() => { window.__old = true; });
       const pressed = await page.evaluate(() => window.__robot.tap('title-new-world')).then(() => null, (e) => e.message); // the page may go before it can answer
-      const stayed = await gone;
-      if (stayed) return { ...r, error: `New World was pressed and ${stayed}${pressed ? `: ${pressed}` : ''}`, real: (Date.now() - t0) / 1000 };
-      await page.waitForLoadState('domcontentloaded');
+      const gone = await page.waitForFunction(() => !window.__old, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+      if (!gone) return { ...r, error: `New World was pressed and the page stayed as it was${pressed ? `: ${pressed}` : ''}`, real: (Date.now() - t0) / 1000 };
       await open();
-      const played = await page.evaluate(() => window.__robot.play('title'));
+      const played = await page.evaluate(() => window.__robot.play('title')), begins = await world();
       if (played.ok) await page.evaluate(() => window.__robot.wait(20)); // an autosave comes every few
-      const is = await world(), wrong = [played.error, is.land === was.land && 'the land is the one that was left', is.level !== 1 && `the hero begins at level ${is.level}`, !is.kept.includes(was.id) && 'the world that was left is not kept', !is.kept.includes(is.id) && 'the new one is not saved'].filter(Boolean).join('; ');
+      const is = await world(), wrong = [played.error, is.land === was.land && 'the land is the one that was left', begins.level !== 1 && `the hero begins at level ${begins.level}`, !is.kept.includes(was.id) && 'the world that was left is not kept', !is.kept.includes(is.id) && 'the new one is not saved'].filter(Boolean).join('; ');
       return { ...r, ok: !wrong, error: wrong || null, out: { land: is.land }, game: 20 + played.game, real: (Date.now() - t0) / 1000 };
     };
     const start = `${server.url}/?${save || from ? '' : `seed=${seed}`}${arg('query', '')}`;

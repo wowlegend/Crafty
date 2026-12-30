@@ -61,7 +61,8 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   hero out of rock more than three times in six seconds (they are held there), when
   blows dig, or when eighty of them hurt nobody: what must hold everywhere goes there (`page/player.js`), not in a leg. `p.known(...)` says a fault that has an owner without turning red: the
   fix makes it a `p.fail`.
-- **Brave, Firefox and Chrome** (`run.mjs --browser`, `browsers.yml`, with a landing once a day and by the label `browsers`), as they come, on a Mac.
+- **Brave, Firefox and Chrome** (`run.mjs --browser`, `browsers.yml`, with a landing once a day and by the label `browsers`), as they come, on a Mac; but the
+  robot's presses and its mouse lock are made up there too, so what a browser does with a real mouse, Esc and the first sound is still to be tried by hand.
 - **Pictures** (`node tests/pictures/run.mjs`, `pictures.yml`, two minutes, no browser): the land, each mission's place, every
   model and the cast, each part looked for by taking it away. A new place or kind of thing is an entry in `scenes.tsx` and what
   it must hold in `run.mjs`. Whether it is beautiful is for an eye: `npm run draw`, or `refs/pictures/<sha>`.
