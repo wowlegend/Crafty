@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { Bend } from '../../src/fight/bend.ts';
 import { HeroLife } from '../../src/fight/heroLife.ts';
 import { PlayerFight } from '../../src/fight/playerFight.ts';
+import { react } from '../../src/fight/strike.ts';
 import { AWAKENS, GATHERS, GREATS } from '../../src/motion/casts.ts';
 import { LivingBody } from '../../src/motion/life.ts';
 import { joinMotion, readMotion } from '../../src/motion/pack.ts';
@@ -279,7 +280,7 @@ describe('a great spell that is held for', () => {
     expect([body.acting, body.clip]).toEqual([null, null]);
   });
 
-  it('gives way to a roll, a guard, a blow and a quick spell, comes back after each, and ends where it is called off', () => {
+  it('gives way to a roll, a guard, a blow given or taken and a quick spell, comes back after each, and ends where it is called off', () => {
     const it = caster(), { body } = it.life;
     it.go(0.2);
     it.gathers = 'stormGather'; it.go(0.5);
@@ -290,6 +291,10 @@ describe('a great spell that is held for', () => {
     it.f.guard(true); it.go(0.3);
     expect(body.worn).toBe('guard');
     it.f.guard(false); it.go(0.3);
+    expect(body.acting).toBe('stormGather');
+    it.f.me.answers = SWORD; react(it.f.me, 'stagger', { x: 0, y: 0, z: -1 }); it.go(0.1);
+    expect(body.clip?.name).toBe('reelF');
+    it.go(1.5);
     expect(body.acting).toBe('stormGather');
     it.f.hand.press('light'); it.go(0.1);
     expect(body.clip?.name).toContain('light');

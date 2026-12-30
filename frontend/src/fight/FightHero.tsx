@@ -62,7 +62,7 @@ import { seaFaceAt } from '../world/seaFace.ts';
 import { barkOf } from '../world/chop.ts';
 import { groundAt } from '../motion/ground.ts';
 import { getInput } from '../input/inputState.ts';
-import { GATHERS } from '../motion/casts.ts';
+import { ARMFULS, GATHERS } from '../motion/casts.ts';
 import type { Told } from '../motion/life.ts';
 
 const HELD_SIZE = 1.15;
@@ -253,7 +253,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       g.position.copy(_e).sub(_v.set(0, EYE_M, 0).applyQuaternion(g.quaternion));
       const turn = wrap(view - w.yaw) / h, pitching = (camera.rotation.x - w.pitch) / h, bob = Math.min(1, speed / 5);
       const at = state.clock.elapsedTime * 15;
-      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping, !!gathers);
+      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping, ARMFULS.has(rec.body.acting ?? ''));
       fx.shown.of = me;
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }

@@ -15,6 +15,8 @@ const OUT_MS = 130;
 /** The awakening's stamp ends a long breath in: as much of it as there is time for goes by at this pace. */
 const WAKES = 1.6, WAKE_MS = 190;
 const LATE: ReadonlySet<string> = new Set([...Object.values(GREATS), AWAKENS]);
+/** Both arms are at it, and not the one that casts. */
+export const ARMFULS: ReadonlySet<string> = new Set([...Object.values(GATHERS), ...LATE]);
 
 /** How the body plays `name`, `since` ms after the spell it is for; a move that is no spell's is played from its start. */
 export function castPlay(motion: Motion, name: string, since: number): Play {
