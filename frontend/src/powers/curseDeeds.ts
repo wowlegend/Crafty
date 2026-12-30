@@ -66,7 +66,7 @@ const arm: Deed = {
       shake(2.2);
       const near = nearest(at, 5, undefined, 4);
       for (const e of near) breakIt(e, { x: e.position.x - p.x, z: e.position.z - p.z, y: 0.15 });
-      const met = wave(at, 5, 1.7, el, { force: 5, toss: 2.4, stagger: 1100 });
+      const met = wave(at, 5, 1.7, el, { arm: true, force: 5, toss: 2.4, stagger: 1100 });
       if (met || near.length) return;
       bleed(0.1);
       show('burst', 'steel', { x: p.x, y: p.y + 0.3, z: p.z }, 260, 1.2);
@@ -105,7 +105,7 @@ export function guarded(by: Mob | null) {
     breakIt(by, { x: by.position.x - p.x, z: by.position.z - p.z, y: 0.1 });
     fling(by, { x: by.position.x - p.x, z: by.position.z - p.z, y: 0.12 }, 'player', 1.3);
   }
-  wave(at, 4.6, 1.4, el, { force: 5, toss: 1.8, stagger: 1200 });
+  wave(at, 4.6, 1.4, el, { arm: true, force: 5, toss: 1.8, stagger: 1200 });
 }
 
 export const CURSE_DEEDS: Readonly<Partial<Record<Curse, Deed>>> = { followed, arm, ash, hungry };

@@ -7,7 +7,7 @@ import { fling, grip, heldAt, heightOf, inFlight, isLoose, putDown, throws } fro
 import type { Bond } from './bonds.ts';
 import { carried, carryTo } from './carry.ts';
 import { bladeHolds, inHand, lightBlade } from './caster.ts';
-import { breakIt, grow, lightUp, nearest, world } from './deeds.ts';
+import { breakIt, grow, lightUp, mayStrike, nearest, world } from './deeds.ts';
 import { CAST, type Cast, type Element } from './elements.ts';
 import { eye } from './eye.ts';
 import { shade, whirl } from './fields.ts';
@@ -70,11 +70,11 @@ const strikeHome = (e: Mob) => {
   shake(1.6, true);
   e.liftedUntil = 0; // it was the line that held it up: that is no void to burst
   breakIt(e, way);
-  world.hurt(e, world.blow('player') * 1.9, { el, by: 'player', force: 4, from: p, stagger: 1100 });
+  world.hurt(e, world.blow('player') * 1.9, { el, by: 'player', arm: true, force: 4, from: p, stagger: 1100 });
 };
 const reel: Deed = {
   down(b) {
-    const p = me(), e = b.heavy && !carried() && !reeled ? aimed(REEL_M, 0.22) : null;
+    const p = me(), e = b.heavy && !carried() && !reeled ? aimed(REEL_M, 0.22, mayStrike) : null;
     if (!p || !e || flat(e.position, p) < 3.4 + bodyRadius(e)) return false;
     show('bolt', 'void', { ...eye.hand }, 260, 0.7, middle(e, heightOf(e)));
     sound('hookShot', p, 0.8, 34);

@@ -11,7 +11,7 @@ import type { Point } from '../types/place.ts';
 import { fling, heightOf } from './bodies.ts';
 import { awake, cursed, woken } from './build.ts';
 import { bladeHolds } from './caster.ts';
-import { along, breakIt, grow, inOpen, lightUp, nearest, onOpenGround, opens, rings, woundDragon, world } from './deeds.ts';
+import { along, breakIt, grow, inOpen, lightUp, mayStrike, nearest, onOpenGround, opens, rings, woundDragon, world } from './deeds.ts';
 import { eye } from './eye.ts';
 import { TALL, THIMBLE, flight, form } from './form.ts';
 import { ahead, me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
@@ -75,11 +75,11 @@ export const giant: Deed & { wakes?(): void } = {
         if (el) show('burst', el, { ...to, y: to.y + 1 }, 460, 3.4);
         if (i % 2 === 0) show('flash', el ?? 'steel', { ...to, y: to.y + 0.8 }, 180, 2.4);
         if (i % 3 === 0) pounds(to, 4);
-        for (const e of onOpenGround(to, 2.8)) {
+        for (const e of onOpenGround(to, 2.8, undefined, undefined, mayStrike)) {
           if (seen.has(e)) continue;
           seen.add(e);
           breakIt(e, { x: b.dir.x, z: b.dir.z, y: 0.5 });
-          world.hurt(e, blow * 3.2, { el, by: 'player', force: 6, from: { x: to.x - b.dir.x * 2, y: to.y, z: to.z - b.dir.z * 2 }, toss: 2.4, stagger: 1300 });
+          world.hurt(e, blow * 3.2, { el, by: 'player', arm: true, force: 6, from: { x: to.x - b.dir.x * 2, y: to.y, z: to.z - b.dir.z * 2 }, toss: 2.4, stagger: 1300 });
         }
         if (woundDragon(to, 2.4, blow * 1.1, el ?? 'steel')) GameMethods.powers?.onDragon();
       });
@@ -87,11 +87,11 @@ export const giant: Deed & { wakes?(): void } = {
     }
     Object.assign(great, { el: el ?? 'steel', at: worldNow(), side: great.side === 1 ? -1 : 1, reach, over: OVER_M * k - 0.5 });
     great.dir.copy(b.dir);
-    for (const e of inOpen(p, reach, 6)) {
+    for (const e of inOpen(p, reach, 6, mayStrike)) {
       const x = e.position.x - p.x, z = e.position.z - p.z, d = Math.hypot(x, z) || 1, ahead = (x * b.dir.x + z * b.dir.z) / d, side = ((x * -b.dir.z + z * b.dir.x) / d) * great.side;
       if (ahead < -0.1 && d > 2 + bodyRadius(e)) continue;
       later(GREAT_MS * (0.25 + 0.25 * (1 - side)), () => {
-        world.hurt(e, blow * (b.finisher ? 2.1 : 1.4), { el, by: 'player', force: 5, from: p, toss: 1.7, stagger: 900 });
+        world.hurt(e, blow * (b.finisher ? 2.1 : 1.4), { el, by: 'player', arm: true, force: 5, from: p, toss: 1.7, stagger: 900 });
         grow(e);
         if (el) lightUp(e, el);
       });

@@ -26,8 +26,10 @@ import { burst, iced, struck, touch, type By, type Hurt, type Meeting, type Way,
 const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: ['player', 'player-dot'], ally: ['ally', 'ally'], friend: ['friend', 'friend'], world: ['hazard', 'hazard'] };
 
 
-/** Whether the rules may take hold of it: not the village's people, a crusted guardian or an animal minding its own. */
-export const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic && e.trait !== 'ward'; // a shield that spells break on (game/traits.ts)
+/** Whom a blow of the body may meet: not the village's people, a crusted guardian or an animal minding its own. */
+export const mayStrike = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
+/** Whether the rules may take hold of it. Spells break on a shield (game/traits.ts), so none looks for whoever is behind one; a blow does, and breaks it. */
+export const mayHold = (e: Mob) => mayStrike(e) && e.trait !== 'ward';
 
 const _near: { e: Mob; d: number }[] = [];
 /** Hostile bodies within `r` metres (flat) of a place and no more than `up` above or below it, the nearest first; or all that `may` allows. */
@@ -46,9 +48,9 @@ export function nearest(at: Point, r: number, but?: Mob, up = 4.5, may: (e: Mob)
 export const opens = (from: Point, e: Mob, feet = from.y - 1.1) =>
   blowLands(useGameStore.getState().getMobFloor, from, feet, e.position, feetOf(e)) && (GameMethods.wallBetween?.(from, middle(e, heightOf(e))) ?? null) === null;
 /** `nearest`, but for whoever a wall hides from that place. */
-export const inOpen = (at: Point, r: number, up?: number) => nearest(at, r, undefined, up).filter((e) => opens(at, e));
+export const inOpen = (at: Point, r: number, up?: number, may = mayHold) => nearest(at, r, undefined, up, may).filter((e) => opens(at, e));
 /** The same of a place on the ground. */
-export const onOpenGround = (at: Point, r: number, but?: Mob, up?: number) => nearest(at, r, but, up).filter((e) => spreadsTo(at, e));
+export const onOpenGround = (at: Point, r: number, but?: Mob, up?: number, may = mayHold) => nearest(at, r, but, up, may).filter((e) => spreadsTo(at, e));
 
 // The Heart fills from what the player makes happen: the same thing again gives half, something new double.
 // A thaw is the ice bursting as well, which fills it by itself.
@@ -95,7 +97,7 @@ export const world: World = {
     if (!(damage > 0)) return;
     if (h.el && h.by === 'player') damage *= mindOf(useGameStore.getState());
     if (h.el === 'fire') melt(e, h.by);
-    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow, h.quiet); // a crust answers any blow
+    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el && !(h.arm && e.trait === 'ward') ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow, h.quiet); // a crust answers any blow
     if (hurt && !h.quiet) lands(h.by);
     if (!hurt || e.dyingUntil && !h.from) return;
     const now = worldNow();

@@ -1,15 +1,18 @@
 // Bonds, the runes with a price and the second way to fight: what the book makes of them, and what each does to a crowd.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { playerBlow } from '../combat/damage.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import { mobEntity } from '../game/mobTypes.ts';
+import { deeds as feet } from '../game/playerDeeds.ts';
 import { FORM_DURATION_SEC, makeTransformState } from '../game/beastTransform.ts';
 import { playNow, tickWorldClock, worldNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { feedForm, stepRoar } from '../player/roar.ts';
 import type { Frame, Self } from '../player/self.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { throughTrait } from '../systems/traitFight.ts';
 import { inFlight, isLoose, stepBodies } from './bodies.ts';
 import { atLevel, bondsOf, choose, gain, heartsOf, layDown, liveBook, newBook, offerOf, offered, stirOf, swap, wearRune, type Book } from './book.ts';
 import { coat, nobodyThere } from './bondDeeds.ts';
@@ -147,6 +150,30 @@ describe('in a fight', () => {
     pass(1.6);
     expect(lost(far)).toBeGreaterThan(0);
     expect(flights).toHaveLength(0);
+  });
+  it('what the body itself does breaks a shield that spells break on, whatever the blade holds: the giant\'s blow, the slam, the leap and the reel', () => {
+    GameMethods.damageMob = ((id: number, damage: number, type: never, source: never) => { const e = mobsQuery.entities.find((m) => m.id === id)!, got = throughTrait(e, damage, type, source, playerBlow(S())); e.health -= got; return got > 0 ? e : null; }) as never;
+    const shield = (z: number, act: () => void) => {
+      const e = husk(0, z);
+      Object.assign(e, { trait: 'ward', rotation: 0 }); // it looks at the player
+      lightBlade('fire');
+      expect(down(blow({ heavy: true }))).toBe(true);
+      act();
+      const { trait } = e;
+      clearMoments(); ecs.remove(e);
+      me = { x: 0, y: 20.9, z: 0 };
+      Object.assign(build, { worn: {}, bonds: [] });
+      return trait;
+    };
+    Object.assign(awake, { heart: 'giant', from: worldNow(), until: worldNow() + 9000 });
+    expect(shield(-4, () => pass(0.8))).toBeNull();
+    build.worn = { heavy: 'wild' };
+    expect(shield(-8, () => pass(0.8))).toBeNull();
+    wearBond('steel-pull');
+    expect(shield(-11, () => pass(0.8))).toBeNull();
+    build.worn = { heavy: 'steel' };
+    me = { x: 0, y: 24, z: 0 }; feet.grounded = false;
+    expect(shield(-3, () => { me = { x: 0, y: 20.9, z: 0 }; feet.grounded = true; pass(0.2); })).toBeNull();
   });
   it('Reel: a heavy at one out of reach brings it to the blade; one in reach is struck as ever', () => {
     wearBond('steel-pull');
