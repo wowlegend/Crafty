@@ -30,10 +30,11 @@ const RELEASE_RATE = 9;
 const HIT_MS = 250;
 // The clips a model may carry for a fight, each played in place of the gaits while it lasts.
 const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death', 'stagger', 'stampup', 'stamp'] as const;
-// The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl.
-const FOLK_CLIPS = ['joy', 'howl'] as const;
+// The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl; what a cat does
+// where it lies, and a hen where it feeds (pets/villageLife.ts).
+const FOLK_CLIPS = ['joy', 'howl', 'sit', 'groom', 'sleep', 'peck', 'scratch', 'preen', 'roost'] as const;
 type CombatClip = typeof COMBAT_CLIPS[number];
-type FolkClip = typeof FOLK_CLIPS[number];
+export type FolkClip = typeof FOLK_CLIPS[number];
 type Actions<Name extends string> = Partial<Record<Name, THREE.AnimationAction>>;
 /** The clip that has a body, and how far through it, 0 to 1. */
 interface ClipPose { clip: CombatClip | FolkClip | ''; t: number }

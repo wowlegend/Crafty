@@ -39,6 +39,8 @@ export interface Events {
   caveWon: [];
   /** The Hearth lends its fire on night `night`, to every player who has not enough of their own (night/hearthLend.ts). */
   hearthLends: [night: number];
+  /** Somebody stroked the village's cat (pets/villageAnimals.ts). */
+  catStroked: [];
   /** The cold Hearth took fire (night/kindle.js). */
   kindle: [];
   /** Player `by` struck a tree or a rock at the cell (world/blows.ts); told of friends' blows too. */
@@ -65,7 +67,7 @@ export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
-  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', kindle: 'kindle', dragonSlain: 'dragonSlain',
+  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', kindle: 'kindle', dragonSlain: 'dragonSlain', catStroked: 'catStroked',
   risen: 'risen', forgeBought: 'forgeBought', verbUsed: 'verbUsed', frostNova: 'frostNova', crateOpened: 'crateOpened', playerHurt: 'playerHurt',
 });
 

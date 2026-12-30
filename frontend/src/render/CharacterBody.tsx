@@ -14,7 +14,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from './modelLoader.ts';
 import { WHOLE_M, wantPictures } from './nearPictures.ts';
 import { leaderNow, realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
-import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type Skinned } from './characterInstance.ts';
+import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type FolkClip, type Skinned } from './characterInstance.ts';
 import { speak } from './gaze.ts';
 import { FlatBones } from './flatBones.ts';
 import { isFrozen } from '../game/frost.ts';
@@ -69,7 +69,7 @@ const FASTEST_MPS = 26;
 // How near something has to be for a body to watch it: a neighbour greets you, a hunter never takes its eyes off you.
 const WATCH_M = 9;
 const HUNT_M = 26;
-/** What a pet does about its player: its joy at a pat for as long as that lasts, and the howl that calls the lightning. */
+/** What a pet does about its player: its joy at a pat for as long as that lasts, and the howl that calls the lightning; and what it does by itself. */
 function petPose(inst: CharacterInstance, entity: Owner, wnow: number) {
   const { joy, howl } = inst.folk, { howlUntil = 0, happyUntil = 0 } = entity;
   if (howl && howlUntil > wnow) {
@@ -77,10 +77,11 @@ function petPose(inst: CharacterInstance, entity: Owner, wnow: number) {
     inst.pose.t = Math.max(0, 1 - (howlUntil - wnow) / (howl.getClip().duration * 1000));
     return inst.pose;
   }
-  if (!joy || !(happyUntil > wnow)) return null;
-  const ms = joy.getClip().duration * 1000;
-  inst.pose.clip = 'joy';
-  inst.pose.t = (wnow % ms) / ms;
+  const glad = !!joy && happyUntil > wnow, clip = glad ? 'joy' : (entity.plays ?? '') as FolkClip, act = (inst.folk as Partial<Record<string, typeof joy>>)[clip];
+  if (!act) return null;
+  const ms = act.getClip().duration * 1000;
+  inst.pose.clip = clip;
+  inst.pose.t = (Math.max(0, glad ? wnow : wnow - (entity.playsFrom ?? 0)) % ms) / ms;
   return inst.pose;
 }
 
@@ -218,17 +219,18 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
     } else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
-      if (!pose && (entity?.happyUntil || entity?.howlUntil)) pose = petPose(inst, entity, wnow);
+      if (!pose && (entity?.happyUntil || entity?.howlUntil || entity?.plays)) pose = petPose(inst, entity, wnow);
       stepCharacter(inst, dt, me.mps, pose);
       dying = pose?.clip === 'death';
     }
     if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) { inst.flat.place(null, dt); return; }
-    const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && inst.recorded?.body.clip?.name !== 'work';
+    const asleep = pose?.clip === 'sleep' || pose?.clip === 'roost';
+    const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && inst.recorded?.body.clip?.name !== 'work' && !asleep;
     const to = watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null;
     // A person's own back and neck go round to what they are to face, before their feet (motion/life.ts).
     if (to && person) to.applyAxisAngle(UP, -person.root.rotation.y - 0.95 * wrap(person.stands.yaw - person.life!.yaw));
-    lookAt(inst, dt, to, inst.headY, dying ? 0.8 : 0);
+    lookAt(inst, dt, to, inst.headY, dying ? 0.8 : asleep ? 1 : 0);
     if (inst.gaze) speak(inst.gaze, !dying && (entity?.speaksUntil ?? 0) > wnow ? wnow / 1000 : null);
     inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, dying ? 0.25 : 1);
   });
