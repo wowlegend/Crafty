@@ -77,6 +77,19 @@ describe('a crowd', () => {
     expect(behind.seen).not.toHaveBeenCalled();
   });
 
+  it('whitens, warns and wears its colour as the fight writes it on the body, which nobody draws by itself, and no other does', () => {
+    const scene = new THREE.Scene(), crowd = new Crowd(scene), struck = new MobRealNodeMaterial(), { rim } = struck.userData;
+    body(scene, 0, -4, struck); body(scene, 1, -4);
+    scene.updateMatrixWorld();
+    rim.uFlash.value = 0.75; rim.uRimColor.value.setRGB(0.875, 0.125, 0.25); rim.uRimStrength.value = 2.5; rim.uRimPower.value = 1.25; rim.uRimOwn.value = 0.5;
+    struck.color.setRGB(0.25, 0.5, 0.75); struck.emissive.setRGB(1, 0.5, 0.25); struck.emissiveIntensity = 2;
+    crowd.gather(camera, 800);
+    const sent = (slot: number) => [...crowdNumbers.array.slice(slot * BODY * 4 + 2, (slot + 1) * BODY * 4)];
+    // flash, dye, the edge's colour and strength, the wash, the edge's width, the glow, the edge's own light
+    expect(sent(0)).toEqual([0.75, 0, 0.875, 0.125, 0.25, 2.5, 0.25, 0.5, 0.75, 1.25, 2, 1, 0.5, 0.5]);
+    expect(sent(1)[0]).toBe(0);
+  });
+
   it('is gone from the picture while the speed test asks what the creatures cost', () => {
     const scene = new THREE.Scene(), crowd = new Crowd(scene), a = body(scene, 0, -4), eye = new THREE.Layers();
     a.root.name = 'mob';
