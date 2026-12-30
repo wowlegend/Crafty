@@ -11,7 +11,7 @@
  * It films the dev server's game, where a shot can reach any module of it. Writes <out>/<shot>/0000.jpg and on, and <out>/<shot>.mp4 of them for
  * media-encode.mjs; --still draws that one moment of each shot (0 to 1) as <out>/<shot>.jpg. On a Mac it draws on the card, elsewhere on the
  * processor (local-eyes.mjs), which takes four of them about fifteen minutes a film at --scale 1.25.
- * --sound puts the game's own sound under it. On the Mac: push a commit to a claude/ branch that says [film <shot> ...] (.github/workflows/film.yml).
+ * --sound puts the game's own sound under it. On the Mac: push a commit to a branch (cloud/, mac/) that says [film <shot> ...] (.github/workflows/film.yml).
  * Exit 0 = every shot made; 3 = could not, with the reason.
  */
 import { chromium } from '@playwright/test';
@@ -81,7 +81,7 @@ async function open(browser, url, [width, height], query = '') {
     }
     (await use('/src/utils/turns.ts')).worldSeen(null); // what comes in takes a frame each of a game that runs by itself; this one stands until all of it is there
     clock.take({ hide: false });
-    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl, L.three().scene, () => L.three().camera), see: () => gl.userData?.seeAgain?.() };
+    window.__film = { L, clock, tools: { L, clock, store, S: () => store.getState(), use }, blind: () => blindRender(gl, L.three().scene, () => L.three().camera, { aside: true }), see: () => gl.userData?.seeAgain?.() };
   });
   say('standing in the world');
   return page;
@@ -109,7 +109,7 @@ const see = (page) => page.evaluate(async ([columns, bare]) => {
   const f = window.__film, { gl } = f.L.three(), [{ cloudMap }, { stageDraws }] = await Promise.all(['/src/render/cloudMapNode.ts', '/src/render/stagedDraws.ts'].map(f.tools.use));
   f.see();
   stageDraws(gl, []).play = () => { stageDraws(gl, []); };
-  cloudMap.fresh = cloudMap.hurry = true; // until it is whole: what it shows till then was drawn while nothing was
+  cloudMap.fresh = true;
   Object.defineProperty(cloudMap, 'marching', bare ? { configurable: true, get: () => true, set() {} } : { configurable: true, writable: true, value: false });
   Object.defineProperty(cloudMap, 'slice', { configurable: true, get: () => columns, set() {} });
 }, [process.platform === 'darwin' ? 32 : 256, TRY]);
@@ -167,19 +167,22 @@ async function film(page, name, shot) {
   const { place } = await stage(page, shot, 0);
   mkdirSync(join(OUT, name), { recursive: true });
   const total = Math.round((shot.seconds + (shot.loop ?? 0)) * FPS), from = await page.evaluate(() => window.__hear?.now() ?? 0);
-  let n = 0;
+  let n = 0, last = null;
+  const kept = (s) => !shot.keep || shot.keep.some(([a, b]) => s >= a && s <= b);
   // The game steps twice for a picture and is drawn once: only what is kept.
   await page.evaluate(() => window.__film.blind());
   for (let k = 0; k < total; k++) {
     if (k / FPS > TO || (k % FPS === 0 && await page.evaluate(() => window.__film.over))) break;
-    const wanted = k % SHEET === 0 && k / FPS >= FROM;
+    const due = k % SHEET === 0 && k / FPS >= FROM, wanted = due && (!last || kept(k / FPS));
     for (const half of HALVES) {
       const t = (k + half) / (shot.seconds * FPS), take = half === HALVES.at(-1) && wanted;
       if (take) await page.evaluate(() => window.__film.see());
       const data = await step(page, { pose: poseAt(shot, t, place), cycle: shot.at, at: ((k + half) * 1000) / FPS, t, ms: 1000 / FPS / HALVES.length, take });
       if (take) await page.evaluate(() => window.__film.blind());
-      if (data) save(join(OUT, name, `${String(n++).padStart(4, '0')}.jpg`), data);
+      if (data) save(join(OUT, name, `${String(n++).padStart(4, '0')}.jpg`), last = data);
     }
+    // Outside what a shot keeps the last picture stands still, so that a second of the film is a second of the shot.
+    if (due && !wanted) save(join(OUT, name, `${String(n++).padStart(4, '0')}.jpg`), last);
   }
   const ffmpeg = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
   if (TRY) ffmpeg('-i', join(OUT, name, '%04d.jpg'), '-vf', `scale=480:-1,tile=5x${Math.ceil(n / 5)}`, '-frames:v', '1', '-q:v', '3', join(OUT, `${name}-sheet.jpg`));

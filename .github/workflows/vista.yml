@@ -75,6 +75,7 @@ jobs:
   # The thick grass in Apple's own browser: does its card code build there, and what does it look like. The script that plays Safari is the performance thread's.
   safari:
     if: contains(github.event.head_commit.message, '[safari]')
+    concurrency: { group: mac-other, queue: max }
     runs-on: macos-26
     timeout-minutes: 25
     steps:
@@ -94,6 +95,7 @@ jobs:
   # The price of the grass's parts on the card alone, in minutes: play-perf.mjs priceOf.
   price:
     if: contains(github.event.head_commit.message, '[price]')
+    concurrency: { group: mac-measure, queue: max }
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
@@ -175,6 +177,7 @@ jobs:
   # The first minute of play from a browser that was never here, a picture a second: main, and main with the patches that wait.
   arrivals:
     if: contains(github.event.head_commit.message, '[arrivals]')
+    concurrency: { group: mac-other, queue: max }
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -207,6 +210,7 @@ jobs:
   # A walk through the running game, a picture at each stop (scripts/visual/tour.mjs).
   tour:
     if: contains(github.event.head_commit.message, '[tour]')
+    concurrency: { group: mac-other, queue: max }
     # Half of the stops each, side by side.
     strategy:
       fail-fast: false

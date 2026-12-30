@@ -307,7 +307,7 @@ index d7850c60f..a45f342bc 100644
        const unseen = !st.worldDrawn || st.titleCovering;
        driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
 diff --git a/frontend/src/render/sunCascadesNode.ts b/frontend/src/render/sunCascadesNode.ts
-index 7304cbac0..5c809e07c 100644
+index 1ff0f6788..9d8d17814 100644
 --- a/frontend/src/render/sunCascadesNode.ts
 +++ b/frontend/src/render/sunCascadesNode.ts
 @@ -42,6 +42,9 @@ class SunCascades extends CSMShadowNode {
@@ -319,7 +319,7 @@ index 7304cbac0..5c809e07c 100644
 +
  /** The sun's cascades (render/sunCascades.ts): three r187's CSMShadowNode over the light, its splits read
   *  through `live`, blended across each split and faded out at the reach. The node takes the light's shadow and then reads
-  *  the light for its place alone, so it is given `stand`, which holds still between the shadow's turns (shadowAim.js). */
+  *  the light for its place alone, so it is given `stand`, which holds still between the shadow's turns (shadowAim.ts). */
 @@ -49,5 +52,6 @@ export function makeSunCascades(light: DirectionalLight, live: LiveSplits, stand
    const node = new SunCascades(light, cascadeData(live));
    node.light = stand as Object3D as Light;
