@@ -21,8 +21,9 @@ export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.ts). */
 export type DamageSource = 'player' | 'player-blade' | 'player-dot' | 'ally' | 'friend' | 'hazard';
 /** What of a blow only the page that struck it can tell (net/mobSync.ts), for whoever runs the monster has no more than what is left of it. `great`: to a
- *  lord, it was a great one by the striker's own light blow; to a shield, it broke it. Left out by a page of before, and asked of the damage then. */
-export interface Judged { great?: boolean }
+ *  lord, it was a great one by the striker's own light blow; to a shield, it broke it. Left out by a page of before, and asked of the damage then.
+ *  `wanted`: they would have this creature, so that it is beaten and not killed (game/spare.ts). */
+export interface Judged { great?: boolean; wanted?: boolean }
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
 export type Tint = string | number | Color;
 

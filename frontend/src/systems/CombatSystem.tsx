@@ -6,9 +6,9 @@ import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../GameMethods.ts';
-import { bound, convertMobToAlly } from '../game/allegiance.ts';
+import { bound, canBind, convertMobToAlly } from '../game/allegiance.ts';
 import { isCreature } from '../game/creatures.ts';
-import { REACH_MS, reached, spared } from '../game/spare.ts';
+import { isBeaten, onBeaten, REACH_MS, reached, spared } from '../game/spare.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
@@ -127,7 +127,10 @@ export const CombatSystem = () => {
       }
 
       // A creature the player could bind and never has is beaten before it is dead, once: it lies there to be taken (game/spare.ts).
-      if (!entity.remote) damage = spared(entity, damage, source, worldNow(), () => wantsIt(entity));
+      // One that another page runs is beaten there, by whoever of us would have it.
+      if (!entity.remote) damage = spared(entity, damage, source, worldNow(), () => (told ? !!told.wanted : wantsIt(entity)), seeps);
+      else if (isBeaten(entity, worldNow())) damage = onBeaten(entity, damage, source, worldNow(), seeps);
+      else if (canBind(entity) && wantsIt(entity)) judged.wanted = true;
       if (damage <= 0) return entity;
 
       // Phase 9 / S1-D-M1: Visceral Hitstop (micro-freeze for game feel).

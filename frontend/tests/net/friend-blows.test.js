@@ -41,3 +41,31 @@ it('a friend\'s blow on one in plate or behind a shield does what the host\'s do
   expect(await takes(friend, 'ward', toFriend, 200), 'a great blow on the shield').toEqual([200, null, null]);
   expect(await takes(friend, 'ward', toHost, 200), 'a great blow past it').toEqual([200, 'ward', 'ward']);
 });
+
+it('a creature that a friend would have lies there beaten at the blow that would have killed it, on both screens, till they mean to end it', async () => {
+  const { host, friend } = w;
+  let kind = null;
+  for (const p of w.both) {
+    const { registerCreatureTypes, CREATURE_IDS } = await p.page.load('/src/game/creatures.ts');
+    registerCreatureTypes();
+    [kind] = CREATURE_IDS;
+    p.store.setState({ binds: p === friend ? 2 : 0 }); // the host has no use for it
+  }
+  const { isBeaten, SAFE_MS } = await friend.page.load('/src/game/spare.ts');
+  const lies = (p, id) => { const e = p.mob(id); return !!e && isBeaten(e, p.game.clock.worldNow()); };
+  const stand = async () => { const id = host.spawn(kind, 4, 0, { maxHealth: 60, health: 60, ...STILL }); await w.seconds(0.5); return id; };
+  const id = await stand();
+  friend.hit(id, 500);
+  await w.seconds(0.6);
+  expect([lies(host, id), lies(friend, id), friend.mob(id)?.health]).toEqual([true, true, 1]);
+  friend.game.methods.GameMethods.damageMob(id, 50, 'fireball', 'player-dot', true); // what still burns on it
+  await w.seconds(SAFE_MS / 1000);
+  expect(lies(host, id)).toBe(true);
+  friend.hit(id, 50);
+  await w.seconds(0.4);
+  expect(host.mob(id)).toBeUndefined();
+  const other = await stand();
+  host.hit(other, 500);
+  await w.seconds(0.4);
+  expect(host.mob(other), 'one that nobody who struck it wants').toBeUndefined();
+});
