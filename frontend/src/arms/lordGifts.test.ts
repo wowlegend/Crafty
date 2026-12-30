@@ -36,6 +36,8 @@ describe('a gift worn', () => {
     expect(bears(10, 'fire')).toBe(0);
     expect(s().playerHealth).toBe(60);
     expect(bears(10)).toBe(12);
+    for (const dragons of ['Shadow Dragon Fire', 'Burning Lava AOE', 'Dragon Fireball impact']) expect(bears(10, dragons), dragons).toBe(0);
+    useGameStore.setState({ playerHealth: 60 });
     useGameStore.setState({ playerPosition: { x: 0.5, y: 52.5, z: -1 }, hearthLit: true, hearthFlame: 1 } as never);
     for (let i = 0; i < 40; i++) stepLordGifts(s(), 0.1);
     expect(s().playerHealth).toBeGreaterThan(60);

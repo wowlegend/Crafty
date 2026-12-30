@@ -21,7 +21,7 @@ import { alliesQuery, ecs } from '../ecs/world.ts';
 import { reached, strikeLater } from './armsWorld.ts';
 
 /** What hurts by burning (store damagePlayer's source). */
-const FIRE = new Set(['fire', 'lob', 'rift', 'Burning Lava AOE', 'Shadow Dragon Fire']);
+const FIRE = new Set(['fire', 'lob', 'rift', 'Burning Lava AOE', 'Shadow Dragon Fire', 'Dragon Fireball impact']);
 /** How near the Hearth, and any other light, warms the Unburnt Coal, metres. */
 const HEARTH_WARMS_M = 7, LIGHT_WARMS_M = 3.5;
 /** When each of the Borrowed Lamps burns again, world; the view reads it (night/lords/gear.tsx). */
