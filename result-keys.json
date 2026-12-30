@@ -1,0 +1,55 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1559,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.0177000000000116,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 386,
+    "buttons": 111,
+    "panels": "Inventory Picture Settings Achievements FieldGuide Controls QuestLog Powers BuildingTools PupName Crates WorldManager Credits",
+    "falls": 0
+   },
+   "game": 226.908,
+   "real": 129.17,
+   "did": {
+    "steps": 6876,
+    "films": 1,
+    "metres": 889
+   },
+   "said": [
+    "5s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 15.426,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
