@@ -1,6 +1,6 @@
 // A beast form's blow, and the player's own body beside it.
 import { describe, it, expect } from 'vitest';
-import { BEAST_FORMS, setColliderToForm, formDamageMult, formMeleeCooldownMult, formLocomotion, resolveFormMelee } from './beasts.js';
+import { BASE_CAPSULE, BEAST_FORMS, restoreBaseCollider, setColliderToForm, formDamageMult, formMeleeCooldownMult, formLocomotion, resolveFormMelee } from './beasts.js';
 
 // Mocks for the Rapier surface the helpers touch (no live Rapier world needed).
 function mockRapier() {
@@ -19,6 +19,12 @@ describe('setColliderToForm (the swap logic)', () => {
     expect(c.shapes).toHaveLength(1);
     expect(c.shapes[0].halfHeight).toBe(BEAST_FORMS.ice.halfHeight);
     expect(c.shapes[0].radius).toBe(BEAST_FORMS.ice.radius);
+  });
+
+  it('gives the hero their own body back, which shoves nothing aside as the bull\'s does', () => {
+    const c = mockCollider(), shoves = [];
+    restoreBaseCollider(c, mockRapier(), { setApplyImpulsesToDynamicBodies: (on) => shoves.push(on) });
+    expect([c.shapes[0], shoves]).toMatchObject([BASE_CAPSULE, [false]]);
   });
 });
 
