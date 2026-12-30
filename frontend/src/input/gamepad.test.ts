@@ -2,13 +2,14 @@
 // A controller plays by the same presses the keys and the mouse send, and walks a menu by where things lie.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameMethods } from '../GameMethods.ts';
-import { t } from '../i18n/i18n.ts';
+import { setTouchStrings, t } from '../i18n/i18n.ts';
+import { TOUCH_STRINGS } from '../i18n/touchStrings.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { installPrimaryMouse } from './compatMouse.ts';
 import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
 import { getInput, resetInput, setActive, setStick } from './inputState.ts';
 import { DOUBLE_MS, ownPress } from './ownPress.ts';
-import { padForKey, padHeld, setPadHeld } from './pad.ts';
+import { keyName, padForKey, padHeld, setPadHeld } from './pad.ts';
 
 const pad = (buttons: number[] = [], axes = [0, 0, 0, 0], id = 'Xbox Wireless Controller') => ({ id, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: buttons.includes(i), touched: false, value: buttons.includes(i) ? 1 : 0 })) }) as unknown as Gamepad;
 let at = 0, said: string[] = [], reader: PadReader;
@@ -176,6 +177,15 @@ describe('a menu', () => {
     setPadHeld('xbox');
     expect(t('notice.power.hook')).toContain('press Y');
     expect(t('notice.tip.dodge')).toContain('Dodge (B)');
+  });
+  it('held in front of a tablet it has its buttons named, and not those of the glass, which are hidden; what is said of the glass itself stays', () => {
+    const says = () => [t('flask.low', { how: keyName('Z') }), t('notice.tip.dodge'), t('gear.hint')];
+    setTouchStrings(TOUCH_STRINGS);
+    setPadHeld('xbox');
+    expect(says()).toEqual(['You are hurt: R3 drinks a flask', expect.stringContaining('Dodge (B)'), TOUCH_STRINGS.en['gear.hint']]);
+    setPadHeld(null);
+    expect(says()).toEqual((['flask.low', 'notice.tip.dodge', 'gear.hint'] as const).map((k) => TOUCH_STRINGS.en[k]));
+    setTouchStrings(null);
   });
   it('B goes back', () => { setActive(false); read(); setPadHeld('xbox'); read([B.east]); expect(heard()).toBe('+Escape -Escape'); });
   it('the right stick reads down a page that has nothing to press, and only the list in hand where there is one', () => {
