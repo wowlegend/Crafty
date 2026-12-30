@@ -1,4 +1,4 @@
-import { test, expect, lendCard } from './_fixtures.js';
+import { test, expect, equip } from './_fixtures.js';
 import { bootDev, startPlay } from './_boot.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
 
@@ -73,12 +73,11 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
   test.setTimeout(900000);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
   const host = await context.newPage();
-  await lendCard(host);
+  await equip(host);
   await host.addInitScript(seedStorage, profileSeed(DEFAULT_PROFILE));
   if (!SHOTS) await host.addInitScript(() => { window.__craftyE2eDprCap = 0.5; window.__e2eLean = 'blind'; });
   for (const [who, p] of [['host', host], ['guest', guest]]) {
     p.on('console', (m) => { if (m.type() === 'error' || /coop/.test(m.text())) console.log(`[${who}] ${m.text().slice(0, 400)}`); });
-    p.on('pageerror', (e) => console.log(`[${who}] pageerror ${e.message} ${(e.stack || '').split('\n').slice(1, 4).join(' ')}`));
   }
 
   try {
