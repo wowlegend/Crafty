@@ -65,8 +65,8 @@ async function onTheCard<T>(work: (use: Kit) => Promise<T>, gone?: GPUDevice): P
 const BLOCK = 16; // bytes for 4 by 4 texels
 const blocksOf = (n: number) => Math.ceil(n / 4);
 
-/** The pictures packed, each with every smaller step of it, read back so that three can hand them over again after a lost card. */
-async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], rank?: Rank, handed = () => {}): Promise<Packed[]> {
+/** The pictures packed, each with every smaller step of it, read back so that three can hand them over again after a lost card; null where nothing came back. */
+async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], rank?: Rank, handed = () => {}): Promise<Packed[] | null> {
   const spent: { destroy(): void }[] = [], keep = <T extends { destroy(): void }>(x: T) => { spent.push(x); return x; };
   const told = (...v: number[]) => {
     const b = keep(device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
@@ -112,6 +112,8 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
     handed();
     await back.mapAsync(GPUMapMode.READ);
     const all = back.getMappedRange();
+    // A card short of memory only drops the work, and what it never wrote reads as nought, which is no block at all: kept, it would be a black body for the whole visit.
+    if (plans.some(([{ first }]) => new Uint32Array(all, first * BLOCK, BLOCK / 4).every((v) => v === 0))) { console.warn('The card packed nothing: these pictures stay plain.'); return null; }
     return plans.map((steps) => ({ mips: steps.map(({ width, height, first }) => ({ width, height, data: new Uint8Array(all.slice(first * BLOCK, (first + blocksOf(width) * blocksOf(height)) * BLOCK)) })) }));
   } finally {
     for (const x of spent) x.destroy();
@@ -135,6 +137,7 @@ export function packPictures(gltf: GLTF, rank: Rank = 'body'): Promise<GLTF> {
     }
     if (!pictures.size) return;
     const packed = await pack(use, [...pictures.values()], rank, handed);
+    if (!packed) return;
     const made = new Map([...pictures.keys()].map((source, i) => [source, packed[i]!.mips]));
     const worn = new Map<THREE.Texture, THREE.CompressedTexture>();
     for (const m of mats) for (const slot of SLOTS) {
@@ -167,7 +170,8 @@ export const packLevels = (levels: readonly Level[], depth: number, colour: bool
     }),
   }));
   // A few a buffer, all asked for at once: each answer waits for the frames before it.
-  const few = Math.ceil(2 ** 21 / (width * height)), layers = (await Promise.all(Array.from({ length: Math.ceil(depth / few) }, (_, i) => pack(use, all.slice(i * few, (i + 1) * few))))).flat();
+  const few = Math.ceil(2 ** 21 / (width * height)), layers = (await Promise.all(Array.from({ length: Math.ceil(depth / few) }, (_, i) => pack(use, all.slice(i * few, (i + 1) * few))))).flat() as (Packed | null)[];
+  if (!layers.every((l) => l !== null)) return null;
   return { format: use.format, levels: layers[0]!.mips.map((step, m) => {
     const data = new Uint8Array(step.data.length * depth);
     layers.forEach(({ mips }, i) => data.set(mips[m]!.data, i * step.data.length));
@@ -185,7 +189,9 @@ export async function packDrawn(gl: object, drawn: THREE.Texture): Promise<THREE
     for (let mipLevel = 0; mipLevel < from.mipLevelCount; mipLevel++) go.copyTextureToTexture({ texture: from, mipLevel }, { texture, mipLevel }, [Math.max(1, width >> mipLevel), Math.max(1, height >> mipLevel)]);
     device.queue.submit([go.finish()]);
   };
-  const { mips } = (await pack(use, [{ width, height, colour: false, lay, laid: from.mipLevelCount, steps: from.mipLevelCount }]))[0]!, p = new THREE.CompressedTexture(mips, width, height, use.format);
+  const mips = (await pack(use, [{ width, height, colour: false, lay, laid: from.mipLevelCount, steps: from.mipLevelCount }]))?.[0]!.mips;
+  if (!mips) return null;
+  const p = new THREE.CompressedTexture(mips, width, height, use.format);
   Object.assign(p, { colorSpace: drawn.colorSpace, magFilter: drawn.magFilter, minFilter: drawn.minFilter, anisotropy: drawn.anisotropy, needsUpdate: true });
   return letGo(p, parkedCopy(mips));
 }
@@ -195,8 +201,8 @@ export async function packPhoto(t: THREE.Texture<ImageBitmap>, colour = t.colorS
   try {
     const { image } = t;
     if (image.width % 4 || image.height % 4) return t;
-    const packed = await onTheCard(async (use) => ({ mips: (await pack(use, [ofImage(image, colour, t.flipY)]))[0]!.mips, format: use.format }));
-    if (!packed) return t;
+    const packed = await onTheCard(async (use) => ({ mips: (await pack(use, [ofImage(image, colour, t.flipY)]))?.[0]!.mips, format: use.format }));
+    if (!packed?.mips) return t;
     const { mips, format } = packed, p = new THREE.CompressedTexture(mips, image.width, image.height, format);
     Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, needsUpdate: true });
     image.close();

@@ -16,14 +16,14 @@ export function noPicture(on = true) {
     Texture.prototype.createView = function view(...a) { const v = createView.apply(this, a); of.set(v, this); if (a[0]?.baseMipLevel > 0) smaller.add(v); return v; };
     const nothing = Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Pass.prototype)).filter(([, how]) => typeof how.value === 'function').map(([name]) => [name, () => {}]));
     Encoder.prototype.beginRenderPass = function begin(how) {
-      const view = [...how.colorAttachments][0]?.view;
+      const view = [...how.colorAttachments][0]?.view, depth = how.depthStencilAttachment?.view;
       if (!on || smaller.has(view) && !drawnTo.has(of.get(view)) || on === 'what was drawn before' && of.has(view) && !drawn.has(of.get(view))) {
         quiet.delete(this);
         if (of.has(view)) drawn.add(of.get(view));
+        if (depth) empty.delete(depth); // the sun moves on while nothing is drawn: a shadow map kept from the last picture lies wrong in the next, and what stands there is black
         return beginRenderPass.call(this, how);
       }
       // A shadow map is drawn when it is due, not in every frame: one never emptied would hold a picture asked for later in the dark.
-      const depth = how.depthStencilAttachment?.view;
       for (const view of [depth, ...[...how.colorAttachments].map((a) => a?.view)]) if (view) drawnTo.add(of.get(view));
       if (depth && !empty.has(depth)) { empty.add(depth); quiet.delete(this); beginRenderPass.call(this, how).end(); }
       return { ...nothing };
