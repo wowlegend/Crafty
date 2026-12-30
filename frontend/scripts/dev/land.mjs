@@ -227,12 +227,16 @@ async function byHand(pr, until) {
       continue; // a conflict with a car waits until that one landed or is gone
     }
     const v = ciVerdict(sha);
-    if (v === 'failure' && again !== sha && !ownRed(sha, true)) {
-      console.log(`a machine may have let it down (${failedJobs(sha)}): running that once more`);
-      api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
-      again = sha;
-      await sleep(20_000);
-      continue;
+    if (v === 'failure' && !ownRed(sha, true)) {
+      const run = ciRuns(sha)[0];
+      if (run.run_attempt === 1) { // once, whichever call of this asked for it; GitHub can list the first try a moment longer
+        if (again !== sha) {
+          console.log(`a machine may have let it down (${failedJobs(sha)}): running that once more`);
+          api(`repos/${REPO}/actions/runs/${run.id}/rerun-failed-jobs`, '-X', 'POST');
+          again = sha;
+        }
+        continue;
+      }
     }
     if (v === 'failure' && behind) continue; // the car ahead may be the cause: it says so itself in a moment
     if (v === 'failure') return unlabel(pr.number, BY_HAND), console.log(`red: ${failedJobs(sha)}`), 1;

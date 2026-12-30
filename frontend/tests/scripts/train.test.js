@@ -47,7 +47,7 @@ it('gives players the last good game again when they have a broken one that the 
   expect(given(main).slice(3)).toEqual(['plays again']);
 }, 90_000);
 
-it('a landing by hand keeps what its session committed on a car that was red since', () => {
+it('a landing by hand keeps what its session committed on a car that was red since, and is told of a check that was red twice', () => {
   const main = served({ 'src/game.txt': 'old' }), { git } = main;
   for (const [key, value] of [['user.name', 'wowlegend'], ['user.email', '36414223+wowlegend@users.noreply.github.com']]) git('config', key, value);
   main.pull(7, { 'src/car.txt': 'x' }, 'x');
@@ -65,6 +65,9 @@ it('a landing by hand keeps what its session committed on a car that was red sin
   expect([told.status, told.stdout, told.stderr]).toEqual([1, expect.stringMatching(/my mend\n[^]*git rebase --onto \w+ \w+/), '']);
   git(...told.stdout.match(/git (rebase --onto \w+ \w+)/)[1].split(' '));
   expect(git('log', '--format=%s', `${own}..HEAD`)).toBe('my mend');
+  push();
+  main.redTwice();
+  expect(main.session('go', '--wait')).toMatchObject({ status: 1, stdout: expect.stringMatching(/^red: lint/) });
 }, 90_000);
 
 it('tries again when crafty.neondrop.gg had a bad moment, and waits beside a pull request that lands by hand', () => {

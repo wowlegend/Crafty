@@ -74,6 +74,8 @@ export function rehearsal(files) {
     },
     /** The next so many tries of ci.yml, the shipped build does not start in time: a machine that is short of it. */
     smokeFalls: (times) => writeFileSync(join(top, 'falls'), String(times)),
+    /** The commit checked out here has been through ci.yml twice, and the shipped build came up neither time. */
+    redTwice: () => appendFileSync(join(top, 'ci'), `${JSON.stringify({ id: 1000, sha: git('rev-parse', 'HEAD'), tries: 2, ok: false })}\n`),
     /** land.mjs as a session calls it, on the branch checked out here. It would wait nine minutes for what does not come. */
     session: (...args) => run([join(APP, 'scripts/dev/land.mjs'), ...args], {}, 60_000),
     /** Somebody pushes to main from their own machine, past the train. */
