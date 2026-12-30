@@ -11,7 +11,7 @@ const BARK = [[82, 63, 49], [97, 72, 58]] as const;
 /** The house: its middle, the floor it stands on, how far that is level, and which way its door looks. */
 export const HOME = { x: 3.5, y: 13.15, z: 3.5, level: 4.7, turn: -1.83 } as const;
 /** The pond: its middle, how far it goes each way, how high its water stands and how deep it is. */
-export const POND = { x: -5.5, y: 9.95, z: -9, wide: 6.4, long: 8.5, deep: 1.3 } as const;
+export const POND = { x: -5.5, y: 9.95, z: -9, wide: 6.4, long: 8.5, deep: 0.95 } as const;
 /** How far out a place is on it: 1 at its bank. */
 export const outOnPond = ({ x, z }: Flat) => Math.hypot((x - POND.x) / POND.wide, (z - POND.z) / POND.long);
 

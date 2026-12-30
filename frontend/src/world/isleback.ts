@@ -21,14 +21,14 @@ import { SMALL } from '../render/small.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { callOver } from './islebackCall.ts';
-import { BEATS, isle, stepIsle, toIsle } from './islebackHere.ts';
+import { BEATS, isle, onIsle, stepIsle, toIsle } from './islebackHere.ts';
 import bodyFile from './range/isleback-body.bin?url';
 import skinFile from './range/isleback-skin.avif?url';
 import skinSmall from './range/isleback-skin.small.avif?url';
 import lieFile from './range/isleback-lie.avif?url';
 import lieSmall from './range/isleback-lie.small.avif?url';
 import { shedWater } from './islebackFalls.ts';
-import { HOME, PART, shapeOf } from './islebackShape.ts';
+import { HOME, PART, POND, shapeOf } from './islebackShape.ts';
 import { WOOD, islebackTurf, pastHero, type Light } from './islebackWood.ts';
 import { layerAt } from './groundLook.ts';
 import { LAYER } from './groundLayers.ts';
@@ -68,10 +68,10 @@ class Hide extends MeshBasicNodeMaterial {
 /** How far off the trees on it are the game's own, metres, by tier. */
 const WOOD_TO: Readonly<Record<Tier, number>> = { low: 70, med: 115, high: 160 };
 
-export interface Isleback { mesh: THREE.Mesh; /** As it is this frame, `there` how much of it the sky lets be seen, for an eye that looks `ahead`, on this tier, `who` stands on it, `dt` seconds. */ follow(there: number, eye: THREE.Vector3, ahead: THREE.Vector3, tier: Tier, who: Readonly<Point> | null, dt: number): void; dispose(): void }
+export interface Isleback { mesh: THREE.Mesh; /** As it is this frame, `there` how much of it the sky lets be seen, for an eye that looks `ahead`, on this tier, `who` this player's own feet, `dt` seconds. */ follow(there: number, eye: THREE.Vector3, ahead: THREE.Vector3, tier: Tier, who: Readonly<Point> | null, dt: number): void; dispose(): void }
 export async function loadIsleback(): Promise<Isleback> {
   const [geometry, skin, lie, house] = await Promise.all([shape(), picture('skin'), picture('lie'), loadPlace(houseFile).then(({ near }) => near ?? null, () => null)]);
-  const beat = uniform(0), key = uniform(new THREE.Color()), keyDir = uniform(new THREE.Vector3(0, 1, 0)), sky = uniform(new THREE.Color()), land = uniform(new THREE.Color()), dark = uniform(0), here = uniform(0), real = uniform(0), homely = uniform(0), turned = uniform(new THREE.Matrix3());
+  const beat = uniform(0), key = uniform(new THREE.Color()), keyDir = uniform(new THREE.Vector3(0, 1, 0)), sky = uniform(new THREE.Color()), land = uniform(new THREE.Color()), dark = uniform(0), here = uniform(0), real = uniform(0), homely = uniform(0), passer = uniform(new THREE.Vector4(0, 0, 0, 0)), turned = uniform(new THREE.Matrix3());
 
   /** How far a point is lifted by the beat of its wings, which runs out along them and back down its tail. */
   const lift = Fn(([x, z, ago]: [Float, Float, Float]) => {
@@ -91,7 +91,7 @@ export async function loadIsleback(): Promise<Isleback> {
     const x = own.x, z = own.z, n = normalize(stood).toVar(), built = kind.greaterThan(0.5), side = sign(x);
     // Its picture is taken from over it, from under it and from the side.
     const row = z.add(80).div(160), over = vec2(x.add(80).div(320), row), under = vec2(abs(x).div(320).add(0.5), row), beside = vec2(own.y.add(16).div(320).add(0.75), row);
-    const dx = vec2(dFdx(x).div(320), dFdx(row)), dy = vec2(dFdy(x).div(320), dFdy(row)), flat = smoothstep(0.86, 0.66, abs(n.x)).toVar(), at1 = select(n.y.greaterThan(-0.05), over, under);
+    const dx = vec2(dFdx(x).div(320), dFdx(row)), dy = vec2(dFdy(x).div(320), dFdy(row)), dug = vec2(x.sub(POND.x).div(POND.wide), z.sub(POND.z).div(POND.long)), flat = max(smoothstep(0.86, 0.66, abs(n.x)), select(dot(dug, dug).lessThan(2.4).and(own.y.greaterThan(4)), float(1), float(0))).toVar(), at1 = select(n.y.greaterThan(-0.05), over, under);
     const look = (t: THREE.Texture) => mix(texture(t, beside).grad(vec2(dFdx(own.y).div(320), dFdx(row)), vec2(dFdy(own.y).div(320), dFdy(row))), texture(t, at1).grad(dx, dy), flat);
     const paint = look(skin).toVar(), told = look(lie).xyz.mul(2).sub(1).toVar();
     // Close by, the land on it is the land's own ground: turf where its picture is green, crag where it is grey, trodden earth where it is sand.
@@ -126,10 +126,10 @@ export async function loadIsleback(): Promise<Isleback> {
   })() as unknown as Node<'vec4'>;
   // A crown is leaves and not a ball: where it turns away from the eye it is ragged, and the sky is seen between them.
   m.maskNode = Fn(() => {
-    const grain = interleavedGradientNoise(screenCoordinate.xy) as unknown as Float, is = (part: number) => abs(kind.sub(part)).lessThan(0.04), gives = select(is(PART.leaves).or(is(PART.trunk)), real, select(is(PART.house).or(is(PART.pane)), homely, float(0)));
+    const grain = interleavedGradientNoise(screenCoordinate.xy) as unknown as Float, is = (part: number) => abs(kind.sub(part)).lessThan(0.04), through = smoothstep(7.5, 4.5, length(own.sub(passer.xyz))).mul(passer.w).mul(select(kind.lessThan(0.5), float(1), float(0))), gives = select(is(PART.leaves).or(is(PART.trunk)), real, select(is(PART.house).or(is(PART.pane)), homely, float(0)));
     const leafy = kind.greaterThan(0.5).and(kind.lessThan(1.5)), turnedAway = abs(dot(normalize(turned.mul(stood)), normalize(cameraPosition.sub(positionWorld))));
     const leaves = leafy.not().or(texture(cloths.cloth, vec2(own.x.sub(own.z.mul(0.7)), own.y.add(own.z.mul(0.4))).div(4)).r.mul(1.25).sub(0.32).lessThan(turnedAway));
-    return leaves.and(here.greaterThan(grain.mul(0.98))).and(grain.greaterThanEqual(gives)); // into the haze, point by point, and out of the way of the real trees and the house
+    return leaves.and(here.greaterThan(grain.mul(0.98))).and(grain.greaterThanEqual(max(gives, through))); // into the haze, point by point, out of the way of the real trees and the house, and round whoever goes through a wing
   })() as unknown as Node<'bool'>;
   m.side = THREE.DoubleSide;
   const mesh = new THREE.Mesh(geometry, m);
@@ -173,9 +173,11 @@ export async function loadIsleback(): Promise<Isleback> {
       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
       const lie = Math.max(0, f.keyDir[1]!) * 0.42; land.value.setRGB(key.value.r * 0.86 * lie + sky.value.r * 0.5, key.value.g * lie + sky.value.g * 0.52, key.value.b * 0.72 * lie + sky.value.b * 0.54);
       turf.group.visible = off < WOOD_TO[tier];
+      // Its wings bear nobody: they open like mist round whoever falls through one.
+      if (who) { toIsle(who, feet); passer.value.set(feet.x, feet.y + 1, feet.z, Math.abs(feet.x) > STIFF + 1 || feet.z > 41 || feet.z < -53 ? 1 : 0); }
       homely.value = walls && turf.group.visible ? Math.min(1, homely.value + dt * 2) : 0;
       if (walls) walls.visible = homely.value > 0;
-      if (turf.group.visible) turf.near(toIsle(eye, near), looks.copy(ahead).applyQuaternion(back.copy(isle.lies).invert()), who && toIsle(who, feet), sun.fromArray(f.keyDir).applyQuaternion(back), tier);
+      if (turf.group.visible) turf.near(toIsle(eye, near), looks.copy(ahead).applyQuaternion(back.copy(isle.lies).invert()), who && onIsle(who) ? toIsle(who, feet) : null, sun.fromArray(f.keyDir).applyQuaternion(back), tier);
       dark.value = 1 - THREE.MathUtils.smoothstep(f.daylight, 0.08, 0.55);
     },
     dispose() { islebackAt.value.w = 0; carriedTrees.wanted = false; carriedTrees.step = null; turf.dispose(); house?.dispose(); (walls?.material as THREE.Material | undefined)?.dispose(); geometry.dispose(); m.dispose(); water.dispose(); skin.dispose(); lie.dispose(); },

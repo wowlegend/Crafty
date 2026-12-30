@@ -28,7 +28,7 @@ it('holds the water of its pond all round, and has a level floor for the house',
   const lie = lieOf(shape), round = Array.from({ length: 60 }, (_, i) => (i / 60) * Math.PI * 2);
   const bank = (a) => Math.max(...[1, 1.05, 1.1, 1.15, 1.2].map((r) => lie.height(POND.x + Math.cos(a) * POND.wide * r, POND.z + Math.sin(a) * POND.long * r)));
   expect(round.filter((a) => bank(a) < POND.y)).toEqual([]);
-  expect(POND.y - lie.height(POND.x, POND.z), 'how deep it is').toBeGreaterThan(0.7);
+  expect(POND.y - lie.height(POND.x, POND.z), 'to the waist, and no deeper').toSatisfy((d) => d > 0.6 && d < 1.1);
   expect(round.filter((a) => Math.abs(lie.height(HOME.x + Math.cos(a) * 3.8, HOME.z + Math.sin(a) * 3.8) - HOME.y) > 0.35)).toEqual([]);
 });
 

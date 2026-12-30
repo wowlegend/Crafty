@@ -459,11 +459,11 @@ const rider = ({ S, ms }) => {
   if (up) C.up ??= ms;
   const on = C.up ? ms - C.up : 0, look = (yaw, pitch, k) => { const off = yaw - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * k); cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt * k); };
   if (!C.up) { if (ms > 3200) look(0, p.y > 60 ? 0.35 : 0.12, 1.4); key('KeyW', ms > 4200 && p.y < 55); key('ShiftLeft', false); return; }
-  // Along its back to the pond, round to the house and the gold tree, and off over the edge, looking down at the land.
+  // Over the pond, past the house and up to the gold tree, and off over the edge, looking down at the land.
   const ahead = Math.atan2(-C.beast.pose.heads.x, -C.beast.pose.heads.y);
-  if (on < 4500) look(ahead, -0.05, 1.5); else if (on < 9000) look(ahead + Math.PI * 0.85, -0.02, 0.9); else look(ahead - Math.PI / 2, on < 13000 ? -0.3 : -0.55, 1.2);
-  key('KeyW', (on > 1500 && on < 3500) || (on > 9800 && on < 20000));
-  key('Space', on > 12500 && on < 12900);
+  if (on < 3200) look(ahead, -0.08, 1.5); else if (on < 6200) look(ahead - 1.7, -0.02, 1); else if (on < 13500) look(ahead + 2.75, on < 11000 ? 0.12 : 0, 1.1); else look(ahead + Math.PI / 2, on < 16500 ? -0.25 : -0.55, 1.3);
+  key('KeyW', (on > 7600 && on < 10300) || on > 14500);
+  key('Space', on > 17000 && on < 17400);
 };
 
 export const SHOTS = {
@@ -485,7 +485,7 @@ export const SHOTS = {
   lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
   'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[1.9, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[3.2, 6.6], [7.1, 9.2], [9.7, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
-  isle: { size: [1280, 720], at: 0.42, weather: 'fair', seconds: 30, ready: isle, each: rider, begin: () => {}, wait: 4000 },
+  isle: { size: [1280, 720], at: 0.42, weather: 'fair', seconds: 34, ready: isle, each: rider, begin: () => {}, wait: 4000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
