@@ -31,20 +31,33 @@ it('gives crafty.neondrop.gg no game known to be broken, whatever Vercel is give
 }, 90_000);
 
 it('gives players the last good game again when they have a broken one that the guard cannot take back, and main once that is mended', () => {
-  const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays' });
+  const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays', '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "yes" } }', 'public/home.json': '{ "open": true }' });
+  const shut = { '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "no" } }', 'public/home.json': '{ "open": false }' };
+  main.land(10, shut); // somebody in a hurry
   main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' });
   main.has('refs/heads/live'); // it went out as it landed
   expect(main.suite().says).toMatch(/^#11 broke the game.*not reverted/);
   expect(given(main)).toEqual(['plays', 'throws', 'plays']);
   expect(main.told(11).join()).toMatch(/players at crafty.neondrop.gg have the game of \w+ again/);
   // GitHub takes no other workflows from a workflow than main has.
-  expect(main.git('rev-parse', `${main.second().at(-1)}:.github/workflows`)).toBe(main.git('rev-parse', 'origin/main:.github/workflows'));
+  const back = main.second().at(-1);
+  expect(main.git('rev-parse', `${back}:.github/workflows`)).toBe(main.git('rev-parse', 'origin/main:.github/workflows'));
+  expect([main.git('show', `${back}:wrangler.jsonc`), main.git('show', `${back}:frontend/public/home.json`)], 'what was shut stays shut').toEqual(Object.values(shut));
   main.train(10);
   expect(given(main), 'an hour later main is still broken').toHaveLength(3);
   main.land(12, { 'src/game.txt': 'plays again', 'tests/e2e/a.spec.js': 'game.txt plays again' });
   main.suite();
   main.train(10);
   expect(given(main).slice(3)).toEqual(['plays again']);
+}, 90_000);
+
+it('leaves players the broken game where its server is another one by now, and says so', () => {
+  const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays', '../wrangler.jsonc': '{ "vars": {}, "migrations": ["v1"] }' });
+  main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push', '../wrangler.jsonc': '{ "vars": {}, "migrations": ["v1", "v2"] }' });
+  main.has('refs/heads/live');
+  expect(main.suite().says).toMatch(/^#11 broke the game \(a\), not reverted: .*; PLAYERS STILL HAVE IT$/);
+  expect(given(main)).toEqual(['plays', 'throws']);
+  expect(main.told(11).join()).toMatch(/players at crafty.neondrop.gg STILL HAVE IT: its server has changed/);
 }, 90_000);
 
 it('a landing by hand keeps what its session committed on a car that was red since, and is told of a check that was red twice', () => {

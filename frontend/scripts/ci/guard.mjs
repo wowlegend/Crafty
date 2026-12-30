@@ -485,10 +485,12 @@ async function main(dir) {
       if (!why || past) text = `${whose} broke the game, ${why ? PAST : BACK} ${(sha ?? past).slice(0, 10)} (${names(mine)})`;
       else text = again ? `${whose} broke the game, not reverted yet (${names(mine)}): ${why}` : `${whose} broke the game (${names(mine)}), not reverted: ${why}`;
     }
-    said.push(text);
     // Main keeps it, which is no reason for players to: when what they have is broken by it, they get the last game that every spec passed.
     const served = stays && green && given(), hurts = served && within(units[0].after, served) && !within(units[0].after, green) && failing(served, worst.map((b) => b.file)).length > 0;
-    const back = hurts && stepBack(green, served, log) ? `; till it is mended, players at crafty.neondrop.gg have the game of ${green.slice(0, 10)} again` : '';
+    const no = hurts && stepBack(green, served, log);
+    const back = !hurts ? '' : no ? `; players at crafty.neondrop.gg STILL HAVE IT: ${no}` : `; till it is mended, players at crafty.neondrop.gg have the game of ${green.slice(0, 10)} again`;
+    if (no) text += '; PLAYERS STILL HAVE IT';
+    said.push(text);
     for (const { pr } of units.filter((u) => u.pr)) {
       // The comment is what wakes the session that watches the PR. Once for each spec, and when it is taken back: a break still open is
       // found again next run.

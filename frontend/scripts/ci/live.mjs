@@ -209,25 +209,37 @@ function give(sha, was, log) {
     return false;
   }
 }
-/** A tree with one folder of it put in place of its own. */
-function withFolder(tree, name, folder) {
-  const rest = (tryGit('ls-tree', '-z', '--full-tree', tree) || '').split('\0').filter((l) => l && !l.endsWith(`\t${name}`));
-  return sh('git', ['mktree', '-z'], { input: [...rest, ...(folder ? [`040000 tree ${folder}\t${name}`] : [])].map((l) => `${l}\0`).join(''), stdio: ['pipe', 'pipe', 'pipe'] });
+const tell = (input, ...args) => sh('git', args, { input, stdio: ['pipe', 'pipe', 'pipe'] });
+/** A tree with `entry` ("100644 blob <id>", "040000 tree <id>") at a path, in place of what it has there; without one, with nothing there. */
+function withEntry(tree, path, entry) {
+  const [name, ...below] = path.split('/'), all = tree ? git('ls-tree', '-z', '--full-tree', tree).split('\0').filter(Boolean) : [];
+  const old = all.find((l) => l.endsWith(`\t${name}`)), now = below.length ? `040000 tree ${withEntry(old?.split(/[ \t]/)[2], below.join('/'), entry)}` : entry;
+  return tell([...all.filter((l) => l !== old), ...(now ? [`${now}\t${name}`] : [])].map((l) => `${l}\0`).join(''), 'mktree', '-z');
 }
 /** The commit crafty.neondrop.gg was last given, or null. */
 export const given = () => (tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`) === null ? null : tryGit('rev-parse', '-q', '--verify', 'refs/live/mirror'));
-/** Give players the game of `good`, an earlier commit of main, in place of `was`, which cannot be played and which nobody could mend on main. True when
- *  it went. Main goes out again by its hour, once a suite or the guard calls it good. */
+const SERVER = 'wrangler.jsonc', SWITCHES = /"vars":\s*\{[^}]*\}/;
+const server = (sha) => tryGit('show', `${sha}:${SERVER}`) || '';
+/** Give players the game of `good`, an earlier commit of main, in place of `was`, which cannot be played and which nobody could mend on main. Null when
+ *  it went, or why it did not. Main goes out again by its hour, once a suite or the guard calls it good.
+ *  - What somebody switched since stays switched: who may come into the open worlds and what they may cost, and whether the old address sends players here.
+ *  - A server that is another one by now is not taken back by a machine: what it keeps can have another shape, and Cloudflare takes no older set of its stores. */
 export function stepBack(good, was, log) {
   try {
     git('fetch', '--quiet', 'origin', 'main');
+    if (server(good).replace(SWITCHES, '') !== server(was).replace(SWITCHES, '') || differ(good, was, WORKER.slice(1))) return 'its server has changed since the last good one, which only a person may take back';
+    const on = (path) => git('ls-tree', '--full-tree', 'origin/main', path).split('\t')[0];
+    const [now] = SWITCHES.exec(server('origin/main')) ?? [];
+    let tree = git('rev-parse', `${good}^{tree}`);
     // A workflow's token may give a ref no files with other workflows than main has now.
-    const flows = tryGit('rev-parse', '-q', '--verify', 'origin/main:.github/workflows');
-    const tree = withFolder(`${good}^{tree}`, '.github', withFolder(`${good}:.github`, 'workflows', flows));
-    return give(git('commit-tree', tree, '-p', good, '-m', marked(`The game of ${good.slice(0, 10)} again, until main's can be played`)), was, log);
+    for (const path of ['.github/workflows', 'frontend/public/home.json']) tree = withEntry(tree, path, on(path));
+    if (now) tree = withEntry(tree, SERVER, `100644 blob ${tell(`${server(good).replace(SWITCHES, () => now)}\n`, 'hash-object', '-w', '--stdin')}`);
+    const words = marked(`The game of ${good.slice(0, 10)} again, until main's can be played`);
+    return give(git('commit-tree', tree, '-p', good, '-m', words), was, log) ? null : 'GitHub did not take the one before it';
   } catch (e) {
-    log(`crafty.neondrop.gg keeps a game that cannot be played: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
-    return false;
+    const why = String(e.stderr || e.message).trim().split('\n').pop();
+    log(`crafty.neondrop.gg keeps a game that cannot be played: ${why}`);
+    return why;
   }
 }
 /** Bring crafty.neondrop.gg to `sha`, a commit of main, when it is its turn. True while it still waits: for its hour, or with `good` false,
