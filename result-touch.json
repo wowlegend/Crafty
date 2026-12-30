@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1568,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 13.332,
+   "real": 15.260699999999982,
+   "did": {
+    "steps": 404,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 36.201,
+   "real": 18.424299999999988,
+   "did": {
+    "steps": 1097,
+    "swings": 18,
+    "casts": 12,
+    "dodges": 6,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 245
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 391,
+    "buttons": 87,
+    "panels": "Settings Credits Inventory FieldGuide Achievements QuestLog Controls BuildingTools Powers WorldManager",
+    "falls": 0
+   },
+   "game": 231.66,
+   "real": 74.01960000000001,
+   "did": {
+    "steps": 7020,
+    "metres": 1229
+   },
+   "said": [
+    "69s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 8.896,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
