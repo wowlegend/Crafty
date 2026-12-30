@@ -38,7 +38,7 @@ import { SquadAISystem } from '../world/SquadAISystem.tsx';
 import { startDodge } from './dodge.ts';
 import { drinkWalk, stepDrink } from './drink.ts';
 import { posed, stepFilmed } from './film.ts';
-import { climbLedge, noteJump, stepGround, stepRise, stepWater } from './footing.ts';
+import { AUTOSTEP, climbLedge, noteJump, stepGround, stepRise, stepWater } from './footing.ts';
 import { Hands, clockHands } from './Hands.tsx';
 import { installKeys } from './keys.ts';
 import { mirror } from './mirror.ts';
@@ -158,7 +158,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   useEffect(() => {
     if (!world) return undefined;
     const c = world.createCharacterController(CONTROLLER_OFFSET);
-    c.enableAutostep(1.05, 0.2, true); // a block's height
+    c.enableAutostep(...AUTOSTEP);
     c.enableSnapToGround(0.5); // down slopes
     c.setMaxSlopeClimbAngle(MAX_SLOPE_CLIMB_RAD);
     p.controller = c;

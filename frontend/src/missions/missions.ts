@@ -104,6 +104,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
       return null;
     },
+    dropsAt: (p) => all.some((run) => run.dropsAt?.(p)),
     struckBySpell(p, weight = 1) {
       // A mere touch, a mantle's or an idol's again and again, only wounds: it would turn a mirror for ever, and ring the bells out of order.
       for (const run of all) if (weight >= 1 || run.id === 'giant') { const by = run.struckBySpell?.(p, weight); if (by) return by; }
