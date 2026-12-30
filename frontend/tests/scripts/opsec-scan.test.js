@@ -112,6 +112,13 @@ describe('opsec-scan', () => {
         expect(out()).toContain('made anew');
       });
 
+      it('shows twenty of a great many, each with its commit, and says how many more there are', () => {
+        const { git, put, push } = clone();
+        put(`${home}\n`.repeat(25), 'by mistake');
+        const said = push(), by = git('rev-parse', '--short', 'HEAD');
+        expect([said.match(new RegExp(`notes\\.md:\\d+ in commit ${by}`, 'g')).length, /25 finding\(s\)[^]*and 5 more/.test(said)]).toEqual([20, true]);
+      });
+
       it('reads a branch that is not checked out, and what a commit says', () => {
         const { git, put, push, out } = clone();
         put(home, 'by mistake');

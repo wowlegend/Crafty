@@ -123,7 +123,19 @@ function outgoing(lines, url) {
 /** Every object of those commits that is not there yet. One that this clone lacks (`?`) came from there. */
 const objects = (range) => (range.length ? git('rev-list', '--objects', '--missing=print', ...range).split('\n').filter((l) => l && l[0] !== '?').map((l) => ({ id: l.split(' ')[0], name: l.slice(l.indexOf(' ') + 1) })) : []);
 
+/** Which commit of `range` brought each of these files, the first that did. One walk for all of them: over the whole history git takes half a minute for each. */
+function brought(ids, range) {
+  const by = new Map();
+  let at = '';
+  for (const l of ids.size ? git('log', '--format=%h', '--raw', '--no-abbrev', '--no-renames', '--diff-merges=first-parent', ...range).split('\n') : []) {
+    if (l[0] !== ':') at = l || at;
+    else if (ids.has(l.split(' ')[3])) by.set(l.split(' ')[3], at.slice(0, 10));
+  }
+  return by;
+}
+
 const HEAP = 200e6; // how much is read at once
+const MOST = 20; // how many findings are shown: a push to an address that this clone has seen nothing of can have ten thousand
 /** Give `use` each of these with its text, a tree apart: a commit's or a tag's is its message. */
 function read(rows, use) {
   const sizes = run(['cat-file', '--batch-check=%(objecttype) %(objectsize)'], rows.map((r) => `${r.id}\n`).join('')).toString().trim().split('\n').map((l) => l.split(' '));
@@ -163,10 +175,12 @@ if (import.meta.main && process.argv.includes('--hash')) {
     });
     if (all && !count) throw new Error('no tracked file was found');
     if (found.length || all || at > 0) console.log(`opsec-scan: ${count} file(s)${at > 0 ? ' and message(s) that go out' : ''} read, ${found.length} finding(s)${found.length ? '' : '\n\u2713 opsec-scan: clean'}`);
-    for (const f of found) {
-      const by = f.id && git('log', '--format=%h', `--find-object=${f.id}`, '--diff-merges=first-parent', '-s', ...range).split('\n').pop();
+    const shown = found.slice(0, MOST), from = brought(new Set(shown.map((f) => f.id).filter(Boolean)), range);
+    for (const f of shown) {
+      const by = from.get(f.id);
       console.log(`  \u2716 ${f.file}:${f.line}${by ? ` in commit ${by}` : ''}  [${f.rule}]  ${f.match}\n      ${f.why}\n      fix: ${f.fix}`);
     }
+    if (found.length > MOST) console.log(`  and ${found.length - MOST} more`);
     if (found.length) console.log(`\nThis repo is PUBLIC, and what was pushed stays readable for good.${at > 0 ? ' NOTHING WAS PUSHED. A commit on top does not help: it goes out with the one before it.\nAmend the commit, or make them anew: `git reset --soft <the last good one>`, mend, commit.' : ''}`);
     process.exitCode = found.length ? 1 : 0;
   } catch (e) {
