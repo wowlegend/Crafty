@@ -195,7 +195,7 @@ export function installLords(): NightLord {
       const i = LAMP.most - lampsLeft, turn = (i / LAMP.most) * Math.PI * 2 + (seed() % 7), out = LAMP.out + (i % 2) * 2;
       for (let k = 0; k < 6 && lampsLeft === LAMP.most - i; k++) {
         const a = turn + k * 0.35, x = first.position.x + Math.sin(a) * out, z = first.position.z + Math.cos(a) * out, health = Math.round(playerBlow(s) * LAMP.blows);
-        s.spawnMob?.(x, z, 'skitterling', null, { source: 'mission', group: 'lords', tag: { missionLamp: i + 1, missionBody: true, isStatic: true, passive: false, nameKey: 'mission.lamp', health, maxHealth: health, damage: 0, speed: 0 }, onAdd: () => { lampsLeft -= 1; } });
+        s.spawnMob?.(x, z, 'skitterling', null, { source: 'mission', group: 'lords', tag: { mission: 'lords', missionLamp: i + 1, missionBody: true, isStatic: true, passive: false, nameKey: 'mission.lamp', health, maxHealth: health, damage: 0, speed: 0 }, onAdd: () => { lampsLeft -= 1; } });
       }
     }
     for (const e of up) {

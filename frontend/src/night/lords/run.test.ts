@@ -8,11 +8,12 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { registerCreatureTypes } from '../../game/creatures.ts';
 import { setActive } from '../../input/inputState.ts';
+import { snareTakes } from '../../game/allegiance.ts';
 import { createMobSync } from '../../net/mobSync.ts';
 import type { PackedMob } from '../../net/messages.ts';
 import type { Player } from '../../net/players.ts';
 import { book, comingIn, giftOf, installLords, moment } from './run.ts';
-import { forgetFight } from './fight.ts';
+import { forgetFight, lampsUp } from './fight.ts';
 import type { NightLord } from '../siegeRun.ts';
 
 registerCreatureTypes();
@@ -152,5 +153,12 @@ describe('the Tethered\'s dark lamps', () => {
     const told: PackedMob[] = [], who = (n: number) => ({ id: n, x: 60, y: 52.5, z: n, alive: true }) as Player;
     createMobSync({ host: true, self: () => 0, send: (_to, msg) => { if (msg.t === 'mob') told.push(msg.m); }, friends: () => [who(1)], everyone: () => [who(0), who(1)], mends: () => false }).roll();
     expect(told.map((m) => (m.f as Partial<Mob>).missionLamp).filter(Boolean)).toEqual([1, 2, 3]);
+  });
+
+  it('are nobody\'s to bind, however dim', () => {
+    tethered(); go(2000);
+    const [lamp] = lampsUp();
+    lamp.health = 1;
+    expect(snareTakes(lamp)).toBe(false);
   });
 });
