@@ -54,7 +54,7 @@ function wordOf(a: Was, b: Was, up: readonly Mob[]): [string, string] | null {
 
 interface Seen { lord: Lord; share: number; off: readonly Nature[]; word: string; el: string; fresh: boolean }
 type Shown = { is: 'fight'; seen: Seen } | { is: 'end'; won: boolean; lord: Lord } | { is: 'fire'; lord: Lord } | { is: 'stone'; mark: Mark } | null;
-const WORD_MS = 1900, END_MS = 9000, LOST_MS = 5200, LOOK_MS = 120;
+const WORD_MS = 2600, END_MS = 9000, LOST_MS = 5200, LOOK_MS = 120;
 let was: Was | null = null;
 
 function shown(): Shown {

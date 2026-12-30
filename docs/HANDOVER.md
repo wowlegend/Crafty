@@ -21,9 +21,8 @@ is account 2. Players never see either name.
 work begins again on Thursday 31 December 2026, 07:00 in Hong Kong (30 December, 23:00 UTC). Kestrel took rows of the registry owned by `anyone`,
 the address and the launch video. On the owner's word of 29 December it also took **what confuses new players** in the first ten
 minutes, with the wait for the first night from the line "how fun it is": six findings, all landed (#752 to #757 and #759, below), and that line is Marlin's again.
-Three findings of the same play are Marlin's: the Lodestone's boulders
-stand between the hero and the lens, the first night's lord says only "Fire feeds it!" and never that cold makes it brittle, and after that night
-"Mend the great ring" stands about 27 seconds before the compass leads anywhere.
+The three findings of the same play that were Marlin's are mended too: the stones that circle whoever wears the Debris rune go round at the knee and not
+before the lens, a lord that throws a blow back says what breaks it, and until the next place is heard the road says to listen for it.
 
 ## The game
 
