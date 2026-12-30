@@ -122,7 +122,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const along = (a: Float, b: Float) => r1.mul(a).add(r2.mul(b)).mul(inv);
     const gx = along(px.x, py.x).toVar(), gy = along(px.y, py.y).toVar(), gz = along(px.z, py.z).toVar();
     // The two axes that see it best share it, sharply.
-    const facet = laidAt ? cross(px, py) : select(bark, varying(normalGeometry, 'vOwnNormal').yxz, varying(normalGeometry, 'vOwnNormal'));
+    // A pixel of a wall one stands at is a tenth of a millimetre: in metres its facet was smaller than the hair added below, and the photograph ran down it in streaks.
+    const facet = laidAt ? cross(px.mul(1e4), py.mul(1e4)) : select(bark, varying(normalGeometry, 'vOwnNormal').yxz, varying(normalGeometry, 'vOwnNormal'));
     const way = abs(normalize(facet.add(vec3(0, 0, 1e-6)))).toVar();
     const facetUp = laidAt ? facet : varying(normalGeometry, 'vOwnNormal');
     const least = min(way.x, min(way.y, way.z));

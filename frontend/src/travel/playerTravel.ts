@@ -281,6 +281,9 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
     const air = borne(tr, now, press);
     if (air) { hookCue.on = false; tr.pressed = tr.hookPressed = false; return air; }
   }
+  // The pup leaps off a mushroom too, with whoever is on its back.
+  const bounds = riding() && !reshaped() && now.live && !tr.mode ? sprung(pos, now.vy, now.dt) : 0;
+  if (bounds) { tr.pressed = tr.hookPressed = false; borneBy.x = now.vx; borneBy.y = bounds; borneBy.z = now.vz; return THROWN; }
   cueHook(tr, now, hook && own);
   if (!tr.mode && !tr.guard && !tr.next && !(kite && tr.pressed) && !(hook && thrown) && !anyHolds() && !tossDue()) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;

@@ -36,8 +36,10 @@ export const mirror = missionLeg('mirror', {
     const gloam = () => s.mobs().find((e) => e.keeper);
     await p.until(gloam, 8, 'the Gloam');
     for (let i = 0; i < 200 && !s.record().keeper; i++) {
-      if (!S().isAlive) { await p.rise(); await s.go(0.5, -13.5, { limit: 60 }); }
-      const g = gloam();
+      if (!S().isAlive) await p.rise();
+      const g = gloam(), h = s.here();
+      // It is made of the court's dark: lured out of it, it is gone until somebody comes back in.
+      if (!g && (h.z > -10.5 || Math.abs(h.x) > 13)) { await s.go(0.5, -13.5, { limit: 60 }); continue; }
       if (!g) { await p.seconds(0.5); continue; }
       const spot = [plan.SHAFT.at.x, -4.5, 5.5][s.run().spotOf(g)];
       if (g.crusted) {
@@ -45,7 +47,7 @@ export const mirror = missionLeg('mirror', {
         for (let k = 0; k < 40 && gloam()?.crusted; k++) { p.aim({ x: g.position.x, y: g.position.y + 0.6, z: g.position.z }); await p.step(); }
       } else await p.fight({ m: 16, limit: 4, done: () => !gloam() || gloam().crusted });
     }
-    await p.until(() => s.record().keeper, 1, 'the Gloam to fall');
+    await p.until(() => s.record().keeper, 1, `the Gloam to fall: ${gloam() ? `${Math.round(gloam().health)} of ${Math.round(gloam().maxHealth)} left` : 'it is not in its court'}`);
     await s.go(0.5, -26, { limit: 15 }); await s.go(0.5, -31.5, { limit: 12 });
     await s.use(() => s.record().done, 'the treasure to open');
     await s.go(3, -33.5); await s.go(1.2, -35.5); await s.go(0.5, -38.4, { limit: 10 });

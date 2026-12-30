@@ -145,8 +145,8 @@ export function Storms({ gyres }: { gyres: Pick<Gyres, 'near' | 'at' | 'shows' |
     if (now - wind.at < 250) return;
     wind.at = now;
     const m = nearest && k > 0.1 ? gyres.at(nearest) : null, e = camera.matrixWorld.elements;
-    // It roars all round whoever is in its wall, and is far away again in its eye.
-    wind.bed.hear(m ? Math.max(8, Math.abs(off - WALL) * (off < WALL ? 5 : 1)) : HEARD + 1, m ? ((m.x - c.x) * e[0]! + (m.z - c.z) * e[2]!) / Math.max(1, off) : 0);
+    // It roars all round whoever is in its wall, and is far away again in its eye, and up over a cave.
+    wind.bed.hear(m ? Math.max(8, Math.abs(off - WALL) * (off < WALL ? 5 : 1)) + Math.max(0, m.y - c.y - 4) * 8 : HEARD + 1, m ? ((m.x - c.x) * e[0]! + (m.z - c.z) * e[2]!) / Math.max(1, off) : 0);
   });
   return <>{near.map((q) => <OneGyre key={q.key} q={q} gyres={gyres} />)}</>;
 }

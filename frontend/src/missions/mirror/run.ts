@@ -35,7 +35,8 @@ const SHUT: { door: Door; shut(r: MirrorStory): boolean }[] = [
 const inDoor = ({ at, across, width, height }: Door, x: number, h: number, z: number) => h >= 0 && h < height && (across === 'z'
   ? x === Math.floor(at.x) && Math.abs(z + 0.5 - at.z) < width / 2 + 0.1
   : z === Math.floor(at.z) && Math.abs(x + 0.5 - at.x) < width / 2 + 0.1);
-const inCourt = (p: Local, by = 0) => p.x > COURT.x[0] - by && p.x < COURT.x[1] + by && p.z > COURT.z[0] - by && p.z < COURT.z[1] - 1 + by && p.h > -1 && p.h < 11;
+/** In the court, up to the very wall beside its door, or `by` metres past its walls; `door` the same through the door. */
+const inCourt = (p: Local, by = 0, door = by) => p.x > COURT.x[0] - by && p.x < COURT.x[1] + by && p.z > COURT.z[0] - by && p.z < COURT.z[1] + door && p.h > -1 && p.h < 11;
 /** The keeper of the court: how long the light must hold it before its dark tears, how long it then stays bare, and how
  *  much it can take. */
 export const KEEP = Object.freeze({ tearMs: 450, bareMs: 4200, wakeMs: 1200, /** Light blows of whoever is here. */ blows: 165, /** Of their health, its plainest blow. */ share: 0.105 });
@@ -290,7 +291,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     tick() {
       if (due && now() >= due.at) { const { then } = due; due = null; then(); }
       const up = keeper();
-      if (up && filmed !== (up.again || 0) && inCourt(kit.me(), 3)) {
+      if (up && filmed !== (up.again || 0) && inCourt(kit.me(), 3, 2)) {
         filmed = up.again || 0;
         if (!up.again) kit.card('mission.mirror.card.keeper');
         kit.film([{ from: { x: 3.4, h: 2.6, z: -17.4 }, to: { x: 1.9, h: 1.1, z: -20.6 }, look: { ...KEEPER, h: 0.9 }, lookTo: { ...KEEPER, h: 1.2 }, ms: 2800, title: 'rematch.mirror' }]);
@@ -305,7 +306,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
       if (!r.seen && inside.some((p) => p.z < 16 && p.z > 0 && Math.abs(p.x) < 9 && p.h > 0 && p.h < 7)) ask('seen');
       // It is made of the court's dark, so it cannot leave it: past the door it comes apart, and forms again inside as hurt
       // as it was.
-      if (e && !inCourt(local(e.position.x, e.position.y, e.position.z), 1.5)) { hurt = e.again ? Infinity : e.health; remove(e); keeperAt = 0; return; }
+      if (e && !inCourt(local(e.position.x, e.position.y, e.position.z), 1.5, 0.5)) { hurt = e.again ? Infinity : e.health; remove(e); keeperAt = 0; return; }
       if (r.court && !r.keeper && !e && inside.some((p) => inCourt(p))) {
         keeperAt ||= t + KEEP.wakeMs;
         if (t > keeperAt) {
