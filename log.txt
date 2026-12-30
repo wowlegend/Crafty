@@ -1,0 +1,12 @@
+ok   title (14 s played in 16 s) {} {"steps":414,"films":1}
+ok   first fight (32 s played in 17 s) {"weapon":"Wood Axe","dug":0} {"steps":978,"swings":28,"casts":11,"dodges":8,"heavies":1,"roars":2,"jumps":1,"metres":184}
+STOP anything goes (83 s played in 33 s) {} {"steps":2502,"swings":1,"casts":1,"metres":405}
+       76s presses anything at bell
+::warning title=The robot stopped at "anything goes" the first time (touch)::no touch-jump on the screen%0AError: no touch-jump on the screen%0A    at reach (<anonymous>:3049:18)%0A    at button (<anonymous>:3309:26)%0A    at Object.jump (<anonymous>:3358:18)%0A    at answers (<anonymous>:8456:13)%0A    at async Object.play (<anonymous>:8498:31)%0A    at async Object.play (<anonymous>:10327:11)%0A    at async <anonymous>:381:23
+  ... anything goes, 45 s: 4394 steps, {"at":[-85,47.6,503.4],"health":"230/230","alive":true,"level":4,"coins":94,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+STOP anything goes (215 s played in 61 s) {} {"steps":6511,"swings":5,"casts":4,"dodges":1,"roars":1,"metres":1702}
+       35s presses anything at tower
+::error title=The robot stopped at "anything goes" (touch)::an open panel has no close button; before that: swipe, strike 8, thumb, Esc, "locale-zh-CN 中文", strike 25, thumb, "touch-dodge 闪避翻滚", Esc, "音乐音量", "settings-picture 拍照", swipe | {"at":[-54.3,48.2,400.9],"health":"230/230","alive":true,"level":4,"coins":94,"day":false,"night":1,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.den","record":{"heard":false,"seen":false,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":["zombie 8.5 m","zombie 9.4 m","zombie 9.4 m"],"panel":["showFriends"]}
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+
+robot (touch, dice 1572): 3 of 4 legs, 5 min of play in 1.8 min; stopped at "anything goes"

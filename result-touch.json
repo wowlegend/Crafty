@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1572,
+ "reached": 3,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 13.662,
+   "real": 16.352199999999954,
+   "did": {
+    "steps": 414,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 32.274,
+   "real": 17.046399999999906,
+   "did": {
+    "steps": 978,
+    "swings": 28,
+    "casts": 11,
+    "dodges": 8,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 1,
+    "metres": 184
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "an open panel has no close button; before that: swipe, strike 8, thumb, Esc, \"locale-zh-CN 中文\", strike 25, thumb, \"touch-dodge 闪避翻滚\", Esc, \"音乐音量\", \"settings-picture 拍照\", swipe | {\"at\":[-54.3,48.2,400.9],\"health\":\"230/230\",\"alive\":true,\"level\":4,\"coins\":94,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.den\",\"record\":{\"heard\":false,\"seen\":false,\"found\":false,\"pack\":false,\"pet\":false,\"done\":false,\"way\":0,\"calm\":0},\"foes\":[\"zombie 8.5 m\",\"zombie 9.4 m\",\"zombie 9.4 m\"],\"panel\":[\"showFriends\"]}",
+   "out": null,
+   "game": 214.863,
+   "real": 60.89329999999993,
+   "did": {
+    "steps": 6511,
+    "swings": 5,
+    "casts": 4,
+    "dodges": 1,
+    "roars": 1,
+    "metres": 1702
+   },
+   "said": [
+    "35s presses anything at tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg",
+   "first": "no touch-jump on the screen\nError: no touch-jump on the screen\n    at reach (<anonymous>:3049:18)\n    at button (<anonymous>:3309:26)\n    at Object.jump (<anonymous>:3358:18)\n    at answers (<anonymous>:8456:13)\n    at async Object.play (<anonymous>:8498:31)\n    at async Object.play (<anonymous>:10327:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 15.658,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
