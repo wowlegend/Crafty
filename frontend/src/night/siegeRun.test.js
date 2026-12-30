@@ -674,6 +674,20 @@ describe('a night with a lord', () => {
     expect(up(w)).toBeTruthy();
   });
 
+  it('whoever was passed over for it does not come after a reload either', () => {
+    const lord = lordOf(), w = world({ lord });
+    w.run(FIRST_WAVE_S + 5);
+    lord.late = true;
+    w.run(20);
+    const waves = [...new Set(w.foes().map((e) => e.siegeWave))];
+    expect(waves, 'SETUP').toEqual([0, w.director.plan.waves.length - 1]);
+    const again = world({ lord: lordOf() });
+    again.mobs.length = 0;
+    again.state.siege = liveSiege(keptSiege(w.state.siege), w.state);
+    again.run(FIRST_WAVE_S + 60);
+    expect([...new Set(again.foes().map((e) => e.siegeWave))].sort()).toEqual(waves);
+  });
+
   it('runs from a light at which somebody rose, as the rest do, and comes back', () => {
     const lord = Object.assign(lordOf(), { where: () => ({ x: 9, z: 9 }) }), w = world({ lord });
     lord.late = true;

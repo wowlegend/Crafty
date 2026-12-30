@@ -306,7 +306,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
     if (asks.share < 1) press = Math.min(press, 1); // few and new: it may ease for them, and grows no harder
     had = low = left;
     call(plan.waves[pace.launched - 1], t);
-    writeSiege({ wave: pace.launched });
+    // Who was passed over for its lord comes no more, after a reload neither.
+    const passed = plan.waves.slice(was.launched, pace.launched - 1).flatMap((wave) => wave.members.map((member) => numberOf({ wave, member })));
+    writeSiege({ wave: pace.launched, ...(passed.length ? { felled: [...getState().siege?.felled ?? [], ...passed] } : null) });
     readBuild();
   };
 
