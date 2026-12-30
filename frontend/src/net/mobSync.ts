@@ -93,14 +93,14 @@ const isFlag: Check = (v) => typeof v === 'boolean';
 const isTime: Check = (v) => typeof v === 'number' && v >= 0 && v < 1e12;
 const between = (lo: number, hi: number): Check => (v) => typeof v === 'number' && v >= lo && v <= hi;
 const FACTS: { [K in keyof Mob]?: Check } = {
-  trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
+  trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, natural: isFlag, letGo: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), hunts: isFlag, marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
   nameKey: isLine, great: isText, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong, missionRung: isTime,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. Any other
  *  is its runner's to write. */
-const LED: readonly string[] = ['siegeRole', 'siegeWave', 'hunts', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ', 'missionRung'] satisfies (keyof Mob)[];
+const LED: readonly string[] = ['siegeRole', 'siegeWave', 'hunts', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'letGo', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ', 'missionRung'] satisfies (keyof Mob)[];
 const isLed = (k: string) => LED.includes(k);
 const isRunners = (k: string) => !isLed(k);
 /** What only the leader's own missions put on a mob: nobody else makes a guardian. */

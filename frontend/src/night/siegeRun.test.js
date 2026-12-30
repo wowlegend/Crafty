@@ -449,7 +449,8 @@ describe('a rise at a light', () => {
 
 describe('the end of a night', () => {
   it('what is left of it is worth by day what its kind is, hurt as much as it was', () => {
-    const w = world({ night: 8 }).run(8), [e] = w.standing();
+    const wild = { id: 1, type: 'zombie', position: { x: 45, y: 50, z: 0 }, health: 272, maxHealth: 272, damage: 21, natural: true, isAggro: true }; // met by a grown player (night/might.ts metBy)
+    const w = world({ night: 8, day: [wild] }).run(8), [e] = w.standing();
     e.health = e.maxHealth / 2;
     expect(e.maxHealth, 'SETUP').toBeGreaterThan(MOB_TYPES[e.type].health * 3);
     asByDay(w.mobs);
@@ -457,6 +458,7 @@ describe('the end of a night', () => {
     w.director.dawn();
     asByDay(w.mobs);
     expect([e.maxHealth, e.health, e.damage]).toEqual([MOB_TYPES[e.type].health, MOB_TYPES[e.type].health / 2, MOB_TYPES[e.type].damage]);
+    expect([wild.maxHealth, wild.health, wild.damage], 'the day\'s own keep what they were made with').toEqual([272, 272, 21]);
   });
 
   it('dawn lets the marchers go, a load that dropped the siege does too, and the next night has its room', () => {

@@ -154,7 +154,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     for (const e of mobs()) {
       if (!tracks.has(e.id)) continue;
       for (const k of ['marchX', 'marchZ', 'siegeRole', 'siegeWave', 'hunts'] as const) delete e[k];
-      e.natural = true;
+      e.natural = e.letGo = true;
       unrout(e);
     }
     tracks.clear();
