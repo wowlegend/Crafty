@@ -16,6 +16,8 @@
  *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
  *   --browser brave|chrome|firefox plays in that one, on the machine's own card (browsers.yml)
  *   --line drops  every file of the game is cut off halfway the first time it is asked for, but the page's own first ones
+ *   --land new  begins in a land that New World could have made, drawn from the dice; --land 4300806564 in that one. Without it a visit begins where a
+ *   first visit does, in the land of world/worldSeed.ts FIRST_WORLD_SEED: the dice change what happens there and not the ground
  *   --query "&lords=1" adds to the address, for a piece that is still behind a flag
  *   --site http://localhost:8787  plays what is served there, and not the build from here (cloudflare.yml)
  *   --storage full  nothing can be kept, as in a private window or on a phone that is full
@@ -28,7 +30,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'vite';
+import { build, runnerImport } from 'vite';
 import { chromium, firefox } from '@playwright/test';
 import { screenFaults } from '../e2e/_screenFaults.js';
 import { softCard, takeSoftCard } from '../_support/softCard.js';
@@ -119,6 +121,14 @@ export async function bundleRobot(entry = 'page/index.js') {
   return [out].flat()[0].output.find((o) => o.type === 'chunk').code;
 }
 
+/** The seed of the land that `--land` asks for, or null for the one a visit begins in anyhow. `new` is one of New World's own (world/worldMint.ts), the same for
+ *  the same dice; the first ten are walked without a browser by tests/world/new-lands.test.ts. */
+async function landOf(said, dice) {
+  if (said !== 'new') return said && Number(said);
+  const [{ mintWorldSeed }, { makeSeededRandom }] = await Promise.all(['world/worldMint.ts', 'game/seededRandom.ts'].map(async (f) => (await runnerImport(join(ROOT, 'src', f), { root: ROOT, configFile: false, logLevel: 'error' })).module));
+  return mintWorldSeed(makeSeededRandom(`land ${dice}`));
+}
+
 /** The page's processor time from now on; the function it returns answers with where most of it went. */
 async function startProfile(page) {
   const cdp = await page.context().newCDPSession(page);
@@ -145,7 +155,7 @@ async function main() {
   const hands = arg('hands', 'keys'), skill = arg('skill', 'steady'), seed = Number(arg('seed', 1));
   mkdirSync(out, { recursive: true });
   if (!existsSync(join(dir, 'index.html'))) await build({ root: ROOT, logLevel: 'error', build: { outDir: dir } });
-  const code = await bundleRobot();
+  const code = await bundleRobot(), land = await landOf(arg('land'), seed);
   const drops = arg('line') === 'drops';
   const server = arg('site') ? { url: arg('site'), lost: () => [], cut: new Set(), close() {} } : await serve(dir, { drops });
   const results = [], turned = [], pageErrors = [];
@@ -158,6 +168,12 @@ async function main() {
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(theirs ? () => { window.__robotSees = true; } : takeSoftCard);
     await page.addInitScript(code);
+    // As New World leaves it for the page that comes up (WorldManager.tsx create, worldBoot.ts): a slot with the land in it, and the tab's note.
+    if (land) await page.addInitScript((worldSeed) => {
+      if (localStorage.getItem('robot-save')) return;
+      for (const [k, v] of [['robot-save', 1], ['crafty_world_save_local_robot', { game_state: { worldSeed } }]]) localStorage.setItem(k, JSON.stringify(v));
+      sessionStorage.setItem('crafty.boot', JSON.stringify({ fresh: true, world: 'local_robot' }));
+    }, land);
     if (arg('storage') === 'full') await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; });
     const save = arg('save'), from = arg('from');
     if (from) {
@@ -252,6 +268,24 @@ async function main() {
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
+    /** New World, as somebody who has a world presses it: other land, a hero of the first level, and the world they left still kept. */
+    const newWorld = async (name) => {
+      const t0 = Date.now(), r = { name, ok: false, error: null, out: {}, game: 0, real: 0, did: {}, said: [] };
+      const world = () => page.evaluate(() => { const s = window.useGameStore.getState(); return { land: s.worldSeed, id: s._sessionWorldId, level: s.level, kept: JSON.parse(localStorage.getItem('crafty_world_saves') ?? '[]').map((w) => w.id) }; });
+      const was = await world();
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+      await open();
+      const gone = page.waitForEvent('framenavigated', { timeout: 60000 }).then(() => null, () => 'the page stayed as it was');
+      const pressed = await page.evaluate(() => window.__robot.tap('title-new-world')).then(() => null, (e) => e.message); // the page may go before it can answer
+      const stayed = await gone;
+      if (stayed) return { ...r, error: `New World was pressed and ${stayed}${pressed ? `: ${pressed}` : ''}`, real: (Date.now() - t0) / 1000 };
+      await page.waitForLoadState('domcontentloaded');
+      await open();
+      const played = await page.evaluate(() => window.__robot.play('title'));
+      if (played.ok) await page.evaluate(() => window.__robot.wait(20)); // an autosave comes every few
+      const is = await world(), wrong = [played.error, is.land === was.land && 'the land is the one that was left', is.level !== 1 && `the hero begins at level ${is.level}`, !is.kept.includes(was.id) && 'the world that was left is not kept', !is.kept.includes(is.id) && 'the new one is not saved'].filter(Boolean).join('; ');
+      return { ...r, ok: !wrong, error: wrong || null, out: { land: is.land }, game: 20 + played.game, real: (Date.now() - t0) / 1000 };
+    };
     const start = `${server.url}/?${save || from ? '' : `seed=${seed}`}${arg('query', '')}`;
     /** Two fingers that part, and two quick taps, where there is nothing to press: the page stays the size it is. */
     const pinched = async () => {
@@ -301,7 +335,7 @@ async function main() {
       const since = Date.now();
       const pulse = setInterval(() => page.evaluate(() => window.__robot.pulse()).then((s) => console.log(`  ... ${leg.name}, ${((Date.now() - since) / 1000).toFixed(0)} s: ${s}`), () => {}), 45000);
       const slow = has('profile') && await startProfile(page);
-      const r = await Promise.race([leg.reload ? reload(leg.name) : page.evaluate((n) => window.__robot.play(n), leg.name), guard]);
+      const r = await Promise.race([leg.name === 'new world' ? newWorld(leg.name) : leg.reload ? reload(leg.name) : page.evaluate((n) => window.__robot.play(n), leg.name), guard]);
       clearInterval(pulse);
       if (slow) for (const line of await slow()) console.log(`       ${line}`);
       const bad = pageErrors.splice(0);
@@ -337,10 +371,10 @@ async function main() {
     await browser?.close().catch(() => {});
     server.close();
   }
-  writeFileSync(join(out, `result-${hands}.json`), JSON.stringify({ hands, skill, seed, reached, of: names.length, legs: results, turned }, null, 1));
+  writeFileSync(join(out, `result-${hands}.json`), JSON.stringify({ hands, skill, seed, land, reached, of: names.length, legs: results, turned }, null, 1));
   const again = results.filter((r) => r?.ok && r.first).map((r) => `"${r.name}"`);
   const game = results.reduce((a, r) => a + (r?.game ?? 0), 0), real = results.reduce((a, r) => a + (r?.real ?? 0), 0);
-  console.log(`\nrobot (${hands}, dice ${seed}): ${reached} of ${names.length} legs, ${(game / 60).toFixed(0)} min of play in ${(real / 60).toFixed(1)} min${again.length ? `, ${again} at the second try` : ''}${reached === names.length && names.length ? '' : `; stopped at ${results.filter((r) => !r?.ok).map((r) => `"${r?.name}"`).join(', ') || 'the start'}`}`);
+  console.log(`\nrobot (${hands}, dice ${seed}${land ? `, land ${land}` : ''}): ${reached} of ${names.length} legs, ${(game / 60).toFixed(0)} min of play in ${(real / 60).toFixed(1)} min${again.length ? `, ${again} at the second try` : ''}${reached === names.length && names.length ? '' : `; stopped at ${results.filter((r) => !r?.ok).map((r) => `"${r?.name}"`).join(', ') || 'the start'}`}`);
   process.exit(process.exitCode || (names.length && reached === names.length ? 0 : 1));
 }
 

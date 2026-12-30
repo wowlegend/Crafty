@@ -4,6 +4,7 @@
 import { S, body, eye, eyes, far, foes, mobs, openPanel, state, villager } from './see.js';
 import { isHostile } from '../../../src/combat/targeting.js';
 import { byId } from './hands.js';
+import { roadWay } from './road.js';
 import { villageWay } from './village.js';
 
 export const STEP_MS = 33;
@@ -190,8 +191,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
         const turn = (0.8 + 0.3 * Math.floor(detours / 2)) * (detours % 2 ? -1 : 1), long = 12 + 6 * detours, a = Math.atan2(g.z - b.z, g.x - b.x) + turn;
         via = { x: b.x + Math.cos(a) * long, z: b.z + Math.sin(a) * long }; viaUntil = now() + 1500 + long * 250; detours += 1;
       }
-      if (!via && look-- <= 0) { // where to go between the houses, looked at three times a second
-        const next = villageWay(b, g);
+      if (!via && look-- <= 0) { // where to go between the houses, and round a lake, looked at three times a second
+        const road = y === null ? roadWay(b, g, S().worldSeed) : null, next = villageWay(b, road ?? g) ?? road;
         if (next && (!way || far(next, way) > 0.8 || far(b, next) < left - 0.4)) { stallAt = bestAt = now(); left = far(b, next); }
         way = next; look = 10;
       }
