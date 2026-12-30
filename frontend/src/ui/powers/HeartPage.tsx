@@ -136,7 +136,7 @@ export function HeartPage({ view, acts, onClose, onChoose, bonds = null }: { vie
               <Icon name={ELEMENT_LOOK[e].icon} size={34} /><span><b>{t(`element.${e}`)}</b>{!view.elements[e].open && <small>{t('powers.level', { n: view.elements[e].level })}</small>}</span>
             </button>
           ))}
-          {bonds ? <BondStar view={bonds} looked={looked.kind === 'bond' ? looked.id : null} onLook={(id) => setLooked({ kind: 'bond', id })} /> : <div className="families">
+          {bonds ? <BondStar view={bonds} looked={looked.kind === 'bond' ? looked.id : null} on={looked.kind === 'bond'} onLook={(id) => setLooked({ kind: 'bond', id })} /> : <div className="families">
             {FAMILIES.map((f) => (
               <span key={f} className="family" data-any={n[f] > 0} data-woken={n[f] >= TO_WAKE} style={tone(FAMILY_TONE[f])} title={t(`family.${f}.what`)}>
                 <Drawn glyph={familyGlyph(f)} size={18} />{t(`family.${f}`)}<span className="rune-tier">{Array.from({ length: TO_WAKE }, (_, i) => <i key={i} data-on={i < n[f]} />)}</span>

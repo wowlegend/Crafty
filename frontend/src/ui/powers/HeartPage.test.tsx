@@ -71,6 +71,9 @@ describe('the powers page', () => {
     expect(screen.getByTestId('bond-row-steel-many').dataset.awake).toBe('true');
     expect(screen.getByTestId('bond-row-steel-pull').dataset.awake).toBeUndefined();
     expect(screen.queryByTestId('lay-ash')).toBeNull();
+    fireEvent.click(screen.getByTestId('powers-heart')); // one look at something else, and back again
+    expect(screen.queryByTestId('swap-runes')).toBeNull();
+    fireEvent.click(screen.getByTestId('powers-bonds'));
     fireEvent.click(screen.getByTestId('swap-runes'));
     expect(useGameStore.getState().runeBook.worn).toMatchObject({ blow: 'pull-blow', heavy: 'pull-heavy' });
     expect(useGameStore.getState().runeBook.aside!.worn).toEqual(worn);
