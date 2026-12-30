@@ -9,6 +9,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import type { Flat, Point } from '../types/place.ts';
 import { getClimateSeed, surfaceBlockAt } from './climate.ts';
 import { layWay, newPose, poseAt, visitAt, type Way } from './islebackWay.ts';
+import { HOME, PART } from './islebackShape.ts';
 import { CREATURE_GROUPS } from './structureColliders.ts';
 
 /** Its wings' beat, radians a second, and how far that lifts all of it. */
@@ -42,7 +43,8 @@ function step(dt: number) {
   if (solid !== isle.solid) { isle.solid = solid; for (let i = 0; i < body.numColliders(); i++) body.collider(i).setEnabled(solid); }
 }
 /** For what draws it: the frame `now`, `dt` long. Where it can be stood on it is moved with all else that carries. */
-export function stepIsle(now: number, dt: number) { if (body) stepCarriers(now, dt); else step(dt); }
+export function stepIsle(now: number, dt: number) { if (body) stepCarriers(now, dt); else if (now !== stepped) { stepped = now; step(dt); } }
+let stepped: number | null = null;
 
 /** A place in its own space in the world, and back. */
 export const fromIsle = (p: Readonly<Point>, out: THREE.Vector3) => out.set(p.x, p.y, p.z).applyMatrix4(at);
@@ -52,17 +54,26 @@ export const onIsle = (p: Readonly<Point>) => isle.solid && (toIsle(p, _v), Math
 
 /** How far its back is ground, in its own space: past that are its wings, which give. */
 const WIDE = 34, FORE = -54, AFT = 40;
-/** What of its picture bears a foot: `kind` 0 is the beast and the land, 1 leaves, 2 wood and wall, 3 a window, 4 a weed. */
+/** The house on it, as whoever stands before it finds it: four walls and a roof, half their width and depth, and how high the eaves and the ridge are. */
+const HOUSE = { wide: 3.2, long: 2.3, eaves: 2.9, ridge: 6 };
+function house(): { points: number[]; corners: number[] } {
+  const { wide: w, long: l, eaves: e, ridge: r } = HOUSE, points: number[] = [], c = Math.cos(HOME.turn), s = Math.sin(HOME.turn);
+  for (const [x, y, z] of [[-w, -1, -l], [w, -1, -l], [w, -1, l], [-w, -1, l], [-w, e, -l], [w, e, -l], [w, e, l], [-w, e, l], [-w, r, 0], [w, r, 0]] as const) points.push(HOME.x + x * c + z * s, HOME.y + y, HOME.z + z * c - x * s);
+  return { points, corners: [0, 4, 5, 0, 5, 1, 2, 6, 7, 2, 7, 3, 1, 5, 6, 1, 6, 2, 3, 7, 4, 3, 4, 0, 5, 9, 6, 7, 8, 4, 4, 8, 9, 4, 9, 5, 6, 9, 8, 6, 8, 7] };
+}
+/** What of its picture bears a foot (islebackShape.ts PART), and the house. */
 export function backOf(g: THREE.BufferGeometry) {
   const p = g.getAttribute('position'), kind = g.getAttribute('kind'), index = g.index!, seat = new Map<number, number>(), points: number[] = [], corners: number[] = [];
   const inside = (i: number) => Math.abs(p.getX(i)) < WIDE && p.getZ(i) > FORE && p.getZ(i) < AFT && p.getY(i) > -4, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   for (let i = 0; i < index.count; i += 3) {
     const of = [index.getX(i), index.getX(i + 1), index.getX(i + 2)] as const, k = kind.getX(of[0]);
-    if (k === 1 || k > 3.5 || !of.every(inside)) continue;
+    if (k === PART.leaves || k === PART.house || k === PART.pane || k === PART.weed || !of.every(inside)) continue;
     // Of the beast itself, what looks up.
     if (k < 0.5) { a.fromBufferAttribute(p, of[0]); b.fromBufferAttribute(p, of[1]).sub(a); c.fromBufferAttribute(p, of[2]).sub(a); if (b.cross(c).y <= 0) continue; }
     for (const j of of) { let s = seat.get(j); if (s === undefined) { s = points.length / 3; seat.set(j, s); points.push(p.getX(j), p.getY(j), p.getZ(j)); } corners.push(s); }
   }
+  const { points: walls, corners: faces } = house(), from = points.length / 3;
+  points.push(...walls); corners.push(...faces.map((i) => i + from));
   return { points: new Float32Array(points), corners: new Uint32Array(corners) };
 }
 /** The height of its ground at (x, z), in its own space, or null: what stands there is set down by it. */

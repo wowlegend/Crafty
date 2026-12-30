@@ -6,7 +6,8 @@ import { beforeAll, expect, it, vi } from 'vitest';
 import { makeRide, noteRide, stepCarriers } from '../game/movingGround.ts';
 import { moveKinematic } from '../game/kinematicMove.ts';
 import { attachIsle, backOf, fromIsle, heightOf, isle, isleGround, onIsle, shapeIsle, stepIsle, toIsle, islebackLive } from './islebackHere.ts';
-import { shapeOf } from './islebackShape.ts';
+import { HOME, POND, shapeOf } from './islebackShape.ts';
+import { lieOf } from './islebackWood.ts';
 import { visitAt } from './islebackWay.ts';
 import { seedClimate } from './climate.ts';
 import * as THREE from 'three';
@@ -19,8 +20,16 @@ beforeAll(async () => { await RAPIER.init(); seedClimate(12345); shapeIsle(shape
 it('is ground from its flank to the hill on its back, and light enough for a phone', () => {
   const back = backOf(shape), high = (x, z) => heightOf(back, { x, z });
   expect(back.corners.length / 3).toBeLessThan(6000);
-  expect([high(-26, 0), high(-5.5, -9), high(0, 20), high(0, -40)].map((y) => Math.round(y))).toEqual([4, 10, 12, 13]);
+  expect([high(-26, 0), high(-5.5, -9), high(0, 20), high(0, -40)].map((y) => Math.round(y))).toEqual([4, 9, 12, 13]);
   expect(high(60, 0), 'a wing gives, and is no ground').toBeNull();
+});
+
+it('holds the water of its pond all round, and has a level floor for the house', () => {
+  const lie = lieOf(shape), round = Array.from({ length: 60 }, (_, i) => (i / 60) * Math.PI * 2);
+  const bank = (a) => Math.max(...[1, 1.05, 1.1, 1.15, 1.2].map((r) => lie.height(POND.x + Math.cos(a) * POND.wide * r, POND.z + Math.sin(a) * POND.long * r)));
+  expect(round.filter((a) => bank(a) < POND.y)).toEqual([]);
+  expect(POND.y - lie.height(POND.x, POND.z), 'how deep it is').toBeGreaterThan(0.7);
+  expect(round.filter((a) => Math.abs(lie.height(HOME.x + Math.cos(a) * 3.8, HOME.z + Math.sin(a) * 3.8) - HOME.y) > 0.35)).toEqual([]);
 });
 
 it('carries whoever stands on it all the way round, and lets them through once it is in the haze', () => {

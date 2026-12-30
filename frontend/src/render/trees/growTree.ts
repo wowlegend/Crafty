@@ -574,10 +574,10 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
   },
   bigcap: (level: number, v: number) => mushroom('bigcap', level, v),
   stool: (level: number, v: number) => mushroom('stool', level, v),
-  // The great tree: one in a valley, seen across it, old as the hills.
+  // The great tree: one in a valley, seen across it, old as the hills. The fourth is gold, and stands on the Isleback alone (world/islebackWood.ts).
   great(level: number, v: number) {
     const t = new Tree(level, 1103 + v * 61, { ...BARK.oak, tile: 2.1, colour: hex('#857362') }), { r } = t;
-    const [H, W] = [[30, 11.5], [34, 10.5], [27, 13]][v];
+    const [H, W] = [[30, 11.5], [34, 10.5], [27, 13], [27, 14]][v];
     t.H = H;
     const lean = [(r() - 0.5) * 3, (r() - 0.5) * 3], off = r() * TAU;
     t.mass([lean[0], H - 4, lean[1]], [5.2, 3.8, 5.2]);
@@ -590,7 +590,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
       t.tube([[Math.cos(a) * 1.0, h, Math.sin(a) * 1.0], [Math.cos(a) * 2.3, h * 0.42, Math.sin(a) * 2.3], [Math.cos(a + s) * R * 0.75, 0.3, Math.sin(a + s) * R * 0.75], [Math.cos(a + s * 1.7) * R, -0.7, Math.sin(a + s * 1.7) * R]], (u: number) => lerp(0.62, 0.2, u), { sides: 8, rings: 8 });
     });
     carry(t, line, { r: 0.42, from: [0.36, 0.97], sides: 9, rise: 0.4 });
-    t.crown({ layers: [LAYER.broad, LAYER.broad2], ...LEAF.great, per: 1.05, size: 1.7, inner: 0.5, wood: 0.035 });
+    t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 3 ? LEAF.mapleGold : LEAF.great), per: 1.05, size: 1.7, inner: 0.5, wood: 0.035 });
     hangVines(t, level === 2 ? 6 : 20, 3, 8);
     return t;
   },

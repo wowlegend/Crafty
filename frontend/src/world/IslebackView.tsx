@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
+import { Vector3 } from 'three';
 import { useFrame } from '@react-three/fiber';
-import { worldDelta } from '../game/worldClock.ts';
+import { realDelta, worldDelta } from '../game/worldClock.ts';
+import { BASE_CAPSULE } from '../game/beasts.ts';
 import { moodRef } from '../render/mood.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { shown } from '../utils/turns.ts';
-import { shapeIsle, stepIsle } from './islebackHere.ts';
+import { onIsle, shapeIsle, stepIsle } from './islebackHere.ts';
 import { loadIsleback, type Isleback as Beast } from './isleback.ts';
 
+/** From the middle of whoever stands on it to the soles of their feet. */
+const ahead = new Vector3();
+const FEET = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
 /** The great beast that swims over the land (world/isleback.ts). It comes once the first picture of the world is there, and keeps away from a boss's sky. */
 export function IslebackView() {
   const [beast, setBeast] = useState<Beast | null>(null);
@@ -16,8 +22,9 @@ export function IslebackView() {
   }, []);
   useFrame(({ camera, clock }, frameDelta) => {
     if (!beast) return;
-    stepIsle(clock.elapsedTime, worldDelta(frameDelta));
-    beast.follow(Math.min(1, Math.max(0, 2 - moodRef.current * 1.6)), camera.position);
+    const dt = worldDelta(frameDelta), { qualityTier, playerRigidBodyRef } = useGameStore.getState(), p = playerRigidBodyRef?.current?.translation();
+    stepIsle(clock.elapsedTime, dt);
+    beast.follow(Math.min(1, Math.max(0, 2 - moodRef.current * 1.6)), camera.position, camera.getWorldDirection(ahead), qualityTier, p && onIsle(p) ? { x: p.x, y: p.y - FEET, z: p.z } : null, realDelta(frameDelta));
   });
   return beast && <primitive object={beast.mesh} />;
 }

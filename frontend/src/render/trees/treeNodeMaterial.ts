@@ -7,6 +7,7 @@ import {
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
 import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
+import { carriedBy } from './carriedTrees.ts';
 import { gone, sight } from '../seeThroughNode.ts';
 import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.ts';
 import { cloudShadeNode } from '../landNodes.js';
@@ -135,7 +136,7 @@ export class TreeNodeMaterial extends NodeMaterial {
         );
       };
       // The slots are re-sorted as the view moves, so last frame's place is worked out here, from the wind of then.
-      if (looksBack(builder)) positionPrevious.assign(rest.add(swayed(windWas(at.xz).toVar(), windTimeWas)));
+      if (looksBack(builder)) positionPrevious.assign(rest.add(swayed(windWas(at.xz).toVar(), windTimeWas)).sub(carriedBy(look.z)));
       p.assign(rest.add(swayed(windAt(at.xz).toVar(), windTime)));
       normalLocal.assign(turned(facing));
       return p;

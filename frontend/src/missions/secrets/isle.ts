@@ -9,6 +9,7 @@ import type { Line } from '../../i18n/i18n.ts';
 import type { Flat } from '../../types/place.ts';
 import { Vector3 } from 'three';
 import { isle, onIsle, toIsle } from '../../world/islebackHere.ts';
+import { HOME } from '../../world/islebackShape.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import { nearestShrine } from '../../world/shrines.ts';
 import { falls } from '../../world/torrents.ts';
@@ -16,7 +17,7 @@ import { OPEN, type Shared } from './kind.ts';
 import { statuesNear } from './statues.ts';
 
 /** The gold tree and the door of the house, in its own space, and how near one has to stand. */
-const TREE = { x: -8.5, z: 13, near: 4.6 }, DOOR = { x: 3.5, z: 3.5, near: 4.4 };
+const TREE = { x: -8.5, z: 13, near: 4.6 }, DOOR = { x: HOME.x + 1.1 * Math.cos(HOME.turn) + 3.6 * Math.sin(HOME.turn), z: HOME.z + 3.6 * Math.cos(HOME.turn) - 1.1 * Math.sin(HOME.turn), near: 2.8 };
 /** How far off a thread is seen to stand, metres, how many there are at the most, and how often they are looked for, seconds. */
 const SEES_M = 950, MANY = 16, LOOKS_S = 2.5;
 const COINS = 60, XP = 80, FIRST_XP = 150;
