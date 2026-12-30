@@ -2,6 +2,7 @@
 // A controller plays by the same presses the keys and the mouse send, and walks a menu by where things lie.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameMethods } from '../GameMethods.ts';
+import { t } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { installPrimaryMouse } from './compatMouse.ts';
 import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
@@ -77,7 +78,7 @@ describe('in play', () => {
   it('every hint of a key names the buttons that send it', () => {
     padPlay.fight = { ready: true, foes: { threatens: () => true } } as unknown as typeof padPlay.fight; // near a foe the left bumper guards
     const SENDS: Record<string, string> = { Space: 'Space', Shift: 'ShiftLeft', Tab: 'Tab', LMB: 'mouse0', RMB: 'mouse2' };
-    for (const key of ['Space', 'Shift', 'G', 'X', 'Q', 'LMB', 'E', 'RMB', 'T', 'F', '1', '2', '3', '4', 'R', 'Tab', 'V', 'O', 'Y', 'N', 'Z', 'M', 'C']) {
+    for (const key of ['Space', 'Shift', 'G', 'X', 'Q', 'LMB', 'E', 'RMB', 'T', 'F', '1', '2', '3', '4', 'R', 'Tab', 'V', 'O', 'Y', 'N', 'Z', 'M', 'I', 'C']) {
       if (key === 'RMB') padPlay.fight = null;
       const held = padForKey(key)!.filter((b) => b !== '+').map((b) => B[b as keyof typeof B]);
       const press = (ms: number) => { held.forEach((_, i) => read(held.slice(0, i + 1))); read(held, undefined, ms); read(); };
@@ -159,6 +160,12 @@ describe('a menu', () => {
     read([B.south]); read();
     expect((document.activeElement as HTMLElement).id).toBe('look');
     layout.mockRestore();
+  });
+  it('a line that names a key names the button that does its work', () => {
+    expect(t('notice.power.hook')).toContain('press Q');
+    setPadHeld('xbox');
+    expect(t('notice.power.hook')).toContain('press Y');
+    expect(t('notice.tip.dodge')).toContain('Dodge (B)');
   });
   it('B goes back', () => { setActive(false); read(); setPadHeld('xbox'); read([B.east]); expect(heard()).toBe('+Escape -Escape'); });
   it('the right stick reads down a page that has nothing to press, and only the list in hand where there is one', () => {

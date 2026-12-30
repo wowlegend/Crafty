@@ -10,6 +10,7 @@ import { GameMethods } from '../../GameMethods.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { getInput } from '../../input/inputState.ts';
 import { onFingerLost } from '../../input/letGo.ts';
+import { dryAt } from '../../powers/build.ts';
 import { castOf } from '../../powers/elements.ts';
 import { useHudMode } from '../hudLayout.ts';
 import { Icon } from '../primitives/index.ts';
@@ -45,8 +46,10 @@ export function PowerPad({ live }: { live: boolean }) {
   const [up, setUp] = useState<'held' | 'after' | null>(null);
   const [over, setOver] = useState<ElementId | null>(null);
   const [aims, setAims] = useState(false);
-  // A full fire wakes the Heart, and in the beast's body the same button leaves it.
-  const full = useGameStore((s) => (s.ember ?? 0) >= 100 || s.beastFormActive);
+  // A full fire wakes the Heart, and in the beast's body the same button leaves it: there it does not call for a thumb.
+  const beast = useGameStore((s) => s.beastFormActive), full = useGameStore((s) => (s.ember ?? 0) >= 100) || beast;
+  /** The mana is short for these: they are dark, as they are over a keyboard's keys. */
+  const dry = useGameStore((s) => dryAt(s.mana || 0).join()).split(',');
   const press = useRef<Press | null>(null);
 
   const send = () => {
@@ -131,10 +134,10 @@ export function PowerPad({ live }: { live: boolean }) {
   return (
     <>
       <div className="fight-pad" aria-hidden>
-        <div className="fp fp-power" data-testid="pad-power" data-element={el} data-held={held || undefined} style={{ ...at, ...tone(el) }}>
+        <div className="fp fp-power" data-testid="pad-power" data-element={el} data-held={held || undefined} data-dry={dry.includes(el) || undefined} style={{ ...at, ...tone(el) }}>
           <i key={el} className="fp-took" /><Icon name={ELEMENT_LOOK[el].icon} size={40} />
         </div>
-        {full && <div className="fp fp-awaken" style={THUMB_CLUSTER.awaken}><Icon name="ember" size={46} /></div>}
+        {full && <div className="fp fp-awaken" data-back={beast || undefined} style={THUMB_CLUSTER.awaken}><Icon name="ember" size={beast ? 30 : 46} /></div>}
       </div>
       <button type="button" data-touch-btn data-power data-testid="touch-power" aria-label={t('a11y.cast')} style={{ position: 'absolute', opacity: 0, touchAction: 'none', pointerEvents: 'auto', ...at }}
         onPointerDown={(e) => {
@@ -147,7 +150,7 @@ export function PowerPad({ live }: { live: boolean }) {
       {open.length > 1 && (
         <div className="fp-fan" data-testid="pad-fan" data-fan={lies} data-up={up ?? undefined} data-aims={aims || undefined}>
           {ELEMENTS.map((e) => open.includes(e) && (
-            <button key={e} type="button" data-power className="fp fp-petal" data-testid={`pad-petal-${e}`} data-lit={e === (over ?? el)} data-over={e === over || undefined} style={{ ...petalAt(fan[e]), ...tone(e) }}
+            <button key={e} type="button" data-power className="fp fp-petal" data-testid={`pad-petal-${e}`} data-lit={e === (over ?? el)} data-over={e === over || undefined} data-dry={dry.includes(e) || undefined} style={{ ...petalAt(fan[e]), ...tone(e) }}
               onPointerDown={(ev) => {
                 if (!acts()) return;
                 if (!press.current) begin(ev, e); // with the thumb still on the button, a second finger may choose

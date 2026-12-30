@@ -5,25 +5,8 @@ import { render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/**
- * A WALL IS NOT GROUND (src/player/footing.ts, the Player's isGrounded; game/grounding.js).
- *
- * The Rapier character controller's computedGrounded() reads true for a contact whose normal is anything short of
- * horizontal-facing-down (rapier 0.19.2 counts a manifold whose normal has an up component over 1e-3), and a capsule pressed
- * into a trimesh wall gets such contacts on some frames. Each one re-armed the jump, so holding Space against a sheer face
- * or inside a one-column shaft climbed it, and each one set the fall to the glue speed, so a fall down a shaft or along a
- * wall slowed to a slide (registry REVIEW:fix-invisible-box:shaft-wall-climb).
- *
- * This mounts the real Player with real Rapier and the real mesher's trimeshes over a world built here: land at y 30, a
- * face six blocks high, a one-column shaft six deep, a one-column shaft and a 4 x 4 pit 28 deep. performance.now follows
- * the simulated clock, so the coyote time and the jump buffer (game/gameFeel.js) run in the frames' time, not the
- * test's. At 60 and 120 Hz (the 1/60 s step accumulator of @react-three/rapier 2.2 before each Player frame):
- *   - the same held Space on open ground rises at least 2 m (the instrument sees a jump), and against the face, in the
- *     shaft, it rises no more than that one jump;
- *   - a second's fall down the shaft and along the pit's wall, W held into it, covers at least 0.9 of the same second's
- *     fall in open air.
- * BLIND SPOT: one capsule (the base shape), no mobs, no knockback, no dodge; the camera's look is the default (-z).
- */
+// A wall is not ground (player/footing.ts): the character controller calls itself grounded on some frames pressed into a mesh's wall, and each would re-arm
+// the jump, so that a player could climb any wall. The real Player against a real Rapier world.
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
 vi.mock('@react-three/fiber', () => ({
@@ -88,7 +71,7 @@ beforeAll(async () => {
 
 let t = 0, acc = 0;
 let cells = null; // the placed-cell registry (world/placedCellColliders.js), when a case places cells
-/** Terrain.jsx getMobGroundLevel: a ray straight down from y = 255 at (x + 0.1, z + 0.1), the player's body excluded. */
+/** Terrain.tsx getMobGroundLevel: a ray straight down, the player's body excluded. */
 function groundProbe(x, z) {
   const hit = h.world.castRay(new RAPIER.Ray({ x: x + 0.1, y: 255, z: z + 0.1 }, { x: 0, y: -1, z: 0 }), 300, true, undefined, undefined, undefined, h.body);
   return hit ? 255 - hit.timeOfImpact : null;
@@ -239,10 +222,7 @@ function depthIn([x, y, z]) {
   return c.radius() - Math.hypot(dx, dy, dz);
 }
 
-// THE PLAYER'S SWEEP IS CUT AT A CELL PLACED SINCE THE LAST STEP (player/stride.ts hands moveKinematic
-// GameMethods.placedCells.unindexed(); game/kinematicMove.js). The controller's sweep reads Rapier's broad phase, which only a
-// world step updates, so at 120 Hz a cell placed between a frame that stepped and one that does not is passed through by
-// that frame's sweep unless the move is cut at it (registry REVIEW:fix-invisible-box:cut-argument-ungated).
+// The player's move is cut at a cell placed since the last world step, which the controller's own sweep passes through at 120 Hz.
 describe('a cell placed in front of the walking player between two frames stops the walk at 120 Hz', () => {
   it('120 Hz: the cell is placed after a frame that stepped, ahead of the capsule by less than a frame\'s walk, and the capsule never enters it', () => {
     const hz = 120;

@@ -46,13 +46,9 @@ jobs:
         run: |
           set -o pipefail
           bad=0
-          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/browsers-index"
           for who in chrome brave firefox; do
             mkdir -p out-$who
             node tests/robot/run.mjs --browser $who --keep-going --out out-$who --legs "title,first fight,first errand,mine and forge,save and reload$([ $who = chrome ] && echo ',long haul')" 2>&1 | tee out-$who/log.txt || bad=1
-            git read-tree --empty
-            (cd out-$who && git --work-tree=. add -A -f .)
-            commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "$who, $SHA")
-            git push --quiet --force origin "$commit:refs/robot/$SHA-$who"
+            scripts/ci/publish-ref.sh out-$who "refs/robot/$SHA-$who"
           done
           exit $bad

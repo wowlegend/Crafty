@@ -64,7 +64,7 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
       if (t?.n === 3) return false;
       if (t?.n === 2) { card(who, 'done'); act('missions.tales', { who, step: 'end' }); return true; }
       if (t) { if (!brief) card(who, 'wait'); return !brief && who === 'guide'; }
-      if (!waiting(who)) return false;
+      if (!waiting(who) || getState().siege) return false; // the night has them all busy
       card(who, 'offer');
       act('missions.tales', { who, step: 'begin' });
       return true;

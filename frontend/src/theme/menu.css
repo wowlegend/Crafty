@@ -43,6 +43,7 @@
 .set-row > small + * , .set-row > .set-ctl { grid-column: 2; grid-row: 1 / span 2; }
 @media (max-width: 560px) { .set-row-wide > .set-ctl { grid-column: 1 / -1; grid-row: auto; padding: 4px 0 8px; } .set-row-wide > small { grid-column: 1 / -1; } }
 .set-ctl { display: flex; align-items: center; gap: 14px; }
+.set-one { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; color: rgb(var(--ui-text-muted)); }
 .set-ctl .bf-slider { width: clamp(120px, 20vw, 220px); }
 .set-ctl output { min-width: 3em; text-align: right; font: 600 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); font-variant-numeric: tabular-nums; }
 

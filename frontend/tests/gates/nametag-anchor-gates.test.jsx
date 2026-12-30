@@ -18,6 +18,8 @@ const { mountR3F } = await import('./_r3f.jsx');
 const { Nametags } = await import('../../src/render/Nametags.jsx');
 const { ecs } = await import('../../src/ecs/world.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
+const { setActive } = await import('../../src/input/inputState.ts');
+const { expose, takePicture } = await import('../../src/render/snapshot.ts');
 const { mobEntity } = await import('../../src/game/mobTypes.js');
 const { convertMobToAlly } = await import('../../src/game/allegiance.js');
 const { applyFusion } = await import('../../src/game/hybrids.js');
@@ -130,4 +132,23 @@ describe('the health bars', () => {
     expect(bars.count, 'a bar stayed in the air over nothing').toBe(2);
     await h.unmount();
   });
+});
+
+it('the frame a picture is made of has no name and no bar in it, and the next one has them again', async () => {
+  useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
+  const e = addMob('zombie', 0);
+  const h = await mountR3F(<Nametags />);
+  const bars = () => h.three().scene.getObjectByName('nametag-bars').visible;
+  await h.step(1);
+  expect([tagOf(h, e).length, bars()], 'SETUP: a hurt one wears its tag').toEqual([1, true]);
+  setActive(true);
+  const taken = takePicture();
+  await h.step(1);
+  expect([tagOf(h, e).length, bars()]).toEqual([0, false]);
+  expose({ getContext: () => { throw new Error('no card here'); } }, null);
+  await taken;
+  await h.step(1);
+  expect([tagOf(h, e).length, bars()]).toEqual([1, true]);
+  setActive(false);
+  await h.unmount();
 });

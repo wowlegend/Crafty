@@ -4,7 +4,7 @@ import type { Book } from './book.ts';
 import { bondsIn, countOf, type Bond } from './bonds.ts';
 import { isCurse, type Curse } from './curses.ts';
 import { bonds as asked } from './on.ts';
-import { CAST, type Cast } from './elements.ts';
+import { CAST, COST, type Cast } from './elements.ts';
 import { FAMILIES, HEARTS, HEART_OF, PLACES, TIERS, familyOf, isRune, placeOf, runeOf, type Family, type Heart, type Place, type Rune } from './runes.ts';
 
 export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart; open: Cast[]; /** The rune the worn relic is, and how great (game/relics.ts). */ relic: readonly [Rune, number] | null; bonds: readonly Bond[]; curses: readonly Curse[] }
@@ -31,6 +31,8 @@ export const awakeMs = (h: Heart) => (h === 'dragon' || h === 'giant' ? 20000 : 
 /** The Heart awake now, or null. */
 export const awake: { heart: Heart | null; until: number; from: number } = { heart: null, until: 0, from: 0 };
 export const woken = (h?: Heart) => awake.heart !== null && worldNow() < awake.until && (!h || awake.heart === h);
+/** The elements that `mana` does not pay for: an awakened Heart casts for nothing. */
+export const dryAt = (mana: number) => (woken() ? [] : CAST.filter((e) => mana < COST[e].quick));
 
 /** `?powers=steel` wears a whole family; `?powers=steel-blow,wild-dodge,dragon` what it names, a Heart too. For trying one before it is found. */
 export function wearNamed(names: string) {

@@ -6,7 +6,7 @@ import { FLASK, POTION } from '../../game/flasks.ts';
 import { useT } from '../../i18n/i18n.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { Icon, Key } from '../primitives/index.ts';
-import { usePad } from '../../input/pad.ts';
+import { keyName, usePad } from '../../input/pad.ts';
 
 const PIPS = Array.from({ length: FLASK.most }, (_, i) => i);
 export const Flasks = React.memo(function Flasks({ keys }: { keys: boolean }) {
@@ -18,7 +18,7 @@ export const Flasks = React.memo(function Flasks({ keys }: { keys: boolean }) {
     <div className="flasks" data-testid="flasks" data-low={low && (n > 0 || potions > 0)} data-drinking={drinking} role="meter" aria-label={t('hud.flasks')} aria-valuenow={n} aria-valuemin={0} aria-valuemax={FLASK.most}>
       {PIPS.map((i) => <span key={i} className="flask" data-full={i < n}><Icon name="potion" size={20} /></span>)}
       {n === 0 && potions > 0 && <span className="flask-more num halo">+{potions}</span>}
-      {keys && (pad ? <Key pad="r3" /> : <b className="flask-key halo">Z</b>)}
+      {keys && (pad ? <Key pad="r3" /> : <b className="flask-key halo">{keyName('Z')}</b>)}
     </div>
   );
 });

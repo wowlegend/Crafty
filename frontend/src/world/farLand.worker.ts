@@ -1,4 +1,4 @@
-// The far land's worker: it holds the maps (world/farLevels.js) and the tree tiles (world/farTrees.js) round the player,
+// The far land's worker: it holds the maps (world/farLevels.ts) and the tree tiles (world/farTrees.ts) round the player,
 // off the main thread, and posts each one as it is done, coarsest map first, so the horizon stands within a tenth of a
 // second and sharpens inward. A newer place overtakes an older one between maps.
 import type { RingSpot } from './ringSpot.ts';

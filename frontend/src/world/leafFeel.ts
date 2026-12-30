@@ -1,12 +1,7 @@
-// leafFeel.ts: canopies move in the wind and glow when the sun is behind them.
-//
-// Two terms in the land's material (world/terrainNodeMaterial.ts), both only on the leaves layer:
-//   - SWAY (vertex): each leaf vertex moves by a small horizontal offset whose phase is a SLOW function of its WORLD
-//     position. A greedy-merged leaf quad keeps its corners on world positions, so neighbouring blocks share almost
-//     the same offset and a canopy moves as one soft mass instead of shearing; the amplitude bounds how far a leaf
-//     face can open from the trunk face beside it.
-//   - TRANSLUCENCY (fragment): light the leaf GIVES when the camera looks toward the sun through it: the leaf's own
-//     colour, warmed, times a back-light lobe and a day factor.
+// leafFeel.ts: canopies move in the wind and glow when the sun is behind them, in the land's material, on the leaves' layer alone.
+// - Sway: a leaf vertex moves by an offset whose phase is a slow function of its world position, so that neighbouring blocks share almost the same
+//   and a canopy moves as one soft mass; the amplitude bounds how far a leaf face can open from the trunk beside it.
+// - Translucency: light the leaf gives when the camera looks toward the sun through it.
 import { BLOCK_ID } from './blockIds.ts';
 
 /** The leaves layer (layer index == block code). */

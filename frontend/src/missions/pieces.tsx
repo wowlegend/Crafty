@@ -2,9 +2,8 @@
 // soft edges, rough boulders, cast bells. A shape is built once a size and kept, so a room of forty blocks is a few buffers.
 import { useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { spare } from '../utils/turns.ts';
+import { coralShape, rockShape } from './rocks.ts';
 import { surface, type SurfaceKind, type SurfaceLook } from '../render/surface.ts';
 
 type Vec3 = readonly [number, number, number];
@@ -38,64 +37,11 @@ export function Block({ size, look, round, ...rest }: Placed & { size: Vec3; loo
   return <Worn geometry={once(`block ${size} ${r}`, () => new RoundedBoxGeometry(...size, 2, r))} look={look} {...rest} />;
 }
 
-/** Noise from three waves: the same lumps on every screen. */
-const lump = (x: number, y: number, z: number, k: number) => Math.sin(x * 2.3 + k) * Math.sin(y * 2.9 + k * 1.7) * Math.sin(z * 2.6 - k)
-  + 0.45 * Math.sin(x * 5.9 - k) * Math.sin(y * 5.1 + k) * Math.sin(z * 6.3 + k * 2);
-
-/** A rough stone about a metre across its middle; `seed` picks which of a few. */
-export function rockShape(seed: number, rough = 0.16) {
-  return once(`rock ${seed} ${rough}`, () => {
-    const g = new THREE.IcosahedronGeometry(1, 5), p = g.getAttribute('position');
-    const v = new THREE.Vector3(), cut = new THREE.Vector3();
-    const planes = Array.from({ length: 9 }, (_, i) => {
-      const a = i * 2.4 + seed * 1.3, y = 1 - (2 * (i + 0.5)) / 9;
-      return { n: cut.set(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y)).clone(), d: 0.78 + 0.12 * Math.sin(seed * 3.1 + i * 1.9) };
-    });
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      // Broken faces first, then the weather on them.
-      for (const { n, d } of planes) { const over = v.dot(n) - d; if (over > 0) v.addScaledVector(n, -over * 0.85); }
-      v.multiplyScalar(1 + rough * 0.5 * lump(v.x, v.y, v.z, seed));
-      p.setXYZ(i, v.x, v.y, v.z);
-    }
-    // Icosahedron corners are split: shade by a smooth normal found from the surface itself.
-    const n = g.getAttribute('normal'), sum = new Map<string, THREE.Vector3>(), key = (i: number) => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-    for (let i = 0; i < p.count; i += 3) {
-      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c);
-      for (let k = 0; k < 3; k++) { const s = sum.get(key(i + k)); if (s) s.add(b); else sum.set(key(i + k), b.clone()); }
-    }
-    for (let i = 0; i < p.count; i++) { const s = sum.get(key(i)) as THREE.Vector3; a.copy(s).normalize(); n.setXYZ(i, a.x, a.y, a.z); }
-    return g;
-  });
-}
 export const Rock = ({ seed = 0, look, ...rest }: Placed & { seed?: number; look: Look }) => <Worn geometry={rockShape(seed)} look={look} {...rest} />;
 
 const CORAL: Look = { kind: 'rock', color: '#FFFFFF', tile: 1, shaded: true };
-const FINGERS = [[0.3, 0.85, 0.2, 0.62], [-0.45, 0.72, 0.3, 0.5], [0.1, 0.7, -0.55, 0.46], [0.75, 0.35, -0.2, 0.42], [-0.7, 0.2, -0.3, 0.44]];
-const coralShape = (seed: number) => once(`coral ${seed}`, () => {
-  const root = new THREE.Color('#F2625F'), tip = new THREE.Color('#FFC08F');
-  const part = (g: THREE.BufferGeometry, at: THREE.Matrix4, from: THREE.Color, to: THREE.Color) => {
-    const c = g.clone().applyMatrix4(at), y = g.getAttribute('position'), out = new Float32Array(y.count * 3), mixed = new THREE.Color();
-    for (let i = 0; i < y.count; i++) mixed.lerpColors(from, to, THREE.MathUtils.smoothstep(y.getY(i), -0.4, 0.8)).toArray(out, i * 3);
-    return c.setAttribute('color', new THREE.BufferAttribute(out, 3));
-  };
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  return mergeGeometries([
-    part(rockShape(seed % 4), m.makeScale(1.05, 1.05, 1.05), root, root),
-    ...FINGERS.map(([x, y, z, s], i) => part(rockShape((seed + i) % 4), m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(z, seed, -x)), new THREE.Vector3(s * 0.5, s, s * 0.5)), root, tip)),
-  ]);
-});
-
 /** A knuckle of coral, `scale` metres round, its fingers paler than its root: one mesh. */
 export const Coral = ({ seed = 0, ...rest }: Placed & { seed?: number }) => <Worn geometry={coralShape(seed)} look={CORAL} {...rest} />;
-
-/** Makes the shapes that take milliseconds each, one to a spare frame, so the walk up to a site does not stop for them. One that
- *  answers false has more to do and is asked again. */
-export function makeShapesAhead(more: readonly (() => unknown)[] = [], wait = spare) {
-  const make = (shape: () => unknown): Promise<unknown> => wait().then(() => (shape() === false ? make(shape) : null));
-  for (const shape of [0, 1, 2, 3].flatMap((seed) => [(): unknown => rockShape(seed), (): unknown => coralShape(seed)]).concat(more)) void make(shape);
-}
 
 /** A bell's outline from lip to crown, for one a metre tall and one wide at the lip: a thick lip, two cast bands. */
 const PROFILE = ([[0.44, 0.01], [0.5, 0], [0.505, 0.03], [0.47, 0.07], [0.455, 0.09], [0.462, 0.105], [0.455, 0.12], [0.41, 0.2], [0.37, 0.32], [0.345, 0.45], [0.335, 0.58], [0.342, 0.595], [0.342, 0.615], [0.33, 0.63], [0.315, 0.72], [0.27, 0.82], [0.2, 0.9], [0.11, 0.945], [0.06, 0.96], [0.055, 1], [0, 1.005]] as const)

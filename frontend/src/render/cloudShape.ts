@@ -1,5 +1,5 @@
-// The cloud layer's shape and motion, as plain numbers: read by the node shaders that march it (cloudMapNode.js), by the
-// shadow it casts (landNodes.js) and by the driver that moves it. No three import, so the boot chunk may hold it.
+// The cloud layer's shape and motion, as plain numbers: read by the node shaders that march it (cloudMapNode.ts), by the
+// shadow it casts (landNodes.ts) and by the driver that moves it. No three import, so the boot chunk may hold it.
 import { WIND_DIR, wind } from './wind.ts';
 
 /** Height of the flat cloud bases and the depth of a full tower above them, metres. */
@@ -10,7 +10,7 @@ export const SKY_RADIUS = 420000;
 /** The field of clouds repeats after this many metres; the two noises repeat a whole number of times inside it. */
 export const FIELD_PERIOD = 16384;
 /** How fast the field drifts at strength 1, m/s. */
-export const CLOUD_SPEED = 26;
+const CLOUD_SPEED = 26;
 
 /** Live values, written once a frame by the sky driver and read by the uniforms of every shader that draws clouds. */
 export const cloudLive = {

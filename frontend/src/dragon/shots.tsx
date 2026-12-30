@@ -1,9 +1,10 @@
 // shots.tsx: its fireballs, thrown or rained. Each flies from where it was let go to its mark and keeps that mark on the ground until it bursts
-// there, on the player only if they stand on it.
+// there, on the player only if they stand on it, or on the old stone it meets on its way.
 import { Fragment, useLayoutEffect, useState } from 'react';
 import { DoubleSide, Vector3, type Mesh } from 'three';
 import { tierDamage } from '../game/bossTier.ts';
 import { hurts } from './hurts.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { DRAGON_MOVES, fireballSource, launchFireball, stepFireball } from '../game/dragonMoves.ts';
 import { mayLightHere } from '../net/gentle.ts';
 // Each fireball's light mounts with it: from the fixed light pool (render/lightPool.tsx).
@@ -47,7 +48,7 @@ export function stepFireballs(d: Self, { delta, tier, did }: Frame) {
   const { fire, balls } = d;
   let gone = false;
   for (const f of balls.all) {
-    const outcome = stepFireball(f.flight, delta, did.player), { x, y, z } = f.flight;
+    const outcome = stepFireball(f.flight, delta, did.player, GameMethods.wallBetween), { x, y, z } = f.flight;
     f.position.set(x, y, z);
     f.life -= delta;
     balls.meshes.get(f.id)?.position.copy(f.position);

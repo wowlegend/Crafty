@@ -11,7 +11,7 @@ const WAIT_MS = 600;
 const TRIES = 4, REST_MS = 250;
 
 /** On a touch screen the view distance is pinned to the tier play starts at: a step in play must not stream the world again
- *  there (tierGovernor.js renderDistanceFor). */
+ *  there (tierGovernor.ts renderDistanceFor). */
 function open(tier: Tier, measured: boolean) {
   const touch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
   useGameStore.getState().setQualityTier(tier); // not setState: a held tier (lookbookSeam.ts pinTier) swaps the setter

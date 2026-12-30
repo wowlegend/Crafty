@@ -1,13 +1,13 @@
-// villageGround.ts: the trodden ways between the village's doors (world/hubDressing.js HUB_LANES), as ribbons of earth and
+// villageGround.ts: the trodden ways between the village's doors (world/hubDressing.ts HUB_LANES), as ribbons of earth and
 // gravel lying on the land, and the pebbles feet have kicked to their sides. Pure but for three's math.
 import * as THREE from 'three';
 import { HUB_LANES } from '../world/hubDressing.ts';
+import { hash } from '../utils/curves.ts';
 
 export type Ground = (x: number, z: number) => number;
 export type Part = { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 };
 
 const GRAVEL = 8, ROCK = 2; // scripts/art/placekit.py LAYER
-const hash = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** A painted colour as the models carry it: the square root of its linear light. */
 const paint = (hex: string) => new THREE.Color(hex).toArray().map((c) => Math.sqrt(c) * 255);
 const EARTH = paint('#A48562'), WORN = paint('#C6AA84');

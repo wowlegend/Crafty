@@ -10,3 +10,5 @@ five to nine things to do at once. Later three new players in a row named the pi
 - **Nights go on after the ending, on purpose:** there is play after the story. A line may be proud and may not promise a quiet night.
 - **The giant sleeps until every place is mended and the dragon has fallen** (`mapped`, `missions/giant/run.ts`), or a player is told that the ring is whole with the dragon alive.
 - **The screen clears itself:** what a fight drops is one line that counts, and the bars fade while a player only looks about (`ui/useHush.ts`).
+- **One thing is told at a time** (29 December, after a play as a newcomer who had five lines, a sword and three stones in ten seconds): a held line comes when the one before is gone, what was
+  just won stands alone, and the first choice of runes, which does come before the first night, rises when all that has been read (`ui/useNotices.ts`, `powers/stones/stones.ts`).

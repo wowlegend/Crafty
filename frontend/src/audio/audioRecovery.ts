@@ -1,9 +1,6 @@
-// When the shared AudioContext runs: not on a page nobody sees, and again after the platform stops it.
-//
-// iOS WebKit leaves a context 'interrupted' after an app switch, a call or Siri, and resume() alone can leave it there
-// (WebKit bugs 273511 and 276016); it can also report 'running' while its clock has stopped (bug 263627). A suspend()
-// then resume() recovers both (MDN, BaseAudioContext.state, "Resuming interrupted play states in iOS Safari", and the
-// workaround in bug 276016). Nothing here changes a level: it only restarts the clock the mix already runs on.
+// audioRecovery.ts: when the shared AudioContext runs: not on a page nobody sees, and again after the platform stops it.
+// iOS leaves a context 'interrupted' after an app switch, a call or Siri, where resume() alone can leave it (WebKit bugs
+// 273511, 276016), or says 'running' of one whose clock has stopped (263627). A suspend() and then a resume() mends both.
 
 // The events that carry user activation (HTML, "activation-triggering input event": keydown, mousedown, pointerdown
 // from a mouse, pointerup otherwise, touchend), plus click, which WebKit dispatches inside the tap's gesture.

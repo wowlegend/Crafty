@@ -150,11 +150,13 @@ export interface DragonCtx {
   damage: number;
   /** Something as high as its chest stands right ahead of it. */
   wall: boolean;
+  /** Old stone stands between the player and it: nothing its body does gets to them. */
+  sheltered: boolean;
 }
-type CtxIn = Omit<DragonCtx, 'tricks' | 'prey' | 'follows' | 'wall'> & Partial<Pick<DragonCtx, 'prey' | 'follows' | 'wall'>> & { bossTier: number; shrinesLit?: number };
+type CtxIn = Omit<DragonCtx, 'tricks' | 'prey' | 'follows' | 'wall' | 'sheltered'> & Partial<Pick<DragonCtx, 'prey' | 'follows' | 'wall' | 'sheltered'>> & { bossTier: number; shrinesLit?: number };
 
 /** The context, written into `out` (a frame loop hands the same object every frame). */
-export function dragonCtx({ bossTier, shrinesLit = 0, phase, player, prey = player, follows = false, playerAlive, invincible, groundY, damage, wall = false }: CtxIn, out: Partial<DragonCtx> = {}): DragonCtx {
+export function dragonCtx({ bossTier, shrinesLit = 0, phase, player, prey = player, follows = false, playerAlive, invincible, groundY, damage, wall = false, sheltered = false }: CtxIn, out: Partial<DragonCtx> = {}): DragonCtx {
   out.phase = phase;
   out.tricks = tricksOf(bossTier, shrinesLit);
   out.player = player;
@@ -165,6 +167,7 @@ export function dragonCtx({ bossTier, shrinesLit = 0, phase, player, prey = play
   out.groundY = groundY;
   out.damage = damage;
   out.wall = wall;
+  out.sheltered = sheltered;
   return out as DragonCtx; // every field of it is written above
 }
 
@@ -190,7 +193,7 @@ const _from = { position: { x: 0, z: 0 } };
 const from = (rec: BossCombat) => { _from.position.x = rec.fromX; _from.position.z = rec.fromZ; return _from; };
 const level = (rec: BossCombat, p: Point, reachY = BODY_REACH_Y) => Math.abs(p.y - rec.position.y) <= reachY;
 const knows = (name: DragonMove, ctx: DragonCtx) => CORE_MOVES.includes(name) || ctx.tricks.includes(COMES_WITH[name] ?? name);
-const open = (ctx: DragonCtx) => ctx.playerAlive && !ctx.invincible;
+const open = (ctx: DragonCtx) => ctx.playerAlive && !ctx.invincible && !ctx.sheltered;
 
 /** Whether a player at `p` stands in a sector `arc` wide about `heading`, `reach` metres long, in front of `rec`. */
 function inSector(rec: Placed, p: Flat, heading: number, arc: number, reach: number) {
@@ -302,12 +305,18 @@ export function fireballSource(f: Flight): Triple {
   return [f.x - f.dx * b, f.y - f.dy * b, f.z - f.dz * b];
 }
 
-/** Advance a launched fireball `dt` seconds: 'flying' until it arrives, then 'hit' or 'miss' on a player at `p`. It bursts
- *  on its mark and nowhere on the way. */
-export function stepFireball(f: Flight, dt: number, p: Point): 'flying' | 'hit' | 'miss' {
-  const step = Math.min(DRAGON_MOVES.fireball.speed * dt, f.left);
+const _next = { x: 0, y: 0, z: 0 };
+/** Advance a launched fireball `dt` seconds: 'flying' until it arrives, then 'hit' or 'miss' on a player at `p`. It bursts on its mark, or on old
+ *  stone in its way, where it harms nobody: its mark is what tells them where it will. `wallBetween`: how far off such a stone is, on the way from one
+ *  place to another (GameMethods). */
+export function stepFireball(f: Flight, dt: number, p: Point, wallBetween?: (a: Point, b: Point) => number | null): 'flying' | 'hit' | 'miss' {
+  let step = Math.min(DRAGON_MOVES.fireball.speed * dt, f.left);
+  _next.x = f.x + f.dx * step; _next.y = f.y + f.dy * step; _next.z = f.z + f.dz * step;
+  const stone = wallBetween?.(f, _next) ?? null;
+  if (stone !== null) step = stone;
   f.x += f.dx * step; f.y += f.dy * step; f.z += f.dz * step;
   f.left -= step;
+  if (stone !== null) return 'miss';
   if (f.left > 1e-9) return 'flying';
   return fireballLands(f.at, p) ? 'hit' : 'miss';
 }

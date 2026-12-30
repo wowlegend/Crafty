@@ -1,9 +1,5 @@
-// motePresence.ts — when the light motes exist, what they look like, and how they keep off the lens. PURE: no scene.
-//
-// The motes are fireflies: the colour script gives them a presence by the hour (render/colourScript.ts `motes`: 1 at
-// night, a share at dusk and before dawn, 0 by day), and the sky frame carries it with the boss overlay applied
-// (render/mood.ts sampleMood). By day there are none, so the mesh is not drawn at all. They drift in a box centred on
-// the camera, so a mote can pass right in front of the eye; each one fades out as it nears the camera instead.
+// motePresence.ts: when the fireflies are there and what they look like. They drift in a box around the camera, so one can pass right
+// in front of the eye, and each fades out as it nears it.
 
 import type { SkyFrame } from './mood.ts';
 

@@ -78,7 +78,7 @@ describe('a sound in the world', () => {
   });
 
   it('is moved to its place from now on, whether the page\'s clock is set back or another tab was open for ten minutes', async () => {
-    const ctx = await mount(), clock = vi.spyOn(performance, 'now'), draw = () => { const { camera, scene } = r.three(); camera.updateMatrixWorld(); scene.updateMatrixWorld(); };
+    const ctx = await mount(), clock = vi.spyOn(performance, 'now'), draw = () => { const { camera, scene } = r.three(); for (const it of [camera, scene]) { it.position.x += 1; it.updateMatrixWorld(); } }; // what stands still is told nothing
     clock.mockReturnValue(50_000);
     draw();
     useGameStore.getState().playSpatialSound('hit:flesh', [1, 2, 3]);

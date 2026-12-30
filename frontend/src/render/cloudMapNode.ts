@@ -28,7 +28,7 @@ const CROWD = 0.72; // below 1 gives the horizon more rows than the zenith
 
 /** How each tier marches: the picture's size, the most steps a ray takes, and the frames a whole picture is spread over. */
 interface CloudTier { size: readonly [width: number, height: number]; steps: number; frames: number }
-export const CLOUD_TIERS: Readonly<Record<Tier, CloudTier>> = {
+const CLOUD_TIERS: Readonly<Record<Tier, CloudTier>> = {
   high: { size: [3072, 576], steps: 80, frames: 96 },
   med: { size: [1792, 352], steps: 56, frames: 96 },
   low: { size: [1024, 224], steps: 32, frames: 128 },
@@ -215,6 +215,7 @@ function marchMaterial(steps: number) {
   });
 
   const material = new NodeMaterial();
+  material.name = 'sky clouds'; // scripts/assets/first-programs.mjs asks for it early
   // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
   material.fragmentNode = march();
   material.depthTest = false;

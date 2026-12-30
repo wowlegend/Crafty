@@ -6,7 +6,8 @@ import type { BossCombat } from '../../game/bossCombat.ts';
 import { HITSTOP } from '../../game/trauma.js';
 import type { Moves } from '../../game/weapons.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { lightUp, nearest, woundDragon, world } from '../deeds.ts';
+import { runsTo } from '../../world/onTheGround.ts';
+import { lightUp, onOpenGround, woundDragon, world } from '../deeds.ts';
 import { floorAt, playerBody, type Quarry } from '../spells.ts';
 import type { Cast, Element } from '../elements.ts';
 import type { By, Way } from '../states.ts';
@@ -60,9 +61,25 @@ export const shake = (k: number, stop = false) => {
 };
 export const flat = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** Hurt and touch everyone within `r` of a place, thrown outward; how many there were. */
+/** What goes along the ground goes up a block or a steep slope, and up no wall: this much at a stride, and no stride is longer than a metre. */
+const CLIMB_M = 1.35;
+/** The ground `m` metres from `p` the way of `dir`, or as far that way as it goes without a wall; `end` for null in place of that. */
+export function ahead(p: Point, dir: Flat, m: number): Point;
+export function ahead(p: Point, dir: Flat, m: number, end: true): Point | null;
+export function ahead(p: Point, dir: Flat, m: number, end = false): Point | null {
+  let at = onFloor({ x: p.x, y: p.y - 0.6, z: p.z });
+  for (let i = 1, n = Math.ceil(m); i <= n; i++) {
+    const d = (m * i) / n, to = onFloor({ x: p.x + dir.x * d, y: at.y + CLIMB_M - 0.6, z: p.z + dir.z * d });
+    // Asked from inside a wall, the floor is the wall's top.
+    if (to.y - at.y > CLIMB_M || !runsTo(at, to)) return end ? null : at;
+    at = to;
+  }
+  return at;
+}
+
+/** Hurt and touch everyone within `r` of a place on the ground whom no wall hides from it, thrown outward; how many there were. */
 export function wave(at: Point, r: number, worth: number, el: Element | null, o: { force?: number; toss?: number; stagger?: number; touch?: number; but?: Mob; by?: By; up?: number } = {}) {
-  const by = o.by ?? 'player', blow = world.blow(by), hit = nearest(at, r, o.but, o.up ?? 4);
+  const by = o.by ?? 'player', blow = world.blow(by), hit = onOpenGround(at, r, o.but, o.up ?? 4);
   for (const e of hit) {
     if (worth) world.hurt(e, blow * worth, { el, by, force: o.force ?? 3, from: at, toss: o.toss, stagger: o.stagger ?? 500 });
     if (el && (o.touch ?? 1) > 0) lightUp(e, el, by, o.touch ?? 1);

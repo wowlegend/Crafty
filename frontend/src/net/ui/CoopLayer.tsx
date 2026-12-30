@@ -10,7 +10,8 @@ import { Button, Icon, Key } from '../../ui/primitives/index.ts';
 import '../../theme/fightPad.css'; // the round button's look
 import { Standstill } from '../../ui/Standstill.tsx';
 import { useHudMode } from '../../ui/hudLayout.ts';
-import { digitsTaken, getInput, takeDigits } from '../../input/inputState.ts';
+import { keyOf, takeDigits } from '../../input/bindings.ts';
+import { digitsTaken, getInput } from '../../input/inputState.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { useActiveInput } from '../../input/useActiveInput.ts';
 import { padPlay } from '../../input/gamepad.ts';
@@ -179,14 +180,14 @@ export function CoopLayer() {
     if (!together) return undefined;
     const down = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || !isInputLive(useGameStore.getState(), getInput().active)) return;
-      const digit = /^Digit([1-9])$/.exec(e.code);
+      const code = keyOf(e), digit = /^Digit([1-9])$/.exec(e.code);
       if (picking && digit && digitsTaken()) { pick(EMOTE_KINDS[Number(digit[1]) - 1] ?? 'duel'); setPicking(false); }
-      else if (e.code === 'KeyY') setPicking((v) => !v);
-      else if (e.code === 'KeyN') pointAhead();
-      else if (shutIn && (e.code === 'KeyO' || e.code === 'KeyP')) leaveHouse(e.code === 'KeyO');
-      else if (knock && e.code === 'KeyO') letIn(knock.id);
-      else if (knock && e.code === 'KeyP') turnAway(knock.id);
-      else if ((e.code === 'KeyO' || e.code === 'KeyP') && askedToDuel(useGameStore.getState().duel)) answerDuel(e.code === 'KeyO');
+      else if (code === 'KeyY') setPicking((v) => !v);
+      else if (code === 'KeyN') pointAhead();
+      else if (shutIn && (code === 'KeyO' || code === 'KeyP')) leaveHouse(code === 'KeyO');
+      else if (knock && code === 'KeyO') letIn(knock.id);
+      else if (knock && code === 'KeyP') turnAway(knock.id);
+      else if ((code === 'KeyO' || code === 'KeyP') && askedToDuel(useGameStore.getState().duel)) answerDuel(code === 'KeyO');
     };
     window.addEventListener('keydown', down, true);
     padPlay.tiles = picking ? () => setPicking(false) : null;

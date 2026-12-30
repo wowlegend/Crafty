@@ -10,7 +10,7 @@ import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
 import { aimed } from '../spells.ts';
 import { flights, later, show } from '../stage.ts';
-import { early, me, onFloor, shake, type Deed } from './kit.ts';
+import { ahead, early, me, shake, type Deed } from './kit.ts';
 import { sound } from '../weight.ts';
 
 const lift = (e: Mob, ms: number) => {
@@ -55,7 +55,7 @@ export const pull: Record<Place, Deed> = {
     done(b, _landed, n) {
       const p = me();
       if (!p || !b.heavy) return;
-      const at = onFloor({ x: p.x + b.dir.x * 3.6, y: p.y - 0.6, z: p.z + b.dir.z * 3.6 });
+      const at = ahead(p, b.dir, 3.6);
       open({ ...at, y: at.y + 1.1 }, 6.5 + 0.7 * n, 1900 + 400 * n, 1.1, 0.5 + 0.25 * n);
       shake(1);
     },

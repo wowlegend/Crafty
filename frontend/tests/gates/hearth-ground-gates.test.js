@@ -7,18 +7,8 @@ import { PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { columnFaces, floorInColumn, spawnGroundAt, SPAWN_SOLID_DEPTH } from '../../src/game/mobFloor.js';
 import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
 
-// THE HEARTH'S GROUND IS WALKED ONTO FROM EVERY SIDE (registry REVIEW:first-night:marchers-stall-se). On smooth land the
-// pad used to sit on the natural grade with a ring of raised cube steps round it, and the outer step stood 1.3 to 1.6 m
-// over the ground beside it on the west, past a mob's STEP_UP: the siege's marchers wedged against it. Two trees grew in
-// that ring too. Here the worker builds the home chunks with smooth ground, and every column from the pad's edge out to
-// 14 m on each side is read as the highest surface its mesh draws (smooth ground, cube steps, the pad's stone): no two
-// neighbours along a walk may differ by more than STEP_UP, the pad's edge meets the ground flush, and no tree stands
-// within HEARTH_CLEAR of the pad. A mob walks onto the pad from every bearing, the surface read between the columns too:
-// there the ground sagged into a trough up to three metres deep beside the stone, a wall to the mob, while every column's
-// centre read flush (world/smoothMesher.js CUBE_FIELD). A meadow clump by the pad's stone and the buildings'
-// terraces stands on the ground, never in the stone, also where the stone is across a chunk's edge. The pad
-// and the terraces stand on stone deep enough that a column walked down from the sky reads them as ground, as a spawn
-// asks (game/mobFloor.js spawnGroundAt).
+// The Hearth's ground is walked onto from every side: the real worker builds the home chunks, and its drawn ground, colliders and trees are read there. A step
+// over a mob's STEP_UP would hold the siege's marchers.
 
 const REACH = 14;
 const PAD_TOP = HEARTH_Y + 1;
@@ -40,11 +30,8 @@ beforeAll(async () => {
   for (const m of posted) if (m.type === 'chunk_mesh') meshes.set(`${m.payload.cx}_${m.payload.cz}`, m.payload);
 }, 120_000);
 
-/**
- * The highest surface drawn over world (x, z): any triangle (a walker's ground), or `smoothOnly`. Surface nets puts a
- * chunk's last vertices half a cell inside its edge, so a point within half a cell of an edge may be under the mesh of
- * the chunk across it: every chunk within half a cell is read.
- */
+/** The highest surface drawn over world (x, z): any triangle, or `smoothOnly`. A chunk's last vertices lie half a cell inside its edge, so near one the chunk
+ *  across it is read too. */
 function topAt(x, z, smoothOnly = false) {
   let best = -Infinity;
   for (const cx of new Set([Math.floor((x - 0.5) / CHUNK_SIZE), Math.floor((x + 0.5) / CHUNK_SIZE)])) {

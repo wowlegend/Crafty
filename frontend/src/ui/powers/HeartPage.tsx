@@ -11,6 +11,7 @@ import type { Choice, Stir } from '../../powers/book.ts';
 import { CURSE_TONE } from '../../powers/tones.ts';
 import { curseGlyph } from '../../powers/stones/glyphs.ts';
 import { BondList, BondStar, type BondsActs, type BondsView } from './Bonds.tsx';
+import { takeDigits } from '../../input/bindings.ts';
 import { ownPress } from '../../input/ownPress.ts';
 import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
@@ -175,8 +176,9 @@ export function RuneChoice({ offer, view, onTake, onLater, stirs }: { offer: rea
       const card = cards.current?.children[Number(/^Digit([1-3])$/.exec(e.code)?.[1]) - 1] as HTMLElement | undefined;
       if (card && !e.repeat && !e.metaKey && !e.ctrlKey) { e.stopImmediatePropagation(); card.click(); }
     };
+    takeDigits(true);
     window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
+    return () => { takeDigits(false); window.removeEventListener('keydown', key, true); };
   }, []);
   return (
     <div className="choice" role="dialog" aria-modal="true" aria-label={t('powers.choose')} data-testid="rune-choice">
@@ -189,7 +191,7 @@ export function RuneChoice({ offer, view, onTake, onLater, stirs }: { offer: rea
             <span className="choice-art"><Drawn glyph={curseGlyph(r)} size={104} /></span>
             <b>{t(`curse.${r}`)}</b>
             <span className="choice-what">{t(`curse.${r}.what`)}</span>
-            {keys && <Key className="choice-key">{String(i + 1)}</Key>}
+            {keys && <Key className="choice-key">{i + 1}</Key>}
           </button>
         ) : (
           <button key={r} type="button" className="cut choice-card" data-testid={`choice-${r}`} style={{ ...tone(FAMILY_TONE[familyOf(r)]), '--turn': i } as CSSProperties} onClick={() => onTake(r)} {...ownPress(`take ${r} ${owned[r] ?? 0}`)}>
@@ -201,7 +203,7 @@ export function RuneChoice({ offer, view, onTake, onLater, stirs }: { offer: rea
             {owned[r] ? <span className="choice-again"><Tier n={Math.min(TIERS, (owned[r] ?? 0) + 1)} />{t('powers.greater')}</span> : null}
             {places[i] && !places[i].open && <span className="choice-again"><Icon name="lock" size={15} />{t('powers.opens', { n: places[i].level })}</span>}
             <Stirs s={stirs?.(r)} t={t} />
-            {keys && <Key className="choice-key">{String(i + 1)}</Key>}
+            {keys && <Key className="choice-key">{i + 1}</Key>}
           </button>
         )))}
       </div>

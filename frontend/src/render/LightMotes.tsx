@@ -1,15 +1,6 @@
-// LightMotes — fireflies: slow additive billboards drifting in a box around the camera, present only where the colour
-// script says the hour has them (render/motePresence.ts: at night, a share at dusk and before dawn, none by day, none
-// under the boss), and faded out near the camera so none sits on the lens. ONE instanced plane mesh with GPU
-// billboarding in the vertex shader; per-instance React meshes would thrash the reconciler at 100+ instances.
-//
-// The per-instance seed/phase/speed come from a SEEDED stream (makeSeededRandom), so the cloud
-// layout is identical across runs.
-//
-// PERF: count is tier-gated (low << med << high). Each mote is a tiny additive quad with
-// depthWrite off — fill-rate is the only cost, and by day the mesh is not drawn at all. The
-// vertex shader does the motion + billboarding on the GPU, so the CPU cost is one buffer
-// set-up on mount and a few uniform writes per frame.
+// LightMotes.tsx: fireflies: small additive quads that drift in a box around the camera when the hour has them (motePresence.ts:
+// at night, some at dusk and before dawn), faded out near the camera so that none sits on the lens. One instanced mesh, moved
+// and turned in the vertex shader; by day it is not drawn.
 import React, { useRef, useMemo, useLayoutEffect, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';

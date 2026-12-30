@@ -36,6 +36,8 @@ const POSES = {
   whale: { by: 'whale', hour: 0.7, position: [-39, 90, 2196], lookAt: [8, 70, 2376] },
   // A swamp of the carved land: its pools, and the mushrooms that stand in them.
   marsh: { position: [1110, 31, -1350], lookAt: [1160, 31, -1400] },
+  // Young ice on a snow country's lake.
+  ice: { position: [262, 30.2, 436], lookAt: [290, 24, 470] },
   // Where water comes down a cliff in the woods (world/torrents.ts).
   torrent: { position: [122, 39, 1205], lookAt: [133, 62, 1306] },
   // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.

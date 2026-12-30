@@ -1,11 +1,7 @@
-// LandmarkModels.tsx: the landmarks, drawn. One mesh to a landmark in sight, all of them on one shared material. Over the
-// last of its reach a landmark grows from nothing, a few pixels high in the haze: dithered out, it was a column of black
-// specks against the sky. So three culls each against the view and a turn of the
-// camera costs what it shows. A model's file loads the first time a landmark of its kind comes into sight; the full
-// model is drawn near and the simple one far (world/landmarkDesigns.ts `near`), and the near ones are walls.
-//
-// COST: about 40 in sight all round, a dozen of them in view: 12 draws and some 15,000 triangles for the horizon, and
-// 4,000 to 19,000 more for each one near; the far lights are one more draw of at most STARS quads. The list is remade when the player crosses a REBUILD_M cell, never on a frame.
+// LandmarkModels.tsx: the landmarks, drawn: one mesh to a landmark in sight, all on one material, so that a turn of the camera
+// costs what it shows (some 12 draws). A kind's file loads the first time one comes into sight; near, the full model is drawn
+// and is a wall, far the simple one. Over the last of its reach a landmark grows from nothing: dithered out, it is a column of
+// black specks against the sky. The list is remade when the player crosses a REBUILD_M cell, never on a frame.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
@@ -61,6 +57,11 @@ function bareStone(g: THREE.BufferGeometry) {
   out.boundingSphere = g.boundingSphere;
   return out;
 }
+/** A crystal that hangs in the air gives its own light at any hour (`fx.w` 0, placeNodeMaterial.ts): the bronze that an inlay in old stone is by day made a black lump of it. */
+function wakes(g: THREE.BufferGeometry, [x, y, z]: Triple) {
+  const p = g.getAttribute('position'), fx = g.getAttribute('fx').array;
+  for (let i = 0; i < p.count; i++) if (fx[i * 4 + 1] > 0 && Math.hypot(p.getX(i) - x, p.getY(i) - y, p.getZ(i) - z) < 5) { fx[i * 4 + 3] = 0; fx[i * 4 + 1] *= 0.5; } // its facets still show
+}
 /** Each kind's geometries, asked for until they come: null while they load. */
 function createLibrary(onLoad: () => void) {
   const kinds = new Map<LandmarkKind, { parts: Parts | null }>();
@@ -75,6 +76,7 @@ function createLibrary(onLoad: () => void) {
         (file ? untilItComes(() => loadPlace(file)) : Promise.reject(new Error('no model file')))
           .then(({ near, far, solid }) => {
             if (!near || !far || !solid) throw new Error('a mesh of it is missing');
+            if (kind === 'loft') for (const g of [near, far]) wakes(g, LANDMARK_DESIGNS.loft.star as Triple);
             made.parts = { near, far, solid, ...(isRuin(kind) ? { bare: bareStone(far) } : {}) };
             onLoad();
           })

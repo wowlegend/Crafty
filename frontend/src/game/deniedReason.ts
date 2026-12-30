@@ -8,6 +8,9 @@ export const DENIED = {
   // A drink (game/flasks.ts) with none left, and one nobody needs.
   'no-flask': 'deny.noFlask',
   'not-hurt': 'deny.notHurt',
+  'beast-drink': 'deny.beastDrink',
+  // The beast's button, pressed in the beast's body (player/roar.ts askRoar).
+  'beast-back': 'deny.beastBack',
   // An element, and the binding, before the level it comes at.
   'element-shut': 'deny.elementShut',
   'bind-shut': 'deny.bindShut',
@@ -58,9 +61,10 @@ export const DENIED = {
 } as const;
 export type DenyKind = keyof typeof DENIED;
 
-/** `ctx`: the name of the block the line is about, the level the thing comes at, how many a full squad is, or how many metres it is. */
+/** `ctx`: the name of the block the line is about, the key to press, the level the thing comes at, how many a full squad is, or how many metres it is. */
 export function deniedReason(kind: DenyKind, ctx: string | number = ''): string {
   if (kind === 'element-shut' || kind === 'bind-shut') return t(DENIED[kind], { level: ctx });
+  if (kind === 'beast-back') return t(DENIED[kind], { key: ctx });
   if (kind === 'bind-full') return t(DENIED[kind], { n: ctx });
   if (kind === 'no-block' || kind === 'no-block-forge') return t(DENIED[kind], { item: ctx || t('deny.block') });
   if (kind === 'village' || kind === 'village-way' || kind === 'village-both') return t(DENIED[kind], { m: ctx });

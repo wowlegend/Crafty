@@ -6,7 +6,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import { heightOf } from '../bodies.ts';
 import { build } from '../build.ts';
 import { bladeHolds, inHand, lightBlade } from '../caster.ts';
-import { lightUp, nearest, world } from '../deeds.ts';
+import { lightUp, nearest, onOpenGround, world } from '../deeds.ts';
 import { CAST, type Cast, type Element } from '../elements.ts';
 import { raise } from '../fields.ts';
 import type { Place } from '../runes.ts';
@@ -14,7 +14,7 @@ import { eye } from '../eye.ts';
 import { QUICK, aimed } from '../spells.ts';
 import { later, lay, middle, show } from '../stage.ts';
 import { burning, charged, hanging, iced, wet } from '../states.ts';
-import { flat, me, onFloor, shake, wave, type Deed } from './kit.ts';
+import { ahead, flat, me, onFloor, shake, wave, type Deed } from './kit.ts';
 import { goesOff, sound } from '../weight.ts';
 
 /** What one holds, the strongest first; what a pillar or a passing takes of it. */
@@ -56,7 +56,7 @@ export const weave: Record<Place, Deed> = {
       if (!landed) return;
       const p = me();
       if (!p) return;
-      const at = onFloor({ x: p.x + b.dir.x * 3, y: p.y - 0.8, z: p.z + b.dir.z * 3 });
+      const at = ahead(p, b.dir, 3);
       raise('steel', at, 3200, n);
       wave(at, 2.6, 0.7 + 0.2 * n, null, { force: 4, toss: 2.4, stagger: 900 });
       shake(1.2);
@@ -83,7 +83,12 @@ export const weave: Record<Place, Deed> = {
       const low = onFloor(at), to = on && at.y - low.y > 3 ? at : low;
       startCataclysm(ZONE[el], to);
       later(el === 'fire' ? 640 : 60, () => { wave(to, 6, 0, el, { touch: 1 }); if (el === 'fire') lay('fire', low, 2.6, 5000, 'player'); });
-      if (n > 1) for (let i = 1; i < n; i++) later(500 * i, () => { const o = nearest(at, 14, undefined, 7)[i] ?? null; const q = o ? o.position : { x: at.x + 5 * Math.cos(i * 2.4), y: at.y, z: at.z + 5 * Math.sin(i * 2.4) }; startCataclysm(ZONE[el], onFloor(q)); later(640, () => wave(onFloor(q), 5, 0, el)); });
+      if (n > 1) for (let i = 1; i < n; i++) later(500 * i, () => {
+        // The next ones come down on others in the open, or beside the first, and never beyond a wall.
+        const q = onOpenGround(to, 14, undefined, 7)[i]?.position ?? ahead(to, { x: Math.cos(i * 2.4), z: Math.sin(i * 2.4) }, 5);
+        startCataclysm(ZONE[el], onFloor(q));
+        later(640, () => wave(onFloor(q), 5, 0, el));
+      });
     },
   },
   /** Trail: it leaves the element where you went. */

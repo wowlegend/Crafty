@@ -1,4 +1,4 @@
-// A leafy twig in nine words, as leafShaders.ts reads it: what a tree (trees/growTree.js) or a bush (coverModels.js) tells of itself for its leaves to be
+// A leafy twig in nine words, as leafShaders.ts reads it: what a tree (trees/growTree.ts) or a bush (coverModels.ts) tells of itself for its leaves to be
 // drawn as leaves. PURE.
 import { LAYER } from '../trees/leafLayers.ts';
 
@@ -16,7 +16,7 @@ export interface Twig {
   at: V3; stem: V3; face: V3; size: number; bow: number;
   /** Its colour, linear; the sky it sees; which way the crown faces where it is; its hue, -1 to 1. */
   col: V3; ao: number; crown: V3; hue: number; layer: number;
-  /** As trees/growTree.js's vertices have it: with the trunk, with its limb, unused, and a phase. */
+  /** As trees/growTree.ts's vertices have it: with the trunk, with its limb, unused, and a phase. */
   sway: V3; through: number;
   /** Whether snow lies on it. */
   laden?: boolean;

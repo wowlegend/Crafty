@@ -5,13 +5,13 @@ import type * as Rapier from '@dimforge/rapier3d-compat';
 import { useRapier } from '@react-three/rapier';
 import { useSounds } from '../audio/SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { _audioDir } from './_sceneScratch.js';
 import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';
 import { canSound } from '../audio/audioRecovery.ts';
 import { makeEar } from '../audio/glide.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
 import { ROOF_M, easeShelter, feelShelter, shelter, type Shelter } from '../audio/shelter.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
+import { whenMoved } from '../audio/whenMoved.ts';
 import { playerPoint } from '../game/playerPoint.ts';
 import { movesAbout } from '../game/movingGround.ts';
 import { realDelta } from '../game/worldClock.ts';
@@ -22,11 +22,12 @@ import type { Point } from '../types/place.ts';
 
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern
 // reverb delay-feedback network, the walls between a sound and the ear (audio/wallsBetween.ts) and an underground low-pass
-// muffle. Registers store.playSpatialSound. Draws nothing. _audioDir is the shared zero-alloc scratch (./_sceneScratch).
+// muffle. Registers store.playSpatialSound. Draws nothing.
 
 // Seconds between two readings of how much ground muffles a playing sound: up to five rays each, heard through an 80 ms
 // glide.
 const OCCLUSION_EVERY_SEC = 0.1;
+const _dir = new THREE.Vector3();
 /** And between two looks at the roof. */
 const SHELTER_EVERY_SEC = 0.25;
 /** What the SoundProvider gives (SoundManager.jsx): the context is null until the page may sound. */
@@ -70,7 +71,7 @@ const SpatialAudioController = () => {
     }
 
     // 1. Create and attach listener to camera
-    const listener = makeEar();
+    const listener = whenMoved(makeEar());
     camera.add(listener);
     listenerRef.current = listener;
 
@@ -129,7 +130,7 @@ const SpatialAudioController = () => {
         const voice = waited || roomFor(audioContext, far ? `${soundName} far` : soundName) ? pickVoice(sounds, soundName) : null;
         if (!voice) return;
         if (voice.soon) { if (!waited) void voice.soon.then(() => play(true, soundName, [x, y, z], playbackRate, distance, jitter)); return; }
-        const sound = new THREE.PositionalAudio(ear);
+        const sound = whenMoved(new THREE.PositionalAudio(ear));
         sound.setBuffer(voice.buffer);
         sound.setRefDistance(distance);
         sound.setRolloffFactor(2); // volume falloff roll
@@ -225,7 +226,7 @@ const SpatialAudioController = () => {
         if (time < item.readAgainAt) continue;
         item.readAgainAt = time + OCCLUSION_EVERY_SEC;
         const soundPos = item.soundSource.position;
-        const dir = _audioDir.subVectors(listenerPos, soundPos);
+        const dir = _dir.subVectors(listenerPos, soundPos);
         const dist = dir.length();
         dir.normalize();
 

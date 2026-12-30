@@ -95,9 +95,9 @@ describe('what a new player is told waits for play', () => {
     await grant();
     await wait(50);
     expect(said.now).toEqual(['Second thing owed']);
-    await wait(4000);
+    await wait(4600); // one is gone before the next comes
     expect(said.now).toEqual(['Dusk is near']);
-    await wait(4000);
+    await wait(4600);
     expect(said.now).toEqual([]);
   });
 });

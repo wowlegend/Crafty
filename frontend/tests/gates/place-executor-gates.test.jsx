@@ -11,18 +11,8 @@ import { blockForId } from '../../src/world/blockIds.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT } from '../../src/world/chunkLayout.js';
 import { PLACE_GAIN } from '../../src/game/ember.js';
 
-// THE PLACE VERB, THROUGH THE FUNCTION THE VERB ROUTER CALLS (DECISIONS 2026-10-28 W1-H item 4: every placement spends
-// a block). Terrain.jsx's place() is placeAtHit with the worker's batched edit (world/cellEdits.js), so these drive the
-// real executor against the real store with that edit answered here: `emptyWorld` fills every cell it is sent, and
-// `occupied` refuses the cells it names, as the worker refuses a cell that holds a block (DECISIONS 2026-10-31 item 230).
-// Every block a player can select has to be obtainable, or its slot is a button that only ever refuses; the storage chest
-// is the case that broke.
-//
-// WHAT THIS DOES NOT CHECK: the build ray, the verb router and the worker itself (tests/gates/build-tools-worker-gates.test.js
-// drives the real worker; tests/e2e/the-cut.spec.js places through a real right-click), or that Terrain.jsx still calls
-// placeAtHit (the same e2e).
-//
-// Mutation-Proof: see the commit trailer (each case below named by the mutant that reddens it).
+// What a placement spends and records (world/placeAtHit.ts), against the real store. The worker's answer is given here: `emptyWorld` fills every cell it is
+// sent, `occupied` refuses the cells it names.
 
 let posted;
 let notes;
@@ -97,8 +87,6 @@ describe('placeAtHit spends the block it places', () => {
     expect(notes, 'a placement that placed something raised a refusal').toEqual([]);
   });
 
-  // EMBER (DECISIONS 2026-10-28 W1-H item 5): building by day fills the ember bar, once per placement action, under the
-  // day's allowance (game/ember.js); the store applies the day and the cap, this proves the executor asks it to.
   it('a day placement adds PLACE_GAIN ember once per action, a footprint included; a night or refused one adds none', async () => {
     useGameStore.setState({ selectedBlock: 'stone', buildingMode: 'cube', buildSize: 3, isDay: true, nightCount: 1, ember: 0 });
     withBlocks({ stone: 30 });
@@ -126,8 +114,6 @@ describe('placeAtHit spends the block it places', () => {
   });
 });
 
-// WHAT THE WORKER DID NOT FILL IS NOT PAID FOR (DECISIONS 2026-10-31 items 230-231; registry
-// AUDIT:numeric:footprint-overwrites-solid-cells, AUDIT:numeric:place-above-world-ceiling-swallows-block).
 describe('placeAtHit pays and records only the cells the worker filled, and never sends one it cannot', () => {
   // A hit on the top face of a block at y 255, the world's highest cell: the cell it names is y 256, outside the world.
   const ceilingHit = () => ({ hitPoint: new THREE.Vector3(10.5, CHUNK_HEIGHT, 10.5), normal: { x: 0, y: 1, z: 0 }, direction: new THREE.Vector3(0, -1, 0) });
@@ -150,7 +136,10 @@ describe('placeAtHit pays and records only the cells the worker filled, and neve
   it('a wall run past the world\'s top places, pays and records only the cells inside it', async () => {
     useGameStore.setState({ selectedBlock: 'stone', buildingMode: 'wall', buildSize: 6 });
     withBlocks({ stone: 10 });
+    let counted = 0;
+    useGameStore.setState({ onBlockPlace: (n) => { counted += n; } });
     expect(await placeAtHit(nearTopSideHit(), emptyWorld()), 'the wall did not stop at the world\'s top').toBe(3);
+    expect(counted, 'blocks the Journal counted').toBe(3);
     expect(S().inventory.blocks.stone, 'the cells above the world were paid for').toBe(7);
     expect(sentCells().map((c) => c.y), 'a cell above the world reached the worker').toEqual([253, 254, 255]);
     expect([...S().worldBlocks.keys()].sort(), 'a cell above the world was recorded').toEqual(['10_253_10', '10_254_10', '10_255_10']);
@@ -207,7 +196,7 @@ describe('every hotbar block can be had, so no slot only ever refuses', () => {
   const START = useGameStore.getInitialState().inventory.blocks;
   // The blocks only Mara's Forge makes, each with the blocks its price takes.
   const FORGED = new Map(GOODS.map((g) => [g.give, Object.keys(g.price.blocks)]));
-  // The ores are the generated blocks that start at 0; each drops itself when mined (ore-drop-gates).
+  // The ores are the generated blocks that start at 0; each drops itself when mined.
   const ORE_DROPS = new Set([10, 11, 12, 13].map(blockForId));
   // A source that needs no Forge: the starting loadout or an ore drop.
   const rawSource = (block) => (START[block] || 0) > 0 || ORE_DROPS.has(block);

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 
-/** THE MOTES ARE FIREFLIES: there by the hour, never by day or under the boss. <LightMotes> is mounted through R3F's own reconciler (tests/gates/_r3f.jsx). */
+// The motes are fireflies: there by the hour, never by day or under the boss.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
 const { LightMotes } = await import('../../src/render/LightMotes.jsx');

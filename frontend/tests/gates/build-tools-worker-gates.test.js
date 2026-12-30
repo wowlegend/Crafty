@@ -11,25 +11,8 @@ import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_su
 import { breakUp } from '../../src/world/breakUp.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 
-// THE BUILD TOOLS CHANGE ONLY WHAT THEY SAY, AND PAY FOR EXACTLY WHAT THEY CHANGE (DECISIONS 2026-10-31 items 230-232).
-// A multi-cell placement wrote every cell of its footprint whatever the cell held: ore, built blocks and a chest's wood
-// were replaced with no drop and one debit each, and a cell above the world was paid for and dropped by the worker
-// (registry AUDIT:numeric:footprint-overwrites-solid-cells, AUDIT:numeric:place-above-world-ceiling-swallows-block). This
-// drives the real terrain worker (terrain.worker.js, through tests/_support/terrainWorker.js) with the real placeAtHit
-// and mineAtHit, over random footprints in boxes whose every cell this file sets through the worker's own edit table
-// (`load_modifications`), so what each cell held is known here and not read from the code under test:
-//  - a placement changes only cells that held air or water, inside the world (y 0 to 255), off a chest's cell and off a
-//    block the player built; it pays one block for each cell it changed and records exactly those;
-//  - a Delete Tool removal takes only the blocks the player built (the store records them), never generated ground, ore
-//    or water and never a chest, empty or not; each removed block is paid back as the block it was, from the one answer
-//    the worker gives the batch (no block_broken message per block);
-//  - what the worker holds afterwards is read back cell by cell (update_block, which is not the path under test).
-//
-// WHAT THIS DOES NOT CHECK: the footprint's shape (tests/gates/build-footprint-gates.test.js), the build ray and the
-// player's body (tests/integration/place-clear-of-player-rapier.test.jsx, the chaos-play files), the panel
-// (tests/gates/build-tools-table-gates.test.jsx), sounds and notices (tests/gates/place-executor-gates.test.jsx).
-//
-// Mutation-Proof: see the commit trailer.
+// The build tools change only what they say and pay for exactly what they change: the real verbs over the real terrain worker, whose voxels, the bag and the
+// store's record are compared after each click. The last case tries many random ones.
 
 const AIR = 0, WATER = 9, WOOD = 6;
 const NATURAL = [1, 2, 3, 4, 10, 11, 12, 13];

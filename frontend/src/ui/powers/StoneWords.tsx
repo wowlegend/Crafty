@@ -7,6 +7,7 @@ import { BOND_STRINGS } from '../../i18n/bondStrings.ts';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
 import { Drawn, Key } from '../primitives/index.ts';
 import { isTouchDevice } from '../../input/touchDevice';
+import { useGameStore } from '../../store/useGameStore.jsx';
 import { TIERS, familyOf, placeOf, type Rune } from '../../powers/runes.ts';
 import { isCurse } from '../../powers/curses.ts';
 import { familiesOf } from '../../powers/bonds.ts';
@@ -36,9 +37,10 @@ export function changes(s: Stone, t: (key: Line, vars?: Record<string, string>) 
 
 function Looked({ s }: { s: Stone }) {
   const t = useT(), c = s.c, more = changes(s, t as never);
+  const families = useGameStore((g) => Object.keys(g.runeBook.owned).length > 0); // a family is nothing to know of before there are two runes to go together
   return (
     <div className="stone-say halo" data-testid="stone-say" data-rune={c} key={c} style={tone(isCurse(c) ? CURSE_TONE : FAMILY_TONE[familyOf(c)])}>
-      <small>{isCurse(c) ? t('curse.title') : <><Drawn glyph={familyGlyph(familyOf(c))} size={15} />{t(`family.${familyOf(c)}`)}{` \u00B7 ${t(`place.${placeOf(c as Rune)}`)}`}</>}</small>
+      <small>{isCurse(c) ? t('curse.title') : <><Drawn glyph={familyGlyph(familyOf(c))} size={15} />{t(`stones.for.${placeOf(c as Rune)}`)}{families && ` \u00B7 ${t(`family.${familyOf(c)}`)}`}</>}</small>
       <p>{t((isCurse(c) ? `curse.${c}.what` : `rune.${c}.what`) as Line)}</p>
       {more && <b data-wakes={more.wakes || undefined}>{more.text}</b>}
       {more?.what && <p className="stone-wakes">{more.what}</p>}

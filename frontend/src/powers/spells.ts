@@ -17,7 +17,7 @@ import { slideMob } from '../game/mobSlide.ts';
 import { notifyDenied } from '../store/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { canPlayerDamage } from '../combat/targeting.ts';
-import { feetUnderEye } from '../combat/blowPath.ts';
+import { feetUnderEye, lineOpen } from '../combat/blowPath.ts';
 import { BOSS_BODY_RADIUS, bossCombat, type BossCombat } from '../game/bossCombat.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { deeds } from '../game/playerDeeds.ts';
@@ -25,6 +25,7 @@ import { me } from '../net/players.ts';
 import { mayFlash } from '../net/gentle.ts';
 import { net } from '../net/role.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
+import { spreadsTo } from '../world/onTheGround.ts';
 import { getInput } from '../input/inputState.ts';
 import { isInputLive } from '../input/inputLive.ts';
 import { COST, QUICK_SHARE, SPELL, type Cast } from './elements.ts';
@@ -82,13 +83,14 @@ export function aimed(far: number, wide: number): Mob | null {
   }
   return best;
 }
+const partInSight = (p: Point) => lineOpen(S().getMobFloor, eye.at.x, eye.at.y, eye.at.z, p.x, p.y, p.z) && (GameMethods.wallBetween?.(eye.at, p) ?? null) === null;
 /** The part of the dragon that is nearest the middle of the view, by the same measure. */
 function dragonAimed(far: number, wide: number): Quarry | null {
   if (!bossCombat.active || !(bossCombat.health > 0)) return null;
   let best: Quarry | null = null, score = wide;
   for (const p of bossCombat.hitPoints) {
     const d = _a.set(p.x - eye.at.x, p.y - eye.at.y, p.z - eye.at.z).length(), off = _a.angleTo(eye.dir) - Math.atan(BOSS_BODY_RADIUS / d);
-    if (d <= far + BOSS_BODY_RADIUS && off < score) { score = off; best = { position: { ...p } }; }
+    if (d <= far + BOSS_BODY_RADIUS && off < score && partInSight(p)) { score = off; best = { position: { ...p } }; }
   }
   return best;
 }
@@ -204,7 +206,7 @@ function stream() {
     slideMob(e, eye.dir.x, eye.dir.z, 0.1, now);
   }
   if (now - seared >= STREAM.rivalMs && net.swing?.(eye.at, eye.dir, STREAM.m, STREAM.arc, 'spell')) seared = now;
-  woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire', true);
+  woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire', true, eye.at);
   // It licks the ground where it falls, and a mission's own thing in it takes it as a blow, though not at every breath.
   const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, STREAM.m);
   if (now >= rangAt && along(eye.hand, eye.dir, hit?.toi ?? STREAM.m, rings) !== null) rangAt = now + 600;
@@ -714,7 +716,7 @@ export function stepPatches() {
     if (now > p.until) { patches.splice(i, 1); continue; }
     if (now < p.tick || p.theirs !== undefined) continue;
     p.tick = now + 400;
-    for (const e of nearest(p, p.r, undefined, 2)) lightUp(e, p.el, p.by, p.el === 'frost' ? 0.2 : 0.5);
+    for (const e of nearest(p, p.r, undefined, 2)) if (spreadsTo(p, e)) lightUp(e, p.el, p.by, p.el === 'frost' ? 0.2 : 0.5);
   }
   for (let i = spikes.length - 1; i >= 0; i--) if (now > spikes[i].until) spikes.splice(i, 1);
 }

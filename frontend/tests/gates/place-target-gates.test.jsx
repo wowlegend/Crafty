@@ -7,14 +7,7 @@ import { placeTarget } from '../../src/world/buildTarget.js';
 import { setSmoothGround } from '../../src/world/smoothHit.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 
-// ONE PLACE CELL. The cell a right click fills is world/buildTarget.js placeTarget, and the build ray hands the same cell
-// out (world/buildRay.js placeCell) for the e2e specs to read. Before, each spec stepped 0.01 m out along the normal
-// itself: right on a cube's face, but on a smooth slope (normal about 45 degrees off up) that step stays in the solid cell
-// under the hit, so tests/e2e/place-clear-of-player.spec.js watched a cell the game never fills and called a placement
-// that landed a refusal. The hit below is the one that spec's click behind the player met on smooth ground at the beach
-// column -100, -26 (read from the real worker's chunks under Rapier, default seed), its height read off the generator.
-//
-// Mutation-Proof: see the commit trailer.
+// The cell a right click fills is the one the build ray hands out, on a cube's face and on a slope.
 
 const slope = () => ({
   hitPoint: new THREE.Vector3(-99.5, surfaceBlockAt(-100, -27).surfaceY + 0.89, -26.69),

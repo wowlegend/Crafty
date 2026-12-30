@@ -1,9 +1,6 @@
-// blockTexels.js — the block textures' texels, painted when the game is built and not when it starts. Painting them
-// (world/proceduralTextures.js) holds the main thread a quarter of a second on a desktop and longer on a phone, just as the
-// world wants to appear. A build paints them once and writes 76 KB beside the code (vite.config.js bakeBlockTexels), which
-// arrives with the scene's own chunks; the same painter ran either way, so the texels are the same to the byte. The dev
-// server and the tests have no such file and paint, and so does a page whose copy could not be fetched.
-//
+// blockTexels.ts: the blocks' texels, painted when the game is built and not when it starts, where painting them would hold the
+// main thread a quarter of a second just as the world wants to appear. A build writes 76 KB beside the code (vite.config.js
+// bakeBlockTexels), the same to the byte; where that file is not there or did not come, proceduralTextures.ts paints them.
 // This module loads with the title, so it imports no three.
 import bakedUrl from './blockTexelsUrl.ts';
 
@@ -19,8 +16,7 @@ function predict(left: number, up: number, corner: number) {
 }
 const CHANNELS = [1, 0, 2]; // green first: the others are kept against it
 
-/** @internal Called by the build (vite.config.js) and the tests. The packed form of an RGBA layer stack whose every layer
- *  has one alpha throughout. */
+/** The packed form of an RGBA layer stack whose every layer has one alpha throughout: for the build. */
 export function packTexels(data: Bytes, size: number, layers: number) {
   const area = size * size;
   const out = new Uint8Array(layers * (1 + 3 * area));
@@ -55,7 +51,7 @@ export function unpackTexels(packed: Bytes, size: number) {
   return data;
 }
 
-const TILE = 64; // world/materialGrammar.js TILE_TEXELS, which the build checks
+const TILE = 64; // materialGrammar.ts TILE_TEXELS
 let baked: Bytes | null = null;
 
 /** Fetches the baked texels; resolves when they are here or are known not to come. Never rejects. */
@@ -66,7 +62,7 @@ export async function loadBlockTexels(url = bakedUrl) {
     if (!res.ok || !res.body) return;
     const raw = await new Response(res.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
     baked = unpackTexels(new Uint8Array(raw), TILE);
-  } catch { /* painted instead (world/proceduralTextures.js) */ }
+  } catch { /* painted instead */ }
 }
 
 /** The baked texels, or null where there are none. */

@@ -1,26 +1,16 @@
-// groundIndex.js — the floors and the top of every ground column, read off the chunks' own triangles with no physics ray.
-// Terrain.jsx registers its floorAt, topAt and rev as the store's getMobFloor, getMobGroundLevel and getGroundRev.
+// groundIndex.ts: the floors and the top of every ground column, read off the chunks' own triangles with no physics ray. Terrain.tsx registers
+// its floorAt, topAt and rev as the store's getMobFloor, getMobGroundLevel and getGroundRev.
 //
-// Everything a mob can stand on is a chunk's mesh, its trees' collider shape or a placed cell waiting for its chunk to
-// re-mesh, and the main thread holds all three as plain arrays: a vertical line through them is a handful of 2D
-// point-in-triangle tests, where a Rapier cast walks every collider's tree across the wasm border, once for each face. An
-// aggro mob asks for 81 columns fifteen times a second, always at their centres (game/localPath.js cellCentre), so a
-// centre's faces are also kept until something over that column changes.
+// All that a mob can stand on is a chunk's mesh, its trees' collider or a placed cell, and the page holds them as plain arrays: a vertical line
+// through them is a handful of 2D tests, where a Rapier cast crosses into wasm for each face. A mob on the hunt asks for 81 columns fifteen
+// times a second, always at their centres, so a centre's faces are kept until something over that column changes, together with its colliders. A
+// column no chunk covers has no faces, which the callers read as "no data".
 //
-// WHAT CHANGES A COLUMN, and nothing else does:
-//  - its chunk's mesh lands, is replaced or goes (setChunk, dropChunk: world/land.js, with the trimesh);
-//  - a cell is placed, or its stand-in retires (addCell, removeCell: world/placedCellColliders.js, with the cuboid).
-// So this and the colliders the player stands on hold the same ground at the same moment. A column no chunk covers has no
-// faces, which the callers read as "no data", as they read a cast that met nothing.
+// A building is a wall and not ground (setWalls): to a body beside it floorAt answers Infinity in its columns, so a monster walks round it. A
+// body in a cellar under it, a point that asks for no headroom and topAt still find the land there (structureColliders.ts).
 //
-// A BUILDING IS A WALL AND NOT GROUND (setWalls): to a body beside it floorAt answers Infinity in its columns, so a monster
-// walks round it and none spawns there. A body in a cellar under it, a point that asks for no headroom (a drop, an orb) and
-// topAt still find the land there (world/structureColliders.js).
-//
-// A CHUNK'S SMOOTH GROUND REACHES HALF A CELL PAST IT, and stops as far short of its other side: its quads are those of the
-// sample edges that start in it, each quad's corners in the four cells round its edge (world/smoothMesher.js). So a point in
-// an outer column reads the neighbour's mesh too. A column's centre never does: the four corners of the quad on its own
-// vertical edge lie one in each quarter round it, and every other quad stops at it. So a neighbour changes no kept answer.
+// A chunk's smooth ground reaches half a cell past it and stops as far short of its other side, so a point in an outer column reads the
+// neighbour's mesh too. A column's centre never does, so a neighbour changes no kept answer.
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, chunkOf, columnIndex } from './chunkLayout.ts';
 import { columnFaces, floorInColumn, reachesFloor } from '../game/mobFloor.ts';
 
@@ -246,7 +236,7 @@ export function createGroundIndex() {
     },
     /**
      * (x, z, feet, clearance?, reach?) -> the floor under a mover at those feet | Infinity (the column is a wall to it) |
-     * null (no data). `clearance` and `reach` default to a mob's (game/mobFloor.js floorInColumn).
+     * null (no data). `clearance` and `reach` default to a mob's (game/mobFloor.ts floorInColumn).
      */
     floorAt(x: number, z: number, feet: number, clearance?: number, reach?: number) {
       const px = x + OFF_SEAM, pz = z + OFF_SEAM;

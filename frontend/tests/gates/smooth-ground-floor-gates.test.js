@@ -6,18 +6,8 @@ import { floorInColumn } from '../../src/game/mobFloor.js';
 import { walkFaces } from '../_support/rapierGroundProbes.js';
 import { isDungeonChunk, dungeonSiteNear, DUNGEON_FLOOR_Y } from '../../src/world/dungeonStamp.js';
 
-// A MOB'S FLOOR ON SMOOTH GROUND (World W2 U5). Where a cube meets natural ground (a dungeon's stone ceiling and floor
-// against the rock, a trunk's foot) the cube's face and the smooth surface lie back to back on one plane, so the faces
-// down a column stop alternating top, bottom, top. The floor walk counted them, read a dungeon room as a wall, and the
-// room's guardians never stood (e2e dungeon-guardians on 45a7be06: "the room's chunk never gave a floor (Infinity)").
-// The walk now reads which side of each face it meets (game/mobFloor.js columnFaces, whose rule for two solids back to back
-// mob-floor-gates holds; world/groundIndex.js).
-//
-// The real case: the worker's own chunks round the nearest room, smooth and cubes, read by the game's own ground index;
-// beside a CONTROL that counts the faces rays meet in the same chunks as Rapier trimeshes, which must read the room as a
-// wall on smooth ground (so the scenario is one that needs the fix).
-//
-// Mutation-Proof: see the commit's trailer.
+// A mob's floor on smooth ground: where a cube meets natural ground its face and the smooth surface lie back to back, which once read a dungeon's room as a
+// wall. The index and a Rapier world hold the same real chunks.
 
 // The worker module assigns self.onmessage at import and posts through self.postMessage, so it runs behind a stand-in
 // `self`, as in smooth-ground-worker-gates; the stand-in is taken away before Rapier steps, whose wasm glue reads a
@@ -47,10 +37,7 @@ function nearestRoom() {
   return null;
 }
 
-/**
- * The worker's meshes for the 3x3 chunks round (x, z) with `ground`: in a ground index, and in a Rapier world as
- * Terrain.jsx places them.
- */
+/** The worker's meshes for the 3x3 chunks round (x, z) with `ground`: in a ground index, and in a Rapier world. */
 function worldAround(x, z, ground) {
   send('init', { ground });
   send('load_modifications', { modifications: [] });

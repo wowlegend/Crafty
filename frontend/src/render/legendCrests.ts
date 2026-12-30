@@ -1,5 +1,5 @@
-// legendCrests.js — a bound legendary's mark on its element's beast form: what burns in the beast burns in that legendary's
-// colour . It rides the creature chunk (creatures/creatureChunk.js publishes legendCrest on
+// legendCrests.ts — a bound legendary's mark on its element's beast form: what burns in the beast burns in that legendary's
+// colour . It rides the creature chunk (creatures/creatureChunk.ts publishes legendCrest on
 // the store), since only a world with the roster loaded can bind one; render/BeastBody.tsx draws it.
 import type { Element } from './beastForms.ts';
 

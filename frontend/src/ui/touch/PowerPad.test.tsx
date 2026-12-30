@@ -17,7 +17,7 @@ beforeEach(() => {
   view.rotation.x = view.rotation.y = 0;
   know(...CAST);
   setActive(true);
-  useGameStore.setState({ isAlive: true, ember: 100, missionShot: null, gameCamera: view as never, activeSpell: SPELL.fire });
+  useGameStore.setState({ isAlive: true, ember: 100, mana: 100, missionShot: null, gameCamera: view as never, activeSpell: SPELL.fire });
   GameMethods.powers = {
     press: (n: number) => { said.push(`+${CAST[n]}`); useGameStore.setState({ activeSpell: SPELL[CAST[n]] }); }, release: (n: number) => { said.push(`-${CAST[n]}`); },
     releaseAll() { said.push('off'); }, awaken() { said.push('awake'); },
@@ -36,6 +36,14 @@ const tap = () => { down(); lift(); };
 const way = (e: Cast) => [FANS.under[e][0], -FANS.under[e][1]] as const;
 
 describe('the choice of an element under a thumb', () => {
+  it('is dark where the mana is short for it', () => {
+    act(() => useGameStore.setState({ mana: 11 }));
+    expect(CAST.map((e) => petal(e).dataset.dry)).toEqual([undefined, undefined, 'true', 'true']);
+    expect(screen.getByTestId('pad-power').dataset.dry).toBeUndefined();
+    act(() => useGameStore.setState({ mana: 5 }));
+    expect(screen.getByTestId('pad-power').dataset.dry).toBe('true');
+  });
+
   it('stays for as long as the thumb is down', () => {
     down();
     wait(20000);

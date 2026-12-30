@@ -1,24 +1,20 @@
-// The village at the Hearth (the world's origin), as data: its fire, its buildings and its people, where each stands and
-// which way it looks (its small things, walls and lights: hubDressing.js). Pure, so it is the same on every load and
-// nothing of it is saved.
+// hubLayout.ts: the village at the Hearth (the world's origin): its fire, its buildings and its people, where each stands and which way it looks
+// (its small things, walls and lights: hubDressing.ts). A player wakes in the middle of the square looking north, at the fire and the great
+// broken ring behind it; the smith and a family's house are to their right, the trader and the lodge to their left, the healer and the tower at
+// their back, and the gate between those two on the road out.
 //
-// It is built round one fire. A player wakes in the middle of the square looking north, at the fire and the great broken
-// ring behind it; the smith and a family's house are to their right, the trader and the lodge to their left, the healer
-// and the tower at their back, and the gate between those two on the road out.
-//
-// Coordinates are metres east (x) and south (z) of the origin. `yaw` turns a thing about Y so that its front (+Z in its
-// own model) looks that way. render/villageGeometry.js sets the models out; world/homeAnchor.js levels the ground: it
+// Metres east (x) and south (z) of the origin. `yaw` turns a thing about Y so that its front (+Z in its own model) looks that way. homeAnchor.ts
 // cuts a stone terrace under each of HUB_BUILDINGS and eases the land from all of them.
 
 import type { Flat } from '../types/place.ts';
 
-/** The square's middle and the fire's place (world/homeAnchor.js HEARTH_BRAZIER is the same point). */
+/** The square's middle and the fire's place (world/homeAnchor.ts HEARTH_BRAZIER is the same point). */
 export const HUB_FIRE = Object.freeze({ x: 0.5, z: -3.9 });
 
 /** The yaw that turns a front at (x, z) to look at (tx, tz). */
 const facing = (x: number, z: number, tx = 0.5, tz = 0.5) => Math.atan2(tx - x, tz - z);
 
-/** The height the watchtower's foot stands at: the stone cap (homeAnchor.js HEARTH_Y, 51) and half a block. */
+/** The height the watchtower's foot stands at: the stone cap (homeAnchor.ts HEARTH_Y, 51) and half a block. */
 export const HUB_FOOT_Y = 51.5;
 
 /** What stands on a terrace of the village; `off` is how far past `pos` its middle is, half a metre where not said. */
