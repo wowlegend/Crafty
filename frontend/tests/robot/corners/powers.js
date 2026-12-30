@@ -239,7 +239,7 @@ export const powers = [
       await t.hands.spell(1, true, t.step); await t.seconds(0.4); // till it gathers: a press let go sooner is the spear alone
       const had = S().playerHealth, hurt = await t.soon(() => S().playerHealth < had - 1, 9);
       const took = await paid(t, () => t.hands.spell(1, false, t.step), 0.6);
-      if (!hurt) { t.say('nobody struck the hero in nine seconds'); return; }
+      if (!t.ok(hurt, 'nobody struck the hero in nine seconds')) return;
       t.ok(took > 12, `after a blow the held ice never came: it took ${took} mana`);
     },
   },

@@ -93,11 +93,12 @@ export const world = [
     does: 'at night no monster comes up out of the ground within 16 m of a lantern',
     async play(_p, _s, t) {
       if (!t.ok(await lay(t), 'the lantern was not laid')) return;
-      const seen = new Set(mobs()), near = [];
+      const seen = new Set(mobs()), before = seen.size, near = [];
       t.wild();
       await t.watch(() => { for (const m of mobs()) if (!seen.has(m)) { seen.add(m); if (!m.isNPC && !m.isAlly && !m.passive && far(m.position, body()) < 14) near.push(m); } }, 60);
       t.is(near.map((m) => `${m.type} ${far(m.position, body()).toFixed(0)} m`), [], 'came up by the lantern in a minute');
-      return { came: seen.size };
+      t.ok(seen.size > before, 'nothing came up anywhere');
+      return { came: seen.size - before };
     },
   },
   {
@@ -167,7 +168,7 @@ export const world = [
       t.look(0, 0); t.hands.move({ f: 1 });
       const off = await t.soon(() => body().feet < y0 - 3, 8);
       t.hands.move();
-      if (!off) { t.say('the mount stopped at the edge'); return; }
+      if (!t.ok(off, 'the mount stopped at the edge')) return;
       let still = 0, was = y0;
       await t.watch(() => { const y = body().feet; still = Math.abs(y - was) < 0.01 ? still + 1 : 0; was = y; }, 8);
       t.ok(still > 10, 'eight seconds later they are falling still');
@@ -250,11 +251,11 @@ export const world = [
       const near = t.trees().map(([x, y, z]) => ({ x, y, z })).sort((a, b) => far(a, body()) - far(b, body()))[0];
       if (!t.ok(near, 'no tree in the land that is loaded')) return;
       await t.put({ x: near.x, z: near.z + 1.9 });
-      const wood = count('wood'), trees = t.trees().length;
+      const wood = count('wood'), stands = () => t.trees().some(([x, , z]) => Math.hypot(x - near.x, z - near.z) < 0.6);
       let blows = 0;
       for (; blows < 9 && count('wood') === wood; blows++) { t.lookAt({ x: near.x, y: body().feet + 1.1, z: near.z }); await t.strike(); await t.seconds(0.7); }
       t.ok(await t.soon(() => count('wood') > wood, 4), `${blows} blows, and no wood`);
-      t.ok(t.trees().length < trees || blows < 9, 'the tree stands');
+      t.ok(await t.soon(() => !stands(), 4), 'the tree stands');
       player.still();
       return { blows, wood: count('wood') - wood };
     },
