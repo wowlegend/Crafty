@@ -7,7 +7,7 @@
  *   turned        in play, both ways;
  *   away          another app comes to the front for a while, as a call does or the lock: the same world is there after, the
  *                 hero has not walked off or been struck, and the picture moves.
- * A simulator offers no WebGPU, so the page is lent a card that draws nothing (tests/_support/fakeCard.js): the world, how fast a phone is and
+ * A simulator's Safari has WebGPU and no card for it, so the page is lent a card that draws nothing (tests/_support/fakeCard.js): the world, how fast a phone is and
  * what its card can hold are not told here. Its Safari, its bars and its pages coming and going are the phone's own.
  *   CRAFTY_SAYS=1 npm run build && node tests/phone/run.mjs [--out phone-out] [--away 45]
  * Exit 0 all of it stands, 1 something is wrong (a line for each), 3 this machine could not try.
@@ -105,7 +105,7 @@ async function main() {
     await delay(8000);
     await phone.again();
     await until(() => ask(inPage.facts, undefined, 20000), 'the page to open', 120).catch(async (e) => { say(reason(e)); await phone.again(); await until(() => ask(inPage.facts, undefined, 20000), 'the page to open, asked for twice', 120); });
-    const spot = await until(async () => { const b = await ask(inPage.where, 'title-start'); return b.clear && b; }, 'Start on the title', 120);
+    const spot = await until(async () => { const b = await ask(inPage.where, 'title-start'); if (!b.clear) throw new Error(b.there ? `it lies under ${b.over}` : 'it is not there'); return b; }, 'Start on the title', 120);
     await delay(3000);
     await look('title-upright', TITLE);
     await ask(inPage.press, { kind: 'touch', x: spot.x, y: spot.y });

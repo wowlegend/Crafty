@@ -5,8 +5,8 @@
  * world, which renderer draws (the game's own readout), the touch controls are there and a thumb walks and looks, what
  * goes wrong on the way, and pictures. .github/workflows/safari.yml runs it on GitHub's Mac.
  *
- * WHAT A SIMULATOR CANNOT SAY. It offers no WebGPU where the phone has it, so it is lent a card that draws nothing (tests/_support/fakeCard.js):
- * the game plays, its screens are Safari's own, and the world behind them is empty. Safari on the Mac draws it.
+ * WHAT A SIMULATOR CANNOT SAY. It has no card for WebGPU where the phone has one, so it is lent a card that draws nothing (tests/_support/fakeCard.js):
+ * the game plays, its screens are Safari's own, and the world behind them is empty. Safari on a Mac draws it, but GitHub's Macs give it no card either: there it is lent this one too.
  *
  * HOW. The build is served with one script added to the page as it goes out (_safariPage.mjs `agent`; the files are not
  * touched), which asks this process for things to do. Presses go through safaridriver, which are the browser's own; where
