@@ -14,6 +14,7 @@ import { FrameCap } from './FrameCap.ts';
 import { createStill, hearNews, worldStands, NOW_AND_THEN_MS, SETTLES } from './stillPicture.ts';
 import { canDraw, comingBack, letGo } from './letGo.ts';
 import { mayGoSmall, wantPictures } from './nearPictures.ts';
+import { expose, pictureAsked, takePicture } from './snapshot.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetInput, setActive } from '../input/inputState.ts';
 import { setFriends, type Player } from '../net/players.ts';
@@ -86,6 +87,21 @@ it('the wind and a hall\'s water go on from where they stood, and no frame is to
   setActive(true);
   drawn(1 / 60);
   expect(now - three.clock.oldTime).toBeLessThan(20);
+});
+
+it('a picture of the moment, taken from the pause, is of the very next frame, and not of one two seconds on', async () => {
+  setActive(false);
+  useGameStore.getState().setShowSettings(true);
+  drawn(4);
+  const asked: boolean[] = [];
+  advance.mockImplementation(() => { three.internal.frames = 0; asked.push(pictureAsked()); expose({ getContext: () => null } as unknown as HTMLCanvasElement, {} as GPUDevice); });
+  vi.spyOn(console, 'warn').mockImplementation(() => {}); // this card has no frame to give
+  const taken = takePicture();
+  drawn(0.1);
+  expect(asked[0]).toBe(true);
+  await taken;
+  drawn(2);
+  expect(drawn(5)).toBeLessThan(4);
 });
 
 it('what a frame writes to the store does not keep the next one coming', () => {

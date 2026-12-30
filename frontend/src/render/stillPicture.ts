@@ -12,6 +12,7 @@ import { isPlayPaused } from '../game/worldClock.ts';
 import { building, quietFor } from '../utils/turns.ts';
 import { comingBack } from './letGo.ts';
 import { lookbookPose } from './lookbookState.ts';
+import { pictureAsked } from './snapshot.ts';
 
 /** Frames drawn after the last news: three's TAAU gathers a still picture from about as many, and a sound that fades with the world is gone by then. */
 export const SETTLES = 30;
@@ -45,7 +46,7 @@ export function createStill(stopped: () => boolean): Still {
 /** Whether the world stands: whoever plays it has paused it, no friend is in it, it is all there, and no picture is asked of it but the player's own. */
 export function worldStands(): boolean {
   const s = useGameStore.getState();
-  return isPlayPaused(s, getInput().active) && s.worldDrawn && s.isSpawnChunkLoaded && !s.worldWaking && !s.worldReloading && !s.graphicsLost && !lookbookPose()
+  return isPlayPaused(s, getInput().active) && s.worldDrawn && s.isSpawnChunkLoaded && !s.worldWaking && !s.worldReloading && !s.graphicsLost && !lookbookPose() && !pictureAsked()
     && !building() && !comingBack() && quietFor() > QUIET_MS;
 }
 
