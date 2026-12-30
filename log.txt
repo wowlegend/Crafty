@@ -1,0 +1,15 @@
+ok   title (24 s played in 15 s) {} {"steps":714,"films":1}
+ok   first fight (28 s played in 14 s) {"weapon":"Gravecleaver","dug":0} {"steps":859,"swings":21,"casts":7,"dodges":4,"roars":1,"jumps":1,"metres":130}
+ok   first errand (67 s played in 3 s) {"level":4,"coins":67,"at":"12","left":16} {"steps":214,"metres":63}
+       131s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":216,"metres":32}
+ok   works (22 s played in 9 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":672,"metres":29}
+ok   watchtower (12 s played in 5 s) {"metres":116,"seconds":4.7,"health":265} {"steps":363,"metres":161}
+  ... powers, 45 s: 9075 steps, {"at":[-9.7,56.3,0.3],"health":"265/265","alive":true,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.6 m","emberhusk 1.8 m","zombie 3.2 m","zombie 3.3 m"],"panel":[]}
+STOP powers (1367 s played in 49 s) {} {"steps":5047,"casts":60,"jumps":28,"metres":149}
+       1522s put away for 20 minutes in a fight, and all stood as it was left
+::warning title=The robot stopped at "powers" the first time (touch)::no blow met a burning monster: {"casts":60,"lit":1,"blows":0,"grown":0,"greats":0,"burst":0,"felled":0} | {"at":[-9.7,56.3,0.3],"health":"265/265","alive":true,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.5 m","zombie 2 m","zombie 2.6 m","zombie 3.2 m"],"panel":[]}
+ok   powers (1343 s played in 37 s) {"casts":9,"lit":7,"blows":0,"grown":2,"greats":1,"burst":6,"felled":5} {"steps":4348,"casts":9,"jumps":21,"metres":247}
+       1304s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.5 min, "powers" at the second try
