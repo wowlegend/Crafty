@@ -194,13 +194,14 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     if (now !== w.holds) { w.holds = now; fx.wields(playerFight.me, m.trail, m.art); }
     if (m.style !== style) setStyle(m.style);
     if (longOf(m) !== long) setLong(longOf(m));
-    const size = form.tall, shows = !st.beastFormActive && form.dragon < 0.5 && (!st.missionShot || !!st.missionShot.hero) && !titleViewOn() && !GameMethods.ship?.seenFromOutside();
+    const shows = !st.beastFormActive && form.dragon < 0.5 && (!st.missionShot || !!st.missionShot.hero) && !titleViewOn() && !GameMethods.ship?.seenFromOutside();
     // The roar's camera sees them from outside once it has left the head; on its way, seen from behind before and after, there are no arms to see.
     const { staged } = fightLook, eye = rb.nextTranslation(), away = !!st.missionShot || staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
     const outside = fightLook.out > 0.35 || away, alive = st.isAlive !== false;
+    const size = outside ? form.tall : 1; // the arms hang from the eye, which is as low as somebody small stands
     g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
     fx.group.visible = !st.missionShot && !titleViewOn();
-    fx.without = size < 1.1 && form.dragon < 0.5 ? null : playerFight.me; // a giant's blows are drawn by the powers (powers/titan.ts), a friend's beside it here
+    fx.without = form.tall < 1.1 && form.dragon < 0.5 ? null : playerFight.me; // a giant's blows are drawn by the powers (powers/titan.ts), a friend's beside it here
     g.scale.setScalar(size);
     fx.lit.level = Math.max(0.16, skyLevel.value); fx.bright = st.juiceIntensity ?? 1;
     handsAt(g.visible);

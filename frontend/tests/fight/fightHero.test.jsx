@@ -20,7 +20,7 @@ const { Dust } = await import('../../src/fight/dust.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { ecs } = await import('../../src/ecs/world.ts');
 const { emitMobKill } = await import('../../src/game/mobKillBus.ts');
-const { form } = await import('../../src/powers/form.ts');
+const { THIMBLE, form } = await import('../../src/powers/form.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const fishing = await import('../../src/fishing/fishPose.ts');
@@ -146,6 +146,17 @@ describe('whoever has the picture', () => {
     camera.position.set(0, 1.62, 0.2);
     await step(0.05);
     expect(drawn()).toBe('arms');
+  });
+  it('somebody as small as a thimble sees the hands that hold the weapon where anybody does', async () => {
+    setView('eyes');
+    const down = async (tall) => {
+      form.tall = tall;
+      camera.position.set(0, 1.62 * tall, 0);
+      await step(0.3);
+      const { x, y, z } = bone('fistR').sub(camera.position);
+      return Math.atan2(-y, Math.hypot(x, z));
+    };
+    try { expect(await down(THIMBLE)).toBeCloseTo(await down(1), 1); } finally { form.tall = 1; }
   });
   it('and the ship\'s, as it comes in from astern off the wheel, no arms', async () => {
     let out = true;
