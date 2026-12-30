@@ -163,18 +163,6 @@ function GameApp() {
     return () => { live = false; };
   }, []);
 
-  // Browsers call it an error when a ResizeObserver has more to say than fits in a frame. It is none.
-  useEffect(() => {
-    const handleResizeError = (e: ErrorEvent) => {
-      if (e.message === 'ResizeObserver loop limit exceeded' ||
-        e.message === 'ResizeObserver loop completed with undelivered notifications.') {
-        e.stopImmediatePropagation();
-      }
-    };
-    window.addEventListener('error', handleResizeError);
-    return () => window.removeEventListener('error', handleResizeError);
-  }, []);
-
   useEffect(() => {
     useGameStore.setState({ playAttackSounds: playSwing, playHitSound: playHit, playDefeatSound: playDefeat });
   }, [playSwing, playHit, playDefeat]);

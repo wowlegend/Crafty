@@ -154,7 +154,7 @@ Each works on a branch of its own and lands in small PRs. "Next" is in order.
 | **How fun it is** | Begun 24 December | play for hours, find where a player would stop, build the boldest few answers |
 | **From the registry** | Kestrel's, 25 to 29 December: see what it landed and what it left open, above | any row owned by `anyone`; the runes that still go through walls; short clips, once it is seen that pictures get shared |
 | **The launch video** | A one-minute trailer and three upright cuts, made 26 December from the running game. Its shots are `scripts/visual/_trailer.mjs`, each also `-tall`; push a commit that says `[film t-rise --scale 2]` and `film.yml` films them | its owner has the files and posts them. No advertisement or paid promotion with the game's own sound: some of it may not be used commercially (`docs/licences/NONCOMMERCIAL.md`). Then more of whichever short people watch |
-| **Clearing out** | The old documents are gone (390 files to some 40). Under way: code nothing reaches, tests and tools that catch nothing | see the `cloud/clear-out-*` PRs |
+| **Clearing out** | The old documents (390 files to some 40), code nothing reaches in every area (#616, #637, #712, #763) and tests that repeat the code they test are gone. Whether a removed test caught something no other does is being counted again, since `npm run plant` misled until #725 | bring back what the count finds; then the 24 models that carry clips beside their motion packs (1.5 MB) |
 
 Open work that no line has taken is `memory/registry.jsonl`.
 

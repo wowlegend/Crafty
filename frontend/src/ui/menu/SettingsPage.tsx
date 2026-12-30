@@ -69,8 +69,8 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats }: {
       <div className="menu-cols settings">
         <div className="menu-col settings-links" style={{ gap: 8 }}>
           <Button variant="primary" size="lg" className="w-full" onClick={onClose} data-testid="settings-resume">{t(s.playing ? 'ui.resume' : 'set.back')}</Button>
-          {link('keyboard', t('panel.controls'), () => openOnly('showControls'), 'settings-controls')}
           {s.playing && link('camera', t('controls.picture'), () => void takePicture(), 'settings-picture')}
+          {link('keyboard', t('panel.controls'), () => openOnly('showControls'), 'settings-controls')}
           {s.playing && link('compass', t('set.howTo'), () => { onClose(); replayOnboardingTips(useGameStore.getState().addNotification); }, 'settings-how')}
           {s.playing && link('heart', t('menu.friends'), () => { openOnly(null); useGameStore.getState().setShowFriends(true); }, 'settings-friends')}
           {link('globe', t('menu.worlds'), () => openOnly('showWorldManager'), 'settings-worlds')}
