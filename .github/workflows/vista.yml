@@ -101,7 +101,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [air, birds]
+        what: [night-phone]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -126,7 +126,7 @@ jobs:
             tear) node scripts/vista/tree-check.mjs ../vista-out ;;
             small) node scripts/perf/card-parts.mjs --search '&grass=small' --screens phone --tiers med --places $places,night --rounds 3 --cases 'thick grass,its choosing,its marking,its drawing,its leaves' ;;
             packed) node scripts/vista/packed.mjs ../vista-out ;;
-            night-phone) node scripts/perf/card-parts.mjs --by-pass --screens phone --tiers low --places night,field --rounds 4; node scripts/perf/card-parts.mjs --screens phone --tiers low --places night --rounds 4 --cases "$less" ;;
+            night-phone) node scripts/perf/card-parts.mjs --screens phone --tiers low --places night,crowd --rounds 8 --cases 'without the crowd,without the village,without the fire,without the rift,without what is seen through,without trees,no light' ;;
             passes) node scripts/perf/card-parts.mjs --by-pass --screens laptop --tiers high --places field,night --rounds 4 ;;
             phone-passes) node scripts/perf/card-parts.mjs --by-pass --screens phone --tiers med --places field,open,night --rounds 5 --search '&grass=small' ;;
             grass-night) node scripts/perf/card-parts.mjs --screens phone,laptop --tiers med --places night --rounds 3 --cases 'thick grass,no grass,its choosing,its marking,its drawing,its leaves' ;;

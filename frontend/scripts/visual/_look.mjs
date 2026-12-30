@@ -1,0 +1,55 @@
+// _look.mjs: this branch's own shots, laid over whatever shots main has at the moment (film.yml).
+const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
+const inPlace = (p, [x, h, z]) => [p.x + Math.cos(p.yaw) * x + Math.sin(p.yaw) * z, p.y + h, p.z - Math.sin(p.yaw) * x + Math.cos(p.yaw) * z];
+const calm = ({ L }) => { L.clearHostiles({ radius: 400 }); };
+
+/** A newcomer's first steps, seen from behind them: up the lane, through the gate, and to the fire, where they stop and look up at the broken mountain. */
+const climb = async ({ S, store, use, clock }) => {
+  const [{ setStick }, { mobsQuery, ecs }, { setView }, { islebackLive, isle }, { visitAt }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 1 });
+  setView('behind');
+  const cam = S().gameCamera, [x, z] = [8, 35];
+  S().playerRigidBodyRef.current.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.6, z }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.02, 0.36, 0);
+  const from = visitAt(1775).at - 36; // over the fire as they stand there
+  islebackLive.clock = from;
+  window.__climb = { setStick, beast: isle.place, live: islebackLive, from, way: [[5, 30], [2.7, 25], [2, 20.4], [1.1, 16.6], [0.5, 12.6], [0.5, 8], [1.2, 1.8]], n: 0, ms: 0 };
+  for (let i = 0; i < 30; i++) await clock.step(33);
+};
+const climbing = ({ S, ms }) => {
+  const C = window.__climb, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - C.ms) / 1000, at = s.playerRigidBodyRef.current.translation(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  C.ms = ms;
+  C.live.clock = C.from + ms * 0.0025;
+  while (C.n < C.way.length && (Math.hypot(C.way[C.n][0] - at.x, C.way[C.n][1] - at.z) < 1.3 || at.z < C.way[C.n][1])) C.n++; // the way leads north all along: what lies behind is passed
+  // Once by the fire they look up at the mountain, and at the beast that comes from behind it.
+  const on = C.way[C.n], b = C.beast, yaw = on ? Math.atan2(at.x - on[0], at.z - on[1]) : Math.atan2(at.x - b.x, at.z - b.z) * 0.75 + 0.06, k = Math.min(1, dt * (on ? 4.5 : 1.5));
+  const up = on ? 0.05 : Math.min(0.85, Math.atan2(b.y - at.y, Math.hypot(at.x - b.x, at.z - b.z)) - 0.12);
+  cam.rotation.y += wrap(yaw - cam.rotation.y) * k;
+  cam.rotation.x += (up - cam.rotation.x) * k * 0.7;
+  C.setStick(0, on && ms > 700 ? 0.68 : 0); // a walk
+};
+/** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs. */
+const crown = async ({ use }) => {
+  const [{ crownLive }, { islebackLive }, { visitAt }] = await Promise.all(['/src/world/crown.ts', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
+  let none = 0; while (visitAt(none)) none += 20;
+  islebackLive.clock = none; // the beast is elsewhere
+  window.__crown = 4 / 6;
+  Object.defineProperty(crownLive, 'mended', { get: () => window.__crown, set() {} }); // the ring at the fire is whole in no world this young
+};
+const crowning = ({ t, L }) => { L.clearHostiles({ radius: 400 }); window.__crown = t < 0.04 ? 4 / 6 : Math.min(1, 4 / 6 + (t - 0.04) * 3); }; // the last two fall, five seconds each (world/crownFall.ts)
+/** By the water under two cliffs that have waterfalls (world/torrents.ts), in the world everybody begins in. */
+const byFalls = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [112, 1206]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
+const byJungleFalls = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [-955, 511]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
+
+export const LOOK = {
+  falls: { size: [1280, 720], at: 0.375, weather: 'fair', seconds: 9, where: byFalls, wait: 12000,
+    camera: (t, p) => ({ eye: inPlace(p, [2.5 + ease(t) * 5.5, 4.4 + ease(t) * 1.6, 1.6 + ease(t) * 3.4]), look: inPlace(p, [22, 8 + ease(t) * 30, 100]), fov: 62 - ease(t) * 6 }) },
+  'jungle-falls': { size: [1280, 720], at: 0.16, weather: 'fair', seconds: 9, where: byJungleFalls, wait: 12000,
+    camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
+  climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
+  // The great flock of dusk (world/birds.ts) over the village.
+  swarm: { size: [1280, 720], at: 0.4875, weather: 'fair', seconds: 14, each: calm, wait: 9000, camera: (t) => ({ eye: [8 - ease(t) * 1.6, 2.4, 34 - ease(t) * 2], look: [-22 - ease(t) * 5, 80, -30], fov: 62 }) },
+  crown: { size: [1280, 720], at: 0.462, weather: 'fair', seconds: 17, ready: crown, each: crowning, begin: () => {}, wait: 12000,
+    camera: (t) => ({ eye: [4 - ease(t) * 3, 2.5 + ease(t) * 0.7, -22], look: [-8, 61, -60], fov: 46 - ease(t) * 8 }) },
+};
