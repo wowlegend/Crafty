@@ -81,8 +81,8 @@ export function installLords(): NightLord {
   let counted = false, savedAt = 0, stoodAt = { x: 0, y: 0, z: 0 }, still = 0, flameWas = 1, seconds = 0;
   let door: Parameters<NightLord['bind']>[0] | null = null;
   let known = lastNight(book()), seen = 0, dusk = 0;
-  const fought = new Set<number>(), halves = new Map<number, number>(), lamped = new Set<number>(), entered = new Set<number>();
-  let lampsLeft = 0, sipped = 0, beats = 0, loss: { how: 'fell' | 'fire'; name: readonly [number, number]; back: boolean } | null = null;
+  const fought = new Set<number>(), halves = new Map<number, number>(), sipped = new Map<number, number>(), lamped = new Set<number>(), entered = new Set<number>();
+  let lampsLeft = 0, beats = 0, loss: { how: 'fell' | 'fire'; name: readonly [number, number]; back: boolean } | null = null;
   const lastAt = { x: 0, z: 0 };
   const add = (k: Lean, n: number) => { count[k] = (count[k] ?? 0) + n; counted = true; };
   const tally = () => { const out: Partial<Record<Lean, number>> = { ...book().tally }; for (const [k, n] of Object.entries(count)) out[k as Lean] = (out[k as Lean] ?? 0) + n!; return out; };
@@ -204,14 +204,18 @@ export function installLords(): NightLord {
       const n = Number(e.missionHalves) || 0;
       if (n <= (halves.get(e.id) ?? 0)) continue;
       const a = e.rotation + Math.PI / 2, x = e.position.x + Math.sin(a) * 1.8, z = e.position.z + Math.cos(a) * 1.8;
-      const { missionHalves: _n, ...marks } = Object.fromEntries(Object.entries(e).filter(([k]) => k.startsWith('mission')));
-      s.spawnMob?.(x, z, e.type, null, { source: 'mission', group: 'lords', tag: { ...marks, siegeRole: 'captain', siegeWave: e.siegeWave, elite: e.elite, hunts: true, isAggro: true, health: e.health, maxHealth: e.maxHealth, damage: e.damage, speed: e.speed, passive: false } as Partial<Mob>,
+      const marks = Object.fromEntries(Object.entries(e).filter(([k]) => k.startsWith('mission')));
+      // What it has drunk and how often it fell apart are its own to count from here.
+      s.spawnMob?.(x, z, e.type, null, { source: 'mission', group: 'lords', tag: { ...marks, missionHalves: 0, missionSips: 0, siegeRole: 'captain', siegeWave: e.siegeWave, elite: e.elite, hunts: true, isAggro: true, health: e.health, maxHealth: e.maxHealth, damage: e.damage, speed: e.speed, passive: false } as Partial<Mob>,
         onAdd: (m) => { halves.set(e.id, n); halves.set(m.id, 0); entered.add(m.id); door?.adopt(m); m.staggerUntil = worldNow() + 700; } });
     }
     if (!first) { flameWas = s.hearthFlame ?? 1; return; }
-    let sips = 0;
-    for (const e of up) sips += Number(e.missionSips) || 0;
-    if (sips > sipped) { sipped = sips; if (s.hearthLit !== false) store.setState({ hearthFlame: Math.max(0, Math.round(((s.hearthFlame ?? 1) - 0.25) * 4) / 4) }); }
+    for (const e of up) {
+      const n = Number(e.missionSips) || 0;
+      if (n <= (sipped.get(e.id) ?? 0)) continue;
+      sipped.set(e.id, n);
+      if (s.hearthLit !== false) store.setState({ hearthFlame: Math.max(0, Math.round(((get().hearthFlame ?? 1) - 0.25) * 4) / 4) });
+    }
     const flame = get().hearthFlame ?? 1;
     if (flameWas > 0 && flame === 0 && s.hearthLit !== false) { flameWas = 0; loses('fire'); return; }
     flameWas = flame;
@@ -298,7 +302,7 @@ export function installLords(): NightLord {
     stand(mob, night, might) {
       const lord = book().coming!, { health, damage } = strengthOf(lord, might);
       for (const l of lampsUp()) retireMob(l); // of one that was lost with no fall (night/siegeRun.ts keepCaptain)
-      forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped = 0; flameWas = get().hearthFlame ?? 1;
+      forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped.clear(); flameWas = get().hearthFlame ?? 1;
       mob.health = mob.maxHealth = health;
       mob.damage = damage;
       mob.missionFull = health;
