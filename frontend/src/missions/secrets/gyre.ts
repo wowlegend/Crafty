@@ -14,7 +14,7 @@ import type { Point } from '../../types/place.ts';
 import type { Shared } from './kind.ts';
 import { pay, paid } from './skyPrize.ts';
 import { sitesHere } from '../ward.ts';
-import { catches, drives, EDGE, EYE, gyresNear, lost, ROUND, stands, walks, WHIRL_S, type Country, type Gyre, type Whirl } from './gyreWay.ts';
+import { catches, drives, EDGE, EYE, gyresNear, lost, ROUND, stands, UNDER, walks, WHIRL_S, type Country, type Gyre, type Whirl } from './gyreWay.ts';
 
 /** How far off one is drawn, metres. */
 export const GYRE_SEEN_M = 1900;
@@ -57,7 +57,7 @@ export function makeGyre({ say, sound, once, away, free }: Shared) {
     /** How far into the wall of one a place is, 0 to 1: how thick what flies there is. */
     thick(p: Readonly<Point>) {
       let most = 0;
-      for (const q of near) { const m = walks(q, clock()), off = Math.hypot(p.x - m.x, p.z - m.z), k = Math.min((off - EYE) / 6, (EDGE + 8 - off) / 12, 1); if (k > most && p.y - ground(p.x, p.z) < 60) most = k; }
+      for (const q of near) { const m = walks(q, clock()), off = Math.hypot(p.x - m.x, p.z - m.z), k = Math.min((off - EYE) / 6, (EDGE + 8 - off) / 12, 1); if (k <= most) continue; const up = p.y - ground(p.x, p.z); if (up < 60 && up > UNDER) most = k; }
       return most * shows();
     },
     /** How far through a whirl the player is, 0 to 1, or -1. */
@@ -82,7 +82,7 @@ export function makeGyre({ say, sound, once, away, free }: Shared) {
         if (off < TOLD_M && once(`${q.key} gyre`)) say(q.kind === 'sand' ? 'secret.gyre.sand' : 'secret.gyre.snow');
         if (off < HINT_M && off > EDGE && !taken.has(q.key) && once('gyre wall')) say('secret.gyre.hint');
         if (off < TAKES_M && Math.abs(p.y - m.y) < 7 && !taken.has(q.key)) { take(q, p); return; }
-        const way = catches(off, p.y - m.y);
+        const way = off < EDGE ? catches(off, p.y - ground(p.x, p.z)) : null;
         if (!way || clock() - down < RESTS_S || !free()) continue;
         whirl = { q, w: { since: clock(), way, angle: Math.atan2(p.z - m.z, p.x - m.x), off, y: p.y } };
         sound('wingFlap', p, 0.7, 60);

@@ -72,6 +72,8 @@ function atBow() {
   return q;
 }
 
+/** The land is looked over from where they are, in no time at all. */
+const look = () => { for (let i = 0; i < 100; i++) { clock += 1; secrets.tick(); } };
 /** A storm that stands, on the first day that one does near one of a few places. */
 function storm() {
   for (let day = 1; day < 40; day++) for (const [x, z] of [[0, 0], [1500, 0], [-1500, 0], [0, 1500], [0, -1500], [3000, 3000], [-3000, 3000], [3000, -3000], [-3000, -3000]] as const) {
@@ -79,7 +81,7 @@ function storm() {
     stand(x, z);
     for (let i = 0; i < 60; i++) { clock += 250; secrets.tick(); }
     const [q] = secrets.gyre.near();
-    if (q) { S.setState({ coins: 0, travelGear: {} }); secrets.reset(); return q; }
+    if (q) { S.setState({ coins: 0, travelGear: {} }); secrets.reset(); look(); return q; }
   }
   throw new Error('no storm');
 }
@@ -98,11 +100,24 @@ it('a rainbow ridden to its end pays once, though the page is loaded again', () 
 });
 
 it('and so does the light in a storm\'s eye', () => {
-  const q = storm(), eye = () => { const m = secrets.gyre.at(q); stand(m.x, m.z); for (let i = 0; i < 100; i++) { clock += 1; secrets.tick(); } };
+  const q = storm(), eye = () => { const m = secrets.gyre.at(q); stand(m.x, m.z); look(); };
   eye();
   expect([coins(), secrets.gyre.has(q)]).toEqual([100, false]);
   reload(); eye();
   expect([coins(), secrets.gyre.has(q)]).toEqual([100, false]);
+});
+
+it('a storm that walks over a cave leaves whoever is in it alone', () => {
+  const q = storm(), wall = (up: number) => {
+    const m = secrets.gyre.at(q);
+    stand(m.x + 28, m.z); net.at.y += up;
+    secrets.gyre.tick();
+    const seen = [secrets.gyre.carry(net.at) !== null, secrets.gyre.thick(net.at) > 0.5];
+    secrets.reset(); look();
+    return seen;
+  };
+  expect(wall(-30)).toEqual([false, false]);
+  expect(wall(0)).toEqual([true, true]);
 });
 
 it('whoever jumps off a rainbow and opens their kite has let go of it, and is not paid for its end', () => {
