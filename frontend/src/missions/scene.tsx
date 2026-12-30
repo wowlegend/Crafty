@@ -53,9 +53,11 @@ export function MissionScene() {
       </group>
       {GameMethods.mission?.secrets && <group name="wonders"><Later><SecretsScene secrets={GameMethods.mission.secrets} /></Later></group>}
       {GameMethods.mission?.caves && <Later><CavesScene caves={GameMethods.mission.caves} /><CavePosts caves={GameMethods.mission.caves} /></Later>}
-      {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
-      <TheirFlash />
-      <TollRings />
+      <group name="flashes">
+        {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
+        <TheirFlash />
+        <TollRings />
+      </group>
     </>
   );
 }

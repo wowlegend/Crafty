@@ -23,7 +23,7 @@ export const PARTS = {
   water: /^(water|depths|torrent|far-falls|isleback-water|gyre)/,
   buildings: /^(village|hearth-|landmark-|far-builds|mission-|small-|lord-stones|ship$|chests)/,
   creatures: /^(mob$|crowd |lord-(gear|vision)|fight-hero|friend-body|sworn-body|beast|storm-hound|dragon|worn-dragon|tidewyrm|ghost-whale)/,
-  rest: /^(sky$|in-the-air$|lookout-kite$|aimed-block$|wonders$)/,
+  rest: /^(sky$|in-the-air$|lookout-kite$|aimed-block$|wonders$|flashes$)/,
 } as const satisfies Record<string, null | readonly string[] | RegExp>;
 export type Part = keyof typeof PARTS;
 
