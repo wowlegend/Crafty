@@ -47,6 +47,26 @@ it('gives players the last good game again when they have a broken one that the 
   expect(given(main).slice(3)).toEqual(['plays again']);
 }, 90_000);
 
+it('a landing by hand keeps what its session committed on a car that was red since', () => {
+  const main = served({ 'src/game.txt': 'old' }), { git } = main;
+  for (const [key, value] of [['user.name', 'wowlegend'], ['user.email', '36414223+wowlegend@users.noreply.github.com']]) git('config', key, value);
+  main.pull(7, { 'src/car.txt': 'x' }, 'x');
+  const car = git('rev-parse', 'HEAD');
+  main.pull(5, { '../.github/workflows/y.yml': 'on: push' }, 'land:by-hand');
+  const own = git('rev-parse', 'HEAD'), push = () => git('push', '-q', '--force', 'origin', 'HEAD:refs/heads/pr-5');
+  git('checkout', '-q', '-B', 'pr-5');
+  // How a first call leaves the branch when its nine minutes are over before the car's check is.
+  git('merge', '-q', '--no-ff', '-m', 'behind the car', car);
+  git('update-ref', 'refs/worktree/land/behind', car);
+  git('update-ref', 'refs/worktree/land/own', own);
+  git('commit', '-q', '--allow-empty', '-m', 'my mend');
+  push();
+  const told = main.session('go', '--wait');
+  expect([told.status, told.stdout, told.stderr]).toEqual([1, expect.stringMatching(/my mend\n[^]*git rebase --onto \w+ \w+/), '']);
+  git(...told.stdout.match(/git (rebase --onto \w+ \w+)/)[1].split(' '));
+  expect(git('log', '--format=%s', `${own}..HEAD`)).toBe('my mend');
+}, 90_000);
+
 it('tries again when crafty.neondrop.gg had a bad moment, and waits beside a pull request that lands by hand', () => {
   const main = served({ 'src/game.txt': 'old' });
   main.land(11, { 'src/game.txt': 'new' });

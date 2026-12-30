@@ -26,7 +26,7 @@ export function rehearsal(files) {
   for (const [key, value] of [['user.name', 't'], ['user.email', 't@example.com'], ['remote.origin.url', join(top, 'origin.git')], ['remote.origin.fetch', '+refs/heads/*:refs/remotes/origin/*']]) git('config', key, value);
   const env = isolatedGitEnv({ PATH: `${bin}${delimiter}${process.env.PATH}`, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'a/b', TMPDIR: top, ...PLAIN });
   writeFileSync(join(top, 'nofetch.mjs'), 'globalThis.fetch = async () => { throw new Error("no network"); };');
-  const run = (args, more) => spawnSync(process.execPath, ['--import', join(top, 'nofetch.mjs'), ...args], { cwd: app, encoding: 'utf8', env: { ...env, ...more } });
+  const run = (args, more, timeout) => spawnSync(process.execPath, ['--import', join(top, 'nofetch.mjs'), ...args], { cwd: app, encoding: 'utf8', timeout, env: { ...env, ...more } });
 
   const put = (change) => {
     for (const [file, words] of Object.entries(change)) {
@@ -74,6 +74,8 @@ export function rehearsal(files) {
     },
     /** The next so many tries of ci.yml, the shipped build does not start in time: a machine that is short of it. */
     smokeFalls: (times) => writeFileSync(join(top, 'falls'), String(times)),
+    /** land.mjs as a session calls it, on the branch checked out here. It would wait nine minutes for what does not come. */
+    session: (...args) => run([join(APP, 'scripts/dev/land.mjs'), ...args], {}, 60_000),
     /** Somebody pushes to main from their own machine, past the train. */
     past(change) { main.checkout(); put(change); git('commit', '-q', '-am', 'x'); git('push', '-q', 'origin', 'HEAD:refs/heads/main'); },
     /** Every commit crafty.neondrop.gg was given, the first one first. */

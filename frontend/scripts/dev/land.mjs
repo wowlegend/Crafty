@@ -174,6 +174,14 @@ function tail() {
   return { ref: cars.sort((a, b) => n(b[1]) - n(a[1]))[0]?.[0] || 'origin/main', cars: cars.map(([sha]) => sha) };
 }
 
+/** What a session committed on the merge that took a car in behind `own`: { at, since }, that merge with its switch, and a line for each commit after it. */
+function onCar(own, car) {
+  const line = git('log', '--first-parent', '--reverse', '--format=%H%x09%P%x09%h %s', `${own}..HEAD`).split('\n').map((l) => l.split('\t'));
+  let i = line.findIndex(([, parents]) => parents.endsWith(` ${car}`));
+  while (i >= 0 && line[i + 1] && isSwitch(line[i + 1][2].slice(line[i + 1][2].indexOf(' ') + 1))) i++;
+  return { at: line[i]?.[0] ?? own, since: line.slice(i + 1).map(([, , said]) => said) };
+}
+
 /** The landing of a PR that edits a workflow, checked behind the cars on the line and not after them. Same exit codes as
  *  `go --wait`. */
 async function byHand(pr, until) {
@@ -192,7 +200,13 @@ async function byHand(pr, until) {
     const { ref, cars } = tail();
     if (behind && holds(behind, 'origin/main')) { behind = null; own = sha; }
     if (behind && !cars.includes(behind)) {
-      // It was red: back to this branch without it. Nothing but the merge is lost, and only this branch had it.
+      // It was red: back to this branch without it. Only the merge may be lost by that, and a session can have mended its own fault on top between two calls.
+      const { at, since } = onCar(own, behind);
+      if (since.length) {
+        unlabel(pr.number, BY_HAND);
+        console.log(`the car ahead was red and is gone, and this stands on it:\n${since.join('\n')}\nTake it along without the car, then go --wait again:\n  git rebase --onto ${own.slice(0, 10)} ${at.slice(0, 10)} && git push --force-with-lease`);
+        return 1;
+      }
       git('reset', '--quiet', '--keep', own);
       push(`--force-with-lease=${pr.head.ref}:${sha}`);
       sha = own;
