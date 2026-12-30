@@ -13,7 +13,7 @@ describe('the creatures\' own bodies', () => {
       expect(characterModelUrl({ type: id, isAlly: true }), id).toBe(CREATURE_MODEL_URLS[id]);
       expect(existsSync(`src/ui/creatures/${id}.webp`), `${id} has no portrait: scripts/art/portraits/make.py`).toBe(true);
       const { animations, skins, nodes, scenes } = doc(id);
-      expect(animations.map((a) => a.name).sort(), id).toEqual(['death', 'hit', 'idle', 'joy', 'run', 'strike', 'walk', 'windup']);
+      expect(animations.map((a) => a.name).sort(), id).toEqual(['death', 'hit', 'idle', 'run', 'strike', 'walk', 'windup']);
       expect(skins[0].joints.length, `${id}: joints`).toBeLessThanOrEqual(41);
       expect(nodes.some((n) => n.name === 'head'), `${id} cannot look at you`).toBe(true);
       expect(scenes[0].extras.runMps, id).toBeGreaterThan(scenes[0].extras.walkMps);

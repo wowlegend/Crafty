@@ -1,5 +1,5 @@
 """The Ox: a tonne of patience. The dog's footfalls at a third of its hurry, the back a beam, the head swinging with each step."""
-from _beast import alert, flat, joy, keyed, reactions
+from _beast import alert, flat, keyed, reactions
 from cut import Cut
 
 BODY, PACK, BLADE = 'mob-ox', 'mob-ox', 0.3
@@ -17,6 +17,5 @@ CUTS = [
           (950, {'place': (0, .02, .32), 'chest': (-7, 0, 0), 'neck': (-14, 16, 0), 'head': (-24, 12, 14), 'pawF_L': (0, 0, .4)}),
           (1150, {'place': (0, 0, .26), 'chest': (-4, 0, 0), 'neck': (-8, 6, 0), 'head': (-10, 6, 6), 'pawF_L': (0, 0, .4)}),
           (1700, {}), live=[[800, 970]], also=flat(1700, -20), next=1150, out=1300, hand='J', give=STIFF),
-    joy(0.9),
     *reactions(size=0.9, slow=1.35),
 ]

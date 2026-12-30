@@ -34,8 +34,5 @@ CUTS = [
     Cut('staggerL', 'Standing_React_Large_From_Left', [(0, 3), (150, 13), (800, 46)], aside=True, then=(430, 'idle'), lean=jaw((0, 9), (90, 26), (800, 9))),
     Cut('staggerR', 'Standing_React_Large_From_Right_3', [(0, 3), (150, 13), (800, 48)], aside=True, then=(430, 'idle'), lean=jaw((0, 9), (90, 26), (800, 9))),
     Cut('kneel', 'Zombie_Dying', [(0, 40), (900, 48), (1800, 40)], loop=True, fps=30, lean=HANG),
-    Cut('launch', 'Flying_Back_Death', [(0, 2), (300, 12)], lean=jaw((0, 14), (300, 24), (1200, 12))),
-    Cut('knockdown', 'Zombie_Death', [(0, 38), (260, 50), (420, 59), (800, 80)], lean=jaw((0, 14), (300, 24), (1200, 12))),
-    Cut('rise', 'Zombie_Stand_Up', [(0, 8), (500, 42), (900, 70), (1200, 94)], lean=jaw((0, 14), (300, 24), (1200, 12))),
     Cut('die', 'Zombie_Death', [(0, 6), (300, 24), (700, 50), (900, 60), (1200, 85)], lean=jaw((0, 14), (300, 24), (1200, 12))),
 ]

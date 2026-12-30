@@ -1,5 +1,5 @@
 """The Moss Brute: a hill that has got up. It walks on its fists, its hook takes the whole body round, and it comes down on you from a leap."""
-from _monster import falls, gape, reactions
+from _monster import gape, reactions
 from cut import Cut
 
 BODY, PACK, BLADE = 'mob-mossbrute', 'mob-mossbrute', 0.45
@@ -14,6 +14,5 @@ CUTS = [
     Cut('roar', 'Mutant_Roaring', [(0, 6), (700, 32), (1300, 48), (2200, 80), (3300, 118), (4200, 156)], lean=[(0, {'jaw': (6, 0, 0)}), (900, {'jaw': (14, 0, 0)}), (1400, {'jaw': (40, 0, 0)}), (3300, {'jaw': (36, 0, 0)}), (4200, {'jaw': (6, 0, 0)})]),
     *reactions(26, JAW, slow=1.25),
     Cut('kneel', 'Mutant_Dying', [(0, 26), (1200, 31), (2400, 26)], loop=True, fps=30),
-    *falls(26, JAW),
     Cut('die', 'Mutant_Dying', [(0, 22), (400, 44), (700, 58), (1000, 74), (1250, 84), (1500, 92)], lean=gape(1500, 34, JAW)),
 ]

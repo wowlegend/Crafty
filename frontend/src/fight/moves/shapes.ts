@@ -81,5 +81,5 @@ export const HUSK_SHAPES = {
   flinchF: {}, flinchB: {}, flinchL: {}, flinchR: {}, staggerF: {}, staggerB: {},
   staggerL: { aside: [[0, 0], [200, -0.602], [400, -0.937], [600, -1.044], [800, -1.054]] },
   staggerR: { aside: [[0, 0], [200, 0.559], [400, 0.874], [600, 0.961], [800, 0.985]] },
-  knockF: { clip: 'knockdown' }, rise: {}, daze: { clip: 'kneel', hold: 900 },
+  daze: { clip: 'kneel', hold: 900 },
 } satisfies Record<string, Shape>;

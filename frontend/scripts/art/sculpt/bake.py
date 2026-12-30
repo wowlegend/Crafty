@@ -323,7 +323,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     import xatlas
 
     import glb
-    from build import SUFFIX
+    from build import SUFFIX, played
     t0 = time.time()
     cast = importlib.import_module(who)
     ch, apart, dyed = _made(cast), getattr(cast, 'APART', False), getattr(cast, 'DYED', ())
@@ -472,7 +472,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
         meshes.append((ch.name + '-glow', {'v': np.vstack([g[1] for g in lamps]) * k + up, 'n': np.vstack([g[2] for g in lamps]), 'j': np.vstack([g[7] for g in lamps]), 'w': np.vstack([g[8] for g in lamps]),
                        'c': np.vstack([np.hstack([g[4], np.ones((len(g[1]), 1))]) for g in lamps]), 't': np.vstack([g[3] + b for g, b in zip(lamps, base)])}))
     joints = [(n, p, ch.rig.pos[i] * k + up) for i, (n, p) in enumerate(zip(ch.rig.names, ch.rig.parent))]
-    clips = [(name, times, rots, {j: m * k + (up if ch.rig.parent[j] < 0 else 0) for j, m in moves.items()}) for name, times, rots, moves in ch.clips]
+    clips = [(name, times, rots, {j: m * k + (up if ch.rig.parent[j] < 0 else 0) for j, m in moves.items()}) for name, times, rots, moves in played(ch)]
     extras = dict(ch.extras)
     if ch.rig.springs:
         extras['springs'] = [[n, *map(float, s)] for n, *s in ch.rig.springs]

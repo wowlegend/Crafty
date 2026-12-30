@@ -1,4 +1,4 @@
-"""What every monster on two legs does alike: gives the way it was struck, staggers two steps, is thrown, lies, gets up."""
+"""What every monster on two legs does alike: gives the way it was struck, staggers two steps."""
 from cut import Cut
 
 
@@ -24,12 +24,3 @@ def reactions(mouth=24, rest=8, turns=None, slow=1.0):
         t = ms(0, 150, 800)
         out.append(Cut('stagger' + side, src, list(zip(t, (a, b, c))), aside=side in 'LR', then=(round(430 * slow), 'idle'), lean=gape(t[-1], mouth, rest, turns)))
     return out
-
-
-def falls(mouth=24, rest=8, turns=None):
-    g = lambda end: gape(end, mouth, rest, turns)
-    return [
-        Cut('launch', 'Flying_Back_Death', [(0, 2), (300, 12)], lean=g(300)),
-        Cut('knockdown', 'Zombie_Death', [(0, 38), (260, 50), (420, 59), (800, 80)], lean=g(800)),
-        Cut('rise', 'Zombie_Stand_Up', [(0, 8), (500, 42), (900, 70), (1200, 94)], then=(900, 'idle'), lean=g(1200)),
-    ]
