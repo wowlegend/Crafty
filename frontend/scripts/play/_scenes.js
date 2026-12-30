@@ -354,7 +354,7 @@ async function great({ skill, seed, stepMs, tune, level = 7, weapon = 'Iron Swor
   const { KEEP, gloamTag } = await import('../../src/missions/mirror/run.ts');
   registerOreheart();
   const tag = who === 'giant' ? { ...guardTag(zone, S()), missionSleeps: false, passive: false, isAggro: true, readyAt: now0 + 600 }
-    : who === 'warden' ? { ...wardenTag(S(), now0), mission: 'trial', isAggro: true } : { ...gloamTag(S()), mission: 'trial', isAggro: true };
+    : who === 'warden' ? { ...wardenTag(S(), [], now0), mission: 'trial', isAggro: true } : { ...gloamTag(S(), []), mission: 'trial', isAggro: true };
   const id = S().spawnMob(x, z, who === 'giant' ? 'oreheart' : who === 'warden' ? 'moss_brute' : 'duskhound', null, { source: 'mission', group: 'trial', tag });
   const e = mobsQuery.entities.find((m) => m.id === id);
   if (!e) return { placed: 0 };
