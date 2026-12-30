@@ -16,7 +16,7 @@ const HANGS = { pace: 0.8, over: 24, down: 21 };
 /** Its round: how far it turns, how wide, and for what share of the turn it leans into it and out again. */
 const ROUND = { turn: Math.PI * 1.5, wide: 330, ease: 0.16 };
 /** Where the pond on its back runs over, in its own space, and the place on the square that this falls on. */
-export const LIP = { x: -28, y: -0.4, z: 12 }, SQUARE = { x: 1, z: 7.5 };
+export const LIP = { x: -28, y: -0.4, z: 12 }, SQUARE = { x: 1, z: 4 };
 /** What hangs from it falls as things do, half of g a second squared, and the air takes the beast's own way from it by so much a second. */
 const FALLS = 4.6, DRAGS = 0.8;
 /** How long water has fallen that is `drop` metres under it, seconds, and how far behind the beast it is by then, for each m/s that it swims. */

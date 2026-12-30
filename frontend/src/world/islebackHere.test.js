@@ -1,15 +1,61 @@
+// The Isleback's back as play stands on it: the ground its own picture has, solid while it stops for the fire, and a ride round the land on it that throws nobody off.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import * as THREE from 'three';
-import { expect, it, vi } from 'vitest';
+import * as RAPIER from '@dimforge/rapier3d-compat';
+import { beforeAll, expect, it, vi } from 'vitest';
+import { makeRide, noteRide, stepCarriers } from '../game/movingGround.ts';
+import { moveKinematic } from '../game/kinematicMove.ts';
+import { attachIsle, backOf, fromIsle, heightOf, isle, isleGround, onIsle, shapeIsle, stepIsle, toIsle, islebackLive } from './islebackHere.ts';
 import { shapeOf } from './islebackShape.ts';
-import { backOf, heightOf } from './islebackHere.ts';
-import { LIP } from './islebackWay.ts';
+import { visitAt } from './islebackWay.ts';
+import { seedClimate } from './climate.ts';
+import * as THREE from 'three';
 
-vi.mock('../store/useGameStore.tsx', () => ({ useGameStore: { getState: () => ({}) } }));
+vi.mock('../store/useGameStore.tsx', () => ({ useGameStore: { getState: () => ({ gameTime: 0 }) } }));
+const raw = gunzipSync(readFileSync(new URL('./range/isleback-body.bin', import.meta.url)));
+const shape = shapeOf(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+beforeAll(async () => { await RAPIER.init(); seedClimate(12345); shapeIsle(shape); });
 
-it('its back is ground from the lip of the pond to the house, the trees\' leaves are not, and it is no heavier than a mission\'s hall', () => {
-  const raw = gunzipSync(readFileSync(new URL('./range/isleback-body.bin', import.meta.url))), g = shapeOf(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), back = backOf(g);
-  expect(g).toBeInstanceOf(THREE.BufferGeometry);
-  expect(String([back.corners.length / 3, 'triangles', [[3.5, 3.5], [-5.5, -9], [LIP.x, LIP.z], [-24, 11], [-20, 10], [-16, 9], [-12, 8], [-8.5, 13], [7.5, -14], [0, 20], [20, 0], [-26, 0], [0, -40], [0, -50]].map(([x, z]) => `${x},${z}: ${heightOf(back, { x, z })?.toFixed(1)}`).join(" | ")])).toBe("");
+it('is ground from its flank to the hill on its back, and light enough for a phone', () => {
+  const back = backOf(shape), high = (x, z) => heightOf(back, { x, z });
+  expect(back.corners.length / 3).toBeLessThan(6000);
+  expect([high(-26, 0), high(-5.5, -9), high(0, 20), high(0, -40)].map((y) => Math.round(y))).toEqual([4, 10, 12, 13]);
+  expect(high(60, 0), 'a wing gives, and is no ground').toBeNull();
+});
+
+it('carries whoever stands on it all the way round, and lets them through once it is in the haze', () => {
+  const physics = new RAPIER.World({ x: 0, y: 0, z: 0 }), mine = attachIsle(physics, RAPIER), visit = visitAt(1775), dt = 1 / 30;
+  const kcc = physics.createCharacterController(0.02), ride = makeRide(), at = new THREE.Vector3(), here = new THREE.Vector3();
+  kcc.setMaxSlopeClimbAngle(Math.PI / 4); kcc.setMinSlopeSlideAngle(Math.PI / 3.4); kcc.enableSnapToGround(0.3); kcc.setUp({ x: 0, y: 1, z: 0 });
+  mine.want();
+  islebackLive.clock = visit.at;
+  stepIsle(0, dt); physics.step(); stepIsle(1, dt); physics.step();
+  expect(isle.solid).toBe(true);
+  // On the grass by the pond.
+  const spot = { x: -1, z: -2 };
+  fromIsle({ ...spot, y: heightOf(isleGround(), spot) + 1.3 }, at);
+  const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, at.y, at.z)), collider = physics.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), body);
+  physics.step();
+  ride.world = physics;
+  let fall = 0, far = 0, frame = 2, stood = 0;
+  const floorOf = () => { for (let i = 0; i < kcc.numComputedCollisions(); i++) { const c = kcc.computedCollision(i); if (c.normal1.y > 0.5) return c.collider; } return null; };
+  for (let t = 0; t < visit.back + 40; t += dt * 2.5, frame++) {
+    islebackLive.clock = visit.at + t;
+    const ground = kcc.computedGrounded() ? floorOf() : null;
+    noteRide(ride, ground, dt);
+    stepCarriers(frame, dt);
+    fall = ground ? -1 : fall - 30 * dt;
+    moveKinematic(body, kcc, collider, { x: 0, y: fall * dt, z: 0 }, undefined, undefined, undefined, ride);
+    physics.step();
+    toIsle(body.translation(), here);
+    if (ground) stood++;
+    if (t > 5) far = Math.max(far, Math.hypot(here.x - spot.x, here.z - spot.z));
+  }
+  expect(onIsle(body.translation())).toBe(true);
+  expect(stood / (frame - 2)).toBeGreaterThan(0.9);
+  expect(far, 'metres it let them slide').toBeLessThan(2.5);
+  islebackLive.clock = visit.at + visit.ends - 5;
+  stepIsle(frame + 1, dt);
+  expect(isle.solid).toBe(false);
+  mine.remove(); islebackLive.clock = null;
 });
