@@ -24,9 +24,10 @@ const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThrough
 /** A card's speed at which this screen opens at medium. */
 const MEDIUM = 5;
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
- *  seconds of play; `film` is when the recorded opening is on the screen and `own` when it gives way to the player's own world, which wakes behind it; `lost` is all the time over a tenth of a second that it stood still in those; `people` when the first body stood in the world. A fifth over the worst of four runs on this
- *  rented Mac on 2026-12-24: bring them down as it gets quicker. AIM is what a player puts up with. */
-const LIMITS = { 'at once': { start: 3500, film: 3000, own: 16500, stop: 2800, lost: 12500, people: 20000 }, 'after ten seconds': { start: 3500, film: 2500, own: 14500, stop: 2800, lost: 15000, people: 13000 } };
+ *  seconds of play; `film` is when the recorded opening is on the screen and `own` when it gives way to the player's own world, which wakes behind it; `lost` is all the time over a tenth of a second that it stood still in those; `people` when the first body stood in the world. A fifth over the worst of
+ *  thirteen landings from 24 to 29 December 2026. They were a fifth over the worst of four, and twelve of the thirteen were red: the same game stands still for ten seconds on one rented
+ *  Mac and for twenty on the next, and the yardstick, 470 to 660 ms, explains half of it at most. Bring them down as it gets quicker. AIM is what a player puts up with. */
+const LIMITS = { 'at once': { start: 3500, film: 5300, own: 21500, stop: 2800, lost: 23500, people: 30000 }, 'after ten seconds': { start: 3500, film: 3000, own: 16000, stop: 3700, lost: 26000, people: 18500 } };
 const AIM = { start: 3000, film: 500, own: 10500, stop: 500, lost: 3000, people: 6000 };
 
 /** macOS keeps every program it has built for the card, for each app and for good, so a second visit on this Mac was never a first
