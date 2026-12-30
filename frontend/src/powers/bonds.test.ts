@@ -325,6 +325,13 @@ describe('in a fight', () => {
     pass(0.2);
     expect(S().playerHealth).toBe(90);
   });
+  it('Giant\'s Arm: whoever meets a guardian in its crust with it, or a bell, has met something', () => {
+    bears('arm');
+    Object.assign(husk(0, -2), { crusted: true });
+    down(blow({ heavy: true })); done(true);
+    pass(0.2);
+    expect(S().playerHealth).toBe(100);
+  });
   it('Followed: lightning falls where the player stood, on whoever is there now', () => {
     bears('followed');
     const e = husk(1, -1), damage = vi.fn();

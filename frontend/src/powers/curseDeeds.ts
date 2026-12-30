@@ -53,11 +53,23 @@ const followed: Deed = {
 };
 
 // ---- Giant's Arm: every heavy blow is one, and must not miss
+/** One: whether the ground it broke met anybody, and whether the blade did, which has more to meet (a crust, a bell, an animal); null until that is known. */
+interface Swung { ground: boolean | null; blade: boolean | null }
+let last: Swung = { ground: null, blade: null };
+function owes(b: Swung) {
+  const p = me();
+  if (b.ground !== false || b.blade !== false || !p) return;
+  bleed(0.1);
+  show('burst', 'steel', { x: p.x, y: p.y + 0.3, z: p.z }, 260, 1.2);
+  sound('parry', p, 0.5, 20);
+}
 const arm: Deed = {
-  down(b) {
+  down(b, _n, taken) {
     if (!b.heavy) return false;
     const p = me();
     if (!p) return false;
+    const it: Swung = { ground: null, blade: taken ? false : null }; // no blade falls where a power has taken the blow
+    last = it;
     const at = onFloor({ x: p.x + b.dir.x * 2.6, y: p.y - 0.6, z: p.z + b.dir.z * 2.6 }), el = bladeHolds();
     later(70, () => {
       show('burst', 'dust', at, 460, 4.2);
@@ -67,13 +79,12 @@ const arm: Deed = {
       const near = nearest(at, 5, undefined, 4);
       for (const e of near) breakIt(e, { x: e.position.x - p.x, z: e.position.z - p.z, y: 0.15 });
       const met = wave(at, 5, 1.7, el, { arm: true, force: 5, toss: 2.4, stagger: 1100 });
-      if (met || near.length) return;
-      bleed(0.1);
-      show('burst', 'steel', { x: p.x, y: p.y + 0.3, z: p.z }, 260, 1.2);
-      sound('parry', p, 0.5, 20);
+      it.ground = met > 0 || near.length > 0;
+      owes(it);
     });
     return false;
   },
+  done(b, landed) { if (b.heavy && last.blade === null) { last.blade = landed; owes(last); } },
 };
 
 // ---- Cold Ash: rest mends nothing, and every kill does
