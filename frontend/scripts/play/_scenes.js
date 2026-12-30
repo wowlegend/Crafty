@@ -93,7 +93,7 @@ const settle = async (ms, stepMs) => { for (let t = 0; t < ms; t += stepMs) awai
 // is fought by the same level 1 as the first.
 const PLAYER_KEYS = ['level', 'currentXP', 'totalXP', 'coins', 'equipment', 'relicTiers', 'binds', 'runeBook', 'inventory',
   'maxHealth', 'playerHealth', 'maxMana', 'mana', 'ember', 'fieldGuide', 'questState', 'questSpine', 'damageLockouts', 'lastHurtAt',
-  'hitstopUntil', 'hitstopStart', 'slowMoStart', 'isAlive', 'gameTime', 'isDay'];
+  'hitstopUntil', 'hitstopStart', 'slowMoStart', 'isAlive', 'gameTime', 'isDay', 'fellTo'];
 let kept = null;
 
 async function freshDuel(seed, stepMs) {
