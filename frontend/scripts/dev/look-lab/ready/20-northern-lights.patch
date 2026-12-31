@@ -39,11 +39,11 @@ index feb262e78..015f4d2ce 100644
      if (!scene.fog) {
 diff --git a/frontend/src/render/aurora.ts b/frontend/src/render/aurora.ts
 new file mode 100644
-index 000000000..0647dc17b
+index 000000000..f52f8f147
 --- /dev/null
 +++ b/frontend/src/render/aurora.ts
-@@ -0,0 +1,86 @@
-+import { Fn, If, Loop, abs, clamp, exp, float, floor, fract, int, max, min, mix, select, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
+@@ -0,0 +1,97 @@
++import { Break, Fn, If, Loop, abs, clamp, exp, float, floor, fract, int, max, min, mix, select, sign, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
 +import type { Node } from 'three/webgpu';
 +
 +// The northern lights: curtains that hang over the snow country. A curtain is a line that wanders over the land, and it hangs from a height of 1 upward.
@@ -58,6 +58,8 @@ index 000000000..0647dc17b
 +/** The curtains: how far off each hangs in heights of its own, which way it runs, its first number, and how bright it is. */
 +const CURTAINS = [[3.1, 0.3, 0, 1], [-2.7, -0.4, 40, 1.1], [-5.4, 0.5, 90, 1.1], [6.2, -0.9, 130, 1]] as const;
 +const STEPS = 14, TALL = 2.6, STEP = TALL / STEPS;
++/** How far a curtain wanders from its line at most, and how steeply it may turn from it: the sums of the three waves in `curtain`. */
++const WANDERS = 1.44, TURNS = 2.02;
 +const HEM = vec3(0.4, 0.55, 0.36), BODY = vec3(0.06, 1, 0.42), CROWN = vec3(0.5, 0.3, 1.5), TIP = vec3(1.3, 0.2, 0.8);
 +/** What `of` says of curtain `i`. */
 +const each = (i: Node<'int'>, of: (c: (typeof CURTAINS)[number]) => number): F => CURTAINS.reduceRight<F>((rest, c, k) => (k === CURTAINS.length - 1 ? rest : select(i.equal(k), float(of(c)), rest)), float(of(CURTAINS[CURTAINS.length - 1]!)));
@@ -73,46 +75,55 @@ index 000000000..0647dc17b
 +    return way.y.mul(a).sub(off).sub(sin(x.mul(0.62).add(t.mul(0.035)).add(own)).mul(0.9)).sub(sin(x.mul(1.7).sub(t.mul(0.06)).add(own.mul(2))).mul(0.42))
 +      .sub(sin(x.mul(4.1).add(t.mul(0.13)).add(sin(x.mul(1.3).sub(t.mul(0.05))).mul(1.6))).mul(0.12));
 +  };
-+  return { way, stride, own, bright, across };
++  return { off, way, stride, own, bright, across };
 +}
 +
 +/** The lights along `dir`, a unit vector, at `t` seconds; `px` a pixel's width as an angle. */
 +export const auroraNode = Fn(([dir, t, px]: [Node<'vec3'>, F, F]) => {
 +  const glow = vec3(0).toVar();
 +  times(CURTAINS.length, ({ i }) => {
-+    const { way, stride, own, bright, across } = curtain(int(i).toVar(), dir, t);
-+    const at = float(1).toVar(), was = across(float(1)).toVar();
-+    times(STEPS, () => {
-+      const next = at.add(STEP).toVar(), is = across(next).toVar();
-+      // The two stretches it may go through the curtain in: x and y a height and how far past it the look is there, z and w the next.
-+      const one = vec4(at, was, next, is).toVar(), two = vec4(0).toVar();
-+      If(was.mul(is).greaterThan(0).and(min(abs(was), abs(is)).lessThan(stride.mul(STEP * 0.5))), () => {
-+        // It may have gone through and come back, where the curtain folds: asked where a curve through three heights turns.
-+        const mid = across(at.add(STEP / 2)).toVar(), bend = was.add(is).sub(mid.mul(2)), turn = clamp(was.sub(is).div(bend.mul(4)).add(0.5), 0.02, 0.98);
-+        const fold = at.add(turn.mul(STEP)).toVar(), there = across(fold).toVar();
-+        one.zw.assign(vec2(fold, there)); two.assign(vec4(fold, there, next, is));
-+      });
-+      times(2, ({ i: m }) => {
-+        const q = select(int(m).equal(0), one, two).toVar();
-+        If(q.y.mul(q.w).lessThan(0), () => {
-+          const mid = mix(q.x, q.z, q.y.div(q.y.sub(q.w))).toVar(), gm = across(mid).toVar();
-+          If(q.y.mul(gm).lessThan(0), () => { q.zw.assign(vec2(mid, gm)); }).Else(() => { q.xy.assign(vec2(mid, gm)); });
-+          const a = mix(q.x, q.z, q.y.div(q.y.sub(q.w))).toVar(), x = way.x.mul(a).add(own.mul(7)).toVar(), far = stride.mul(a).toVar();
-+          // Seen along its own length it is as bright as it is deep, and at the very fold it thins out.
-+          const sheer = abs(across(a.add(0.02)).sub(across(a.sub(0.02)))).div(stride.mul(0.04)).toVar(), deep = min(float(1).div(sheer.add(0.17)), 4.5).mul(smoothstep(0, 0.34, sheer));
-+          const fine = smoothstep(0.012, 0.003, px.mul(far).mul(far.add(1)));
-+          const rays = mix(float(0.5), soft(x.mul(21).add(t.mul(0.23))), fine).mul(0.6).add(mix(float(0.5), soft(x.mul(57).sub(t.mul(0.31))), fine).mul(0.4)).toVar();
-+          const wave = soft(x.mul(0.9).sub(t.mul(0.11))).mul(soft(x.mul(2.3).add(t.mul(0.17))).mul(0.6).add(0.4)).toVar();
-+          const v = a.sub(1).div(rays.mul(0.9).add(0.4).mul(wave.mul(0.9).add(0.6))).toVar();
-+          const lit = smoothstep(0, 0.08, v).mul(exp(v.mul(-2.1))).mul(rays.mul(rays).mul(2.6).add(0.2)).mul(wave.mul(2.6).add(0.25));
-+          const hue = mix(mix(HEM, BODY, smoothstep(0.02, 0.12, v)), mix(CROWN, TIP, smoothstep(0.9, 1.7, v)), smoothstep(0.3, 1.05, v));
-+          glow.addAssign(hue.mul(lit).mul(deep).mul(bright).mul(smoothstep(22, 8, far)));
++    const { off, way, stride, own, bright, across } = curtain(int(i).toVar(), dir, t);
++    // Most looks pass a curtain by, and are not asked to go through its heights at all.
++    const toward = way.y.mul(sign(off)).toVar();
++    If(toward.mul(1 + TALL).greaterThan(abs(off).sub(WANDERS)).and(toward.lessThan(abs(off).add(WANDERS))), () => {
++      const at = float(1).toVar(), was = across(float(1)).toVar(), pace = float(1).div(abs(way.y).add(abs(way.x).mul(TURNS))).toVar();
++      times(STEPS, () => {
++        If(at.greaterThan(1 + TALL), () => { Break(); });
++        // A curtain turns toward a look only so fast: how far it surely is, so far goes one stride.
++        const clear = abs(was).mul(pace).toVar();
++        If(clear.greaterThan(STEP), () => { at.addAssign(clear); was.assign(across(at)); }).Else(() => {
++          const next = at.add(STEP).toVar(), is = across(next).toVar();
++          // The two stretches it may go through the curtain in: x and y a height and how far past it the look is there, z and w the next.
++          const one = vec4(at, was, next, is).toVar(), two = vec4(0).toVar();
++          If(was.mul(is).greaterThan(0).and(min(abs(was), abs(is)).lessThan(stride.mul(STEP * 0.5))), () => {
++            // It may have gone through and come back, where the curtain folds: asked where a curve through three heights turns.
++            const mid = across(at.add(STEP / 2)).toVar(), bend = was.add(is).sub(mid.mul(2)), turn = clamp(was.sub(is).div(bend.mul(4)).add(0.5), 0.02, 0.98);
++            const fold = at.add(turn.mul(STEP)).toVar(), there = across(fold).toVar();
++            one.zw.assign(vec2(fold, there)); two.assign(vec4(fold, there, next, is));
++          });
++          times(2, ({ i: m }) => {
++            const q = select(int(m).equal(0), one, two).toVar();
++            If(q.y.mul(q.w).lessThan(0), () => {
++              const mid = mix(q.x, q.z, q.y.div(q.y.sub(q.w))).toVar(), gm = across(mid).toVar();
++              If(q.y.mul(gm).lessThan(0), () => { q.zw.assign(vec2(mid, gm)); }).Else(() => { q.xy.assign(vec2(mid, gm)); });
++              const a = mix(q.x, q.z, q.y.div(q.y.sub(q.w))).toVar(), x = way.x.mul(a).add(own.mul(7)).toVar(), far = stride.mul(a).toVar();
++              // Seen along its own length it is as bright as it is deep, and at the very fold it thins out.
++              const sheer = abs(across(a.add(0.02)).sub(across(a.sub(0.02)))).div(stride.mul(0.04)).toVar(), deep = min(float(1).div(sheer.add(0.17)), 4.5).mul(smoothstep(0, 0.34, sheer));
++              const fine = smoothstep(0.012, 0.003, px.mul(far).mul(far.add(1)));
++              const rays = mix(float(0.5), soft(x.mul(21).add(t.mul(0.23))), fine).mul(0.6).add(mix(float(0.5), soft(x.mul(57).sub(t.mul(0.31))), fine).mul(0.4)).toVar();
++              const wave = soft(x.mul(0.9).sub(t.mul(0.11))).mul(soft(x.mul(2.3).add(t.mul(0.17))).mul(0.6).add(0.4)).toVar();
++              const v = a.sub(1).div(rays.mul(0.9).add(0.4).mul(wave.mul(0.9).add(0.6))).toVar();
++              const lit = smoothstep(0, 0.08, v).mul(exp(v.mul(-2.1))).mul(rays.mul(rays).mul(2.6).add(0.2)).mul(wave.mul(2.6).add(0.25));
++              const hue = mix(mix(HEM, BODY, smoothstep(0.02, 0.12, v)), mix(CROWN, TIP, smoothstep(0.9, 1.7, v)), smoothstep(0.3, 1.05, v));
++              glow.addAssign(hue.mul(lit).mul(deep).mul(bright).mul(smoothstep(22, 8, far)));
++            });
++          });
++          at.assign(next); was.assign(is);
 +        });
 +      });
-+      at.assign(next); was.assign(is);
 +    });
 +    // What the curtain lights of the thin air round it.
-+    glow.addAssign(BODY.mul(exp(abs(across(float(1.35))).mul(-1.1)).mul(bright.mul(0.055))));
++    glow.addAssign(BODY.mul(exp(abs(way.y.mul(1.35).sub(off).sub(sin(way.x.mul(0.84).add(t.mul(0.035)).add(own)).mul(0.9))).mul(-1.1)).mul(bright.mul(0.055))));
 +  });
 +  return glow;
 +}) as unknown as (dir: Node<'vec3'>, t: F, px: F) => Node<'vec3'>;

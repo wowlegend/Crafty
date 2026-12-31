@@ -254,7 +254,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - run: npm run build
-      - run: node scripts/visual/tour.mjs ../tour-out --half ${{ matrix.half }}
+      - run: node scripts/visual/tour.mjs ../tour-out --half ${{ matrix.half }} ${{ contains(github.event.head_commit.message, '[on a phone]') && '--screen phone' || '' }}
       - name: Publish the pictures
         if: always()
         run: |

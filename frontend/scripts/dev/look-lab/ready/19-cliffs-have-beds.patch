@@ -13,10 +13,10 @@ index 042f17e24..4b02e5a90 100644
  - **The look** is `terrainNodeMaterial.ts` and what it lays over the ground, `groundLook.ts`. It has no room for another picture: we ask the
 diff --git a/docs/superpowers/decisions.d/2026-12-31-cliffs-have-beds.md b/docs/superpowers/decisions.d/2026-12-31-cliffs-have-beds.md
 new file mode 100644
-index 000000000..0541309e4
+index 000000000..f35734038
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-cliffs-have-beds.md
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,25 @@
 +# Cliffs are cut from beds
 +
 +The land's surface has a corner each metre. A steep hill close by was good stone on a smooth potato: no ledge, no crack, nothing that threw a shadow. Models set
@@ -29,6 +29,10 @@ index 000000000..0541309e4
 +  the ground's height, the hook and the water that falls down a cliff are where they were.
 +- **Exact edges.** A triangle is parted along the beds, so a ledge is a straight, sharp edge at any angle. That is why a metre's grid is enough: twice as fine cost
 +  2.3 times the corners and could not be told apart from ten metres off, and looked busier close by.
++- **What is dug keeps its own face.** Digging marks the ground beside a hole as cut (`smoothSurface.ts` SMOOTH_CUT), and no triangle with such a corner, nor one
++  that a cave has a corner of, is cut into beds: a hole's inside, the bare earth in it, its rim, a cave's mouth and the ore on its walls are drawn exactly as before.
++  From the rim the beds begin over one metre. A hole dug into a bed is carved anew with its chunk, so no slot is left hanging over it. What the pick strikes is the
++  same ground as ever: the ray meets the collider and the blocks, neither of which knows of beds, up to 1.25 m in front of the deepest slot.
 +- **It goes back.** Each corner carries the way back to the surface it was cut from, in its uv. From 0.62 of the way to the last chunk it goes back to it, and there the
 +  plain triangles and the far land take over with no step. The sun sees it cut everywhere, or stone on its way back would stand in its own old shadow.
 +- **The same beds run on into the far land.** `world/bedsNode.ts` paints them on its cliffs out to some 400 m from the same numbers (`relief.ts` COURSE and on), so
