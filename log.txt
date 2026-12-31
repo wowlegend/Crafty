@@ -1,0 +1,6 @@
+ok   title (7 s played in 17 s) {} {"steps":198,"films":1}
+ok   first fight (27 s played in 28 s) {"weapon":"Emberbrand","dug":0} {"steps":821,"swings":20,"casts":12,"dodges":6,"roars":1,"metres":179}
+ok   death (3 s played in 2 s) {"fellAt":[13,18],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":96,"falls":1,"metres":3}
+       53s fell: {"at":[13.3,53.1,17.9],"health":"0/240","alive":false,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 2196): 3 of 3 legs, 1 min of play in 0.8 min
