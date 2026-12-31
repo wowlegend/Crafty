@@ -1,0 +1,46 @@
+ok   title (8 s played in 18 s) {} {"steps":243,"films":1}
+ok   first fight (31 s played in 41 s) {"weapon":"Reaver","dug":0} {"steps":945,"swings":24,"casts":12,"dodges":5,"roars":1,"jumps":1,"metres":164}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (83 s played in 45 s) {"level":4,"coins":71,"at":"12","left":16} {"steps":685,"metres":102}
+       124s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 11 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":343,"jumps":1,"metres":30}
+ok   works (23 s played in 15 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":701,"metres":40}
+       188s taken out of rock at 20.5, 57.0, -21.2
+ok   watchtower (13 s played in 8 s) {"metres":118,"seconds":4.8,"health":245} {"steps":403,"jumps":3,"metres":172}
+  ... first night, 45 s: 6856 steps, {"at":[-6.7,52.8,2.9],"health":"285/285","alive":true,"level":6,"coins":187,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["emberhusk 2.7 m","emberhusk 6.5 m","zombie 8.9 m","zombie 9.5 m"],"panel":[]}
+ok   first night (139 s played in 85 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":4211,"swings":188,"casts":34,"dodges":30,"heavies":1,"roars":4,"jumps":10,"drinks":1,"films":1,"metres":790}
+  ... cave, 45 s: 11753 steps, {"at":[116.7,31.4,71.5],"health":"235/285","alive":true,"level":6,"coins":320,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["oreheart 2.5 m"],"panel":[]}
+ok   cave (141 s played in 75 s) {"won":12,"blows":34,"fought":76,"coal":3,"iron":15,"gold":0,"diamond":0,"health":305} {"steps":4277,"swings":130,"casts":15,"dodges":13,"heavies":6,"jumps":12,"drinks":2,"films":1,"metres":537}
+       449s a blow dug the ground, at a oreheart 1.1 m off, -3.0 m up, with 4835 left
+ok   save and reload (20 s played in 19 s) {"moved":0} {}
+ok   death (3 s played in 6 s) {"fellAt":[97,16],"roseAt":[2,2],"coinsLost":0,"mobs":12} {"steps":101,"falls":1,"metres":3}
+       17s fell: {"at":[96.7,44.5,15.7],"health":"0/305","alive":false,"level":7,"coins":410,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 2665 steps, {"at":[-6.9,53,9.3],"health":"305/305","alive":true,"level":7,"coins":413,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["duskhound 2.2 m","duskhound 2.5 m","zombie 4.1 m","zombie 15.1 m"],"panel":[]}
+  ... powers, 90 s: 4438 steps, {"at":[-29.9,46.1,2.3],"health":"280/305","alive":true,"level":7,"coins":462,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 1.9 m","zombie 2.6 m","zombie 3.9 m","zombie 5.3 m"],"panel":[]}
+ok   powers (1326 s played in 92 s) {"casts":14,"lit":11,"blows":1,"grown":3,"greats":0,"burst":0,"felled":8} {"steps":3819,"casts":14,"jumps":1,"falls":2,"metres":289}
+       1281s put away for 20 minutes in a fight, and all stood as it was left
+       1288s fell: {"at":[-7.7,52.9,13.8],"health":"0/305","alive":false,"level":7,"coins":410,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["duskhound 0.8 m","zombie 3.3 m","zombie 3.4 m","duskhound 3.9 m"],"panel":[]}
+       1342s fell: {"at":[-30,46.3,3.1],"health":"0/305","alive":false,"level":7,"coins":458,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["duskhound 0.9 m"],"panel":[]}
+  ... shrine, 45 s: 6821 steps, {"at":[-24.6,43.9,10.6],"health":"255/325","alive":true,"level":8,"coins":545,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["glacimane 2.3 m"],"panel":[]}
+  ... shrine, 90 s: 8540 steps, {"at":[49.9,58,-101],"health":"141/325","alive":true,"level":8,"coins":704,"day":true,"night":2,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["zombie 2.5 m"],"panel":[]}
+ok   shrine (128 s played in 95 s) {"metres":124,"level":8} {"steps":3887,"swings":194,"casts":33,"dodges":30,"heavies":5,"roars":1,"jumps":10,"drinks":2,"films":1,"metres":719}
+  ... bell, 45 s: 10915 steps, {"at":[170.6,35.8,-64.5],"health":"277/325","alive":true,"level":8,"coins":718,"day":true,"night":2,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.ring","local":[0.5,4.9,-13.6],"record":{"tide":2,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 90 s: 13188 steps, {"at":[174.9,30.9,-64.5],"health":"325/325","alive":true,"level":8,"coins":730,"day":true,"night":2,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.warden","local":[0.5,0,-17.9],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["zombie 0.6 m","moss_brute 5 m"],"panel":[]}
+  ... bell, 135 s: 15507 steps, {"at":[182.5,31,-60.5],"health":"251/325","alive":true,"level":8,"coins":752,"day":true,"night":2,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.warden","local":[4.5,0.1,-25.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 6.7 m"],"panel":[]}
+ok   bell (1436 s played in 149 s) {"walked":102,"level":9,"picks":3,"falls":4} {"steps":7149,"swings":129,"casts":14,"dodges":16,"heavies":2,"roars":1,"jumps":16,"drinks":1,"falls":1,"films":4,"metres":774}
+       1516s walked 102 m to the bell
+       2746s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+       2759s a zombie stands in a wall at 182.9, -67.0: came from 182.7, -68.3, lunge windup
+       2764s a blow of the fight rang the high bell, and the hall filled
+       2838s a zombie stands in a wall at 175.0, -70.6: came from 173.2, -69.9, close 
+       2905s fell: {"at":[169.1,31,-68.1],"health":"0/325","alive":false,"level":8,"coins":752,"day":true,"night":2,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.warden","local":[-3.1,0.1,-12.1],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 1.4 m"],"panel":[]}
+       2907s fell to the Warden, and goes down to it again
+  ... mirror, 45 s: 18481 steps, {"at":[0.7,86.9,-309.3],"health":"246/345","alive":true,"level":9,"coins":914,"day":true,"night":2,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.keeper","local":[0.7,0,-19.3],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":false,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":false,"done":false},"foes":["duskhound 2.7 m"],"panel":[]}
+  ... mirror, 90 s: 20412 steps, {"at":[6.2,87,-309.9],"health":"143/345","alive":true,"level":9,"coins":914,"day":true,"night":2,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.keeper","local":[6.2,0.1,-19.9],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":false,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":false,"done":false},"foes":["duskhound 1 m","emberhusk 19.2 m"],"panel":[]}
