@@ -51,6 +51,7 @@ const stepCrate: DropStep = (crate, delta, ctx) => {
   const floor = (x: number, z: number) => { const y = ctx.groundYAt(x, z, p.y + 0.3); return y !== null && Number.isFinite(y) ? y : null; };
   const walled = (x: number, z: number) => !!ctx.wallAt?.(x, z, p.y + 1);
   crate.age += delta;
+  if (crate.age < 0) return { collected: false };
   if (crate.landedAt === undefined) {
     v.y -= 14 * delta;
     let x = p.x + v.x * delta, z = p.z + v.z * delta, gy = floor(x, z);
@@ -90,14 +91,14 @@ function taken({ position }: LootDrop, inHand: boolean) {
 }
 
 /** Drop a weapon crate out of what fell at `pos` ([x, y, z]), thrown along `away` (the blow's own way) so it lands in front of
- *  whoever struck it. It is the player's from now on, wherever it lies (store cratesOut). */
-export function dropCrate(pos: Triple, away: Flat | null = null) {
+ *  whoever struck it, `wait` seconds from now. It is the player's from now on, wherever it lies (store cratesOut). */
+export function dropCrate(pos: Triple, away: Flat | null = null, wait = 0) {
   const heading = away && (away.x || away.z) ? Math.atan2(away.x, away.z) + (DROP_POP() - 0.5) : DROP_POP() * Math.PI * 2;
   ecs.add({
     id: nextSpawnId(), isLootDrop: true, crate: true, item: CRATE, xp: 0, step: stepCrate, landed, taken,
     position: new THREE.Vector3(pos[0], pos[1] + 0.6, pos[2]),
     velocity: new THREE.Vector3(Math.sin(heading) * 1.7, 6.6, Math.cos(heading) * 1.7),
-    spin: heading, age: 0,
+    spin: heading, age: -wait,
   });
   useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1 }));
 }

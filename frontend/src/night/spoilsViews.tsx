@@ -18,6 +18,7 @@ export const CrateDropRender = memo(({ entity }: { entity: LootDrop }) => {
     const b = body.current;
     if (!root.current || !b) return;
     root.current.position.copy(entity.position);
+    root.current.scale.setScalar(entity.age > 0 ? Math.min(1, 0.3 + entity.age * 3) : 0.001); // it comes out of something smaller
     const since = entity.landedAt === undefined ? -1 : entity.age - entity.landedAt;
     b.position.set(0, 0, 0);
     b.scale.setScalar(CRATE_SCALE);

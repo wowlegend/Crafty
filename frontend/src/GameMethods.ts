@@ -4,6 +4,9 @@
  */
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
+import type { ChestKind } from './drops/chestFind.ts';
+import type { Rng } from './game/simRandom.ts';
+import type { RelicName } from './game/relics.ts';
 import type { ItemName } from './data/items.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
@@ -53,8 +56,12 @@ interface Methods {
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
   // systems/_npcShared.ts, SimpleExperienceSystem.tsx
-  spawnLootDrop(item: ItemName, xp: number, pos: Triple | null): void;
+  spawnLootDrop(item: ItemName, xp: number, pos: Triple | null, wait?: number): void;
   grantXP(amount: number, reason?: string): void;
+
+  // night/night.ts, which comes a moment after the land: a weapon crate out of what stands at `at`, `wait` seconds from now; and the relic the next one is
+  dropCrate(at: Triple, wait?: number): void;
+  nextRelic(roll: number): RelicName;
 
   // SimplifiedNPCSystem.tsx: words and bursts over the world
   spawnPerfectText(position: Point): void;
@@ -63,6 +70,8 @@ interface Methods {
   spawnLootPop(position: Point, color: Tint): void;
   spawnWispPop(position: Point): void;
   spawnDeathFx(body: { position: Point; bodyTop?: number }): void;
+  /** Lets what a chest of `kind` holds out at `at` (drops/pour.ts), and says which things. */
+  pour(kind: ChestKind, at: Triple, roll: Rng, wait: number, banked?: boolean): ItemName[];
 
   // scatter/ScatterView.tsx: dust, water thrown up, and what a block falls into
   scatter: Scatter;

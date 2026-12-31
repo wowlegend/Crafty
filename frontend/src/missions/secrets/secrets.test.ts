@@ -253,7 +253,7 @@ it('bows to the knight, meets his guard, opens it, and is paid once for beating 
   state.spawnMob = (x: number, z: number, type: string, _y: null, { tag }: any) => { mobs.push({ id: mobs.length + 1, type, position: { x, y: 0, z }, ...tag }); return mobs.length; };
   stand(front); run(500);
   // The chest on his altar comes first for whoever stands by it.
-  useGameStore.setState({ playerPosition: { x: knight.x + 1, y: knight.y + 1, z: knight.z }, treasureChestsList: [{ id: 1, position: [knight.x, knight.y + 1, knight.z] }] });
+  useGameStore.setState({ playerPosition: { x: knight.x + 1, y: knight.y + 1, z: knight.z }, treasureChestsList: [{ id: 1, position: [knight.x, knight.y + 1, knight.z], kind: 'iron' }] });
   expect([secrets.offer(), secrets.use(), mobs.length]).toEqual([null, false, 0]);
   useGameStore.setState({ treasureChestsList: [] });
   // Nobody wakes him before he can be drawn.

@@ -5,11 +5,15 @@ import type { Teller } from '../missions/secrets/tales.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { ComponentType } from 'react';
+import type { ChestKind } from '../drops/chestFind.ts';
 import type { AddNotification, Published, QuestSpine, SetState, ShrineKey, Slice } from './gameState.ts';
 
+export interface TreasureChest { id: number; position: Triple; kind: ChestKind; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }
 export interface StoryFields {
   /** The treasure in the wild, shut (drops/useTreasureChests.ts); `resolved` once the ground under it was known. */
-  treasureChestsList: { id: number; position: Triple; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
+  treasureChestsList: TreasureChest[];
+  /** Those this player has opened, which stand there empty until they are out of sight. */
+  chestsOpened: TreasureChest[];
   openNearbyChest: Published<() => unknown>;
   /** The Journal as it is saved (quests/journal.ts). */
   questState: Partial<Journal> | null;
@@ -52,6 +56,7 @@ export const story = (set: SetState) => ({
   opened: false,
   // One list for as long as nothing in it changes, so no reader makes a new empty one of its own at every look.
   treasureChestsList: [],
+  chestsOpened: [],
   openNearbyChest: null,
 
   // The quest log's ears, null until it mounts.
