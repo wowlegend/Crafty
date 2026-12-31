@@ -10,6 +10,7 @@ import { CoverNodeMaterial, coverVaryings, nightShare } from '../coverNodes.ts';
 import { skyFrameRef } from '../mood.ts';
 import type { Sward } from './sward.ts';
 import { FASTEST, PETAL } from './swardShaders.ts';
+import { lampOnGround } from '../lampLight.ts';
 import { PETAL_LIGHT, grassByNight, petalHue, petalNight } from '../petalLight.ts';
 import { lawLook, SEAGRASS } from '../lawLook.ts';
 import { breathes, crownHue, landHue, living, livingAt, wakes } from '../livingLight.ts';
@@ -53,6 +54,7 @@ export class SwardMaterial extends CoverNodeMaterial {
     this.depthNode = far;
     this.maskNode = far.lessThan(1);
     this.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
+    this.emissiveNode = coverVaryings.albedo.mul(coverVaryings.fx.w).add(day.mul(lampOnGround(world)).mul(select(leaf, sees, high.mul(2.6).add(0.9)))); // by a lantern it has its own green back
     const shaded = this.receivedShadowNode as unknown as (q: Vec3) => Vec3;
     this.receivedShadowPositionNode = world.add(sun.mul(select(leaf, float(0.75), float(0)))); // a crown's front never speckles itself
     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shaded(shadow).mul(sunny)) as never;

@@ -21,6 +21,7 @@ import type { createGroundIndex } from '../world/groundIndex.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
 import { hearthGlowRef, villageLamps } from './hearthGlow.ts';
+import { paintLampGround } from './lampLight.ts';
 import { fireLight, villageLights } from './villageLaid.ts';
 import { streetLamps, type StreetLamp } from './wetStreet.ts';
 import { drawFor, landDrawn as ground, PAD_TOP, villageColumns, villageSmoke, villageSolids, villageThings, type Thing } from './villageGeometry.ts';
@@ -110,7 +111,9 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
     const things = villageThings(ground, PAD_TOP);
     void villageModels()(things, PAD_TOP).then((laid) => {
       if (!live) return;
-      setVillage({ ...laid, things, smoke: villageSmoke(things), lights: [...villageLights(things), fireLight(PAD_TOP)] });
+      const lamps = villageLights(things), fire = fireLight(PAD_TOP);
+      paintLampGround(lamps, fire, ground, PAD_TOP);
+      setVillage({ ...laid, things, smoke: villageSmoke(things), lights: [...lamps, fire] });
       markShadowWorldChanged();
     });
     return () => { live = false; };
