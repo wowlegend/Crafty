@@ -1,0 +1,11 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 772 steps, {"at":[774.5,53.2,688.1],"health":"310/310","alive":true,"level":9,"coins":0,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":[],"panel":["showQuestLog"]}
+  ... anything goes, 90 s: 2956 steps, {"at":[784,47.4,672.9],"health":"310/310","alive":true,"level":9,"coins":0,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 5866 steps, {"at":[806.1,46.3,641],"health":"125/330","alive":true,"level":9,"coins":15,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (198 s played in 136 s) {"where":"shrine","acts":350,"buttons":118,"panels":"Inventory Controls Achievements FieldGuide QuestLog Powers Settings Credits BuildingTools Picture","falls":0} {"steps":6002,"metres":698}
+       10s presses anything at shrine
+       68s taken out of rock at 783.8, 41.4, 650.1
+ok   save and reload (20 s played in 14 s) {"moved":0} {}
+ok   new world (20 s played in 42 s) {"land":6123751280} {}
+
+robot (keys, dice 1651): 4 of 4 legs, 4 min of play in 3.2 min
