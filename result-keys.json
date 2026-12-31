@@ -1,0 +1,153 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.996,
+   "real": 13.907199999999998,
+   "did": {
+    "steps": 212,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 30.03,
+   "real": 20.385400000000008,
+   "did": {
+    "steps": 910,
+    "swings": 18,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 200
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 69,
+    "at": "11",
+    "left": 16
+   },
+   "game": 66.303,
+   "real": 7.915799999999988,
+   "did": {
+    "steps": 191,
+    "metres": 36
+   },
+   "said": [
+    "66s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "first": "the phone was put away for 1 minutes on open ground: nothing was saved as the page went out of sight: the save has them 2.6 m from where they stood | {\"at\":[-17.5,49.7,10.6],\"health\":\"240/240\",\"alive\":true,\"level\":3,\"coins\":56,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"skitterling 11.3 m\"],\"panel\":[]}"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Galewing Knives"
+   },
+   "game": 6.765,
+   "real": 3.4685,
+   "did": {
+    "steps": 205,
+    "metres": 34
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 12,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 28.809,
+   "real": 13.969899999999994,
+   "did": {
+    "steps": 873,
+    "swings": 4,
+    "casts": 1,
+    "dodges": 1,
+    "metres": 63
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 116,
+    "seconds": 4.7,
+    "health": 265
+   },
+   "game": 12.078,
+   "real": 6.116200000000012,
+   "did": {
+    "steps": 366,
+    "metres": 169
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 7,
+    "lit": 5,
+    "blows": 1,
+    "grown": 11,
+    "greats": 1,
+    "burst": 1,
+    "felled": 3
+   },
+   "game": 1394.04,
+   "real": 60.6155,
+   "did": {
+    "steps": 5880,
+    "swings": 17,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 2,
+    "jumps": 7,
+    "falls": 1,
+    "films": 1,
+    "metres": 431
+   },
+   "said": [
+    "1475s put away for 20 minutes in a fight, and all stood as it was left",
+    "1492s fell: {\"at\":[-2.8,52.9,-0.7],\"health\":\"0/265\",\"alive\":false,\"level\":4,\"coins\":75,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 0.2 m\",\"zombie 4.1 m\",\"zombie 4.2 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}

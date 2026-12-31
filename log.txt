@@ -1,0 +1,15 @@
+ok   title (7 s played in 14 s) {} {"steps":212,"films":1}
+ok   first fight (30 s played in 20 s) {"weapon":"Galewing Knives","dug":0} {"steps":910,"swings":18,"casts":10,"dodges":4,"roars":1,"jumps":1,"metres":200}
+STOP first errand (62 s played in 1 s) {} {"steps":59,"metres":3}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: nothing was saved as the page went out of sight: the save has them 2.6 m from where they stood | {"at":[-17.5,49.7,10.6],"health":"240/240","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skitterling 11.3 m"],"panel":[]}
+ok   first errand (66 s played in 8 s) {"level":4,"coins":69,"at":"11","left":16} {"steps":191,"metres":36}
+       66s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":205,"metres":34}
+ok   works (29 s played in 14 s) {"tree":"oak","chops":12,"wood":3,"dug":14,"built":5,"broken":5} {"steps":873,"swings":4,"casts":1,"dodges":1,"metres":63}
+ok   watchtower (12 s played in 6 s) {"metres":116,"seconds":4.7,"health":265} {"steps":366,"metres":169}
+  ... powers, 45 s: 7103 steps, {"at":[-3.1,53,0.4],"health":"265/265","alive":true,"level":4,"coins":75,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1394 s played in 61 s) {"casts":7,"lit":5,"blows":1,"grown":11,"greats":1,"burst":1,"felled":3} {"steps":5880,"swings":17,"casts":11,"dodges":4,"roars":2,"jumps":7,"falls":1,"films":1,"metres":431}
+       1475s put away for 20 minutes in a fight, and all stood as it was left
+       1492s fell: {"at":[-2.8,52.9,-0.7],"health":"0/265","alive":false,"level":4,"coins":75,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.2 m","zombie 4.1 m","zombie 4.2 m"],"panel":[]}
+
+robot (keys, dice 1): 7 of 7 legs, 26 min of play in 2.1 min, "first errand" at the second try
