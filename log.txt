@@ -1,0 +1,22 @@
+ok   title (6 s played in 19 s) {} {"steps":187,"films":1}
+ok   first fight (28 s played in 30 s) {"weapon":"Stormcaller","dug":0} {"steps":838,"swings":22,"casts":8,"dodges":4,"roars":1,"metres":159}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 22 s) {"level":3,"coins":65,"at":"12","left":16} {"steps":642,"metres":79}
+       122s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (15 s played in 15 s) {"stone":15,"bought":"goods:chest","weapon":"Stormcaller"} {"steps":447,"swings":1,"metres":54}
+ok   works (22 s played in 16 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":661,"metres":29}
+ok   watchtower (12 s played in 9 s) {"metres":116,"seconds":4.7,"health":280} {"steps":358,"metres":162}
+  ... powers, 45 s: 6695 steps, {"at":[0.6,53,4.1],"health":"280/280","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 90 s: 8931 steps, {"at":[-17.6,52.3,-1.4],"health":"230/300","alive":true,"level":5,"coins":147,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.5 m","emberhusk 4.4 m","emberhusk 6.6 m","zombie 19.2 m"],"panel":[]}
+ok   powers (1353 s played in 97 s) {"casts":7,"lit":7,"blows":1,"grown":2,"greats":0,"burst":2,"felled":5} {"steps":4649,"swings":3,"casts":8,"dodges":1,"roars":1,"jumps":1,"falls":1,"metres":288}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+       1532s fell: {"at":[-0.3,53,-1.6],"health":"0/280","alive":false,"level":4,"coins":73,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.1 m","zombie 2.8 m","zombie 3.8 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 3.5 min
