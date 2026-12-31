@@ -64,8 +64,8 @@ export interface Stage {
   waiting(): ReadonlySet<object>;
 }
 
-/** The renderers that stage already, and how to let one draw a whole frame. */
-const staging = new WeakMap<StagedRenderer, { stage: Stage; whole: () => void; over: () => void }>();
+/** The renderers that stage already, the scenes they hold back, and how to let one draw a whole frame. */
+const staging = new WeakMap<StagedRenderer, { stage: Stage; staged: WeakSet<object>; whole: () => void; over: () => void }>();
 
 /** Stages `renderer` again after its own drawing was put back. Its next frame is whole: nothing is on the card yet. */
 export function restage(renderer: StagedRenderer) {
@@ -97,7 +97,7 @@ function hasProgram({ _nodes, _pipelines: made }: StagedRenderer, o: RenderObjec
  */
 export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () => performance.now()): Stage {
   const already = staging.get(renderer);
-  if (already) { already.whole(); return already.stage; }
+  if (already) { for (const scene of scenes) already.staged.add(scene); already.whole(); return already.stage; }
   let direct = renderer._renderObjectDirect;
   const staged = new WeakSet(scenes);
   // By where it draws (the world's target, each shadow map): what was drawn there, and what had no program yet when `asked` stood so.
@@ -203,7 +203,7 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
   };
   buildsWhile(() => missed.size > 0 || compiling.size > 0);
   drawing = stage;
-  staging.set(renderer, { stage, whole: () => begin(Infinity, NONE), over });
+  staging.set(renderer, { stage, staged, whole: () => begin(Infinity, NONE), over });
   return stage;
 }
 
