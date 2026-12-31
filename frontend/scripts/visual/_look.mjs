@@ -88,17 +88,19 @@ const stalk = async ({ S, store, use, clock }) => {
   for (let i = -2; i <= 3; i++) for (let j = -3; j <= 2; j++) { const r = T.stagIn(i, j, n, day, land); if (r) all.push(r); }
   // The evenest way of them all, where it walks for the next while.
   const at = (r, t) => { const w = r.when(into + t); return { ...w, y: land(w.x, w.z).groundY }; }, rough = (r) => { let much = 0; for (let t = 2; t < 22; t++) much += Math.abs(at(r, t).y - at(r, t - 1).y) + (at(r, t).walks < 0.5 ? 0.6 : 0); return much; };
-  const r = all.sort((p, q) => rough(p) - rough(q))[0];
+  // Not in a jungle, whose leaves stand before it, and the nearest to a wood that is known to be open.
+  const r = all.filter((q) => !/jungle|swamp/i.test(land(q.x, q.z).biome)).sort((p, q) => (rough(p) + Math.hypot(p.x - 115, p.z + 161) / 60) - (rough(q) + Math.hypot(q.x - 115, q.z + 161) / 60))[0];
   if (!r) throw new Error('no stag in these woods');
   const by = at(r, 13), from = at(r, 6), x = by.x + Math.cos(by.yaw) * 2.8, z = by.z - Math.sin(by.yaw) * 2.8, cam = S().gameCamera;
   S().playerRigidBodyRef.current.setTranslation({ x, y: (S().getMobGroundLevel(x, z) ?? land(x, z).groundY + 1) + 1.6, z }, true);
   cam.rotation.order = 'YXZ'; cam.rotation.set(0.02, Math.atan2(x - from.x, z - from.z), 0);
   for (let i = 0; i < 90 && !lightStag.here; i++) await clock.step(33);
   if (!lightStag.here) throw new Error('no stag came');
-  window.__stalk = { setStick, live: lightStag, ms: 0 };
+  window.__stalk = { setStick, live: lightStag, ms: 0, from: (day + 0.7) * 1200 };
 };
-const stalking = ({ S, L, ms }) => {
+const stalking = ({ S, L, ms, store }) => {
   L.clearHostiles({ radius: 400 });
+  store.setState({ gameTime: window.__stalk.from + (ms / 1000) * 2.5 }); // the film holds the hour, and where the stag is follows from it
   const C = window.__stalk, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - C.ms) / 1000, me = s.playerRigidBodyRef.current.translation(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   C.ms = ms;
   cam.rotation.y += wrap(Math.atan2(me.x - C.live.x, me.z - C.live.z) - cam.rotation.y) * Math.min(1, dt * 2.4);
@@ -114,10 +116,11 @@ const inWood = async ({ S, store, use, clock }) => {
   S().playerRigidBodyRef.current.setTranslation({ x, y: (S().getMobGroundLevel(x, z) ?? surfaceBlockAt(x, z).groundY + 1) + 1.6, z }, true);
   cam.rotation.order = 'YXZ'; cam.rotation.set(0.04, 1.6 + Math.PI, 0);
   for (let i = 0; i < 150; i++) await clock.step(33);
-  window.__wood = { setStick, ms: 0 };
+  window.__wood = { setStick, ms: 0, from: S().gameTime };
 };
-const amongFlies = ({ S, L, ms }) => {
+const amongFlies = ({ S, L, ms, store }) => {
   L.clearHostiles({ radius: 400 });
+  store.setState({ gameTime: window.__wood.from + (ms / 1000) * 2.5 }); // the film holds the hour, and their wave goes by the world's clock
   const C = window.__wood, cam = S().gameCamera, dt = Math.max(0, ms - C.ms) / 1000;
   C.ms = ms; cam.rotation.y += dt * (ms < 8000 ? 0.07 : 0);
   C.setStick(0, ms > 14500 && ms < 18000 ? 1 : ms > 8000 && ms <= 14500 ? 0.4 : 0);

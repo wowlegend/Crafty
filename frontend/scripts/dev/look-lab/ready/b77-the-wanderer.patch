@@ -280,16 +280,16 @@ index 000000000..cbcf7da2d
 +}
 diff --git a/frontend/src/render/wanderer/look.ts b/frontend/src/render/wanderer/look.ts
 new file mode 100644
-index 000000000..842155b6c
+index 000000000..791bc74a9
 --- /dev/null
 +++ b/frontend/src/render/wanderer/look.ts
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,118 @@
 +// look.ts: how the Wanderer looks (world/wanderer.ts): grey stones that time has rounded (sculpt.ts), gold in the seams between them, which a slow light runs up through from every foot
 +// that comes down, and turf on its back and its brow. One mesh, one draw.
 +import * as THREE from 'three';
 +import { MeshStandardNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
 +import {
-+  Fn, If, abs, attribute, cameraViewMatrix, dFdx, dFdy, exp, float, int, ivec2, length, max, mix, normalLocal, normalize, positionGeometry, positionPrevious, positionView, positionWorld, select, sin, smoothstep, textureLoad, uniformArray, uniform, varying, vec2, vec3, vec4,
++  Fn, If, abs, attribute, cameraViewMatrix, dFdx, dFdy, exp, float, int, ivec2, length, max, min, mix, normalLocal, normalize, positionGeometry, positionPrevious, positionView, positionWorld, select, sign, sin, smoothstep, textureLoad, uniformArray, uniform, varying, vec2, vec3, vec4,
 +} from 'three/tsl';
 +import type { Float, Vec2, Vec3, Vec4 } from '../../types/nodes.ts';
 +import { layerAt } from '../../world/groundLook.ts';
@@ -297,7 +297,7 @@ index 000000000..842155b6c
 +import { cloudShadeNode } from '../landNodes.ts';
 +import { sunDirRef } from '../mood.ts';
 +import { looksBack } from '../windNode.ts';
-+import { BONES, STONE_FLOATS, WARP, type Sculpted } from './sculpt.ts';
++import { BONES, BOULDER, STONE_FLOATS, WARP, type Sculpted } from './sculpt.ts';
 +
 +/** Where its eyes are in its head, and what else is told the material. */
 +const EYES = [3.5, 0.8, 6.1] as const;
@@ -337,7 +337,7 @@ index 000000000..842155b6c
 +  const limb = int(told.z.add(0.5)), ago = select(limb.equal(0), fell.x, select(limb.equal(1), fell.y, select(limb.equal(2), fell.z, fell.w))), up0 = told.w.mul(0.25), runs = varying(vec2(up0.sub(ago.mul(RUNS)), exp(up0.div(-34))), 'vRuns');
 +  const stone = (i: Float) => { const k = int(i.add(0.5)).mul(2); return textureLoad(table, ivec2(k.mod(wide), k.div(wide))) as unknown as Vec4; };
 +
-+  /** How far a point is from the nearest seam, and which way that lies. */
++  /** How far a point is from the nearest crack and from the nearest edge of its boulder, where the gold is, and which way the crack lies. */
 +  const seams = Fn(() => {
 +    const p = own, by = float(WARP);
 +    const w = vec3(
@@ -345,14 +345,21 @@ index 000000000..842155b6c
 +      p.y.add(by.mul(sin(p.z.mul(0.8).add(p.x.mul(0.6))).add(sin(p.z.mul(2.1).add(p.x.mul(1.7))).mul(0.4)))),
 +      p.z.add(by.mul(sin(p.x.mul(0.85).sub(p.y.mul(0.55))).add(sin(p.x.mul(2.2).add(p.y.mul(1.3))).mul(0.4)))),
 +    ).toVar();
-+    const one = float(1e3).toVar(), two = float(1e3).toVar(), first = vec3(0).toVar(), next = vec3(0).toVar();
-+    for (const i of [near.x, near.y, near.z, near.w]) {
-+      const s = stone(i).toVar(), d = length(w.sub(s.xyz)).sub(s.w).toVar();
-+      If(d.lessThan(one), () => { two.assign(one); next.assign(first); one.assign(d); first.assign(s.xyz); }).ElseIf(d.lessThan(two), () => { two.assign(d); next.assign(s.xyz); });
-+    }
-+    return vec4(two.sub(one).mul(0.5), normalize(next.sub(first)));
++    const all = [near.x, near.y, near.z, near.w].map((i) => stone(i).toVar()), boulder = all.map((s) => s.w.add(2).div(BOULDER).floor().toVar()), d = all.map((s, i) => length(w.sub(s.xyz)).sub(s.w.sub(boulder[i]!.mul(BOULDER))).toVar());
++    const one = min(min(d[0]!, d[1]!), min(d[2]!, d[3]!)).toVar(), first = vec3(0).toVar(), mine = float(0).toVar();
++    all.forEach((s, i) => { If(d[i]!.lessThanEqual(one), () => { first.assign(s.xyz); mine.assign(boulder[i]!); }); });
++    const crack = float(1e3).toVar(), gold = float(1e3).toVar(), next = vec3(0).toVar();
++    all.forEach((s, i) => { If(d[i]!.greaterThan(one), () => {
++      const e = d[i]!.sub(one).mul(0.5).toVar();
++      If(e.lessThan(crack), () => { crack.assign(e); next.assign(s.xyz); });
++      If(boulder[i]!.sub(mine).abs().greaterThan(0.5), () => { gold.assign(min(gold, e)); });
++    }); });
++    // The way over the seam in two numbers: an octahedron's face, unfolded.
++    const n = normalize(next.sub(first)).toVar(), flat = n.xy.div(abs(n.x).add(abs(n.y)).add(abs(n.z)));
++    return vec4(crack, gold, select(n.z.lessThan(0), abs(flat.yx).oneMinus().mul(sign(flat)), flat));
 +  });
-+  const seam = seams().toVar(), off = seam.x, toward = seam.yzw as unknown as Vec3;
++  const seam = seams().toVar(), off = seam.x, vein = seam.y, fold = seam.zw as unknown as Vec2, deep = float(1).sub(abs(fold.x)).sub(abs(fold.y)), under = max(deep.negate(), 0);
++  const toward = normalize(vec3(fold.x.sub(sign(fold.x).mul(under)), fold.y.sub(sign(fold.y).mul(under)), deep)) as unknown as Vec3;
 +  const eyeAt = own.sub(vec3(select(own.x.greaterThan(0), float(EYES[0]), float(-EYES[0])), EYES[1], EYES[2])), isHead = abs(which.sub(HEAD)).lessThan(0.5), eye = select(isHead, smoothstep(1.55, 0.95, length(eyeAt.mul(vec3(0.8, 1.35, 0.8)))), float(0)).toVar();
 +  // Its own grain: the land's crag, laid on it from whichever side it is seen; and turf where that has grown.
 +  const side = abs(stands), uvOf = (p: Vec3): Vec2 => select(side.y.greaterThan(max(side.x, side.z)), p.xz, select(side.x.greaterThan(side.z), p.zy, p.xy)) as unknown as Vec2;
@@ -363,11 +370,11 @@ index 000000000..842155b6c
 +  const up = varying(normalLocal.y, 'vUp') as unknown as Float;
 +  // Moss lies on what looks up, and in the shade of the seams.
 +  const moss = smoothstep(0.42, 0.95, up.add(patch.mul(0.5)).add(rock.rel.g.sub(1).mul(0.35))).mul(0.85).toVar(), turf = smoothstep(0.42, 0.6, turf0.add(rock.rel.g.sub(1).mul(0.2))).toVar();
-+  const groove = exp(off.div(0.34).pow(2).negate()).mul(turf.oneMinus()).toVar();
++  const groove = max(exp(off.div(0.26).pow(2).negate()).mul(0.6), exp(vein.div(0.45).pow(2).negate())).mul(turf.oneMinus()).toVar();
 +
 +  m.colorNode = Fn(() => {
-+    const grey = mix(lin('#a89b86'), lin('#d9cbb0'), patch).mul(rock.rel.mul(0.8).add(0.3)).toVar();
-+    grey.mulAssign(mix(float(1), float(0.4), exp(off.div(0.55).pow(2).negate()))); // what lies deep is dark
++    const grey = mix(lin('#8d8474'), lin('#c4b8a2'), patch).mul(rock.rel.mul(0.8).add(0.3)).toVar();
++    grey.mulAssign(mix(float(1), float(0.55), exp(off.div(0.3).pow(2).negate())).mul(mix(float(1), float(0.42), exp(vein.div(0.9).pow(2).negate())))); // what lies deep is dark
 +    const green = mix(lin('#38501a'), lin('#7f9a34'), rock.rel.g.mul(0.5)).toVar();
 +    const sward = mix(lin('#4a7a24'), lin('#a4bf49'), patch.mul(0.7).add(grass.rel.g.mul(0.2))).mul(grass.rel.mul(0.7).add(0.3));
 +    return vec4(mix(mix(grey, green, moss.mul(groove.mul(0.5).oneMinus())), sward, turf).mul(open.mul(0.55).add(0.45)), 1);
@@ -381,7 +388,7 @@ index 000000000..842155b6c
 +  })();
 +  m.emissiveNode = Fn(() => {
 +    // The gold: a thread by day, a glow by night. Where a foot has just come down it runs up from there.
-+    const thick = sin(own.x.mul(0.31).add(own.y.mul(0.43))).mul(sin(own.z.mul(0.37).sub(own.y.mul(0.21)))).mul(0.11).add(0.115).add(length(positionView).mul(0.0007)), thread = smoothstep(thick.add(0.1), thick.mul(0.35), off), glow = exp(off.div(0.75).negate());
++    const thick = sin(own.x.mul(0.31).add(own.y.mul(0.43))).mul(sin(own.z.mul(0.37).sub(own.y.mul(0.21)))).mul(0.13).add(0.17).add(length(positionView).mul(0.0007)), thread = smoothstep(thick.add(0.1), thick.mul(0.35), vein), glow = exp(vein.div(0.85).negate());
 +    const breath = sin(time.mul(0.7).add(own.y.mul(0.12))).mul(0.14).add(0.86), gold = mix(vec3(1, 0.4, 0.05), vec3(1, 0.56, 0.13), thread);
 +    const seen = thread.mul(mix(float(1.05), float(2.2), dark)).add(glow.mul(mix(float(0.05), float(0.4), dark))).mul(turf.oneMinus()).mul(breath.add(exp(runs.x.div(3.6).pow(2).negate()).mul(runs.y).mul(mix(float(2.4), float(4), dark))));
 +    return gold.mul(seen).add(vec3(1, 0.68, 0.26).mul(eye).mul(mix(float(2.2), float(4), dark)));
@@ -409,10 +416,10 @@ index 000000000..b38d9c16a
 +export const WORKS = { stones: () => sculpt(0.95), 'small stones': () => sculpt(1.3), garden: () => grows(1), 'small garden': () => grows(2) };
 diff --git a/frontend/src/render/wanderer/sculpt.ts b/frontend/src/render/wanderer/sculpt.ts
 new file mode 100644
-index 000000000..e43f024e7
+index 000000000..47a4099a9
 --- /dev/null
 +++ b/frontend/src/render/wanderer/sculpt.ts
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,167 @@
 +// sculpt.ts: the stone body of the Wanderer (world/wanderer.ts), a piece to a bone, made of numbers alone. Each piece is a few round shapes run together, and its skin is
 +// parted into stones: who lies nearest to one of the scattered middles is that stone's. The middles go along to the material (look.ts), which finds the seams between them
 +// anew at every point of the picture, so that they are as fine as a hair from close by. PURE and seeded: a helper runs it (render/ahead/makers.ts).
@@ -424,7 +431,7 @@ index 000000000..e43f024e7
 +
 +/** A round shape: its middle and its half-widths, or the two ends of a limb and how thick it is at either. `k`: how softly it runs into the rest. */
 +type Shape = { c: P; r: P; k?: number; turf?: boolean } | { a: P; b: P; ra: number; rb: number; k?: number; turf?: undefined };
-+interface Piece { shapes: readonly Shape[]; /** What is hollowed out of it. */ hollow?: readonly { c: P; r: P }[]; /** From one stone to the next, metres. */ stones: number; /** Stones that lie where they are told to. */ set?: readonly P[]; /** How fine it is cut, beside the rest. */ fine?: number }
++interface Piece { shapes: readonly Shape[]; /** What is hollowed out of it. */ hollow?: readonly { c: P; r: P }[]; /** From one stone to the next, metres. */ stones: number; /** Each of its stones for itself, and gold round every one: a face, a hand. Elsewhere a few make a boulder, and the gold runs round that. */ loose?: true; /** Stones that lie where they are told to. */ set?: readonly P[]; /** How fine it is cut, beside the rest. */ fine?: number }
 +
 +const both = (f: (s: 1 | -1) => Shape): Shape[] => [f(1), f(-1)];
 +const PIECES: Readonly<Record<'chest' | 'pelvis' | 'head' | 'upper' | 'fore' | 'fist' | 'thigh' | 'shin' | 'foot', Piece>> = {
@@ -438,7 +445,7 @@ index 000000000..e43f024e7
 +  },
 +  pelvis: { stones: 5.8, shapes: [{ c: [0, 0, 0], r: [11.5, 9, 9.5] }, { c: [0, 3.5, 7], r: [11, 8.5, 9], k: 4 }, ...both((s) => ({ c: [s * 6.6, -2.4, -1.5], r: [6.6, 7, 7], k: 3 })), { c: [0, 7, 1], r: [11, 4.6, 11], k: 2, turf: true }] },
 +  head: {
-+    stones: 4.4, fine: 0.62,
++    stones: 4.4, fine: 0.62, loose: true,
 +    shapes: [
 +      { c: [0, 0.6, -1], r: [8, 7.6, 7.4] }, { c: [0, -5.6, 2], r: [6.6, 4.4, 5.4], k: 2.5 }, { c: [0, 3.2, 5.4], r: [8, 1.9, 2.9], k: 0.6 }, { c: [0, -0.3, 7.6], r: [1.9, 3.1, 2.3], k: 0.5 }, ...both((s) => ({ c: [s * 4.9, -2, 5.2], r: [3, 2.2, 2.3], k: 0.6 })),
 +      { c: [0, -4.7, 6.9], r: [4.9, 1.1, 1.9], k: 0.35 }, { c: [0, -7.1, 6.3], r: [4.2, 1.5, 2], k: 0.4 }, ...both((s) => ({ c: [s * 8, -0.5, -0.5], r: [1.9, 3.2, 2.6], k: 0.6 })), { c: [0, 7.2, -2.4], r: [7.6, 3.2, 6.8], k: 1.2, turf: true },
@@ -449,13 +456,13 @@ index 000000000..e43f024e7
 +  upper: { stones: 5.2, shapes: [{ c: [0, 0, 0], r: [7.4, 7, 7.2] }, { a: [0, -3, 0], b: [0, -16, 0], ra: 6.4, rb: 5.2, k: 3 }] },
 +  fore: { stones: 5, shapes: [{ c: [0, 0, 0], r: [5.5, 5.2, 5.6] }, { a: [0, -4, 0], b: [0, -14.5, 0], ra: 5.7, rb: 6.5, k: 3 }] },
 +  fist: {
-+    stones: 3.6,
++    stones: 3.6, loose: true,
 +    shapes: [{ c: [0, -0.5, 0], r: [5.6, 4.6, 5.2] }, { c: [0, -4.2, 0.6], r: [6.4, 3.9, 5.4], k: 2 }, ...[-4.8, -1.65, 1.65, 4.8].map((x, i): Shape => ({ c: [x, -5.6, 4.6 - Math.abs(x) * 0.18], r: [1.75, 2.9, 2.9 + (i % 2) * 0.2], k: 0.35 })), { c: [-5.9, -4.4, 1.2], r: [2, 2.6, 3.2], k: 0.5 }],
 +    set: [[-4.8, -5.4, 6.8], [-1.65, -5.4, 7.2], [1.65, -5.4, 7.2], [4.8, -5.4, 6.8]],
 +  },
 +  thigh: { stones: 5, shapes: [{ c: [0, 0, 0], r: [7, 6.8, 7.2] }, { a: [0, -2, 0], b: [0, -11, 0], ra: 6.4, rb: 5.3, k: 3 }] },
 +  shin: { stones: 4.4, shapes: [{ c: [0, 0, 0.4], r: [5.4, 5, 5.6] }, { a: [0, -3, 0], b: [0, -10, 0], ra: 5.2, rb: 4.7, k: 2.5 }] },
-+  foot: { stones: 3.6, shapes: [{ c: [0, -0.6, 0], r: [4.9, 3.6, 5] }, { c: [0, -2.9, 2.6], r: [5.9, 2.7, 7.6], k: 2 }, ...[-3.9, 0, 3.9].map((x): Shape => ({ c: [x, -3.4, 8.8 - Math.abs(x) * 0.3], r: [2.1, 2.1, 2.6], k: 0.5 }))], set: [[-3.9, -3, 10], [0, -3, 11], [3.9, -3, 10]] },
++  foot: { stones: 3.6, loose: true, shapes: [{ c: [0, -0.6, 0], r: [4.9, 3.6, 5] }, { c: [0, -2.9, 2.6], r: [5.9, 2.7, 7.6], k: 2 }, ...[-3.9, 0, 3.9].map((x): Shape => ({ c: [x, -3.4, 8.8 - Math.abs(x) * 0.3], r: [2.1, 2.1, 2.6], k: 0.5 }))], set: [[-3.9, -3, 10], [0, -3, 11], [3.9, -3, 10]] },
 +};
 +const pieceOf = (b: Bone): Piece => PIECES[(/^(upper|fore|fist|thigh|shin|foot)/.exec(b)?.[0] ?? b) as keyof typeof PIECES];
 +
@@ -479,7 +486,8 @@ index 000000000..e43f024e7
 +/** How a place is shifted before its stone is looked for, so that no seam runs straight: look.ts has the same sum. */
 +export const warped = ([x, y, z]: P, by: number): P => [x + by * (Math.sin(y * 0.9 + z * 0.5) + 0.4 * Math.sin(y * 2.3 - x * 1.1)), y + by * (Math.sin(z * 0.8 + x * 0.6) + 0.4 * Math.sin(z * 2.1 + x * 1.7)), z + by * (Math.sin(x * 0.85 - y * 0.55) + 0.4 * Math.sin(x * 2.2 + y * 1.3))];
 +export const WARP = 0.34;
-+/** What the material is told of a stone: its middle, how much it claims past half way to its neighbours; then its own lot, its size and its bone. */
++/** What the material is told of a stone: its middle, and how much it claims past half way to its neighbours with BOULDER times the boulder it is of; then its own lot, its size and its bone. */
++export const BOULDER = 8;
 +export const STONE_FLOATS = 8;
 +
 +export interface Sculpted { place: Float32Array; /** Its facing, and how much turf there is. */ facing: Int8Array; /** The four stones that lie nearest to its triangle. */ near: Uint16Array; /** Its bone; how much of the sky it sees; which of its four limbs it is of or nearest to (world/wanderer.ts LIMBS); and how far it is from that one's sole, quarters of a metre. */ told: Uint8Array; stones: Float32Array }
@@ -503,7 +511,7 @@ index 000000000..e43f024e7
 +    if (!cut.has(piece)) cut.set(piece, carve(piece, cell * (piece.fine ?? 1), r));
 +    // A left limb is the right one in a mirror.
 +    const { at, n, corners, sees, turf, middles, four } = cut.get(piece)!, first = stones.length / STONE_FLOATS, m = bone.endsWith('R') ? -1 : 1;
-+    for (const s of middles) stones.push(s.x * m, s.y, s.z, s.claims, s.lot, piece.stones, b, 0);
++    for (const s of middles) stones.push(s.x * m, s.y, s.z, s.claims + s.boulder * BOULDER, s.lot, piece.stones, b, 0);
 +    for (let i = 0; i < corners.length; i += 3) for (const k of m > 0 ? [0, 1, 2] : [0, 2, 1]) {
 +      const v = corners[i + k]!;
 +      place.push(at[v * 3]! * m, at[v * 3 + 1]!, at[v * 3 + 2]!); facing.push(n[v * 3]! * m * 127, n[v * 3 + 1]! * 127, n[v * 3 + 2]! * 127, turf[v]! * 127); told.push(b, sees[v]! * 255, ...limbOf(bone, at[v * 3]! * m, at[v * 3 + 1]!, at[v * 3 + 2]!));
@@ -543,16 +551,21 @@ index 000000000..e43f024e7
 +    turf[v] = skin(piece, [x, y, z])[1] * Math.min(1, Math.max(0, (up + 0.5) / 0.35));
 +  }
 +  // The stones' middles, scattered over the skin, none too near to another.
-+  const middles = (piece.set ?? []).map(([x, y, z]) => ({ x, y, z, claims: 0.3, lot: r() })), order = Array.from({ length: count }, (_, i) => i);
++  const middles = (piece.set ?? []).map(([x, y, z]) => ({ x, y, z, claims: 0.3, lot: r(), boulder: 0 })), order = Array.from({ length: count }, (_, i) => i);
 +  for (let i = count - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j]!, order[i]!]; }
-+  for (const v of order) { const [x, y, z] = p(v), apart = piece.stones * (0.62 + 0.62 * r() ** 1.5); if (middles.every((m) => (m.x - x) ** 2 + (m.y - y) ** 2 + (m.z - z) ** 2 > apart * apart)) middles.push({ x, y, z, claims: (r() ** 1.6 - 0.3) * piece.stones * 0.34, lot: r() }); }
++  for (const v of order) { const [x, y, z] = p(v), apart = piece.stones * (0.62 + 0.62 * r() ** 1.5); if (middles.every((m) => (m.x - x) ** 2 + (m.y - y) ** 2 + (m.z - z) ** 2 > apart * apart)) middles.push({ x, y, z, claims: (r() ** 1.6 - 0.3) * piece.stones * 0.34, lot: r(), boulder: 0 }); }
++  // A few that lie together are one boulder that has cracked: small stones all over made it a cobbled egg from afar.
++  const heads: { x: number; y: number; z: number }[] = [], between = (a: { x: number; y: number; z: number }, b: typeof a) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
++  for (const m of middles) if (piece.loose || heads.every((h) => between(h, m) > piece.stones * 1.75)) heads.push(m);
++  for (const m of middles) m.boulder = heads.reduce((best, h, i) => (between(h, m) < between(heads[best]!, m) ? i : best), 0);
 +  const closest = (q: P) => { const w = warped(q, WARP); return middles.map((m, i) => [Math.hypot(m.x - w[0], m.y - w[1], m.z - w[2]) - m.claims, i] as const).sort((a, b) => a[0] - b[0]); };
 +  const four: number[] = [];
 +  for (let i = 0; i < corners.length; i += 3) { const [a, b, c] = [p(corners[i]!), p(corners[i + 1]!), p(corners[i + 2]!)], all = closest([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3]); for (let q = 0; q < 4; q++) four.push(all[Math.min(q, all.length - 1)]![1]); }
 +  // Each stone is a dome of its own, and stands out by its lot; turf lies over them in soft lumps.
 +  const size = piece.stones / 5, raised = new Float32Array(at.length);
 +  for (let v = 0; v < count; v++) {
-+    const q = p(v), [one, two] = closest(q), edge = (two![0] - one![0]) / 2, t = Math.min(1, edge / (1.7 * size)), dome = (1 - (1 - t) ** 2.4) * 1.75 - 1.05, own1 = middles[one![1]]!;
++    const q = p(v), all = closest(q), [one, two] = all, own1 = middles[one![1]]!, other = all.find(([, i]) => middles[i]!.boulder !== own1.boulder) ?? two!, swell = (d: number, wide: number) => 1 - (1 - Math.min(1, (d - one![0]) / 2 / (wide * size))) ** 2.4;
++    const dome = piece.loose ? swell(two![0], 1.7) * 1.75 - 1.05 : swell(two![0], 1.2) * 0.75 + swell(other[0], 3.4) * 2.7 - 2.2;
 +    const stone = (dome + (own1.lot - 0.5) * 0.7) * size + 0.16 * Math.sin(q[0] * 1.9 + own1.lot * 9) * Math.sin(q[1] * 1.7 + q[2] * 1.3), lumps = 0.85 * Math.sin(q[0] * 0.55 + 1 + Math.sin(q[2] * 0.4)) * Math.sin(q[2] * 0.6 + q[0] * 0.17) + 0.35 * Math.sin(q[0] * 1.3 + q[2] * 1.7) * Math.sin(q[2] * 1.4 - q[0] * 0.6), by = stone + (lumps + 0.5 - stone) * turf[v]!;
 +    for (let k = 0; k < 3; k++) raised[v * 3 + k] = q[k]! + out[v * 3 + k]! * by;
 +    const [x, y, z] = q; let open = 0;
@@ -854,3 +867,15 @@ index 000000000..b3895871e
 +  });
 +  return out;
 +}
+diff --git a/frontend/tests/world/far-land.test.jsx b/frontend/tests/world/far-land.test.jsx
+index 1958d07c1..d22a6b5d8 100644
+--- a/frontend/tests/world/far-land.test.jsx
++++ b/frontend/tests/world/far-land.test.jsx
+@@ -80,6 +80,6 @@ describe('the land past the chunks', () => {
+     const { growTree } = await import('../../src/render/trees/growTree.ts'), { job } = await import('../../src/render/trees/treeModels.job.ts'), grown = [];
+     job(shapes.find((ask) => ask.kind === 'pine'), (m) => grown.push(m));
+     expect(grown[0].grown).toEqual([growTree('pine', 0, 1)]);
+-    expect(new Set(shapes.map((ask) => ask.level))).toEqual(new Set([1]));
++    expect(new Set(shapes.filter((ask) => ask.kind).map((ask) => ask.level))).toEqual(new Set([1])); // the Wanderer, mounted here too, asks for its stones
+   });
+ });

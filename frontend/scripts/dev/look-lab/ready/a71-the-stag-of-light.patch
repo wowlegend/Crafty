@@ -19,10 +19,10 @@ index 000000000..414d2bdf9
 +- `?stag` on the page's address has one walk by whoever is there, at any hour.
 diff --git a/frontend/src/render/LightStag.tsx b/frontend/src/render/LightStag.tsx
 new file mode 100644
-index 000000000..5a8e661d8
+index 000000000..04e745a4e
 --- /dev/null
 +++ b/frontend/src/render/LightStag.tsx
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,103 @@
 +// LightStag.tsx: the stag of light round the player (world/lightStag.ts), and the light it throws on the ground and the trunks about it.
 +import { useEffect, useMemo, useRef, useState } from 'react';
 +import { useFrame } from '@react-three/fiber';
@@ -53,7 +53,7 @@ index 000000000..5a8e661d8
 +  glow.anchor = new Object3D(); glow.color.set('#ffb055'); glow.distance = 15; glow.decay = 1.6;
 +  let round: Round | null = null, looks = 9, seed: unknown, y = NaN, pitch = 0, head = 0, burst = -1;
 +  look.group.visible = false;
-+  const leave = () => { round = null; y = NaN; burst = -1; look.group.visible = lightStag.here = false; glow.intensity = 0; };
++  const leave = () => { round = null; was.clear(); y = NaN; burst = -1; look.group.visible = lightStag.here = false; glow.intensity = 0; };
 +  return {
 +    look, glow,
 +    step(delta: number) {
@@ -81,7 +81,8 @@ index 000000000..5a8e661d8
 +      let close = Infinity;
 +      for (const { id, x, z } of players()) {
 +        const f = was.get(id) ?? { x, z, speed: 0 };
-+        if (delta > 0) f.speed += (Math.min(30, Math.hypot(x - f.x, z - f.z) / delta) - f.speed) * Math.min(1, delta * 6);
++        const went = Math.hypot(x - f.x, z - f.z);
++        if (delta > 0 && went < 4) f.speed += (Math.min(30, went / delta) - f.speed) * Math.min(1, delta * 6); // further in one picture is a waking or a portal, not a run
 +        f.x = x; f.z = z; was.set(id, f);
 +        const d = Math.hypot(x - s.x, z - s.z);
 +        close = Math.min(close, d);

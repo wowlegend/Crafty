@@ -61,7 +61,7 @@ index b594e98a2..1c83ec5f8 100644
    return px;
  }
 diff --git a/frontend/src/render/lookbookSeam.ts b/frontend/src/render/lookbookSeam.ts
-index 564858b0d..5fe1f7842 100644
+index 564858b0d..bd5747e50 100644
 --- a/frontend/src/render/lookbookSeam.ts
 +++ b/frontend/src/render/lookbookSeam.ts
 @@ -26,6 +26,7 @@ import {
@@ -72,17 +72,17 @@ index 564858b0d..5fe1f7842 100644
  import { holdWeather } from './weatherFront.ts';
  
  const DEG = Math.PI / 180;
-@@ -102,6 +103,10 @@ const seam = {
-     game().setTimeOfDay((((finite(cycle, 'cycle') + 0.25) % 1) + 1) % 1);
-     return cycleFraction(game().gameTime);
+@@ -109,6 +110,10 @@ const seam = {
+     useGameStore.setState({ qualityTier: oneOf(tier, ['low', 'med', 'high'], 'tier'), setQualityTier: () => {}, pictureHeld: true });
+     return game().qualityTier;
    },
 +  /** Snow or sand trodden by a crowd, `wide` metres round (x, z). */
 +  tread: (x: number, z: number, wide = 20) => {
 +    for (let i = 0; i < 900; i++) { const a = i * 2.4, r = wide * Math.sqrt(i / 900); trodden.press({ x: x + Math.sin(a) * r, z: z + Math.cos(a) * r, fx: Math.sin(i), fz: Math.cos(i), long: 0.2, wide: 0.2, deep: 1, foot: 'boot' }); }
 +  },
-   /** Hold one kind of weather (game/weather.ts WEATHER), or give it back to the world's own plan with null. */
-   weather: (kind: Parameters<typeof holdWeather>[0]) => { holdWeather(kind); return skyWeather.held; },
-   /** Pin the quality for as long as the page lives: a slow machine would step it down to a look the player's device never draws. */
+   /** Make the controls live without pointer lock, which a headless browser refuses. */
+   play: () => { setActive(true); return getActiveSnapshot(); },
+   /** Put the player's body somewhere, at rest. */
 diff --git a/frontend/src/render/trodden.ts b/frontend/src/render/trodden.ts
 new file mode 100644
 index 000000000..87bd699c4
