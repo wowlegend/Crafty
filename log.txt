@@ -1,0 +1,9 @@
+ok   title (7 s played in 15 s) {} {"steps":203,"films":1}
+ok   first fight (31 s played in 41 s) {"weapon":"Wood Axe","dug":1} {"steps":941,"swings":26,"casts":9,"dodges":3,"roars":1,"jumps":2,"metres":160}
+       13s a blow dug the ground, at a zombie 3.8 m off, -1.0 m up, with 80 left
+ok   first errand (67 s played in 4 s) {"level":4,"coins":67,"at":"7","left":16} {"steps":208,"metres":46}
+       114s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":211,"metres":37}
+ok   works (22 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":657,"metres":29}
+ok   watchtower (16 s played in 11 s) {"metres":176,"seconds":7.4,"health":235} {"steps":476,"jumps":4,"metres":224}
+  ... powers, 45 s: 6646 steps, {"at":[0.9,53,3.9],"health":"235/235","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
