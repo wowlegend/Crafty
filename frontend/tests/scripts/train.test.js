@@ -66,6 +66,19 @@ it('leaves players the broken game where its server is another one by now, and s
   expect(main.told(11).join()).toMatch(/players at crafty.neondrop.gg STILL HAVE IT: its server has changed/);
 }, 90_000);
 
+it('gives players the last good game again with the next guard where GitHub took none of it from this one', () => {
+  const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays' });
+  main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' });
+  main.has('refs/heads/live');
+  main.refuse('refs/heads/live', 8);
+  expect(main.suite({ minute: 1 }).says).toMatch(/PLAYERS STILL HAVE IT$/);
+  expect(given(main)).toEqual(['plays', 'throws']);
+  main.land(12, { 'src/o.txt': 'x' });
+  expect(main.suite().says).toBe('the game still cannot be played: a');
+  expect(given(main)).toEqual(['plays', 'throws', 'plays']);
+  expect(main.suite().asked, 'nor is it asked again what players have then').toBe(0);
+}, 90_000);
+
 it('gives players the last good game again while the mend that somebody pushed past the train is not checked yet', () => {
   const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays' });
   main.land(11, { 'src/game.txt': 'throws' });
@@ -101,7 +114,7 @@ it('tries again when crafty.neondrop.gg had a bad moment, and waits beside a pul
   const main = served({ 'src/game.txt': 'old' });
   main.land(11, { 'src/game.txt': 'new' });
   main.has('refs/live/asked');
-  main.refuseOnce('refs/heads/live');
+  main.refuse('refs/heads/live', 1);
   main.byHand(5);
   main.train(80);
   expect(given(main)).toEqual(['old', 'new']);

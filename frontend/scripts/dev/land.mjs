@@ -22,7 +22,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
-import { HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, turn, unlisted } from '../ci/live.mjs';
+import { given, HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, steppedBack, turn, unlisted } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 import { putRight, setNames, today } from './names.mjs';
 
@@ -90,11 +90,13 @@ export async function liveLine(sha = 'origin/main') {
   const live = today(await liveCommit());
   if (!live) return `live        ${SITE} does not say which commit it is, or cannot be reached from here`;
   git('fetch', '--quiet', 'origin', 'main');
+  given(); // a game that was stepped back to is no commit of main
   const since = tryGit('log', '--first-parent', '--format=%s', `${live}..origin/main`);
   if (since === null) return `live        ${live.slice(0, 10)}, which this clone does not have: git fetch --unshallow`;
   const behind = since.split('\n').filter((s) => s && !isSwitch(s)).length;
   const has = tryGit('merge-base', '--is-ancestor', sha, live) !== null;
-  const said = `live        ${live.slice(0, 10)}: `;
+  const back = steppedBack(live);
+  const said = `live        ${live.slice(0, 10)}: ${back ? `${back}, since main's could not be played. ` : ''}`;
   if (has || !behind) return said + (sha === 'origin/main' ? 'all of main' : 'this landing is LIVE');
   const clock = (ms) => `${new Date(ms).toISOString().slice(11, 16)} UTC`;
   const not = `${said}${sha === 'origin/main' ? 'main' : 'this landing'} is NOT live yet, main is ${behind} ahead. `;

@@ -58,8 +58,11 @@ export function rehearsal(files) {
     },
     /** A ref of origin is main as it stands: what Vercel was asked for, or what crafty.neondrop.gg has. */
     has(ref) { main.checkout(); git('push', '-q', '--force', 'origin', `HEAD:${ref}`); },
-    /** Origin refuses the next push to `ref`, once: a bad moment of the network. */
-    refuseOnce: (ref) => writeFileSync(join(top, 'origin.git/hooks/update'), `#!/bin/sh\n[ "$1" = ${ref} ] && [ ! -e '${top}/blip' ] && { touch '${top}/blip'; exit 1; }\nexit 0\n`, { mode: 0o755 }),
+    /** Origin refuses the next so many pushes to `ref`: a bad moment of the network. */
+    refuse(ref, times) {
+      writeFileSync(join(top, 'blips'), 'x'.repeat(times));
+      writeFileSync(join(top, 'origin.git/hooks/update'), `#!/bin/sh\n[ "$1" = ${ref} ] && [ -s '${top}/blips' ] && { printf %s "$(cut -c2- '${top}/blips')" > '${top}/blips'; exit 1; }\nexit 0\n`, { mode: 0o755 });
+    },
     /** A pull request stands open that is to land by hand, and nobody comes for it. */
     byHand(n) { main.pull(n, {}, 'land:by-hand'); },
     /** One is ready for the train. */
@@ -83,8 +86,9 @@ export function rehearsal(files) {
     /** Every commit crafty.neondrop.gg was given, the first one first. */
     second: () => moves(top, 'refs/heads/live').map((m) => m.after),
     /** The full suite plays main as it is and the guard judges it: { says: the verdict, asked: how often it played }. `once` as in played();
-     *  `cut`: a machine ran into its time limit, so that not all was played; `meanwhile`: what happens before the guard's machine is up. */
-    suite({ once, cut, meanwhile } = {}) {
+     *  `cut`: a machine ran into its time limit, so that not all was played; `meanwhile`: what happens before the guard's machine is up; `minute` as
+     *  the train's. */
+    suite({ once, cut, meanwhile, minute } = {}) {
       main.checkout();
       const sha = git('rev-parse', 'HEAD'), id = lines(join(top, 'runs')).length + 1, left = join(top, `run-${id}`), of = join(left, 'results-mac 1');
       const report = played(app, readdirSync(join(app, 'tests/e2e')), once), whole = !cut && report.suites.every((s) => s.specs[0].ok);
@@ -97,7 +101,7 @@ export function rehearsal(files) {
         git('push', '-q', '--force', 'origin', 'HEAD:refs/full/green');
       } else {
         if (meanwhile) { meanwhile(); git('checkout', '-q', '--force', '--detach', sha); }
-        const ended = run([join(APP, 'scripts/ci/guard.mjs'), left]);
+        const ended = run([join(APP, 'scripts/ci/guard.mjs'), left], minute && { LIVE_MINUTE: String(minute) });
         if (ended.status !== 0) throw new Error(`the guard died: ${ended.stderr}`);
       }
       // As GitHub calls it: _gh.mjs cutOff.

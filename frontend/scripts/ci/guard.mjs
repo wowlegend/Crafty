@@ -23,7 +23,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { asks, given, isSwitch, met, mirror, playable, setLive, stepBack, takesBack } from './live.mjs';
+import { asks, given, isSwitch, met, mirror, playable, setLive, stepBack, steppedBack, takesBack } from './live.mjs';
 import { isBlind } from './full-suite.mjs';
 import { REPO, api, cleared, dispatch, failedJobs, fullReports, git, ownRed, replaced, setStatus, tryGit, waitForCi } from './_gh.mjs';
 import { marked, today } from '../dev/names.mjs';
@@ -437,6 +437,9 @@ async function main(dir) {
   }
   const old = all.filter((f) => f.old);
   const fresh = failed.filter((f) => !f.old);
+  // An old one is named and left, but players may have it still: GitHub did not take the game of before, or the train sent a later one while that guard played.
+  const stuck = failed.filter((f) => f.old && stops.has(f.file)).map((f) => f.file), had = stuck.length && green && given();
+  if (had && !steppedBack(had) && !within(had, green) && failing(had, stuck).length && !failing(green, stuck).length) stepBack(green, had, log);
   if (!fresh.length) return say('failure', summary(seen, old));
   // The landings since each one passed, or since all did for one that no suite has played: where that is not there yet nothing runs. The longest
   // range holds them all.

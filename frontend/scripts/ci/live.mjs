@@ -194,9 +194,9 @@ function mends(was, sha) {
   const words = (tryGit('log', '--format=%s', `${was}..${sha}`) || '').split('\n');
   return words.map(takesBack).some((it) => it && (it.startsWith('#') ? !words.some((w) => w.startsWith(`Land ${it}:`)) : tryGit('merge-base', '--is-ancestor', it, was) !== null));
 }
-/** Point the branch, which stood at `was`, at a commit. True when it went; never throws: what did not go after three tries is said. */
-function give(sha, was, log) {
-  for (let left = 2; ; left--) try {
+/** Point the branch, which stood at `was`, at a commit. True when it went; never throws: what did not go after so many tries is said. */
+function give(sha, was, log, tries = 3) {
+  for (let i = 1; ; i++) try {
     // By force, since what comes does not always go on from what is there: a main whose history was written anew, the game of before. And only
     // over what was seen there, so that when the train and the guard push at once the later version is not lost.
     git('push', '--quiet', `--force-with-lease=${MIRROR}:${was}`, 'origin', `${sha}:${MIRROR}`);
@@ -204,7 +204,7 @@ function give(sha, was, log) {
     return true;
   } catch (e) {
     const said = String(e.stderr || e.message).trim().split('\n').map((l) => l.trim());
-    if (left && !said.some((l) => l.includes('stale info'))) { execFileSync('sleep', ['2']); continue; }
+    if (i < tries && !said.some((l) => l.includes('stale info'))) { execFileSync('sleep', [String((2 ** i * MIN) / 60_000)]); continue; }
     log(`${sha.slice(0, 10)} DID NOT GO to crafty.neondrop.gg: ${said.find((l) => /^(!|fatal|error)/.test(l)) ?? said[0]}`);
     return false;
   }
@@ -218,6 +218,8 @@ function withEntry(tree, path, entry) {
 }
 /** The commit crafty.neondrop.gg was last given, or null. */
 export const given = () => (tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`) === null ? null : tryGit('rev-parse', '-q', '--verify', 'refs/live/mirror'));
+/** What a commit says of itself that gave players an earlier game again (stepBack), or undefined. */
+export const steppedBack = (sha) => /^The game of \w+ again/.exec(tryGit('log', '-1', '--format=%s', sha) || '')?.[0];
 const SERVER = 'wrangler.jsonc', SWITCHES = /"vars":\s*\{[^}]*\}/;
 const server = (sha) => tryGit('show', `${sha}:${SERVER}`) || '';
 /** Give players the game of `good`, an earlier commit of main, in place of `was`, which cannot be played and which nobody could mend on main. Null when
@@ -237,7 +239,8 @@ export function stepBack(good, was, log) {
     for (const path of ['.github/workflows', 'frontend/public/home.json']) tree = withEntry(tree, path, on(path));
     if (now) tree = withEntry(tree, SERVER, `100644 blob ${tell(`${server(good).replace(SWITCHES, () => now)}\n`, 'hash-object', '-w', '--stdin')}`);
     const words = marked(`The game of ${good.slice(0, 10)} again, until main's can be played\n\nDated: ${git('log', '-1', '--format=%cI', good)}`);
-    return give(git('commit-tree', tree, '-p', good, '-m', words), was, log) ? null : 'GitHub did not take the one before it';
+    // Nobody asks for it again before the next full suite ends (guard.mjs), so a bad moment is given four minutes to pass.
+    return give(git('commit-tree', tree, '-p', good, '-m', words), was, log, 8) ? null : 'GitHub did not take the one before it';
   } catch (e) {
     const why = String(e.stderr || e.message).trim().split('\n').pop();
     log(`crafty.neondrop.gg keeps a game that cannot be played: ${why}`);
