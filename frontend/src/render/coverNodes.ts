@@ -80,11 +80,12 @@ export const coverVaryings = {
 class CoverLighting extends PhongLightingModel {
   constructor() { super(false); }
 
-  /** Skylight on a leaf is a deeper, bluer green than the sun's: a pale tip would go chalky in the shade. */
+  /** Skylight on a leaf is a deeper, bluer green than the sun's: a pale tip would go chalky in the shade. Straw and a red leaf keep their warmth there. */
   override indirect(builder: NodeBuilder) {
     super.indirect(builder);
     const { reflectedLight } = builder.context as { reflectedLight: { indirectDiffuse: Vec3 } };
-    reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), vec3(0.72, 0.98, 0.86), coverVaryings.fx.x));
+    const { albedo, fx } = coverVaryings, warm = smoothstep(0.95, 1.2, albedo.r.div(max(albedo.g, 0.001)));
+    reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), mix(vec3(0.72, 0.98, 0.86), vec3(1.08, 0.94, 0.72), warm), fx.x));
   }
 
   override direct(light: Parameters<PhongLightingModel['direct']>[0]) {
