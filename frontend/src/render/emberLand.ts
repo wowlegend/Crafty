@@ -22,9 +22,9 @@ export const burnt = Fn(([col, depth]: [Vec3, Float]) => {
     const land = smoothstep(2600, 1500, dist).toVar(), light = dot(out, vec3(0.3, 0.6, 0.1)).toVar();
     // How green a point is, however bright, under a sun that is itself red: that is what grew here.
     const plain = out.div(vec3(tint as unknown as Vec3)).toVar();
-    const grew = smoothstep(0.02, 0.2, plain.g.sub(plain.r.mul(0.62).add(plain.b.mul(0.36))).div(max(plain.r, max(plain.g, max(plain.b, 0.002))))).toVar();
-    // And what flowered: rose and violet, never the blue of water nor a cloak's red.
-    grew.assign(max(grew, smoothstep(1.08, 1.35, plain.r.div(max(plain.g, 0.002))).mul(smoothstep(1.02, 1.3, plain.b.div(max(plain.g, 0.002))))).mul(land));
+    const grew = smoothstep(0.07, 0.24, plain.g.sub(plain.r.mul(0.62).add(plain.b.mul(0.36))).div(max(plain.r, max(plain.g, max(plain.b, 0.002))))).toVar();
+    // And what flowered, past where a cloak is: rose and violet, never the blue of water.
+    grew.assign(max(grew, smoothstep(1.08, 1.35, plain.r.div(max(plain.g, 0.002))).mul(smoothstep(1.02, 1.3, plain.b.div(max(plain.g, 0.002)))).mul(smoothstep(14, 34, dist)).mul(land)));
     // The sea is not land, though by night it is as green as any.
     grew.mulAssign(smoothstep(0.5, 0.9, p.y.sub(SEA_LEVEL).abs()));
     const lie = sin(p.x.mul(0.043).add(sin(p.z.mul(0.031)).mul(2))).mul(sin(p.z.mul(0.052).sub(p.x.mul(0.017)))).mul(0.5).add(0.5);
