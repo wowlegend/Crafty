@@ -20,7 +20,7 @@ import { cloudMap } from './cloudMapNode.ts';
 import { rangeOver } from './rangeLook.ts';
 import type { Vec3 } from '../types/nodes.ts';
 import { AirLife } from './airNode.ts';
-import { climateNoise, surfaceBlockAt } from '../world/climate.ts';
+import { climateNoise, lawHere, surfaceBlockAt } from '../world/climate.ts';
 import { bloomOver, newBloom } from '../world/blooms.ts';
 import type { BiomeName } from '../world/biomeTable.ts';
 import { LAIR_SITE } from '../world/heightAt.ts';
@@ -79,7 +79,7 @@ export function SkyLife() {
     const toLair = Math.hypot(camera.position.x - LAIR_SITE.x, camera.position.z - LAIR_SITE.z);
     air.update({
       eye: camera.position, ahead: place.ahead.set(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]), delta, tier: st.qualityTier, sky, groundAt: st.getMobGroundLevel, meadow: place.green, leafy: place.leafy, shed: place.shed,
-      lair: Math.max(1 - Math.max(0, toLair - 90) / 120, moodRef.current - 1),
+      lair: lawHere() === 'ember' ? 1 : Math.max(1 - Math.max(0, toLair - 90) / 120, moodRef.current - 1),
     });
   });
   return <><primitive object={air.group} /><primitive object={sea.mesh} /><primitive object={bow.mesh} /></>;

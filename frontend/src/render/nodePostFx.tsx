@@ -22,6 +22,7 @@ import { SUN_SHAFTS, shaftStrength } from './sunShafts.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
 import { TIERS, type Tier } from './quality.ts';
 import { colourless, driveColourless } from './colourless.ts';
+import { burnt, driveEmber } from './emberLand.ts';
 import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
 import { renderScaleFor, shadedShare } from './pixelBudget.ts';
@@ -460,7 +461,7 @@ export function buildNodePostChain(
   const frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
   const clear: Vec3 = mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive);
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
-  const lit = colourless(shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear, world.getTextureNode('depth').r);
+  const lit = burnt(colourless(shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear, world.getTextureNode('depth').r), world.getTextureNode('depth').r);
   const graded = gradeNode(lit, u.saturation, u.contrast);
   // The bloom reads the world as it was drawn, the frame before the grade, and its composite adds onto the graded colour.
   const glow = new GlowNode(frame, BLOOM_BASE, BLOOM_THRESHOLD);
@@ -688,6 +689,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
     driveColourless(!st.atTitle && lawHere() === 'ash' ? 1 : 0, state.camera, st.playerRigidBodyRef?.current?.translation() ?? null, worldDelta(delta));
+    driveEmber(!st.atTitle && lawHere() === 'ember' ? 1 : 0, state.camera, worldDelta(delta), skyFrameRef.current.keyColor);
     const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass
     const tier = TIERS[st.qualityTier];
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
