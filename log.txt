@@ -1,0 +1,2 @@
+ok   title (7 s played in 14 s) {} {"steps":216,"films":1}
+ok   first fight (32 s played in 30 s) {"weapon":"Hunting Spear","dug":0} {"steps":962,"swings":21,"casts":13,"dodges":5,"roars":1,"metres":174}
