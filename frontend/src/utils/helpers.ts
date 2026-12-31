@@ -21,7 +21,7 @@ const HANDS = () => Math.min(3, Math.max(2, (globalThis.navigator?.hardwareConcu
 /** At a hand at once: one it works on, and the next, so that it need not wait for the page. */
 const HELD = 2;
 /** What is asked for goes in this order: what the first picture waits for, what is missing from it, what nobody sees yet. */
-const FIRST: readonly JobName[] = ['place', 'picture'], LAST: readonly JobName[] = ['lair', 'halls'];
+const FIRST: readonly JobName[] = ['place', 'picture', 'texels'], LAST: readonly JobName[] = ['lair', 'halls'];
 const rank = (name: JobName) => (FIRST.includes(name) ? 0 : LAST.includes(name) ? 2 : 1);
 
 const hands: Hand[] = [], waiting: Ask[] = [];

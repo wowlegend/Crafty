@@ -85,7 +85,7 @@ export function bakeBlockTexels() {
             filter: { id: /[\\/]src[\\/]world[\\/]blockTexelsUrl\.ts$/ },
             async handler() {
                 const [{ paintBlockTexels }, { packTexels, unpackTexels }, { TILE_TEXELS, TEXTURE_LAYER_COUNT }] = await Promise.all([
-                    import('./src/world/proceduralTextures.ts'), import('./src/world/blockTexels.ts'), import('./src/world/materialGrammar.ts'),
+                    import('./src/world/proceduralTextures.ts'), import('./src/world/texelFile.ts'), import('./src/world/materialGrammar.ts'),
                 ]);
                 const texels = paintBlockTexels();
                 const packed = packTexels(texels, TILE_TEXELS, TEXTURE_LAYER_COUNT);

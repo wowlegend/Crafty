@@ -13,6 +13,7 @@ const JOBS = {
   place: () => import('../render/place.job.ts'),
   seek: () => import('../missions/pup/seek.job.ts'),
   sheets: () => import('../world/groundSheets.job.ts'),
+  texels: () => import('../world/blockTexels.job.ts'),
   torrents: () => import('../world/torrents.job.ts'),
   trees: () => import('../render/trees/treeModels.job.ts'),
   voice: () => import('../audio/voice.job.ts'),
