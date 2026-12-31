@@ -70,6 +70,7 @@ import { seaFaceAt } from '../world/seaFace.ts';
 import { barkOf } from '../world/chop.ts';
 import { groundAt } from '../motion/ground.ts';
 import { getInput } from '../input/inputState.ts';
+import { ARMFULS, GATHERS } from '../motion/casts.ts';
 import type { Told } from '../motion/life.ts';
 import type { Triple } from '../types/place.ts';
 
@@ -89,10 +90,10 @@ export default function FightHero({ body, wallAt, feel }: Props) {
 
 /** How much further than its kind the weapon in hand reaches: a giant, and the pike, which goes a metre past any other spear and past every great sword. */
 const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.8 : 1);
-/** What the player builds with is in the hand, and the weapon is put by: on their own feet, in their own body, and with no blow a moment ago. */
+/** What the player builds with is in the hand, and the weapon is put by: on their own feet, in their own body, with no blow a moment ago and none to guard. */
 const builds = () => {
-  const { building, riftPowers, missionShot, isAlive } = useGameStore.getState();
-  return building > 0 && !riftPowers && !missionShot && isAlive !== false && !playerFight.doing && fishPose.rod <= 0 && form.tall < 1.1 && !playerFight.me.move && playerFight.clock - playerFight.busy > 1;
+  const { building, riftPowers, missionShot, isAlive } = useGameStore.getState(), { move, guard, reaction } = playerFight.me;
+  return building > 0 && !riftPowers && !missionShot && isAlive !== false && !playerFight.doing && fishPose.rod <= 0 && form.tall < 1.1 && !move && !guard.up && !reaction && playerFight.clock - playerFight.busy > 1;
 };
 /** What is not in the hand now: an axe on its way, or anything while the hand holds a rod or a block. */
 const thrown = () => fishPose.rod > 0 || builds() || axeAway(weaponMoves(weaponNow()).name);
@@ -247,9 +248,9 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     const goes = under.step(p, playerFight.shell), vx = under.x / h, vz = under.z / h, k = 1 - Math.exp(-real * 14);
     if (goes && Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
     w.turn += under.turned; rec.body.yaw += under.turned; if (w.faced !== null) w.faced += under.turned;
-    const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, t = playerFight.foes.target, foe = t && !t.dead ? t : null, wnow = worldNow();
+    const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, gathers = GameMethods.powers?.gathers() ?? null, t = playerFight.foes.target, foe = t && !t.dead ? t : null, wnow = worldNow();
     // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
-    const fights = !faces && (!!me.move || !!me.reaction || me.guard.up || !!foe), works = !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
+    const fights = !faces && (!!me.move || !!me.reaction || me.guard.up || !!foe), works = !!gathers || !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
     if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = faces ? me.yaw : view;
     w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
     // The hook leaves the off hand with a throw.
@@ -258,7 +259,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     say.x = under.walked.x; say.y = soles; say.z = under.walked.z; say.yaw = w.turn;
     say.vx = outside ? w.vx / size : 0; say.vz = outside ? w.vz / size : 0; say.vy = playerFight.rises;
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : '';
-    say.fight = !faces && (!outside || fights || playerFight.clock - playerFight.busy < 4);
+    say.fight = !faces && (!outside || fights || !!gathers || playerFight.clock - playerFight.busy < 4);
     // With nobody to fight, the head goes to what is worth a look: a chest, a monster that has not seen them, a neighbour.
     const sees = outside && !faces && !doing && !say.fight && !works && !under.carried ? heeds.step(real, _at.set(p.x, soles + EYE_M, p.z), rec.body.yaw, heedable) : (heeds.drop(), null);
     say.heeds = sees && Math.atan2(sees.at.x - p.x, sees.at.z - p.z);
@@ -275,7 +276,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       w.armed = Math.max(0, w.armed - dt); say.fight = w.armed > 0;
       say.yaw = rec.body.yaw = faceView.yaw; say.vx = say.vz = say.vy = 0; say.look = 0;
     } else if (w.faced !== null) { say.yaw = rec.body.yaw = w.turn = w.faced; w.faced = null; rec.body.act(null); }
-    rec.step(own_dt, real, wnow, faces ? AT_EASE : me, say, faces ? null : playerFight.wears, faces ? null : deed, alive);
+    rec.step(own_dt, real, wnow, faces ? AT_EASE : me, say, faces ? null : playerFight.wears, faces ? null : deed, alive, faces ? null : gathers && GATHERS[gathers]);
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
     hero.root.position.y = own.lift;
     g.rotation.order = 'YXZ';
@@ -296,7 +297,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       g.position.copy(_e).sub(_v.set(0, EYE_M, 0).applyQuaternion(g.quaternion));
       const turn = wrap(view - w.yaw) / h, pitching = (camera.rotation.x - w.pitch) / h, bob = Math.min(1, speed / 5);
       const at = state.clock.elapsedTime * 15;
-      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping);
+      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping, ARMFULS.has(rec.body.acting ?? ''));
       fx.shown.of = me;
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }

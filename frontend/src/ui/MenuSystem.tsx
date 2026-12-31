@@ -1,5 +1,5 @@
 // MenuSystem.tsx: every page and panel over the game, the title, and the way back from a pause.
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -14,6 +14,7 @@ import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, PANEL_FLA
 import { ACHIEVEMENTS, statsOr } from '../quests/journal.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
+import { onCompany } from '../net/players.ts';
 import { inSession } from '../net/role.ts';
 import { fillForPlay, watchFullScreen } from '../input/fullScreen.ts';
 import { isInputLive } from '../input/inputLive.ts';
@@ -84,6 +85,8 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
   useEffect(() => { useGameStore.setState({ atTitle }); }, [atTitle]);
   useEffect(() => { useGameStore.setState({ panelCovering }); }, [panelCovering]);
 
+  const goesOn = useSyncExternalStore(onCompany, inSession); // friends come and go while it is up
+
   // Whether play was ever live. Until then the way back is the last step of a Start pressed early, not a pause.
   const [played, setPlayed] = useState(playing);
   if (playing && !played) setPlayed(true);
@@ -130,8 +133,8 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
 
       {/* Not lazy and not animated: whoever sees it has lost control. The whole screen is the button, since only a fresh press gives the mouse
           back. Before play was ever live nothing was lost: it comes in late, since App asks for the mouse itself as the world is built. */}
-      {stopped && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? (inSession() ? 'ui.goes_on' : 'ui.paused') : 'ui.awake')}
-        text={t(played ? (inSession() ? 'ui.goes_on_hint' : 'ui.resume_hint') : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
+      {stopped && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? (goesOn ? 'ui.goes_on' : 'ui.paused') : 'ui.awake')}
+        text={t(played ? (goesOn ? 'ui.goes_on_hint' : 'ui.resume_hint') : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
       {stopped && played && <FullScreenButton className="pause-fill" />}
     </>
   );

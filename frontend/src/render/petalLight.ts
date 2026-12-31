@@ -1,4 +1,4 @@
-import { uniform, sin, float } from 'three/tsl';
+import { uniform, sin, float, max, vec3 } from 'three/tsl';
 import { LEAF_BY_NIGHT, nightAt, skyFrameRef, sunDirRef } from './mood.ts';
 import { paleAt, windTime } from './windNode.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
@@ -13,8 +13,9 @@ export const petalNight = uniform(0).onRenderUpdate(() => nightAt(sunDirRef.curr
 export const grassByNight = uniform(1).onRenderUpdate(() => 1 - (1 - LEAF_BY_NIGHT) * nightAt(sunDirRef.current.y) * (1 - skyFrameRef.current.blood));
 /** How much of its own colour a petal gives when all of it is up. */
 export const PETAL_LIGHT = 1.7;
-/** A petal's colour as light: deeper than it is by day, or by night a field of them is pink and lilac milk. */
-export const petalHue = (c: Vec3): Vec3 => c.mul(c.add(0.22)) as unknown as Vec3;
+/** A petal's colour as light: deeper than it is by day, or by night a field of them is pink and lilac milk; and none of it plain red, which on blue land is
+ *  spilled paint: a crimson flower gives rose and violet. */
+export const petalHue = (c: Vec3): Vec3 => { const d = c.mul(c.add(0.22)); return vec3(d.x.mul(0.85), d.y.add(d.x.mul(0.035)), max(d.z, d.x.mul(0.27).add(d.z.mul(0.5)))) as unknown as Vec3; };
 /** How far the light is up at a world (x, z), 0 to 1. The slow swell is the same sum in render/sward/swardShaders.ts. */
 const upAt = (xz: Vec2): Float => {
   const swell = sin(xz.x.mul(0.047).add(xz.y.mul(0.071)).sub(windTime.mul(0.42)).add(sin(xz.y.mul(0.029).add(windTime.mul(0.13))).mul(2))).mul(0.5).add(0.5);

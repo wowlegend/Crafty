@@ -6,6 +6,7 @@ import type { groundMode } from './groundMode.ts';
 import type { Cover } from './loadedCover.ts';
 import type { RingSpot } from './ringSpot.ts';
 import type { TakeId } from './handPay.ts';
+import type { Cliffs } from './relief.ts';
 import type { TreeLeft } from './treeCut.ts';
 
 interface Cell { x: number; y: number; z: number }
@@ -73,9 +74,11 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
   ores?: Float32Array;
   /** What of its trees and stones a body meets. */
   treeShape?: { positions: Float32Array; indices: ReturnType<typeof packIndices> } | null;
+  /** Its cliffs as they are drawn close by. */
+  cliffs?: Cliffs | null;
 }
 /** What a re-mesh may leave out: what grows, the shape of the land, and the light on it. */
-export type ChunkPart = 'cover' | 'trees' | 'treeShape' | 'ores' | 'positions' | 'uvs' | 'indices' | 'normals' | 'ao' | 'colors';
+export type ChunkPart = 'cover' | 'trees' | 'treeShape' | 'ores' | 'positions' | 'uvs' | 'indices' | 'normals' | 'ao' | 'colors' | 'cliffs';
 /** A chunk as the worker sends it, without what it names in `kept`. */
 export interface ChunkNews extends Omit<ChunkMesh, ChunkPart>, Partial<Pick<ChunkMesh, ChunkPart>> {}
 

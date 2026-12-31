@@ -166,6 +166,28 @@ it('two of whom one hid the other and let them be seen again each see what the o
   for (const p of [ann, bob]) delete p.game.methods.GameMethods.powers;
 });
 
+it('what somebody built goes from the page of whoever asks for that, though its builder has left, and stands for everybody else', async () => {
+  const { ann, bob } = w, eve = await w.newcomer('writer'), word = Array.from({ length: 5 }, (_, i) => `${600 + i}_95_600`), sees = (p) => word.map((k) => p.S().worldBlocks.get(k) ?? null);
+  ann.go({ x: 602, y: 97, z: 606 }); bob.go({ x: 596, y: 97, z: 606 }); eve.go({ x: 602, y: 97, z: 604 });
+  await w.seconds(1.5);
+  eve.S().setWorldBlocks(new Map([...eve.S().worldBlocks, ...word.map((k) => [k, 4])]));
+  await w.seconds(1.5);
+  expect([sees(ann), sees(bob)], 'SETUP: both see it').toEqual([[4, 4, 4, 4, 4], [4, 4, 4, 4, 4]]);
+  eve.game.session.goHome();
+  await w.seconds(1);
+  ann.page.notices.length = 0;
+  ann.game.session.hideBuilds();
+  await w.seconds(1);
+  expect({ ann: sees(ann), bob: sees(bob), said: ann.page.notices, less: ann.game.session.useCoop.getState().lessBuilt }).toEqual({ ann: Array(5).fill(null), bob: Array(5).fill(4), said: [['coop.builds.gone', 'info']], less: true });
+  // Her hand finds the place taken all the same, and is not shown by what.
+  ann.S().setWorldBlocks(new Map([...ann.S().worldBlocks, [word[0], 7]]));
+  await w.seconds(1.5);
+  expect([sees(ann), sees(bob)]).toEqual([Array(5).fill(null), Array(5).fill(4)]);
+  ann.game.session.showBuilds();
+  await w.seconds(1.5);
+  expect(sees(ann)).toEqual(Array(5).fill(4));
+});
+
 describe('one page that says what it likes', () => {
   it('fells no wave at a word', async () => {
     const { ann, bob, server } = w;

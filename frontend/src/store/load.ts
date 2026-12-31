@@ -102,7 +102,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     nightCount,
     lastRewardedNight: prog?.lastRewardedNight ?? state.lastRewardedNight,
     hearthLit: game?.hearthLit !== false, // a save without it reads lit
-    hearthFlame: liveFlame(game?.hearthFlame),
+    hearthFlame: liveFlame(game?.hearthFlame), lightCarried: false, fireOutOn: Number.isInteger(game?.fireOutOn) ? game!.fireOutOn as number : 0,
     siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
     lords: game?.lords ?? null,
     lastNightfall: null, shrineHold: null, dawnRush: wonTonight(game?.siege, { isDay, nightCount }) ? { night: nightCount, startedAt: gameTime } : null, fightSize: 0,

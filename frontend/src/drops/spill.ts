@@ -32,15 +32,15 @@ export function spillWisps(amount: number, n: number, { position: body, bodyTop 
   }
 }
 
-/** At most `n` coins at `at`, thrown up and out. Each carries its share, so what lands in the purse is `amount` to the coin. */
-export function spillPurse(amount: number, n: number, at: Triple) {
+/** At most `n` coins at `at`, thrown up and out `wait` seconds from now. Each carries its share, so what lands in the purse is `amount` to the coin. */
+export function spillPurse(amount: number, n: number, at: Triple, wait = 0) {
   n = Math.min(pieces(n), Math.max(0, Math.floor(amount)));
   for (let i = 0; i < n; i++) {
     const a = ((i + DROP_POP()) / n) * Math.PI * 2, out = 1.1 + DROP_POP() * 1.9;
     ecs.add({
       id: nextSpawnId(), isXPOrb: true, coin: true, amount: Math.floor(amount / n) + (i < amount % n ? 1 : 0),
       position: new THREE.Vector3(at[0], at[1] + 0.6, at[2]), velocity: new THREE.Vector3(Math.cos(a) * out, 4.2 + DROP_POP() * 2.6, Math.sin(a) * out),
-      spin: DROP_POP() * Math.PI * 2, age: 0,
+      spin: DROP_POP() * Math.PI * 2, age: -wait,
     } satisfies XpOrb);
   }
 }

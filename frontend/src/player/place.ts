@@ -26,6 +26,8 @@ import { unindexed, waterAt } from './probe.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
 
 const STILL = { x: 0, y: 0, z: 0 };
+/** Whoever falls out of the world twice in this long is stood at home, seconds. */
+const AGAIN_SEC = 20;
 /** How deep under the water's face the back of one who floats there lies, metres. */
 const FLOATS_M = 0.25;
 const eyeOver = (p: Self, at: Point) => { p.camera.position.set(at.x, at.y + EYE_HEIGHT_M, at.z); };
@@ -107,14 +109,18 @@ function standAt(p: Self, { body }: Frame, at: Point) {
   placeBody(p.world, body, { x: at.x, y: at.y, z: at.z });
   body.setLinvel(STILL, true);
   eyeOver(p, at);
+  p.stood = null; // till they stand there
 }
 const hold = ({ body }: Frame, at: Point) => { body.setTranslation(at, true); body.setLinvel(STILL, true); };
 
 /** Whether this frame is spent on standing the player somewhere, or on waiting for ground to stand them on. */
 export function place(p: Self, f: Frame): boolean {
   if (p.spawn.placed.current && isVoidFall(f.at.y)) {
-    console.warn('Player fell into void; teleporting to safety.');
-    returnToSpawn(p.world, f.body, p.camera, EYE_HEIGHT_M, p.spawn);
+    // Back where they last stood, once there is ground again (resume); home where they fell through that a moment ago.
+    const at = p.stood, now = performance.now() / 1000, again = now - p.fellOutAt < AGAIN_SEC;
+    console.warn(`Player fell out of the world at ${f.at.x.toFixed(1)}, ${f.at.z.toFixed(1)}; stood ${at && !again ? 'back where they were' : 'at home'}.`);
+    p.fellOutAt = now;
+    if (at && !again) { useGameStore.setState({ resumeSpawn: { ...at } }); standAt(p, f, at); } else returnToSpawn(p.world, f.body, p.camera, EYE_HEIGHT_M, p.spawn);
     dropMotion(p);
     return true;
   }
@@ -172,7 +178,9 @@ function resume(p: Self, f: Frame): boolean {
   p.scene = { waited: 0, stood: 0 };
   if (found.place) {
     // A save on disk can hold a spot in a wall or under the ground (the old Save button's rounded camera): the nearest clear one.
-    standAt(p, f, fitLoadedSpot(p.world, p.rapier, f.body, found.place, store.getMobGroundLevel, { unindexed: unindexed() }));
+    // In the shape they have: a beast's outlives a fall out of the world.
+    const c = f.body.collider(0), shape = { halfHeight: c.halfHeight(), radius: c.radius() };
+    standAt(p, f, fitLoadedSpot(p.world, p.rapier, f.body, found.place, store.getMobGroundLevel, { unindexed: unindexed(), shape }));
     p.spawn.placed.current = true;
   } else returnToSpawn(p.world, f.body, p.camera, EYE_HEIGHT_M, p.spawn); // its ground never came: home, its whole wait again
   return true;

@@ -2,9 +2,28 @@
 // digs and picks up; it is drawn as a model (render/coverModels.ts), so its cells leave the blocks the mesher draws and
 // go to the collider's own shape, as a standing tree's do (world/treeSpots.ts). Dig one cell and the cactus is as tall as
 // what still stands under the cut; anything left over it draws as cells.
-import { voxelIndex } from './chunkLayout.ts';
+import { CHUNK_SIZE, voxelIndex } from './chunkLayout.ts';
+import { aboveTreeLine, columnSurface } from './columnSurface.ts';
+import { SEA_LEVEL } from './oceanProfile.ts';
+import { treelessAt } from './treeless.ts';
+import type { ColumnHash, Noise } from './worldNoise.ts';
 
-const CACTUS = 8;
+const CACTUS = 8, SAND = 4;
+
+/** Where cacti grow in a chunk, and how many cells high, of a world's own noise and hash: the desert's alone, for a mesa (flora 'none') stays bare. `surfaceAt`
+ *  answers a column's top and `clear` what is kept bare, as plantChunk's do. */
+export function plantCacti({ noise2D, hash, cx, cz, surfaceAt, clear = treelessAt }: { noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number }; clear?: typeof treelessAt }) {
+  const out: { x: number; z: number; cells: number }[] = [], x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
+  for (let z = z0; z < z0 + CHUNK_SIZE; z++) for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
+    if (hash(x, z, 1) >= 0.02 || clear(noise2D, x, z)) continue;
+    const { y, block } = surfaceAt(x, z);
+    if (block !== SAND || y <= SEA_LEVEL) continue;
+    const { biome, n } = columnSurface(noise2D, x, z);
+    if (biome.flora !== 'cactus' || aboveTreeLine(y, n)) continue;
+    out.push({ x, z, cells: 2 + Math.floor(hash(x, z, 3) * 2) });
+  }
+  return out;
+}
 
 /** A cactus as generation planted it: chunk-local x and z, the y of its lowest cell, and how many cells it was given. */
 export type CactusRecord = ReturnType<typeof cactusRecord>;

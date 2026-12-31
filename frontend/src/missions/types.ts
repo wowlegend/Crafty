@@ -99,7 +99,7 @@ export interface MissionRun {
   waterFace?(x: number, y: number, z: number): number | null;
   /** Whether `p` is in the mouth of a hole that is the way down: its far edge is no step and no ledge for whoever ran over it (player/footing.ts). */
   dropsAt?(p: Point): boolean;
-  /** A spell reached `p`, as hard as `weight` quick ones. True when something of the mission took it; 'wall' when it only stopped it. */
+  /** A spell reached `p`, as hard as `weight` quick ones, 0 for one that only asks whether it stops there. True when something of the mission took it; 'wall' when it only stopped it. */
   struckBySpell?(p: Point, weight?: number): boolean | 'wall';
   /** Whether a swing from `at` along `dir` would reach a thing of the mission and not a block. */
   bellAhead?(at: Point, dir: Point): unknown;
@@ -198,7 +198,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'dr
   /** The villager of `role` was talked to: true when a story of theirs was the whole of it (missions/secrets/tales.ts). */
   tell: Secrets['tales']['talk'];
   /** Where the village story under way leads. */
-  tale: Secrets['tales']['leads'];
+  tale: Secrets['tales']['leads']; untold: Secrets['tales']['untold'];
   /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
    *  is too high to step up from `feet`, null off them. */
   stepsAt(x: number, z: number, feet: number): number | null;

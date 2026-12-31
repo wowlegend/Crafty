@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { landGradeNode, cloudShadeNode } from './landNodes.ts';
 import { skyFrameRef, sunDirRef, moodRef } from './mood.ts';
 import { windAt } from './windNode.ts';
-import { hearthGlowRef } from './hearthGlow.ts';
+import { hearthGlowRef, villageLamps } from './hearthGlow.ts';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { opens } from './seeThroughNode.ts';
 import { wearGold } from './mendedGoldNode.ts';
 import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
@@ -54,6 +55,13 @@ const night = float(1).sub(smoothstep(-0.06, 0.16, sunDir.y));
 
 /** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village. */
 const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
+
+/** How a village light burns at `at`, 0 to 1 (hearthGlow.ts); those of other places have nothing to do with the fire. */
+const lampFront = uniform(999).onFrameUpdate(() => villageLamps.front), lampTo = uniform(1).onFrameUpdate(() => villageLamps.to);
+const burnsAt = (at: Vec3) => {
+  const d = length(at.xz.sub(vec2(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z)));
+  return max(mix(lampTo, float(1).sub(lampTo), smoothstep(-1.2, 1.2, d.sub(lampFront))), step(90, d));
+};
 
 const own = (name: string, fallback: number) => uniform(fallback).onObjectUpdate(({ object }) => object?.userData[name] ?? fallback);
 const ownFour = (name: string) => uniform(new THREE.Vector4()).onObjectUpdate(({ object }, n) => { n.value.fromArray(object?.userData[name] ?? NONE); }) as unknown as Vec4;
@@ -241,8 +249,9 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const whenLit = clamp(fx.w.sub(0.75).mul(8), 0, 1);
     const always = float(1).sub(clamp(fx.w.mul(8), 0, 1)).add(float(1).sub(clamp(abs(fx.w.sub(0.25)).mul(8), 0, 1)).mul(hearthGlow));
     const breath = sin(time.mul(1.3).add(rest.x.mul(0.2))).mul(0.12).add(1);
-    const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night)) : mix(own.mul(night.mul(1.6)), vec3(0.95, 0.6, 0.23), lit);
-    const e = own.mul(always.mul(3.4)).add(inlaid.mul(whenNight)).toVar();
+    const burns = lamps ? varying(burnsAt(worldRest), 'vBurns') : float(1);
+    const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(1.6)), vec3(0.95, 0.6, 0.23), lit);
+    const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight)).toVar();
     e.addAssign(mix(vec3(COLD.r, COLD.g, COLD.b).mul(mix(float(0.22), float(1.7), night)), own.mul(mix(float(2.4), float(4.5), night)), lit).mul(whenLit));
     e.mulAssign(glow.mul(breath));
     // Light through a leaf or a cloth with the sun behind it.
@@ -253,7 +262,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
       const lamp = varying(attribute('lamp', 'vec2'), 'vLamp');
       const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
       const dark = night.mul(0.94).add(0.06);
-      e.addAssign(surface.mul(vec3(LAMP.r, LAMP.g, LAMP.b).mul(lamp.x).mul(dark).add(vec3(FIRE.r, FIRE.g, FIRE.b).mul(lamp.y).mul(flick).mul(hearthGlow).mul(night.mul(0.8).add(0.2)))));
+      e.addAssign(surface.mul(vec3(LAMP.r, LAMP.g, LAMP.b).mul(lamp.x).mul(dark).mul(burns).add(vec3(FIRE.r, FIRE.g, FIRE.b).mul(lamp.y).mul(flick).mul(hearthGlow).mul(night.mul(0.8).add(0.2)))));
     }
     return e;
   })();

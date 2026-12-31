@@ -11,13 +11,25 @@ import { makeLightRequest } from '../render/lightPool.tsx';
 import { skyLevel } from '../render/skyLight.ts';
 import { Goods } from './goods.ts';
 import { BEAM, GLOW, HAZE, HEART, Light, RING, STAR, TAIL, type Tint } from './light.ts';
-import { lookOfItem, type DropLook } from './look.ts';
+import { lookOf, lookOfItem, type DropLook } from './look.ts';
+import { LID_UP_S, chestsSeen, type SeenChest } from './chestsSeen.ts';
 import { TAU, clamp01, roll, smoothstep } from '../utils/maths.ts';
 
 // The old light the world was mended with: white at its heart, gold, and red gold where it thins out.
 const GOLD: Tint = [1.5, 0.82, 0.2], PALE: Tint = [2, 1.5, 0.75], RED: Tint = [1, 0.34, 0.05], WHITE: Tint = [1.2, 1.16, 1.05];
 /** A lord's crate (night/spoils.ts) stands under the light of its own fire. */
 const CRATE_LOOK: DropLook = { colour: '#FF7A2B', light: [1.4, 0.36, 0.06], beam: 9, lamp: 2.6, float: 0 };
+
+/** What comes out of a chest as its lid goes up: its colour, how high the light leaps, how many motes. And what stands over it while it is shut: over a gold one a light as over
+ *  the rarest things, seen across a valley. */
+const OPENS = {
+  oak: { light: [1.25, 0.86, 0.4] as Tint, tall: 1.5, motes: 9 }, iron: { light: [0.35, 0.85, 1.35] as Tint, tall: 3.2, motes: 18 }, gold: { light: [1.5, 0.8, 0.16] as Tint, tall: 8, motes: 40 },
+} as const;
+const GOLD_CHEST: DropLook = { ...lookOf('legendary'), beam: 11 };
+/** The light out of an open one is gone after this, seconds. */
+const OPENS_S = 1.9;
+/** Past this the light over one is too thin to be worth its place. */
+const CHEST_SEEN_M = 150;
 
 /** Where one has just been: twelve places, a sixtieth of a second and a half apart whatever the frame rate. */
 const BEEN = 12, BEEN_S = 0.022;
@@ -58,7 +70,7 @@ export function makeDropsView() {
   Object.assign(glow, { distance: 5, decay: 1.7 });
   Object.assign(lamp, { distance: 6, decay: 1.6 });
   glow.color.setRGB(1, 0.6, 0.2);
-  let time = 0, day = 1, flare = 0, laid = false;
+  let time = 0, _dt = 0, day = 1, flare = 0, laid = false;
 
   const near = (x: number, y: number, z: number) => Math.hypot(x - _eye.x, y - _eye.y, z - _eye.z);
   /** A picture turned to the eye, `turn` round. */
@@ -187,6 +199,34 @@ export function makeDropsView() {
     return look;
   }
 
+  function chest(c: SeenChest) {
+    const [x, y, z] = c.foot, own = OPENS[c.kind];
+    if (c.open < 0) {
+      if (c.kind === 'gold') beam(x, y + 0.5, z, y + 0.7, c.age, c.turn, GOLD_CHEST, 0.8);
+      if (c.kind !== 'oak') glint(x + Math.sin(c.turn) * 0.4, y + 0.55, z + Math.cos(c.turn) * 0.4, c.age, c.turn, 1.3, 0.34, own.light);
+      return;
+    }
+    if (c.open >= OPENS_S) return;
+    // The light it held: out of the crack first, then up past everything, and gone.
+    const t = c.open, up = smoothstep(0.04, 0.34, t), out = 1 - smoothstep(0.5, OPENS_S, t), tall = own.tall * up * (1 + 0.12 * Math.sin(Math.min(1, t / 0.5) * Math.PI)), mid = y + 0.5;
+    const sx = Math.cos(c.turn), sz = -Math.sin(c.turn), wide = 0.4 + 0.12 * own.tall ** 0.5;
+    _w.set(sx, 0, sz);
+    _d.set(_eye.x - x, 0, _eye.z - z);
+    _a.set(_d.z, 0, -_d.x).normalize();
+    _w.lerp(_a, Math.abs(_w.dot(_a)) < 0.5 ? 0.6 : 0).normalize(); // seen from its end it is still a light, not a line
+    _from.set(x, mid, z); _to.set(x, mid + tall, z);
+    light.band(BEAM, _from, _a.copy(_w).multiplyScalar(wide), _to, _b.copy(_w).multiplyScalar(wide * 1.9), own.light, own.light, 0, 0, out * 0.95 * day, 0, 0.25);
+    light.band(TAIL, _from, _a.copy(_w).multiplyScalar(wide * 0.5), _to, _b.copy(_w).multiplyScalar(wide * 0.6), PALE, own.light, 0, 0, out * 0.8 * day, 0, 0.2);
+    facing(GLOW, x, mid + 0.15, z, 0.5 + 0.4 * up, own.light, out * up * day, 0.1);
+    if (t - _dt < LID_UP_S && t >= LID_UP_S) {
+      flash({ x, y: mid + 0.3, z, age: 0, life: 0.4, size: 0.5 + own.tall * 0.12, c: own.light, held: false });
+      for (let i = 0; i < own.motes; i++) {
+        const a = Math.random() * TAU, v = 0.3 + Math.random() * 1.1;
+        speck(x + sx * (Math.random() - 0.5) * 0.7, mid, z + sz * (Math.random() - 0.5) * 0.7, Math.cos(a) * v, 1.8 + Math.random() * (1.6 + own.tall * 0.35), Math.sin(a) * v, 0.8 + Math.random() * 0.9, 0.022 + Math.random() * 0.024, Math.random() < 0.4 ? PALE : own.light, Math.random() * 0.25, 1.3, 1.6);
+      }
+    }
+  }
+
   const flash = (f: Flash) => { if (flashes.length >= MOST_FLASHES) flashes.shift(); flashes.push(f); };
   const speck = (x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number, c: Tint, wait = 0, drag = 1.6, fall = 0, held = false, of: Point | null = null) => {
     if (bits.length >= MOST_BITS) bits.shift();
@@ -221,12 +261,15 @@ export function makeDropsView() {
     /** One frame, `dt` of the world's seconds on. */
     step(dt: number, camera: THREE.Camera) {
       const orbs = xpOrbsQuery.entities, drops = lootDropsQuery.entities;
-      if (!orbs.length && !drops.length && !bits.length && !flashes.length && flare < 0.02) {
+      let chests = false;
+      for (const c of chestsSeen.values()) if (c.open < 0 ? c.kind !== 'oak' : c.open < OPENS_S) { chests = true; break; }
+      if (!orbs.length && !drops.length && !bits.length && !flashes.length && !chests && flare < 0.02) {
         if (laid) { laid = false; light.clear(); light.send(); goods.clear(); goods.send(); }
         glow.intensity = lamp.intensity = flare = 0;
         return;
       }
       laid = true;
+      _dt = dt;
       time += dt;
       day = 0.42 + 0.58 * clamp01(skyLevel.value * 1.1);
       camera.matrixWorld.extractBasis(_r, _u, _f);
@@ -262,6 +305,16 @@ export function makeDropsView() {
         lamp.anchor!.position.set(p.x, p.y + 0.7, p.z);
         lamp.color.setRGB(...look.light);
         lamp.intensity = look.lamp * Math.exp(-(o.flying ?? 0) * 4) * (1.1 - 0.5 * clamp01(skyLevel.value));
+      }
+      if (chests) for (const c of chestsSeen.values()) {
+        if (near(...c.foot) > CHEST_SEEN_M) continue;
+        chest(c);
+        const k = c.open < 0 || c.open >= OPENS_S ? 0 : smoothstep(0.04, 0.3, c.open) * (1 - smoothstep(0.5, OPENS_S, c.open)), rank = 2 + k * 3 - near(...c.foot) * 0.12;
+        if (k <= 0 || rank <= best) continue;
+        best = rank;
+        lamp.anchor!.position.set(c.foot[0], c.foot[1] + 1, c.foot[2]);
+        lamp.color.setRGB(...OPENS[c.kind].light);
+        lamp.intensity = k * (2 + OPENS[c.kind].tall * 0.5);
       }
       for (let i = flashes.length - 1; i >= 0; i--) {
         const f = flashes[i], t = (f.age += dt) / f.life;

@@ -62,7 +62,7 @@ export interface FamilyNow {
   /** There is a fight, or it is night: indoors at once. Or it is getting dark: he calls the others in first. */
   indoors: boolean; dusk: boolean;
   /** Whether somebody would see them come out or go in. */
-  watched: (p: Parent) => boolean;
+  watched: (p: Flat) => boolean;
   people: readonly Around[];
   /** Tansy is still out. */
   child: boolean;
@@ -96,7 +96,7 @@ export function stepFamily(all: readonly Parent[], n: FamilyNow): void {
 function stepParent(p: Parent, n: FamilyNow, mate: Parent) {
   const { dt } = n, home = n.indoors || n.dusk;
   if (!p.out) {
-    if (home || n.watched(p)) return;
+    if (home || n.watched(DOOR)) return;
     Object.assign(p, { ...nearestRoom(STEP[p.id].x, STEP[p.id].z), y: NaN, out: true, v: 0, toward: DOOR.yaw, way: [], goal: null, busy: 0.6, doing: undefined, plays: null, called: -1 });
   }
   p.busy = Math.max(0, p.busy - dt);

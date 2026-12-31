@@ -40,25 +40,34 @@ const C: N = uniformArray(rows.map((w) => four([...falls(w.room, middle(w)), sun
 const R: N = uniformArray(table.map((t, i) => four([firsts[i], firsts[i] + t.filter(sunlit).length, firsts[i] + t.length, ROOMS[ORDER[i]].a])), 'vec4');
 const roomAt = (n: N): N => R.element(int(pick(n.greaterThan(36), 0, pick(n.greaterThan(23), 1, pick(n.greaterThan(11), 2, 3)))));
 
-/** The light that comes along `way` to `p` through window `i`, in its colours; `spread`: how much a metre of its way blurs it. And how far off it is. */
+/** The light that comes along `way` to `p` through window `i`, in its colours; `spread`: how much a metre of its way blurs it. */
 const through = Fn(([p, way, i, spread]: N[]): N => {
   const a = A.element(i), b = B.element(i), along = vec3(b.x, 0, b.y), out = vec3(b.y, 0, b.x.negate());
   const face = dot(way, out), t = dot(a.xyz.sub(p), out).div(max(face, 0.001)).toVar();
   const q = p.add(way.mul(t)).sub(a.xyz), u = dot(q, along).toVar(), v = q.y.toVar(), half = a.w, soft = t.mul(spread).add(0.012).toVar();
   const arched = b.w.lessThan(0.5), top = b.z.sub(half);
   const off = pick(arched, pick(v.greaterThan(top), length(vec2(u, v.sub(top))), abs(u)), length(vec2(u, v)));
-  const lit = smoothstep(half.add(soft), half.sub(soft), off).mul(pick(arched, smoothstep(soft.negate(), soft, v), 1)).mul(pick(face.greaterThan(0.02).and(t.greaterThan(0)), 1, 0));
-  // Its panes: leads that a longer way blurs away, a string of blue up an arch, rings and petals in a rose.
-  const pane = pick(b.w.greaterThan(1.5), 9, half.mul(2).div(pick(half.greaterThan(0.5), 5, 3))), wide = max(soft, 0.018);
-  const lead = (x: N, step: N): N => { const d = abs(fract(x.div(step).add(0.5)).sub(0.5)).mul(step); return smoothstep(wide, 0, d).mul(min(float(0.034).div(wide), 1)); };
-  const step = pick(arched, max(b.z.div(9), 0.4), pane), r = off.div(half).toVar();
-  const leads = max(lead(u.add(half), pane), lead(pick(arched, v, v.add(half)), step)).mul(0.75);
-  const honey = mix(AMBER, HOT, clamp(float(1.15).sub(length(vec2(u.div(half), v.sub(b.z.mul(0.5)).div(b.z.mul(0.6))))), 0, 1)).toVar();
-  const gem = abs(u).div(pane.mul(0.55)).add(abs(fract(v.div(step.mul(2))).sub(0.5)).mul(2).mul(step).div(pane.mul(0.66)));
-  honey.assign(pick(arched, mix(BLUE.mul(1.25), honey, smoothstep(0.85, 1.15, gem)), honey));
-  const petal = sin(atan(v, u).mul(5)), rose = mix(HOT, mix(AMBER.mul(1.25), mix(BLUE.mul(1.2), ROSE.mul(1.3), smoothstep(-0.12, 0.12, petal)), smoothstep(0.57, 0.63, r)), smoothstep(0.21, 0.27, r));
-  const ring = max(smoothstep(0.05, 0.02, abs(r.sub(0.24))), smoothstep(0.05, 0.02, abs(r.sub(0.6)))).max(smoothstep(0.16, 0.03, abs(petal)).mul(smoothstep(0.24, 0.3, r)));
-  return vec4(pick(b.w.greaterThan(1.5), rose.mul(ring.mul(0.8).oneMinus()), honey.mul(leads.oneMinus())).mul(lit), t);
+  const got: N = vec3(0).toVar();
+  // Most of what is asked looks past a window, and what a pane shows is worked out only for who looks through it.
+  If(face.greaterThan(0.02).and(t.greaterThan(0)).and(off.lessThan(half.add(soft))).and(arched.not().or(v.greaterThan(soft.negate()))), () => {
+    const lit = smoothstep(half.add(soft), half.sub(soft), off).mul(pick(arched, smoothstep(soft.negate(), soft, v), 1));
+    // Its panes: leads that a longer way blurs away, a string of blue up an arch, rings and petals in a rose.
+    const pane = pick(b.w.greaterThan(1.5), 9, half.mul(2).div(pick(half.greaterThan(0.5), 5, 3))), wide = max(soft, 0.018);
+    const lead = (x: N, step: N): N => { const d = abs(fract(x.div(step).add(0.5)).sub(0.5)).mul(step); return smoothstep(wide, 0, d).mul(min(float(0.034).div(wide), 1)); };
+    const step = pick(arched, max(b.z.div(9), 0.4), pane), r = off.div(half).toVar();
+    If(b.w.greaterThan(1.5), () => {
+      const petal = sin(atan(v, u).mul(5)), rose = mix(HOT, mix(AMBER.mul(1.25), mix(BLUE.mul(1.2), ROSE.mul(1.3), smoothstep(-0.12, 0.12, petal)), smoothstep(0.57, 0.63, r)), smoothstep(0.21, 0.27, r));
+      const ring = max(smoothstep(0.05, 0.02, abs(r.sub(0.24))), smoothstep(0.05, 0.02, abs(r.sub(0.6)))).max(smoothstep(0.16, 0.03, abs(petal)).mul(smoothstep(0.24, 0.3, r)));
+      got.assign(rose.mul(ring.mul(0.8).oneMinus()).mul(lit));
+    }).Else(() => {
+      const leads = max(lead(u.add(half), pane), lead(pick(arched, v, v.add(half)), step)).mul(0.75);
+      const honey = mix(AMBER, HOT, clamp(float(1.15).sub(length(vec2(u.div(half), v.sub(b.z.mul(0.5)).div(b.z.mul(0.6))))), 0, 1)).toVar();
+      const gem = abs(u).div(pane.mul(0.55)).add(abs(fract(v.div(step.mul(2))).sub(0.5)).mul(2).mul(step).div(pane.mul(0.66)));
+      honey.assign(pick(arched, mix(BLUE.mul(1.25), honey, smoothstep(0.85, 1.15, gem)), honey));
+      got.assign(honey.mul(leads.oneMinus()).mul(lit));
+    });
+  });
+  return got;
 });
 
 /** 1 in the rooms, 0 outside them. */
@@ -72,7 +81,7 @@ const sunHere = Fn(([p, n]: N[]): N => {
     const flat = Math.hypot(SUN[0], SUN[2]), past = abs(p.x.mul(SUN[2]).sub(p.z.mul(SUN[0]))).div(flat), before = p.x.mul(SUN[0]).add(p.z.mul(SUN[2])).lessThan(0);
     const pillar = pick(p.y.greaterThan(36).and(before), smoothstep(0.55, 0.8, past), 1), open = pick(under, 0, 1).mul(pillar).mul(max(dot(n, L), 0)).mul(DIRECT).toVar();
     Loop({ start: int(room.x), end: int(room.y), type: 'int', condition: '<' }, ({ i }: N) => {
-      sum.addAssign(through(p, L, i, float(0.011)).rgb.mul(open));
+      If(open.greaterThan(0.001), () => { sum.addAssign(through(p, L, i, float(0.011)).mul(open)); });
       // Where it falls the stone is a lamp: warm, and brightest on what stands by.
       const c = C.element(i), to = c.xyz.sub(p), d2 = dot(to, to), facing = dot(n, to.div(max(d2.sqrt(), 0.01))).mul(0.5).add(0.5);
       sum.addAssign(vec3(1, 0.66, 0.3).mul(c.w).mul(facing.mul(facing)).div(d2.add(3)).mul(BACK));
@@ -83,8 +92,10 @@ const sunHere = Fn(([p, n]: N[]): N => {
 /** The windows in a polished floor, along the way back from the eye. */
 const mirrored = Fn(([p, n, rough]: N[]): N => {
   const sum: N = vec3(0).toVar(), room = roomAt(p.y).toVar(), eye = normalize(p.sub(toOwn.mul(vec4(cameraPosition, 1)).xyz)), way = normalize(reflect(eye, n)).toVar();
-  If(within.greaterThan(0.5), () => { Loop({ start: int(room.x), end: int(room.z), type: 'int', condition: '<' }, ({ i }: N) => { sum.addAssign(through(p, way, i, rough).rgb); }); });
-  return sum.mul(pow(float(1).sub(max(dot(eye.negate(), n), 0)), 4).mul(0.8).add(0.05));
+  const shine = pow(float(1).sub(max(dot(eye.negate(), n), 0)), 4).mul(0.8).add(0.05).toVar();
+  // At one's own feet a floor mirrors next to nothing.
+  If(within.greaterThan(0.5).and(shine.greaterThan(0.07)), () => { Loop({ start: int(room.x), end: int(room.z), type: 'int', condition: '<' }, ({ i }: N) => { sum.addAssign(through(p, way, i, rough)); }); });
+  return sum.mul(shine.sub(0.07).max(0).mul(1.03));
 });
 
 /** Has the rooms' sun fall on a surface; `gloss`: how well it mirrors the windows, 0 not at all. */
@@ -126,7 +137,8 @@ function paneMaterial(): MeshBasicNodeMaterial {
 function shaftMaterial(): MeshBasicNodeMaterial {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
   const edge: N = pow(abs(dot(normalize(normalView), positionViewDirection)) as N, 2.2), slow: N = vec3(time.mul(0.05), time.mul(-0.03), time.mul(0.04));
-  const dust = mx_noise_float(own.mul(0.9).add(slow)).mul(0.45).add(mx_noise_float(own.mul(vec3(3.7, 2.1, 3.7)).add(slow.mul(3))).mul(0.25)).add(0.8);
+  // Clouds of dust, from sines that bend each other: a shaft lies over another, and real noise in each cost more than the room.
+  const q: N = own.mul(1.7).add(slow.mul(2)), bent: N = q.add(sin(q.yzx.mul(1.3)).mul(1.2)), dust: N = sin(bent.x).mul(sin(bent.y)).mul(sin(bent.z)).mul(0.5).add(sin(bent.x.mul(2.9).add(bent.y.mul(2.3)).add(bent.z)).mul(0.14)).add(0.8);
   m.colorNode = attribute<'vec3'>('color', 'vec3').mul(edge).mul(dust).mul(smoothstep(0.4, 4, positionView.z.negate())).mul(0.2);
   return m;
 }

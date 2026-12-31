@@ -6,7 +6,7 @@ import type { Noise2D } from './trail.ts';
 import { homeFound, type Cave } from '../../world/caves/where.ts';
 import { helper } from '../../utils/helpers.ts';
 
-/** What a helper that was lost, or whose script never came, is waited for. */
+/** After so long the page looks too, beside a helper that was lost or whose script never came; on a slow visit it is only late, and whoever has it first ends the search. */
 const LOST_MS = 12000;
 export interface Found { site: Omit<PupSite, 'ground'> | null; home: Cave[] }
 
@@ -20,14 +20,15 @@ async function seek(noise2D: Noise2D) {
   if (pupSiteKnown(noise2D)) return;
   if (typeof Worker !== 'undefined' && noise2D === climateNoise()) {
     const worker = helper('seek');
-    const answer = await new Promise<Found | null>((done) => {
-      const lost = setTimeout(() => done(null), LOST_MS);
-      worker.onmessage = ({ data }: MessageEvent<Found>) => { clearTimeout(lost); done(data); };
-      worker.onerror = () => { clearTimeout(lost); done(null); };
+    const answer = new Promise<Found | null>((done) => {
+      worker.onmessage = ({ data }: MessageEvent<Found>) => done(data);
+      worker.onerror = () => done(null);
       worker.postMessage(getClimateSeed());
-    });
+    }).then(async (found) => { if (!found) await findPupSite(noise2D); else { homeFound(noise2D, found.home); keepPupSite(noise2D, found.site); } });
+    let late: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([answer, new Promise((go) => { late = setTimeout(go, LOST_MS); }).then(() => findPupSite(noise2D))]).finally(() => clearTimeout(late));
     worker.terminate();
-    if (answer) { homeFound(noise2D, answer.home); keepPupSite(noise2D, answer.site); return; }
+    return;
   }
   await findPupSite(noise2D);
 }

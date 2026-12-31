@@ -11,7 +11,7 @@ import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
 import { cheering } from '../world/villageCheer.ts';
 import { atHand } from './atHand.ts';
-import { deedAt, makeChild, sees, stepChild } from './childLife.ts';
+import { deedAt, DOOR, makeChild, sees, stepChild } from './childLife.ts';
 import { cry, hidesAt, startGame, stepGame, type Game, type Told } from './hideSeek.ts';
 import { playerFeet } from './petBrain.ts';
 import { flagsAt } from './villageFloor.ts';
@@ -32,7 +32,7 @@ let game: Game | null = null, asks = 0, finds = 0, findsDay = -1;
 /** What a find pays, the first three of a day. */
 const PAYS = [5, 8, 12];
 
-/** Whether this page's player would see somebody of the house where they stand, at their door. */
+/** Whether this page's player would see somebody of the house come or go: where they stand, or at the door while they are behind it. */
 export function watched(s: GameState, who: Flat): boolean {
   const c = s.gameCamera, p = me();
   if (!c || Math.hypot(p.x - who.x, p.z - who.z) > SEEN_M) return false;
@@ -69,7 +69,7 @@ export function stepTansy(dt: number, animals: readonly Animal[], called = false
   if (told) tells(told, s);
   waited = tansy.out && indoors && tansy.way.length === 0 ? waited + dt : 0;
   const abroad = animals.filter((a) => a.placed);
-  stepChild(tansy, { t: leaderNow() / 1000, wnow: worldNow(), dt, indoors, watched: waited < WAITS_S && watched(s, tansy), people: players(), hens: abroad.filter((a) => a.kind === 'hen'), cat: abroad.find((a) => a.kind === 'cat') ?? null, hides: game ? hidesAt(game) : undefined, cheers: cheering(4), heard });
+  stepChild(tansy, { t: leaderNow() / 1000, wnow: worldNow(), dt, indoors, watched: waited < WAITS_S && watched(s, tansy.out ? tansy : DOOR), people: players(), hens: abroad.filter((a) => a.kind === 'hen'), cat: abroad.find((a) => a.kind === 'cat') ?? null, hides: game ? hidesAt(game) : undefined, cheers: cheering(4), heard });
   if (tansy.out) stand(s, tansy, dt);
 }
 

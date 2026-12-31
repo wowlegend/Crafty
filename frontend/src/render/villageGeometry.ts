@@ -5,8 +5,8 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { SMALL } from './small.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, WATCHTOWER, standsAt, type BuildingKind } from '../world/hubLayout.ts';
-import { villageGround, type Ground } from './villageGround.ts';
-import { fireLight, FLAT, mergeVillage, villageLights } from './villageLaid.ts';
+import type { Ground } from './villageGround.ts';
+import { FLAT } from './villageLaid.ts';
 import { HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE, type Box, type PropKind } from '../world/hubDressing.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
@@ -75,8 +75,6 @@ export const villageSmoke = (things: readonly Thing[]) => things.flatMap(({ kind
   const from = HUB_SMOKE[kind as BuildingKind];
   return from ? [{ p: new THREE.Vector3(...from.at).applyMatrix4(matrix), size: from.size }] : [];
 });
-/** The trodden ways, once the land they lie on is in: `drawn(x, z)` its own height. */
-export const villageWays = (things: readonly Thing[], drawn: Ground, top: number) => mergeVillage(villageGround(drawn), villageLights(things), fireLight(top));
 
 const wallsOf: Partial<Record<ThingKind, readonly Box[]>> = { ...HUB_PROP_WALLS, ...HUB_WALLS };
 /** The village's walls as boxes in the world. */

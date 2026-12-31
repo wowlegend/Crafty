@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-afterEach(() => { for (const path of ['../missions/sites.js', '../world/blockIds.js', '../world/caves/where.ts', '../world/caves/shape.ts']) vi.doUnmock(path); });
+afterEach(() => { for (const path of ['../world/treePlanting.ts', '../missions/rift/site.ts', '../missions/maps/cave.ts', '../missions/sites.js', '../world/blockIds.js', '../world/caves/where.ts', '../world/caves/shape.ts']) vi.doUnmock(path); });
 
 /** The mark a page makes whose copy of `path` reads as `changed`. */
 async function mark(path, changed) {
@@ -22,6 +22,12 @@ it('two copies of one game agree, and a mission moved, a block renumbered or a c
   expect(await mark('../world/caves/where.ts', () => ({ homeCaves: () => [], cavesNear: () => [] }))).not.toBe(here);
   vi.doUnmock('../world/caves/where.ts');
   expect(await mark('../world/caves/shape.ts', ({ insideOf }) => ({ insideOf: (...a) => insideOf(...a) - 0.5 }))).not.toBe(here);
+  vi.doUnmock('../world/caves/shape.ts');
+  // Nor may a wood, the Rift's island or the hollow in Skull Rock stand elsewhere for one of them.
+  for (const [path, changed] of [['../world/treePlanting.ts', ({ plantChunk }) => ({ plantChunk: (o) => plantChunk(o).slice(1) })], ['../missions/rift/site.ts', ({ riftSite }) => ({ riftSite: (...a) => ({ ...riftSite(...a), x: riftSite(...a).x + 20 }) })], ['../missions/maps/cave.ts', () => ({ hollow: () => false })]]) {
+    expect(await mark(path, changed), path).not.toBe(here);
+    vi.doUnmock(path);
+  }
 });
 
 it('a world that does without a cave holds the same game', async () => {

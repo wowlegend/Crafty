@@ -533,6 +533,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     },
     about(from, { i, y }) {
       const by = friend(from);
+      if (led && by && (y === 'builds' || y === 'allBuilds')) { led.about?.(from, 0, y); return; }
       if (!led || !by || !isInt(i) || i === from || !friend(i) || (y !== 'hide' && y !== 'show' && y !== 'report')) return;
       led.about?.(from, i, y);
       if (y === 'hide') veil(i, by);
@@ -664,8 +665,9 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     },
     /** What this player does about another, in a world open to strangers. */
     about(i: PlayerId, y: Messages['about']['y']) {
-      if (y === 'show') hidden.delete(i); else { hidden.add(i); party.left(i); }
       send(0, { t: 'about', i, y });
+      if (y === 'builds' || y === 'allBuilds') return;
+      if (y === 'show') hidden.delete(i); else { hidden.add(i); party.left(i); }
       publish();
     },
     emote(k: string) {

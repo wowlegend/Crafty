@@ -20,6 +20,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { Burst } from '../Burst.tsx';
 import { BLADE, DUEL } from './knight.ts';
 import { GOLD, light, streak } from '../glows.ts';
+import { useOwn } from '../ownStuff.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
@@ -37,7 +38,7 @@ const shapes = () => (kept ??= { flat: streak(4.6, BLADE.top - BLADE.up), edge: 
 
 export function KnightSecret({ at: knight, secrets }: { at: Statue; secrets: Secrets }) {
   const open = useGameStore((s) => { void s.missions; return secrets.found(knight.key) >= OPEN; });
-  const own = useMemo(() => light(), []), blade = useRef<THREE.Mesh>(null), lit = useRef(open ? 1 : 0);
+  const { own } = useOwn(() => ({ own: light() })), blade = useRef<THREE.Mesh>(null), lit = useRef(open ? 1 : 0);
   const [near, setNear] = useState(false), [foe, setFoe] = useState<Mob | null>(null), came = useRef(false);
   useEffect(() => { secrets.knight.drawable(knight.key, came.current); return () => secrets.knight.drawable(knight.key, true); }, [secrets, knight.key]);
   useFrame(({ camera }, delta) => {
@@ -102,7 +103,7 @@ const _identity = new THREE.Matrix4(), weapon = () => SWORD;
 
 function Body({ e, hero, geometry, like, moves, secrets, onGone }: { e: Mob; hero: Hero; geometry: THREE.BufferGeometry; like: THREE.MeshStandardMaterial; moves: Motion; secrets: Secrets; onGone: () => void }) {
   const root = useRef<THREE.Group>(null), chips = useRef<THREE.Group>(null), skin = useRef<THREE.SkinnedMesh>(null), edge = useRef<THREE.Mesh>(null), gone = useRef(false);
-  const glow = useMemo(() => light(), []);
+  const { glow } = useOwn(() => ({ glow: light() }));
   const me = useMemo(() => {
     const rec: Recorded = makeRecorded(hero.root, moves);
     const rising = (e.staggerUntil ?? 0) > worldNow() + 1000; // one met in the middle of a fight is on his feet

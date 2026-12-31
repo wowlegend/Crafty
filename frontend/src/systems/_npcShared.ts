@@ -12,8 +12,8 @@ let _spawnId = 0;
 const DROP_POP = simStream('drop-pop');
 export const nextSpawnId = () => _spawnId++;
 
-/** `item` thrown out of what fell at `pos`; it is on its own from here (game/xpOrbStepper.ts stepLootDrop). */
-export const spawnLootDrop = (item: ItemName, xp: number, pos: Triple | null) => {
+/** `item` thrown out of what fell at `pos`, `wait` seconds from now; it is on its own from here (game/xpOrbStepper.ts stepLootDrop). */
+export const spawnLootDrop = (item: ItemName, xp: number, pos: Triple | null, wait = 0) => {
   const angle = DROP_POP() * Math.PI * 2, out = 0.6 + DROP_POP() * 1.3;
   ecs.add({
     id: nextSpawnId(),
@@ -23,7 +23,7 @@ export const spawnLootDrop = (item: ItemName, xp: number, pos: Triple | null) =>
     position: pos ? new THREE.Vector3(pos[0], pos[1] + 0.5, pos[2]) : new THREE.Vector3(0, 15, 0),
     velocity: new THREE.Vector3(Math.cos(angle) * out, 4.6 + DROP_POP() * 1.8, Math.sin(angle) * out),
     spin: DROP_POP() * Math.PI * 2,
-    age: 0,
+    age: -wait,
   });
 };
 GameMethods.spawnLootDrop = spawnLootDrop;

@@ -5,6 +5,36 @@ import type { Voices } from '../types.ts';
 
 /** The statues' secrets' voices, `(ctx) => AudioBuffer`, by name. */
 export const VOICES = {
+  // A firework (render/Feast.tsx) on its way up: a thin whistle that rises and dies.
+  fireworkUp: (ctx) => {
+    const p = makePhaseAccumulator(ctx.sampleRate);
+    let hiss = 0;
+    return synth(ctx, 1.9, (t, k) => {
+      const f = 900 + 1500 * k ** 0.6 + 60 * Math.sin(TAU * 17 * t);
+      hiss += (noise() - hiss) * 0.4;
+      return (Math.sin(p(f)) * 0.16 * k + (noise() - hiss) * 0.3 * (1 - k)) * Math.min(1, t * 14) * Math.min(1, (1.9 - t) * 5) * 0.5;
+    });
+  },
+  // It bursts: a blow that one feels, and the sky giving it back.
+  fireworkBurst: (ctx) => {
+    const p = makePhaseAccumulator(ctx.sampleRate);
+    let low = 0, far = 0;
+    return synth(ctx, 2.6, (t) => {
+      const n = noise();
+      low += (n - low) * (0.05 + 0.5 * Math.exp(-t * 26)); far += (n - far) * 0.018;
+      const thump = Math.sin(p(38 + 90 * Math.exp(-t * 22))) * Math.exp(-t * 7), crack = low * Math.exp(-t * 11) * 1.5, roll = far * 5 * Math.exp(-t * 1.9) * (0.7 + 0.3 * Math.sin(TAU * 3.1 * t + 1)) * Math.min(1, t * 7);
+      return Math.tanh((thump * 1.25 + crack + roll * 0.55) * 1.4) * 0.9 * Math.min(1, (2.6 - t) * 2);
+    });
+  },
+  // And one of them goes out in crackles, each a grain of its own.
+  fireworkCrackle: (ctx) => {
+    let left = 0, k0 = 0;
+    return synth(ctx, 1.8, (t, k) => {
+      if (Math.random() < (90 * Math.sin(Math.PI * k) ** 0.7) / ctx.sampleRate) { left = 1; k0 = 0.3 + 0.7 * Math.random(); }
+      left *= 0.994;
+      return noise() * left * k0 * 0.8;
+    });
+  },
   // An owl made of stone: a short call and a long one, breath in both.
   owlCall: (ctx) => {
     const low = makePhaseAccumulator(ctx.sampleRate);

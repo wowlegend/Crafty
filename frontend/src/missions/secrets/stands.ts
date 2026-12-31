@@ -12,7 +12,7 @@ import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { Flat, Point } from '../../types/place.ts';
-import { film } from '../shot.ts';
+import { busy, film } from '../shot.ts';
 import { OPEN, foundOf, type Shared } from './kind.ts';
 import { statueAt } from './statues.ts';
 
@@ -104,7 +104,7 @@ export function makeStands({ getState, setState, now }: Pick<MissionDeps<GameSta
     tick() {
       const s = getState();
       if (asked) { asked = false; waits = out().filter((id) => !up(id)); }
-      if (!waits.length || !home() || s.missionShot || s.journey || s.resumeSpawn || s.siege || blockingSurfaceUp(s) || s.isAlive === false) { since = null; return; }
+      if (!waits.length || !home() || busy(s) || s.missionShot || s.journey || s.resumeSpawn || s.siege || blockingSurfaceUp(s) || s.isAlive === false) { since = null; return; }
       since ??= now();
       if (now() - since < 1400) return;
       since = null;
@@ -114,7 +114,7 @@ export function makeStands({ getState, setState, now }: Pick<MissionDeps<GameSta
     changed(before: GameState['missions'] | undefined) {
       asked = true;
       const was = before?.stands as Record<string, unknown> | undefined, ids = SEVEN.filter((id) => up(id) && was?.[id] !== true && !came?.ids.includes(id));
-      if (ids.length && home() && !getState().missionShot && getState().isAlive !== false) show(ids);
+      if (ids.length && home() && !busy(getState()) && !getState().missionShot && getState().isAlive !== false) show(ids);
     },
     reset() { came = null; since = null; asked = true; laid = ''; },
   };

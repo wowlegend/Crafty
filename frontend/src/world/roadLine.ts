@@ -2,6 +2,7 @@
 import type { Line } from '../i18n/i18n.ts';
 import type { GameState } from '../store/gameState.ts';
 import { GAME_UNITS_PER_SECOND, HALF_CYCLE_UNITS } from '../game/dayNight.ts';
+import { fireRoad } from '../game/fireOut.ts';
 import { goalOf, story, type Traveller } from '../game/road.ts';
 import { inSession, leadsWorld } from '../net/company.ts';
 import { HUB_FIRE } from './hubLayout.ts';
@@ -16,7 +17,7 @@ export const calledToFire = (s: Pick<GameState, 'isDay' | 'gameTime'>) => !s.isD
 /** Whether the first night comes when the player calls it at the fire (input/talk.ts): not with friends in, who may be anywhere. */
 export const nightAwaits = (s: Traveller & Pick<GameState, 'isDay' | 'dawnRush'>) => goalOf(s) === 'night' && s.isDay && !s.dawnRush && leadsWorld() && !inSession();
 /** The line for where the player is on the road, or null when the road has nothing to say. */
-export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'gameTime' | 'playerPosition' | 'hearthFlame' | 'dawnRush' | 'siege'>): Line | null {
+export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'gameTime' | 'playerPosition' | 'hearthFlame' | 'dawnRush' | 'siege' | 'hearthLit' | 'lightCarried' | 'litShrines'>): Line | null {
   const goal = goalOf(s);
   if (!goal || goal === 'fight') return null;
   if (!story.told) { // among strangers, whatever their own story is at
@@ -24,11 +25,12 @@ export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'gameTime' | '
     if (called && s.hearthFlame === 0) return 'road.night.out';
     if (called) return !s.isDay ? 'road.night.dark' : byFire(s) ? 'road.night.here' : 'road.night';
   }
+  const fire = fireRoad(s, s.playerPosition);
+  if (fire) return fire.line;
   if (goal === 'free') return null;
   if (goal === 'pup' && (s.missions?.pup as { pet?: unknown } | undefined)?.pet === true) return 'road.pup.home';
   // Nothing rises over a fire that is being fought for (missions/mend/ring.ts).
   if (goal !== 'night' && !(goal === 'home' && s.siege && !s.siege.broken)) return `road.${goal}`;
-  if (s.hearthFlame === 0) return 'road.night.out';
   if (!s.isDay) return 'road.night.dark';
   if (s.dawnRush) return 'road.night.falls';
   // Noon is no time to be told that night is coming: the day is theirs, and so is the word that ends it.

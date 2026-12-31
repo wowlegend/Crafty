@@ -1,7 +1,7 @@
 // Where the right thumb's buttons stand: the attack under the thumb, four round it close enough that none needs a look, and
 // what comes and goes outside those. No two of the squares a finger lands on meet, at any size (tests/e2e/hud-at-rest.spec.js).
 import type { CSSProperties } from 'react';
-import type { HudMode } from '../hudLayout.ts';
+import type { HudMode } from '../hudMode.ts';
 import type { ElementId } from '../powers/roster.ts';
 
 // The attack's middle. On a screen as low as a phone's on its side inside Safari's bars it goes down towards the edge, so

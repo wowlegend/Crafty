@@ -1,16 +1,18 @@
 // hud.tsx: what fishing says on screen: the line's gauge under the sight while a fish is on, and the card of what came up. The
 // offer to cast is the HUD's own prompt (ui/hud/ActPrompt.tsx).
 import React, { useEffect, useRef } from 'react';
+import { usePad } from '../input/pad.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { useT } from '../i18n/i18n.ts';
-import { Coin, RarityPips } from '../ui/primitives/index.ts';
+import { Coin, Key, RarityPips } from '../ui/primitives/index.ts';
 import { fishPose } from './fishPose.ts';
 import type { FishingLine } from './strings.ts';
 
 /** Written every frame to the elements themselves: the gauge is the line's strain, and a React render a frame is not. */
 export function LineGauge() {
   const t = useT();
-  const root = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null), word = useRef<HTMLDivElement>(null);
+  const pad = usePad(), root = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null), word = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let raf = 0, was: FishingLine | '' = '';
     const say = (key: FishingLine | '') => { if (key !== was && word.current) { was = key; word.current.textContent = key ? t(key) : ''; } };
@@ -33,7 +35,7 @@ export function LineGauge() {
   return (
     <div ref={root} data-testid="fishing-gauge" className="line-gauge halo" style={{ opacity: 0 }}>
       <div className="hold-line"><i ref={bar} /></div>
-      <div ref={word} role="status" />
+      <div className="line-say">{pad ? <Key>G</Key> : !isTouchDevice() && <Key>{'LMB'}</Key>}<span ref={word} role="status" /></div>
     </div>
   );
 }

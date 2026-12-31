@@ -84,8 +84,8 @@ function drawRow(rows: readonly EncounterRow[], r: number) {
 /** One group, leader first, or null when nothing in `context` fits. With probability `hostileBias` the draw keeps to the all-hostile rows.
  *  An ember elite rolls from tier 2, once a group, on its first hostile member; neither it nor a row's own affix passes `elitesAlive` up to
  *  the cap. `rng` is consumed in a fixed order (bias, row, counts, elite), so a seeded stream replays. */
-export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiveOnly = false, hostileBias = 0, elitesAlive = 0 }: {
-  context: Context; zoneTier?: number; rng?: Rng; passiveOnly?: boolean; hostileBias?: number; elitesAlive?: number;
+export function pickEncounter({ context, zoneTier = 0, rng, passiveOnly = false, hostileBias = 0, elitesAlive = 0 }: {
+  context: Context; zoneTier?: number; rng: Rng; passiveOnly?: boolean; hostileBias?: number; elitesAlive?: number;
 }): Group | null {
   let rows = eligibleRows({ context, zoneTier, passiveOnly });
   if (!rows.length) return null;

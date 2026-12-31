@@ -2,6 +2,8 @@
 // water falls, gold carp leap at it (carp.ts): whoever leaps with these is set down by the pond. At its last stop they do not: from there it goes home. It moves with the beast, so it is laid anew each frame.
 import { Vector3 } from 'three';
 import { GAME_UNITS_PER_SECOND } from '../../game/dayNight.ts';
+import { settled } from '../../game/road.ts';
+import type { GameState } from '../../store/gameState.ts';
 import { HUB_FOOT_Y } from '../../world/hubLayout.ts';
 import { fromIsle, heightOf, isle, isleGround } from '../../world/islebackHere.ts';
 import { LIP, fallen, trails } from '../../world/islebackWay.ts';
@@ -25,6 +27,8 @@ function overBank() {
 
 const _v = new Vector3();
 const g: Gate = { key: 'isle', foot: { x: 0, y: HUB_FOOT_Y, z: 0 }, out: { x: 0, z: 1 }, up: Array.from({ length: DROPS + INLAND }, () => ({ x: 0, y: 0, z: 0 })), far: new Array<number>(DROPS + INLAND).fill(0), secs: SECS, goes: { x: 0, z: 0 } };
+/** Whether it takes anybody up: nobody who still has their first night before them, and nobody off the square while the dark marches on the fire there. */
+export const takesUp = (s: Pick<GameState, 'questSpine' | 'siege'>) => settled(s) && !(s.siege && !s.siege.broken);
 let laid = NaN;
 /** It as it is this frame, or null while there is no way up. */
 export function isleGate(): Gate | null {

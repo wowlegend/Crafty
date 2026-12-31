@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.js';
+import { LOOT_TABLES } from '../../src/data/lootTables.js';
+import { findIn } from '../../src/drops/chestFind.ts';
 import { ITEMS } from '../../src/data/items.js';
 import { getItemSlot } from '../../src/game/equipment.js';
 import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.js';
@@ -17,7 +18,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 // Every item comes from somewhere in the game, and everything that drops is worn, used, taken by the Forge or bought by the merchant.
 // Every drop: each creature's table, the chests, the dragon's first kill and a returning dragon's.
 const drops = [
-  ...Object.values(LOOT_TABLES).flatMap((rows) => rows.map((r) => r.item)), ...CHEST_LOOT.map((r) => r.item),
+  ...Object.values(LOOT_TABLES).flatMap((rows) => rows.map((r) => r.item)), ...['oak', 'iron', 'gold'].flatMap((kind) => Array.from({ length: 200 }, () => findIn(kind, 0, () => 0, Math.random).items).flat()),
   ...BOSS_LOOT.map(([item]) => item), ...bossTierStats(1).loot.map(([item]) => item),
 ];
 

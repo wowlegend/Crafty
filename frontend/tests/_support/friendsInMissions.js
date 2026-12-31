@@ -24,7 +24,7 @@ async function browser() {
   const b = { store, kinds: MOB_TYPES, role, players, ecs, mobsQuery, hazards, slideMob, GameMethods, camera, hasPower, now: clock.worldNow, leaderNow: clock.leaderNow, emit: (name, ...a) => emit(EVENTS[name], ...a), heard: [], startSiege: startSiegeDirector, tickWorldClock: clock.tickWorldClock, got: { xp: 0, coins: 0, items: [] }, said: [], struck: [] };
   const spawner = makeSpawnMob({
     getState: store.getState, add: (e) => ecs.add(e), liveCount: () => mobsQuery.entities.filter((e) => !e.remote).length,
-    player: () => camera.position, now: clock.worldNow, idBase: () => players.me().id * 1e6,
+    player: () => camera.position, now: clock.worldNow, rng: Math.random, idBase: () => players.me().id * 1e6,
   });
   store.setState({
     gameCamera: camera, gameStarted: true, spawnMob: spawner.spawnMob, addNotification: (key) => b.said.push(key), playSpatialSound: (name) => b.heard.push(name),

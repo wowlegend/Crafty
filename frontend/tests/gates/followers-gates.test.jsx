@@ -15,6 +15,10 @@ const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js'
 const { combatPose } = await import('../../src/render/characterInstance.js');
 const { pet, stepPet, resetPet } = await import('../../src/pets/petBrain.ts');
 const { ecs, mobsQuery, alliesQuery } = await import('../../src/ecs/world');
+const { dozes } = await import('../../src/game/wildLife.ts');
+const { reached } = await import('../../src/game/spare.ts');
+const { registerCreatureTypes } = await import('../../src/game/creatures.ts');
+const { makeCreatureSkillRunner } = await import('../../src/creatures/creatureSkillRunner.ts');
 
 const was = useGameStore.getState();
 let scene = null, wall = 5_000_000, blows = [], id = 0;
@@ -113,5 +117,33 @@ describe('the squad', () => {
     }
     for (const m of gone) expect(m, gone.map((g) => g.toFixed(2)).join(', ')).toBeCloseTo(gone[0], 0);
     expect(gone[0]).toBeGreaterThan(7);
+  });
+});
+
+describe('what they leave to their player', () => {
+  /** One of each: a plain one, one whose skill reaches fourteen metres, and the pup. */
+  const all = () => {
+    registerCreatureTypes();
+    ally(2, 0, 2); body({ isAlly: true, lastAllyAttack: -99 }, 'dynamollusk', -2, 0, 2);
+    useGameStore.setState({ isDay: true, binds: 2, pup: { name: 'Rex', stage: 2, wins: 0 }, playerPosition: { x: 0.5, y: G + 1.62, z: 0.5 }, creatureSkillStep: makeCreatureSkillRunner(useGameStore) });
+  };
+  const strikes = async (seconds = 3) => { await play(builtLand(), still(0.5, 0, 0.5), seconds); return new Set(blows.map(([, n]) => n)).size; };
+  afterEach(() => { reached.at = -Infinity; useGameStore.setState({ creatureSkillStep: null, binds: 0 }); });
+
+  it('is whoever lies asleep, until it is up', async () => {
+    all();
+    const e = foe(10.5, 0, 0.5);
+    for (e.natural = true, e.id = 1; ![0, 1, 2, 3, 4].every((s) => dozes(e, wall / 1000 + s, wall, false)); e.id++);
+    expect(await strikes()).toBe(0);
+    e.isAggro = true;
+    expect(await strikes(), 'the plain one, the skill and the pup').toBe(3);
+  });
+  it('is whoever they have just reached for', async () => {
+    all();
+    const e = foe(8.5, 0, 0.5);
+    Object.assign(reached, { id: e.id, at: wall });
+    expect(await strikes()).toBe(0);
+    reached.id = null;
+    expect(await strikes()).toBe(3);
   });
 });

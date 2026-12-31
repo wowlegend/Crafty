@@ -43,7 +43,7 @@ import { MinersLight } from '../render/MinersLight.tsx';
 import { pictureAsked } from '../render/snapshot.ts';
 import type { ToLand } from './landMessages.ts';
 
-const Chests = lazySlot(() => import('../render/Chests.tsx'));
+const Chests = lazySlot(() => import('../drops/Chests.tsx'));
 const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.tsx'));
 // The trees load after the world first draws (render/trees).
 const TreeField = lazySlot(() => import('../render/TreeField.tsx'));
@@ -152,7 +152,7 @@ const TargetOutline = () => {
     });
 
     return (
-        <lineSegments ref={meshRef} visible={false}>
+        <lineSegments ref={meshRef} name="aimed-block" visible={false}>
             <edgesGeometry args={[boxGeometry]} />
             <lineBasicMaterial color="#ffffff" opacity={0.5} transparent depthTest={true} />
         </lineSegments>
@@ -250,6 +250,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         const { x, y, z } = camera.position;
         const top = ground.topAt(x, z, true); // rock: a crown over the eye is no cave's roof
         land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
+        const rings = land.mesh.cliffRings = viewRadius();
+        landMaterial().userData.shader.uniforms.uCliffs.value.set(rings * CHUNK_SIZE * 0.62, rings * CHUNK_SIZE);
         const p = useGameStore.getState().playerRigidBodyRef?.current?.translation() ?? camera.position;
         land.firm(chunkOf(p.x), chunkOf(p.z));
         askEyeLight(post, performance.now(), ground.rev());
@@ -288,8 +290,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         const tick = () => {
             const e = camera.matrixWorld.elements;
             const l = Math.hypot(e[8], e[10]) || 1;
-            const at = useGameStore.getState().resumeSpawn ?? camera.position;
-            terrain.follow({ x: at.x, z: at.z, hx: -e[8] / l, hz: -e[10] / l, leadFor: (radius: number) => travelLead(radius, CHUNK_SIZE, leadOut) });
+            const { resumeSpawn, playerRigidBodyRef: self } = useGameStore.getState(), at = resumeSpawn ?? camera.position;
+            terrain.follow({ x: at.x, z: at.z, body: resumeSpawn ? null : self?.current?.translation(), hx: -e[8] / l, hz: -e[10] / l, leadFor: (radius: number) => travelLead(radius, CHUNK_SIZE, leadOut) });
             streamer.cull();
             if (document.visibilityState !== 'visible') streamer.landAll();
             timer = window.setTimeout(tick, FOLLOW_MS);

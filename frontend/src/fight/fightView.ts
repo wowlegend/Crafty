@@ -39,8 +39,8 @@ export const grip = {
   R: null as Object3D | null,
   /** Its weapon is away: thrown, or put by for a rod. */
   bare: false,
-  /** The same of each friend who is drawn near here, and the weapon in it. */
-  theirs: new Map<PlayerId, { hand: Object3D; weapon: string | null | undefined }>(),
+  /** The same of each friend who is drawn near here, the weapon in it, and their free hand, that casts. */
+  theirs: new Map<PlayerId, { hand: Object3D; weapon: string | null | undefined; palm: Object3D }>(),
   /** Called once a hand is where this frame draws it, a friend's (`who`) or the hero's own: for what is fast to the blade and yet lies in the world. */
   posed: null as ((hand: Object3D, dt: number, who?: PlayerId) => void) | null,
 };

@@ -174,6 +174,23 @@ export const KINDS: Readonly<Record<string, Kind>> = {
       roll: { how: 'dash', from: 5.5, to: 14, reach: 1.7, speed: 14, past: 4.5, lane: true, windup: 900, rest: 1500, cool: 600, again: 6000, hurt: 1.3, weight: 4 },
     },
   },
+  // The two that sit among chests (drops/chestFind.ts): at arm's length one snaps, and stands with its teeth shut on nothing for a moment; from further off it
+  // jumps with its mouth open. The vault does it with all its weight.
+  lockjaw: {
+    pool: 'melee', hold: 4.2, sway: 0.7, run: 2.6, near: 1.8,
+    moves: {
+      snap: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 460, rest: 720, cool: 500, weight: 3, then: ['snap', 0.35] },
+      pounce: { how: 'dash', from: 2.8, to: 8.5, reach: 1.25, speed: 14, past: 0.3, lift: 1.7, windup: 620, rest: 950, cool: 700, again: 2800, hurt: 1.3, lead: 0.8, weight: 3 },
+    },
+  },
+  vaultmaw: {
+    pool: 'melee', hold: 4.8, sway: 0.25, run: 3, near: 1.7,
+    moves: {
+      gulp: { how: 'swing', from: 0, to: 2.8, reach: 3.3, windup: 640, rest: 820, cool: 600, weight: 3, then: ['gulp', 0.35] },
+      drop: { how: 'dash', from: 4, to: 11, reach: 1.7, speed: 13, past: 0, lift: 2.6, lane: true, windup: 860, rest: 1300, cool: 700, again: 4200, hurt: 1.35, lead: 0.4, weight: 3 },
+      stamp: { how: 'slam', from: 0, to: 4, reach: 4.4, windup: 940, rest: 950, cool: 700, again: 3800, hurt: 1.1, weight: 1.6 },
+    },
+  },
   glacimane: {
     pool: 'melee', hold: 6.5, sway: 0.95, run: 3.2, near: 1.9,
     moves: {

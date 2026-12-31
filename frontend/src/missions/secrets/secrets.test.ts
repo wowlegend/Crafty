@@ -41,7 +41,8 @@ let state: any, clock: number, said: string[], secrets: ReturnType<typeof makeSe
 beforeAll(() => { seedClimate(12345); });
 beforeEach(() => {
   clock = 5000; said = []; net.leads = true;
-  state = { missions: {}, isDay: true, gameTime: 100, level: 1, runeBook: newBook(), coins: 0, addNotification: (k: string) => said.push(k), addCoins: (n: number) => { state.coins += n; }, grantXP: () => {} };
+  state = { missions: {}, isDay: true, gameTime: 100, level: 1, runeBook: newBook(), coins: 0, addNotification: (k: string) => { if (k !== 'secret.deeps.seen') said.push(k); }, // a ship's lamp out at sea may be in sight of any of them
+    addCoins: (n: number) => { state.coins += n; }, grantXP: () => {} };
   secrets = makeSecrets({ getState: () => state, setState: (p) => { const was = state.missions; Object.assign(state, p); if (state.missions !== was) secrets.changed(); }, now: () => clock, mobs: () => mobs, remove: (e) => { mobs = mobs.filter((m) => m !== e); } });
 });
 const run = (ms: number) => { for (const end = clock + ms; clock < end; clock += 250) secrets.tick(); };
@@ -212,18 +213,31 @@ it('tells a story that begins with Old Pike, turns at the owl and ends with him'
   expect(secrets.tales.talk('guide'), 'nobody tells one in a siege').toBe(false);
   state.siege = null;
   expect(secrets.tales.talk('guide')).toBe(true);
-  expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, to: null }]);
+  expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, of: 'guide', to: null }]);
   expect(secrets.tales.talk('guide')).toBe(true); // asked again, he says when to go
   expect(state.spineCard.mode).toBe('wait');
   // The owl's chest is opened.
   stand(owl); run(250);
   state.missions = { ...state.missions, secrets: { [owl.key]: HOME } }; secrets.changed(); run(3000);
   stand(secrets.owl.of(owl).burrow); expect(secrets.use()).toBe(true);
-  expect(secrets.tales.leads()).toEqual({ x: 0, z: 0, to: 'guide' });
+  expect(secrets.tales.leads()).toEqual({ x: 0, z: 0, of: 'guide', to: 'guide' });
   run(12000); expect(state.missionCard.id).toBe('tale.guide.found');
   stand({ x: 0, z: 0 }); const had = state.coins;
   expect(secrets.tales.talk('guide')).toBe(true);
   expect([state.spineCard.mode, state.coins > had, secrets.tales.leads(), secrets.tales.talk('guide')]).toEqual(['done', true, null, false]);
+});
+
+it('speaks, once each, of the night the fire went out, on the day after and while it burns again', () => {
+  Object.assign(state, { missions: { bell: { done: true } }, isDay: true, nightCount: 4, fireOutOn: 4, hearthFlame: 0 });
+  stand({ x: 0, z: 0 });
+  secrets.tales.talk('smith');
+  expect(state.spineCard?.mode).not.toBe('dark');
+  state.hearthFlame = 1;
+  expect([secrets.tales.talk('smith'), state.spineCard.mode, secrets.tales.talk('guide'), state.spineCard.mode]).toEqual([true, 'dark', true, 'dark']);
+  secrets.tales.talk('smith');
+  expect(state.missions.tales.dark).toEqual({ smith: true, guide: true });
+  secrets.tales.talk('guide');
+  expect(state.spineCard.mode).toBe('offer');
 });
 
 it('looks the land over once for a story that waits to be heard, and not at every tick', () => {
@@ -240,7 +254,7 @@ it('bows to the knight, meets his guard, opens it, and is paid once for beating 
   state.spawnMob = (x: number, z: number, type: string, _y: null, { tag }: any) => { mobs.push({ id: mobs.length + 1, type, position: { x, y: 0, z }, ...tag }); return mobs.length; };
   stand(front); run(500);
   // The chest on his altar comes first for whoever stands by it.
-  useGameStore.setState({ playerPosition: { x: knight.x + 1, y: knight.y + 1, z: knight.z }, treasureChestsList: [{ id: 1, position: [knight.x, knight.y + 1, knight.z] }] });
+  useGameStore.setState({ playerPosition: { x: knight.x + 1, y: knight.y + 1, z: knight.z }, treasureChestsList: [{ id: 1, position: [knight.x, knight.y + 1, knight.z], kind: 'iron' }] });
   expect([secrets.offer(), secrets.use(), mobs.length]).toEqual([null, false, 0]);
   useGameStore.setState({ treasureChestsList: [] });
   // Nobody wakes him before he can be drawn.

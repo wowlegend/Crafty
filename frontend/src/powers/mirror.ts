@@ -29,7 +29,7 @@ import { build } from './build.ts';
 import { great } from './runes/steel.ts';
 import { NOTE, VOICES } from './notes.ts';
 import { hand, held, spikes } from './spells.ts';
-import { asides, flights, later, lay, patches, pictures, show, stage, stand, STANDS_MS, type Flight, type Mirrored, type Picture } from './stage.ts';
+import { asides, flights, later, lay, patches, pictures, show, stage, stand, STANDS_MS, WAKING, type Flight, type Mirrored, type Picture } from './stage.ts';
 import { goesOff, pounds, sound } from './weight.ts';
 
 export type Note = readonly number[];
@@ -61,6 +61,8 @@ export interface Worn {
   /** The bonds awake in them, and the element they have caught (bondDeeds.ts coat). */
   bonds: readonly Bond[];
   coat: Cast | null;
+  /** When their Heart woke, by performance.now, which a friend's body lives by (net/ui/friendLife.ts); 0 if none did here. */
+  wokeAt: number;
 }
 export const theirs = new Map<PlayerId, Worn>();
 
@@ -186,11 +188,13 @@ function heard(name: 'toll' | 'sunFlash', at: Point, shakes: number) {
   if (near > 0 && mayShake()) s.triggerCameraShake?.(shakes * near * 0.45);
 }
 
-/** Stand up what friend `id` told. Notes that make no sense are nothing. */
+/** Stand up what friend `id` told. */
 export function shows(id: PlayerId, { o, a }: Told) {
   const seen = !me().away;
-  asTheirs(() => { for (const n of a) if (seen || !PASSES.has(n[0])) try { showOne(id, o, n); } catch (err) { if (!(err instanceof RangeError)) throw err; } });
+  asTheirs(() => { for (const n of a) if (seen || !PASSES.has(n[0])) ifSense(() => showOne(id, o, n)); });
 }
+/** A note that makes no sense is nothing, now or when its turn comes: any page can send one, and what is thrown in a frame takes the frame with it. */
+function ifSense(act: () => void) { try { act(); } catch (err) { if (!(err instanceof RangeError)) throw err; } }
 function asTheirs(act: () => void) {
   const was = { ...stage };
   Object.assign(stage, { hush: true, theirs: true });
@@ -219,6 +223,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
   const mark = { theirs: id, told: true };
   switch (n[0]) {
     case NOTE.picture: {
+      if (n[1] === PICTURES.indexOf('arrive') && n[6] * 10 === WAKING.ms && n[7] === ten(WAKING.m)) wearer(id).wokeAt = performance.now();
       if (pictures.length > THRONG) return;
       const kind = pick(PICTURES, n[1]), at = p(3), to = n.length > 10 ? { x: off(8), y: off(9), z: off(10) } : undefined;
       show(kind, pick(TINTS, n[2]), at, num(6, 0.1, 50, 5000), num(7, 10, 0, REACH_M), to && kind !== 'crescent' ? { x: at.x + to.x, y: at.y + to.y, z: at.z + to.z } : to);
@@ -256,17 +261,22 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     case NOTE.flash: { const at = p(1), dir = new THREE.Vector3(num(4, 100, -1, 1), num(5, 100, -1, 1), num(6, 100, -1, 1)); if (dir.lengthSq() < 0.5 || !mayFlash(at, FLASH.reach)) return; flashSeen(theirFlash, at, dir.normalize(), now); heard('sunFlash', at, 0.6); return; }
     case NOTE.pounds: pounds(p(2), num(1, 1, 1, 5) as Force); return;
   }
-  if (!theirs.has(id)) theirs.set(id, { held: null, mantle: null, orbs: [], great: null, lit: null, bonds: [], coat: null });
+  wearer(id);
   // Put on and off again without end it would flicker: what was told too soon after the last waits, and the last word stands.
   const key = `${id} ${n[0]}`, was = worn.get(key);
   if (was && now - was.at < WORN_MS) {
-    if (!was.next) later(WORN_MS - (now - was.at), () => { const { next } = was; was.next = null; if (next && theirs.has(id)) { was.at = worldNow(); wear(id, next, now); } });
+    if (!was.next) later(WORN_MS - (now - was.at), () => { const { next } = was; was.next = null; if (next && theirs.has(id)) { was.at = worldNow(); ifSense(() => wear(id, next, now)); } });
     was.next = n;
     return;
   }
   if (was) was.next = null; // what still waits is older than this
   worn.set(key, { at: now, next: null });
   wear(id, n, now);
+}
+function wearer(id: PlayerId): Worn {
+  let w = theirs.get(id);
+  if (!w) theirs.set(id, w = { held: null, mantle: null, orbs: [], great: null, lit: null, bonds: [], coat: null, wokeAt: 0 });
+  return w;
 }
 /** When each friend last changed each thing they hold or wear, on the world's clock, and what they have changed it to since. */
 const worn = new Map<string, { at: number; next: Note | null }>();

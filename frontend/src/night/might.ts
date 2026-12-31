@@ -50,6 +50,12 @@ export function strangersNight(here: readonly Pick<Player, 'level' | 'x' | 'z'>[
 /** From this level on they are asked what anybody is. */
 const GROWN = 8;
 
+/** What a night at home asks of those whose fire went out in the last `lost` nights running: fewer monsters, and a fire that goes slower. Each night asks
+ *  more than the one before, so without this whoever lost one met a harder one next. It is what a great one does for whom it has beaten (game/greatOnes.ts). */
+export const homeNight = (night: number, lost: number | undefined): Asks => ({ night, share: eased(lost), drains: eased(lost) });
+/** What those nights are counted under, among the player's other falls (store fellTo). */
+export const FIRE_LOST = 'fire';
+
 /** Whoever is here, met as one: the blow is their mean, and what they stand up to is the frailest one's, so a friend on their
  *  first day is not killed by what suits their host. A friend's armour is not known here. */
 export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self' | 'level' | 'weapon'>>[]): Might {

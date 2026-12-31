@@ -173,7 +173,7 @@ giant, everyone's own loot. No account, no strangers and no open chat.
 |  | <kbd>K</kbd> | Powers: elements, runes, the Heart |
 |  | <kbd>J</kbd> | Journal: quests, achievements |
 |  | <kbd>B</kbd> | Build |
-|  | <kbd>U</kbd> | Put on what you have just won |
+|  | <kbd>U</kbd> | Put on what you have just won, or take a new creature along |
 |  | <kbd>G</kbd> | Talk (Mara: the Forge) / open chest |
 |  | <kbd>M</kbd> | Treasure map |
 |  | <kbd>I</kbd> | Take a picture |

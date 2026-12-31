@@ -10,6 +10,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { groundForMover } from '../game/mobFloor.ts';
 import { CREATURES } from '../game/creatures.ts';
 import { creatureSkillCasts, type Effect } from '../game/creatureSkills.ts';
+import { leftAlone } from '../world/leftAlone.ts';
 import { ELEMENT_SPARK, HIT_TYPE } from '../world/creatureEvolution.ts';
 
 type Of<Kind extends Effect['type']> = Extract<Effect, { type: Kind }>;
@@ -73,7 +74,7 @@ export function makeCreatureSkillRunner(store: Pick<StoreApi<GameState>, 'getSta
     const p = s.playerPosition;
     if (!p || !alliesQuery.entities.length) return;
     const casts = creatureSkillCasts(alliesQuery.entities, mobsQuery.entities, {
-      now, playerPos: p, playerAlive: s.isAlive !== false, hurt: s.playerHealth < s.maxHealth, drops: lootDropsQuery.entities,
+      now, playerPos: p, playerAlive: s.isAlive !== false, hurt: s.playerHealth < s.maxHealth, drops: lootDropsQuery.entities, spares: leftAlone,
     });
     for (const { ally, type, effects, readyAt } of casts) {
       ally.skillReadyAt = readyAt;

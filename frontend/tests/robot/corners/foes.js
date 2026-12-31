@@ -13,9 +13,14 @@ import { isRelic } from '../../../src/game/relics.ts';
 import { riftSite } from '../../../src/missions/rift/site.ts';
 import { climateNoise, seedClimate } from '../../../src/world/climate.ts';
 import { landBeforeMissions } from '../../../src/world/heightAt.ts';
+import { bitesAt } from '../../../src/drops/chestFind.ts';
 
 const post = (t, more = {}) => t.foe('zombie', { still: true, hp: 9000, d: 4, ...more });
 const lost = (e) => e.maxHealth - e.health;
+/** Level grass in the land all scenes are played in, with a chest on it that bites (drops/chestFind.ts). */
+let dens = null;
+/** Two places of a Lockjaw, a play each: one that was woken lies still for a while. */
+const sleeps = (n = 0) => (dens ??= levels(42).flatMap((m) => [-3, -2, -1, 0, 1, 2, 3].flatMap((i) => [-3, -2, -1, 0, 1, 2, 3].map((j) => ({ x: m.x + i, z: m.z + j })))).filter(({ x, z }) => bitesAt(x, z, 42) === 'lockjaw'))[n * 9];
 const allies = () => mobs().filter((m) => m.isAlly && m.health > 0);
 /** Bind held on whoever is in view for as long as a binding takes. */
 async function bind(t, s = 1.5) { t.hands.bind(true); await t.seconds(s); t.hands.bind(false); await t.seconds(0.2); }
@@ -589,6 +594,93 @@ export const foes = [
       await stands(t, 3);
       t.is(hostile().filter((m) => m.holdKey).length, 0, 'of the shrine\'s own still there three seconds after its light');
       return { both };
+    },
+  },
+  {
+    id: 'foes-light-carried-home', proves: ['foes-hearth-light-home'], limit: 180,
+    from: () => byShrine({ time: 'night', night: 3, lit: [shrineOf(42).key] }),
+    does: 'when the last fire goes out by night the screen says so and leads to a shrine that burns; its light is taken there, lost by a fall, and carried to the brazier makes the fire whole and burns what stands round it',
+    async play(player, _s, t) {
+      t.set({ hearthFlame: 0 });
+      t.ok(await t.soon(() => t.byId('fire-says')?.dataset.out === 'true', 3), 'nothing on the screen says that the fire is out');
+      t.is(S().fireOutOn, 3, 'the night it went out in');
+      t.ok(await t.soon(() => t.byId('road-line')?.dataset.road === 'road.light.fetch', 3), `the line says ${t.byId('road-line')?.dataset.road ?? 'nothing'}`);
+      const take = async () => {
+        t.is(await t.soon(() => t.byId('act-prompt')?.dataset.act, 4), 'light', 'what Talk would do at the shrine');
+        await t.talk();
+        return t.ok(await t.soon(() => S().lightCarried, 3), 'Talk at the shrine gave no light');
+      };
+      if (!await take()) return;
+      await t.seconds(1); 
+      S().damagePlayer(99999, 'corner'); await t.seconds(2);
+      t.is(S().lightCarried, false, 'whoever fell still carries it');
+      await player.rise(); await t.put(t.spot); await t.seconds(1);
+      if (!await take()) return;
+      await t.put({ x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 15 }); t.lookAt({ x: HEARTH_BRAZIER.x, y: HEARTH_Y + 1.5, z: HEARTH_BRAZIER.z }); await t.seconds(0.6);
+      const e = t.foe('zombie', { still: true, hp: 1000, d: 9 });
+      await t.seconds(2.5);
+      t.is(S().hearthFlame, 0, 'the flame before the light is there');
+      for (let i = 0; i < 30 && S().hearthFlame === 0; i++) { whole(t); t.lookAt({ x: HEARTH_BRAZIER.x, y: body().y, z: HEARTH_BRAZIER.z }); await t.run({ f: 1 }, 0.3); }
+      await t.soon(() => !S().lightCarried, 2);
+      t.is([S().hearthFlame, S().lightCarried], [1, false], 'the flame, and whether the light is still in the hand, at the brazier');
+      t.ok(lost(e) >= 500, `what stood by the fire lost ${lost(e)} of 1000`);
+      t.ok(t.byId('fire-says')?.dataset.out === 'false', 'nothing says that the fire is home');
+    },
+  },
+  {
+    id: 'foes-lockjaw-bites', proves: ['foes-lockjaw'], from: () => ({ night: 3, at: { ...sleeps(), z: sleeps().z + 2.2, yaw: 0 } }),
+    does: 'a chest that is none snaps at the hand that opens it, comes after the hero, and when it falls lets go of all it ate',
+    async play(player, _s, t) {
+      const { x, z } = sleeps();
+      eyes().chest(x, z); await t.seconds(2);
+      const it = () => S().treasureChestsList.find((c) => c.position[0] === x && c.position[2] === z), snap = () => mobs().find((m) => m.type === 'lockjaw');
+      if (!t.ok(it()?.bites, 'no Lockjaw sits there')) return;
+      t.lookAt({ x, y: body().feet + 0.5, z }); await t.seconds(0.6); await t.picture?.('asleep');
+      await t.talk();
+      if (!t.ok(await t.soon(snap, 2), 'a press on it woke nothing')) return;
+      t.ok(!it(), 'the chest is still there');
+      const was = S().playerHealth;
+      t.ok(await t.soon(() => S().playerHealth < was, 9), 'it never bit');
+      await t.picture?.('awake');
+      const purse = S().coins, crates = S().inventory.blocks['Weapon Crate'] ?? 0;
+      for (let i = 0; i < 14 && snap()?.health > 0 && snap().beatenUntil === undefined; i++) { whole(t); snap().health = Math.min(snap().health, 2); t.lookAt(snap().position); await t.strike(); await t.seconds(0.5); }
+      t.ok(!(snap()?.health > 1), 'it cannot be beaten');
+      t.ok(await t.soon(() => S().coins > purse + 20 || (S().inventory.blocks['Weapon Crate'] ?? 0) > crates || S().cratesOut > 0, 6), 'it let go of nothing');
+    },
+  },
+  {
+    id: 'foes-lockjaw-caught', proves: ['foes-lockjaw-struck'], from: () => ({ night: 3, at: { ...sleeps(1), z: sleeps(1).z + 2, yaw: 0 } }),
+    does: 'a blow at a chest that is none finds it asleep: it reels, and has lost a part of itself',
+    async play(_p, _s, t) {
+      const { x, z } = sleeps(1);
+      eyes().chest(x, z); await t.seconds(2);
+      const snap = () => mobs().find((m) => m.type === 'lockjaw');
+      t.lookAt({ x, y: body().feet + 0.5, z }); await t.seconds(0.3); await t.strike();
+      if (!t.ok(await t.soon(snap, 2), 'a blow at it woke nothing')) return;
+      t.ok(snap().health < snap().maxHealth * 0.75, `it has ${snap().health} of ${snap().maxHealth}`);
+      const was = S().playerHealth;
+      await t.seconds(1.8);
+      t.is(S().playerHealth, was, 'health while it reels');
+    },
+  },
+  {
+    id: 'foes-dark-hour', proves: ['foes-hearth-dark-hour'], limit: 150,
+    from: () => ({ time: 'night', night: 3, lit: [shrineOf(42).key], at: { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 4, yaw: 0 } }),
+    does: 'when a lord of the dark has drunk the last of the fire, the night waits: the brazier cannot be struck, and a light from a shrine brings the fire and the morning',
+    async play(player, _s, t) {
+      besiege(t, 99);
+      const lord = () => mobs().find((m) => m.missionLord && m.health > 0);
+      if (!t.ok(await t.soon(() => { whole(t); return lord(); }, 40), 'no lord came')) return;
+      t.set({ hearthFlame: 0 });
+      t.ok(await t.soon(() => !lord() && S().siege?.broken, 4), 'the lord that put the fire out is still there');
+      await t.watch(() => whole(t), 12);
+      t.is([S().isDay, S().dawnRush], [false, null], 'whether it is day, or about to be');
+      await t.put({ x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 2.4 }); // a fight pushes
+      await t.talk(); await t.seconds(1);
+      t.is(S().hearthFlame, 0, 'the flame after a press at the brazier');
+      t.set({ lightCarried: true });
+      t.ok(await t.soon(() => { whole(t); return S().hearthFlame === 1; }, 5), 'the light in hand at the brazier did not light it');
+      t.ok(await t.soon(() => { whole(t); return S().isDay; }, 25), 'the morning did not come with the light');
     },
   },
   {
