@@ -157,6 +157,13 @@ export class Scatter {
     this.bit(EMBER, x, y, z, 0, up, 0, life, size, 0, 0, [_c.r, _c.g, _c.b]);
   }
 
+  /** The wave of light goes by whoever stands at (x, y, z) (render/goldWave.ts): motes of gold get up out of the grass round them, and the petals with them. */
+  gilds(x: number, y: number, z: number) {
+    const R = this.random;
+    for (let i = 0; i < Math.ceil(46 * this.much); i++) { const a = R() * TAU, r = 0.6 + 6.5 * Math.sqrt(R()); this.glint(x + Math.cos(a) * r, y + R() * 0.5 - 0.7, z + Math.sin(a) * r, 0xffb84d, 0.03 + R() * 0.05, 1.6 + R() * 2.2, 0.5 + R() * 1.3); }
+    this.petals.raise(x, y, z, 0, 0, 2.6, 60, 0, 5);
+  }
+
   /** A wave runs out over the water from (x, z) to `wide` metres off: a wall of foam that thins as it goes. */
   surge(x: number, y: number, z: number, wide: number) {
     const R = this.random, n = Math.ceil(54 * this.much), T = 1.35;
