@@ -21,7 +21,7 @@ export const law = {
     const from0 = body().y; let high = 0;
     p.hands.jump(true); await p.step(); await p.step(); p.hands.jump(false);
     await p.until(() => { high = Math.max(high, body().y - from0); return high > 0.5 && body().y - from0 < 0.3; }, 20, 'a leap, and the ground again');
-    if (it === 'moon' || it === 'deep' ? high < 3 : high > 3) p.fail(`a leap of ${high.toFixed(2)} m`);
+    if (['moon', 'deep', 'above'].includes(it) ? high < 3 : high > 3) p.fail(`a leap of ${high.toFixed(2)} m`);
     if (it === 'mirror') { // out on the pan, by day and by night: one wades it, and it is lived in
       seedClimate(S().worldSeed);
       const flat = (x, z) => { const s = surfaceBlockUnderfoot(x, z); return s.isWater && s.groundY > SEA_LEVEL - 1; };

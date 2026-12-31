@@ -7,6 +7,7 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, float, length, mix, normalize, positionGeometry, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
 import { realDelta } from '../game/worldClock.ts';
+import { landOver } from '../render/landOver.ts';
 import { skyFrameRef } from '../render/mood.ts';
 import { WIND_DIR } from '../render/wind.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -65,6 +66,14 @@ function WindThreads() {
   return <primitive object={it.mesh} />;
 }
 
+function ValleyAbove() {
+  const it = useMemo(landOver, []);
+  useEffect(() => () => it.dispose(), [it]);
+  useFrame(({ camera }) => it.update(camera.position, skyFrameRef.current));
+  return <primitive object={it.mesh} dispose={null} />;
+}
+
 export function LawView() {
-  return useGameStore((s) => lawOf(s.worldSeed) === 'wind') ? <WindThreads /> : null;
+  const law = useGameStore((s) => lawOf(s.worldSeed));
+  return law === 'wind' ? <WindThreads /> : law === 'above' ? <ValleyAbove /> : null;
 }
