@@ -29,7 +29,7 @@ for name in args.moves or sorted(p.stem for p in (HERE / 'moves').glob('[!_]*.py
         body, made = Body(str(APP / f'src/render/models/{model}.glb')), {}
         for c in own[0] if own else m.CUTS:
             made[c.name] = Made(c, body, made)
-        print(out, 'packed:', *pack(str(args.out / f'{out}.bin'), body, made))
+        print(out, 'packed:', *pack(str(args.out / f'{out}.bin'), body, {k: d for k, d in made.items() if k not in getattr(m, 'UNPACKED', ())}))  # some are only made for others to be made of
         for k, d in made.items():
             print(f'  {k:10s} {d.ms[-1]:5.0f} ms, {d.root[-1, 2]:5.2f} m ahead, soles slip {slide(d)[0]:.2f} m/s')
         if args.table:

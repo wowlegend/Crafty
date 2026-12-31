@@ -8,7 +8,7 @@ CUTS = [
     Cut('frost', 'Standing_1H_Magic_Attack_02', [(0, 8), (90, 12), (220, 20), (380, 28), (580, 46)], mirror=True, live=[[110, 220]], next=320, out=250),
     Cut('storm', 'Standing_1H_Cast_Spell_01', [(0, 8), (120, 15), (185, 20), (360, 30), (560, 46)], mirror=True, live=[[140, 190]], next=310, out=240),
     Cut('void', 'Standing_1H_Magic_Attack_03', [(0, 12), (110, 19), (240, 28), (400, 36), (600, 54)], mirror=True, live=[[160, 250]], next=340, out=270),
-    Cut('fireGather', 'Standing_2H_Magic_Attack_05', [(0, 27), (700, 45), (1400, 27)], loop=True, fps=20),
+    Cut('fireGather', 'Standing_2H_Magic_Attack_05', [(0, 43), (700, 45), (1400, 43)], loop=True, fps=20),
     Cut('fireGreat', 'Standing_2H_Magic_Attack_05', [(0, 48), (170, 56), (260, 61), (480, 68), (860, 90)], live=[[210, 290]], next=560, out=480),
     Cut('frostGather', 'Magic_Heal', [(0, 28), (700, 46), (1400, 28)], loop=True, fps=20),
     Cut('frostGreat', 'Standing_2H_Magic_Area_Attack_01', [(0, 21), (230, 32), (330, 37), (560, 46), (960, 68)], live=[[310, 360]], next=640, out=560),

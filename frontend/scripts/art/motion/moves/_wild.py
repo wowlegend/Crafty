@@ -1,7 +1,7 @@
 """The wild creatures on four legs, cut from the same dog as the beasts of the night, each by its own size and temper: a ram butts, a deer
 fights with its antlers and its forehooves, a cat strikes with its paws, a newt winds from side to side as it goes and snaps. A small one's
 legs go quicker, by the root of its height."""
-from _beast import alert, calm, flat, joy, keyed, reactions
+from _beast import alert, calm, flat, keyed, reactions
 from cut import Cut
 
 HOUND = 0.90                    # where the hound's own hips stand, m
@@ -57,7 +57,7 @@ def swat(name, side, t, **more):
                  (t(1000), {}), live=[[t(390), t(490)]], also=flat(t(1000)), next=t(560), out=t(680), hand='J', **more)
 
 
-def pounce(t, size):
+def pounce(t, **more):
     """Low, its hindquarters gathered, and off the ground into the bite with both forepaws first."""
     return keyed('bite',
                  (0, {}), (t(220), {'place': (0, -.20, -.16), 'chest': (6, 0, 0), 'neck': (10, 0, 0), 'head': (-14, 0, 0), 'jaw': (10, 0, 0), 'tail0': (0, 14, 0)}),
@@ -66,7 +66,7 @@ def pounce(t, size):
                  (t(500), {'place': (0, .02, .56), 'hips': (-6, 0, 0), 'neck': (20, 0, 0), 'head': (8, 0, 8), 'jaw': (10, 0, 0), 'pawF_L': (.04, .20, .86), 'pawF_R': (-.04, .12, .80), 'pawB_L': (0, .05, .10), 'pawB_R': (0, .10, .16)}),
                  (t(590), {'place': (0, -.14, .56), 'hips': (6, 0, 0), 'chest': (4, 0, 0), 'neck': (22, 8, 0), 'head': (8, 8, 0), 'pawF_L': (0, 0, .82), 'pawF_R': (0, 0, .76), 'pawB_L': (0, 0, .36), 'pawB_R': (0, 0, .42)}),
                  (t(760), {'place': (0, -.06, .48), 'neck': (8, 0, 0), 'pawF_L': (0, 0, .60), 'pawF_R': (0, 0, .56), 'pawB_L': (0, 0, .36), 'pawB_R': (0, 0, .42)}),
-                 (t(1100), {}), live=[[t(440), t(540)]], also=flat(t(1100)), next=t(640), out=t(760), hand='J', size=size)
+                 (t(1100), {}), live=[[t(440), t(540)]], also=flat(t(1100)), next=t(640), out=t(760), hand='J', **more)
 
 
 def snap(t, **more):
@@ -97,11 +97,12 @@ def wild(hips, temper, lid, give=None, stance=1.0, look=1.0, wind=0):
     t = lambda ms: round(ms * max(0.65, size ** 0.5))
     give = {**({} if temper == 'cat' else HOOVED), **(give or {}), 'lid': lid}
     more = {'size': size, 'give': give, 'stance': stance}
+    own = {'size': size, 'give': {'lid': lid}}      # what is thrown about bends as a dog does, and shuts its own eyes
     ms = 5600 if temper == 'cat' else 6400
     kinds = {
         'ram': lambda: [butt(t, **more), rear(t, 44, **more)],
         'deer': lambda: [hook(t, **more), rear(t, 6, **more)],
-        'cat': lambda: [swat('swipeR', 'R', t, **more), swat('swipeL', 'L', t, **more), pounce(t, size)],
+        'cat': lambda: [swat('swipeR', 'R', t, **more), swat('swipeL', 'L', t, **more), pounce(t, **own)],
         'newt': lambda: [snap(t, **more)],
         'bruiser': lambda: [butt(t, **more), snap(t, **more)],
     }
@@ -112,7 +113,6 @@ def wild(hips, temper, lid, give=None, stance=1.0, look=1.0, wind=0):
         Cut('trot', 'Dog_Trot', [(0, 206), (legs(640), 238)], loop=True, fps=30, give=give, stance=stance, lean=winding(legs(640), wind)),
         *([] if temper == 'newt' else [Cut('run', 'Dog_Gallop', [(0, 267), (legs(580), 292)], loop=True, fps=30, also=flat(legs(580)), give=give, stance=stance)]),
         *kinds[temper](),
-        joy(size),
         *calm(size, slow=max(0.8, size ** 0.35), neck=(78, 34) if temper == 'deer' else (52, 26), grass=temper in ('ram', 'deer'), **({'asleep': (12, -4), 'bed': .07} if temper == 'newt' else {}), give=give, stance=stance),
-        *reactions(size, slow=max(0.8, size ** 0.35)),
+        *reactions(**own, slow=max(0.8, size ** 0.35)),
     ]

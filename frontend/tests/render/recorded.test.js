@@ -6,20 +6,56 @@ import { describe, expect, it } from 'vitest';
 import { makeRecorded, sideOf, stepRecorded } from '../../src/render/recorded.ts';
 import { movesOf, skeleton } from './_bodies.js';
 import { WARDEN } from '../../src/missions/bell/warden.ts';
+import { kindOf } from '../../src/game/mobMoves.ts';
 
 // A settler never strikes: folk.test.js has theirs.
 const BODIES = readdirSync(new URL('../../src/motion/packs/', import.meta.url)).filter((f) => /^(mob|pet|boss|creature)/.test(f) && !/settler/.test(f)).map((f) => f.slice(0, -4));
 const DT = 1 / 60;
+/** Whose body each is, where its file does not say. */
+const TYPE = { 'mob-husk': 'zombie', 'mob-bonepicker': 'skeleton', 'mob-mossbrute': 'moss_brute', 'mob-siltwarden': 'oreheart', 'boss-gloam': 'duskhound' };
+/** What nothing in the game asks a body for is weight on the way to a phone: beside what every body does, the moves of its kind's mind by name (or by
+ *  the roar before a charge), and what a mission or a nature of a night's lord makes some of them do. Who runs it on another page is told of no
+ *  name, and throws any blow it has. */
+const EVERY = /^((idle|walk|trot|run)\d?|swipe[LR]|bite|gore|(flinch|stagger)[FBLR]|die)$/, HOUND = /^(idle|walk|trot|run|bite|howl|joy)$/, LIES = /^mob-(husk|bonepicker|emberhusk|mossbrute|siltwarden)$/;
+/** What a beast does while nobody is near. */
+const CALM = /^(lieDown|sleep|rise|graze)$/;
+function asked(name, clip) {
+  if (CALM.test(clip)) return !/siltwarden|gloam/.test(name) && !(clip === 'graze' && /^mob-(husk|bonepicker|emberhusk|mossbrute)/.test(name));
+  if (name.startsWith('pet-')) return HOUND.test(clip);
+  const acts = Object.keys(kindOf(TYPE[name] ?? name.replace(/^\w+-/, '')).moves);
+  return EVERY.test(clip) || acts.includes(clip) || (clip === 'roar' && acts.includes('charge')) || (clip === 'kneel' && LIES.test(name))
+    || (/^(wake|crack)$/.test(clip) && /siltwarden|gloam/.test(name)) || (clip === 'stamp' && name === 'mob-siltwarden');
+}
 
 describe.each(BODIES)('%s', (name) => {
   const motion = movesOf(name);
   const stand = () => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, motion) }; };
   const mob = (more = {}) => ({ rotation: 0, windupUntil: 0, lastHit: 0, hitDirection: new Vector3(), ...more });
 
+  it('carries no move that nobody asks it for', () => {
+    expect([...motion.clips.keys()].filter((clip) => !asked(name, clip))).toEqual([]);
+  });
+
   it('has a bone for every joint that moves, and no pose that is not a turn', () => {
     const { root } = stand();
     for (const j of motion.joints) expect(root.getObjectByName(j), j).toBeTruthy();
     for (const c of motion.clips.values()) for (let i = 0; i < c.turns.length; i += 4) expect(Math.abs(Math.hypot(c.turns[i], c.turns[i + 1], c.turns[i + 2], c.turns[i + 3]) - 1)).toBeLessThan(2e-3);
+  });
+
+  it.runIf(motion.joints.includes('lid_L'))('shuts its eyes in every move the way it blinks', () => {
+    const at = motion.joints.indexOf('lid_L') * 4, J = motion.joints.length * 4;
+    /** The line its lid turns about where it is furthest shut, and how far. */
+    const shut = ({ frames, turns }) => {
+      let most = [1, 0, 0, 0];
+      for (let i = 0; i < frames; i++) { const [x, y, z, w] = turns.subarray(i * J + at), a = 2 * Math.acos(Math.min(1, Math.abs(w))); if (a > most[3]) most = [...new Vector3(x, y, z).multiplyScalar(Math.sign(w)).normalize(), a]; }
+      return most;
+    };
+    const blink = shut(motion.clips.get('idle'));
+    for (const c of motion.clips.values()) {
+      const s = shut(c);
+      expect(s[0] * blink[0] + s[1] * blink[1] + s[2] * blink[2], `${c.name}: its lid closes askew`).toBeGreaterThan(0.99);
+      expect(s[3] / blink[3], `${c.name}: and how far`).toBeLessThan(1.2); // a blink is told in few frames
+    }
   });
 
   it('brings every blow down as its windup runs out, however long the game gives it', () => {
@@ -61,7 +97,8 @@ describe.each(BODIES)('%s', (name) => {
     }
   });
 
-  it('lets its arm down when the blow is called off, and never swings while it reels', () => {
+  const struck = it.skipIf(name.startsWith('pet-')); // nobody strikes a storm hound, and it does not die
+  struck('lets its arm down when the blow is called off, and never swings while it reels', () => {
     const { me } = stand(), e = mob({ windupUntil: 1380 });
     stepRecorded(me, e, DT, 0, 1000, 1000);
     expect(me.body.clip?.live).toBeTruthy();
@@ -73,7 +110,7 @@ describe.each(BODIES)('%s', (name) => {
     expect(me.body.clip?.name).toMatch(/^stagger/);
   });
 
-  it('gives the way it was struck, whichever way it faces', () => {
+  struck('gives the way it was struck, whichever way it faces', () => {
     for (const turn of [0, 1.2, -2.5]) {
       const { root, me } = stand(), head = root.getObjectByName('head'), was = new Vector3(), is = new Vector3();
       const e = mob({ rotation: turn });
@@ -89,7 +126,7 @@ describe.each(BODIES)('%s', (name) => {
     }
   });
 
-  it('falls once, and stays down', () => {
+  struck('falls once, and stays down', () => {
     const { root, me } = stand(), e = mob({ dyingUntil: 3000 }), hipsY = () => { root.updateMatrixWorld(true); return root.getObjectByName('hips').getWorldPosition(new Vector3()).y; };
     stepRecorded(me, mob(), DT, 0, 1000, 1000);
     const stood = hipsY();
