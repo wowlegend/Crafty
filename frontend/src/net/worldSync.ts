@@ -53,8 +53,8 @@ const RELIT_MS = 1000;
 const LEAP = 20;
 /** Who took what is kept longer than any line holds a friend's word back (net/link.ts BUSY_MS, net/relay.ts BROKEN_MS), and never of more cells. */
 const TAKEN_MS = 90_000, MOST_TAKEN = 20_000;
-/** A chest's cell holds wood (world/blockIds.ts). */
 const MAX_CARRIES = 8;
+/** A chest's cell holds wood (world/blockIds.ts). */
 const CHEST = idForBlock('chest');
 const BLOCKS = new Set([0, ...Object.values(BLOCK_ID)]);
 

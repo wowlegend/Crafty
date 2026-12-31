@@ -135,6 +135,8 @@ interface Methods {
     full(): boolean;
     /** The talk key: take the friend beside them up, set them down, or get off. False when there is nobody. */
     use(): boolean;
+    /** They hang, climb, fly or wear another body, so nobody takes them up. */
+    busy(): boolean;
     /** A blow with a friend up there is a throw: true when it was one. */
     throws(): boolean;
     /** What a friend up there leaves of the walk, 0 to 1. */
