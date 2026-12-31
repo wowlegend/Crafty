@@ -10,6 +10,7 @@ import { bake, type Hall } from './bake.ts';
 import type { Light } from './mason.ts';
 import { outlook, type Outlook } from './sight.ts';
 import { riftShapes } from '../rift/rock.ts';
+import { grottoRock } from '../secrets/grottoRock.ts';
 import { LOADS } from '../shapes.ts';
 import { giantSheet } from '../giant/giantSheet.ts';
 
@@ -38,4 +39,4 @@ const SIGHTS = {
 } satisfies Record<string, () => Outlook>;
 export type HallName = keyof typeof HALLS;
 export type SightName = keyof typeof SIGHTS;
-export const WORKS = { ...HALLS, ...SIGHTS, rift: riftShapes, giantSheet, ...LOADS };
+export const WORKS = { ...HALLS, ...SIGHTS, rift: riftShapes, grotto: grottoRock, giantSheet, ...LOADS };

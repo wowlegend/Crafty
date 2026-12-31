@@ -46,6 +46,7 @@ const POSES = {
   // Under the great end of a feast's fireworks (`--search '&grass=thick&feast'`).
   feast: { hour: 0.725, position: [-9, 53, -10], lookAt: [-14, 100, -90] },
   // Beside the nearest ship that went down, and in at the hole in her side to the chest in her hold.
+  grotto: { position: [-218.5, 42, 83.5], lookAt: [-248.5, 32, 143.5] }, 'grotto-inside': { position: [-247, 30, 138.5], lookAt: [-249.1, 29.6, 151.5] },
   wreck: { position: [-99.4, 12.3, -635.7], lookAt: [-113, 11, -637] }, 'wreck-hold': { position: [-109.5, 9, -634.6], lookAt: [-115.2, 7.9, -637.5] },
   // Before the pools of the nearest warm spring.
   spring: { by: 'hotspring', position: [1096.6, 70.4, 484.5], lookAt: [1112, 67, 488] },
@@ -115,7 +116,7 @@ const CASES = {
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'no sky in the shine': { less: ['shine'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   'no lamps': { less: ['lamps'] }, 'the sky behind all': { less: ['sky last'] },
   // what stands in the view, by name
-  ...Object.fromEntries(Object.entries({ trees: '^trees', wreck: '^sunken-ship$', fireworks: '^(fireworks|paper-lanterns)$', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', ghost: '^ghost-whale', 'the crowd': '^crowd', 'what is seen through': SEEN_THROUGH, shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+  ...Object.fromEntries(Object.entries({ trees: '^trees', wreck: '^sunken-ship$', grotto: '^blue-grotto$', fireworks: '^(fireworks|paper-lanterns)$', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', ghost: '^ghost-whale', 'the crowd': '^crowd', 'what is seen through': SEEN_THROUGH, shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
