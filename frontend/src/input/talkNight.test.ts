@@ -15,7 +15,7 @@ import { landmarkAt } from '../world/shrines.ts';
 let arrive = () => {};
 const loadNight = vi.fn(() => new Promise<void>((resolve) => { arrive = resolve; }));
 vi.mock('../night/nightLoader.ts', () => ({ loadNight: () => loadNight() }));
-const { KINDLE_RANGE, talkToNearest, unlitShrineNear } = await import('./talk.ts');
+const { KINDLE_RANGE, actNear, talkToNearest, unlitShrineNear } = await import('./talk.ts');
 
 const S = () => useGameStore.getState();
 const stand = (x: number, z: number, chest = false, y = 52) => { const gameCamera = new PerspectiveCamera(); gameCamera.position.set(x, y, z); useGameStore.setState({ gameCamera, openNearbyChest: () => chest }); };
@@ -54,6 +54,23 @@ it('at a fire that has gone out it lights it again, once the fight is over', asy
   expect(talkToNearest(S())).toBe('kindle');
   await here();
   expect(relightHearth).toHaveBeenCalledTimes(1);
+});
+
+it('told to start the night at the fire, they start it there with the village on the benches round them, and talk to the one they turn to', () => {
+  useGameStore.setState({ hearthLit: true, hearthFlame: 1, questSpine: { index: 2 }, isDay: true, gameTime: 100, dawnRush: null, coach: null });
+  const { x, z } = HEARTH_BRAZIER;
+  for (const [role, dx, dz] of [['healer', 3.2, 1.2], ['guide', -2.4, 0.4]] as const) {
+    const who = makeNpcEntity(HUB_NPCS.find((n) => n.role === role)!, 1, 51);
+    who.position.set(x + dx, 51, z + dz);
+    ecs.add(who);
+  }
+  stand(x + 2, z); // a camera looks north, along -z, until it is turned
+  expect(actNear(S())).toEqual({ act: 'night' });
+  S().gameCamera!.lookAt(x + 3.2, 52, z + 1.2);
+  expect(actNear(S())).toMatchObject({ act: 'talk', role: 'healer' });
+  S().gameCamera!.lookAt(x, 52, z); // and into the fire, with somebody on its other side
+  expect(talkToNearest(S())).toBe('night');
+  expect(S().dawnRush).not.toBeNull();
 });
 
 it('at an unlit shrine it starts the hold; a chest beside them comes first, and a lit shrine or an arch starts none', async () => {
