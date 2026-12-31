@@ -4,7 +4,7 @@ import { landBeforeMissions } from '../../src/world/heightAt.js';
 import { missionHold } from '../../src/missions/sites.js';
 import { landmarkAt } from '../../src/world/shrines.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
-import { FIRST_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { CARVED, FIRST_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import {
   landmarksInSight, landmarkStanding, greatLandmarkOf, isGreatLandmark, NEAR_REACH, NEAR_FADE, FAR_REACH, FAR_FADE, GREAT_CELL,
@@ -160,6 +160,11 @@ describe('what stands there', () => {
       checked++;
     }
     expect(checked, 'SETUP: landmarks checked').toBeGreaterThan(100);
+  });
+
+  it('what stands in a world stays there when a new kind of place comes: a world from before the warm springs has what it had', () => {
+    const kinds = (seed) => { seedClimate(seed); return [[1112, 488], [1336, -2504]].map(([x, z]) => landmarkStanding(landmarkAt(Math.floor(x / 16), Math.floor(z / 16))).kind); };
+    try { expect([kinds(12345 + CARVED), kinds(FIRST_WORLD_SEED)]).toEqual([['temple', 'whale'], ['hotspring', 'hotspring']]); } finally { seedClimate(12345); }
   });
 
   it('in a new world nothing stands inside a great one, and the land lies level under the very same', () => {

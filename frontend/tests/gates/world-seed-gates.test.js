@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { computeHeight } from '../../src/world/heightAt.js';
-import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.js';
+import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, resolveWorldSeed, SPRINGS } from '../../src/world/worldSeed.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
 import { isPlayableSeed, savedSeed } from '../../src/world/worldMint.ts';
@@ -177,6 +177,14 @@ describe('the seed in the save', () => {
     expect(load(joinedSave(turned, worldPart(turned), { x: 0, y: 60, z: 0 }, 'slot'))).toBe(777 + CARVED);
     expect(load(turned)).toBe(777);
     expect(buildSaveData(useGameStore.getState()).game_state).toMatchObject({ worldSeed: 777, landKept: true, landAsked: true });
+  });
+  it('a world from before the warm springs has none, one made in the hours when every world had them keeps them, and a friend stands in the host\'s', () => {
+    const seed = 777 + CARVED, load = (s) => { useGameStore.getState().loadWorldData(s); return useGameStore.getState().worldSeed; };
+    const made = (created_at) => ({ ...save(seed), created_at });
+    expect([undefined, '2026-12-30T12:00:00.000Z', '2026-12-31T06:00:00.000Z', '2027-01-02T00:00:00.000Z'].map((at) => load(made(at)))).toEqual([seed, seed, seed + SPRINGS, seed]);
+    const now = made('2026-12-31T06:00:00.000Z'), later = load(now);
+    expect(load({ ...buildSaveData(useGameStore.getState()), created_at: '2026-12-30T12:00:00.000Z' }), 'once it is said it stays').toBe(later);
+    expect([seed, later].map((s) => load(joinedSave(now, worldPart(save(s)), { x: 0, y: 60, z: 0 }, 'slot')))).toEqual([seed, later]);
   });
   it('the home valley is the same land, carved or not', () => {
     const [was, now] = [12345, 12345 + CARVED].map((s) => makeWorldNoise(s).noise2D);
