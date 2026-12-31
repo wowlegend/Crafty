@@ -117,15 +117,34 @@ const campion = () => posy(43, 10, 0.4, (m, near, r, x, z) => {
   if (near && r() < 0.4) tuftLeaves(m, near, r, x, z, 2, 0.13, 0.026, lin('#7C9E62'));
 });
 
-const moonbell = () => posy(19, 3, 0.2, (m, near, r, x, z) => {
-  const h = r.in(0.5, 0.8), a = r() * TAU, lean = [Math.cos(a) * 0.24, Math.sin(a) * 0.24];
-  const { top } = stem(m, x, z, h, lean, { near, curl: 0.2, colour: lin('#5E8C86'), segs: near ? 5 : 2, r: 0.011 });
-  bell(m, top, unit([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), near ? 0.115 : 0.13, near ? 7 : 4, mul(PETAL_WHITE, 0.62), PETAL_WHITE, h * h * 1.2, 1);
-  for (let k = 0; k < (near ? 3 : 1); k++) {
-    const t = 0.5 + k * 0.16;
-    bell(m, [x + lean[0] * t * t, h * (t - 0.2 * t ** 3), z + lean[1] * t * t], unit([Math.sin(a + k * 2), -1.1, Math.cos(a + k * 2)]), 0.068, near ? 6 : 3, mul(PETAL_WHITE, 0.62), PETAL_WHITE, t * t * h * h, 0.8);
+/** A moonbell's cup, hung along `way`: deep blue where it holds to its stem, ribbed, its lip drawn out to points that curl up and give the most light; and in it a bright drop. */
+function moonCup(m: Mesh, at: V3, way: V3, size: number, near: boolean, bend: number) {
+  const a = unit(cross(way, Math.abs(way[1]) > 0.9 ? [1, 0, 0] : UP)), b = cross(way, a), n = near ? 10 : 5;
+  const rows = near ? [[0, 0.07], [0.1, 0.24], [0.32, 0.36], [0.62, 0.38], [0.86, 0.47], [1, 0.68]] : [[0, 0.12], [0.45, 0.4], [1, 0.62]];
+  const deep: V3 = [0.34, 0.15, 0.5], pale: V3 = [0.62, 0.8, 0.86];
+  let last: number[] | null = null;
+  for (const [t, r] of rows) {
+    const ring: number[] = [], lip = near ? Math.max(0, t - 0.8) * 5 : 0;
+    for (let k = 0; k < n; k++) {
+      const u = (k / n) * TAU, out = add(mul(a, Math.cos(u)), b, Math.sin(u)), rib = k % 2 ? 0 : 1;
+      const p = add(add(at, way, size * (t - (rib ? 0 : 0.17) * lip)), out, size * r * (rib ? 1 + 0.12 * lip : 0.9 - 0.08 * lip));
+      ring.push(m.v(p, unit(add(out, way, -0.2 - 0.6 * lip)), mix3(deep, pale, t * t * (rib ? 1 : 0.8)), 1, [bend, 0.85, mix(0.42, rib ? 1.05 : 0.8, t), 0]));
+    }
+    if (last) for (let k = 0; k < n; k++) { const q = (k + 1) % n; m.t(last[k], last[q], ring[k]); m.t(last[q], ring[q], ring[k]); }
+    last = ring;
   }
-  tuftLeaves(m, near, r, x, z, 4, 0.34, 0.06, lin('#4F8078'));
+  if (near) tube(m, [add(at, way, size * 0.3), add(at, way, size * 0.8), add(at, way, size * 1.12)], (t: number) => size * mix(0.03, 0.09, t), () => [0.95, 1, 0.92], { sides: 4, fx: () => [bend, 0.6, 1.8, 0] });
+}
+/** Moonbells: stems that arch over, with bells of light hung along them, the largest at the end. */
+const moonbell = () => posy(19, 3, 0.2, (m, near, r, x, z) => {
+  const h = r.in(0.86, 1.2), a = r() * TAU, lean = [Math.cos(a) * 0.42, Math.sin(a) * 0.42], curl = 0.26;
+  const { top } = stem(m, x, z, h, lean, { near, curl, colour: lin('#5E8C86'), segs: near ? 7 : 3, r: 0.008 });
+  moonCup(m, top, unit([Math.cos(a) * 0.3, -1, Math.sin(a) * 0.3]), near ? 0.125 : 0.14, near, h * h * 1.2);
+  for (let k = 0; k < (near ? 4 : 2); k++) {
+    const t = 0.88 - k * (near ? 0.13 : 0.22), u = a + (k % 2 ? 1 : -1) * 0.9;
+    moonCup(m, [x + lean[0] * t * t, h * (t - curl * t ** 3), z + lean[1] * t * t], unit([Math.cos(u) * 0.5, -1, Math.sin(u) * 0.5]), 0.1 - 0.013 * k, near, t * t * h * h * 1.2);
+  }
+  tuftLeaves(m, near, r, x, z, 5, 0.4, 0.06, lin('#4F8078'));
 });
 
 const lupin = () => posy(23, 3, 0.26, (m, near, r, x, z) => {
