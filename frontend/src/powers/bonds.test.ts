@@ -14,7 +14,7 @@ import type { Frame, Self } from '../player/self.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { throughTrait } from '../systems/traitFight.ts';
 import { inFlight, isLoose, stepBodies } from './bodies.ts';
-import { atLevel, bondsOf, choose, gain, heartsOf, layDown, liveBook, newBook, offerOf, offered, stirOf, swap, wearRune, type Book } from './book.ts';
+import { atLevel, bondsOf, choose, gain, heartsOf, layDown, liveBook, newBook, offerOf, offered, stirOf, swap, wearHeart, wearRune, winHeart, type Book } from './book.ts';
 import { coat, nobodyThere } from './bondDeeds.ts';
 import { BONDS, type Bond } from './bonds.ts';
 import { awake, build, cursed } from './build.ts';
@@ -32,6 +32,7 @@ import { runeOf, type Family, type Rune } from './runes.ts';
 import { press, stepFlights } from './spells.ts';
 import { clearStage, flights, runDue } from './stage.ts';
 import { touch } from './states.ts';
+import { heartsBy, wokenBy } from './stones/waking.ts';
 
 const seeded = (n: number) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
 /** A book of `runes`, each in its place. */
@@ -66,6 +67,14 @@ describe('the book', () => {
     const woke = gain(b, 'many-dodge', 12);
     expect(stirOf(woke, 'pull-blow', 12)).toEqual({ heart: null, wakes: [], sleeps: ['steel-many'], instead: 'steel-blow' });
     expect(stirOf(b, 'steel-kill', 12).heart).toBe('blade');
+  });
+  it('a Heart won from a boss stays on when three runes would wake another, and nobody is told that one woke', () => {
+    const b: Book = { ...wearHeart(winHeart(bookOf(runeOf('steel', 'blow'), runeOf('steel', 'heavy')), 'dragon'), 'dragon'), owed: ['any'], offer: ['steel-dodge'] };
+    expect(stirOf(b, 'steel-dodge', 12).heart).toBeNull();
+    const next = choose(b, 'steel-dodge', 12);
+    expect([next.heart, wokenBy({ runeBook: next }, { runeBook: b }), heartsBy({ runeBook: next }, { runeBook: b })]).toEqual(['dragon', [], [{ h: 'blade', worn: false }]]);
+    const beast: Book = { ...b, heart: 'beast' };
+    expect(wokenBy({ runeBook: choose(beast, 'steel-dodge', 12) }, { runeBook: beast })).toEqual([{ kind: 'heart', id: 'blade' }]);
   });
   it('one of the three would wake something wherever one can', () => {
     const b: Book = { ...bookOf(runeOf('steel', 'blow'), runeOf('steel', 'heavy'), runeOf('pull', 'spell')), owed: ['any'] };
