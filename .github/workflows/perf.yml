@@ -20,6 +20,11 @@ on:
 permissions:
   contents: read
 
+# The newest commit of a branch that asks takes the place of its older ones; one that asks for nothing stops nothing.
+concurrency:
+  group: perf-${{ github.ref }}-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[measure') && 'asked' || github.run_id }}
+  cancel-in-progress: true
+
 defaults:
   run:
     working-directory: frontend
