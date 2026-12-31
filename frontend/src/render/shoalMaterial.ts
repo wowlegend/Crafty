@@ -1,7 +1,7 @@
 // shoalMaterial.ts: a shoal swims by itself (world/shoals.ts, Shoals.tsx): every fish follows one winding round, each a little behind, beside, over or under
 // the next, beats its tail as it goes, and opens a way for whoever swims in among them. All of it is worked out from the clock, a fish at a time.
 import * as THREE from 'three';
-import { attribute, cos, cross, float, Fn, length, max, mix, normalize, positionGeometry, positionPrevious, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cos, cross, float, Fn, length, max, mix, normalize, positionGeometry, positionPrevious, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import type { NodeBuilder } from 'three/webgpu';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { CoverNodeMaterial, coverVaryings, eye } from './coverNodes.ts';
@@ -13,7 +13,8 @@ export const FISH_STRIDE = 24;
 export const SEEN_M = 44;
 export const who = uniform(new THREE.Vector3(0, -1e3, 0)), whoWas = uniform(new THREE.Vector3(0, -1e3, 0));
 
-export function createShoalMaterial() {
+/** `wings`: it flies through the water on its fins, as a manta and a turtle do, and its tail only follows. */
+export function createShoalMaterial(wings = false) {
   return new CoverNodeMaterial('shoals', Fn((_: unknown, builder: NodeBuilder) => {
     const home = attribute('iHome', 'vec4'), round = attribute('iRound', 'vec4'), own = attribute('iOwn', 'vec4');
     const back = attribute('iBack', 'vec4'), side = attribute('iSide', 'vec4'), bars = attribute('iBars', 'vec4'), paint = attribute('color', 'vec4');
@@ -29,7 +30,8 @@ export function createShoalMaterial() {
       at.addAssign(normalize(off.mul(vec3(1, 0.5, 1)).add(right.mul(0.01))).mul(near.mul(1.7)));
       const g = positionGeometry, beat = t.mul(float(7).add(dice.mul(3))).add(dice.mul(60)), swing = sin(beat.sub(g.z.mul(5))).mul(smoothstep(-0.35, 0.55, g.z)).mul(0.11);
       const grow = float(1).sub(smoothstep(SEEN_M * 0.72, SEEN_M, length(at.sub(eye)))).mul(long);
-      const p = vec3(g.x.add(swing), g.y.mul(own.z), g.z).mul(grow);
+      const out = abs(g.x), flap = sin(t.mul(float(1.7).add(dice.mul(0.4))).add(dice.mul(60)).sub(out.mul(2.6))).mul(smoothstep(0.08, 0.5, out)).mul(out).mul(0.62);
+      const p = (wings ? vec3(g.x, g.y.add(flap), g.z) : vec3(g.x.add(swing), g.y.mul(own.z), g.z)).mul(grow);
       return { p: at.add(right.mul(p.x)).add(up.mul(p.y)).sub(way.mul(p.z)), right, up, way };
     };
     if (looksBack(builder)) positionPrevious.assign(swims(windTimeWas, whoWas).p);
