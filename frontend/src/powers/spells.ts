@@ -33,7 +33,7 @@ import { asks, fling as letFly, grip, heightOf, heldAt, nudge, putDown } from '.
 import { lightBlade, takeInHand } from './caster.ts';
 import { inBlood } from './curses.ts';
 import { eye } from './eye.ts';
-import { along, grow, inOpen, lightUp, mayHold, nearDragon, nearest, opens, rings, setsOut, woundDragon, world } from './deeds.ts';
+import { along, grow, inOpen, lightUp, mayHold, nearDragon, nearest, opens, opensFrom, rings, setsOut, woundDragon, world } from './deeds.ts';
 import { bites, goesOff, pounds, slash, sound, stop } from './weight.ts';
 import { build, cursed, woken } from './build.ts';
 import { ELEMENT_AT } from './book.ts';
@@ -168,7 +168,7 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | Point | null, from?: Po
     world.hurt(e, blow, { el: 'storm', by: 'player', force: 2, stagger: 260 });
     const met = lightUp(e, 'storm');
     if (met === 'run' || met === 'blast') return;
-    const struck = e, next = nearest(e.position, 8, e).find((o) => opens(struck.position, o));
+    const struck = e, next = nearest(e.position, 8, e).find((o) => opensFrom(struck, o));
     if (next) {
       world.show('bolt', e, { to: next, size: 1 });
       later(90, () => { world.hurt(next, blow * 0.53, { el: 'storm', by: 'player', force: 1 }); lightUp(next, 'storm'); });
