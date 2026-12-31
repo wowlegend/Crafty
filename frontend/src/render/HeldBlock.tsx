@@ -1,13 +1,15 @@
-// The block in the left hand, made of what it is made of: a sod with grass on it, a lump of ore with the ore in it, a
+// The block in the hand, made of what it is made of: a sod with grass on it, a lump of ore with the ore in it, a
 // sawn length of oak. A small thing seen from half a metre away all day long.
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BLOCK_TYPES } from '../world/Blocks';
+import type { Triple } from '../types/place.ts';
 import { surface, type SurfaceKind, type SurfaceLook } from './surface.ts';
 
-const SIZE = 0.13;
+/** As the old hands have it, in the left one. */
+const SIZE = 0.13, LEFT: Triple = [0, 0.14, -0.06];
 interface Make { kind: SurfaceKind; look?: Partial<SurfaceLook>; top?: { color: string; tufts?: boolean }; ore?: Partial<SurfaceLook> }
 const MADE: Record<string, Make> = {
   grass: { kind: 'rock', look: { color: '#7A5334' }, top: { color: '#5E8C2C', tufts: true } },
@@ -39,8 +41,8 @@ const lumps = once(() => mergeGeometries(Array.from({ length: 16 }, (_, i) => {
   return face === 0 ? g.translate(a, o, b) : face < 3 ? g.translate(face === 1 ? o : -o, a, b) : g.translate(a, b, face === 3 ? o : -o);
 })));
 
-/** What the player builds with, `blockId` as the bag names it. */
-export function HeldBlock({ blockId }: { blockId: string }) {
+/** What the player builds with, `blockId` as the bag names it, `size` metres across. */
+export function HeldBlock({ blockId, size = SIZE, at = LEFT, shadow }: { blockId: string; size?: number; at?: Triple; shadow?: boolean }) {
   const type = (BLOCK_TYPES as Record<string, { color: string; emissive?: boolean } | undefined>)[blockId];
   const { body, top, ore, make } = useMemo(() => {
     const made: Make = MADE[blockId] ?? { kind: 'worn' }, color = type?.color ?? '#7F7F7F', tile = 0.2;
@@ -52,8 +54,8 @@ export function HeldBlock({ blockId }: { blockId: string }) {
     };
   }, [blockId, type]);
   return (
-    <group name="held-block" position={[0, 0.14, -0.06]} scale={SIZE}>
-      <mesh geometry={cube()} material={body} />
+    <group name="held-block" position={at} scale={size}>
+      <mesh geometry={cube()} material={body} castShadow={shadow} />
       {top && <mesh geometry={cap()} material={top} />}
       {top && make.top?.tufts && <mesh geometry={tufts()} material={top} />}
       {ore && <mesh geometry={lumps()} material={ore} />}
