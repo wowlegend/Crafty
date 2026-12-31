@@ -1,6 +1,7 @@
 // Cuts the ground's two pictures (scripts/art/bake-ground.py) into the layers of two texture arrays off the main thread:
 // decoding them and reading them back is a tenth of a second.
 import { GROUND_LAYERS, GROUND_TEXELS as N } from './groundLayers.ts';
+import type { Tell } from '../utils/helper.worker.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import colourSheet from './ground/colour.avif?url';
 import detailSheet from './ground/detail.avif?url';
@@ -19,11 +20,10 @@ async function rows(url: string, tiles: number, take: (pixels: Uint8ClampedArray
   sheet.close();
 }
 
-self.onmessage = async () => {
+export const job = async (_: unknown, tell: Tell) => {
   const size = N * N * 4;
   const colour = new Uint8Array(size * GROUND_LAYERS), detail = new Uint8Array(size * GROUND_LAYERS);
-  try {
-    await Promise.all([
+  await Promise.all([
       rows(colourSheet, 1, (p, layer) => {
         for (let i = 0, o = layer * size; i < size; i += 4, o += 4) { colour[o] = p[i]!; colour[o + 1] = p[i + 1]!; colour[o + 2] = p[i + 2]!; }
       }),
@@ -36,8 +36,5 @@ self.onmessage = async () => {
         }
       }),
     ]);
-    self.postMessage({ colour, detail }, { transfer: [colour.buffer, detail.buffer] });
-  } catch (error) {
-    self.postMessage({ error: String(error) });
-  }
+  tell({ colour, detail }, [colour.buffer, detail.buffer]);
 };

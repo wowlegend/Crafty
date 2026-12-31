@@ -7,7 +7,7 @@
 // Three levels come from one tree: near, mid and far take the same limbs and masses and fewer, larger cards of the same
 // shuffled list, so a tree keeps its outline as it crosses from one to the next.
 //
-// PURE and seeded: a (kind, variant, level) is the same arrays every time. render/trees/treeModels.worker.ts runs it.
+// PURE and seeded: a (kind, variant, level) is the same arrays every time. render/trees/treeModels.job.ts runs it.
 import { LAYER, rng } from './leafLayers.ts';
 import { CAPS } from '../../world/caps.ts';
 import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';

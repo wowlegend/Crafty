@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { sureWorker } from '../../utils/sureWorker.ts';
+import { helper, type Helper } from '../../utils/helpers.ts';
 import { CHUNK_SIZE, chunkOf } from '../../world/chunkLayout.ts';
 import { fungiOf, glowOf, lampOf, rootOf } from '../../world/caves/growth.ts';
 import { loadedOre } from '../../world/caves/loadedOre.ts';
@@ -13,7 +13,6 @@ import type { Glow } from '../../world/caves/light.ts';
 import type { Cave } from '../../world/caves/where.ts';
 import { PooledLight } from '../lightPool.tsx';
 import { surfacesHere } from '../surface.ts';
-import CavesWorker from './caves.worker.ts?worker';
 import { THREAD, STARS, fungusLamps, partOf, type Ask, type Grown, type Shape } from './grow.ts';
 import { insideOf } from '../../world/caves/shape.ts';
 import { LAMPS, blackWater, fungusFlesh, threadsMaterial, timber, wetStone, type Mirrored } from './stuffs.ts';
@@ -21,14 +20,14 @@ import { LAMPS, blackWater, fungusFlesh, threadsMaterial, timber, wetStone, type
 /** How near its mouth, or any of its way, it is drawn from, metres. */
 const MOUTH_M = 42, WAY_M = 24;
 
-let worker: Worker | null = null, asked = 0;
+let worker: Helper | null = null, asked = 0;
 const waiting = new Map<number, (g: Grown) => void>();
 const here = (ask: Ask) => import('./grow.ts').then(({ growCave }) => growCave(ask));
 function grown(ask: Ask): Promise<Grown> {
   if (typeof Worker === 'undefined') return here(ask);
   if (!worker) {
-    worker = sureWorker(() => new CavesWorker());
-    worker.addEventListener('message', ({ data }: MessageEvent<{ n: number; grown: Grown }>) => { waiting.get(data.n)?.(data.grown); waiting.delete(data.n); });
+    worker = helper('caves');
+    worker.onmessage = ({ data }: MessageEvent<{ n: number; grown: Grown }>) => { waiting.get(data.n)?.(data.grown); waiting.delete(data.n); };
   }
   return new Promise((done) => { waiting.set(++asked, done); worker!.postMessage({ ...ask, n: asked }); });
 }

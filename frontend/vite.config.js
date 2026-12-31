@@ -23,7 +23,7 @@ function __again(url) {
     return (asks[url] ??= get(url).catch((e) => after(500)(e).then(anew)).catch((e) => after(1500)(e).then(anew))
         .catch((e) => after(4000)(e).then(anew)).catch((e) => { delete asks[url]; throw e; }));
 }
-const askAgain = () => ({
+const askAgain = ({ some = true } = {}) => ({
     name: 'crafty:ask-again',
     apply: 'build',
     // Once Vite has read each chunk's own imports, and before the service worker names the build by its content.
@@ -34,7 +34,7 @@ const askAgain = () => ({
             const code = chunk.code.replace(/\bimport\(([`'"])\.\/([\w.-]+\.js)\1\)/g, (_, _quote, file) => { sites += 1; return `__again("/assets/${file}")`; });
             if (code !== chunk.code) chunk.code = `${code}\n${__again}\n`;
         }
-        if (!sites) throw new Error('crafty:ask-again: no import() was found in the bundle');
+        if (some && !sites) throw new Error('crafty:ask-again: no import() was found in the bundle');
     } },
 });
 
@@ -342,5 +342,6 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         },
     },
     // Only for a build: the worker pass spreads this output over its own default minify, so an undefined would turn it off.
-    worker: command === 'build' ? { rolldownOptions: { output: { minify: buildMinify(command, mode) } } } : {},
+    // The helpers read each of their jobs when it is first asked for (src/utils/helper.worker.ts), which only a module can.
+    worker: { format: 'es', ...(command === 'build' ? { plugins: () => [askAgain({ some: false })], rolldownOptions: { output: { minify: buildMinify(command, mode) } } } : {}) },
 }));
