@@ -17,6 +17,7 @@ const { lookOver, shade, wayGone } = await import('../../render/shadowCasters.ts
 const { SHIN_M } = await import('../../render/heroBody.tsx');
 const { GameMethods } = await import('../../GameMethods.ts');
 const { useGameStore } = await import('../../store/useGameStore.jsx');
+const { heroMoves } = await import('../../motion/heroMoves.ts');
 const { movesFor } = await import('../../fight/friendFight.ts');
 const { EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
 
@@ -75,6 +76,7 @@ describe('their shadow', () => {
       }
       return wayGone[0] - from;
     };
+    await heroMoves('sword', true); // on a slow machine they took their first stance in the middle of what is measured
     await w.step(60); // their cloak comes to rest
     expect(await goes(null), 'standing').toBeLessThan(0.15);
     expect(await goes((dt) => { f.x += 5 * dt; }), 'walking').toBeGreaterThan(2);

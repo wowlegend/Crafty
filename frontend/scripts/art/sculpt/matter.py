@@ -97,6 +97,12 @@ def _metal(S):
     return k * (0.0022 * noise(p, 0.045 * k, 3) + 0.0007 * noise(p, 0.010 * k, 4) - 0.0016 * ridge(p, 0.09 * k, 7) * (noise(p, 0.07 * k, 8) > 0.35))
 
 
+def _plate(S):
+    """Armour that somebody looks after: hammered flat, and scratched."""
+    p, k = S.p, S.k
+    return k * (0.0007 * noise(p, 0.028 * k, 3) + 0.00025 * noise(p, 0.007 * k, 4) - 0.0005 * ridge(p, 0.07 * k, 7) * (noise(p, 0.05 * k, 8) > 0.3))
+
+
 def _coral(S):
     a, e = cells(S.p, 0.026 * S.k, 2)
     return S.k * (0.0060 * (1 - smooth(0.1, 0.55, a)) - 0.0050 * (1 - smooth(0.0, 0.10, a)) + 0.0030 * noise(S.p, 0.07 * S.k, 4))
@@ -281,6 +287,7 @@ TABLE = {
     'stone': (_stone, 0.006, (0.82, 0.96), 0.0, 0.16, (0.62, 0.62, 0.66)),
     'metal': (_metal, 0.002, (0.34, 0.62), 1.0, 0.10, (0.50, 0.42, 0.36)),
     'steel': (_metal, 0.0016, (0.50, 0.74), 1.0, 0.08, (0.50, 0.46, 0.44)),  # worn plate: the sun lies on it broad and soft
+    'plate': (_plate, 0.0012, (0.36, 0.58), 1.0, 0.07, (0.46, 0.43, 0.42)),  # the same, cared for (cast/armour_iron.py)
     'coral': (_coral, 0.004, (0.70, 0.92), 0.0, 0.14, (0.62, 0.42, 0.48)),
     'moss': (_moss, 0.008, (0.90, 1.00), 0.0, 0.26, (0.40, 0.46, 0.34)),
     'fur': (_fur, 0.006, (0.70, 0.95), 0.0, 0.10, (0.58, 0.52, 0.58)),
@@ -301,6 +308,7 @@ TABLE = {
     'straw': (_straw, 0.004, (0.72, 0.95), 0.0, 0.12, (0.52, 0.42, 0.28)),
     'smooth': (_smooth, 0.001, (0.28, 0.40), 0.0, 0.0, (0.9, 0.9, 0.9)),
     'slug': (_slug, 0.0022, (0.34, 0.50), 0.0, 0.10, (0.80, 0.74, 0.84)),
+    'gem': (_smooth, 0.001, (0.10, 0.20), 0.25, 0.04, (0.9, 0.9, 0.9)),  # a cut stone: hard light on flat faces
     'wet': (_smooth, 0.001, (0.05, 0.10), 0.0, 0.0, (0.9, 0.9, 0.9)),
     'flesh': (_flesh, 0.002, (0.36, 0.55), 0.0, 0.08, (0.70, 0.44, 0.44)),
 }
@@ -363,7 +371,7 @@ def sample(name, S, eps):
     if shot:
         tint = tint * photo.tint(name, S)
     m = np.full(len(h), metal)
-    if name in ('metal', 'steel'):  # verdigris and grime lie in the hollows
+    if name in ('metal', 'steel', 'plate'):  # verdigris and grime lie in the hollows
         m = metal * (1 - 0.7 * cav)
     rough = hi + (lo - hi) * np.clip(cav + 0.12 * big, 0, 1)
     if shot:

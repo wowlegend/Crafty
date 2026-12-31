@@ -5,7 +5,9 @@
  * is not drawn, so judge layout, type and colour here and the world in look.yml.
  *
  * Usage: node scripts/visual/ui-eyes.mjs [--out dir] [--devices desktop,ipad,phone,phone-side] [--locales en,zh-CN]
- *          [--screens title,settings,...] [--url http://host:port] [--profile fresh|returning]
+ *          [--screens title,settings,...] [--url http://host:port] [--profile fresh|returning] [--card]
+ * --card: on a Mac, drawn on its card, with the world behind them: a commit to a branch that says `[screens inventory,powers --devices phone]` gets
+ *   these at refs/lab/<day>-<sha8>-screens (.github/workflows/film.yml).
  * --url uses a server that is already up. Exit 0 = every shot written; 3 = could not look, with the reason.
  */
 import { chromium } from '@playwright/test';
@@ -19,6 +21,7 @@ import { initArgs, initScript } from './_lookbookPage.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const PORT = probePort(import.meta.url);
+const CARD = process.argv.includes('--card');
 const OUT = resolve(arg('--out', '/tmp/ui-eyes'));
 mkdirSync(OUT, { recursive: true });
 
@@ -36,6 +39,8 @@ const STOCK = {
   'Health Potion': 3, 'Mana Potion': 2, 'Iron Sword': 1, 'Golden Crown': 1, 'Leather Boots': 1, Diamond: 2, Leather: 5,
   Emerald: 3, Bone: 4, Arrow: 12, 'Iron Nugget': 7, 'Ember Fang': 1, 'Star Fragment': 2, 'Iron Helmet': 1, 'Iron Chestplate': 1, 'Wooden Shield': 1, Everfrost: 1, 'Weapon Crate': 4, "Mason's Maul": 2, Tidepiercer: 1, 'Twin Knives': 1,
 };
+
+const WORN = { head: 'Iron Helmet', chest: 'Iron Chestplate', boots: 'Iron Boots', offhand: 'Iron Shield', weapon: 'Everfrost' };
 
 const PROGRESS = {
   binds: 2,
@@ -65,7 +70,7 @@ const SCREENS = {
   'title-world': null,
   ...Object.fromEntries(Object.entries(PANELS).map(([id, patch]) => [id, async (page) => {
     await store(page, { ...CLOSED, ...patch, gameStarted: true });
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(CARD ? 2500 : 900);
   }])),
   // A creature that came and lives at home for want of a place, and one that has grown; then the squad's page with some at home (ui/hud/Friend.tsx, ui/SquadPage.tsx).
   friend: async (page) => {
@@ -390,8 +395,8 @@ async function main() {
   try {
     await server?.waitReady();
     // The machine's own fonts where it has any: the unpacked browser brings three faces and a config that finds none of them.
-    const launch = softwareLaunch(localChromium());
-    if (existsSync('/etc/fonts/fonts.conf')) launch.env.FONTCONFIG_PATH = '/etc/fonts';
+    const launch = CARD ? { channel: 'chromium', headless: true, args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] } : softwareLaunch(localChromium());
+    if (!CARD && existsSync('/etc/fonts/fonts.conf')) launch.env.FONTCONFIG_PATH = '/etc/fonts';
     browser = await chromium.launch(launch);
     const screens = arg('--screens', Object.keys(SCREENS).join(',')).split(',');
     for (const s of screens) if (!(s in SCREENS)) throw new RangeError(`no screen "${s}"; one of ${Object.keys(SCREENS).join(', ')}`);
@@ -401,14 +406,13 @@ async function main() {
         const context = await browser.newContext({ viewport: d.viewport, deviceScaleFactor: d.dpr ?? 1, isMobile: !!d.touch, hasTouch: !!d.touch });
         const page = await context.newPage();
         page.on('pageerror', (e) => say(`page error: ${e.message.slice(0, 200)}`));
-        await page.addInitScript(takeSoftCard);
-        await page.addInitScript(noPicture, 'the world alone');
+        if (!CARD) { await page.addInitScript(takeSoftCard); await page.addInitScript(noPicture, 'the world alone'); }
         await page.addInitScript(initScript, initArgs({ touch: !!d.touch, profile: arg('--profile', 'returning') }));
         // No pointer lock: a headless browser grants the world-ready request, and the title would be gone before its shot.
-        await page.addInitScript(() => {
-          window.__craftyE2eDprCap = 0.6;
+        await page.addInitScript((small) => {
+          if (small) window.__craftyE2eDprCap = 0.6;
           Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('ui-eyes', 'NotAllowedError'));
-        });
+        }, !CARD);
         await page.goto(`${given || server.url}/?seed=12345`, { waitUntil: 'domcontentloaded' });
         await page.addStyleTag({ content: '.fixed.bottom-4.left-4.z-50.rounded-full{display:none!important}' });
         await page.waitForFunction(() => window.useGameStore && window.__craftyTest?.ready?.(), null, { timeout: 40000 });
@@ -423,12 +427,13 @@ async function main() {
         const rest = screens.filter((s) => !s.startsWith('title'));
         if (rest.length) {
           await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 90000 });
-          await page.evaluate((stock) => {
-            window.__craftyTest.call('setQualityTier', 'low');
+          await page.evaluate(([stock, worn, low]) => {
+            if (low) window.__craftyTest.call('setQualityTier', 'low');
             const s = window.useGameStore.getState();
-            window.useGameStore.setState({ coins: 128, mana: 70, inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, ...stock } } });
-          }, STOCK);
+            window.useGameStore.setState({ coins: 128, mana: 70, equipment: { ...s.equipment, ...worn }, inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, ...stock } } });
+          }, [STOCK, WORN, !CARD]);
           await play(page);
+          if (CARD) await page.waitForTimeout(12000); // the land round them, the hero's own body and what they wear
           for (const s of rest) {
             try { if (!(await SCREENS[s](page))) await shot(page, s); say(`${prefix}-${s}`); } catch (e) { bad += 1; say(`${prefix}-${s} FAILED ${e.message.split('\n')[0]}`); }
           }

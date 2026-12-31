@@ -3,7 +3,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { chooseHero, HEROES, useOwnHero } from '../../game/heroes.ts';
 import { Heading } from './MenuPage.jsx';
 
-const FACES = import.meta.glob<string>('../heroes/*.webp', { query: '?url', import: 'default', eager: true });
+export const FACES = import.meta.glob<string>('../heroes/*.webp', { query: '?url', import: 'default', eager: true });
 
 export function HeroPicker() {
   const t = useT(), hero = useOwnHero((s) => s.hero);

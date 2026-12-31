@@ -14,7 +14,9 @@ import { Cloak, type CloakSpec } from './cloak.ts';
 import { Stow } from './stow.ts';
 import { makeSprings, stepSprings } from './springBones.js';
 import { MobRealMaterial } from './MobRealMaterial.jsx';
-import { skyLevel } from './skyLight.js';
+import { lightHero, type Rimmed } from './heroLight.ts';
+import type { Dressed } from './armour.ts';
+import { ArmourWorn, useArmour } from './ArmourWorn.tsx';
 import { HeldOutside } from './HeldOutside.tsx';
 import spellblade from './models/hero-spellblade.glb?url';
 import warden from './models/hero-warden.glb?url';
@@ -127,11 +129,15 @@ export function makeHero(gltf: GLTF, colour: string) {
   const turn = (p: Float32Array, j: number, out: THREE.Quaternion, x = 0) => out.setFromEuler(_e.set(p[j * 3] + x, p[j * 3 + 1], p[j * 3 + 2]));
 
   return {
+    /** Which hero this is, by the model's own word. */
+    id: skin.name.replace('hero-', '') as HeroId,
     root, skeleton: skin.skeleton, geometry: dye(skin.geometry, colour), like: skin.material as THREE.MeshStandardMaterial,
     glow: 0.8 / Math.max(0.05, gltf.scene.userData.glow || 1),
     fistR: R.fist, fistL: L.fist, palm: L.grip, stow,
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
     far: false, flash: 0, light: 1,
+    /** The armour it has on (armour.ts), whether its left hand is wanted for more than a shield, and whether it stands on guard. */
+    worn: null as Dressed | null, handsFull: false, guards: false,
     /** What their eyes do: kept on what is ahead while they are busy, or on `watch`, a place in the world; and how far shut, 0 to 1. */
     intent: false, watch: null as THREE.Vector3 | null, shut: 0,
 
@@ -151,6 +157,7 @@ export function makeHero(gltf: GLTF, colour: string) {
       root.updateWorldMatrix(true, true);
       stepSprings(springs, dt);
       cloak?.step(dt);
+      this.worn?.shield?.step(dt, this.handsFull, this.guards);
     },
 
     /** Take the puppet's `pose` with the hips at (x, y, z) over the soles. `open`: how far the free hand is open, 0 to 1. */
@@ -187,21 +194,12 @@ export type Hero = ReturnType<typeof makeHero>;
 /** Hair and cloth follow through. */
 export const stepLoose = (hero: Hero, dt: number) => hero.loose(dt);
 
-const EDGE = 0.3;
-/** The light on a hero this frame. Their edge is lit more than any other body's: they are what the picture is about, and must stand out from dark grass. */
-export function lightHero(material: THREE.Material | THREE.Material[]) {
-  const m = material as Rimmed, sky = Math.min(1, skyLevel.value), dark = 1 - sky;
-  // By day the edge takes the cloth's own colour; the darker it is, the more of it is the moon's, or the hero is a hole in the night.
-  m.userData.rim.uRimOwn.value = 1 - dark * 0.8;
-  m.userData.rim.uRimStrength.value = EDGE * Math.max(0.3, skyLevel.value) + dark * 1.1;
-}
 const HELD_SIZE = 1.15; // held things are made for the first-person hands; a hero's fists are a little larger than life
 const _identity = new THREE.Matrix4();
-type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: Record<'uFlash' | 'uRimOwn' | 'uRimStrength', { value: number }> } };
 
 /** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty). */
-export function HeroBody({ hero, weapon, away }: { hero: Hero; weapon?: () => unknown; /** Something else is in the hands. */ away?: () => boolean }) {
-  const { geometry } = hero;
+export function HeroBody({ hero, armour, weapon, away }: { hero: Hero; /** What armour is seen on it (game/armour.ts). */ armour: string; weapon?: () => unknown; /** Something else is in the hands. */ away?: () => boolean }) {
+  const worn = useArmour(hero, armour), geometry = worn?.geometry ?? hero.geometry;
   const body = useRef<THREE.SkinnedMesh>(null);
   useFrame(() => {
     const m = body.current!.material as Rimmed;
@@ -218,6 +216,7 @@ export function HeroBody({ hero, weapon, away }: { hero: Hero; weapon?: () => un
         onUpdate={(m) => m.bind(hero.skeleton, _identity)}>
         <MobRealMaterial like={hero.like} vertexColors emissiveIntensity={hero.glow} />
       </skinnedMesh>
+      {worn && <ArmourWorn worn={worn} hero={hero} near={() => !hero.far} />}
       {weapon && <HeldOutside weapon={weapon} away={away} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
     </>
   );

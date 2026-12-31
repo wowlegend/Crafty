@@ -22,16 +22,21 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
-import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
+import { makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
+import { lightHero } from '../render/heroLight.ts';
 import { drawAs } from '../render/characterInstance.ts';
+import { ArmourWorn, HELD, useArmour } from '../render/ArmourWorn.tsx';
+import { armourLook } from '../game/armour.ts';
+import { faceAwake, faceView } from '../game/faceView.ts';
 import { HeldBlock } from '../render/HeldBlock.tsx';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { axeAway } from '../arms/armsWorld.ts';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
-import { registerPooledLight } from '../render/lightPool.jsx';
+import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { bladeBurns } from '../powers/caster.ts';
+import { heldBlade } from '../render/heldItems.ts';
 import { form } from '../powers/form.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { dragonFoe } from './dragonFoe.ts';
@@ -48,6 +53,7 @@ import { Ghosts } from './ghosts.ts';
 import { holdsBack } from './holding.ts';
 import { kitOf } from './heroKit.ts';
 import { viewNow } from './viewPick.ts';
+import { Crowd } from './crowd.ts';
 import { OwnArms } from './ownArms.ts';
 import { RodArms } from './rodArms.ts';
 import { fishPose } from '../fishing/fishPose.ts';
@@ -107,11 +113,12 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
   const fx = fightEffects(), ghosts = useMemo(() => new Ghosts(hero.skeleton, hero.geometry), [hero]);
   useEffect(() => () => { ghosts.dispose(); hero.skeleton.dispose(); }, [ghosts, hero]);
-  const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
-  const own = useMemo(() => ({ arms: new OwnArms(hero.root), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
+  const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), plates = useRef<THREE.Group>(null), arms = useRef<THREE.SkinnedMesh>(null);
+  const dressed = useGameStore((s) => armourLook(s.equipment)), worn = useArmour(hero, dressed, true);
+  const own = useMemo(() => ({ arms: new OwnArms(hero.root), crowd: new Crowd(), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, holds: NaN as unknown as string | undefined });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, faced: null as number | null, dressed: '', armed: 0, holds: NaN as unknown as string | undefined });
   const [under] = useState(() => new Underfoot());
   const [heeds] = useState(() => new Heeds());
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
@@ -139,7 +146,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     fx.reached = (f, stage) => { fightLine.hear?.gathers(stage, f === playerFight.me ? playerFight.style : 'sword', f === playerFight.me ? null : [f.x, f.y + 1, f.z]); };
     return () => { fx.reached = null; };
   }, [fx]);
-  useEffect(() => { const off = registerPooledLight(fx.lamp); return () => { off(); }; }, [fx]);
+  const [lamp] = useState(() => ({ ...makeLightRequest(), anchor: new THREE.Object3D(), color: new THREE.Color('#fff1e0'), distance: 7, decay: 1.6 }));
+  useEffect(() => { const off = [registerPooledLight(fx.lamp), registerPooledLight(lamp)]; return () => { for (const f of off) f(); }; }, [fx, lamp]);
 
   // What lands is seen and heard.
   useEffect(() => { const seen = (l: Landed, whose: Whose | null = 'blow', heard = true) => {
@@ -209,15 +217,18 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   useFrame((state, frameDelta) => {
     const g = group.current, rb = body.current, rec = moving.current, st = useGameStore.getState();
     if (!g || !rb || !rec) return;
-    const { me } = playerFight, camera = state.camera as THREE.PerspectiveCamera, dt = worldDelta(frameDelta), real = realDelta(frameDelta), w = was.current;
+    const { me } = playerFight, camera = state.camera as THREE.PerspectiveCamera, real = realDelta(frameDelta), w = was.current;
+    // On the bag's page they turn to whoever plays them, and breathe though the world stands.
+    const faces = faceView.on, dt = !faces ? worldDelta(frameDelta) : faceAwake() ? real : worldDelta(frameDelta);
     const now = weaponNow(), m = weaponMoves(now);
+    if (faces && now !== w.holds) w.armed = ARMED_S;
     if (now !== w.holds) { w.holds = now; fx.wields(playerFight.me, m.trail, m.art); }
     if (m.style !== style) setStyle(m.style);
     if (longOf(m) !== long) setLong(longOf(m));
     const shows = !st.beastFormActive && form.dragon < 0.5 && (!st.missionShot || !!st.missionShot.hero) && !titleViewOn() && !GameMethods.ship?.seenFromOutside();
     // The roar's camera sees them from outside once it has left the head; on its way, seen from behind before and after, there are no arms to see.
     const { staged } = fightLook, eye = rb.nextTranslation(), away = !!st.missionShot || staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
-    const outside = fightLook.out > 0.35 || away, alive = st.isAlive !== false;
+    const outside = fightLook.out > 0.35 || away || faces, alive = st.isAlive !== false;
     const size = outside ? form.tall : 1; // the arms hang from the eye, which is as low as somebody small stands
     g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
     fx.group.visible = !st.missionShot && !titleViewOn();
@@ -226,19 +237,23 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     fx.lit.level = Math.max(0.16, skyLevel.value); fx.bright = st.juiceIntensity ?? 1;
     handsAt(g.visible);
     grip.R = g.visible ? hero.fistR : null; grip.bare = thrown();
+    // By night and under a roof a lamp is held up beside the lens: what they put on is to be seen.
+    lamp.intensity = faces && g.visible ? LAMP * (1 - Math.min(1, skyLevel.value)) : 0;
+    if (lamp.intensity) { const { lens } = faceView, x = lens.x - eye.x, z = lens.z - eye.z, far = Math.hypot(x, z) || 1; lamp.anchor.position.set(eye.x + (x * 2 + z * 1.1) / far, eye.y + 1.5, eye.z + (z * 2 - x * 1.1) / far); }
     if (!g.visible) { fx.update(real, camera); ghosts.step(real, fx.bright, false); return; }
     whole.current!.visible = outside;
+    for (const m of plates.current!.children[0]?.children ?? []) m.visible = outside || m.name === HELD;
     arms.current!.visible = !outside;
 
     // How it goes over the ground.
     const p = rb.nextTranslation(), h = Math.max(real, 1e-3), soles = p.y - SOLES_M, view = camera.rotation.y + Math.PI;
     const goes = under.step(p, playerFight.shell), vx = under.x / h, vz = under.z / h, k = 1 - Math.exp(-real * 14);
     if (goes && Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
-    w.turn += under.turned; rec.body.yaw += under.turned;
+    w.turn += under.turned; rec.body.yaw += under.turned; if (w.faced !== null) w.faced += under.turned;
     const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, gathers = GameMethods.powers?.gathers() ?? null, t = playerFight.foes.target, foe = t && !t.dead ? t : null, wnow = worldNow();
     // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
-    const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!gathers || !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
-    if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = view;
+    const fights = !faces && (!!me.move || !!me.reaction || me.guard.up || !!foe), works = !!gathers || !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
+    if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = faces ? me.yaw : view;
     w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? (rideNow().on ? rideNow().heading + Math.PI : view) : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
     // The hook leaves the off hand with a throw.
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
@@ -246,17 +261,24 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     say.x = under.walked.x; say.y = soles; say.z = under.walked.z; say.yaw = w.turn;
     say.vx = outside ? w.vx / size : 0; say.vz = outside ? w.vz / size : 0; say.vy = playerFight.rises;
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : '';
-    say.fight = !outside || fights || !!gathers || playerFight.clock - playerFight.busy < 4;
+    say.fight = !faces && (!outside || fights || !!gathers || playerFight.clock - playerFight.busy < 4);
     // With nobody to fight, the head goes to what is worth a look: a chest, a monster that has not seen them, a neighbour.
-    const sees = outside && !doing && !say.fight && !works && !under.carried ? heeds.step(real, _at.set(p.x, soles + EYE_M, p.z), rec.body.yaw, heedable) : (heeds.drop(), null);
+    const sees = outside && !faces && !doing && !say.fight && !works && !under.carried ? heeds.step(real, _at.set(p.x, soles + EYE_M, p.z), rec.body.yaw, heedable) : (heeds.drop(), null);
     say.heeds = sees && Math.atan2(sees.at.x - p.x, sees.at.z - p.z);
     say.look = !outside ? 0 : sees ? Math.max(-0.7, Math.min(0.7, Math.atan2(sees.at.y + 0.5 - soles - 1.5, Math.hypot(sees.at.x - p.x, sees.at.z - p.z)))) : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
     say.floor = outside && size < 1.1 && !under.carried ? groundAt : undefined;
     say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
     // The pose, on its own clock: a hold stops this body and no other.
-    rec.step(me.held > 0 ? real * me.creep : dt, real, wnow, me, say, playerFight.wears, deed, alive, gathers && GATHERS[gathers]);
-    const own_dt = me.held > 0 ? real * me.creep : dt, tilt = me.tilt ?? 0;
+    const own_dt = me.held > 0 && !faces ? real * me.creep : dt, tilt = me.tilt ?? 0;
+    if (faces) {
+      if (w.faced === null) { w.faced = rec.body.yaw; w.dressed = dressed; w.armed = 0; }
+      // What they put on is tried: a shoulder eased under the plate, the neck under a helm; a new weapon is held as in a fight, for a moment.
+      if (dressed !== w.dressed) { const at = [...dressed].findIndex((c, i) => c !== w.dressed[i] && c !== '-'); w.dressed = dressed; if (at >= 0) rec.body.act(TRIES[at]); }
+      w.armed = Math.max(0, w.armed - dt); say.fight = w.armed > 0;
+      say.yaw = rec.body.yaw = faceView.yaw; say.vx = say.vz = say.vy = 0; say.look = 0;
+    } else if (w.faced !== null) { say.yaw = rec.body.yaw = w.turn = w.faced; w.faced = null; rec.body.act(null); }
+    rec.step(own_dt, real, wnow, faces ? AT_EASE : me, say, faces ? null : playerFight.wears, faces ? null : deed, alive, faces ? null : gathers && GATHERS[gathers]);
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
     hero.root.position.y = own.lift;
     g.rotation.order = 'YXZ';
@@ -267,7 +289,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0); fightLook.turned = rec.body.yaw - Math.PI;
       // In the saddle its eyes are where the rider's are.
       if (doing === 'ride' && rideNow().on) { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }
-      if (me.move?.live.length) for (const n of ['spine', 'chest']) hero.root.getObjectByName(n)?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -tilt * 0.45));
+      if (me.move?.live.length && !faces) for (const n of ['spine', 'chest']) hero.root.getObjectByName(n)?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -tilt * 0.45));
       fx.shown.space = null; fx.shown.of = null;
     } else {
       rec.body.yaw = me.yaw;
@@ -277,19 +299,28 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       g.position.copy(_e).sub(_v.set(0, EYE_M, 0).applyQuaternion(g.quaternion));
       const turn = wrap(view - w.yaw) / h, pitching = (camera.rotation.x - w.pitch) / h, bob = Math.min(1, speed / 5);
       const at = state.clock.elapsedTime * 15;
-      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping, ARMFULS.has(rec.body.acting ?? ''));
+      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping, ARMFULS.has(rec.body.acting ?? ''), own.crowd, !me.move && !me.reaction && !me.guard.up && !rec.body.acting && !useGameStore.getState().equipment?.offhand);
+      // With no room for the weapon it is kept out of what stands there: asked of where the hand would be with room enough.
+      const { crowd } = own, bare = thrown(), steel = bare ? null : heldBlade(weaponNow());
+      hero.fistR.updateWorldMatrix(true, false);
+      _p.copy(own.arms.fist).applyMatrix4(g.matrixWorld); _q.copy(crowd.turn).invert();
+      _w.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld).applyQuaternion(_q);
+      hero.fistR.getWorldPosition(_v).sub(_p).sub(crowd.back).applyQuaternion(_q).add(_p);
+      crowd.step(feel ?? null, camera.position, _v, _w, (steel?.edge[1] ?? 0.5) * HELD_SIZE * size, bare || !!me.move || !!me.reaction, real);
       fx.shown.of = me;
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }
     hero.stow.step(outside && fishPose.rod === 0 && HANDS.test(doing) && !STRIKES.test(rec.body.acting ?? ''), style, real);
     kite.glide += ((outside && travelPose.mode === 'glide' ? 1 : 0) - kite.glide) * (1 - Math.exp(-dt * 9));
     kite.speed = speed; kite.vy = playerFight.rises;
-    w.yaw = view; w.pitch = camera.rotation.x;
+    if (!faces) { w.yaw = view; w.pitch = camera.rotation.x; }
     g.updateMatrixWorld(true);
     hero.fistR.getWorldPosition(handsNow.R); hero.palm.getWorldPosition(handsNow.L); // the hand itself: what it held may be on the back
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
     handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
-    hero.intent = speed > 0.5; hero.watch = foe ? _eye.set(foe.x, foe.y + foe.shape[1].b[1], foe.z) : sees && _eye.set(sees.at.x, sees.at.y + 0.5, sees.at.z); hero.shut = alive ? 0 : 0.85;
+    hero.intent = speed > 0.5; hero.watch = faces ? _eye.copy(camera.position) : foe ? _eye.set(foe.x, foe.y + foe.shape[1].b[1], foe.z) : sees && _eye.set(sees.at.x, sees.at.y + 0.5, sees.at.z); hero.shut = alive ? 0 : 0.85;
+    hero.handsFull = style !== 'sword' || HANDS.test(doing) || travelPose.mode === 'glide' || fishPose.rod > 0;
+    hero.guards = me.guard.up && !faces;
     stepLoose(hero, own_dt);
     for (const r of [whole, arms]) lightHero(r.current!.material);
 
@@ -323,7 +354,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     <>
       <group ref={group} visible={false} name="fight-hero">
         <primitive object={hero.root} />
-        <Skin of={hero} geometry={hero.geometry} at={whole} shadow />
+        <Skin of={hero} geometry={worn?.geometry ?? hero.geometry} at={whole} shadow />
+        <group ref={plates}>{worn && <ArmourWorn worn={worn} hero={hero} own />}</group>
         <Skin of={hero} geometry={armGeometry} at={arms} />
         <FriendKite m={kite} over={EYE_M} />
         <HeldOutside weapon={weaponNow} away={thrown} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
@@ -339,7 +371,13 @@ const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
 /** Whether the player is walking it somewhere, and it is not only being moved. */
 const steered = () => { const i = getInput(); return !!(i.moveF || i.moveB || i.moveL || i.moveR); };
 const inPool = () => playerFight.pool ?? 0;
-const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();
+/** What they do with a new helm, plate, boots or shield, and how long with a weapon, seconds. */
+const TRIES = ['easeNeck', 'easeShoulder', 'easeLook', 'easeShoulder'], ARMED_S = 2.4;
+/** How bright the lamp beside the lens is in the dark. */
+const LAMP = 13;
+/** Nothing of a fight in it: they stand for their picture. */
+const AT_EASE = { move: null, ms: 0 } as unknown as typeof playerFight.me;
+const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _w = new THREE.Vector3(), _shift = new THREE.Matrix4();
 
 function Skin({ of, geometry, at, shadow = false }: { of: Hero; geometry: THREE.BufferGeometry; at: React.RefObject<THREE.SkinnedMesh | null>; shadow?: boolean }) {
   return (

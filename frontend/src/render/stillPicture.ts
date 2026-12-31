@@ -9,6 +9,7 @@
 import { useGameStore } from '../store/useGameStore.tsx';
 import { getInput } from '../input/inputState.ts';
 import { isPlayPaused } from '../game/worldClock.ts';
+import { faceAwake } from '../game/faceView.ts';
 import { building, quietFor } from '../utils/turns.ts';
 import { comingBack } from './letGo.ts';
 import { lookbookPose } from './lookbookState.ts';
@@ -46,7 +47,7 @@ export function createStill(stopped: () => boolean): Still {
 /** Whether the world stands: whoever plays it has paused it, no friend is in it, it is all there, and no picture is asked of it but the player's own. */
 export function worldStands(): boolean {
   const s = useGameStore.getState();
-  return isPlayPaused(s, getInput().active) && s.worldDrawn && s.isSpawnChunkLoaded && !s.worldWaking && !s.worldReloading && !s.graphicsLost && !lookbookPose() && !pictureAsked()
+  return isPlayPaused(s, getInput().active) && s.worldDrawn && s.isSpawnChunkLoaded && !s.worldWaking && !s.worldReloading && !s.graphicsLost && !lookbookPose() && !pictureAsked() && !faceAwake()
     && !building() && !comingBack() && quietFor() > QUIET_MS;
 }
 

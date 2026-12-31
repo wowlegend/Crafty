@@ -5,13 +5,15 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BONES, HeroBody, HIP_M, makeHero, stepLoose, useHero } from '../render/heroBody.tsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
+import { armourLook } from '../game/armour.ts';
 import { HEROES, useOwnHero } from '../game/heroes.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { DECK, HELM } from './shipShape.js';
 import { headway } from './sail.ts';
 import { seenFromOutside, shipHull } from './ship.ts';
 
 export default function Sailor() {
-  const own = useOwnHero((s) => s.hero), gltf = useHero(own);
+  const own = useOwnHero((s) => s.hero), gltf = useHero(own), armour = useGameStore((s) => armourLook(s.equipment));
   const hero = useMemo(() => (gltf ? makeHero(gltf, HEROES[own].cloth) : null), [gltf, own]);
   useEffect(() => () => hero?.skeleton.dispose(), [hero]);
   const root = useRef<THREE.Group>(null);
@@ -34,11 +36,12 @@ export default function Sailor() {
     put('legL', -0.14, 0, 0.16); put('shinL', 0.2, 0, 0); put('legR', 0.1, 0, -0.16); put('shinR', 0.12, 0, 0);
     put('cape', 0.25 + v * 0.75, 0, 0); put('hem', 0.2 + v * 0.4 + 0.12 * Math.sin(t * 9 - 1) * v, 0, 0);
     hero.pose(pose, 0, HIP_M - 0.03, 0, 0);
+    hero.handsFull = true;
     stepLoose(hero, worldDelta(delta));
   });
   return (
     <group ref={root} position={[HELM.x, DECK.quarter, HELM.z - 0.15]} rotation={[0, Math.PI, 0]} visible={false}>
-      {hero && <HeroBody hero={hero} />}
+      {hero && <HeroBody hero={hero} armour={armour} />}
     </group>
   );
 }

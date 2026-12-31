@@ -197,7 +197,7 @@ fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
 const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u, vec2f(0.)${florets || bunch ? ', vec3f(0.)' : ''});
 ${WENT}
 /** How far whoever walks through it pushes a blade aside. */
-fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * b.w; push += off / max(far, .05) * q * q * 2.4; } return push; }
+fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / (1.5 * max(b.w, 1.)), 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * min(b.w, 1.); push += off / max(far, .05) * q * q * 2.4; } return push; }
 /** The short waves that run in a gust. */
 fn paws(xz: vec2f, t: f32) -> f32 { let d = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); return .2 + .8 * smoothstep(-.2, .95, sin(dot(xz, d) * .78 - t * 6.3 + sin(dot(xz, vec2f(-d.y, d.x)) * .24 + t * .5) * 1.9)); }
 /** How far the light of the flowers is up at a place by night, 0 to 1: render/petalLight.ts, and more round whom the lens looks at and where a blade is pushed. */

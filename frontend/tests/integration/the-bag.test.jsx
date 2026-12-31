@@ -8,6 +8,7 @@ import { TradingInterface } from '../../src/ui/TradingInterface.jsx';
 import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { gearStatRows } from '../../src/game/gearCompare.js';
+import { faceIs, faceView } from '../../src/game/faceView.ts';
 import { playerBlow } from '../../src/combat/damage.ts';
 import { QUICK_SHARE } from '../../src/powers/elements.ts';
 
@@ -24,6 +25,24 @@ const fight = (container) => [...container.querySelectorAll('.fighter .stats b')
 
 beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); });
 afterEach(() => { cleanup(); delete navigator.maxTouchPoints; useGameStore.setState(useGameStore.getInitialState(), true); });
+
+describe('the hero in the bag', () => {
+  it('is asked to stand in the window for as long as it is open, and a portrait does until they do', () => {
+    // A laid-out page: jsdom lays out nothing.
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500);
+    carry({});
+    const { unmount } = openBag(), win = screen.getByTestId('hero-window');
+    expect(faceView.window).toMatchObject({ w: 200 / innerWidth, h: 500 / innerHeight });
+    expect(win.querySelector('img')).not.toBeNull();
+    act(() => faceIs(true));
+    expect(win.querySelector('img')).toBeNull();
+    unmount();
+    expect(faceView.window).toBeNull();
+    faceIs(false);
+    vi.restoreAllMocks();
+  });
+});
 
 describe('a press on a thing in the bag', () => {
   it.each([
