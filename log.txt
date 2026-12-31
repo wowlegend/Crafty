@@ -1,0 +1,25 @@
+ok   title (9 s played in 18 s) {} {"steps":283,"films":1}
+ok   first fight (30 s played in 18 s) {"weapon":"Militia Sword","dug":0} {"steps":916,"swings":21,"casts":9,"dodges":4,"roars":1,"metres":154}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "Three stones rise for you. Look at each, and" (notification) and "You lit it! I kept this fire for forty years" (spine-card)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 13 s) {"level":3,"coins":64,"at":"12","left":16} {"steps":619,"jumps":1,"metres":46}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":309,"metres":32}
+ok   works (25 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":760,"jumps":1,"metres":41}
+ok   watchtower (12 s played in 6 s) {"metres":133,"seconds":5.2,"health":215} {"steps":362,"jumps":1,"metres":173}
+  ... first night, 45 s: 7515 steps, {"at":[9.6,53,-8.3],"health":"253/275","alive":true,"level":6,"coins":202,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["pyrehorn 2.1 m"],"panel":[]}
+ok   first night (196 s played in 84 s) {"night":1,"level":6,"flameLow":0.75,"lit":true,"lost":0} {"steps":5930,"swings":301,"casts":53,"dodges":62,"heavies":3,"roars":2,"jumps":13,"drinks":3,"films":1,"metres":1157}
+ok   cave (114 s played in 32 s) {"won":15,"blows":41,"fought":58,"coal":4,"iron":15,"gold":0,"diamond":0,"health":295} {"steps":3452,"swings":119,"casts":18,"dodges":16,"heavies":4,"jumps":7,"films":1,"metres":506}
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+ok   death (3 s played in 2 s) {"fellAt":[56,59],"roseAt":[2,2],"coinsLost":0,"mobs":11} {"steps":95,"falls":1,"metres":3}
+       13s fell: {"at":[55.6,48.2,59.3],"health":"0/295","alive":false,"level":7,"coins":405,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1310 s played in 29 s) {"casts":4,"lit":3,"blows":1,"grown":1,"greats":0,"burst":1,"felled":2} {"steps":3332,"casts":4,"jumps":1,"falls":1,"metres":156}
+       1307s put away for 20 minutes in a fight, and all stood as it was left
+       1316s fell: {"at":[2.4,51.9,13.1],"health":"0/295","alive":false,"level":7,"coins":405,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["duskhound 0.5 m","zombie 3.3 m","zombie 4.1 m","duskhound 4.5 m"],"panel":[]}
+ok   shrine (75 s played in 24 s) {"metres":109,"level":8} {"steps":2262,"swings":111,"casts":23,"dodges":26,"roars":3,"jumps":2,"films":1,"metres":526}
