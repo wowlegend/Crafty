@@ -31,6 +31,7 @@ import { isSwimming } from '../../game/swim.ts';
 import { openWaterFace } from '../../world/openWater.ts';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
+import { FriendTread } from './friendTread.ts';
 import { makeCarried, stepCarried, wyrmOf } from './carried.ts';
 import { FriendWays } from './FriendWays.tsx';
 import { FriendFight } from '../../fight/friendFight.ts';
@@ -492,7 +493,7 @@ function Friend({ f }: { f: Known }) {
   const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
   const angles = useCallback(() => f.rod > 0 && f.alive !== false, [f]);
-  const carried = useMemo(makeCarried, []);
+  const carried = useMemo(makeCarried, []), tread = useMemo(() => new FriendTread(), []);
   const top = useMemo(() => hero?.root.getObjectByName('head') ?? null, [hero]);
   const weapon = useCallback(() => (axeAway(f.weapon ?? undefined, f.id) ? null : f.weapon), [f]);
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
@@ -544,6 +545,7 @@ function Friend({ f }: { f: Known }) {
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
+    if (alive && !busy && !f.gliding && f.beast !== 'giant' && f.beast !== 'dragon') tread.step(x, feet, z, m.speed, m.vy, { ground: f.grounded !== false, planks: !!ship, heavy: el === 'ice' || el === 'arcane', dist }, now);
     if (f.hero !== undefined && f.hero !== who) setWho(f.hero);
     if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
     // Grown as tall as the trees, or a dragon (powers/form.ts).
