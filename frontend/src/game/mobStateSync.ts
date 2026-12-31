@@ -38,6 +38,8 @@ export interface MindTick {
   players?: Prey[];
   /** The world clock. */
   now: number;
+  /** The leader's, by which every friend sees the same ones asleep; the world's where nobody else is there. */
+  shared?: number;
   delta: number;
   mobs: MobPayload[];
   wanderSeed?: string | number | null;
@@ -104,6 +106,7 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     hunts: e.hunts === true,
     /** The wild set it down: by day it may lie asleep (game/wildLife.ts). */
     natural: e.natural === true && !e.mission,
+    rousedUntil: e.rousedUntil ?? 0,
     /** It leads others: its blows are the ones that come late. */
     trait: e.trait ?? null,
     quick: e.affix === 'quick',

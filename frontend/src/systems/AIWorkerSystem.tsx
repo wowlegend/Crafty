@@ -294,6 +294,7 @@ export const AIWorkerSystem = () => {
       playerPos: [sense.x, sense.y, sense.z],
       players: prey,
       now,
+      shared: leaderNow(),
       delta: tickDelta,
       mobs,
       turns: turnsNow(store, mobsQuery.entities),

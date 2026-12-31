@@ -100,10 +100,10 @@ function rest(m: MobPayload, move: Move, now: number) {
 /** Where the player will be in `seconds`, by `lead` of their motion. */
 const ahead = (foe: Prey, seconds: number, lead = 0) => ({ x: foe.x + (foe.vx || 0) * seconds * lead, z: foe.z + (foe.vz || 0) * seconds * lead });
 
-export function think({ playerPos, players, now, delta, mobs, wanderSeed = null, turns = 2, night = false }: MindTick): MindReply {
+export function think({ playerPos, players, now, shared = now, delta, mobs, wanderSeed = null, turns = 2, night = false }: MindTick): MindReply {
   const everyone: Prey[] = players?.length ? players : [{ id: 0, x: playerPos[0], y: playerPos[1], z: playerPos[2] }];
   const attacks: MobAttack[] = [];
-  const asleep = new Set(mobs.filter((m) => dozes(m, now / 1000, night)));
+  const asleep = new Set(mobs.filter((m) => dozes(m, shared / 1000, now, night)));
 
   for (const m of mobs) {
     if (m.passive || m.isAggro) continue;
@@ -147,7 +147,7 @@ export function think({ playerPos, players, now, delta, mobs, wanderSeed = null,
     if (k.held || k.m.still && !(k.m.act && k.m.act !== CLOSE && k.m.actPhase !== 'rest')) walk.stand();
     else if (ring) fight(k, ring, walk, now, attacks);
     else if (asleep.has(k.m)) walk.stand();
-    else idle(k, walk, now, delta, wanderSeed, night);
+    else idle(k, walk, shared, delta, wanderSeed, night);
   }
 
   return {
@@ -247,7 +247,7 @@ class Walk {
 }
 
 /** With nobody to fight: to where the night sent it, or for a stroll. */
-function idle({ m, flat }: Mind, walk: Walk, now: number, delta: number, wanderSeed: MindTick['wanderSeed'], night: boolean) {
+function idle({ m, flat }: Mind, walk: Walk, shared: number, delta: number, wanderSeed: MindTick['wanderSeed'], night: boolean) {
   m.moveTimer -= delta;
   if (m.marchX != null && m.marchZ != null) {
     // A hunter not yet in sight of its player comes at a run; the ones bound for the fire walk to it.
@@ -255,7 +255,7 @@ function idle({ m, flat }: Mind, walk: Walk, now: number, delta: number, wanderS
     return;
   }
   // Asleep, and then a moment to get up in.
-  if (m.passive && liesDown(m.type) && flat > WAKES_M && restsAt(m.id, now / 1000, night)) {
+  if (m.passive && liesDown(m.type) && flat > WAKES_M && restsAt(m.id, shared / 1000, night)) {
     m.isMoving = false;
     m.moveTimer = Math.max(m.moveTimer, RISES_S);
     walk.stand();

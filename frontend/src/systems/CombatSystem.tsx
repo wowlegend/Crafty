@@ -26,7 +26,7 @@ import { hitstopForHit } from '../game/hitstop.ts';
 import { riposteDamage } from '../game/perfectDodge.ts';
 import { glassDealt } from '../game/relics.ts';
 import { leaderNow, worldNow } from '../game/worldClock.ts';
-import { caughtMult } from '../game/wildLife.ts';
+import { startle } from '../game/wildLife.ts';
 import { BALANCE, isDown, throughPlate, tips } from '../game/greatOnes.ts';
 import { spillPurse, spillWisps } from '../drops/spill.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
@@ -44,6 +44,7 @@ import { countFalls } from '../fight/greatFoes.ts';
 import { showNumber, showWord } from '../fight/numbers.ts';
 
 const _from = { x: 0, y: 0, z: 0 };
+const HAND_TO_HAND_M = 5;
 /** The light blows, one after another, that bring a great one to its knee when none of them is an answer to a blow of its own. */
 const BLOWS_TO_TIP = 24;
 
@@ -106,12 +107,13 @@ export const CombatSystem = () => {
         throwShards(entity.position, entity.maxHealth || 60, (e) => spreadsTo({ x: entity.position.x, y: feetOf(entity), z: entity.position.z }, e));
       } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
       // Asleep by day, or only just up (game/wildLife.ts): the first blow counts for far more, and it is a while before it can answer.
-      const caught = isPlayersBlow(source) && !broken && !entity.crusted ? caughtMult(entity, leaderNow() / 1000, worldNow(), useGameStore.getState().isDay === false) : 1;
-      if (caught > 1) {
-        damage = Math.round(damage * caught);
-        entity.staggerUntil = Math.max(entity.staggerUntil ?? 0, worldNow() + 1100);
+      const caught = entity.crusted ? 1 : startle(entity, leaderNow() / 1000, worldNow(), useGameStore.getState().isDay === false);
+      if (caught > 1 && isPlayersBlow(source)) {
+        if (!broken) damage = Math.round(damage * caught);
         fightLine.hear?.stagger([entity.position.x, entity.position.y + 0.3, entity.position.z]);
-        emit(EVENTS.verbUsed, 'ambush');
+        // From afar it is a good shot, and no soft tread.
+        const eye = useGameStore.getState().gameCamera, from = eye && playerSensePoint(eye, _from);
+        if (from && Math.hypot(entity.position.x - from.x, entity.position.z - from.z) < HAND_TO_HAND_M) emit(EVENTS.verbUsed, 'ambush');
       }
       if (entity.trait || entity.affix) {
         damage = Math.round(throughTrait(entity, damage, type, source, playerBlow(useGameStore.getState())));

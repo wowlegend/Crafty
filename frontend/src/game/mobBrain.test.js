@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { think } from './mobBrain.ts';
 import { KINDS } from './mobMoves.ts';
-import { dozes, WAKING_MS } from './wildLife.ts';
+import { dozes, startle, WAKING_MS } from './wildLife.ts';
 import { buildMobPayload, applyMobUpdate } from './mobStateSync.ts';
 import { DECOY } from './mobPrey.ts';
 import { MOB_TYPES } from './mobTypes.ts';
@@ -74,7 +74,7 @@ describe('beasts nobody is after', () => {
 
 describe('the dark sleeps by day', () => {
   /** A husk the wild set down, asleep at the start of a tick by day. */
-  const sleeper = () => { for (let i = 0; ; i++) { const m = mob('zombie', 0, 0, { id: 500 + i, isAggro: false, natural: true }); if (dozes(m, 100, false) && dozes(m, 100 + 8, false)) return m; } };
+  const sleeper = () => { for (let i = 0; ; i++) { const m = mob('zombie', 0, 0, { id: 500 + i, isAggro: false, natural: true }); if (dozes(m, 100, 100_000, false) && dozes(m, 100 + 8, 108_000, false)) return m; } };
   /** How near a player comes who walks up to it at `mps` before it turns on them, metres; null for one it never hears before they touch. */
   const heardAt = (mps, night = false, more = {}) => {
     const m = Object.assign(sleeper(), more);
@@ -109,6 +109,19 @@ describe('the dark sleeps by day', () => {
     expect(m.isAggro).toBe(true);
     expect(blows.length).toBeGreaterThan(0);
     expect(blows[0]).toBeGreaterThan(woke + WAKING_MS);
+  });
+
+  it('one struck from further than it hears a step is up and after whoever did it', () => {
+    const m = sleeper();
+    startle(m, 100, 100_000, false);
+    let near = 12;
+    for (let i = 0; i < 4 / DT; i++) {
+      const now = 100_000 + i * DT * 1000, { updates } = think({ type: 'TICK', playerPos: [12, EYE, 0], now, delta: DT, mobs: [buildMobPayload(m, { heightGrid: null, now })] });
+      applyMobUpdate(m, updates[0]);
+      near = 12 - m.position.x;
+    }
+    expect(m.isAggro).toBe(true);
+    expect(near).toBeLessThan(8);
   });
 
   it('a fight near by wakes it, from further than it hears a step', () => {

@@ -200,7 +200,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
       me.crusted = on;
       crustRef.current.visible = on;
     }
-    if ((entity?.missionOre || entity?.natural) && glowRef.current && inst.shine) {
+    if ((entity?.missionOre || entity?.natural && !entity.isAlly) && glowRef.current && inst.shine) {
       // A heart of ore, or what burns in a monster's eyes, is an ember while it sleeps, flares as it wakes, and goes out with it.
       const want = entity.missionSleeps || entity.does === 'sleep' ? ASLEEP : entity.dyingUntil ? 0 : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1;
       lit.current += (want - lit.current) * (1 - Math.exp(-dt * 3.5));
@@ -208,7 +208,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     }
     let pose = null, dying = false;
     if (entity && lies) entity.does = far < FAR_M && !entity.isAggro ? stepCalm(calm, { id: entity.id ?? 0, t: leaderNow() / 1000, dt, night: useGameStore.getState().isDay === false, near: nearest(_at), mps: me.mps, sore: Math.min(performance.now() - (entity.lastHit || -Infinity), wnow - Math.max(entity.lastAttackTime || -Infinity, entity.happyUntil || -Infinity, entity.howlUntil || -Infinity)) / 1000, follows }) : null;
-    else if (entity?.natural) entity.does = far < FAR_M && me.mps < 0.15 && dozes(entity as Mob, leaderNow() / 1000, useGameStore.getState().isDay === false) ? 'sleep' : null;
+    else if (entity?.natural) entity.does = far < FAR_M && me.mps < 0.15 && dozes(entity as Mob, leaderNow() / 1000, wnow, useGameStore.getState().isDay === false) ? 'sleep' : null;
     const bend = bendIf(entity);
     if (entity && inst.felled?.step(entity, dt, bend, inst.bones)) {
       inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, 0.25);
