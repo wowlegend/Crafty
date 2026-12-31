@@ -27,6 +27,8 @@ import { worldNow } from '../game/worldClock.ts';
 import { springStone } from './hotspringLook.ts';
 import { HotSprings } from './HotSprings.tsx';
 import { springHere, springShapes } from './hotspringShape.ts';
+import { makeLightRequest, registerPooledLight } from './lightPool.tsx';
+import { skyFrameRef } from './mood.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 
 const FILES = import.meta.glob<string>('./models/landmark-*.glb', { query: '?url', import: 'default', eager: true });
@@ -43,6 +45,8 @@ const HEART_R: Partial<Record<LandmarkKind, number>> = { shrine: 1.35, spire: 2.
 const COURSES: Partial<Record<LandmarkKind, { laid: readonly number[]; axis?: readonly number[] }>> = {
   beacon: { laid: [15, 18] }, spire: { laid: [18, -20], axis: [0, -13.5, 9.5, -4] }, bridge: { laid: [-1, -20] },
 };
+/** The light of the nearest lantern that hangs by a road (`waypost`): so far it reaches, and so far off it still counts, metres. */
+const LANTERN_M = 17, LANTERN_FROM_M = 60;
 /** Past this a landmark's shadow falls nowhere the sun's maps cover. */
 const SHADOW_M = 170;
 /** Within this what grows on one is real trees and ivy (trees/ruins.ts), and past it the simple leaves it was made with. */
@@ -136,10 +140,11 @@ export default function LandmarkModels() {
       solid: createPlaceNodeMaterial({ opens: true }), spring: null as ReturnType<typeof springStone> | null, drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
       /** A shrine being mended before the player's eyes, and when it began. */
       mending: new Map<THREE.Mesh, number>(),
-      key: '', lit: null as GameState['litShrines'] | null, stale: true, green: 0, stars: createStars(), library: createLibrary(() => { s.stale = true; }),
+      key: '', lit: null as GameState['litShrines'] | null, stale: true, green: 0, stars: createStars(), library: createLibrary(() => { s.stale = true; }), lantern: Object.assign(makeLightRequest(), { distance: LANTERN_M, decay: 1.4, lightsHands: false }), hung: false,
     };
     return s;
   }, []);
+  useEffect(() => { state.lantern.anchor = new THREE.Object3D(); state.lantern.color.set('#FFB25E'); return registerPooledLight(state.lantern) as () => void; }, [state]);
   useEffect(() => () => {
     for (const c of state.walls.values()) if (world.getCollider(c.handle)) world.removeCollider(c, false);
     state.walls.clear();
@@ -159,6 +164,9 @@ export default function LandmarkModels() {
       const k = mesh.userData.mended = Math.min(1, (worldNow() - since) / MENDS_MS);
       if (k === 1) state.mending.delete(mesh);
     }
+    // It is lit at dusk, as those of the village are, and its flame is never quite still.
+    const dark = state.hung ? 1 - THREE.MathUtils.smoothstep(skyFrameRef.current.sunDir[1], -0.06, 0.16) : 0, t = worldNow() / 1000;
+    state.lantern.intensity = dark * 26 * (0.93 + 0.05 * Math.sin(t * 7.1) + 0.04 * Math.sin(t * 12.7 + 1));
     const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${getClimateSeed()},${placedLandmarksVersion()}`;
     if (!state.stale && state.key === key && state.lit === litShrines && state.green === ruinsHere.drawn.size) return;
     if (!greatOnesFound(p.x, p.z, 3)) return; // those found before stand meanwhile
@@ -171,7 +179,8 @@ export default function LandmarkModels() {
     const lit: readonly string[] = litShrines || [];
     const next = worldHears('night.holdShrine') && nearestShrine(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
     const guide = next ? `${next.cx}_${next.cz}` : null;
-    let spring: Mark | null = null, springM = Infinity;
+    let spring: Mark | null = null, springM = Infinity, lanternM = LANTERN_FROM_M;
+    state.hung = false;
     for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
       m.guide = m.key === guide;
       const parts = state.library.get(m.kind);
@@ -181,6 +190,7 @@ export default function LandmarkModels() {
       seen.add(m.key);
       if (m.kind === 'hotspring' && dist < springM) { spring = m; springM = dist; }
       stars = writeStar(state.stars, stars, m, star.fromArray(design.star).applyAxisAngle(UP, m.yaw).add({ x: m.x, y: m.y, z: m.z }));
+      if (m.kind === 'waypost' && dist < lanternM && state.lantern.anchor) { lanternM = dist; state.hung = true; state.lantern.anchor.position.copy(star); state.lantern.anchor.position.y += 0.1; }
       let mesh = state.drawn.get(m.key);
       if (!mesh) {
         const wear = LANDMARK_WEAR[m.biome] ?? LANDMARK_WEAR.plains!;

@@ -30,6 +30,7 @@ _spec.loader.exec_module(pk)
 Kit, Mat, rot, rnd, n3, smooth = pk.Kit, pk.Mat, pk.rot, pk.rnd, pk.n3, pk.smooth
 
 FOOT = 9.0
+TAU_9 = 2 * math.pi / 9
 
 PALE = Mat('#DDD7C9', '#9F988B', '#E2D3B4', drift=0.45, patch=(2.6, 0.7), stone=1.0, skin='cliff')
 PALE_DARK = Mat('#B9B3A7', '#827B72', '#C4B596', drift=0.5, patch=(2.0, 0.7), stone=1.0, skin='cliff')
@@ -758,38 +759,91 @@ def lions(k, x, y, scale, tris):
 
 
 def waypost(k):
-    """The Hearth-keepers' own mark on a road: a roofed lantern, a bench, and ribbons for the ones still out."""
-    k.lathe([(2.7, -0.8), (2.65, 0.16), (2.2, 0.3), (0.2, 0.34)], RUBBLE, seg=14, wonk=0.05, at=(0, 0, 0))
+    """The Hearth-keepers' own mark on a road: a roofed lantern on a cairn, a bench, ribbons for the ones still out, and two lines of small flags."""
+    ROPE = Mat('#C9A56A', '#8C6B3C', drift=0.3, patch=(0.3, 0.8), skin='bark')
+    IRON = Mat('#4A4038', '#2E2723', '#5E4E40', drift=0.3, patch=(0.5, 0.6), skin='iron')
+    TEAL, SUN = Mat('#3F8F9A', '#2C6673', '#69B0B0', drift=0.2, skin='cloth'), Mat('#EBB23A', '#B97F24', '#F4C95C', drift=0.2, skin='cloth')
+    GLOW = Mat('#FFC56B', '#FFA94A', glow=0.9, when=pk.NIGHT)
+    # Laid flags to stand on, a ring round one in the middle.
+    k.lathe([(1.0, -0.8), (0.98, 0.2), (0.9, 0.26)], RUBBLE, seg=9, wonk=0.06)
+    for i in range(9):
+        a = i * TAU_9 + 0.1 * rnd(i, 3)
+        with k.frame((math.cos(a) * 1.85, math.sin(a) * 1.85, -0.28), rot(z=math.degrees(a))):
+            k.box((0, 0, 0), (1.34 + 0.3 * rnd(i, 5), 1.16 + 0.12 * rnd(i, 6), 0.92 + 0.1 * rnd(i, 7)), RUBBLE, bevel=0.07, wonk=0.07, r=rot(x=4 * (rnd(i, 8) - 0.5), y=5 * (rnd(i, 9) - 0.5)))
     with k.frame((0, 3.1, 0)):
-        k.lathe([(1.7, -1.4), (1.55, 0.5), (1.2, 0.8), (1.1, 1.2), (0.2, 1.25)], RUBBLE, seg=10, wonk=0.07)
-        path = [(0, 0, 0.6), (0.06, 0, 4), (-0.12, -0.1, 7.4), (0.05, -0.5, 9.6)]
-        k.tube(path, [(0.44, 0.44), (0.36, 0.36), (0.33, 0.33), (0.3, 0.3)], TIMBER, seg=7)
-        k.beam((0, 0.4, 7.2), (0, -2.9, 8.2), 0.3, TIMBER)
-        k.beam((0, -0.1, 5.6), (0, -1.7, 7.7), 0.22, TIMBER)
-        # the lantern under its own little roof
-        k.lathe([(0.62, 5.15), (0.66, 5.3), (0.5, 5.35)], TIMBER, at=(0, -2.5, 0), seg=6)
-        k.lathe([(0.42, 5.3), (0.52, 5.75), (0.42, 6.3)], Mat('#FFC56B', '#FFA94A', glow=0.9, when=pk.NIGHT), at=(0, -2.5, 0), seg=6)
-        k.lathe([(1.0, 6.2), (0.62, 6.55), (0.26, 7.1), (0.08, 7.6)], CLOTH, at=(0, -2.5, 0), seg=6)
-        # a roof over the post, four sides that sweep up at the eaves
+        # The cairn: one stone laid on two, each carried here by somebody.
+        for row, (n, out, z, size) in enumerate(((8, 1.12, 0.12, 0.62), (7, 0.92, 0.72, 0.52), (6, 0.68, 1.2, 0.44), (4, 0.42, 1.58, 0.36))):
+            for i in range(n):
+                a = 2 * math.pi * (i + 0.5 * (row % 2)) / n + 0.25 * (rnd(row, i, 2) - 0.5)
+                k.ball((math.cos(a) * out, math.sin(a) * out, z), size * (0.9 + 0.25 * rnd(row, i, 4)), RUBBLE, sub=2, squash=(1.05, 1.0, 0.68), lump=0.28, R=rot(z=360 * rnd(row, i, 6), x=16 * (rnd(row, i, 7) - 0.5)))
+        k.ball((0, 0, 0.7), 0.9, RUBBLE, sub=1, squash=(1, 1, 1.05))
+        # The post: a trunk with its knots left on, bound where the arm meets it.
+        path = [(0, 0, 0.6), (0.07, 0.02, 2.4), (0.05, 0, 4), (-0.06, -0.06, 5.6), (-0.12, -0.1, 7.4), (0.0, -0.32, 8.7), (0.05, -0.5, 9.6)]
+        k.tube(path, [0.42, 0.37, 0.39, 0.33, 0.34, 0.29, 0.28], TIMBER, seg=9)
+        for x, y, z, r in ((0.3, -0.12, 3.2, 0.15), (-0.32, -0.1, 4.9, 0.13), (0.2, 0.18, 6.4, 0.14)):
+            k.ball((x, y, z), r, TIMBER, sub=1, squash=(1, 1, 1.5))
+        for z, x, y in ((7.0, -0.11, -0.09), (7.12, -0.11, -0.09), (7.24, -0.12, -0.1), (5.42, -0.05, -0.05), (5.54, -0.05, -0.06), (2.5, 0.07, 0.02), (2.62, 0.07, 0.02), (2.74, 0.07, 0.02)):
+            k.lathe([(0.35, z - 0.07), (0.41, z), (0.35, z + 0.07)], ROPE, at=(x, y, 0), seg=9)
+        k.tube([(-0.1, 0.4, 7.05), (-0.1, -0.7, 7.5), (-0.05, -1.8, 8.02), (0, -2.55, 8.2), (0, -3.0, 8.62)], [0.17, 0.17, 0.14, 0.11, 0.05], TIMBER, seg=7)
+        k.tube([(-0.08, -0.15, 5.6), (-0.1, -0.75, 6.3), (-0.06, -1.5, 7.72)], [0.12, 0.13, 0.09], TIMBER, seg=6)
+        # The lantern: six posts of iron round paper, under a hat of its own.
+        k.tube([(0, -2.5, 8.2), (0, -2.5, 7.55)], 0.035, IRON, seg=5)
+        with k.frame((0, -2.5, 0)):
+            k.lathe([(0.1, 4.92), (0.4, 5.06), (0.66, 5.16), (0.68, 5.28), (0.52, 5.34)], TIMBER, seg=6)
+            k.lathe([(0.4, 5.3), (0.5, 5.75), (0.42, 6.25)], GLOW, seg=6)
+            for i in range(6):
+                a = i * math.pi / 3
+                k.tube([(math.cos(a) * 0.5, math.sin(a) * 0.5, 5.28), (math.cos(a) * 0.58, math.sin(a) * 0.58, 5.75), (math.cos(a) * 0.5, math.sin(a) * 0.5, 6.3)], 0.04, IRON, seg=4)
+            k.lathe([(0.55, 5.72), (0.6, 5.76), (0.55, 5.8)], IRON, seg=6)
+            k.sheet(lambda u, v: (math.cos(-u * 2 * math.pi) * (1.12 * (1 - v) ** 1.35 + 0.07) * (1 + 0.1 * abs(math.cos(u * 6 * math.pi)) * (1 - v)), math.sin(-u * 2 * math.pi) * (1.12 * (1 - v) ** 1.35 + 0.07) * (1 + 0.1 * abs(math.cos(u * 6 * math.pi)) * (1 - v)), 6.2 + 1.2 * v + 0.16 * (1 - v) ** 4 * abs(math.cos(u * 6 * math.pi))), 24, 6, CLOTH, thick=0.05, crease=35)
+            k.ball((0, 0, 7.46), 0.13, IRON, sub=1)
+            k.tube([(0, 0, 4.95), (0, 0, 4.72)], 0.03, ROPE, seg=4)
+            k.lathe([(0.03, 4.74), (0.09, 4.62), (0.12, 4.2)], CLOTH, seg=6, wind=lambda p: 0.3 * min(1, max(0, (4.74 - p[2]) / 0.5)))
+        # A roof over the post: four sides of thatch, thick at the eaves, that sweep up at the corners.
+        eave = lambda w, v: 0.42 * abs(w) ** 2.6 * (1 - v) ** 2
         for q in range(4):
-            with k.frame((0.02, -0.5, 9.6), rot(z=90 * q)):
-                k.sheet(lambda u, v: ((u - 0.5) * 4.2 * (1 - v) * (1 + 0.12 * abs(2 * u - 1) ** 3), -2.1 * (1 - v), 1.9 * v ** 1.4 + 0.34 * abs(2 * u - 1) ** 3 * (1 - v) ** 2), 6, 5, THATCH, thick=0.16, crease=25)
-        k.lathe([(0.2, 11.2), (0.34, 11.5), (0.1, 12.0), (0.05, 12.6)], TIMBER, at=(0.02, -0.5, 0), seg=6)
-        # ribbons, tied on by travellers
-        for i in range(9):
-            a = -1.57 + (i - 4) * 0.42
-            z = 8.9 - 0.12 * (i % 3)
-            l = 2.6 + 1.4 * rnd(i, 4)
-            m = CLOTH if i % 3 == 0 else CREAM if i % 3 == 1 else Mat('#3F8F9A', '#2C6673', '#69B0B0', drift=0.2)
-            c, s = math.cos(a), math.sin(a)
-            k.sheet(lambda u, v, c=c, s=s, z=z, l=l: (c * (0.5 + 1.1 * v ** 0.8 + 0.0) - s * (u - 0.5) * 0.34, s * (0.5 + 1.1 * v ** 0.8) + c * (u - 0.5) * 0.34, z - l * v), 1, 6, m, thick=0.03,
-                    crease=80, wind=lambda p, z=z, l=l: 0.75 * min(1, max(0, (z - p[2]) / l)))
-    # the bench, and a pack somebody means to come back for
-    k.box((2.6, 1.8, 0.62), (0.7, 2.6, 0.18), TIMBER, bevel=0.04, wonk=0.02, r=rot(z=-28))
-    for y in (-0.9, 0.9):
-        with k.frame((2.6, 1.8, 0), rot(z=-28)):
-            k.box((0, y, 0.25), (0.5, 0.28, 0.8), RUBBLE, bevel=0.06, wonk=0.03)
-    k.ball((-1.9, 2.0, 0.55), 0.48, Mat('#8A6A3E', '#5A4228'), sub=2, squash=(1, 0.8, 1.1), lump=0.2)
+            with k.frame((0.02, -0.5, 9.5), rot(z=90 * q)):
+                for low, (v0, v1, lift) in enumerate(((0.0, 0.56, 0.0), (0.36, 1.0, 0.13))):  # two courses, the upper over the lower
+                    k.sheet(lambda u, t, v0=v0, v1=v1, lift=lift: (lambda v, w: (w * 2.15 * (1 - v) * (1 + 0.1 * abs(w) ** 3), -2.15 * (1 - v) + 0.05 * n3((u * 9, q, low), 1.7) * (t < 0.1), 2.0 * v ** 1.35 + eave(w, v) + lift - 0.07 * rnd(q, low, round(u * 12)) * (t < 0.1)))(v0 + (v1 - v0) * t, 2 * u - 1), 12, 5, THATCH, thick=0.2, crease=30)
+            k.tube([(0.02 + sx * 2.3 * (1 - v), -0.5 + sy * 2.3 * (1 - v), 9.72 + 2.0 * v ** 1.35 + 0.42 * (1 - v) ** 2) for sx, sy in [((1, 1), (-1, 1), (-1, -1), (1, -1))[q]] for v in (0, 0.25, 0.5, 0.75, 1)], [0.07, 0.1, 0.1, 0.1, 0.09], ROPE, seg=5)
+        k.lathe([(0.24, 11.35), (0.36, 11.55), (0.2, 11.75), (0.12, 12.0), (0.2, 12.2), (0.05, 12.8)], TIMBER, at=(0.02, -0.5, 0), seg=8)
+        # Ribbons, tied on by travellers: long, split at the end, each blown its own way.
+        for i in range(13):
+            a = -1.57 + (i - 6) * 0.36
+            z, l, half = 8.95 - 0.16 * (i % 3), 2.2 + 2.0 * rnd(i, 4), 0.13 + 0.05 * rnd(i, 9)
+            m = (CLOTH, CREAM, TEAL, SUN)[(i * 3) % 4]
+            c, s, w = math.cos(a), math.sin(a), rnd(i, 11) * 6
+            def hang(u, v, c=c, s=s, z=z, l=l, w=w, half=half):
+                v = v * (1 - 0.12 * (1 - abs(2 * u - 1)) * (v > 0.99))
+                out, side = 0.42 + 0.9 * v ** 0.75 + 0.12 * math.sin(v * 7 + w) * v, (2 * u - 1) * half * (1 + 0.3 * v) + 0.13 * math.sin(v * 5 + w * 2) * v
+                return (c * out - s * side, s * out + c * side, z - l * v)
+            k.sheet(hang, 2, 9, m, thick=0.02, crease=80, wind=lambda p, z=z, l=l: 0.75 * min(1, max(0, (z - p[2]) / l)))
+        # Two lines of small flags, from under the eaves to a stake either side.
+        for side in (-1, 1):
+            top, foot = Vector((side * 0.3, -0.4, 9.2)), Vector((side * 4.7, -0.9, 3.1))
+            k.tube([(foot.x + side * 0.1, foot.y, -1.2), (foot.x + side * 0.06, foot.y, 1.2), (foot.x - side * 0.02, foot.y, 3.4)], [0.13, 0.11, 0.08], TIMBER, seg=6)
+            k.lathe([(0.1, 3.0), (0.14, 3.08), (0.1, 3.16)], ROPE, at=(foot.x, foot.y, 0), seg=6)
+            along = lambda t: top.lerp(foot, t) - Vector((0, 0, 1.15 * 4 * t * (1 - t)))
+            k.tube([tuple(along(t / 10)) for t in range(11)], 0.022, ROPE, seg=4)
+            for i in range(9):
+                t0, m = 0.1 + i * 0.088, (SUN, TEAL, CREAM, CLOTH)[(i + (side > 0)) % 4]
+                h = 0.62 + 0.1 * rnd(side, i)
+                def flag(u, v, t0=t0, h=h, i=i):
+                    p = along(t0 + 0.062 * u)
+                    return (p.x, p.y - 0.07 * math.sin(v * 4 + i) * v + 0.04 * math.sin(u * 6 + i) * v, p.z - h * v * (1 - 0.18 * (1 - abs(2 * u - 1)) * (v > 0.99)))
+                k.sheet(flag, 2, 3, m, thick=0.015, crease=80, wind=lambda p, t0=t0, h=h: 0.45 * min(1, max(0, (along(t0 + 0.03).z - p[2]) / h)))
+    # The bench, and a pack with its blanket that somebody means to come back for.
+    with k.frame((2.75, 1.7, 0), rot(z=-28)):
+        k.box((0, 0, 0.66), (0.72, 2.6, 0.15), TIMBER, bevel=0.05, wonk=0.03)
+        for y in (-0.9, 0.9):
+            k.box((0, y, 0.22), (0.52, 0.3, 0.76), RUBBLE, bevel=0.07, wonk=0.04)
+    LEATHER = Mat('#8A6A3E', '#5A4228', drift=0.4, patch=(0.4, 0.6), skin='cloth')
+    with k.frame((-1.95, 1.9, 0.18), rot(z=24, x=-8)):
+        k.ball((0, 0, 0.42), 0.44, LEATHER, sub=2, squash=(1, 0.72, 1.08), lump=0.14)
+        k.ball((0, -0.12, 0.72), 0.34, LEATHER, sub=2, squash=(1.05, 0.8, 0.5), lump=0.1)
+        k.tube([(-0.52, 0, 0.98), (0, 0.02, 1.02), (0.52, 0, 0.98)], [0.17, 0.19, 0.17], TEAL, seg=10)
+        for x in (-0.24, 0.24):
+            k.tube([(x, -0.34, 0.1), (x, -0.36, 0.5), (x, -0.22, 0.95), (x, 0.0, 1.22), (x, 0.2, 0.98)], 0.03, IRON, seg=4)
     rubble(k, 3, 5.5, 8, (0.25, 0.7), keep=lambda x, y: abs(x) > 1.6)
 
 
