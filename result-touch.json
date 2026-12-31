@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1840,
+ "land": 6290868947,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.349,
+   "real": 18.930600000000005,
+   "did": {
+    "steps": 253,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 38.511,
+   "real": 26.1725,
+   "did": {
+    "steps": 1167,
+    "swings": 26,
+    "casts": 12,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 214
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 373,
+    "buttons": 96,
+    "panels": "LandMap Powers Settings WorldManager BuildingTools FieldGuide Controls Inventory Achievements QuestLog Credits Picture",
+    "falls": 0
+   },
+   "game": 224.928,
+   "real": 114.81269999999998,
+   "did": {
+    "steps": 6816,
+    "metres": 1382
+   },
+   "said": [
+    "66s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0.1
+   },
+   "game": 20.495,
+   "real": 11.823,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
