@@ -74,7 +74,7 @@ function growShapes() {
       if (shapes.size === ATLAS_KINDS.length * FAR_SHAPES) { foliageLayers().then((layers) => resolve({ shapes, layers })); }
     };
   });
-  for (const kind of ATLAS_KINDS) for (let variant = 0; variant < FAR_SHAPES; variant++) worker.postMessage({ type: 'shape', kind, variant, level: SAT_FOR });
+  for (const kind of ATLAS_KINDS) for (let variant = 0; variant < FAR_SHAPES; variant++) worker.postMessage({ type: 'shape', kind, variant, level: SAT_FOR, sits: true });
   return { done, stop: () => worker.terminate() };
 }
 

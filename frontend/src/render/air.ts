@@ -63,7 +63,7 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
   const over = Math.min(1, Math.max(0, (sea.eye - country.floor - 8) / 40));
   // It goes up a slope with the walker and stays behind under a summit, or all the land below would lie in it.
   const valley = Math.max(MIST_FLOOR, country.valley), slope = Math.max(0, country.floor - valley), left = THREE.MathUtils.smoothstep(slope, 20, 75);
-  const breath = country.thick * (1 - Math.max(0.75 * over, 0.9 * left));
+  const breath = country.thick * (1 - Math.max(0.95 * over, 0.9 * left));
   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
   out.shut = Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + blown.much / GALE_CLEAR;
   if (lawHere() === 'deep') out.shut += 1 / SEA_CLEAR; // it is water one looks through

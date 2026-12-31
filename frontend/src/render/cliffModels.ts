@@ -2,6 +2,7 @@
 // On all of them +z is the way down. A pine stands upright, whatever the slope; what hangs lies on the rock, so there y is the way out of it.
 import { TAU, add, both, cross, dice, dot, lin, mix3, mul, tube, unit, UP, PETAL_WHITE, type Mesh, type V3 } from './coverShapes.ts';
 import { LAYER } from './trees/leafLayers.ts';
+import { CUTS } from './cutLeaf.ts';
 import { mix, smoothstep } from '../utils/maths.ts';
 
 /** A leafy twig's picture as a card of two or four triangles, its foot at `at`. */
@@ -35,7 +36,7 @@ export const ivy = () => both((m, near) => {
 
 /** A cushion of small flowers (rock cress): so many that hardly a leaf shows, thick where it is rooted and spilling down the rock below in tongues. */
 export const cushion = () => both((m, near) => {
-  const r = dice(317), leaves = lin('#6E9A4E'), n = near ? 170 : 70, LONG = 1.35;
+  const r = dice(317), leaves = lin('#6E9A4E'), n = near ? 320 : 80, LONG = 1.35, ONE = -CUTS.cress - 0.2, BANK = -CUTS.cress - 0.7;
   // Across from -1 to 1 and down from 0 to 1. Its lower edge is in three tongues, no two as long.
   const lie = (u: number, t: number): { p: V3; up: V3 } => {
     const tongue = 0.72 + 0.28 * Math.cos(u * 6.4 + 0.7) - 0.18 * u, wide = 0.5 * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t * 3.4 + 0.06)) ** 2)) * (1 - 0.35 * t);
@@ -45,19 +46,16 @@ export const cushion = () => both((m, near) => {
   // Under the flowers that stand out of it lie more of them, with some green between.
   const rows = near ? 12 : 7, cols = near ? 12 : 8, first = m.count;
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
-    const { p, up } = lie((i / cols) * 2 - 1, j / rows), edge = i === 0 || i === cols || j === 0 || j === rows, green = edge ? 0.9 : r() ** 1.6 * (near ? 0.8 : 0.65);
-    m.v([p[0]!, p[1]! - 0.012, p[2]!], unit(add(up, r.way(), near ? 0.25 : 0.1)), mix3(mul(PETAL_WHITE, r.in(0.34, 0.6)), mul(leaves, 0.7), green), 1 - green, [0.02, 0.35, 0, 0]);
+    const { p, up } = lie((i / cols) * 2 - 1, j / rows), edge = i === 0 || i === cols || j === 0 || j === rows, green = edge ? 0.9 : r() ** 2.4 * (near ? 0.75 : 0.65);
+    m.v([p[0]!, p[1]! - 0.012, p[2]!], unit(add(up, r.way(), near ? 0.25 : 0.1)), mix3(mul(PETAL_WHITE, near ? r.in(0.6, 0.85) : r.in(0.34, 0.6)), mul(leaves, 0.7), green), 1 - green, [0.02, 0.35, 0, 0], [(i / cols) * 17, (j / rows) * 27, BANK]);
   }
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const o = first + j * (cols + 1) + i, q = o + cols + 1; m.t(o, q, o + 1); m.t(o + 1, q, q + 1); }
   for (let k = 0; k < n; k++) {
-    const t = mix(0.04, 0.99, ((k + 0.5) / n) ** 0.9), u = (((k * 0.618034) % 1) * 2 - 1) * 0.98, { p, up } = lie(u, t), size = (near ? 0.036 : 0.047) * r.in(0.75, 1.25), tone = r.in(0.72, 1.12), dyed = r.in(0.55, 1); // some have paled
+    const t = mix(0.04, 0.99, ((k + 0.5) / n) ** 0.9), u = (((k * 0.618034) % 1) * 2 - 1) * 0.98, { p, up } = lie(u, t), size = (near ? 0.031 : 0.047) * r.in(0.75, 1.25), tone = r.in(0.72, 1.12), dyed = r.in(0.55, 1); // some have paled
     const way = unit(add(up, r.way(), 0.4)), s = unit(cross(way, Math.abs(way[1]!) > 0.95 ? [1, 0, 0] : UP)), q = cross(way, s), spin = r() * TAU, at = add(p, up, r.in(0.002, 0.02));
-    // Four round petals, as one cross of two lozenges.
-    for (let j = 0; j < (near ? 2 : 1); j++) {
-      const a = spin + (j * TAU) / 4, d = add(mul(s, Math.cos(a)), q, Math.sin(a)), e = cross(way, d), fx = [0.03, 0.55, 0, 0], broad = near ? 0.55 : 0.85;
-      const [c0, c1, c2, c3] = [m.v(add(at, d, -size), way, mul(PETAL_WHITE, tone), dyed, fx), m.v(add(at, e, size * broad), way, mul(PETAL_WHITE, tone * 0.74), dyed, fx), m.v(add(at, e, -size * broad), way, mul(PETAL_WHITE, tone * 0.74), dyed, fx), m.v(add(at, d, size), way, mul(PETAL_WHITE, tone), dyed, fx)];
-      m.t(c0, c1, c2); m.t(c1, c3, c2);
-    }
+    const d = add(mul(s, Math.cos(spin)), q, Math.sin(spin)), e = cross(way, d), first = m.count;
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) m.v(add(add(at, d, u * size), e, v * size), way, mul(PETAL_WHITE, tone), dyed, [0.03, 0.55, 0, 0], [u * 0.5 + 0.5, v * 0.5 + 0.5, ONE]);
+    m.t(first, first + 1, first + 2); m.t(first, first + 2, first + 3);
   }
 });
 
