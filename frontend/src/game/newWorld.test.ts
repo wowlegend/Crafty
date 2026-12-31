@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { CARVED, SPRINGS } from '../world/worldSeed.ts';
+import { CARVED, SPRINGS, STACKED } from '../world/worldSeed.ts';
 
-const TODAY = CARVED + SPRINGS;
+const TODAY = CARVED + SPRINGS + STACKED;
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { bootWorld } from './worldBoot.js';
