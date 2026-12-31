@@ -377,7 +377,8 @@ export const world = [
     does: 'the pedlar on the road mends a hurt hero once, and the singer teaches a dance to who dances with her',
     async play(player, _s, t) {
       const met = {}; // each is one of four by its number (src/game/settlers.ts)
-      for (let i = 0; i < 4; i++) { const e = t.foe('villager', { d: 7, side: i * 3 - 4.5, still: true }); met[e.id % 4] = e; await t.seconds(0.5); }
+      for (let i = 0; i < 16 && !(met[2] && met[3]); i++) { const e = t.foe('villager', { d: 7, side: (i % 5) * 3 - 6, still: true }); met[e.id % 4] ??= e; await t.seconds(0.2); }
+      if (!t.ok(met[2] && met[3], 'SETUP: sixteen came, and no pedlar or no singer')) return;
       const by = async (e) => { const { x, z } = e.position; await t.put({ x, z: z + 2 }); t.lookAt({ x, y: body().feet + 1.4, z }); };
       S().healPlayer(-S().playerHealth / 2);
       const hurt = S().playerHealth;
