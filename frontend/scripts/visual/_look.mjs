@@ -104,6 +104,24 @@ const stalking = ({ S, L, ms }) => {
   cam.rotation.y += wrap(Math.atan2(me.x - C.live.x, me.z - C.live.z) - cam.rotation.y) * Math.min(1, dt * 2.4);
   C.setStick(0, ms > 13500 && ms < 17000 ? 1 : 0);
 };
+/** By night in a deep wood, among fireflies that light together (render/FireflyWood.tsx): whoever films stands still and they gather, walks on through them, runs and it goes dark, and stands again. */
+const inWood = async ({ S, store, use, clock }) => {
+  const [{ setStick }, { mobsQuery, ecs }, { setView }, { surfaceBlockAt }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts', '/src/world/climate.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 1 });
+  setView('behind');
+  const [x, z] = [548, -40], cam = S().gameCamera;
+  S().playerRigidBodyRef.current.setTranslation({ x, y: (S().getMobGroundLevel(x, z) ?? surfaceBlockAt(x, z).groundY + 1) + 1.6, z }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.04, 1.6 + Math.PI, 0);
+  for (let i = 0; i < 150; i++) await clock.step(33);
+  window.__wood = { setStick, ms: 0 };
+};
+const amongFlies = ({ S, L, ms }) => {
+  L.clearHostiles({ radius: 400 });
+  const C = window.__wood, cam = S().gameCamera, dt = Math.max(0, ms - C.ms) / 1000;
+  C.ms = ms; cam.rotation.y += dt * (ms < 8000 ? 0.07 : 0);
+  C.setStick(0, ms > 14500 && ms < 18000 ? 1 : ms > 8000 && ms <= 14500 ? 0.4 : 0);
+};
 /** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs. */
 const crown = async ({ use }) => {
   const [{ crownLive }, { islebackLive }, { visitAt }] = await Promise.all(['/src/world/crown.ts', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
@@ -126,6 +144,7 @@ export const LOOK = {
   'jungle-falls': { size: [1280, 720], at: 0.16, weather: 'fair', seconds: 9, where: byJungleFalls, wait: 12000,
     camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
   stag: { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 19, ready: stalk, each: stalking, begin: () => {}, wait: 14000 },
+  fireflies: { size: [1280, 720], at: 0.665, weather: 'fair', seconds: 22, ready: inWood, each: amongFlies, begin: () => {}, wait: 14000 },
   herds: { size: [1280, 720], at: 0.11, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   'herds-dusk': { size: [1280, 720], at: 0.465, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },

@@ -1,0 +1,257 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-fireflies-that-answer-each-other.md b/docs/superpowers/decisions.d/2026-12-31-fireflies-that-answer-each-other.md
+new file mode 100644
+index 000000000..3eb88ce0e
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-fireflies-that-answer-each-other.md
+@@ -0,0 +1,7 @@
++# Fireflies that answer each other (2026-12-31)
++
++Of twelve places and hours drawn by lot, the inside of a wood by night was the one with nothing to look at. There are woods in the world whose fireflies light together,
++in a wave that runs from tree to tree and leaves the dark behind it. Now ours do: in forests, fens and jungles, thinner in meadows, on dry nights. They keep dark where
++somebody runs, and come to whoever stands still. A square of land has its own few by the world's dice and the wave goes by the world's clock, so friends see the same.
++One draw of up to 3,456 points of light (768 on a phone), of which those that are dark cover nothing; the wave's glow on the ground is one of the lights the pool already has,
++and not on a phone, which has two. The few that already drifted near the player in every country stay as they are.
+diff --git a/frontend/src/render/FireflyWood.tsx b/frontend/src/render/FireflyWood.tsx
+new file mode 100644
+index 000000000..3448048d9
+--- /dev/null
++++ b/frontend/src/render/FireflyWood.tsx
+@@ -0,0 +1,78 @@
++// FireflyWood.tsx: the fireflies of the woods round the player (world/fireflies.ts), from late dusk to before dawn on a dry night, and the light their wave throws on the
++// undergrowth as it passes.
++import { useEffect, useMemo, useRef, useState } from 'react';
++import { useFrame } from '@react-three/fiber';
++import { Object3D } from 'three';
++import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
++import { worldDelta } from '../game/worldClock.ts';
++import { useGameStore } from '../store/useGameStore.tsx';
++import { shown } from '../utils/turns.ts';
++import { inTheDark } from '../world/caves/eyeLight.ts';
++import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
++import { fireflyIn, SQUARE_M, WAVE_S, waveAt } from '../world/fireflies.ts';
++import { makeFireflies } from './fireflyLook.ts';
++import { makeLightRequest, registerPooledLight } from './lightPool.tsx';
++import { skyFrameRef } from './mood.ts';
++import { skyWeather } from './skyWeather.ts';
++
++/** Squares along a side, fireflies in one, and whether their wave lights the ground: a phone has two lights in all, and they are the lanterns'. */
++const MANY = { low: [16, 3, false], med: [20, 5, true], high: [24, 6, true] } as const;
++/** Squares looked at in a frame. */
++const LOOKS = 5;
++const landAt = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z));
++
++function makeWood(side: number, each: number, lights: boolean) {
++  const look = makeFireflies(side * side * each), glow = makeLightRequest(), owner = new Int32Array(side * side * 2).fill(1 << 30), half = side / 2;
++  const order = Array.from({ length: side * side }, (_, i) => [i % side - half, Math.floor(i / side) - half] as const).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
++  const { array } = look.places as unknown as { array: Float32Array }, was = { x: NaN, z: NaN };
++  let next = 0, seed: unknown, speed = 0, still = 0, hush = 0;
++  look.mesh.visible = false; look.reach.value = half * SQUARE_M;
++  glow.anchor = new Object3D(); glow.color.set('#d6ee72'); glow.distance = 20; glow.decay = 1.3; glow.lightsHands = false;
++  return {
++    look, glow, lights,
++    /** `all`: every square at once, for a picture that stands still. */
++    step(delta: number, all = false) {
++      const st = useGameStore.getState(), p = st.playerPosition, sky = skyFrameRef.current, here = getClimateSeed();
++      const wet = Math.max(skyWeather.rain, skyWeather.snow, skyWeather.storm), there = p && !st.missionHere && !st.submerged ? sky.motes * (1 - sky.blood) * Math.max(0, 1 - wet * 2.5) * (1 - inTheDark()) : 0;
++      look.bright.value = there * 1.5; look.mesh.visible = there > 0.01;
++      glow.intensity = 0;
++      if (!p || there <= 0.01) return;
++      if (seed !== here) { seed = here; owner.fill(1 << 30); next = 0; }
++      // The squares nearest first; one that the player has left behind becomes the one that comes in on the other side.
++      const cx = Math.round(p.x / SQUARE_M), cz = Math.round(p.z / SQUARE_M);
++      let asked = 0;
++      for (let n = 0; n < order.length && asked < (all ? 1e9 : LOOKS); n++) {
++        const [dx, dz] = order[next]!, x = cx + dx, z = cz + dz, slot = (((z % side) + side) % side) * side + (((x % side) + side) % side);
++        next = (next + 1) % order.length;
++        if (owner[slot * 2] === x && owner[slot * 2 + 1] === z) continue;
++        owner[slot * 2] = x; owner[slot * 2 + 1] = z; asked++;
++        for (let k = 0; k < each; k++) fireflyIn(x, z, k, Number(here) || 0, landAt, array, (slot * each + k) * 4);
++      }
++      if (asked) look.places.needsUpdate = true;
++      const gone = Number.isNaN(was.x) ? 0 : Math.hypot(p.x - was.x, p.z - was.z);
++      was.x = p.x; was.z = p.z;
++      if (delta > 0) speed += (Math.min(12, gone / delta) - speed) * Math.min(1, delta * 5);
++      still = speed < 0.3 ? Math.min(1, still + delta / 7) : Math.max(0, still - delta * 0.7);
++      hush = speed > 5 ? Math.min(1, hush + delta * 3) : Math.max(0, hush - delta * 0.35);
++      const t = (st.gameTime / GAME_UNITS_PER_SECOND) % (WAVE_S * 720);
++      look.time.value = t; look.hero.set(p.x, p.z, hush, still * still * (3 - 2 * still));
++      if (!lights) return;
++      // As it passes over the player it lights what grows there.
++      let near = 0;
++      for (let i = 0; i < array.length; i += 4) if (array[i + 3]! >= 0 && Math.abs(array[i]! - p.x) < 13 && Math.abs(array[i + 2]! - p.z) < 13) near++;
++      glow.anchor!.position.set(p.x, p.y + 2.4, p.z); glow.anchor!.updateMatrixWorld();
++      glow.intensity = there * waveAt(p.x, p.z, t) * Math.min(1, near / 60) * (1 - 0.8 * hush) * 11;
++    },
++    dispose() { glow.intensity = 0; look.dispose(); },
++  };
++}
++
++/** They come once the first picture of the world is there. */
++export function FireflyWood() {
++  const tier = useGameStore((s) => s.qualityTier), [side, each, lights] = MANY[tier as keyof typeof MANY] ?? MANY.med;
++  const [ready, setReady] = useState(false), wood = useMemo(() => (ready ? makeWood(side, each, lights) : null), [ready, side, each, lights]), gone = useRef(false);
++  useEffect(() => { gone.current = false; void shown().then(() => { if (!gone.current) setReady(true); }); return () => { gone.current = true; }; }, []);
++  useEffect(() => { if (!wood) return; const off = wood.lights ? registerPooledLight(wood.glow) : null; return () => { off?.(); wood.dispose(); }; }, [wood]);
++  useFrame((_, delta) => wood?.step(Math.min(worldDelta(delta), 0.1), delta === 0));
++  return wood && <primitive object={wood.look.mesh} />;
++}
+diff --git a/frontend/src/render/fireflyLook.ts b/frontend/src/render/fireflyLook.ts
+new file mode 100644
+index 000000000..ca5fd2f60
+--- /dev/null
++++ b/frontend/src/render/fireflyLook.ts
+@@ -0,0 +1,56 @@
++// fireflyLook.ts: a wood's fireflies on the card (world/fireflies.ts). One draw: each hangs and wanders about its own place, lights with the wave that runs through the
++// wood, flashing as it goes and rising a little each time, and keeps dark where somebody has just run by.
++import * as THREE from 'three';
++import { MeshBasicNodeMaterial } from 'three/webgpu';
++import { attribute, cameraPosition, cos, cross, distance, dot, float, Fn, fract, length, max, mix, normalize, positionGeometry, sin, smoothstep, step, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
++import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
++import { WAVE_M, WAVE_S, WAY } from '../world/fireflies.ts';
++
++/** Seconds from one flash to the next while the wave is over them. */
++const BEAT_S = 0.72;
++
++export function makeFireflies(room: number) {
++  const places = new THREE.InstancedBufferAttribute(new Float32Array(room * 4).fill(-1), 4);
++  /** Seconds of the world's own clock; how bright they are. */
++  const time = uniform(0), bright = uniform(0);
++  /** Where the hero stands (x, z), how much they keep dark round them, and how much they come to them. */
++  const hero = uniform(new THREE.Vector4());
++  /** Where they fade away, metres from the hero. */
++  const reach = uniform(60);
++  const quad = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry();
++  g.index = quad.index;
++  for (const a of ['position', 'uv', 'normal']) g.setAttribute(a, quad.getAttribute(a));
++  places.setUsage(THREE.DynamicDrawUsage);
++  g.setAttribute('aFly', places);
++  g.instanceCount = room;
++  const m = new MeshBasicNodeMaterial({ name: 'fireflies of a wood', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), shine = varying(vec4(0), 'vFlyLight');
++  m.positionNode = Fn(() => {
++    const own = attribute('aFly', 'vec4') as unknown as Vec4, d = own.w, e = fract(d.mul(91.7)), f = fract(d.mul(517.3)), h = fract(d.mul(1931.1)), t = time as unknown as Float;
++    // Most hang over the undergrowth; one in ten is up among the leaves.
++    const hangs = mix(e.mul(2.4).add(0.9), e.mul(5).add(3.6), step(0.86, h));
++    const about = vec3(sin(t.mul(f.mul(0.2).add(0.2)).add(d.mul(60))), sin(t.mul(0.5).add(e.mul(50))).mul(0.3), cos(t.mul(e.mul(0.2).add(0.17)).add(f.mul(70)))).mul(0.9);
++    const at = own.xyz.add(vec3(0, hangs, 0)).add(about).toVar(), here = hero as unknown as Vec4, off: Float = distance(at.xz as unknown as Vec2, here.xy as unknown as Vec2).toVar();
++    // Who stands still a while has them round them.
++    at.xz.addAssign(here.xy.sub(at.xz).mul(here.w.mul(smoothstep(15, 4, off)).mul(smoothstep(1.4, 4, off)).mul(0.42)));
++    const w = t.div(WAVE_S).sub(dot(own.xz as unknown as Vec2, vec2(...WAY)).div(WAVE_M)).add(f.sub(0.5).mul(0.05)), c = fract(w), wave = smoothstep(0, 0.07, c).mul(smoothstep(0.5, 0.26, c));
++    const beat = fract(c.mul(WAVE_S / BEAT_S).add(e.mul(0.2))), flash = smoothstep(0, 0.14, beat).mul(smoothstep(0.85, 0.2, beat));
++    // Between the waves a few go on by themselves.
++    const stray = step(0.94, fract(d.mul(7121.3))).mul(max(sin(t.mul(f.mul(0.6).add(0.5)).add(d.mul(90))), 0).pow(4)).mul(0.7);
++    const lit = max(wave.mul(mix(float(0.12), 1, flash)), stray).mul(float(1).sub(here.z.mul(smoothstep(12, 5, off)))).mul(smoothstep(reach, reach.mul(0.75), off)).mul(step(0, own.w));
++    at.y.addAssign(beat.mul(beat).mul(wave).mul(0.3));
++    const away = at.sub(cameraPosition).toVar(), far = length(away).toVar(), dir = away.div(max(far, 0.1)), right = normalize(cross(dir, vec3(0, 1, 0))), top = cross(right, dir);
++    // Never finer than a point of the picture: what is too far to be so small is as much dimmer.
++    const wide = mix(float(0.19), 0.31, f).mul(mix(float(0.5), 1, smoothstep(2, 9, far))), size = max(wide, far.mul(0.0095)).toVar(), dim = mix(float(1), wide.div(size), 0.5);
++    const hue = mix(vec3(0.5, 1, 0.1), vec3(1, 0.86, 0.22), h.mul(0.75));
++    shine.assign(vec4(hue.mul(lit).mul(dim).mul(smoothstep(0.7, 2.2, far)).mul(bright), 1));
++    // The dark ones take no part of the picture at all.
++    const seen = step(0.004, lit).mul(size);
++    return at.add(right.mul(positionGeometry.x.mul(seen))).add(top.mul(positionGeometry.y.mul(seen)));
++  })() as unknown as Vec3;
++  // Its alpha is how far the picture takes this frame's points over the ones it has gathered (nodePostFx.tsx): all of them at its heart, and few in its glow, or the wood round it would turn to grain.
++  const r = length(uv().sub(vec2(0.5, 0.5)).mul(2)), glow = smoothstep(1, 0, r).pow(3), heart = smoothstep(0.24, 0.06, r), taken = max(max(heart, glow.mul(0.16)), 0.002);
++  m.colorNode = vec4(shine.xyz.mul(glow.mul(0.5)).add(mix(shine.xyz, vec3(dot(shine.xyz, vec3(0.4, 0.5, 0.1))), 0.16).mul(heart).mul(3.6)).div(taken), taken);
++  const mesh = new THREE.Mesh(g, m);
++  mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.name = 'fireflies-of-the-wood';
++  return { mesh, places, time, bright, reach, hero: hero.value, dispose() { g.dispose(); quad.dispose(); m.dispose(); } };
++}
+diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
+index a3f0e26cb..89619a6ae 100644
+--- a/frontend/src/world/FarLand.tsx
++++ b/frontend/src/world/FarLand.tsx
+@@ -33,6 +33,7 @@ import { IslebackView } from './IslebackView.tsx';
+ import { TorrentsView } from '../render/TorrentsView.tsx';
+ import { BirdsView } from './BirdsView.tsx';
+ import { HerdsView } from './HerdsView.tsx';
++import { FireflyWood } from '../render/FireflyWood.tsx';
+ import { LightStag } from '../render/LightStag.tsx';
+ import { realDelta } from '../game/worldClock.ts';
+ 
+@@ -255,6 +256,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+       <TorrentsView />
+       <BirdsView />
+       <HerdsView />
++      <FireflyWood />
+       <LightStag />
+       <primitive object={draws.open.mesh} />
+       <primitive object={draws.edge.mesh} />
+diff --git a/frontend/src/world/fireflies.test.ts b/frontend/src/world/fireflies.test.ts
+new file mode 100644
+index 000000000..b8b0b9534
+--- /dev/null
++++ b/frontend/src/world/fireflies.test.ts
+@@ -0,0 +1,32 @@
++import { expect, it } from 'vitest';
++import { fireflyIn, SQUARE_M, WAVE_M, WAVE_S, WAY, waveAt, type Under } from './fireflies.ts';
++
++const land = (biome: Under['biome'], isWater = false) => (): Under => ({ biome, isWater, groundY: 7 });
++const count = (at: ReturnType<typeof land>) => {
++  const out = new Float32Array(4); let n = 0;
++  for (let x = -12; x < 12; x++) for (let z = -12; z < 12; z++) for (let k = 0; k < 3; k++) if (fireflyIn(x, z, k, 5, at, out, 0)) n++;
++  return n;
++};
++
++it('a warm wood is full of fireflies, a meadow has a few, and water, sand and snow have none', () => {
++  expect(count(land('forest'))).toBeGreaterThan(700);
++  expect(count(land('meadow'))).toBeLessThan(count(land('forest')) / 2);
++  for (const at of [land('forest', true), land('desert'), land('snow')]) expect(count(at)).toBe(0);
++});
++
++it('a firefly is where it was, for everyone in that world, and in its own square', () => {
++  const a = new Float32Array(4), b = new Float32Array(4);
++  for (let k = 0; k < 3; k++) {
++    fireflyIn(9, -4, k, 77, land('forest'), a, 0); fireflyIn(9, -4, k, 77, land('forest'), b, 0);
++    expect(a).toEqual(b);
++    expect(Math.floor(a[0]! / SQUARE_M)).toBe(9); expect(Math.floor(a[2]! / SQUARE_M)).toBe(-4);
++  }
++});
++
++it('the light runs through the wood: it passes a place once in its time, and one further on later', () => {
++  const peak = (x: number, z: number) => { let best = 0, at = 0; for (let t = 0; t < WAVE_S; t += 0.05) { const v = waveAt(x, z, t); if (v > best + 1e-6) { best = v; at = t; } } return [best, at] as const; };
++  const [bright, first] = peak(0, 0), [, later] = peak(WAY[0] * WAVE_M / 4, WAY[1] * WAVE_M / 4);
++  expect(bright).toBeCloseTo(1, 2);
++  expect(((later - first) + WAVE_S) % WAVE_S).toBeCloseTo(WAVE_S / 4, 0);
++  expect(waveAt(0, 0, WAVE_S * 0.7)).toBe(0);
++});
+diff --git a/frontend/src/world/fireflies.ts b/frontend/src/world/fireflies.ts
+new file mode 100644
+index 000000000..2523005f8
+--- /dev/null
++++ b/frontend/src/world/fireflies.ts
+@@ -0,0 +1,34 @@
++// fireflies.ts: the fireflies of a wood, that light up together. In warm woods and fens they hang over the undergrowth in their hundreds, each about a place of its own,
++// and every few seconds one starts, its neighbours answer, and the light runs through the whole wood in a wave and goes out behind itself. Where they are is the land's
++// and the world's dice, so friends stand in the same wave. Pure: render/FireflyWood.tsx draws them.
++import { hash01 } from '../game/grassVariation.ts';
++import type { BiomeName } from './biomeTable.ts';
++
++/** The side of a square of land that keeps its own few, metres; and how many squares lie along the side of what is drawn round the player. */
++export const SQUARE_M = 4.2;
++/** Seconds from one wave to the next at one place; metres from one to the next at one time; the way it runs. */
++export const WAVE_S = 11, WAVE_M = 130;
++export const WAY = [Math.sin(0.9), Math.cos(0.9)] as const;
++
++/** Fireflies in a square, by what grows there. */
++const LIVES: Partial<Record<BiomeName, number>> = { forest: 3.4, swamp: 3.4, jungle: 3, taiga: 1.9, meadow: 1.1, plains: 0.8 };
++
++export interface Under { biome: BiomeName; isWater: boolean; groundY: number }
++/**
++ * The `k`th firefly of the square (cx, cz) into `out` at `o`: where it hangs (x, the ground, z) and its dice; the dice are -1 where there is none.
++ */
++export function fireflyIn(cx: number, cz: number, k: number, seed: number, landAt: (x: number, z: number) => Under, out: Float32Array, o: number) {
++  const dice = (n: number) => hash01(cx * 4099 + n * 71 + k * 13, cz * 6151 + n * 29 + k * 7, (seed | 0) + n);
++  const x = (cx + dice(1)) * SQUARE_M, z = (cz + dice(2)) * SQUARE_M, here = landAt(x, z);
++  // They keep to companies: half of the wood has many, and between them are dark places.
++  const company = 0.5 + 0.5 * Math.sin(x * 0.071 + Math.sin(z * 0.053) * 1.7) * Math.cos(z * 0.063 + Math.sin(x * 0.041) * 1.3);
++  out[o] = x; out[o + 1] = here.groundY; out[o + 2] = z;
++  out[o + 3] = here.isWater || dice(3) * 3 > (LIVES[here.biome] ?? 0) * (0.45 + 1.1 * company) ? -1 : dice(4);
++  return out[o + 3]! >= 0;
++}
++
++/** How bright the wave is at a place, 0 to 1: it comes up fast and dies away behind. `t` in seconds. */
++export function waveAt(x: number, z: number, t: number) {
++  const w = t / WAVE_S - (x * WAY[0] + z * WAY[1]) / WAVE_M, c = w - Math.floor(w), s = (a: number, b: number) => { const q = Math.min(1, Math.max(0, (c - a) / (b - a))); return q * q * (3 - 2 * q); };
++  return s(0, 0.07) * (1 - s(0.26, 0.5));
++}

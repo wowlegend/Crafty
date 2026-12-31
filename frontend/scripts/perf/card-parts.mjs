@@ -33,6 +33,8 @@ const POSES = {
   // The moon before the sun, and the night the stars fall: `asks` is laid on the page's address, which gives any day either (render/eclipse.ts, starfall.ts).
   eclipse: { asks: 'eclipse', cycle: 0.25, position: [12, 54.3, 34], lookAt: [-24, 78, -14] }, starfall: { asks: 'starfall', cycle: 0.7, position: [12, 54.3, 34], lookAt: [-24, 80, -14] },
   // The stag of light, a few steps off (render/LightStag.tsx).
+  // A deep wood by night with its fireflies (render/FireflyWood.tsx), and whatever else shines there.
+  fireflies: { far: true, cycle: 0.673, position: [548, 52.9, -40], lookAt: [584, 53.7, -24] },
   stag: { asks: 'stag', cycle: 0.72, position: [190, 54, -50], lookAt: [214, 54, -21] },
   // New Year's night at its height: every shell of the great end, and the river of lanterns behind them (render/Feast.tsx).
   feast: { asks: 'feast', cycle: 0.733, position: [3, 53.6, 24], lookAt: [-5, 66, -20] },

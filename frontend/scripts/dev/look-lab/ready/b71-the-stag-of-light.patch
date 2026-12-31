@@ -211,10 +211,10 @@ index d7efc52ee..c12583096 100644
      const { albedo, normal, world, fx } = coverVaryings, n = turned(attribute('normal', 'vec3'), { y: float(0), z: float(0) }, a);
 diff --git a/frontend/src/render/lightStagLook.ts b/frontend/src/render/lightStagLook.ts
 new file mode 100644
-index 000000000..446792457
+index 000000000..ac78bad32
 --- /dev/null
 +++ b/frontend/src/render/lightStagLook.ts
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,104 @@
 +// lightStagLook.ts: how the stag of light is made (world/lightStag.ts): lights strewn over the model of a caribou, that walk with its limbs (herdMaterial.ts beastPose),
 +// wander a little about their own places, fall behind it as a wake, and fly apart when it is startled; and within them the ghost of its hide, bright where it turns from
 +// the eye, that keeps the beast whole from afar. Two draws, and nothing to write but where it is.
@@ -293,7 +293,9 @@ index 000000000..446792457
 +    return spot.add(right.mul(positionGeometry.x.mul(size))).add(top.mul(positionGeometry.y.mul(size)));
 +  })() as unknown as Vec3;
 +  const r = length(uv().sub(vec2(0.5, 0.5)).mul(2)), core = smoothstep(1, 0, r);
-+  m.colorNode = vec4(shine.xyz.mul(core.pow(2.2).mul(1.1).add(smoothstep(0.42, 0.1, r).mul(2.6))), 1);
++  // Their alpha is how far the picture takes this frame's points over the ones it has gathered (nodePostFx.tsx), or the wood behind them would turn to grain.
++  const heart = smoothstep(0.42, 0.1, r), taken = max(max(heart, core.pow(2.2).mul(0.3)), 0.002);
++  m.colorNode = vec4(shine.xyz.mul(core.pow(2.2).mul(1.1).add(heart.mul(2.6))).div(taken), taken);
 +  const lights = new THREE.Mesh(g, m);
 +
 +  // Its hide, seen only where it turns away.
@@ -305,7 +307,8 @@ index 000000000..446792457
 +    return p;
 +  })() as unknown as Vec3;
 +  const veins = sin(own.y.mul(17).add(sin(own.z.mul(9)).mul(1.6)).sub(windTime.mul(1.4))).mul(0.5).add(0.5).pow(5);
-+  ghost.colorNode = vec4(mix(vec3(0.9, 0.4, 0.09), vec3(1, 0.75, 0.4), rim).mul(rim.pow(2.4).mul(0.62).add(veins.mul(0.05)).add(0.022)).mul(bright).mul(smoothstep(0.32, 0, apart)), 1);
++  const edge = rim.pow(2.4), hides = edge.mul(0.5).add(0.05);
++  ghost.colorNode = vec4(mix(vec3(0.9, 0.4, 0.09), vec3(1, 0.75, 0.4), rim).mul(edge.mul(0.62).add(veins.mul(0.05)).add(0.022)).mul(bright).mul(smoothstep(0.32, 0, apart)).div(hides), hides);
 +  hide.instanceCount = 1;
 +  const skin = new THREE.Mesh(hide, ghost), group = new THREE.Group();
 +  for (const mesh of [skin, lights]) { mesh.frustumCulled = false; mesh.renderOrder = 5; group.add(mesh); }
