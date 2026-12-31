@@ -6,11 +6,11 @@ import { CELL } from '../../src/world/torrents.ts';
 
 const asked = vi.hoisted((): string[] => []);
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js' as string));
-vi.mock('../../src/world/torrents.worker.ts?worker', () => ({ default: class {
-  onmessage: ((e: unknown) => void) | null = null;
-  postMessage(square: { cx: number; cz: number }) { asked.push(`${square.cx}_${square.cz}`); this.onmessage?.({ data: { ...square, fall: null } }); }
-  terminate() {}
-} }));
+vi.mock('../../src/utils/helpers.ts', () => ({ helper: () => ({
+  onmessage: null as ((e: unknown) => void) | null, onerror: null,
+  postMessage(square: { cx: number; cz: number }) { asked.push(`${square.cx}_${square.cz}`); this.onmessage?.({ data: { ...square, fall: null } }); },
+  terminate() {},
+}) }));
 vi.stubGlobal('Worker', class {});
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { TorrentsView } = await import('../../src/render/TorrentsView.tsx');
