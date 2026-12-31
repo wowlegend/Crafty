@@ -41,6 +41,7 @@ describe("seed 12345 builds today's terrain", () => {
     }
     expect(resolveWorldSeed(777), 'control: a valid seed is kept').toBe(777);
     expect(resolveWorldSeed(0), 'control: 0 is a valid seed').toBe(0);
+    expect(resolveWorldSeed(777 + 3 * CARVED), 'a later game\'s word on the same land').toBe(777 + 3 * CARVED);
   });
 
   it('heights, climate fields, caves and the vegetation hash match the values at 80238889', () => {

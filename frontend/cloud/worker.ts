@@ -6,14 +6,16 @@ import type { Op } from './door.ts';
 import type { Env } from './env.ts';
 import { agentCall } from './agents.ts';
 import { DAY_USD, fullAgain, PRICE } from './budget.ts';
-import { houseOf, isKeeper, keepHero } from './keep.ts';
+import { agentKey, houseOf, isKeeper, keepHero, read } from './keep.ts';
 import { isShut, pay, shut } from './purse.ts';
+import { WORDS } from '../src/data/countWords.ts';
 
 export { Door } from './door.ts';
 export { Hall } from './hall.ts';
 export { Hero } from './hero.ts';
 export { Day, Pair } from './pair.ts';
 export { Slip } from './slip.ts';
+export { Tally } from './tally.ts';
 export { World } from './world.ts';
 
 const limit = createLimiter(); // this server's memory: an address is neither logged nor kept
@@ -64,6 +66,31 @@ let closed = { until: 0, at: 0 };
 let toldShut = 0, emptied = false;
 /** What the day has cost, as the hall last said: asked again after half a minute too. */
 let used = { at: 0, said: {} };
+/** How many said each word to this server since it last told the tally, and the day on which that would hear no more. */
+let said: Record<string, number> = {}, telling = false, full = '';
+const TELLS_MS = 25_000;
+/** A page says how far its player came (src/utils/counts.ts). Heard for half a minute here and then added up, so a rush of people is a row or two. */
+async function counted(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const heard = (status: number) => new Response(null, { status, headers: { 'cache-control': 'no-store' } });
+  if (request.method !== 'POST' || !sameOrigin(request)) return heard(403);
+  if (full === new Date().toISOString().slice(0, 10) || !limit(callerOf(request), 10)) return heard(204);
+  const raw = await read(request, 300);
+  let words: unknown = null;
+  try { words = JSON.parse(raw ?? ''); } catch { /* said below */ }
+  if (!Array.isArray(words) || !words.length || words.some((w) => !(WORDS as readonly unknown[]).includes(w))) return heard(400);
+  for (const w of new Set(words as string[])) said[w] = (said[w] ?? 0) + 1;
+  if (telling) return heard(204);
+  telling = true;
+  ctx.waitUntil((async () => {
+    await new Promise((done) => { setTimeout(done, TELLS_MS); });
+    const now = said;
+    said = {};
+    telling = false;
+    try { if (!await env.TALLIES.get(env.TALLIES.idFromName('all')).add(now)) full = new Date().toISOString().slice(0, 10); } catch (err) { console.error('the tally did not hear', err); }
+  })());
+  return heard(204);
+}
+
 /** Into a world open to strangers: the hall says which, and its own object takes the socket. Without a socket it says whether there are any. */
 async function world(request: Request, env: Env): Promise<Response> {
   const now = Date.now(), none = (status: number, more = {}) => new Response(null, { status, headers: { 'cache-control': 'no-store', ...more } });
@@ -105,7 +132,7 @@ async function world(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname, searchParams } = new URL(request.url);
     if (pathname === '/api/coop') return createCoopHandler({ rooms: doors(env, callerOf(request)), limit, callerOf })(request);
     if (pathname === '/api/relay') {
@@ -117,11 +144,13 @@ export default {
       on.headers.set('x-payer', payer);
       return env.PAIRS.get(env.PAIRS.idFromName(to)).fetch(on);
     }
-    if (pathname === '/api/world') return world(request, env);
+    // By the worlds' door, for the rule at Cloudflare's own knows it (scripts/cloud/flood-rules.mjs).
+    if (pathname === '/api/world') return searchParams.has('count') ? counted(request, env, ctx) : world(request, env);
     if (pathname === '/api/agent') {
       const origin = request.headers.get('origin');
       if (env.AGENTS !== 'yes' || env.OPEN_WORLDS !== 'yes') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
       if (origin !== null && !sameOrigin(request)) return new Response(null, { status: 403 }); // a program has none: this is somebody's page
+      if (origin !== null && request.method === 'POST' && searchParams.has('own')) return agentKey(request, env, limit, callerOf(request));
       return agentCall(request, env, env.CROWD === 'yes' ? () => true : limit, callerOf(request));
     }
     if (pathname === '/api/hero') {

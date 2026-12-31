@@ -96,6 +96,23 @@ const SKILL = {
 
 export const foes = [
   {
+    id: 'foes-settler-answers', proves: ['foes-settler-answers'], from: {}, limit: 90,
+    does: 'nobody can hurt a settler: three blows get three answers, and the fourth a few coins',
+    async play(_p, _s, t) {
+      const e = t.foe('villager', { d: 1.8, still: true, hp: 120 }), coins = S().coins, said = new Set(), dirt = () => JSON.stringify(S().inventory?.blocks ?? null), dug = dirt();
+      let shot = false;
+      for (let i = 0; i < 12 && S().coins === coins; i++) {
+        t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.9);
+        for (const el of document.querySelectorAll('.pointer-events-none .text-sm')) if (/sword|hat|dark get|coins|nothing left/.test(el.textContent)) said.add(el.textContent);
+        if (said.size === 1 && !shot) shot = await t.picture?.('settler') ?? true;
+      }
+      t.ok(e.health === 120, `it was hurt: ${e.health}`);
+      t.ok(S().coins === coins + 5, `${S().coins - coins} coins`);
+      t.ok(dirt() === dug, 'the blows dug the ground');
+      t.ok(said.size >= 3, `it said ${[...said].join(' | ')}`);
+    },
+  },
+  {
     id: 'foes-husk-slam', proves: ['foes-husk-slam'], from: {}, limit: 120,
     does: 'a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes',
     async play(_p, _s, t) {

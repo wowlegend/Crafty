@@ -7,6 +7,7 @@
  *
  *   npm run build && node tests/robot/corners/run.mjs --area powers --hands keys      all of one area by keys and a mouse; touch, phone (a low screen) or pad
  *   --check: only whether the scenes make a script a page can run, with no browser
+ *   --query road=1: with this on the page's address too, for a piece behind a flag
  *   --area all   --only powers-storm-step,arms-lodestone   --part 2/3 (every third scene)   --out robot-out/corners-powers-keys   --build-dir build
  *
  * Exit 0 all as it should be, 1 something was BAD, 2 it could not start.
@@ -97,7 +98,7 @@ async function title(stays = false) {
 async function openOn(entries) {
   await page.goto(`${server.url}/nothing.txt`); // a page of the same site without the game, which would save over it
   await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of all) localStorage.setItem(k, v); }, entries);
-  await page.goto(`${server.url}/?seed=1`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  await page.goto(`${server.url}/?seed=1${arg('query') ? `&${arg('query')}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await title();
 }
 const within = (s, what, work) => { let timer; return Promise.race([work, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the page stopped answering during ${what}`)), s * 1000); })]).finally(() => clearTimeout(timer)); };

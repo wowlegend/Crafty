@@ -39,9 +39,11 @@ const BUILT_M = 8, DUG_M = 2, AT_HOME_M = 1;
 const CHESTS_EACH = 20, CHESTS = 300;
 /** How many cells a hand may change at once, and how many of them it gets back each second. */
 const AT_ONCE = 600, A_SECOND = 5;
+/** An agent's hand has less of all of it: a program never tires, and a word in blocks is three hundred of them. */
+const AGENT_EACH = 400, AGENT_AT_ONCE = 64, AGENT_A_SECOND = 1;
 
 /** `grew`: whether a tree of the land's own stands or stood in that column. */
-export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string, whose: string]>, now = () => performance.now(), { book, today = () => Math.floor(Date.now() / DAY_MS), grew = () => false }: { book?: Book; today?: () => number; grew?: (x: number, z: number) => boolean } = {}) {
+export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string, whose: string]>, now = () => performance.now(), { book, owners: homes = [], today = () => Math.floor(Date.now() / DAY_MS), grew = () => false }: { book?: Book; /** Whose agents some of them are. */ owners?: Iterable<[whose: string, owner: string]>; today?: () => number; grew?: (x: number, z: number) => boolean } = {}) {
   /** `bare`: nothing was there before somebody built in it, as far as is known. */
   const hand = new Map<string, { whose: string; built: boolean; bare: boolean }>();
   const count = new Map<string, number>();
@@ -63,7 +65,10 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
   const age = (whose: string) => { const h = here.get(whose); return h ? h.played + now() - h.at : young.has(whose) || !count.get(whose) ? 0 : Infinity; };
   const isNew = (whose: string) => age(whose) < NEW_MS;
   /** Somebody is here, who has played here for so long before. */
-  function came(whose: string, played = age(whose), home = whose) { here.set(whose, { at: now(), played, home }); young.delete(whose); }
+  function came(whose: string, played = age(whose), home = whose, owner?: string) { if (owner) ownerOf.set(whose, owner); here.set(whose, { at: now(), played, home }); young.delete(whose); }
+  /** An agent goes by its owner in all that is counted by hand: a key is made in a moment, and the next one's hand is the same. */
+  const ownerOf = new Map(homes), handOf = (whose: string) => ownerOf.get(whose) ?? whose, isAgent = (whose: string) => ownerOf.has(whose);
+  const stood = (whose: string) => { const by = ownerOf.get(whose); return by === undefined ? count.get(whose) ?? 0 : [...ownerOf].reduce((n, [k, o]) => (o === by ? n + (count.get(k) ?? 0) : n), 0); };
   const known = (whose: string) => { if (!here.has(whose)) came(whose); return here.get(whose)!; };
   /** What a household took today. */
   function tookBy(home: string) {
@@ -73,7 +78,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
   /** Whether there is room for one more cell of theirs. */
   function room(whose: string) {
     const free = ALL - hand.size, had = tookBy(known(whose).home), hours = age(whose) / 3_600_000;
-    return free > 0 && had < (free + had) * PART && (count.get(whose) ?? 0) < (hours < 1 ? NEW_EACH : Math.min(MOST_EACH, EACH + hours * AN_HOUR));
+    return free > 0 && had < (free + had) * PART && stood(whose) < (isAgent(whose) ? AGENT_EACH : hours < 1 ? NEW_EACH : Math.min(MOST_EACH, EACH + hours * AN_HOUR));
   }
   function oneHouse(all: string[]) { const at = all.map((p) => p.split('_').map(Number)); return [0, 1].every((i) => Math.max(...at.map((p) => p[i])) - Math.min(...at.map((p) => p[i])) < A_HOUSE); }
   function claim(whose: string, plot: string) {
@@ -103,16 +108,17 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
 
   /** Take one change from what `whose` has left. */
   function spend(whose: string) {
-    const t = now(), was = left.get(whose), n = was ? Math.min(AT_ONCE, was.n + ((t - was.at) / 1000) * A_SECOND) : AT_ONCE;
-    left.set(whose, { n: n < 1 ? n : n - 1, at: t });
+    const by = handOf(whose), t = now(), was = left.get(by), [most, a] = isAgent(whose) ? [AGENT_AT_ONCE, AGENT_A_SECOND] : [AT_ONCE, A_SECOND], n = was ? Math.min(most, was.n + ((t - was.at) / 1000) * a) : most;
+    left.set(by, { n: n < 1 ? n : n - 1, at: t });
     return n >= 1;
   }
 
   /** Whether a cell is what somebody else built, or within KEEP_M of a house of theirs. */
   function anothers(whose: string, key: string, x: number, y: number, z: number) {
     const here = hand.get(key), at = plotOf(x, z);
-    if (here?.built && here.whose !== whose && has(here.whose, at)) return true;
-    const kept = (who: string, plot: string) => who !== whose && solid(who, plot) && has(who, plot);
+    const me = handOf(whose); // what an owner's last agent built is this one's too
+    if (here?.built && handOf(here.whose) !== me && has(here.whose, at)) return true;
+    const kept = (who: string, plot: string) => handOf(who) !== me && solid(who, plot) && has(who, plot);
     if (![-KEEP_M, KEEP_M].some((dx) => [-KEEP_M, KEEP_M].some((dz) => { const plot = plotOf(x + dx, z + dz); return [...stands.get(plot)?.keys() ?? []].some((who) => kept(who, plot)); }))) return false;
     for (let dy = -KEEP_M; dy <= KEEP_M; dy++) for (let dz = -KEEP_M; dz <= KEEP_M; dz++) for (let dx = -KEEP_M; dx <= KEEP_M; dx++) {
       const h = hand.get(`${x + dx}_${y + dy}_${z + dz}`);
@@ -131,6 +137,13 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       if (!hand.has(key) && !room(whose)) return false;
       // Asked of the hand first: to look round a cell is dear, and who asks without end is to pay for it.
       return spend(whose) && !anothers(whose, key, x, y, z);
+    },
+    /** Why `whose` hand was refused at `key`, for who asks in words. */
+    why(whose: string, key: string) {
+      const [x, y, z] = cellKeyParts(key)!;
+      if (anothers(whose, key, x, y, z)) return `it is within ${KEEP_M} m of what somebody else built`;
+      if (!hand.has(key) && !room(whose)) return `so much of yours stands here, or so much was built today, that there is no more room: ${AGENT_EACH} of yours may stand, so take something down`;
+      return (left.get(handOf(whose))?.n ?? 1) < 1 ? `your hand is empty: it holds ${AGENT_AT_ONCE} and gets one back each second` : 'the land would not take it';
     },
     dug(whose: string, cells: readonly (readonly [key: string, block: number | null])[]) {
       for (const [k, v] of cells) {
@@ -205,6 +218,8 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
     },
     /** Whether anything here is of `whose` hand. */
     any: (whose: string) => !!count.get(whose),
+    /** What somebody goes by for who does not want to see them: an agent by its owner. */
+    handOf,
     /** All that `whose` has built or dug. */
     of: (whose: string) => [...hand].filter(([, h]) => h.whose === whose).map(([k]) => k),
     whose: (key: string) => hand.get(key)?.whose ?? '',

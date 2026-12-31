@@ -178,6 +178,7 @@ function climb(tr: Travel, now: Now, press: boolean) {
 
 const borneBy = { x: 0, y: 0, z: 0 }, BORNE: Trip = { on: true, vel: borneBy, opened: false, closed: null, hook: null, borne: true };
 /** Off a mushroom's cap. */
+const SLUNG: Trip = { on: true, vel: { x: 0, y: 0, z: 0 }, opened: false, closed: null, hook: null, slung: true };
 const THROWN: Trip = { on: true, vel: borneBy, opened: false, closed: null, hook: null, thrown: true };
 let borneNow = false, borneFor = false; // this frame, and the one before
 /** How fast they go about in a wind that carries them, and leave the ground in it, m/s. */
@@ -186,6 +187,7 @@ const DRIFT_MPS = 5, LIFTS_OFF = 3;
 function borne(tr: Travel, now: Now) {
   if (tr.mode || tr.next) return null;
   if (borneFor && isWorldFrozen()) { borneNow = true; return HELD; }
+  if (GameMethods.mission?.slings?.()) { borneNow = true; return SLUNG; }
   const along = GameMethods.mission?.carry?.(now.pos);
   if (along) {
     borneBy.x = along.x; borneBy.z = along.z;

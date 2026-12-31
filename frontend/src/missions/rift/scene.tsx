@@ -13,7 +13,7 @@ import { surface, surfacesHere } from '../../render/surface.ts';
 import { t } from '../../i18n/i18n.js';
 import { siteYaw } from '../sites.ts';
 import { BEAM } from './site.ts';
-import { BOONS, boonWords, held, isGold } from './boons.ts';
+import { BOONS, boonWords, held, isGold, type Boons } from './boons.ts';
 import { shapesOf } from './icons.ts';
 import { FACE, lines } from './lines.ts';
 import { plates } from './plates.ts';
@@ -362,10 +362,13 @@ function writing(o: Offer, have: number) {
   });
 }
 
-function Offers({ run }: RunProps) {
+/** The stones that powers are chosen from, wherever one is held out: on the Rift, and on the Lantern Road (missions/lanterns/). */
+interface Offering { offers(): readonly Offer[]; boons(): Boons | null }
+export function Powers({ run }: { run: Offering }) { return useShaped() ? <Offers run={run} /> : null; }
+function Offers({ run }: { run: Offering }) {
   const [shown, setShown] = useState<readonly Offer[]>([]);
   useFrame(() => { const now = run.offers(); if (now !== shown) setShown(now); });
-  return <>{shown.map((o, i) => <Stone key={`${o.id}:${o.x}`} o={o} i={i} have={held(run.view()?.boons, o.id)} />)}</>;
+  return <>{shown.map((o, i) => <Stone key={`${o.id}:${o.x}`} o={o} i={i} have={held(run.boons(), o.id)} />)}</>;
 }
 function Stone({ o, i, have }: { o: Offer; i: number; have: number }) {
   const { camera } = useThree();

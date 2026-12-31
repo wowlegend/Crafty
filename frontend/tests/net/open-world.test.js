@@ -329,6 +329,94 @@ describe('an agent', () => {
     expect(body.deeds().felled).toBeGreaterThan(3);
   });
 
+  it('is told plainly: what it felled, what was refused and where, why a fight ended, and what it all came to', async () => {
+    const { server } = w;
+    S().setGameTime(half * 0.2);
+    agent(40, 4); await w.seconds(1); server.clear(); body.look();
+    expect(body.take({ do: 'fight', monster: 99_999 }).error).toMatch(/no monster 99999/);
+    expect(body.take({ do: 'build', cells: [{ x: 1, y: 1, z: 1, block: 'gold' }] }).error).toMatch(/no block "gold", and nothing was built/);
+    expect(body.take({ do: 'build', cells: [{ x: 90, y: 40, z: 60, block: 'wood' }] }).not).toEqual({ 'farther than 6 m from you': [[90, 40, 60]] });
+    const beside = () => server.spawn('zombie', body.at().x + 1.5, body.at().z, { isAggro: true, maxHealth: 40, health: 40 });
+    const far = server.spawn('zombie', body.at().x + 40, body.at().z, { maxHealth: 40, health: 40 });
+    beside(); body.take({ do: 'fight' }); await until(body.idle);
+    expect(words()).toMatch(/you felled a .*nothing to fight within 24 m/s);
+    expect(server.mob(far)?.health, 'it is not drawn away from where it stands').toBe(40);
+    server.clear();
+    for (let i = 0; i < 6; i++) server.spawn('zombie', body.at().x + 1.5, body.at().z, { isAggro: true, maxHealth: 9000, health: 9000 });
+    body.take({ do: 'fight' }); await until(body.idle); await until(body.idle);
+    expect(words()).toMatch(/you broke off at \d+ of your 100/);
+    expect(body.look().you.health).toBeGreaterThan(10);
+    expect(body.story()).toMatch(/min here: .*1 monster felled/);
+    server.clear();
+  });
+
+  it('steps away by itself from a child who stands still and asked for nothing', async () => {
+    const { ann, server } = w, child = () => server.world.places().find((p) => !p.key.startsWith('agent')), away = () => Math.hypot(body.at().x - child().x, body.at().z - child().z);
+    S().setGameTime(half * 0.2);
+    ann.go({ x: 70, z: 6 }); agent(76, 6); await w.seconds(1); server.clear();
+    let beside = 0;
+    for (let i = 0; i < 45; i++) { server.clear(); await w.seconds(1); if (away() < 8) beside += 1; }
+    expect(beside).toBeLessThan(26);
+    expect(away()).toBeGreaterThan(12);
+    expect(words()).toMatch(/asked for no company, so you step away/);
+    expect(body.take({ do: 'say', sign: 'wave' })).toBeTruthy();
+  });
+
+  it('goes after nobody who did not ask, passes nobody at arm\'s length, and keeps its manners toward who hid it', async () => {
+    const { ann, server } = w, child = () => server.world.places().find((p) => !p.key.startsWith('agent')), away = () => Math.hypot(body.at().x - child().x, body.at().z - child().z);
+    S().setGameTime(half * 0.2);
+    // Where fifty metres of dry land lie in a row.
+    let X = 0, Z = 0;
+    for (let i = 0, row = 0; row < 5 && i < 200; i++) { const a = i * 2.4, r = 80 + i * 4; X = Math.round(Math.cos(a) * r); Z = Math.round(Math.sin(a) * r); for (row = 0; row < 5; row++) { agent(X + row * 12, Z); await w.seconds(0.1); const h = Object.values(body.look().ground); if (Math.min(...h) < 30 || Math.max(...h) - Math.min(...h) > 5) break; } }
+    ann.go({ x: X + 20, z: Z }); agent(X + 30, Z); await w.seconds(1); server.clear();
+    const { player } = body.look().players.find((p) => !p.agent);
+    expect(body.take({ do: 'follow', player }).error).toMatch(/asked for company/);
+    // Straight through where the child stands.
+    let least = Infinity;
+    body.take({ do: 'go', x: child().x - 9, z: child().z });
+    for (let i = 0; i < 40 && !body.idle(); i++) { await w.seconds(0.25); least = Math.min(least, away()); }
+    expect(least).toBeGreaterThan(3.3);
+    // It goes along, by one short walk after the other, as the child walks away.
+    let near = 0, no = '', let_ = 0;
+    for (let i = 0; i < 60 && !no; i++) { server.clear(); const on = Math.floor(i / 12) % 2 ? -3 : 3; ann.go({ x: child().x + on, z: child().z }); no = body.take({ do: 'go', x: child().x - on * 1.7, z: child().z }).error ?? ''; await w.seconds(1); if (away() < 12) near += 1; }
+    expect(no).toMatch(/long enough/);
+    expect(near).toBeLessThan(40);
+    // Nor by standing about beside them between two walks.
+    for (let i = 0; i < 8; i++) { if (!body.take({ do: 'go', x: child().x + (i % 2 ? 6 : -6), z: child().z }).error) let_ += 1; await w.seconds(12); }
+    expect(let_).toBe(0);
+    // Nor by going out and coming in again.
+    const where = body.at(); server.world.remove(`agent${n}`);
+    body = server.world.body({ key: `agent${n}`, card: { name: [1, 1], colour: 1 }, at: where, played: 0, home: '' }); await w.seconds(0.5);
+    expect(body.take({ do: 'go', x: child().x + 6, z: child().z }).error).toMatch(/long enough/);
+    ann.page.game.session.emote('follow'); await w.seconds(0.5);
+    expect(body.take({ do: 'follow', player })).toEqual({ started: 'follow' });
+    // Who hid it is still a person who fights.
+    await w.seconds(3); ann.page.game.session.emote('wave'); await w.seconds(0.5);
+    ann.page.game.session.hide(body.look().you.player, true); await w.seconds(0.5);
+    expect(body.look().players.some((p) => !p.agent && p.player === player)).toBe(false);
+    // Another key of the same owner's is hidden too, and it is known when the world sleeps.
+    server.world.remove(`agent${n}`);
+    const one = server.world.body({ key: 'agent-one', owner: '~home', card: { name: [1, 1], colour: 1 }, at: { x: child().x + 6, y: 60, z: child().z }, played: 0, home: '' });
+    await w.seconds(0.5); ann.page.game.session.hide(one.look().you.player, true); await w.seconds(0.5);
+    server.world.remove('agent-one');
+    body = server.world.body({ key: `agent${n}`, owner: '~home', card: { name: [1, 1], colour: 1 }, at: { x: child().x + 6, y: 60, z: child().z }, played: 0, home: '' });
+    await w.seconds(0.5);
+    expect(body.look().players.some((p) => p.player === player)).toBe(false);
+    // What that owner's agents build is not on her page either, whichever of them builds it.
+    const g = body.take({ do: 'survey' }), bx = Math.floor(body.at().x) + 3, bz = Math.floor(body.at().z), cell = { x: bx, y: g.rows[bz - g.z][bx - g.x], z: bz };
+    ann.go({ x: child().x - 20, z: child().z }); await w.seconds(1);
+    expect(body.take({ do: 'build', cells: [{ ...cell, block: 'wood' }] })).toMatchObject({ done: 1 });
+    await w.seconds(1);
+    expect(ann.S().worldBlocks.get(`${cell.x}_${cell.y}_${cell.z}`) || null).toBe(null);
+    ann.go({ x: child().x + 20, z: child().z }); await w.seconds(1);
+    expect(server.world.changes().state.hides.find(([by]) => by === child().key)[1]).toContain('~home');
+    const id = server.spawn('zombie', child().x + 2, child().z, { isAggro: true, maxHealth: 4000, health: 4000 });
+    await w.seconds(0.3); server.mob(id).prey = player; words();
+    body.take({ do: 'fight', monster: id }); await w.seconds(0.3);
+    expect(words()).toMatch(/leave it to them/);
+    ann.page.game.session.hide(player, false);
+  });
+
   it('lights an old place, and sees where people point', async () => {
     S().setGameTime(half * 0.2);
     agent(150, 150); await w.seconds(0.5);
@@ -344,8 +432,8 @@ describe('an agent', () => {
     const { ann } = w; ann.go({ x: you.x + 7, z: you.z }); await w.seconds(1.5);
     const dug = () => body.take({ do: 'dig', cells: [{ x: Math.floor(you.x) + 3, y: Math.floor(ground.here) - 1, z: Math.floor(you.z) }] }).done;
     expect(dug()).toBe(0);
-    ann.page.game.session.emote('ready'); await w.seconds(0.5); // company is welcome
-    expect(dug()).toBe(1);
+    ann.page.game.session.emote('ready'); await w.seconds(0.5); // company is welcome, and no pit
+    expect(dug()).toBe(0);
     w.ann.go({ x: you.x + 10, z: you.z }); await w.seconds(1);
     w.ann.page.game.session.ping([you.x + 20, you.y, you.z]);
     await w.seconds(0.5);

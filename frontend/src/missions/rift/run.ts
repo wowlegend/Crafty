@@ -344,6 +344,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     near: (m: number) => !!site() && kit.near(me(), m),
     ground: footY,
     offers: () => offers as readonly Offer[],
+    boons: () => part?.boons ?? null,
     vents: () => vents as readonly Vent[],
     ride: () => ride,
     flashAt: () => flashAt,

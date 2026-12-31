@@ -1,7 +1,7 @@
 // hall.ts: which open world a newcomer goes to, what the whole server has spent today and this month, and how much room kept heroes take
 // (budget.ts). One object for all.
 import { DurableObject } from 'cloudflare:workers';
-import { A_HOUSE, AWAKE_MS, BLOCKS, cost, count, dayOf, fullAgain, HOUSE_USD, pick, PRICE, seemsFull, spent, takesAgent, today, type Known, type Purse, type Use, type Used } from './budget.ts';
+import { A_HOUSE, AWAKE_MS, BLOCKS, cost, count, dayOf, fullAgain, HOUSE_USD, pick, PRICE, seemsFull, spent, takesAgent, tooMany, today, type Known, type Purse, type Use, type Used } from './budget.ts';
 import type { Env } from './env.ts';
 
 /** What a question here costs: itself and the row it writes; and what a household's line in the book does, to write and to take out again. */
@@ -13,7 +13,7 @@ const NAMED = 8;
 
 /** What a world used since it last said so, and dollars of it that were `byAgents`; how many seats each household has there; and what each payer used. */
 export interface Told { people: number; agents: number; /** Not there: it has not counted since it woke. */ crowded?: boolean; /** Since then only agents were there. */ alone?: boolean; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
-/** An agent pays by its key's name (cloud/keep.ts passName), everybody else by their net's. */
+/** An agent pays by its owner's home (cloud/agents.ts), everybody else by their net's. */
 const purseOf = (payer: string): Purse => (payer.startsWith('agent ') ? 'agents' : 'worlds');
 
 export class Hall extends DurableObject<Env> {
@@ -51,6 +51,7 @@ export class Hall extends DurableObject<Env> {
   /** The world for whoever asks, or why there is none: the day is used up, `all` of it or this household's part, or the house is full. */
   async place({ agent = false, house = '', payer = '', wants, not }: { agent?: boolean; house?: string; payer?: string; wants?: string; not?: string[] } = {}): Promise<{ world: string } | { none: 'spent' | 'full'; until: number; all: boolean }> {
     const { kv } = this.ctx.storage, now = Date.now(), was = this.#used(now), purse = agent ? 'agents' : 'worlds', all = spent(was, 'worlds', now) || spent(was, purse, now);
+    if (agent && this.#isOut(house, now)) return { none: 'full', until: 0, all: false };
     if (all || (payer && this.#over(purse, payer))) return { none: 'spent', until: fullAgain(was, now), all };
     if (wants && payer && !this.#mayName(payer, wants)) wants = undefined;
     // A new version of the game cuts every line and tells nobody here: a world that looks full is asked before somebody is sent past it.
@@ -65,7 +66,7 @@ export class Hall extends DurableObject<Env> {
       worlds.set(name, { ...(w?.crowded && { crowded: true }), people: fresh.people + 1, at: now, agents: (fresh.agents ?? 0) + Number(agent), houses: { ...fresh.houses, ...(house && { [house]: Math.min(A_HOUSE, (fresh.houses?.[house] ?? 0) + 1) }) } });
     }
     if (name || kept) kv.put('worlds', [...worlds]);
-    return name ? { world: name } : { none: 'full', until: 0, all: false };
+    return name ? { world: name } : { none: 'full', until: 0, all: agent && tooMany(worlds, now) };
   }
 
   /** Whether a household may ask for this world by name: so many of them in a day, or one address could knock at all of them, one after the other. */
@@ -84,13 +85,20 @@ export class Hall extends DurableObject<Env> {
   }
 
   /** Whether an agent may come back into world `name`, where it was before. */
-  async agentMay(name: string, payer: string): Promise<boolean> {
+  async agentMay(name: string, payer: string, home: string): Promise<boolean> {
     const now = Date.now(), used = this.#used(now);
-    return !spent(used, 'worlds', now) && !spent(used, 'agents', now) && !this.#over('agents', payer) && takesAgent(this.#worlds(), name, now);
+    return !spent(used, 'worlds', now) && !spent(used, 'agents', now) && !this.#over('agents', payer) && !this.#isOut(home, now) && takesAgent(this.#worlds(), name, now, home);
   }
+  /** Agents of `home` play in no world for a day: people in one of them reported one. */
+  async agentsOut(home: string) {
+    const { kv } = this.ctx.storage, now = Date.now(), out = Object.fromEntries(Object.entries(kv.get<Record<string, number>>('out') ?? {}).filter(([, until]) => until > now).slice(-2000));
+    this.#count('worlds', PRICE.asks + PRICE.rows, now);
+    kv.put('out', { ...out, [home]: now + 86_400_000 });
+  }
+  #isOut(home: string, now: number) { return !!home && (this.ctx.storage.kv.get<Record<string, number>>('out')?.[home] ?? 0) > now; }
 
   /** A world says who is in it and what it used. Whether it may stay awake ('people': only for them), and which payers had their part. */
-  async heard(name: string, { people, agents, crowded, alone, use, byAgents, seats, paid }: Told): Promise<{ on: boolean | 'people'; over: string[] }> {
+  async heard(name: string, { people, agents, crowded, alone, use, byAgents, seats, paid }: Told): Promise<{ on: boolean | 'people'; over: string[]; /** Homes whose agents are to go. */ out: string[] }> {
     // To write this down costs too, which is the agents' where they alone were there.
     const now = Date.now(), worlds = this.#worlds(), lines = (1 + 2 * Object.keys(paid).length) * PRICE.rows;
     let used = this.#count(alone ? 'agents' : 'worlds', Math.max(0, cost(use) - byAgents) + lines, now);
@@ -98,7 +106,7 @@ export class Hall extends DurableObject<Env> {
     this.#lines(null, paid);
     worlds.set(name, { people, at: now, agents, houses: seats, ...((crowded ?? worlds.get(name)?.crowded) && { crowded: true }) });
     this.ctx.storage.kv.put('worlds', [...worlds]);
-    return { on: spent(used, 'worlds', now) ? false : spent(used, 'agents', now) ? 'people' : true, over: Object.keys(paid).filter((p) => this.#over(purseOf(p), p)) };
+    return { on: spent(used, 'worlds', now) ? false : spent(used, 'agents', now) ? 'people' : true, over: Object.keys(paid).filter((p) => this.#over(purseOf(p), p)), out: Object.keys(seats).filter((h) => h[0] === '~' && this.#isOut(h, now)) };
   }
 
   /** The open worlds are shut: whoever is still in one goes home. How many were awake. */

@@ -33,7 +33,7 @@ export function JoinScreen({ open, onJoin, onHome }: { open: boolean; onJoin: ()
             </>
           ) : (
             <>
-              <p className="title-note">{open ? t('coop.world.about') : `${t('coop.join.about')} ${t('coop.direct')}`}</p>
+              <p className="title-note">{open ? t('coop.world.about') : `${t('coop.join.about')} ${t('coop.direct')}`} <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('hero.privacy')}</a></p>
               <CardPicker />
               {problem && <p className="title-note friends-problem" role="alert" data-testid="join-problem">{sayWhy(t, problem, open)}</p>}
               <Button variant="primary" size={null} className="title-play" onClick={onJoin} data-testid="join-knock">{t(open ? 'coop.world.go' : 'coop.join.go')}</Button>

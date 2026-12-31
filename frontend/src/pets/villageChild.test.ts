@@ -2,6 +2,7 @@
 import { expect, it, vi } from 'vitest';
 import { advance } from '../game/clock.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+import { clearBetween } from '../world/villageGround.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { DOOR } from './childLife.ts';
 import { forgetTansy, stepTansy, talkToTansy, tansy, tansyOffer, tansySees } from './villageChild.ts';
@@ -49,13 +50,30 @@ it('is there for you by day and copies you, and indoors in a fight', () => {
   expect(tansy.plays).toBe('leap');
   run(2);
   const heard: string[] = [];
-  for (let i = 0; i < 3; i++) { stand(x, z, tansy.x - x, tansy.z - z); expect(talkToTansy()).toBe(true); heard.push(says.mock.lastCall![0]); }
+  for (let i = 0; i < 3; i++) { run(7.5); stand(x, z, tansy.x - x, tansy.z - z); expect(talkToTansy()).toBe(true); heard.push(says.mock.lastCall![0]); }
   expect(new Set(heard).size).toBe(3);
   expect(heard[0]).toBe('tansy.keeper');
   stand(x, z, x - tansy.x, z - tansy.z);
   expect(tansyOffer()).toBe(null);
+
+  // Once she has spoken, another press soon after asks her to play. With your back to her she is off, and she is found where she squats.
+  stand(x, z, tansy.x - x, tansy.z - z);
+  expect(tansyOffer()).toBe('act.hide');
+  vi.spyOn(Math, 'random').mockReturnValueOnce(0.4);
+  expect(talkToTansy()).toBe(true);
+  expect(says.mock.lastCall![0]).toBe('hide.count');
+  stand(-19, 0, -1, 0);
+  run(20);
+  expect(says.mock.lastCall![0]).toBe('hide.ready');
+  expect(tansy.doing).toBe('sit');
+  const beside = [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]].map(([dx, dz]) => ({ x: tansy.x + dx, z: tansy.z + dz })).find((p) => clearBetween(p, tansy))!, coins = useGameStore.getState().coins;
+  stand(beside.x, beside.z, tansy.x - beside.x, tansy.z - beside.z);
+  run(0.2);
+  expect(says.mock.calls.slice(-2).map(([line]) => line)).toEqual(['hide.found', 'notice.coins']);
+  expect(useGameStore.getState().coins).toBe(coins + 5);
+  expect(tansy.plays).toBe('leap');
   useGameStore.setState({ siege: { wave: 1 } } as never);
-  run(6);
+  run(16);
   expect(tansy.out).toBe(false);
   expect(tansyOffer()).toBe(null);
   forgetTansy();

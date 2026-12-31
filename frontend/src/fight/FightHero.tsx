@@ -38,6 +38,8 @@ import { dragonFoe } from './dragonFoe.ts';
 import { fightEffects } from './effects.ts';
 import { wrap } from './fighter.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
+import { heedable } from './heedable.ts';
+import { Heeds } from './heeds.ts';
 import { HeroLife } from './heroLife.ts';
 import { slowMoAllowed } from '../game/slowMo.ts';
 import { subscribeMobKill } from '../game/mobKillBus.ts';
@@ -73,7 +75,7 @@ const HELD_SIZE = 1.15;
 const DRAGON_GLINT_MS = 420;
 /** The soles are this far under the body's middle, and the eye this far over them. */
 const SOLES_M = 0.95, EYE_M = SOLES_M + EYE_HEIGHT_M;
-const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _e = new THREE.Vector3(), _eye = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _e = new THREE.Vector3(), _eye = new THREE.Vector3(), _at = new THREE.Vector3();
 const IDENTITY = new THREE.Matrix4();
 
 interface Props { body: React.RefObject<RapierRigidBody | null>; wallAt: Stance['wallAt']; feel?: Feel }
@@ -111,6 +113,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
   const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, holds: NaN as unknown as string | undefined });
   const [under] = useState(() => new Underfoot());
+  const [heeds] = useState(() => new Heeds());
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
   // The moves of what is in hand.
@@ -244,7 +247,10 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     say.vx = outside ? w.vx / size : 0; say.vz = outside ? w.vz / size : 0; say.vy = playerFight.rises;
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : '';
     say.fight = !outside || fights || !!gathers || playerFight.clock - playerFight.busy < 4;
-    say.look = !outside ? 0 : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
+    // With nobody to fight, the head goes to what is worth a look: a chest, a monster that has not seen them, a neighbour.
+    const sees = outside && !doing && !say.fight && !works && !under.carried ? heeds.step(real, _at.set(p.x, soles + EYE_M, p.z), rec.body.yaw, heedable) : (heeds.drop(), null);
+    say.heeds = sees && Math.atan2(sees.at.x - p.x, sees.at.z - p.z);
+    say.look = !outside ? 0 : sees ? Math.max(-0.7, Math.min(0.7, Math.atan2(sees.at.y + 0.5 - soles - 1.5, Math.hypot(sees.at.x - p.x, sees.at.z - p.z)))) : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
     say.floor = outside && size < 1.1 && !under.carried ? groundAt : undefined;
     say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
@@ -283,7 +289,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     hero.fistR.getWorldPosition(handsNow.R); hero.palm.getWorldPosition(handsNow.L); // the hand itself: what it held may be on the back
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
     handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
-    hero.intent = speed > 0.5; hero.watch = foe && _eye.set(foe.x, foe.y + foe.shape[1].b[1], foe.z); hero.shut = alive ? 0 : 0.85;
+    hero.intent = speed > 0.5; hero.watch = foe ? _eye.set(foe.x, foe.y + foe.shape[1].b[1], foe.z) : sees && _eye.set(sees.at.x, sees.at.y + 0.5, sees.at.z); hero.shut = alive ? 0 : 0.85;
     stepLoose(hero, own_dt);
     for (const r of [whole, arms]) lightHero(r.current!.material);
 

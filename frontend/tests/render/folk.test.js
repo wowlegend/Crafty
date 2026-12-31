@@ -8,10 +8,12 @@ import { BodyMotion } from '../../src/motion/body.ts';
 import { LivingBody } from '../../src/motion/life.ts';
 import { ERRANDS } from '../../src/world/hubErrands.ts';
 import { makeRecorded, stepRecorded } from '../../src/render/recorded.ts';
+import { soundOfWork } from '../../src/render/workSounds.ts';
+import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { movesOf, skeleton } from './_bodies.js';
 import { withoutPictures } from './_modelsFromDisk.js';
 
-const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'work', 'hub-guide': 'fidget', 'hub-healer': 'work', 'hub-captain': 'fidget', 'hub-kid': 'fidget', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
+const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'work', 'hub-guide': 'fidget', 'hub-healer': 'work', 'hub-captain': 'fidget', 'hub-kid': 'fidget', 'hub-mother': 'work', 'hub-father': 'work', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
 const DT = 1 / 60, at = (name) => new URL(`../../src/render/models/${name}.glb`, import.meta.url);
 
 // Everyone on a person's skeleton whose moves are all recorded, the dead ones too.
@@ -170,4 +172,34 @@ it('Tansy does what she is given once, and stays down where she squats', () => {
   expect(root.getObjectByName('head').getWorldPosition(new THREE.Vector3()).y + 0.5).toBeLessThan(0.8);
   go(2, { plays: 'leap', playsFrom: 4000 });
   expect(seen.filter((x) => x)).toEqual(['slash', 'leap', 'sitDown', 'sit', 'rise']);
+});
+
+it('Odo stays on his knees among the hens though you come, looks up, and is on his feet before he goes', () => {
+  const root = skeleton('render/models/hub-father.glb'), body = new BodyMotion(root, movesOf('hub-father')), mind = makeFolkMind(), v = new THREE.Vector3();
+  let now = 1000;
+  const go = (s, asks) => { for (let i = 0; i < s * 60; i++) { now += DT * 1000; stepFolk(mind, body, { met: false, stops: true, standing: true, ...asks }, now); body.step(DT); } root.updateMatrixWorld(true); return root.getObjectByName('head').getWorldPosition(v).y + 0.5; };
+  expect(go(5, { doing: 'feed' })).toBeLessThan(1.3);
+  expect(go(3, { doing: 'feed', met: true, tells: true })).toBeLessThan(1.3);
+  expect(go(1, {})).toBeGreaterThan(1.45);
+});
+
+it.each(Object.keys(FOLK).filter((name) => name.startsWith('hub') && !/captain|kid/.test(name)))('%s has a cheer of their own, done before the next is due', (name) => {
+  const body = new BodyMotion(skeleton(`render/models/${name}.glb`), movesOf(name));
+  expect(body.has('cheer')).toBe(true);
+  body.play('cheer', { blend: 150 });
+  expect(body.clip.ms).toBeLessThan(3000);
+});
+
+it('what is struck is heard as it is struck: Mara twice on her anvil, Fern three times on the cart, and nothing else of theirs', () => {
+  for (const [name, who, voice, blows, move = 'work'] of [['hub-smith', 'smith', 'anvilRing', 2], ['hub-mother', 'mother', 'malletKnock', 3], ['hub-healer', 'healer', 'clap', 9, 'cheer']]) {
+    const heard = [], body = new BodyMotion(skeleton(`render/models/${name}.glb`), movesOf(name)), step = () => { const was = body.clip ? body.ms : -1; body.step(DT); soundOfWork(who, body, was, { x: 0, y: 0, z: 0 }); };
+    useGameStore.setState({ playSpatialSound: (what) => heard.push(what) });
+    body.play(move, { blend: 200 });
+    const rounds = body.clip.loop ? 3 : 1;
+    for (let ms = 0; ms < body.clip.ms * rounds - 1; ms += DT * 1000) step();
+    expect(heard).toEqual(Array(blows * rounds).fill(voice));
+    body.play('talk', { blend: 200 });
+    for (let i = 0; i < 120; i++) step();
+    expect(heard).toHaveLength(blows * rounds);
+  }
 });

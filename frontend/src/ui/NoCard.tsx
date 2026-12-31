@@ -10,6 +10,7 @@ import { cardAgain } from '../render/rendererBackend.ts';
 import { Button } from './primitives/index.ts';
 import { isAnyPanelOpen } from './panelState.ts';
 import { Standstill } from './Standstill.tsx';
+import { count } from '../utils/counts.ts';
 
 const ASK_MS = 4000, BACK_KEY = 'crafty.cardBack', ONCE_IN_MS = 120_000;
 /** While the page stands without a card: the browser is asked every few seconds, and once it has one the page opens anew by itself. Once in two minutes, so that a
@@ -32,7 +33,7 @@ async function waitForCard(gone: () => boolean) {
 export function NoCard() {
   const t = useT(), aside = useGameStore(isAnyPanelOpen), played = listWorlds().length > 0;
   // No world was begun on this page, so none failed to start: without this the next page would hold back the one the player goes on with.
-  useEffect(() => { settleBoot(sessionStore(), useGameStore.getState()._bootAttempt); }, []);
+  useEffect(() => { count('nocard'); settleBoot(sessionStore(), useGameStore.getState()._bootAttempt); }, []);
   useEffect(() => {
     if (aside || typeof navigator.gpu?.requestAdapter !== 'function') return undefined;
     let gone = false;

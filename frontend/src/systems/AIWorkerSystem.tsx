@@ -7,6 +7,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera } from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
+import { cheering, hearVictories } from '../world/villageCheer.ts';
 import { makeDay, MEETS, stepDay, type Day } from '../world/villageDay.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import { currentBeat, PAYS } from '../night/questSpine.ts';
@@ -24,6 +25,7 @@ const _target = { x: 0, y: 0, z: 0 };
 const friendPrey = (attack: MobAttack) => players().find((p) => !p.self && p.id === attack.prey) ?? null;
 
 const _days = new WeakMap<Mob, Day>(); // how far each neighbour is with theirs
+const ROLES: readonly NeighbourRole[] = ['smith', 'merchant', 'guide', 'healer'];
 const _four: Partial<Record<NeighbourRole, { e: Mob; day: Day }>> = {};
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
@@ -213,6 +215,7 @@ export const AIWorkerSystem = () => {
   // The village's four, whom the mind and every shove pass over, go about their day (world/villageDay.ts) and are set on the
   // ground wherever they stand.
   const npcProbeFrame = useRef(0);
+  useEffect(hearVictories, []);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // hub NPCs hold through a hitstop like the rest of the world (R4.6)
     const store = useGameStore.getState();
@@ -225,7 +228,7 @@ export const AIWorkerSystem = () => {
       if (!day) { _days.set(e, day = makeDay()); _four[e.role] = { e, day }; }
       // Each friend is at their own place in the story, so with friends in it keeps nobody home: whoever walks up to a post is met there.
       const beat = inCompany() ? null : currentBeat(store.questSpine), meets = MEETS[e.role];
-      stepDay(day, e, { t, dt: delta, isDay: store.isDay, people, waits: !!beat && PAYS[beat].giver === e.role, talks, mate: meets && _four[meets] });
+      stepDay(day, e, { t, dt: delta, isDay: store.isDay, people, waits: !!beat && PAYS[beat].giver === e.role, talks, mate: meets && _four[meets], cheers: cheering(ROLES.indexOf(e.role)) });
       // The floor under their feet (one under an awning stays under it, R7.1), asked as a point, every step or so and now and
       // then at rest: their ways brush the houses, whose columns are a wall to a body (world/groundIndex.ts).
       if (store.getMobGroundLevel && (day.gone > 0.12 || frame % 60 === 0)) {

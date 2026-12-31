@@ -16,8 +16,10 @@ export const DAY_USD: Record<Purse, number> = { worlds: 4.5, agents: 1, heroes: 
 export const MONTH_USD = 50;
 /** Of a month, what all others leave to those who play with friends or keep a hero: strangers' play closes nothing of theirs. */
 export const KEPT_USD: Partial<Record<Purse, number>> = { friends: 10, heroes: 12 };
-/** The most of a purse's day that goes to one household (of the agents', to one key): of the worlds', some thirty hours of play for eight. */
-export const HOUSE_USD: Record<Purse, number> = { worlds: 0.2, agents: 0.05, heroes: 0.3, friends: 0.1 };
+/** And of the month, the most that agents take, a day's part of it each day; less of it when people will want the rest (agentsMonth below). */
+export const AGENTS_MONTH_USD = 8;
+/** The most of a purse's day that goes to one household, and of the agents' to all of one home's: of the worlds', some thirty hours of play for eight. */
+export const HOUSE_USD: Record<Purse, number> = { worlds: 0.2, agents: 0.1, heroes: 0.3, friends: 0.1 };
 /** A server takes this much of a purse at once and spends it from its own memory (cloud/purse.ts). What it does not use counts as used. */
 export const SHARE_USD = 0.0002;
 /** What a household used is written down once it comes to this: a row for less would cost more than it says. */
@@ -42,6 +44,8 @@ export const AWAKE_MS = 60_000;
 export const STILL_MS = 10_000;
 /** The most agents in one world (src/open/leader.ts) and in all of them. */
 export const AGENTS_A_WORLD = 6, MOST_AGENTS = 60;
+/** And of one home (`~` and its mark, cloud/agents.ts): a key costs nothing to make, and six of one owner's would be a pack. */
+export const AGENTS_A_HOME = 1, AGENTS_A_HOME_IN_ALL = 2;
 
 /** `people`: every seat that is taken; `agents`: those of them that a program has; `houses`: how many of them each address has. */
 export interface Known { people: number; at: number; agents?: number; houses?: Record<string, number>; /** So much was dug and built there that somebody new could do little more of either. */ crowded?: boolean }
@@ -59,6 +63,14 @@ const PURSES = Object.keys(DAY_USD) as Purse[];
 const inMonth = (u: Used, p: Purse) => (u.past[p] ?? 0) + (u.usd[p] ?? 0), total = (u: Used) => PURSES.reduce((sum, p) => sum + inMonth(u, p), 0);
 /** Whether the month is over for a purse: each leaves the others what is kept for them. */
 const monthIsSpent = (u: Used, purse: Purse) => total(u) + PURSES.reduce((sum, p) => sum + (p === purse ? 0 : Math.max(0, (KEPT_USD[p] ?? 0) - inMonth(u, p))), 0) >= MONTH_USD;
+const DAY_MS = 86_400_000;
+/** What agents may have spent of this month by now: what people leave over at the rate they play, so that no agent brings forward the day on which people's worlds
+ *  shut; and a day's part of it each day, for people may come later in the month. */
+export function agentsMonth(u: Used, now: number) {
+  const d = new Date(now), from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), days = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - from) / DAY_MS, gone = Math.max(0.25, (now - from) / DAY_MS);
+  const theirs = PURSES.reduce((sum, p) => sum + (p === 'worlds' || p === 'agents' ? 0 : Math.max(KEPT_USD[p] ?? 0, inMonth(u, p))), 0);
+  return Math.min(AGENTS_MONTH_USD, MONTH_USD - theirs - inMonth(u, 'worlds') / gone * days) * Math.ceil(gone) / days;
+}
 export function today(kept: Used | undefined, now: number): Used {
   const day = dayOf(now), used = kept?.past ? kept : undefined; // one from before it was counted by purse says nothing: only friends had met by then
   if (used?.day === day) return used;
@@ -71,7 +83,7 @@ export function count(used: Used | undefined, purse: Purse, usd: number, now: nu
 }
 export function spent(used: Used | undefined, purse: Purse, now: number) {
   const u = today(used, now);
-  return (u.usd[purse] ?? 0) >= DAY_USD[purse] || monthIsSpent(u, purse);
+  return (u.usd[purse] ?? 0) >= DAY_USD[purse] || monthIsSpent(u, purse) || (purse === 'agents' && inMonth(u, purse) >= agentsMonth(u, now));
 }
 /** When a purse that is empty now is filled again. */
 export function fullAgain(used: Used | undefined, now: number, purse: Purse = 'worlds') {
@@ -88,10 +100,10 @@ const hasAll = (worlds: Worlds, house: string, now: number) => {
   const net = house.split('.')[0];
   let its = 0, nets = 0;
   for (const w of worlds.values()) if (people(w, now)) for (const [h, n] of Object.entries(w.houses ?? {})) { if (h === house) its += n; if (h.startsWith(net)) nets += n; }
-  return its >= A_HOUSE_IN_ALL || nets >= A_NET_IN_ALL;
+  return house[0] === '~' ? its >= AGENTS_A_HOME_IN_ALL : its >= A_HOUSE_IN_ALL || nets >= A_NET_IN_ALL;
 };
 const awake = (worlds: Worlds, now: number) => [...worlds.values()].filter((w) => people(w, now) > 0).length;
-const tooMany = (worlds: Worlds, now: number) => [...worlds.values()].reduce((n, w) => n + agents(w, now), 0) >= MOST_AGENTS;
+export const tooMany = (worlds: Worlds, now: number) => [...worlds.values()].reduce((n, w) => n + agents(w, now), 0) >= MOST_AGENTS;
 
 /** Who asks for a world: an `agent`, or somebody at an address, who may name the one they were last in, and those that just had no
  *  place for somebody new from there. */
@@ -106,15 +118,18 @@ export const seemsFull = (worlds: Worlds, wants: string, house: string, now: num
 export function pick(worlds: Worlds, now: number, { agent, house = '', wants, not = [] }: Asks = {}): string | null {
   if (agent && tooMany(worlds, now)) return null;
   if (house && hasAll(worlds, house, now)) return null;
-  const more = awake(worlds, now) < MOST_WORLDS, roomFor = (w: Known) => ofHouse(w, house, now) < A_HOUSE;
+  const more = awake(worlds, now) < MOST_WORLDS, roomFor = (w: Known) => ofHouse(w, house, now) < (agent ? AGENTS_A_HOME : A_HOUSE);
   const was = wants === undefined ? undefined : worlds.get(wants);
   if (was && !not.includes(wants!) && people(was, now) < SEATS && roomFor(was) && (more || people(was, now) > 0)) return wants!;
   // Whoever built something in a crowded one asks for it by name, and is there already.
-  const fits = (w: Known) => people(w, now) < FILLED && roomFor(w) && (!agent || agents(w, now) < AGENTS_A_WORLD);
-  const open = [...worlds].filter(([name, w]) => people(w, now) > 0 && fits(w) && !not.includes(name)).sort((a, b) => b[1].people - a[1].people), quiet = open.find(([, w]) => !w.crowded);
+  // Programs never go to bed: a newcomer goes to where most people are, and a world is not full to them for the agents in it.
+  const folk = (w: Known) => people(w, now) - agents(w, now);
+  // The last three seats are for who comes back, whoever has the others.
+  const fits = (w: Known) => people(w, now) < (agent ? FILLED : SEATS - 3) && folk(w) < FILLED && roomFor(w) && (!agent || agents(w, now) < AGENTS_A_WORLD);
+  const open = [...worlds].filter(([name, w]) => people(w, now) > 0 && fits(w) && !not.includes(name)).sort((a, b) => folk(b[1]) - folk(a[1]) || b[1].people - a[1].people), quiet = open.find(([, w]) => !w.crowded);
   if (quiet) return quiet[0];
   if (!more) return open[0]?.[0] ?? null; // a crowded one is better than none
   return [...worlds].find(([name, w]) => people(w, now) === 0 && !w.crowded && !not.includes(name))?.[0] ?? `open-${worlds.size + 1}`; // an old world wakes before a new one is made
 }
-/** Whether an agent may go back into `name`. The one it asks for may count it already. */
-export const takesAgent = (worlds: Worlds, name: string, now: number) => !tooMany(worlds, now) && (people(worlds.get(name), now) > 0 || awake(worlds, now) < MOST_WORLDS);
+/** Whether an agent of `home` may go back into `name`. The one it asks for may count it already. */
+export const takesAgent = (worlds: Worlds, name: string, now: number, home = '') => !tooMany(worlds, now) && !(home && hasAll(new Map([...worlds].filter(([n]) => n !== name)), home, now)) && (people(worlds.get(name), now) > 0 || awake(worlds, now) < MOST_WORLDS);

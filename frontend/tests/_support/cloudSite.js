@@ -18,7 +18,7 @@ export function smallGame() {
         blocks, rules, here, began: kept,
         people: () => here.size + bodies.size, agents: () => bodies.size, monsters: () => 0, size: () => blocks.size,
         refuses(hello, key) { return !hello.card ? 'version' : this.room(key) ? null : 'full'; },
-        body: ({ key }) => { bodies.add(key); return { take: () => ({}), look: () => ({}), idle: () => true, deeds: () => ({ nights: 0, felled: 0, fallen: 0, built: 0, places: 0, found: [] }) }; },
+        body: ({ key }) => { bodies.add(key); return { take: () => ({}), look: () => ({}), idle: () => true, story: () => '1 min here: a look round', deeds: () => ({ nights: 0, felled: 0, fallen: 0, built: 0, places: 0, found: [] }) }; },
         room: (key) => others(key).length < 24,
         join(link, who) { rules.came(who.key, who.played, who.home); const h = { ...who, link }; here.set(link, h); const leave = link.onClose; link.onClose = () => { here.delete(link); rules.left(who.key); leave?.(); }; link.send({ t: 'welcome', name: who.world }); link.onMessage = () => {}; },
         tick() { seen.ticks += 1; }, places: () => [...here.values()].map((h) => ({ key: h.key, x: 1, y: 2, z: 3 })),
@@ -36,9 +36,9 @@ export async function site(vars = {}) {
   let w = await import('../../cloud/worker.ts');
   bells.clear();
   const bill = { rows: 0, reads: 0, requests: 0, web: 0, words: 0 }, env = { OPEN_WORLDS: 'yes', HEROES_KEPT: 'yes', AGENTS: 'yes', CROWD: 'no', KEEPER: '', ...vars };
-  for (const [k, c] of Object.entries({ HALLS: 'Hall', WORLDS: 'World', SLIPS: 'Slip', HEROES: 'Hero', DOORS: 'Door', PAIRS: 'Pair', DAYS: 'Day' })) env[k] = namespace(w[c], env, bill);
+  for (const [k, c] of Object.entries({ HALLS: 'Hall', WORLDS: 'World', SLIPS: 'Slip', HEROES: 'Hero', DOORS: 'Door', PAIRS: 'Pair', DAYS: 'Day', TALLIES: 'Tally' })) env[k] = namespace(w[c], env, bill);
   const AT = 'https://x.test';
-  const ask = (path, init = {}, address = '1.2.3.4') => { bill.web += 1; return w.default.fetch(new Request(`${AT}${path}`, { ...init, headers: { origin: AT, host: 'x.test', 'cf-connecting-ip': address, ...init.headers } }), env); };
+  const ask = (path, init = {}, address = '1.2.3.4') => { bill.web += 1; return w.default.fetch(new Request(`${AT}${path}`, { ...init, headers: { origin: AT, host: 'x.test', 'cf-connecting-ip': address, ...init.headers } }), env, { waitUntil() {} }); };
   /** A page's socket into an open world, from `address`; `who` says hello, null says nothing. */
   async function come(address, who = null, { world: wants, not, cookie = '' } = {}) {
     const r = await ask(`/api/world${wants ? `?world=${wants}` : not ? `?not=${not}` : ''}`, { headers: { upgrade: 'websocket', cookie } }, address);

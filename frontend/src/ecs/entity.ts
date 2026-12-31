@@ -215,6 +215,9 @@ interface Body extends Marks {
   toward?: number;
   /** What a beast does with itself while nobody is after it (game/wildLife.ts): its picture's own, written each frame. */
   does?: 'sleep' | 'graze' | null;
+  /** A move they are given, done once, and since when, world (render/folk.ts). */
+  plays?: string | null;
+  playsFrom?: number;
   /** The player stands near enough to be greeted. */
   met?: boolean;
   /** They are saying something until then, world: their mouth moves (render/gaze.ts). */

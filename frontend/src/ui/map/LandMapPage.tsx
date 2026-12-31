@@ -99,7 +99,7 @@ function useSquares(seen: Seen, view: Readonly<{ current: Flat }>, came: () => v
 const MARK: Omit<Place, keyof Flat> = { id: 'mark', kind: 'goal', name: 'map.mark' };
 
 export function LandMapPage({ onClose }: { onClose: () => void }) {
-  const t = useT(), pad = usePad();
+  const t = useT(), pad = usePad(), locale = useGameStore((s) => s.locale);
   const saved = useGameStore((s) => s.landSeen), mark = useGameStore((s) => s.landMark), lit = useGameStore((s) => s.litShrines), pirates = useGameStore((s) => s.missions?.maps?.seen === true);
   const seen = seenNow(saved), veil = useMemo(() => veilOf(seen), [seen]), unlit = useMemo(() => darkShrines(seen, lit), [seen, lit]);
   const [me] = useState<Flat>(() => { const p = useGameStore.getState().playerPosition; return { x: p?.x ?? 0, z: p?.z ?? 0 }; });
@@ -220,7 +220,7 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
           <button key={p.id} type="button" className="land-place" data-kind={p.id === 'mark' ? 'mark' : p.kind} data-hidden={p.hidden || undefined} data-testid={`land-${p.id}`} aria-label={`${t(p.name)}, ${far(p)}`} aria-pressed={p.id === picked}
             style={spot(p)} onClick={() => setPicked(p.id === picked ? null : p.id)}><Icon name={p.id === 'mark' ? 'star' : p.hidden && p.kind === 'dark' ? 'sparkles' : ICON[p.kind]} size={24} /></button>
         ))}
-        {mates().map((f) => <span key={f.id} className="land-mate" style={{ ...spot(f), '--who': colourHex(f.colour) } as CSSProperties}><i className="gem" />{shortText(f)}</span>)}
+        {mates().map((f) => <span key={f.id} className="land-mate" style={{ ...spot(f), '--who': colourHex(f.colour) } as CSSProperties}><i className="gem" />{shortText(f, locale)}</span>)}
         {pad && !up && <i className="land-aim" aria-hidden />}
         <span className="land-me" style={{ ...spot(me), rotate: `${el ? Math.atan2(-el[8], el[10]) : 0}rad` }} aria-label={t('map.you')} />
       </div>
