@@ -37,8 +37,9 @@ export type Vars = Readonly<Record<string, string | number>>;
 type Tables = Readonly<Record<string, Readonly<Record<string, string>> | undefined>>;
 
 /** A line names a key as `{G}` or `{Space}`: that key, or the button that does its work on the controller in the player's hands (input/pad.ts says which). */
-let called = (key: string) => key;
-export function callKeys(by: (key: string) => string) { called = by; retell(); }
+let called = (key: string) => key, buttons = false;
+/** `pad`: a controller is in the hands, on a tablet too, and hides what a thumb would press. */
+export function callKeys(by: (key: string) => string, pad = buttons) { called = by; buttons = pad; retell(); }
 const KEY = /^(?:[A-Z]|Space|Shift)$/;
 
 const interpolate = (str: string, vars?: Vars) => (str.includes('{')
@@ -75,12 +76,14 @@ export function loadTouchStrings(isTouch: boolean) {
   return surely(() => import('./touchStrings.ts').then((m) => { if (fingers) setTouchStrings(m.TOUCH_STRINGS); }))();
 }
 
+/** What is said of the glass itself, or of the device: so it is with a controller held in front of it as well. */
+const OF_THE_GLASS = /^(notice\.padSilent|gear\.hint|set\.|ui\.resume_hint|mission\.shot\.skip)/;
 /** Translate `key` for the current store locale. Fallback: locale -> en -> key. On a touch device a line that names a
- *  keyboard key or a mouse button reads its touch line instead, in the same locale (falling back as tIn does). */
+ *  keyboard key or a mouse button reads its touch line instead, in the same locale (falling back as tIn does), until a controller is taken up. */
 export function t(key: Line, vars?: Vars): string {
   const locale = useGameStore.getState().locale || 'en';
   const alt = touch && (touch[locale] || touch.en);
-  return alt && key in alt ? interpolate(alt[key], vars) : tIn(locale, key, vars);
+  return alt && key in alt && !(buttons && key in STRINGS.en && !OF_THE_GLASS.test(key)) ? interpolate(alt[key], vars) : tIn(locale, key, vars);
 }
 
 /** `t`, handed to code that only says things. */

@@ -9,7 +9,8 @@ import { placeModel } from '../_support/place.js';
 
 const read = (kind) => placeModel(`landmark-${kind}`);
 
-describe.each(Object.entries(LANDMARK_DESIGNS))('%s', (kind, d) => {
+// A warm spring has no file: world/hotspring.ts makes it, and has its own test.
+describe.each(Object.entries(LANDMARK_DESIGNS).filter(([kind]) => kind !== 'hotspring'))('%s', (kind, d) => {
   it('is what its row says, near and far, and open in the middle', async () => {
     const { near, far, solid } = await read(kind);
     for (const g of [near, far, solid]) g.computeBoundingBox();

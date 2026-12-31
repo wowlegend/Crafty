@@ -31,6 +31,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics, theirBlades } from './relicPowers.ts';
+import { padHeld } from '../input/pad.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { skyLight } from '../render/skyLight.ts';
 
@@ -311,7 +312,7 @@ export function ArmsVfx() {
     const stop = useGameStore.subscribe((s, was) => {
       const f = s.activeBeastForm;
       if (!f || f === was.activeBeastForm || s.coach || (told[f] = (told[f] || 0) + 1) > 2) return;
-      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchDevice() ? 'beast.holdTouch' : 'beast.hold') }), 'info');
+      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchDevice() && !padHeld() ? 'beast.holdTouch' : 'beast.hold') }), 'info');
     });
     return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetCataclysms(); delete GameMethods.beastPower; resetBeastPower(); };
   }, []);

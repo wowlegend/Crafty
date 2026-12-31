@@ -25,6 +25,8 @@ import { useShownNotices } from '../useNotices.ts';
 import { useWonGear } from '../wonGear.ts';
 import { useFriendNews } from '../friendNews.ts';
 
+/** So long the place of one that has gone stays empty: the second press of a double tap on Wear put on the next, which nobody had read. */
+const REST_MS = 600;
 const SHOWN_S = 11, LOOK_MS = 200, MOST = 6;
 
 const owned = (s: GameState, item: string) => (s.inventory.blocks[item as BagKey] ?? 0) + (Object.values(s.equipment) as unknown[]).filter((x) => x === item).length;
@@ -63,7 +65,7 @@ const calm = (s: GameState) => !inTrouble() && !useFriendNews.getState().up && !
 
 export function PrizeCard() {
   const t = useT(), keys = useHudMode() === 'keys';
-  const { up } = useWonGear(), [prize, setPrize] = useState<Prize | null>(null), left = useRef(0);
+  const { up } = useWonGear(), [prize, setPrize] = useState<Prize | null>(null), left = useRef(0), rest = useRef(0);
   const tiers = useGameStore((s) => s.relicTiers);
   useEffect(() => {
     const id = setInterval(() => {
@@ -74,6 +76,7 @@ export function PrizeCard() {
         if (left.current <= 0) useWonGear.setState({ up: null });
         return;
       }
+      if ((rest.current -= LOOK_MS) >= 0) return;
       const next = w.waiting[0];
       if (!next || !calm(s)) return;
       useWonGear.setState({ waiting: w.waiting.slice(1) });
@@ -81,6 +84,7 @@ export function PrizeCard() {
       if (!p || p.worn === next && !p.gains.length || !((s.inventory.blocks[next] ?? 0) > 0)) return; // already on, or gone again
       if (!p.shouts) { s.addNotification?.('notice.prize.lesser', 'loot', { vars: { item: next, worn: p.worn! }, each: true }); return; }
       left.current = SHOWN_S;
+      rest.current = REST_MS;
       setPrize(p);
       useWonGear.setState({ up: next });
       ring(p);

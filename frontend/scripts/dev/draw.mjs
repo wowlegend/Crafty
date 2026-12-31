@@ -201,7 +201,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
         // One written on the spot (the models' decoder) is a blob, gone as soon as it has started.
         const spot = /^blob:/.test(String(at)) && resolveObjectURL(String(at));
         const file = new URL(at, 'http://localhost/').pathname.replace(/^\/@fs/, ''), n = workers.size; // each its own copy of the file, as in a page
-        const own = { location: new URL(at, 'http://localhost/'), onmessage: null, postMessage: (data) => setImmediate(() => { this.onmessage?.({ data }); for (const fn of this.heard) fn({ data }); }), addEventListener: (_, fn) => { own.onmessage = fn; } };
+        const own = { location: { href: String(at) }, onmessage: null, postMessage: (data) => setImmediate(() => { this.onmessage?.({ data }); for (const fn of this.heard) fn({ data }); }), addEventListener: (_, fn) => { own.onmessage = fn; } };
         this.heard = new Set();
         workers.set(n, own);
         this.done = spot ? spot.text().then((code) => { new Function('self', code)(own); }) : load(`${file}?w=${n}`);

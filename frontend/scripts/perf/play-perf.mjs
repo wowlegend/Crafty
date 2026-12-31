@@ -100,7 +100,7 @@ async function measureLoad(browser, url, { profile = false } = {}) {
     await page.evaluate(() => { const say = () => { if ('playable' in window.__pp.marks) return; document.dispatchEvent(new Event('pointerlockchange')); setTimeout(say, 200); }; say(); });
     await page.keyboard.down('KeyW');
     try { await page.waitForFunction(() => 'playable' in window.__pp.marks, null, { timeout: 25000, polling: 50 }); } catch {
-      const why = await page.evaluate(() => { const s = window.useGameStore.getState(); return { marks: window.__pp.marks, started: s.gameStarted, alive: s.isAlive, settings: s.showSettings, overlay: !!document.querySelector('[data-testid="resume-overlay"]'), title: s.titleCovering, body: s.playerRigidBodyRef?.current?.translation?.() ?? null, lock: !!document.pointerLockElement }; });
+      const why = await page.evaluate(() => { const s = window.useGameStore.getState(); return { marks: window.__pp.marks, started: s.gameStarted, alive: s.isAlive, settings: s.showSettings, overlay: !!document.querySelector('[data-testid="resume-overlay"]'), title: s.atTitle, body: s.playerRigidBodyRef?.current?.translation?.() ?? null, lock: !!document.pointerLockElement }; });
       throw new CouldNotMeasure(`the player never moved under a held W: ${JSON.stringify(why)}`);
     }
     const atPlay = { ...net };

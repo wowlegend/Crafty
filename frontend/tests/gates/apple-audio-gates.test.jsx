@@ -253,6 +253,16 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     expect(playing(tracks), `the slider raised to 0.5: ${state(tracks)}`).toEqual(['day.mp3']);
     expect(ios.audible(day), `the slider raised to 0.5: ${state(tracks)}`).toBeGreaterThan(0);
   });
+
+  it('no music is fetched ahead while none can be heard, and it is soon after one can', async () => {
+    const tracks = bootGame('iphone'), ahead = () => tracks.filter((el) => el.preload === 'auto').map(name);
+    act(() => useGameStore.setState({ musicVolume: 0, isSpawnChunkLoaded: true }));
+    await advance(60_000);
+    expect(ahead()).toEqual([]);
+    act(() => useGameStore.getState().setMusicVolume(0.5));
+    await advance(4000);
+    expect(ahead()).toEqual(['day.mp3', 'night.ogg', 'fight.ogg']);
+  });
 });
 
 describe('the recorded sounds', () => {

@@ -158,7 +158,7 @@ test('behind the title the canvas is paced by its pacer and the governor is off;
   // title that goes away names what took it.
   const pace = () => page.evaluate(() => {
     const g = window.useGameStore.getState();
-    return { ...window.__craftyTest.call('readFrameloop'), title: g.titleCovering, cap: g.frameCap, tier: g.qualityTier, ticks: window.__ticks ?? null, active: window.__craftyTest.call('readIntents').active, started: !!g.gameStarted, alive: g.isAlive, world: g.isSpawnChunkLoaded };
+    return { ...window.__craftyTest.call('readFrameloop'), title: g.atTitle, cap: g.frameCap, tier: g.qualityTier, ticks: window.__ticks ?? null, active: window.__craftyTest.call('readIntents').active, started: !!g.gameStarted, alive: g.isAlive, world: g.isSpawnChunkLoaded };
   });
   await page.evaluate(() => {
     window.__ticks = 0;

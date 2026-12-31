@@ -38,8 +38,8 @@ export function askDevice(): Promise<void> {
       // The whole world waits for this answer, and it can do without: the guess is played.
       const held = await import('./deviceTest.ts').then(({ gpuSpeed }) => measureDevice(gpuSpeed, navigator.gpu)).catch(() => null);
       if (!held) return cardKnown();
-      const { titleCovering, worldDrawn } = useGameStore.getState();
-      if (titleCovering || !worldDrawn) open(held, true);
+      const { atTitle, worldDrawn } = useGameStore.getState();
+      if (atTitle || !worldDrawn) open(held, true);
       else useGameStore.setState({ qualityCeiling: held }); // already playing: the next visit opens on it
       return true;
     };

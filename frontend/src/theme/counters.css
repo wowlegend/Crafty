@@ -121,7 +121,7 @@ button.crate-window { cursor: pointer; }
   .crate-odds { gap: 6px 8px; } .crate-odds li { padding: 4px 6px; } .crate-odds b { font-size: 16px; } .crate-reveal { --prize: clamp(96px, 16.5vh, 180px); grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 12px; } .crate-light, .crate-burst { left: 50%; top: calc(var(--prize) / 2); } .crate-rarity { justify-content: center; } .crate-until { gap: 8px 18px; } .crate-until span { font-size: 15px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .counter-head { padding: 0 0 6px; margin-bottom: 10px; } .counter-head p { display: none; } .counter-head h2 { font-size: 23px; } .counter-sign { width: 38px; height: 38px; } .counter-frame { padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); } .counter-said { min-height: 26px; padding-top: 4px; font-size: 16px; }
+  .counter-head { padding: 0 0 6px; margin-bottom: 10px; } .counter-head p { display: none; } .counter-head h2 { font-size: 23px; } .counter-sign { width: 38px; height: 38px; } .counter-frame { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); } .counter-said { min-height: 26px; padding-top: 4px; font-size: 16px; }
   .counter-body:not(.counter-even, .crate) { grid-template-columns: minmax(0, 1fr) 300px; } .counter-body:not(.crate) { gap: 20px; }
   .ware { grid-template-columns: 52px minmax(0, 1fr) auto; padding: 7px 10px 7px 7px; gap: 8px 10px; } .ware .slot { width: 52px; }
   .counter-look .look { padding: 10px 14px; gap: 4px; } .counter-look .look-art { display: none; } .counter-look .look > .btn { position: sticky; bottom: 0; min-height: 44px; margin-top: 4px; padding-block: 6px; } .price { min-height: 30px; font-size: 16px; }
@@ -134,3 +134,28 @@ button.crate-window { cursor: pointer; }
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
 [data-calm] :is(.counter-frame, .counter-body, .counter-said, .crate-told, .crate-prize > img, .crate-box-rattle, .crate-box-open, .crate-light, .animate-pulse) { animation: none; }
 [data-calm] .crate-burst { display: none; }
+
+/* A giant weapon is struck on Mara's anvil (ui/crates/GiantForging.tsx): --heat 0 to 1 is how hot the steel is, --apart how far the two still lie from each other. */
+.strike { position: relative; width: min(118cqw, 128cqh, 860px); aspect-ratio: 1.28; max-height: 100cqh; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; } .strike:focus-visible { outline: none; }
+.strike-glow { position: absolute; inset: -8% -6% -4%; background: radial-gradient(56% 52% at 54% 46%, rgb(255 138 44 / calc(0.16 + var(--heat) * 0.5)), rgb(var(--ui-ember) / calc(0.08 + var(--heat) * 0.2)) 50%, transparent 75%); transition: background 300ms; }
+.strike-scene { position: absolute; inset: 0; } .strike-hit { animation: strike-shake 260ms linear both; }
+@keyframes strike-shake { 0% { translate: 0 0; } 18% { translate: 3px 11px; } 40% { translate: -5px -6px; } 62% { translate: 4px 3px; } 82% { translate: -2px -1px; } }
+.strike-anvil { position: absolute; left: 19%; bottom: 0; width: 66%; max-width: none; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); filter: brightness(calc(0.72 + var(--heat) * 0.42)); transition: filter 200ms; }
+/* the pictures lie slantwise in their squares: turned level, along the anvil's face; the two are a fan that every blow shuts a little */
+.strike-metal { position: absolute; left: 30%; top: 5%; width: 46%; aspect-ratio: 1; transition: rotate 90ms, translate 90ms, scale 120ms; transform: rotate(45deg); } .strike-metal > * { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.strike-metal > i { background: linear-gradient(45deg, rgb(214 58 8 / 0.7), #ff8a22 30%, #ffdf94 48%, #fff7e2 56%, #ffc051 70%, #f2600f 92%); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: calc(var(--heat) * 0.9); transition: opacity 90ms; } .strike-metal { filter: drop-shadow(0 0 calc(var(--heat) * 16px) rgb(255 128 32 / 0.95)); }
+.strike-left { rotate: calc(var(--apart) * -17deg); translate: 0 calc(var(--apart) * -5%); } .strike-right { rotate: calc(var(--apart) * 15deg); translate: 0 calc(var(--apart) * 1%); }
+.strike-one { scale: 1.4; translate: 0 -2%; }
+.strike-hammer { position: absolute; left: 65%; top: -21%; width: 44%; aspect-ratio: 1; transform-origin: 94% 96%; rotate: 6deg; pointer-events: none; } .strike-hammer > img { width: 100%; max-width: none; transform: scaleX(-1); }
+.strike-falls { animation: strike-falls 440ms both; }
+@keyframes strike-falls { 0% { rotate: 6deg; animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); } 25% { rotate: -47deg; animation-timing-function: ease-out; } 36% { rotate: -40deg; } 46% { rotate: -42deg; } 100% { rotate: 6deg; } }
+.strike-flash { position: absolute; left: 53%; top: 36%; width: 0; height: 0; } .strike-flash::before { content: ''; position: absolute; inset: -260px; background: radial-gradient(closest-side, #fff, rgb(255 206 120 / 0.85) 18%, rgb(255 130 40 / 0.4) 44%, transparent); animation: strike-flash 320ms ease-out both; }
+@keyframes strike-flash { from { opacity: 1; scale: 0.7; } to { opacity: 0; scale: 1.25; } }
+.strike-sparks { position: absolute; left: 53%; top: 37%; } .strike-sparks i { position: absolute; width: var(--s); height: calc(var(--s) * 1.6); background: #ffe3a1; box-shadow: 0 0 8px 1px rgb(255 140 40 / 0.9); opacity: 0; animation: strike-spark-x var(--l) cubic-bezier(0.1, 0.7, 0.4, 1) both; }
+@keyframes strike-spark-x { 0% { translate: 0 0; opacity: 1; } 55% { translate: calc(var(--x) * 0.8) var(--y); opacity: 1; } 100% { translate: var(--x) calc(var(--y) * 0.35 + 90px); opacity: 0; } }
+.strike-do { flex-direction: column; } .strike-do p { flex-basis: auto; font: 600 26px/1 theme('fontFamily.display'); } .strike-count { display: flex; gap: 12px; } .strike-count i { width: 15px; height: 15px; rotate: 45deg; border: 2px solid rgb(var(--ui-line)); } .strike-count i[data-on] { border-color: rgb(var(--ui-accent-raise)); background: rgb(var(--ui-ember)); box-shadow: 0 0 14px rgb(var(--ui-ember)); }
+/* the giant beside what it was: as much larger than a crate's prize as it is in the hand */
+.giant-reveal { --prize: clamp(210px, 46vh, 430px); } .giant-prize > img { left: 0; top: 0; width: 100%; animation-duration: 460ms; } .giant-prize > .giant-was { left: -13%; top: auto; bottom: -3%; width: 52%; opacity: 0.55; animation: none; filter: saturate(0.6) brightness(0.8); } .giant-prize > .friend-rays { inset: -24%; opacity: 0.34; }
+@media (max-width: 760px) { .giant-reveal { --prize: clamp(170px, 34vh, 320px); } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .giant-reveal { --prize: 190px; } .strike-do { flex-direction: row; } .strike-do p { font-size: 20px; } }
+[data-calm] :is(.strike-hit, .strike-falls, .giant-prize > img, .giant-prize > .friend-rays) { animation: none; } [data-calm] :is(.strike-sparks, .strike-flash) { display: none; }

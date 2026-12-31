@@ -6,8 +6,7 @@ import { forgetBuilt } from './coverClear.ts';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.ts';
 import { isDungeonChunk, roomCovered, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y, DUNGEON_CEILING_Y, DUNGEON_HALF_EXTENT } from './dungeonStamp.ts';
 import { applyCaveCA } from './caveCA.ts';
-// How many y layers the cave CA covers. Caves are a below-y20 feature; smoothing above that would chew
-// at the surface silhouette.
+// How many y layers the cave CA covers: above them it would chew at the surface's silhouette.
 const CAVE_CA_RANGE_HEIGHT = 20;
 import { plantChunk, treeCells } from './treePlanting.ts';
 import { treelessAt } from './treeless.ts';
@@ -21,7 +20,7 @@ import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { roofs } from './caveRoof.ts';
 import { cavesNear } from './caves/where.ts';
 import { caveFor, mapFor } from './askedOfLand.ts';
-import { FUNGUS_GLOW_M, fungusGlows } from './caves/growth.ts';
+import { FUNGUS_GLOW_M, fungusGlows, lampsRooted } from './caves/growth.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
 import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
 import { wayOut } from './caves/wayOut.ts';
@@ -45,7 +44,6 @@ import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGrou
 import { GROUND_SMOOTH } from './groundMode.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf, opensFloor } from './chunkLayout.ts';
 
-// Constants: the chunk geometry and the block layout are chunkLayout.ts's (R7.2/R7.3).
 const VOLUME = CHUNK_VOLUME;
 // Caves are carved below this height only. The home valley's surface tops out near y 60, so every cave there is
 // carved as before; under a wild-lands range the rock above it stays solid and costs no 3D noise.
@@ -384,8 +382,10 @@ function growsOre(x: number, y: number, z: number) {
 /** A cell of the chunk went from `was` to `now` (caves/litAgain.ts): the chunks whose walls lose a light by it, or get one, are meshed again. A lantern's
  *  light that `waits` moves in its turn. */
 function lightMoved(cx: number, cz: number, index: number, was: number, now: number, grew: boolean, waits = false) {
-  const x = index % CHUNK_SIZE, z = Math.floor(index / CHUNK_SIZE) % CHUNK_SIZE, oreAt = (ox: number, y: number, oz: number) => growsOre(cx * CHUNK_SIZE + ox, y, cz * CHUNK_SIZE + oz);
-  for (const [dx, dz] of litAgain(x, Math.floor(index / CHUNK_AREA), z, was, now, grew, waits, oreAt)) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
+  const x = index % CHUNK_SIZE, y = Math.floor(index / CHUNK_AREA), z = Math.floor(index / CHUNK_SIZE) % CHUNK_SIZE, x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
+  const oreAt = (ox: number, oy: number, oz: number) => growsOre(x0 + ox, oy, z0 + oz);
+  const rooted = () => lampsRooted(cavesNear(noise2D, x0 + x, z0 + z, 1), x0 + x, y, z0 + z).map((l) => ({ x: l.x - x0, z: l.z - z0 }));
+  for (const [dx, dz] of litAgain(x, y, z, was, now, grew, waits, oreAt, rooted)) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
 }
 /** One voxel edit: written, and kept in the chunk's edit table. Answers whether the smooth ground there changed, which a
  *  neighbour across a seam has to be meshed again for: a block set on the ground, or a tree felled, changes none. */

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { actNear, talk, talkOpenedPanel } from '../../input/talk.js';
 import { setActive } from '../../input/inputState.ts';
+import { usePad } from '../../input/pad.ts';
 import { onTap } from '../../input/touchTap.ts';
 import { useT, type Line, type Say, type Vars } from '../../i18n/i18n.ts';
 import type { IconName } from '../primitives/Icon.tsx';
@@ -21,7 +22,7 @@ interface Near { act: string; line?: Line; vars?: { boss: Named; n: number }; ro
 const named = (t: Say, v: Named) => (typeof v === 'string' ? t(v) : t(v.key, v.vars));
 
 export const ActPrompt = React.memo(() => {
-  const t = useT();
+  const t = useT(), pad = usePad();
   const mode = useHudMode(), keys = mode === 'keys';
   const [near, setNear] = useState<Near | null>(null);
   useEffect(() => {
@@ -39,7 +40,7 @@ export const ActPrompt = React.memo(() => {
   if (keys) return <div data-testid="act-prompt" data-act={near.act} data-away={away} className="act halo"><Key>G</Key>{line}</div>;
   return (
     <button type="button" data-touch-btn data-testid="act-prompt" data-act={near.act} data-away={away} className="act cut" style={ACT_AT[mode]} {...onTap(() => { if (talkOpenedPanel(talk(useGameStore.getState()))) setActive(false); })}>
-      <Icon name={ICON[near.act] ?? 'talk'} size={24} />{line}
+      {pad ? <Key>G</Key> : <Icon name={ICON[near.act] ?? 'talk'} size={24} />}{line}
     </button>
   );
 });

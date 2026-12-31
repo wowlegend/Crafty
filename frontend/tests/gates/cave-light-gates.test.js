@@ -5,6 +5,7 @@ import { SPOT } from '../../src/world/caves/ore.ts';
 import { UNLIT } from '../../src/world/smoothSurface.ts';
 import { homeCaves, floorAt } from '../../src/world/caves/where.ts';
 import { insideOf } from '../../src/world/caves/shape.ts';
+import { fungiOf, lampOf, rootOf } from '../../src/world/caves/growth.ts';
 import { askEyeLight, eyeLight, followEyeLight, hearEyeLight } from '../../src/world/caves/eyeLight.ts';
 import { setPlayerPoint } from '../../src/game/playerPoint.ts';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
@@ -239,6 +240,16 @@ describe('the light under the ground', () => {
       io.post({ type: 'friend_edits', payload: { cells: [[x, y, z, block]] } });
       expect(stale(x >> 4, z >> 4), `a friend's cell is ${block}`).toEqual([]);
     }
+  });
+
+  it('of a fungus goes from the next chunk\'s walls with the rock it holds on to, and is back there with a block in its place', () => {
+    const [c] = homeCaves(climateNoise()), into = (f) => (lampOf(f).x - (rootOf(f)[0] >> 4) * 16), f = fungiOf(c).findLast((o) => into(o) > 12), [x, y, z] = rootOf(f), cx = x >> 4, cz = z >> 4;
+    mesh(cx, cz);
+    const walls = () => last(cx + 1, cz).ao.join(), dig = (blockType) => { io.post({ type: 'update_block', payload: { cx, cz, x: x & 15, y, z: z & 15, blockType } }); return walls(); };
+    mesh(cx + 1, cz);
+    const lit = walls(), dug = dig(0);
+    expect(dug === lit).toBe(false);
+    expect(dig(2) === lit).toBe(true);
   });
 
   it('is not worked out again for a block of ore that a player sets down, which does not shine', () => {

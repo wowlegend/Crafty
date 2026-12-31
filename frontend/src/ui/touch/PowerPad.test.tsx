@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameMethods } from '../../GameMethods.ts';
 import { setActive } from '../../input/inputState.ts';
+import { worldNow } from '../../game/worldClock.ts';
+import { awake } from '../../powers/build.ts';
 import { CAST, SPELL, type Cast } from '../../powers/elements.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { turn } from '../../../tests/_support/turn.ts';
@@ -49,6 +51,10 @@ describe('the choice of an element under a thumb', () => {
     act(() => useGameStore.setState({ playerHealth: 2 }));
     expect(screen.getByTestId('pad-power').dataset.dry).toBe('true');
     act(() => useGameStore.setState({ playerHealth: 100, runeBook }));
+    Object.assign(awake, { heart: 'blade', until: worldNow() + 15000 }); // an awakened Heart casts for nothing
+    act(() => useGameStore.setState({ mana: 4 }));
+    expect([screen.getByTestId('pad-power'), petal('void')].map((el) => el.dataset.dry)).toEqual([undefined, undefined]);
+    awake.heart = null;
   });
 
   it('stays for as long as the thumb is down', () => {

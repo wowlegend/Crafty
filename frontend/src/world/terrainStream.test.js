@@ -31,7 +31,7 @@ const start = async () => {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('document', { visibilityState: 'visible' });
-  useGameStore.setState({ ...useGameStore.getInitialState(), titleCovering: true }, true);
+  useGameStore.setState({ ...useGameStore.getInitialState(), atTitle: true }, true);
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
