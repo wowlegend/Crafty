@@ -52,6 +52,8 @@ def _object(name, mesh, sharp, bevel):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bm.calc_volume(signed=True) < 0:  # now and then it settles on inside out
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
     if bevel:
         lim = np.radians(sharp)
         es = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > lim]

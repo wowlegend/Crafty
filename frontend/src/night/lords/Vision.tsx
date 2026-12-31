@@ -14,6 +14,7 @@ import { HEARTH_Y } from '../../world/homeAnchor.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { emberBody, glowOf, haloPicture, signPicture } from './looks.ts';
 import { SIGNS } from './signs.ts';
+import { fetchGear } from './carved.ts';
 import { comingIn, theirs } from './run.ts';
 import type { Lord, Nature } from './rules.ts';
 
@@ -125,6 +126,8 @@ export function Vision() {
   const cold = useGameStore((s) => s.hearthLit === false); // there is no fire to see it in, and its body is half a megabyte before a newcomer's first blow
   const lord = useMemo<Lord | null>(() => (isDay && lords && !cold ? theirs({ lords, dark, worldSeed }) : null), [isDay, lords, dark, worldSeed, cold]);
   void night;
+  const comes = !!lord;
+  useEffect(() => { if (comes) void fetchGear(); }, [comes]);
   const model = useBody(lord?.type ?? null), first = !!lord && !comingIn(useGameStore.getState());
   if (!lord || !model) return null;
   return <><Figure key={`${lord.type}:${lord.night}`} model={model} first={first} /><Round natures={first ? NONE : lord.natures} /></>;
