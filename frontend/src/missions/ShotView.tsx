@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore';
 import { t } from '../i18n/i18n.js';
 import { keyOf } from '../input/bindings.ts';
 import { worldNow } from '../game/worldClock.js';
-import { cutAt, endShot, HOLD_MS } from './shot.ts';
+import { cutAt, endShot, HOLD_MS, READ_MS } from './shot.ts';
 
 const PASSES = new Set(['Space', 'Enter', 'Escape']);
 /** A film that comes in the middle of a fight is met by a hand that is still striking: a click or a tap says how to end it, and the next within so
@@ -24,7 +24,7 @@ export function Shot() {
     const skip = (e: Event) => {
       const now = performance.now();
       if (now - from <= HOLD_MS) return;
-      if (e.type !== 'keydown' && now - asked > AGAIN_MS) {
+      if (e.type !== 'keydown' && (now - asked < READ_MS || now - asked > AGAIN_MS)) {
         asked = now;
         body.dataset.shotSkip = t('mission.shot.skip');
         if (e.type !== 'touchstart') e.stopImmediatePropagation();

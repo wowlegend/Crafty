@@ -6,6 +6,7 @@ import type { Mob } from '../ecs/entity.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { mobEntity } from '../game/mobTypes.ts';
+import { worldNow } from '../game/worldClock.ts';
 import { setActive } from '../input/inputState.ts';
 import { setAway, setFriends } from '../net/players.ts';
 import { net } from '../net/role.ts';
@@ -277,4 +278,17 @@ it('a friend sees which bonds are awake in this hero, what they have caught fire
   shows(FRIEND, telling(800).find((t) => t.a.some((n) => n[0] === NOTE.bonds))!);
   pass(400);
   expect(theirs.get(FRIEND)).toMatchObject({ bonds: [], coat: null });
+});
+
+it('a friend\'s hound runs with them for as long as it does on their own page', () => {
+  company();
+  husk(-9);
+  flights.push({ kind: 'beast', el: 'fire', x: 0, y: 0.5, z: -1, vx: 0, vy: 0, vz: -13, born: worldNow(), life: 6000, r: 0.85, hit: new Set(), worth: 0.4, by: 'player', size: 0.8 });
+  const told = tells()!;
+  clearStage();
+  shows(FRIEND, told);
+  pass(5000);
+  expect(flights).toMatchObject([{ kind: 'beast', theirs: FRIEND }]);
+  pass(1200);
+  expect(flights).toEqual([]);
 });

@@ -39,6 +39,7 @@ const { travelPose } = await import('../../src/travel/travel.js');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 
 const { playerFight } = await import('../../src/fight/playerFight.ts');
+const { THIMBLE, form, strides } = await import('../../src/powers/form.ts');
 
 const STEP = 1 / 60;
 const TOP = 30; // the floor's top face
@@ -188,12 +189,15 @@ describe.each([60, 120, 144])('at %i Hz', (hz) => {
 
 it('a step is heard as what is trodden on, and a great beast\'s falls lower and heavier', () => {
   const heard = [];
-  useGameStore.setState({ playSpatialSound: (name, _at, rate) => heard.push([name, rate]), worldBlocks: new Map(Array.from({ length: 40 }, (_, i) => [`${-i - 1}_${TOP - 1}_0`, 6])) });
+  useGameStore.setState({ playSpatialSound: (name, _at, rate) => heard.push([name, rate]), worldBlocks: new Map(Array.from({ length: 80 }, (_, i) => [`${-i - 1}_${TOP - 1}_0`, 6])) });
   standPlayer({ x: 0, y: STAND, z: 0.5 });
   const steps = () => { heard.length = 0; run(1.5); return [...new Set(heard.map(([name, rate]) => `${name} ${rate}`))]; };
   setIntent('moveF', true);
   run(0.2);
   expect(steps()).toEqual(['footstep:wood 1']);
+  form.tall = THIMBLE;
+  GameMethods.powers = new Proxy({ strides }, { get: (own, k) => own[k] ?? (() => null) });
+  try { expect(steps(), 'as small as a thimble').toEqual(['footstep:wood 1']); } finally { form.tall = 1; delete GameMethods.powers; }
   useGameStore.setState({ worldBlocks: new Map() });
   expect(steps(), 'the floor lies twenty metres under the land').toEqual(['footstep:stone 1']);
   setIntent('moveF', false);

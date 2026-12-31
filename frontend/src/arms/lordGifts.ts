@@ -21,12 +21,12 @@ import { alliesQuery, ecs } from '../ecs/world.ts';
 import { reached, strikeLater } from './armsWorld.ts';
 
 /** What hurts by burning (store damagePlayer's source). */
-const FIRE = new Set(['fire', 'lob', 'rift', 'Burning Lava AOE', 'Shadow Dragon Fire']);
+const FIRE = new Set(['fire', 'lob', 'rift', 'Burning Lava AOE', 'Shadow Dragon Fire', 'Dragon Fireball impact']);
 /** How near the Hearth, and any other light, warms the Unburnt Coal, metres. */
 const HEARTH_WARMS_M = 7, LIGHT_WARMS_M = 3.5;
 /** When each of the Borrowed Lamps burns again, world; the view reads it (night/lords/gear.tsx). */
 export const lampsAt: number[] = [0, 0, 0];
-let kills = 0, spentOn = -1, warmed = 0, checked = 0, warm = false;
+let kills = 0, warmed = 0, checked = 0, warm = false;
 
 const at = (p: Place): Flat => ('x' in p ? p : { x: p[0], z: p[2] });
 /** Throws the element last cast, at `share` of the player's blow, from beside them at whoever is before them. */
@@ -82,11 +82,10 @@ export function startLordGifts() {
       return wound;
     },
     catches() {
-      const s = useGameStore.getState(), share = wornPower(s, 'second');
-      if (!share || spentOn === s.nightCount * 2 + Number(!s.isDay)) return false;
-      spentOn = s.nightCount * 2 + Number(!s.isDay);
+      const s = useGameStore.getState(), share = wornPower(s, 'second'), day = s.isDay === false ? s.nightCount - 1 : s.nightCount; // from dawn to dawn
+      if (!share || s.skinSpent === day) return false;
       const p = me();
-      useGameStore.setState({ playerHealth: Math.max(1, Math.round(s.maxHealth * share / 100)) });
+      useGameStore.setState({ skinSpent: day, playerHealth: Math.max(1, Math.round(s.maxHealth * share / 100)) });
       show('ring', 'steel', { x: p.x, y: p.y - 0.8, z: p.z }, 700, 5); show('burst', 'steel', p, 420, 2.4);
       s.playSpatialSound?.('rune', [p.x, p.y, p.z], 0.6, 30);
       s.addNotification?.('gift.second', 'reward');

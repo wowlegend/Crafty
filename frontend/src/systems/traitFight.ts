@@ -43,7 +43,7 @@ function rings(e: Mob, tint: 'frost' | 'steel') {
 export function throughTrait(e: Mob, damage: number, type: DamageKind, source: DamageSource, light: number): number {
   const now = worldNow(), mine = isPlayerSource(source) || source === 'friend';
   if (!mine || e.isAlly) return damage;
-  const great = damage >= light * GREAT_BLOWS, spell = type !== 'physical';
+  const great = damage + 0.5 >= light * GREAT_BLOWS, spell = type !== 'physical'; // it was rounded on its way here
   if (e.trait === 'ward' && facesBlow(e, me())) {
     if (spell) { rings(e, 'frost'); teach('ward'); return 0; }
     if (!great) { rings(e, 'frost'); teach('ward'); return damage * TRAIT.onShield; }

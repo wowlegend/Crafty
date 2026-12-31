@@ -6,7 +6,7 @@
 //
 // Friends' browsers talk only to the host's, which keeps a record of every mob it does not run (`known`) and passes each
 // friend the ones near them. A record becomes a drawn mob when it is near this browser's player.
-import { isAffix, isTrait } from '../game/traits.ts';
+import { HARDEST, isAffix, isTrait } from '../game/traits.ts';
 import { BALANCE, holdGreat } from '../game/greatOnes.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { isHostile } from '../combat/targeting.ts';
@@ -23,7 +23,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { damageArgsForAttack } from '../game/mobDamage.ts';
-import { HARDEST, hops } from '../game/mobMoves.ts';
+import { hops } from '../game/mobMoves.ts';
 import { retireMob } from '../game/retireMob.js';
 import { drawnOver, throwMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';

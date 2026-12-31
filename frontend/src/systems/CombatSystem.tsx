@@ -99,15 +99,17 @@ export const CombatSystem = () => {
       // hazard's: the opening is the player's reward, and an ally's 30 must not become a 45 "crit" (R8.5).
       // A frozen monster breaks at the next direct blow instead (game/frost.js), and its shards fly on.
       const broken = isPlayersBlow(source) && isFrozen(entity, worldNow()), made = type;
-      if (broken) {
-        damage = shatter(entity, damage);
-        type = 'iceball';
-        throwShards(entity.position, entity.maxHealth || 60, (e) => spreadsTo({ x: entity.position.x, y: feetOf(entity), z: entity.position.z }, e));
-      } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      if (!broken && isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      // The blow itself meets what it wears, and the ice breaks of what got through: whoever is frozen reels, and a plate stands open.
       if (entity.trait || entity.affix) {
         damage = Math.round(throughTrait(entity, damage, type, source, playerBlow(useGameStore.getState())));
         if (!(damage > 0)) return null;
         answersStorm(entity, source);
+      }
+      if (broken) {
+        damage = shatter(entity, damage);
+        type = 'iceball';
+        throwShards(entity.position, entity.maxHealth || 60, (e) => spreadsTo({ x: entity.position.x, y: feetOf(entity), z: entity.position.z }, e));
       }
       if (entity.great) damage = onGreat(entity, damage, source, seeps);
       // A lord of the dark takes a blow by its natures' own rules, and what the player fights with is what the next one is made against.

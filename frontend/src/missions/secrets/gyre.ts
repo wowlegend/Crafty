@@ -3,7 +3,7 @@
 // And the way out is through the wall again, high into the air.
 import { me } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
-import { worldNow } from '../../game/worldClock.ts';
+import { leaderNow, worldNow } from '../../game/worldClock.ts';
 import { climateNoise, getClimateSeed, surfaceBlockAt } from '../../world/climate.ts';
 import { nearestLandmark } from '../../world/shrines.ts';
 import { BLOCK_ID } from '../../world/blockIds.ts';
@@ -15,14 +15,14 @@ import type { Point } from '../../types/place.ts';
 import { wasPaid, withPaid } from '../../travel/gear.ts';
 import type { Shared } from './kind.ts';
 import { sitesHere } from '../ward.ts';
-import { catches, drives, EDGE, EYE, gyresNear, lost, ROUND, stands, walks, WHIRL_S, type Country, type Gyre, type Whirl } from './gyreWay.ts';
+import { catches, drives, EDGE, EYE, gyresNear, lost, ROUND, stands, UNDER, walks, WHIRL_S, type Country, type Gyre, type Whirl } from './gyreWay.ts';
 
 /** How far off one is drawn, metres. */
 export const GYRE_SEEN_M = 1900;
 const AGAIN_M = 120, TOLD_M = 520, HINT_M = 75, TAKES_M = 5, LOOK_MS = 3;
 const COINS = 100, XP = 90;
-/** It walks by over whoever is deeper than this under the land, metres, in a cave or a hall. Whoever is let go of comes down softly for this long, seconds, no faster than this, m/s; and is not taken again for as long as it says. */
-const UNDER_M = 6, DOWN_S = 20, SOFT = 7, RESTS_S = 5, HOLDS_S = 2, LOST_M = 26;
+/** Whoever is let go of comes down softly for this long, seconds, no faster than this, m/s; and is not taken again for as long as it says. */
+const DOWN_S = 20, SOFT = 7, RESTS_S = 5, HOLDS_S = 2, LOST_M = 26;
 
 const ground = (x: number, z: number) => surfaceBlockAt(x, z).groundY;
 const country: Country = (x, z, middle) => {
@@ -34,13 +34,15 @@ const country: Country = (x, z, middle) => {
   return kind;
 };
 const clock = () => worldNow() / 1000;
+/** The time a storm walks by, seconds: every friend's page has its own clock, and all of them see it, and meet in it, in one place. */
+const walksBy = () => leaderNow() / 1000;
 
 export function makeGyre({ say, sound, once, away, boards }: Shared) {
-  let near: readonly Gyre[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, whirl: { q: Gyre; w: Whirl } | null = null, down = -1e9, search: ReturnType<typeof gyresNear> | null = null;
+  let near: readonly Gyre[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, whirl: { q: Gyre; w: Whirl; since: number } | null = null, down = -1e9, search: ReturnType<typeof gyresNear> | null = null;
   const by: Point = { x: 0, y: 0, z: 0 }, taken = new Set<string>();
   const leave = () => { if (whirl) { whirl = null; down = clock(); } };
   const shows = () => { const t = (useGameStore.getState().gameTime ?? 0) / CYCLE_UNITS; return stands(t - Math.floor(t)); };
-  const at = (q: Gyre): Point => { const p = walks(q, clock()); return { x: p.x, y: ground(p.x, p.z), z: p.z }; };
+  const at = (q: Gyre): Point => { const p = walks(q, walksBy()); return { x: p.x, y: ground(p.x, p.z), z: p.z }; };
   function take(q: Gyre, p: Point) {
     taken.add(q.key);
     const s = useGameStore.getState(), first = !s.travelGear.gyres;
@@ -60,11 +62,11 @@ export function makeGyre({ say, sound, once, away, boards }: Shared) {
     /** How far into the wall of one a place is, 0 to 1: how thick what flies there is. */
     thick(p: Readonly<Point>) {
       let most = 0;
-      for (const q of near) { const m = walks(q, clock()), off = Math.hypot(p.x - m.x, p.z - m.z), k = Math.min((off - EYE) / 6, (EDGE + 8 - off) / 12, 1); if (k <= most) continue; const up = p.y - ground(p.x, p.z); if (up < 60 && up > -UNDER_M) most = k; }
+      for (const q of near) { const m = walks(q, walksBy()), off = Math.hypot(p.x - m.x, p.z - m.z), k = Math.min((off - EYE) / 6, (EDGE + 8 - off) / 12, 1); if (k <= most) continue; const up = p.y - ground(p.x, p.z); if (up < 60 && up > UNDER) most = k; }
       return most * shows();
     },
     /** How far through a whirl the player is, 0 to 1, or -1. */
-    whirling: () => (whirl ? Math.min(1, (clock() - whirl.w.since) / WHIRL_S[whirl.w.way]) : -1),
+    whirling: () => (whirl ? Math.min(1, (clock() - whirl.since) / WHIRL_S[whirl.w.way]) : -1),
     /** Four times a second. */
     tick() {
       const st = useGameStore.getState(), seed = getClimateSeed(), day = Math.floor((st.gameTime ?? 0) / CYCLE_UNITS), p = me();
@@ -85,9 +87,9 @@ export function makeGyre({ say, sound, once, away, boards }: Shared) {
         if (off < TOLD_M && once(`${q.key} gyre`)) say(q.kind === 'sand' ? 'secret.gyre.sand' : 'secret.gyre.snow');
         if (off < HINT_M && off > EDGE && !taken.has(q.key) && once('gyre wall')) say('secret.gyre.hint');
         if (off < TAKES_M && Math.abs(p.y - m.y) < 7 && !taken.has(q.key)) { take(q, p); return; }
-        const way = catches(off, p.y - m.y);
-        if (!way || clock() - down < RESTS_S || p.y - ground(p.x, p.z) < -UNDER_M || !boards()) continue;
-        whirl = { q, w: { since: clock(), way, angle: Math.atan2(p.z - m.z, p.x - m.x), off, y: p.y } };
+        const way = off < EDGE ? catches(off, p.y - ground(p.x, p.z)) : null;
+        if (!way || clock() - down < RESTS_S || !boards()) continue;
+        whirl = { q, since: clock(), w: { since: walksBy(), way, angle: Math.atan2(p.z - m.z, p.x - m.x), off, y: p.y } };
         sound('wingFlap', p, 0.7, 60);
         if (once('gyre takes')) say('secret.whale.taken');
         return;
@@ -96,13 +98,14 @@ export function makeGyre({ say, sound, once, away, boards }: Shared) {
     /** How it carries this player, m/s, or null. */
     carry(p: Readonly<Point>) {
       if (!whirl) return null;
-      const t = clock(), { q, w } = whirl;
-      if (t - w.since >= WHIRL_S[w.way]) { leave(); return null; }
-      if (t - w.since > 2.5 && lost(q, w, t, p, ground) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
+      const { q, w, since } = whirl, s = clock() - since, t = walksBy();
+      w.since = t - s; // how long it has had them is by their own clock, which no change of leader moves
+      if (s >= WHIRL_S[w.way]) { leave(); return null; }
+      if (s > 2.5 && lost(q, w, t, p, ground) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
       return drives(q, w, t, p, ground, by);
     },
     /** They jump off: not in the first moments, when they still ran and jumped to get here. */
-    leave() { if (whirl && clock() - whirl.w.since > HOLDS_S) leave(); },
+    leave() { if (whirl && clock() - whirl.since > HOLDS_S) leave(); },
     soft: () => (clock() - down < DOWN_S ? SOFT : Infinity),
     reset() { near = []; from = search = null; whirl = null; down = -1e9; taken.clear(); },
   };

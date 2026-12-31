@@ -30,6 +30,8 @@ export interface NightFields {
   bloodTally: Tally;
   /** The day the seven stands last held this player up (missions/secrets/stands.ts), or null. */
   sevenHeld: number | null;
+  /** The day the Second Skin last caught them (arms/lordGifts.ts), or null. */
+  skinSpent: number | null;
   /** Its count on the HUD, and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
   bloodViews: { Tally: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
   /** The lords of the dark (night/lords): who comes tonight, who has fallen, and what the player leaned on since the last dawn. Null until the night's
@@ -126,6 +128,7 @@ export const night = (set: SetState, get: GetState) => ({
   // What the player has won from the blood moon that is up (game/bloodTally.ts), and what draws it.
   bloodTally: NO_TALLY,
   sevenHeld: null,
+  skinSpent: null,
   bloodViews: null,
   lords: null,
   lordViews: null,
