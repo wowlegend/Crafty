@@ -78,7 +78,8 @@ function judge({ px, seen, broken, scene }, { holds, night, plain, packed }) {
   for (const [part, least] of Object.entries(holds)) {
     const { share, light, dark } = seen[part];
     if (share < least) found.push(`${part}: ${percent(share)} of the picture, and it should be at least ${percent(least)}`);
-    else if (dark > 0.45 && !night) found.push(`${part}: ${percent(dark)} of it is black`);
+    else if (dark > (/style-/.test(part) ? 0.75 : 0.45) && !night) // black hair, with no face under it, is black
+      found.push(`${part}: ${percent(dark)} of it is black`);
     else if (light > 0.96) found.push(`${part} is burnt white`);
   }
   let black = 0, white = 0;
