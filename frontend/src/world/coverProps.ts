@@ -149,7 +149,8 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
   });
   for (const c of cacti) {
     const seed = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 210);
-    put(K.saguaro, cx * CHUNK_SIZE + c.x + 0.5, height[c.z * CHUNK_SIZE + c.x] - 0.06, cz * CHUNK_SIZE + c.z + 0.5, c.cells / 2.5, seed * 6.283, 0, 0, seed, linear('#FFFFFF'), 0);
+    const share = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 211);
+    put(share < 0.24 ? K.saguaroOld : share < 0.5 ? K.saguaroYoung : K.saguaro, cx * CHUNK_SIZE + c.x + 0.5, height[c.z * CHUNK_SIZE + c.x] - 0.06, cz * CHUNK_SIZE + c.z + 0.5, c.cells / 2.5, seed * 6.283, 0, 0, seed, linear('#FFFFFF'), 0);
   }
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
