@@ -1,0 +1,21 @@
+ok   title (7 s played in 14 s) {} {"steps":203,"films":1}
+ok   first fight (38 s played in 37 s) {"weapon":"Tidepiercer","dug":6} {"steps":1138,"swings":31,"casts":10,"dodges":5,"roars":1,"jumps":1,"metres":208}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 18 s) {"level":4,"coins":67,"at":"12","left":16} {"steps":575,"metres":50}
+       133s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 9 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":325,"metres":33}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":664,"metres":29}
+ok   watchtower (16 s played in 10 s) {"metres":187,"seconds":7.5,"health":265} {"steps":477,"jumps":4,"metres":233}
+  ... powers, 45 s: 7380 steps, {"at":[0.7,52.9,3.8],"health":"265/265","alive":true,"level":4,"coins":72,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1317 s played in 60 s) {"casts":3,"lit":3,"blows":1,"grown":3,"greats":1,"burst":1,"felled":1} {"steps":3551,"casts":3,"jumps":1,"falls":1,"metres":266}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+       1532s fell: {"at":[-0.4,53,6.6],"health":"0/265","alive":false,"level":4,"coins":75,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.7 m","zombie 3.8 m","zombie 10.6 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.7 min
