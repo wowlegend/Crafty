@@ -7,6 +7,7 @@ import { If, acos, atan, clamp, dot, exp, floor, fract, max, sin, smoothstep, st
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { smoothstep as ease } from '../utils/maths.ts';
+import { lawHere } from '../world/climate.ts';
 
 const FIRST_NIGHT = 1, EVERY = 7;
 const forced = () => typeof location !== 'undefined' && /[?&]starfall\b/.test(location.search ?? '');
@@ -22,7 +23,7 @@ const much = uniform(0), clock = uniform(0);
 let falling = false;
 /** One frame of it: `clear` 0 to 1 says how much of the sky one sees. Returns whether it has just begun. */
 export function starsFall(gameTime: number, clear: number): boolean {
-  const now = starfallAt(gameTime), was = falling;
+  const law = lawHere(), now = law === 'deep' || law === 'above' ? 0 : starfallAt(gameTime), was = falling; // a sea or a valley hangs before them there (world/law.ts)
   much.value = now * clear;
   clock.value = (gameTime / GAME_UNITS_PER_SECOND) % 4096;
   falling = now > 0.02;
