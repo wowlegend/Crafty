@@ -1,0 +1,20 @@
+https://crafty.neondrop.gg/
+mac [11s] macOS 26.7.3, Safari 27.2
+mac [176s] the page says: Crafty: an action RPG that opens from a link | https://crafty.neondrop.gg/ | Crafty  Explore by day. Keep one fire alive through the night. Free, and nothing to install.  The graphics did not start  This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser's settings.  Try again Crafty  Keep the last fire. Mend the great ring.  Start adventure Hold the night with friends Play with friends Play with everyone Worlds Settings Waking the world 中文
+mac [176s] WRONG no land after 150 s ; the page says: Crafty: an action RPG that opens from a link | Crafty  Explore by day. Keep one fire alive through the night. Free, and nothing to install.  The graphics did not start  This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a c
+[iphone 5s] starting iPhone 17 Pro Max, iOS 26.5
+[iphone 239s] iPhone 17 Pro Max simulator, iOS 26.5; the driver is up
+[iphone 252s] open: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1
+[iphone 304s] no picture of title: xcrun simctl io 2771B566-DF22-4CCA-AF71-ECD3D1E70049 took over 40 s
+[iphone 304s] the title is up
+[iphone 344s] in the world (Start pressed by: script)
+[iphone 361s] touch controls: map-open, pause, action, power, use, jump, dodge, bag, view
+[iphone 362s] drawn by WebGPU (lent, and draws nothing)
+[iphone 419s] real press: The operation was aborted due to timeout
+[iphone 422s] fell, and rises
+[iphone 428s] walked: {"by":"script","metres":2.7}
+[iphone 450s] it stands thus: {"game":true,"started":true,"land":true,"alive":true,"tier":"low","body":{"x":-5.378310680389404,"y":52.95002365112305,"z":-6.245565891265869},"look":{"yaw":-1.2118477190145163,"pitch":0},"canvas":[825,1492],"locked":false,"title":false,"paused":false,"lostCard":false,"crashed":null}
+[iphone 451s] turned: null
+-----IMG iphone-play
+-----END
+-----IMG iphone-sideways
