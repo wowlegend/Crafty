@@ -1,0 +1,86 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-a-fall-runs-off-as-a-brook.md b/docs/superpowers/decisions.d/2027-01-01-a-fall-runs-off-as-a-brook.md
+new file mode 100644
+index 000000000..778cb932c
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-a-fall-runs-off-as-a-brook.md
+@@ -0,0 +1,5 @@
++# A waterfall runs off as a clear brook where the ground is nearly level (2027-01-01)
++
++A torrent was white water from its spring to the lake. On a cliff that is right; where its way led over a meadow it lay there ten metres broad like brushed fur. Now what comes down less than a metre in one
++along the ground (`world/torrents.ts` `brook`) is a third narrower, clear and dark with the sky on it for whoever looks along it, and white only in streaks where it breaks and by its banks
++(`render/torrentLook.ts`). It costs two reads of a picture more a point of falling water.
+diff --git a/frontend/src/render/torrentLook.ts b/frontend/src/render/torrentLook.ts
+index f6ba97eae..3d1ccd5a7 100644
+--- a/frontend/src/render/torrentLook.ts
++++ b/frontend/src/render/torrentLook.ts
+@@ -2,7 +2,7 @@
+ // where it slides over rock; and the spray about its foot, in which a rainbow stands for whoever has the sun behind them.
+ import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
+ import {
+-  abs, acos, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, exp, float, fract, length, max, mix, normalize, positionGeometry, positionLocal,
++  abs, acos, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, exp, float, fract, length, max, mix, normalView, normalize, positionGeometry, positionLocal, positionViewDirection, pow,
+   smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4,
+ } from 'three/tsl';
+ import * as THREE from 'three';
+@@ -31,7 +31,7 @@ const time = u.time as unknown as Float;
+ const project = (world: Vec3) => { const v = cameraViewMatrix.mul(vec4(world, 1)).xyz, far = length(v).max(1); return cameraProjectionMatrix.mul(vec4(v.mul(float(0.985).sub(float(0.7).div(far))), 1)); };
+ 
+ export function torrentMaterial() {
+-  const flow = varying(attribute<'vec4'>('flow', 'vec4')) as unknown as Vec4, at = uv(), free = flow.x, strikes = flow.y, down = flow.z, side = abs(flow.w).toVar();
++  const flow = varying(attribute<'vec4'>('flow', 'vec4')) as unknown as Vec4, at = uv(), free = max(flow.x, 0).toVar(), calm = max(flow.x.negate(), 0).toVar(), strikes = flow.y, down = flow.z, side = abs(flow.w).toVar();
+   const sheet = (across: number, along: number, pace: number, slip: number) => texture(cloths.cloth, vec2(at.x.div(across).add(slip), at.y.div(along).sub(fract(time.mul(pace / along)))));
+   const broad = sheet(11, 46, 10, 0.13), mid = sheet(4.2, 19, 13, 0.57), fine = sheet(1.5, 6, 16, 0.31);
+   // Across a lake it is one pale thread in the air, neither torn nor whiter than the snow.
+@@ -40,13 +40,16 @@ export function torrentMaterial() {
+   // Its edge is torn by the same threads, more the farther it has come down; where it strikes a ledge, which lies flat, the spray is its edge.
+   const edge = smoothstep(1, 0.35, side.add(strikes.mul(0.45)).add(threads.sub(0.47).mul(mix(float(1.5), float(3), down))));
+   // White nearly everywhere: only a thin sheet that slides over rock lets the rock be seen.
+-  const white = max(smoothstep(0.34, 0.56, threads.add(free.mul(0.1))), strikes).toVar();
+-  const thick = mix(mix(float(0.5), float(0.36), free), float(1), white);
++  const torn = max(smoothstep(0.34, 0.56, threads.add(free.mul(0.1))), strikes);
++  // A brook over level ground is clear and dark, with the sky on it for whoever looks along it, and white only where it breaks over a stone and by its banks.
++  const riffles = sheet(2.1, 8.4, 3, 0.71).a.mul(0.5).add(sheet(0.8, 3.1, 4.1, 0.23).r.mul(0.5)), breaks = smoothstep(0.55, 0.74, riffles.add(side.pow(3).mul(0.12)));
++  const white = mix(torn, breaks.mul(0.8), calm).toVar(), along = pow(float(1).sub(abs(dot(normalView, positionViewDirection))), 3).mul(calm).toVar();
++  const thick = mix(mix(float(0.5), float(0.36), free), float(1), white).add(calm.mul(white.oneMinus()).mul(along.mul(0.35).add(0.2)));
+   const m = new MeshLambertNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+-  m.colorNode = vec4(mix(c3('#CFE4E6'), c3('#FBFDFD'), white), 1);
++  m.colorNode = vec4(mix(mix(c3('#CFE4E6'), c3('#2F5F5C'), calm), c3('#FBFDFD'), white), 1);
+   m.opacityNode = clamp(edge.mul(thick).mul(smoothstep(0, 0.03, down)).mul(smoothstep(1, 0.93, down)), 0, 1).mul(mix(float(0.97), float(0.62), afar));
+   // Light goes through falling water from every side: it is never as dark as rock that faces away, and takes some of the sun from behind.
+-  m.emissiveNode = mix(c3('#9DBFC2'), vec3(1), white).mul((u.sky as unknown as Vec3).mul(0.55).add((u.key as unknown as Vec3).mul(0.36)));
++  m.emissiveNode = mix(mix(c3('#9DBFC2'), vec3(0.1, 0.2, 0.19), calm), vec3(1), white).mul((u.sky as unknown as Vec3).mul(0.55).add((u.key as unknown as Vec3).mul(0.36))).add((u.sky as unknown as Vec3).mul(along.mul(white.oneMinus()).mul(1.3)));
+   m.vertexNode = project(positionLocal);
+   m.name = 'torrent';
+   return m;
+diff --git a/frontend/src/world/torrents.ts b/frontend/src/world/torrents.ts
+index 21f1e0726..eb30ffe7f 100644
+--- a/frontend/src/world/torrents.ts
++++ b/frontend/src/world/torrents.ts
+@@ -136,19 +136,23 @@ const shape = (data: readonly (readonly [string, number[], number])[], index: nu
+ };
+ 
+ const ACROSS = 8;
+-/** Its sheets of water as one shape: `uv` metres across from a strand's middle and metres along, `flow` how free it falls, how hard it strikes, how far down it is (0 to 1), half its width. */
++/** How much of a brook water is that has come down `drop` metres in one along the ground: 1 where the ground is nearly level, 0 where it is steep. */
++export const brook = (drop: number) => 1 - smooth(drop, 0.45, 1.15);
++/** Its sheets of water as one shape: `uv` metres across from a strand's middle and metres along, `flow` how free it falls (under 0, how much of a brook it is), how hard it strikes, how far down it is (0 to 1), half its width. */
+ export function sheetOf({ strands }: Torrent, at: GroundAt): Shape {
+   const place: number[] = [], out: number[] = [], uv: number[] = [], flow: number[] = [], index: number[] = [];
+   strands.forEach((way, s) => {
+     const total = way.at(-1)!.along, first = place.length / 3;
+     way.forEach((p, i) => {
+-      const a = way[Math.max(0, i - 2)]!, b = way[Math.min(way.length - 1, i + 2)]!, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, steep = Math.min(1, Math.max(0, (a.y - b.y) / l / 1.5));
++      const a = way[Math.max(0, i - 2)]!, b = way[Math.min(way.length - 1, i + 2)]!, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, drop = (a.y - b.y) / l, steep = Math.min(1, Math.max(0, drop / 1.5));
++      // Over ground that is nearly level it runs clear between its stones, narrower, until it comes to the lake.
++      const calm = p.air ? 0 : brook(drop) * (1 - p.strikes) * smooth(p.y, SEA_LEVEL + 0.5, SEA_LEVEL + 2), wide = p.wide * (1 - calm * 0.35);
+       const up = new Vector3(dx * steep, 1 - steep * 0.8, dz * steep).normalize();
+       for (let j = 0; j <= ACROSS; j++) {
+-        const u = ((j / ACROSS) * 2 - 1) * p.wide / 2, x = p.x - dz * u, z = p.z + dx * u;
++        const u = ((j / ACROSS) * 2 - 1) * wide / 2, x = p.x - dz * u, z = p.z + dx * u;
+         // Its edges lie on the rock they run over, as far as that is near.
+         const y = p.air ? p.y : Math.max(SEA_LEVEL + 0.05, MathUtils.clamp(at(x, z) + 0.4, p.y - 0.9, p.y + 0.9));
+-        place.push(x, y, z); out.push(up.x, up.y, up.z); uv.push(u + s * 37, p.along + s * 11); flow.push(p.air, p.strikes, p.along / total, ((j / ACROSS) * 2 - 1));
++        place.push(x, y, z); out.push(up.x, up.y, up.z); uv.push(u + s * 37, p.along + s * 11); flow.push(p.air || -calm, p.strikes, p.along / total, ((j / ACROSS) * 2 - 1));
+         if (i && j) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; index.push(w - 1, v - 1, w, w, v - 1, v); }
+       }
+     });
