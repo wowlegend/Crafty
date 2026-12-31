@@ -1,0 +1,9 @@
+ok   title (9 s played in 22 s) {} {"steps":273,"films":1}
+ok   first fight (30 s played in 18 s) {"weapon":"Reaver","dug":0} {"steps":921,"swings":24,"casts":7,"dodges":3,"roars":1,"jumps":1,"metres":146}
+  ... anything goes, 45 s: 4362 steps, {"at":[71.7,27.6,-44.9],"health":"220/220","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6694 steps, {"at":[78.7,31.3,-16.8],"health":"240/240","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (231 s played in 110 s) {"where":"home","acts":379,"buttons":80,"panels":"Settings LandMap Inventory BuildingTools FieldGuide Achievements Powers WorldManager QuestLog Picture Credits Controls","falls":0} {"steps":7004,"metres":1111}
+       59s presses anything at home
+ok   save and reload (20 s played in 7 s) {"moved":0} {}
+
+robot (touch, dice 1762, land 8123878814): 4 of 4 legs, 5 min of play in 2.6 min

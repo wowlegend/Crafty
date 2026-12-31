@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1762,
+ "land": 8123878814,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 9.009,
+   "real": 21.955599999999976,
+   "did": {
+    "steps": 273,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 30.393,
+   "real": 17.6875,
+   "did": {
+    "steps": 921,
+    "swings": 24,
+    "casts": 7,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 146
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 379,
+    "buttons": 80,
+    "panels": "Settings LandMap Inventory BuildingTools FieldGuide Achievements Powers WorldManager QuestLog Picture Credits Controls",
+    "falls": 0
+   },
+   "game": 231.13200000000003,
+   "real": 110.1286,
+   "did": {
+    "steps": 7004,
+    "metres": 1111
+   },
+   "said": [
+    "59s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 7.186,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
