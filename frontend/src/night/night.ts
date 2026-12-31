@@ -1,5 +1,6 @@
 // night.ts: the root of the night's own chunk, for what nothing needs before the world is built (nightLoader.ts fetches it). Not called
 // index: scripts/ci/bundle-budget.mjs could not tell its chunk from the boot's.
+import type { Rarity } from '../game/weapons.ts';
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.ts';
 import { registerVoices } from '../audio/SoundManager.jsx';
 import { NIGHT_VOICES, BLOOD_VOICES, installNightVoices } from './voices.ts';
@@ -114,7 +115,7 @@ export function installNight() {
     play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
   });
   useGameStore.setState({ bloodViews: { Tally: BloodTally, Crate: CrateDropRender } });
-  Object.assign(GameMethods, { strikeCrates, crateNear, friendCrate, layCrates: layOut, dropCrate: (at: Triple, wait?: number, made?: CrateMade) => dropCrate(at, null, wait, made), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
+  Object.assign(GameMethods, { strikeCrates, crateNear, friendCrate, layCrates: layOut, dropCrate: (at: Triple, wait?: number, made?: CrateMade, how: { away?: Flat; least?: Rarity } = {}) => dropCrate(at, how.away ?? null, wait, made, how.least), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
   useGameStore.setState({
     // One Hearth for everyone: whoever presses, its leader lights it (net/role.ts act).

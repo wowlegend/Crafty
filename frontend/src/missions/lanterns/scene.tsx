@@ -61,7 +61,7 @@ function Lantern({ size, burns, tint = GLOW, handle = false }: { size: number; b
     </group>
   );
 }
-const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Color();
+const _eye = new THREE.Vector3(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Color();
 
 type Told = ReturnType<RoadRun['isles']>[number];
 /** Its grass is there from this near, and stays to a little further off: the first island hangs over the village, where one walks to and fro. */
@@ -112,6 +112,7 @@ const mast = once(() => {
 const DOTS = 26;
 /** The string of small lights from each great lantern to the next, and from the village's to the first. */
 function Strings({ run }: RunProps) {
+  const { camera } = useThree();
   const mesh = useRef<THREE.InstancedMesh>(null), stuff = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), []), beats = useRef(0);
   useEffect(() => () => stuff.dispose(), [stuff]);
   const links = useMemo(() => {
@@ -125,12 +126,14 @@ function Strings({ run }: RunProps) {
     const m = mesh.current;
     if (!m || beats.current++ % 6) return;
     const all = new Map(run.isles().map((o) => [o.key, o])), now = worldNow();
+    m.worldToLocal(camera.getWorldPosition(_eye));
     links.forEach(({ a, b, to }, l) => {
       const lit = all.get(to)?.lit, long = a.distanceTo(b);
       for (let i = 0; i < DOTS; i++) {
         const k = (i + 0.5) / DOTS, sag = Math.sin(Math.PI * k) * long * 0.07;
         _v.lerpVectors(a, b, k); _v.y -= sag - Math.sin(now / 1400 + i * 0.6 + l) * 0.12;
-        m.setMatrixAt(l * DOTS + i, _m.makeScale(0.17, 0.22, 0.17).setPosition(_v));
+        const by = _v.distanceTo(_eye) > 2.4 ? 1 : 0; // one that hung before the eyes was a brown disc as large as a head
+        m.setMatrixAt(l * DOTS + i, _m.makeScale(0.17 * by, 0.22 * by, 0.17 * by).setPosition(_v));
         m.setColorAt(l * DOTS + i, lit ? _c.setRGB(2.4, 1.5, 0.5).multiplyScalar(0.8 + 0.3 * pulse(now, 900, i * 1.7)) : _c.setRGB(0.42, 0.24, 0.16));
       }
     });
@@ -158,20 +161,21 @@ function Solid({ run }: RunProps) {
 
 const SIGN_W = 2.3, SIGN_H = 1.5;
 /** What a lantern's sign says: what waits there, and what it gives. */
-const signOf = (isle: Isle | null, paid = false) => drawn(690, 450, (c) => {
+const signOf = (isle: Isle | null, paid = false, on = false, known = false) => drawn(690, 450, (c) => {
   c.fillStyle = '#2A1B14'; c.fillRect(0, 0, 690, 450);
   c.strokeStyle = '#E8B04A'; c.lineWidth = 9; c.strokeRect(14, 14, 662, 422);
   c.textAlign = 'center';
   const line = (text: string, y: number, px: number, color: string) => { let s = px; do { c.font = `600 ${s}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; s -= 4; } while (c.measureText(text).width > 610 && s > 24); c.fillStyle = color; c.fillText(text, 345, y); };
+  if (on) { line(t('lanterns.on'), 180, 112, '#FFF3DC'); c.fillStyle = 'rgba(232,176,74,0.5)'; c.fillRect(150, 226, 390, 4); line(t('lanterns.on.does'), 342, 74, '#FFC765'); return; }
   if (!isle) { line(t('lanterns.wayhome'), 260, 130, '#FFF3DC'); return; }
   line(t(`lanterns.trial.${isle.trial}`), 180, 96, '#FFF3DC');
   c.fillStyle = 'rgba(232,176,74,0.5)'; c.fillRect(150, 226, 390, 4);
-  line(t(paid && (ONCE as readonly string[]).includes(isle.prize) ? 'lanterns.prize.again' : `lanterns.prize.${isle.prize}`), 342, 84, '#FFC765');
+  line(t(paid && (ONCE as readonly string[]).includes(isle.prize) ? 'lanterns.prize.again' : isle.prize === 'home' && known ? 'lanterns.prize.lord' : `lanterns.prize.${isle.prize}`), 342, 84, '#FFC765');
 });
 /** A lantern that waits for a hand, with its sign under it. */
 function WayLantern({ way, i, small = false }: { way: Way; i: number; small?: boolean }) {
   const root = useRef<THREE.Group>(null), sign = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null), born = useRef(worldNow()), { camera } = useThree();
-  const [map, face, edge] = useMemo(() => { const m = signOf(way.isle, way.paid); return [m, new THREE.MeshBasicMaterial({ map: m, toneMapped: false, fog: false, side: THREE.DoubleSide }), light(kit().ring, { color: GLOW })] as const; }, [way]);
+  const [map, face, edge] = useMemo(() => { const m = signOf(way.isle, way.paid, way.on, way.known); return [m, new THREE.MeshBasicMaterial({ map: m, toneMapped: false, fog: false, side: THREE.DoubleSide }), light(kit().ring, { color: GLOW })] as const; }, [way]);
   useEffect(() => () => { map.dispose(); face.dispose(); edge.dispose(); }, [map, face, edge]);
   useFrame(() => {
     if (!root.current) return;
@@ -296,6 +300,7 @@ export function RoadFar({ run }: RunProps) {
   const isles = useMemo(() => run.isles(), [run, day]); // eslint-disable-line react-hooks/exhaustive-deps
   // Each island is ten milliseconds' work: they come one at a time.
   const [stood, setStood] = useState(0);
+  useEffect(() => setStood(0), [isles]);
   useEffect(() => {
     if (!here || stood >= isles.length) return undefined;
     let on = true;

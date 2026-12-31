@@ -1,7 +1,9 @@
 // rules.ts: the Lantern Road, pure. Every day the wind strings five islands into a road over the village, the same for everybody. Each holds a
 // trial and an unlit lantern; when the trial is over the lantern burns, a power is chosen, and two smaller lanterns wait to carry the player on,
-// each to another island. On the fifth waits a lord. Whoever lights the last takes one power home for good.
+// each to another island. On the fifth waits a lord. Whoever lights the last takes one power home for good, and may go on: the wind strings five islands
+// more, stronger, under one law more (laws.ts), again and again for as long as they dare.
 //
+// `day` below is a day's road and how many whole roads the run has behind it, in one number (roadNo): each is a road of its own.
 // The world's record is { heard, seen, best, day, lit, run }: `best` the most lanterns ever lit in one go, `lit` the most today. A run is
 // { id, day, at, side, phase }: `trial` until it is over, `gift` while powers are chosen, `ways` while the lanterns wait, `home` on the last once all is won.
 import { seeded } from '../../utils/maths.ts';
@@ -9,6 +11,13 @@ import { readable, set, whole } from '../record.ts';
 import { NATURES, lordOf, type Lord } from '../../night/lords/rules.ts';
 
 export const LAST = 4;
+/** A road's number: the day it hangs, and which of that day's roads it is, 0 for the first. */
+const ROADS = 100000, MOST_ROADS = 10;
+export const roadNo = (day: number, legs: number) => legs * ROADS + day;
+export const dayOf = (road: number) => road % ROADS;
+export const legsOf = (road: number) => Math.floor(road / ROADS);
+/** Which lantern of a whole run that is, counted from 0. */
+export const lampNo = (run: { readonly day: number; readonly at: number }) => legsOf(run.day) * (LAST + 1) + run.at;
 export const LANDS = ['meadow', 'snow', 'ember', 'autumn', 'crystal'] as const;
 export type Land = (typeof LANDS)[number];
 /** crowd: beat who comes. duel: beat one great one. light: stay in a light that walks. thief: catch what runs. song: play back what the stones sing. */
@@ -41,9 +50,10 @@ export function roadOf(day: number): Road {
     was = [a, b]; lands = [l, m];
   }
   steps.push([isle('lord', 'home', drawn(LANDS, roll, lands))]);
-  // A lord of the nights, of natures that a rock in the sky has room for.
+  // A lord of the nights, of natures that a rock in the sky has room for, and none of the ones that led the day before or the road before.
+  const led = (n: number) => ALOFT[(dayOf(n) + 2 * legsOf(n)) % ALOFT.length]!, mine = led(day), not = [led(day + 1), led(day + ALOFT.length - 1)];
   let lord = lordOf({ seed: day, night: 5 });
-  for (let k = 1; k < 60 && !lord.natures.every((n) => ALOFT.includes(n)); k++) lord = lordOf({ seed: day + k * 997, night: 5 });
+  for (let k = 1; k < 600 && !(lord.natures.every((n) => ALOFT.includes(n) && !not.includes(n)) && lord.natures.includes(mine)); k++) lord = lordOf({ seed: day + k * 997, night: 5 });
   const road = Object.freeze({ day, steps, lord });
   roads.set(day, road);
   return road;
@@ -53,13 +63,13 @@ export type Phase = 'trial' | 'gift' | 'ways' | 'home';
 export interface Run { readonly id: number; readonly day: number; readonly at: number; readonly side: number; readonly phase: Phase }
 export interface RoadStory { readonly heard: boolean; readonly seen: boolean; readonly best: number; readonly day: number; readonly lit: number; readonly run: Run | null }
 export const FRESH: RoadStory = Object.freeze({ heard: false, seen: false, best: 0, day: 0, lit: 0, run: null });
-const DAYS = 1e6;
+const DAYS = MOST_ROADS * ROADS;
 
 /** A record from a save or a friend: anything may stand in it. */
 export function sanitize(raw: { readonly [K in keyof RoadStory]?: unknown } | null | undefined): RoadStory {
   if (!readable(raw)) return FRESH;
   const r = raw.run as { [K in keyof Run]?: unknown } | null | undefined, id = whole(r?.id, Number.MAX_SAFE_INTEGER), day = whole(r?.day, DAYS);
-  const phase = (['trial', 'gift', 'ways', 'home'] as const).find((p) => p === r?.phase), best = whole(raw.best, LAST + 1);
+  const phase = (['trial', 'gift', 'ways', 'home'] as const).find((p) => p === r?.phase), best = whole(raw.best, MOST_ROADS * (LAST + 1));
   return {
     heard: raw.heard === true || best > 0, seen: raw.seen === true || best > 0, best, day: whole(raw.day, DAYS), lit: whole(raw.lit, LAST + 1),
     run: id && day && phase ? { id, day, at: whole(r?.at, LAST), side: r?.side === 1 ? 1 : 0, phase } : null,
@@ -75,9 +85,11 @@ export function step(s: RoadStory, event: string, arg?: unknown): RoadStory {
       const id = whole(a.id, Number.MAX_SAFE_INTEGER), day = whole(a.day, DAYS);
       return r || !id || !day ? s : { ...s, heard: true, seen: true, day, lit: s.day === day ? s.lit : 0, run: { id, day, at: 0, side: 0, phase: 'trial' } };
     }
-    case 'lit': return r?.phase === 'trial' && r.at === arg ? { ...s, best: Math.max(s.best, r.at + 1), lit: Math.max(s.lit, r.at + 1), run: { ...r, phase: 'gift' } } : s;
+    case 'lit': return r?.phase === 'trial' && r.at === arg ? { ...s, best: Math.max(s.best, lampNo(r) + 1), lit: Math.max(s.lit, Math.min(LAST, lampNo(r)) + 1), run: { ...r, phase: 'gift' } } : s;
     case 'open': return r?.phase === 'gift' && r.at === arg ? { ...s, run: { ...r, phase: r.at === LAST ? 'home' : 'ways' } } : s;
     case 'go': return r?.phase === 'ways' && (arg === 0 || arg === 1) && roadOf(r.day).steps[r.at + 1]?.[arg] ? { ...s, run: { ...r, at: r.at + 1, side: arg, phase: 'trial' } } : s;
+    // Past the lord it is another road.
+    case 'on': return r?.phase === 'home' && legsOf(r.day) < MOST_ROADS - 1 ? { ...s, run: { ...r, day: r.day + ROADS, at: 0, side: 0, phase: 'trial' } } : s;
     case 'end': return r ? { ...s, run: null } : s;
     default: return s;
   }
@@ -86,7 +98,7 @@ export function step(s: RoadStory, event: string, arg?: unknown): RoadStory {
 /** Where the player is on the road of `run`. */
 export const isleOf = (run: Pick<Run, 'day' | 'at' | 'side'>): Isle => roadOf(run.day).steps[run.at]![run.side] ?? roadOf(run.day).steps[run.at]![0]!;
 
-/** What a lantern pays each player who stood under it. */
+/** What a lantern pays each player who stood under it; `at` counts on past the fifth (lampNo). */
 export const payOf = (at: number) => ({ coins: 6 + 4 * at, xp: 30 + 22 * at });
 /** The share of it that a lantern pays whoever has lit it that day before, and then no crate, no coins more and no relic: each comes once a day. */
 export const AGAIN = 0.25;
@@ -95,6 +107,10 @@ export const ONCE = ['coins', 'crate', 'home'] as const;
 export const clockOf = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 /** An island's monsters against the ones outside, by how far along it is: the powers picked on the way are what carries a player past it. */
 export const strengthOf = (at: number, hit: number, hold: number) => ({ health: hit ** 0.85 * 1.3 ** at, damage: 1.2 * hold ** 0.8 * 1.16 ** at });
+/** How far along an island is for that: a road begins again a little under where the one before it ended. */
+export const farOf = (run: { readonly day: number; readonly at: number }) => run.at + 3.2 * legsOf(run.day);
+/** The least a crate of the road holds: a lord's more, and one of a later road more again. */
+export const leastOf = (run: { readonly day: number; readonly at: number }) => (['uncommon', 'rare', 'legendary', 'mythic'] as const)[Math.min(3, (run.at === LAST ? 1 : 0) + legsOf(run.day))]!;
 
 /** Who comes on a crowd's island in two goes, by its land. */
 const CROWDS: Readonly<Record<Land, readonly (readonly [type: string, n: number])[]>> = {

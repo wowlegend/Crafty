@@ -58,6 +58,8 @@ export function homeward(from: Point, to: Point, first: Flat): Homeward {
   for (let i = 0; i < 20; i++) { const k = (lo + hi) / 2; if (over(k) < clear) lo = k; else hi = k; }
   return { high: Math.max(from.y, to.y) + ABOVE_M, falls: hi };
 }
+/** How it goes on from the last island of one road to the first of the next: up, over all of them, and down there. */
+export const onward = (from: Point, to: Point): Homeward => ({ high: Math.max(from.y, to.y) + ABOVE_M, falls: 0.8 });
 export function homewardAt(from: Point, to: Point, { high, falls }: Homeward, k: number): Point {
   const e = over(k), up = smoothstep(0, 0.12, k), down = smoothstep(falls, 1, k);
   return { x: from.x + (to.x - from.x) * e, y: from.y + (high - from.y) * up + (to.y - high) * down, z: from.z + (to.z - from.z) * e };

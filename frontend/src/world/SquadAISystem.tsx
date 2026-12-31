@@ -47,7 +47,7 @@ export function SquadAISystem() {
     const store = useGameStore.getState();
     // The cap is an invariant held every tick, not only by the snare gate that stops new binds.
     housed(useGameStore, releaseOverCap(ecs, bound(alliesQuery.entities), squadCap(store.binds)));
-    if (alliesQuery.entities.length === 0) return;
+    if (alliesQuery.entities.length === 0 || (store.riftPowers && store.missionHere === 'lanterns')) return; // they wait by the gate: up there two great ones filled the picture and won the fights
     const p = me();
     const now = state.clock.elapsedTime;
     const { getMobFloor } = store;
