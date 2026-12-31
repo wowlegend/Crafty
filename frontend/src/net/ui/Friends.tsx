@@ -27,7 +27,7 @@ import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero }
 import type { Style } from '../../game/weapons.ts';
 import { HEROES } from '../../game/heroes.ts';
 import { inStyle } from '../../game/armour.ts';
-import { lookTold } from '../../game/looks.ts';
+import { lookTold, stepOf } from '../../game/looks.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
 import { groundAt } from '../../motion/ground.ts';
@@ -553,7 +553,7 @@ function Friend({ f }: { f: Known }) {
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
-    if (alive && !busy && !f.gliding && f.beast !== 'giant' && f.beast !== 'dragon') tread.step(x, feet, z, m.speed, m.vy, { ground: f.grounded !== false, deck: ship ? (f.deck?.on ? 'stone' : 'wood') : null, heavy: el === 'ice' || el === 'arcane', dist, armour: f.armour }, now);
+    if (alive && !busy && !f.gliding && f.beast !== 'giant' && f.beast !== 'dragon') tread.step(x, feet, z, m.speed, m.vy, { ground: f.grounded !== false, deck: ship ? (f.deck?.on ? 'stone' : 'wood') : null, heavy: el === 'ice' || el === 'arcane', dist, armour: f.armour, step: stepOf(lookTold(f.dyes), HEROES[who]?.id) }, now);
     else tread.rest();
     if (f.hero !== undefined && f.hero !== who) setWho(f.hero);
     if (f.armour !== armour) setArmour(f.armour);

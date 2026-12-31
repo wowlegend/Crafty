@@ -3,6 +3,8 @@
 import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { snareTakes } from '../game/allegiance.ts';
+import { ownHero } from '../game/heroes.ts';
+import { stepOf, useOwnLook } from '../game/looks.ts';
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { GameMethods } from '../GameMethods.ts';
@@ -33,7 +35,7 @@ function nearestReady(): Mob | null {
 export default function ScatterView() {
   const scatter = useMemo(() => new Scatter(groundUnder), []);
   const trails = useMemo(makeTrails, []);
-  const warming = useMemo(() => makeWarmUp(), []);
+  const warming = useMemo(() => makeWarmUp(), []), warmsSteps = useMemo(() => makeWarmUp(), []);
   const sight = useMemo(() => ({ day: 1, out: 1 }) as Omit<Sight, 'camera'> as Sight, []);
   useEffect(() => {
     GameMethods.scatter = scatter;
@@ -60,6 +62,8 @@ export default function ScatterView() {
     scatter.much = useGameStore.getState().qualityTier === 'low' ? 0.55 : 1;
     scatter.step(dt, sight);
     trails.step(dt, camera);
+    const treads = stepOf(useOwnLook.getState().look, ownHero().id);
+    if (treads && warmsSteps()) scatter.steps.warm(treads);
     if (warming()) trails.tracks.mesh.visible = scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = scatter.petals.mesh.visible = true; // their programs are built before the first spark
   });
   return <><primitive object={scatter.group} /><primitive object={trails.tracks.mesh} /></>;

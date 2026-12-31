@@ -331,6 +331,27 @@ export const world = [
     },
   },
   {
+    id: 'world-own-steps', proves: ['world-own-steps'], from: {}, limit: 90,
+    does: 'the flowers chosen in the bag come up where the hero runs, and what a lord has not left them yet cannot be chosen',
+    async play(player, _s, t) {
+      const press = async (id) => { const el = t.byId(id); if (!t.ok(el, `no ${id} on the page`)) return; el.scrollIntoView({ block: 'center' }); await t.seconds(0.2); if (t.hands.kind === 'pad') el.click(); else t.hands.tap(el, id); await t.seconds(0.3); };
+      await t.page('bag');
+      await press('hero-look');
+      await press('step-frost');
+      t.is(t.byId('step-frost')?.getAttribute('aria-pressed'), 'false', 'the frost of a lord they never beat is on');
+      await press('step-flowers');
+      await player.close();
+      t.look(0, 0);
+      t.hands.move({ f: 1 }); await t.seconds(2);
+      const grew = eyes().trod();
+      t.hands.move();
+      t.is(grew.join(), 'flowers', 'what came up in their steps');
+      await t.seconds(4);
+      t.is(eyes().trod().length, 0, 'kinds that stand four seconds after');
+      return { grew };
+    },
+  },
+  {
     id: 'world-tree-falls', proves: ['world-tree-jungle'], from: {}, limit: 90,
     does: 'a tree falls to a few blows and pays its wood',
     async play(player, _s, t) {
