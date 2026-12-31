@@ -112,30 +112,6 @@ export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiv
   return { id: chosen.id, members };
 }
 
-/** The expected hostile share of the members `pickEncounter` spawns in `context` at `zoneTier` under `hostileBias`.
- *  @internal the table's own tests hold it to the kid-safety band and to today's night shares. */
-export function memberShare({ context, zoneTier = 0, hostileBias = 0 }: { context: Context; zoneTier?: number; hostileBias?: number }) {
-  const expect = (rows: readonly EncounterRow[]) => {
-    const w = rows.reduce((s, r) => s + r.weight, 0);
-    let all = 0;
-    let hostile = 0;
-    for (const r of rows) {
-      for (const m of r.members) {
-        const n = (r.weight / w) * ((m.count[0] + m.count[1]) / 2);
-        all += n;
-        if (isHostile(m.type)) hostile += n;
-      }
-    }
-    return { all, hostile };
-  };
-  const rows = eligibleRows({ context, zoneTier });
-  const hostileRows = rows.filter(allHostile);
-  const b = hostileRows.length ? Math.min(1, Math.max(0, hostileBias)) : 0;
-  const any = expect(rows);
-  const only = hostileRows.length ? expect(hostileRows) : any;
-  return (b * only.hostile + (1 - b) * any.hostile) / (b * only.all + (1 - b) * any.all);
-}
-
 /** What the night made of its monsters it takes back with it: one it let go (night/siegeRun.ts) is worth, and strikes, what its kind does by day,
  *  hurt as much as it was. Each browser sees to those it runs. */
 export function asByDay(mobs: Iterable<Mob>) {

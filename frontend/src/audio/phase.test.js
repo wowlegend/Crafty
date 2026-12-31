@@ -16,7 +16,7 @@ it('a pitch that steps moves the wave on without a jump: a jump is a click', () 
 
 // [voice, its declared pitch from, to]: each sweeps evenly over the whole buffer.
 const SWEEPS = [
-  ['grab', 220, 520], ['hurl', 600, 150], ['defeat', 200, 80],
+  ['heavyReady', 900, 2300], ['uiClose', 620, 400], ['grab', 220, 520], ['hurl', 600, 150], ['defeat', 200, 80],
   ['windupHusk', 105, 150], ['windupDuskhound', 170, 230], ['windupMossBrute', 52, 74], ['windupBowDraw', 300, 540],
 ];
 it.each(SWEEPS)('%s ends near the pitch it is written to end at', (name, from, to) => {

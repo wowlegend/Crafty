@@ -36,7 +36,7 @@ describe('the light a blade leaves', () => {
   it('begins anew after a pause, with nothing of the swing before', () => {
     const r = makeTrailRing(4);
     pushTrailPoint(r, V(1, 1, 1), V(1, 1, 1), 0);
-    dropExpiredTrailPoints(r, 99, TRAIL_LIFE_SEC);
+    expect(dropExpiredTrailPoints(r, 99, TRAIL_LIFE_SEC)).toBe(1);
     pushTrailPoint(r, V(5, 5, 5), V(5, 5, 5), 99);
     expect([r.count, r.tip[0]]).toEqual([1, 5]);
   });
