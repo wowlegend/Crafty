@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { closeBrowser, freshBrowser, leave, listed, note, onDisk, open, put, saved, tab } from '../_support/page.jsx';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { attemptBoot, bootWorld, leaveTabNote } from '../../src/game/worldBoot.ts';
-import { FIRST_WORLD_SEED } from '../../src/world/worldSeed.ts';
+import { FIRST_WORLD_SEED, STACKED } from '../../src/world/worldSeed.ts';
 import { STRINGS } from '../../src/i18n/strings.ts';
 import { BootSettle } from '../../src/systems/BootSettle.tsx';
 
@@ -28,7 +28,7 @@ beforeEach(() => { freshBrowser(); useGameStore.setState(useGameStore.getInitial
 afterEach(closeBrowser);
 
 it('of the blocks a save holds, those that are blocks are kept, and the world can be told of them', async () => {
-  await put('odd');
+  await put('odd', { worldSeed: FIRST_WORLD_SEED - STACKED }); // of before the rocks: its blocks are asked whether one may rise (world/worldMint.ts)
   for (const [blocks, kept] of [
     [[[5, 3], ['1_40_2', 3], ['a_b_c', 3], ['4_41', 3], [null, 1], ['-3_40_-7', 5], ['7_40_7'], null, 'x', 7], ['1_40_2', '-3_40_-7']],
     [5, []],

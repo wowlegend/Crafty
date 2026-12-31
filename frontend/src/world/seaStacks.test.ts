@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { columnSurface } from './columnSurface.ts';
-import { OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL } from './oceanProfile.ts';
+import { oceanBlend, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL } from './oceanProfile.ts';
 import { onStack } from './seaStacks.ts';
 import { savedSeed } from './worldMint.ts';
 import { makeWorldNoise } from './worldNoise.ts';
@@ -25,6 +25,21 @@ describe('rocks that stand in the sea', () => {
     expect(high).toBeGreaterThan(35);
     expect(rock).toBeGreaterThan(300);
     expect(shoal).toBeGreaterThan(rock);
+  });
+
+  it('are taken for no place to build on, so that the ground of a great ruin near them stays level', () => {
+    const seed = 16439318142, before = makeWorldNoise(seed).noise2D, after = makeWorldNoise(seed + STACKED).noise2D;
+    for (let x = 144; x < 304; x += 4) for (let z = -336; z < -176; z += 4) {
+      const a = columnSurface(before, x, z).groundY;
+      if (a >= SEA_LEVEL) expect(columnSurface(after, x, z).groundY, `${x}, ${z}`).toBe(a);
+    }
+  });
+
+  it('stand clear of the shore, whose own bed would cut them off flat', () => {
+    for (let x = -790; x < -690; x += 2) for (let z = 300; z < 400; z += 2) {
+      if (oceanBlend(own(x, z)) >= 0.5) continue;
+      for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const c = columnSurface(now, x + dx, z + dz); if (onStack(c.continent)) expect(c.groundY, `${x}, ${z}`).toBeLessThan(SEA_LEVEL + 6); }
+    }
   });
 
   it('rise in a saved world too, but not under a house, a boat or a swimmer', () => {
