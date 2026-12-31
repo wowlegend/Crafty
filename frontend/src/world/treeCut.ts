@@ -53,5 +53,6 @@ export const isSolid = (kind: TreeKind) => CUT[kind][1] >= ARM_M;
 export const trunkRadius = (kind: TreeKind, seed: number) => CUT[kind][1] * treeScale(kind, seed);
 /** A tree whose seed is over 1 is so many times as big as another: the towers among the mushrooms of the great caps (treePlanting.ts). */
 const TITAN = 3.6;
+export const isTitan = (seed: number) => seed >= 1;
 /** How big the tree of a seed stands. */
-export const treeScale = (kind: TreeKind, seed: number) => { const [lo, hi] = SCALE[kind]; return (lo + (hi - lo) * drawOf(seed, 4)) * (seed >= 1 ? TITAN : 1); };
+export const treeScale = (kind: TreeKind, seed: number) => { const [lo, hi] = SCALE[kind]; return (lo + (hi - lo) * drawOf(seed, 4)) * (isTitan(seed) ? TITAN : 1); };

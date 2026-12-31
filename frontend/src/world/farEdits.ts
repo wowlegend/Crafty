@@ -12,8 +12,8 @@ type EditAt = (x: number, y: number, z: number) => number | undefined;
 
 /** Whether a tree rooted on (x, z), its ground's top cell at `surfaceY`, is down: the terrain worker's rule (world/treeCut.ts), told
  *  from the edits. `roll` is the draw its height came from. A tree is only ever the cells of its own chunk. */
-export function treeFelled(edit: EditAt, kind: TreeKind, roll: number, x: number, surfaceY: number, z: number) {
-  const { trunk } = treeCells(kind, roll);
+export function treeFelled(edit: EditAt, kind: TreeKind, roll: number, x: number, surfaceY: number, z: number, seed = 0) {
+  const { trunk } = treeCells(kind, roll, seed);
   const cell = (i: number) => { const [dx, dy, dz] = trunk[i]; return edit(x + dx, surfaceY + dy, z + dz); };
   return trunkLeft(trunk.length, (i) => trunk[i][1] - 1, (i) => cell(i) !== undefined, edit(x, surfaceY, z) !== undefined) !== 'whole';
 }

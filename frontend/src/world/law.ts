@@ -2,7 +2,7 @@
 // the seed knows it: the threads that make the ground, every friend's page, the far hills and the map. What a law does to the ground is asked here by the land's own
 // noise; what it does to the sky and the water, by `lawHere` (climate.ts). A land without one is as it always was. Pure.
 import { smoothstep } from '../utils/maths.ts';
-import { SEA_LEVEL } from './oceanProfile.ts';
+import { isSeaColumn, SEA_LEVEL } from './oceanProfile.ts';
 import type { Noise } from './worldNoise.ts';
 import { LAW_STEP } from './worldSeed.ts';
 
@@ -38,6 +38,9 @@ export const wornTo = (noise2D: Noise, x: number, z: number, y: number) => {
   return y + (PAN_Y + Math.max(0, y - PEAKS_Y) * 1.25 - y) * k;
 };
 const PAN_Y = SEA_LEVEL - 0.8, PEAKS_Y = 62;
+
+/** Whether a column whose top cell is at `surfaceY` is water to whoever walks there. Not the mirror's floor: it lies a hand under, and one wades it. */
+export const isDeep = (law: Law, surfaceY: number) => isSeaColumn(surfaceY) && !(law === 'mirror' && surfaceY >= SEA_LEVEL - 1);
 
 /** What a land's climate comes to under its law, `out` in place. */
 export function bend<T extends { temperature: number; moisture: number }>(law: Law, out: T): T {

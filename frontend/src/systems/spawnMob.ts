@@ -34,7 +34,7 @@ import { seaCalm } from '../sea/seaCalm.ts';
 import { onGiantsIsle } from '../sea/seaHere.js';
 import { landTop, riftCalmHere } from '../missions/rift/here.ts';
 import { lawHere, surfaceBlockAt } from '../world/climate.js';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { isDeep } from '../world/law.ts';
 import { net } from '../net/role.ts';
 import { spawnGroundAt } from '../game/mobFloor.ts';
 import { litLights, isWarded } from '../game/lights.ts';
@@ -60,7 +60,7 @@ const UNBUDGETED: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['boot', 'miss
 /** Who is placed where a mission or a sealed room has made a floor, whatever the land over it is. */
 const INDOORS: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['mission', 'dungeon']);
 /** Whether a beast put down here would stand in more water than it wades. The mirror land (world/law.ts) is all a hand deep, and lived in. */
-const drowns = (x: number, z: number) => { const s = surfaceBlockAt(x, z); return s.isWater && !(lawHere() === 'mirror' && s.surfaceY >= SEA_LEVEL - 1); };
+const drowns = (x: number, z: number) => { const s = surfaceBlockAt(x, z); return s.isWater && isDeep(lawHere(), s.surfaceY); };
 /** How far past the cap a room's guardians may stand: one room's largest group (night/dungeonGuardians.js SPOTS). */
 export const ROOM_HEADROOM = 8;
 

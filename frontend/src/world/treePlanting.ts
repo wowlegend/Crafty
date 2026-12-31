@@ -4,10 +4,12 @@
 // any chunk order.
 // PURE: the caller passes the world's `noise2D`, its `hash(x, z, salt)` (world/worldNoise.ts) and the climate.
 import { computeHeight } from './heightAt.ts';
+import { capOf } from './caps.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { lawAt, sunkBy, WADES_M } from './law.ts';
 import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.ts';
 import { hearthDistance } from './homeAnchor.ts';
+import { isTitan } from './treeCut.ts';
 import { treelessAt } from './treeless.ts';
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
 import { onStack } from './seaStacks.ts';
@@ -186,6 +188,9 @@ export function titansNear(hash: ColumnHash, x: number, z: number, reach: number
  *  32 bits: every tree has it so from the start, or it is another tree from afar. */
 export const treeSeed = (hash: ColumnHash, x: number, z: number) => Math.fround(hash(x, z, 6));
 
+/** A titan's is over 1 (world/treeCut.ts), and in 32 bits too. */
+export const titanSeed = (hash: ColumnHash, x: number, z: number) => Math.fround(1 + hash(x, z, 6));
+
 /** A tree at a world column. */
 export interface PlantedTree extends Flat { kind: TreeKind; seed: number }
 /** The trees of one chunk. `surfaceAt(x, z)` answers a column's top as the worker has it built, y below the sea for water; `clear` what is kept bare. */
@@ -196,7 +201,7 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
   const giant = lawAt(noise2D) === 'caps', greats = greatTreesNear(noise2D, hash, x0 + 8, z0 + 8, 40), titans = giant ? titansNear(hash, x0 + 8, z0 + 8, 30) : [];
   for (const g of greats) if (chunkOf(g.x) === cx && chunkOf(g.z) === cz && surfaceAt(g.x, g.z).block === GRASS && !clear(noise2D, g.x, g.z)) out.push({ kind: 'great', x: g.x, z: g.z, seed: treeSeed(hash, g.x, g.z) });
-  for (const t of titans) if (chunkOf(t.x) === cx && chunkOf(t.z) === cz && titanStands(noise2D, t, surfaceAt(t.x, t.z).block) && !clear(noise2D, t.x, t.z)) out.push({ kind: 'bigcap', x: t.x, z: t.z, seed: 1 + treeSeed(hash, t.x, t.z) });
+  for (const t of titans) if (chunkOf(t.x) === cx && chunkOf(t.z) === cz && titanStands(noise2D, t, surfaceAt(t.x, t.z).block) && !clear(noise2D, t.x, t.z)) out.push({ kind: 'bigcap', x: t.x, z: t.z, seed: titanSeed(hash, t.x, t.z) });
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
     const h = hash(x, z, 1);
     if (h >= DENSEST) continue;
@@ -240,11 +245,11 @@ export type TreeKind = keyof typeof TRUNK;
 const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], bigcap: [0, 0], stool: [0, 0], great: [0, 0] };
 
 type Offset = [dx: number, dy: number, dz: number];
-/** The cells of a tree of `kind`, offsets from the cell its trunk stands on. */
-export function treeCells(kind: TreeKind, roll: number) {
-  const [least, span] = TRUNK[kind], height = least + Math.floor(roll * span);
+/** The cells of a tree of `kind`, offsets from the cell its trunk stands on. A titan's stem is as thick as a great tree's, up to under its cap. */
+export function treeCells(kind: TreeKind, roll: number, seed = 0) {
+  const [least, span] = TRUNK[kind], titan = isTitan(seed) ? capOf('bigcap', seed) : null, height = titan ? Math.min(20, Math.floor(titan.top - titan.deep * 0.6)) : least + Math.floor(roll * span);
   const [r, layers] = HEAD[kind];
-  const trunk: Offset[] = [], leaves: Offset[] = [], girth = kind === 'great' ? 2 : 0;
+  const trunk: Offset[] = [], leaves: Offset[] = [], girth = kind === 'great' || titan ? 2 : 0;
   for (let dy = 1; dy <= height; dy++) for (let dz = -girth; dz <= girth; dz++) for (let dx = -girth; dx <= girth; dx++) trunk.push([dx, dy, dz]);
   for (let l = 0; l < layers; l++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
     if (Math.abs(dx) + Math.abs(dz) <= r + (r === 1 ? 1 : 0) - (l === layers - 1 && r > 1 ? 1 : 0)) leaves.push([dx, height + l + (r ? 0 : 1), dz]);

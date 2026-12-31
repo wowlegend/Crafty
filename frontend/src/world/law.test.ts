@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { bend, lawOf, strokeAt, underLaw, WADES_M } from './law.ts';
 import { shoalIn } from './shoals.ts';
-import { climateNoise, lawHere, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
+import { climateNoise, lawHere, seedClimate, surfaceBlockAt, surfaceBlockUnderfoot } from './climate.ts';
 import { columnSurface } from './columnSurface.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
-import { plantChunk } from './treePlanting.ts';
+import { plantChunk, treeCells } from './treePlanting.ts';
 import { capOf } from './caps.ts';
 import { greatTreesAround } from '../render/trees/greatTrees.ts';
+import { pupSite } from '../missions/pup/where.ts';
 import { makeWorldNoise, vegRandom } from './worldNoise.ts';
 import { BIOMES } from './biomeTable.ts';
 import { FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed } from './worldSeed.ts';
@@ -75,19 +76,28 @@ describe('a land under a law', () => {
   it('bears a kite from anywhere up over the land in the great wind, and no higher', () => {
     const sinks = 2.2, at = (y: number) => updraftAt(321, y, -654);
     seedClimate(underLaw(FIRST_WORLD_SEED, 'wind'));
-    expect(at(40)).toBeGreaterThan(sinks + 3);
+    expect(at(70)).toBeGreaterThan(sinks + 3);
+    expect(at(surfaceBlockAt(321, -654).groundY - 6), 'in a cave the air stands still').toBe(0);
     expect(at(162)).toBeCloseTo(sinks, 0);
     expect(at(215)).toBeLessThan(sinks - 1);
     seedClimate(FIRST_WORLD_SEED);
-    expect(at(40)).toBe(0);
+    expect(at(70)).toBe(0);
   });
+
+  it('has a trail to the lost pup on the mirror as on any land', () => {
+    for (const land of [777, 4242, 90210]) {
+      const has = (law: 'none' | 'mirror') => pupSite(makeWorldNoise(underLaw(land, law)).noise2D) !== null;
+      expect(has('mirror'), String(land)).toBe(has('none'));
+    }
+  }, 30000);
 
   it('has mushrooms for trees under the great caps, some as tall as towers, and as far off as near', () => {
     const seed = underLaw(FIRST_WORLD_SEED, 'caps'), { noise2D } = makeWorldNoise(seed), hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), tops: number[] = [], towers: string[] = [];
     for (let cx = -12; cx < 12; cx++) for (let cz = -12; cz < 12; cz++) for (const t of plantChunk({ noise2D, hash, cx, cz, surfaceAt: (x, z) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; } })) {
       expect(['bigcap', 'stool']).toContain(t.kind);
       const { top } = capOf(t.kind as 'bigcap', t.seed);
-      tops.push(top); if (t.seed >= 1) towers.push(`${t.x + 0.5}_${t.z + 0.5}`);
+      tops.push(top); if (t.seed >= 1) { expect(t.seed, 'near by its seed comes in 32 bits').toBe(Math.fround(t.seed)); expect(treeCells(t.kind, 0.5, t.seed).trunk.length, 'a stem as thick as it looks').toBeGreaterThan(180); }
+      if (t.seed >= 1) towers.push(`${t.x + 0.5}_${t.z + 0.5}`);
     }
     expect(tops.length).toBeGreaterThan(300);
     expect(towers.length).toBeGreaterThan(5);
