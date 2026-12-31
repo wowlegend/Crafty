@@ -1,6 +1,6 @@
 // CarpView.tsx: the gold carp at the foot of a waterfall (carp.ts): they leap at it one after another and are thrown back, with a glow under them where
 // the water meets the lake; and when somebody leaps with them, all of them go up round that one to the top.
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../../game/worldClock.ts';
@@ -13,6 +13,7 @@ import type { Carp } from './carp.ts';
 import { CARP_SEEN_M } from './carp.ts';
 import { leapAt, type Gate } from './carpWay.ts';
 import { light, patch } from '../glows.ts';
+import { useOwn } from '../ownStuff.ts';
 import { roll, smooth } from '../../utils/maths.ts';
 
 const MANY = 13, KOI: FishId = 'emberkoi', RINGS_M = 60;
@@ -46,7 +47,7 @@ function risen(g: Gate, i: number, t: number) {
 
 function Shoal({ g, carp }: { g: Gate; carp: Carp }) {
   const fish = useRef<THREE.InstancedMesh>(null), glow = useRef<THREE.Mesh>(null), under = useRef<THREE.Mesh>(null), wet = useRef<number[]>([]);
-  const m = useMemo(() => ({ glow: light(), under: light('#FFB43A') }), []);
+  const m = useOwn(() => ({ glow: light(), under: light('#FFB43A') }));
   useFrame(({ camera }) => {
     if (!fish.current || !glow.current || !under.current) return;
     const t = worldNow() / 1000, up = carp.leaping(), with_ = up?.g === g ? up : null, off = Math.hypot(camera.position.x - g.foot.x, camera.position.z - g.foot.z), there = smooth((CARP_SEEN_M - off) / 80), p = me();
@@ -57,9 +58,9 @@ function Shoal({ g, carp }: { g: Gate; carp: Carp }) {
       const k = with_ ? 1 : idle(g, i, t);
       if (with_) risen(g, i, with_.t);
       if (k < 0) _s.setScalar(0); else { _s.setScalar(size * (0.75 + 0.5 * roll(i, 9))); _q.setFromUnitVectors(_z, _v.normalize()); }
-      // Rings where one leaves the water and where it comes down.
+      // Rings where one leaves the water and where it comes down: a friend's page has carp of its own, and is told of none.
       const was = wet.current[i] ?? -1;
-      if (!with_ && off < RINGS_M && (was < 0) !== (k < 0) && p.y < g.foot.y + 40) show('ring', 'frost', { x: _p.x, y: g.foot.y + 0.12, z: _p.z }, 600, 0.9);
+      if (!with_ && off < RINGS_M && (was < 0) !== (k < 0) && p.y < g.foot.y + 40) show('ring', 'frost', { x: _p.x, y: g.foot.y + 0.12, z: _p.z }, 600, 0.9).told = true;
       wet.current[i] = k;
       fish.current.setMatrixAt(i, _m.compose(_p, _q, _s));
     }
