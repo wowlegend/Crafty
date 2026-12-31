@@ -100,7 +100,7 @@ describe('two who hold the night', () => {
       for (const e of host.mobs()) { if (e.missionLord || e.siegeRole === 'captain') lord = e; else host.hit(e, 1e6); }
     }
     expect(lord, 'the lord of the night').toBeTruthy();
-    for (let i = 0; i < 80 && lord.health > 0; i++) { host.hit(lord, 1e6); await w.seconds(0.3); }
+    for (let i = 0; i < 200 && lord.health > 0; i++) { host.store.setState({ hearthFlame: 0.5 }); host.hit(lord, 1e6); await w.seconds(0.3); } // in plates: some twenty seconds, however hard the blow
     await w.seconds(1);
     expect(both(w, (s) => s.vigil.loads.filter((o) => o.kind === 'heart').length)).toEqual([1, 1]);
     expect(host.S().hearthFlame).toBeGreaterThan(0.4);

@@ -3,6 +3,7 @@
 // size that was 8 ms of a 44 ms frame. Here a tile reads each of them once, keeps them where all its points can look, and
 // the arithmetic is what it was. The drawn one stands in until this one is built, and where the card cannot run it.
 import type { Matrix4, RenderTarget, Texture, Vector2, WebGPURenderer } from 'three/webgpu';
+import { halfLine } from './halfNumbers.ts';
 
 /** Points along a tile, and room for what lies under it: as many points of the shaded picture and two more each way. */
 const TILE = 16, ROOM = TILE + 4;
@@ -10,7 +11,10 @@ const TILE = 16, ROOM = TILE + 4;
 /** The share of its own ray in a point that has just come into sight. */
 export const UNCOVERED = 0.5;
 
-const code = (still: number, moving: number) => /* wgsl */ `
+/** Colours are taken in half precision where the card has it, as everything a phone's or an Apple card does with them is faster so; where a point is, and how deep, never is. */
+export const code = (still: number, moving: number, half: boolean) => /* wgsl */ `
+${halfLine(half)}
+alias h2 = vec2<h>; alias h3 = vec3<h>;
 struct Frame { size: vec2f, full: vec2f, jitter: vec2f, edge: f32, gone: f32, weight: f32, longest: f32, fresh: f32, pad: f32, again: mat4x4f }
 @group(0) @binding(0) var<uniform> f: Frame;
 @group(0) @binding(1) var picture: texture_2d<f32>;
@@ -21,9 +25,10 @@ struct Frame { size: vec2f, full: vec2f, jitter: vec2f, edge: f32, gone: f32, we
 @group(0) @binding(6) var smoothly: sampler;
 @group(0) @binding(7) var into: texture_storage_2d<rgba16float, write>;
 /** What lies under the tile: colour and depth. */
-var<workgroup> under: array<vec4f, ${ROOM * ROOM}>;
+var<workgroup> under: array<h3, ${ROOM * ROOM}>;
+var<workgroup> deep: array<f32, ${ROOM * ROOM}>;
 
-fn whole(c: vec3f) -> vec3f { return select(vec3f(0), min(c, vec3f(65504)), c > vec3f(0)); }
+fn whole(c: vec3f) -> h3 { return h3(select(vec3f(0), min(c, vec3f(16000)), c > vec3f(0))); }
 fn squeezed(c: vec3f) -> f32 { return dot(c / (max(c.r, max(c.g, c.b)) + 1), vec3f(0.2126, 0.7152, 0.0722)); }
 
 /** How deep what the last picture showed at p is in this one, whether it stands in the world or, as the hero does, goes with the eye: the further of the two. */
@@ -48,7 +53,7 @@ fn resolve(@builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) 
   for (var k = hand; k < across.x * across.y; k += ${TILE * TILE}) {
     let q = vec2u(k % across.x, k / across.x);
     let t = clamp(first + vec2i(q), vec2i(0), last);
-    under[q.y * ${ROOM} + q.x] = vec4f(whole(textureLoad(picture, t, 0).rgb), textureLoad(depths, t, 0));
+    under[q.y * ${ROOM} + q.x] = whole(textureLoad(picture, t, 0).rgb); deep[q.y * ${ROOM} + q.x] = textureLoad(depths, t, 0);
   }
   workgroupBarrier();
   if (any(vec2f(id.xy) >= f.full)) { return; }
@@ -59,7 +64,7 @@ fn resolve(@builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) 
   let mid = vec2i(tap) - first;
   var closest = 2.0; var farthest = -1.0; var nearest = vec2i(0);
   for (var x = -1; x <= 1; x++) { for (var y = -1; y <= 1; y++) {
-    let q = mid + vec2i(x, y); let d = under[q.y * ${ROOM} + q.x].w;
+    let q = mid + vec2i(x, y); let d = deep[q.y * ${ROOM} + q.x];
     if (d < closest) { closest = d; nearest = q; }
     farthest = max(farthest, d);
   } }
@@ -72,26 +77,29 @@ fn resolve(@builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) 
   let valid = f.fresh == 0 && !gone && all(was >= vec2f(0)) && all(was <= vec2f(1)) && (farthest - closest > f.edge || !(closest - stood > f.gone));
   let scale = select(vec2f(1), min(f.full / f.size, vec2f(1.99)), valid);
 
-  var sum = vec3f(0); var weight = 0.0; var one = vec3f(0); var two = vec3f(0);
+  // Its colours by how far each is from the one in the middle, so that half precision tells near shades apart. What is a hundred times brighter counts as bright.
+  let heart = under[mid.y * ${ROOM} + mid.x]; let lead = h2(point - (tap + 0.5 + f.jitter)); let by = h2(scale);
+  var sum = h3(0); var weight = h(0); var one = h3(0); var two = h3(0);
   for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) {
-    let q = mid + vec2i(x, y); let c = under[q.y * ${ROOM} + q.x].rgb;
-    let d = (point - (tap + vec2f(vec2i(x, y)) + 0.5 + f.jitter)) * scale; let d2 = dot(d, d);
+    let q = mid + vec2i(x, y); let c = under[q.y * ${ROOM} + q.x] - heart;
+    let d = (lead - h2(h(x), h(y))) * by; let d2 = dot(d, d);
     let taper = max(1 - d2 * 0.25, 0); let w = max(1 - d2, 0) * taper * taper * taper;
-    sum += c * w; weight += w; one += c; two += c * c;
+    let s = clamp(c, h3(-80), h3(80));
+    sum += c * w; weight += w; one += s; two += s * s;
   } }
-  let covered = weight > 1e-4;
-  let now = select(under[mid.y * ${ROOM} + mid.x].rgb, sum / max(weight, 1e-4), covered);
-  let mean = one / 9;
+  let covered = weight > 1e-3;
+  let now = select(heart, max(heart + sum / max(weight, 1e-3), h3(0)), covered);
+  let aside = one / 9; let mean = max(heart + aside, h3(0));
   let moved = saturate(length((at - was) * f.size) / f.longest);
   let held = 1 - moved;
-  let spread = sqrt(max(two / 9 - mean * mean, vec3f(0))) * mix(${moving}, ${still}, held * held) + 1e-7;
+  let spread = sqrt(max(two / 9 - aside * aside, h3(0))) * h(mix(${moving}, ${still}, held * held)) + 1e-4;
   let kept = whole(sofar(was, all(abs(at - was) * f.full < vec2f(0.02))));
   let off = kept - mean; let far = abs(off / spread); let most = max(far.x, max(far.y, far.z));
   // what has just come into sight has no past: what stands about it now softens its one ray, or grass that moves is full of specks
-  let past = select(mean, select(kept, mean + off / most, most > 1), valid);
-  let share = select(${UNCOVERED}, saturate(select(0.0, weight * scale.x * scale.y, covered) * f.weight + moved), valid);
-  let a = share / (squeezed(now) + 1); let b = (1 - share) / (squeezed(past) + 1);
-  textureStore(into, id.xy, vec4f((now * a + past * b) / max(a + b, 0.00001), 1));
+  let past = vec3f(select(mean, select(kept, mean + off / most, most > 1), valid)); let fresh = vec3f(now);
+  let share = select(${UNCOVERED}, saturate(select(0.0, f32(weight) * scale.x * scale.y, covered) * f.weight + moved), valid);
+  let a = share / (squeezed(fresh) + 1); let b = (1 - share) / (squeezed(past) + 1);
+  textureStore(into, id.xy, vec4f((fresh * a + past * b) / max(a + b, 0.00001), 1));
 }`;
 
 interface Backend { device: GPUDevice; get(o: object): { texture: GPUTexture } }
@@ -136,7 +144,7 @@ export class TaauTiles {
     if (this.device !== device) {
       this.dispose();
       this.device = device;
-      const module = device.createShaderModule({ label: 'taau tiles', code: code(this.still, this.moving) });
+      const module = device.createShaderModule({ label: 'taau tiles', code: code(this.still, this.moving, device.features.has('shader-f16')) });
       device.createComputePipelineAsync({ label: 'taau tiles', layout: 'auto', compute: { module } }).then((pipe) => {
         if (this.device === device) this.pipe = pipe;
       }, (error) => { console.warn('The picture is put together the slower way.', error); });

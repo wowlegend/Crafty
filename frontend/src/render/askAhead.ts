@@ -5,6 +5,7 @@
 // as ever.
 import { useGameStore } from '../store/useGameStore.tsx';
 import { askDevice } from './askDevice.ts';
+import { forCard } from './halfNumbers.ts';
 import { livingDevice } from './pageDevice.ts';
 import { SMALL } from './small.ts';
 import type { Tier } from './tierGovernor.ts';
@@ -34,7 +35,7 @@ const textOf = (runs: number[], lines: string[]) => {
  *  what `ahead` asked for. */
 export function handOut(device: object, canvas: string) {
   const at = device as Record<string, Maker>, real: Record<string, Maker> = {}, made = new Map<string, object>(), built = new Map<string, object>(), names = new WeakMap<object, number>();
-  const told = { asked: 0, taken: 0 };
+  const told = { asked: 0, taken: 0 }, half = !!(device as Partial<GPUDevice>).features?.has('shader-f16');
   let count = 0;
   const key = (v: unknown): string => {
     if (!v || typeof v !== 'object') return JSON.stringify(v) ?? '';
@@ -60,7 +61,7 @@ export function handOut(device: object, canvas: string) {
     if (!v || typeof v !== 'object') return v;
     if (Array.isArray(v)) return v.map((x) => alive(x, lines));
     if ('$' in v) { const [how, what] = v.$ as unknown as Made; return make(how, alive(what, lines) as object); }
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'code' ? textOf(x as number[], lines) : alive(x, lines)]));
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'code' ? forCard(textOf(x as number[], lines), half) : alive(x, lines)]));
   };
   const own = [...PARTS, ...PROGRAMS, ON_THE_SPOT], over = () => { Object.assign(at, real); made.clear(); built.clear(); }; // put back, not taken away: an iPhone's Safari once found no such function on its card after that
   for (const how of own) {
