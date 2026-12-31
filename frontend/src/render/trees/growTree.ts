@@ -702,8 +702,8 @@ function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number, s: n
   const { m } = t, first = m.count, big = at(0.6, 0, 0)[0] + 0.4, round = Math.max(1, Math.round((TAU * big) / tile / 2));
   for (let i = 0; i <= rings; i++) for (let s = 0; s <= sides; s++) {
     const u = i / rings, k = s % sides, a = (k / sides) * TAU, [r, y] = at(u, a, k), [r0, y0] = at(Math.max(0, u - 0.03), a, k), [r1, y1] = at(Math.min(1, u + 0.03), a, k);
-    // The way the line of the pot runs, turned a quarter: out of it.
-    const dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1, out = (inside ? dy : -dy) / l, up = (inside ? -dr : dr) / l, [c, ao, glow] = look(u, k, a);
+    // The way the line of the pot runs, turned a quarter: out of it, and under a cap down.
+    const dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1, out = -dy / l, up = dr / l, [c, ao, glow] = look(u, k, a);
     m.vert([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], [Math.cos(a) * out, up, Math.sin(a) * out], (s / sides) * round, v ? lerp(v[0], v[1], u) : (u * big) / tile, c, ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, moss, glow);
   }
   for (let i = 0; i < rings; i++) for (let s = 0; s < sides; s++) {

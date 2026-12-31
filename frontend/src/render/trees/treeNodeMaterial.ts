@@ -87,6 +87,9 @@ export const capLight = (own: Node<'vec3'>, sunDir: Node<'vec3'>) => {
   return mix(own.mul(own).mul(1.6), hue, pale).mul(smoothstep(0.08, -0.16, sunDir.y));
 };
 
+/** How much of the sun comes through a cap. */
+const BELLY = 0.42;
+
 /** Moss, linear: in its hollows and on its cushions. */
 const MOSS_DEEP = vec3(0.05, 0.1, 0.018), MOSS_TIP = vec3(0.2, 0.3, 0.045);
 /** Moss grows on the side the sun never reaches (render/sunArc.js: its noon stands over -x, -z). */
@@ -203,6 +206,8 @@ export class TreeNodeMaterial extends NodeMaterial {
       If(given.y.greaterThan(0.01), () => {
         const own = paint.rgb.mul(paint.rgb), wave = sin(windTime.mul(1.05).sub(uv().y.mul(2.4)).add(look2.z.mul(6.283))).mul(0.5).add(0.5);
         light.assign(capLight(own, u.sunDir as unknown as Node<'vec3'>).mul(given.y.mul(given.y)).mul(wave.mul(wave).mul(wave).mul(1.2).add(0.95)));
+        // By day the sun comes down through its flesh: from under it the gills are a lit lamp's shade and not a cellar's roof.
+        light.addAssign(own.mul(vec3(1.24, 1, 0.8)).mul(u.keyLight).mul(smoothstep(0, 0.35, u.sunDir.y)).mul(smoothstep(-0.05, -0.4, normalize(worldN).y)).mul(given.y).mul(BELLY));
       });
       light.addAssign(treeGives(at.xz as unknown as Vec2).mul(leaf).mul(lightOf(texel)).mul(clamp(paint.a, 0, 1)).mul(0.7)); // in the night without end every crown shines
       return light;
