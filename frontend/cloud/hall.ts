@@ -120,9 +120,6 @@ export class Hall extends DurableObject<Env> {
     return { world };
   }
 
-  /** Somebody is in a new village: it is theirs. */
-  async began(name: string) { this.ctx.storage.sql.exec('DELETE FROM houses WHERE purse = ?', `+${name}`); this.#count('villages', PRICE.rows, Date.now()); }
-
   /** Whether a household may ask for this world by name: so many of them in a day, or one address could knock at all of them, one after the other. */
   #mayName(payer: string, name: string) {
     const { sql } = this.ctx.storage, named = sql.exec<{ purse: string }>("SELECT purse FROM houses WHERE house = ? AND purse LIKE '@%'", payer).toArray();
@@ -159,6 +156,7 @@ export class Hall extends DurableObject<Env> {
     if (isOwn(name)) {
       const used = this.#count('villages', cost(use) + lines, now), up = this.#up(now).filter(([n]) => n !== name);
       this.#lines('villages', paid);
+      if (people) this.ctx.storage.sql.exec("DELETE FROM houses WHERE purse = ?", `+${name}`); // somebody is in it now: it is theirs
       this.ctx.storage.kv.put('up', people ? [...up, [name, now]] : up);
       return { on: !spent(used, 'villages', now), over: Object.keys(paid).filter((p) => this.#over('villages', p)), out: [] };
     }
