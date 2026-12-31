@@ -127,6 +127,19 @@ interface Methods {
   riftLoot(item: ItemName): void;
   hasPower(name: Power): boolean;
 
+  // player/borne.ts: a friend on this player's shoulders, or this player on a friend's
+  shoulders: {
+    /** The line for what `use` would do, and with whom, or null. */
+    offer(): { line: Line; who?: string } | null;
+    /** They have somebody up, or are up themselves. */
+    full(): boolean;
+    /** The talk key: take the friend beside them up, set them down, or get off. False when there is nobody. */
+    use(): boolean;
+    /** A blow with a friend up there is a throw: true when it was one. */
+    throws(): boolean;
+    /** What a friend up there leaves of the walk, 0 to 1. */
+    walk(): number;
+  };
   // vigil/run.ts: what is carried to a fire that is held, and thrown. Missing in a world that tells the story
   vigil: {
     /** The talk key: pick up what lies here, or put down what is in hand. False when there is neither. */

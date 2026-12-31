@@ -54,6 +54,7 @@ const LEAP = 20;
 /** Who took what is kept longer than any line holds a friend's word back (net/link.ts BUSY_MS, net/relay.ts BROKEN_MS), and never of more cells. */
 const TAKEN_MS = 90_000, MOST_TAKEN = 20_000;
 /** A chest's cell holds wood (world/blockIds.ts). */
+const MAX_CARRIES = 8;
 const CHEST = idForBlock('chest');
 const BLOCKS = new Set([0, ...Object.values(BLOCK_ID)]);
 
@@ -70,6 +71,7 @@ const SHAPES: { [K in keyof SharedState]?: (v: Record<string, unknown>) => boole
   dawnRush: (v) => isInt(v.night) && isNumber(v.startedAt),
   lords: (v) => Array.isArray(v.marks) && v.marks.length < 100,
   vigil: (v) => isInt(v.held) && isInt(v.step) && Array.isArray(v.loads) && v.loads.length <= MOST_LOADS && v.loads.every((o) => isObject(o) && isInt(o.id) && isNumber(o.x) && isNumber(o.y) && isNumber(o.z)),
+  carries: (v) => Object.keys(v).length <= MAX_CARRIES && Object.values(v).every((x) => isInt(x)),
   duel: isDuel,
 };
 function fits(key: keyof SharedState, v: unknown, first: unknown) {

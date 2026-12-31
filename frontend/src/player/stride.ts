@@ -15,12 +15,14 @@ import { rideDue } from '../game/movingGround.ts';
 import { SWIM_SPEED } from '../game/swim.ts';
 import { isWorldPaused } from '../game/worldClock.ts';
 import { padHeld } from '../input/pad.ts';
+import { takePress } from '../input/inputState.ts';
 import { byFinger } from '../input/pointerLock.ts';
 import { rideNow, rideSight, rodeInto, stepRide } from '../pets/ride.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { handsFull, travelPlayer } from '../travel/playerTravel.ts';
 import { movedTravel } from '../travel/travel.ts';
 import { landStands } from '../world/loadedChunks.ts';
+import { borneTrip } from './borne.ts';
 import { rollOn } from './dodge.ts';
 import { unindexed } from './probe.ts';
 import { slipRound } from './slip.ts';
@@ -36,10 +38,11 @@ const BANK_S = 0.2;
 export function stepTrip(p: Self, f: Frame) {
   const { camera, travel, knockback } = p, { input, live, aboard } = f;
   const wings = aboard?.steering ? null : GameMethods.powers?.flies(camera.rotation.y, camera.rotation.x, live, f.swimming, f.bodyDt);
-  f.trip = wings ? handsFull(travel, input) ?? { on: true, vel: wings } : aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
+  const borne = borneTrip(f.body.nextTranslation(), f.bodyDt, live && takePress('kite'));
+  f.trip = borne ?? (wings ? handsFull(travel, input) ?? { on: true, vel: wings } : aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
     over: aboard?.over, dt: f.dt, grounded: f.grounded || f.swimming, face: f.waterFace, live, filmed: f.filmed, jumped: f.jumps, input, world: p.world, rapier: p.rapier, body: f.body, filter: p.others, camera, pos: f.at,
     vx: p.planar.x + knockback.x, vy: p.velocityY, vz: p.planar.z + knockback.z,
-  });
+  }));
   if (f.trip) p.velocityY = f.trip.vel.y;
   if (f.trip?.on && aboard) { GameMethods.ship?.leave(); f.aboard = null; } // hauled or flown off her deck
 }

@@ -42,7 +42,7 @@ export class Hand {
 
   /** A press: the blow goes now, or as soon as the one before it lets go. */
   press(act: Act) {
-    if (GameMethods.vigil?.throws()) { this.drops(); return; }
+    if (GameMethods.shoulders?.throws() || GameMethods.vigil?.throws()) { this.drops(); return; }
     const { hero } = this, { move: m, ms } = hero.me;
     if (act === 'heavy') { this.meant = false; this.holds = hero.stage || 1; }
     // The answer to a blow turned away waits out the hold the two are in, however soon it is asked for.
