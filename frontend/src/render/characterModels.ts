@@ -30,6 +30,8 @@ import stormPupUrl from './models/pet-storm-pup.glb?url';
 import stormYouthUrl from './models/pet-storm-youth.glb?url';
 import stormGrownUrl from './models/pet-storm-grown.glb?url';
 import stormMotherUrl from './models/pet-storm-mother.glb?url';
+import catUrl from './models/pet-cat.glb?url';
+import henUrl from './models/hub-hen.glb?url';
 import settlerAUrl from './models/mob-settler-a.glb?url';
 import settlerBUrl from './models/mob-settler-b.glb?url';
 import golemUrl from './models/form-golem.glb?url';
@@ -66,6 +68,9 @@ export const GLOAM_MODEL_URL = gloamUrl;
 
 /** The storm hounds (pets/HoundBody.tsx): the pup at its three ages, and its mother. */
 export const STORM_MODEL_URLS = { pup: stormPupUrl, youth: stormYouthUrl, grown: stormGrownUrl, mother: stormMotherUrl } as const;
+
+/** The village's small animals (pets/VillageAnimalsView.tsx). */
+export const ANIMAL_MODEL_URLS = { cat: catUrl, hen: henUrl } as const;
 
 /** The settlers met in the wild, each one or the other for life by its id. */
 export const SETTLER_MODEL_URLS: readonly string[] = [settlerAUrl, settlerBUrl];

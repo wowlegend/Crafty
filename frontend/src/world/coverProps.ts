@@ -10,6 +10,7 @@ import { brokenAt, COVER_KIND as K, COVER_KINDS, PROP_STRIDE } from './coverKind
 import { smoothstep } from '../utils/maths.ts';
 import { columnHeight, GRASS_MAX, type WholeTile } from './coverTile.ts';
 import type { CactusSpot } from './cactusSpots.ts';
+import { seaBed } from './seaBed.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
@@ -225,6 +226,10 @@ function shore(wx: number, wz: number, beach: number, cx: number, cz: number, x:
 function waterside(wx: number, wz: number, h: number, cx: number, cz: number, x: number, z: number, noise2D: Noise, groundAt: GroundAt, site: WholeTile['site'], i: number, blocks: Uint8Array) {
   const u = x + hash01(wx, wz, 840), v = z + hash01(wx, wz, 841), s = hash01(wx, wz, 842);
   const depth = SEA_LEVEL - h;
+  if (depth > 1.1 && blocks[voxelIndex(x, Math.round(h) + 1, z)] === 9 && site.ny[i]! > 0.6) seaBed({ wx, wz, h, noise2D, shares: site.shares.subarray(i * BIOME_NAMES.length, (i + 1) * BIOME_NAMES.length), put: (k, scale, tint, sink = 0) => {
+    const at = (salt: number) => hash01(wx, wz, salt + k * 7), u2 = x + at(860), v2 = z + at(861);
+    put(k, cx * CHUNK_SIZE + u2, groundAt(u2, v2) - sink, cz * CHUNK_SIZE + v2, scale, at(862) * 6.283, 0, 0, at(863), tint, 0.35);
+  } });
   const lush = 1 - Math.min(1, site.dry[i] * 1.2);
   if (depth < 0.75 && site.ny[i] > 0.75) {
     const bed = smoothstep(0.05, 0.4, noise2D(wx / 21 + 9.1, wz / 21 - 4.4));

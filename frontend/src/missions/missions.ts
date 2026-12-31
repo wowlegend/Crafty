@@ -27,6 +27,7 @@ import type { MissionDeps, MissionDoor, MissionId, MissionRun } from './types.ts
 import { MISSION_CHESTS, missionChests } from './sites.ts';
 import { leadsWorld, worldHears } from '../net/role.ts';
 import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
+import { catOffer, forgetHens, installAnimals, strokeCat, swingAtHens } from '../pets/villageAnimals.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
@@ -113,6 +114,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     swing(at, dir, heavy, wallAt, turned) {
       const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
       secrets.swing(at, turned ?? dir, heavy);
+      swingAtHens(at, turned ?? dir);
       const landed = strikes(dir) || (!!turned && strikes(turned));
       return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
     },
@@ -140,9 +142,9 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.ts). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => !awake() ? touchPet() : all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
+    use: () => !awake() ? touchPet() || strokeCat() : all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || strokeCat() || ring.use(),
     /** What `use` would do, in its order. At a call stone nothing: its words name the boss, and input/talk.ts says them. */
-    offer: () => { if (!awake()) return petOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
+    offer: () => { if (!awake()) return petOffer() ?? catOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? catOffer() ?? ring.offer(); },
     stones: again.stones,
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
     air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave,
@@ -231,7 +233,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       goalWas = goal;
     }
   };
-  return { door, look, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, look, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { forgetHens(); again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */
@@ -256,6 +258,7 @@ export function installMissions() {
   void stockUp('farShapes');
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
+  installAnimals();
   registerSworn();
   registerOreheart();
   mergeStrings(secretWords);

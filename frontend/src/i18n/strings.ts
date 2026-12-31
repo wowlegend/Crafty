@@ -289,6 +289,8 @@ const EN = {
     'act.climb': 'Climb on',
     'act.dismount': 'Climb down',
     'act.pat': 'Pat the pup',
+    'act.stroke': 'Stroke the cat',
+    'hens.turn': 'The hens have had enough of you. Run!',
     // What two bound creatures fuse into (game/hybrids.js).
     'mob.dreadweaver.one': 'Dreadweaver', 'mob.bonehide_bulwark.one': 'Bonehide Bulwark', 'mob.grimhound.one': 'Grimhound', 'mob.marrowspinner.one': 'Marrowspinner',
     'npc.guide': 'Old Pike',

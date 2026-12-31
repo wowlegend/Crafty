@@ -18,6 +18,8 @@ import { worldNow } from '../game/worldClock.ts';
 import { me } from '../net/players.ts';
 import { cm, tellsWay } from '../net/ways.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+import { Vector3 } from 'three';
+import { deckPet, stepAboard } from './petAboard.ts';
 import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
 import { film } from '../missions/shot.ts';
@@ -27,7 +29,7 @@ import { eyeOf } from '../render/playerEye.ts';
 import { wrapAngle } from '../utils/maths.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
-export type PetGame = Pick<GameState, 'pup' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
+export type PetGame = Pick<GameState, 'pup' | 'shipState' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
   | 'siege' | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'> & Partial<Pick<GameState, 'riftPowers'>>;
 interface Feet { x: number; y: number; z: number; alive: boolean }
 /** What a bite reads of a creature, or of the dragon while it is down. */
@@ -54,13 +56,14 @@ const SET_DOWN = [NEAR, 1.4]; // where it is set down by its player: in reach of
 const FEET = 0.9 + EYE_HEIGHT_M; // the eye over the feet of a player on foot
 
 /** Its body: `next` the age it is about to be seen to reach, feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
-export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, next: null as Stage | null, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, freeAt: 0, withAt: 0 };
+export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, next: null as Stage | null, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, pace: null as number | null, freeAt: 0, withAt: 0 };
 /** Somewhere it is wanted, given afresh each frame, or null: a mission sets `at` (the giant's stuck claw), and it runs there and bites. */
 export const petErrand: { at: (() => { x: number; y: number; z: number } | null) | null } = { at: null };
 const GREW: Record<number, Line | undefined> = { 2: 'pup.grew.2', 3: 'pup.grew.3' };
 /** What its film is called. */
 const GROWN: Record<number, Line | undefined> = { 2: 'pup.grew.title.2', 3: 'pup.grew.title.3' };
-let biteAt = 0, howlAt = 0;
+let biteAt = 0, howlAt = 0, afloat = false;
+const _deck = new Vector3();
 /** It has earned its next age and waits for a quiet moment to be seen growing: since when, and when its body turns. */
 let grows: { since: number; turns: number } | null = null;
 const GROWS_MS = 1500, QUIET_MS = 2200;
@@ -119,8 +122,15 @@ export function stepPet(dt: number) {
   const p = playerFeet(), now = worldNow(), can = STAGES[s.pup.stage];
   if (!grows) pet.stage = s.pup.stage;
   if (riding() === 'pup') { pet.placed = false; return; } // the body under the player is the saddle's to draw
-  // Out of sight while they sail, or it would run along the sea bed under them. What it has earned it grows into ashore.
-  if (GameMethods.ship?.aboard()) { pet.placed = false; if (grows) grows.since = now; return; }
+  // It sails with them. What it has earned it grows into ashore.
+  if (stepAboard(pet.stage, dt, !!s.missionShot)) {
+    const { hull, onShip } = GameMethods.ship!, at = onShip(deckPet, _deck);
+    pet.x = at.x; pet.y = at.y; pet.z = at.z; pet.yaw = deckPet.yaw + hull().yaw; pet.mps = deckPet.mps;
+    pet.placed = afloat = true;
+    if (grows) grows.since = now;
+    return;
+  }
+  if (afloat) { pet.placed = afloat = false; } // off her with them, onto their ground
   // The ground under a player who flies, hangs or falls is where it keeps up with them.
   const under = floorAt(s, p.x, p.z, p.y);
   if (!pet.placed && Number.isNaN(under)) return; // the land of a page that has just opened is still to come: it would stand in its player for good
@@ -234,7 +244,7 @@ export function growPet(won = false) {
 
 /** Whether the pup is in reach and what the player looks at: it is always near, and must not come between them and a villager. */
 function petAtHand(s: PetGame) {
-  if (!s.pup || !pet.placed) return false;
+  if (!s.pup || !pet.placed || (deckPet.on && (s.shipState === 'wheel' || s.shipState === 'near'))) return false; // her wheel comes first
   const p = playerFeet(), dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz);
   if (d > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
   const c = s.gameCamera;
@@ -242,7 +252,7 @@ function petAtHand(s: PetGame) {
   const e = c.matrixWorld.elements;
   return (-e[8] * dx - e[10] * dz) / d / (Math.hypot(e[8], e[10]) || 1) >= 0.75;
 }
-const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive && !reshaped();
+const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive && !reshaped() && !deckPet.on; // her deck is no place to ride
 
 /** The line for what touchPet would do from here, or null. */
 export function petOffer(): Line | null {
@@ -276,11 +286,16 @@ export function touchPet() {
 
 // Friends see it too (FriendHounds.tsx): its age, where it is, and the stamps of its last bite, howl and pat, another number for each new one.
 const stamp = (t: number) => Math.floor(t) % 1e8;
-tellsWay('pup', () => (pet.placed ? [pet.stage, cm(pet.x), cm(pet.y), cm(pet.z), cm(Math.atan2(Math.sin(pet.yaw), Math.cos(pet.yaw))), stamp(pet.lastAttackTime), stamp(pet.howlUntil), stamp(pet.happyUntil)] : null));
+// Aboard, its place is told in the ship's own space, with a 1 at the end: each page has her a little elsewhere.
+tellsWay('pup', () => {
+  if (!pet.placed) return null;
+  const { x, y, z, yaw } = deckPet.on ? deckPet : pet;
+  return [pet.stage, cm(x), cm(y), cm(z), cm(Math.atan2(Math.sin(yaw), Math.cos(yaw))), stamp(pet.lastAttackTime), stamp(pet.howlUntil), stamp(pet.happyUntil), Number(deckPet.on)];
+});
 
 export function resetPet() {
   dismount();
-  pet.placed = false;
+  pet.placed = afloat = deckPet.on = false;
   biteAt = howlAt = 0;
   grows = pet.next = null;
 }

@@ -70,14 +70,14 @@ export const LOOKBOOK_SETS = Object.freeze(['hero', 'eye', 'wild', 'dragon']);
  *   wild-river   above a river 2.4 km east, looking down it toward the coast: the water, its banks and the cut valley;
  *   wild-vista   over a snow peak 2.3 km out, looking 1.65 km across the wild lands at a great landmark: the regions, the
  *                far field and a landmark seen from afar;
- *   wild-hollow  at the mouth of a dry jungle gully 1.3 km west, looking up it at its 58 m head wall: the smooth
- *                ground's occlusion in a hollow.
+ *   wild-reef    low over a warm bay 380 m west, looking down through its water at a coral garden: the bed of the sea seen
+ *                from the air, with the shore and the broken mountain behind it.
  * The camera is pinned, as in the hero set, and the chunks round it stream in before the first shot (WILD_STREAM).
  */
 export const WILD_PLACES = Object.freeze([
   { id: 'wild-river', position: [2328, 62, 806], lookAt: [2365, 28, 1043] },
   { id: 'wild-vista', position: [355, 190, 2080], lookAt: [-568, 140, 712] },
-  { id: 'wild-hollow', position: [-1261, 72, 374], lookAt: [-1208, 84, 283] },
+  { id: 'wild-reef', position: [-345, 33, -165], lookAt: [-340, 24, -200] },
 ]);
 /** How long the wild set waits, at most, for the ground under a place's look point to load, and how long after. */
 export const WILD_STREAM = Object.freeze({ maxMs: 45000, pollMs: 1000, afterMs: 4000 });

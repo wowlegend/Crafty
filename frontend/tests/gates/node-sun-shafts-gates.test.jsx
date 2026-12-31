@@ -253,19 +253,45 @@ describe('the component', () => {
       skyFrameRef.current.sunDir[1] = 0.54;
       await h.step();
       expect(rays.gate.value, "noon blends them at the sun height's strength").toBeCloseTo(SHAFTS_HIGH, 6);
-      // With the sun behind the player they are drawn behind the title and in the first frames of play, for their programs, and then no more.
-      s.position.copy(h.three().camera.position).z += 500;
-      await h.step();
-      expect(rays.gate.value, 'behind the title').toBeGreaterThan(0);
-      useGameStore.setState({ worldDrawn: true, titleCovering: false });
-      const gates = [];
-      for (let i = 0; i < 4; i++) { await h.step(); gates.push(rays.gate.value > 0); }
-      expect(gates).toEqual([true, true, false, false]);
     } finally {
       useGameStore.setState({ qualityTier: before.qualityTier, worldDrawn: before.worldDrawn, titleCovering: before.titleCovering });
       skyFrameRef.current.sunDir[1] = sunY;
       await h.unmount();
     }
     expect(pipelines[1].disposed).toBe(true);
+  });
+
+  it('asks for the shafts\' programs after the first frame of play, wherever the sun is, and lays them on little by little', async () => {
+    const before = useGameStore.getState(), sunY = skyFrameRef.current.sunDir[1], s = sunMesh();
+    let show = null;
+    function Host() { const [on, set] = React.useState(false); show = set; return on ? <NodePostFX sunMesh={s} withGodRays /> : null; }
+    const h = await mountR3F(<Host />);
+    // A card that builds off the page, with nothing in line.
+    Object.assign(h.three().gl, { _renderObjectDirect() {}, _bindings: { has: () => false, deleteForRender() {} }, _geometries: { deleteNodeAttributes() {} }, _nodes: { nodeFrame: { update() {} } } });
+    pipelines.length = 0;
+    try {
+      useGameStore.setState({ qualityTier: 'med', worldDrawn: true, titleCovering: false });
+      skyFrameRef.current.sunDir[1] = 0.07;
+      await act(async () => show(true));
+      const [rays] = nodesOf(pipelines[0].outputNode, (n) => n.isRTTNode && 'gate' in n), laidOn = async (n) => { const out = []; for (let i = 0; i < n; i++) { await h.step(); out.push(rays.gate.value); } return out; };
+      useGameStore.setState({ worldDrawn: false });
+      expect(await laidOn(2), 'the first picture does not wait for them').toEqual([0, 0]);
+      useGameStore.setState({ worldDrawn: true });
+      s.position.copy(h.three().camera.position).z += 500; // behind the player
+      const behind = await laidOn(3);
+      expect(behind[0], 'the first frame of play').toBe(0);
+      expect(behind[1], 'their passes run').toBeGreaterThan(0);
+      expect(behind[1], 'and nobody sees them').toBeLessThan(0.01);
+      s.position.copy(h.three().camera.position).z -= 500;
+      const seen = await laidOn(120);
+      expect(seen.at(-1)).toBe(1);
+      expect(Math.max(...seen.map((v, i) => v - (seen[i - 1] ?? 0))), 'the most a frame adds').toBeLessThan(0.2);
+      s.position.copy(h.three().camera.position).z += 500;
+      expect((await laidOn(1))[0], 'out of the picture, once they are there').toBe(0);
+    } finally {
+      useGameStore.setState({ qualityTier: before.qualityTier, worldDrawn: before.worldDrawn, titleCovering: before.titleCovering });
+      skyFrameRef.current.sunDir[1] = sunY;
+      await h.unmount();
+    }
   });
 });

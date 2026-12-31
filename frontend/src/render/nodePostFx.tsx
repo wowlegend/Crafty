@@ -30,7 +30,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { AmbientLightNode } from './ambientLight.ts';
 import { isHouse, villageToCome } from './firstVillage.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
-import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
+import { stageDraws, untilBuilt, type Passes, type StagedRenderer } from './stagedDraws.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { handOver } from './behindNodes.ts';
@@ -344,8 +344,10 @@ export function buildSunShafts(world: WorldAndHandsPassNode, sun: THREE.Mesh, ca
   blur.gate = u.on;
   const rays = new GatedRTT(nodeObject(sunShaftsNode(blur.getTextureNode(), u.sunUv, u.samples)), null, null, { resolutionScale: SHAFT_SCALE, depthBuffer: false });
   rays.gate = u.on;
-  return { sunPass, light, blur, rays, uniforms: u, /** This tier casts them at this hour, whichever way the eye looks. */ casts: false };
+  return { sunPass, light, blur, rays, uniforms: u, /** This tier casts them at this hour, whichever way the eye looks. */ casts: false, /** How much of them is laid on: none until their five programs are there (showShafts). */ shown: 0 };
 }
+
+type Shafts = ReturnType<typeof buildSunShafts>;
 
 const _sunAt = new THREE.Vector3();
 const clampUv = (v: number) => Math.min(Math.max(v, -1), 2);
@@ -372,7 +374,7 @@ function inPicture(sun: THREE.Mesh, camera: THREE.Camera) {
  *  (sunShafts.ts shaftStrength). They are cast from the face as the camera draws it: out of the picture it is black, and five passes with sixty reads a point laid
  *  black over the frame in two ways of three that a player can turn. Nothing steps as it comes in: its first points are next to no light. `anyway` draws them
  *  wherever it is, for their programs to be built. */
-export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, camera: THREE.Camera, strength = 1, anyway = false) {
+export function driveSunShafts(shafts: Shafts, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, camera: THREE.Camera, strength = 1, anyway = false) {
   const u = shafts.uniforms;
   shafts.casts = q.godRays && strength > 0;
   camera.updateWorldMatrix(true, false); // three does it as it draws the world, which is too late to say what is in its view
@@ -557,7 +559,7 @@ function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline
 const scheduler = (globalThis as { scheduler?: { postTask?(run: () => void, how: { priority: 'background' }): Promise<void> } }).scheduler;
 const whenNothingWaits = (run: () => void) => { if (scheduler?.postTask) void scheduler.postTask(run, { priority: 'background' }); else setTimeout(run, 0); };
 
-type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number; /** Frames in which it still draws all it has, in sight or not. */ young: number };
+type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number; /** It has drawn a frame of play on this card. */ drew: boolean };
 /** Builds some of what the picture waits for, and goes on between frames until nothing does. */
 function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
@@ -585,8 +587,21 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
 
 /** Seconds the glow takes to come in. The first picture does not wait for its six programs, a quarter of what it used to. */
 const GLOW_IN = 0.6;
-/** Its passes, while they may still come late: once it shows, a frame without it would be a blink. */
-const late = ({ bloom: { shown, materials } }: StagedChain) => (shown.value < 1 ? new Set<object>(materials) : undefined);
+/** Seconds the sun's shafts take to come in, once their five programs are there. In one frame, as it first shone, those held the page for more than a second. */
+const SHAFTS_IN = 0.6;
+/** What is laid on of them until then: nothing anyone sees, and enough for their passes to run and ask for their programs. */
+const SPECK = 1e-3;
+/** The materials of the shafts' passes. The blur's are made as it is first drawn. */
+const shaftQuads = ({ light, blur, rays }: Shafts) => {
+  type Held = { _quadMesh?: THREE.Mesh; _hMaterial?: object; _vMaterial?: object };
+  const { _hMaterial: across, _vMaterial: down } = blur as Held;
+  return [(light as Held)._quadMesh?.material, across, down, (rays as Held)._quadMesh?.material] as unknown[];
+};
+/** The passes that may still come late, the glow's and the shafts': once one shows, a frame without it would be a blink. */
+function late({ bloom: { shown, materials }, shafts }: StagedChain): Passes | undefined {
+  const glows = shown.value < 1, shines = !!shafts && shafts.shown < 1; // wherever the sun is: it may rise before the next frame
+  return glows || shines ? { has: (m) => (glows && (materials as object[]).includes(m)) || (shines && shaftQuads(shafts).includes(m)) } : undefined;
+}
 /** After a frame of play, before the next begins: more of the glow, once all its passes are built. */
 function showGlow(chain: StagedChain, delta: number) {
   const { shown, materials } = chain.bloom;
@@ -595,9 +610,20 @@ function showGlow(chain: StagedChain, delta: number) {
   if (!materials.some((m) => waiting.has(m))) shown.value = Math.min(1, shown.value + delta / GLOW_IN);
 }
 
-/** A chain that takes over in play, or draws on a card that came back, builds its programs in its first frames, those of the shafts with the sun behind it too: built when
- *  the player first turned to it, they would hold that frame up. */
-const YOUNG = 2;
+/** Which of what the card is still to build are the shafts' own. */
+const shaftsWait = ({ shafts, stage }: StagedChain) => { const own = [...shaftQuads(shafts!), shafts!.sunPass.stand] as unknown[], all = [...stage!.waiting()]; return { own: all.filter((one) => own.includes(one)).length, all: all.length }; };
+/** Whether their programs may be asked for: after all that stands in the world, the people first of all, and never in a chain's first frame of play, which builds at once whatever it meets. */
+function shaftsTurn(chain: StagedChain, covered: boolean) {
+  if (!useGameStore.getState().worldDrawn || (!covered && !chain.drew)) return false;
+  const { own, all } = shaftsWait(chain);
+  return own === all;
+}
+/** After a frame that asked for them: more of them, once they are all built. */
+function showShafts(chain: StagedChain, delta: number) {
+  const { shafts } = chain;
+  if (shafts && shafts.shown < 1 && shafts.uniforms.on.value > 0 && shaftsWait(chain).own === 0) shafts.shown = Math.min(1, shafts.shown + delta / SHAFTS_IN);
+}
+
 /** The chain, built once per mount; it renders the frame (priority 1). */
 function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null; withAmbient: boolean; budgetDpr: number | null }) {
   const get = useThree((s) => s.get);
@@ -619,8 +645,8 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     // A chain that takes over in play builds all its passes in its first frame.
     if (useGameStore.getState().worldDrawn && !useGameStore.getState().titleCovering) c.bloom.shown.value = 1;
     const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
-    const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
-    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0, young: YOUNG };
+    const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene, ...(c.shafts ? [c.shafts.sunPass.scene] : [])]) : null;
+    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0, drew: false };
   });
   const tier = useGameStore((s) => s.qualityTier);
   // What the picture waits for is asked anew: another chain has targets of its own, another tier other lights.
@@ -628,7 +654,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.built = chain.stage && untilBuilt(chain.stage.waiting);
     if (!useGameStore.getState().gameStarted) useGameStore.setState({ worldDrawn: !chain.stage });
   }, [chain, tier]);
-  useEffect(() => onGraphicsBack(() => { chain.young = YOUNG; }), [chain]);
+  useEffect(() => onGraphicsBack(() => { chain.drew = false; if (chain.shafts) chain.shafts.shown = 0; }), [chain]);
   useEffect(() => { chain.gone = false; return () => { chain.gone = true; disposeChain(chain); }; }, [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -653,9 +679,10 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
-      const unseen = !st.worldDrawn || st.titleCovering;
-      driveSunShafts(chain.shafts, q, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
-      if (!unseen && chain.shafts.casts && chain.young > 0) chain.young -= 1;
+      const { shafts } = chain;
+      if (!chain.stage) shafts.shown = 1;
+      driveSunShafts(shafts, q, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()) * Math.max(shafts.shown, SPECK), shafts.shown < 1);
+      if (shafts.shown === 0 && shafts.uniforms.on.value > 0 && !shaftsTurn(chain, st.titleCovering)) shafts.uniforms.on.value = 0;
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (!chain.stage) { chain.bloom.shown.value = 1; chain.pipeline.render(); return; }
@@ -663,7 +690,9 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
       if (chain.warmed) chain.stage.play(late(chain));
       chain.warmed = chain.bloom.held = false;
       chain.pipeline.render();
+      chain.drew = true;
       showGlow(chain, realDelta(delta));
+      showShafts(chain, realDelta(delta));
       chain.stage.play(late(chain)); // from the second frame on: a new chain's first shows the whole world or nothing
       return;
     }
@@ -671,7 +700,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.stood = st.isSpawnChunkLoaded && !st.resumeSpawn ? chain.stood + 1 : 0;
     // Nobody sees this frame. One drawn whole now and then sends the card what has changed since, so the first of play need not.
     const now = performance.now();
-    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.bloom.held = false; chain.stage.play(late(chain)); chain.pipeline.render(); showGlow(chain, GLOW_IN); chain.warmed = false; }
+    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.bloom.held = false; chain.stage.play(late(chain)); chain.pipeline.render(); showGlow(chain, GLOW_IN); showShafts(chain, SHAFTS_IN); chain.warmed = false; }
     else warm(chain, get().gl as unknown as WebGPURenderer);
   }, 1);
   return null;
