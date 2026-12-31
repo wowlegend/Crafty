@@ -156,7 +156,7 @@ export const world = [
       t.ok(far(body(), was.at) < 3, `the hero is ${far(body(), was.at).toFixed(1)} m from there`);
       t.ok(await t.soon(() => t.hero()?.grounded, 5), 'they stand on nothing');
       t.ok(await t.soon(() => t.hero()?.ready, 6), 'on foot they cannot fight');
-      t.ok(await t.mountUp({ walks: false }), 'the pup is not there to be ridden again');
+      t.ok(await t.mountUp(), 'the pup is not there to be ridden again');
     },
   },
   {

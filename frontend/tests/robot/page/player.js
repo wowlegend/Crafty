@@ -98,7 +98,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
         for (const read = performance.now() + 700; S().missionShot?.at === shotAt && performance.now() < read;) await step();
       }
       if (S().missionShot?.at === shotAt) fail(`two taps at ${Math.round(x)}, ${Math.round(y)} did not end the film`);
-      if (openPanel().filter((id) => id !== 'victory').length > open) fail(`the tap that ended a film, at ${Math.round(x)}, ${Math.round(y)}, opened ${openPanel()}`);
+      // A film can end on a page of its own: the victory, and the name of whoever has just joined.
+      if (openPanel().filter((id) => id !== 'victory' && id !== 'showPupName').length > open) fail(`the tap that ended a film, at ${Math.round(x)}, ${Math.round(y)}, opened ${openPanel()}`);
     }
     const away = () => (openPanel().length || !S().isAlive || S().missionShot ? [] : thumbs().filter((b) => !hands.free(b)).map((b) => b.dataset.testid));
     for (let i = 0; i < 30 && away().length; i++) await step();
