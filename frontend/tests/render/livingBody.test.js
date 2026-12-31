@@ -101,6 +101,21 @@ it('turns round with steps of its own, whichever way, and ends where it looks', 
   }
 });
 
+it('turns its head to what it has seen while its feet stay where they are', () => {
+  const h = hero(), idle = hero(), ahead = new Vector3();
+  const faces = (o) => { ahead.set(0, 0, 1).transformDirection(o.root.getObjectByName('head').matrixWorld); return Math.atan2(ahead.x, ahead.z); };
+  const go = (s) => { h.go(s); idle.go(s); }; // its standing looks about a little by itself
+  go(0.5);
+  const feet = FEET.map(h.where);
+  for (const way of [1, -1]) {
+    h.at.heeds = way; go(1.2);
+    expect(Math.abs(faces(h) - faces(idle) - way), `to ${way}`).toBeLessThan(0.2);
+    FEET.forEach((f, i) => expect(h.where(f).distanceTo(feet[i]), f).toBeLessThan(0.02));
+  }
+  h.at.heeds = null; go(1.2);
+  expect(Math.abs(faces(h) - faces(idle))).toBeLessThan(0.02);
+});
+
 describe('in the water', () => {
   const wave = (x, z) => 0.5 * Math.sin(z * 0.6), swim = (face = () => 0.8) => { const h = hero(); Object.assign(h.at, { ground: false, doing: 'swim', face }); return h; };
 

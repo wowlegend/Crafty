@@ -22,6 +22,8 @@ export interface Told {
   doing?: string;
   /** How far up it looks, radians. */
   look?: number;
+  /** The way its head alone is turned, to something it has seen; null for nothing. */
+  heeds?: number | null;
   /** The ground's height at a place near `y`; null or Infinity where there is none to stand on. Without it the ground is level: a body far off needs no more. */
   floor?: (x: number, z: number, y: number) => number | null;
   /** The height of the water's face at a place, for one who swims: it lies in the face, and goes up and down its waves. */
@@ -38,6 +40,7 @@ const HOLD_MPS = 2.6;     // over this the stride itself keeps the soles still, 
 const TURN = 1.05, ABOUT = 2.3;
 const APEX_MS = 430;      // where in `air` it hangs at the top
 const LEAN = 0.0085;
+const HEEDS = 1.15;       // how far the head goes round after something, with the back still
 const CLASP_S = 0.09;      // how long a second fist takes to close on the shaft, or to let it go
 /** What a body does with its legs alone: who carries a weapon in both hands keeps both on it. */
 const LEGWORK: ReadonlySet<string> = new Set(['stop', 'turnL', 'turnR', 'readyTurnL', 'readyTurnR', 'about', 'pivot', 'air', 'drop', 'land', 'landHard']);
@@ -98,6 +101,7 @@ export class LivingBody extends BodyMotion {
   private eases = EASE_FIRST_S;
   private eased = Math.floor(Math.random() * EASES.length);
   private twist = 0;
+  private heeds = 0;
   private up = 0;
   private leanX = 0;
   private leanZ = 0;
@@ -187,7 +191,7 @@ export class LivingBody extends BodyMotion {
 
   /** One frame of `dt` seconds of its own time. */
   go(dt: number, now: Told): void {
-    const t = Object.assign(this.told, { fight: false, doing: '', look: 0, floor: undefined, face: undefined }, now);
+    const t = Object.assign(this.told, { fight: false, doing: '', look: 0, heeds: null, floor: undefined, face: undefined }, now);
     if (!this.placed) { this.placed = true; this.yaw = t.yaw; this.wasX = t.vx; this.wasZ = t.vz; }
     const v = Math.hypot(t.vx, t.vz);
     this.gaining = v > this.v + dt * 5;
@@ -344,8 +348,11 @@ export class LivingBody extends BodyMotion {
     this.up += ((t.look ?? 0) - this.up) * k;
     this.lay(q, at.spine, 0, this.twist * 0.22, 0);
     this.lay(q, at.chest, -this.up * 0.2, this.twist * 0.28, 0);
-    this.lay(q, at.neck, -this.up * 0.25, this.twist * 0.2, 0);
-    this.lay(q, at.head, -this.up * 0.35, this.twist * 0.25, 0);
+    const to = t.heeds != null && this.mine && !this.clip ? Math.max(-HEEDS, Math.min(HEEDS, wrap(t.heeds - this.yaw - this.twist))) : 0;
+    this.heeds += (to - this.heeds) * (1 - Math.exp(-dt * 6));
+    this.lay(q, at.chest, 0, this.heeds * 0.14, 0);
+    this.lay(q, at.neck, -this.up * 0.25, this.twist * 0.2 + this.heeds * 0.36, 0);
+    this.lay(q, at.head, -this.up * 0.35, this.twist * 0.25 + this.heeds * 0.5, 0);
 
     // Its knees take the fall.
     if (this.sink || this.sinkV) {
