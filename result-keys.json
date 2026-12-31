@@ -1,0 +1,76 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2050,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.4536000000000058,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 381,
+    "buttons": 132,
+    "panels": "Controls Settings BuildingTools FieldGuide LandMap Achievements Powers QuestLog Inventory WorldManager Picture",
+    "falls": 1
+   },
+   "game": 262.581,
+   "real": 119.8065,
+   "did": {
+    "steps": 7957,
+    "swings": 92,
+    "casts": 15,
+    "dodges": 9,
+    "heavies": 4,
+    "roars": 1,
+    "jumps": 2,
+    "falls": 1,
+    "metres": 1082
+   },
+   "said": [
+    "27s a blow dug the ground, at a undefined 2.8 m off, 0.3 m up, with 401 left",
+    "58s presses anything at shrine",
+    "251s fell: {\"at\":[814.7,52.9,715.4],\"health\":\"0/270\",\"alive\":false,\"level\":7,\"coins\":1468,\"day\":true,\"night\":3,\"story\":{\"index\":1,\"held\":true},\"missionHere\":null,\"foes\":[\"dragon 2.4 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 15.833,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 14713685872
+   },
+   "game": 20.495,
+   "real": 30.264,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

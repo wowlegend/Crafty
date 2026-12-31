@@ -1,0 +1,11 @@
+ok   title (0 s played in 1 s) {} {"steps":15}
+  ... anything goes, 45 s: 1203 steps, {"at":[796.5,41.2,663.5],"health":"156/310","alive":true,"level":7,"coins":1468,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":["dragon 2.3 m"],"panel":[]}
+  ... anything goes, 90 s: 5624 steps, {"at":[792.9,48,690.9],"health":"270/270","alive":true,"level":7,"coins":1468,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":["dragon 30.1 m"],"panel":[]}
+ok   anything goes (263 s played in 120 s) {"where":"shrine","acts":381,"buttons":132,"panels":"Controls Settings BuildingTools FieldGuide LandMap Achievements Powers QuestLog Inventory WorldManager Picture","falls":1} {"steps":7957,"swings":92,"casts":15,"dodges":9,"heavies":4,"roars":1,"jumps":2,"falls":1,"metres":1082}
+       27s a blow dug the ground, at a undefined 2.8 m off, 0.3 m up, with 401 left
+       58s presses anything at shrine
+       251s fell: {"at":[814.7,52.9,715.4],"health":"0/270","alive":false,"level":7,"coins":1468,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":["dragon 2.4 m"],"panel":[]}
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+ok   new world (20 s played in 30 s) {"land":14713685872} {}
+
+robot (keys, dice 2050): 4 of 4 legs, 5 min of play in 2.8 min
