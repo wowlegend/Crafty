@@ -313,7 +313,7 @@ const both2 = (a, b) => `async (o) => { await (${a})(o); await (${b})(o); }`;
  *  thing of their own; `H.friends` moves them and lets them strike. */
 const together = `async (o, H) => {
   const { S, store, use, clock } = o;
-  await H.load({ v: '/src/game/vigil.ts', session: '/src/net/session.ts', eyes: '/src/net/ui/Friends.tsx' });
+  await H.load({ v: '/src/game/vigil.ts', session: '/src/net/session.ts', eyes: '/src/net/ui/Friends.tsx', carry: '/src/net/carry.ts', players: '/src/net/players.ts' });
   while (!H.M.methods.GameMethods.vigil) await clock.step(50);
   H.clear();
   store.setState({ hearthLit: true, hearthFlame: 1, withFriends: true, missionCard: null });
@@ -394,7 +394,7 @@ const lifted = joined(async ({ store }, H) => {
   H.turn(Math.PI + 0.05, 0.03);
   H.vigil({ held: 6, step: 1 });
   H.mates([[1, -2.5, 8, 'Galewing Knives'], [2, 3.5, 9, null]]);
-  store.setState({ carries: { 0: 1 } });
+  store.setState({ carries: { [H.M.players.me().id]: 1 } });
   for (const [type, x, z] of [['zombie', -3, 27], ['zombie', -5, 28], ['skeleton', -1, 28], ['zombie', -2, 30], ['duskhound', -4, 31], ['skeleton', 0, 31]]) H.come(type, x, z, { health: 160 });
   H.script(H.keysFor([[1200, 1900, 'KeyW'], [4400, 5600, 'KeyW']]), H.blows([[5700, 5780], [6200, 6280], [6700, 7400]]));
 });
@@ -418,6 +418,7 @@ const thrownIn = now(({ ms, S, store }, H) => {
   }
   const near = H.near();
   // Whom the hero looks at is what the picture shows: them all, then the friend in the air, then the nearest.
+  if (u < 0) Object.assign(a, H.M.carry.seat(H.M.players.me()), { yaw: H.M.players.me().yaw ?? Math.PI });
   const eye = u < 0 ? { ...mid, y: a.y - 1.2 } : u < 1.4 ? a : near && { x: near.e.position.x, y: near.e.position.y + 1.2, z: near.e.position.z };
   if (eye) H.look(eye, dt, u >= 0 && u < 1.4 ? 9 : 4);
   if (u < 1) H.goes(b, { x: -8, z: 14 }, dt, 1);
