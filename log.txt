@@ -1,0 +1,21 @@
+ok   title (8 s played in 17 s) {} {"steps":234,"films":1}
+ok   first fight (26 s played in 29 s) {"weapon":"Galewing Knives","dug":0} {"steps":797,"swings":23,"casts":10,"dodges":8,"roars":1,"metres":147}
+  turned upright on open ground: crossed: "E" (hud-compass) and "Changes your spells" (stone-say); crossed: "› Behind you" (hud-compass) and "Changes your spells" (stone-say)
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 19 s) {"level":4,"coins":66,"at":"12","left":16} {"steps":626,"metres":70}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 9 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":308,"metres":32}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":654,"jumps":1,"metres":31}
+ok   watchtower (12 s played in 8 s) {"metres":116,"seconds":4.7,"health":265} {"steps":363,"metres":161}
+  ... powers, 45 s: 6992 steps, {"at":[0.8,53,3.7],"health":"265/265","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1338 s played in 68 s) {"casts":4,"lit":4,"blows":0,"grown":2,"greats":1,"burst":4,"felled":2} {"steps":4191,"casts":4,"falls":1,"metres":207}
+       1522s put away for 20 minutes in a fight, and all stood as it was left
+       1542s fell: {"at":[0.6,53,-2.1],"health":"0/265","alive":false,"level":4,"coins":79,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 3.6 m","zombie 4.1 m","zombie 5.6 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.7 min
