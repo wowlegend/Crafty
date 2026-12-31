@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1755,
+ "land": 6280125247,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 9.999,
+   "real": 27.71529999999999,
+   "did": {
+    "steps": 303,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 40.029,
+   "real": 33.517,
+   "did": {
+    "steps": 1213,
+    "swings": 14,
+    "casts": 14,
+    "dodges": 7,
+    "roars": 2,
+    "metres": 245
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 392,
+    "buttons": 68,
+    "panels": "Settings BuildingTools FieldGuide Picture Credits Powers Inventory QuestLog WorldManager Achievements",
+    "falls": 0
+   },
+   "game": 245.817,
+   "real": 143.17389999999997,
+   "did": {
+    "steps": 7449,
+    "metres": 1407
+   },
+   "said": [
+    "72s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.909,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

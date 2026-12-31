@@ -1,0 +1,10 @@
+ok   title (10 s played in 28 s) {} {"steps":303,"films":1}
+ok   first fight (40 s played in 34 s) {"weapon":"Hunting Spear","dug":0} {"steps":1213,"swings":14,"casts":14,"dodges":7,"roars":2,"metres":245}
+  ... anything goes, 45 s: 3786 steps, {"at":[-95.8,34.7,-65.3],"health":"230/230","alive":true,"level":4,"coins":84,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["spider 6.9 m"],"panel":[]}
+  ... anything goes, 90 s: 5490 steps, {"at":[-105.4,30.2,-44.6],"health":"225/230","alive":true,"level":4,"coins":89,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 8452 steps, {"at":[-112.7,28.9,43.1],"health":"212/230","alive":true,"level":4,"coins":89,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 2.5 m","zombie 3 m","zombie 3.2 m"],"panel":[]}
+ok   anything goes (246 s played in 143 s) {"where":"home","acts":392,"buttons":68,"panels":"Settings BuildingTools FieldGuide Picture Credits Powers Inventory QuestLog WorldManager Achievements","falls":0} {"steps":7449,"metres":1407}
+       72s presses anything at home
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1755, land 6280125247): 4 of 4 legs, 5 min of play in 3.6 min
