@@ -1,4 +1,4 @@
-// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts, knight.ts, lions.ts, spirit.ts, skull.ts, loft.ts, whale.ts). No
+// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts, knight.ts, lions.ts, spirit.ts, skull.ts, loft.ts, whale.ts, hotspring.ts). No
 // needle on the compass points at one: a player finds it by looking. How far each has been found is the world's, in the
 // missions' records' `secrets` by the statue's place; what it gives is each player's own.
 import { GameMethods } from '../../GameMethods.ts';
@@ -17,6 +17,7 @@ import type { MissionDeps } from '../types.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import { foundOf, OPEN, type Kind, type Shared } from './kind.ts';
+import { blows, makeHotspring, steams } from './hotspring.ts';
 import { makeKing } from './king.ts';
 import { makeKnight } from './knight.ts';
 import { makeLoft } from './loft.ts';
@@ -82,7 +83,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
   };
   const { found, away, say } = shared;
   const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), loft = makeLoft(shared), whale = makeWhale(shared), bow = makeBow(shared), gyre = makeGyre(shared), carp = makeCarp(shared), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared), stars = makeStars({ getState, setState, now }, shared);
-  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head, guardian: knight, gate: lions, spirit, skull, loft, whale };
+  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head, guardian: knight, gate: lions, spirit, skull, loft, whale, hotspring: makeHotspring(shared) };
   const names = Object.keys(kinds) as LandmarkKind[], isle = makeIsle(shared, names), of = (s: Statue) => kinds[s.kind]!;
 
   onAct('missions.secrets', (args, by) => {
@@ -116,10 +117,10 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     killed(e: Mob) { if (e.missionSworn) knight.killed(e, statueAt(e.missionSworn)); },
     /** How fast the air rises at `p` over a sleeping head, m/s. */
     air(p: Point) { let best = 0; for (const s of near) if (s.kind === 'head') best = Math.max(best, airAt(s, p, now())); return best; },
-    /** How fast a hill that hangs in the air carries a body at `p` up its well, m/s: 0 outside one. */
-    lift(p: Readonly<Point>) { for (const s of near) if (s.kind === 'loft') { const up = carries(s, p); if (up) return up; } return 0; },
+    /** How fast a hill that hangs in the air carries a body at `p` up its well, or a warm spring's vent throws it, m/s: 0 outside both. */
+    lift(p: Readonly<Point>) { for (const s of near) { const up = s.kind === 'loft' ? carries(s, p) : s.kind === 'hotspring' ? blows(s, p) : 0; if (up) return up; } return 0; },
     /** The fastest anything falls at `p`, m/s. */
-    soft(p: Readonly<Point>) { let least = Math.min(whale.soft(), bow.soft(), gyre.soft(), carp.soft(), isle.soft()); for (const s of near) if (s.kind === 'loft') least = Math.min(least, softAt(s, p)); return least; },
+    soft(p: Readonly<Point>) { let least = Math.min(whale.soft(), bow.soft(), gyre.soft(), carp.soft(), isle.soft()); for (const s of near) least = Math.min(least, s.kind === 'loft' ? softAt(s, p) : s.kind === 'hotspring' ? steams(s, p) : Infinity); return least; },
     /** How something that swims in the air carries this player, m/s, or null; and they let go of it. */
     carry: (p: Readonly<Point>) => whale.carry(p) ?? bow.carry(p) ?? gyre.carry(p) ?? carp.carry(p), leave() { whale.leave(); bow.leave(); gyre.leave(); carp.leave(); },
     /** Four times a second. */
