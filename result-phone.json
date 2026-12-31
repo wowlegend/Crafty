@@ -1,0 +1,122 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.062,
+   "real": 15.0425,
+   "did": {
+    "steps": 214,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 31.449,
+   "real": 36.91869999999998,
+   "did": {
+    "steps": 953,
+    "swings": 21,
+    "casts": 7,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 161
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 12,
+      "crowd": 11,
+      "run": {
+       "page": 336,
+       "card": 484,
+       "cardMost": 494,
+       "models": 69
+      },
+      "dawn": {
+       "page": 319,
+       "card": 498,
+       "cardMost": 502,
+       "models": 73
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 11,
+      "run": {
+       "page": 334,
+       "card": 525,
+       "cardMost": 527,
+       "models": 79
+      },
+      "dawn": {
+       "page": 325,
+       "card": 518,
+       "cardMost": 531,
+       "models": 79
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 339,
+       "card": 529,
+       "cardMost": 531,
+       "models": 79
+      },
+      "dawn": {
+       "page": 329,
+       "card": 523,
+       "cardMost": 531,
+       "models": 79
+      }
+     }
+    ],
+    "most": 531,
+    "mobs": 16
+   },
+   "game": 1563.804,
+   "real": 915.0058999999999,
+   "did": {
+    "steps": 47388,
+    "swings": 1294,
+    "casts": 147,
+    "dodges": 230,
+    "heavies": 25,
+    "roars": 10,
+    "jumps": 80,
+    "drinks": 7,
+    "falls": 1,
+    "films": 5,
+    "metres": 9409
+   },
+   "said": [
+    "793s fell: {\"at\":[9.2,52.9,-6.4],\"health\":\"0/290\",\"alive\":false,\"level\":7,\"coins\":435,\"day\":false,\"night\":2,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"pyrehorn 2.4 m\"],\"panel\":[]}",
+    "1579s a glacimane stands in a wall at -13.1, -7.0: came from -13.1, -6.7, no act , thrown, tossed"
+   ]
+  }
+ ],
+ "turned": []
+}
