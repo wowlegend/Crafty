@@ -1,12 +1,13 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  Fn, If, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2, hash,
+  Fn, If, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2,
   smoothstep, sin, normalize, reflect, luminance, step as stepNode, length, positionGeometry, positionWorld, positionView, cameraPosition, cameraViewMatrix,
   cameraWorldMatrix, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraNear, cameraFar, perspectiveDepthToViewZ, getViewPosition,
   getScreenPosition, screenUV, screenCoordinate, interleavedGradientNoise, packNormalToRGB,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { colourBehind, depthBehind } from './behindNodes.ts';
+import { cellHash } from './cellHash.ts';
 import {
   water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, wash, washPhase, caustics, skyAlong, rainRings, onScreen, gradable,
 } from './waterNodes.ts';
@@ -86,7 +87,7 @@ export const sheetTargets = (up: number) => mrt({
 const plates = Fn(([at]: [Vec2]) => {
   const cell = floor(at).toVar(), here = at.sub(cell).toVar(), first = float(9).toVar(), next = float(9).toVar(), own = float(0).toVar(), way = vec2(0).toVar();
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-    const c = cell.add(vec2(i, j)), n = hash(c.x.add(c.y.mul(1931)).add(70001)).toVar(), to = vec2(i, j).add(vec2(n, fract(n.mul(57.31))).mul(0.62).add(0.19)).sub(here).toVar(), d = length(to).toVar();
+    const n = cellHash(cell.add(vec2(i, j))).toVar(), to = vec2(i, j).add(vec2(n, fract(n.mul(57.31))).mul(0.62).add(0.19)).sub(here).toVar(), d = length(to).toVar();
     If(d.lessThan(first), () => { next.assign(first); first.assign(d); own.assign(fract(n.mul(311.7))); way.assign(to); }).Else(() => { next.assign(min(next, d)); });
   }
   return vec4(min(next.sub(first).mul(0.5), float(0.52).sub(first)), own, way);
@@ -274,7 +275,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     If(kind.z.greaterThan(0.05), () => {
       const raft = texture(water.webs, p.div(37).add(0.17)), leafy = raft.a.mul(0.75).add(w1.a.mul(0.35)).add(lace.mul(0.12)).sub(smoothstep(0.3, 1.6, speed).add(wakeFoam).mul(0.5));
       // Near by it is a crowd of round leaves, each its own green, with water black between them.
-      const cell = p.mul(26).toVar(), at = fract(floor(cell).add(0.5).div(256)).mul(256), own = hash(floor(at.x).add(floor(at.y).mul(256)));
+      const cell = p.mul(26).toVar(), own = cellHash(cell);
       const near = float(1).sub(smoothstep(5, 14, dist)), leaf = float(1).sub(smoothstep(0.34, 0.5, length(fract(cell).sub(0.5))));
       const weed = smoothstep(0.6, 0.7, leafy.add(own.sub(0.5).mul(0.12).mul(near))).mul(kind.z).mul(mix(0.94, leaf.mul(0.5).add(0.5), near));
       lit.assign(mix(lit, mix(lin('#5F8420'), lin('#B2CC48'), mix(lace, own, near.mul(0.7))).mul(white).mul(0.62), weed));
@@ -301,7 +302,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     lit.assign(mix(lit, foamLit, foam));
     // By night what lives in it shines where it is stirred: round whoever wades, along the rings they send out, and faintly where a wave turns over.
     If(water.night.mul(still).greaterThan(0.02), () => {
-      const cell = p.mul(9), own = hash(floor(cell.x).add(floor(cell.y).mul(911))), at = fract(cell).sub(vec2(own.mul(7), own.mul(13)).fract().mul(0.6).add(0.2));
+      const cell = p.mul(9), own = cellHash(cell), at = fract(cell).sub(vec2(own.mul(7), own.mul(13)).fract().mul(0.6).add(0.2));
       const speck = plain ? float(0) : smoothstep(0.86, 0.9, own).mul(float(1).sub(smoothstep(0.03, 0.16, length(at)))).mul(sin(t.mul(own.mul(5).add(2)).add(own.mul(400))).mul(0.5).add(0.5));
       const alive = wakeFoam.mul(lace.mul(0.9).add(0.35)).add(ringed.mul(lace.mul(0.5).add(0.12))).add(speck.mul(max(wakeFoam, ringed)).mul(2.2)).add(roll.mul(lace).mul(0.16)).toVar();
       lit.addAssign(mix(vec3(0, 0.16, 0.8), vec3(0.14, 0.95, 0.95), smoothstep(0.2, 1.2, alive)).mul(alive).mul(water.night).mul(still).mul(1.1));
