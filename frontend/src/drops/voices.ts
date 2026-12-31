@@ -16,6 +16,23 @@ export const DROP_VOICES = {
       return bell(t - 0.012, 587.33, 7.5) * 0.5 + bell(t - 0.02, 880, 10) * 0.16 + air * Math.min(1, t * 60) * Math.exp(-t * 17) * 0.24;
     }, 0.5);
   },
+  // The light that was in one who fell: a breath let go, and two notes up out of it.
+  freed: (ctx: BaseAudioContext) => {
+    let air = 0;
+    return made(ctx, 1.3, (t) => {
+      air += (noise() - air) * 0.07;
+      const sigh = Math.sin(Math.PI * Math.min(1, t / 0.7)) ** 2 * (t < 0.7 ? 1 : 0);
+      return air * sigh * 1.1 + bell(t - 0.16, 440, 3.2) * 0.3 + bell(t - 0.42, 659.26, 3) * 0.34 + bell(t - 0.44, 1318.5, 5) * 0.08;
+    }, 0.42);
+  },
+  // And the last fire as it takes it in: it draws breath, and a low chord that was missing a note has it.
+  lightHome: (ctx: BaseAudioContext) => {
+    let air = 0;
+    return made(ctx, 1.6, (t) => {
+      air += (noise() - air) * 0.05;
+      return air * Math.min(1, t * 9) * Math.exp(-t * 3.4) * 1.5 + bell(t - 0.03, 220, 2.4) * 0.34 + bell(t - 0.05, 329.63, 2.5) * 0.3 + bell(t - 0.09, 554.37, 2.7) * 0.26 + bell(t - 0.14, 880, 3.4) * 0.12;
+    }, 0.5);
+  },
   // Three swallows out of a narrow neck, each a little higher as the bottle empties, a breath, and what it gives going down warm.
   drink: (ctx: BaseAudioContext) => {
     let air = 0, turn = 0;

@@ -3,9 +3,10 @@ import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { GameMethods } from '../GameMethods.ts';
 import { registerVoices } from '../audio/SoundManager.jsx';
-import { worldDelta } from '../game/worldClock.ts';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { registerPooledLight } from '../render/lightPool.tsx';
 import { useGameStore } from '../store/useGameStore.jsx';
+import type { Point } from '../types/place.ts';
 import { pour } from './pour.ts';
 import { watchFed } from './swallowed.ts';
 import { makeDropsView } from './view.ts';
@@ -16,8 +17,17 @@ registerVoices(DROP_VOICES);
 /** The models are asked for this long after the player is in the world: its own land and creatures come first. */
 const FETCH_MS = 4000;
 
+/** A light is heard as it leaves a body and as the fire has it, and a crowd that falls at once is one voice. */
+let heardAt = 0;
+function hear(what: 'freed' | 'home', { x, y, z }: Point) {
+  const now = worldNow();
+  if (Math.abs(now - heardAt) < 220) return;
+  heardAt = now;
+  useGameStore.getState().playSpatialSound?.(what === 'freed' ? 'freed' : 'lightHome', [x, y, z], 0.94 + Math.random() * 0.12, what === 'freed' ? 26 : 34);
+}
+
 export default function DropsView() {
-  const view = useMemo(makeDropsView, []);
+  const view = useMemo(() => makeDropsView(hear, () => useGameStore.getState().hearthLit === false), []);
   const playing = useGameStore((s) => s.gameStarted && s.isSpawnChunkLoaded);
   useEffect(() => {
     GameMethods.spawnLootPop = view.taken;

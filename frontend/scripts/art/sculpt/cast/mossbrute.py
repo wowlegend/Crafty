@@ -1,17 +1,23 @@
 """The Moss Brute (mob type moss_brute): a hillside that got up. Chipped boulders hung on a core of earth and roots, moss
 and grass over everything that faces the sky, a wind-bent thorn tree on one shoulder and bracket mushrooms on the other, a head no bigger than
-its fist sunk between them. Every boulder is rigid on its own bone, so the stone never bends: only the earth does."""
+its fist sunk between them. What drives it is seen where the stones part, green as sap held to the sun, and its mushrooms shine in the dark. Every boulder is rigid on its own bone, so the stone never bends: only the earth does."""
 import numpy as np
 
 from build import Character
 from fur import Fur
 from rig import Rig, rot
-from sdf import Prim, Shell, V, ball, both, cone, curve, ell, noise, plane, shift
+from matter import ridge, smooth
+from sdf import Prim, Shell, V, ball, both, cone, curve, ell, noise, plane, shift, srgb
 
 STONE, STONE_LIT, STONE_DIM, EARTH, ROOT = '#9C978C', '#B8B1A2', '#7A7876', '#5E4530', '#7D6246'
 MOSS, MOSS_LIT, MOSS_DEEP, CAP, CREAM, BARK, LEAF = '#5B7C34', '#93A84A', '#3E5A2E', '#A8683A', '#DCCBA6', '#6A5140', '#6E8F3A'
 EYE = '#DDF08E'
-WALK_MPS = 1.2
+WALK_MPS, GLOW_FINE, SHINE = 1.2, 2, 3.0
+
+
+def between(t, dim, hot):
+    """Black at 0, `dim` half way, `hot` at 1."""
+    return np.stack([np.interp(t, (0, 0.5, 1), (0, a, b)) for a, b in zip(srgb(dim), srgb(hot))], 1)
 
 
 def rock(c, r, seed, R=None, n=19, chip=0.90, worn=0.024):
@@ -113,6 +119,14 @@ def make():
                      (((0.54, 2.02, -0.08), (0.60, 1.74, -0.12), (0.54, 1.46, -0.14), (0.44, 1.24, -0.22)), (0.05, 0.045, 0.04, 0.03)),
                      (((-0.54, 2.02, -0.08), (-0.61, 1.76, -0.10), (-0.55, 1.48, -0.16), (-0.46, 1.24, -0.20)), (0.05, 0.045, 0.04, 0.03))):
         e.add(curve(pts, rad, 10), ROOT, {'spine': 0.7, 'chest': 0.3}, 0.03)
+    joints = np.array([(x * a, b, c) for x in (1, -1) for a, b, c in ((1.16, 1.52, 0.06), (0.86, 2.24, 0.10), (1.26, 0.80, 0.24), (0.45, 0.68, 0.04), (0.34, 1.18, -0.08))])
+
+    def sap(p):
+        """It wells up at the breast and in every joint, and runs in threads between."""
+        near = np.maximum(1.15 * np.exp(-(np.linalg.norm((p - V(0.03, 1.74, 0.50)) / V(1.2, 1.3, 1), axis=1) / 0.30) ** 2), 0.75 * np.exp(-(np.min([np.linalg.norm(p - q, axis=1) for q in joints], 0) / 0.19) ** 2))
+        thread = np.clip((ridge(p * [1, 0.45, 1], 0.17, 5) - 0.35) / 0.5, 0, 1)
+        return between(np.clip(near * (0.10 + 0.70 * noise(p, 0.09, 6)) + 1.1 * thread * np.maximum(near, 0.28), 0, 1), '#4E9A12', '#E8FF7A')
+    e.burn = sap
     sh.append(e)
     pl = Shell('plates', 0.018, 1000, soft=0.02, edge=0.004, light=1.5)
     stones(pl, 61, ((-0.05, 1.92, 0.52), (0.15, 0.12, 0.09), 'spine'), ((0.30, 1.56, 0.50), (0.12, 0.10, 0.08), 'spine'), ((0.45, 1.86, 0.38), (0.12, 0.14, 0.10), 'spine'),
@@ -228,18 +242,30 @@ def make():
         lf.add(shift(ell(c, q), lambda p: 0.034 * noise(p, 0.075, 12)), LEAF, 'tree1', 0.01)
         lf.paint(ell(V(c) - [0, q[1] * 1.0, 0], (q[0], q[1] * 0.7, q[2])), MOSS_DEEP, 0.06, 0.8)
     sh.append(lf)
-    mu = Shell('brackets', 0.010, 420, soft=0.01, edge=0.004)
-    for y, a, q in ((2.60, 20, 0.15), (2.50, 34, 0.12), (2.66, 48, 0.10), (2.44, 14, 0.09), (2.38, 42, 0.075)):   # brackets, one over the other, on the shoulder's face
+    mu = Shell('brackets', 0.010, 900, soft=0.01, edge=0.004)
+    caps = []
+    for y, a, q, rk, x in ((2.60, 20, 0.15, R_, -0.78), (2.50, 34, 0.12, R_, -0.78), (2.66, 48, 0.10, R_, -0.78), (2.44, 14, 0.09, R_, -0.78), (2.38, 42, 0.075, R_, -0.78), (2.52, 78, 0.13, R_, -0.78), (2.42, 92, 0.10, R_, -0.78),
+                           (2.44, -14, 0.11, L_, 0.80), (2.34, -30, 0.085, L_, 0.80), (2.54, -34, 0.07, L_, 0.80)):   # brackets, one over the other, on the shoulders' faces
         d = V(-np.sin(np.radians(a)), 0, np.cos(np.radians(a)))
-        o = V(-0.78, y, 0.10)
+        o = V(x, y, 0.10)
         g = np.linspace(0.8, 0, 200)
-        o = o + d * g[np.argmax(R_(o + d * g[:, None]) < 0.004)]
+        o = o + d * g[np.argmax(rk(o + d * g[:, None]) < 0.004)]
+        caps.append((o, q))
         lip = shift(ell(o, (q, q * 0.30, q), rot(-10)), lambda p: 0.006 * noise(p, 0.035, 3))
         mu.add(both(lip, plane(o - V(0, q * 0.06, 0), (0, -1, 0))), CAP, 'chest', 0.004)
         mu.paint(both(plane(o - V(0, q * 0.02, 0), (0, 1, 0)), ball(o, q * 1.3)), CREAM, 0.004)
         for w in (0.55, 0.78):                                               # its years, ring on ring
             mu.paint(Prim(lambda p, o=o, r_=q * w: np.abs(np.linalg.norm(p - o, axis=1) - r_) - q * 0.05, o, q * 1.4), '#7C4526', 0.006, 0.6)  # noqa: B023
         mu.paint(Prim(lambda p, o=o, q=q: np.maximum(q * 0.86 - np.linalg.norm(p - o, axis=1), np.linalg.norm(p - o, axis=1) - q * 1.3), o, q * 1.4), CREAM, 0.008, 0.8)  # noqa: B023
+
+    def gills(p):
+        """The rim, and all of the under side."""
+        t = np.zeros(len(p))
+        for o, q in caps:
+            r_ = np.linalg.norm(p - o, axis=1) / q
+            t = np.maximum(t, (r_ < 1.25) * np.maximum(0.85 * smooth(0.0, -0.12, (p[:, 1] - o[1]) / q), 0.7 * smooth(0.80, 0.98, r_)))
+        return between(t * (0.8 + 0.3 * noise(p, 0.03, 7)), '#1E8C86', '#B8FFE6')
+    mu.burn = gills
     sh.append(mu)
 
     pale = lambda c: np.clip(c * V(1.25, 1.22, 1.05) + 0.02, 0, 1)  # noqa: E731
