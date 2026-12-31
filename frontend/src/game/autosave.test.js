@@ -63,14 +63,16 @@ it('a page whose saves fail is not closed without a question; one that saves, a 
 it('a page that goes saves where the player has walked to, though nothing else changed since the last save', () => {
   vi.useFakeTimers();
   const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' }), win = new EventTarget(), heard = new Set(), saved = [];
-  let state = { playerPosition: { x: 0, y: 5, z: 0 }, coins: 0 };
+  let x = 0; // of the body: the store's `playerPosition` comes behind
+  let state = { playerPosition: { x: 0, y: 5, z: 0 }, playerRigidBodyRef: { current: { translation: () => ({ x, y: 5, z: 0 }) } }, coins: 0 };
   const store = { getState: () => state, subscribe: (f) => { heard.add(f); return () => heard.delete(f); } };
   const set = (patch) => { const was = state; state = { ...state, ...patch }; for (const f of heard) f(state, was); };
-  const off = installAutosave(store, { save: () => saved.push(state.playerPosition.x), doc, win, delayMs: 5000 });
+  const off = installAutosave(store, { save: () => saved.push(x), doc, win, delayMs: 5000 });
   const turnAway = () => { doc.visibilityState = 'hidden'; doc.dispatchEvent(new Event('visibilitychange')); doc.visibilityState = 'visible'; };
   set({ coins: 1 });
   vi.advanceTimersByTime(5000);
-  set({ playerPosition: { x: 40, y: 5, z: 0 } });
+  x = 40;
+  set({ damageFlash: true });
   vi.advanceTimersByTime(60_000);
   expect(saved, 'a step alone is no reason to write the world').toEqual([0]);
   turnAway();

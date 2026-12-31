@@ -13,8 +13,8 @@ export const BELL_SITE: SitePlan = {
   /** The bowl over the buried stair: flat to `flat` metres, back at the land's height by `rim`. */
   bowl: { depth: 3, flat: 6, rim: 14 },
   seal: { x: -17.5, z: -3 },
-  /** Round these local points no tree stands: the well's mouth. */
-  clear: [{ x: 0.5, z: -41.5, r: 6 }, FALLEN_KING],
+  /** Round these local points no tree stands: the well's mouth, the king's head, and the way there from the Hearth, so that the tower's arch is seen from it. */
+  clear: [{ x: 0.5, z: -41.5, r: 6 }, FALLEN_KING, ...[25, 40, 55].map((z) => ({ x: 0.5, z, r: 9 }))],
   /** The rooms' floor lies this far under the land, and the sea's level must stay under it. */
   depth: 24,
   minY: 54, maxY: 66,

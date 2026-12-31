@@ -23,8 +23,9 @@ UP = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)  # Blender's z up to y 
 
 
 def used():
+    """What the moves cut, but for the dog's own (Dog_*), which dog.py makes."""
     cuts = [p.read_text() for p in (Path(__file__).parent / 'moves').glob('*.py')]
-    return sorted({m[1] for text in cuts for m in re.finditer(r"'([A-Z][A-Za-z0-9.]*_[\w.]+)'", text)})
+    return sorted({m[1] for text in cuts for m in re.finditer(r"'(?!Dog_)([A-Z][\w.]{2,})'", text)})
 
 
 def unit(M):

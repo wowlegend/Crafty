@@ -28,6 +28,15 @@ class Character:
     size: float = 1.0      # how big the character is beside a person: sets the reach of the baked shade
 
 
+# The dragon and the Silt Warden have moves that what the player makes of them never does (src/render/beastForms.ts BEASTS).
+UNPLAYED = {'form-comet': {'hover', 'windup_bite', 'windup_breath', 'stagger', 'death'}, 'form-golem': {'stampup', 'stamp', 'stagger'}}
+
+
+def played(ch):
+    """The clips its file carries. Only the player's own, and the village's, are ever seen glad (src/pets)."""
+    return [c for c in ch.clips if c[0] not in UNPLAYED.get(ch.name, ()) and not (c[0] == 'joy' and ch.name.startswith(('creature-', 'mob-')))]
+
+
 SUFFIX = {'body': '', 'face': '-face', 'glow': '-glow', 'crust': '-crust'}
 
 
@@ -69,7 +78,7 @@ def build(ch, out, quiet=False):
     assert root == 1, 'a rig has one root'
     joints = [(n, p, ch.rig.pos[i] * k + up) for i, (n, p) in enumerate(zip(ch.rig.names, ch.rig.parent))]
     clips = []
-    for name, times, rots, moves in ch.clips:
+    for name, times, rots, moves in played(ch):
         moved = {j: m * k + (up if ch.rig.parent[j] < 0 else 0) for j, m in moves.items()}
         clips.append((name, times, rots, moved))
     extras = dict(ch.extras)

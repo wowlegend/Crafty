@@ -119,6 +119,7 @@ export function useHeldPowers(looks: Looks) {
     for (const [id, w] of theirs) {
       if (!w.held && !w.great) continue;
       const at = bearer(id);
+      if (at) grip.theirs.get(id)?.palm.getWorldPosition(at.hand);
       if (at && w.held) gathers(fx, w.held.el, w.held.own, now - w.held.from, at.hand, at.dir, at.body, null, now, dt);
       if (w.great && !swings(fx, w.great, at?.body ?? null, now, dt)) w.great = null;
     }

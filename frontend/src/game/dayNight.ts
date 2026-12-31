@@ -106,14 +106,16 @@ function dawnLootRarity(nightNumber: number): keyof typeof DAWN_LOOT_BY_RARITY {
   return 'rare';
 }
 
-/** What living through a night pays. A blood moon's night pays no coins: its monsters carried them. */
-export function dawnReward(n: number, blood = false) {
+/** What living through a night pays. A blood moon's night pays no coins: its monsters carried them. With the fire out at dawn it pays half, and nothing for
+ *  the bag: who hides till morning is not paid as who kept it. */
+export function dawnReward(n: number, blood = false, kept = true) {
+  const held = kept || blood;
   const lootRarity = dawnLootRarity(n);
   return {
-    xp: DAWN_XP_PER_NIGHT * n,
-    coins: blood ? 0 : DAWN_COINS_PER_NIGHT * n,
+    xp: Math.ceil(DAWN_XP_PER_NIGHT * n * (held ? 1 : 0.5)),
+    coins: blood ? 0 : Math.ceil(DAWN_COINS_PER_NIGHT * n * (held ? 1 : 0.5)),
     lootRarity,
-    lootItem: DAWN_LOOT_BY_RARITY[lootRarity],
+    lootItem: held ? DAWN_LOOT_BY_RARITY[lootRarity] : null,
   };
 }
 

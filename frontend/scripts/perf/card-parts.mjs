@@ -9,7 +9,7 @@
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { delay, launch, openPlay, serveBuild, settle } from './_page.mjs';
-import { SCENES as TIMED } from './_scenes.mjs';
+import { SCENES as TIMED, openBook, ownBook } from './_scenes.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; }, list = (k, d) => arg(k, d).split(',');
 const software = process.argv.includes('--software');
@@ -43,6 +43,12 @@ const POSES = {
   // Where water comes down a cliff in the woods (world/torrents.ts).
   // Where dolphins leap, from the beach, and the land under a storm.
   pods: { position: [-296, 30.4, 40], lookAt: [-276, 28, 100] }, 'storm-field': { weather: 'storm', position: [0, 53.2, -22], lookAt: [0, 51.6, -60] }, 'storm-jungle': { weather: 'storm', position: [60, 55.4, 0], lookAt: [80, 56, 10] },
+  // Under the great end of a feast's fireworks (`--search '&grass=thick&feast'`).
+  feast: { hour: 0.725, position: [-9, 53, -10], lookAt: [-14, 100, -90] },
+  // Beside the nearest ship that went down, and in at the hole in her side to the chest in her hold.
+  wreck: { position: [-99.4, 12.3, -635.7], lookAt: [-113, 11, -637] }, 'wreck-hold': { position: [-109.5, 9, -634.6], lookAt: [-115.2, 7.9, -637.5] },
+  // Before the pools of the nearest warm spring.
+  spring: { by: 'hotspring', position: [1096.6, 70.4, 484.5], lookAt: [1112, 67, 488] },
   torrent: { position: [122, 39, 1205], lookAt: [133, 62, 1306] },
   // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.
   cherry: { by: 'eldertree', position: [-882, 71, 1635], lookAt: [-808, 94, 1640] }, temple: { by: 'temple', position: [232.5, 95, 1418], lookAt: [232, 113, 1480] },
@@ -100,12 +106,14 @@ async function intoCave(p, { position, lookAt, awake }) {
 }
 /** What is set against the game as it is, or against another (`from`): `share` of the points shaded (without it, as the game has it), whose grass, and a part of it done over (`times`). */
 const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
+const SEEN_THROUGH = '^\\(see-through';
 const CASES = {
   'all points': { share: 1 }, 'half the points': { share: 0.5 }, 'no grass': { grass: 'none' }, 'painted grass': { grass: 'plain' },
   // what lights a point, and what paints it
-  'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
+  'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'no sky in the shine': { less: ['shine'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
+  'no lamps': { less: ['lamps'] }, 'the sky behind all': { less: ['sky last'] },
   // what stands in the view, by name
-  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', ghost: '^ghost-whale', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+  ...Object.fromEntries(Object.entries({ trees: '^trees', wreck: '^sunken-ship$', fireworks: '^(fireworks|paper-lanterns)$', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', ghost: '^ghost-whale', 'the crowd': '^crowd', 'what is seen through': SEEN_THROUGH, shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
@@ -154,6 +162,15 @@ async function cardFrame({ share, grass = 'thick', times = {}, less = [], hide =
     if (less.includes('shadow') && without(o, 'receiveShadow', false)) touched.add(o.material);
     for (const m of [o.material].flat()) if (!m.isShaderMaterial && !m.transparent) for (const [what, key, value] of [['fog', 'fog', false], ['light', 'lights', false], ['paint', 'colorNode', null]]) if (less.includes(what) && without(m, key, value)) touched.add(m);
   });
+  if (less.includes('lamps')) scene.traverse((o) => { if (o.isPointLight && o.visible) { o.visible = false; back.push(() => { o.visible = true; }); } });
+  if (less.includes('sky last')) scene.traverse((o) => { if (o.name === 'sky') { const { renderOrder } = o; o.renderOrder = -1; back.push(() => { o.renderOrder = renderOrder; }); } });
+  if (less.includes('shine')) scene.traverse((o) => {
+    for (const m of [o.material ?? []].flat()) if (o.isMesh && o.visible && m.setupLightingModel && m.lights && !m.transparent && !touched.has(m)) {
+      without(m, 'setupLightingModel', function own(b) { const model = Object.getPrototypeOf(m).setupLightingModel.call(m, b); if (model) model.indirectRadiance = () => {}; return model; });
+      without(m, 'customProgramCacheKey', () => `${Object.getPrototypeOf(m).customProgramCacheKey.call(m)}|no shine`);
+      touched.add(m);
+    }
+  });
   const again = () => { for (const m of touched) for (const q of [m].flat()) if (anew) q.dispose(); else q.needsUpdate = true; };
   again();
   let best = Infinity, clock = Math.max(window.__clock ?? 0, performance.now());
@@ -164,7 +181,7 @@ async function cardFrame({ share, grass = 'thick', times = {}, less = [], hide =
       step();
       if (touched.size) await new Promise((done) => { setTimeout(done, 40); }); // its shader is on the way
       const gone = hide ? new RegExp(hide) : grass === 'none' ? /^(grass-|sward$)/ : null;
-      if (gone) scene.traverse((o) => { if ((o.isMesh || o.isPoints) && gone.test(o.name || '-') && o.layers.mask) { const { mask } = o.layers; none.push(() => { o.layers.mask = mask; }); o.layers.mask = 0; } });
+      if (gone) scene.traverse((o) => { if ((o.isMesh || o.isPoints) && (gone.test(o.name || '-') || gone.test(o.material?.name || '-') || (o.material?.transparent && gone.test('(see-through)'))) && o.layers.mask) { const { mask } = o.layers; none.push(() => { o.layers.mask = mask; }); o.layers.mask = 0; } });
       await queue.onSubmittedWorkDone();
     }
     for (const name of leave) window.__leave.add(name);
@@ -195,9 +212,9 @@ async function on({ share, grass = 'thick', frames = 30 }) {
 }
 /** And the crowd of the night by day, with powers thrown into it. */
 const SCENES = { ...TIMED, fight: {
-  async enter(p) { const made = await TIMED.night.enter(p); await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); }); await delay(1500); return made; },
+  async enter(p) { const made = await TIMED.night.enter(p); await openBook(p); await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); }); await delay(1500); return made; },
   async act(p) { for (const key of ['Digit3', 'Digit1', 'Digit2']) { await p.page.keyboard.press(key, { delay: 60 }); await delay(250); } },
-  leave: (p) => TIMED.night.leave(p),
+  async leave(p) { await ownBook(p); await TIMED.night.leave(p); },
 } };
 /** The missions' far scenes come a while after the world is seen, and among them the Rift over the start: until then a frame is short of them. */
 async function here(p, id = 'rift') {

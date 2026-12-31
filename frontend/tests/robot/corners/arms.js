@@ -331,7 +331,8 @@ export const arms = [
       const under = document.elementFromPoint(x, y)?.closest('button');
       if (under && under.closest('[role="dialog"]')) { t.hands.tap(under, 'Sell again'); await t.step(3); while (t.hands.busy?.()) await t.step(); }
       await t.seconds(0.4);
-      t.is(count('Everfrost'), 1, 'Everfrosts left');
+      t.is([count('Everfrost'), count('Militia Sword')], [1, 0], 'Everfrosts and Militia Swords left');
+      t.ok(S().coins > t.was.coins, 'it was not paid for');
       await player.close();
     },
   },

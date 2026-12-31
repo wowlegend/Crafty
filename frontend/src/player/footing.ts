@@ -63,6 +63,7 @@ export function stepGround(p: Self, f: Frame) {
   deeds.dodging = p.dodge.isActive;
   GameMethods.powers?.dodging(p.dodge.isActive, p.dodge.direction);
   if (f.grounded) p.lastGroundedAt = now;
+  if (deeds.firm) { const s = p.stood ??= { x: 0, y: 0, z: 0 }; s.x = f.at.x; s.y = f.at.y; s.z = f.at.z; }
 }
 
 /**

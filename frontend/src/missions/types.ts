@@ -198,7 +198,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'dr
   /** The villager of `role` was talked to: true when a story of theirs was the whole of it (missions/secrets/tales.ts). */
   tell: Secrets['tales']['talk'];
   /** Where the village story under way leads. */
-  tale: Secrets['tales']['leads'];
+  tale: Secrets['tales']['leads']; untold: Secrets['tales']['untold'];
   /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
    *  is too high to step up from `feet`, null off them. */
   stepsAt(x: number, z: number, feet: number): number | null;

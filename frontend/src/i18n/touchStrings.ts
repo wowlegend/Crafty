@@ -7,6 +7,7 @@ export const TOUCH_STRINGS = {
   en: {
     'notice.padSilent': 'No sound yet: tap the screen once to wake it',
     'gear.hint': 'Tap anything to look at it.',
+    'map.hint': 'Tap the land to put a mark on it. Climb high to see further.',
     'set.stats': 'Performance numbers', 'set.smooth.what': 'As many frames as the screen can show. Off holds 60 and saves the battery.',
     'ui.resume_hint': 'Tap to go on.', 'flask.low': 'You are hurt: tap the flask to drink', 'deny.beastBack': 'Tap the flame again to turn back into yourself',
     'notice.element.frost': 'Frost is yours: tap the power button, then Frost. Hold for a wall of ice',
@@ -37,8 +38,8 @@ export const TOUCH_STRINGS = {
     'mission.tower.card.done.text': 'Tap the hook button and it pulls you to walls, ledges and anything it can bite. The front door is open, high over the valley.',
     // The night chunk's lines (night/nightStrings.js).
     'notice.hearthLends': 'The Hearth lends you its fire. Tap the big flame!',
-    'notice.hearthDoused': 'The Hearth is out. Light it again.',
     'notice.power.hook': 'The Ember Hook is yours! Look at a cliff or a tower and tap the hook button to zip to it. Hold it and let go halfway to swing. Hanging there, Jump leaps and pulling back drops.',
+    'fish.now': 'Tap now!',
     'kite.word.fly': 'Turn by looking. Look down to dive. Tap Jump to fold the kite.',
     'kite.word.again': 'To fly again, jump from somewhere high and tap Jump in the air.',
     'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then tap Jump again to sail. Look down to dive, up to climb.',
@@ -46,6 +47,7 @@ export const TOUCH_STRINGS = {
   'zh-CN': {
     'notice.padSilent': '还没有声音：点一下屏幕即可唤醒',
     'gear.hint': '轻点物品即可查看。',
+    'map.hint': '轻点地面就能做标记。站得越高，看得越远。',
     'set.stats': '性能数据', 'set.smooth.what': '按屏幕能显示的最高帧数运行。关闭时为 60 帧，更省电。',
     'ui.resume_hint': '点一下画面继续。', 'flask.low': '你受伤了：点一下药瓶喝药', 'deny.beastBack': '再点一次火焰，变回自己',
     'notice.element.frost': '冰霜归你了：按力量键，再点“霜”；按住立起冰墙',
@@ -72,8 +74,8 @@ export const TOUCH_STRINGS = {
     'mission.tower.go.out': '抬头看大门，点钩爪按钮勾住门边',
     'mission.tower.card.done.text': '点一下钩爪按钮，它会把你拉向墙壁、平台和任何咬得住的东西。大门开了，高高悬在山谷之上。',
     'notice.hearthLends': '炉火借你一身火力。点那团大火焰！',
-    'notice.hearthDoused': '火塘熄灭了。重新点燃它。',
     'notice.power.hook': '余烬钩爪归你了！看向悬崖或高塔，点一下钩爪按钮飞速拉过去。按住，途中松开就能荡出去。悬挂时点跳跃跃起，向后拉摇杆落下。',
+    'fish.now': '快点一下！',
     'kite.word.fly': '看向哪里就飞向哪里，往下看可俯冲。点跳跃收起风筝。',
     'kite.word.again': '想再飞，就从高处跳下，在空中再点跳跃。',
     'notice.power.glider': '余烬风筝归你了！从高处跳下，再点一次跳跃就能滑翔。向下看俯冲，向上看爬升。',

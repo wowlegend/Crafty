@@ -1,12 +1,13 @@
 // chestBoard.ts: which of the chests out in the world hold a slot on the board, and which are let go. A new one comes only while fewer than CHEST_CAP
 // unopened ones are within CHEST_COUNT_RADIUS, so that loot is paced and not farmed. One the player has left CHEST_RETIRE_RADIUS behind goes: twice as
 // far, so that none vanishes as they turn back to it. CHEST_BOARD_MAX is for who walks round and round between the two; past it the farthest go.
-// A shrine's chest is never let go, since its shrine gives it once, and an opened one has a timer of its own. Distances are across the ground.
+// A shrine's chest is never let go, since its shrine gives it once; an opened one stands there empty until it is CHEST_EMPTY_RADIUS behind. Distances are across the ground.
 import type { Flat, Point } from '../types/place.ts';
 
 export const CHEST_CAP = 5;
 export const CHEST_COUNT_RADIUS = 120;
 export const CHEST_RETIRE_RADIUS = 240;
+export const CHEST_EMPTY_RADIUS = 60;
 export const CHEST_BOARD_MAX = 10;
 /** How near one is opened from, metres across the ground; and up or down, since a shrine's stands on its stone, over the head of whoever stands
  *  before it. */
@@ -45,7 +46,7 @@ export function countNearChests(chests: readonly QuestChest[], openedIds: Readon
  * remain. The SAME array when none is retired, so a quiet sweep mints no new state and re-renders nothing.
  */
 export function retireFarChests<C extends QuestChest>(chests: C[], openedIds: ReadonlySet<number>, pos: Flat, radius = CHEST_RETIRE_RADIUS, max = CHEST_BOARD_MAX): C[] {
-  let kept = chests.filter((c) => c.shrine || openedIds.has(c.id) || groundDist(c, pos) <= radius);
+  let kept = chests.filter((c) => (openedIds.has(c.id) ? groundDist(c, pos) <= CHEST_EMPTY_RADIUS : c.shrine || groundDist(c, pos) <= radius));
   const unopened = kept.filter((c) => !c.shrine && !openedIds.has(c.id));
   if (unopened.length > max) {
     const go = new Set(unopened.sort((a, b) => groundDist(b, pos) - groundDist(a, pos)).slice(0, unopened.length - max));

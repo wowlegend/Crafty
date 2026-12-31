@@ -68,10 +68,11 @@ describe('the giant with two in the world', () => {
       if (!both) {
         expect(host.S().gameWon, 'the world is won, wherever its host was').toBe(true);
         let told = false;
-        giant(host).onWin(() => { told = true; });
-        await w.seconds(9);
-        expect(told, 'and its host is shown the ending').toBe(true);
-        giant(host).onWin(null);
+        host.ring().onWhole(() => { told = true; });
+        host.store.setState({ showPupName: false }); // the page that asks its name, which this start has it owe
+        await w.seconds(24);
+        expect(told, 'and its host, at home, sees the ring close and then the ending').toBe(true);
+        host.ring().onWhole(null);
       }
       expect(friend.bag().Diamond, 'the friend\'s share').toBeGreaterThan(0);
     });

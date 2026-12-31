@@ -35,7 +35,7 @@ function heights({ land }) {
   return best;
 }
 /** What the page last told the worker that cuts its ground, as the page sent it. */
-const listen = () => { const { postMessage } = Worker.prototype; Worker.prototype.postMessage = function (m, ...rest) { if (m?.type === 'load_modifications') window.toldLand = { worldSeed: m.payload.seed, ringAt: m.payload.ring, cavesShut: m.payload.shut }; return postMessage.call(this, m, ...rest); }; };
+const listen = () => { const { postMessage } = Worker.prototype; Worker.prototype.postMessage = function (m, ...rest) { if (m?.type === 'friend_edits') for (const [x, y, z, v] of m.payload.cells) (window.toldCells ??= {})[`${x}_${y}_${z}`] = v; if (m?.type === 'load_modifications') window.toldLand = { worldSeed: m.payload.seed, ringAt: m.payload.ring, cavesShut: m.payload.shut }; return postMessage.call(this, m, ...rest); }; };
 
 const mac = process.platform === 'darwin';
 const browser = await chromium.launch(mac ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : softCard());
@@ -140,6 +140,31 @@ try {
   if (!there || Math.hypot(there.x - top.x, there.z - top.z) > 12) throw new Error(`it did not come back to the mountain at ${JSON.stringify(top)}: ${there?.x}, ${there?.z}`);
   console.log(`on a mountain ${Math.round(Math.hypot(top.x, top.z))} m from the fire ${Math.round(top.y)} m up, its feet are ${crowd[0].over(there).toFixed(2)} m over the server's ground`);
   if (!(Math.abs(crowd[0].over(there)) < 1.5)) throw new Error('the page stands on another ground than the server has');
+  // Somebody writes a word in blocks beside it and leaves. One press, and it is not on this page any more.
+  const mason = await (await player(AT, 8)).enter(), word = Array.from({ length: 5 }, (_, i) => `${Math.floor(there.x) - 2 + i}_${Math.floor(there.y) + 2}_${Math.floor(there.z) + 5}`);
+  mason.at.y = there.y;
+  mason.stand(there.x, there.z + 7);
+  const works = setInterval(() => mason.tick(), 50), reads = (v) => page.evaluate(([cells, want]) => cells.every((k) => window.toldCells?.[k] === want), [word, v]);
+  const until = async (v, what) => { for (let i = 0; i < 60; i++) { if (await reads(v)) return; await sleep(500); } throw new Error(`${what}: ${JSON.stringify(await page.evaluate(() => window.toldCells))}`); };
+  try {
+    await sleep(1500);
+    for (const k of word) mason.set(k, 4);
+    await until(4, 'what was built beside the page never came to it');
+    await shot('8-word');
+    await page.keyboard.press('Tab');
+    await page.getByTestId('panel-tab-settings').click({ timeout: 60_000 });
+    await page.getByTestId('settings-friends').click({ timeout: 60_000 });
+    for (const [name, width, height] of [['9-builds-upright', 390, 844], ['9-builds-sideways', 844, 390], ['9-builds', 1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      await sleep(1000);
+      await page.getByTestId('coop-builds').scrollIntoViewIfNeeded();
+      await shot(name);
+    }
+    await page.getByTestId('coop-builds').click();
+    await until(null, 'it is still on the page');
+    await shot('10-gone');
+    console.log('a word in blocks beside the page is gone from it at one press');
+  } finally { for (const k of word) mason.set(k, 0); await sleep(1500); clearInterval(works); }
 } catch (err) {
   bad = err;
   const page = browser.contexts()[0]?.pages()[0];

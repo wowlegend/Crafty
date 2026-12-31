@@ -71,6 +71,24 @@ describe('asking', () => {
     expect(log.asked.slice(before).sort()).toEqual(['3_-1', '3_-2', '3_0', '3_1', '3_2'].sort());
   });
 
+  it('keeps the ground a player stands on while a film looks elsewhere, and asks for it where the eye is alone there', () => {
+    const { s, log, fill } = rig(), body = { x: 8, z: 328 }, round = ['0_19', '0_20', '0_21'];
+    s.follow({ x: 8, z: 326, radius: 2, body });
+    fill();
+    // The film after the Mirror Shrine's treasure, at a phone's reach.
+    for (const z of [268, 60]) { s.follow({ x: -8, z, radius: 2, body }); fill(); for (let i = 0; i < 9; i++) s.cull(); }
+    for (const key of round) expect(log.standing[key], key).toBeTruthy();
+    expect(log.unloaded.filter((key) => round.includes(key))).toEqual([]);
+    const far = rig();
+    far.s.follow({ x: 8, z: 60, radius: 2, body });
+    far.fill();
+    expect(far.log.asked.slice(0, 9).sort()).toEqual(chunkOrder(body.x, body.z, 1).map(([x, z]) => `${x}_${z}`).sort());
+    // And it goes once they have left.
+    far.s.follow({ x: 8, z: 60, radius: 2, body: { x: 8, z: 60 } });
+    far.s.cull();
+    expect(far.log.standing['0_20']).toBeFalsy();
+  });
+
   it('drops a chunk that was asked for and left behind before it was built, and can ask for it again', () => {
     const { s, log, fill } = rig();
     s.follow({ x: 8, z: 8, radius: 2 });

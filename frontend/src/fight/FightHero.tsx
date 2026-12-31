@@ -64,6 +64,7 @@ import { seaFaceAt } from '../world/seaFace.ts';
 import { barkOf } from '../world/chop.ts';
 import { groundAt } from '../motion/ground.ts';
 import { getInput } from '../input/inputState.ts';
+import { ARMFULS, GATHERS } from '../motion/casts.ts';
 import type { Told } from '../motion/life.ts';
 import type { Triple } from '../types/place.ts';
 
@@ -231,9 +232,9 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     const goes = under.step(p, playerFight.shell), vx = under.x / h, vz = under.z / h, k = 1 - Math.exp(-real * 14);
     if (goes && Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
     w.turn += under.turned; rec.body.yaw += under.turned;
-    const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, t = playerFight.foes.target, foe = t && !t.dead ? t : null, wnow = worldNow();
+    const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, gathers = GameMethods.powers?.gathers() ?? null, t = playerFight.foes.target, foe = t && !t.dead ? t : null, wnow = worldNow();
     // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
-    const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
+    const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!gathers || !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
     if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = view;
     w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
     // The hook leaves the off hand with a throw.
@@ -242,13 +243,13 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     say.x = under.walked.x; say.y = soles; say.z = under.walked.z; say.yaw = w.turn;
     say.vx = outside ? w.vx / size : 0; say.vz = outside ? w.vz / size : 0; say.vy = playerFight.rises;
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : '';
-    say.fight = !outside || fights || playerFight.clock - playerFight.busy < 4;
+    say.fight = !outside || fights || !!gathers || playerFight.clock - playerFight.busy < 4;
     say.look = !outside ? 0 : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
     say.floor = outside && size < 1.1 && !under.carried ? groundAt : undefined;
     say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
     // The pose, on its own clock: a hold stops this body and no other.
-    rec.step(me.held > 0 ? real * me.creep : dt, real, wnow, me, say, playerFight.wears, deed, alive);
+    rec.step(me.held > 0 ? real * me.creep : dt, real, wnow, me, say, playerFight.wears, deed, alive, gathers && GATHERS[gathers]);
     const own_dt = me.held > 0 ? real * me.creep : dt, tilt = me.tilt ?? 0;
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
     hero.root.position.y = own.lift;
@@ -270,7 +271,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       g.position.copy(_e).sub(_v.set(0, EYE_M, 0).applyQuaternion(g.quaternion));
       const turn = wrap(view - w.yaw) / h, pitching = (camera.rotation.x - w.pitch) / h, bob = Math.min(1, speed / 5);
       const at = state.clock.elapsedTime * 15;
-      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping);
+      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping, ARMFULS.has(rec.body.acting ?? ''));
       fx.shown.of = me;
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }

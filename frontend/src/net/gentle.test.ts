@@ -90,6 +90,16 @@ it('what they hold and put away without end does not flicker, and the last word 
   expect(theirs.get(2)?.held?.el).toBe('storm');
 });
 
+it('two notes in one breath, the second of them nonsense, throw nothing out of the frame in which it has its turn', () => {
+  const failed = vi.spyOn(console, 'error').mockImplementation(() => {});
+  shows(2, { o: [5000, 1, 0], a: [NOTE.held, NOTE.worn, NOTE.great, NOTE.lit, NOTE.blades, NOTE.bonds].flatMap((kind) => [[kind, 0], [kind, 99, 99, 0, 99, 99]]) });
+  vi.advanceTimersByTime(400);
+  tickWorldClock();
+  expect(runDue).not.toThrow();
+  expect(failed).not.toHaveBeenCalled();
+  failed.mockRestore();
+});
+
 it('what a friend puts away is put away here too, though a blow of the player\'s own held the world still meanwhile', () => {
   const held = (n: number[]) => { shows(2, { o: [0, 1, 0], a: [n] }); }, pass = (ms: number) => { for (let t = 0; t < ms; t += 20) { vi.advanceTimersByTime(20); tickWorldClock(); runDue(); } };
   useGameStore.setState({ gameStarted: true });

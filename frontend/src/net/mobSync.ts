@@ -708,8 +708,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
         const ally = bound.get(id);
         if (!ally) return;
         bound.delete(ally.id);
-        if (!alliesQuery.has(ally)) return;
-        ecs.remove(ally);
+        const body = alliesQuery.entities.find((e) => e === ally);
+        if (body) ecs.remove(body); else if (!leavesHome(useGameStore, id)) return;
         useGameStore.getState().addNotification?.('coop.brokeFree', 'info');
         return;
       }

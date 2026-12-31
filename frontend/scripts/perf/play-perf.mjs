@@ -32,9 +32,10 @@ import os from 'node:os';
 import { standInPointerLock } from '../visual/_probe.mjs';
 import { probePort } from '../visual/_serve.mjs';
 import { programsBuilt, CouldNotMeasure, LINE, cardOf, census, clocks, delay, launch, openPage, openPlay, serveBuild, settle, viewReading, watch } from './_page.mjs';
-import { SCENES } from './_scenes.mjs';
+import { SCENES, openBook } from './_scenes.mjs';
 import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
 import { passTable } from './_gpuPasses.mjs';
+import { PARTS, without } from '../../src/speedTest/card.ts';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -58,10 +59,7 @@ const PLACES = {
   field: { cycle: 0.2, pose: { position: [52, 50.02, 88], lookAt: [70, 49, 60] } },
   village: { cycle: 0.2, pose: { position: [6, 52.97, 16], lookAt: [-6, 51, -8] } },
 };
-// Parts by the name of an object or of the group it hangs in, and the passes by name.
-const PARTS = { land: '^land', grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|trees-.*)$', far: '^far-(land|trees)', built: '^(village|surface-|landmark-|ship-)', beasts: '^mob-', water: '^water', everything: '.' };
 const TURNS = 5;
-const OFF = ['shadows', 'ambient', 'shafts', 'clouds'];
 const SEARCH = arg('--search', '') && `&${arg('--search')}`, SHOTS = arg('--shots', ''), AT = arg('--places', '');
 const PASSES = has('--passes'), BUSY = has('--busy');
 /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
@@ -156,25 +154,6 @@ async function busy(p, hz, seconds) {
   return { hz, fps: s.fps, frameP50: s.frameMs.p50, frameP95: s.frameMs.p95, mainMsPerS: per('main'), pageCpuMsPerS: per('page'), gpuProcessCpuMsPerS: per('card') };
 }
 
-/** IN THE PAGE: switches one part of the picture off, and gives back the way to put it on again. */
-function without({ part, name }) {
-  const { scene } = window.__craftyLookbook.three();
-  const undo = [];
-  if (name) {
-    const like = new RegExp(name);
-    // `visible` is written every frame by some of the game; a layer nobody draws is not.
-    const hide = (o) => { if (!o.isLight) { const m = o.layers.mask; o.layers.mask = 0; undo.push(() => { o.layers.mask = m; }); } };
-    scene.traverse((o) => { if (like.test(o.name) || (name === '.' && (o.isMesh || o.isPoints || o.isSprite))) o.traverse(hide); });
-  } else if (part === 'shadows') {
-    scene.traverse((o) => { if (o.isLight && o.shadow) { const at = Object.getOwnPropertyDescriptor(o.shadow, 'needsUpdate'); Object.defineProperty(o.shadow, 'needsUpdate', { configurable: true, get: () => false, set: () => {} }); undo.push(() => { if (at) Object.defineProperty(o.shadow, 'needsUpdate', at); else delete o.shadow.needsUpdate; }); } });
-  } else {
-    const off = window.__craftyPasses ??= new Set();
-    off.add(part); undo.push(() => off.delete(part));
-  }
-  window.__ppPutBack = () => undo.forEach((f) => f());
-  return undo.length;
-}
-
 /** The frame's middle time over `s` seconds, the main thread's beside it. */
 async function middle(p, s) {
   await delay(400);
@@ -191,11 +170,13 @@ async function measurePlaces(p, report) {
     const perFrame = await census(p.page);
     // A machine drifts by more than any part costs: each is put off and back in turn, and its cost is the middle difference.
     const gains = {};
-    for (const part of has('--parts') ? [...Object.keys(PARTS), ...OFF] : []) {
+    // `void`: a page that is handed a function calls it.
+    if (has('--parts')) await p.page.evaluate(`void (window.__ppWithout = ${without})`);
+    for (const part of has('--parts') ? [...Object.keys(PARTS), 'all'] : []) {
       const costs = [];
       for (let i = 0; i < TURNS; i++) {
         const on = await middle(p, 0.8);
-        await p.page.evaluate(without, { part, name: PARTS[part] });
+        await p.page.evaluate(({ of, parts }) => { window.__ppPutBack = window.__ppWithout(window.__craftyLookbook.three().scene, of, parts); }, { of: part, parts: PARTS });
         const off = await middle(p, 0.8);
         await p.page.evaluate(() => window.__ppPutBack());
         costs.push(on.ms - off.ms);
@@ -318,6 +299,7 @@ async function measureFight(browser, url, report) {
   const p = await openPlay(browser, url, { ...PAGE, tier: TIER, search: '&powers=steel' });
   const took = { blade: [], powers: [], bare: [] }, NAMES = Object.keys(took);
   try {
+    await openBook(p);
     await p.page.evaluate(() => {
       const lb = window.__craftyLookbook, store = window.useGameStore;
       lb.clearHostiles({ radius: 200 }); lb.look({ heading: 0, pitch: -6 });

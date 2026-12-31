@@ -437,7 +437,12 @@ export class World extends DurableObject<Env> {
       }
       chests = rows.map((c) => [c.cell, JSON.parse(c.body) as object, String(c.who)]);
     }
-    const world = this.#world = game.openWorld(kept?.state ? { seed, cells, chests, ...JSON.parse(kept.state) as State } : null, seed);
+    const state = kept?.state ? JSON.parse(kept.state) as State : null;
+    if (state?.unseen?.length) { // somebody new may have the number of one who was forgotten
+      const known = new Set(this.#sql<{ id: number }>('SELECT id FROM people').map((p) => String(p.id)));
+      state.unseen = state.unseen.filter(([by]) => known.has(by)).map(([by, of]) => [by, of.filter((o) => known.has(o))]);
+    }
+    const world = this.#world = game.openWorld(state && { seed, cells, chests, ...state }, seed);
     this.#clock = setInterval(() => this.#beat(), TICK_MS);
     return { world, game };
   }

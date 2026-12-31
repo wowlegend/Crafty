@@ -92,8 +92,8 @@ interface Laying {
   plan: Blueprint;
   /** The block that is dressed; every other stays the land's to draw. */
   block: number;
-  /** Below this the land the blueprint never touched is earth, over it air. */
-  ground: number;
+  /** Below this the land the blueprint never touched is earth, over it air: everywhere the same, or by the column. */
+  ground: number | ((x: number, z: number) => number);
   /** Faces somebody else dresses. `at` is the middle of the face. */
   skip?: (x: number, h: number, z: number, side: Side) => boolean;
   /** The colour of the stone laid at a place. */
@@ -105,7 +105,7 @@ interface Laying {
   /** What its walls are cut from. */
   stuff?: Stuff;
 }
-export const solidIn = ({ plan, ground }: Pick<Laying, 'plan' | 'ground'>) => (x: number, h: number, z: number) => { const b = planCell(plan, x, h, z); return b !== AIR && (b !== UNTOUCHED || h < ground); };
+export const solidIn = ({ plan, ground }: Pick<Laying, 'plan' | 'ground'>) => (x: number, h: number, z: number) => { const b = planCell(plan, x, h, z); return b !== AIR && (b !== UNTOUCHED || h < (typeof ground === 'number' ? ground : ground(x, z))); };
 
 /** How a course is cut: whole or in two, the same height all round the building. */
 const halves = (h: number) => dice(h, 7) < 0.45;

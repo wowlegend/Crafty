@@ -11,7 +11,7 @@ import { chunkTrees, tileTrees, TREE_TILE, type TreeTile } from './farTrees.ts';
 import { createFarEdits, type FarEdit } from './farEdits.ts';
 import { columnSurface } from './columnSurface.ts';
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
-import { madeOnce, packed, shelf, unpacked, type Shelf } from '../utils/kept.ts';
+import { madeBy, madeOnce, packed, shelf, unpacked, type Shelf } from '../utils/kept.ts';
 import { TILE_N, clothTextures, topTextures } from './farTextures.ts';
 import { cragTexture } from './farCrags.ts';
 
@@ -47,7 +47,7 @@ const replant = new Map<string, Tile>();
 let mend: [x: number, z: number][] = [];
 
 // What is kept of this world: the maps, what players had changed when they were put away, and the tiles of trees nobody touched.
-const HERE = self.location.href, sheets = shelf('far sheets', HERE, 'all');
+const HERE = madeBy(self.location.href), sheets = shelf('far sheets', HERE, 'all');
 let world: Shelf = shelf('far', HERE, ''), bringing = false, puttingAway: ReturnType<typeof setTimeout> | undefined;
 const fresh = new Set<Level>();
 let known = new Map<string, TreeTile>(), grownNow = new Map<string, TreeTile>();

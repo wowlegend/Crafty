@@ -10,7 +10,7 @@ import type { dawnReward } from '../game/dayNight.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { NoticeVars } from '../store/gameState.ts';
 
-type Reward = Pick<ReturnType<typeof dawnReward>, 'xp' | 'coins' | 'lootRarity'>;
+type Reward = Pick<ReturnType<typeof dawnReward>, 'xp' | 'coins' | 'lootRarity'> & Partial<Pick<ReturnType<typeof dawnReward>, 'lootItem'>>;
 // The dawn loot's name by its rarity (game/dayNight.ts DAWN_LOOT_BY_RARITY), as a dictionary key.
 const DAWN_LOOT_KEYS: Readonly<Record<Reward['lootRarity'], Line>> = { rare: 'loot.dawn.rare', epic: 'loot.dawn.epic', legendary: 'loot.dawn.legendary' };
 
@@ -20,7 +20,7 @@ export function resolveDawn<R extends Reward>(nightCount: number, grantDawnRewar
   return {
     reward,
     creditSurvivedNight: !!reward, // fire onNightSurvived IFF the reward actually granted (once-per-night)
-    notice: reward
+    notice: reward?.lootItem === null ? { key: 'notice.dawnReward.out', vars: { xp: reward.xp, coins: reward.coins } } : reward
       // The morning after a blood moon pays no coins: its monsters carried them (game/dayNight.js dawnReward).
       ? { key: reward.coins ? 'notice.dawnReward' : 'notice.blood.reward', vars: { xp: reward.xp, coins: reward.coins, item: { key: DAWN_LOOT_KEYS[reward.lootRarity] } } }
       : { key: 'notice.dawn' },

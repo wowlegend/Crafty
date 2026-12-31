@@ -37,6 +37,8 @@ export type ToLand =
   | { type: 'cave_in'; payload: Square }
   /** The small map's tile round a place (world/mapTile.ts): answered by `map_is`. */
   | { type: 'map'; payload: Middle }
+  /** A square of the land's own map (world/landMap.ts): answered by `square_is`. */
+  | { type: 'square'; payload: { sx: number; sz: number } }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. With `waits`, a lantern among them gives no light
    *  yet, and the light of one that is gone lies on the rock still, till `lanterns` names its cell. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][]; waits?: boolean } }
@@ -90,6 +92,7 @@ export type FromLand =
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   | { type: 'tree_felled'; payload: FelledTree }
   | { type: 'light_is'; payload: LightIs }
+  | { type: 'square_is'; payload: { sx: number; sz: number; seed: number; data: Uint8ClampedArray<ArrayBuffer> } }
   | { type: 'map_is'; payload: Middle & { seed: number; data: Uint8ClampedArray<ArrayBuffer> } }
   | { type: 'cave_is'; payload: Square & { seed: number; cave: Cave | null } }
   | { type: 'chunk_mesh'; payload: ChunkNews };

@@ -3,7 +3,6 @@
 // With friends a chest lies in one place for everyone near it, and each opens it for themselves, as a shrine's: nobody kneels to nothing, and
 // nobody comes too late. The browser that fills the land with monsters (net/mobSync.ts spawnsHere) puts them down there.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CHEST_LOOT, type ChestLoot } from '../data/lootTables.ts';
 import { landmarkStanding } from '../world/landmarkField.ts';
 import { resolveChestHeights } from './chestHeights.ts';
 import { CHEST_BOARD_MAX, CHEST_CAP, countNearChests, nearestChest, retireFarChests } from '../game/chestBoard.ts';
@@ -21,7 +20,8 @@ import { outpostDistance } from '../world/homeAnchor.ts';
 import { altarOf, chestFloor, outOfReach } from '../world/chestSpot.ts';
 import { FIRST_CHEST } from '../world/hubLayout.ts';
 import { nearestLandmark } from '../world/shrines.ts';
-import { zoneTier } from '../world/zoneTier.ts';
+import { kindAt, landmarkKind } from './chestFind.ts';
+import { LID_UP_S } from './chestsSeen.ts';
 
 /** Which chests are told of, and heard of, m. */
 const TOLD_M = 90;
@@ -41,6 +41,8 @@ onAct('drops.chest', (a, by) => {
 
 type Chest = GameState['treasureChestsList'][number];
 
+const kindHere = (x: number, z: number) => kindAt(x, z, useGameStore.getState().worldSeed);
+
 const LOOT = simStream('loot');
 const CHEST_PLACE = simStream('chest-place');
 
@@ -50,6 +52,11 @@ function standsAt(x: number, z: number) {
     return h !== null ? { y: h + 1, resolved: true } : { y: 15, resolved: false };
 }
 const levelAt = (x: number, z: number) => chestFloor(x, z, useGameStore.getState().getMobGroundLevel?.(x, z));
+/** Whether the player looks that way, half a screen and a little more to each side. */
+function looksAlong(angle: number) {
+    const e = useGameStore.getState().gameCamera?.matrixWorld?.elements;
+    return !!e && -e[8] * Math.cos(angle) - e[10] * Math.sin(angle) > 0.5 * Math.hypot(e[8], e[10]);
+}
 /** One nobody could open would hold one of the few places for as long as the player is near it. */
 function lost(x: number, z: number) {
     const level = useGameStore.getState().getMobGroundLevel;
@@ -72,7 +79,7 @@ export const useTreasureChests = () => {
         if (by === me().id || known.current.has(key) || Math.hypot(x - p.x, z - p.z) > TOLD_M * 2 || countNearChests(chestsRef.current, openedRef.current, p) >= CHEST_BOARD_MAX || lost(x, z)) return;
         known.current.add(key);
         const { y, resolved } = standsAt(x, z);
-        setChests(prev => [...prev, { id: chestId.current++, position: [x, y, z], resolved }]);
+        setChests(prev => [...prev, { id: chestId.current++, position: [x, y, z], resolved, kind: kindHere(x, z) }]);
     }), []);
 
     // Generate chest near player periodically
@@ -89,9 +96,9 @@ export const useTreasureChests = () => {
             // Max CHEST_CAP chests at a time IN REACH: one the player walked away from does not hold a slot (game/chestBoard.js)
             if (countNearChests(chestsRef.current, openedRef.current, playerPos) >= CHEST_CAP) return;
 
-            // Random position 20-60 blocks from player.
+            // 20 to 60 m from the player; or, before their eyes, so far that none is seen to come out of nothing.
             const angle = CHEST_PLACE() * Math.PI * 2;
-            const dist = 20 + CHEST_PLACE() * 40;
+            const near = 20 + CHEST_PLACE() * 40, dist = near < 55 && looksAlong(angle) ? near + 35 : near;
             const x = Math.round(playerPos.x + Math.cos(angle) * dist);
             const z = Math.round(playerPos.z + Math.sin(angle) * dist);
             if (outpostDistance(x, z) < 2.5 || lost(x, z)) return; // none in a house, on the square or in the sea: the next comes in its turn
@@ -102,6 +109,7 @@ export const useTreasureChests = () => {
                 id: chestId.current++,
                 position: [x, y, z],
                 resolved,
+                kind: kindHere(x, z),
             };
 
             known.current.add(`${x}_${z}`);
@@ -126,7 +134,7 @@ export const useTreasureChests = () => {
             const { y, resolved } = standsAt(x, z);
 
             first.current = chestId.current++;
-            setChests([{ id: first.current, position: [x, y, z], resolved }]);
+            setChests([{ id: first.current, position: [x, y, z], resolved, kind: 'iron' }]); // the first one anybody opens is a good one
         }
         // ONCE A WORLD, AND NOT ONCE A PAGE: the board is no part of a save, so every reload found it empty and lay the chest there again, full.
         // DEPS ARE [] AND THAT IS THE REST OF THE FIX. They used to be [chests.length], which reads as "spawn one
@@ -167,7 +175,7 @@ export const useTreasureChests = () => {
 
             const altar = altarOf(key as ShrineKey), { y, resolved } = altar ? { y: altar.y + 1, resolved: true } : standsAt(s.worldX, s.worldZ);
             // EXEMPT from the periodic spawner's 5-cap: a guaranteed, once-per-shrine reward.
-            setChests(prev => [...prev, { id: chestId.current++, position: [s.worldX, y, s.worldZ], resolved, shrine: true, shrineKey: key }]);
+            setChests(prev => [...prev, { id: chestId.current++, position: [s.worldX, y, s.worldZ], resolved, kind: landmarkKind(s.worldX, s.worldZ), shrine: true, shrineKey: key }]);
         }, 3000);
         return () => clearInterval(interval);
     }, []);
@@ -186,72 +194,26 @@ export const useTreasureChests = () => {
         if (chestIdToOpen === first.current) useGameStore.setState({ firstChestOpened: true });
 
         const chest = chests.find(c => c.id === chestIdToOpen);
-        const position: Triple = chest ? chest.position : [0, 15, 0];
-
-        // Generate random loot
-        const loot: ChestLoot[] = [];
-        CHEST_LOOT.forEach(item => {
-            if (LOOT() < item.chance) {
-                loot.push(item);
-            }
-        });
-
-        // Always give at least 1 item
-        if (loot.length === 0) {
-            loot.push(CHEST_LOOT[0]); // Health potion fallback
-        }
-
-        // S8c-bis: shrine chests pay MORE on the frontier -- (1 + zoneTier) extra guaranteed rolls biased
-        // to the rarer half of CHEST_LOOT. zoneTier already caps at MAX_TIER, so far shrines reward more
-        // (matching the S7 lootTier risk/reward philosophy). Non-shrine chests are unchanged.
-        if (chest && chest.shrine) {
-            const tier = zoneTier(chest.position[0], chest.position[2]);
-            const pool = CHEST_LOOT.slice(Math.floor(CHEST_LOOT.length / 2));
-            for (let i = 0; i < 1 + tier; i++) {
-                loot.push(pool[Math.floor(LOOT() * pool.length)] || CHEST_LOOT[0]);
-            }
-        }
-
-        // Every chest item pays the same pickup XP. An XP token's own XP is paid once, when it is Used (ui/menu/GearPage.jsx).
-        // The store does not make a Golden Crown's two uses exclusive: it can be worn, and once it is off cashed in, which
-        // uses it up, so the cash-in is the one payment.
-        const PICKUP_XP = 10;
-        const paid = chest && chest.shrineKey;
+        if (!chest) return null;
+        const { position, kind, shrineKey: paid } = chest, s = useGameStore.getState();
+        // A shrine's loot is banked into the bag, as a drop the player is not there for is (systems/LootSystem.jsx),
+        // before the record that the shrine has paid: a drop lives in the ECS alone until it is picked up, and a save
+        // holding the record would hold no chest to pay it again (DECISIONS 2026-10-31 item 293).
+        const items = GameMethods.pour?.(kind, position, LOOT, LID_UP_S, !!paid) ?? [];
         if (paid) {
-            // A shrine's loot is banked into the bag, as a drop the player is not there for is (systems/LootSystem.jsx),
-            // before the record that the shrine has paid: a drop lives in the ECS alone until it is picked up, and a save
-            // holding the record would hold no chest to pay it again (DECISIONS 2026-10-31 item 293).
-            const s = useGameStore.getState();
-            for (const item of loot) s.addToInventory(item.item, 1);
-            s.grantXP(loot.length * PICKUP_XP, 'Looted');
             s.rewardShrine(paid);
-        } else if (GameMethods.spawnLootDrop) {
-            for (const item of loot) GameMethods.spawnLootDrop(item.item, PICKUP_XP, position);
+            addNotification?.('notice.looted', 'loot', { vars: { items }, each: true });
         }
 
-        if (addNotification) {
-            addNotification(paid ? 'notice.looted' : 'notice.chestDropped', 'loot', { vars: { items: loot.map(l => l.item) }, each: true });
-        }
-
-        // The latch and the lid; and out of a shrine's, whose things go straight into the bag, its light a moment behind them.
-        const play = () => useGameStore.getState().playSpatialSound;
-        play()?.('crate', position, 1, 16);
-        if (paid) setTimeout(() => play()?.('rareDrop', position, 1, 30, false), 380);
+        // The latch and the lid; and out of one worth it its light, a moment behind them.
+        const play = s.playSpatialSound;
+        play?.('crate', position, 1, 16);
+        if (kind !== 'oak') setTimeout(() => play?.('rareDrop', position, kind === 'gold' ? 0.94 : 1.12, 30, false), LID_UP_S * 1000);
 
         // Notify quest system
         useGameStore.getState().onChestOpen?.();
 
-        // Remove chest after 5 seconds
-        setTimeout(() => {
-            setChests(prev => prev.filter(c => c.id !== chestIdToOpen));
-            setOpenedChestIds(prev => {
-                const next = new Set(prev);
-                next.delete(chestIdToOpen);
-                return next;
-            });
-        }, 5000);
-
-        return loot;
+        return items;
     }, [chests, addNotification]);
 
     // Periodically update un-opened chests Y coordinates if they were spawned with default Y <= 16
@@ -268,7 +230,7 @@ export const useTreasureChests = () => {
         return () => clearInterval(interval);
     }, []);
 
-    // Retire the unopened periodic chests the player has left far behind, so the board is a pool bound by where they are
+    // Retire the chests the player has left far behind, so the board is a pool bound by where they are
     // (game/chestBoard.js). Identity-preserving: a sweep that retires nothing re-renders nothing.
     useEffect(() => {
         const interval = setInterval(() => {
@@ -286,7 +248,7 @@ export const useTreasureChests = () => {
             if (chest) return openChest(chest.id);
             return null;
         }});
-        useGameStore.setState({ treasureChestsList: chests.filter(c => !openedChestIds.has(c.id)) });
+        useGameStore.setState({ treasureChestsList: chests.filter(c => !openedChestIds.has(c.id)), chestsOpened: chests.filter(c => openedChestIds.has(c.id)) });
     }, [checkChestProximity, openChest, chests, openedChestIds]);
 
     return { chests, openedChestIds, openChest };

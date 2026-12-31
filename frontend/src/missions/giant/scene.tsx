@@ -8,7 +8,6 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { skyFrameRef } from '../../render/mood.js';
 import { stepCarriers } from '../../game/movingGround.ts';
-import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';
 import { Chest } from '../props.jsx';
 import { Jewel } from './treasure.tsx';
 import { loadGiantBody, type GiantBody, type LimbName } from './body.ts';
@@ -37,7 +36,6 @@ function letGo() {
 export function GiantFar({ run }: RunProps) {
   const [near, setNear] = useState(false), [close, setClose] = useState(false);
   const wait = useRef(0);
-  useEffect(() => { run.onWin(() => showEnding()); return () => run.onWin(null); }, [run]);
   useFrame(({ camera }) => {
     if (wait.current-- > 0) return;
     wait.current = 30;
@@ -147,7 +145,5 @@ function Treasure({ run }: RunProps) {
 }
 
 export function GiantScene({ run }: RunProps) {
-  const awake = useGameStore((s) => !!s.giantFight);
-  useEffect(() => { if (awake && !run.record().done) preloadEnding(); }, [awake, run]);
   return <GiantFx run={run} />;
 }
