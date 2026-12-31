@@ -1,0 +1,9 @@
+ok   title (6 s played in 16 s) {} {"steps":183,"films":1}
+ok   first fight (31 s played in 28 s) {"weapon":"Emberbrand","dug":0} {"steps":949,"swings":22,"casts":13,"dodges":5,"roars":1,"metres":205}
+  ... anything goes, 45 s: 3777 steps, {"at":[70.1,45.5,137.1],"health":"232/260","alive":true,"level":4,"coins":87,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[31.1,14.6,35.9],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 3.3 m"],"panel":["showInventory"]}
+  ... anything goes, 90 s: 6532 steps, {"at":[150.2,51,155.8],"health":"260/260","alive":true,"level":4,"coins":100,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[49.8,20.1,-44.2],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (251 s played in 113 s) {"where":"bell","acts":383,"buttons":76,"panels":"Settings Inventory Powers LandMap Achievements Crates Credits BuildingTools WorldManager QuestLog FieldGuide Picture","falls":0} {"steps":7593,"swings":3,"casts":1,"dodges":1,"metres":1605}
+       71s presses anything at bell
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 2424, land 31957534471): 4 of 4 legs, 5 min of play in 2.8 min
