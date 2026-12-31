@@ -1,0 +1,212 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2375,
+ "land": null,
+ "reached": 9,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 5.500900000000024,
+   "did": {
+    "steps": 16
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     43,
+     -78
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 8.085,
+   "real": 16.399599999999978,
+   "did": {
+    "steps": 245,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "29s fell: {\"at\":[272.5,94.9,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "level": 7
+   },
+   "game": 43.428,
+   "real": 39.29729999999993,
+   "did": {
+    "steps": 1316,
+    "swings": 48,
+    "casts": 9,
+    "dodges": 8,
+    "roars": 1,
+    "metres": 335
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 172,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 1386.912,
+   "real": 125.34539999999991,
+   "did": {
+    "steps": 5664,
+    "swings": 113,
+    "casts": 13,
+    "dodges": 8,
+    "heavies": 1,
+    "jumps": 25,
+    "drinks": 4,
+    "films": 5,
+    "metres": 612
+   },
+   "said": [
+    "109s walked 172 m to the bell",
+    "1346s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 167,
+    "level": 8,
+    "falls": 1
+   },
+   "game": 144.309,
+   "real": 108.24659999999986,
+   "did": {
+    "steps": 4373,
+    "swings": 99,
+    "casts": 13,
+    "dodges": 11,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 6,
+    "films": 6,
+    "metres": 614
+   },
+   "said": [
+    "1509s walked 167 m to the mirror",
+    "1560s a spider stands in a wall at 283.7, -104.1: came from 284.2, -102.9, close , tossed"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 457,
+    "rodeFor": 25
+   },
+   "game": 240.471,
+   "real": 232.38330000000005,
+   "did": {
+    "steps": 7287,
+    "swings": 194,
+    "casts": 53,
+    "dodges": 45,
+    "heavies": 3,
+    "roars": 1,
+    "jumps": 4,
+    "films": 7,
+    "metres": 1884
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 403,
+    "level": 10,
+    "turns": 4,
+    "falls": 1
+   },
+   "game": 177.342,
+   "real": 121.398,
+   "did": {
+    "steps": 5374,
+    "swings": 47,
+    "casts": 1,
+    "jumps": 2,
+    "films": 9,
+    "metres": 778
+   },
+   "said": [
+    "1956s walked 403 m to the tower"
+   ]
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 237.204,
+   "real": 201.05810000000008,
+   "did": {
+    "steps": 7188,
+    "swings": 286,
+    "casts": 37,
+    "dodges": 52,
+    "heavies": 8,
+    "roars": 2,
+    "jumps": 7,
+    "drinks": 3,
+    "films": 2,
+    "metres": 1931
+   },
+   "said": [
+    "2226s a blow dug the ground, at a undefined 1.6 m off, 2.5 m up, with 336 left",
+    "2295s a blow dug the ground, at a undefined 2.5 m off, 3.1 m up, with 124 left"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 24.058,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
