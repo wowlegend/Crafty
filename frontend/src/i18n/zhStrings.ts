@@ -254,6 +254,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'act.climb': '骑上去',
   'act.dismount': '下来',
   'act.pat': '摸摸小狼',
+  'act.stroke': '摸摸小猫',
   'mob.dreadweaver.one': '惧织者', 'mob.bonehide_bulwark.one': '骨甲壁垒', 'mob.grimhound.one': '狰犬', 'mob.marrowspinner.one': '髓丝蛛',
   'npc.guide': '老派克',
   'npc.smith': '玛拉',

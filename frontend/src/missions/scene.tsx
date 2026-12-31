@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { PetScene } from '../pets/PetScene.tsx';
+import { VillageAnimals } from '../pets/VillageAnimalsView.tsx';
 import { GameMethods } from '../GameMethods';
 import { Later } from '../utils/late.ts';
 import { SunFlash, TheirFlash } from './SunFlash.tsx';
@@ -44,6 +45,7 @@ export function MissionScene() {
         return m.Far && far ? <group name={`mission-${m.id}`} key={`${m.id}:${far.x}:${far.z}`}><Later soon={m.id === 'rift' /* it hangs where a new player first looks */}><m.Far run={runOf(m.id)} /></Later></group> : null;
       })}
       <PetScene />
+      <Later><VillageAnimals /></Later>
       <Shot />
       <Later soon="first"><OpeningView /></Later>
       {GameMethods.mission?.mend && <Later><Seals mend={GameMethods.mission.mend} /></Later>}
