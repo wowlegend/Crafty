@@ -1,0 +1,8 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 2205 steps, {"at":[195.9,51.7,-33],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[-90,20.8,-56.9],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (217 s played in 87 s) {"where":"home","acts":390,"buttons":117,"panels":"BuildingTools Settings Credits FieldGuide QuestLog Picture Controls Achievements Powers Inventory","falls":0} {"steps":6568,"metres":812}
+       5s presses anything at home
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+ok   new world (20 s played in 30 s) {"land":6123751280} {}
+
+robot (keys, dice 1636): 4 of 4 legs, 4 min of play in 2.2 min
