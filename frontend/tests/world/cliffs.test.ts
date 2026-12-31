@@ -10,6 +10,21 @@ const take = () => { for (const q of io.received.splice(0)) if (q.type === 'chun
 const chunk = (cx: number, cz: number) => { if (!held.has(`${cx}_${cz}`)) { io.post({ type: 'generate', payload: { cx, cz } }); take(); } return held.get(`${cx}_${cz}`)!; };
 const edit = (cx: number, cz: number, [x, y, z]: readonly number[], blockType: number) => { io.post({ type: 'update_block', payload: { cx, cz, x, y, z, blockType } }); take(); };
 
+/** The corners of a chunk's plain surface by place, `dx` metres on, and how far in each is drawn. */
+function drawn(m: ChunkMesh, dx = 0) {
+  const c = m.cliffs!, surface = new Set<string>(), out = new Map<string, number>(), at = (p: Float32Array, i: number, u = 0, w = 0) => [p[i * 3]! + u + dx, p[i * 3 + 1]!, p[i * 3 + 2]! + w].map((v) => v.toFixed(2)).join();
+  for (const i of c.surface) surface.add(at(m.positions, i));
+  for (const i of c.surface.subarray(0, c.plain)) out.set(at(m.positions, i), 0);
+  for (let i = 0; i < c.positions.length / 3; i++) { const u = c.uvs[i * 2]!, w = c.uvs[i * 2 + 1]!, key = at(c.positions, i, u, w); if (surface.has(key)) out.set(key, Math.max(out.get(key) ?? 0, Math.hypot(u, w))); }
+  return out;
+}
+/** How far apart two chunks draw the corners of the seam between them, at worst. */
+function slit(cx: number, cz: number) {
+  const a = drawn(chunk(cx, cz)), b = drawn(chunk(cx + 1, cz), 16), both = [...a.keys()].filter((k) => b.has(k));
+  expect(both.length, 'SETUP: the two share no corner').toBeGreaterThan(10);
+  return Math.max(...both.map((k) => Math.abs(a.get(k)! - b.get(k)!)));
+}
+
 beforeAll(async () => { await loadTerrainWorker(); }, 60_000);
 beforeEach(() => {
   io = workerVerbIo({} as never) as unknown as typeof io;
@@ -31,5 +46,15 @@ describe('a hole dug beside a cliff', () => {
       expect(now.positions, 'cliffs of another shape came as light alone').not.toBe(was.positions); // land.ts writes the light over what stands (LandMesh.relight)
     }
     expect(anew, 'SETUP: no cliff changed').toBeGreaterThan(1);
+  });
+
+  it('opens no slit in it along the seam', () => {
+    for (const [x, y, z] of [[990, 140, -1739], [1070, 131, -1733], [1118, 76, -1678]] as const) {
+      const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
+      const before = slit(cx, cz);
+      expect(before, 'SETUP: it stood open').toBeLessThan(0.2);
+      edit(cx, cz, [x - cx * 16, y, z - cz * 16], 0);
+      expect(slit(cx, cz), `dug at ${x}, ${y}, ${z}`).toBeLessThan(before + 0.02);
+    }
   });
 });
