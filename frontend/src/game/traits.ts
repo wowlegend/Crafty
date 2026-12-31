@@ -61,8 +61,10 @@ export const AFFIX_STATS: Readonly<Record<Affix, { speed: number; windup: number
 /** The colour each marked one is known by: the ring it stands in. */
 export const AFFIX_TINT: Readonly<Record<Affix, string>> = { quick: '#8FE9FF', thorns: '#7BE05A', split: '#FF86D6', storm: '#B9A2FF' };
 
-/** Whether one in plate is open: it reels, or is gathering itself after its blow. */
-export const plateOpen = (e: Pick<Mob, 'staggerUntil' | 'actPhase'>, now: number) => (e.staggerUntil ?? 0) > now || e.actPhase === 'rest';
+/** Whether one in plate is open: it reels, or is gathering itself after its blow. One that another page runs shows no more of its move here than when
+ *  it last struck. */
+export const plateOpen = (e: Partial<Pick<Mob, 'staggerUntil' | 'actPhase' | 'remote' | 'lastAttackTime'>>, now: number) =>
+  (e.staggerUntil ?? 0) > now || e.actPhase === 'rest' || (!!e.remote && !!e.lastAttackTime && now - e.lastAttackTime < GREAT_BLOW.rest);
 /** Whether a blow that comes from `from` meets the shield: it covers all but the back. */
 export const facesBlow = (e: Pick<Mob, 'position' | 'rotation'>, from: { x: number; z: number }) => {
   const x = from.x - e.position.x, z = from.z - e.position.z, d = Math.hypot(x, z) || 1;

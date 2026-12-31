@@ -5,10 +5,10 @@ import { useGameStore } from '../store/useGameStore';
 import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
-import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
-import { bound, convertMobToAlly } from '../game/allegiance.ts';
+import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../GameMethods.ts';
+import { bound, canBind, convertMobToAlly } from '../game/allegiance.ts';
 import { isCreature } from '../game/creatures.ts';
-import { REACH_MS, reached, spared } from '../game/spare.ts';
+import { isBeaten, onBeaten, REACH_MS, reached, spared } from '../game/spare.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
@@ -71,14 +71,14 @@ export const CombatSystem = () => {
       const wisps = totalXP > 0 ? Math.min(blood ? 3 : 6, Math.max(1, Math.round(totalXP / 8))) : 0;
       if (wisps) spillWisps(totalXP, wisps, entity);
       GameMethods.spawnDeathFx?.(entity);
-      if (entity.affix) splits(entity);
+      if (entity.affix && !entity.remote) splits(entity);
       const purse = mine && !blood ? Math.round(killCoins(entity.type, entity.elite, !entity.passive) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
       if (purse > 0) spillPurse(purse, 3, [entity.position.x, entity.position.y, entity.position.z]);
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity);
       entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS; // gone once it has dissolved (corpseSweep.ts)
     };
 
-    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', seeps = false) => {
+    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', seeps = false, told?: Judged) => {
       // The squad, the elements and the burns find the dragon beside the mobs, and hand its id here as they do a mob's.
       if (id === BOSS_TARGET_ID) return hitDragon(damage, type, source, seeps);
       const entity = mobsQuery.entities.find(e => e.id === id);
@@ -100,9 +100,10 @@ export const CombatSystem = () => {
       // A frozen monster breaks at the next direct blow instead (game/frost.js), and its shards fly on.
       const broken = isPlayersBlow(source) && isFrozen(entity, worldNow()), made = type;
       if (!broken && isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      const judged: Judged = told ?? {};
       // The blow itself meets what it wears, and the ice breaks of what got through: whoever is frozen reels, and a plate stands open.
       if (entity.trait || entity.affix) {
-        damage = Math.round(throughTrait(entity, damage, type, source, playerBlow(useGameStore.getState())));
+        damage = Math.round(throughTrait(entity, damage, type, source, playerBlow(useGameStore.getState()), judged, !!told));
         if (!(damage > 0)) return null;
         answersStorm(entity, source);
       }
@@ -114,12 +115,15 @@ export const CombatSystem = () => {
       if (entity.great) damage = onGreat(entity, damage, source, seeps);
       // A lord of the dark takes a blow by its natures' own rules, and what the player fights with is what the next one is made against.
       if (GameMethods.lords) {
-        damage = Math.round(GameMethods.lords.takes(entity, damage, made, source, seeps));
+        damage = Math.round(GameMethods.lords.takes(entity, damage, made, source, seeps, judged, !!told || source === 'friend'));
         if (!(damage > 0)) return null;
       }
 
       // A creature the player could bind and never has is beaten before it is dead, once: it lies there to be taken (game/spare.ts).
-      if (!entity.remote) damage = spared(entity, damage, source, worldNow(), () => wantsIt(entity));
+      // One that another page runs is beaten there, by whoever of us would have it.
+      if (!entity.remote) damage = spared(entity, damage, source, worldNow(), () => (told ? !!told.wanted : wantsIt(entity)), seeps);
+      else if (isBeaten(entity, worldNow())) damage = onBeaten(entity, damage, source, worldNow(), seeps);
+      else if (canBind(entity) && wantsIt(entity)) judged.wanted = true;
       if (damage <= 0) return entity;
 
       // The freeze is the player's feel: not for an ally's hit, nor for each tick of a burn. How long it lasts goes by what the blow
@@ -186,7 +190,7 @@ export const CombatSystem = () => {
       // A mob a friend's browser runs is struck there; here it only shows the blow, and never dies of it (net/mobSync.js).
       if (entity.remote) {
         entity.health = Math.max(1, entity.health - damage);
-        net.hit?.(entity, damage, type, source, seeps);
+        net.hit?.(entity, damage, type, source, seeps, judged);
       } else entity.health -= damage;
       const wall = performance.now();
       if (!seeps) entity.lastHit = wall;
@@ -266,6 +270,7 @@ export const CombatSystem = () => {
     GameMethods.damageMob = damageMob;
     GameMethods.killMob = killMob;
     GameMethods.captureMob = captureMob;
+    GameMethods.comesApart = splits;
 
     // The nearest, not the first: a fireball flies through a villager to the enemy behind them, and hits the zombie before the cow.
     const checkMobCollision = (pos: Point, range = 3) => nearestDamageable(mobsQuery.entities, pos, range, useGameStore.getState().getMobFloor);

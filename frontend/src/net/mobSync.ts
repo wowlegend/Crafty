@@ -16,9 +16,10 @@ import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { snareTakes } from '../game/allegiance.ts';
+import { BEATEN_MS, beaten, isBeaten } from '../game/spare.ts';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { DAMAGE_KINDS, GameMethods, type DamageKind } from '../GameMethods.ts';
-import type { DamageSource } from '../GameMethods.ts';
+import type { DamageSource, Judged } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -93,20 +94,20 @@ const isFlag: Check = (v) => typeof v === 'boolean';
 const isTime: Check = (v) => typeof v === 'number' && v >= 0 && v < 1e12;
 const between = (lo: number, hi: number): Check => (v) => typeof v === 'number' && v >= lo && v <= hi;
 const FACTS: { [K in keyof Mob]?: Check } = {
-  trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
+  trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, natural: isFlag, letGo: isFlag, calmed: isFlag, routed: isFlag, isStatic: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), hunts: isFlag, marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  nameKey: isLine, great: isText, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong, missionRung: isTime,
+  nameKey: isLine, great: isText, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, beatenUntil: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong, missionRung: isTime,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. Any other
  *  is its runner's to write. */
-const LED: readonly string[] = ['siegeRole', 'siegeWave', 'hunts', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ', 'missionRung'] satisfies (keyof Mob)[];
+const LED: readonly string[] = ['siegeRole', 'siegeWave', 'hunts', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'letGo', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ', 'missionRung'] satisfies (keyof Mob)[];
 const isLed = (k: string) => LED.includes(k);
 const isRunners = (k: string) => !isLed(k);
 /** What only the leader's own missions put on a mob: nobody else makes a guardian. */
-const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted' || k === 'again' || k === 'nameKey' || k === 'great';
+const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted' || k === 'again' || k === 'nameKey' || k === 'great' || k === 'isStatic';
 /** Moments on the world's clock. Each browser's clock is its own, so these travel as the leader's. */
-const TIMES = ['warnAt', 'waveAt', 'missionRung'] as const satisfies (keyof Mob)[];
+const TIMES = ['warnAt', 'waveAt', 'missionRung', 'beatenUntil'] as const satisfies (keyof Mob)[];
 const MARK = /^(quest|mission)[A-Za-z0-9]{0,24}$/;
 const fact = (k: string, v: unknown) => (Object.hasOwn(FACTS, k) ? FACTS[k as keyof typeof FACTS]!(v) : MARK.test(k) && (isText(v) || isFlag(v) || isAlong(v)));
 /** A mob's own fields, to read and write by the names above. */
@@ -145,17 +146,20 @@ function applyFacts(e: Mob, f: unknown, was: Facts | null = null, these: ((k: st
   for (const [k, v] of Object.entries(now).slice(0, 60)) if (fact(k, v) && these?.(k) !== false) own[k] = v;
 }
 
+/** That its second half began is its runner's to say (systems/secondAct.ts), and makes a guardian of nobody. */
+const isTurn = (k: string, v: unknown) => k === 'missionAct2' && isFlag(v);
 /** A friend's word on a mob as the leader takes it, `was` being its record before: it can neither make a guardian nor a mob
  *  stronger than any of its kind, or than it was when they were given it. */
 function vetted({ id, y, f }: PackedMob, was: Facts | null): PackedMob {
   const kind = Object.hasOwn(MOB_TYPES, y) ? MOB_TYPES[y as keyof typeof MOB_TYPES] : null;
   const ok: Facts = isObject(f) ? { ...f } : {};
-  for (const k of Object.keys(ok)) if (isGuardians(k) && was?.[k] === undefined) delete ok[k];
+  for (const k of Object.keys(ok)) if (isGuardians(k) && was?.[k] === undefined && !isTurn(k, ok[k])) delete ok[k];
   for (const [k, [of, times]] of Object.entries(STRONGEST)) {
     const v = ok[k], had = was?.[k];
     if (!kind) delete ok[k]; // its chunk is still on its way here: it will be as strong as its kind
     else if (isNumber(v)) ok[k] = Math.min(v, Math.max(kind[of] * times, isNumber(had) ? had : 0));
   }
+  if (isNumber(ok.beatenUntil)) ok.beatenUntil = Math.min(ok.beatenUntil, worldNow() + BEATEN_MS); // nothing hurts one that lies there
   return { id, y, f: ok };
 }
 
@@ -197,9 +201,10 @@ interface Known extends MobState {
 const isShove = (k: unknown): k is [number, number] => Array.isArray(k) && k.length === 2 && k.every(isNumber);
 const isSlow = (l: unknown): l is [number, number] => isShove(l) && l[0] >= 0 && l[0] <= 1 && l[1] > 0 && l[1] < 20000;
 /** A blow as it arrived, each part held to what one can be. */
-const readHit = ({ id, d, y, o, q, a, k, g, s, w, l }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
+const readHit = ({ id, d, y, o, q, a, k, g, s, w, l, h, n }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
   id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: DAMAGE_KINDS.find((kind) => kind === y) ?? 'physical', o: o === true, q: q === true, a: a === true,
   k: isShove(k) ? k : null, g: isShove(g) ? g : null, s: isNumber(s) && s > 0 && s < 10000 ? s : 0, w: w === true, l: isSlow(l) ? l : null,
+  h: typeof h === 'boolean' ? h : undefined, n: n === true || undefined,
 } : null);
 
 const orLeft = (v: unknown) => (isNumber(v) ? v : undefined);
@@ -241,7 +246,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   /** Who first told the leader of a mob. */
   const brought = new Map<number, PlayerId>();
   /** The blows landed here and not told yet: those of one kind on one mob go as one. */
-  interface Landed { e: Mob; d: number; y: DamageKind; own: boolean; seeps: boolean; due: number }
+  interface Landed { e: Mob; d: number; y: DamageKind; own: boolean; seeps: boolean; due: number; how: Judged }
   const blows = new Map<string, Landed>();
 
   const together = led && !host, saved: Messages['blows']['a'] = [];
@@ -253,7 +258,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   const tellSaved = (now: number) => { savedAt = now; while (saved.length) send(0, { t: 'blows', a: saved.splice(0, MOST_TOGETHER) }); };
 
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
-  const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isStatic;
+  /** The village's four stand on every page by themselves. What else keeps its post, a lord's lamp, is told of as any monster is. */
+  const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isNPC;
   const mine = () => mobsQuery.entities.filter((e) => isMine(e) && e.health > 0);
   const find = (id: unknown) => mobsQuery.entities.find((e) => e.id === id) ?? null;
   const peers = (): Peer[] => (host ? friends() : [{ id: 0, x: 0, z: 0, all: true }]);
@@ -347,6 +353,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     const all = everyone(), leaving = all.some((p) => p.id === self() && p.away);
     for (const e of mine()) {
       if ((e.gripped || e.id === wanted.id && performance.now() < wanted.until) && !leaving) continue; // in a hand or on its way there, hanging or thrown: it goes once it is on its feet
+      if (e.isStatic) continue; // nothing to run: it stays with whoever put it there
       const to = ownerFor(e.position.x, e.position.z, self(), all);
       if (to !== self()) give(e, to);
     }
@@ -545,7 +552,10 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       const was = had?.m.f ?? null;
       const r = record(m.id, owner, host ? vetted(m, was) : m, had ? [had.x, had.y, had.z] : p);
       const e = drawn(r);
-      if (e) applyFacts(e, r.m.f, was, host ? isRunners : null);
+      if (!e) return;
+      const lay = e.beatenUntil;
+      applyFacts(e, r.m.f, was, host ? isRunners : null);
+      if (e.beatenUntil !== lay && isBeaten(e, worldNow())) beaten.at = worldNow(); // it is there for this player's taking too
     },
     gone(from, { id }) {
       if (isInt(id)) bound.delete(id);
@@ -605,7 +615,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (d > 0) {
         e.hitBy = by;
         // A friend's squad or a trap of theirs strikes for nobody's reward, as here.
-        GameMethods.damageMob?.(e.id, d, blow.y, blow.o ? 'friend' : 'ally', !!blow.q);
+        GameMethods.damageMob?.(e.id, d, blow.y, blow.o ? 'friend' : 'ally', !!blow.q, { great: blow.h, wanted: blow.n });
       }
       if (k) {
         const len = Math.hypot(k[0], k[1]);
@@ -623,6 +633,9 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (host) pass(from, r.id, { t: 'kill', id: r.id, b: by, p: at });
       const e = drawn(r);
       known.delete(r.id);
+      // One that splits does so however far off it was: its two are counted as that friend's, who may say this as often as they like.
+      const apart = host && r.m.f.affix === 'split' && !e?.dyingUntil ? unpackMob(r.m, ...at) : null;
+      if (apart) for (const two of GameMethods.comesApart?.(apart) ?? []) brought.set(two, from);
       if (!e || e.dyingUntil) return;
       e.position.set(at[0], at[1], at[2]);
       e.health = 0;
@@ -757,11 +770,11 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   }
 
   /** One of `blows` to whoever runs the mob it landed on. */
-  function blowOut(key: string, { e, d, y, own, seeps }: Landed, now: number) {
+  function blowOut(key: string, { e, d, y, own, seeps, how }: Landed, now: number) {
     const r = known.get(e.id), k = e.knockback, g = e.slide;
     blows.delete(key);
     if (!r) return;
-    tellBlow(r.owner, { t: 'hit', id: e.id, d, y, o: own, q: seeps || undefined, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
+    tellBlow(r.owner, { t: 'hit', id: e.id, d, y, o: own, q: seeps || undefined, h: how.great, n: how.wanted, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
     // Its runner throws it, and this screen sees it go from there.
     e.knockback = null;
     e.slide = null;
@@ -783,12 +796,14 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
     return p.alive && Math.hypot(p.x - e.position.x, p.z - e.position.z) <= SHARE_M ? 'player' : 'friend';
   }
 
-  net.hit = (e, damage, type, source, seeps = false) => {
+  net.hit = (e, damage, type, source, seeps = false, how = {}) => {
     const r = known.get(e.id);
     if (!r) return;
     const now = r.blowAt = performance.now(), own = isPlayerSource(source), key = `${e.id} ${type} ${own} ${seeps}`;
-    const b = blows.get(key) ?? { e, d: 0, y: type, own, seeps, due: Infinity };
+    const b = blows.get(key) ?? { e, d: 0, y: type, own, seeps, due: Infinity, how: {} };
     b.d += Math.round(damage);
+    if (how.great !== undefined) b.how.great = b.how.great || how.great;
+    if (how.wanted) b.how.wanted = true;
     b.due = Math.min(b.due, now + (source === 'player-dot' ? TICKS_MS : 0));
     blows.set(key, b);
   };

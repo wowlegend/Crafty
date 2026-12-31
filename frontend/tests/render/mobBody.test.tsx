@@ -60,3 +60,15 @@ it('a monster whose body is not here yet is not drawn and does nothing, then ris
   expect(foot('trait') - worn, 'its plate').toBeCloseTo(foot() - low, 1);
   await h.unmount();
 });
+
+it('a shield that broke is no longer seen before whoever held it', async () => {
+  const entity = Object.assign(mobEntity('zombie', 12, new THREE.Vector3()), { trait: 'ward' });
+  const h = await mountR3F(<MobModel entity={entity} />);
+  const seen = () => { let n = 0; h.three().scene.getObjectByName('trait').traverseVisible((o: THREE.Object3D) => { if ((o as THREE.Mesh).isMesh) n++; }); return n; };
+  await h.step(1, 0.05);
+  expect(seen()).toBe(1);
+  entity.trait = null as never;
+  await h.step(1, 0.05);
+  expect(seen()).toBe(0);
+  await h.unmount();
+});
