@@ -32,7 +32,9 @@ import { stepTo, wayTo } from './ways.ts';
 /** What it builds with. */
 export const BUILDS = ['grass', 'dirt', 'stone', 'cobblestone', 'sand', 'snow', 'wood', 'leaves', 'glass', 'lantern'] as const satisfies readonly VoxelName[];
 /** Health as a new player has it; one attacker's blows count this far apart, as theirs do (store/hero.ts). */
-const HEALTH = 150, APART_MS = 500, MENDS_AFTER_MS = 6000, MENDS_A_S = 6, RISES_MS = 5000;
+const HEALTH = 150, APART_MS = 500, MENDS_AFTER_MS = 6000, MENDS_A_S = 6, RISES_MS = 5000, UNHURT_MS = 3000;
+/** A fight ends by itself when this much of its health is left, and goes no farther than this from where it began, metres, when no monster was named. */
+const WORN = 0.4, FIGHTS_M = 24;
 const PACE_MPS = 7, SAYS_MS = 100;
 /** Its blade: a new player's, metres and ms. */
 const REACH_M = 2.6, BLOW = 22, BLOW_MS = 600;
@@ -76,6 +78,7 @@ export type Order =
   | { do: 'build'; cells: { x: number; y: number; z: number; block: string }[] } | { do: 'dig'; cells: Point[] } | { do: 'say'; sign: string } | { do: 'relight' } | { do: 'survey' } | { do: 'point'; x: number; z: number };
 
 const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
+const nth = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`;
 const round = (v: number) => Math.round(v * 10) / 10;
 /** A height as an agent is told it: to the nearest whole number it is the lowest free cell there, which a tenth would round twice. */
 const height = (v: number) => Math.round(v * 100) / 100;
@@ -99,14 +102,14 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   /** Players who want to see nothing of it: it neither sees them nor walks with them. */
   const shuns = new Set<number>();
   let id = 0, health = HEALTH, alive = true, yaw = 0, seq = 0, swings = 0, hurts = 0, saidAt = 0, hurtAt = -Infinity, fellAt = 0, blowAt = 0, arrowsMade = 0;
-  let order: Order = { do: 'stop' }, since = 0, way: Point[] = [], wayAt = 0, wayGoal: Flat | null = null, stuck = 0;
-  const deeds: Deeds = { nights: 0, felled: 0, fallen: 0, built: 0, places: 0, lit: 0, ...done, found: [...done?.found ?? []] };
+  let order: Order = { do: 'stop' }, since = 0, from: Flat = { x: 0, z: 0 }, hale = false, roseAt = -Infinity, flame: number | null = null, showed = '', way: Point[] = [], wayAt = 0, wayGoal: Flat | null = null, stuck = 0;
+  const deeds: Deeds = { nights: 0, felled: 0, fallen: 0, built: 0, places: 0, lit: 0, ...done, found: [...done?.found ?? []] }, began = { ...deeds }, cameAt = performance.now();
   /** Whether it is night, and whether it was here when the night fell. */
   let dark: boolean | null = null, fromDusk = false, lookedAt = 0;
   /** Of this night: how often it was looked whether it is by the Hearth, how often it was, and the blows and the fire it gave. */
   const watch = { looks: 0, by: 0, did: 0 };
   /** What hurt it since it was last told, and how much; and its blows that met a wall, one after another. */
-  const wounds = new Map<string, { n: number; hurt: number }>();
+  const wounds = new Map<string, { n: number; hurt: number }>(), downed = new Map<string, number>();
   let walled = 0, pointedAt = -Infinity, signedAt = -Infinity, barredAt = 0, walkedAt = -Infinity;
   const { beside, wary } = manners;
   for (const [k, ms] of beside) { const left = ms - (performance.now() - manners.at) * FORGIVEN; if (left > 0) beside.set(k, left); else beside.delete(k); if (left < WELL_MS) wary.delete(k); }
@@ -128,7 +131,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
 
   function hurt(amount: number, key: string, by: string) {
     const now = performance.now();
-    if (!alive || !(amount > 0) || now - (struckBy.get(key) ?? -Infinity) < APART_MS) return;
+    if (!alive || !(amount > 0) || now - roseAt < UNHURT_MS || now - (struckBy.get(key) ?? -Infinity) < APART_MS) return;
     struckBy.set(key, now);
     health -= amount;
     const w = wounds.get(by) ?? { n: 0, hurt: 0 };
@@ -225,7 +228,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   /** Whether a person who is well is at it with that monster, by day: at night all who come for the Hearth are everybody's. */
   const theirs = (e: Mob) => isDayAtUnit(S().gameTime) && everybody().some((f) => e.prey === f.id && f.health > 0.4 && !invites(f) && flat(f, e.position) < 6);
   const over = (what: string) => { tell(what); order = { do: 'stop' }; way = []; };
-  const foe = (n?: number) => (n !== undefined ? mobOf(n) : mobsQuery.entities.filter((e) => e.health > 0 && isHostile(e) && flat(e.position, at) < SEES_M && !theirs(e)).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0]);
+  const foe = (n?: number) => (n !== undefined ? mobOf(n) : mobsQuery.entities.filter((e) => e.health > 0 && isHostile(e) && flat(e.position, from) < FIGHTS_M && !theirs(e)).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0]);
 
   const keepFound = (key: string) => { deeds.found.push(key); if (deeds.found.length > MOST_FOUND) deeds.found.shift(); };
   /** Night and day, and what lies where it walks. */
@@ -242,12 +245,15 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       fromDusk = night;
     }
     dark = night;
+    const burns = S().hearthLit ? S().hearthFlame : 0;
+    if (night && flame !== null && burns < flame) tell(burns > 0 ? `the Hearth's flame sank to ${Math.round(burns * 100)} of 100: monsters stand at the fire, strike those first` : 'the Hearth went out: `relight` lights it again');
+    flame = burns;
     if (night) { watch.looks += 1; if (flat(at, HEARTH_BRAZIER) <= KEEPS_M) watch.by += 1; }
     const place = nearestLandmark(at.x, at.z, 1), key = place && `${place.cx}_${place.cz}`;
     if (key && place.dist <= FOUND_M && !deeds.found.includes(key)) {
       keepFound(key);
       deeds.places += 1;
-      tell(`you found an old ${landmarkStanding(place).kind} at (${place.worldX}, ${place.worldZ}): a lantern within ${FOUND_M} m of it lights it again. It is your ${deeds.places}${['th', 'st', 'nd', 'rd'][deeds.places % 100 > 10 && deeds.places % 100 < 14 ? 0 : deeds.places % 10] ?? 'th'}`);
+      tell(`you found an old ${landmarkStanding(place).kind} at (${place.worldX}, ${place.worldZ}): a lantern within ${FOUND_M} m of it lights it again. It is your ${nth(deeds.places)}`);
     }
   }
   /** The nearest old places it has not been to. */
@@ -297,7 +303,8 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     if (order.do === 'relight') { if (walk(HEARTH_BRAZIER, 9, dt, now)) { say({ t: 'act', n: 'night.relight', a: null }); watch.did += 1; over(S().hearthFlame > 0 ? 'the Hearth burns again' : 'the Hearth would not take: try once more'); } return; }
     if (order.do === 'fight') {
       const e = foe(order.monster);
-      if (!e || !(e.health > 0)) { over(order.monster === undefined ? 'nothing to fight near you' : 'it is down'); return; }
+      if (!e || !(e.health > 0)) { over(order.monster === undefined ? `nothing to fight within ${FIGHTS_M} m of where you began` : 'it is down'); return; }
+      if (hale && health < HEALTH * WORN) { over(`you broke off at ${Math.round(health / HEALTH * 100)} of your 100 health: get away from them and it mends after ${MENDS_AFTER_MS / 1000} s without a blow, or \`fight\` again to go on`); return; }
       if (!isHostile(e)) { over('it means no harm: leave it be'); return; }
       if (theirs(e)) { over('a person is fighting that one and is well: leave it to them, unless they show `help`'); return; }
       const near = flat(at, e.position) <= REACH_M;
@@ -311,7 +318,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       watch.did += 1;
       const d = Math.max(0.1, flat(at, e.position));
       say({ t: 'hit', id: e.id, d: BLOW, y: 'physical', o: true, k: [(e.position.x - at.x) / d * 4, (e.position.z - at.z) / d * 4], s: 200, w: false, l: null });
-      if (!(e.health > 0)) deeds.felled += 1;
+      if (!(e.health > 0)) { deeds.felled += 1; downed.set(kind(e), (downed.get(kind(e)) ?? 0) + 1); }
     }
   }
 
@@ -321,7 +328,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     if (!key || place.dist > FOUND_M + HAND_M || deeds.found.includes(key)) return;
     keepFound(key);
     deeds.lit = (deeds.lit ?? 0) + 1;
-    tell(`the old ${landmarkStanding(place).kind} has a light again, the ${deeds.lit}. that you lit`);
+    tell(`the old ${landmarkStanding(place).kind} has a light again, the ${nth(deeds.lit)} that you lit`);
   }
   /** The first free cell of each column round it, at its own height: what a block would stand on, under a roof too. */
   function survey() {
@@ -332,15 +339,15 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
 
   /** Cells it changes now, those within its hand; why others were not. */
   function change(cells: { x: number; y: number; z: number; to: number }[]) {
-    const asked: CellEntry[] = [], named = new Set<string>(), why: Record<string, number> = {}, no = (w: string) => { why[w] = (why[w] ?? 0) + 1; };
+    const asked: CellEntry[] = [], named = new Set<string>(), why: Record<string, [number, number, number][] | number> = {}, no = (w: string, ...cell: [number, number, number]) => { const all = why[w] ??= []; if (typeof all === 'object') all.push(cell); };
     for (const { x, y, z, to } of cells.slice(0, CELLS)) {
       const key = `${x}_${y}_${z}`;
-      if (!cellKeyParts(key)) no('no such cell');
-      else if (named.has(key)) no('named twice');
-      else if (isCommon(x, z)) no(`nobody builds or digs within ${VILLAGE_M} m of the Hearth, or on the four ways out of the village (${WAY_SIDE_M} m either side of x = 0 and of z = 0, out to ${WAY_M} m)`);
-      else if (isWhole(x, y, z) && blocks.at(key) === undefined) no(`nobody digs into the land within ${WHOLE_M} m of the Hearth`);
-      else if (Math.hypot(x + 0.5 - at.x, y - at.y, z + 0.5 - at.z) > HAND_M) no(`farther than ${HAND_M} m from you`);
-      else if (to > 0 && Math.abs(x + 0.5 - at.x) < 0.9 && Math.abs(z + 0.5 - at.z) < 0.9 && y > at.y - 1 && y < at.y + 1.8) no('you stand there');
+      if (!cellKeyParts(key)) no('no such cell', x, y, z);
+      else if (named.has(key)) no('named twice', x, y, z);
+      else if (isCommon(x, z)) no(`nobody builds or digs within ${VILLAGE_M} m of the Hearth, or on the four ways out of the village (${WAY_SIDE_M} m either side of x = 0 and of z = 0, out to ${WAY_M} m)`, x, y, z);
+      else if (isWhole(x, y, z) && blocks.at(key) === undefined) no(`nobody digs into the land within ${WHOLE_M} m of the Hearth`, x, y, z);
+      else if (Math.hypot(x + 0.5 - at.x, y - at.y, z + 0.5 - at.z) > HAND_M) no(`farther than ${HAND_M} m from you`, x, y, z);
+      else if (to > 0 && Math.abs(x + 0.5 - at.x) < 0.9 && Math.abs(z + 0.5 - at.z) < 0.9 && y > at.y - 1 && y < at.y + 1.8) no('you stand there: step aside', x, y, z);
       else { named.add(key); asked.push([key, to]); }
     }
     const fresh = asked.filter(([k, v]) => blocks.at(k) !== v), there = asked.length - fresh.length;
@@ -349,9 +356,9 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     if (cells[0]?.to > 0) deeds.built += Math.max(0, done - there);
     for (const [k, v] of asked) {
       if (blocks.at(k) === v) continue;
-      const [x, , z] = cellKeyParts(k)!, of = whose(k);
+      const [x, y, z] = cellKeyParts(k)!, of = whose(k);
       no(of && of !== 'mine' ? 'somebody else built that' : friends.some((f) => f.seen && f.id !== id && Math.hypot(x + 0.5 - f.x, z + 0.5 - f.z) < (f.agent ? 2.5 : AWAY_M) && !shuns.has(f.id)) ? `a player is too near: ${AWAY_M} m from a person, and 2.5 m from an agent`
-        : 'somebody is near, it is within 3 m of a house of theirs, your hand is tired (it does one a second), or you or all agents have built enough: take something of yours down');
+        : 'somebody is near, it is within 3 m of a house of theirs, your hand is tired (it does one a second), or you or all agents have built enough: take something of yours down', x, y, z);
     }
     if (fresh.some(([k, v]) => v === BLOCK_ID.lantern && blocks.at(k) === v)) light();
     if (cells.length > CELLS) why[`more than ${CELLS} at once`] = cells.length - CELLS;
@@ -378,7 +385,9 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       if (!alive && now - fellAt > RISES_MS) {
         alive = true;
         health = HEALTH;
+        roseAt = now;
         Object.assign(at, byTheFire(land));
+        tell('you rose by the Hearth, well again: nothing hurts you for three seconds');
       }
       if (alive) {
         for (const { arrow } of stepEnemyProjectiles(arrows, dt, eye(), null)) hurt(arrow.damage, arrow.key, 'an arrow');
@@ -394,16 +403,19 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     take(o: Order): object {
       if (!alive) return { error: 'you are down: you rise in a few seconds' };
       if (o.do === 'say') { if (!EMOTE_KINDS.includes(o.sign as EmoteKind)) return { error: `one of: ${EMOTE_KINDS.join(', ')}` }; if (performance.now() - signedAt < SIGNS_MS) return { error: 'you showed one a moment ago: people need time to look' }; signedAt = performance.now(); say({ t: 'emote', k: o.sign }); return { said: o.sign }; }
-      if (o.do === 'build') { const cells = o.cells.map(({ x, y, z, block }) => ({ x, y, z, to: (BUILDS as readonly string[]).includes(block) ? BLOCK_ID[block as VoxelName] : 0 })); return cells.some((c) => !c.to) ? { error: `a block is one of: ${BUILDS.join(', ')}` } : change(cells); }
+      if (o.do === 'build') { const cells = o.cells.map(({ x, y, z, block }) => ({ x, y, z, to: (BUILDS as readonly string[]).includes(block) ? BLOCK_ID[block as VoxelName] : 0 })); const odd = o.cells.find((_, i) => !cells[i].to); return odd ? { error: `there is no block ${JSON.stringify(odd.block.slice(0, 20))}, and nothing was built. A block is one of: ${BUILDS.join(', ')}` } : change(cells); }
       if (o.do === 'survey') return survey();
       if (o.do === 'point') { if (flat(at, o) > SEES_M) return { error: `no farther than ${SEES_M} m from you` }; if (performance.now() - pointedAt < POINTS_MS) return { error: 'you pointed a moment ago: people need time to look' }; pointedAt = performance.now(); say({ t: 'ping', p: [o.x, (land.top(o.x, o.z) ?? at.y) + 0.5, o.z] }); return { pointed: { x: o.x, z: o.z } }; }
       if (o.do === 'dig') return change(o.cells.map((c) => ({ ...c, to: 0 })));
       if (o.do === 'follow' && !friends.some((f) => f.id === o.player && f.seen && !shuns.has(f.id))) return { error: 'no such player here' };
       if (o.do === 'follow' && !friends.some((f) => f.id === o.player && (f.agent || invites(f)))) return { error: 'follow only who shows `follow`, `help` or `ready`, or another agent: nobody else asked for company' };
+      if (o.do === 'fight' && o.monster !== undefined && !((mobOf(o.monster)?.health ?? 0) > 0)) return { error: `no monster ${o.monster} is here, or not any more` };
       const no = o.do === 'go' ? rude(o) : null;
       if (no) return { error: no };
       order = o;
       since = performance.now();
+      from = { x: at.x, z: at.z };
+      hale = health >= HEALTH * WORN;
       way = [];
       if (stuck > 4) stuck = 4;
       return { started: o.do };
@@ -428,11 +440,15 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
         }
         if (n >= MOST_BUILT) break;
       }
+      const now = JSON.stringify(built), same = n > 0 && now === showed;
+      showed = now;
       const ground: Record<string, number> = { here: height(at.y) };
       for (const [k, dx, dz] of [['north', 0, -8], ['east', 8, 0], ['south', 0, 8], ['west', -8, 0]] as const) ground[k] = height(land.top(at.x + dx, at.z + dz) ?? 0);
       const hits = [...wounds].map(([by, { n: k, hurt: h }]) => `${by} hit you ${k === 1 ? 'once' : `${k} times`}: ${Math.round((h / HEALTH) * 100)} of your 100 health`);
       wounds.clear();
-      const happened = [came, ...hits, ...news].filter(Boolean);
+      const felled = [...downed].map(([what, k]) => `you felled ${k === 1 ? `a ${what}` : `${k}: ${what}`}`);
+      downed.clear();
+      const happened = [came, ...felled, ...hits, ...news].filter(Boolean);
       came = '';
       news.length = 0;
       const all = people().sort((a, b) => flat(a, at) - flat(b, at)), far = all[0] && !near(all[0]) ? all[0] : null;
@@ -445,9 +461,15 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
         places: places(),
         players: friends.filter((f) => f.seen && f.id !== id && !shuns.has(f.id) && near(f)).map((f) => ({ player: f.id, name: nameText(f.name), agent: !!f.agent, x: round(f.x), z: round(f.z), away: away(f), health: Math.round(f.health * 100), alive: f.alive, ...(f.emote && performance.now() - f.emote.at < 15_000 && { sign: f.emote.kind }) })).sort((a, b) => a.away - b.away),
         ...(far && { nearestPerson: { x: Math.round(far.x / 10) * 10, z: Math.round(far.z / 10) * 10, away: away(far) } }),
-        monsters: mobsQuery.entities.filter((e) => e.health > 0 && near(e.position) && (isHostile(e) || flat(e.position, at) < HERD_M)).map((e) => ({ monster: e.id, kind: kind(e), hostile: isHostile(e), x: round(e.position.x), z: round(e.position.z), away: away(e.position), health: Math.round((e.health / e.maxHealth) * 100), afterYou: !!e.isAggro && e.prey === id })).sort((a, b) => a.away - b.away).slice(0, 20),
-        built,
+        monsters: mobsQuery.entities.filter((e) => e.health > 0 && near(e.position) && (isHostile(e) || flat(e.position, at) < HERD_M)).map((e) => ({ monster: e.id, kind: kind(e), hostile: isHostile(e), ...(e.id === S().siege?.captainId && { captain: true }), x: round(e.position.x), z: round(e.position.z), away: away(e.position), health: Math.round((e.health / e.maxHealth) * 100), afterYou: !!e.isAggro && e.prey === id })).sort((a, b) => a.away - b.away).slice(0, 20),
+        built: same ? 'as you were told last' : built,
       };
+    },
+    /** What it did since it came in, for whoever sent it. */
+    story() {
+      const did = (k: 'nights' | 'felled' | 'fallen' | 'built' | 'places' | 'lit') => (deeds[k] ?? 0) - (began[k] ?? 0), some = (n: number, one: string, many: string) => (n > 0 ? [`${n} ${n === 1 ? one : many}`] : []);
+      const all = [...some(did('places'), 'old place found', 'old places found'), ...some(did('lit'), 'of them lit again', 'of them lit again'), ...some(did('felled'), 'monster felled', 'monsters felled'), ...some(did('built'), 'block laid', 'blocks laid'), ...some(did('nights'), 'night kept by the Hearth', 'nights kept by the Hearth'), ...some(did('fallen'), 'fall', 'falls')];
+      return `${Math.max(1, Math.round((performance.now() - cameAt) / 60_000))} min here: ${all.join(', ') || 'a look round'}`;
     },
     at: () => ({ ...at }),
     deeds: (): Deeds => ({ ...deeds, found: [...deeds.found] }),

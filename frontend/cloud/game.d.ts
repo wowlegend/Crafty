@@ -26,7 +26,7 @@ declare module 'crafty-game' {
     refuses(hello: unknown, key?: string): 'version' | 'full' | null;
     room(key?: string, agent?: boolean): boolean;
     /** A body for a program (src/open/body.ts), which it orders about and which tells what is round it. */
-    body(who: Who): { take(order: object): object; look(): object; idle(): boolean; deeds(): Deeds };
+    body(who: Who): { take(order: object): object; look(): object; idle(): boolean; deeds(): Deeds; story(): string };
     join(link: Link, who: Who): void;
     tick(): void;
     places(): { key: string; x: number; y: number; z: number }[];
