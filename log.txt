@@ -1,0 +1,15 @@
+ok   title (7 s played in 14 s) {} {"steps":215,"films":1}
+ok   first fight (25 s played in 19 s) {"weapon":"Gravecleaver","dug":0} {"steps":763,"swings":17,"casts":9,"dodges":5,"roars":1,"jumps":2,"metres":156}
+ok   first errand (79 s played in 7 s) {"level":3,"coins":65,"at":"12","left":16} {"steps":561,"jumps":9,"metres":44}
+       107s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":200,"metres":32}
+ok   works (22 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":5,"broken":4} {"steps":665,"metres":34}
+ok   watchtower (12 s played in 5 s) {"metres":152,"seconds":5.9,"health":245} {"steps":369,"jumps":1,"metres":196}
+  ... powers, 45 s: 8144 steps, {"at":[0,53,0],"health":"245/245","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.1 m","zombie 3.3 m","zombie 4 m","zombie 6.5 m"],"panel":[]}
+  ... powers, 90 s: 12259 steps, {"at":[0.6,53,0.8],"health":"305/305","alive":true,"level":6,"coins":239,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1612 s played in 121 s) {"casts":21,"lit":14,"blows":0,"grown":0,"greats":0,"burst":2,"felled":7} {"steps":12482,"swings":7,"casts":22,"dodges":3,"roars":1,"jumps":8,"falls":2,"films":1,"metres":640}
+       1514s put away for 20 minutes in a fight, and all stood as it was left
+       1529s fell: {"at":[-2,53,-4.1],"health":"0/245","alive":false,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.8 m","zombie 2.8 m","zombie 3.3 m","zombie 3.5 m"],"panel":[]}
+       1611s fell: {"at":[-23.2,45.1,20.2],"health":"0/285","alive":false,"level":5,"coins":196,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["pyrehorn 1.8 m"],"panel":[]}
+
+robot (keys, dice 1): 7 of 7 legs, 29 min of play in 3.0 min

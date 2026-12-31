@@ -1,0 +1,152 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.095,
+   "real": 14.1615,
+   "did": {
+    "steps": 215,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 25.179,
+   "real": 19.435,
+   "did": {
+    "steps": 763,
+    "swings": 17,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 156
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 65,
+    "at": "12",
+    "left": 16
+   },
+   "game": 78.513,
+   "real": 7.229100000000006,
+   "did": {
+    "steps": 561,
+    "jumps": 9,
+    "metres": 44
+   },
+   "said": [
+    "107s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Gravecleaver"
+   },
+   "game": 6.6,
+   "real": 2.5523000000000176,
+   "did": {
+    "steps": 200,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 12,
+    "built": 5,
+    "broken": 4
+   },
+   "game": 21.945,
+   "real": 7.709100000000006,
+   "did": {
+    "steps": 665,
+    "metres": 34
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 152,
+    "seconds": 5.9,
+    "health": 245
+   },
+   "game": 12.177,
+   "real": 5.105700000000011,
+   "did": {
+    "steps": 369,
+    "jumps": 1,
+    "metres": 196
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 21,
+    "lit": 14,
+    "blows": 0,
+    "grown": 0,
+    "greats": 0,
+    "burst": 2,
+    "felled": 7
+   },
+   "game": 1611.906,
+   "real": 121.19030000000002,
+   "did": {
+    "steps": 12482,
+    "swings": 7,
+    "casts": 22,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 8,
+    "falls": 2,
+    "films": 1,
+    "metres": 640
+   },
+   "said": [
+    "1514s put away for 20 minutes in a fight, and all stood as it was left",
+    "1529s fell: {\"at\":[-2,53,-4.1],\"health\":\"0/245\",\"alive\":false,\"level\":3,\"coins\":67,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 0.8 m\",\"zombie 2.8 m\",\"zombie 3.3 m\",\"zombie 3.5 m\"],\"panel\":[]}",
+    "1611s fell: {\"at\":[-23.2,45.1,20.2],\"health\":\"0/285\",\"alive\":false,\"level\":5,\"coins\":196,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"pyrehorn 1.8 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
