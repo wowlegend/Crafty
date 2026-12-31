@@ -1,0 +1,2 @@
+ok   arms-wonders (57 s in 81) each wonder in a weapon does what it says, and does it to whom the blade did not reach {"n":13}
+       12s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
