@@ -86,7 +86,9 @@ const drawn = Fn(([rgb, eye, dir, far]: [Vec3, Vec3, Vec3, Float]) => {
   return seen;
 });
 /** Only a world whose night is held has it (game/vigil.ts): in any other no material has a line of it. */
-const isDarkWorld = () => useGameStore.getState().vigil !== null;
+const ASKED = new URLSearchParams(globalThis.location?.search ?? '').get('dark');
+if (ASKED) theDark.stands({ x: 0.5, y: 53, z: -3.9 }, Number(ASKED));
+const isDarkWorld = () => ASKED !== null || useGameStore.getState().vigil !== null;
 export const throughDark = (rgb: Vec3, eye: Vec3, dir: Vec3, far: Float): Vec3 => (isDarkWorld() ? drawn(rgb, eye, dir, far) as unknown as Vec3 : rgb);
 /** Its own of a view into the open sky, and of what stands past all land. */
 export const skyInDark = (rgb: Vec3, dir: Vec3) => throughDark(rgb, cameraPosition, dir, float(4000));
