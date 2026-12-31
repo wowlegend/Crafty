@@ -103,7 +103,7 @@ export function waterVertex() {
     const near = float(1).sub(smoothstep(160, 420, length(positionGeometry.xz)));
     const s = swell(flat, swellHeight(flat, shape.x, kind.x).mul(near));
     // On the shore only the lift counts: a sheet that also slid sideways would tear off the sand.
-    return vec3(positionGeometry.x.add(s.disp.x), s.disp.y.add(wash(flat, shape.y, kind.x).mul(near)), positionGeometry.z.add(s.disp.z));
+    return vec3(positionGeometry.x.add(s.disp.x), s.disp.y.add(wash(flat, shape.y, kind.x).mul(near).mul(water.still.oneMinus())), positionGeometry.z.add(s.disp.z));
   })();
   return { centre, position, xz: varying(flat, 'vSheet') };
 }

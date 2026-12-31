@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { bend, lawOf, underLaw, WADES_M } from './law.ts';
-import { lawHere, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
+import { climateNoise, lawHere, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
 import { columnSurface } from './columnSurface.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { plantChunk } from './treePlanting.ts';
@@ -9,6 +9,7 @@ import { BIOMES } from './biomeTable.ts';
 import { FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed } from './worldSeed.ts';
 import { solarPhase } from '../render/colourScript.ts';
 import { neverDay } from '../render/mood.ts';
+import { swellShare } from './waterSwell.ts';
 import { updraftAt } from '../travel/updrafts.ts';
 
 afterEach(() => seedClimate(FIRST_WORLD_SEED));
@@ -59,6 +60,7 @@ describe('a land under a law', () => {
     expect(pan.length / all.length).toBeGreaterThan(0.5);
     expect(peaks.length).toBeGreaterThan(5);
     expect(surfaceBlockUnderfoot(0, 12).isWater).toBe(false);
+    expect(swellShare(climateNoise(), 300, 300, 12, 1), 'and nothing stirs it').toBe(0);
   });
 
   it('never lets the sun up in the night without end, and comes near it at noon', () => {
