@@ -178,8 +178,8 @@ const onIt = (bed, before, metBy) => async (o) => {
   const { walk } = wanderer, from = walk.rests[bed].at / (walk.long / W.WALKS) + bed * W.REST + W.REST - 46 - before;
   wandererLive.clock = from;
   for (let i = 0; i < 4; i++) await clock.step(33);
-  // How high its turf stands is known once the turf is made: asked for before, whoever films stood in its belly and fell out of it.
-  const body = S().playerRigidBodyRef.current, hold = () => { const p = seat.at.clone().set(LANDING.x + 5, LANDING.y + 3.4, LANDING.z + 5).applyQuaternion(seat.lies).add(seat.at); body.setTranslation({ x: p.x, y: p.y, z: p.z }, true); body.setLinvel?.({ x: 0, y: 0, z: 0 }, true); };
+  // How high its turf stands is known once the turf is made: asked for before, whoever films stood in its belly and fell out of it. The turf here is 3.3 over the landing.
+  const body = S().playerRigidBodyRef.current, hold = () => { const p = seat.at.clone().set(LANDING.x + 5, LANDING.y + 4.7, LANDING.z + 5).applyQuaternion(seat.lies).add(seat.at); body.setTranslation({ x: p.x, y: p.y, z: p.z }, true); body.setLinvel?.({ x: 0, y: 0, z: 0 }, true); };
   for (let i = 0; i < 240; i++) { if (i < 200) hold(); wandererLive.clock = from; await clock.step(33); } // its ground is made by a helper once one is near
   window.__met = { live: wandererLive, at: wanderer.gait.chest, gait: wanderer.gait, from, ms: 0 };
 };
