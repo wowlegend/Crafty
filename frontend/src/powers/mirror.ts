@@ -197,6 +197,8 @@ function asTheirs(act: () => void) {
   try { act(); } finally { Object.assign(stage, was); }
 }
 /** What is called down on a place comes no oftener than this, whoever calls; the next waits its turn, and no more than so many wait. */
+/** The longest anything flies: a hound of the Hunt (bondDeeds.ts). */
+const FLIES_MS = 6000;
 const SKY_MS = 500, SKIES_WAIT = 3;
 let skyAt = -Infinity;
 function callsDown(id: PlayerId, kind: CataclysmKind, at: Point) {
@@ -224,7 +226,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     }
     case NOTE.flight:
       if (flights.length > THRONG) return;
-      flights.push({ kind: pick(FLIGHTS, n[1]), el: pick(TINTS, n[2]), ...p(3), vx: num(6, 10, -80, 80), vy: num(7, 10, -80, 80), vz: num(8, 10, -80, 80), born: now, life: num(9, 0.1, 0, 4000), r: num(10, 10, 0.1, 6), size: num(11, 10, 0.1, 6), tilt: num(12, 100, -7, 7), hit: new Set(), worth: 0, by: 'friend', ...mark });
+      flights.push({ kind: pick(FLIGHTS, n[1]), el: pick(TINTS, n[2]), ...p(3), vx: num(6, 10, -80, 80), vy: num(7, 10, -80, 80), vz: num(8, 10, -80, 80), born: now, life: num(9, 0.1, 0, FLIES_MS), r: num(10, 10, 0.1, 6), size: num(11, 10, 0.1, 6), tilt: num(12, 100, -7, 7), hit: new Set(), worth: 0, by: 'friend', ...mark });
       return;
     case NOTE.patch: { const el = pick(TINTS, n[1]); if (isElement(el)) lay(el, p(2), num(5, 10, 0.2, 6), stands(6) - now, 'friend', id); return; }
     case NOTE.pillar: standOnce(pillars, 6, { el: pick(TINTS, n[1]), ...p(2), from: now, until: stands(5), next: Infinity, n: num(6, 1, 1, 3), seed: Math.random(), ...mark }); return;
