@@ -56,6 +56,14 @@ it('four friends for an hour are paid by a purse of the villages, and neither th
   expect(s.worlds().size, 'nobody is sent there').toBe(0);
 });
 
+it('a household whose line broke on the way into a new one gets that one again', async () => {
+  const goes = async () => { const p = await s.come('198.51.100.1', null, { world: 'own' }); p.leave(); await pass(20_000); return p.world; };
+  expect(new Set([await goes(), await goes(), await goes(), await goes(), await goes()]).size).toBe(1);
+  const ann = await s.come('198.51.100.1', who(1), { world: 'own' });
+  await pass(20_000, [ann]);
+  expect((await s.come('198.51.100.1', who(2), { world: 'own' })).world, 'the first is hers now').not.toBe(ann.world);
+});
+
 it('a household makes three a day, and one that had its part goes home', async () => {
   const made = [];
   for (let i = 0; i < 4; i++) { const c = await s.come('198.51.100.1', who(i), { world: 'own' }); made.push(c.status); c.leave?.(); await pass(2000); }
@@ -145,6 +153,49 @@ describe('whoever started it', () => {
     expect((await s.come('198.51.100.1', who(1), { world: ann.world })).status).toBe(404);
   });
 
+  it('has the evening back that was taken down after it, whatever who did it puts there and however often they come back', async () => {
+    const ann = await starts(), kept = () => s.env.WORLDS.objects.get(ann.world).ctx.storage.kv.get('copies') ?? [];
+    const put = (x, z, v) => { const { rules, blocks } = s.game().last, k = `${x}_5_${z}`; rules.dug(idOf(ann.world, 1), [[k, v]]); blocks.set(k, v); };
+    const settle = async (p, n) => { await until(() => kept().length && kept()[0].at > n, p); return kept()[0].at; };
+    put(100, 100, 3);
+    await pass(70_000, [ann]);
+    await until(() => kept().length === 1, ann); // of one block
+    for (let x = 101; x < 140; x++) put(x, 100, 3);
+    await pass(40 * 60_000, [ann]);
+    ann.leave();
+    await pass(HOUR);
+    // More than stood there is heaped up and taken down with it, and then a little, day after day.
+    for (let visit = 0, last = kept()[0].at; visit < 14; visit++) {
+      const bob = await s.come('198.51.100.2', who(2), { world: ann.world });
+      last = await settle(bob, last);
+      if (visit === 0) for (let x = 100; x < 160; x++) put(x, 200, 3);
+      if (visit === 1) for (let x = 100; x < 160; x++) { put(x, 100, 0); put(x, 200, 0); }
+      if (visit > 1) put(100 + visit, 300, visit % 2 ? 0 : 3);
+      put(90, 100 + visit, 3);
+      await pass(20_000, [bob]);
+      bob.leave();
+      await pass(visit < 6 ? 12 * 60_000 : 13 * HOUR);
+    }
+    const back = await s.come('198.51.100.1', who(1), { world: ann.world });
+    await pass(2000, [back]);
+    const { copies } = back.heard('welcome')[0];
+    expect(copies.length).toBeLessThan(10);
+    expect(copies.some(([, n]) => n >= 100), 'one with all of it').toBe(true);
+  });
+
+  it('tells whoever started it of a copy that is made while they are there', async () => {
+    const ann = await starts(), { rules, blocks } = s.game().last;
+    rules.dug(idOf(ann.world, 1), [['100_5_100', 3]]); blocks.set('100_5_100', 3);
+    await until(() => ann.heard('copied').length > 0, ann);
+    expect(ann.heard('copied').at(-1).copies.map(([, n]) => n)).toEqual([1]);
+  });
+
+  it('does not say its name to one it does not let in, who may be the first of somebody else\'s', async () => {
+    const x = await s.come('198.51.100.1', null, { world: 'own' });
+    x.say(`.${JSON.stringify({ t: 'hello', v: 5, g: 'x', who: who(9) })}`);
+    expect(x.heard('no')[0]).toEqual({ t: 'no', why: 'version' });
+  });
+
   it('has no copy of what nobody changed', async () => {
     const ann = await starts(), kept = () => s.env.WORLDS.objects.get(ann.world).ctx.storage.kv.get('copies') ?? [];
     s.game().last.rules.dug(idOf(ann.world, 1), [['100_5_100', 3]]); s.game().last.blocks.set('100_5_100', 3);
@@ -181,7 +232,7 @@ describe('whoever started it', () => {
     s.game().last.wish({ by: idOf(ann.world, 1), y: 'back', n: kept()[0].at });
     await until(() => !third.ws.open, third);
     expect(all().find(([x]) => x === 200), 'what stood until then is a copy too').toEqual([200, 5]);
-    expect((await s.come('198.51.100.9', who(1), { world: ann.world })).heard('welcome')[0].copies).toContain(evening);
+    expect((await s.come('198.51.100.9', who(1), { world: ann.world })).heard('welcome')[0].copies.map(([at]) => at)).toContain(evening);
   });
 });
 

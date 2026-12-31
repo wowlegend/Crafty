@@ -98,7 +98,7 @@ export function installNight() {
   useGameStore.subscribe(holds);
   if (lordsOn) watchDeep(useGameStore, { fellAt: () => lastAt });
   if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called, Send: SendNight } });
-  if (lordsOn) { watchNights(); if (filmAsked) watchFilm(t, true); }
+  if (lordsOn) { watchNights(); watchFilm(t, filmAsked); }
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
   installBloodSky();

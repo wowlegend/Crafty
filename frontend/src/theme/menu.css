@@ -122,9 +122,9 @@
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .menu-head { height: calc(48px + env(safe-area-inset-top)); } .menu-page { padding-top: calc(58px + env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-  .gear { grid-template-columns: 214px minmax(0, 1fr) 236px; gap: 16px; }
+  .gear { grid-template-columns: 240px minmax(0, 1fr) 214px; gap: 14px; }
   .heroes-col { margin-top: 6px; } .heroes-col .menu-h { display: none; }
-  .doll { grid-template-columns: 46px minmax(0, 1fr) 46px; } .doll-side { gap: 8px; } .heroes { grid-template-columns: repeat(5, 44px); }
+  .doll { grid-template-columns: 46px minmax(0, 1fr) 46px; } .doll-side { gap: 8px; } .heroes { grid-template-columns: repeat(5, 44px); gap: 5px; }
   .fighter, .gear-look .look-art { display: none; } .gear-look { gap: 8px; } .look { padding: 12px; gap: 5px; } .look-art { width: 60px; height: 60px; } .look-art > :is(svg, img) { width: 48px; height: 48px; } .look-name { font-size: 20px; }
 }
 [data-calm] :is(.menu-frame, .menu-page) { animation: none; } /* Reduced Motion (ui/MotionProvider.jsx) */

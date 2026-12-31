@@ -119,6 +119,8 @@ export interface Dressed {
   geometry: THREE.BufferGeometry;
   plates: { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; like: THREE.MeshStandardMaterial; /** How bright what glows on it is (its glow map is even). */ glow: number; /** Whose pictures these are (nearPictures.ts). */ of: GLTF; /** It is the shield, which one's own eyes see as well. */ held: boolean }[];
   shield: Shield | null;
+  /** The plates are in the picture, so what they cover may go. */
+  covers?: () => void;
   dispose(): void;
 }
 

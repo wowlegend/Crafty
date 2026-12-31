@@ -12,6 +12,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.ts';
 import { WaterSight } from '../world/waterSight.ts';
 import { getClimateSeed } from '../world/climate.ts';
+import { lawOf } from '../world/law.ts';
 import { sea } from '../world/seaFace.ts';
 import { openWaterHere } from '../world/openWater.ts';
 import { takeDepths } from '../world/seaDepth.ts';
@@ -24,6 +25,7 @@ import type { SkyFrame } from './mood.ts';
 import { renderDistanceFor } from './tierGovernor.ts';
 import { makeWarmUp } from './warmUp.ts';
 import { WIND_CALM, WIND_STORM, wind } from './wind.ts';
+import { clearIce } from './clearIce.ts';
 import { water } from './waterNodes.ts';
 import { createWakes, WAKE_MAX, type Stir } from './waterWakes.ts';
 import { createWaterMaterial } from './waterMaterial.js';
@@ -193,7 +195,9 @@ export function WaterSurface() {
   const sheet = useMemo(() => waterSheet(tier === 'low' ? 96 : 160), [tier]);
   const screen = useMemo(() => new THREE.PlaneGeometry(2, 2), []);
   const wakes = useMemo(() => createWakes(), []);
-  const top = useMemo(() => createWaterMaterial({ wakes, tier }), [wakes, tier]);
+  // Under a winter that never ends there is no open water: what lies on it is ice (world/law.ts).
+  const frozen = useGameStore((s) => lawOf(s.worldSeed) === 'winter');
+  const top = useMemo(() => (frozen ? clearIce(null, { under: new THREE.Vector4(0, 0, 9, 0), cracks: new THREE.Vector4(), hole: 0 }, tier) : createWaterMaterial({ wakes, tier })), [wakes, tier, frozen]);
   const below = useMemo(() => createUndersideMaterial(), []);
   const depths = useMemo(() => createDepthsMaterial(), []);
   const maps = useRef<ReturnType<typeof createMaps> | null>(null);

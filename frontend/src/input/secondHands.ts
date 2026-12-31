@@ -21,6 +21,8 @@ const GONE_MS = 60_000;
 const BESIDE_MS = 900;
 /** So lately somebody pressed or steered the first controller, for a second one to be another's and not the one they change to. */
 const WITH_MS = 10_000;
+/** And where nobody has touched a key, the mouse or another controller for so long, there was no second one: whoever holds this one plays alone. */
+const ALONE_MS = 20_000;
 
 interface Second { on: 'keys' | 'pad' | null; maker: PadMaker | null; index: number; x: number; y: number; last: number; deeds: Set<Deed> }
 const second: Second = { on: null, maker: null, index: -1, x: 0, y: 0, last: 0, deeds: new Set() };
@@ -61,6 +63,7 @@ export function secondKey(e: KeyboardEvent): boolean {
 /** Of the controllers that are plugged in, the ones that are the player's: all but the second one's. `first` is the one in the player's hands. */
 export function notSecond(pads: readonly Gamepad[], first: Gamepad | null, firstUsed: number, now: number): readonly Gamepad[] {
   if (second.on === 'pad' && !pads.some((p) => p.index === second.index)) letGoSecond();
+  if (second.on === 'pad' && now - busyAt > ALONE_MS && now - firstUsed > ALONE_MS && pads.some((p) => p.index === second.index && p.buttons.some((b) => b.pressed))) { letGoSecond(); return pads; }
   for (const p of pads) {
     if (p.index === second.index || !p.buttons.some((b) => b.pressed) || !ready()) continue;
     if (first ? p.index !== first.index && now - firstUsed < WITH_MS : now - busyAt < BESIDE_MS) { takes('pad', makerOf(p.id), p.index); down = p.buttons.map((b) => b.pressed); break; }

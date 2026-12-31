@@ -5,6 +5,7 @@
 // PURE: the caller passes the world's `noise2D`, its `hash(x, z, salt)` (world/worldNoise.ts) and the climate.
 import { computeHeight } from './heightAt.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
+import { sunkBy, WADES_M } from './law.ts';
 import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.ts';
 import { hearthDistance } from './homeAnchor.ts';
 import { treelessAt } from './treeless.ts';
@@ -185,15 +186,17 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
     if (h >= DENSEST) continue;
     const { y, block } = surfaceAt(x, z);
     // A swamp's trees stand in the shallows too.
-    if (y <= (block === DIRT ? SEA_LEVEL - 2 : SEA_LEVEL) || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
+    const drowned = block === SAND && y > SEA_LEVEL - WADES_M && y <= SEA_LEVEL && sunkBy(noise2D, x, z) > 0;
+    if (y <= (drowned ? 0 : block === DIRT ? SEA_LEVEL - 2 : SEA_LEVEL) || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
     if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
     const s = columnSurface(noise2D, x, z);
     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
-    const wood = woodOf(block, s.biome.flora, y);
+    const wood = woodOf(drowned ? s.biome.surfaceBlock as number : block, s.biome.flora, y);
     if (!wood) continue;
     const lofty = onStack(s.continent), w = lofty ? HEART : woodland(noise2D, x, z);
     if (!lofty && h >= wood.density(w)) continue;
     let kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+    if (drowned && (kind === 'sapling' || kind === 'stool')) continue; // all of it is under the water
     if (kind === 'stool' && y <= SEA_LEVEL + 1) kind = 'bigcap'; // a low one would lie under water: there stands a tall one
     // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.
     const room = lofty ? 2 : ROOM[kind] ?? ROOM_MOST;

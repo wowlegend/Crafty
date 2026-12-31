@@ -73,6 +73,7 @@ jobs:
     env:
       SPECS: ${{ needs.pick.outputs.drawn }}
       REF: refs/specs/${{ github.event.pull_request.head.sha }}-drawn
+      SCREENS: screens # night-film-drawn.spec.js leaves the film
       E2E_GPU: '1'
       E2E_WORKERS: '2'
     steps: *steps

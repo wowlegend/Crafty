@@ -6,6 +6,7 @@ import { materialColor, positionWorld, cameraPosition, normalize, vec4, float } 
 import { useGameStore } from '../store/useGameStore.jsx';
 import { realDelta } from '../game/worldClock.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, CYCLE_UNITS } from '../game/dayNight.ts';
+import { lawLook } from './lawLook.ts';
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
 import { skyFrameRef, moodRef, liveCycle } from './mood.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
@@ -19,7 +20,7 @@ import { cloudMap } from './cloudMapNode.ts';
 import { rangeOver } from './rangeLook.ts';
 import type { Vec3 } from '../types/nodes.ts';
 import { AirLife } from './airNode.ts';
-import { climateNoise, surfaceBlockAt } from '../world/climate.ts';
+import { climateNoise, lawHere, surfaceBlockAt } from '../world/climate.ts';
 import { bloomOver, newBloom } from '../world/blooms.ts';
 import type { BiomeName } from '../world/biomeTable.ts';
 import { LAIR_SITE } from '../world/heightAt.ts';
@@ -68,6 +69,7 @@ export function SkyLife() {
         const much = kind === 'eldertree' || kind === 'temple' ? 1 - THREE.MathUtils.smoothstep(Math.hypot(x - camera.position.x, z - camera.position.z), 45, 110) : 0;
         if (much > place.shed.much) place.shed = { much, colour: leaf };
       }
+      if (lawLook.bloom.value) place.shed = { much: 1, colour: '#FFC2DA' };
       // And a river of flowers (world/blooms.ts) lets the wind have some of its own, a little way out from it too.
       for (const [dx, dz] of ROUND) {
         const { share, rgb } = bloomOver(climateNoise(), camera.position.x + dx, camera.position.z + dz, petals);
@@ -77,7 +79,7 @@ export function SkyLife() {
     const toLair = Math.hypot(camera.position.x - LAIR_SITE.x, camera.position.z - LAIR_SITE.z);
     air.update({
       eye: camera.position, ahead: place.ahead.set(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]), delta, tier: st.qualityTier, sky, groundAt: st.getMobGroundLevel, meadow: place.green, leafy: place.leafy, shed: place.shed,
-      lair: Math.max(1 - Math.max(0, toLair - 90) / 120, moodRef.current - 1),
+      lair: lawHere() === 'ember' ? 1 : Math.max(1 - Math.max(0, toLair - 90) / 120, moodRef.current - 1),
     });
   });
   return <><primitive object={air.group} /><primitive object={sea.mesh} /><primitive object={bow.mesh} /></>;

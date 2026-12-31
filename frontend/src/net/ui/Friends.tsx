@@ -35,6 +35,7 @@ import { openWaterFace } from '../../world/openWater.ts';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
 import { FriendTread } from './friendTread.ts';
+import { bodyYaw } from '../carry.ts';
 import { makeCarried, stepCarried, wyrmOf } from './carried.ts';
 import { FriendWays } from './FriendWays.tsx';
 import { FriendFight } from '../../fight/friendFight.ts';
@@ -546,7 +547,8 @@ function Friend({ f }: { f: Known }) {
       _tilt.copy(ship.turn).multiply(_level.invert()).slerp(_none, 1 - LEANS);
     }
     turnTo(root.current, facing + PI, !!ship); // the camera looks down -Z, the body faces +Z
-    root.current.visible = dist < DRAW_BODY_M;
+    // Through the eyes of who carries them they would be two knees before the lens.
+    root.current.visible = dist < DRAW_BODY_M && !(c.perched && dist < 0.9);
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
@@ -601,10 +603,11 @@ function Friend({ f }: { f: Known }) {
         const mid = { x, y: feet + 0.95, z }, sea = ship || busy || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
         l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
         const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
-        if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow, busy ? { doing: c.doing, yaw: c.yaw - ship.hull().yaw } : null, theirs.get(f.id));
+        if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow, busy ? { doing: c.doing, yaw: c.yaw - ship.hull().yaw, perched: c.perched } : null, theirs.get(f.id));
         else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 && !busy ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow, c, theirs.get(f.id));
         hero.stow.step((l.swims || !!f.gliding || (busy && !c.on)) && !f.rod, styleOf(f.weapon), dt);
         turnTo(root.current, l.now.body.yaw + (ship ? ship.hull().yaw : 0), !!ship);
+        if (f.id !== undefined) bodyYaw.set(f.id, l.now.body.yaw - PI);
         hero.root.position.y = -0.75 * m.sunk;
         // The rod comes with the first line they cast (fishing/friendRod.ts).
         const r = rod.current;

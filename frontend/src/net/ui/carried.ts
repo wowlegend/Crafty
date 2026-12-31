@@ -2,7 +2,7 @@
 // page tells of it (net/ways.ts), and followed between one word of it and the next.
 import { MOUNTS, RIDDEN, type MountKind } from '../../pets/mounts.ts';
 import { HOLDS } from '../../travel/travel.ts';
-import { bearerOf } from '../carry.ts';
+import { bearerOf, bodyYaw } from '../carry.ts';
 import { soon, turned, type Ways } from '../ways.ts';
 
 export interface Carried {
@@ -14,8 +14,10 @@ export interface Carried {
   heading: number;
   /** Which way they face, as a camera's yaw: along the saddle, into the wall or after the hook. */
   yaw: number;
+  /** They sit on somebody's shoulders. */
+  perched: boolean;
 }
-export const makeCarried = (): Carried => ({ doing: '', on: null, lift: 0, heading: 0, yaw: 0 });
+export const makeCarried = (): Carried => ({ doing: '', on: null, lift: 0, heading: 0, yaw: 0, perched: false });
 
 const NONE: Ways = {};
 /** Further off than any hook reaches (travel/hook.ts), or any line, what they say they hold is nothing. */
@@ -46,9 +48,11 @@ export function stepCarried(c: Carried, f: { id?: number; x: number; y: number; 
     c.lift += (lift - c.lift) * k;
   } else c.lift *= 1 - k;
   c.on = kind;
-  c.doing = f.alive === false ? '' : kind || (f.id !== undefined && bearerOf(f.id) !== null) ? 'ride' : hold?.[0] === HOLDS.climb ? 'climb' : hold?.[0] === HOLDS.hang ? 'hang' : '';
+  const bearer = kind || f.alive === false || f.id === undefined ? null : bearerOf(f.id);
+  c.perched = bearer !== null;
+  c.doing = f.alive === false ? '' : kind || c.perched ? 'ride' : hold?.[0] === HOLDS.climb ? 'climb' : hold?.[0] === HOLDS.hang ? 'hang' : '';
   const at = c.doing === 'hang' ? hookOf(f) : null;
-  const to = c.doing === 'ride' && kind ? c.heading : c.doing === 'climb' ? (hold![1] ?? 0) / 100 : at && Math.hypot(at.x - f.x, at.z - f.z) > 0.3 ? Math.atan2(f.x - at.x, f.z - at.z) : f.yaw;
+  const to = c.doing === 'ride' && kind ? c.heading : bearer !== null ? bodyYaw.get(bearer) ?? f.yaw : c.doing === 'climb' ? (hold![1] ?? 0) / 100 : at && Math.hypot(at.x - f.x, at.z - f.z) > 0.3 ? Math.atan2(f.x - at.x, f.z - at.z) : f.yaw;
   c.yaw = c.doing && was ? turned(c.yaw, to, k) : to;
   return c;
 }

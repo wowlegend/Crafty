@@ -1,6 +1,7 @@
 // dock.ts — the cove's dock: planks, posts and rope from the beach out to where the ship lies, built once in the sea's own
 // frame (seaLand.ts, +z home). `dockSolids` is what feet and hulls meet of it.
 import * as THREE from 'three';
+import { weld } from '../render/weld.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { DOCK } from './seaLand.js';
@@ -104,7 +105,7 @@ export async function buildDock(rest: () => Promise<void>) {
     wood.push(placed(new RoundedBoxGeometry(0.56, 0.08, 0.08, 1, 0.015), post + 0.26, y - 0.12, z, 0, 0, 0.8, '#7E5A3A', 0.9));
     iron.push(placed(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 6), x, y + 0.02, z, 0, 0, 0, '#5B5148', 1));
   }
-  const join = (list: THREE.BufferGeometry[]) => { const g = mergeGeometries(list); for (const l of list) l.dispose(); return g; };
+  const join = (list: THREE.BufferGeometry[]) => { const g = mergeGeometries(list); for (const l of list) l.dispose(); return weld(g); };
   const all = { wood: join(wood), rope: join(rope), iron: join(iron) };
   await rest();
   return all;

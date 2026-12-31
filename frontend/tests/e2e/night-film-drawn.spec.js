@@ -37,11 +37,11 @@ test('the last seconds of a lord are a film that plays, upright, and it is there
       const { data } = c.getImageData(0, 200, 360, 240);
       return { light: data.reduce((a, b, i) => a + (i % 4 === 3 ? 0 : b), 0) / (data.length * 0.75), picture: c.canvas.toDataURL('image/jpeg', 0.8) };
     };
-    const { duration, videoWidth, videoHeight } = film, bytes = await (await fetch(url)).blob();
-    return { duration, size: [videoWidth, videoHeight], bytes: bytes.size, pictures: [await at(1), await at(duration - 3.5), await at(duration - 0.5)] };
+    const { duration, videoWidth, videoHeight } = film, bytes = await (await fetch(url)).blob(), packed = await new Promise((done) => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(bytes); });
+    return { duration, size: [videoWidth, videoHeight], bytes: bytes.size, packed, pictures: [await at(1), await at(duration - 3.5), await at(duration - 0.5)] };
   });
   console.log(`[night-film] ${seen.duration.toFixed(1)} s, ${seen.size}, ${Math.round(seen.bytes / 1024)} KB, light ${seen.pictures.map((p) => p.light.toFixed(0))}; drawn ${free} a second before it was filmed, and ${filmed} while it was; ${JSON.stringify(await lord())}`);
-  if (process.env.SCREENS) { mkdirSync(process.env.SCREENS, { recursive: true }); for (const [i, p] of seen.pictures.entries()) writeFileSync(`${process.env.SCREENS}/night-film-${i}.jpg`, Buffer.from(p.picture.split(',')[1], 'base64')); }
+  if (process.env.SCREENS) { mkdirSync(process.env.SCREENS, { recursive: true }); for (const [i, p] of seen.pictures.entries()) writeFileSync(`${process.env.SCREENS}/night-film-${i}.jpg`, Buffer.from(p.picture.split(',')[1], 'base64')); writeFileSync(`${process.env.SCREENS}/night-film.mp4`, Buffer.from(seen.packed.split(',')[1], 'base64')); }
   expect(seen.size).toEqual([720, 1280]);
   expect(seen.duration).toBeGreaterThan(6);
   expect(seen.duration).toBeLessThan(16);

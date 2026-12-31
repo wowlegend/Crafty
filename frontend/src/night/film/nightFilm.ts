@@ -24,13 +24,13 @@ const LOOK_MS = 250;
 const NEAR = 0.35, AFTER_MS = 2200;
 /** A game that draws less than this share of the frames it drew before is slowed down by it. */
 const SLOWS = 0.8;
-/** Fewer than so many a second make no film worth sending, and have nothing to spare for one. */
-const FEWEST = 24;
+/** A game that draws fewer than so many a second has nothing to spare for a film. */
+const FEWEST = 45;
 
 /** Whether the film is worth beginning, and whether what is being filmed goes on: pure, for the test. */
 export const nearEnd = (left: number, full: number) => full > 0 && left > 0 && left / full <= NEAR;
 
-/** `anyway`: however slow the game is, for a test on a machine that draws eight a second. */
+/** `anyway`: however slow the game is (`?film`). */
 export function watchFilm(say: Say, anyway = false) {
   if (isTouchDevice()) return () => {};
   let camera: Camera | null = null, opening = false, of: Lord | null = null, never = false, before = 0, seen = framesDrawn(), at = performance.now(), slow = 0;
@@ -71,7 +71,7 @@ export function watchFilm(say: Say, anyway = false) {
     }
     if (stood) { stood = false; return; } // and the beat after it is half of that
     if (!camera) before = before ? before * 0.8 + rate * 0.2 : rate;
-    else if (!anyway && rate < before * SLOWS) { if ((slow += 1) >= 6) { never = true; drop(); console.info(`[film] it slowed the game down, from ${before.toFixed(0)} to ${rate.toFixed(0)} a second, and is over`); return; } } else slow = Math.max(0, slow - 1);
+    else if (!anyway && rate < before * SLOWS) { if ((slow += 1) >= 4) { never = true; drop(); console.info(`[film] it slowed the game down, from ${before.toFixed(0)} to ${rate.toFixed(0)} a second, and is over`); return; } } else slow = Math.max(0, slow - 1);
     if (never || opening || (!camera && !anyway && before < FEWEST)) return;
     const { lord, end } = moment, s = useGameStore.getState();
     if (camera && of) {
@@ -79,7 +79,7 @@ export function watchFilm(say: Say, anyway = false) {
       else if (end && playedOn()) void finish(camera, of);
       return;
     }
-    if (lord && !end && leadsWorld() && !s.missionShot && nearEnd(nightLords().reduce((sum, e) => sum + e.health, 0), moment.full)) { endedAt = 0; slow = 0; void open(lord); }
+    if (lord && !end && leadsWorld() && !s.vigil && !s.missionShot && nearEnd(nightLords().reduce((sum, e) => sum + e.health, 0), moment.full)) { endedAt = 0; slow = 0; void open(lord); }
   }, LOOK_MS);
   return () => { clearInterval(beat); drop(); };
 }
