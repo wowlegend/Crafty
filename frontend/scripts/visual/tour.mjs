@@ -27,6 +27,8 @@ const STOPS = [
   // Weather.
   { name: 'rain', at: 0.2, sky: 'rain', stand: [8, 34, 340, 2] }, { name: 'storm', at: 0.4, sky: 'storm', eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'fog', at: 0.04, sky: 'fog', eye: [52, 50.02, 88], look: [70, 49, 60] },
   { name: 'bow', at: 0.396, after: 'storm', eye: [20, 58, -75], look: [8, 60, 0] }, { name: 'bow-dawn', at: 0.0375, after: 'storm', eye: [0, 62, 75], look: [30, 58, 0] },
+  // Great rocks in the bay by the first beach (world/seaStacks.ts).
+  { name: 'bay', at: 0.17, eye: [-88, 43.4, 14], look: [-190, 54, 24], wait: 9000 }, { name: 'bay-dusk', at: 0.49, eye: [-88, 43.4, 14], look: [-190, 54, 24], wait: 9000 }, { name: 'bay-night', at: 0.69, eye: [-88, 43.4, 14], look: [-190, 54, 24], wait: 9000 }, { name: 'bay-boat', at: 0.12, eye: [-150, 31.5, 10], look: [-205, 50, -50], wait: 9000 },
   // Flowers that shine under the northern lights, the great broken ring in its court, and a reef.
   { name: 'flowers-night', at: 0.704, eye: [30.2, 53.2, 27.6], look: [22, 53.4, 18] }, { name: 'ring-court', at: 0.12, eye: [1.5, 54.4, -4.8], look: [0, 52.6, -17] }, { name: 'reef', at: 0.2, eye: [-150, 22.5, -10], look: [-200, 16, 10], wait: 9000 },
   // Water that falls, water that stands, and painted hills.

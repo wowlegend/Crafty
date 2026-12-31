@@ -29,7 +29,7 @@ const POSES = {
   // The same as the storm has gone: the land is wet, and a bow stands over it (render/rainbow.ts).
   bow: { after: 'storm', cycle: 0.396, position: [20, 58, -75], lookAt: [8, 60, 0] },
   // The great broken ring by the fire in its court, and a reef under the sea.
-  ring: { position: [1.5, 54.4, -4.8], lookAt: [0, 52.6, -17] }, reef: { position: [-150, 22.5, -10], lookAt: [-200, 16, 10] },
+  'bay-night': { far: true, cycle: 0.69, position: [-88, 43.4, 14], lookAt: [-190, 54, 24] }, bay: { far: true, position: [-88, 43.4, 14], lookAt: [-190, 54, 24] }, ring: { position: [1.5, 54.4, -4.8], lookAt: [0, 52.6, -17] }, reef: { position: [-150, 22.5, -10], lookAt: [-200, 16, 10] },
   // The river of flowers north of the village, and one that covers a slope.
   blooms: { position: [4, 53.7, -18], lookAt: [-6, 55.8, -60] }, slope: { position: [184, 55.2, -74], lookAt: [187, 54.3, -80] },
   // Close under the Isleback as it comes from the mountain, at the hour these pictures are taken.

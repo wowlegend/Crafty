@@ -1,0 +1,503 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-rocks-stand-in-the-sea.md b/docs/superpowers/decisions.d/2026-12-31-rocks-stand-in-the-sea.md
+new file mode 100644
+index 000000000..c7f3d1c4f
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-rocks-stand-in-the-sea.md
+@@ -0,0 +1,17 @@
++# Rocks stand straight up out of the sea (2026-12-31)
++
++**What a player sees.** From the beach of the first world seven great rocks stand in the bay, up to sixty metres high, cut in ledges, each with a wood
++on its head and in a ring of clear shallows, with the great mountain behind them. Every sea of the world has such companies, with open water between.
++
++**Why.** A third of the land round home is water, and it was the emptiest place in the game: fine to look into, with nothing standing in it.
++
++**How.** They are ground, not models (`world/seaStacks.ts`): a square of the sea may hold one, and a column of it counts as land whose height is the
++rock's. So a body climbs them, a pick digs them, a ship goes round them, the map shows them, waves break at their feet, trees root on their heads and
++the far land draws them, and none of that had to be told. The bed about each is moved up the shore's own ramp, which makes the shallows.
++
++**Whose worlds.** Land that changes under somebody's house is a fault we have made before. So the seed says whether a world has them (`STACKED`, as
++`CARVED` says that its mountains are carved). New worlds do. A saved world gets them when it is loaded, unless one would stand where something was
++built or dug, where its player stands, or where the ship was left; then it is asked again at the next load.
++
++**The first world's bay is composed.** The number added to the dice's salts was looked for over four hundred: seven rocks in sight of the beach at
++(-88, 14), none touching, the nearest a hundred metres off. A change of `SQUARE`, `COMPANY` or `WIDE` needs that search again.
+diff --git a/frontend/src/world/farLevels.ts b/frontend/src/world/farLevels.ts
+index a60f11c42..137f8ccd8 100644
+--- a/frontend/src/world/farLevels.ts
++++ b/frontend/src/world/farLevels.ts
+@@ -121,7 +121,7 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
+   out.wood = 0;
+   if (grows > 0 && y > SEA_LEVEL && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
+     const biome = pickBiome(cap > 0.5 ? 0 : temperature, moisture, continent);
+-    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP && (biome.name !== 'swamp' || !isCarved(noise2D)) ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
++    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP && (biome.name !== 'swamp' || !isCarved(noise2D)) ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z, continent);
+   }
+   // Neighbours thin a dense wood to about one tree in ROOM_MOST metres' round; what is left spreads its crown.
+   const stand = (1 - Math.exp(-out.wood * ROOM)) / ROOM, crown = CROWN_R + (CONIFER_R - CROWN_R) * out.conifer;
+diff --git a/frontend/src/world/heightAt.ts b/frontend/src/world/heightAt.ts
+index 2ea948be4..a22e3c047 100644
+--- a/frontend/src/world/heightAt.ts
++++ b/frontend/src/world/heightAt.ts
+@@ -11,7 +11,8 @@ import { smoothstep } from '../utils/maths.ts';
+ import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
+ import type { BlockId } from './blockIds.ts';
+ import { bedded, carvedRelief, riverWall } from './carve.ts';
+-import { isCarved, type LandAt, type Noise } from './worldNoise.ts';
++import { stackAt, stackHere } from './seaStacks.ts';
++import { isCarved, isStacked, type LandAt, type Noise } from './worldNoise.ts';
+ 
+ export { wildness, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE } from './wilds.ts';
+ 
+@@ -117,6 +118,11 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
+     baseHeight = bedded(noise2D, worldX, worldZ, cut + riverWall(noise2D, worldX, worldZ, far, side, land - RIVER_BED_Y), far, side);
+   }
+ 
++  if (sea === null && isStacked(noise2D) && stackAt(noise2D, worldX, worldZ, continent, naturalsOf(noise2D).sea)) {
++    ({ continent } = stackHere);
++    if (stackHere.rock) baseHeight = stackHere.ground;
++  }
++
+   const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
+   return sea !== null ? coastColumn(sea, noise2D, worldX, worldZ, own) : own;
+ }
+diff --git a/frontend/src/world/seaStacks.test.ts b/frontend/src/world/seaStacks.test.ts
+new file mode 100644
+index 000000000..7797a06f0
+--- /dev/null
++++ b/frontend/src/world/seaStacks.test.ts
+@@ -0,0 +1,38 @@
++import { describe, expect, it } from 'vitest';
++import { columnSurface } from './columnSurface.ts';
++import { OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL } from './oceanProfile.ts';
++import { onStack } from './seaStacks.ts';
++import { savedSeed } from './worldMint.ts';
++import { makeWorldNoise } from './worldNoise.ts';
++import { FIRST_WORLD_SEED, STACKED } from './worldSeed.ts';
++
++const now = makeWorldNoise(FIRST_WORLD_SEED).noise2D, was = makeWorldNoise(FIRST_WORLD_SEED - STACKED).noise2D;
++const own = (x: number, z: number) => now(x * 0.0011, z * 0.0011);
++/** Every column of the bay by the first beach. */
++const bay: [x: number, z: number][] = [];
++for (let x = -330; x < -60; x += 2) for (let z = -200; z < 260; z += 2) bay.push([x, z]);
++
++describe('rocks that stand in the sea', () => {
++  it('stand high out of the first bay, each in shallows, and change no shore and no dry land', () => {
++    let rock = 0, high = 0, shoal = 0;
++    for (const [x, z] of bay) {
++      const a = columnSurface(was, x, z), b = columnSurface(now, x, z);
++      if (a.groundY === b.groundY) continue;
++      expect(a.groundY, `${x}, ${z} was water`).toBeLessThan(SEA_LEVEL);
++      expect(own(x, z)).toBeLessThan(OCEAN_CONTINENT_THRESHOLD - 0.1);
++      if (onStack(b.continent)) { rock++; high = Math.max(high, b.groundY - SEA_LEVEL); } else { shoal++; expect(b.groundY).toBeGreaterThanOrEqual(a.groundY - 1e-6); expect(b.groundY).toBeLessThan(SEA_LEVEL); }
++    }
++    expect(high).toBeGreaterThan(35);
++    expect(rock).toBeGreaterThan(300);
++    expect(shoal).toBeGreaterThan(rock);
++  });
++
++  it('rise in a saved world too, but not under a house, a boat or a swimmer', () => {
++    const [x, z] = bay.find(([x, z]) => onStack(columnSurface(now, x, z).continent))!, saved = { worldSeed: FIRST_WORLD_SEED - STACKED }, kept = { worldSeed: FIRST_WORLD_SEED - STACKED, landKept: false };
++    expect(savedSeed(saved, [['3_52_4', 7]], { x: 0, z: 9 })).toEqual({ worldSeed: FIRST_WORLD_SEED, landKept: false });
++    expect(savedSeed(saved, [[`${x}_30_${z}`, 7]])).toEqual(kept);
++    expect(savedSeed(saved, [], { x: x + 3, z })).toEqual(kept);
++    expect(savedSeed({ ...saved, ship: { x, z: z - 10, yaw: 0 } }, [])).toEqual(kept);
++    expect(savedSeed({ ...saved, landKept: true }, [])).toEqual({ ...kept, landKept: true });
++  });
++});
+diff --git a/frontend/src/world/seaStacks.ts b/frontend/src/world/seaStacks.ts
+new file mode 100644
+index 000000000..753ea03a8
+--- /dev/null
++++ b/frontend/src/world/seaStacks.ts
+@@ -0,0 +1,80 @@
++// seaStacks.ts: rocks that stand straight up out of the sea, in companies of a dozen, with a wood on each one's head: what the sea has left of a land
++// that was once as high. The bed rises about their feet, so each stands in a ring of clear shallows.
++//
++// They are the land of a world whose seed says so (worldSeed.ts STACKED), as carved mountains are, and stand only where no shore is near.
++import { oceanBlend, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN, SEA_LEVEL } from './oceanProfile.ts';
++import type { Noise } from './worldNoise.ts';
++import { smoothstep } from '../utils/maths.ts';
++
++/** One place for a stack in every square this wide, metres; how far a company reaches; and how wide and how high they are at least and at most. */
++const SQUARE = 78, COMPANY = 330, WIDE = [10, 24] as const, HIGH = [19, 62] as const;
++/** The bed rises to this share of the shore's ramp at a stack's foot (oceanProfile.ts oceanGroundY), some two metres under the water, out to this many times its width. */
++const FOOT = 0.56, APRON = 1.9;
++/** From a stack's edge to its head, metres. */
++const WALL = 7;
++/** How far from its square's middle a stack's rock and shallows can reach, squares. */
++const NEAR = 1;
++
++interface Stack { x: number; z: number; /** Half its width each way, metres, and the turn of the wider. */ a: number; b: number; c: number; s: number; high: number; own: number }
++
++/** A number of a square's own, 0 to 1. What is added to `salt` is what sets the first world's bay out well, seen from its beach at (-88, 14). */
++const dice = (i: number, j: number, salt: number) => {
++  let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1) ^ Math.imul(salt + 4900, 0x9e3779b9);
++  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
++  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
++  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
++};
++const deep = (noise2D: Noise, x: number, z: number) => oceanBlend(noise2D(x * 0.0011, z * 0.0011));
++
++/** `keeps(x, z)`: whether something else has that water. */
++function stackIn(noise2D: Noise, i: number, j: number, keeps: (x: number, z: number) => boolean): Stack | null {
++  const x = (i + 0.28 + 0.44 * dice(i, j, 1)) * SQUARE, z = (j + 0.28 + 0.44 * dice(i, j, 2)) * SQUARE;
++  // A company thins out to its edge, and its greatest stand in its middle.
++  const much = smoothstep(-0.05, 0.4, noise2D(x / COMPANY + 155.6, z / COMPANY - 150.4));
++  if (dice(i, j, 3) > much * 0.95 || deep(noise2D, x, z) < 0.62 || keeps(x, z)) return null;
++  const great = dice(i, j, 4) ** 1.3 * (0.35 + 0.65 * much), a = WIDE[0] + (WIDE[1] - WIDE[0]) * great, turn = dice(i, j, 5) * Math.PI;
++  return { x, z, a, b: a * (0.62 + 0.3 * dice(i, j, 6)), c: Math.cos(turn), s: Math.sin(turn), high: HIGH[0] + (HIGH[1] - HIGH[0]) * Math.min(1, great * 0.75 + dice(i, j, 7) * 0.3), own: dice(i, j, 8) * 50 };
++}
++
++const known = new WeakMap<Noise, Map<number, Stack | null>>();
++/** What a stack makes of a column of the sea: the ground if it is rock, and how far out on the shore's ramp the bed is counted if it is not. */
++export const stackHere = { rock: false, ground: 0, continent: 0 };
++
++/** A stack's rock counts as land by this much and no other column does: whether a column's continent says that it is one. */
++const ROCK = OCEAN_CONTINENT_THRESHOLD + 0.01;
++export const onStack = (continent: number) => continent === ROCK;
++
++/** Whether a stack changes the column at (x, z), whose own continent is given; what it makes of it is in `stackHere`. */
++export function stackAt(noise2D: Noise, x: number, z: number, continent: number, keeps: (x: number, z: number) => boolean): boolean {
++  const out = oceanBlend(continent);
++  if (out < 0.5) return false;
++  let mine = known.get(noise2D);
++  if (!mine) known.set(noise2D, mine = new Map());
++  const i0 = Math.floor(x / SQUARE), j0 = Math.floor(z / SQUARE);
++  let top = -1, foot = 0;
++  for (let i = i0 - NEAR; i <= i0 + NEAR; i++) for (let j = j0 - NEAR; j <= j0 + NEAR; j++) {
++    const key = i * 65536 + j;
++    let k = mine.get(key);
++    if (k === undefined) mine.set(key, k = stackIn(noise2D, i, j, keeps));
++    if (!k) continue;
++    const dx = x - k.x, dz = z - k.z;
++    if (dx * dx + dz * dz > (k.a * APRON * 1.35) ** 2) continue;
++    // No stack is round: its sides are bays and buttresses.
++    const wx = dx + 3.4 * noise2D(x / 13 + k.own, z / 13) + 1.2 * noise2D(x / 4.7, z / 4.7 + k.own), wz = dz + 3.4 * noise2D(x / 13, z / 13 - k.own) + 1.2 * noise2D(x / 4.7 - k.own, z / 4.7);
++    const d = Math.hypot((wx * k.c + wz * k.s) / k.a, (wz * k.c - wx * k.s) / k.b);
++    if (d < 1) {
++      // From the water up, 0 to 1: a wall, a ledge, a wall, a ledge, a wall, and a head that rises to its middle. The ledges come and go round it, and climb.
++      const up = (1 - d) * k.b / WALL + 0.07 * noise2D(x / 6.1 + k.own, z / 6.1), one = 0.34 + 0.16 * noise2D(x / 19 + k.own, z / 19 + 9), two = 0.7 + 0.13 * noise2D(x / 17 - 9, z / 17 + k.own);
++      const wall = one * smoothstep(0, 0.2, up) + (two - one) * smoothstep(0.33, 0.5, up) + (1 - two) * smoothstep(0.62, 0.8, up);
++      const head = 1 + 0.17 * smoothstep(0.8, 2.4, up) + 0.035 * noise2D(x / 9, z / 9);
++      top = Math.max(top, SEA_LEVEL - 3 + (k.high + 3) * wall * head);
++    } else foot = Math.max(foot, 1 - smoothstep(1, APRON, d));
++  }
++  if (top < 0 && foot <= 0) return false;
++  const shoal = out + (Math.min(out, FOOT) - out) * (top >= 0 ? 1 : foot);
++  stackHere.rock = top > SEA_LEVEL - 2.5;
++  stackHere.ground = top;
++  // Rock is land, and a land's own height is its ground.
++  stackHere.continent = stackHere.rock ? ROCK : OCEAN_CONTINENT_THRESHOLD - shoal * OCEAN_FULL_SPAN;
++  return true;
++}
+diff --git a/frontend/src/world/treePlanting.ts b/frontend/src/world/treePlanting.ts
+index 8323d5e53..b0e102ebf 100644
+--- a/frontend/src/world/treePlanting.ts
++++ b/frontend/src/world/treePlanting.ts
+@@ -9,6 +9,7 @@ import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.ts';
+ import { hearthDistance } from './homeAnchor.ts';
+ import { treelessAt } from './treeless.ts';
+ import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
++import { onStack } from './seaStacks.ts';
+ import type { Flora } from './biomeTable.ts';
+ import type { PlantedKind } from './treeKinds.ts';
+ import type { ColumnHash, Noise } from './worldNoise.ts';
+@@ -26,7 +27,11 @@ const ROOM: Readonly<{ great: number } & Partial<Record<TreeKind, number>>> = {
+ export const ROOM_MOST = 3;
+ /** Rise over the four metres round a trunk that nothing grows on. */
+ const STEEP = 3.4;
++/** The same on a rock in the sea: there one clings to a ledge. */
++const CLINGS = 8;
+ 
++/** The heart of a wood: what stands on a rock in the sea (seaStacks.ts), where no axe has been. */
++const HEART = 0.7;
+ /** How wooded the land is here, about -1 to 1: broad woods, their hearts and clearings. */
+ export function woodland(noise2D: Noise, x: number, z: number) {
+   return noise2D(x * 0.013 + 311.7, z * 0.013 - 94.2) * 0.7 + noise2D(x * 0.045 - 41.3, z * 0.045 + 77.9) * 0.42;
+@@ -84,9 +89,9 @@ function woodOf(block: number, flora: Flora, surfaceY: number): Wood | null {
+ 
+ /** The chance that a column roots a tree, before neighbours thin it: for a reader that wants a wood's density and not
+  *  its trees (world/farLevels.js). `block` is the column's top block, `flora` its biome's. */
+-export function woodDensity(noise2D: Noise, block: number, flora: Flora, surfaceY: number, x: number, z: number) {
++export function woodDensity(noise2D: Noise, block: number, flora: Flora, surfaceY: number, x: number, z: number, continent = 0) {
+   const wood = woodOf(block, flora, surfaceY);
+-  return wood ? wood.density(woodland(noise2D, x, z)) : 0;
++  return !wood ? 0 : onStack(continent) ? DENSEST : wood.density(woodland(noise2D, x, z));
+ }
+ 
+ /** How far the ground climbs over the four metres round (x, z). */
+@@ -186,14 +191,14 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
+     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
+     const wood = woodOf(block, s.biome.flora, y);
+     if (!wood) continue;
+-    const w = woodland(noise2D, x, z);
+-    if (h >= wood.density(w)) continue;
++    const lofty = onStack(s.continent), w = lofty ? HEART : woodland(noise2D, x, z);
++    if (!lofty && h >= wood.density(w)) continue;
+     let kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+     if (kind === 'stool' && y <= SEA_LEVEL + 1) kind = 'bigcap'; // a low one would lie under water: there stands a tall one
+     // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.
+-    const room = ROOM[kind] ?? ROOM_MOST;
++    const room = lofty ? 2 : ROOM[kind] ?? ROOM_MOST;
+     if (crowded(hash, x, z, h, room)) continue;
+-    if (groundRise(noise2D, x, z) > STEEP || clear(noise2D, x, z)) continue;
++    if (groundRise(noise2D, x, z) > (lofty ? CLINGS : STEEP) || clear(noise2D, x, z)) continue;
+     out.push({ kind, x, z, seed: treeSeed(hash, x, z) });
+   }
+   return out;
+diff --git a/frontend/src/world/waterMap.ts b/frontend/src/world/waterMap.ts
+index 472d76515..2be7546b9 100644
+--- a/frontend/src/world/waterMap.ts
++++ b/frontend/src/world/waterMap.ts
+@@ -77,7 +77,7 @@ export function buildWaterMap(noise2D: Noise, originX: number, originZ: number,
+       const k = j * size + i;
+       const c = columnSurface(noise2D, originX + i * step, originZ + j * step);
+       depth[k] = SEA_LEVEL - groundTop(c);
+-      const r = c.river, sea = seanessAt(noise2D, originX + i * step, originZ + j * step, c.continent);
++      const r = c.river, sea = seanessAt(noise2D, originX + i * step, originZ + j * step); // as what floats asks it: a rock in the sea (seaStacks.ts) makes no pond about it
+       if (r.strength > 0 && r.dist < r.halfWidth * 1.6 + step) {
+         const wide = smooth01(4, 14, r.halfWidth);
+         const across = Math.min(1, r.dist / Math.max(1, r.halfWidth * 1.6));
+diff --git a/frontend/src/world/worldMint.test.ts b/frontend/src/world/worldMint.test.ts
+index eda004c5f..9b3b5fc3e 100644
+--- a/frontend/src/world/worldMint.test.ts
++++ b/frontend/src/world/worldMint.test.ts
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from 'vitest';
+ import { continentAt, isPlayableSeed, mintWorldSeed } from './worldMint.ts';
+ import { makeWorldNoise } from './worldNoise.js';
+-import { CARVED, FIRST_WORLD_SEED } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, STACKED } from './worldSeed.ts';
+ import { computeHeight, landBeforeMissions } from './heightAt.js';
+ import { columnSurface } from './columnSurface.js';
+ import { isSeaColumn } from './oceanProfile.js';
+@@ -10,7 +10,7 @@ import { missionSites } from '../missions/sites.ts';
+ import { pupSite } from '../missions/pup/where.ts';
+ import { seaAt } from '../sea/seaColumn.js';
+ 
+-const SEEDS = Array.from({ length: 160 }, (_, i) => CARVED + (Math.imul(i + 31, 2654435761) >>> 0));
++const NOW = CARVED + STACKED, SEEDS = Array.from({ length: 160 }, (_, i) => NOW + (Math.imul(i + 31, 2654435761) >>> 0));
+ 
+ describe('the world a New World is', () => {
+   it('the first world everyone plays is one it would accept', () => expect(isPlayableSeed(FIRST_WORLD_SEED)).toBe(true));
+@@ -45,7 +45,7 @@ describe('the world a New World is', () => {
+   it('draws another when a world will not do, and gives up on a broken die at the first world', () => {
+     const rolls = [0.1, 0.2, 0.3];
+     let i = 0;
+-    expect(mintWorldSeed(() => rolls[i++], (s) => s === CARVED + Math.floor(0.3 * CARVED))).toBe(CARVED + Math.floor(0.3 * CARVED));
++    expect(mintWorldSeed(() => rolls[i++], (s) => s === NOW + Math.floor(0.3 * CARVED))).toBe(NOW + Math.floor(0.3 * CARVED));
+     expect(mintWorldSeed(() => 0.5, () => false)).toBe(FIRST_WORLD_SEED);
+   });
+ });
+diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
+index d25b551a0..da75862d2 100644
+--- a/frontend/src/world/worldMint.ts
++++ b/frontend/src/world/worldMint.ts
+@@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
+ import { WATCHTOWER } from './hubLayout.ts';
+ import { landBeforeMissions } from './heightAt.js';
+ import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
+-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, STACKED, resolveWorldSeed } from './worldSeed.ts';
+ import { columnSurface } from './columnSurface.ts';
+ import { missionSites } from '../missions/sites.ts';
+ import { seaPlace } from '../sea/seaColumn.js';
+@@ -95,7 +95,7 @@ export function isPlayableSeed(seed: number): boolean {
+ /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */
+ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: number) => boolean = isPlayableSeed): number {
+   for (let i = 0; i < 64; i++) {
+-    const seed = CARVED + (Math.floor(rng() * CARVED) >>> 0);
++    const seed = STACKED + CARVED + (Math.floor(rng() * CARVED) >>> 0);
+     if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
+   }
+   return FIRST_WORLD_SEED;
+@@ -104,6 +104,7 @@ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed:
+ /** From here on every new world was a carved one: the first game that carved had been live for some hours. */
+ const CARVED_SINCE = Date.parse('2026-12-24T23:00:00Z');
+ type Cells = Iterable<readonly [cell: string, block: number]>;
++type Saved = { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown; ship?: unknown } | null | undefined;
+ 
+ /** Whether what was built and dug in a world was done on its old ground rather than on the new. Of a column where the two differ, a floor lies on the
+  *  ground or in its top cell, a pit begins at that cell, and a felled tree stood on it; anything else speaks against that ground. */
+@@ -128,8 +129,26 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
+  *  ground under something built or dug, under whoever was left standing there, or under a mission; then it keeps the land it has for good, and
+  *  its save says so (`landKept`), so that a friend who comes in stands on the same. `begun`: when the world was made. For a week from 24 December 2026
+  *  such worlds were carved though the land near home moves too, where another landmark levels it, and houses there were buried. Those get their own land
+- *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). */
+-export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown } | null | undefined, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
++ *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). Then, in whatever carved world it is, rocks rise out of the seas
++ *  (seaStacks.ts) on the same terms, asked at every load: they wait until nobody's boat, house or feet are where one would stand. */
++export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
++  const land = carvedSeed(saved, blocks, stood, begun);
++  if (land.landKept || land.worldSeed >= STACKED) return land;
++  const seed = land.worldSeed + STACKED, was = makeWorldNoise(land.worldSeed).noise2D, now = makeWorldNoise(seed).noise2D, seen = new Set<string>();
++  const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
++  // A body and a boat want room about them.
++  for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return land;
++  for (const [cell] of blocks) {
++    const [x, , z] = cell.split('_').map(Number), column = `${x}_${z}`;
++    if (seen.has(column)) continue;
++    seen.add(column);
++    if (!same(x, z)) return land;
++  }
++  return { worldSeed: seed, landKept: false };
++}
++const ROOM = [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12], [8, 8], [8, -8], [-8, 8], [-8, -8]] as const;
++
++function carvedSeed(saved: Saved, blocks: Cells, stood: Spot | null, begun?: string): { worldSeed: number; landKept: boolean } {
+   const seed = resolveWorldSeed(saved?.worldSeed);
+   if (seed >= CARVED) {
+     const carved = { worldSeed: seed, landKept: saved?.landKept === true };
+diff --git a/frontend/src/world/worldNoise.ts b/frontend/src/world/worldNoise.ts
+index 896728403..6a1e72283 100644
+--- a/frontend/src/world/worldNoise.ts
++++ b/frontend/src/world/worldNoise.ts
+@@ -1,7 +1,7 @@
+ // The seeded noise a world's terrain is built from: the terrain worker and the main-thread climate sampler both take it
+ // from here, so the surface the player walks on and the one the sampler reports cannot be seeded apart.
+ import { createNoise2D, createNoise3D } from 'simplex-noise';
+-import { CARVED, resolveWorldSeed } from './worldSeed.ts';
++import { CARVED, STACKED, resolveWorldSeed } from './worldSeed.ts';
+ 
+ /** A world's own noise in the plane, which is what tells one world from another. */
+ export type Noise = (x: number, z: number) => number;
+@@ -13,14 +13,17 @@ export type ColumnHash = (x: number, z: number, salt: number) => number;
+ 
+ const lcg = (seed: number) => () => (seed = Math.imul(1664525, seed) + 1013904223 | 0) / 4294967296 + 0.5;
+ 
+-const carved = new WeakSet<Noise>();
++const carved = new WeakSet<Noise>(), stacked = new WeakSet<Noise>();
+ /** Whether this world's mountains are carved (carve.ts). */
+ export const isCarved = (noise2D: Noise) => carved.has(noise2D);
++/** Whether rocks stand in this world's seas (seaStacks.ts). */
++export const isStacked = (noise2D: Noise) => stacked.has(noise2D);
+ 
+ /** `{ noise2D, noise3D }` for a seed. Both draw from one LCG stream, 2D first: the order the terrain was built in. */
+ export function makeWorldNoise(seed?: unknown): { noise2D: Noise; noise3D: Noise3 } {
+   const from = resolveWorldSeed(seed), rng = lcg(from >>> 0), noise2D = createNoise2D(rng);
+   if (from >= CARVED) carved.add(noise2D);
++  if (from >= STACKED) stacked.add(noise2D);
+   const noise3D = createNoise3D(rng);
+   return { noise2D, noise3D };
+ }
+diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
+index 9a40bcf14..3299a818d 100644
+--- a/frontend/src/world/worldSeed.ts
++++ b/frontend/src/world/worldSeed.ts
+@@ -1,13 +1,14 @@
+ /**
+  * A world's terrain seed. Every save before the field existed was played on 12345, so an absent or unusable seed is
+  * 12345: a seed is a whole number in the 32-bit unsigned range, the domain the terrain's LCG and vegetation hash take.
+- * One of 2^32 more is the same world with its mountains carved (carve.ts): a world made before that keeps its ground.
++ * One of 2^32 more is the same world with its mountains carved (carve.ts), and one of 2^33 more than that has rocks standing in
++ * its seas (seaStacks.ts): a world made before keeps its ground.
+  */
+ export const DEFAULT_WORLD_SEED = 12345;
+-export const CARVED = 0x100000000;
++export const CARVED = 0x100000000, STACKED = 2 * CARVED;
+ /** The world a first visit plays: the one the opening was tuned on. */
+-export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED;
++export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + STACKED;
+ 
+ export function resolveWorldSeed(seed: unknown): number {
+-  return typeof seed === 'number' && Number.isInteger(seed) && seed >= 0 && seed < 2 * CARVED ? seed : DEFAULT_WORLD_SEED;
++  return typeof seed === 'number' && Number.isInteger(seed) && seed >= 0 && seed < 2 * STACKED ? seed : DEFAULT_WORLD_SEED;
+ }
+diff --git a/frontend/tests/gates/world-seed-gates.test.js b/frontend/tests/gates/world-seed-gates.test.js
+index 5a5103643..a0947f421 100644
+--- a/frontend/tests/gates/world-seed-gates.test.js
++++ b/frontend/tests/gates/world-seed-gates.test.js
+@@ -1,6 +1,6 @@
+ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+ import { computeHeight } from '../../src/world/heightAt.js';
+-import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.js';
++import { CARVED, STACKED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.js';
+ import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
+ import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
+ import { isPlayableSeed, savedSeed } from '../../src/world/worldMint.ts';
+@@ -26,6 +26,8 @@ const HEIGHTS_12345 = [
+ const CAVES_12345 = [[0, 10, 0, -0.5572589052839505], [13, 5, -7, -0.2699902144148247], [-40, 18, 90, -0.896486407036945]];
+ // [x, z, salt, vegRandom]
+ const VEG_12345 = [[0, 0, 1, 0.6457411211449653], [17, -9, 2, 0.7205204910133034], [-250, 413, 5, 0.021442909026518464]];
++/** What a carved world is by now: with rocks in its seas too (src/world/seaStacks.ts). */
++const NOW = CARVED + STACKED;
+ const FIELDS = ['continent', 'moisture', 'temperature', 'n', 'baseHeight'];
+ 
+ const OPENED_ON = getClimateSeed(); // before any world is loaded or seeded here
+@@ -36,7 +38,7 @@ it('the page opens on one world: the store, the worker and what the main thread
+ describe("seed 12345 builds today's terrain", () => {
+   it('the default seed is 12345, and an absent or corrupt seed resolves to it', () => {
+     expect(DEFAULT_WORLD_SEED).toBe(12345);
+-    for (const bad of [undefined, null, '12345', 12.5, -1, NaN, 2 ** 33, {}]) {
++    for (const bad of [undefined, null, '12345', 12.5, -1, NaN, 2 ** 34, {}]) {
+       expect(resolveWorldSeed(bad), `seed ${String(bad)}`).toBe(12345);
+     }
+     expect(resolveWorldSeed(777), 'control: a valid seed is kept').toBe(777);
+@@ -109,9 +111,9 @@ describe('the seed in the save', () => {
+   it('a save written before the field loads at 12345, whatever world was open, and tells the worker so', () => {
+     useGameStore.setState({ worldSeed: 777, terrainWorker: fakeWorker() });
+     useGameStore.getState().loadWorldData(save(undefined));
+-    expect(useGameStore.getState().worldSeed).toBe(12345 + CARVED);
++    expect(useGameStore.getState().worldSeed).toBe(12345 + NOW);
+     expect(loads(), 'SETUP: the load sent the worker nothing').toHaveLength(1);
+-    expect(loads()[0].payload.seed, 'the worker was not told the world\'s seed').toBe(12345 + CARVED);
++    expect(loads()[0].payload.seed, 'the worker was not told the world\'s seed').toBe(12345 + NOW);
+   });
+ 
+   it('a save that holds a seed loads it, to the store, the worker and the climate sampler', () => {
+@@ -119,11 +121,11 @@ describe('the seed in the save', () => {
+     const ys = () => HEIGHTS_12345.slice(1, 6).map(([x, z]) => surfaceBlockAt(x, z).surfaceY);
+     const before = ys();
+     useGameStore.getState().loadWorldData(save(777));
+-    expect(useGameStore.getState().worldSeed).toBe(777 + CARVED);
+-    expect(loads()[0].payload.seed).toBe(777 + CARVED);
++    expect(useGameStore.getState().worldSeed).toBe(777 + NOW);
++    expect(loads()[0].payload.seed).toBe(777 + NOW);
+     const moved = ys().filter((y, i) => y !== before[i]).length;
+     expect(moved, 'the climate sampler kept the old world\'s seed').toBeGreaterThanOrEqual(3);
+-    expect(buildSaveData(useGameStore.getState()).game_state.worldSeed, 'the seed did not round-trip').toBe(777 + CARVED);
++    expect(buildSaveData(useGameStore.getState()).game_state.worldSeed, 'the seed did not round-trip').toBe(777 + NOW);
+   });
+ 
+   it('a load before the world mounts hands the seed over with the pending edits', () => {
+@@ -131,7 +133,7 @@ describe('the seed in the save', () => {
+     expect(posted, 'SETUP: a message went out with no worker').toHaveLength(0);
+     useGameStore.getState().setTerrainWorker(fakeWorker());
+     expect(loads()).toHaveLength(1);
+-    expect(loads()[0].payload.seed).toBe(777 + CARVED);
++    expect(loads()[0].payload.seed).toBe(777 + NOW);
+   });
+ 
+   // A column of 12345's ranges, and how far carving moves its ground.
+@@ -142,12 +144,12 @@ describe('the seed in the save', () => {
+   };
+   it('a world from before keeps its mountains where something was built on them or its player stands there, for good', () => {
+     const { x, y, z } = peak(), built = [[`${x}_${y}_${z}`, 3]], home = [['12_53_-20', 3], ['300_50_200', 0]];
+-    expect(savedSeed({ worldSeed: 12345 }, home)).toEqual({ worldSeed: 12345 + CARVED, landKept: false });
++    expect(savedSeed({ worldSeed: 12345 }, home)).toEqual({ worldSeed: 12345 + NOW, landKept: false });
+     expect(savedSeed({ worldSeed: 12345 }, [...home, ...built])).toEqual({ worldSeed: 12345, landKept: true });
+     expect(savedSeed({ worldSeed: 12345 }, home, { x, z })).toEqual({ worldSeed: 12345, landKept: true });
+     // Its friends, who bring no blocks and stand elsewhere, are told so by its save; a carved world is left as it is.
+     expect(savedSeed({ worldSeed: 12345, landKept: true }, [])).toEqual({ worldSeed: 12345, landKept: true });
+-    expect(savedSeed({ worldSeed: 5 + CARVED }, built)).toEqual({ worldSeed: 5 + CARVED, landKept: false });
++    expect(savedSeed({ worldSeed: 5 + CARVED }, built)).toEqual({ worldSeed: 5 + NOW, landKept: false });
+   });
+   // Of 777's land round home, the column that carving moves most: a great landmark near by is another's place there, and levels other ground.
+   const nearHome = () => {
+@@ -167,12 +169,12 @@ describe('the seed in the save', () => {
+     expect(savedSeed({ worldSeed: 777 }, old, null, begun)).toEqual({ worldSeed: 777, landKept: true });
+     expect(savedSeed({ worldSeed: 777 + CARVED }, old, null, begun)).toEqual({ worldSeed: 777, landKept: true });
+     // Built since on the ground it has now, or a world that was carved from its first day: left as it is.
+-    expect(savedSeed({ worldSeed: 777 + CARVED }, house(spot, spot.ground), null, begun)).toEqual({ worldSeed: 777 + CARVED, landKept: false });
+-    expect(savedSeed({ worldSeed: 777 + CARVED }, old, null, '2026-12-25T01:00:00.000Z')).toEqual({ worldSeed: 777 + CARVED, landKept: false });
+-    expect(savedSeed({ worldSeed: 777 + CARVED }, old)).toEqual({ worldSeed: 777 + CARVED, landKept: false });
++    expect(savedSeed({ worldSeed: 777 + CARVED }, house(spot, spot.ground), null, begun)).toEqual({ worldSeed: 777 + NOW, landKept: false });
++    expect(savedSeed({ worldSeed: 777 + CARVED }, old, null, '2026-12-25T01:00:00.000Z')).toEqual({ worldSeed: 777 + NOW, landKept: false });
++    expect(savedSeed({ worldSeed: 777 + CARVED }, old)).toEqual({ worldSeed: 777 + NOW, landKept: false });
+     // Asked at the first load alone, and of the player's own world: a friend's page takes the host's land as it is.
+     const turned = { ...save(777 + CARVED), created_at: begun, world_data: { blocks: old } }, load = (s) => { useGameStore.getState().loadWorldData(s); return useGameStore.getState().worldSeed; };
+-    expect(load(turned)).toBe(777 + CARVED);
++    expect(load(turned)).toBe(777 + NOW);
+     delete turned.game_state.landAsked;
+     expect(load(joinedSave(turned, worldPart(turned), { x: 0, y: 60, z: 0 }, 'slot'))).toBe(777 + CARVED);
+     expect(load(turned)).toBe(777);

@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-a-sea-of-cloud-at-dawn.md b/docs/superpowers/decisions.d/2026-12-31-a-sea-of-cloud-at-dawn.md
 new file mode 100644
-index 000000000..e1890dca8
+index 000000000..c306ca86e
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-a-sea-of-cloud-at-dawn.md
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,16 @@
 +# A sea of cloud at dawn (Dec 31)
 +
 +The first look at a new world is at six in the morning, and until now nothing about that hour was its own but the colour of the sky. Every third morning, the first
@@ -18,6 +18,8 @@ index 000000000..e1890dca8
 +- **Under it one stands in fog** (`render/air.ts`), some fifty metres of sight, and climbs out into the light. Round whoever walks at its shore it opens, so that what
 +  lives in a dell is seen before it bites.
 +- **It is not there** in a storm, under a grey sky, on a red moon's morning, in a boss's sky or in a hall.
++- **It writes no depth.** What is hidden is asked of the last picture's depths (`render/sward`), and a mist in them took the grass and the leaves behind its thin edge away. It
++  hardly moves, and says so (`userData.still`), so that what is seen through it keeps its history and does not sparkle.
 diff --git a/frontend/src/render/SkyLife.tsx b/frontend/src/render/SkyLife.tsx
 index 55e507ad0..2b6082c9a 100644
 --- a/frontend/src/render/SkyLife.tsx
@@ -100,6 +102,37 @@ index 64de2ddef..37ff7207c 100644
    // By day the sky's palest band lies along the horizon; the air over the land is lit by the blue above it, or hills go to milk;
    // by night still more of it, or they stand paler than the sky behind them.
    // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.
+diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
+index 7ed166266..cc25eb6d2 100644
+--- a/frontend/src/render/nodePostFx.tsx
++++ b/frontend/src/render/nodePostFx.tsx
+@@ -194,6 +194,17 @@ export class DepthWriterNode extends Node<'float'> {
+   }
+ }
+ 
++/** 0 for an overlay that hardly moves and says so (`userData.still`: the sea of mist), and 1 for every other: what is seen through one keeps its history. */
++export class LivelyNode extends Node<'float'> {
++  constructor() {
++    super('float');
++  }
++
++  override setup(builder: NodeBuilder) {
++    return float(builder.material?.userData.still ? 0 : 1);
++  }
++}
++
+ /** How much of what lies under it a transparent surface hides: all of it where it writes depth, its own alpha where it is laid over (dust, smoke, mist),
+  *  nothing where it only adds light. The ground's crevices are not seen through what covers them: a cloud of dust over grass looked like hay. */
+ export class CoverNode extends Node<'float'> {
+@@ -227,7 +238,7 @@ export function transparentTargets() {
+     output: colourOutput,
+     diffuseColor: vec4(diffuseColor.rgb, new CoverNode()),
+     normal: vec4(packNormalToRGB(normalViewGeometry), geo),
+-    velocity: vec4(0, 0, 0, colourOutput.a.mul(float(1).sub(geo))),
++    velocity: vec4(0, 0, 0, colourOutput.a.mul(float(1).sub(geo)).mul(new LivelyNode())),
+   });
+   targets.setBlendMode('normal', new BlendMode(THREE.NormalBlending));
+   // The albedo's alpha is the ground's share of sky light, which the sea over it takes away: open water has no crevices.
 diff --git a/frontend/src/render/seaOfMist.test.ts b/frontend/src/render/seaOfMist.test.ts
 new file mode 100644
 index 000000000..757ca05af
@@ -161,7 +194,7 @@ index 000000000..554818657
 +}
 diff --git a/frontend/src/render/seaOfMistNode.ts b/frontend/src/render/seaOfMistNode.ts
 new file mode 100644
-index 000000000..49ce48b47
+index 000000000..57db45084
 --- /dev/null
 +++ b/frontend/src/render/seaOfMistNode.ts
 @@ -0,0 +1,105 @@
@@ -212,8 +245,8 @@ index 000000000..49ce48b47
 +const pale = (c: Vec3, much: number) => mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), much) as Vec3;
 +
 +function look() {
-+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true, fog: false, side: THREE.DoubleSide });
-+  m.name = 'sea of mist';
++  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }); // in the depths it would hide the grass behind it (render/sward asks the last picture's)
++  m.name = 'sea of mist'; m.userData.still = true;
 +  const own = attribute('position', 'vec3') as Vec3, xz = own.xz.add(eyeXZ) as Vec2, far = own.xz.length();
 +  const long = swell(xz).toVar(), head = heads(xz).toVar();
 +  const broad = varying(vec4(falls(swell, xz, long, 9), long, 0), 'vMistSwell'), near = varying(vec4(falls(heads, xz, head, 3), head, 0), 'vMistHeads');
