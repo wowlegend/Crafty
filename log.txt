@@ -1,0 +1,10 @@
+ok   title (7 s played in 15 s) {} {"steps":217,"films":1}
+ok   first fight (32 s played in 30 s) {"weapon":"Wood Axe","dug":0} {"steps":958,"swings":20,"casts":9,"dodges":4,"roars":1,"metres":169}
+ok   first errand (75 s played in 9 s) {"level":3,"coins":62,"at":"10","left":16} {"steps":464,"jumps":7,"metres":53}
+       115s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":190,"metres":32}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":660,"metres":31}
+ok   watchtower (12 s played in 9 s) {"metres":116,"seconds":4.7,"health":215} {"steps":358,"metres":161}
+  ... first night, 45 s: 6834 steps, {"at":[7.5,52.9,5.2],"health":"245/255","alive":true,"level":5,"coins":194,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... first night, 90 s: 9447 steps, {"at":[5.7,53,-13.9],"health":"119/275","alive":true,"level":6,"coins":213,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["pyrehorn 4.7 m"],"panel":[]}
+ok   first night (176 s played in 95 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":5334,"swings":232,"casts":41,"dodges":39,"heavies":6,"roars":3,"jumps":9,"films":1,"metres":997}
