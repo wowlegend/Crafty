@@ -233,10 +233,12 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway = 
   const spin = flap ? sin(u.time.mul(1.3).add(seed.x.mul(60))).mul(0.35).add(seed2.y.sub(0.5)) : u.time.mul(tumble).mul(seed2.x.sub(0.5)).mul(2).add(seed.y.mul(6.28));
   const c = cos(spin);
   const n = sin(spin);
-  const q = tumble || flap ? vec2(positionGeometry.x.mul(c).sub(positionGeometry.y.mul(n)), positionGeometry.x.mul(n).add(positionGeometry.y.mul(c))) : positionGeometry.xy;
   const flip = tumble ? cos(spin.mul(1.7).add(seed.x.mul(9))).mul(0.8).add(0.25) : flap ? abs(sin(u.time.mul(flap).mul(seed2.x.mul(0.5).add(0.75)).add(seed.x.mul(50)))).mul(0.9).add(0.1) : float(1);
+  // A leaf turns over about its own length, and thins to a line with a point at either end: over the screen's height it was a stick, cut off square.
+  const lie = tumble ? vec2(positionGeometry.x, positionGeometry.y.mul(flip)) : positionGeometry.xy, wide = tumble ? float(1) : flip;
+  const q = tumble || flap ? vec2(lie.x.mul(c).sub(lie.y.mul(n)), lie.x.mul(n).add(lie.y.mul(c))) : lie;
   const m = see(params);
-  m.vertexNode = project((gleam ? vec3(image.x, SEA_LEVEL + 0.06, image.y) : at).add(right.mul(q.x).mul(s).mul(flip)).add(up.mul(q.y).mul(s)));
+  m.vertexNode = project((gleam ? vec3(image.x, SEA_LEVEL + 0.06, image.y) : at).add(right.mul(q.x).mul(s).mul(wide)).add(up.mul(q.y).mul(s)));
   const vThere = varying(there.mul(amount), `v${name}`);
   const vSeed = varying(vec4(seed2.x, seed2.y, dot(toEye, normalize(u.sun)), flip), `s${name}`);
   m.colorNode = paint(uv().sub(0.5).mul(2), vThere, vSeed);
@@ -275,7 +277,7 @@ const dandelions = (count: number) => drifters('seeds', count, {
   },
 });
 const leaves = (count: number) => drifters('leaves', count, {
-  box: [34, 14, 34], size: [0.07, 0.06], drop: 0.75, drift: 0.7, sway: [0.9, 1.1], tumble: 2.4, wants: (s) => s.leafy,
+  box: [34, 14, 34], clear: [1.4, 3.6], size: [0.07, 0.06], drop: 0.75, drift: 0.7, sway: [0.9, 1.1], tumble: 2.4, wants: (s) => s.leafy,
   paint: (q, a, s) => {
     const shape = smoothstep(0.06, 0, abs(q.y).sub(float(1).sub(q.x.mul(q.x)).mul(0.46)));
     const hue = mix(vec3(0.5, 0.56, 0.12), vec3(0.86, 0.42, 0.1), smoothstep(0.3, 0.8, s.x));
@@ -284,7 +286,7 @@ const leaves = (count: number) => drifters('leaves', count, {
 });
 // Petals, or crimson leaves, out of the crown of a great ruin's tree.
 const petals = (count: number) => drifters('petals', count, {
-  box: [44, 26, 44], size: [0.075, 0.07], drop: 0.85, drift: 0.8, sway: [1.1, 0.9], tumble: 1.9, wants: (s) => s.shed,
+  box: [44, 26, 44], clear: [1.4, 3.6], size: [0.075, 0.07], drop: 0.85, drift: 0.8, sway: [1.1, 0.9], tumble: 1.9, wants: (s) => s.shed,
   paint: (q, a, s) => {
     const shape = smoothstep(0.08, 0, abs(q.y).sub(float(1).sub(q.x.mul(q.x)).mul(0.62)));
     return vec4(mix(u.shed, vec3(1), s.x.mul(0.35)).mul(u.air.mul(0.45).add(u.sunlight.mul(0.8))).mul(abs(s.w).mul(0.35).add(0.65)), shape.mul(a));
