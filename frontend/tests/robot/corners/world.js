@@ -289,6 +289,32 @@ export const world = [
     },
   },
   {
+    id: 'world-tansy', proves: ['world-play-child'], from: { time: 'night', night: 2, hearth: 'lit' }, limit: 90,
+    does: 'a child is hurt by nothing and hunted by nobody, and strikes all the same',
+    async play(player, _s, t) {
+      const eye = () => S().gameCamera.position.y - body().feet, grown = eye();
+      await t.page('bag');
+      const her = t.byId('hero-tansy');
+      if (!t.ok(her, 'she is not among the heroes')) return null;
+      if (t.hands.kind === 'pad') her.click(); else t.hands.tap(her, 'Tansy');
+      await t.seconds(0.4);
+      await player.close();
+      const e = t.foe('zombie', { d: 4, hp: 400 }), had = S().playerHealth;
+      await t.seconds(5);
+      t.ok(!e.isAggro, 'the husk hunts her');
+      t.is(S().playerHealth, had, 'her health');
+      t.ok(eye() < grown - 0.2, `her eye is ${eye().toFixed(2)} m over the ground, a grown one's ${grown.toFixed(2)}`);
+      const stands = post(t, { d: 1.9 });
+      for (let i = 0; i < 4 && !(lost(stands) > 0); i++) { t.lookAt(t.chest(stands)); await t.strike(); await t.seconds(0.6); }
+      t.ok(lost(stands) > 0, 'her blows do nothing');
+      await t.page('bag');
+      const first = t.byId('hero-warden');
+      if (t.hands.kind === 'pad') first.click(); else t.hands.tap(first, 'the Warden');
+      await player.close();
+      return { eye: eye(), grown };
+    },
+  },
+  {
     id: 'world-tree-falls', proves: ['world-tree-jungle'], from: {}, limit: 90,
     does: 'a tree falls to a few blows and pays its wood',
     async play(player, _s, t) {

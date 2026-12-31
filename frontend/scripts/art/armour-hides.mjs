@@ -5,9 +5,10 @@
 // as the file has them, near copy and then far. src/render/armour.ts reads it.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { CHILD, HEROES } from '../../src/game/heroes.ts';
 
 await MeshoptDecoder.ready;
-const DIR = new URL('../../src/render/models/', import.meta.url), HEROES = ['warden', 'wayfinder', 'spellblade'];
+const DIR = new URL('../../src/render/models/', import.meta.url);
 const TYPES = { 5120: ['getInt8', 1, 127], 5121: ['getUint8', 1, 255], 5122: ['getInt16', 2, 32767], 5123: ['getUint16', 2, 65535], 5125: ['getUint32', 4, 1], 5126: ['getFloat32', 4, 1] };
 const WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 
@@ -32,7 +33,8 @@ function read(file) {
   const prim = (name) => doc.meshes.find((m) => m.name === name)?.primitives[0], name = file.replace('.glb', ''), near = prim(name), far = prim(`${name}-far`);
   const p = numbers(near.attributes.POSITION), inverse = numbers(skin.inverseBindMatrices), root = at(skin.joints[0]);
   for (let i = 0; i < p.length; i++) p[i] = p[i] * inverse[(i % 3) * 5] + inverse[12 + (i % 3)] + root[i % 3];
-  return { p, n: numbers(near.attributes.NORMAL), uv: numbers(near.attributes.TEXCOORD_0), joints: numbers(near.attributes.JOINTS_0, true), colour: near.attributes.COLOR_0 === undefined ? null : numbers(near.attributes.COLOR_0), names: skin.joints.map((i) => doc.nodes[i].name), near: numbers(near.indices), far: numbers(far.indices), bytes: b, doc, bin };
+  const joints = Object.fromEntries(skin.joints.map((j) => [doc.nodes[j].name, j]));
+  return { p, head: 'head' in joints ? at(joints.head) : null, n: numbers(near.attributes.NORMAL), uv: numbers(near.attributes.TEXCOORD_0), joints: numbers(near.attributes.JOINTS_0, true), colour: near.attributes.COLOR_0 === undefined ? null : numbers(near.attributes.COLOR_0), names: skin.joints.map((i) => doc.nodes[i].name), near: numbers(near.indices), far: numbers(far.indices), bytes: b, doc, bin };
 }
 
 /** Which part of a suit hangs on this joint (src/render/armour.ts partOf). */
@@ -54,6 +56,8 @@ function filled(suit, part) {
 /** The ways one looks out from under a plate: straight, and round a cone to either side of it. */
 const WAYS = [[0, 0], ...[0.6, 1.05].flatMap((lean, i) => Array.from({ length: 8 }, (_, k) => [lean, ((k + i / 2) * Math.PI) / 4]))];
 const NARROW = WAYS.slice(0, 9);
+/** How a hero's hair is marked (sculpt/bake.py PART). */
+const HAIR = 0.4;
 /** How far off a plate still covers, metres; and how far through it a fold may come and be under it all the same. */
 const REACH = 0.11, THROUGH = { head: [0, 0.008, 0.018, 0.030], chest: [0, 0.008, 0.018, 0.026, 0.036, 0.046], boots: [0, 0.008, 0.018, 0.030] };
 function covered(cells, part, x, y, z, nx, ny, nz, shallow = false, ways = WAYS) {
@@ -98,7 +102,7 @@ function inHat({ p, near, far }, lock) {
   return { runs, hid };
 }
 
-function hides(file, who, hero, lock, cells, part, helm) {
+function hides(file, who, hero, lock, cells, part, helm, child) {
   const count = hero.p.length / 3, under = new Uint8Array(count), some = new Map();
   for (let i = 0; i < count; i++) {
     const [x, y, z] = [hero.p[i * 3], hero.p[i * 3 + 1], hero.p[i * 3 + 2]], hair = lock[i] >= 0 && part === 'head';
@@ -118,9 +122,11 @@ function hides(file, who, hero, lock, cells, part, helm) {
     if (k < 0) return;
     long.set(k, (long.get(k) ?? 0) + 1);
     const r = Math.hypot(hero.p[i * 3], hero.p[i * 3 + 1] - 1.6, hero.p[i * 3 + 2]);
-    if (helm && !(roots.get(k)?.r <= r)) roots.set(k, { r, tucked: hero.p[i * 3 + 1] > 1.62 - 0.6 * Math.max(0, -hero.p[i * 3 + 2]) && (hero.p[i * 3 + 2] < 0.075 || hero.p[i * 3 + 1] > 1.655) });
+    if (helm && !(roots.get(k)?.r <= r)) roots.set(k, { r, tucked: child || hero.p[i * 3 + 1] > 1.62 - 0.6 * Math.max(0, -hero.p[i * 3 + 2]) && (hero.p[i * 3 + 2] < 0.075 || hero.p[i * 3 + 1] > 1.655) });
   });
   for (let i = 0; i < count; i++) if (lock[i] >= 0) under[i] = roots.get(lock[i])?.tucked || (some.get(lock[i]) ?? 0) > (part === 'head' ? 0 : long.get(lock[i]) * 0.34) ? 1 : 0;
+  // A fringe cut by herself stands out further than any helm is deep.
+  if (child && helm) for (let i = 0; i < count; i++) if (Math.abs((hero.colour?.[i * 4 + 3] ?? 1) - HAIR) < 0.05 && hero.p[i * 3 + 1] > 1.52) under[i] = 1;
   const runs = [0];
   let on = 0, hid = 0;
   for (const list of [hero.near, hero.far]) for (let t = 0; t < list.length; t += 3) {
@@ -131,16 +137,22 @@ function hides(file, who, hero, lock, cells, part, helm) {
   return { runs, hid };
 }
 
-const heroes = HEROES.map((who) => { const hero = read(`hero-${who}.glb`); return { who, hero, lock: locks(hero) }; });
+/** A child's head as a grown one's is: what is made for that is made larger for her (src/render/armour.ts). She wears nothing else that hides her. */
+function grown(hero, on) {
+  for (let i = 0; i < hero.p.length; i++) hero.p[i] = (hero.p[i] - hero.head[i % 3]) / CHILD.head + on[i % 3];
+  return hero;
+}
+const first = read(`hero-${HEROES[0].id}.glb`);
+const heroes = HEROES.map(({ id: who, child }) => { const hero = read(`hero-${who}.glb`); return { who, child, hero: child ? grown(hero, first.head) : hero, lock: locks(hero) }; });
 const dir = process.argv[2] ? process.argv.slice(2) : readdirSync(DIR).filter((f) => /^(armour|hat)-.*\.glb$/.test(f));
 for (const file of dir) {
   const suit = read(file), out = {};
-  for (const { who, hero, lock } of heroes) {
+  for (const { who, child, hero, lock } of heroes) {
     out[who] = {};
-    for (const part of ['head', 'chest', 'boots']) {
+    for (const part of child ? ['head'] : ['head', 'chest', 'boots']) {
       const open = /crown|wreath|antlers/.test(file), cells = open ? new Set() : filled(suit, part); // hair stands about a crown as it likes
       if (!cells.size && part !== 'head') continue;
-      const { runs, hid } = part === 'head' && /^hat-/.test(file) && !open ? inHat(hero, lock) : hides(file, who, hero, lock, cells, part, part === 'head' && !open);
+      const { runs, hid } = part === 'head' && /^hat-/.test(file) && !open ? inHat(hero, lock) : hides(file, who, hero, lock, cells, part, part === 'head' && !open, child);
       out[who][part] = runs;
       console.log(`${file} on ${who}: ${part} hides ${hid} of ${(hero.near.length + hero.far.length) / 3} triangles, ${runs.length} runs`);
     }

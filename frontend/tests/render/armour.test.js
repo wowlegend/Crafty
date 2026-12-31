@@ -38,7 +38,7 @@ describe.each(Object.entries(SUITS))('suit %s', (letter, name) => {
     const hero = model(`hero-${who}`), has = new Set(hero.nodes.map((n) => n.name)), all = triangles(hero, `hero-${who}`) + triangles(hero, `hero-${who}-far`);
     expect(joints.filter((j) => j !== 'shield' && !has.has(j))).toEqual([]);
     const { hides } = doc.scenes[0].extras;
-    for (const slot of worn) if (slot !== 'offhand') expect(hides[who][slot].reduce((a, b) => a + b, 0), slot).toBe(all);
+    for (const slot of worn) if (slot === 'head' || slot !== 'offhand' && !HEROES.find((h) => h.id === who).child) expect(hides[who][slot].reduce((a, b) => a + b, 0), slot).toBe(all);
   });
 
   it('is light enough to stand beside a hero', () => {

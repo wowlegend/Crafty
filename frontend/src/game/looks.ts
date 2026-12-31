@@ -31,6 +31,7 @@ export const PAINTED: Readonly<Record<HeroId, Readonly<Record<Exclude<BodyPart, 
   warden: { hair: '#5a4030', skin: '#c99570', second: '#55648a', legs: '#73644f', leather: '#6a4934' },
   wayfinder: { hair: '#6a3119', skin: '#e3ae88', second: '#e2d4b8', legs: '#5d5145', leather: '#6b432b' },
   spellblade: { hair: '#3a2620', skin: '#8a5636', second: '#d8cbb0', legs: '#56546a', leather: '#5c3b2a' },
+  tansy: { hair: '#8a3e1e', skin: '#e3b491', second: '#d9d0b4', legs: '#6b5a44', leather: '#6a4a34' },
 };
 
 /** For each part the colour chosen, by its place in SWATCHES counted from 1; 0 as they came. */

@@ -102,6 +102,8 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     tired: e.tired ?? FRESH,
     windupMs: e.windupMs || 0,
     rushing: e.rushing === true,
+    /** It keeps a place or leads a night: it fights whoever comes, a child too. */
+    keeps: !!(e.mission || e.great || e.elite),
     /** It hunts the players, wherever the night set it down. */
     hunts: e.hunts === true,
     /** The wild set it down: by day it may lie asleep (game/wildLife.ts). */

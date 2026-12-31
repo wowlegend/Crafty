@@ -113,6 +113,7 @@ function BlockInHand({ fist }: { fist: THREE.Object3D }) {
 
 function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; colour: string }) {
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
+  const { tall } = HEROES[useOwnHero((s) => s.hero)];
   const fx = fightEffects(), ghosts = useMemo(() => new Ghosts(hero.skeleton, hero.geometry), [hero]);
   useEffect(() => () => { ghosts.dispose(); hero.dispose(); }, [ghosts, hero]);
   const dyes = useOwnLook((s) => s.look);
@@ -234,7 +235,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     const { staged } = fightLook, eye = rb.nextTranslation(), away = !!st.missionShot || staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
     const outside = fightLook.out > 0.35 || away || faces, alive = st.isAlive !== false;
     ownLantern.carried = shows;
-    const size = outside ? form.tall : 1; // the arms hang from the eye, which is as low as somebody small stands
+    const size = outside ? form.tall / tall : 1; // the arms hang from the eye, which is as low as somebody small stands
     g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
     fx.group.visible = !st.missionShot && !titleViewOn();
     fx.without = form.tall < 1.1 && form.dragon < 0.5 ? null : playerFight.me; // a giant's blows are drawn by the powers (powers/titan.ts), a friend's beside it here
@@ -288,6 +289,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     rec.step(own_dt, real, wnow, faces ? AT_EASE : me, say, faces ? null : playerFight.wears, faces ? null : deed, alive, faces ? null : gathers && GATHERS[gathers]);
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
     hero.root.position.y = own.lift;
+    hero.root.scale.setScalar(outside ? tall : 1);
     g.rotation.order = 'YXZ';
     if (outside) own.arms.back();
     if (outside && own.rod.lay(g, dt, fishPose)) hero.clasp(own.rod.second);
@@ -324,7 +326,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     g.updateMatrixWorld(true);
     hero.fistR.getWorldPosition(handsNow.R); hero.palm.getWorldPosition(handsNow.L); // the hand itself: what it held may be on the back
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
-    handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
+    handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size * tall);
     hero.intent = speed > 0.5; hero.watch = faces ? _eye.copy(camera.position) : foe ? _eye.set(foe.x, foe.y + foe.shape[1].b[1], foe.z) : sees && _eye.set(sees.at.x, sees.at.y + 0.5, sees.at.z); hero.shut = alive ? 0 : 0.85;
     hero.handsFull = style !== 'sword' || HANDS.test(doing) || travelPose.mode === 'glide' || fishPose.rod > 0;
     hero.guards = me.guard.up && !faces;

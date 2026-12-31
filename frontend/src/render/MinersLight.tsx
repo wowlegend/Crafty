@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, Vector3, type Group } from 'three';
 import { playerPoint } from '../game/playerPoint.ts';
+import { ownChild } from '../game/heroes.ts';
 import { useOwnLook, WARM_FIRE } from '../game/looks.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
 import { inFire } from './fireColour.ts';
@@ -31,7 +32,7 @@ export function MinersLight() {
     const night = ownLantern.carried && (litAs ?? qualityTier) !== 'low' ? lanternLit() * NIGHT : 0, out = night > dark * DEEP; // whichever is the brighter: no dark step at a cave's mouth
     r.anchor = at;
     r.intensity = (out ? night : dark < 0.02 ? 0 : dark * DEEP) * (1 + Math.sin(clock.elapsedTime * 7.3) * 0.02 + Math.sin(clock.elapsedTime * 3.1) * 0.03);
-    r.distance = out ? 6.5 : 17;
+    r.distance = out ? (ownChild() ? 11 : 6.5) : 17; // a child carries light and little else
     r.decay = 1.7;
     r.lightsHands = !out;
     // Thrown ahead, or it would stand in the hero and burn their back white.

@@ -2,7 +2,7 @@
 cape, a rope for a sword belt, a sword her mother cut from a fence rail, one plait still in and the other long since out."""
 from _village import *  # noqa: F401,F403
 from _village import LOOK, Folk, matter
-from _wear import cape
+from _wear import Cloak, cape, stitches
 
 SKIN, BLUSH, LIP, SHADE = '#E3B491', '#DB7D66', '#C27466', '#C58862'
 HAIR, HAIR2, HAIR3, BROW = '#8A3E1E', '#BC5E2C', '#E08A48', '#8A4A28'
@@ -13,19 +13,21 @@ globals().update(LOOK)
 PUPPET = 'expression/units/caucasian/'
 
 
-def make():
-    f = Folk('hub-kid', {'gender': 0.25, 'age': 0.150, 'muscle': 0.45, 'weight': 0.40, 'proportions': 0.5, 'race': {'caucasian': 1.0, 'asian': 0.0, 'african': 0.0}},
+def make(play=False):
+    """play: as a hero one can be (hero_tansy.py): empty hands, her arms as the other heroes' are held, and her blanket white, to be dyed."""
+    blanket, key = ('#E4E4E6', 'play') if play else (BLANKET, '')
+    f = Folk('hero-tansy' if play else 'hub-kid', {'gender': 0.25, 'age': 0.150, 'muscle': 0.45, 'weight': 0.40, 'proportions': 0.5, 'race': {'caucasian': 1.0, 'asian': 0.0, 'african': 0.0}},
              {'head/head-age-decr': 0.7, 'head/head-round': 0.4, 'nose/nose-point-up': 0.6, 'nose/nose-scale-vert-decr': 0.4, 'nose/nose-scale-horiz-decr': 0.3, 'mouth/mouth-laugh-lines-out': 0.6,
               'mouth/mouth-scale-horiz-decr': 0.35, 'eyes/*-eye-scale-incr': 1.5, 'eyes/*-eye-height2-incr': 1.1, 'eyes/*-eye-bag-decr': 0.8, 'cheek/*-cheek-volume-incr': 0.8,
-              PUPPET + 'mouth-corner-puller': 0.46, PUPPET + 'eyebrows-left-up': 0.5, PUPPET + 'eyebrows-right-up': 0.35}, 1.24, head=1.12, hands=1.06)
+              PUPPET + 'mouth-corner-puller': 0.46, PUPPET + 'eyebrows-left-up': 0.5, PUPPET + 'eyebrows-right-up': 0.35}, 1.24, head=1.12, hands=1.06, **({'arms': 12} if play else {}))
     m, A, k = f.m, f.A, f.k
     f.head(SKIN, BLUSH, LIP, SHADE, '#4F8A5A', BROW, 0.8, low=0.08, arms=0.80, freckles=0.9)
     f.sh[0].ao = 0.30                                                          # a round young face holds few shadows
-    legs = trousers(m, hem=1.72, ease=0.018, key='kid2')
-    top = shirt(m, sleeve=0.86, ease=0.022, open_=0.085, wide=0.10, cuff=0.06, tail=f.waist - 0.05, key='kid4', high=0.004)
+    legs = trousers(m, hem=1.72, ease=0.018, key='kid2' + key)
+    top = shirt(m, sleeve=0.86, ease=0.022, open_=0.085, wide=0.10, cuff=0.06, tail=f.waist - 0.05, key='kid4' + key, high=0.004)
     f.wear('breeches', legs, BREECH, tris=1200, follow=8)
     f.wear('shirt', top, SHIRT, tris=1700, folds=0.86)
-    f.skirt('tunic', SHIRT, A['shin_L'][1] + 0.105, wide=0.175, ease=0.016, gather=0.10, tris=1300, key='2')
+    f.skirt('tunic', SHIRT, A['shin_L'][1] + 0.105, wide=0.175, ease=0.016, gather=0.10, tris=1300, key='2' + key)
     f.cuffs(SHIRT, at=0.82, thick=0.013, half=0.018)
     rope = Straps(m, 'rope', f.falls, tris=700, ao=0.8)
     for i, dy in enumerate((0.0, 0.017)):
@@ -40,17 +42,21 @@ def make():
         ends.add(ell(kn + V(0.030 * sg, -L - 0.008, 0.012), (0.009, 0.014, 0.008)), ROPE, 'hips', 0.003)
     f.add(ends)
     # --- The blanket, knotted at the throat.
-    cl = cape(m, length=0.72, half=104, flare=0.15, wear=f.falls[:], key='kid2', stiff=1.1, lift=0.014)
-    cp = f.wear('cape', cl, BLANKET, tris=2200, thick=0.008, follow=60, deep=9.0)
-    f.trim(cp, 0.050, 0.014, BLANKET, STRIPE, 'wave', where=lambda p: p[:, 1] < f.neck - 0.20, radius=0.26)
+    cl = cape(m, length=0.72, half=76 if play else 104, flare=0.10 if play else 0.15, wear=f.falls[:], key='kid2' + key, stiff=1.1, lift=0.014)
+    if play:
+        cp = f.add(Cloak(m, 'cape', cl, blanket, f.r, f.neck, (0.09, 0.27, 0.47, 0.71), relief=stitches, tris=3000, thick=0.008, follow=60, deep=9.0))
+        f.cloak = cp.extras
+    else:
+        cp = f.wear('cape', cl, blanket, tris=2200, thick=0.008, follow=60, deep=9.0)
+    f.trim(cp, 0.050, 0.014, blanket, STRIPE, 'wave', where=lambda p: p[:, 1] < f.neck - 0.20, radius=0.26)
     tie = Worn(m, 'tie', 0.0038, 620, follow=30, edge=0.002)
     c = V(0, f.neck - 0.018, 0)
     near = m.v[(np.abs(m.v[:, 0]) < 0.02) & (np.abs(m.v[:, 1] - c[1]) < 0.015)]
     c[2] = near[:, 2].max() + 0.026
     fold = lambda p: 0.004 * noise(p * [1, 2.0, 1], 0.025, 5)  # noqa: E731
-    tie.add(shift(ell(c, (0.018, 0.015, 0.014)), fold), BLANKET, 'chest', 0)
+    tie.add(shift(ell(c, (0.018, 0.015, 0.014)), fold), blanket, 'chest', 0)
     for sg in (1, -1):
-        tie.add(shift(ell(c + V(sg * 0.017, -0.034, 0.003), (0.012, 0.030, 0.006), rot(0, 0, sg * 24)), fold), BLANKET, 'chest', 0.005)
+        tie.add(shift(ell(c + V(sg * 0.017, -0.034, 0.003), (0.012, 0.030, 0.006), rot(0, 0, sg * 24)), fold), blanket, 'chest', 0.005)
     f.add(tie)
     # --- Her hair: a fringe she cut herself, a plait, and what was one.
     mid = k['mid']
@@ -78,6 +84,8 @@ def make():
     f.add(plait)
     loose = lambda p: ((p[:, 0] < -0.045) & (scalp(p) > 0) & (p[:, 1] < mid[1] + 0.01)).astype(float)  # noqa: E731
     f.add(Hair('loose', m, loose, 60, 0.150, lambda p, t, root: np.stack([-0.10 + 0.1 * t, -1.0 + 0 * t, -0.05 + 0.3 * t], 1), (HAIR, HAIR2, HAIR3), width=0.016, steps=7, lift=0.15, stiff=0.8, weight=0.5, off=0.008, layers=2, seed=8, wave=0.005))
+    if play:
+        return f.lived_in()
     # --- The sword.
     sw, g, up, edge = f.tool('sword')
     R = np.stack([edge, up, np.cross(edge, up)], 1)

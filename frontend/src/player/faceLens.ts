@@ -1,6 +1,7 @@
 // faceLens.ts: where the picture of the hero is taken from on the bag's page (game/faceView.ts). From before them, in good light and with room to stand back;
 // turned so that they stand in the page's window, wherever on the screen that is.
 import type { PerspectiveCamera } from 'three';
+import { ownHero } from '../game/heroes.ts';
 import { faceIs, faceView, type Window } from '../game/faceView.ts';
 import { layLens, type Room } from '../fight/fightView.ts';
 import { lookPast, MIDDLE } from '../render/seeThrough.ts';
@@ -23,10 +24,10 @@ export interface Lens { x: number; y: number; z: number; yaw: number; pitch: num
 /** How many metres the whole picture is high at the hero, when what the window must hold fills it. */
 const high = (win: Window, aspect: number) => Math.max(TALL / win.h, WIDE / win.w / aspect);
 
-/** PURE. A lens at `eye`, turned and opened so that what is at `mid` stands in the middle of `win`, and WIDE by TALL about it fills that. `aspect`: the whole picture's. */
-export function lensOn(eye: { x: number; y: number; z: number }, mid: { x: number; y: number; z: number }, win: Window, aspect: number): Lens {
+/** PURE. A lens at `eye`, turned and opened so that what is at `mid` stands in the middle of `win`, and WIDE by TALL about it, times `size`, fills that. `aspect`: the whole picture's. */
+export function lensOn(eye: { x: number; y: number; z: number }, mid: { x: number; y: number; z: number }, win: Window, aspect: number, size = 1): Lens {
   const dx = mid.x - eye.x, dy = mid.y - eye.y, dz = mid.z - eye.z, far = Math.hypot(dx, dy, dz);
-  const cx = (2 * win.x + win.w - 1) * aspect, cy = 1 - 2 * win.y - win.h, half = high(win, aspect) / 2;
+  const cx = (2 * win.x + win.w - 1) * aspect, cy = 1 - 2 * win.y - win.h, half = high(win, aspect) * size / 2;
   // What is off the middle is as deep in the picture as the middle is only by the cosine of how far off it stands.
   const k = half / far, t = k / Math.sqrt(Math.max(0.35, 1 - k * k * (cx * cx + cy * cy))), a = cx * t, b = cy * t, long = Math.hypot(a, b, 1);
   const pitch = Math.asin(Math.max(-1, Math.min(1, (dy / far) * long / Math.hypot(1, b)))) - Math.atan(b);
@@ -52,7 +53,8 @@ let way: { yaw: number; rise: number; far: number; x: number; z: number; want: n
 export function seeFace(camera: PerspectiveCamera, at: { x: number; y: number; z: number }, soles: number, ahead: number, can: boolean, room: Room) {
   const win = faceView.window;
   if (!win || !can) { way = null; faceIs(false); return; }
-  const want = Math.max(FAR_MIN, Math.min(FAR_MAX, high(win, camera.aspect) * BACK)), mid = { x: at.x, y: soles + BELT, z: at.z };
+  // A child fills it as the others do: seen from lower, and with a longer lens.
+  const { tall } = ownHero(), want = Math.max(FAR_MIN, Math.min(FAR_MAX, high(win, camera.aspect) * BACK)), mid = { x: at.x, y: soles + BELT * tall, z: at.z };
   // Looked for once, and again when a phone is turned over or what they stand on has carried them well away.
   if (!way || Math.abs(way.want - want) > 1 || Math.hypot(way.x - at.x, way.z - at.z) > 40) {
     const from = { x: at.x, y: soles + FROM, z: at.z }, shins = { x: 0, y: 0, z: 0 };
@@ -66,7 +68,7 @@ export function seeFace(camera: PerspectiveCamera, at: { x: number; y: number; z
   if (way.far < NEAREST) { faceIs(false); return; }
   const far = Math.min(way.far, want), flat = far * Math.cos(way.rise), { lens } = faceView;
   lens.x = at.x + Math.sin(way.yaw) * flat; lens.y = soles + FROM + far * Math.sin(way.rise); lens.z = at.z + Math.cos(way.yaw) * flat;
-  layLens(camera, lensOn(lens, mid, win, camera.aspect));
+  layLens(camera, lensOn(lens, mid, win, camera.aspect, (1 + 2 * tall) / 3));
   camera.updateMatrixWorld();
   lookPast(camera, at.x, soles + MIDDLE, at.z, 1);
   faceView.yaw = way.yaw + faceView.spun;

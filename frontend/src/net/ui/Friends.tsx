@@ -25,6 +25,7 @@ import { BREATH_MS, deckOf, type Friend as Known } from '../play.ts';
 import { lanternLit } from '../../render/lantern.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
+import { HEROES } from '../../game/heroes.ts';
 import { lookTold } from '../../game/looks.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
@@ -654,7 +655,7 @@ function Friend({ f }: { f: Known }) {
     }
 
     // Over the head. A quad's size follows its distance, so near or far the name reads the same.
-    const tall = form ? form.height + 0.6 : s.wings > 0.5 ? 3.4 : 2.35 * s.size;
+    const tall = form ? form.height + 0.6 : s.wings > 0.5 ? 3.4 : 2.35 * s.size * HEROES[who].tall;
     const over = feet + c.lift + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
     const size = max(1, dist / 7.5);

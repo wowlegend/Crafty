@@ -2,6 +2,7 @@
 //
 // A trigger, a target or a spawn that reads one position belongs to one browser. Read these instead: alone they hold the
 // player at this browser, with friends they hold them all, whichever browser asks.
+import { useOwnHero } from '../game/heroes.ts';
 import { here } from '../game/mobPrey.ts';
 import { playerPoint } from '../game/playerPoint.js';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -31,6 +32,8 @@ export interface Player extends Point {
   colour?: number;
   /** The colours they chose, a friend's as they last said (game/looks.ts lookCode). */
   dyes?: string;
+  /** Which hero they are (game/heroes.ts). */
+  hero?: number;
   /** A program plays them. */
   agent?: boolean;
   /** What a friend does beside walking and fighting. */
@@ -58,6 +61,7 @@ function readSelf() {
   self.z = p.z;
   self.alive = s.isAlive !== false;
   self.level = s.level;
+  self.hero = useOwnHero.getState().hero;
   self.health = s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1;
   return self;
 }

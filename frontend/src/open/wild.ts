@@ -18,7 +18,8 @@ import { sharedLights } from '../game/lights.ts';
 import type { HazardKind } from '../game/mobHazards.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { provokeCreature } from '../game/mobTypes.ts';
-import { DECOY, LOW, type Prey } from '../game/mobPrey.ts';
+import { childAt } from '../game/heroes.ts';
+import { DECOY, hunted, inHerLight, LOW, type Prey } from '../game/mobPrey.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { applyMobUpdate, buildMobPayload, type MobAttack } from '../game/mobStateSync.ts';
 import { holdStagger, strikesToApply } from '../game/perfectDodge.ts';
@@ -143,10 +144,11 @@ export function runWild(land: Land) {
     const awake = players().filter((p) => p.alive && !p.away);
     const all = mobsQuery.entities.filter((e) => e.health > 0 && !e.isStatic && !e.remote);
     if (!all.length || !awake.length) return;
-    const prey = awake.map((p) => withPace({ id: p.id, x: p.x, y: p.y, z: p.z, low: (p.health ?? 1) < LOW }, dt));
+    const prey = hunted(awake.map((p) => withPace({ id: p.id, x: p.x, y: p.y, z: p.z, low: (p.health ?? 1) < LOW, spared: childAt(p.hero) }, dt)));
     ways.update(prey, now, land.floor, land.rev());
+    const lights = s.isDay === false ? awake.filter((p) => childAt(p.hero)) : [];
     const mobs = all.map((e) => {
-      const { x, y, z } = e.position, slow = e.gripped ? 0 : spellSlowFactor(e, now), ashore = staysAshore(e, e.isAggro ? markOf(e, prey) : null);
+      const { x, y, z } = e.position, slow = e.gripped ? 0 : spellSlowFactor(e, now) * inHerLight(e.position, lights), ashore = staysAshore(e, e.isAggro ? markOf(e, prey) : null);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       return buildMobPayload(e, {
         slow, now, heightGrid: heightGridAt(x, z, y - FEET_M, dryFor(e, floorsFor(e, land.floor))),

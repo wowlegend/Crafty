@@ -20,13 +20,14 @@ import type { Dressed } from './armour.ts';
 import { ArmourWorn, useArmour } from './ArmourWorn.tsx';
 import { HeldOutside } from './HeldOutside.tsx';
 import spellblade from './models/hero-spellblade.glb?url';
+import tansy from './models/hero-tansy.glb?url';
 import warden from './models/hero-warden.glb?url';
 import wayfinder from './models/hero-wayfinder.glb?url';
 import { HEROES, type HeroId } from '../game/heroes.ts';
 import { AS_THEY_CAME, lookCode, PAINTED, PARTS, swatchOf, type BodyPart, type Look } from '../game/looks.ts';
 import { plainNumbers } from '../utils/plainNumbers.ts';
 
-const MODELS: Readonly<Record<HeroId, string>> = { warden, wayfinder, spellblade };
+const MODELS: Readonly<Record<HeroId, string>> = { warden, wayfinder, spellblade, tansy };
 
 /** The puppet's joints, three numbers of a pose each: a turn yaw (y) outside pitch (x) outside roll (z), with the arms and
  *  legs hanging straight down at 0. Pitching a limb by -x swings it forward. */
@@ -156,6 +157,8 @@ export function makeHero(gltf: GLTF, colour: string | null, look: Look = AS_THEY
   const springs = makeSprings(root, loose), cloak = cut ? new Cloak(root, cut) : null, hung = (cut?.columns ?? []).flat().map(bone), stow = new Stow(root, chest, R.fist, L.fist), gaze = eyesOf(root);
 
   const id = skin.name.replace('hero-', '') as HeroId, dye = dyeable(skin.geometry, colour ? id : null);
+  // The body of every hero is one height, for one set of recorded moves; a child is drawn at her own.
+  root.scale.setScalar(HEROES.find((h) => h.id === id)?.tall ?? 1);
   const lantern = colour ? new Lantern(hips) : null, paint = (as: Look, cloth: string) => { dye.paint?.(as, cloth); lantern?.light(as.fire); };
   if (colour) paint(look, colour);
 

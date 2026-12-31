@@ -42,6 +42,7 @@ import { pressPoise } from '../game/poise.ts';
 import { playerBlow } from '../combat/damage.js';
 import { HITSTOP } from '../game/trauma.ts';
 import { answersStorm, splits, throughTrait } from './traitFight.ts';
+import { CHILD, ownChild } from '../game/heroes.ts';
 import { countFalls } from '../fight/greatFoes.ts';
 import { showNumber, showWord } from '../fight/numbers.ts';
 
@@ -69,7 +70,7 @@ export const CombatSystem = () => {
     /** A mob's death as this browser shows and pays it: the motes and the drops of `source`'s kill, the burst, the event. */
     const killMob = (entity: Mob, source: DamageSource = 'player') => {
       // Who leads a night or guards a place is the prize of whoever fought it: a pet's bite, a friend's or a fire's at the very end takes nothing away.
-      if (entity.fought && isMighty(entity)) source = 'player';
+      if (entity.fought && isMighty(entity) || source === 'ally' && ownChild()) source = 'player'; // a child fights by her creatures
       // Its experience is drawn out of it as wisps, few enough to follow with the eye, its purse is thrown out as coins, and gold motes rise
       // off it as it falls (drops/). Only for the player's own kills, a burn's too: an ally's would farm them. A blood monster's coins
       // are its own (night/bloodPay.ts, off the kill event), so its wisps are fewer and larger.
@@ -85,6 +86,7 @@ export const CombatSystem = () => {
     };
 
     const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', seeps = false, told?: Judged) => {
+      if (ownChild()) damage = Math.max(1, Math.round(damage * (isPlayerSource(source) ? CHILD.deals : source === 'ally' ? CHILD.leads : 1)));
       // The squad, the elements and the burns find the dragon beside the mobs, and hand its id here as they do a mob's.
       if (id === BOSS_TARGET_ID) return hitDragon(damage, type, source, seeps);
       const entity = mobsQuery.entities.find(e => e.id === id);

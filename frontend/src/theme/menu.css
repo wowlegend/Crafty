@@ -73,7 +73,8 @@
 .hero-window > img { width: 100%; max-width: 220px; aspect-ratio: 1; object-fit: cover; opacity: 0.8; pointer-events: none; mask-image: radial-gradient(closest-side, #000 62%, transparent); }
 :root:has(.hero-window[data-seen='true']) .menu-frame { mask-image: radial-gradient(calc(var(--face-w) * 0.8) calc(var(--face-h) * 0.58) at var(--face-x) var(--face-y), transparent 58%, #000); }
 .heroes-col { min-height: auto; margin-top: 14px; }
-.heroes { display: grid; grid-template-columns: repeat(4, minmax(0, 74px)); gap: 8px; }
+.heroes { display: grid; grid-template-columns: repeat(5, minmax(0, 74px)); gap: 8px; }
+.heroes-col .counter-note { padding: 8px 0 0; max-width: 420px; font-size: 14px; }
 .heroes .dyes-open { display: grid; place-items: center; aspect-ratio: 1; }
 .heroes button { cursor: pointer; border-radius: 10px; overflow: hidden; background: rgb(var(--ui-ink) / 0.35); box-shadow: 0 0 0 1px rgb(var(--ui-text) / 0.18); opacity: 0.72; transition: opacity 120ms, box-shadow 120ms; -webkit-tap-highlight-color: transparent; }
 .heroes img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
@@ -113,7 +114,7 @@
   /* The bag's list needs the height: who they are stands beside the hero, and all of it in a fifth of the page. */
   .gear > .menu-col:first-child { flex-direction: row; height: clamp(142px, 23vh, 230px); gap: 14px; }
   .doll { grid-template-columns: 44px minmax(0, 1fr) 44px; } .doll-side { gap: 5px; }
-  .heroes-col { margin: 0; justify-content: center; } .heroes-col .menu-h { display: none; } .heroes { grid-template-columns: repeat(2, 42px); gap: 6px; }
+  .heroes-col { margin: 0; justify-content: center; } .heroes-col .menu-h, .heroes-col .counter-note { display: none; } .heroes { grid-template-columns: repeat(3, 42px); gap: 6px; }
   .look { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; padding: 12px 14px; gap: 2px 14px; align-items: center; }
   .look-art { width: 56px; height: 56px; grid-row: 1 / span 2; } .look-art > :is(svg, img) { width: 44px; height: 44px; } .look-name { font-size: 21px; }
   .look > .stats, .look > .look-text, .look > .btn { grid-column: 1 / -1; } .look > .stats { grid-template-columns: 1fr 1fr; gap: 4px 18px; margin-top: 6px; } .look > .btn { width: 100%; margin-top: 6px; }
@@ -123,7 +124,7 @@
   .menu-head { height: calc(48px + env(safe-area-inset-top)); } .menu-page { padding-top: calc(58px + env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
   .gear { grid-template-columns: 214px minmax(0, 1fr) 236px; gap: 16px; }
   .heroes-col { margin-top: 6px; } .heroes-col .menu-h { display: none; }
-  .doll { grid-template-columns: 46px minmax(0, 1fr) 46px; } .doll-side { gap: 8px; } .heroes { grid-template-columns: repeat(4, 44px); }
+  .doll { grid-template-columns: 46px minmax(0, 1fr) 46px; } .doll-side { gap: 8px; } .heroes { grid-template-columns: repeat(5, 44px); }
   .fighter, .gear-look .look-art { display: none; } .gear-look { gap: 8px; } .look { padding: 12px; gap: 5px; } .look-art { width: 60px; height: 60px; } .look-art > :is(svg, img) { width: 48px; height: 48px; } .look-name { font-size: 20px; }
 }
 [data-calm] :is(.menu-frame, .menu-page) { animation: none; } /* Reduced Motion (ui/MotionProvider.jsx) */
