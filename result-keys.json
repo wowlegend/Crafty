@@ -1,0 +1,178 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 3.003,
+   "real": 18.433699999999952,
+   "did": {
+    "steps": 91,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 33.264,
+   "real": 37.62279999999999,
+   "did": {
+    "steps": 1008,
+    "swings": 23,
+    "casts": 15,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 242
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 67,
+    "at": "12",
+    "left": 16
+   },
+   "game": 66.798,
+   "real": 7.5677999999999885,
+   "did": {
+    "steps": 206,
+    "metres": 40
+   },
+   "said": [
+    "129s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Reaver"
+   },
+   "game": 6.468,
+   "real": 7.353100000000035,
+   "did": {
+    "steps": 196,
+    "metres": 31
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 28.815,
+   "did": {},
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/save-and-reload-keys.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 11,
+      "crowd": 9,
+      "run": {
+       "page": 328,
+       "card": 378,
+       "cardMost": 437,
+       "models": 62
+      },
+      "dawn": {
+       "page": 312,
+       "card": 383,
+       "cardMost": 437,
+       "models": 64
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 9,
+      "run": {
+       "page": 323,
+       "card": 386,
+       "cardMost": 437,
+       "models": 69
+      },
+      "dawn": {
+       "page": 318,
+       "card": 391,
+       "cardMost": 437,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 5,
+      "run": {
+       "page": 347,
+       "card": 402,
+       "cardMost": 437,
+       "models": 70
+      },
+      "dawn": {
+       "page": 325,
+       "card": 400,
+       "cardMost": 437,
+       "models": 71
+      }
+     }
+    ],
+    "most": 437,
+    "mobs": 16
+   },
+   "game": 1446.621,
+   "real": 1130.5777,
+   "did": {
+    "steps": 43837,
+    "swings": 1093,
+    "casts": 200,
+    "dodges": 193,
+    "heavies": 30,
+    "roars": 11,
+    "jumps": 125,
+    "drinks": 6,
+    "falls": 2,
+    "films": 5,
+    "metres": 8656
+   },
+   "said": [
+    "267s a blow dug the ground, at a pyrehorn 2.1 m off, 1.9 m up, with 4700 left",
+    "267s a blow dug the ground, at a pyrehorn 2.2 m off, 1.6 m up, with 4704 left",
+    "417s walking to corner 6 (117, -197) took over 150 s | {\"at\":[55.2,41.2,-211.9],\"health\":\"265/285\",\"alive\":true,\"level\":6,\"co",
+    "672s fell: {\"at\":[-4.6,53.3,-14.6],\"health\":\"0/305\",\"alive\":false,\"level\":7,\"coins\":504,\"day\":false,\"night\":2,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"pyrehorn 2.3 m\"],\"panel\":[]}",
+    "1459s fell: {\"at\":[6.3,53,-15.6],\"health\":\"0/345\",\"alive\":false,\"level\":9,\"coins\":978,\"day\":false,\"night\":4,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"glacimane 0.9 m\",\"skitterling 7.2 m\"],\"panel\":[]}"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/long-haul-keys.jpg"
+  }
+ ],
+ "turned": []
+}
