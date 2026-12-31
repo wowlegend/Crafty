@@ -6,7 +6,7 @@ afterEach(() => chooseHero(0));
 
 describe('the heroes', () => {
   it('takes whatever a friend sends for one of them', () => {
-    expect([0, 2, 3, -1, 1.5, NaN, '1', null, undefined, 'length'].map(heroIndex)).toEqual([0, 2, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect([0, 2, 9, -1, 1.5, NaN, '1', null, undefined, 'length'].map(heroIndex)).toEqual([0, 2, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it('keeps the choice, and never one that is not there', () => {

@@ -58,11 +58,8 @@ https://huggingface.co/datasets/Linzhan/Mixamo-Animations-Characters. Which reco
 frontend/scripts/art/motion/moves. The `finish` moves alone were made with NVIDIA's Kimodo motion model
 (https://huggingface.co/nvidia), from words and key poses of our own.
 
-How the Duskhound, the boar, the ox, the storm hounds, the Gloam, the bull and eleven of the wild creatures move comes from a real dog: it is made with the quadruped controller of
-AI4AnimationPy, by Sebastian Starke and others, which learned it from the motion capture of "Mode-Adaptive Neural Networks for Quadruped
-Motion Control" (Zhang, Starke, Komura, Saito, 2018). It was read from the copy at
-https://huggingface.co/datasets/introvoyz041/ai4animationpy. Its code and weights are
-CC BY-NC 4.0 and are not stored here; what Crafty made with them is in the packs above, and is for non-commercial use.
+How the four-legged beasts walk, trot, gallop, leap and lie down is Crafty's own: frontend/scripts/art/motion/dog.py works it out from how a hound is
+built and how its feet fall. No recording and nobody else's work is in it.
 
 
 TEXTURES

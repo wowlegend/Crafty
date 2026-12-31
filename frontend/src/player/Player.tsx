@@ -19,6 +19,7 @@ import { heavyWalkMult } from '../game/heavyAttack.ts';
 import { worldTimeScale } from '../game/hitstop.ts';
 import { CONTROLLER_OFFSET, placeBody } from '../game/kinematicMove.ts';
 import { moveSpeed } from '../game/locomotion.ts';
+import { nightPace } from '../game/sets.ts';
 import { stringWalkMult } from '../game/meleeString.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.ts';
 import { PLAYER_SPAWN } from '../game/playerSpawn.ts';
@@ -79,13 +80,13 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   stepSnare(p, f);
   if (!useGameStore.getState().isAlive) { lieDead(p, f); return false; }
 
-  const { beastFormActive, activeBeastForm } = useGameStore.getState(), now = performance.now();
+  const s = useGameStore.getState(), { beastFormActive, activeBeastForm } = s, now = performance.now();
   f.asBeast = !!beastFormActive;
   f.mounted = rideLoco();
   f.loco = f.mounted ?? GameMethods.powers?.strides() ?? formLocomotion(beastFormActive ? activeBeastForm : null);
   stepDrink(p);
   f.walkMult = heavyWalkMult(now) * stringWalkMult(now) * drinkWalk() * (GameMethods.vigil?.walk() ?? 1) * (GameMethods.shoulders?.walk() ?? 1); // charging a heavy, or throwing a swing, slows the walk
-  f.speed = moveSpeed(f.loco) * f.walkMult;
+  f.speed = moveSpeed(f.loco) * f.walkMult * (f.asBeast || f.mounted ? 1 : nightPace(s));
   f.at = body.translation();
   // Once a fight is joined you cannot outwalk it (game/combatStance.ts). Measured from nextTranslation: a move given on a frame that took
   // no world step is where this one starts from.

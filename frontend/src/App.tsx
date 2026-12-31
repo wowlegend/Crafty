@@ -34,12 +34,14 @@ import { onGlass, onHands } from './input/hands.ts';
 import { tellOfSafari } from './ui/keepWorlds.ts';
 import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
+import { startSecondHands } from './input/secondHands.ts';
 import { leadsWorld } from './net/role.ts';
 
 const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
 onHands(() => { void loadTouchStrings(isTouchDevice()); });
+startSecondHands(); // before the controllers: a key of theirs is not the player's, who may hold one
 startPads();
 
 function App() {

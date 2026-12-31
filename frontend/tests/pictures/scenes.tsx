@@ -22,7 +22,7 @@ const rows = ({ day, camera, THREE }, n, { wide, tall, across }) => {
 /** Every model that `ours` picks, a size, on a shelf. */
 const shelf = async (s, ours) => {
   const names = Object.keys(import.meta.glob('/src/render/models/*.glb')).map((p) => p.split('/').pop().replace('.glb', '')).filter(ours);
-  const at = rows(s, names.length, { across: 8, wide: 1.2, tall: 1.2 });
+  const at = rows(s, names.length, { across: Math.ceil(Math.sqrt(names.length * 16 / 9)), /* the shape of the picture, so each stands as large as it can */ wide: 1.2, tall: 1.2 });
   for (const [i, name] of names.entries()) {
     const m = await s.model(name), box = new s.THREE.Box3().setFromObject(m), size = box.getSize(new s.THREE.Vector3());
     const hold = new s.THREE.Group();

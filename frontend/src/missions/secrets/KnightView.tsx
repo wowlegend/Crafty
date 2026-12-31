@@ -9,7 +9,7 @@ import { DEATH_DISSOLVE_MS } from '../../game/deathFx.ts';
 import { mayLightHere } from '../../net/gentle.ts';
 import { swornMoves } from '../../motion/sworn.ts';
 import type { Motion } from '../../motion/pack.ts';
-import { makeHero, useHero, type Hero } from '../../render/heroBody.tsx';
+import { freeOwn, makeHero, useHero, type Hero } from '../../render/heroBody.tsx';
 import { HeldOutside } from '../../render/HeldOutside.tsx';
 import { MobRealMaterial } from '../../render/MobRealMaterial.tsx';
 import { PooledLight } from '../../render/lightPool.jsx';
@@ -91,9 +91,10 @@ function Sworn({ foe, secrets, onBody, onGone }: { foe: Mob | null; secrets: Sec
   useEffect(() => { let on = true; swornMoves().then((m) => { if (on) setMoves(m); }, () => { /* asked for again the next time he is near */ }); return () => { on = false; }; }, []);
   const body = useMemo(() => {
     if (!gltf || !moves) return null;
-    const hero = makeHero(gltf, '#ffffff');
+    const hero = makeHero(gltf, null);
     return { hero, ...stoneOf(hero) };
   }, [gltf, moves]);
+  useEffect(() => () => { if (body) { freeOwn(body.geometry); body.like.dispose(); body.hero.dispose(); } }, [body]);
   // oxlint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (body) onBody(); }, [body]);
   return body && moves && foe ? <Body key={foe.id} e={foe} {...body} moves={moves} secrets={secrets} onGone={onGone} /> : null;

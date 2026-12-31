@@ -6,7 +6,7 @@ BANKS = {
     # file: its manifest, and which of its voices can wait. What waits and is wanted sounds as it did before there were recordings (sfx), or is one layer less of a blow.
     'bank': ('sfxManifest', lambda n: n.split(':')[-1] in ('moss_brute', 'dragon', 'duskhound', 'skeleton', 'spider', 'cow', 'scale', 'glass', 'snow', 'sand') or n in (
         'thunder', 'roar', 'crabRoar', 'crabStep', 'shipCreak', 'freeze', 'freezeShatter', 'greatBell', 'toll', 'tideTurn', 'tideBell', 'siegeHorn', 'dragonBreath',
-        'crustCrack', 'reel', 'fishCatch', 'splash', 'splashCast', 'hookShot', 'wingFlap', 'anvilHit', 'craft', 'crate', 'rune', 'zap')),
+        'crustCrack', 'reel', 'fishCatch', 'splash', 'splashCast', 'hookShot', 'wingFlap', 'anvilHit', 'craft', 'crate', 'rune', 'zap', 'gear:crystal', 'wear:crystal', 'wear:iron', 'wear:leather')),
     'fight': ('fightManifest', lambda n: n.split(':')[-1] in ('ice', 'stone', 'bark', 'bone', 'wood') or n in (
         'after:metal', 'body:metal', 'sing:thin', 'sing:broad', 'break', 'warn', 'glint', 'slap') or n.startswith('effort:low')),
 }

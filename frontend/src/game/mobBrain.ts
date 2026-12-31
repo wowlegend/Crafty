@@ -119,7 +119,8 @@ export function think({ playerPos, players, now, shared = now, delta, mobs, wand
     const hears = lay ? Math.min(aggroRange, hearsAt(Math.hypot(foe.vx || 0, foe.vz || 0))) : aggroRange;
     // A tell is never carried from one fight into the next: it would land with nothing to read.
     const was = m.isAggro;
-    if (!m.passive && withinSense(dx, dy, dz, hears)) m.isAggro = true;
+    if (foe.spared && !m.keeps) m.isAggro = false;
+    else if (!m.passive && withinSense(dx, dy, dz, hears)) m.isAggro = true;
     else if (m.isAggro && dist3D(dx, dy, dz) > aggroRange * leashMult) m.isAggro = false;
     if (m.passive || !m.isAggro || !was) drop(m);
     if (lay && m.isAggro) { m.tired = { ...m.tired, [WAKES]: now + WAKING_MS }; m.readyAt = Math.max(m.readyAt, now + WAKING_MS); }

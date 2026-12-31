@@ -1,6 +1,7 @@
 // view.ts: what a monster leaves, drawn. It reads the pickups where they are (game/xpOrbStepper.ts moves them) and decides nothing: wisps of
 // experience with their tails, coins and things in their own shapes, the light over a rare one, the flash as each reaches the player, the
 // motes that rise off the dead. One draw for all that is light (light.ts), one for each kind of thing that is out (goods.ts).
+import { isTrophy } from '../game/sets.ts';
 import * as THREE from 'three';
 import type { LootDrop, XpOrb } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
@@ -205,7 +206,7 @@ export function makeDropsView() {
     }
     if (o.age < 0) return null;
     const look = lookOfItem(o.item), p = o.position, seed = o.spin ?? 0, d = near(p.x, p.y, p.z);
-    const y = thing(o, o.item, look.beam ? 1.5 : 1.25, look.float, dt);
+    const y = thing(o, o.item, isTrophy(o.item) ? 1.05 : look.beam ? 1.5 : 1.25, look.float, dt);
     if (!goods.ready) facing(HEART, p.x, y, p.z, 0.16, look.light, day, 0.6);
     glint(p.x, y, p.z, o.age, seed, look.beam ? 0.9 : 1.7, look.beam ? 0.3 : 0.2, look.beam ? look.light : WHITE);
     if (look.beam) {

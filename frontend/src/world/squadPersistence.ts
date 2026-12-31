@@ -20,8 +20,8 @@ const REBUILD_M = FOLLOW_RING.max + 1;
 const CENTRE_OVER_FEET = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
 let minted = 0;
 
-/** Whether two rosters hold the same creatures in the same order, with the same victories. */
-const sameRoster = (a: readonly Member[], b: readonly Member[] | undefined) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => e.type === b[i].type && (e.wins || 0) === (b[i].wins || 0));
+/** Whether two rosters hold the same creatures in the same order, with the same victories and names. */
+const sameRoster = (a: readonly Member[], b: readonly Member[] | undefined) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => e.type === b[i].type && (e.wins || 0) === (b[i].wins || 0) && e.name === b[i].name);
 
 // Whether a roster entry's body can be made yet: a creature's type joins MOB_TYPES only once the creature chunk is in
 // (creatures/creatureChunk.ts), which comes after the world's first chunk, so a loaded squad of creatures waits for it.
@@ -35,12 +35,13 @@ const buildable = (entry: Member) => Boolean(hybridOf(entry.type) || MOB_TYPES[e
  */
 function allyFor(entry: Member, id: string, position: Vector3): Ally {
   const def = hybridOf(entry.type);
-  if (def) return hybridAlly(def, id, position, 0);
+  if (def) return { ...hybridAlly(def, id, position, 0), givenName: entry.name };
   const e: Ally = mobEntity(entry.type, id, position);
   delete e.isMob;
   e.isAlly = true;
   e.baseType = entry.type;
   if (entry.wins) e.creatureWins = entry.wins;
+  e.givenName = entry.name;
   return e;
 }
 

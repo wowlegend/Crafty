@@ -101,16 +101,24 @@ export function stepResident(r: Resident, n: Around): (Flat & { id: string | num
       to = !taken(p, 0) && roomAround(p, r.half) ? p : r.spot;
     } else to = Math.hypot(r.x - r.spot.x, r.z - r.spot.z) > STROLL_M + 0.5 ? r.spot : r;
   }
-  if (to !== r && (!r.goal || Math.hypot(to.x - r.goal.x, to.z - r.goal.z) > 0.25)) { r.goal = { x: to.x, z: to.z }; r.way = Math.hypot(to.x - r.x, to.z - r.z) > 0.3 ? wayBetween(r, to) : []; }
-  if (to === r) { r.goal = null; r.way = []; }
+  const rush = n.siege;
+  if (to === r) { r.goal = null; r.way = []; } else heads(r, to);
+  goes(r, n.dt, rush ? RUN_MPS : WALK_MPS, face, rush ? 7 : 2.6);
+  return foe;
+}
+/** It means to go to `to`, by a way round the houses. */
+export function heads(r: Resident, to: Flat) {
+  if (!r.goal || Math.hypot(to.x - r.goal.x, to.z - r.goal.z) > 0.25) { r.goal = { x: to.x, z: to.z }; r.way = Math.hypot(to.x - r.x, to.z - r.z) > 0.3 ? wayBetween(r, to) : []; }
+}
+/** A step along its way at `mps`, turning no faster than `turns` radians a second; once there it turns to `face`, unless that is null. */
+export function goes(r: Resident, dt: number, mps: number, face: number | null, turns: number) {
   const next = r.way[0];
   if (next) {
     const dx = next.x - r.x, dz = next.z - r.z, left = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), off = Math.abs(wrap(yaw - r.yaw));
-    const step = Math.min(left, (n.siege ? RUN_MPS : WALK_MPS) * n.dt * Math.max(0, 1 - off / 1.6));
+    const step = Math.min(left, mps * dt * Math.max(0, 1 - off / 1.6));
     if (left > 1e-4) { r.x += (dx / left) * step; r.z += (dz / left) * step; }
     if (left - step < 0.1) r.way.shift();
     face = yaw;
   }
-  if (face !== null) { const off = wrap(face - r.yaw), most = (n.siege ? 7 : 2.6) * n.dt; r.yaw = wrap(r.yaw + Math.max(-most, Math.min(most, off))); }
-  return foe;
+  if (face !== null) { const off = wrap(face - r.yaw), most = turns * dt; r.yaw = wrap(r.yaw + Math.max(-most, Math.min(most, off))); }
 }

@@ -232,16 +232,101 @@ export const world = [
     },
   },
   {
-    id: 'world-settler-struck', proves: ['world-village-settler-hurt'], from: {},
-    does: 'a settler on the road falls only to a hand that means it, as the animals do (src/combat/targeting.ts, NEUTRAL), and it pays nothing: no XP, no coin, no fire',
-    async play(_p, _s, t) {
-      const e = t.foe('villager', { d: 2, speed: 0 });
-      t.lookAt(t.chest(e, 1)); await t.step(2);
-      for (let i = 0; i < 8 && t.up(e); i++) { await t.strike(); await t.seconds(0.4); }
-      if (!t.ok(!t.up(e), 'eight blows at them, and they stand')) return;
+    id: 'world-little-ones', proves: ['world-first-creature'], from: { at: 'home', time: 'morning' }, reload: true, limit: 120,
+    does: 'by day three young ones come to the fire of a hero who has no creature; the one stroked stays, is filmed and is given a name, and both are there after a reload',
+    async play(player, _s, t) {
+      const young = () => eyes().mobs.world.entities.filter((e) => String(e.id).startsWith('home_little_')), sits = () => { const y = young(); return y.length === 3 && y.every((e) => Math.hypot(e.position.x - 0.5, e.position.z + 3.9) < 4) && y; };
+      if (!t.ok(await t.soon(sits, 30), `not three of them at the fire: ${young().map((e) => e.type)}`)) return null;
+      const one = sits()[1];
+      await player.walk(one.position, { within: 1.8, limit: 20, fight: false, what: 'the little one' });
+      const asks = () => /little|小/i.test(t.prompt() ?? '');
+      for (let i = 0; i < 12 && !asks(); i++) { if (far(one.position, body()) > 2.2) await player.walk(one.position, { within: 1.8, limit: 8, fight: false, what: 'the little one' }); t.lookAt(one.position); await t.seconds(0.4); } // it may still be on its way to its place
+      if (!t.ok(asks(), `beside it the button says "${t.prompt()}"`)) return null;
+      await t.talk();
+      t.ok(await t.soon(() => S().missionShot, 2), 'no film of it');
+      t.is(S().squad.map((a) => a.type), [one.type], 'the squad');
+      if (!t.ok(await t.soon(() => S().showPupName, 9), 'its name was never asked for')) return null;
+      const idea = document.querySelector('[data-testid="pup-name-ideas"] button:nth-of-type(2)')?.textContent;
+      await t.tap('[data-testid="pup-name-ideas"] button:nth-of-type(2)', 'the second idea');
+      await t.tap('[data-testid="pup-name-keep"]', 'the button that keeps it');
+      t.ok(await t.soon(() => !S().showPupName, 3), 'the page stays open');
+      t.is(S().squad[0]?.name, idea, 'its name');
+      t.ok(await t.soon(() => !young().length, 20), 'the others never went home');
+      return { type: one.type, name: idea };
+    },
+    async after(_p, _s, t, was) { t.ok(await t.soon(() => S().squad[0]?.name === was.name && S().squad[0]?.type === was.type, 8), `after the reload the squad is ${JSON.stringify(S().squad)}`); },
+  },
+  {
+    id: 'world-ride-a-creature', proves: ['world-creature-mount'], from: { squad: ['glacimane'] }, limit: 90,
+    does: 'the last shape of a creature carries its player at a gallop, faster than any legs, and the same key sets them down beside it',
+    async play(player, _s, t) {
+      const lynx = () => [...eyes().mobs.world.entities].find((e) => e.isAlly && e.type === 'glacimane');
+      if (!t.ok(await t.soon(lynx, 12), 'it never came')) return null;
+      // It keeps some steps behind whoever leads it.
+      for (let i = 0; i < 8 && !lynx().carries; i++) {
+        if (far(lynx().position, body()) > 2.2) await player.walk(lynx().position, { within: 2, limit: 8, fight: false, what: 'the lynx' });
+        t.lookAt(lynx().position); await t.seconds(0.2); if (t.prompt()) await t.talk(); await t.seconds(0.6);
+      }
+      if (!t.ok(lynx().carries, `beside it the button says "${t.prompt()}"`)) return null;
+      const a = body();
+      t.hands.move({ f: 1 }); await t.seconds(2.5);
+      const gone = far(a, body()), under = far(lynx().position, body());
+      player.still();
+      t.ok(gone > 14, `${gone.toFixed(1)} m in two and a half seconds`);
+      t.ok(under < 1.5, `it runs ${under.toFixed(1)} m from its rider`);
       await t.seconds(1.5);
-      t.is([S().totalXP, S().coins, S().ember], [t.was.xp, t.was.coins, t.was.ember], 'XP, coins and fire after it');
-      t.is(eyes().loot.entities.length, 0, 'things that lie where they fell');
+      await t.talk();
+      t.ok(await t.soon(() => !lynx().carries, 2), 'they are not let down');
+      return { gone, under };
+    },
+  },
+  {
+    id: 'world-two-on-one-screen', proves: ['world-creature-played'], hands: ['keys'], from: { squad: ['rimelet'] }, limit: 90,
+    does: 'somebody beside the player runs one of their creatures by the arrow keys, leaps and strikes with it, and the hero stands still the while',
+    async play(_p, _s, t) {
+      const it = () => [...eyes().mobs.world.entities].find((e) => e.isAlly && e.type === 'rimelet');
+      if (!t.ok(await t.soon(it, 12), 'it never came')) return null;
+      const hero = body(), from = { ...it().position }, m = S().gameCamera.matrixWorld.elements;
+      t.hands.hold('ArrowRight', true); await t.seconds(1.5); t.hands.hold('ArrowRight', false);
+      const { x, z } = it().position, right = (x - from.x) * m[0] + (z - from.z) * m[2];
+      t.ok(it().played && right > 5, `the right arrow took it ${right.toFixed(1)} m to the right`);
+      await t.seconds(0.4);
+      const low = it().position.y;
+      t.hands.key('ShiftRight');
+      t.ok(await t.soon(() => it().position.y > low + 0.6, 1), 'it does not leap');
+      await t.seconds(1);
+      const e = t.foe('zombie', { at: { x: it().position.x + 1.4, z: it().position.z }, still: true, hp: 900 });
+      await t.seconds(0.3);
+      const had = e.health;
+      for (let i = 0; i < 4; i++) { t.hands.key('Enter'); await t.seconds(0.6); }
+      t.ok(e.health < had, 'four blows of it, and the foe has felt none');
+      t.ok(far(hero, body()) < 0.5, `the hero went ${far(hero, body()).toFixed(1)} m`);
+      await t.picture?.('two');
+      return { right, hurt: had - e.health };
+    },
+  },
+  {
+    id: 'world-tansy', proves: ['world-play-child'], from: { time: 'night', night: 2, hearth: 'lit' }, limit: 90,
+    does: 'a child is hurt by nothing and hunted by nobody, and strikes all the same',
+    async play(player, _s, t) {
+      await t.page('bag');
+      const her = t.byId('hero-tansy');
+      if (!t.ok(her, 'she is not among the heroes')) return null;
+      if (t.hands.kind === 'pad') her.click(); else t.hands.tap(her, 'Tansy');
+      await t.seconds(0.4);
+      await player.close();
+      const e = t.foe('zombie', { d: 4, hp: 400 }), had = S().playerHealth;
+      await t.seconds(5);
+      t.ok(!e.isAggro, 'the husk hunts her');
+      t.is(S().playerHealth, had, 'her health');
+      const stands = post(t, { d: 1.9 });
+      for (let i = 0; i < 4 && !(lost(stands) > 0); i++) { t.lookAt(t.chest(stands)); await t.strike(); await t.seconds(0.6); }
+      t.ok(lost(stands) > 0, 'her blows do nothing');
+      await t.page('bag');
+      const first = t.byId('hero-warden');
+      if (t.hands.kind === 'pad') first.click(); else t.hands.tap(first, 'the Warden');
+      await player.close();
+      return { health: S().playerHealth };
     },
   },
   {

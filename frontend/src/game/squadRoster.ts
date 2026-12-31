@@ -1,4 +1,4 @@
-// squadRoster.ts: the squad as a world's save keeps it: the type of each and its wins, for everything else follows from the type. The bodies are made again
+// squadRoster.ts: the squad as a world's save keeps it: the type of each, its wins and what its player calls it, for everything else follows from the type. The bodies are made again
 // from it by world/squadPersistence.ts, at the player.
 import type { Ally as Member } from '../store/gameState.ts';
 import { MOB_TYPES } from './mobTypes.ts';
@@ -7,7 +7,7 @@ import { isBindable } from './allegiance.ts';
 import { isCreatureType } from './creatureIds.ts';
 
 /** An ally's body, or what a save says of one. */
-type Listed = { type?: unknown; creatureWins?: unknown; wins?: unknown; riseFor?: unknown } | null | undefined;
+type Listed = { type?: unknown; creatureWins?: unknown; wins?: unknown; givenName?: unknown; name?: unknown; riseFor?: unknown } | null | undefined;
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 /** A type a squad can hold: a hybrid, a creature (whose type registers with the creature chunk), or a mob type a bind accepts. */
@@ -19,11 +19,18 @@ const winsOf = (a: NonNullable<Listed>) => {
   return typeof w === 'number' && Number.isInteger(w) && w > 0 ? w : 0;
 };
 
-/** The roster of `allies` (ECS ally entities, or a save's entries): one `{ type }` each, in their order, with `wins` where it has any; what the rune Rise has raised is in none. */
+/** Longer than any the page takes (pets/names.ts NAME_MAX letters): what is, no page wrote. */
+const NAME_MOST = 48;
+const nameOf = (a: NonNullable<Listed>) => {
+  const n = a.givenName ?? a.name;
+  return typeof n === 'string' && n.length <= NAME_MOST ? n.trim() : '';
+};
+
+/** The roster of `allies` (ECS ally entities, or a save's entries): one `{ type }` each, in their order, with `wins` and a `name` where it has them; what the rune Rise has raised is in none. */
 export function rosterOf(allies: readonly Listed[]): Member[] {
   return allies.filter((a): a is { type: string } => !!a && !a.riseFor && allyType(a.type)).map((a) => {
-    const wins = winsOf(a);
-    return wins ? { type: a.type, wins } : { type: a.type };
+    const wins = winsOf(a), name = nameOf(a);
+    return { type: a.type, ...(wins && { wins }), ...(name && { name }) };
   });
 }
 

@@ -9,6 +9,7 @@ import type { GameState, Siege } from '../store/gameState.ts';
 import type { Rng } from '../game/simRandom.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { lightFor } from '../game/fireOut.ts';
+import { childAt } from '../game/heroes.ts';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
 import { dress, rollTrait } from '../game/traits.ts';
@@ -97,7 +98,7 @@ export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
   mobs: () => Iterable<Mob>;
   spawn: (x: number, z: number, type: string, tag: Pick<Mob, 'siegeRole' | 'siegeWave' | 'elite' | 'hunts'> & Partial<Mob>) => Mob | null;
   /** The living, one at least. */
-  players: () => readonly Flat[];
+  players: () => readonly (Flat & { /** Which hero they are: nobody hunts a child (game/heroes.ts). */ hero?: number })[];
   /** Whether nothing that walks can come to them: out at sea, up in the Ember Rift. */
   away?: (player: Flat) => boolean;
   now: () => number;
@@ -349,7 +350,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
   const march = (t: number) => {
     const lights = litLights(getState());
     const near = objectiveFor(atHome(), build ? [...lights, build] : lights), hearth = lights.find((l) => l.kind === 'hearth');
-    const list = prey();
+    // While the fire burns what hunts looks past a child, and goes for it where there is nobody else.
+    const list = prey(), hunted = list.filter((p) => !hearth || !childAt(p.hero));
     const seen = new Set<EntityId>(), lordly = lord?.stands() ? [...mobs()].find((e) => e.missionLord && e.health > 0) : null;
     const ring = lordly ? nearestOf(lordly.position.x, lordly.position.z, list) : null;
     for (const e of mobs()) {
@@ -363,7 +365,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
       const fire: Objective = t - (lured.get(e.id) ?? Infinity) >= LURED_MS ? hearth ?? { kind: 'player', x: e.position.x, z: e.position.z } : near;
       if (fire.kind === 'player') e.hunts = true; // no fire left to go for
       const { x, z } = e.position;
-      const p = e.hunts ? nearestOf(x, z, list) : null;
+      const p = e.hunts && hunted.length ? nearestOf(x, z, hunted) : null;
       // Whole metres: a friend's browser is told of every change.
       const goal = p ? { x: Math.round(p.x), z: Math.round(p.z) } : fire;
       if (e.isAggro) {
@@ -418,7 +420,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
     flameAt = t;
     if (s.hearthLit !== true || !(flame > 0)) return;
     let near = 0;
-    for (const e of mobs()) if (tracks.has(e.id) && !e.hunts && far(e.position, HEARTH_BRAZIER) <= FLAME_REACH_M) near++;
+    const alone = prey().every((p) => childAt(p.hero));
+    for (const e of mobs()) if (tracks.has(e.id) && (alone || !e.hunts) && far(e.position, HEARTH_BRAZIER) <= FLAME_REACH_M) near++;
     const away = everyoneAway();
     if (away) near += Math.max(0, atFire.length - heldOff({ walls, guards: guards() })) * AWAY_SHARE;
     flame = flameStep(flame, near * asks.drains * deep.drains, dt, deps.flameDrain);

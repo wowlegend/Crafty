@@ -1,0 +1,79 @@
+// looks.ts: how a player's hero looks beside what they wear: the colours of their cloth, skin and hair, and of their fire. It is theirs and not a world's, so it lives in
+// the browser beside which hero they are (heroes.ts), and friends are told of it (net/play.ts look). Every colour here is free.
+import { create } from 'zustand';
+import { HATS } from './armour.ts';
+import type { HeroId } from './heroes.ts';
+
+/** What of a hero takes a colour, in the order a look says them: add at the end. The body's own are marked on the model
+ * (scripts/art/sculpt/bake.py PART); the fire is what burns in their lantern and at the Hearth of their world (render/fireColour.ts), and the
+ * hat no colour but one of armour.ts HATS. */
+export const PARTS = ['cloth', 'hair', 'skin', 'second', 'legs', 'leather', 'fire', 'hat'] as const;
+export type Part = (typeof PARTS)[number];
+export type BodyPart = Exclude<Part, 'fire' | 'hat'>;
+
+/** The colours of each. A look names one by its place, counted from 1, so add at the end. */
+export const SWATCHES: Readonly<Record<Part, readonly string[]>> = {
+  cloth: ['#c8413f', '#e2702a', '#dfae35', '#7f9c3c', '#2f6b45', '#2c8fa8', '#66b3e4', '#2f55b0', '#3b3a86', '#7d5bc0', '#8a3e78', '#d9698b', '#ece6da', '#8c8f94', '#33343c', '#7a4e32'],
+  hair: ['#1e1716', '#3a2620', '#5a4030', '#7c5d43', '#a8825e', '#d2b074', '#ecdcb0', '#8e4524', '#c25a28', '#a9a7a3', '#eeece6', '#3f6fb0', '#7d5bc0', '#d8698b', '#3e8f5c', '#b8302e'],
+  skin: ['#f0cfb8', '#e6b896', '#d9a57c', '#c99570', '#b17a56', '#9a6640', '#8a5636', '#6f452c', '#5c3826', '#4a2d22'],
+  second: ['#55648a', '#6b3f3a', '#4d6b4a', '#7a6440', '#e2d4b8', '#8c8f94', '#3a3c48', '#6a4c7c', '#a8703c', '#3f7480'],
+  legs: ['#73644f', '#5d5145', '#56546a', '#3a3c48', '#6b3f3a', '#4d6b4a', '#a59a86', '#7c4f30'],
+  leather: ['#6a4934', '#8a5a34', '#3a2a22', '#2e3038', '#9a7a54', '#6e2f2a'],
+  fire: ['#4d9dff', '#4fd884', '#a866ff', '#ff6b9e', '#e4eeff'],
+  hat: HATS.map((h) => h.id),
+};
+
+/** A fire as it always burned. */
+export const WARM_FIRE = '#ff9a3c';
+
+/** What each part is painted in the model itself (the cast's own file, scripts/art/sculpt/cast/hero_*.py): a colour is laid over it by how it differs. Cloth is woven white. */
+export const PAINTED: Readonly<Record<HeroId, Readonly<Record<Exclude<BodyPart, 'cloth'>, string>>>> = {
+  warden: { hair: '#5a4030', skin: '#c99570', second: '#55648a', legs: '#73644f', leather: '#6a4934' },
+  wayfinder: { hair: '#6a3119', skin: '#e3ae88', second: '#e2d4b8', legs: '#5d5145', leather: '#6b432b' },
+  spellblade: { hair: '#3a2620', skin: '#8a5636', second: '#d8cbb0', legs: '#56546a', leather: '#5c3b2a' },
+  tansy: { hair: '#8a3e1e', skin: '#e3b491', second: '#d9d0b4', legs: '#6b5a44', leather: '#6a4a34' },
+};
+
+/** For each part the colour chosen, by its place in SWATCHES counted from 1; 0 as they came. */
+export type Look = Readonly<Record<Part, number>>;
+export const AS_THEY_CAME: Look = { cloth: 0, hair: 0, skin: 0, second: 0, legs: 0, leather: 0, fire: 0, hat: 0 };
+
+/** A look as friends and the browser's store are told it: "3.0.0.0.0.0.0.0". */
+export const lookCode = (look: Look): string => PARTS.map((p) => look[p]).join('.');
+/** What a friend's page or an older visit says of one: whatever is no colour is as they came. */
+export function lookTold(of: unknown): Look {
+  const said = typeof of === 'string' && of.length < 40 ? of.split('.') : [];
+  return Object.fromEntries(PARTS.map((p, i) => { const n = Number(said[i] ?? 0); return [p, Number.isInteger(n) && n > 0 && n <= SWATCHES[p].length ? n : 0]; })) as Record<Part, number>;
+}
+export const swatchOf = (look: Look, part: Part): string | null => SWATCHES[part][look[part] - 1] ?? null;
+
+const KEY = 'crafty.look';
+function kept(): Look {
+  try { return lookTold(localStorage.getItem(KEY)); } catch { return AS_THEY_CAME; }
+}
+export const useOwnLook = create<{ look: Look }>(() => ({ look: kept() }));
+/** What a link that carried worlds brought (worldArrival.ts) may have come after this file was read. */
+export const readLookAgain = () => useOwnLook.setState({ look: kept() });
+export function chooseLook(part: Part, n: number) {
+  const look = lookTold(lookCode({ ...useOwnLook.getState().look, [part]: n }));
+  useOwnLook.setState({ look });
+  try { localStorage.setItem(KEY, lookCode(look)); } catch { /* this visit only */ }
+}
+
+const WON = 'crafty.hats';
+/** The hats that are this player's, by their places counted from 1: anybody's, and those a mission gave in this world or in one before it.
+ *  `missions`: this world's, or none of them where the world is a friend's: what they had done before is theirs. */
+export function hatsOwned(missions: Readonly<Record<string, { done?: boolean } | undefined>> = {}): ReadonlySet<number> {
+  let won: string[] = [];
+  try { won = (localStorage.getItem(WON) ?? '').split(','); } catch { /* of this world alone */ }
+  const mine = HATS.filter((h) => !('from' in h) || won.includes(h.id) || missions[h.from]?.done === true), now = mine.filter((h) => 'from' in h).map((h) => h.id).join(',');
+  if (now !== won.filter(Boolean).join(',')) try { localStorage.setItem(WON, now); } catch { /* asked again next time */ }
+  return new Set(mine.map((h) => HATS.indexOf(h) + 1));
+}
+/** This player had part in the end of the mission `id`: its hat, if it gives one and it is new to them. */
+export function earnHat(id: string) {
+  const hat = HATS.findIndex((h) => 'from' in h && h.from === id) + 1;
+  if (!hat || hatsOwned().has(hat)) return null;
+  hatsOwned({ [id]: { done: true } });
+  return HATS[hat - 1]!.id;
+}

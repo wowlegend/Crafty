@@ -4,6 +4,7 @@
 import { landWorlds } from './worldCode.ts';
 import { hasMoved, leftBehind, noteLeftBehind, withoutMoved } from './newHome.ts';
 import { readHeroAgain } from './heroes.ts';
+import { readLookAgain } from './looks.ts';
 import { bootNoteWaits, writeBootNote } from './worldBoot.ts';
 import { sessionStore } from './worldSwitch.ts';
 
@@ -28,6 +29,7 @@ export async function arriveWithWorlds(): Promise<'menu.moved' | 'menu.brought' 
   if (trouble && (!landed || landed.full)) { trouble(); if (!landed) return null; } // the title says where they are (newHome.ts titleWay)
   if (!landed) return 'menu.badLink';
   readHeroAgain();
+  readLookAgain();
   const tab = sessionStore();
   if (!again && landed.ids.length && tab && !bootNoteWaits(tab)) writeBootNote(tab, { world: landed.ids[0], left: true }); // after that, the one played last goes on
   try { localStorage.setItem(KEY, JSON.stringify([landed.full ? partly : mark, ...before.filter((m) => m !== partly)].slice(0, KEPT))); } catch { /* full: at worst it is asked again, and what is here is known by its save */ }

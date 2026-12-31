@@ -13,6 +13,7 @@ import { awake, cursed, woken } from './build.ts';
 import { bladeHolds } from './caster.ts';
 import { along, breakIt, grow, inOpen, lightUp, mayStrike, nearest, onOpenGround, opens, rings, woundDragon, world } from './deeds.ts';
 import { eye } from './eye.ts';
+import { ownHero } from '../game/heroes.ts';
 import { TALL, THIMBLE, flight, form } from './form.ts';
 import { S, ahead, me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
 import { GREAT_MS, great } from './runes/steel.ts';
@@ -190,11 +191,11 @@ export function flies(yaw: number, pitch: number, live: boolean, wet: boolean, d
 const LEAST = 1.15;
 /** The body goes to what the Heart makes of it, and comes back. A beast's is its own, whatever the hero's was. */
 export function stepForm(dt: number) {
-  const tall = woken('giant') ? Math.max(LEAST, Math.min(TALL, room / 1.9)) : cursed('small') && !S().beastFormActive ? THIMBLE : 1, winged = woken('dragon') ? 1 : 0;
+  const own = S().beastFormActive ? 1 : ownHero().tall, tall = woken('giant') ? Math.max(LEAST, Math.min(TALL, room / 1.9)) : cursed('small') && !S().beastFormActive ? THIMBLE * own : own, winged = woken('dragon') ? 1 : 0;
   form.tall += (tall - form.tall) * (1 - Math.exp(-dt * (tall > form.tall ? 5.5 : 7)));
   if (Math.abs(tall - form.tall) < 0.01) form.tall = tall;
   form.dragon += (winged - form.dragon) * (1 - Math.exp(-dt * 7));
   if (Math.abs(winged - form.dragon) < 0.01) form.dragon = winged;
   if (!winged) breath.on = false;
 }
-export function clearForm() { form.tall = 1; form.dragon = 0; form.mouth = null; breath.on = false; }
+export function clearForm() { form.tall = ownHero().tall; form.dragon = 0; form.mouth = null; breath.on = false; }

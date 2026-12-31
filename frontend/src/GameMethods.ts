@@ -6,7 +6,7 @@ import type { PlayerId } from './net/messages.ts';
 import type { Weapon } from './game/weapons.ts';
 import type { Line } from './i18n/i18n.ts';
 import type { Color } from 'three';
-import type { EntityId, LootDrop, Mob } from './ecs/entity.ts';
+import type { CrateMade, EntityId, LootDrop, Mob } from './ecs/entity.ts';
 import type { ChestKind } from './drops/chestFind.ts';
 import type { Rng } from './game/simRandom.ts';
 import type { RelicName } from './game/relics.ts';
@@ -35,6 +35,8 @@ export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
 export type Tint = string | number | Color;
 
 interface Methods {
+  /** Whether a creature of the squad is there for somebody beside the player to play (pets/playedCreature.ts). */
+  playable(): boolean;
   // systems/CombatSystem.tsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. `seeps`: nothing struck it, it burns or
    *  freezes: it takes the hurt and shows no blow. `told`: it was struck on another page, which has judged what the monster wears. */
@@ -64,7 +66,7 @@ interface Methods {
   grantXP(amount: number, reason?: string): void;
 
   // night/night.ts, which comes a moment after the land: a weapon crate out of what stands at `at`, `wait` seconds from now; and the relic the next one is
-  dropCrate(at: Triple, wait?: number): void;
+  dropCrate(at: Triple, wait?: number, made?: CrateMade): void;
   nextRelic(roll: number): RelicName;
 
   // drops/useTreasureChests.ts: a blade comes round from (x, z) along `yaw`: a chest in its way is opened by it, and what only looks like one is struck
@@ -74,7 +76,7 @@ interface Methods {
   crateNear(calm?: boolean): LootDrop | null;
   layCrates(): number;
   /** A friend's blow on a crate of theirs, for this page to show. */
-  friendCrate(of: PlayerId, at: Point, spin: number, n: number, weapon: Weapon): void;
+  friendCrate(of: PlayerId, at: Point, spin: number, n: number, weapon: Weapon, made?: CrateMade): void;
 
   // SimplifiedNPCSystem.tsx: words and bursts over the world
   spawnPerfectText(position: Point): void;

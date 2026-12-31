@@ -6,16 +6,10 @@ import { wrapAngle } from '../utils/maths.ts';
 // needs a stretch to reach a gallop and another to stop. It jumps far. Everything a sword or a spell does, it does from
 // the saddle.
 import { cm, tellsWay } from '../net/ways.ts';
+import { MOUNTS, RIDDEN, type MountKind } from './mounts.ts';
 
-/** What each mount is like: its gallop, m/s, how high it seats the eye over the walking eye, m, its spring, and how
- *  far behind the eye it stands, so the neck and head run on ahead of the rider. */
-export const MOUNTS = Object.freeze({
-  mother: Object.freeze({ top: 25, eye: 2.35, jump: 1.5, back: 0.3 }),
-  pup: Object.freeze({ top: 21, eye: 1.35, jump: 1.4, back: 0.2 }),
-});
 const GO = 15, BRAKE = 30, COAST = 11, BACK = -4;
 
-export type MountKind = keyof typeof MOUNTS;
 /** The walk's keys, those a mount answers to. */
 interface RideKeys { moveF?: boolean; moveB?: boolean; moveL?: boolean; moveR?: boolean }
 export interface Ride {
@@ -32,7 +26,7 @@ const ride: Ride = { on: null, heading: 0, speed: 0, eye: 0, vel: { x: 0, z: 0 }
 const heard = new Set<() => void>();
 /** Hear of every mounting and dismounting, for what draws one (PetScene.tsx). Answers the way to stop. */
 export const onRide = (cb: () => void) => { heard.add(cb); return () => heard.delete(cb); };
-/** The mount under the player, 'mother' or 'pup', or null on foot. */
+/** The mount under the player, or null on foot. */
 export const riding = (): MountKind | null => ride.on;
 /** The live record: heading (radians, 0 looks down -z, as the camera's yaw does), speed (m/s) and the eye's lift (m). */
 export const rideNow = (): Readonly<Ride> => ride;
@@ -55,8 +49,7 @@ export function dismount() {
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** What carries them is told to friends, who draw it under them (FriendHounds.tsx): which one, how high it seats them, and its heading. */
-export const RIDDEN = ['mother', 'pup'] as const satisfies readonly MountKind[];
+/** What carries them is told to friends, who draw a hound under them (FriendHounds.tsx) and see a creature where it stands, with the rest of the squad: which one, how high it seats them, and its heading. */
 tellsWay('ride', () => (ride.on ? [RIDDEN.indexOf(ride.on), Math.round(ride.eye * 20) * 5, cm(wrap(ride.heading))] : null));
 
 /** How far ahead of it, metres, a mount looks for its footing: what it needs to stop from the gallop it is at. */

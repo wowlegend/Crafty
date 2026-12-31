@@ -17,6 +17,8 @@ export interface PanelsFields {
   activeChestCoords: string | null;
   /** What the picture page shows. */
   picture: Picture | null;
+  /** Which creature of the squad, or of those at home, is given a name; null is the storm pup. */
+  naming: { type: string; at: number; home?: boolean } | null;
   selectedVillager: { id: EntityId; type: string; role?: NeighbourRole; npcName?: string; position: Triple } | null;
 }
 export interface PanelsTakes {
@@ -38,7 +40,7 @@ export interface PanelsTakes {
   setShowTradingInterface: Flag;
   setShowChestInterface: [show: boolean];
   setShowControls: [show: boolean];
-  setShowPupName: [show: boolean];
+  setShowPupName: [show: boolean, naming?: PanelsFields['naming']];
   setShowSeaMap: [show: boolean];
   setShowLandMap: [show: boolean];
   setShowHomeScreen: [show: boolean];
@@ -75,9 +77,9 @@ export const panels = (set: SetState) => ({
   setShowFieldGuide: (show) => set((state) => ({ showFieldGuide: typeof show === 'function' ? show(state.showFieldGuide) : show })),
   showControls: false,
   setShowControls: (v) => set({ showControls: v }),
-  // The storm pup's name (ui/PupNamePanel.tsx).
-  showPupName: false,
-  setShowPupName: (show) => set({ showPupName: !!show }),
+  // A name for the storm pup, or for the creature that `naming` says (ui/PupNamePanel.tsx).
+  showPupName: false, naming: null,
+  setShowPupName: (show, naming = null) => set({ showPupName: !!show, naming }),
   // The treasure map of the Three Maps (ui/SeaMapPanel.tsx).
   showSeaMap: false,
   setShowSeaMap: (show) => set({ showSeaMap: !!show }),

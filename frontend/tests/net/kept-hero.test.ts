@@ -97,6 +97,12 @@ describe('a kept hero', () => {
     expect(tablet.getItem('crafty.hero')).toBe('2');
     expect(useOwnHero.getState().hero).toBe(2);
   });
+  it('brings a hat won there to a device that has worlds of its own', async () => {
+    on(phone); play('a', 1); await meetAt(phone); await meetAt(tablet);
+    on(phone); phone.setItem('crafty.hats', 'antlers'); play('a', 2); await syncNow();
+    on(tablet); tablet.setItem('crafty.hats', 'star'); await arriveWithHero();
+    expect(tablet.getItem('crafty.hats')).toBe('star,antlers');
+  });
   it('does not tell a second device, whose passkey is younger than a week, that the server is out of reach', async () => {
     on(phone); play('a', 1); await meetAt(phone);
     await stopAgent();

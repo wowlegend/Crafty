@@ -1,6 +1,6 @@
 // carried.ts: what a friend's body is about when it neither walks nor fights: it rides, climbs or hangs from a hook. Read off what their own
 // page tells of it (net/ways.ts), and followed between one word of it and the next.
-import { MOUNTS, RIDDEN, type MountKind } from '../../pets/ride.ts';
+import { MOUNTS, RIDDEN, type MountKind } from '../../pets/mounts.ts';
 import { HOLDS } from '../../travel/travel.ts';
 import { bearerOf, bodyYaw } from '../carry.ts';
 import { soon, turned, type Ways } from '../ways.ts';

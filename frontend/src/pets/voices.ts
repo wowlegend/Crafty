@@ -72,6 +72,10 @@ export const ANIMAL_VOICES = {
   clap: (ctx: BaseAudioContext) => voice(ctx, 0.11, (t) => ({ f: 240, a: Math.exp(-t * 95) + 0.35 * Math.exp(-(((t - 0.012) / 0.005) ** 2)), rough: 0.97 }), [[1150, 520, 1], [2300, 900, 0.7], [620, 260, 0.5]], 0.34),
   // Odo calls them in: two notes through his fingers, the second held and let fall.
   whistleHome: (ctx: BaseAudioContext) => whistle(ctx, 1.35, [[0, 1500, 0], [0.05, 1720, 1], [0.24, 2260, 1], [0.3, 2300, 0], [0.42, 2050, 0], [0.48, 2330, 1], [0.9, 2280, 0.9], [1.2, 1650, 0.35], [1.35, 1500, 0]], 0.34),
+  // A young throat asking: two quick notes up, and a third that wonders.
+  littleChirp: (ctx: BaseAudioContext) => whistle(ctx, 0.52, [[0, 1250, 0], [0.03, 1500, 1], [0.1, 1980, 0.8], [0.13, 1900, 0], [0.18, 1650, 0], [0.21, 1800, 1], [0.3, 2350, 0.8], [0.34, 2300, 0], [0.38, 2100, 0.35], [0.5, 2650, 0]], 0.3),
+  // Glad to be chosen: a trill that tumbles upward.
+  littleGlad: (ctx: BaseAudioContext) => whistle(ctx, 1.05, [[0, 1300, 0], [0.04, 1700, 1], [0.12, 1450, 0.7], [0.2, 1950, 1], [0.28, 1650, 0.7], [0.36, 2200, 1], [0.44, 1850, 0.7], [0.54, 2500, 1], [0.8, 2750, 0.7], [1.03, 2200, 0]], 0.34),
   catMew: (ctx: BaseAudioContext) => voice(ctx, 0.62, (t) => { const k = t / 0.62; return { f: 520 + 260 * Math.sin(Math.PI * Math.min(1, k * 1.25)) - 90 * k, a: Math.sin(Math.PI * k) ** 0.7, rough: 0.03 }; },
     [[1100, 180, 1], [2300, 300, 0.4]], 0.42),
   // In and out on a breath, some twenty-five beats a second.

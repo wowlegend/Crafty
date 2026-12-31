@@ -18,6 +18,8 @@ See a weapon in the hand: `local-eyes.mjs --shots hand:Everfrost/240@0.25,hand:E
 - **The crate** (`crate.glb`) stands on its origin facing +Z. The lid is the node `lid`, its pivot on the hinge: open it with
   `rotation.x = -angle`. Its seam, gem and inner light are white, for the game to tint by rarity. The crate panel shows it opening from
   two strips of 14 frames, `src/ui/arms/crate-film.webp` and its light alone, `crate-light.webp`.
+- **A chest of the place it came from** (`crate-sea.glb`, `crate-storm.glb`, `crate-lord.glb`, `crate-bite.glb`; arms/crate_sea.py and so on): the same crate in stuffs of its own,
+  with what the place left on it. `build.py crate-sea /tmp/out`, then `node squeeze.mjs /tmp/out/crate-sea.glb` into `src/render/models/`. `night/spoils.ts` says which falls where, and `night/crateBites.ts` what the one that bites (`crate-bite.glb`) does when it is hit.
 - **Everything else in the bag** (potions, drops, relics, crowns, shields, armour, coins) is in `goods.py`, made only to be drawn:
   `bpyenv/bin/python frontend/scripts/art/forge/goods.py health-potion,emerald /tmp/goods` writes the models, and none of them ships. `extras={'view': (yaw, pitch, roll)}` turns a thing to the camera. Use `gilt` there and not `gold`: seen this close, under
   this much blue sky, plain gold goes green.

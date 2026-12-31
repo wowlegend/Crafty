@@ -18,13 +18,28 @@ def _arc(t, r=0.0):
     return np.array([(RISE + r) * np.sin(b) ** 0.9 + H + 0.012, (D + r) * np.cos(b)])
 
 
-def make():
+def _lock(a, lid, brass, iron):
+    # The lock: a brass shield on the lid that hangs over the body, a big cut stone in its middle.
+    shield = [(-0.066, 0.075), (-0.074, 0.040), (-0.070, -0.010), (-0.046, -0.056), (0.0, -0.090), (0.046, -0.056), (0.070, -0.010), (0.074, 0.040), (0.066, 0.075), (0.030, 0.088), (0.0, 0.080), (-0.030, 0.088)]
+    a.add(plate([(x_, H + y) for x_, y in shield], 0.0110, 0.0050, z=D + 0.022), brass, sharp=25, **lid)
+    a.add(plate([(x_ * 0.76, H + y * 0.76) for x_, y in shield], 0.0040, 0.0030, z=D + 0.0345), iron, sharp=25, **lid)
+    b = np.arange(8) / 8 * 2 * np.pi + np.pi / 8
+    gem = loft([[(r * np.sin(t), H + r * 1.12 * np.cos(t), D + z_) for t in b[::-1]] for r, z_ in ((0.036, 0.036), (0.036, 0.042), (0.021, 0.058))])
+    a.add(gem, lambda p: np.clip(0.30 + 0.75 * (p[:, 2:3] - D - 0.036) / 0.022 + 0.25 * (p[:, 1:2] - H) / 0.036, 0.15, 1.0) * np.ones(3), kind='glow', sharp=10, **lid)
+    a.add(tube([(0.041 * np.sin(t), H + 0.046 * np.cos(t), D + 0.040) for t in np.linspace(0, 2 * np.pi, 21)], [0.0062], n=7), brass, sharp=80, **lid)
+
+
+def make(look=None):
+    """look: a chest of the place it came from (crate_sea.py, crate_storm.py, crate_lord.py): its stuffs by name, and what is on it."""
     g = np.random.default_rng(6)
-    a = Arm('crate', sizes=((1024, 1024),), density=520, extras={'light': 'breathe'}, wear=(0.007, 0.022, 0.09), hide=0.05, fold=82)
+    a = Arm(look.NAME if look else 'crate', sizes=((1024, 1024),), density=520, extras={'light': 'breathe'}, wear=(0.007, 0.022, 0.09), hide=0.05, fold=82)
     oaks = [wood(l, d, seed=s, along='x', size=2.6, wear=0.8) for l, d, s in (('#D08C45', '#7C4319', 1), ('#C27C39', '#6B3813', 5), ('#DA9A52', '#8A4C1E', 9))]
     ends = [wood(l, d, seed=s, along='z', size=2.6, wear=0.8) for l, d, s in (('#C8843F', '#743E17', 3), ('#B97535', '#653411', 7))]
     iron = steel('#6E7F96', '#29323F', rough=0.40, hammer=0.9, scratch=0.5, seed=3, shine='#D3E0EE')
     brass = gold('#FFC246', '#93550F', rough=0.24, hammer=0.4, seed=4)
+    velvet, rope_ = cloth('#8A34B4', seed=2, weave=300), cord('#E6BE74', '#7A5222', pitch=0.0150, rise=0.0022, seed=3)
+    if look:
+        oaks, ends, iron, brass, velvet, rope_ = look.stuffs()
     n = 4
     for i in range(n):
         h = (H - 0.045) / n
@@ -33,7 +48,6 @@ def make():
             a.add(box(W - 0.004, h / 2 - 0.0025, T / 2).at(0, y, s * (D - T / 2) + g.uniform(-0.0015, 0.0015), rot(0, 0, g.uniform(-0.15, 0.15))), oaks[(i + (s < 0)) % 3], sharp=30, bevel=0.0045, grain=1.0 if s > 0 else 0.7)
             a.add(box(T / 2, h / 2 - 0.0025, D - T).at(s * (W - T / 2) + g.uniform(-0.0015, 0.0015), y, 0), ends[(i + (s < 0)) % 2], sharp=30, bevel=0.0045)
     a.add(box(W - T, 0.012, D - T).at(0, 0.060, 0), ends[0], sharp=30, grain=0.4)
-    velvet = cloth('#8A34B4', seed=2, weave=300)
     x, z, lo, hi = W - T - 0.0015, D - T - 0.0015, 0.072, H - 0.004
     for s in (1, -1):
         a.add(box(x, (hi - lo) / 2, 0.0015).at(0, (hi + lo) / 2, s * z), velvet, sharp=30, grain=0.3)
@@ -64,7 +78,7 @@ def make():
         for z in (0.085, -0.085):
             a.add(tube([(s * (W + 0.004), 0.300, z), (s * (W + 0.026), 0.300, z)], [0.0200, 0.0170], n=10), brass, sharp=50)
         rope = [(s * (W + 0.018), 0.300, 0.085), (s * (W + 0.040), 0.262, 0.070), (s * (W + 0.046), 0.232, 0.0), (s * (W + 0.040), 0.262, -0.070), (s * (W + 0.018), 0.300, -0.085)]
-        a.add(tube(rope, [0.0125], n=7, steps=12), cord('#E6BE74', '#7A5222', pitch=0.0150, rise=0.0022, seed=3), sharp=80)
+        a.add(tube(rope, [0.0125], n=7, steps=12), rope_, sharp=80)
 
     # The lid: nine staves round an arch, a wooden half moon at each end, the straps and a ridge.
     lid = dict(node='lid', pivot=HINGE)
@@ -87,14 +101,10 @@ def make():
     for s in (1, -1):
         a.add(box(W + 0.010, 0.017, 0.018).at(0, H + 0.027, s * (D - 0.008)), iron, sharp=30, bevel=0.0030, **lid)
         a.add(box(0.018, 0.017, D - 0.026).at(s * (W - 0.008), H + 0.027, 0), iron, sharp=30, bevel=0.0030, **lid)
-    # The lock: a brass shield on the lid that hangs over the body, a big cut stone in its middle.
-    shield = [(-0.066, 0.075), (-0.074, 0.040), (-0.070, -0.010), (-0.046, -0.056), (0.0, -0.090), (0.046, -0.056), (0.070, -0.010), (0.074, 0.040), (0.066, 0.075), (0.030, 0.088), (0.0, 0.080), (-0.030, 0.088)]
-    a.add(plate([(x_, H + y) for x_, y in shield], 0.0110, 0.0050, z=D + 0.022), brass, sharp=25, **lid)
-    a.add(plate([(x_ * 0.76, H + y * 0.76) for x_, y in shield], 0.0040, 0.0030, z=D + 0.0345), iron, sharp=25, **lid)
-    b = np.arange(8) / 8 * 2 * np.pi + np.pi / 8
-    gem = loft([[(r * np.sin(t), H + r * 1.12 * np.cos(t), D + z_) for t in b[::-1]] for r, z_ in ((0.036, 0.036), (0.036, 0.042), (0.021, 0.058))])
-    a.add(gem, lambda p: np.clip(0.30 + 0.75 * (p[:, 2:3] - D - 0.036) / 0.022 + 0.25 * (p[:, 1:2] - H) / 0.036, 0.15, 1.0) * np.ones(3), kind='glow', sharp=10, **lid)
-    a.add(tube([(0.041 * np.sin(t), H + 0.046 * np.cos(t), D + 0.040) for t in np.linspace(0, 2 * np.pi, 21)], [0.0062], n=7), brass, sharp=80, **lid)
+    if look:
+        look.dress(a, lid)
+    else:
+        _lock(a, lid, brass, iron)
     a.add(box(W - 0.034, 0.003, D - 0.034).at(0, H + 0.022, 0), velvet, sharp=30, grain=0.3, **lid)
 
     # The seam: a bright line all round between the body and the lid, and the light inside.
