@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1772,
+ "land": 5707901864,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.349,
+   "real": 18.297000000000015,
+   "did": {
+    "steps": 253,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 27.456,
+   "real": 14.573700000000011,
+   "did": {
+    "steps": 832,
+    "swings": 18,
+    "casts": 7,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 149
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 386,
+    "buttons": 95,
+    "panels": "Settings Inventory BuildingTools Powers LandMap Controls Achievements QuestLog WorldManager Credits FieldGuide Picture",
+    "falls": 1
+   },
+   "game": 255.42,
+   "real": 92.4118,
+   "did": {
+    "steps": 7740,
+    "falls": 1,
+    "metres": 1453
+   },
+   "said": [
+    "63s presses anything at shrine",
+    "273s fell: {\"at\":[-2.8,31.7,-95.1],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":57,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"emberhusk 2.5 m\",\"zombie 2.8 m\",\"zombie 3.5 m\",\"skitterling 3.6 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 7.653,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

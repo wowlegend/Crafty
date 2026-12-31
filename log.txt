@@ -1,0 +1,10 @@
+ok   title (8 s played in 18 s) {} {"steps":253,"films":1}
+ok   first fight (27 s played in 15 s) {"weapon":"Reaver","dug":0} {"steps":832,"swings":18,"casts":7,"dodges":3,"roars":1,"jumps":1,"metres":149}
+  ... anything goes, 45 s: 4297 steps, {"at":[-1.2,34.5,-90.9],"health":"160/220","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 17.1 m"],"panel":[]}
+  ... anything goes, 90 s: 8856 steps, {"at":[33.2,53.4,-40.3],"health":"158/220","alive":true,"level":3,"coins":57,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 2.6 m","zombie 3.5 m","zombie 4.3 m"],"panel":[]}
+ok   anything goes (255 s played in 92 s) {"where":"shrine","acts":386,"buttons":95,"panels":"Settings Inventory BuildingTools Powers LandMap Controls Achievements QuestLog WorldManager Credits FieldGuide Picture","falls":1} {"steps":7740,"falls":1,"metres":1453}
+       63s presses anything at shrine
+       273s fell: {"at":[-2.8,31.7,-95.1],"health":"0/220","alive":false,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["emberhusk 2.5 m","zombie 2.8 m","zombie 3.5 m","skitterling 3.6 m"],"panel":[]}
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 1772, land 5707901864): 4 of 4 legs, 5 min of play in 2.2 min
