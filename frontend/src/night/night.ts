@@ -79,6 +79,11 @@ export function installNight() {
     for (const [name, make] of Object.entries(LORD_VOICES)) idle(() => registerVoices({ [name]: make }));
   }
   startSiegeDirector({ lord: lordsOn ? installLords() : undefined });
+  // Where friends hold the night round one fire, its own part comes too (vigil/run.ts).
+  let held = false;
+  const holds = ({ vigil }: { vigil: object | null }) => { if (vigil && !held) { held = true; void import('../vigil/run.ts').then(({ installVigil }) => installVigil()); } };
+  holds(useGameStore.getState());
+  useGameStore.subscribe(holds);
   if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called } });
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });

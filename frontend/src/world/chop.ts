@@ -114,6 +114,7 @@ export function treeFelled(tree: FelledTree) {
     if (mine) store.playSpatialSound?.('pickup', [x, y, z]);
     return;
   }
+  if (mine) GameMethods.vigil?.felled(tree);
   // Nobody knows which way another's blow went: it falls as it leans.
   const turn = drawOf(seed, 2) * Math.PI * 2;
   GameMethods.trees?.fell(tree, mine ? driven.x : Math.cos(turn), mine ? driven.z : Math.sin(turn));

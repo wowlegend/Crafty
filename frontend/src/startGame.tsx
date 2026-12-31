@@ -7,6 +7,7 @@ import { bootBroke, bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.ts';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
 import { invitedTo, toOpenWorld } from './net/invited.ts';
+import { askedToHold, startHolding } from './vigil/start.ts';
 
 /**
  * The page's start: load the world this tab plays into the store, then render (game/worldBoot.ts says why the load comes
@@ -21,7 +22,7 @@ export function startGame(root: { render(el: ReactElement): void }) {
   );
   const own = () => {
     if (invitedTo !== null || toOpenWorld) history.replaceState(null, '', location.pathname); // a refresh stays with it
-    loadOwn();
+    if (askedToHold) startHolding(loadOwn); else loadOwn();
     play();
   };
   const code = invitedTo;

@@ -83,7 +83,7 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   f.mounted = rideLoco();
   f.loco = f.mounted ?? GameMethods.powers?.strides() ?? formLocomotion(beastFormActive ? activeBeastForm : null);
   stepDrink(p);
-  f.walkMult = heavyWalkMult(now) * stringWalkMult(now) * drinkWalk(); // charging a heavy, or throwing a swing, slows the walk
+  f.walkMult = heavyWalkMult(now) * stringWalkMult(now) * drinkWalk() * (GameMethods.vigil?.walk() ?? 1); // charging a heavy, or throwing a swing, slows the walk
   f.speed = moveSpeed(f.loco) * f.walkMult;
   f.at = body.translation();
   // Once a fight is joined you cannot outwalk it (game/combatStance.ts). Measured from nextTranslation: a move given on a frame that took
