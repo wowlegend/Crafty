@@ -5,7 +5,7 @@ import numpy as np
 from _beast import Beast
 from _ice import FROST, ICE, PALE_ICE, Ice, eyes
 from build import Character
-from fur import VARIANTS, Fur
+from fur import LOCKS, VARIANTS, Fur
 from sdf import Prim, Shell, V, ball, bezier, both, cone, ell, noise, plane, rot, srgb
 
 PEARL, SNOW, MIST, DUSK, NIGHT = '#F3F8FF', '#FFFFFF', '#A3C6F7', '#86A6EE', '#5C72D6'   # flank, throat and belly, back, legs, over the hooves
@@ -18,7 +18,7 @@ MATTER = {TEAL: 'down', LILAC: 'down', PEARL: 'down', SNOW: 'down', MIST: 'down'
           GREEN: 'ice', CYAN: 'ice', VIOLET: 'ice', ROSE: 'ice', ICE: 'ice', PALE_ICE: 'ice', FROST: 'ice', '#3FA2F0': 'ice', IRIS: 'wet', BRIGHT: 'wet', DEEP: 'wet', '#20294A': 'wet', '#0B0D18': 'wet', '*': 'down'}
 FINE = {'head': .5, 'ears': .5, 'antlers': 1.6}
 DEPTH = .16
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
+STRANDS, COAT_EVEN = LOCKS, True
 WALK_MPS, RUN_MPS = 1.4, 4.6
 LIDS, SCALE = .20, .935
 H, C = .165, V(0, 2.665, 1.075)                                      # half the skull's width, and its middle
@@ -284,8 +284,8 @@ def make():
             k = np.clip((1.05 - v[:, 2]) / 2.0, 0, 1)
             up = np.clip(uv[:, 1], 0, 1)[:, None] ** .8
             return both_faces(v, n, uv, np.clip(c * (1 - up) + aurora(k) * up * 1.15 + .02, 0, 1), W, t)
-    out += [Fur('coat', s, 1380, long, lambda p, w: grain(p), width=.60, lift=20, droop=18, seed=1, tip=ends),
-            Crest('crest', s, 260, crest, lambda p, w: np.tile([0, .55, -1.0], (len(p), 1)), width=.52, lift=46, droop=26, seed=2),
-            Fur('brush', tail, 150, lambda p, w: .13 + 0 * p[:, 0], lambda p, w: grain(p), width=.55, lift=22, droop=18, seed=3, tip=ends),
+    out += [Fur('coat', s, 1380, long, lambda p, w: grain(p), width=.60, lift=20, droop=18, sunk=.003, outer=True, seed=1, tip=ends),
+            Crest('crest', s, 260, crest, lambda p, w: np.tile([0, .55, -1.0], (len(p), 1)), width=.52, lift=46, droop=26, sunk=.003, outer=True, seed=2),
+            Fur('brush', tail, 150, lambda p, w: .13 + 0 * p[:, 0], lambda p, w: grain(p), width=.55, lift=22, droop=18, sunk=.003, outer=True, seed=3, tip=ends),
             Rays('curtain', s, 68, seed=4)]
     return Character('creature-aurorel', r, out, scale=SCALE, lift=-.6, size=1.35, extras={'walkMps': round(WALK_MPS * SCALE, 3), 'runMps': round(RUN_MPS * SCALE, 3)})

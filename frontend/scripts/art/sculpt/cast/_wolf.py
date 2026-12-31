@@ -218,7 +218,8 @@ def make_wolf(name, L, scale=1.0, lift=-.6, **kw):
         out = out + .035 * np.clip((.62 - y) / .08, 0, 1) * g('chest', 'spine', 'hips')          # what hangs from the belly
         out = out + .050 * np.clip((-.33 - z) / .06, 0, 1) * g('thigh_L', 'thigh_R')             # breeches
         out = out + .055 * np.clip((.24 - z) / .04, 0, 1) * g('fore_L', 'fore_R') * np.clip((y - .25) / .1, 0, 1)
-        return out * L.coat * np.clip((y - .16) / .15, 0, 1)
+        out = out * L.coat * np.clip((y - .16) / .15, 0, 1)
+        return np.where(out < .030 * L.coat, 0, out)                                               # shorter than that it is specks
 
     def ruff(p, w):
         """The cheeks' fringe and the crown; the face itself is short-haired."""
@@ -228,10 +229,10 @@ def make_wolf(name, L, scale=1.0, lift=-.6, **kw):
     lay = lambda p, w: grain(grown(p))  # noqa: E731
     pale = lambda c: np.clip(c * L.tint + .02, 0, 1)  # noqa: E731
     coat = [
-        Fur('coat', s, L.count, long, lay, width=.46 * L.fine, lift=24, droop=20, seed=1, tip=pale),
-        Fur('ruff', head, int(L.count * .11), ruff, lay, width=.42 * L.fine, lift=34, droop=22, seed=2, tip=pale),
-        Fur('brush', tail, int(L.count * .16), lambda p, w: .135 * L.coat + 0 * p[:, 0], lay, width=.40 * L.fine, lift=30, droop=20, seed=3, tip=pale),
-        Fur('tufts', ear, int(L.count * .03), lambda p, w: .045 * (p[:, 1] < at(0, 1.1, 0)[1]), lambda p, w: np.tile([0, 1.0, -.2], (len(p), 1)), width=.35, lift=20, droop=8, seed=4, tip=pale),
+        Fur('coat', s, L.count, long, lay, width=.46 * L.fine, lift=24, droop=20, sunk=.003, outer=True, seed=1, tip=pale),
+        Fur('ruff', head, int(L.count * .11), ruff, lay, width=.42 * L.fine, lift=34, droop=22, sunk=.003, outer=True, seed=2, tip=pale),
+        Fur('brush', tail, int(L.count * .16), lambda p, w: .135 * L.coat + 0 * p[:, 0], lay, width=.40 * L.fine, lift=30, droop=20, sunk=.003, outer=True, seed=3, tip=pale),
+        Fur('tufts', ear, int(L.count * .03), lambda p, w: .045 * (p[:, 1] < at(0, 1.1, 0)[1]), lambda p, w: np.tile([0, 1.0, -.2], (len(p), 1)), width=.35, lift=20, droop=8, sunk=.003, outer=True, seed=4, tip=pale),
     ]
     sh = [head, jaw, nose, teeth, eyes, ear, s, paws, claws, tail, *(coat if L.count else ())]
     if hasattr(L, 'more'):

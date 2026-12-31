@@ -1,5 +1,5 @@
 """The village cat: a ginger tabby with green eyes, white below. A cat of the high snow (`_lynx.py`) at a house cat's size, in a house cat's coat."""
-from _lynx import DEPTH, FINE, STRANDS, STAGES, TABBY, grain_of, lynx
+from _lynx import COAT_EVEN, DEPTH, FINE, STRANDS, STAGES, TABBY, grain_of, lynx
 from _lynx import MATTER as _WILD
 
 grain = grain_of(STAGES[TABBY])

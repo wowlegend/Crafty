@@ -5,13 +5,13 @@ import numpy as np
 
 import _wolf
 from _wolf import FINE as SHORT, grain, look, make_wolf  # noqa: F401  (grain: for bake.py)
-from fur import Fur
+from fur import Fur, LOCKS
 from sdf import Prim, Shell, V, cone, ell, noise, srgb
 
 DARK, DARKER, FRAY = '#2A2440', '#1B1830', '#5A4C8E'
 ASH, PALE, DIM = '#FBF3E2', '#FFFDF6', '#EFC25A'
 DEPTH = .30
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
+STRANDS, COAT_EVEN = LOCKS, True
 COAT_ROUGH = 0.86
 GOLD, HOT = '#FFB52E', '#FFF0B8'
 
@@ -61,9 +61,9 @@ def more(r, at, H, body, head, by):
     lay = lambda p, w: grain(p) + .35 * np.stack([noise(p, .2, s) for s in (41, 42, 43)], 1)  # noqa: E731
     rag = lambda p, w: (.150 + .09 * noise(p, .16, 44)) * np.clip((p[:, 1] - .10) / .30, 0, 1)  # noqa: E731
     out = [marks(body, head, H, at), dark, hood, brush, horns, socks,
-           Fur('rags', dark, 1700, rag, lay, width=.62, lift=38, droop=6, seed=5, tip=fray),
-           Fur('hood rags', hood, 360, lambda p, w: .085 * (p[:, 2] < at(0, 0, .9)[2]), lay, width=.6, lift=40, droop=8, seed=6, tip=fray),
-           Fur('brush rags', brush, 420, lambda p, w: .17 + 0 * p[:, 0], lay, width=.6, lift=36, droop=6, seed=7, tip=fray)]
+           Fur('rags', dark, 1700, rag, lay, width=.62, lift=38, droop=6, sunk=.003, outer=True, seed=5, tip=fray),
+           Fur('hood rags', hood, 360, lambda p, w: .085 * (p[:, 2] < at(0, 0, .9)[2]), lay, width=.6, lift=40, droop=8, sunk=.003, outer=True, seed=6, tip=fray),
+           Fur('brush rags', brush, 420, lambda p, w: .17 + 0 * p[:, 0], lay, width=.6, lift=36, droop=6, sunk=.003, outer=True, seed=7, tip=fray)]
     for f in out[-3:]:
         f.on = 'crust'
     return out

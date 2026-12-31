@@ -8,7 +8,7 @@ from _people import Human, Leaves, Made, Worn, given, reshape
 from _wear import Straps, gauss
 from build import Character
 from drape import Cloth, drape
-from hair import Hair
+from hair import COMBED, Hair
 from human import Skin
 from matter import ridge, smooth
 from sdf import Prim, V, bezier, box, ell, noise, plane, rot, shift
@@ -289,7 +289,7 @@ def make():
 
     # --- The maize in him ---------------------------------------------------------------------------------------------
     rng = np.random.default_rng(11)
-    lv = Leaves(m, 'leaves', tris=4200, ao=0.45)
+    lv = Leaves(m, 'leaves', tris=5200, ao=0.45)
     bent = lambda lo, hi: rng.uniform(lo, hi)  # noqa: E731
     hue = lambda: LEAVES[rng.choice(4, p=(0.4, 0.3, 0.15, 0.15))]  # noqa: E731
     # The ruff: his own skin, peeled down off the neck in layers as a cob is.
@@ -312,17 +312,8 @@ def make():
             a, tt = i * 2.4, (bent(0.82, 0.99) if sg > 0 else bent(0.35, 0.98))
             q, nn = lv.root(el + (wr - el) * tt + (u * np.cos(a) + w_ * np.sin(a)) * 0.035)
             lv.blade(q - nn * 0.004, -ax + nn * bent(0.15, 0.5), nn, bent(0.07, 0.13) * (0.6 if sg > 0 else 1), bent(0.022, 0.036), hue(), -bent(0.2, 0.8), 0.3, 5, twist=bent(-0.6, 0.6))
-    # The crown: leaves laid back from the brow, each row over the next, as on a cob half peeled.
+    # The crown: torn strips of leaf, thick as thatch, laid back from the brow and standing off where the wind had them.
     heart = V(0, e[1] + 0.020, -0.012)
-    back = lambda p: V(0, -0.10, -0.22)  # noqa: E731
-    for lift, n, wide, off, ln in ((-66, 6, 45, 0.006, 0.12), (-18, 8, 75, 0.008, 0.13), (22, 11, 100, 0.010, 0.14), (50, 11, 98, 0.013, 0.14), (70, 10, 80, 0.016, 0.12)):
-        # lift: degrees from straight up toward the brow; the front rows lie on top
-        for i in range(n):
-            a = np.radians((i / (n - 1) - 0.5) * 2 * wide + bent(-7, 7))
-            z = np.radians(abs(lift) + bent(-8, 6))
-            q, nn = lv.root(heart + 0.12 * V(np.sin(a) * np.sin(max(z, 0.7)), np.cos(z), np.sin(z) * np.cos(a) * np.sign(lift)))
-            d = V(q[0] * bent(1, 5), bent(-0.1, 0.25), -1)
-            lv.lie(q - nn * 0.003, d, ln * bent(0.7, 1.25), bent(0.034, 0.050), hue(), off=off + bent(-0.001, 0.002), tip=bent(0.002, 0.020) + 0.022 * (rng.random() < 0.15), nu=5, twist=bent(-0.35, 0.35), bone='head', steer=back, rise=0.3)
     for sg in (1, -1):  # strips that have come away at the temple, the cheek and the jaw
         for y, z, ln, w in ((e[1] - 0.005, 0.045, 0.085, 0.020), (e[1] - 0.045, 0.040, 0.070, 0.017), (mo[1] - 0.030, 0.045, 0.065, 0.020)):
             q, nn = lv.root((sg * 0.09, y + bent(-0.008, 0.008), z + bent(-0.01, 0.01)))
@@ -376,7 +367,17 @@ def make():
         W[:, names.index('head')], W[:, names.index('hair0')], W[:, names.index('hair1')] = 1 - a, a * (1 - b_), a * b_
         return W
     long = lambda q: 0.27 + 0.10 * noise(q, 0.04, 71)  # noqa: E731
-    sh.append(Hair('silk', m, scalp, 165, long, falls, (SILK, SILK2, SILK3), width=0.011, steps=8, lift=0.20, stiff=0.7, weight=0.4, off=0.0045, layers=4, bones=follows, seed=4, wave=0.004))
+    sh.append(Hair('silk', m, scalp, 115, long, falls, (SILK, SILK2, SILK3), width=0.0175, steps=6, lift=0.20, stiff=0.7, weight=0.4, off=0.0045, layers=4, bones=follows, seed=4, wave=0.004, far=3, **COMBED))
+    def brow(p):
+        x, y, z = np.abs(p[:, 0]), p[:, 1] - e[1], p[:, 2]
+        return ((y > np.where(z > 0.02, 0.066 + 0.10 * np.maximum(0, x - 0.045), 0.030)) & (m.down(p) < 0)).astype(float)
+
+    def thatch(p, t, root):
+        o = root - heart
+        up = smooth(0.0, 0.7, noise(root, 0.022, 74))
+        return np.stack([o[:, 0] * 5 + 0.9 * noise(root, 0.018, 75), 0.55 * (1 - t) * (0.4 + up) - 0.85 * t * smooth(0.02, -0.09, p[:, 2]), -1.0 + 0 * t], 1)
+    sh.append(Hair('thatch', m, brow, 210, lambda q: 0.115 + 0.050 * noise(q, 0.02, 76), thatch, (LEAF2, LEAF, LEAF3), width=0.025, steps=5, lift=0.55, stiff=0.72, weight=0.05, off=0.006, layers=4, seed=14, wave=0.003, far=4,
+                   tiles=(2, 3), round_=0.8, uneven=(0.72, 1.18), roll=26, starts=0.0))
     wisp = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.044) < 0.020) & (p[:, 2] > 0.02) & (np.abs(p[:, 1] - e[1] - 0.103) < 0.008)).astype(float)  # noqa: E731
     fall = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.16 - 0.3 * t), 0.15 - 2.2 * t, 1.0 - 1.4 * t], 1)  # noqa: E731
     sh.append(Hair('wisps', m, wisp, 10, lambda q: 0.21 + 0.06 * noise(q, 0.02, 72), fall, (SILK3, SILK2, SILK2), width=0.0065, steps=8, lift=0.15, stiff=0.6, weight=0.4, off=0.007, layers=2, seed=8, wave=0.006))
@@ -385,7 +386,8 @@ def make():
 
 
 # What each colour is made of (matter.py).
-FAR_KEEPS = ('leaves',)  # small parts his outline is made of
+FAR_KEEPS = ('leaves', 'thatch')  # small parts his outline is made of
 FAR_TRIS = 1700
 MATTER = {SKIN: 'husk', DEEP: 'husk', PIT: 'husk', GREEN: 'husk', LEAF: 'husk', LEAF2: 'husk', LEAF3: 'husk', STRAW: 'smooth', SHIRT: 'cloth', TROUSER: 'cloth', '#5A3A2C': 'cloth', '#B0705C': 'cloth', '#5B5346': 'cloth',
           '#7A84A0': 'cloth', BOOT: 'leather', SOLE: 'leather', '#3A2A20': 'leather', ROPE: 'hair', ROPE2: 'hair', TOOTH: 'skin', TOOTH2: 'skin', GUM: 'flesh', '*': 'husk'}
+STRANDS = {'hairs': 60, 'wide': (0.009, 0.019), 'spread': 0.84, 'blunt': 0.4, 'tiles': 'ffll'}
