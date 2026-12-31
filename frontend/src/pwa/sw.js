@@ -113,7 +113,8 @@ async function page(request, { early, patient, waitUntil }) {
 // two chunks share is imported by its plain name, and every later ask for either would meet the same loss.
 async function fetchAgain(request) {
   for (const ms of [500, 1500, 4000]) {
-    try { return await fetch(request); } catch (err) { if (self.navigator?.onLine === false || request.signal?.aborted) throw err; }
+    // While a new version goes out a page of it can be there before its files are: such a "not found" is asked again too.
+    try { const res = await fetch(request); if (res.status !== 404) return res; } catch (err) { if (self.navigator?.onLine === false || request.signal?.aborted) throw err; }
     await new Promise((go) => { setTimeout(go, ms); });
   }
   return fetch(request);
