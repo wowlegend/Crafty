@@ -22,13 +22,13 @@ const wallsOf = (blocks: GameState['worldBlocks']): SentNight['walls'] => [...bl
   return !!at && Math.hypot(at[0], at[2]) <= WALLS_M;
 });
 
-/** Watch the nights go by. Where somebody else leads the world the night is theirs to send. */
+/** Watch the nights go by. Where somebody else leads the world the night is theirs to send. The link opens a night of the story, so one that is held (game/vigil.ts) is not sent. */
 export function watchNights(store: Pick<StoreApi<GameState>, 'getState' | 'subscribe'> = useGameStore) {
   let dusk: SentNight | null = null, flame = 1;
   const offs = [
     on(EVENTS.nightfall, () => {
       const s = store.getState(), lord = book(s).coming;
-      dusk = lord && lord.night === tonight(s) && leadsWorld()
+      dusk = lord && !s.vigil && lord.night === tonight(s) && leadsWorld()
         ? { seed: s.worldSeed, landKept: !!s.landKept, lord, flame: 0, level: s.level, blade: s.equipment.weapon ?? 'Stone Sword', friends: Math.min(8, players().length - 1), step: s.dark.step, walls: wallsOf(s.worldBlocks) } : null;
     }),
     // The dawn makes a fire that held whole again before it is told of, so what was left of it is read as the clock crosses.
