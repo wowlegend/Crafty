@@ -177,7 +177,7 @@ function WayLantern({ way, i, small = false }: { way: Way; i: number; small?: bo
     root.current.position.set(way.x, way.y + (1 - e) * 14 + Math.sin(now / 900 + i * 2) * 0.09, way.z);
     root.current.rotation.y = Math.atan2(camera.position.x - way.x, camera.position.z - way.z);
     // Its words can be read from the middle of the island: the board is the larger the farther off they stand.
-    sign.current?.scale.setScalar(Math.min(1.75, Math.max(1, camera.position.distanceTo(root.current.position) / 8)));
+    if (sign.current) { const off = Math.hypot(camera.position.x - way.x, camera.position.z - way.z); sign.current.scale.setScalar(Math.min(1.75, Math.max(1, off / 8))); sign.current.visible = off > 2.8; }
     if (ring.current) { ring.current.position.set(way.x, way.y + 0.12, way.z); ring.current.scale.setScalar(2.6 + 0.25 * pulse(now, 900, i)); }
     edge.opacity = e * 0.9;
   });

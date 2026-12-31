@@ -183,7 +183,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     ways = []; offers = [];
     sound('riftRise', from, 1.15);
   }
-  function carried({ world, body }: Stage) {
+  function carried({ world, body, camera, dt }: Stage) {
     if (!body) return;
     const place = (p: Point) => { placeBody(world as never, body as never, p); leaveTravel(); };
     if (thrown) {
@@ -198,13 +198,18 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     // Up first, then over, then down.
     const rise = Math.sin(Math.PI * Math.min(1, k)) * OVER_M;
     place({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * Math.min(1, e * 1.25) + rise + Math.sin(k * 9) * 0.25, z: from.z + (to.z - from.z) * e });
+    // They are turned to where it goes, once, and may look about after that.
+    if (k < 0.4 && camera.rotation.order === 'YXZ') {
+      const by = Math.min(1, dt * 2.6), off = Math.atan2(-(to.x - from.x), -(to.z - from.z)) - camera.rotation.y;
+      camera.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * by;
+      camera.rotation.x += (0.02 - camera.rotation.x) * by;
+    }
     if (k < 1) return;
     const { lands } = ride;
     ride = null;
     landedAt = now();
     sound('riftLand', to);
     if (lands === 'home') { if (part && !part.over) finish('left'); part = null; setPowers(); }
-    else if (part) part.at = record().run?.at ?? part.at;
   }
 
   // THE LEADER'S

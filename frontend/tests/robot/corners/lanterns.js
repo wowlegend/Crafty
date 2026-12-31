@@ -1,5 +1,5 @@
 // lanterns.js: the Lantern Road (src/missions/lanterns/), island by island. Asked for with --query road=1 while it hangs behind that flag.
-import { sanitize, SONG, songOf } from '../../../src/missions/lanterns/rules.ts';
+import { roadOf, sanitize, SONG, songOf } from '../../../src/missions/lanterns/rules.ts';
 import { singerAt } from '../../../src/missions/lanterns/shape.ts';
 import { S, body, eyes, mobs } from '../page/see.js';
 
@@ -16,7 +16,7 @@ async function plays(t, player) {
   // It looks at each stone as the song has them, and strikes it when the stones have done singing.
   if (trial === 'song') for (let i = 0; i < 60 && !over(); i++) {
     const v = run().view(), trialNow = run().trial?.(), says = trialNow?.view();
-    if (!says || says.line !== 'lanterns.song.answer') { await t.seconds(0.4); continue; }
+    if (!says?.n || says.line !== 'lanterns.song.answer') { await t.seconds(0.4); continue; }
     const notes = songOf(v.isle, Math.round(says.share * SONG.rounds.length)), p = singerAt(notes[notes.length - says.n], SONG.stones), s = trialNow.singers()[notes[notes.length - says.n]];
     t.lookAt({ x: s.x, y: s.y + 1, z: s.z }); trialNow.used({ x: p.x, h: 0, z: p.z + 1 }); await t.seconds(0.5);
   }
@@ -40,6 +40,27 @@ export const lanterns = [
       return null;
     },
   },
+  // One island each, the way there asked for and not played: what waits on it is.
+  ...[['thief', 1], ['light', 1], ['song', 2], ['duel', 2], ['lord', 4]].map(([trial, to]) => ({
+    id: `lanterns-${trial}`, proves: [`lanterns-${trial}`], from: () => START, limit: 900,
+    does: `the ${trial} of the road can be done, and its lantern burns`,
+    async play(player, _s, t) {
+      const post = run().post(), { steps } = roadOf(run().day());
+      await t.put({ x: post.x, z: post.z + 2 }); await t.seconds(0.4); await t.talk();
+      const there = async (at) => t.ok(await t.soon(() => told().run?.at === at && !run().ride() && run().view(), 14), `never came to island ${at}: ${JSON.stringify([told(), run().ride(), body(), run().site(), run().part?.()])}`);
+      if (!await there(0)) return null;
+      for (let at = 0; at < to; at++) {
+        run().ask('lit', at); await t.seconds(0.2); run().ask('open', at); await t.seconds(0.2);
+        run().ask('go', Math.max(0, steps[at + 1].findIndex((o) => o.trial === trial)));
+        await t.soon(() => run().ride(), 3);
+        if (!await there(at + 1)) return null;
+      }
+      await t.seconds(1.5); await t.picture?.(`${trial}-a`); await t.seconds(3); await t.picture?.(`${trial}-b`);
+      if (!t.ok(await plays(t, player), `${run().view()?.isle.trial}: no end; ${mine().length} left, ${JSON.stringify(run().trial()?.view())}`)) { await t.picture?.(`${trial}-x`); return null; }
+      await t.seconds(2); await t.picture?.(`${trial}-c`);
+      return null;
+    },
+  })),
   {
     id: 'lanterns-whole', proves: ['lanterns-road'], from: () => START, limit: 1200,
     does: 'the whole road can be walked: five trials, a power after each, a lantern to the next, a lord, and home',
