@@ -4,7 +4,7 @@
  */
 import type { Line } from './i18n/i18n.ts';
 import type { Color } from 'three';
-import type { EntityId, Mob } from './ecs/entity.ts';
+import type { CrateMade, EntityId, Mob } from './ecs/entity.ts';
 import type { ChestKind } from './drops/chestFind.ts';
 import type { Rng } from './game/simRandom.ts';
 import type { RelicName } from './game/relics.ts';
@@ -62,7 +62,7 @@ interface Methods {
   grantXP(amount: number, reason?: string): void;
 
   // night/night.ts, which comes a moment after the land: a weapon crate out of what stands at `at`, `wait` seconds from now; and the relic the next one is
-  dropCrate(at: Triple, wait?: number): void;
+  dropCrate(at: Triple, wait?: number, made?: CrateMade): void;
   nextRelic(roll: number): RelicName;
 
   // drops/useTreasureChests.ts: a blade comes round from (x, z) along `yaw`: a chest in its way is opened by it, and what only looks like one is struck

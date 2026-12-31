@@ -60,6 +60,7 @@ import { opening } from './opening.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { cratesQuery, mobsQuery } from '../ecs/world.ts';
+import type { CrateMade } from '../ecs/entity.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { seaWholeHere } from '../sea/seaClear.ts';
 import { Vector3 } from 'three';
@@ -106,11 +107,11 @@ export function installNight() {
     setState: useGameStore.setState,
     spill: spillCoins,
     dropCrate,
-    crateComing: fetchCrate,
+    crateComing: () => { void fetchCrate('lord'); },
     play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
   });
   useGameStore.setState({ bloodViews: { Tally: BloodTally, Crate: CrateDropRender } });
-  Object.assign(GameMethods, { dropCrate: (at: Triple, wait?: number) => dropCrate(at, null, wait), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
+  Object.assign(GameMethods, { dropCrate: (at: Triple, wait?: number, made?: CrateMade) => dropCrate(at, null, wait, made), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
   useGameStore.setState({
     // One Hearth for everyone: whoever presses, its leader lights it (net/role.ts act).
@@ -161,7 +162,7 @@ export function installNight() {
       s.playSpatialSound?.('ignite', [x, y, z], 0.7, 40);
       s.triggerCameraShake(1);
     },
-    drop: (at) => dropCrate(at),
+    drop: (at) => dropCrate(at, null, 0, 'oak'),
     crate: () => cratesQuery.first?.position ?? null,
     owe: (crate) => useGameStore.setState((s) => { const { first: _had, ...rest } = s.crates; return { crates: crate ? { ...rest, first: true } : rest }; }),
     reveal: ({ position: { x, y, z } }) => {
@@ -174,7 +175,7 @@ export function installNight() {
   });
   if (first.stage() !== 'done') {
     if (leadsWorld()) opening.due();
-    void firstBlow().then(fetchCrate); // the brute's comes at the end of the fight
+    void firstBlow().then(() => fetchCrate()); // the brute's comes at the end of the fight
     const offKill = on(EVENTS.mobKill, (_type, at, _source, entity) => { if (at && entity) first.fell(entity, at); });
     let quarter = 0;
     const timer = setInterval(() => {
@@ -193,8 +194,8 @@ export function installNight() {
     player: me,
     built: roomBuilt,
     spill: spillCoins,
-    dropCrate: (at) => dropCrate(at),
-    crateComing: fetchCrate,
+    dropCrate: (at) => dropCrate(at, null, 0, 'oak'),
+    crateComing: () => { void fetchCrate(); },
     dropRelic: (item, at) => GameMethods.spawnLootDrop?.(item, 0, at),
     pickRelic,
   });

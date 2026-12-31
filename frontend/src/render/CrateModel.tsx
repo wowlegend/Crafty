@@ -2,17 +2,24 @@
 // it leaking out of the seam and the lock. Its origin is its foot, its lock faces +Z, and it is about 0.9 m across.
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import crateUrl from './models/crate.glb?url';
+import type { CrateMade } from '../ecs/entity.ts';
+import lord from './models/crate-lord.glb?url';
+import sea from './models/crate-sea.glb?url';
+import storm from './models/crate-storm.glb?url';
+import oak from './models/crate.glb?url';
 import { heldParts, heldSky } from './heldLook.js';
 import { useHeldModel } from './playerRender.jsx';
+
+/** A chest is of the place it came from (night/spoils.ts): the sea's, the storm's, a lord's, or plain oak. */
+const CRATES: Readonly<Record<CrateMade, string>> = { oak, sea, storm, lord };
 
 const LIGHT = new THREE.Color('#FF8A2E').multiplyScalar(2.2);
 
 /** Fetch it before one is due, so it is there when it falls. */
-export const fetchCrate = () => import('./handModel.jsx').then((kit) => kit.loadHeldModel(crateUrl)).catch(() => {});
+export const fetchCrate = (made: CrateMade = 'oak') => import('./handModel.jsx').then((kit) => kit.loadHeldModel(CRATES[made])).catch(() => {});
 
-export function CrateModel() {
-  const model = useHeldModel(crateUrl);
+export function CrateModel({ made = 'oak' }: { made?: CrateMade }) {
+  const model = useHeldModel(CRATES[made]);
   return model && <Shut gltf={model.gltf} />;
 }
 

@@ -316,12 +316,16 @@ type Pickup = {
   askedAt?: number;
 };
 
+/** The crate of the forge, or one of the place it came from. */
+export type CrateMade = 'oak' | 'sea' | 'storm' | 'lord';
 export type LootDrop = Pickup & {
   isLootDrop: true;
   item: ItemName;
   xp: number;
   // A drop with a fall and a welcome of its own: a blood lord's crate (night/spoils.ts, drawn by night/spoilsViews.tsx)
   crate?: boolean;
+  /** Where a crate came from, which is how it is made (render/CrateModel.tsx). */
+  made?: CrateMade;
   step?: DropStep;
   landed?(drop: LootDrop, playerPos: Flat): void;
   /** Puts it in the bag: by the player's own hand, or banked. */

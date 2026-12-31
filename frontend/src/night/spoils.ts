@@ -3,7 +3,7 @@
 // a wisp that pays the purse (drops/spill.ts), a crate a loot drop with its own fall and its own welcome
 // (systems/LootSystem.jsx reads `step`, `landed` and `taken` off it).
 import * as THREE from 'three';
-import type { DropStep, LootDrop } from '../ecs/entity.ts';
+import type { CrateMade, DropStep, LootDrop } from '../ecs/entity.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { ecs } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -14,6 +14,8 @@ import { PICKUP_LIFETIME_S, PICKUP_CULL_RANGE } from '../game/xpOrbStepper.js';
 import { nextSpawnId } from '../systems/_npcShared.js';
 import { spillPurse } from '../drops/spill.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { thunders } from '../render/skyWeather.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 
 const DROP_POP = simStream('drop-pop');
 
@@ -90,12 +92,17 @@ function taken({ position }: LootDrop, inHand: boolean) {
   s.addNotification?.('notice.blood.crate', 'reward', { each: true });
 }
 
+/** What a crate that turns up there is made like: the sea's by the sea, the storm's under one. Whose lord left it says so itself. */
+const madeAt = ([, y]: Triple): CrateMade => (Math.abs(y - SEA_LEVEL) < BY_SEA_M ? 'sea' : thunders() ? 'storm' : 'oak');
+/** The shore lies this near the water's height, metres. */
+const BY_SEA_M = 2.5;
+
 /** Drop a weapon crate out of what fell at `pos` ([x, y, z]), thrown along `away` (the blow's own way) so it lands in front of
  *  whoever struck it, `wait` seconds from now. It is the player's from now on, wherever it lies (store cratesOut). */
-export function dropCrate(pos: Triple, away: Flat | null = null, wait = 0) {
+export function dropCrate(pos: Triple, away: Flat | null = null, wait = 0, made: CrateMade = madeAt(pos)) {
   const heading = away && (away.x || away.z) ? Math.atan2(away.x, away.z) + (DROP_POP() - 0.5) : DROP_POP() * Math.PI * 2;
   ecs.add({
-    id: nextSpawnId(), isLootDrop: true, crate: true, item: CRATE, xp: 0, step: stepCrate, landed, taken,
+    id: nextSpawnId(), isLootDrop: true, crate: true, made, item: CRATE, xp: 0, step: stepCrate, landed, taken,
     position: new THREE.Vector3(pos[0], pos[1] + 0.6, pos[2]),
     velocity: new THREE.Vector3(Math.sin(heading) * 1.7, 6.6, Math.cos(heading) * 1.7),
     spin: heading, age: -wait,
