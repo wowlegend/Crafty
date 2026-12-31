@@ -44,6 +44,9 @@ async function wonder(t, id, how, { at, on, up, small, again, s = 1.4 }) {
   return other ? lost(other) > 0 : on ? had > e.health : small ? shrank : up ? high > 1.2 || e.liftedUntil > 0 : false;
 }
 
+/** How many living weapons are drawn (render/BladeLife.tsx): in the player's own hands, which are a scene of their own, and in the world. */
+const alive = () => { let n = 0; for (const s of [window.__threeScene, window.__craftyTest?.call('viewmodel')?.scene]) s?.traverse((o) => { if (o.name === 'blade-life') n++; }); return n; };
+
 export const arms = [
   {
     id: 'arms-wonders', proves: ['arms-wonders'], from: { weapon: 'Everfrost', at: 'floor', half: 24 }, limit: 170,
@@ -58,17 +61,20 @@ export const arms = [
   },
   {
     id: 'arms-alive', proves: ['arms-alive'], from: { weapon: 'Emberbrand', view: 'eyes' },
-    does: 'a rare weapon burns in the player\'s own hands and in the hero\'s, and a swing drags its fire through the air',
+    does: 'a rare weapon burns in the player\'s own hands',
     async play(_p, _s, t) {
-      const alive = () => { let n = 0; for (const s of [window.__threeScene, window.__craftyTest?.call('viewmodel')?.scene]) s?.traverse((o) => { if (o.name === 'blade-life') n++; }); return n; };
       t.ok(await t.soon(() => alive() > 0, 10), 'nothing burns on Emberbrand');
-      await t.picture?.('ember-eyes');
       await t.strike(); await t.seconds(0.2);
-      await t.picture?.('ember-swing');
-      await t.seconds(0.6);
-      t.set({ equipment: { ...S().equipment, weapon: 'Everfrost' } });
-      await t.view('behind');
-      t.ok(await t.soon(() => alive() > 0, 8), 'nothing falls from Everfrost');
+      await t.picture?.('ember-eyes');
+      return { alive: alive() };
+    },
+  },
+  {
+    id: 'arms-alive-behind', proves: ['arms-alive'], from: { weapon: 'Everfrost', view: 'behind' },
+    does: 'a rare weapon is alive in the hero\'s hand, and a swing drags its cold through the air',
+    async play(_p, _s, t) {
+      t.ok(await t.soon(() => alive() > 0, 10), 'nothing falls from Everfrost');
+      await t.strike(); await t.seconds(0.2);
       await t.picture?.('frost-behind');
       return { alive: alive() };
     },

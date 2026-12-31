@@ -40,13 +40,13 @@ export function makeBladeLife() {
   const back = age.div(APART).mul(float(1).sub(isBolt)).mul(float(1).sub(cling.mul(0.8))), k = floor(back);
   const placed = (i: Float) => (at.element(int(i.min(PLACES - 1))) as unknown as { mul(v: Vec4): Vec4 }).mul(born).xyz;
   const later = placed(k), sooner = placed(k.add(1)), was = mix(later, sooner, fract(back));
-  const quick = smoothstep(2.5, 7, length(later.sub(sooner)).div(APART)), shown = mix(float(1), quick, isTrail); // how fast this place of the blade went as it was born
+  const quick = smoothstep(2.5, 7, length(later.sub(sooner)).div(APART)).mul(smoothstep(0, 0.25, swing)), shown = mix(float(1), quick, isTrail); // how fast this place of the blade went as it was born
   const sway = sin(age.mul(8).add(r(4).mul(20))).mul(0.035).mul(a).mul(isFlame.add(isMist));
   const spray = vec2(r(5).sub(0.5), r(6).sub(0.5)).mul(isSpark).mul(age).mul(0.7);
-  const world = was.add(vec3(sway.add(spray.x), move.x.mul(age).mul(r(7).mul(0.5).add(0.75)), sway.mul(0.6).add(spray.y)));
+  const world = was.add(vec3(sway.add(spray.x), move.x.mul(scale).mul(age).mul(r(7).mul(0.5).add(0.75)), sway.mul(0.6).add(spray.y)));
   const grown = isFlame.mul(mix(float(0.65), float(1), smoothstep(0, 0.2, a)).mul(float(1).sub(a.mul(0.62))))
     .add(isMist.mul(a.mul(1.3).add(0.6))).add(isSpark.mul(sin(a.mul(Math.PI)))).add(isBolt);
-  const size = move.z.mul(scale).mul(swing.mul(isFlame.add(isMist)).mul(0.8).add(1)).mul(grown).mul(r(8).mul(0.6).add(0.7)).mul(shown);
+  const size = move.z.mul(scale).mul(swing.mul(scale).mul(isFlame.add(isMist)).mul(0.8).add(1)).mul(grown).mul(r(8).mul(0.6).add(0.7)).mul(shown);
   const spin = r(9).mul(6.283).mul(isMist.add(isBolt)), c = cos(spin), s = sin(spin);
   const q = positionGeometry.xy.mul(vec2(1, isFlame.mul(0.7).add(1)));
   const corner = vec2(q.x.mul(c).sub(q.y.mul(s)), q.x.mul(s).add(q.y.mul(c))).mul(size);
@@ -68,7 +68,7 @@ export function makeBladeLife() {
     // A bolt: one crooked line, there for a blink of its life.
     const crook = n2(vec2(p.x.mul(3.2).add(own), own)).sub(0.5).mul(1.1).add(n2(vec2(p.x.mul(9).add(own), own.mul(2))).sub(0.5).mul(0.4)).mul(float(1).sub(p.x.mul(p.x)));
     const bolt = float(0.045).div(abs(p.y.sub(crook)).add(0.03)).mul(max(float(1).sub(abs(p.x)), 0)).mul(float(1).sub(smoothstep(0.5, 0.95, abs(p.y)))).mul(step(0.55, vOwn.w)).mul(float(1).sub(life));
-    const lit = flame.mul(vKind.x).add(spark.mul(vKind.y)).add(bolt.mul(vKind.z)).add(mist.mul(vKind.w)).mul(vOwn.z).mul(swing.mul(0.35).add(1)).toVar();
+    const lit = flame.mul(vKind.x).add(spark.mul(vKind.y)).add(bolt.mul(vKind.z)).add(mist.mul(vKind.w)).mul(vOwn.z).mul(swing.mul(0.35).add(1)).mul(scale.mul(0.6).add(0.4)).toVar();
     const colour = mix(vCool, vHot, smoothstep(0.1, 0.85, heat.mul(vKind.x.add(vKind.w)).add(spark.mul(vKind.y).mul(0.6)).add(bolt.mul(vKind.z).mul(0.7))));
     return vec4(colour.mul(lit), lit.min(1).mul(vKind.x.mul(0.75).add(vKind.w.mul(0.3))));
   })();

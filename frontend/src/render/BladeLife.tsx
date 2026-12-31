@@ -52,7 +52,7 @@ export const LIVES: Readonly<Record<string, readonly Some[]>> = {
 /** How long what a swing throws off hangs in the air, seconds. */
 const SWUNG_S = 0.36;
 /** In the player's own hands everything is this much smaller: at arm's length a swing's fire would hide whom it hits. */
-const IN_HAND = 0.6;
+const IN_HAND = 0.38;
 const quads = new Map<string, THREE.InstancedBufferGeometry>();
 function quadsOf(slug: string) {
   let g = quads.get(slug);
@@ -72,7 +72,7 @@ function quadsOf(slug: string) {
 }
 
 const KEPT = Math.ceil((PLACES * APART) / 0.012) + 2, FAR_M = 4;
-interface Was { t: number; m: THREE.Matrix4 }
+interface Was { t: number; m: THREE.Matrix4; tip?: THREE.Vector3 }
 
 /** On the weapon `slug`, whose edge runs from `edge[0]` to `edge[1]` in the model's own metres. `inHand`: in the player's own hands, which are a picture of their own before the
  *  eye (viewmodel.ts); what comes off the blade there still stays behind in the world as the head turns. */
@@ -81,7 +81,8 @@ export function BladeLife({ slug, edge, inHand = false }: { slug: string; edge: 
   useEffect(() => () => life.material.dispose(), [life]);
   useEffect(() => { life.foot.value = foot; life.point.value = point; life.scale.value = inHand ? IN_HAND : 1; }, [life, foot, point, inHand]);
   useEffect(() => {
-    const mesh = ref.current!, t0 = worldNow(), been: Was[] = [], spare: Was[] = [], here = new THREE.Matrix4(), back = new THREE.Matrix4(), tip = new THREE.Vector3(), was = new THREE.Vector3();
+    const mesh = ref.current!, t0 = worldNow(), been: Was[] = [], spare: Was[] = [], here = new THREE.Matrix4(), back = new THREE.Matrix4(), grip = new THREE.Vector3();
+    const tipOf = (m: THREE.Matrix4, whole: boolean, out = new THREE.Vector3()) => (whole ? out.set(0, point, 0).applyMatrix4(m) : out.set(0, point, 0).applyMatrix4(m).sub(grip.setFromMatrixPosition(m)));
     let fanned = 0;
     const place = mesh.updateMatrixWorld;
     mesh.updateMatrixWorld = function (force) {
@@ -95,9 +96,10 @@ export function BladeLife({ slug, edge, inHand = false }: { slug: string; edge: 
         one.t = t; one.m.copy(here);
         been.unshift(one);
       }
+      // How fast it is swung, and not how fast whoever holds it runs or turns: the point about the fist, or before the eyes.
       const from = been[Math.min(3, been.length - 1)], s = t - from.t, dt = Math.min(0.1, Math.max(0, t - life.now.value));
-      const fast = s > 0.01 ? tip.set(0, point, 0).applyMatrix4(here).distanceTo(was.set(0, point, 0).applyMatrix4(from.m)) / s : 0;
-      fanned = Math.max(fanned * Math.exp(-dt * 7), Math.min(1, Math.max(0, (fast - 4) / 10)));
+      const tip = been[0].tip = tipOf(mesh.matrixWorld, inHand, been[0].tip), fast = s > 0.01 ? tip.distanceTo(from.tip!) / s : 0;
+      fanned = Math.max(fanned * Math.exp(-dt * 7), Math.min(1, Math.max(0, (fast - 5) / 8)));
       life.swing.value = fanned;
       life.now.value = t;
       // Where it was every APART seconds back, between the two places kept on either side of then.
