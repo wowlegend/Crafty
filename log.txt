@@ -1,0 +1,13 @@
+ok   title (7 s played in 15 s) {} {"steps":199,"films":1}
+  ... first fight, 45 s: 2068 steps, {"at":[4,53.1,-8.8],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... first fight, 90 s: 4941 steps, {"at":[3.5,52.9,-8.9],"health":"230/230","alive":true,"level":4,"coins":65,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (251 s played in 133 s) {"weapon":"Tidepiercer","dug":1} {"steps":7604,"swings":32,"casts":11,"dodges":6,"roars":2,"jumps":2,"metres":314}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+STOP first errand (86 s played in 19 s) {} {"steps":777,"swings":21,"casts":1,"dodges":7,"roars":1,"metres":93}
+       346s put away for 1 minutes on open ground, and all stood as it was left
+::warning title=The robot stopped at "first errand" the first time (touch)::no act-prompt on the screen%0AError: no act-prompt on the screen%0A    at reach (<anonymous>:3222:18)%0A    at tap (<anonymous>:3487:26)%0A    at Object.talk (<anonymous>:3584:5)%0A    at async talk (<anonymous>:5524:4)%0A    at async Object.talkTo (<anonymous>:5560:5)%0A    at async Object.play (<anonymous>:5975:4)%0A    at async Object.play (<anonymous>:11910:11)%0A    at async <anonymous>:381:23
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
