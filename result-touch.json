@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1680,
+ "land": 8234008462,
+ "reached": 3,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.679,
+   "real": 18.16770000000001,
+   "did": {
+    "steps": 263,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 34.32,
+   "real": 18.5475,
+   "did": {
+    "steps": 1040,
+    "swings": 23,
+    "casts": 11,
+    "dodges": 6,
+    "roars": 2,
+    "metres": 221
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "the page threw: Failed to execute 'setPointerCapture' on 'Element': No active pointer with the given id is found.",
+   "out": {
+    "where": "home",
+    "acts": 364,
+    "buttons": 79,
+    "panels": "Forge Settings Powers QuestLog LandMap WorldManager FieldGuide BuildingTools Inventory Credits Picture Achievements Controls",
+    "falls": 0
+   },
+   "game": 221.826,
+   "real": 105.16789999999999,
+   "did": {
+    "steps": 6722,
+    "metres": 1288
+   },
+   "said": [
+    "62s presses anything at home"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.252,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

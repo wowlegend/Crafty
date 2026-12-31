@@ -1,0 +1,15 @@
+ok   title (9 s played in 18 s) {} {"steps":263,"films":1}
+ok   first fight (34 s played in 19 s) {"weapon":"Wood Axe","dug":0} {"steps":1040,"swings":23,"casts":11,"dodges":6,"roars":2,"metres":221}
+  ... anything goes, 45 s: 3988 steps, {"at":[-15.7,48,-34.3],"health":"230/230","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  page error: Failed to execute 'setPointerCapture' on 'Element': No active pointer with the given id is found.
+    at re (http://127.0.0.1:36003/assets/panelBundle-CEgTM_wQ.js:5:40252)
+    at Vf (http://127.0.0.1:36003/assets/react-CbKvcYuG.js:8:138209)
+    at http://127.0.0.1:36003/assets/react-CbKvcYuG.js:8:142941
+    at Ln (http://127.0.0.1:36003/assets/react-CbKvcYuG.js:8:15015)
+  ... anything goes, 95 s: 7243 steps, {"at":[-17.8,27.9,-96.9],"health":"230/230","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showLandMap"]}
+STOP anything goes (222 s played in 105 s) {"where":"home","acts":364,"buttons":79,"panels":"Forge Settings Powers QuestLog LandMap WorldManager FieldGuide BuildingTools Inventory Credits Picture Achievements Controls","falls":0} {"steps":6722,"metres":1288}
+       62s presses anything at home
+::error title=The robot stopped at "anything goes" (touch)::the page threw: Failed to execute 'setPointerCapture' on 'Element': No active pointer with the given id is found.
+ok   save and reload (20 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 1680, land 8234008462): 3 of 4 legs, 5 min of play in 2.6 min; stopped at "anything goes"
