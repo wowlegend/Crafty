@@ -1,6 +1,7 @@
 // The seeded noise a world's terrain is built from: the terrain worker and the main-thread climate sampler both take it
 // from here, so the surface the player walks on and the one the sampler reports cannot be seeded apart.
 import { createNoise2D, createNoise3D } from 'simplex-noise';
+import { tellLaw } from './law.ts';
 import { CARVED, resolveWorldSeed, says } from './worldSeed.ts';
 
 /** A world's own noise in the plane, which is what tells one world from another. */
@@ -21,6 +22,7 @@ export const isCarved = (noise2D: Noise) => carved.has(noise2D);
 export function makeWorldNoise(seed?: unknown): { noise2D: Noise; noise3D: Noise3 } {
   const from = resolveWorldSeed(seed), rng = lcg(from >>> 0), noise2D = createNoise2D(rng);
   if (says(from, CARVED)) carved.add(noise2D);
+  tellLaw(noise2D, from);
   const noise3D = createNoise3D(rng);
   return { noise2D, noise3D };
 }

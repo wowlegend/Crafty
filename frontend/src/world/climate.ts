@@ -7,6 +7,7 @@
 import { isSeaColumn } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
 import { makeWorldNoise } from './worldNoise.ts';
+import { lawOf } from './law.ts';
 import { FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import type { BiomeName } from './biomeTable.ts';
 import type { BlockId } from './blockIds.ts';
@@ -19,6 +20,9 @@ let noise2D = makeWorldNoise(climateSeed).noise2D;
 export function getClimateSeed() {
   return climateSeed;
 }
+
+/** The law that this world is under (law.ts). */
+export const lawHere = () => lawOf(climateSeed);
 
 /** The world's own noise, for what is placed by it (missions/ward.ts). A re-seed gives another function. */
 export const climateNoise = () => noise2D;

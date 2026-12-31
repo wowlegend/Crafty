@@ -10,6 +10,7 @@ import { climateFields, REGION_FREQ, wildness, LAIR_SITE, type Way } from './wil
 import { smoothstep } from '../utils/maths.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
+import { bend, lawAt } from './law.ts';
 import { bedded, carvedRelief, riverWall } from './carve.ts';
 import { isCarved, type LandAt, type Noise } from './worldNoise.ts';
 
@@ -64,14 +65,14 @@ export function climateAt(noise2D: Noise, worldX: number, worldZ: number) {
     const { x, z } = seaPlace(noise2D, landBeforeMissions(noise2D)), far = Math.hypot(x, z);
     warmWays.set(noise2D, warm = { x: x / far, z: z / far });
   }
-  return climateFields(noise2D, worldX, worldZ, warm);
+  return bend(lawAt(noise2D), climateFields(noise2D, worldX, worldZ, warm));
 }
 
 /** The climate fields and the base surface height of a world column. */
 export function computeHeight(noise2D: Noise, worldX: number, worldZ: number): LandColumn {
   const landAt = landBeforeMissions(noise2D);
   const sea = seaAt(noise2D, worldX, worldZ, landAt); // the pirate sea's column, or null (nearly everywhere)
-  if (sea !== null && sea.open) return seaColumn(sea, heightNoise(noise2D, worldX, worldZ));
+  if (sea !== null && sea.open) return bend(lawAt(noise2D), seaColumn(sea, heightNoise(noise2D, worldX, worldZ)));
   const c = naturalHeight(noise2D, worldX, worldZ, landAt, sea);
   c.baseHeight = landmarkGrade(noise2D, c, worldX, worldZ, naturalsOf(noise2D), LAIR_SITE);
   return c;
@@ -118,7 +119,7 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
   }
 
   const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
-  return sea !== null ? coastColumn(sea, noise2D, worldX, worldZ, own) : own;
+  return sea !== null ? bend(lawAt(noise2D), coastColumn(sea, noise2D, worldX, worldZ, own)) : own;
 }
 
 /** The plain's own swell at a column, about 0 to 1. */

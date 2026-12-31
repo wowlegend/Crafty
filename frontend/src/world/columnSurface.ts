@@ -2,8 +2,9 @@
 // worker (which fills the voxels) and the main-thread climate sampler (footsteps, ambience, landmarks, the far field)
 // both read a column through this, so the ground the player walks on and the ground the horizon draws cannot disagree.
 // Pure: the caller passes its own seeded noise2D (world/worldNoise.ts).
+import { lawAt } from './law.ts';
 import { BIOMES, pickBiome, type Biome } from './biomeTable.ts';
-import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.ts';
+import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY, SEA_LEVEL } from './oceanProfile.ts';
 import { computeHeight, landBeforeMissions, type LandColumn } from './heightAt.ts';
 import { HOME_RING } from './hubLayout.ts';
 import { inMissionBowl, underSeal } from '../missions/sites.ts';
@@ -82,5 +83,6 @@ export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): C
     surfaceBlock = STONE;
     secondaryBlock = STONE;
   }
+  if (surfaceBlock === SAND && surfaceY >= SEA_LEVEL && lawAt(noise2D) === 'winter') surfaceBlock = SNOW; // it lies down to the ice
   return { surfaceY, groundY, surfaceBlock, secondaryBlock, biome, n, continent, moisture, temperature, river };
 }
