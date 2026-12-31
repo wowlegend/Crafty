@@ -13,7 +13,7 @@ const said = [];
 const expect = (what, ok) => { said.push(ok); console.log(`${ok ? 'yes' : 'NO '}  ${what}`); };
 const turn = async (who, n) => { for (let k = 0; k < n; k++) { for (const p of who) p.tick(); await sleep(50); } };
 const used = async () => (await fetch(`${AT}/api/world?used`)).json();
-const N = 1000 + Math.floor(Math.random() * 1e6), come = async (n, world) => { const p = await player(AT, N + n, undefined, world); return Object.assign(await p.enter(), { go: () => p.ws.close() }); };
+const N = 1000 + Math.floor(Math.random() * 1e6), come = async (n, world) => { const p = await player(AT, N + n, undefined, world); return Object.assign(await p.enter(), { go: () => p.ws.close(), open: () => p.ws.readyState === 1 }); };
 
 const before = await used();
 const ann = await come(1, 'own'), village = ann.world;
@@ -53,15 +53,35 @@ await turn([again, dan], 60);
 const [byOld, byNew, him, other] = await Promise.all([come(2, village), come(1, village)].map((p) => p.then((q) => q.world, (e) => e.message)).concat([come(6, village), come(7, village)].map((p) => p.then(() => 'in', (e) => e.message))));
 expect(`a friend comes in by the old link and is told the new one (${byOld === village ? 'the same' : 'another'})`, /^own-/.test(byOld) && byOld !== village && byNew === byOld);
 expect(`who was put out does not (${him}), nor does anybody new by the old link (${other})`, him.endsWith('removed') && other.endsWith('gone'));
-again.go();
+expect('and is not told the new one as they go', again.linked() === byNew && dan.linked() === null);
+// A copy is made after a minute; what is taken down after that comes back with it.
+let ann2 = await come(1, village);
 cat.go();
+for (let k = 0; k < 90 && !ann2.copies?.length; k++) {
+  await turn([ann2], 20);
+  if (k % 10 === 9) { const next = await come(1, village); ann2.go(); ann2 = next; }
+}
+ann2.stand(X + 2, Z + 6);
+await turn([ann2], 20);
+ann2.set(hut[0], 0);
+await turn([ann2], 40);
+const wrecked = ann2.S().worldBlocks.get(hut[0]);
+ann2.play.about(ann2.copies?.[0] ?? 0, 'back');
+for (let k = 0; k < 10 && ann2.open(); k++) await turn([ann2], 20);
+const back = await come(1, village);
+expect(`it goes back to how it stood (${wrecked}, then ${back.S().worldBlocks.get(hut[0])}; ${back.copies?.length} copies)`, wrecked === 0 && back.S().worldBlocks.get(hut[0]) === 3 && back.copies.length === 2);
+if (!MINUTES) {
+  back.play.about(0, 'end');
+  await turn([back], 60);
+  expect('and whoever started it ends it', !back.open() && await player(AT, N + 1, undefined, byNew).then(() => false, () => true));
+} else back.go();
 const none = 'own-CDFHJKMNPQRT', wrong = await player(AT, N + 5, undefined, none).then(() => 'in', () => 'out'), why = await fetch(`${AT}/api/world?why&world=${none}`);
 expect('a name that nobody was given opens nothing, and says so', wrong === 'out' && why.status === 404);
 
 if (MINUTES) { // four friends who play, by the server's own count
   await sleep(45_000);
   const start = await used(), four = [];
-  for (let n = 10; n < 14; n++) four.push(await come(n, village));
+  for (let n = 10; n < 14; n++) four.push(await come(n, byNew));
   for (const [i, p] of four.entries()) p.stand(X + i * 3, Z + 12);
   for (let k = 0; k < MINUTES * 60 * 20; k++) {
     for (const [i, p] of four.entries()) {

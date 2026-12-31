@@ -18,13 +18,17 @@ Whoever has the link builds on while the others are away.
 What it has so that it can be opened, all of it still switched off:
 
 - **Whoever started it** is the first who came in (`starter`, a row of its people: the browser's own number, so another browser of theirs is a
-  friend as any other). They can ask somebody to leave for good, which changes the link too, or change the link alone, twelve times a day.
-- **A link that was changed** lets in whoever was in the village before, and nobody new: friends who are away that day are not locked out, and one who
-  was put out does not come back by another name. The hall has every link of a village; the village knows which is the newest.
-- **Two copies**, each packed into one row (`cloud/copies.ts`): one is taken when 20 hours have gone since the last, before anybody changes anything more. To go
-  back makes a copy of what stood until then, so it can be taken back; four times a day, for it writes a row for each block that differs.
-- **After a year and a half with nobody there** it goes, with its links and copies.
+  friend as any other). They may ask somebody to leave for good, change the link, go back to a copy, and end the village; one wish in two and a half seconds, for
+  each costs the day.
+- **To put somebody out** changes the link too, and whoever was there before still comes in by an old one: friends who are away are not locked out, and he does not
+  come back by another name. **A new link by itself** is stricter: who is not there at that moment needs it, for one who took something down and
+  left is in nobody's sight. The old link is shut before the new one is asked for, twelve a day; when there is none to be had nobody new comes in till the next day.
+- **Three copies**, each packed into one row (`cloud/copies.ts`): one is taken when 20 hours have gone since the last and something changed since, before
+  anybody changes anything more, so that visits to a wreck do not push out how it stood before. To go back keeps a copy of what stood until then first; four times
+  a day, for it writes a row for each block that differs.
+- **After a year and a half with nobody there** it goes, with its links and copies; one that nobody ever got into, after a day.
 - **Switched off again**, its link says that the villages are closed.
 - No report counts there: friends' own has somebody who looks after it.
 
 Left: whoever loses the browser they started it in can look after it no longer. A village that is full stays full until somebody takes something down.
+With the switch the privacy page loses its "Villages are not open yet".

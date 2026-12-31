@@ -4,7 +4,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { Button, Icon, Key, Panel } from '../../ui/primitives/index.ts';
 import { Counter } from '../../ui/menu/Counter.jsx';
 import { nameText, whoText } from '../names.ts';
-import { closeWorld, goBackTo, goHome, hide, hideBuilds, letIn, newCode, newLink, openWorld, putOutFor, removeFriend, report, showBuilds, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
+import { closeWorld, endVillage, goBackTo, goHome, hide, hideBuilds, letIn, newCode, newLink, openWorld, putOutFor, removeFriend, report, showBuilds, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
 import { normalizeCode } from '../signal.ts';
 import { CODE_LENGTH } from '../../../api/_coop/rooms.js';
 import { openHere } from '../openLink.ts';
@@ -99,6 +99,7 @@ const Problem = ({ problem }: { problem: Why | null }) => {
   return problem ? <p className="friends-problem" role="alert">{sayWhy(t, problem, open)}</p> : null;
 };
 
+const ENDS = -1;
 /** What whoever started a village may do about it, beside asking somebody to leave. */
 function YourVillage({ copies, onClose }: { copies: number[]; onClose: () => void }) {
   const t = useT(), locale = useGameStore((s) => s.locale), [ask, setAsk] = useState<number | null>(null);
@@ -110,10 +111,17 @@ function YourVillage({ copies, onClose }: { copies: number[]; onClose: () => voi
       {copies.map((at, i) => (ask === i ? (
         <React.Fragment key={at}>
           {t('coop.village.backAsk')}
-          <Button variant="danger" onClick={() => { goBackTo(i); onClose(); }} data-testid="coop-village-back-yes">{t('coop.village.backYes')}</Button>
+          <Button variant="danger" onClick={() => { goBackTo(at); onClose(); }} data-testid="coop-village-back-yes">{t('coop.village.backYes')}</Button>
           <Button variant="ghost" onClick={() => setAsk(null)}>{t('coop.notNow')}</Button>
         </React.Fragment>
       ) : <Button key={at} variant="ghost" onClick={() => setAsk(i)} data-testid="coop-village-back">{t('coop.village.backTo', { when: when(at) })}</Button>))}
+      {ask === ENDS ? (
+        <>
+          {t('coop.village.endAsk')}
+          <Button variant="danger" onClick={() => { endVillage(); onClose(); }} data-testid="coop-village-end-yes">{t('coop.village.end')}</Button>
+          <Button variant="ghost" onClick={() => setAsk(null)}>{t('coop.notNow')}</Button>
+        </>
+      ) : <Button variant="ghost" onClick={() => setAsk(ENDS)} data-testid="coop-village-end">{t('coop.village.end')}</Button>}
     </div>
   );
 }

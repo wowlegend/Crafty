@@ -89,6 +89,9 @@ describe('whoever started it', () => {
   const starts = async () => { const ann = await s.come('198.51.100.1', who(1), { world: 'own' }); await pass(2000, [ann]); return ann; };
   const wishes = async (ann, w, pages = [ann]) => { s.game().last.wish({ by: idOf(ann.world, 1), ...w }); await pass(3000, pages); };
 
+  /** The packing of a copy is real work, which no stepped clock hurries. */
+  const until = async (done, page) => { for (let i = 0; i < 3000 && !done(); i++) { await pass(100, [page]); await new Promise((r) => { setImmediate(r); }); } expect(done()).toBe(true); };
+
   it('puts somebody out for good, whom neither the old link nor another name brings back, while friends still come by it', async () => {
     const ann = await starts(), bob = await s.come('198.51.100.2', who(2), { world: ann.world }), cat = await s.come('198.51.100.3', who(3), { world: ann.world });
     expect([ann, bob].map((p) => !!p.heard('welcome')[0].copies)).toEqual([true, false]);
@@ -112,8 +115,45 @@ describe('whoever started it', () => {
     expect([ann.ws.open, bob.ws.open, game.named]).toEqual([true, true, []]);
   });
 
-  /** The packing of a copy is real work, which no stepped clock hurries. */
-  const until = async (done, page) => { for (let i = 0; i < 3000 && !done(); i++) { await pass(100, [page]); await new Promise((r) => { setImmediate(r); }); } expect(done()).toBe(true); };
+  it('shuts out with a new link whoever is not there, friends too, until they have it', async () => {
+    const ann = await starts(), bob = await s.come('198.51.100.2', who(2), { world: ann.world });
+    await pass(3000, [ann, bob]);
+    bob.leave();
+    await pass(1000, [ann]);
+    await wishes(ann, { y: 'link' });
+    const [link] = s.game().last.named, by = async (n, world) => { const p = await s.come(`203.0.113.${n}`, who(n), { world }); return p.heard('welcome')[0]?.name ?? p.heard('no')[0].why; };
+    expect([await by(2, ann.world), await by(2, link), await by(1, ann.world)]).toEqual(['gone', link, link]);
+  });
+
+  it('has shut the old link even when the hall gives no other, and has one the next day', async () => {
+    const ann = await starts();
+    s.env.HALLS.objects.get('open').ctx.storage.db.prepare("INSERT INTO houses VALUES (?, 'links', 99)").run(ann.world);
+    await wishes(ann, { y: 'link' });
+    expect([s.game().last.named, s.game().last.lines]).toEqual([[], [[idOf(ann.world, 1), 'coop.village.noLink']]]);
+    expect((await s.come('203.0.113.8', who(8), { world: ann.world })).heard('no')[0].why).toBe('gone');
+    ann.leave();
+    await pass(25 * HOUR);
+    const again = await s.come('198.51.100.1', who(1), { world: ann.world });
+    await pass(1000, [again]);
+    expect(s.game().last.named).toHaveLength(1);
+  });
+
+  it('ends it, and nothing of it is left', async () => {
+    const ann = await starts(), bob = await s.come('198.51.100.2', who(2), { world: ann.world });
+    await wishes(ann, { y: 'end' }, [ann, bob]);
+    expect([ann.ws.open, bob.ws.open, bob.heard('bye')[0].r]).toEqual([false, false, 'gone']);
+    expect((await s.come('198.51.100.1', who(1), { world: ann.world })).status).toBe(404);
+  });
+
+  it('has no copy of what nobody changed', async () => {
+    const ann = await starts(), kept = () => s.env.WORLDS.objects.get(ann.world).ctx.storage.kv.get('copies') ?? [];
+    s.game().last.rules.dug(idOf(ann.world, 1), [['100_5_100', 3]]); s.game().last.blocks.set('100_5_100', 3);
+    await pass(70_000, [ann]);
+    await until(() => kept().length === 1, ann);
+    ann.leave();
+    for (let d = 0; d < 4; d++) { await pass(24 * HOUR); const p = await s.come('198.51.100.1', who(1), { world: ann.world }); await pass(70_000, [p]); p.leave(); }
+    expect(kept()).toHaveLength(1);
+  });
 
   it('goes back to how it stood the day before, and back again', async () => {
     const ann = await starts(), all = () => db(ann.world).prepare('SELECT x, v FROM cells ORDER BY x').all().map((c) => [c.x, c.v]);
@@ -129,18 +169,19 @@ describe('whoever started it', () => {
     put(1, 200, 5);
     await pass(20_000, [again]);
     expect(all().filter(([, v]) => v === 3)).toEqual([]);
-    await until(() => kept().length === 2, again); // the first evening, and this morning
-    s.game().last.wish({ by: idOf(ann.world, 1), y: 'back', n: 0 });
+    await until(() => kept().length === 1, again);
+    const evening = kept()[0].at;
+    s.game().last.wish({ by: idOf(ann.world, 1), y: 'back', n: evening });
     await until(() => !again.ws.open, again);
     expect(all()).toEqual(Array.from({ length: 10 }, (_, i) => [100 + i, 3]));
     const third = await s.come('198.51.100.1', who(1), { world: ann.world });
     expect(s.game().last.began.cells).toHaveLength(10);
     await pass(2000, [third]);
     await until(() => kept().length === 2, third);
-    s.game().last.wish({ by: idOf(ann.world, 1), y: 'back', n: 0 });
+    s.game().last.wish({ by: idOf(ann.world, 1), y: 'back', n: kept()[0].at });
     await until(() => !third.ws.open, third);
     expect(all().find(([x]) => x === 200), 'what stood until then is a copy too').toEqual([200, 5]);
-    expect((await s.come('198.51.100.9', who(1), { world: ann.world })).heard('welcome')[0].copies).toHaveLength(2);
+    expect((await s.come('198.51.100.9', who(1), { world: ann.world })).heard('welcome')[0].copies).toContain(evening);
   });
 });
 
@@ -158,4 +199,12 @@ it('says closed, and not gone, when there are none any more', async () => {
   const ann = await s.come('198.51.100.1', who(1), { world: 'own' });
   s.env.VILLAGES = 'no';
   expect((await s.ask(`/api/world?why&world=${ann.world}`)).status).toBe(410);
+});
+
+it('one that nobody got into goes the next day', async () => {
+  const c = await s.come('198.51.100.1', null, { world: 'own' });
+  await pass(20_000);
+  expect(c.ws.open).toBe(false);
+  await pass(26 * HOUR);
+  expect((await s.come('198.51.100.1', who(1), { world: c.world })).status).toBe(404);
 });

@@ -66,9 +66,11 @@ export interface Kept {
 /** Who comes in: `key` is theirs alone and told to nobody. `played`: how long they have played here before, ms; `home`: a mark of the household they
  *  come from, '' for a program. */
 export interface Comer { key: string; played?: number; home?: string; card: Card; agent?: boolean; /** Of an agent: the mark of its owner's home, `~` before it. */ owner?: string; /** Who keeps the site: their hand takes down what anybody built. */ keeper?: boolean; /** What an agent did before. */ deeds?: Deeds; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string; /** They started this village: the hours of its copies. */ copies?: number[] }
-/** Of whoever started a village: `of` goes and stays away; a new link; back to copy `n`. */
-export interface Wish { by: string; y: 'out' | 'link' | 'back'; of?: string; n?: number }
-interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string>; /** They were told that not all they build here is theirs. */ warned?: boolean; /** What the keeper strikes at, and when. */ struck?: { k: string; at: number[] }; /** Whose builds are still to go from their page or to come back. */ turns: Set<string> }
+/** Of whoever started a village: `of` goes and stays away; a new link; back to the copy of the hour `n`; all of it goes. */
+export interface Wish { by: string; y: 'out' | 'link' | 'back' | 'end'; of?: string; n?: number }
+/** One wish in so long, ms: each costs the villages' day. */
+const WISH_MS = 2500;
+interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string>; /** They were told that not all they build here is theirs. */ warned?: boolean; /** What the keeper strikes at, and when. */ struck?: { k: string; at: number[] }; /** Whose builds are still to go from their page or to come back. */ turns: Set<string>; /** They were told goodbye, and hear no more. */ gone?: true }
 
 /** Of the MOST_SEATS, the most that agents may take: there is always room for people. */
 export const AGENT_SEATS = 6;
@@ -125,7 +127,14 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
   /** Who was reported by whom, since `reported` was last asked. */
   let told: { by: string; of: string }[] = [];
   /** What whoever started this village asked for. */
-  let wishes: Wish[] = [];
+  let wishes: Wish[] = [], wishedAt = -Infinity;
+  const wish = (by: Here, w: Omit<Wish, 'by'>) => {
+    const now = performance.now();
+    if (!by.copies) return;
+    if (now - wishedAt < WISH_MS) { by.link.send({ t: 'notice', k: 'coop.builds.wait', y: 'info' }); return; }
+    wishedAt = now;
+    wishes.push({ by: by.key, ...w });
+  };
   /** Whom each does not want to see, by their keys: whoever goes out and comes in again has another number. An agent goes by its owner, whose next key is another agent. */
   const hides = new Map<string, Set<string>>(kept?.hides?.map(([by, of]) => [by, new Set(of)])), maskOf = (h: Here) => rules.handOf(h.key), maskAt = (k: string) => rules.handOf(rules.whose(k));
   const veil = (one: Here, other: Here) => { if (hides.get(one.key)?.has(maskOf(other))) { one.link.send({ t: 'about', i: other.f.id, y: 'hide' }); other.body?.shun(one.f.id, true); } };
@@ -218,9 +227,9 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
           by.link.send({ t: 'notice', k: hand ? 'coop.builds.gone' : 'coop.builds.none', y: 'info' });
           return;
         }
-        if (y === 'link' || y === 'back') { if (by.copies) wishes.push({ by: by.key, y, n: of }); return; }
+        if (y === 'link' || y === 'back' || y === 'end') { wish(by, { y, n: of }); return; }
         if (!them) return;
-        if (y === 'out') { if (by.copies && by !== them) wishes.push({ by: by.key, y, of: them.key }); return; }
+        if (y === 'out') { if (by !== them) wish(by, { y, of: them.key }); return; }
         if (y === 'report') { tellOf(them.key); return; }
         const mask = maskOf(them), all = [...here.values()].filter((h) => maskOf(h) === mask);
         if (y === 'show' || !hides.get(by.key)?.has(mask)) unsee(by, [mask], y === 'hide'); // a page says it again of whoever comes back
@@ -341,14 +350,14 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
     reported() { const all = told; told = []; return all; },
     wished() { const all = wishes; wishes = []; return all; },
     /** The village's new link, to all in it; and a line to one of them. */
-    renamed(name: string) { for (const h of here.values()) h.link.send({ t: 'about', i: 0, y: 'link', n: name }); },
+    renamed(name: string) { for (const h of here.values()) if (!h.gone) h.link.send({ t: 'about', i: 0, y: 'link', n: name }); },
     say(key: string, line: string, tone: 'info' | 'warn' = 'info') { for (const h of here.values()) if (h.key === key) h.link.send({ t: 'notice', k: line, y: tone }); },
     /** What `changes` last answered is kept. */
     kept() { rules.kept(); chestsSaid = S().chests; },
     stowed: () => S().chests !== chestsSaid,
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
-    stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
-    remove(key: string, why: 'removed' | 'used' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.onMessage = null; /* nothing more they say counts */ h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
+    stop(why: 'spent' | 'closed' | 'gone') { stopSiege(); play.stop(why); },
+    remove(key: string, why: 'removed' | 'used' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.gone = true; h.link.onMessage = null; /* nothing more they say counts */ h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
     /** All that `key` built or dug, or of it only the cells `among`, is as the land was made, and chests that stood there go with it. */
     raze(key: string, among?: ReadonlySet<string>) {
       const gone = rules.of(key).filter((k) => !among || among.has(k));

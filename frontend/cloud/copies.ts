@@ -1,6 +1,6 @@
 // copies.ts: how a village stood the day before, packed small: whoever started it can go back to it when somebody took it down.
-/** One is taken when so long has gone since the last, before anybody changes anything more; the last two are kept. */
-export const COPY_EVERY_MS = 20 * 3_600_000, COPIES = 2;
+/** One is taken when so long has gone since the last, and something changed since, before anybody changes anything more; so many are kept. */
+export const COPY_EVERY_MS = 20 * 3_600_000, COPIES = 3;
 export interface Copy { cells: [x: number, y: number, z: number, v: number, who: number, at: number][]; chests: [cell: string, who: number, body: string][] }
 
 const through = async (bytes: string | Uint8Array<ArrayBuffer>, by: CompressionStream | DecompressionStream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(by as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)).arrayBuffer());

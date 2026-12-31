@@ -79,9 +79,9 @@ export class Hall extends DurableObject<Env> {
   /** The village that this link leads to, whether it is still good for somebody new or not. */
   #village(name: string) { const { sql } = this.ctx.storage; return sql.exec<{ world: string }>('SELECT world FROM links WHERE name = ? UNION ALL SELECT name FROM villages WHERE name = ?', name, name).toArray()[0]?.world ?? null; }
   /** Another link to `world`, a few a day; null when there were enough. */
-  async link(world: string): Promise<string | null> {
+  async link(world: string, payer: string): Promise<string | null> {
     const { sql } = this.ctx.storage, now = Date.now();
-    this.#count('villages', 3 * PRICE.rows, now);
+    this.#count('villages', 3 * PRICE.rows, now, payer ? { [payer]: 3 * PRICE.rows } : {});
     if ((sql.exec<{ usd: number }>("SELECT usd FROM houses WHERE house = ? AND purse = 'links'", world).toArray()[0]?.usd ?? 0) >= LINKS_A_DAY) return null;
     sql.exec("INSERT INTO houses VALUES (?, 'links', 1) ON CONFLICT DO UPDATE SET usd = usd + 1", world);
     const name = `own-${drawCode()}${drawCode()}`;
