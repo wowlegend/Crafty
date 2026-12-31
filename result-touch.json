@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1680,
+ "land": 8234008462,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.349,
+   "real": 18.39,
+   "did": {
+    "steps": 253,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Everfrost",
+    "dug": 0
+   },
+   "game": 33.132,
+   "real": 16.84129999999999,
+   "did": {
+    "steps": 1004,
+    "swings": 30,
+    "casts": 10,
+    "dodges": 6,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 1,
+    "metres": 185
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 383,
+    "buttons": 68,
+    "panels": "Settings BuildingTools Achievements QuestLog Credits Inventory Powers WorldManager FieldGuide Controls Picture",
+    "falls": 0
+   },
+   "game": 231.627,
+   "real": 83.07069999999999,
+   "did": {
+    "steps": 7019,
+    "metres": 1272
+   },
+   "said": [
+    "59s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 7.138,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
