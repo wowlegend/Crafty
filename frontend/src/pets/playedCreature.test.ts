@@ -7,7 +7,7 @@ import { advance } from '../game/clock.ts';
 import { registerCreatureTypes } from '../game/creatures.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput, setActive } from '../input/inputState.ts';
-import { letGoSecond, notSecond, readSecond, secondHands, startSecondHands } from '../input/secondHands.ts';
+import { notSecond, readSecond, secondHands, startSecondHands } from '../input/secondHands.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { adoptCreature } from '../world/squadPersistence.ts';
 import { stepPlayed } from './playedCreature.ts';
@@ -85,7 +85,9 @@ it('a second controller is theirs while the first is in use, and the first stays
   expect(notSecond([first, pad(1, [0])], first, now - 1000, now)).toEqual([first]);
   readSecond([first, pad(1, [], [0, -1, 0, 0])]); run(1);
   expect(creature().position.z).toBeLessThan(296);
-  letGoSecond();
+  // With nobody else at the game for long, the one who holds it is the player.
+  expect(notSecond([first, pad(1, [0])], first, now - 40_000, now + 40_000)).toHaveLength(2);
+  expect(secondHands()).toBe(null);
   // Whoever has put the first down takes the other up.
   expect(notSecond([first, pad(1, [0])], first, now - 30_000, now)).toHaveLength(2);
 });
