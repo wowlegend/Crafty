@@ -325,20 +325,22 @@ export class Tree {
    * the bough's tip. White stains on the shoots alone left a tree speckled, with no boughs one could tell apart.
    */
   private pillow(pts: readonly V3[], wide: V3, width: (t: number) => number, swing: number, phase: number) {
-    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), near = this.level === 0, R = near ? 6 : 3, C = near ? 6 : 4, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.07 + 0.15 * Math.min(1, long / 2);
+    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), near = this.level === 0, R = near ? 9 : 4, C = near ? 5 : 3, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.12 + 0.24 * Math.min(1, long / 2), heaps = long > 1 ? 2 + Math.floor(r() * 1.99) : 1; // it lies in heaps, one behind the other
     for (let i = 0; i <= R; i++) {
       const u = i / R, t = lerp(from, to, u), c = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.04)), along(pts, t - 0.04))), w = norm(sub(wide, [d[0] * dot(wide, d), d[1] * dot(wide, d), d[2] * dot(wide, d)])), f = norm(cross(w, d)), up = f[1] < 0 ? [-f[0], -f[1], -f[2]] : f;
       // Round at both its ends, and never as wide twice.
-      const round = Math.sqrt(Math.max(0, 1 - Math.abs(u * 2 - 1) ** 2.6)), half = width(t) * 0.4 * round * (1 + 0.24 * Math.sin(lump + u * 7.3)) + 0.004;
+      const round = Math.sqrt(Math.max(0, 1 - Math.abs(u * 2 - 1) ** 2.2)), heap = 0.42 + 0.58 * Math.abs(Math.sin(Math.PI * heaps * u ** 0.85)) ** 0.7, half = width(t) * 0.4 * Math.min(1, round * 1.15) * heap * (1 + 0.2 * Math.sin(lump + u * 7.3)) + 0.004;
       for (let s = 0; s <= C; s++) {
-        const q = (s / C) * 2 - 1, dome = Math.sqrt(Math.max(0, 1 - q * q)), side = q * half * (1 + 0.16 * Math.sin(lump * 2 + u * 11 + q * 5));
-        const high = 0.06 + deep * round * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42, p = add(add(c, w, side), up, high);
+        const q = (s / C) * 2 - 1, dome = Math.sqrt(Math.max(0, 1 - q * q)), rim = Math.abs(q) ** 3, side = q * half * (1 + 0.2 * Math.sin(lump * 2 + u * 11 + q * 5) - 0.16 * rim); // its edge turns in under it
+        const high = 0.06 + deep * round * heap * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42 - rim * deep * 0.55 * round, p = add(add(c, w, side), up, high);
         // (Of its picture it sees a finger's breadth, which is one grey: snow has no bark. Drawn very small instead, it was a weave to whoever stood close.)
         const n = norm(add(add([0, 0.25 + dome * 0.6, 0], up, 0.35 + dome), add([0, 0, 0], w, q * 1.1).map((v, k) => v + d[k] * (u - 0.5) * 1.5 * (1 - round * 0.5)) as V3, 1));
-        m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, lerp(0.62, 1, dome) * lerp(0.8, 1, u), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
+        m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, lerp(0.3, 1, dome ** 0.8) * lerp(0.7, 1, u) * lerp(0.8, 1, heap), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
       }
     }
     for (let i = 0; i < R; i++) for (let s = 0; s < C; s++) { const a = first + i * (C + 1) + s, b = a + C + 1; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
+    // Closed below, or one who stands under the bough looks into a hollow shell.
+    for (let i = 0; i < R; i++) { const a = first + i * (C + 1), b = a + C + 1; m.i.push(a + C, a, b + C, a, b, b + C); }
   }
 
   /** A trunk from the ground to `top`, wandering by `wander`, its foot spread into `roots` roots. Returns its line. */
