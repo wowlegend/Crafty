@@ -1,0 +1,21 @@
+ok   title (6 s played in 16 s) {} {"steps":194,"films":1}
+ok   first fight (22 s played in 27 s) {"weapon":"Tidepiercer","dug":0} {"steps":681,"swings":16,"casts":7,"roars":1,"metres":115}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (83 s played in 21 s) {"level":3,"coins":62,"at":"12","left":16} {"steps":686,"jumps":1,"metres":70}
+       117s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 9 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":310,"metres":32}
+ok   works (22 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":5} {"steps":664,"metres":31}
+ok   watchtower (16 s played in 11 s) {"metres":176,"seconds":7.6,"health":245} {"steps":479,"jumps":4,"metres":227}
+  ... powers, 45 s: 6940 steps, {"at":[0.9,53,4],"health":"245/245","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1323 s played in 65 s) {"casts":2,"lit":2,"blows":1,"grown":2,"greats":1,"burst":3,"felled":1} {"steps":3716,"casts":2,"jumps":2,"falls":1,"metres":226}
+       1524s put away for 20 minutes in a fight, and all stood as it was left
+       1531s fell: {"at":[0.4,53,5.4],"health":"0/245","alive":false,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 3.8 m","zombie 4.6 m","zombie 9.3 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.7 min
