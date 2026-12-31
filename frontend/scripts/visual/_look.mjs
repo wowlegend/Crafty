@@ -113,7 +113,7 @@ export const LOOK = {
       const at = [[0, -36], [0.36, -14], [0.86, 12.6], [1, 20]], i = at.findIndex(([u], k) => k && t <= u), [[a, from], [b, to]] = [at[Math.max(0, i - 1)], at[Math.max(1, i)]];
       S().setTimeOfDay((12 + (from + (to - from) * Math.min(1, Math.max(0, (t - a) / (b - a)))) * 0.0462) / 24);
     },
-    camera: (t) => ({ eye: [12.4 - ease(t) * 1.6, 54.3, 34.4 - ease(t) * 2], look: [-24, 73 + ease(Math.min(1, t * 1.8)) * 5, -14], fov: 64 }) },
+    camera: (t) => ({ eye: [12.4 - ease(t) * 1.6, 2.2, 34.4 - ease(t) * 2], look: [-24, 73 + ease(Math.min(1, t * 1.8)) * 5, -14], fov: 64 }) },
   // The night they all fall (render/starfall.ts), over the village and the broken mountain. The clock goes on as it does in play: held, they would stand still.
   'stars-fall': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 15, wait: 14000, begin: () => {},
     each: ({ t, S, L }) => {
@@ -121,7 +121,8 @@ export const LOOK = {
       L.clearHostiles({ radius: 400 });
       S().setTimeOfDay((22.6 + t * 15 * 0.0462) / 24);
     },
-    camera: (t) => ({ eye: [12.4 - ease(t) * 1.6, 54.3, 34.4 - ease(t) * 2], look: [-24, 74 + ease(t) * 9, -14], fov: 66 }) },
+    camera: (t) => ({ eye: [12.4 - ease(t) * 1.6, 2.2, 34.4 - ease(t) * 2], look: [-24, 74 + ease(t) * 9, -14], fov: 66 }) },
+  // An eye's height is over the ground under it; where it looks is a place in the world.
   // New Year's night (render/Feast.tsx) in three looks: lanterns let go round the great fire, the end of the fireworks from the lane, and the river of lanterns on its way
   // to the broken mountain. Seconds into the night, as in play, and a cut between.
   feast: { size: [1280, 720], at: 0.56, weather: 'fair', seconds: 24, wait: 14000, begin: () => {},
@@ -133,9 +134,9 @@ export const LOOK = {
     },
     camera: (t) => {
       const s = t * 24, k = (from, to) => ease(Math.min(1, Math.max(0, (s - from) / (to - from))));
-      if (s < 6) return { eye: [3.4 - k(0, 6) * 1.2, 53.1, 5.6 - k(0, 6) * 1.6], look: [-0.6, 54.4 + k(0, 6) * 3.4, -4.4], fov: 66 };
-      if (s < 15) return { eye: [3 - k(6, 15), 53.4, 25 - k(6, 15) * 4], look: [-3, 64 + k(6, 15) * 5, -20], fov: 66 };
-      return { eye: [16 - k(15, 24) * 3, 55.4 + k(15, 24) * 3, 52 - k(15, 24) * 5], look: [-18, 77 + k(15, 24) * 9, -40], fov: 62 };
+      if (s < 6) return { eye: [3.4 - k(0, 6) * 1.2, 1.7, 5.6 - k(0, 6) * 1.6], look: [-0.6, 54.4 + k(0, 6) * 3.4, -4.4], fov: 66 };
+      if (s < 15) return { eye: [3 - k(6, 15), 1.9, 25 - k(6, 15) * 4], look: [-3, 64 + k(6, 15) * 5, -20], fov: 66 };
+      return { eye: [16 - k(15, 24) * 3, 2.6 + k(15, 24) * 3, 52 - k(15, 24) * 5], look: [-18, 77 + k(15, 24) * 9, -40], fov: 62 };
     } },
   wade: { size: [1280, 720], at: 0.71, weather: 'fair', seconds: 13, ready: wade, each: wading, begin: () => {}, wait: 12000 },
   // A storm (render/stormBreak.ts): the same first steps in it by day and by night, and a look round from the hill, out of the dark of it and to where it ends.
