@@ -4,6 +4,8 @@
  */
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
+import type { ChestKind } from './drops/chestFind.ts';
+import type { Rng } from './game/simRandom.ts';
 import type { RelicName } from './game/relics.ts';
 import type { ItemName } from './data/items.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
@@ -68,6 +70,8 @@ interface Methods {
   spawnLootPop(position: Point, color: Tint): void;
   spawnWispPop(position: Point): void;
   spawnDeathFx(body: { position: Point; bodyTop?: number }): void;
+  /** Lets what a chest of `kind` holds out at `at` (drops/pour.ts), and says which things. */
+  pour(kind: ChestKind, at: Triple, roll: Rng, wait: number, banked?: boolean): ItemName[];
 
   // scatter/ScatterView.tsx: dust, water thrown up, and what a block falls into
   scatter: Scatter;

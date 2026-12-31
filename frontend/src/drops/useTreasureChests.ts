@@ -20,11 +20,8 @@ import { outpostDistance } from '../world/homeAnchor.ts';
 import { altarOf, chestFloor, outOfReach } from '../world/chestSpot.ts';
 import { FIRST_CHEST } from '../world/hubLayout.ts';
 import { nearestLandmark } from '../world/shrines.ts';
-import { zoneTier } from '../world/zoneTier.ts';
-import { CRATE } from '../game/crates.ts';
-import { findIn, kindAt, landmarkKind } from './chestFind.ts';
+import { kindAt, landmarkKind } from './chestFind.ts';
 import { LID_UP_S } from './chestsSeen.ts';
-import { spillPurse } from './spill.ts';
 
 /** Which chests are told of, and heard of, m. */
 const TOLD_M = 90;
@@ -44,12 +41,8 @@ onAct('drops.chest', (a, by) => {
 
 type Chest = GameState['treasureChestsList'][number];
 
-/** What every thing out of one pays as it is picked up; a token's own is paid once, when it is used (ui/menu/GearPage.tsx). */
-const PICKUP_XP = 10;
 const kindHere = (x: number, z: number) => kindAt(x, z, useGameStore.getState().worldSeed);
 
-/** The coins its purse is seen as. */
-const COINS = { oak: 5, iron: 9, gold: 16 } as const;
 const LOOT = simStream('loot');
 const CHEST_PLACE = simStream('chest-place');
 
@@ -203,23 +196,14 @@ export const useTreasureChests = () => {
         const chest = chests.find(c => c.id === chestIdToOpen);
         if (!chest) return null;
         const { position, kind, shrineKey: paid } = chest, s = useGameStore.getState();
-        const find = findIn(kind, zoneTier(position[0], position[2]), (item) => s.inventory?.blocks?.[item] ?? 0, LOOT);
-        const relic = find.relic ? GameMethods.nextRelic?.(LOOT()) : undefined, items = [...find.items, ...(relic ? [relic] : [])];
-        spillPurse(find.coins, COINS[kind], position, LID_UP_S);
-        if (find.crate) {
-            // It climbs out once the lid is clear of it; a world without its night yet has it in the bag.
-            if (GameMethods.dropCrate) GameMethods.dropCrate(position, LID_UP_S * 2);
-            else s.addToInventory(CRATE, 1);
-        }
+        // A shrine's loot is banked into the bag, as a drop the player is not there for is (systems/LootSystem.jsx),
+        // before the record that the shrine has paid: a drop lives in the ECS alone until it is picked up, and a save
+        // holding the record would hold no chest to pay it again (DECISIONS 2026-10-31 item 293).
+        const items = GameMethods.pour?.(kind, position, LOOT, LID_UP_S, !!paid) ?? [];
         if (paid) {
-            // A shrine's loot is banked into the bag, as a drop the player is not there for is (systems/LootSystem.jsx),
-            // before the record that the shrine has paid: a drop lives in the ECS alone until it is picked up, and a save
-            // holding the record would hold no chest to pay it again (DECISIONS 2026-10-31 item 293).
-            for (const item of items) if (item !== relic || !GameMethods.takeRelic?.(item)) s.addToInventory(item, 1);
-            s.grantXP(items.length * PICKUP_XP, 'Looted');
             s.rewardShrine(paid);
             addNotification?.('notice.looted', 'loot', { vars: { items }, each: true });
-        } else for (const [i, item] of items.entries()) GameMethods.spawnLootDrop?.(item, PICKUP_XP, position, LID_UP_S * (1.5 + 0.5 * i));
+        }
 
         // The latch and the lid; and out of one worth it its light, a moment behind them.
         const play = s.playSpatialSound;
@@ -229,7 +213,7 @@ export const useTreasureChests = () => {
         // Notify quest system
         useGameStore.getState().onChestOpen?.();
 
-        return find;
+        return items;
     }, [chests, addNotification]);
 
     // Periodically update un-opened chests Y coordinates if they were spawned with default Y <= 16

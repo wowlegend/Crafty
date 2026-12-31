@@ -6,6 +6,7 @@ import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
+import { pour } from '../../src/drops/pour.ts';
 import { consumeEffect } from '../../src/game/consumables.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
@@ -42,6 +43,7 @@ beforeEach(() => {
     playerPosition: { x: 0, y: 60, z: 0 }, getMobGroundLevel: () => 64, addNotification: () => {},
     isAlive: true, playerHealth: 50, maxHealth: 100, mana: 50, maxMana: 100,
   });
+  GameMethods.pour = pour;
   GameMethods.spawnLootDrop = (item, xp) => drops.push({ item, xp });
   GameMethods.grantXP = (xp, why) => granted.push({ xp, why });
 });

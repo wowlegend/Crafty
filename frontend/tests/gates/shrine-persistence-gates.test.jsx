@@ -5,6 +5,8 @@ import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
+import { pour } from '../../src/drops/pour.ts';
+import { GameMethods } from '../../src/GameMethods.ts';
 import { QUEST_LIST } from '../../src/quests/list.js';
 import { useGameStore } from '../../src/store/useGameStore';
 import { nearestLandmark, nearestShrine } from '../../src/world/shrines.js';
@@ -70,6 +72,7 @@ function writePilgrimWorld(reached) {
 }
 
 beforeEach(() => {
+  GameMethods.pour = pour;
   vi.useFakeTimers();
   localStorage.clear();
   sessionStorage.clear();
@@ -110,7 +113,7 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     const bag0 = { ...useGameStore.getState().inventory.blocks };
     const xp0 = useGameStore.getState().totalXP;
     let loot = [];
-    act(() => { loot = globalThis.__c.openChest(shrineChests()[0].id).items; });
+    act(() => { loot = globalThis.__c.openChest(shrineChests()[0].id); });
     expect(loot.length, 'SETUP: the shrine chest was empty').toBeGreaterThan(0);
     save(); // the close: the autosave flushes a pending save when the tab is hidden or closed, before any pickup
     page(AT_SHRINE);
