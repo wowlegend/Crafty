@@ -645,9 +645,9 @@ export const powers = [
       await t.wake(); await t.seconds(1.6);
       if (!t.ok(S().beastFormActive, 'no beast came of a full fire')) return;
       e.health = e.maxHealth; e.burnUntil = 0; t.lookAt(t.chest(e)); await t.step(2);
-      const mana = S().mana, d = far(body(), e.position);
-      await t.cast('fire', 1);
-      t.ok(S().mana < mana - 3, 'the flame costs a beast nothing');
+      const d = far(body(), e.position);
+      const paid = await t.spends(() => t.cast('fire', 1));
+      t.ok(paid > 3, `the flame costs a beast ${paid.toFixed(1)} mana`);
       t.ok(lost(e) > 3, `the flame does not reach one ${d.toFixed(1)} m ahead`);
     },
   },

@@ -4,12 +4,13 @@
 import { GameMethods } from '../../GameMethods.ts';
 import { me } from '../../net/players.ts';
 import { loadDragonModel } from '../../dragon/model.ts';
-import { dismount, riding } from '../../pets/ride.ts';
 import { owe } from '../../powers/book.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { worldNow } from '../../game/worldClock.ts';
 import type { Point } from '../../types/place.ts';
 import { falls } from '../../world/torrents.ts';
+import { getClimateSeed } from '../../world/climate.ts';
+import { wasPaid, withPaid } from '../../travel/gear.ts';
 import { behind, borneUp, enters, gateOf, type Gate } from './carpWay.ts';
 import { followIsle, isleGate } from './isleGate.ts';
 import type { Shared } from './kind.ts';
@@ -25,7 +26,7 @@ const TURNS_S = 1.3, DRAGON_MS = 22_000, RESTS_S = 8, DOWN_S = 14, SOFT = 7, HOL
 const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 28].map((n) => 2 ** (n / 12));
 const clock = () => worldNow() / 1000;
 
-export function makeCarp({ say, sound, once, away, later }: Shared) {
+export function makeCarp({ say, sound, once, away, boards, later }: Shared) {
   let near: readonly Gate[] = [], leap: { g: Gate; since: number; note: number } | null = null, rested = -1e9, down = -1e9;
   let was = 0;
   /** Before they break out at the top the view comes round from the rock to the land. */
@@ -37,7 +38,7 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
     cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * k;
     cam.rotation.x += (-0.12 - cam.rotation.x) * k;
   }
-  const known = new Map<string, Gate | null>(), by: Point = { x: 0, y: 0, z: 0 }, paid = new Set<string>();
+  const known = new Map<string, Gate | null>(), by: Point = { x: 0, y: 0, z: 0 };
   const leave = () => { if (!leap) return; leap = null; rested = down = clock(); };
   function top({ key, goes }: Gate) {
     const p = me();
@@ -46,12 +47,11 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
     GameMethods.powers?.wake('dragon', DRAGON_MS);
     sound('roar', p, 0.8, 90);
     say('secret.carp.fly');
-    if (paid.has(key)) return;
-    paid.add(key);
-    const s = useGameStore.getState(), first = !s.travelGear.leaps;
+    const s = useGameStore.getState(), first = !s.travelGear.leaps, seed = getClimateSeed(), what = `fall ${key}`;
+    if (wasPaid(s.travelGear, seed, what)) return;
     s.addCoins?.(COINS); s.grantXP?.(XP, 'Quest');
     const st = useGameStore.getState();
-    useGameStore.setState({ ...(st.isAlive !== false && { playerHealth: st.maxHealth ?? st.playerHealth, mana: st.maxMana ?? st.mana }), travelGear: { ...st.travelGear, leaps: (st.travelGear.leaps ?? 0) + 1 }, ...(first && { runeBook: owe(st.runeBook, st.level) }) });
+    useGameStore.setState({ ...(st.isAlive !== false && { playerHealth: st.maxHealth ?? st.playerHealth, mana: st.maxMana ?? st.mana }), travelGear: { ...st.travelGear, leaps: (st.travelGear.leaps ?? 0) + 1, paid: withPaid(st.travelGear, seed, what) }, ...(first && { runeBook: owe(st.runeBook, st.level) }) });
     // The words wait until they are down again: nobody reads on wings.
     later(DRAGON_MS + 1500, () => {
       useGameStore.setState({ missionCard: { id: 'secret.carp.won', at: worldNow() } });
@@ -81,8 +81,7 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
         const d = away(p, g.foot);
         if (d < TOLD_M && !g.goes && once(`${g.key} gate`)) { say('secret.carp.seen'); void loadDragonModel(); }
         if (d < HINT_M && !g.goes && once('gate foot')) say('secret.carp.hint');
-        if (!enters(g, p) || clock() - rested < RESTS_S || GameMethods.powers?.body()) continue;
-        if (riding()) dismount();
+        if (!enters(g, p) || clock() - rested < RESTS_S || GameMethods.powers?.body() || !boards()) continue;
         leap = { g, since: clock(), note: -1 };
         sound('splash', p, 0.8, 60);
         return;
@@ -93,15 +92,15 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
       if (!leap) return null;
       const t = clock() - leap.since;
       if (leap.g.goes) followIsle();
-      if (t >= leap.g.secs) { top(leap.g); return null; }
       if (t > 1.5 && behind(leap.g, t, p) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
+      if (t >= leap.g.secs) { top(leap.g); return null; }
       facesOut(leap.g, t);
       return borneUp(leap.g, t, p, by);
     },
     /** They jump off: not in the first moments, when they still swam and jumped to get here. */
     leave() { if (leap && clock() - leap.since > HOLDS_S) leave(); },
     soft: () => (clock() - down < DOWN_S && !GameMethods.powers?.body() ? SOFT : Infinity),
-    reset() { near = []; known.clear(); leap = null; rested = down = -1e9; paid.clear(); },
+    reset() { near = []; known.clear(); leap = null; rested = down = -1e9; },
   };
 }
 export type Carp = ReturnType<typeof makeCarp>;

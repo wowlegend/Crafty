@@ -17,7 +17,7 @@ export interface Carried {
 export const makeCarried = (): Carried => ({ doing: '', on: null, lift: 0, heading: 0, yaw: 0 });
 
 const NONE: Ways = {};
-/** Further off than any hook reaches (travel/hook.ts), what they say they hold is nothing. */
+/** Further off than any hook reaches (travel/hook.ts), or any line, what they say they hold is nothing. */
 const REACH_M = 60;
 /** Where the friend's hook has bitten or flies to, or null. */
 export function hookOf(f: { x: number; y: number; z: number; ways?: Ways }): { x: number; y: number; z: number; bitten: boolean } | null {
@@ -25,6 +25,14 @@ export function hookOf(f: { x: number; y: number; z: number; ways?: Ways }): { x
   if (!w || w.length < 4) return null;
   const at = { x: w[0] / 100, y: w[1] / 100, z: w[2] / 100, bitten: w[3] === 1 };
   return Math.hypot(at.x - f.x, at.y - f.y, at.z - f.z) < REACH_M ? at : null;
+}
+
+/** The Tidewyrm on the friend's line: where the line leads, which way that lies from them and what it is about (fishing/line.ts DOES), or null. */
+export function wyrmOf(f: { x: number; z: number; ways?: Ways }): { x: number; z: number; yaw: number; does: number } | null {
+  const w = f.ways?.wyrm;
+  if (!w || w.length < 4) return null;
+  const at = { x: w[0] / 100, z: w[1] / 100, yaw: w[2] / 100, does: w[3] };
+  return Math.hypot(at.x - f.x, at.z - f.z) < REACH_M ? at : null;
 }
 
 /** One frame on, `dt` seconds. */

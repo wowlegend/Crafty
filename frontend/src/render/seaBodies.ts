@@ -88,3 +88,81 @@ export function turtleBody(): SeaBody {
   }
   return { p, n, c, index };
 }
+
+/** A dolphin a metre long, or an orca. `color` holds its own paint (linear) and, in w, how much it shines. */
+export function podBody(orca: boolean): SeaBody {
+  const { p, n, c, index } = body(), SIDES = 20, RINGS = 34;
+  const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, rgb: readonly number[], shine: number) => { p.push(x, y, z); n.push(nx, ny, nz); c.push(rgb[0]!, rgb[1]!, rgb[2]!, shine); return p.length / 3 - 1; };
+  const BACK = orca ? [0.006, 0.007, 0.01] : [0.07, 0.13, 0.2], SIDE = orca ? BACK : [0.3, 0.42, 0.52], BELLY = orca ? [0.86, 0.87, 0.86] : [0.92, 0.9, 0.88], EYE = [0.004, 0.004, 0.005], SADDLE = [0.24, 0.26, 0.29];
+  const mixed = (a: readonly number[], b: readonly number[], t: number) => a.map((v, k) => v + (b[k]! - v) * t);
+  // How thick it is from the tip of its beak (0) to the root of its flukes (1), and where its middle runs.
+  const beak = orca ? 0.02 : 0.06, girth = orca ? 0.125 : 0.105;
+  const thick = (u: number) => {
+    const head = orca ? smooth(-0.03, 0.2, u) ** 0.62 : u < beak ? 0.3 * Math.sqrt(Math.max(0, u / beak)) + 0.04 * (u / beak) : 0.34 + 0.38 * smooth(beak - 0.01, beak + 0.06, u) + 0.28 * smooth(beak + 0.03, 0.34, u);
+    return Math.max(0.004, girth * head * (1 - 0.86 * smooth(0.4, 0.97, u)));
+  };
+  const paint = (u: number, up: number) => {
+    if (orca) {
+      // White under the chin and belly, a lobe of it up each flank behind, an oval behind each eye, grey behind the fin.
+      const lobe = smooth(0.5, 0.56, u) * smooth(0.76, 0.7, u) * 0.75, white = Math.max(smooth(-0.62, -0.72, up - lobe) * smooth(0.02, 0.05, u) * smooth(0.86, 0.8, u), smooth(1, 0.72, Math.hypot((u - 0.185) / 0.055, (up - 0.3) / 0.2)));
+      return mixed(mixed(BACK, SADDLE, smooth(1, 0.5, Math.hypot((u - 0.5) / 0.075, (up - 0.85) / 0.35))), BELLY, white);
+    }
+    // A dark cape, grey flanks and a pale belly, a dark line from beak to eye.
+    const cape = smooth(0.3, 0.7, up + 0.22 * Math.sin(u * 7 + 0.6)), under = smooth(-0.05, -0.4, up - 0.12 * Math.sin(u * 9));
+    return mixed(mixed(mixed(SIDE, BACK, cape), BELLY, under), BACK, smooth(0.09, 0.03, Math.abs(up - 0.02 - (u - 0.12) * 1.2)) * smooth(0.18, 0.15, u) * smooth(0.05, 0.08, u) * 0.8);
+  };
+  const LONG = 0.93, at = (u: number) => -0.5 + u * LONG, drop = (u: number) => (orca ? 0 : -0.016 * smooth(0.14, 0.02, u));
+  for (let i = 0; i <= RINGS; i++) {
+    const u = (i / RINGS) ** 1.25, w = thick(u), e = 0.012, slope = (thick(Math.min(1, u + e)) - thick(Math.max(0, u - e))) / (2 * e * LONG);
+    const flat = 1 - 0.55 * smooth(0.62, 0.95, u); // its tail stock is a blade on edge
+    for (let j = 0; j < SIDES; j++) {
+      const a = (j / SIDES) * Math.PI * 2, x = Math.cos(a), y = Math.sin(a);
+      put(x * w * flat * 0.94, y * w * 1.06 + drop(u), at(u), x / flat, y, -slope, paint(u, y), 1);
+    }
+  }
+  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SIDES; j++) { const a = i * SIDES + j, b = i * SIDES + ((j + 1) % SIDES); index.push(a, a + SIDES, b, b, a + SIDES, b + SIDES); }
+  /** A fin: ribs from `from` to `to`, each `chord` long at its root, swept as they go; `flat` one lies level. */
+  const fin = (root: readonly [number, number, number], out: readonly [number, number, number], chord: number, sweep: number, thickness: number, rgb: readonly number[], under: readonly number[], blunt = 0) => {
+    const STEPS = 8, first = p.length / 3, len = Math.hypot(...out), side = [out[1] / len, -out[0] / len, 0] as const; // across it
+    for (let i = 0; i <= STEPS; i++) {
+      const t = i / STEPS, w = chord * (blunt ? 1 - t ** 3.2 : (1 - t) ** 1.15) + 0.004, back = sweep * t ** 1.5, h = thickness * (1 - t * 0.85);
+      for (const [k, s] of [[0, 0], [0.32, 1], [1, 0], [0.32, -1]] as const) put(root[0] + out[0] * t + side[0] * h * s, root[1] + out[1] * t + side[1] * h * s, root[2] + back + k * w, side[0] * (s || 0.4), side[1] * (s || 0.4), k === 0 ? -0.7 : k === 1 ? 0.5 : 0, side[1] * s < -0.3 ? under : rgb, 0.7);
+    }
+    for (let i = 0; i < STEPS; i++) for (let k = 0; k < 4; k++) { const a = first + i * 4 + k, b = first + i * 4 + ((k + 1) % 4); index.push(a, b, a + 4, b, b + 4, a + 4); }
+  };
+  if (orca) fin([0, 0.112, -0.085], [0, 0.2, 0], 0.13, 0.085, 0.012, BACK, BACK);
+  else fin([0, 0.09, -0.02], [0, 0.1, 0], 0.13, 0.115, 0.01, BACK, BACK);
+  for (const s of [-1, 1]) {
+    if (orca) fin([s * 0.095, -0.065, -0.29], [s * 0.15, -0.075, 0], 0.12, 0.05, 0.012, BACK, BACK, 1);
+    else fin([s * 0.075, -0.058, -0.27], [s * 0.105, -0.075, 0], 0.075, 0.095, 0.009, BACK, BACK);
+    fin([s * 0.004, 0, at(1) - 0.075], [s * (orca ? 0.16 : 0.145), 0, 0], 0.1, 0.075, 0.009, BACK, orca ? BELLY : SIDE);
+    // The eye.
+    const u = orca ? 0.13 : 0.148, w = thick(u), first = p.length / 3, r = orca ? 0.006 : 0.0085;
+    put(s * w * 0.975, 0.005 + drop(u), at(u), s, 0.1, 0, EYE, 1.6);
+    for (let k = 0; k < 8; k++) { const q = (k / 8) * Math.PI * 2; put(s * w * 0.945, 0.005 + drop(u) + Math.sin(q) * r, at(u) + Math.cos(q) * r * 1.2, s, 0.1, 0, EYE, 1.6); }
+    for (let k = 0; k < 8; k++) index.push(first, first + 1 + k, first + 1 + ((k + 1) % 8));
+  }
+  return { p, n, c, index };
+}
+
+/** A jellyfish a metre across: a ribbed bell, four frilled arms under it and a skirt of threads. `color` w is 1 for the bell alone, which closes. */
+export function jellyBody(): SeaBody {
+  const { p, n, c, index, put } = body(), SIDES = 24, RINGS = 8;
+  for (let i = 0; i <= RINGS; i++) for (let j = 0; j < SIDES; j++) {
+    const v = i / RINGS, a = (j / SIDES) * Math.PI * 2, scallop = 1 + (j % 3 === 0 ? 0.05 : 0) * v ** 4, r = 0.5 * Math.sin(v * Math.PI * 0.56) ** 0.85 * scallop, y = 0.36 * Math.cos(v * Math.PI * 0.56) - (j % 3 === 0 ? 0.03 * v ** 6 : 0);
+    put(Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a) * v, 1.1 - v, Math.sin(a) * v, v * v, j % 3 === 0 ? 0.25 + 0.75 * v : i === RINGS ? 0.8 : 0, 0, 1);
+  }
+  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SIDES; j++) { const a = i * SIDES + j, b = i * SIDES + ((j + 1) % SIDES); index.push(a, b, a + SIDES, b, b + SIDES, a + SIDES); }
+  /** A ribbon that hangs from (x, z), `wide` across the way `a` faces, frilled by `frill`. */
+  const ribbon = (x: number, z: number, a: number, long: number, wide: number, frill: number, steps: number, mark: number) => {
+    const first = p.length / 3;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, w = wide * (1 - t * 0.8), f = frill * Math.sin(i * 1.9), y = 0.06 - t * long;
+      for (const s of [-1, 1]) put(x + Math.cos(a) * w * s - Math.sin(a) * f * s, y, z + Math.sin(a) * w * s + Math.cos(a) * f * s, -Math.sin(a), 0.2, Math.cos(a), 1 - t * 0.5, mark * (1 - t), 0, 0.5);
+    }
+    for (let i = 0; i < steps; i++) { const k = first + i * 2; index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  };
+  for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; ribbon(Math.cos(a) * 0.09, Math.sin(a) * 0.09, a, 1.15 + (k % 2) * 0.3, 0.075, 0.05, 12, 0.9); }
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; ribbon(Math.cos(a) * 0.4, Math.sin(a) * 0.4, a + 1.2, 1.3 + ((k * 7) % 5) * 0.16, 0.008, 0, 7, 0.3); }
+  return { p, n, c, index };
+}

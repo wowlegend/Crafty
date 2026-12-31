@@ -3,7 +3,6 @@ way to say where hands go that suits any build."""
 import numpy as np
 from scipy.spatial import cKDTree
 
-from _folk import arms
 from human import Cloud, Human, Worn, catmull, normals  # noqa: F401
 from _made import Made
 from sdf import V, srgb
@@ -126,16 +125,3 @@ class Leaves(Made):
     def lay(self, p):
         a, t = np.array([w[0] for w in self.way]), np.array([w[1] for w in self.way])
         return t[cKDTree(a).query(p)[1]]
-
-
-def hold(r, p, L=None, R=None, pole=(0.5, -0.3, -1)):
-    """Hands placed from their own shoulders, in arm's lengths, as the chest faces: (across, up, ahead), across away from the body."""
-    out = {}
-    for s, sg, a in (('L', 1, L), ('R', -1, R)):
-        if a is None:
-            continue
-        at, turn = a if isinstance(a, tuple) and len(a) == 2 and not np.isscalar(a[0]) else (a, None)
-        sh, el, wr = (r.at(n + '_' + s) for n in ('arm', 'fore', 'hand'))
-        reach = np.linalg.norm(el - sh) + np.linalg.norm(wr - el)
-        out[s] = (sh + V(at) * [sg, 1, 1] * reach, turn)
-    return arms(r, p, **out, pole=pole)

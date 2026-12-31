@@ -45,6 +45,19 @@ it('of two who stand and talk the one looked at answers, though the other is as 
   }
 });
 
+it('whoever hangs over the village on the Isleback is offered nobody down there, nor the fire', () => {
+  ecs.add(makeNpcEntity(HUB_NPCS.find((n) => n.role === 'smith')!, 1, 51));
+  const { x, z } = [...ecs.entities][0]!.position!;
+  useGameStore.setState({ gameCamera: new PerspectiveCamera(), hearthLit: false });
+  for (const [px, pz, act] of [[x, z + 1, 'talk'], [HEARTH_BRAZIER.x, HEARTH_BRAZIER.z, 'kindle']] as const) {
+    setPlayerPoint({ x: px, y: 52, z: pz });
+    expect(actNear(S())?.act).toBe(act);
+    setPlayerPoint({ x: px, y: 190, z: pz });
+    expect(actNear(S())).toBeNull();
+    expect(talkToNearest(S())).toBeNull();
+  }
+});
+
 it('a press that comes to nothing says why: the first fight comes first, a fire waits for the fight to end, or nobody is there', () => {
   const smith = makeNpcEntity(HUB_NPCS.find((n) => n.role === 'smith')!, 1, 51);
   ecs.add(smith);

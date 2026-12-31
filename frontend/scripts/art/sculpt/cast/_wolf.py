@@ -8,7 +8,7 @@ import numpy as np
 from _beast import Beast
 from build import Character
 from fur import Fur
-from rig import back, bake, ease, ease_in, ease_out, keys, wave
+from rig import back
 from sdf import Shell, V, ball, both, box, cone, curve, ell, plane, rot, srgb
 
 EYE, NAVY, MAW, TONGUE, IVORY = '#15131F', '#1D1A26', '#5E2432', '#D9707C', '#F6EFDC'
@@ -238,169 +238,12 @@ def make_wolf(name, L, scale=1.0, lift=-.6, **kw):
         sh += L.more(r, at, H, s, head, {x.name: x for x in sh})
     ex = {'walkMps': 1.35, 'runMps': 5.2, **kw.pop('extras', {})}
     ex = {k: round(v * scale, 3) if k.endswith('Mps') else v for k, v in ex.items()}
-    return Character(name, r, sh, moves(b, ex['walkMps'] / scale, ex['runMps'] / scale, at_, L), scale=scale, lift=lift, size=.9, extras=ex)
+    return Character(name, r, sh, scale=scale, lift=lift, size=.9, extras=ex)
 
 
 def matter(L):
     fur = {c: 'fur' for c in {L.back, L.side, L.belly, L.face, L.sock, L.mane}}
     return {**fur, NAVY: 'leather', '#07060A': 'smooth', EYE: 'leather', MAW: 'flesh', TONGUE: 'flesh', IVORY: 'bone', '#0C0E16': 'smooth', '#FFFFFF': 'smooth', '#1A1E33': 'smooth', **({L.eye: 'smooth', L.deep: 'smooth', L.white: 'down', L.crown: 'down', L.inner: 'skin'} if L.sweet else {}), '*': 'fur'}
-
-
-def moves(b, walk_mps, run_mps, at_, L):
-    h, r = b.h, b.rig
-
-    def show(s, jaw=0.0, meta=(0, 0, 0, 0)):
-        p = b.pose(s, meta)
-        p.rot('jaw', jaw)
-        return p
-
-    def tail(s, up=0.0, amp=0.0, t=0.0, curl=0.0):
-        for i in range(len(TAIL)):
-            b.nod(s, f'tail{i}', x=up if i == 0 else curl, y=amp * np.sin(2 * np.pi * (t - .1 * i)))
-        return s
-
-    def ears(s, flat=0.0, l=0.0, r_=0.0):
-        b.nod(s, 'ear_L', x=-flat - l)
-        b.nod(s, 'ear_R', x=-flat - r_)
-        return s
-
-    def glad_idle(t):
-        """A friend at rest: head up, a tilt of it now and then, the tail never quite still."""
-        s = b.take('Idle_2_HeadLow', t, .30, 0)
-        s.hips = V(.008 * h * wave(t, 1), .010 * h * wave(t, 3), 0)
-        tilt = keys(t, (.30, 0), (.36, 1, ease), (.58, 1), (.64, 0, ease))
-        b.nod(s, 'chest', x=-1.8 * wave(t, 3, .1))
-        b.nod(s, 'neck', x=-6 - 5 * tilt, y=8 * wave(t, 1, .1))
-        b.nod(s, 'head', x=2 + 2 * wave(t, 3, .3), y=8 * wave(t, 1, .02), z=17 * tilt)
-        tail(s, 36 + 14 * L.curl, 15 + 12 * tilt, 7 * t, 4 + 22 * L.curl)
-        ears(s, 2, 18 * keys(t, (.10, 0), (.13, 1), (.19, 0)), -12 * tilt)
-        return show(s, (5 + 3 * wave(t, 6)) * max(0, L.sweet - .3))
-
-    def trot(s, t):
-        b.nod(s, 'hips', y=5 * wave(t, 1))
-        b.nod(s, 'chest', y=-4 * wave(t, 1))
-        b.nod(s, 'neck', x=-5)
-        b.nod(s, 'head', x=3 + 4 * wave(t, 2, .2), z=5 * wave(t, 1, .1))
-        s.hips = s.hips + V(0, .015 * h * wave(t, 2), 0)
-        tail(s, 34 + 14 * L.curl, 16, 2 * t, 4 + 22 * L.curl)
-        ears(s, 5 + 7 * wave(t, 2, .1))
-
-    def joy(t):
-        """Being petted: down on its elbows, up again, the whole back end wagging with the tail."""
-        bow = .5 - .5 * np.cos(2 * np.pi * t)
-        s = b.rest()
-        wag = wave(t, 4)
-        s.hips = V(.035 * h * wag, (.02 - .13 * bow) * h, -.05 * h * bow)
-        b.nod(s, 'hips', x=15 * bow, y=11 * wag, z=3 * wag)
-        b.nod(s, 'chest', y=-9 * wag)
-        b.nod(s, 'neck', x=-22 * bow - 4, y=-6 * wag)
-        b.nod(s, 'head', x=-8 * bow, y=4 * wag, z=15 * wave(t, 1, .1))
-        for k in (0, 1):
-            s.feet[k] = V(0, .07 * h * max(0, wave(t, 2, .5 * k)) * (1 - bow), .10 * h * bow)
-        tail(s, 46 + 10 * L.curl, 34, 4 * t, 4 + 20 * L.curl)
-        ears(s, 20 * bow)
-        return show(s, 12 + 5 * wave(t, 4))
-
-    def howl(t):
-        k = keys(t, (0, 0), (.22, 1, ease_out), (.80, 1), (1, 0, ease))
-        s = b.rest()
-        s.hips = V(0, -.03 * h * k, -.05 * h * k)
-        b.nod(s, 'hips', x=-5 * k)
-        b.nod(s, 'neck', x=-30 * k)
-        b.nod(s, 'head', x=-34 * k, y=4 * wave(t, 3) * k)
-        tail(s, 26 * (1 - k) + 8, 3 * k, 3 * t)
-        ears(s, 42 * k)
-        return show(s, 26 * k + 3 * wave(t, 6) * k)
-
-    def idle(t):
-        s = b.take('Idle_2_HeadLow', t, .55, 0)
-        s.hips = V(.008 * h * wave(t, 1), -.020 * h + .010 * h * wave(t, 2), 0)
-        b.nod(s, 'chest', x=-1.6 * wave(t, 2, .1))
-        b.nod(s, 'neck', x=10, y=9 * wave(t, 1, .1))
-        b.nod(s, 'head', x=-6 + 2 * wave(t, 2, .3), y=7 * wave(t, 1, .02), z=2 * wave(t, 1, .4))
-        tail(s, 6, 7, t)
-        ears(s, 4, 20 * keys(t, (.40, 0), (.43, 1), (.50, 0)), 24 * keys(t, (.76, 0), (.79, 1), (.86, 0)))
-        return show(s, (4 + 3 * wave(t, 2, .2)) * (1 - .8 * L.sweet))
-
-    def prowl(s, t):
-        b.nod(s, 'hips', z=2.5 * wave(t, 1, .25), y=3 * wave(t, 1))
-        b.nod(s, 'chest', y=-4 * wave(t, 1), z=-3 * wave(t, 1, .25))
-        b.nod(s, 'neck', x=16)
-        b.nod(s, 'head', x=-12 + 3 * wave(t, 2, .2))
-        s.hips = s.hips + V(0, -.035 * h, 0)
-        tail(s, 8, 6, t)
-        ears(s, 10)
-
-    def chase(s, t):
-        b.nod(s, 'neck', x=10)
-        b.nod(s, 'head', x=-8 - 5 * wave(t, 1, .1))
-        tail(s, *((44, 9, t, 6) if L.sweet else (-34, 5, t, 4)))
-        ears(s, 34 + 6 * wave(t, 1))
-        s.hips = s.hips + V(0, .02 * h * (wave(t, 1, .02) - .8), 0)
-
-    walk = b.gait('Walk', walk_mps, .84, .60, .13 * h, .85, None, (0, 0), trot if L.sweet else prowl)
-    run = b.gait('Gallop', run_mps, .48, .26, .26 * h, 1.0, None, (.06 * h, -.02 * h), chase)
-
-    crouch = b.rest()
-    crouch.hips = V(0, -.13 * h, -.17 * h)
-    b.nod(crouch, 'hips', x=6)
-    b.nod(crouch, 'chest', x=8)
-    b.nod(crouch, 'neck', x=16)
-    b.nod(crouch, 'head', x=-26)
-    ears(crouch, 48)
-    tail(crouch, -14)
-
-    def windup(t):
-        k = ease_out(t)
-        s = b.blend(b.rest(), crouch, k)
-        b.nod(s, 'hips', y=5 * np.sin(18 * t) * k * .4)
-        return show(s, 20 * k)
-
-    def strike(t):
-        """A leap at the throat: out along the ground, jaws wide, shut on the bite a quarter of the way in, and back."""
-        out = keys(t, (0, 0), (.24, 1, ease_out), (.42, .92), (1, 0, ease))
-        s = b.blend(crouch, b.rest(), keys(t, (0, 0), (.2, 1), (1, 1)))
-        s.hips = s.hips + V(0, (.10 * np.sin(np.pi * min(1, t / .42))) * h, .46 * h * out)
-        b.nod(s, 'hips', x=-13 * keys(t, (0, 0), (.16, 1), (.42, -.4), (1, 0)))
-        b.nod(s, 'neck', x=keys(t, (0, 0), (.16, -20), (.26, 22, ease_in), (.5, 12), (1, 0)))
-        b.nod(s, 'head', x=keys(t, (0, 0), (.16, -18), (.26, 16, ease_in), (.5, 4), (1, 0)), z=12 * keys(t, (.24, 0), (.34, 1), (.46, -1), (.58, 0)))
-        for k in (0, 1):
-            s.feet[k] = V(0, .34 * h * np.sin(np.pi * min(1, t / .30)), (.62 - .10 * k) * h * out)
-            s.paws[k] = rot(34 * np.sin(np.pi * min(1, t / .30)))
-        for k in (2, 3):
-            s.feet[k] = V(0, .12 * h * np.sin(np.pi * np.clip((t - .10) / .35, 0, 1)), .20 * h * keys(t, (.1, 0), (.42, 1), (1, 0)))
-        tail(s, -26 * out)
-        ears(s, 44 * (1 - .6 * t))
-        return show(s, keys(t, (0, 20), (.16, 40), (.25, 2, ease_in), (.6, 6), (1, 3)))
-
-    def hit(t):
-        s = b.take('Idle_HitReact_Left', min(1, t * 1.05), 1.2, .9)
-        e = np.sin(np.pi * min(1, t * 1.2))
-        b.nod(s, 'neck', y=16 * e, x=-8 * e)
-        ears(s, 40 * e)
-        return show(s, 18 * e)
-
-    def stagger(t):
-        """What it wore torn off: thrown back, then swaying on its feet and shaking its head until it has it back."""
-        out = keys(t, (0, 0), (.10, 1, ease_out), (.72, .8), (1, 0, ease))
-        s = b.blend(b.rest(), crouch, .55 * out)
-        jolt = keys(t, (0, 0), (.09, 1, ease_out), (.26, 0, ease))
-        s.hips = s.hips + V(.07 * h * wave(t, 2) * out, 0, -.14 * h * jolt)
-        b.nod(s, 'hips', y=6 * wave(t, 2) * out, z=7 * wave(t, 2, .1) * out)
-        b.nod(s, 'neck', x=-30 * jolt + 16 * out)
-        b.nod(s, 'head', x=-20 * jolt, y=26 * wave(t, 6) * keys(t, (.30, 0), (.42, 1), (.70, 1), (.82, 0)), z=9 * wave(t, 2, .2) * out)
-        ears(s, 46 * out)
-        return show(s, 24 * out)
-
-    def death(t):
-        s = b.take('Death', min(1, t * 1.02), 1.0, 1.0)
-        return show(s, 14 * ease(t))
-    soles = np.array([A for n in ('hand_L', 'hand_R', 'foot_L', 'foot_R') for A in (r.at(n) * [1, 0, 1],)] + [at_(s_ * .15, .80, z) for s_ in (1, -1) for z in (-.4, 0, .25)] + [at_(s_ * .10, 1.1, .62) for s_ in (1, -1)])
-    bones = ['hand_L', 'hand_R', 'foot_L', 'foot_R'] + ['hips', 'spine', 'chest'] * 2 + ['head'] * 2
-    return [bake(r, 'idle', 4.0, glad_idle if L.sweet else idle, loop=True), bake(r, 'walk', .84, walk, loop=True), bake(r, 'run', .48, run, loop=True), bake(r, 'windup', .5, windup),
-            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', .8, b.grounded(death, (soles, bones))),
-            *([bake(r, 'stagger', 1.6, stagger)] if hasattr(L, 'worn') else []),
-            *([bake(r, 'joy', 1.1, joy, loop=True), bake(r, 'howl', .9, howl)] if L.sweet else [])]
 
 
 __all__ = ['FINE', 'make_wolf', 'look', 'matter', 'grain', 'back', 'curve', 'ball']

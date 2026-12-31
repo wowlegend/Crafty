@@ -11,6 +11,8 @@ const DRAGON_M = 90, GREAT_M = 45;
 const WAITS = 0.45, EASES = 6.5, MOST = 5, UP = 0.9, DOWN = -0.55;
 /** One who has been out of the picture this long, seconds, further round than this, is asked after: once. */
 const LOST_S = 2.2, OFF = 1;
+/** One that dives under the ground or lies as if dead is back within this long, seconds: the eyes wait for it. */
+const GONE_S = 5;
 const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 const rel: Point = { x: 0, y: 0, z: 0 };
@@ -18,8 +20,8 @@ const rel: Point = { x: 0, y: 0, z: 0 };
 export function greatFrom(eye: Readonly<Point>): Point | null {
   const p = me(), b = bossCombat.position;
   if (bossCombat.active && Math.hypot(b.x - p.x, b.z - p.z) < DRAGON_M) { rel.x = b.x - eye.x; rel.y = b.y + 0.6 - eye.y; rel.z = b.z - eye.z; return rel; }
-  const e = greatNear(GREAT_M);
-  if (!e) return null;
+  const e = greatNear(GREAT_M, true);
+  if (!e || e.missionHidden) return null; // one the dark hides is to be looked for
   rel.x = e.position.x - eye.x; rel.y = e.position.y + 0.5 - eye.y; rel.z = e.position.z - eye.z;
   return rel;
 }
@@ -30,19 +32,21 @@ export class Watch {
   private pitch = NaN;
   private still = WAITS;
   private lost = 0;
+  private gone = 0;
   private asked = false;
 
   /** One press: on, where there is somebody to watch, or off. Says whether it did anything. */
   toggle(there: boolean): boolean {
     if (!this.on && !there) return false;
     this.on = !this.on;
-    this.still = WAITS; this.yaw = this.pitch = NaN;
+    this.still = WAITS; this.gone = 0; this.yaw = this.pitch = NaN;
     this.asked = true;
     return true;
   }
   /** Turns `view` (yaw 0 to -z, left +; pitch up +) after `foe` for one frame. */
   step(view: { x: number; y: number }, foe: Readonly<Point> | null, dt: number) {
-    if (!foe) { this.on = false; return; }
+    if (!foe) { this.yaw = NaN; if ((this.gone += dt) > GONE_S) this.on = false; return; }
+    this.gone = 0;
     const theirs = !Number.isNaN(this.yaw) && (Math.abs(wrap(view.y - this.yaw)) > 1e-4 || Math.abs(view.x - this.pitch) > 1e-4);
     this.still = theirs ? 0 : this.still + dt;
     if (this.still >= WAITS) {

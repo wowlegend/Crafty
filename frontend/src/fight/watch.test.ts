@@ -1,5 +1,8 @@
 import { expect, test } from 'vitest';
-import { Watch } from './watch.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { ecs } from '../ecs/world.ts';
+import { me } from '../net/players.ts';
+import { greatFrom, Watch } from './watch.ts';
 
 const run = (w: Watch, view: { x: number; y: number }, foe: { x: number; y: number; z: number }, s: number) => { for (let t = 0; t < s; t += 1 / 60) w.step(view, foe, 1 / 60); };
 
@@ -29,6 +32,16 @@ test('it lets go with nobody left to watch, and tells of itself once, when they 
   for (let t = 0; t < 8; t += 1 / 60) if (w.asks({ y: 0 }, foe, 1 / 60)) said++;
   expect(said).toBe(1);
   w.toggle(true);
-  w.step({ x: 0, y: 0 }, null, 1 / 60);
+  const gone = (s: number) => { for (let t = 0; t < s; t += 1 / 60) w.step({ x: 0, y: 0 }, null, 1 / 60); };
+  gone(3); // a lord of the night that dives comes up again
+  expect(w.on).toBe(true);
+  gone(3);
   expect(w.on).toBe(false);
+});
+test('a lord of the night is one to watch, also with its back turned, and not while it is under the ground', () => {
+  const e = ecs.add({ id: 1, isMob: true, type: 'spider', position: { x: 4, y: me().y, z: 0 }, health: 10, missionLord: 'digging', isAggro: false } as never) as Mob;
+  expect(greatFrom({ x: me().x, y: 0, z: 0 })).toMatchObject({ x: 4 - me().x });
+  e.missionSleeps = true;
+  expect(greatFrom({ x: 0, y: 0, z: 0 })).toBeNull();
+  ecs.remove(e);
 });

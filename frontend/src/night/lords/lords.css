@@ -4,7 +4,7 @@
 .lord-signs { display: flex; justify-content: center; gap: 12px; margin-top: 5px; }
 .lord-sign { filter: drop-shadow(0 0 5px currentColor) drop-shadow(0 1px 2px #000); transition: opacity 260ms, transform 260ms; }
 .lord-sign[data-off] { opacity: 0.28; filter: grayscale(0.8) drop-shadow(0 1px 2px #000); transform: scale(0.82) rotate(-9deg); }
-.lord-word { margin-top: 8px; font-family: theme('fontFamily.display'); font-size: 23px; line-height: 1.1; color: rgb(var(--ui-text)); animation: lord-word 260ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+.lord-word { margin-top: 8px; font-family: theme('fontFamily.display'); font-size: 23px; line-height: 1.1; text-wrap: balance; color: rgb(var(--ui-text)); animation: lord-word 260ms cubic-bezier(0.2, 1.6, 0.4, 1); }
 .lord-is { margin-top: 8px; font-size: 17px; line-height: 1.25; color: rgb(var(--ui-text)); text-wrap: balance; }
 @keyframes lord-word { from { transform: scale(1.5); opacity: 0; } }
 .lord-end, .lord-told { text-align: center; color: rgb(var(--ui-text)); max-width: 460px; text-wrap: balance; }

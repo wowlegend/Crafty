@@ -9,6 +9,7 @@ import { loadedCover } from '../world/loadedCover.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { coverMap, type CoverMap } from './coverMap.ts';
 import { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
+import { wader } from './coverNodes.ts';
 import { createGrassNodeMaterial } from './grassNodeMaterial.ts';
 import { LEVELS, patchBlades, patchGeometry, levelBlades, choosePatches, PATCH, WAKE } from './grassPatch.ts';
 import { TIERS } from './quality.ts';
@@ -72,6 +73,7 @@ function Grass({ map }: { map: CoverMap }) {
     const { playerPosition, playerRigidBodyRef } = useGameStore.getState();
     // The body itself: the store's position is rounded to whole metres, and the grass would part in jumps.
     const player = playerRigidBodyRef?.current?.translation() ?? playerPosition;
+    if (player) wader.value.set(player.x, player.y, player.z);
     const bodies = collectBendSources(player, mobsQuery);
     for (let i = 0; i < bodies.length; i++) slots[i].set(...bodies[i]);
     // The player's wake: the grass behind is still rising.

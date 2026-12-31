@@ -10,7 +10,7 @@ from _beast import Beast
 from _ice import DEEP_ICE, FROST, ICE, PALE_ICE, Ice, eyes, shut, spots
 from build import Character
 from fur import Fur
-from rig import bake, ease, ease_out, keys, wave
+from rig import bake, ease, keys, wave
 from sdf import Prim, Shell, V, ball, both, cone, curve, ell, noise, plane, rot
 
 SNOW, MIST, SKY, MARK = '#FCFEFF', '#D3E8FC', '#86BDF4', '#3F74CC'   # under, side, back, markings
@@ -265,10 +265,11 @@ def lynx(stage):
            Fur('down', ears, int(n * .05), lambda p, w: H * .30 * (p[:, 2] > ear0[2] + H * .02) * (p[:, 1] < ear0[1] + H * .55), lambda p, w: np.stack([.5 * np.sign(p[:, 0]), 1 + 0 * p[:, 0], .3 + 0 * p[:, 0]], 1), width=.34, lift=34, droop=6, seed=4, tip=lambda c: 0 * c + .95)]
     big = 1.15 if S == TABBY else 1.0          # a little over life, to be seen from behind a hero
     ex = {'walkMps': round(P.walk[0] * big, 3), 'runMps': round(P.run[0] * big, 3)}
-    return Character(P.name, r, sh, moves(b, P), scale=big, lift=0 if S == TABBY else -.6, size=P.size, extras=ex)
+    return Character(P.name, r, sh, moves(b, P) if S == TABBY else [], scale=big, lift=0 if S == TABBY else -.6, size=P.size, extras=ex)
 
 
 def moves(b, P):
+    """The village cat's: the wild ones go by recordings (src/motion/packs)."""
     r, h, S = b.rig, b.h, P.sweet
     TAIL = [V(p) for p in (*P.TAIL, P.tip)]
 
@@ -325,51 +326,6 @@ def moves(b, P):
 
     walk = b.gait('Walk', P.walk[0], P.walk[1], .60, .16 * h, .7, None, (0, 0), pad)
     run = b.gait('Gallop', P.run[0], P.run[1], .30, .30 * h, .9, None, (.06 * h, -.02 * h), bound)
-
-    # The pounce: chest to the ground, haunches high and wriggling, then over in one bound.
-    crouch = b.rest()
-    crouch.hips = V(0, -.10 * h, -.16 * h)
-    b.nod(crouch, 'hips', x=15)
-    b.nod(crouch, 'neck', x=-4)
-    b.nod(crouch, 'head', x=-16)
-    ears(crouch, 30)
-
-    def windup(t):
-        k = ease_out(t)
-        s = b.blend(b.rest(), crouch, k)
-        w = np.sin(2 * np.pi * 3.0 * t) * k * (1 - .9 * ease(np.clip((t - .85) / .15, 0, 1)))
-        s.hips = s.hips + V(.05 * h * w, 0, 0)
-        b.nod(s, 'hips', y=8 * w, z=4 * w)
-        b.nod(s, 'chest', y=-8 * w, z=-4 * w)
-        tail(s, 14 * k, 14 * k, 2 * t)
-        return show(s, 6 * k)
-
-    def strike(t):
-        """Both forepaws down on it by a tenth of a second, a bat of one paw, and back."""
-        out = keys(t, (0, 0), (.17, 1, ease_out), (.40, .95), (1, 0, ease))
-        s = b.blend(crouch, b.rest(), keys(t, (0, 0), (.15, 1), (1, 1)))
-        hop = np.sin(np.pi * min(1, t / .20))
-        s.hips = s.hips + V(0, (.20 * hop - .10 * out) * h, .50 * h * out)
-        b.nod(s, 'hips', x=-20 * hop + 12 * keys(t, (.10, 0), (.2, 1), (.5, .6), (1, 0)))
-        b.nod(s, 'neck', x=-10 * hop + 10 * out)
-        b.nod(s, 'head', x=8 * out, z=10 * keys(t, (.2, 0), (.35, 1), (.55, -1), (.75, 0)))
-        bat = np.sin(np.pi * np.clip((t - .30) / .25, 0, 1))
-        for i in (0, 1):
-            s.feet[i] = V((-.10 if i == 0 else .10) * h * out, .70 * h * hop + (.28 * h * bat if i == 0 else 0), (.72 + .16 * i) * h * out)
-            s.paws[i] = rot(-30 * hop + (30 * bat if i == 0 else 0))
-        for i in (2, 3):
-            s.feet[i] = V(0, .20 * h * np.sin(np.pi * np.clip((t - .04) / .22, 0, 1)), .34 * h * keys(t, (.04, 0), (.26, 1), (.55, 1), (1, 0)))
-        tail(s, -24 * out, 10, 2 * t)
-        ears(s, 30 * (1 - t))
-        return show(s, keys(t, (0, 6), (.10, 26), (.24, 4), (1, 0)))
-
-    def hit(t):
-        s = b.take('Idle_HitReact_Left', min(1, t * 1.05), 1.0, .8)
-        e = np.sin(np.pi * min(1, t * 1.2))
-        b.nod(s, 'neck', y=14 * e, x=-8 * e)
-        ears(s, 40 * e)
-        tail(s, -20 * e)
-        return show(s, 14 * e, .8 * e)
 
     def joy(t):
         """Leaning into the hand: it presses up on its toes, eyes shut, kneads the ground and rolls its cheek round."""
@@ -452,22 +408,5 @@ def moves(b, P):
         ears(s, 6, 26 * keys(t, (.60, 0), (.62, 1), (.68, 0)))
         return show(s, 0, 1.0, (0, 0, -70, -70))
 
-    if P is STAGES[TABBY]:
-        return [bake(r, 'idle', 5.2, idle, loop=True), bake(r, 'walk', P.walk[1], walk, loop=True), bake(r, 'run', P.run[1], run, loop=True), bake(r, 'joy', 1.4, joy, loop=True),
-                bake(r, 'sit', 7.0, sit, loop=True), bake(r, 'groom', 4.4, groom, loop=True), bake(r, 'sleep', 6.0, sleep, loop=True)]
-
-    def death(t):
-        s = b.take('Death', min(1, t * 1.02), 1.0, 1.0)
-        return show(s, 6 * ease(t), ease(t))
-    H, C = P.H, V(P.C)
-    pts = [r.at(n) * [1, 0, 1] for n in ('hand_L', 'hand_R', 'foot_L', 'foot_R')]
-    bones = ['hand_L', 'hand_R', 'foot_L', 'foot_R']
-    for x in (1, -1):
-        for n, q in (('hips', P.q[0]), ('spine', P.q[1]), ('chest', P.q[2])):
-            pts.append(r.at(n) + V(x * q, 0, 0))
-            bones.append(n)
-        for y in (-.4, 0, .5):
-            pts.append(C + H * V(x * 1.02, y, 0))
-            bones.append('head')
-    return [bake(r, 'idle', 4.2, idle, loop=True), bake(r, 'walk', P.walk[1], walk, loop=True), bake(r, 'run', P.run[1], run, loop=True), bake(r, 'windup', .5, windup),
-            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, b.grounded(death, (np.array(pts), bones))), bake(r, 'joy', 1.2, joy, loop=True)]
+    return [bake(r, 'idle', 5.2, idle, loop=True), bake(r, 'walk', P.walk[1], walk, loop=True), bake(r, 'run', P.run[1], run, loop=True), bake(r, 'joy', 1.4, joy, loop=True),
+            bake(r, 'sit', 7.0, sit, loop=True), bake(r, 'groom', 4.4, groom, loop=True), bake(r, 'sleep', 6.0, sleep, loop=True)]

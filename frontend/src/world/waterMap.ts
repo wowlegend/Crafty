@@ -4,6 +4,8 @@
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
 import { seanessAt } from './waterSwell.ts';
+import { biomeShares } from './coverBiomes.ts';
+import { growthOf, newGrowth } from './seaBed.ts';
 import type { Noise } from './worldNoise.ts';
 
 /** Texels a side of either map. */
@@ -63,13 +65,13 @@ export function waterMapOrigin(x: number, z: number, step: number, size = WATER_
 
 /**
  * One map. `tops`: how high the ground stands over SEA_LEVEL, in tenths of a metre (waterSight.ts). `shape` is RGBA half floats: the ground's depth under SEA_LEVEL, the signed metres to the shore, and the
- * current (x, z) in metres a second. `kind` is RGBA bytes: seaness, cold, swamp, and how dry the land about it is.
+ * current (x, z) in metres a second. `kind` is RGBA bytes: seaness, cold, swamp, and how far what grows on the bed covers its sand.
  */
 export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, step: number, size = WATER_MAP_SIZE) {
   const n = size * size;
   const depth = new Float32Array(n);
   const flow = new Float32Array(n * 2);
-  const kind = new Uint8Array(n * 4);
+  const kind = new Uint8Array(n * 4), growth = newGrowth(), shares = biomeShares(0, 0, 0);
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
       const k = j * size + i;
@@ -85,7 +87,10 @@ export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, 
       kind[k * 4] = sea * 255;
       kind[k * 4 + 1] = (1 - smooth01(0.2, 0.36, c.temperature)) * 255;
       kind[k * 4 + 2] = smooth01(0.62, 0.72, c.moisture) * smooth01(0.39, 0.47, c.temperature) * (1 - sea) * 255;
-      kind[k * 4 + 3] = (1 - smooth01(0.25, 0.45, c.moisture)) * 255;
+      if (depth[k] > 1.2) {
+        const { reef, forest, meadow } = growthOf(noise2D, biomeShares(c.temperature, c.moisture, c.continent, shares), originX + i * step, originZ + j * step, depth[k], growth);
+        kind[k * 4 + 3] = Math.min(1, reef + forest + meadow) * 255;
+      }
     }
   }
   const dist = shoreDistance(depth, size, step), tops = Int16Array.from(depth, (d) => Math.round(d * -10));

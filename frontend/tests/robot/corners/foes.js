@@ -375,6 +375,7 @@ export const foes = [
       const e = theirs().sort((a, b) => far(a.position, body()) - far(b.position, body()))[0];
       await t.put({ x: e.position.x, z: e.position.z + 3 });
       Object.assign(e, { speed: 0, damage: 0, readyAt: 1e15, againAt: 1e15 }); e.health = e.maxHealth * 0.15; // a hound that only cannot walk still leaps out of the aim
+      for (const m of theirs()) if (m !== e) m.isStatic = true; // a blow breaks the binding
       const had = S().squad.length;
       for (let i = 0; i < 3 && S().squad.length === had && t.up(e); i++) {
         await t.put({ x: e.position.x, z: e.position.z + 2.6 });
