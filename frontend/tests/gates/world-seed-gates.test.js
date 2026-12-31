@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { computeHeight } from '../../src/world/heightAt.js';
+import { homeIn } from '../../src/world/caves/where.ts';
 import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed, SPRINGS, STACKED } from '../../src/world/worldSeed.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
@@ -206,6 +207,13 @@ describe('the seed in the save', () => {
     const now = made('2026-12-31T06:00:00.000Z'), later = load(now);
     expect(load({ ...buildSaveData(useGameStore.getState()), created_at: '2026-12-30T12:00:00.000Z' }), 'once it is said it stays').toBe(later);
     expect([seed, later].map((s) => load(joinedSave(now, worldPart(save(s)), { x: 0, y: 60, z: 0 }, 'slot')))).toEqual([seed, later]);
+  });
+  it('a cave that somebody lit and was saved in stays open in a world made with it, and is open again where a load had shut it', () => {
+    const seed = 777 + CARVED, [cave] = homeIn(makeWorldNoise(seed).noise2D), n = cave.nodes[Math.floor(cave.nodes.length / 2)], [x, y, z] = [n.x, n.y, n.z].map(Math.round);
+    const shut = (created_at, over) => { const s = { ...save(seed), created_at, world_data: { blocks: [[`${x}_${y + 1}_${z}`, 16]] } }; delete s.game_state.springsAsked; s.player_data.position = { x, y: y + 1, z }; Object.assign(s.game_state, { cavesShut: [], ...over }); useGameStore.getState().loadWorldData(s); return useGameStore.getState().cavesShut; };
+    expect(shut('2026-12-31T06:00:00.000Z')).toEqual([]);
+    expect(shut('2026-12-31T06:00:00.000Z', { worldSeed: seed + SPRINGS, springsAsked: true, cavesShut: [cave.id] })).toEqual([]);
+    expect(shut('2026-12-24T09:00:00.000Z', { landAsked: true, cavesShut: [cave.id] }), 'an older world does without those it was built over').toEqual([cave.id]);
   });
   it('the home valley is the same land, carved or not', () => {
     const [was, now] = [12345, 12345 + CARVED].map((s) => makeWorldNoise(s).noise2D);
