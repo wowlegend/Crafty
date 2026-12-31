@@ -102,6 +102,7 @@ export const skyUniforms = {
   sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
   gap: uniform(new THREE.Vector4(1, 0, 0, 0)), // the level way to where a storm ends, how much light comes in there (stormBreak.ts), and how closed the sky is
   gapColor: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
+  fogged: uniform(0), // how thick a fog lies (skyWeather.ts)
   ring: uniform(0), // the ring that ice in the air draws round the sun (lawSky.ts)
 };
 
@@ -301,6 +302,11 @@ export function createSkyDomeNodeMaterial() {
     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
     col.mulAssign(darkMoon.mul(0.82).oneMinus());
+    // In a fog one sees up through it: white along the land, thin overhead, and bright where the sun stands behind it.
+    If(u.fogged.greaterThan(0.01), () => {
+      const up = max(h, 0), veil = u.fogged.mul(exp(up.mul(up).mul(-7).sub(up.mul(0.9))));
+      col.assign(mix(col, b0.mul(mix(float(1), float(1.12), up.mul(3).min(1))).add(u.halo.mul(pow(s, 9).mul(0.16).add(pow(s, 160).mul(0.6)))), veil));
+    });
     If(lawLook.deep.greaterThan(0.01), () => { col.assign(faceFromBelow(col, dir, sun, smoothstep(-0.1, 0.25, sun.y).mul(0.94).add(0.06))); });
     return vec4(skyInDark(col, dir), 1);
   });
