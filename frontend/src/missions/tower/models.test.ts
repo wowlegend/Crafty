@@ -23,7 +23,7 @@ function held(outside: boolean) {
     const { isMesh, geometry, material } = o as Mesh<BufferGeometry, Material>;
     if (!isMesh) return;
     shapes.add(geometry); looks.add(material);
-    for (const v of Object.values(material)) if ((v as Texture | null)?.isTexture) pictures.add(v as Texture);
+    for (const v of [...Object.values(material), ...((material.userData.pictures ?? []) as unknown[])]) if ((v as Texture | null)?.isTexture) pictures.add(v as Texture);
   });
   return { shapes, looks, pictures };
 }

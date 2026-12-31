@@ -9,7 +9,11 @@ import { CLAY, type ClayName } from './makers.ts';
 import type { Clay, Lumps } from './clay.ts';
 import { helper, type Helper } from '../../utils/helpers.ts';
 import { FRONT, GATE, GLASSES, HATCHES } from './plan.ts';
-import { giveBack } from './surfaces.ts';
+import { giveBack, looks } from './surfaces.ts';
+import * as roomLight from './roomLight.ts';
+import * as outsideLook from './outsideLook.ts';
+
+Object.assign(looks, roomLight, outsideLook);
 
 const across = ([a, b]: readonly [number, number]) => b - a;
 const bars = (h: 'library' | 'works') => () => buildBars({ width: across(HATCHES[h].x), depth: across(HATCHES[h].z) });
