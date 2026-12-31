@@ -3,7 +3,7 @@
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { columnSurface } from '../../world/columnSurface.js';
 import { LAIR_SITE, landBeforeMissions } from '../../world/heightAt.js';
-import { isSeaColumn } from '../../world/oceanProfile.js';
+import { isDeep, lawAt } from '../../world/law.ts';
 import { SEAL_CLEAR_M, missionSites } from '../sites.ts';
 import { outOfSight } from '../../utils/turns.ts';
 import { trailSteps, type Noise2D, type Spot, type Trail } from './trail.ts';
@@ -34,9 +34,9 @@ const byNoise = new WeakMap<Noise2D, PupSite | null>();
 
 /** The search for a world's trail (trail.ts trailSteps), and what it finds kept. */
 function* siteSteps(noise2D: Noise2D): Generator<void, void> {
-  const ground = (x: number, z: number) => {
+  const law = lawAt(noise2D), ground = (x: number, z: number) => {
     const c = columnSurface(noise2D, Math.round(x), Math.round(z));
-    return { y: c.surfaceY, exact: c.groundY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
+    return { y: c.surfaceY, exact: c.groundY, wet: isDeep(law, c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
   };
   const trail = yield* trailSteps(noise2D, ground, [...Object.values(missionSites(noise2D, landBeforeMissions(noise2D))) as Spot[], LAIR_SITE]);
   keepPupSite(noise2D, trail && { ...trail, seal: besideRest(trail, ground) });

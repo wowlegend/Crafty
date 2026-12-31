@@ -50,7 +50,8 @@ export function liveCycle(gameTime: unknown) {
   const c = typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : NOON;
   return lawHere() === 'night' ? neverDay(c) : c;
 }
-/** In the night without end (world/law.ts) noon is the blue before a dawn that does not come, and midnight is midnight. */
+/** In the night without end (world/law.ts) noon is the blue before a dawn that does not come; from there the moon goes back over the
+ *  sky till midnight and comes again, for it may neither set nor leap. */
 export const neverDay = (c: number) => 0.765 + 0.175 * Math.cos((c - NOON) * 2 * Math.PI);
 
 // What a full storm does: the sky's colours so far toward their own grey, the key light

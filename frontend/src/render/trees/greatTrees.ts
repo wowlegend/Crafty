@@ -1,6 +1,6 @@
 // The great trees in sight, loaded or not. Here and not in world/climate.ts, which is boot code: planting is the lazy
 // tree chunk's and the terrain worker's.
-import { greatTreesNear, titansNear, titanStands, treeSeed } from '../../world/treePlanting.js';
+import { greatTreesNear, titanSeed, titansNear, titanStands, treeSeed } from '../../world/treePlanting.js';
 import { columnSurface } from '../../world/columnSurface.js';
 import { treeFelled } from '../../world/farEdits.ts';
 import { pupSiteKnown, seekPupSite } from '../../missions/pup/seek.ts';
@@ -37,9 +37,9 @@ export function greatTreesAround(seed: number, x: number, z: number, reach: numb
       let titan = greats.get(key);
       if (titan === undefined) {
         const { groundY, surfaceY, surfaceBlock } = columnSurface(noise2D, t.x, t.z);
-        greats.set(key, titan = titanStands(noise2D, t, surfaceBlock) && !treelessAt(noise2D, t.x, t.z) ? { x: t.x + 0.5, y: groundY + 0.35, z: t.z + 0.5, seed: 1 + treeSeed(hash, t.x, t.z), surfaceY } : null);
+        greats.set(key, titan = titanStands(noise2D, t, surfaceBlock) && !treelessAt(noise2D, t.x, t.z) ? { x: t.x + 0.5, y: groundY + 0.35, z: t.z + 0.5, seed: titanSeed(hash, t.x, t.z), surfaceY } : null);
       }
-      if (titan && !(edits?.size && treeFelled((ex, ey, ez) => edits.get(`${ex}_${ey}_${ez}`), 'bigcap', hash(t.x, t.z, 2), t.x, titan.surfaceY, t.z))) out.push(titan);
+      if (titan && !(edits?.size && treeFelled((ex, ey, ez) => edits.get(`${ex}_${ey}_${ez}`), 'bigcap', hash(t.x, t.z, 2), t.x, titan.surfaceY, t.z, titan.seed))) out.push(titan);
     }
     return out;
   }

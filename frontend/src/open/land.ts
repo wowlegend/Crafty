@@ -64,7 +64,7 @@ export function makeLand(seed: number) {
     };
     for (const t of plantCacti({ noise2D, hash, cx, cz, surfaceAt: at })) plant({ x: t.x, y: at(t.x, t.z).y, z: t.z, tall: t.cells, cells: Array.from({ length: t.cells }, (_, i) => [0, i + 1, 0] as const) });
     for (const t of plantChunk({ noise2D, hash, cx, cz, surfaceAt: at })) {
-      const cells = treeCells(t.kind, hash(t.x, t.z, 2)).trunk;
+      const cells = treeCells(t.kind, hash(t.x, t.z, 2), t.seed).trunk;
       for (const [dx, , dz] of cells) c.tree[t.x + dx - cx * CHUNK_SIZE + (t.z + dz - cz * CHUNK_SIZE) * CHUNK_SIZE] = 1;
       if (isSolid(t.kind)) plant({ x: t.x, y: at(t.x, t.z).y, z: t.z, cells, tall: cells[cells.length - 1][1], tree: t });
     }
