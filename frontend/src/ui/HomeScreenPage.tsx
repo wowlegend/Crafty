@@ -4,7 +4,6 @@
 // player's worlds while this page is open (game/worldCode.ts), and an icon made of it opens with them (game/worldArrival.ts); a Mac's Dock opens the
 // address in the manifest, so there they are copied by hand.
 import { useEffect, useState, type ReactNode } from 'react';
-import { m } from 'framer-motion';
 import { useT } from '../i18n/i18n.ts';
 import { keepAsFile, linkOf, packWorlds, toClipboard, worldsWorthTaking } from '../game/worldCode.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
@@ -76,10 +75,10 @@ export function HomeScreenOffer({ onOpen }: { onOpen: () => void }) {
   if (!word) return null;
   const done = () => { homeSaid(); setWord(null); };
   return (
-    <m.aside className="cut home-offer" data-testid="home-offer" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2, duration: 0.4 }}>
+    <aside className="cut home-offer" data-testid="home-offer">
       <Mark />
       <div><b>{t(word === 'keep' ? 'home.keep' : 'home.title')}</b><p>{t(word === 'fill' ? 'home.lead' : byDock() ? 'home.forgets.dock' : 'home.forgets')}</p><Button size="sm" variant="secondary" onClick={() => { done(); onOpen(); }} data-testid="home-offer-how">{t('home.how')}</Button></div>
       <button type="button" className="home-offer-no" aria-label={t('home.no')} onClick={done} data-testid="home-offer-no"><Icon name="close" size={18} /></button>
-    </m.aside>
+    </aside>
   );
 }

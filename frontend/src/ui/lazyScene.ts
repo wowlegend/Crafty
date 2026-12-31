@@ -16,8 +16,8 @@ import { NoCard, OrNoCard } from './NoCard.tsx';
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads. With no card to draw it nothing of the world is
 // mounted, and in its place the page says what would help.
 const world = Promise.all([import('../GameScene.jsx'), import('../render/webgpuRenderer.ts'), askDevice().then(() => cardFound), loadBlockTexels()]).then(([m, , card]) => (card ? m.GameScene : NoCard as unknown as typeof m.GameScene));
-// The bars, the compass and the notices stand over the world, so they come beside it and not before the title.
-const bars = import('./HUD.tsx').then((m) => ({ default: m.HUD }));
+// The bars, the compass and the notices stand over the world, so they come beside it and not before the title, with who keeps count of what is played.
+const bars = import('./InPlay.tsx');
 // Neither waits for the other, and with one of them lost the page opens itself again. What is lost for good is thrown where it
 // is rendered, to the error boundary; nothing else waits on it.
 const both = orOpenAgain(Promise.all([world, bars]), { session: sessionStore(), reload: reloadPage, answers: lineAnswers });
@@ -25,10 +25,10 @@ const lost = new Set<unknown>();
 const whole = <T,>(part: Promise<T>) => { const p = part.catch(() => both.then(() => part)); p.catch((error) => { lost.add(error); }); return p; };
 /** Whether that is the game's own code, lost on the way, and says nothing of the world it was to show. */
 export const codeLost = (error: unknown) => lost.has(error);
-const scene = whole(world), hud = whole(bars);
+const scene = whole(world), inPlay = whole(bars);
 both.catch(() => {});
 // oxlint-disable-next-line crafty/never -- without it there is no game: the page's own error screen says so
-export const HUD = lazy(() => hud);
+export const InPlay = lazy(() => inPlay.then((m) => ({ default: m.InPlay }))), QuestKeeper = lazy(() => inPlay.then((m) => ({ default: m.QuestKeeper })));
 
 type Scene = Awaited<typeof scene>;
 

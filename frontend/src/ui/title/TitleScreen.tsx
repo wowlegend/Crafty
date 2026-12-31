@@ -2,7 +2,7 @@
 // drawn under it. Pressing the first line plays: the picture lets go and the camera comes down from render/titleView.js's
 // arc over their world to the player's eyes.
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { m, useIsPresent } from 'framer-motion';
+import { usePresence } from 'framer-motion';
 import { hasOpenWorlds } from '../../net/invited.ts';
 import { Button, Icon } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
@@ -25,6 +25,9 @@ import { FullScreenButton } from '../FullScreenButton.tsx';
 import { homeSaid, homeWord } from '../keepWorlds.ts';
 import { HomeScreenOffer, InsideAppOffer } from '../panels/lazyPanels.ts';
 import { insideApp } from '../../input/insideApp.ts';
+
+/** How long it takes to go (theme/firelight.css title-out). */
+const GOES_MS = 450;
 
 /** The line under Continue: the world's name, its level, and when it was last saved in play. */
 function continueCaption(world: NonNullable<GameState['continueWorld']>, t: ReturnType<typeof useT>, locale: string) {
@@ -95,17 +98,22 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   }, [onKeyDown]);
 
   // Going, it takes no press: a thumb put down on it to walk as it fades was held by the line under it, and the lift opened that line's page.
-  const here = useIsPresent();
+  const [here, gone] = usePresence();
+  useEffect(() => {
+    if (here) return undefined;
+    const id = setTimeout(gone, GOES_MS);
+    return () => clearTimeout(id);
+  }, [here, gone]);
   return (
-    <m.div className={rests ? 'title title-rests' : 'title'} style={here ? undefined : { pointerEvents: 'none' }} data-testid="title-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
+    <div className={rests ? 'title title-rests' : 'title'} data-goes={!here || undefined} data-testid="title-screen">
       <TitleBackdrop alive={built && drawn} />
       <div className="title-shade" />
       <div className="title-stage">
-        <m.div className="title-mark" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}>
+        <div className="title-mark">
           <Wordmark className="w-full" />
           <p data-testid="title-tagline" className="title-tagline">{t('menu.tagline')}</p>
-        </m.div>
-        <m.nav ref={list} aria-label={t('a11y.titleMenu')} className="title-list" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.25 }}>
+        </div>
+        <nav ref={list} aria-label={t('a11y.titleMenu')} className="title-list">
           <div>
             <Button variant="primary" size={null} onClick={lost ? recover : play} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
               {world ? t('menu.continue') : t('menu.start')}
@@ -125,7 +133,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           {!world && fromIcon() && <Line icon="to-home" onClick={() => onOpen('worlds')} data-testid="title-bring">{t('menu.bring')}</Line>}
           {way && !visiting() && <Line icon="to-home" onClick={() => location.assign(way.href)} data-testid="title-move">{t(way.say, { to: way.to })}</Line>}
           {notice && <p role="alert" data-testid="title-notice" className="title-note">{t(notice)}</p>}
-        </m.nav>
+        </nav>
         {inside && !visiting() && <Suspense fallback={null}><InsideAppOffer inside={inside} /></Suspense>}
         {offers && <Suspense fallback={null}><HomeScreenOffer onOpen={() => onOpen('homeScreen')} /></Suspense>}
       </div>
@@ -134,6 +142,6 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
         <LocaleToggle />
         <FullScreenButton className="title-fill" />
       </div>
-    </m.div>
+    </div>
   );
 }
