@@ -74,10 +74,10 @@ index 000000000..80243ac51
 +}
 diff --git a/frontend/src/render/herdMaterial.ts b/frontend/src/render/herdMaterial.ts
 new file mode 100644
-index 000000000..869423e0a
+index 000000000..d7efc52ee
 --- /dev/null
 +++ b/frontend/src/render/herdMaterial.ts
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,118 @@
 +// herdMaterial.ts: how a beast of a herd moves its body (world/herds.ts says where it is and how fast it goes): the card turns its legs, its neck and its tail by
 +// the stride it is in, so forty that gallop cost the page four numbers each. A foot that is down goes back as fast as the beast goes on, so none of them slides.
 +import {
@@ -117,7 +117,7 @@ index 000000000..869423e0a
 +export function createHerdMaterial() {
 +  const vRest = varying(positionGeometry, 'vHerdRest'), vPart = varying(vec4(attribute('aPart', 'vec4').x, attribute('aLook', 'vec4').z, attribute('aLook', 'vec4').w, attribute('iCoat', 'vec4').w), 'vHerdPart');
 +  const vSeed = varying(fract(attribute('iGait', 'vec4').w), 'vHerdSeed');
-+  return new CoverNodeMaterial('herds', Fn((_: unknown, builder: NodeBuilder) => {
++  const material = new CoverNodeMaterial('herds', Fn((_: unknown, builder: NodeBuilder) => {
 +    const part = attribute('aPart', 'vec4'), hinge = attribute('aHinge', 'vec4'), look = attribute('aLook', 'vec4'), coat = attribute('iCoat', 'vec4');
 +    const fore = is(part.x, PART.fore), hind = is(part.x, PART.hind), leg = fore.add(hind), neck = is(part.x, PART.neck).add(is(part.x, PART.mane)), tail = is(part.x, PART.tail), mane = is(part.x, PART.mane);
 +    /** `at`: where its feet are, and its heading; `gait`: where in its stride it is, how much of a gallop that is (under 0 it stands), how far its head is down, its dice; `lie`: up the slope, into the turn, how it is turned its head, its size. */
@@ -191,13 +191,17 @@ index 000000000..869423e0a
 +    c.assign(mix(c, mix(base.mul(0.12), base.mul(1.5).add(0.12), step(0.62, fract(vSeed.mul(5.1)))), is(stuff, STUFF.hair)));
 +    return c.mul(rough.mul(0.1).add(hairs.mul(0.16)).add(1));
 +  }) as unknown as (c: Vec3) => Vec3, true);
++  // A body that gallops has no frames behind it to even out a shadow's grain, which lay on its shaded side as bright specks: what is mostly shade is shade.
++  const shaded = material.receivedShadowNode as unknown as (light: Vec3) => Vec3;
++  material.receivedShadowNode = Fn(([light]: [Vec3]) => shaded(smoothstep(0.3, 0.85, light))) as unknown as () => Vec3;
++  return material;
 +}
 diff --git a/frontend/src/render/herdShape.ts b/frontend/src/render/herdShape.ts
 new file mode 100644
-index 000000000..c2f4f2643
+index 000000000..3fb3c2abe
 --- /dev/null
 +++ b/frontend/src/render/herdShape.ts
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,197 @@
 +// herdShape.ts: the beasts of a herd (world/herds.ts), modelled from a few rings along their backs, necks and legs. A limb is a chain of two joints that the card
 +// turns (herdMaterial.ts), so one model stands, grazes, walks and gallops. It looks along +z, a metre and some at the withers.
 +import * as THREE from 'three';
@@ -268,9 +272,9 @@ index 000000000..c2f4f2643
 +    for (let i = 1; i < rows.length; i++) for (let s = 0; s < sides; s++) { const n = (s + 1) % sides, [x, y, z] = pts[i]!; this.face([rows[i - 1]![s]!, rows[i - 1]![n]!, rows[i]![s]!], x, y, z); this.face([rows[i - 1]![n]!, rows[i]![n]!, rows[i]![s]!], x, y, z); }
 +  }
 +  /** A thin sheet: rows of two. */
-+  sheet(rows: readonly (readonly [V3, V3])[], limb: Limb, k: number, [x, y, z]: V3) {
++  sheet(rows: readonly (readonly [V3, V3, (readonly [number, number])?])[], limb: Limb, k: number, [x, y, z]: V3) {
 +    let last: readonly number[] | null = null;
-+    rows.forEach(([p, q], i) => { const u = i / (rows.length - 1), row = [this.put(p, limb, u, 0.9, k), this.put(q, limb, u, 1, k)]; if (last) { this.face([last[0]!, last[1]!, row[0]!], x, y, z); this.face([last[1]!, row[1]!, row[0]!], x, y, z); } last = row; });
++    rows.forEach(([p, q, turns], i) => { const u = i / (rows.length - 1), row = [this.put(p, limb, u, 0.9, k, turns), this.put(q, limb, u, 1, k, turns)]; if (last) { this.face([last[0]!, last[1]!, row[0]!], x, y, z); this.face([last[1]!, row[1]!, row[0]!], x, y, z); } last = row; });
 +  }
 +}
 +
@@ -280,13 +284,16 @@ index 000000000..c2f4f2643
 +/** `fine` for those near by; the rest are a third of it. */
 +export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBufferGeometry {
 +  const g = new Shape(), { legs, barrel: B, neck: N, ruff, tall, head: H, jowl, muzzle, nods, horns, mane, tail } = BUILDS[breed];
++  /** How wide the neck is beside a common one's: a horse's is deep, and slim from behind. */
++  const W = breed === 'horse' ? 1.55 : N;
 +  const L = (y: number) => y * legs, up = 0.86 * (legs - 1), few = <T>(all: readonly T[]) => (fine ? all : all.filter((_, i) => i % 2 === 0 || i === all.length - 1));
 +  // The barrel: chest, shoulder, ribs, the tuck before the thighs, the croup.
 +  const Y = (y: number) => y + up;
-+  g.loft(few<Ring>([
++  const ribs: readonly Ring[] = [
 +    [Y(0.93), 0.56, 0.03, 0.05], [Y(0.93), 0.53, 0.09, 0.11, 0.11], [Y(0.94), 0.44, 0.145 * B, 0.185, 0.2 * B], [Y(0.95), 0.31, 0.175 * B, 0.25, 0.262 * B], [Y(0.95), 0.12, 0.195 * B, 0.215, 0.275 * B], [Y(0.95), -0.08, 0.205 * B, 0.198, 0.255 * B],
 +    [Y(0.96), -0.26, 0.188 * B, 0.2, 0.2 * B], [Y(0.97), -0.4, 0.178 * B, 0.215, 0.165 * B], [Y(0.97), -0.52, 0.15 * B, 0.19, 0.15], [Y(0.96), -0.61, 0.1, 0.13, 0.11], [Y(0.95), -0.655, 0.03, 0.05],
-+  ]), fine ? 12 : 7, STILL);
++  ];
++  g.loft(few(ribs), fine ? 12 : 7, STILL);
 +  // The neck and the head: the neck bows from the withers, and the head turns on it.
 +  const poll: readonly [number, number] = [Y(1.56) + tall, 0.66], root: readonly [number, number] = [Y(1.02), 0.34];
 +  const long = Math.hypot(poll[0] - root[0], poll[1] - root[1]), neck: Limb = {
@@ -294,16 +301,20 @@ index 000000000..c2f4f2643
 +    turns: (y, z) => { const along = ((y - root[0]) * (poll[0] - root[0]) + (z - root[1]) * (poll[1] - root[1])) / (long * long); return [smooth(-0.1, 1, along) * 0.55 + 0.45 * Math.min(1, Math.max(0, along + 0.05)), smooth(0.9, 1.12, along)]; },
 +  };
 +  const on = (u: number, wide: number, above: number, below: number): Ring => [lerp(root[0], poll[0], u) - 0.03 * Math.sin(u * Math.PI), lerp(root[1], poll[1], u) + 0.02 * Math.sin(u * Math.PI), wide, above, below, [smooth(-0.15, 1, u) * 0.5 + 0.5 * Math.max(0, u), smooth(0.7, 1.1, u)]];
++  const nape = ([
++    [-0.28, 0.1 * W, 0.13, 0.16], [0, 0.105 * W, 0.17 * Math.sqrt(N), 0.17 + ruff], [0.25, 0.082 * W, 0.125 * Math.sqrt(N), 0.13 + ruff * 1.35], [0.5, 0.068 * W, 0.098 * Math.sqrt(N), 0.105 + ruff * 1.2], [0.76, 0.06 * Math.sqrt(W), 0.084 * Math.sqrt(N), 0.09 + ruff * 0.7],
++  ] as const);
 +  const snout = Math.sqrt(H), cn = Math.cos(nods), sn = Math.sin(nods), to = (f: number, d: number, wide: number, above: number, below: number): Ring => { const blunt = snout * lerp(1, muzzle, smooth(0.2, 0.34, f)); return [poll[0] + 0.012 - (d * cn + f * sn) * H, poll[1] + (f * cn - d * sn) * H, wide * blunt, above * blunt, below * blunt, [1, smooth(-0.04, 0.12, f)]]; };
 +  g.loft(few<Ring>([
-+    on(-0.28, 0.1 * N, 0.13, 0.16), on(0, 0.105 * N, 0.17 * Math.sqrt(N), 0.17 + ruff), on(0.25, 0.082 * N, 0.125 * Math.sqrt(N), 0.13 + ruff * 1.35), on(0.5, 0.068 * N, 0.098 * Math.sqrt(N), 0.105 + ruff * 1.2), on(0.76, 0.06 * Math.sqrt(N), 0.084 * Math.sqrt(N), 0.09 + ruff * 0.7), on(0.98, 0.062, 0.078, 0.086),
++    ...nape.map(([u, wide, above, below]) => on(u, wide, above, below)), on(0.98, 0.062, 0.078, 0.086),
 +    to(0.05, 0.004, 0.066, 0.06, 0.085 * jowl), to(0.115, 0.034, 0.064, 0.06, 0.084 * jowl), to(0.19, 0.082, 0.052, 0.052, 0.066 * jowl), to(0.265, 0.132, 0.04, 0.043, 0.047 * jowl), to(0.33, 0.172, 0.038, 0.039, 0.041 * jowl), to(0.368, 0.196, 0.033, 0.034, 0.036), to(0.39, 0.21, 0.018, 0.018, 0.02),
 +  ]), fine ? 10 : 6, neck);
 +  const headed: Limb = { ...neck, turns: () => [1, 1] }, P = (x: number, y: number, z: number): V3 => [x, poll[0] + y, poll[1] + z];
 +  for (const s of [-1, 1]) {
 +    // Ears, turned out, and an eye.
 +    const e = breed === 'horse' ? 0.6 : 1;
-+    g.sheet([[P(s * 0.045, 0.05, -0.012), P(s * 0.055, 0.03, 0.02)], [P(s * (0.045 + 0.07 * e), 0.115, -0.05), P(s * (0.055 + 0.075 * e), 0.075, 0.01)], [P(s * (0.045 + 0.13 * e), 0.175, -0.06), P(s * (0.045 + 0.135 * e), 0.17, -0.05)]], headed, STUFF.hide, P(0, 0, -0.4));
++    if (breed === 'horse' && fine) g.stick([P(s * 0.044, 0.045, -0.004), P(s * 0.064, 0.105, -0.02), P(s * 0.07, 0.165, -0.006)], 0.034, 0.004, 5, headed, STUFF.hide);
++    else g.sheet([[P(s * 0.045, 0.05, -0.012), P(s * 0.055, 0.03, 0.02)], [P(s * (0.045 + 0.07 * e), 0.115, -0.05), P(s * (0.055 + 0.075 * e), 0.075, 0.01)], [P(s * (0.045 + 0.13 * e), 0.175, -0.06), P(s * (0.045 + 0.135 * e), 0.17, -0.05)]], headed, STUFF.hide, P(0, 0, -0.4));
 +    if (fine) { const f = 0.125, d = 0.018; g.stick([P(s * 0.05 * snout, -(d * cn + f * sn) * H, (f * cn - d * sn) * H), P(s * 0.069 * snout, -(d * cn + f * sn) * H, (f * cn - d * sn) * H)], 0.018, 0.007, 5, headed, STUFF.eye); }
 +    const n = fine ? 6 : 4;
 +    if (horns === 'lyre') g.stick(few([P(s * 0.032, 0.05, 0.03), P(s * 0.06, 0.16, -0.01), P(s * 0.12, 0.29, -0.085), P(s * 0.155, 0.42, -0.14), P(s * 0.13, 0.54, -0.13), P(s * 0.1, 0.63, -0.075)]), 0.023, 0.005, n, headed, STUFF.horn);
@@ -337,17 +348,37 @@ index 000000000..c2f4f2643
 +  const T = (d: number, w: number): Ring => [dock[0] - d * tail, dock[1] - 0.05 * Math.sin(Math.min(1, d * 2.2) * Math.PI * 0.5) - (mane ? 0.07 * d : 0), w, w * 0.8];
 +  g.loft(few<Ring>(mane ? [T(-0.03, 0.028), T(0.08, 0.036), T(0.28, 0.062), T(0.55, 0.075), T(0.82, 0.055), T(1, 0.012)] : breed === 'oryx' ? [T(-0.05, 0.024), T(0.15, 0.018), T(0.45, 0.014), T(0.66, 0.036), T(0.86, 0.04), T(1, 0.01)] : [T(-0.06, 0.034), T(0.3, 0.04), T(0.65, 0.036), T(1, 0.008)]), fine ? 6 : 4, hangs, { k: mane ? STUFF.hair : STUFF.hide });
 +  if (mane) {
-+    // It lies over the neck to both sides in locks, the longest in the middle.
-+    const rows = fine ? 13 : 5, crest: Limb = { ...neck, part: PART.mane }, slant = Math.atan2(poll[1] - root[1], poll[0] - root[0]);
-+    const over = (u: number, side: number, round: number, out: number): V3 => {
-+      const [y, z] = on(u, 0, 0, 0), w = lerp(0.1, 0.066, smooth(0, 0.7, u)) * N * out, h = lerp(0.17, 0.082, smooth(0, 0.8, u)) * Math.sqrt(N) * out, c = Math.cos(round) * h;
-+      return [side * (Math.sin(round) * w + 0.006), y + c * Math.sin(slant), z - c * Math.cos(slant)];
++    // It falls to one side of the neck in torn locks, and a little to the other; toward the ears it is thin.
++    const rows = fine ? 19 : 6, crest: Limb = { ...neck, part: PART.mane }, slant = Math.atan2(poll[1] - root[1], poll[0] - root[0]), girths = [...nape, [0.98, 0.062, 0.078, 0.086], [1.2, 0.05, 0.07, 0.08]] as const;
++    const over = (u: number, side: number, round: number, off: number, hangs = 0): V3 => {
++      const n = girths.findIndex((g) => g[0] >= u), a = girths[n - 1]!, b = girths[n]!, k = (u - a[0]) / (b[0] - a[0]), [y, z] = on(u, 0, 0, 0), c = Math.cos(round) * (lerp(a[2], b[2], k) + off);
++      return [side * (Math.sin(round) * (lerp(a[1], b[1], k) + off) + 0.003), y + c * Math.sin(slant) - hangs, z - c * Math.cos(slant)];
 +    };
-+    for (const s of [-1, 1]) for (const [from, to] of [[0, 0.75], [0.75, 1.5]] as const) g.sheet(Array.from({ length: rows }, (_, i) => {
-+      const u = lerp(0.04, 1.08, i / (rows - 1)), long = (0.62 + 0.38 * Math.sin(Math.PI * lerp(0.15, 0.85, i / (rows - 1)))) * (i % 2 ? 1 : 0.8);
-+      return [over(u, s, from * long, 1.07), over(u - (to > 1 && i % 2 ? 0.05 : 0), s, to * long, to > 1 ? 1.12 : 1.1)] as const;
-+    }), crest, STUFF.hair, [0, root[0], root[1]]);
-+    g.sheet([[P(-0.022, 0.085, -0.02), P(0.022, 0.085, -0.02)], [P(-0.026, 0.06, 0.06), P(0.024, 0.058, 0.06)], [P(-0.012, -0.075, 0.135), P(0.02, -0.08, 0.135)]], headed, STUFF.hair, P(0, -0.5, -0.3)); // the forelock
++    const torn = [1, 0.6, 0.9, 0.45, 1.1, 0.7, 0.82];
++    for (const [s, much] of [[1, 1], [-1, 0.4]] as const) {
++      const full = Array.from({ length: rows }, (_, i) => { const t = i / (rows - 1); return { u: lerp(0.03, 1.02, t), long: much * (0.55 + 0.45 * Math.sin(Math.PI * lerp(0.1, 0.9, t))), torn: torn[(i * 3 + (s > 0 ? 0 : 2)) % 7]! }; });
++      g.sheet(full.map(({ u, long }) => [over(u, s, 0, 0.012), over(u, s, 0.85 * long, 0.02), on(u, 0, 0, 0)[5]!] as const), crest, STUFF.hair, [0, root[0], root[1]]);
++      g.sheet(full.map(({ u, long, torn: t }) => [over(u, s, 0.85 * long, 0.02), over(u, s, (0.85 + 0.65 * t) * long, 0.022, much * 0.07 * t), on(u, 0, 0, 0)[5]!] as const), crest, STUFF.hair, [0, root[0], root[1]]);
++    }
++    // The forelock lies on its brow, and the tail ends in locks.
++    const brow = (x: number, f: number, up: number): V3 => P(x, (up * cn - f * sn) * H, (f * cn + up * sn) * H);
++    g.sheet(([[-0.03, 0.074, 0.02, 0], [0.05, 0.06, 0.028, 0], [0.115, 0.031, 0.022, 0.004], [0.18, -0.012, 0.004, 0.01]] as const).map(([f, up, wide, x]) => [brow(x - wide, f, up), brow(x + wide, f, up), [1, smooth(-0.04, 0.12, f)]] as const), headed, STUFF.hair, P(0, -0.5, -0.3));
++    if (fine) for (const [x, z, end] of [[-0.05, 0.01, 1.02], [0.055, 0, 0.93], [0, -0.055, 1.12], [0.012, 0.05, 0.88]] as const) g.sheet([0.4, 0.62, 0.84, end].map((d, i) => {
++      const [y, back] = T(d, 0), wide = [0.03, 0.05, 0.036, 0.004][i]!, k = i / 3;
++      return [[x * (0.6 + k) - wide, y, back + z * (0.6 + k)], [x * (0.6 + k) + wide, y, back + z * (0.6 + k)]] as const;
++    }), hangs, STUFF.hair, [0, Y(0.6), -0.4]);
++  }
++
++  // The top of a leg lies on the barrel, a skin with it: standing out of it, it was a plate strapped on.
++  const flank = (y: number, z: number) => {
++    const i = Math.max(1, ribs.findIndex((r) => r[1] <= z)), a = ribs[i - 1]!, b = ribs[i]!, k = Math.min(1, Math.max(0, (z - a[1]) / (b[1] - a[1]))), mid = lerp(a[0], b[0], k), reach = y > mid ? lerp(a[3], b[3], k) : lerp(a[4] ?? a[3], b[4] ?? b[3], k);
++    return lerp(a[2], b[2], k) * Math.sqrt(Math.max(0, 1 - ((y - mid) / reach) ** 2));
++  };
++  for (let i = 0; i < g.at.length / 3; i++) {
++    const part = g.part[i * 4], x = g.at[i * 3]!, y = g.at[i * 3 + 1]!;
++    if (part !== PART.fore && part !== PART.hind) continue;
++    const k = smooth(L(0.72), L(0.95), y), skin = flank(y, g.at[i * 3 + 2]!) + lerp(0.005, -0.014, smooth(L(0.88), L(0.99), y));
++    if (k && Math.abs(x) > skin) g.at[i * 3] = Math.sign(x) * lerp(Math.abs(x), skin, k);
 +  }
 +
 +  const flat = new THREE.BufferGeometry();

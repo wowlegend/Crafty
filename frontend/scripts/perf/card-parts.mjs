@@ -36,6 +36,7 @@ const POSES = {
   // The great broken ring by the fire in its court, and a reef under the sea.
   'bay-night': { far: true, cycle: 0.69, position: [-88, 43.4, 14], lookAt: [-190, 54, 24] }, bay: { far: true, position: [-88, 43.4, 14], lookAt: [-190, 54, 24] }, ring: { position: [1.5, 54.4, -4.8], lookAt: [0, 52.6, -17] }, reef: { position: [-150, 22.5, -10], lookAt: [-200, 16, 10] },
   // The wood of great mushrooms by night, a wood of kelp in the cold sea, and the glade by moonlight with nobody in it.
+  'deep-wood': { far: true, position: [548, 52.9, -40], lookAt: [584, 53.7, -24] }, 'cold-sea': { far: true, position: [334, 30.4, 465], lookAt: [311, 30.4, 432] }, 'great-rock': { far: true, position: [-292, 30.4, -167], lookAt: [-258, 34, -189] }, 'dark-lake': { far: true, cycle: 0.51, position: [-270, 30, -450], lookAt: [-289, 33, -507] },
   caps: { far: true, cycle: 0.66, position: [588, 31.5, -322], lookAt: [604, 36.3, -312] }, kelp: { far: true, position: [204, 20, 564], lookAt: [230, 21.5, 590] }, moon: { cycle: 0.69, position: [52, 50.02, 88], lookAt: [70, 49, 60] },
   // The river of flowers north of the village, and one that covers a slope.
   blooms: { position: [4, 53.7, -18], lookAt: [-6, 55.8, -60] }, slope: { position: [184, 55.2, -74], lookAt: [187, 54.3, -80] },
