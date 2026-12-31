@@ -23,6 +23,10 @@ export const lawAt = (noise2D: Noise): Law => laws.get(noise2D) ?? 'none';
 /** THE DROWNED YEAR: how far the land has gone down into the sea at a column, metres. The village's own hill stands where it stood, an island now. */
 export const sunkBy = (noise2D: Noise, x: number, z: number) => (lawAt(noise2D) === 'flood' ? SUNK_M * smoothstep(36, 120, Math.hypot(x, z)) : 0);
 const SUNK_M = 27;
+/** In the sea that stands over the land each press of the jump is a stroke that carries a swimmer up, weaker the higher they are over the ground, m/s; none to one who rises already.
+ *  They sink no faster than `SINKS`. */
+export const strokeAt = (over: number, vy: number) => (vy > 2.4 ? 0 : 6.4 * Math.min(1, Math.max(0, (46 - over) / 14)));
+export const SINKS = -4.2;
 /** A drowned wood still stands where its water is no deeper than this. */
 export const WADES_M = 8;
 

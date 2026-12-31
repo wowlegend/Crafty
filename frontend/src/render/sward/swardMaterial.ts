@@ -36,7 +36,7 @@ export class SwardMaterial extends CoverNodeMaterial {
     const own2 = livingAt(() => {
       const breath = breathes(world.xz), top = clamp(lie.z, 0, 1);
       return vec4(select(leaf, crownHue(world.xz), landHue(world.xz)), select(leaf, breath.mul(top.pow(2).mul(0.7).add(top.pow(8).mul(0.9)).add(0.12)), breath.add(wakes(world.xz)).mul(high.pow(3).mul(0.5).add(high.pow(9).mul(1.5))).mul(select(flower, float(0.05), float(1))))); // a flower has a light of its own
-    }).toVar('living'), up = own2.w;
+    }).toVar('living'), up = own2.w.mul(select(leaf, float(1), mix(float(1), float(0.4), lawLook.deep)));
     // and under the great wind it is ripe
     const ripe = mix(plain, mix(vec3(0.86, 0.5, 0.13), vec3(1, 0.7, 0.27), high.pow(3)).mul(dot(plain, vec3(0.3, 0.6, 0.1)).mul(2.6).add(0.03)), lawLook.gold.mul(select(leaf, float(0), float(0.9).sub(petals)))).mul(mix(vec3(1), mix(SEAGRASS, vec3(2.6, 1.5, 1.7), petals), lawLook.deep.mul(select(leaf, float(0), float(1))))); // in the sea it is seagrass, and its flowers keep the red that water takes
     const albedo = mix(ripe, own2.rgb.mul(0.2), living.mul(select(leaf, float(0.8), high.mul(high).mul(0.9).mul(petals.oneMinus()))));

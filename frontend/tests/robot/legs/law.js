@@ -42,6 +42,15 @@ export const law = {
       await p.until(() => { top = Math.max(top, body().y); return top - low > 35; }, 40, 'the wind to lift the kite');
       await p.picture('wind-aloft'); p.still();
     }
+    if (it === 'deep') { // stroke by stroke one swims up, over the hill and the houses, and sinks again unhurt
+      const low = body().y; let top = low, last = 0;
+      p.aim({ x: body().x + 20, y: body().y + 16, z: body().z - 60 }); p.hands.move({ f: 1 });
+      await p.until(() => { top = Math.max(top, body().y); p.hands.jump(++last % 8 < 3); return top - low > 18; }, 60, 'strokes that carry one up');
+      p.hands.jump(false); await p.picture('deep-aloft'); p.still();
+      let fast = 0, was = body().y, at = p.now();
+      await p.until(() => { const y = foot(), now = p.now(); if (now - at > 400) { fast = Math.max(fast, (was - body().y) / ((now - at) / 1000)); was = body().y; at = now; } return Number.isFinite(y) && body().y - y < 1.6; }, 60, 'the ground again');
+      if (fast > 6) p.fail(`one falls through the sea at ${fast.toFixed(1)} m a second`);
+    }
     if (it === 'caps') { // from crown to crown: one falls on a mushroom as tall as a house, and is thrown over it
       seedClimate(S().worldSeed);
       const cap = greatTreesAround(S().worldSeed, 0, 0, 200).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];

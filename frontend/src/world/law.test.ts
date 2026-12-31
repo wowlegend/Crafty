@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { bend, lawOf, underLaw, WADES_M } from './law.ts';
+import { bend, lawOf, strokeAt, underLaw, WADES_M } from './law.ts';
+import { shoalIn } from './shoals.ts';
 import { climateNoise, lawHere, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
 import { columnSurface } from './columnSurface.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
@@ -94,6 +95,19 @@ describe('a land under a law', () => {
     seedClimate(seed);
     const seen = new Set(greatTreesAround(seed, 0, 0, 290).map((g) => `${g.x}_${g.z}`));
     expect(towers.filter((k) => !seen.has(k))).toEqual([]);
+  });
+
+  it('lets one swim up over the land where the sea stands over it, not out of it, and sink again', () => {
+    expect(strokeAt(0, 0)).toBeGreaterThan(5);
+    expect(strokeAt(10, 5)).toBe(0);
+    expect(strokeAt(46, 0)).toBe(0);
+  });
+  it('has fish over the hills there, each clear of the ground', () => {
+    const land = (x: number, z: number) => ({ groundY: 30 + 8 * Math.sin(x / 30) + 6 * Math.cos(z / 40), isWater: true, biome: 'jungle' as const, top: 60 }), fish = [];
+    for (let i = -8; i < 8; i++) for (let j = -8; j < 8; j++) { const s = shoalIn(i, j, land, () => null); if (s) fish.push(s.y - s.rise - land(s.x, s.z).groundY); }
+    expect(fish.length).toBeGreaterThan(80);
+    expect(Math.min(...fish)).toBeGreaterThan(0);
+    expect(Math.max(...fish)).toBeGreaterThan(6);
   });
 
   it('leaves the weather of every other land alone', () => {
