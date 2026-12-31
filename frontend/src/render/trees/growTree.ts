@@ -28,6 +28,7 @@ const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
 const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
 const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 /** An sRGB hex as linear light. */
@@ -684,22 +685,26 @@ function scots(level: number, v: number) {
   return t;
 }
 
-// A mushroom as a tree: a stem with a torn skirt and a cap turned like a pot, its gills under it and pale warts on it (world/caps.ts says how big each is).
-const STEM = { layer: LAYER.barkSmooth, moss: 0.35, open: 0.25, colour: hex('#E9DDC4'), tile: 1.7, stretch: 1.9 };
-/** Its crown, its rim, its gills. */
+// A mushroom as a tree (world/caps.ts says how big each is): a fibrous stem with a torn skirt, a cap turned like a pot with pale warts on it, a sheet of
+// fine gills under that, and threads that hang from its rim, each with a drop at its end. `glow` is how much light a point gives by night, and the run of
+// the skin, `v`, goes up the stem and on out along the gills, so that a pulse of light can (treeNodeMaterial.ts).
+const STEM = { layer: LAYER.barkSmooth, moss: 0.2, open: 0.25, colour: hex('#E9DDC4'), tile: 1.7, stretch: 1.9 };
+/** Its crown, its rim, its gills. Lilac gills shine violet, cream ones like the sea. */
 const SKINS: Readonly<Record<'bigcap' | 'stool', readonly (readonly [V3, V3, V3])[]>> = {
-  bigcap: [[hex('#E2462F'), hex('#FF9A5C'), hex('#FFE9C9')], [hex('#7A52C8'), hex('#D9A2F0'), hex('#F3DEFF')], [hex('#F0A02E'), hex('#FFD98A'), hex('#FFF0CF')]],
+  bigcap: [[hex('#DC3A26'), hex('#FF9A5C'), hex('#FFE9C9')], [hex('#7A52C8'), hex('#D9A2F0'), hex('#EBD2FF')], [hex('#F0A02E'), hex('#FFD98A'), hex('#FFF0CF')]],
   stool: [[hex('#F26A8B'), hex('#FFC0C6'), hex('#FFF0E8')], [hex('#36B7A8'), hex('#A9F0DC'), hex('#EFFFF2')]],
 };
+/** Metres of a stem to one `v`, as its bark is laid; the gills go on by the same. */
+const RUN = STEM.tile * STEM.stretch;
 
-/** A pot turned about the upright through (cx, cz): `at(t)` its radius and height from one end to the other, `look` a colour and the sky seen there. */
-function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number) => readonly [r: number, y: number], look: (u: number, s: number, a: number) => readonly [V3, number, number?], sides: number, rings: number, moss: number, inside = false) {
-  const { m } = t, first = m.count, tile = 3.4;
+/** A pot turned about the upright through (cx, cz): `at(u)` its radius and height from one end to the other, `look` a colour, the sky seen there and its glow, `v` where the skin's run begins and ends. */
+function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number, s: number) => readonly [r: number, y: number], look: (u: number, s: number, a: number) => readonly [V3, number, number?], sides: number, rings: number, { inside = false, tile = 3.4, v = null, moss = 0 }: { inside?: boolean; tile?: number; v?: readonly [number, number] | null; moss?: number }) {
+  const { m } = t, first = m.count, big = at(0.6, 0, 0)[0] + 0.4, round = Math.max(1, Math.round((TAU * big) / tile / 2));
   for (let i = 0; i <= rings; i++) for (let s = 0; s <= sides; s++) {
-    const u = i / rings, a = ((s % sides) / sides) * TAU, [r, y] = at(u, a), [r0, y0] = at(Math.max(0, u - 0.03), a), [r1, y1] = at(Math.min(1, u + 0.03), a);
+    const u = i / rings, k = s % sides, a = (k / sides) * TAU, [r, y] = at(u, a, k), [r0, y0] = at(Math.max(0, u - 0.03), a, k), [r1, y1] = at(Math.min(1, u + 0.03), a, k);
     // The way the line of the pot runs, turned a quarter: out of it.
-    const dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1, out = (inside ? dy : -dy) / l, up = (inside ? -dr : dr) / l, [c, ao, glow] = look(u, s, a), big = at(0.6, 0)[0] + 0.4;
-    m.vert([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], [Math.cos(a) * out, up, Math.sin(a) * out], (s / sides) * Math.max(1, Math.round((TAU * big) / tile / 2)), (u * big) / tile, c, ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, moss, glow);
+    const dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1, out = (inside ? dy : -dy) / l, up = (inside ? -dr : dr) / l, [c, ao, glow] = look(u, k, a);
+    m.vert([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], [Math.cos(a) * out, up, Math.sin(a) * out], (s / sides) * round, v ? lerp(v[0], v[1], u) : (u * big) / tile, c, ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, moss, glow);
   }
   for (let i = 0; i < rings; i++) for (let s = 0; s < sides; s++) {
     const a = first + i * (sides + 1) + s, b = a + sides + 1;
@@ -708,35 +713,77 @@ function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number) => r
 }
 
 function mushroom(kind: 'bigcap' | 'stool', level: number, v: number) {
-  const { top, wide, deep } = CAPS[kind][v]!, [skin, rim, gill] = SKINS[kind][v]!, big = kind === 'bigcap', t = new Tree(level, 3301 + v * 67 + (big ? 0 : 500), STEM), { r } = t;
+  const { top, wide, deep } = CAPS[kind][v]!, [skin, rim, gill] = SKINS[kind][v]!, big = kind === 'bigcap', t = new Tree(level, 3301 + v * 67 + (big ? 0 : 500), STEM), { r, m } = t;
   t.H = top * 1.3;
   const girth = big ? 0.42 + wide * 0.06 : wide * 0.3, lean = [(r() - 0.5) * top * 0.09, (r() - 0.5) * top * 0.09], [cx, cz] = lean as [number, number], under = top - deep, off = r() * TAU, wave = r() * TAU;
-  const S = [30, 18, 10][level]!, R = [9, 6, 4][level]!;
-  t.tube([[0, -0.35, 0], [cx * 0.1 + 0.05, top * 0.3, cz * 0.1], [cx * 0.55, top * 0.62, cz * 0.55], [cx, top - deep * 0.42, cz]], (u) => girth * (1.5 - 0.75 * smooth(0, 1, u * 2.4) + 0.12 * smooth(0, 1, u * 3 - 2)), { sides: big ? 12 : 9, rings: 8, colour: (p) => mix3(hex('#C9B48C'), STEM.colour, smooth(0, 1, p[1]! / Math.max(1, top * 0.4))) });
-  // Its gills light the stem under them.
-  for (let i = 0; i < t.m.count; i++) t.m.glow[i] = 0.12 * smooth(0, 1, (t.m.p[i * 3 + 1]! / under - 0.35) / 0.65) ** 2;
+  const dark = times(skin, 0.42);
+  t.tube([[0, -0.35, 0], [cx * 0.1 + 0.05, top * 0.3, cz * 0.1], [cx * 0.55, top * 0.62, cz * 0.55], [cx, top - deep * 0.42, cz]], (u) => girth * (1.5 - 0.75 * smooth(0, 1, u * 2.4) + 0.12 * smooth(0, 1, u * 3 - 2)), { sides: big ? 22 : 9, rings: big ? 12 : 8, colour: (p) => mix3(mix3(hex('#A98F66'), STEM.colour, smooth(0, 1, p[1]! / Math.max(1, top * 0.4))), gill, smooth(0.02, 0.4, p[1]! / under)) });
+  // Its gills light the stem under them, and light runs up it in a few veins.
+  for (let i = 0; i < m.count; i++) {
+    const x = m.p[i * 3]!, y = m.p[i * 3 + 1]!, z = m.p[i * 3 + 2]!, h = clamp01(y / under), vein = Math.max(0, Math.sin(Math.atan2(z - cz * h, x - cx * h) * 4 + y * 0.9 + wave)) ** 3;
+    m.glow[i] = clamp01(0.5 * smooth(0.5, 1, h) ** 2 + vein * 0.55 * smooth(0, 0.4, h));
+  }
   // The rim hangs in slow folds, and never level.
   const fold = (a: number) => Math.sin(a * 3 + wave) * 0.05 + Math.sin(a * 5 - wave * 2) * 0.035, tip = (a: number) => Math.cos(a - off) * 0.045 * wide;
   const dome = (u: number, a: number): readonly [number, number] => { const q = Math.min(1, u * 1.04), w = Math.sin(q * Math.PI * 0.5), k = u ** 4; return [wide * w * (1 + fold(a) * k), top - deep * (1 - Math.cos(q * Math.PI * 0.5)) * (1 + fold(a) * 1.6 * k) + tip(a) * u - k * 0.06 * deep]; };
-  turned(t, cx, cz, dome, (u) => [mix3(skin, rim, smooth(0, 1, (u - 0.55) / 0.45)), lerp(1, 0.86, u), 0.05 + 0.25 * smooth(0, 1, (u - 0.7) / 0.3)], S, R, 0.12);
-  // Gills: light and dark by turns, from the rim in to the stem.
-  const n = [48, 24, 10][level]!, from = dome(1, 0);
-  turned(t, cx, cz, (u, a) => { const [r0, y0] = dome(1, a); return [lerp(r0 * 0.985, girth * 0.8, u), y0 + smooth(0, 1, u * 1.6) * (under + deep * 0.62 - from[1] + 0.12 * deep) * 0.8]; }, (u, s) => [mix3(gill, rim, (s % 2) * 0.55 + u * 0.2), lerp(0.62, 0.3, u) * (s % 2 ? 0.72 : 1), s % 2 ? 0.4 : lerp(0.7, 1, u)], n, level === 2 ? 1 : 3, 0, true);
+  // Its skin: dark at the crown, drawn in fine streaks from there, and at the rim so thin that the gills show through it.
+  const S = [big ? 64 : 40, 24, 10][level]!, R = [12, 6, 4][level]!, streaks = Array.from({ length: S }, () => 0.84 + 0.24 * r());
+  turned(t, cx, cz, dome, (u, s) => {
+    const thin = smooth(0.62, 1, u), line = level ? 1 : lerp(1, streaks[s]!, smooth(0.08, 0.4, u)) * (s % 2 ? 1 - thin * 0.16 : 1);
+    return [times(mix3(mix3(dark, skin, smooth(0, 0.42, u)), rim, thin), line), lerp(1, 0.86, u), thin * thin * (s % 2 && !level ? 0.24 : 0.46)];
+  }, S, R, { tile: 0.8 });
+  // Its gills, from the rim in to the stem: every other one is short, and between two it is deep and dark.
+  const n = [big ? 176 : 104, big ? 72 : 40, 16][level]!, from = dome(1, 0), hang = level === 2 ? 0 : wide * 0.05, rise = (under + deep * 0.62 - from[1] + 0.12 * deep) * 0.8;
+  const edge = (u: number, s: number) => (level === 2 ? (s % 2 ? 0.25 : 0.75) : s % 2 ? 0 : s % 4 ? 1 - smooth(0.3, 0.55, u) : 1);
+  turned(t, cx, cz, (u, a, s) => { const [r0, y0] = dome(1, a); return [lerp(r0 * 0.985, girth * 0.78, u), y0 + smooth(0, 1, u * 1.6) * rise + hang * (0.45 - edge(u, s)) * smooth(0, 0.16, u)]; }, (u, s) => {
+    const e = edge(u, s);
+    return [mix3(times(gill, 0.42), gill, e), lerp(0.42, 0.92, e) * lerp(1, 0.7, u), lerp(0.3, lerp(0.66, 1, u * u), e)];
+  }, n, [6, 4, 1][level]!, { inside: true, v: [(under + wide) / RUN, under / RUN] });
   if (big && level < 2) { // the torn skirt round its stem
-    const y = top * 0.66 - deep * 0.3, x = cx * 0.6, z = cz * 0.6;
-    turned(t, x, z, (u, a) => [girth * (0.8 + u * (1.15 + 0.22 * Math.sin(a * 7 + wave))), y - u * u * girth * (1.1 + 0.4 * Math.sin(a * 5))], (u, s) => [mix3(STEM.colour, gill, u), s % 2 ? 0.75 : 0.95, u * u * 0.6], [16, 10][level]!, 2, 0);
+    const y = top * 0.66 - deep * 0.3, x = cx * 0.6, z = cz * 0.6, rag = (a: number) => 0.24 * Math.sin(a * 5 + wave) + 0.16 * Math.sin(a * 11 - wave);
+    turned(t, x, z, (u, a, s) => [girth * (0.74 + u * (1.05 + 0.12 * Math.sin(a * 7 + wave))), y - u * u * girth * (1.35 + rag(a) + (s % 2 ? 0.14 : 0)) + 0.12 * girth * Math.sin(u * Math.PI)], (u, s) => [times(gill, 0.8 + 0.2 * u), s % 2 ? 0.7 : 0.95, 0.12 + u * u * 0.7], [44, 16][level]!, [4, 2][level]!, { v: [y / RUN, y / RUN] });
   }
-  // Warts: low pale buttons, close at the crown and few by the rim.
-  const warts = [big ? 26 : 12, big ? 14 : 7, 0][level]!;
+  if (big && level < 2) threads(t, [54, 18][level]!, (a) => { const [rr, y] = dome(1, a); return [cx + Math.cos(a) * rr * 0.965, y + 0.02, cz + Math.sin(a) * rr * 0.965]; }, under * 0.36, gill, under / RUN);
+  // Warts: what is left of the skin it broke out of. Large at the crown, crumbs by the rim.
+  const warts = [big ? 44 : 20, big ? 18 : 8, 0][level]!, cream = mix3(hex('#FFF3DC'), gill, 0.35);
   for (let i = 0; i < warts; i++) {
-    const u = 0.1 + 0.8 * Math.sqrt((i + 0.4) / warts), a = off + i * 2.39996, [rr, y] = dome(u, a), size = (big ? 0.26 : 0.12) * (1.25 - u * 0.55) * (0.7 + 0.6 * r()), px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr, steep = Math.min(0.9, u * u * (deep / wide) * 1.5), first = t.m.count, sides = level ? 5 : 8, cream = hex('#FFF3DC');
-    const nx = Math.cos(a) * steep, nz = Math.sin(a) * steep, ny = Math.sqrt(1 - steep * steep), e1 = [ny * Math.cos(a), -steep, ny * Math.sin(a)], e2 = [-Math.sin(a), 0, Math.cos(a)];
-    const put = (k: number, h: number, b: number, ao: number, lie: number) => t.m.vert([px + (e1[0]! * Math.cos(b) + e2[0]! * Math.sin(b)) * k + nx * h, y + e1[1]! * Math.cos(b) * k + ny * h, pz + (e1[2]! * Math.cos(b) + e2[2]! * Math.sin(b)) * k + nz * h], [nx + (e1[0]! * Math.cos(b) + e2[0]! * Math.sin(b)) * lie, ny + e1[1]! * Math.cos(b) * lie, nz + (e1[2]! * Math.cos(b) + e2[2]! * Math.sin(b)) * lie], b / TAU, k, cream, ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, 0, 0.35);
-    for (let s = 0; s <= sides; s++) { const b = ((s % sides) / sides) * TAU, k = size * (0.85 + 0.3 * r()); put(k, -0.02, b, 0.72, 1.4); put(k * 0.62, size * 0.34, b, 1, 0.5); }
-    const mid = put(0, size * 0.42, 0, 1, 0);
-    for (let s = 0; s < sides; s++) { const o = first + s * 2; t.m.i.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 1, mid, o + 3); }
+    const u = 0.08 + 0.84 * Math.sqrt((i + 0.4) / warts), a = off + i * 2.39996 + (r() - 0.5) * 0.5, [rr, y] = dome(u, a), size = (big ? 0.24 : 0.1) * (1.3 - u * 0.8) * (0.45 + 0.75 * r()), long = 0.8 + 0.6 * r(), turn = r() * TAU;
+    const steep = Math.min(0.9, u * u * (deep / wide) * 1.5), sides = level ? 5 : 7, rings: readonly (readonly [number, number, number])[] = level ? [[1, -0.04, 0.6]] : [[1.08, -0.08, 0.5], [0.86, 0.3, 0.85], [0.42, 0.52, 1]], first = m.count;
+    const out: V3 = [Math.cos(a) * steep, Math.sqrt(1 - steep * steep), Math.sin(a) * steep], e1: V3 = [out[1] * Math.cos(a), -steep, out[1] * Math.sin(a)], e2: V3 = [-Math.sin(a), 0, Math.cos(a)], mid: V3 = [cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr];
+    const put = (k: number, h: number, b: number, ao: number, lie: number) => {
+      const c = Math.cos(b), q = Math.sin(b) * long, way = add(times(e1, c), e2, q);
+      return m.vert(add(add(mid, way, k), out, h), add(out, way, lie), b / TAU, k, times(cream, 0.6 + 0.4 * ao), ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, 0, 0.3 * ao);
+    };
+    const ragged = Array.from({ length: sides }, () => size * (0.78 + 0.44 * r()));
+    for (const [k, h, ao] of rings) for (let s = 0; s <= sides; s++) put(k * ragged[s % sides]!, h * size, turn + ((s % sides) / sides) * TAU, ao, 1.3 * k);
+    const crown = put(0, size * (level ? 0.4 : 0.58), 0, 1, 0), row = sides + 1;
+    for (let j = 0; j < rings.length; j++) for (let s = 0; s < sides; s++) {
+      const o = first + j * row + s;
+      if (j === rings.length - 1) m.i.push(o, crown, o + 1); else m.i.push(o, o + row, o + 1, o + 1, o + row, o + row + 1);
+    }
   }
   return t;
+}
+
+/** Threads that hang from the rim of a cap at `from(angle)`, up to `longest` metres of them, each a strip that is seen from every side and a drop of light at its end. They go with the wind. */
+function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, colour: V3, v: number) {
+  const { m, r, level } = t, wide = level ? 0.034 : 0.015, parts = level ? 2 : 4;
+  let a = r() * TAU;
+  for (let i = 0; i < n; i++) {
+    // They come in companies, long in their middle.
+    a += (TAU / n) * (0.35 + 1.3 * r());
+    const top = from(a), company = 0.5 + 0.5 * Math.sin(a * 4 + 1.7), long = longest * (0.12 + 0.88 * company ** 1.5 * (0.35 + 0.65 * r())), phase = r(), turn = r() * Math.PI, sway = (k: number) => [t.bend(top[1]) * 0.35, k * 0.8, 0, phase];
+    for (const q of [turn, turn + Math.PI / 2]) {
+      const side: V3 = [Math.cos(q) * wide, 0, Math.sin(q) * wide], out: V3 = [-Math.sin(q), 0, Math.cos(q)], first = m.count;
+      for (let k = 0; k <= parts; k++) { const u = k / parts, p: V3 = [top[0], top[1] - long * u, top[2]]; for (const d of [-1, 1]) m.vert(add(p, side, d), out, d, u * long, colour, 0.9, sway(u), LAYER.barkSmooth, 0, 0, lerp(0.25, 0.6, u)); }
+      for (let k = 0; k < parts; k++) { const o = first + k * 2; m.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+    }
+    const size = (level ? 0.07 : 0.045) * (0.7 + 0.7 * r()), y = top[1] - long, first = m.count, ring = 4;
+    m.vert([top[0], y + size * 1.7, top[2]], [0, 1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
+    for (let s = 0; s < ring; s++) { const b = (s / ring) * TAU; m.vert([top[0] + Math.cos(b) * size, y, top[2] + Math.sin(b) * size], [Math.cos(b), 0, Math.sin(b)], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1); }
+    m.vert([top[0], y - size, top[2]], [0, -1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
+    for (let s = 0; s < ring; s++) { const o = first + 1 + s, e = first + 1 + ((s + 1) % ring); m.i.push(first, e, o, first + ring + 1, o, e); }
+  }
 }
 
 /** Every kind that can be grown, and how many trees of each there are. */
