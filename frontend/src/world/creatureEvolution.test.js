@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { Vector3 } from 'three';
+import { useWords } from '../store/words.ts';
 import { ecs, alliesQuery } from '../ecs/world';
 import { emitMobKill } from '../game/mobKillBus.js';
 import { mobEntity } from '../game/mobTypes.js';
@@ -71,6 +72,17 @@ describe('a squad creature evolving', () => {
     vi.advanceTimersByTime(5000);
     expect(alliesQuery.entities[0].change).toBe(undefined);
     s.showInventory = false;
+    vi.advanceTimersByTime(300);
+    expect(alliesQuery.entities[0].change).toBeTruthy();
+  });
+
+  it('waits while a lord that fell has the middle of the screen: it would go unfilmed', () => {
+    install();
+    useWords.setState({ taken: true });
+    ally('scorchnewt', 'ally_1', { creatureWins: 10 });
+    vi.advanceTimersByTime(5000);
+    expect(alliesQuery.entities[0].change).toBe(undefined);
+    useWords.setState({ taken: false });
     vi.advanceTimersByTime(300);
     expect(alliesQuery.entities[0].change).toBeTruthy();
   });
