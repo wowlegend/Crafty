@@ -335,7 +335,8 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     // The host's page goes, closed or only loading again: the friend waits at the door with the way home on the screen, and brings home what they had.
     const coins = await store(guest, (s) => { s.getState().addCoins(77); return s.getState().coins; });
     await context.close();
-    await expect(guest.getByTestId('join-status')).toContainText('went away for a moment', { timeout: 30000 });
+    // A page that is killed says nothing. Whether it is only busy the friend's page cannot tell, and it waits as long as src/net/link.ts BUSY_MS lets it.
+    await expect(guest.getByTestId('join-status')).toContainText('went away for a moment', { timeout: 65000 });
     await shot(guest, '12-visit-over');
     await guest.getByRole('button', { name: 'Go back to my world' }).click();
     await guest.waitForFunction(() => location.search === '' && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
