@@ -1,0 +1,13 @@
+ok   title (6 s played in 15 s) {} {"steps":195,"films":1}
+ok   first fight (25 s played in 22 s) {"weapon":"Tidepiercer","dug":0} {"steps":767,"swings":21,"casts":7,"dodges":6,"roars":1,"metres":165}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 17 s) {"level":3,"coins":59,"at":"12","left":16} {"steps":681,"metres":84}
+       117s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":307,"metres":32}
+ok   works (22 s played in 15 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":681,"jumps":1,"metres":32}
+ok   watchtower (16 s played in 11 s) {"metres":180,"seconds":8.1,"health":245} {"steps":494,"jumps":4,"metres":232}
