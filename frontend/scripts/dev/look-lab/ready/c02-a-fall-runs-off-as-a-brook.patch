@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-a-fall-runs-off-as-a-brook.md b/docs/superpowers/decisions.d/2027-01-01-a-fall-runs-off-as-a-brook.md
 new file mode 100644
-index 000000000..7085c3be2
+index 0000000000..7085c3be29
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-a-fall-runs-off-as-a-brook.md
 @@ -0,0 +1,12 @@
@@ -17,7 +17,7 @@ index 000000000..7085c3be2
 +- **It has brought stones down with it**: some 250 round ones along its banks, in its middle and where it strikes, one draw, drawn within 110 metres, none higher than a knee.
 +- The drawn ground stands half a metre over the number the land is made from (`world/smoothChunk.ts`), so the old brooks lay under the grass they ran over.
 diff --git a/frontend/src/render/TorrentsView.tsx b/frontend/src/render/TorrentsView.tsx
-index 6773ec1ba..209e1e2a2 100644
+index 6773ec1bac..209e1e2a24 100644
 --- a/frontend/src/render/TorrentsView.tsx
 +++ b/frontend/src/render/TorrentsView.tsx
 @@ -1,18 +1,21 @@
@@ -101,7 +101,7 @@ index 6773ec1ba..209e1e2a2 100644
    return <group ref={group} name="torrents" />;
  }
 diff --git a/frontend/src/render/torrentLook.ts b/frontend/src/render/torrentLook.ts
-index f6ba97eae..9dbd34d39 100644
+index f6ba97eaeb..9dbd34d394 100644
 --- a/frontend/src/render/torrentLook.ts
 +++ b/frontend/src/render/torrentLook.ts
 @@ -2,8 +2,8 @@
@@ -163,7 +163,7 @@ index f6ba97eae..9dbd34d39 100644
    return m;
 diff --git a/frontend/src/world/brookBeds.ts b/frontend/src/world/brookBeds.ts
 new file mode 100644
-index 000000000..40cb9be48
+index 0000000000..40cb9be48f
 --- /dev/null
 +++ b/frontend/src/world/brookBeds.ts
 @@ -0,0 +1,49 @@
@@ -217,7 +217,7 @@ index 000000000..40cb9be48
 +  return { tile, props };
 +}
 diff --git a/frontend/src/world/torrents.job.ts b/frontend/src/world/torrents.job.ts
-index 7f9bb51c4..2156cb1af 100644
+index 7f9bb51c4d..2156cb1af2 100644
 --- a/frontend/src/world/torrents.job.ts
 +++ b/frontend/src/world/torrents.job.ts
 @@ -1,16 +1,18 @@
@@ -245,7 +245,7 @@ index 7f9bb51c4..2156cb1af 100644
 +  tell({ ...data, fall } satisfies FoundThere, fall ? [fall.water, fall.spray, fall.stones].flatMap((s) => [s.index.buffer, ...s.data.map(([, numbers]) => numbers.buffer)]) as ArrayBuffer[] : []);
  };
 diff --git a/frontend/src/world/torrents.test.ts b/frontend/src/world/torrents.test.ts
-index 269be166a..a965ee2b1 100644
+index 269be166ab..a965ee2b10 100644
 --- a/frontend/src/world/torrents.test.ts
 +++ b/frontend/src/world/torrents.test.ts
 @@ -1,7 +1,11 @@
@@ -293,7 +293,7 @@ index 269be166a..a965ee2b1 100644
    });
  });
 diff --git a/frontend/src/world/torrents.ts b/frontend/src/world/torrents.ts
-index 21f1e0726..3380638dc 100644
+index 21f1e0726e..3380638dc0 100644
 --- a/frontend/src/world/torrents.ts
 +++ b/frontend/src/world/torrents.ts
 @@ -1,7 +1,7 @@

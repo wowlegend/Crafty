@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-the-endless-night-shines-in-drifts.md b/docs/superpowers/decisions.d/2027-01-01-the-endless-night-shines-in-drifts.md
 new file mode 100644
-index 000000000..f38374df9
+index 0000000000..f38374df94
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-the-endless-night-shines-in-drifts.md
 @@ -0,0 +1,6 @@
@@ -11,7 +11,7 @@ index 000000000..f38374df9
 +- It stands in drifts a few steps wide with dark ground between them (`render/livingLight.ts` `drifts`), and at under half the strength, so that it keeps its blue and violet. The rings that run out from
 +  the hero's feet and the slow waves over the land are as they were.
 diff --git a/frontend/src/render/livingLight.ts b/frontend/src/render/livingLight.ts
-index 5ff7d1011..c11f1e2c8 100644
+index 5ff7d1011f..c11f1e2c8d 100644
 --- a/frontend/src/render/livingLight.ts
 +++ b/frontend/src/render/livingLight.ts
 @@ -33,6 +33,8 @@ export const breathes = (xz: Vec2): Float => {
@@ -24,7 +24,7 @@ index 5ff7d1011..c11f1e2c8 100644
  export const wakes = (xz: Vec2): Float => {
    const d = length(xz.sub(vec2(heroX, heroZ))), ring = sin(d.mul(1.35).sub(windTime.mul(3.2))).mul(0.5).add(0.5);
 diff --git a/frontend/src/render/sward/swardMaterial.ts b/frontend/src/render/sward/swardMaterial.ts
-index c5a0cd5f2..95615fb5e 100644
+index c5a0cd5f23..95615fb5e9 100644
 --- a/frontend/src/render/sward/swardMaterial.ts
 +++ b/frontend/src/render/sward/swardMaterial.ts
 @@ -13,7 +13,7 @@ import { FASTEST, PETAL } from './swardShaders.ts';

@@ -1,5 +1,5 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-snow-in-heaps.md b/docs/superpowers/decisions.d/2026-12-31-snow-in-heaps.md
-index d9f5e8df1..ed954afe0 100644
+index d9f5e8df1f..ed954afe05 100644
 --- a/docs/superpowers/decisions.d/2026-12-31-snow-in-heaps.md
 +++ b/docs/superpowers/decisions.d/2026-12-31-snow-in-heaps.md
 @@ -5,3 +5,8 @@ From close by the snow on a fir's boughs was hard plates with straight edges, li
@@ -12,7 +12,7 @@ index d9f5e8df1..ed954afe0 100644
 +- A trunk on a slope goes on into the ground: on its low side it stood on the air. (A drift against every foot was tried: on a slope it was a white cone in the grass.)
 +- What a tree's corners are packed into is a file of its own (`treeMesh.ts`).
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 92475d8ae..d49569dd0 100644
+index 92475d8aef..d49569dd06 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -11,6 +11,8 @@
@@ -134,7 +134,7 @@ index 92475d8ae..d49569dd0 100644
    if (!wantsTwigs) t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
 diff --git a/frontend/src/render/trees/snowLoad.ts b/frontend/src/render/trees/snowLoad.ts
 new file mode 100644
-index 000000000..c8a613a00
+index 0000000000..c8a613a000
 --- /dev/null
 +++ b/frontend/src/render/trees/snowLoad.ts
 @@ -0,0 +1,56 @@
@@ -196,7 +196,7 @@ index 000000000..c8a613a00
 +}
 diff --git a/frontend/src/render/trees/treeMesh.ts b/frontend/src/render/trees/treeMesh.ts
 new file mode 100644
-index 000000000..a5d403762
+index 0000000000..a5d4037621
 --- /dev/null
 +++ b/frontend/src/render/trees/treeMesh.ts
 @@ -0,0 +1,41 @@
@@ -242,7 +242,7 @@ index 000000000..a5d403762
 +  }
 +}
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index 7dd5edb14..91be91e5e 100644
+index 7dd5edb14e..91be91e5ec 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
 @@ -15,6 +15,7 @@ import { cloudShadeNode } from '../landNodes.js';
@@ -311,7 +311,7 @@ index 7dd5edb14..91be91e5e 100644
        return normalize(mix(own, mix(crown, own, mix(0.75, 0.3, smoothstep(8, 55, eye))), leaf));
      })();
 diff --git a/frontend/tests/render/trees.test.js b/frontend/tests/render/trees.test.js
-index b65bec7be..99ff5ae62 100644
+index b65bec7bef..99ff5ae62a 100644
 --- a/frontend/tests/render/trees.test.js
 +++ b/frontend/tests/render/trees.test.js
 @@ -224,7 +224,7 @@ const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: n

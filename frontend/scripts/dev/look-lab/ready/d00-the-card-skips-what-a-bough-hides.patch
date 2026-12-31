@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-the-card-skips-what-a-bough-hides.md b/docs/superpowers/decisions.d/2027-01-01-the-card-skips-what-a-bough-hides.md
 new file mode 100644
-index 000000000..6ff6713d0
+index 0000000000..6ff6713d05
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-the-card-skips-what-a-bough-hides.md
 @@ -0,0 +1,10 @@
@@ -15,7 +15,7 @@ index 000000000..6ff6713d0
 +- One that crosses from level to level, one near the lens and one between the lens and the hero stay with the first program (`TreeField.tsx` `clear`).
 +- The great trees, the great mushrooms and dead trees with their rags keep it too: one sees their backs.
 diff --git a/frontend/scripts/perf/card-parts.mjs b/frontend/scripts/perf/card-parts.mjs
-index 680d07935..8b53f2a2e 100644
+index 680d07935e..8b53f2a2e5 100644
 --- a/frontend/scripts/perf/card-parts.mjs
 +++ b/frontend/scripts/perf/card-parts.mjs
 @@ -118,7 +118,7 @@ const CASES = {
@@ -28,7 +28,7 @@ index 680d07935..8b53f2a2e 100644
  };
  
 diff --git a/frontend/src/render/TreeField.tsx b/frontend/src/render/TreeField.tsx
-index ce8e01fe3..12c1719c4 100644
+index ce8e01fe36..12c1719c4f 100644
 --- a/frontend/src/render/TreeField.tsx
 +++ b/frontend/src/render/TreeField.tsx
 @@ -2,10 +2,11 @@
@@ -69,7 +69,7 @@ index ce8e01fe3..12c1719c4 100644
          painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
        } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index f77771a1b..92475d8ae 100644
+index f77771a1bc..92475d8aef 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -871,6 +871,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
@@ -101,7 +101,7 @@ index f77771a1b..92475d8ae 100644
 +  return { ...a, height, reach, twigs: t.twigs && new Uint32Array(t.twigs), whole: apart && isWhole(a) };
  }
 diff --git a/frontend/src/render/trees/treeGeometry.ts b/frontend/src/render/trees/treeGeometry.ts
-index 035869131..b2388b802 100644
+index 035869131e..b2388b8029 100644
 --- a/frontend/src/render/trees/treeGeometry.ts
 +++ b/frontend/src/render/trees/treeGeometry.ts
 @@ -3,7 +3,7 @@ import type { growTree } from './growTree.js';
@@ -114,7 +114,7 @@ index 035869131..b2388b802 100644
  /** A shape has three levels, near to far, and from this one on its near two again without their leaves: those come together, with the twigs they grow on (render/sward). */
  export const LEAFLESS = 3;
 diff --git a/frontend/src/render/trees/treeModels.job.ts b/frontend/src/render/trees/treeModels.job.ts
-index 51cac4a9a..d9d2f62fc 100644
+index 51cac4a9a2..d9d2f62fcb 100644
 --- a/frontend/src/render/trees/treeModels.job.ts
 +++ b/frontend/src/render/trees/treeModels.job.ts
 @@ -24,6 +24,6 @@ export const job = (data: Ask, tell: Tell): unknown => {
@@ -126,7 +126,7 @@ index 51cac4a9a..d9d2f62fc 100644
    return send(`${kind}-${variant}`, LEAFLESS, [near.grown, mid.grown], near.twigs ?? undefined);
  };
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index 91e1de865..7dd5edb14 100644
+index 91e1de865e..7dd5edb14e 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
 @@ -1,6 +1,6 @@
@@ -185,7 +185,7 @@ index 91e1de865..7dd5edb14 100644
        const face = abs(dot(side, positionView)).div(max(length(side).mul(eye), 1e-9));
        // And the leaves between a lens that stands off and its hero wither from their rims, all the way there and well round them.
 diff --git a/frontend/src/render/trees/treePainter.ts b/frontend/src/render/trees/treePainter.ts
-index b1c702898..d4fd36221 100644
+index b1c7028989..d4fd36221e 100644
 --- a/frontend/src/render/trees/treePainter.ts
 +++ b/frontend/src/render/trees/treePainter.ts
 @@ -7,48 +7,50 @@ import { INSTANCE_FLOATS, type Grown } from './treeGeometry.ts';
@@ -291,7 +291,7 @@ index b1c702898..d4fd36221 100644
    };
  }
 diff --git a/frontend/tests/render/pieces.test.ts b/frontend/tests/render/pieces.test.ts
-index 044c21de8..f8acc4526 100644
+index 044c21de88..f8acc45269 100644
 --- a/frontend/tests/render/pieces.test.ts
 +++ b/frontend/tests/render/pieces.test.ts
 @@ -34,11 +34,11 @@ describe('many shapes drawn as one thing', () => {
@@ -321,7 +321,7 @@ index 044c21de8..f8acc4526 100644
    });
  });
 diff --git a/frontend/tests/render/trees.test.js b/frontend/tests/render/trees.test.js
-index 4eb7c9f71..b65bec7be 100644
+index 4eb7c9f718..b65bec7bef 100644
 --- a/frontend/tests/render/trees.test.js
 +++ b/frontend/tests/render/trees.test.js
 @@ -221,6 +221,14 @@ it('the great trees in sight are looked for once: whoever flies over the land as

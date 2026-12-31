@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-paper-lanterns.md b/docs/superpowers/decisions.d/2027-01-01-paper-lanterns.md
 new file mode 100644
-index 000000000..70c80a088
+index 0000000000..70c80a0886
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-paper-lanterns.md
 @@ -0,0 +1,7 @@
@@ -12,7 +12,7 @@ index 000000000..70c80a088
 +- The bars and the hoop are `fine`: from a way off a building goes without them. The seven files with a lantern in them grew by 54 KB together, and nothing else in them has changed: what is built
 +  after a lantern keeps its own dice.
 diff --git a/frontend/scripts/art/build-building.py b/frontend/scripts/art/build-building.py
-index a8b3f1699..b3b1e1b47 100644
+index a8b3f1699a..b3b1e1b47f 100644
 --- a/frontend/scripts/art/build-building.py
 +++ b/frontend/scripts/art/build-building.py
 @@ -257,9 +257,19 @@ def wall_lantern(k, x, y, z):

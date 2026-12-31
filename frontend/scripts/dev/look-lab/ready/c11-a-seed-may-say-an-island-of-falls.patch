@@ -1,5 +1,5 @@
 diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
-index 817e7e1ce..07ccbe0c7 100644
+index 817e7e1ce2..07ccbe0c78 100644
 --- a/frontend/src/world/worldSeed.ts
 +++ b/frontend/src/world/worldSeed.ts
 @@ -5,12 +5,14 @@

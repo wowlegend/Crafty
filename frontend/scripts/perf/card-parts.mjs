@@ -45,9 +45,9 @@ const POSES = {
   icefall: { far: true, cycle: 0.4, position: [404, 30.3, 495], lookAt: [432, 36, 491] },
   // Up to the warm springs over their shallow pools (world/hotspring.ts), before the knight that kneels near home, and the lanterns of the village gate from close by.
   springs: { far: true, cycle: 0.2, position: [1099, 65.6, 473.5], lookAt: [1111, 66.2, 486.6] }, knight: { far: true, cycle: 0.25, position: [-613, 69, -75.5], lookAt: [-648, 83, -56] }, gate: { position: [2.75, 52.4, 12.9], lookAt: [0.5, 52.2, 0] }, doves: { position: [3.4, 52.6, 7.4], lookAt: [0.7, 51.5, 2.5] },
-  // On the bank of a waterfall's brook (world/torrents.ts, brookBeds.ts), the first world's own fall in the west, with the fall behind it.
   // In the pool of the island with the falls (world/fallsIsle.ts), all sixteen before one: the dearest look at it.
-  isle: { far: true, cycle: 0.35, position: [-14, 32.5, 862], lookAt: [-10, 52, 955] },
+  horseshoe: { far: true, cycle: 0.35, position: [-14, 32.5, 862], lookAt: [-10, 52, 955] },
+  // On the bank of a waterfall's brook (world/torrents.ts, brookBeds.ts), the first world's own fall in the west, with the fall behind it.
   brook: { far: true, cycle: 0.4375, position: [-195.3, 46.3, 804.2], lookAt: [-215, 47, 811.6] },
   stag: { asks: 'stag', cycle: 0.72, position: [190, 54, -50], lookAt: [214, 54, -21] },
   // New Year's night at its height: every shell of the great end, and the river of lanterns behind them (render/Feast.tsx).

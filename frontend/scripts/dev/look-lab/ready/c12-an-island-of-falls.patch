@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-an-island-of-falls.md b/docs/superpowers/decisions.d/2027-01-01-an-island-of-falls.md
 new file mode 100644
-index 000000000..ef598ed11
+index 0000000000..ef598ed111
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-an-island-of-falls.md
 @@ -0,0 +1,17 @@
@@ -22,7 +22,7 @@ index 000000000..ef598ed11
 +**Whose worlds.** As for the rocks in the sea: a word in the seed (`HOLLOWED`), said by every new world, and added to a saved one at a load where nothing of anybody's stands in the way. A game that does not know the word plays the
 +default land, so the word was landed a version before anything said it.
 diff --git a/frontend/src/game/newWorld.test.ts b/frontend/src/game/newWorld.test.ts
-index f6f9e61c5..30a389606 100644
+index f6f9e61c5a..30a3896067 100644
 --- a/frontend/src/game/newWorld.test.ts
 +++ b/frontend/src/game/newWorld.test.ts
 @@ -1,7 +1,7 @@
@@ -35,11 +35,36 @@ index f6f9e61c5..30a389606 100644
  import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  import { useGameStore } from '../store/useGameStore.jsx';
  import { bootWorld } from './worldBoot.js';
+diff --git a/frontend/src/missions/pup/run.ts b/frontend/src/missions/pup/run.ts
+index 6c9ca749ea..e90e5d7d8c 100644
+--- a/frontend/src/missions/pup/run.ts
++++ b/frontend/src/missions/pup/run.ts
+@@ -17,6 +17,7 @@ import { leadsWorld } from '../../net/role.js';
+ import { me, players } from '../../net/players.js';
+ import { groundForMover } from '../../game/mobFloor.js';
+ import { getClimateSeed } from '../../world/climate.ts';
++import { SPRINGS } from '../../world/worldSeed.ts';
+ import type { VoiceName } from '../../audio/voiceNames.ts';
+ import { newPup } from '../../pets/pup.ts';
+ import { pet, playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts';
+@@ -46,8 +47,10 @@ const MOTHER_MPS = 14;
+ const GONE_MS = 90_000;
+ /** The world (its seed) this browser's player has a part of the way home in, as somebody's friend: it outlives the page, until the story has ended and paid them. */
+ const PART_KEY = 'crafty_pup_home';
+-const hasPart = () => { try { return localStorage.getItem(PART_KEY) === String(getClimateSeed()); } catch { return false; } };
+-const keepPart = (on: boolean) => { try { if (on) localStorage.setItem(PART_KEY, String(getClimateSeed())); else localStorage.removeItem(PART_KEY); } catch { /* storage blocked: this page only */ } };
++/** By the land alone, for a seed gains a word when a later game raises something in its seas (world/worldSeed.ts). */
++const part = () => (getClimateSeed() ?? 0) % SPRINGS;
++const hasPart = () => { try { return Number(localStorage.getItem(PART_KEY) ?? NaN) % SPRINGS === part(); } catch { return false; } };
++const keepPart = (on: boolean) => { try { if (on) localStorage.setItem(PART_KEY, String(part())); else localStorage.removeItem(PART_KEY); } catch { /* storage blocked: this page only */ } };
+ const PUP_MS = 4000; // how long the pup is looked at, once it has come to the hand
+ 
+ /** The way the wind blows over a leg: against whoever walks it, a little across. */
 diff --git a/frontend/src/render/TorrentsView.tsx b/frontend/src/render/TorrentsView.tsx
-index 209e1e2a2..d05a946a7 100644
+index 209e1e2a24..dd90b02bde 100644
 --- a/frontend/src/render/TorrentsView.tsx
 +++ b/frontend/src/render/TorrentsView.tsx
-@@ -13,9 +13,12 @@ import { createFallsBed, HEARD } from '../audio/fallsBed.ts';
+@@ -13,9 +13,14 @@ import { createFallsBed, HEARD } from '../audio/fallsBed.ts';
  import { realDelta } from '../game/worldClock.ts';
  import { lightTorrents, sprayMaterial, torrentMaterial } from './torrentLook.ts';
  import { surface } from './surface.ts';
@@ -47,72 +72,117 @@ index 209e1e2a2..d05a946a7 100644
  
  /** How far off a square may be, in squares, and when one is let go; how near the spray and the stones are drawn, metres; seconds between two times the ear is asked. */
  const REACH = 2, FORGET = 4, SPRAY = 900, STONES = 110, LISTEN = 0.25;
++/** Within this of a ring of falls what hangs about it is drawn, and past it only the first sheet of each of its strands, metres. */
++const NEAR = 620;
 +/** How high over its foot the head of what hangs is, metres (trees/ruins.ts). */
 +const HEAD = { veil: 15.8, shawl: 7.8, wisteria: 11.9 } as const;
  const geometryOf = ({ data, index, ball: [x, y, z, radius] }: Shape) => {
    const g = new THREE.BufferGeometry();
    for (const [name, numbers, size] of data) g.setAttribute(name, new THREE.BufferAttribute(numbers, size));
-@@ -24,15 +27,16 @@ const geometryOf = ({ data, index, ball: [x, y, z, radius] }: Shape) => {
+@@ -24,47 +29,49 @@ const geometryOf = ({ data, index, ball: [x, y, z, radius] }: Shape) => {
    return g;
  };
  
 -interface Found { torrent: Torrent; beds: Beds; group: THREE.Group; spray: THREE.Mesh; stones: THREE.Mesh; foot: THREE.Vector3 }
-+interface Found { torrent: Torrent; beds: Beds; hung: RuinHere[]; group: THREE.Group; spray: THREE.Mesh; stones: THREE.Mesh; foot: THREE.Vector3 }
++interface Found { key: string; near: boolean; torrent: Torrent; beds: Beds; hung: RuinHere[]; group: THREE.Group; water: THREE.Mesh; /** Where in its index the first sheets begin. */ front: number; spray: THREE.Mesh; stones: THREE.Mesh; foot: THREE.Vector3 }
  
  export function TorrentsView() {
    const group = useRef<THREE.Group>(null);
-   const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), stone: surface('rock', { color: '#BDBBB2', shaded: true, rough: 0.55, tile: 1.7 }), seed: NaN, /** What stands on the chunks that have been looked at for a brook, and at which version of them all. */ seen: new WeakSet<Cover>(), land: -1, cells: new Map<string, Found | null>(), worker: null as Helper | null, looking: false, /** The square all of whose neighbours are known. */ cx: NaN, cz: NaN }), []);
-   const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); } };
+-  const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), stone: surface('rock', { color: '#BDBBB2', shaded: true, rough: 0.55, tile: 1.7 }), seed: NaN, /** What stands on the chunks that have been looked at for a brook, and at which version of them all. */ seen: new WeakSet<Cover>(), land: -1, cells: new Map<string, Found | null>(), worker: null as Helper | null, looking: false, /** The square all of whose neighbours are known. */ cx: NaN, cz: NaN }), []);
+-  const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); } };
++  const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), stone: surface('rock', { color: '#BDBBB2', shaded: true, rough: 0.55, tile: 1.7 }), seed: NaN, /** What stands on the chunks that have been looked at for a brook, and at which version of them all. */ seen: new WeakSet<Cover>(), land: -1, cells: new Map<string, Found[]>(), worker: null as Helper | null, looking: false, /** The square all of whose neighbours are known. */ cx: NaN, cz: NaN }), []);
++  const all = () => [...kit.cells.values()].flat();
++  const drop = (found: Found) => { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); falls.delete(found.key); };
    const rest = () => { kit.worker?.terminate(); kit.worker = null; kit.looking = false; kit.cx = NaN; };
 -  useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
-+  useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); ruinsHere.tell([], 'falls'); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
++  useEffect(() => () => { rest(); for (const f of all()) drop(f); kit.cells.clear(); falls.clear(); ruinsHere.tell([], 'falls'); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
  
-+  const gardens = () => ruinsHere.tell([...kit.cells.values()].flatMap((f) => f?.hung ?? []), 'falls');
++  const gardens = () => ruinsHere.tell(all().flatMap((f) => (f.near ? f.hung : [])), 'falls');
    const stand = (key: string, cover: Cover) => { kit.seen.add(cover); loadedCover.set(key, cover); };
-   const look = (all: THREE.Group, square: AskedSquare) => {
+-  const look = (all: THREE.Group, square: AskedSquare) => {
++  const look = (group: THREE.Group, square: AskedSquare) => {
      const worker = kit.worker ??= helper('torrents');
-@@ -46,11 +50,13 @@ export function TorrentsView() {
+     kit.looking = true;
+-    worker.onmessage = ({ data: { seed, cx, cz, fall } }: MessageEvent<FoundThere>) => {
++    worker.onmessage = ({ data: { seed, cx, cz, made } }: MessageEvent<FoundThere>) => {
+       if (seed !== kit.seed) return;
+       kit.looking = false;
+-      let found: Found | null = null;
+-      if (fall) {
+-        const water = new THREE.Mesh(geometryOf(fall.water), kit.water), spray = new THREE.Mesh(geometryOf(fall.spray), kit.spray), stones = new THREE.Mesh(geometryOf(fall.stones), kit.stone), foot = fall.torrent.strands[0]!.at(-1)!;
++      kit.cells.set(`${cx}_${cz}`, made.map(({ key, torrent, biome, ...m }): Found => {
++        const water = new THREE.Mesh(geometryOf(m.water), kit.water), spray = new THREE.Mesh(geometryOf(m.spray), kit.spray), stones = new THREE.Mesh(geometryOf(m.stones), kit.stone), foot = torrent.strands[0]!.at(-1)!;
          water.name = 'torrent'; spray.name = 'torrent-spray'; water.renderOrder = 1; spray.renderOrder = 3; water.receiveShadow = stones.receiveShadow = true; stones.name = 'torrent-stones';
-         const beds = bedsOf(fall.torrent);
-         for (const [key, bed] of beds) { const cover = loadedCover.chunks.get(key); if (cover && kit.seen.has(cover)) stand(key, washed(key, cover, bed)); }
+-        const beds = bedsOf(fall.torrent);
+-        for (const [key, bed] of beds) { const cover = loadedCover.chunks.get(key); if (cover && kit.seen.has(cover)) stand(key, washed(key, cover, bed)); }
 -        found = { torrent: fall.torrent, beds, group: new THREE.Group().add(water, spray, stones), spray, stones, foot: new THREE.Vector3(foot.x, foot.y, foot.z) };
-+        const hung = fall.hung.map(({ kind, x, y, z, yaw, size }): RuinHere => ({ kind, shape: ruinShape(kind, fall.biome), leaf: leavesFromAfar(kind, fall.biome), x, y: y - HEAD[kind] * size, z, yaw, size }));
-+        found = { torrent: fall.torrent, beds, hung, group: new THREE.Group().add(water, spray, stones), spray, stones, foot: new THREE.Vector3(foot.x, foot.y, foot.z) };
-         all.add(found.group);
-         falls.set(`${cx}_${cz}`, fall.torrent);
-       }
-       kit.cells.set(`${cx}_${cz}`, found);
-+      if (found?.hung.length) gardens();
+-        all.add(found.group);
+-        falls.set(`${cx}_${cz}`, fall.torrent);
+-      }
+-      kit.cells.set(`${cx}_${cz}`, found);
++        const beds = bedsOf(torrent);
++        for (const [chunk, bed] of beds) { const cover = loadedCover.chunks.get(chunk); if (cover && kit.seen.has(cover)) stand(chunk, washed(chunk, cover, bed)); }
++        const hung = m.hung.map(({ kind, x, y, z, yaw, size }): RuinHere => ({ kind, shape: ruinShape(kind, biome), leaf: leavesFromAfar(kind, biome), x, y: y - HEAD[kind] * size, z, yaw, size }));
++        const found: Found = { key, near: false, torrent, beds, hung, group: new THREE.Group().add(water, spray, stones), water, front: m.water.front ?? 0, spray, stones, foot: new THREE.Vector3(foot.x, foot.y, foot.z) };
++        group.add(found.group);
++        falls.set(key, torrent);
++        return found;
++      }));
      };
      worker.postMessage(square);
    };
-@@ -58,13 +64,13 @@ export function TorrentsView() {
+ 
    useFrame(({ camera }, delta) => {
-     const all = group.current, seed = getClimateSeed();
-     if (!all || seed == null) return;
+-    const all = group.current, seed = getClimateSeed();
+-    if (!all || seed == null) return;
 -    if (kit.seed !== +seed) { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); rest(); kit.seed = +seed; }
-+    if (kit.seed !== +seed) { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); gardens(); rest(); kit.seed = +seed; }
++    const here = group.current, seed = getClimateSeed();
++    if (!here || seed == null) return;
++    if (kit.seed !== +seed) { for (const f of all()) drop(f); kit.cells.clear(); gardens(); rest(); kit.seed = +seed; }
      const dt = realDelta(delta);
      lightTorrents(dt);
      if ((kit.heard += dt) > LISTEN) {
        kit.heard = 0;
        let near = HEARD + 1, right = 0;
 -      for (const f of kit.cells.values()) if (f) for (let i = 0, way = f.torrent.strands[0]!; i < way.length; i += 5) {
-+      for (const f of kit.cells.values()) if (f) for (const way of f.torrent.strands) for (let i = 0; i < way.length; i += 5) {
++      for (const f of all()) for (const way of f.torrent.strands) for (let i = 0; i < way.length; i += 5) {
          const p = way[i]!, dx = p.x - camera.position.x, dz = p.z - camera.position.z, d = Math.hypot(dx, p.y - camera.position.y, dz), e = camera.matrixWorld.elements;
          if (d < near) { near = d; right = (dx * e[0]! + dz * e[2]!) / Math.max(1, d); }
        }
-@@ -78,7 +84,7 @@ export function TorrentsView() {
+@@ -77,22 +84,25 @@ export function TorrentsView() {
+         const d = Math.hypot((cx + i + 0.5) * CELL - x, (cz + j + 0.5) * CELL - z), k = `${cx + i}_${cz + j}`;
          if (d < best && !kit.cells.has(k)) { best = d; key = k; bx = cx + i; bz = cz + j; }
        }
-       if (key && typeof Worker !== 'undefined') look(all, { seed: kit.seed, cx: bx, cz: bz }); else { rest(); kit.cx = cx; kit.cz = cz; }
+-      if (key && typeof Worker !== 'undefined') look(all, { seed: kit.seed, cx: bx, cz: bz }); else { rest(); kit.cx = cx; kit.cz = cz; }
 -      for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); falls.delete(k); } }
-+      for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); falls.delete(k); if (f?.hung.length) gardens(); } }
++      if (key && typeof Worker !== 'undefined') look(here, { seed: kit.seed, cx: bx, cz: bz }); else { rest(); kit.cx = cx; kit.cz = cz; }
++      for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { f.forEach(drop); kit.cells.delete(k); } }
      }
      if (kit.land !== loadedCover.version) {
        for (const [key, cover] of loadedCover.chunks) if (!kit.seen.has(cover)) {
+         kit.seen.add(cover);
+-        const beds = [...kit.cells.values()].flatMap((f) => f?.beds.get(key) ?? []);
++        const beds = all().flatMap((f) => f.beds.get(key) ?? []);
+         if (beds.length) stand(key, washed(key, cover, beds));
+       }
+       kit.land = loadedCover.version;
+     }
+-    for (const f of kit.cells.values()) if (f) {
+-      f.spray.visible = f.torrent.spray.length > 0 && f.foot.distanceTo(camera.position) < SPRAY;
+-      const { center, radius } = f.stones.geometry.boundingSphere!;
++    let changed = false;
++    for (const f of all()) {
++      const off = f.foot.distanceTo(camera.position), { center, radius } = f.stones.geometry.boundingSphere!;
++      f.spray.visible = f.torrent.spray.length > 0 && off < SPRAY;
+       f.stones.visible = radius > 0 && center.distanceTo(camera.position) < radius + STONES;
++      if (f.torrent.ring && f.near !== off < NEAR + (f.near ? 60 : 0)) { f.near = !f.near; changed = true; f.water.geometry.setDrawRange(f.near ? 0 : f.front, Infinity); }
+     }
++    if (changed) gardens();
+   });
+   return <group ref={group} name="torrents" />;
+ }
 diff --git a/frontend/src/render/torrentLook.ts b/frontend/src/render/torrentLook.ts
-index 9dbd34d39..d2f1847e7 100644
+index 9dbd34d394..d2f1847e7e 100644
 --- a/frontend/src/render/torrentLook.ts
 +++ b/frontend/src/render/torrentLook.ts
 @@ -13,7 +13,7 @@ import { skyFrameRef } from './mood.ts';
@@ -150,7 +220,7 @@ index 9dbd34d39..d2f1847e7 100644
    const lit = vec3(0.95, 0.98, 1).mul((u.key as unknown as Vec3).mul(0.5).add((u.sky as unknown as Vec3).mul(0.95)));
    m.colorNode = vec4(throughAirNode(lit.add(bow), world, cameraPosition), puff.mul(0.8));
 diff --git a/frontend/src/render/trees/ruins.ts b/frontend/src/render/trees/ruins.ts
-index 832f897d2..4e7d5f0f2 100644
+index 832f897d23..4e7d5f0f22 100644
 --- a/frontend/src/render/trees/ruins.ts
 +++ b/frontend/src/render/trees/ruins.ts
 @@ -164,6 +164,28 @@ const GROW: Readonly<Record<RuinKind, (t: Ruin) => void>> = {
@@ -183,7 +253,7 @@ index 832f897d2..4e7d5f0f2 100644
  };
  
 diff --git a/frontend/src/render/trees/ruinsHere.ts b/frontend/src/render/trees/ruinsHere.ts
-index 30b0a5a44..fac76c5b4 100644
+index 30b0a5a44b..fac76c5b4a 100644
 --- a/frontend/src/render/trees/ruinsHere.ts
 +++ b/frontend/src/render/trees/ruinsHere.ts
 @@ -3,8 +3,8 @@
@@ -214,16 +284,18 @@ index 30b0a5a44..fac76c5b4 100644
  };
 diff --git a/frontend/src/world/fallsIsle.test.ts b/frontend/src/world/fallsIsle.test.ts
 new file mode 100644
-index 000000000..6e2f769e9
+index 0000000000..0b22c46715
 --- /dev/null
 +++ b/frontend/src/world/fallsIsle.test.ts
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,69 @@
 +import { describe, expect, it } from 'vitest';
 +import { columnSurface } from './columnSurface.ts';
 +import { hollowAt, linesOf, REACH, type Isle } from './fallsIsle.ts';
 +import { isleAbout } from './heightAt.ts';
 +import { SEA_LEVEL } from './oceanProfile.ts';
-+import { ringOf } from './torrents.ts';
++import { CELL, ringOf } from './torrents.ts';
++import { job, type FoundThere } from './torrents.job.ts';
++import { seedClimate } from './climate.ts';
 +import { savedSeed } from './worldMint.ts';
 +import { makeWorldNoise } from './worldNoise.ts';
 +import { FIRST_WORLD_SEED, HOLLOWED } from './worldSeed.ts';
@@ -271,6 +343,14 @@ index 000000000..6e2f769e9
 +    expect(roofed / steps).toBeGreaterThan(0.6);
 +  });
 +
++  it('has the falls that were laid out for it and no other, in a world whose waterfalls would have liked its cliffs', () => {
++    const seed = 64685441281, there = isleAbout(makeWorldNoise(seed).noise2D, -2028, 307)!, made: FoundThere['made'] = [];
++    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) job({ seed, cx: Math.floor(there.x / CELL) + i, cz: Math.floor(there.z / CELL) + j }, (found) => { made.push(...(found as FoundThere).made); });
++    expect(made.filter((m) => m.torrent.ring).map((m) => m.key)).toEqual([`${Math.floor(there.x / CELL)}_${Math.floor(there.z / CELL)}_isle`]);
++    for (const m of made) if (!m.torrent.ring) for (const p of m.torrent.strands.flat()) expect(Math.hypot(p.x - there.x, p.z - there.z), m.key).toBeGreaterThan(REACH - 20);
++    seedClimate(FIRST_WORLD_SEED);
++  });
++
 +  it('rises in a saved world too, but not under a house', () => {
 +    const saved = { worldSeed: FIRST_WORLD_SEED - HOLLOWED }, top = spot(Math.PI, 75);
 +    expect(savedSeed(saved, [['3_52_4', 7]], { x: 0, z: 9 })).toEqual({ worldSeed: FIRST_WORLD_SEED, landKept: false });
@@ -279,7 +359,7 @@ index 000000000..6e2f769e9
 +});
 diff --git a/frontend/src/world/fallsIsle.ts b/frontend/src/world/fallsIsle.ts
 new file mode 100644
-index 000000000..11f97d9e9
+index 0000000000..11f97d9e9d
 --- /dev/null
 +++ b/frontend/src/world/fallsIsle.ts
 @@ -0,0 +1,189 @@
@@ -473,7 +553,7 @@ index 000000000..11f97d9e9
 +  return out;
 +}
 diff --git a/frontend/src/world/heightAt.ts b/frontend/src/world/heightAt.ts
-index 5a0537e83..bcc33d4c1 100644
+index 5a0537e838..bcc33d4c12 100644
 --- a/frontend/src/world/heightAt.ts
 +++ b/frontend/src/world/heightAt.ts
 @@ -13,7 +13,9 @@ import type { BlockId } from './blockIds.ts';
@@ -515,7 +595,7 @@ index 5a0537e83..bcc33d4c1 100644
      if (stackHere.rock) baseHeight = stackHere.ground;
    }
 diff --git a/frontend/src/world/seaStacks.ts b/frontend/src/world/seaStacks.ts
-index 7c7d58a01..a4294f957 100644
+index 7c7d58a01d..a4294f9570 100644
 --- a/frontend/src/world/seaStacks.ts
 +++ b/frontend/src/world/seaStacks.ts
 @@ -3,7 +3,8 @@
@@ -589,40 +669,51 @@ index 7c7d58a01..a4294f957 100644
    const shoal = out + (Math.min(out, FOOT) - out) * (top >= 0 ? 1 : foot);
    stackHere.rock = top > SEA_LEVEL - 2.5;
 diff --git a/frontend/src/world/torrents.job.ts b/frontend/src/world/torrents.job.ts
-index 2156cb1af..c994dade3 100644
+index 2156cb1af2..de18dc7ba4 100644
 --- a/frontend/src/world/torrents.job.ts
 +++ b/frontend/src/world/torrents.job.ts
-@@ -1,18 +1,24 @@
- // torrents.job.ts: looks for the waterfall of a square of land and shapes its water, its spray and its stones (torrents.ts), up to a tenth of a second for a square with
+@@ -1,18 +1,32 @@
+-// torrents.job.ts: looks for the waterfall of a square of land and shapes its water, its spray and its stones (torrents.ts), up to a tenth of a second for a square with
++// torrents.job.ts: looks for the waterfall of a square of land, and the island with a ring of them, and shapes their water, their spray and their stones (torrents.ts), up to a tenth of a second for a square with
  // cliffs: a page that looked for itself was at it for as long as a player walked.
 -import { seedClimate, surfaceBlockAt } from './climate.ts';
 +import { climateNoise, seedClimate, surfaceBlockAt } from './climate.ts';
-+import { gardensOf, type Hung } from './fallsIsle.ts';
++import { gardensOf, isleNear, type Hung } from './fallsIsle.ts';
 +import type { BiomeName } from './biomeTable.ts';
 +import { isleAbout } from './heightAt.ts';
++import { DEEP_FLOOR } from './oceanProfile.ts';
  import type { Tell } from '../utils/helper.worker.ts';
 -import { sheetOf, sprayOf, stonesOf, torrentIn, type Shape, type Torrent } from './torrents.ts';
 +import { CELL, ringOf, sheetOf, sprayOf, stonesOf, torrentIn, type Shape, type Torrent } from './torrents.ts';
  
  export interface AskedSquare { seed: number; cx: number; cz: number }
 -export type FoundThere = AskedSquare & { fall: { torrent: Torrent; water: Shape; spray: Shape; stones: Shape } | null };
-+export type FoundThere = AskedSquare & { fall: { torrent: Torrent; water: Shape; spray: Shape; stones: Shape; /** What hangs about them, and the land it is in. */ hung: Hung[]; biome: BiomeName } | null };
++/** A fall, or a ring of them, ready to be drawn: `key` names it for good; what hangs about it, and the land it is in. */
++interface Made { key: string; torrent: Torrent; water: Shape; spray: Shape; stones: Shape; hung: Hung[]; biome: BiomeName }
++export type FoundThere = AskedSquare & { made: Made[] };
  
  const ground = (x: number, z: number) => surfaceBlockAt(x, z).groundY;
++/** The land without the island, whose cliffs have the falls that were laid out for them: any other keeps the place it had before the island rose. */
++const mainland = (x: number, z: number) => { const y = ground(x, z); return isleNear(climateNoise(), x, z) ? Math.min(y, DEEP_FLOOR) : y; };
  /** And where that ground is drawn (world/smoothChunk.ts): half a metre over its number, and a column's height over the column's middle. The brooks lay a hand's breadth under it. */
  const drawn = (x: number, z: number) => ground(x - 0.5, z - 0.5) + 0.5;
 +/** The island whose middle lies in that square of land. */
 +const isleIn = (cx: number, cz: number) => [0.01, 0.99].flatMap((a) => [0.01, 0.99].map((b) => isleAbout(climateNoise(), (cx + a) * CELL, (cz + b) * CELL)))
 +  .find((isle) => isle && Math.floor(isle.x / CELL) === cx && Math.floor(isle.z / CELL) === cz);
++const shaped = (key: string, torrent: Torrent, hung: Hung[] = [], biome: BiomeName = 'forest'): Made => ({ key, torrent, water: sheetOf(torrent, drawn), spray: sprayOf(torrent), stones: stonesOf(torrent, drawn), hung, biome });
  export const job = (data: AskedSquare, tell: Tell) => {
-   const { seed, cx, cz } = data;
+-  const { seed, cx, cz } = data;
++  const { seed, cx, cz } = data, made: Made[] = [];
    seedClimate(seed);
 -  const torrent = torrentIn(cx, cz, ground, seed), fall = torrent && { torrent, water: sheetOf(torrent, drawn), spray: sprayOf(torrent), stones: stonesOf(torrent, drawn) };
-+  const isle = isleIn(cx, cz), torrent = isle ? ringOf(isle, ground) : torrentIn(cx, cz, ground, seed), fall = torrent && { torrent, water: sheetOf(torrent, drawn), spray: sprayOf(torrent), stones: stonesOf(torrent, drawn), hung: isle ? gardensOf(isle, drawn) : [], biome: isle ? surfaceBlockAt(isle.x, isle.z).biome : 'forest' as const };
-   tell({ ...data, fall } satisfies FoundThere, fall ? [fall.water, fall.spray, fall.stones].flatMap((s) => [s.index.buffer, ...s.data.map(([, numbers]) => numbers.buffer)]) as ArrayBuffer[] : []);
+-  tell({ ...data, fall } satisfies FoundThere, fall ? [fall.water, fall.spray, fall.stones].flatMap((s) => [s.index.buffer, ...s.data.map(([, numbers]) => numbers.buffer)]) as ArrayBuffer[] : []);
++  const isle = isleIn(cx, cz), torrent = torrentIn(cx, cz, mainland, seed);
++  if (torrent) made.push(shaped(`${cx}_${cz}`, torrent));
++  if (isle) made.push(shaped(`${cx}_${cz}_isle`, ringOf(isle, ground), gardensOf(isle, drawn), surfaceBlockAt(isle.x, isle.z).biome));
++  tell({ ...data, made } satisfies FoundThere, made.flatMap(({ water, spray, stones }) => [water, spray, stones].flatMap((s) => [s.index.buffer, ...s.data.map(([, numbers]) => numbers.buffer)])) as ArrayBuffer[]);
  };
 diff --git a/frontend/src/world/torrents.ts b/frontend/src/world/torrents.ts
-index 3380638dc..6bc57c9e6 100644
+index 3380638dc0..71bdc68fe3 100644
 --- a/frontend/src/world/torrents.ts
 +++ b/frontend/src/world/torrents.ts
 @@ -4,12 +4,13 @@
@@ -663,6 +754,39 @@ index 3380638dc..6bc57c9e6 100644
  /** The one waterfall of the square of land (cx, cz), if its ground has the cliff for it. */
  export function torrentIn(cx: number, cz: number, at: GroundAt, seed: number): Torrent | null {
    let best: (Way & { score: number; own: number }) | null = null;
+@@ -143,7 +159,7 @@ export function torrentIn(cx: number, cz: number, at: GroundAt, seed: number): T
+ }
+ 
+ /** What is drawn of one, ready for the card: by name, its numbers and how many of them a corner has; and the ball round it all. */
+-export interface Shape { data: [name: string, numbers: Float32Array, size: number][]; index: Uint32Array; ball: [x: number, y: number, z: number, radius: number] }
++export interface Shape { data: [name: string, numbers: Float32Array, size: number][]; index: Uint32Array; ball: [x: number, y: number, z: number, radius: number]; /** Of water: where in the index the sheets in front begin. */ front?: number }
+ const shape = (data: readonly (readonly [string, number[], number])[], index: number[], box: Box3): Shape => {
+   const { center: { x, y, z }, radius } = box.getBoundingSphere(new Sphere());
+   return { data: data.map(([name, numbers, size]) => [name, new Float32Array(numbers), size]), index: new Uint32Array(index), ball: [x, y, z, radius] };
+@@ -182,7 +198,7 @@ function rowsOf(way: readonly WayPoint[]): Row[] {
+ /** Its sheets of water as one shape: `uv` metres across from a strand's middle and metres along (over 500 across: the sheet that falls behind the first), `flow` how free it falls (under 0, how much of a brook it is),
+  *  how hard it strikes, how far down it is (0 to 1), and -1 to 1 across it. */
+ export function sheetOf({ strands }: Torrent, at: GroundAt): Shape {
+-  const place: number[] = [], out: number[] = [], uv: number[] = [], flow: number[] = [], index: number[] = [];
++  const place: number[] = [], out: number[] = [], uv: number[] = [], flow: number[] = [], back: number[] = [], front: number[] = [];
+   strands.forEach((way, s) => {
+     const total = way.at(-1)!.along, rows = rowsOf(way);
+     for (const behind of [1, 0]) {
+@@ -196,12 +212,12 @@ export function sheetOf({ strands }: Torrent, at: GroundAt): Shape {
+           // Falling it is round, thick in its middle, and there is more of it behind.
+           const thick = falls * ((1 - q * q) * wide * 0.16 - behind * (0.5 + wide * 0.05)), n = new Vector3(up.x - dz * q * falls * 0.9, up.y, up.z + dx * q * falls * 0.9).normalize();
+           place.push(x + up.x * thick, y + up.y * thick * 0.3, z + up.z * thick); out.push(n.x, n.y, n.z); uv.push(u + s * 37 + behind * 600, p.along + s * 11 + behind * 5.3); flow.push(p.air > 0.5 ? p.air : -p.calm, p.strikes, p.along / total, q);
+-          if (i && j && !(behind && falls < 0.3)) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; index.push(w - 1, v - 1, w, w, v - 1, v); }
++          if (i && j && !(behind && falls < 0.3)) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; (behind ? back : front).push(w - 1, v - 1, w, w, v - 1, v); }
+         }
+       });
+     }
+   });
+-  return shape([['position', place, 3], ['normal', out, 3], ['uv', uv, 2], ['flow', flow, 4]], index, new Box3().setFromArray(place));
++  return { ...shape([['position', place, 3], ['normal', out, 3], ['uv', uv, 2], ['flow', flow, 4]], [...back, ...front], new Box3().setFromArray(place)), front: back.length };
+ }
+ 
+ /** A round stone of forty-two corners. */
 @@ -215,7 +231,7 @@ const cobble = (() => {
  })();
  /** The stones it has brought down with it, as one shape: along both banks where it runs over the ground, some in the middle, and the greater ones where it strikes. Dark where they are wet, and moss on some.
@@ -702,7 +826,7 @@ index 3380638dc..6bc57c9e6 100644
      }
    });
 diff --git a/frontend/src/world/treeless.ts b/frontend/src/world/treeless.ts
-index b9f49f06c..1ff69ffb9 100644
+index b9f49f06cf..1ff69ffb96 100644
 --- a/frontend/src/world/treeless.ts
 +++ b/frontend/src/world/treeless.ts
 @@ -8,6 +8,7 @@ import { missionsTreeless } from '../missions/ground.ts';
@@ -725,7 +849,7 @@ index b9f49f06c..1ff69ffb9 100644
 +  return (isle !== null && bareAt(noise2D, isle, x, z)) || takenAt(noise2D, x, z) || underIce(noise2D, x, z, takenAt);
 +}
 diff --git a/frontend/src/world/worldMint.test.ts b/frontend/src/world/worldMint.test.ts
-index 388797e9e..76913710b 100644
+index 388797e9eb..76913710b9 100644
 --- a/frontend/src/world/worldMint.test.ts
 +++ b/frontend/src/world/worldMint.test.ts
 @@ -1,7 +1,7 @@
@@ -747,7 +871,7 @@ index 388797e9e..76913710b 100644
  describe('the world a New World is', () => {
    it('the first world everyone plays is one it would accept', () => expect(isPlayableSeed(FIRST_WORLD_SEED)).toBe(true));
 diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
-index 3be655250..236d9dd53 100644
+index 3be655250c..236d9dd531 100644
 --- a/frontend/src/world/worldMint.ts
 +++ b/frontend/src/world/worldMint.ts
 @@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
@@ -806,7 +930,7 @@ index 3be655250..236d9dd53 100644
  const ROOM = [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12], [8, 8], [8, -8], [-8, 8], [-8, -8]] as const;
  
 diff --git a/frontend/src/world/worldNoise.ts b/frontend/src/world/worldNoise.ts
-index 2355fe87f..5e8dc01c9 100644
+index 2355fe87fe..5e8dc01c9a 100644
 --- a/frontend/src/world/worldNoise.ts
 +++ b/frontend/src/world/worldNoise.ts
 @@ -2,7 +2,7 @@
@@ -841,7 +965,7 @@ index 2355fe87f..5e8dc01c9 100644
    const noise3D = createNoise3D(rng);
    return { noise2D, noise3D };
 diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
-index 07ccbe0c7..2f9599f29 100644
+index 07ccbe0c78..2f9599f291 100644
 --- a/frontend/src/world/worldSeed.ts
 +++ b/frontend/src/world/worldSeed.ts
 @@ -5,7 +5,7 @@
@@ -863,7 +987,7 @@ index 07ccbe0c7..2f9599f29 100644
  /** The seed with only the words that lots were drawn by before there were more: what is drawn by lot from a seed is drawn from this, or a word more would move it. */
  export const landOf = (seed: number) => seed % STACKED;
 diff --git a/frontend/tests/gates/context-loss-gates.test.jsx b/frontend/tests/gates/context-loss-gates.test.jsx
-index 283db7c8e..b9f99d688 100644
+index 283db7c8ed..b9f99d6881 100644
 --- a/frontend/tests/gates/context-loss-gates.test.jsx
 +++ b/frontend/tests/gates/context-loss-gates.test.jsx
 @@ -1,5 +1,5 @@
@@ -892,7 +1016,7 @@ index 283db7c8e..b9f99d688 100644
      useGameStore.getState().setTerrainWorker(next);
      expect(next.postMessage).not.toHaveBeenCalled();
 diff --git a/frontend/tests/gates/world-seed-gates.test.js b/frontend/tests/gates/world-seed-gates.test.js
-index 2fbb60fe6..298f61205 100644
+index 2fbb60fe67..298f61205a 100644
 --- a/frontend/tests/gates/world-seed-gates.test.js
 +++ b/frontend/tests/gates/world-seed-gates.test.js
 @@ -1,7 +1,7 @@

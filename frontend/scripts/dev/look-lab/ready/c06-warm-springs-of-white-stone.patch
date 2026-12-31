@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-warm-springs-of-white-stone.md b/docs/superpowers/decisions.d/2027-01-01-warm-springs-of-white-stone.md
 new file mode 100644
-index 000000000..f304e6cd6
+index 0000000000..f304e6cd6c
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-warm-springs-of-white-stone.md
 @@ -0,0 +1,12 @@
@@ -17,7 +17,7 @@ index 000000000..f304e6cd6
 +- A pool's water is one fan to its rim, and no floor is drawn under it: 5,000 triangles where it was 15,600. The stone is 43,700 triangles near by (it was 41,100) and 3,500 from 150 metres on.
 +- Its patterns are pictures the far land has already (`farLandMaps.ts` `cloths`), where they were worked out at every point.
 diff --git a/frontend/src/render/hotspring.job.ts b/frontend/src/render/hotspring.job.ts
-index 52b1b6be2..5a29ca729 100644
+index 52b1b6be20..5a29ca729f 100644
 --- a/frontend/src/render/hotspring.job.ts
 +++ b/frontend/src/render/hotspring.job.ts
 @@ -6,5 +6,5 @@ export const shaped = () => ({ near: stoneOf(0), far: stoneOf(1), solid: stoneOf
@@ -28,7 +28,7 @@ index 52b1b6be2..5a29ca729 100644
 +  tell(all, [all.near, all.far, all.solid, all.water].flatMap((s) => [s.position.buffer, s.normal.buffer, s.own.buffer, s.run.buffer, s.index.buffer]) as ArrayBuffer[]);
  };
 diff --git a/frontend/src/render/hotspringLook.ts b/frontend/src/render/hotspringLook.ts
-index 5dd8a49b0..054a590ec 100644
+index 5dd8a49b0a..054a590ec6 100644
 --- a/frontend/src/render/hotspringLook.ts
 +++ b/frontend/src/render/hotspringLook.ts
 @@ -3,71 +3,80 @@
@@ -154,7 +154,7 @@ index 5dd8a49b0..054a590ec 100644
    m.name = 'spring water';
    return m;
 diff --git a/frontend/src/world/hotspring.test.ts b/frontend/src/world/hotspring.test.ts
-index 968a74313..1eddb444e 100644
+index 968a743135..1eddb444e6 100644
 --- a/frontend/src/world/hotspring.test.ts
 +++ b/frontend/src/world/hotspring.test.ts
 @@ -1,5 +1,5 @@
@@ -182,7 +182,7 @@ index 968a74313..1eddb444e 100644
    const [near, far, solid] = [stoneOf(0), stoneOf(1), stoneOf(2)] as const, water = waterOf(), count = (s: typeof near) => s.index.length / 3;
    expect([count(near) < 45000, count(far) < 4200, count(solid) < 16000, count(water) < 18000]).toEqual([true, true, true, true]);
 diff --git a/frontend/src/world/hotspring.ts b/frontend/src/world/hotspring.ts
-index d9e6f930d..5c616cb76 100644
+index d9e6f930d3..5c616cb765 100644
 --- a/frontend/src/world/hotspring.ts
 +++ b/frontend/src/world/hotspring.ts
 @@ -25,6 +25,16 @@ export function hillAt(x: number, z: number) {

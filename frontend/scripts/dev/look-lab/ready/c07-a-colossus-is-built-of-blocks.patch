@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-a-colossus-is-built-of-blocks.md b/docs/superpowers/decisions.d/2027-01-01-a-colossus-is-built-of-blocks.md
 new file mode 100644
-index 000000000..108f95c82
+index 0000000000..108f95c82f
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-a-colossus-is-built-of-blocks.md
 @@ -0,0 +1,11 @@
@@ -16,7 +16,7 @@ index 000000000..108f95c82
 +- Both files have as many triangles as before, within a tenth (the limit of 18,000 near and 1,750 far holds), and the game's solids are the same number.
 +- **Rain has worn some of the joints shut.** With a joint round every block alike it looked like a drawing of blocks.
 diff --git a/frontend/scripts/art/build-landmark.py b/frontend/scripts/art/build-landmark.py
-index fda4d6728..42e6e59f9 100644
+index fda4d6728a..42e6e59f9c 100644
 --- a/frontend/scripts/art/build-landmark.py
 +++ b/frontend/scripts/art/build-landmark.py
 @@ -20,6 +20,7 @@ import os
@@ -148,7 +148,7 @@ index fda4d6728..42e6e59f9 100644
      # Their watch on it, at the back of the turf: two horns that cup a light, one broken.
      y = mid + 0.6
 diff --git a/frontend/scripts/art/placekit.py b/frontend/scripts/art/placekit.py
-index 680af34c0..e6dddfb4c 100644
+index 680af34c04..e6dddfb4ca 100644
 --- a/frontend/scripts/art/placekit.py
 +++ b/frontend/scripts/art/placekit.py
 @@ -395,10 +395,11 @@ class Kit:
@@ -184,7 +184,7 @@ index 680af34c0..e6dddfb4c 100644
          part.colour = lambda p, n: mat.paint(p, 0.5) * (0.12 + 0.88 * hollow.get(tuple(np.round(p, 4)), 1.0))
          return part
 diff --git a/frontend/src/render/LandmarkModels.tsx b/frontend/src/render/LandmarkModels.tsx
-index 1db2b80c8..6af88ffb0 100644
+index 1db2b80c8f..6af88ffb07 100644
 --- a/frontend/src/render/LandmarkModels.tsx
 +++ b/frontend/src/render/LandmarkModels.tsx
 @@ -43,7 +43,7 @@ const MENDS_MS = 4200;
@@ -8033,7 +8033,7 @@ z>Fzsy=1zJ{IVqc+pJ7kPRB}kl!Y2fLCW5hSwcfL5OlxXN(H_IpdX&jY6A~pU;ZJY~
 uo<v|9tDK0@jxWTUC9f023L#F63$;S2gpaa8@!Eg4UH`{l|3Gerp#KYR-9UT*
 
 diff --git a/frontend/src/render/placeNodeMaterial.ts b/frontend/src/render/placeNodeMaterial.ts
-index e58dd00dc..a128dd9c2 100644
+index e58dd00dc0..a128dd9c26 100644
 --- a/frontend/src/render/placeNodeMaterial.ts
 +++ b/frontend/src/render/placeNodeMaterial.ts
 @@ -59,7 +59,7 @@ const ownColour = (name: string, fallback: string) => uniform(new THREE.Color(fa

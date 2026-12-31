@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-the-giants-stones-close-by.md b/docs/superpowers/decisions.d/2027-01-01-the-giants-stones-close-by.md
 new file mode 100644
-index 000000000..4834255f9
+index 0000000000..4834255f9a
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-the-giants-stones-close-by.md
 @@ -0,0 +1,8 @@
@@ -13,7 +13,7 @@ index 000000000..4834255f9
 +Its turf went the same way. A rider's lens looks along the grass from two metres, and it was a green felt with a few pale blades in it: the painted sward has a grain of its own there now, dark between
 +its tufts, and half as many blades again, wider and as green as what they stand in (`render/wanderer/turf.ts`), thickest at the edges where one looks through them.
 diff --git a/frontend/src/render/wanderer/look.ts b/frontend/src/render/wanderer/look.ts
-index a4000873f..c2aadf970 100644
+index a4000873f6..c2aadf9707 100644
 --- a/frontend/src/render/wanderer/look.ts
 +++ b/frontend/src/render/wanderer/look.ts
 @@ -3,11 +3,12 @@
@@ -70,7 +70,7 @@ index a4000873f..c2aadf970 100644
      n.assign(normalize(n.add(select(top, vec3(lean.x, 0, lean.y), select(across, vec3(0, lean.y.negate(), lean.x), vec3(lean.x, lean.y.negate(), 0))).mul(0.8))));
      const b = bones.element(int(which.add(0.5))) as unknown as Node<'mat4'>;
 diff --git a/frontend/src/render/wanderer/turf.ts b/frontend/src/render/wanderer/turf.ts
-index 6a0cc33e1..1e7f5012b 100644
+index 6a0cc33e14..1e7f5012be 100644
 --- a/frontend/src/render/wanderer/turf.ts
 +++ b/frontend/src/render/wanderer/turf.ts
 @@ -4,10 +4,10 @@ import { grown, hex, lerp, mix3, norm, Tree, BARK, type V3 } from '../trees/grow
