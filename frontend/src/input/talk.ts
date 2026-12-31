@@ -159,7 +159,7 @@ const fought = (store: GameState): boolean => store.bossActive || !!store.giantF
 /** Whom a press would talk to now. */
 const listens = (store: GameState): Mob | null => { const v = villagerMeant(store); return v && v.role !== 'healer' && fought(store) ? null : v; };
 
-type Told = 'lift' | 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light' | 'vigil';
+type Told = 'lift' | 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light' | 'vigil' | 'carry';
 /**
  * Talk to the villager who is looked at, or the nearest, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * says what to do next, as the screen does, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
@@ -171,6 +171,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.fishing?.out()) return GameMethods.fishing.use() ? 'fish' : null; // a line in the water has the hands
   const down = fallenHere(store); // before all else: they lie there and wait
   if (down) return act('coop.lift', { id: down.id }) ? 'lift' : null;
+  if (GameMethods.shoulders?.full()) return GameMethods.shoulders.use() ? 'carry' : null;
   if (GameMethods.vigil?.use()) return 'vigil';
   if (kindleIfNear(store)) return 'kindle';
   if (takesLight(store, playerPoint(store.gameCamera?.position)) && store.takeLight?.()) return 'light';
@@ -186,7 +187,8 @@ export function talkToNearest(store: GameState): Told | null {
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
     if (holdIfNear(store)) return 'hold';
-    return GameMethods.fishing?.use() ? 'fish' : null;
+    if (GameMethods.fishing?.use()) return 'fish';
+    return GameMethods.shoulders?.use() ? 'carry' : null;
   }
   villager.speaksUntil = worldNow() + 2800;
   const p = villager.position;
@@ -229,6 +231,7 @@ export function actNear(store: GameState): Offer | null {
   const p = playerPoint(store.gameCamera?.position);
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
   if (fallenHere(store)) return { act: 'lift', line: 'coop.lift' };
+  if (GameMethods.shoulders?.full()) return { act: 'carry', ...GameMethods.shoulders.offer()! };
   const load = GameMethods.vigil?.offer();
   if (load) return { act: 'vigil', line: load };
   const out = (store.hearthLit === false && !huskFirst(store)) || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
@@ -247,11 +250,17 @@ export function actNear(store: GameState): Offer | null {
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (!store.shrineHold && unlitShrineNear(p, store.litShrines)) return { act: 'hold' };
   if (store.fishPrompt) return { act: 'fish' };
+  const mate = GameMethods.shoulders?.offer();
+  if (mate) return { act: 'carry', ...mate };
   return atDoused(store) ? { act: 'kindle' } : null; // mid-fight, where a press says why not yet (talk below)
 }
 
 /** Whether a press here is somebody's already, before the water's (fishing/fishing.ts). */
-export const talkIsTaken = (store: GameState): boolean => !playerPoint(store.gameCamera?.position) || (actNear(store)?.act ?? 'fish') !== 'fish';
+export const talkIsTaken = (store: GameState): boolean => {
+  if (!playerPoint(store.gameCamera?.position)) return true;
+  const a = actNear(store)?.act ?? 'fish';
+  return a === 'carry' ? !!GameMethods.shoulders?.full() : a !== 'fish'; // a friend beside them waits for the water as for a chest
+};
 
 /** Whether talking opened a panel, which then has the input. */
 export const talkOpenedPanel = (result: Told | null): boolean => result === 'forge' || result === 'trade';

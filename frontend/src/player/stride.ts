@@ -1,5 +1,6 @@
 // stride.ts: where the player goes this frame. The walk, the roll, the saddle, the kite and the fight each say what they ask of the
 // ground plane (`f.vx`, `f.vz`), in that order, and one sweep moves the body through what stands there.
+import type Rapier from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { aheadOnScreen } from '../fight/fightView.ts';
@@ -15,18 +16,21 @@ import { rideDue } from '../game/movingGround.ts';
 import { SWIM_SPEED } from '../game/swim.ts';
 import { isWorldPaused } from '../game/worldClock.ts';
 import { padHeld } from '../input/pad.ts';
+import { takePress } from '../input/inputState.ts';
 import { byFinger } from '../input/pointerLock.ts';
 import { rideNow, rideSight, rodeInto, stepRide } from '../pets/ride.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { handsFull, travelPlayer } from '../travel/playerTravel.ts';
 import { movedTravel } from '../travel/travel.ts';
 import { landStands } from '../world/loadedChunks.ts';
+import { borneTrip } from './borne.ts';
 import { rollOn } from './dodge.ts';
 import { unindexed } from './probe.ts';
 import { slipRound } from './slip.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
 import { greatFrom, watch } from '../fight/watch.ts';
 
+let roof: Rapier.Ray | null = null;
 const NO_KEYS = Object.freeze({});
 /** How long a walker is stopped before they climb what stops them, seconds. */
 const BANK_S = 0.2;
@@ -36,11 +40,16 @@ const BANK_S = 0.2;
 export function stepTrip(p: Self, f: Frame) {
   const { camera, travel, knockback } = p, { input, live, aboard } = f;
   const wings = aboard?.steering ? null : GameMethods.powers?.flies(camera.rotation.y, camera.rotation.x, live, f.swimming, f.bodyDt);
-  f.trip = wings ? handsFull(travel, input) ?? { on: true, vel: wings } : aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
+  const borne = borneTrip(f.body.nextTranslation(), f.bodyDt, () => takePress('kite') && live, travel, f.swimming, (from, up) => {
+    const o = roof ||= new p.rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+    o.origin.x = from.x; o.origin.y = from.y; o.origin.z = from.z;
+    return p.world.castRay(o, up, true, p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, f.body, p.others)?.timeOfImpact ?? up;
+  });
+  f.trip = borne ?? (wings ? handsFull(travel, input) ?? { on: true, vel: wings } : aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
     over: aboard?.over, dt: f.dt, grounded: f.grounded || f.swimming, face: f.waterFace, live, filmed: f.filmed, jumped: f.jumps, input, world: p.world, rapier: p.rapier, body: f.body, filter: p.others, camera, pos: f.at,
     vx: p.planar.x + knockback.x, vy: p.velocityY, vz: p.planar.z + knockback.z,
-  });
-  if (f.trip) p.velocityY = f.trip.vel.y;
+  }));
+  if (f.trip) p.velocityY = borne ? 0 : f.trip.vel.y; // set down, they fall from rest
   if (f.trip?.on && aboard) { GameMethods.ship?.leave(); f.aboard = null; } // hauled or flown off her deck
 }
 
@@ -99,7 +108,7 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.grounded = f.grounded; playerFight.shell = travel.ride.on; playerFight.rises = p.velocityY;
   playerFight.pool = f.swimming ? f.roomFace : null;
   playerFight.afloat = f.swimming; // a rider in the sea keeps the saddle: the mount swims
-  playerFight.doing = mounted && !trip?.on ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (('slung' in trip && trip.slung) || (travel.mode && travel.mode !== 'climb') ? 'hang' : 'climb') : ''; // with no mode, a ladder
+  playerFight.doing = (mounted && !trip?.on) || (trip && 'seated' in trip) ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (('slung' in trip && trip.slung) || (travel.mode && travel.mode !== 'climb') ? 'hang' : 'climb') : ''; // with no mode, a ladder
   // Eyes on the great one are asked for by a key, and stay on it as the beast, in the saddle, on the wing and at the wheel too.
   const looks = live && dt > 0, great = looks ? greatFrom(camera.position) : null;
   if (looks && watch.on) watch.step(camera.rotation, great, dt);
