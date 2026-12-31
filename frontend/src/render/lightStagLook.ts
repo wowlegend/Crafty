@@ -50,7 +50,7 @@ export function makeLightStag() {
   const place = uniform(new THREE.Vector3());
   /** How far it has gone to pieces, 0 to 1 and on; how bright it is; how fast it walks, 0 to 1. */
   const apart = uniform(0), bright = uniform(0), walks = uniform(0);
-  const pose = [at, gait, lie] as unknown as [Vec4, Vec4, Vec4], hide = herdGeometry('caribou', true), body = vec3(at.x, at.y.add(lie.w.mul(0.95)), at.z);
+  const pose = [at, gait, lie] as unknown as [Vec4, Vec4, Vec4], hide = herdGeometry('caribou', 'fine'), body = vec3(at.x, at.y.add(lie.w.mul(0.95)), at.z);
 
   const quad = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(), all = strewn(hide);
   g.index = quad.index;

@@ -86,7 +86,8 @@ export const coverVaryings = {
  * and the clouds' already in it, so nothing glows in the shade.
  */
 class CoverLighting extends PhongLightingModel {
-  constructor() { super(false); }
+  private sheen: number;
+  constructor(sheen: number) { super(false); this.sheen = sheen; }
 
   /** Skylight on a leaf is a deeper, bluer green than the sun's: a pale tip would go chalky in the shade. Straw and a red leaf keep their warmth there. */
   override indirect(builder: NodeBuilder) {
@@ -108,6 +109,8 @@ class CoverLighting extends PhongLightingModel {
     const through = fx.x.mul(against.mul(1.5).add(0.16));
     reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo).mul(vec3(1.08, 1.1, 0.62)).mul(through));
     const half = normalize(lightDirection.add(positionViewDirection));
+    // A coat's sheen: broad, and of its own colour.
+    if (this.sheen) reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo.mul(this.sheen).add(0.02)).mul(pow(clamp(dot(normalView, half), 0, 1), 7)));
     const glint = pow(clamp(dot(normalView, half), 0, 1), 22).mul(max(fx.y, 0)).mul(float(1).sub(nightShare.mul(0.75)));
     reflectedLight.directSpecular.addAssign(lightColor.mul(glint).mul(0.12));
   }
@@ -132,7 +135,9 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
   }
 
-  override setupLightingModel() { return new CoverLighting(); }
+  /** How much of a well kept coat's sheen it has. */
+  sheen = 0;
+  override setupLightingModel() { return new CoverLighting(this.sheen); }
 
   override setupPosition(builder: NodeBuilder) {
     const p = super.setupPosition(builder);
