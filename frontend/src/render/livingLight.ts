@@ -2,7 +2,8 @@
 // woods. It breathes along the land in slow waves, its colour wanders from one valley to the next, it runs from crown to crown, and round the hero it wakes: rings of it run out over
 // the grass from where they walk.
 import { Color } from 'three';
-import { exp, fract, length, mix, sin, smoothstep, uniform, vec2, vec3 } from 'three/tsl';
+import { exp, Fn, fract, If, length, mix, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { lawHere } from '../world/climate.ts';
@@ -36,3 +37,7 @@ export const wakes = (xz: Vec2): Float => {
   const d = length(xz.sub(vec2(heroX, heroZ))), ring = sin(d.mul(1.35).sub(windTime.mul(3.2))).mul(0.5).add(0.5);
   return exp(d.mul(d).div(-14)).mul(0.9).add(ring.mul(ring).mul(ring).mul(exp(d.div(-7))).mul(1.1)) as unknown as Float;
 };
+/** What a tree that stands at `xz` gives, worked out once for each of its corners and not for each point of the picture. */
+export const treeGives = (xz: Vec2): Vec3 => varying(crownHue(xz).mul(breathes(xz)).mul(living), 'vLiving').setInterpolation('flat') as unknown as Vec3;
+/** `of`, a colour and how far it is up, for a point of the picture, where there is this law and nothing where there is none: a land without it pays nothing. */
+export const livingAt = (of: () => Node<'vec4'>): Node<'vec4'> => Fn(() => { const out = vec4(0).toVar(); If(living.greaterThan(0.01), () => { out.assign(of()); }); return out; })() as unknown as Node<'vec4'>;
