@@ -19,7 +19,7 @@ import { SMALL } from '../render/small.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import { surfaceBlockAt } from './climate.ts';
 import { HUB_FIRE } from './hubLayout.ts';
-import { callOver } from './islebackCall.ts';
+import { callOver, readyCall } from './islebackCall.ts';
 import bodyFile from './range/isleback-body.bin?url';
 import skinFile from './range/isleback-skin.avif?url';
 import skinSmall from './range/isleback-skin.small.avif?url';
@@ -189,7 +189,7 @@ export async function loadIsleback(): Promise<Isleback> {
     follow(clock, seconds, seed, there, eye) {
       const now = islebackLive.clock ?? clock, visit = visitAt(now);
       if (!visit) { mesh.visible = false; islebackAt.value.w = 0; return; }
-      if (way?.visit.at !== visit.at || world !== seed) { way = layWay(visit, (x, z) => surfaceBlockAt(x, z).groundY); world = seed; }
+      if (way?.visit.at !== visit.at || world !== seed) { way = layWay(visit, (x, z) => surfaceBlockAt(x, z).groundY); world = seed; readyCall(); }
       poseAt(now, way, pose);
       there *= pose.here;
       mesh.visible = there > 0; here.value = there;
