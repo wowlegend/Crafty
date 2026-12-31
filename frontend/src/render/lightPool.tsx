@@ -115,6 +115,9 @@ export function poolFrame(reqs: Iterable<LightRequest>, camera: THREE.Camera, li
   return candidates.slice(0, n);
 }
 
+/** Every place where something is lit, the nearest first, as of the last frame. */
+export const litPlaces = (): readonly LightRequest[] => candidates;
+
 /** Mount once, at the scene root (world space): the tier's fixed set of point lights, assigned every frame. */
 export function PointLightPool() {
   const tier = useGameStore((s) => s.litAs ?? s.qualityTier);
