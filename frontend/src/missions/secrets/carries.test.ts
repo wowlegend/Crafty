@@ -130,21 +130,23 @@ it('the old one under a frozen bay answers two knocks, breaks the ice at the thi
   stand(HOLE_R + 9);
   expect([s.offer(), s.use(), s.offer(), s.use()]).toEqual(['act.knock', true, null, false]);
   tick(16);
-  expect([s.listener.state().does, s.offer(), s.use()]).toEqual(['by', 'act.knock.again', true]);
+  expect([s.listener.state()?.does, s.offer(), s.use()]).toEqual(['by', 'act.knock.again', true]);
   tick(16);
-  expect([s.listener.state().does, s.listener.broken(), s.use()]).toEqual(['comes', false, true]);
+  expect([s.listener.state()?.does, s.listener.broken(), s.use()]).toEqual(['comes', false, true]);
   tick(14);
-  expect([s.listener.state().does, s.listener.broken()]).toEqual(['stands', true]);
+  expect([s.listener.state()?.does, s.listener.broken()]).toEqual(['stands', true]);
   tick(80);
   const paid = purse();
-  expect([paid > had, s.listener.state().does, s.offer()]).toEqual([true, 'by', null]);
+  expect([paid > had, s.listener.state()?.does, s.offer()]).toEqual([true, 'by', null]);
   useGameStore.setState({ travelGear: liveGear(JSON.parse(JSON.stringify(useGameStore.getState().travelGear))) });
   // Where somebody has built there is no ice.
   useGameStore.setState({ worldBlocks: new Map([[`${Math.floor(b!.x) + 9}_${Math.floor(ICE_FACE)}_${Math.floor(b!.z)}`, 3]]) });
   Object.assign(at, { x: b!.x + 2000 }); tick(40); stand(HOLE_R + 9); tick(20);
   expect(s.listener.near()?.key).not.toBe(b!.key);
   useGameStore.setState({ worldBlocks: new Map() });
-  Object.assign(at, { x: b!.x + 2000 }); tick(40); stand(HOLE_R + 9);
+  Object.assign(at, { x: b!.x + 2000 }); tick(40);
+  expect(s.listener.state(), 'its view still stands for a frame when they have gone').toBe(null);
+  stand(HOLE_R + 9);
   s.reset(); tick(20);
   expect([s.listener.broken(), s.offer(), s.use(), purse()]).toEqual([false, null, false, paid]);
 });
