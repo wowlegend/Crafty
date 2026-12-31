@@ -288,7 +288,7 @@ index 6b52b5ad8..a2d52a2b1 100644
  };
  
 diff --git a/frontend/src/render/heightFogNode.ts b/frontend/src/render/heightFogNode.ts
-index e14ae360b..b0b41aa2f 100644
+index 2254f34cd..5bd9894fc 100644
 --- a/frontend/src/render/heightFogNode.ts
 +++ b/frontend/src/render/heightFogNode.ts
 @@ -5,7 +5,8 @@ import type { Color, Vector3 } from 'three';
@@ -298,10 +298,10 @@ index e14ae360b..b0b41aa2f 100644
 -import { horizonAirNode } from './skyDomeNodeMaterial.ts';
 +import { cloudLive } from './cloudShape.ts';
 +import { horizonAirNode, throughGap } from './skyDomeNodeMaterial.ts';
+ import { skyShareNode } from './skyLightNode.ts';
  
  // render/air.ts drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
- // the same air.
-@@ -15,8 +16,8 @@ const each = <V extends number | Color | Vector3,>(value: V, read: () => V) => u
+@@ -16,8 +17,8 @@ const each = <V extends number | Color | Vector3,>(value: V, read: () => V) => u
  const u = {
    clear: each(1, () => { airOf(skyFrameRef.current, moodRef.current, air); return air.clear; }),
    // A boss's sky closes the arena in its own murk, which is not the dome's fire at the horizon.
@@ -312,7 +312,7 @@ index e14ae360b..b0b41aa2f 100644
    mist: each(0, () => air.mist),
    floor: each(MIST_FLOOR, () => air.floor),
    color: each(air.color, () => air.color),
-@@ -76,11 +77,13 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
+@@ -84,11 +85,13 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   *  `low` how deep it stands in the haze that lies along the ground, 0..1. Its alpha is how much of it there is to see:
   *  behind a storm, a fog or a boss's sky it is gone. */
  export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Float]) => {

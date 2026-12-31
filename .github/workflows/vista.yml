@@ -119,6 +119,7 @@ jobs:
       - run: npx playwright install chromium chromium-headless-shell
       - run: npm run build
       - shell: bash --noprofile --norc {0}
+        env: { SAID: '${{ github.event.head_commit.message }}' }
         run: |
           mkdir -p ../vista-out; what=${{ matrix.what }}; [ $what = tear ] || sleep 45; uptime
           places=field,open,jungle,lane; less='no shadow on it,no fog,no light,no paint,painted grass,no grass,without trees,without land,without sky,without shadows,without water,without far land'
@@ -165,9 +166,10 @@ jobs:
             ready) mkdir -p ../b; mv build ../b/was; cp -R ../b/was ../b/twin
               for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1; mv build ../b/now
-              for b in was now twin now was; do echo "== $b"
-                node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low --places first,storm,night,spire --rounds 6 --cases 'without the birds'
-                node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places first,storm,rainforest,night,spire --rounds 4 --cases 'without the birds'; done ;;
+              case "$SAID" in *'[at '*) at=${SAID#*[at }; at=${at%%]*} ;; *) at=first,storm,night,spire ;; esac
+              for b in was now was now; do echo "== $b"
+                node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low --places $at --rounds 6 --cases 'without the birds'
+                node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places $at --rounds 4 --cases 'without the birds'; done ;;
             # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
             birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
@@ -267,6 +269,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[play ')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { with: [ready, main] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -277,7 +280,7 @@ jobs:
       - run: |
           mkdir -p "$RUNNER_TEMP/own"; cp scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
           git fetch -q --depth 1 origin "$(cat scripts/dev/look-lab/ready/MADE-ON)"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
-          cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p"; done
+          cd .. && [ ${{ matrix.with }} = main ] || for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p"; done
       - run: npm install --no-audit --no-fund
       - run: npm run --silent build
       - run: npx playwright install chromium
@@ -286,8 +289,9 @@ jobs:
         shell: bash --noprofile --norc {0}
         run: |
           legs=${SAID#*[play }; legs=${legs%%]*}; code=0; mkdir -p ../play-out
-          one() { node tests/robot/run.mjs --hands $2 --save "tests/saves/$3" --legs "title,$legs,save and reload" --pictures all --out "../play-out/$1" > "../play-out/$1.txt" 2>&1; echo "$1 $?" >> ../play-out/codes.txt; }
+          one() { node tests/robot/run.mjs --hands $2 --seed ${4:-1} --save "tests/saves/$3" --legs "title,$legs,save and reload" --pictures all --out "../play-out/$1" > "../play-out/$1.txt" 2>&1; echo "$1 $?" >> ../play-out/codes.txt; }
           one keys keys 2026-12-24-before-the-kept-flame.json & sleep 60; one tablet touch 2026-12-20-before-missions.json & sleep 60; one phone phone 2026-06-02-first-worlds.json & wait
+          one phone2 phone 2026-06-02-first-worlds.json 2 & sleep 40; one phone3 phone 2026-06-02-first-worlds.json 3 & sleep 40; one keys2 keys 2026-06-02-first-worlds.json 2 & wait
           cat ../play-out/codes.txt; tail -n 40 ../play-out/*.txt; ! grep -v ' 0$' ../play-out/codes.txt
       - name: Publish the pictures
         if: always()
@@ -296,4 +300,4 @@ jobs:
           git read-tree --empty
           (cd ../play-out && git --work-tree=. add -A .)
           commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "played at $GITHUB_SHA")
-          git push origin "$commit:refs/vista/play-$GITHUB_SHA"
+          git push origin "$commit:refs/vista/play-$GITHUB_SHA-${{ matrix.with }}"

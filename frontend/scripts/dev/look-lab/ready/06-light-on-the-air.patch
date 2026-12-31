@@ -27,7 +27,7 @@ index 25e89f5b3..4c08f4712 100644
  const PASSES = has('--passes'), BUSY = has('--busy');
  /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
 diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
-index 8c98a1649..4ee00dcb0 100644
+index 48cf4a56c..feb262e78 100644
 --- a/frontend/src/render/Atmosphere.tsx
 +++ b/frontend/src/render/Atmosphere.tsx
 @@ -28,7 +28,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
@@ -36,10 +36,10 @@ index 8c98a1649..4ee00dcb0 100644
  import { noSky } from './country.ts';
 -import { makeSunCascades } from './sunCascadesNode.ts';
 +import { makeSunCascades, sunMaps } from './sunCascadesNode.ts';
+ import { islebackShadeNode } from './islebackShade.ts';
  import { aimShadow, makeShadowAim } from './shadowAim.ts';
  import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
- import { createHeightFogNode } from './heightFogNode.ts';
-@@ -93,7 +93,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+@@ -94,7 +94,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
      sun.shadow.shadowNode = node;
      const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
      cascadesRef.current = { node, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
@@ -307,10 +307,10 @@ index 71f734a20..ae609ae83 100644
        const { shafts } = chain;
        if (!chain.stage) shafts.shown = 1;
 diff --git a/frontend/src/render/sunCascadesNode.ts b/frontend/src/render/sunCascadesNode.ts
-index dd2c0aef0..f2892d7f4 100644
+index 546f6ea32..a95727ed8 100644
 --- a/frontend/src/render/sunCascadesNode.ts
 +++ b/frontend/src/render/sunCascadesNode.ts
-@@ -42,6 +42,9 @@ class SunCascades extends CSMShadowNode {
+@@ -35,6 +35,9 @@ class SunCascades extends CSMShadowNode {
    }
  }
  
@@ -320,7 +320,7 @@ index dd2c0aef0..f2892d7f4 100644
  /** The sun's cascades (render/sunCascades.ts): three r187's CSMShadowNode over the light, its splits read
   *  through `live`, blended across each split and faded out at the reach. The node takes the light's shadow and then reads
   *  the light for its place alone, so it is given `stand`, which holds still between the shadow's turns (shadowAim.ts). */
-@@ -49,5 +52,6 @@ export function makeSunCascades(light: DirectionalLight, splits: readonly number
+@@ -42,5 +45,6 @@ export function makeSunCascades(light: DirectionalLight, splits: readonly number
    const node = new SunCascades(light, cascadeData(splits));
    node.light = stand as Object3D as Light;
    node.fade = true;
