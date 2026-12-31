@@ -6,6 +6,7 @@ import { Color } from 'three';
 import { If, abs, cross, dot, exp, float, length, max, mix, normalize, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
+import { lawHere } from '../world/climate.ts';
 import { smoothstep as ease } from '../utils/maths.ts';
 import { billowNode } from './cloudFieldNode.ts';
 import type { SkyFrame } from './mood.ts';
@@ -53,9 +54,12 @@ const DARK = {
 } as const;
 const BANDS = { near0: c('#FF9A58', 0.62), near1: c('#A85A6E', 0.42), near2: c('#141B4A', 0.8), far1: c('#B8605C', 0.46), far2: c('#10163C', 0.8), sunlit: c('#A9B9EE', 0.34), shade: c('#1A2048', 0.8) } as const;
 
+/** Under two of the laws nobody sees the sun: the night that never ends, and the land at the bottom of the sea. */
+const sunless = () => lawHere() === 'night' || lawHere() === 'deep';
+
 /** One frame of it, laid over the hour's own sky. Returns whether it has just begun. */
 export function eclipseSky(m: SkyFrame, gameTime: number, boss = 0): boolean {
-  const was = eclipseNow.hides, now = eclipseAt(gameTime), left = 1 - now.hides, much = 1 - boss;
+  const was = eclipseNow.hides, now = sunless() ? NONE : eclipseAt(gameTime), left = 1 - now.hides, much = 1 - boss;
   Object.assign(eclipseNow, now, { dark: now.dark * much });
   off.value = now.off; dark.value = eclipseNow.dark; large.value = ease(LAST, 0.9, Math.abs(now.off)); bead.value = ease(0, 0.004, left) * (1 - ease(0.008, 0.05, left)) * much;
   if (now.hides <= 0) return false;
