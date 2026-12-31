@@ -1,0 +1,13 @@
+ok   saves-tower-deck (8 s in 34) a page closed on the watchtower's deck opens with the hero up there, not on the ground under it
+ok   saves-bell-hall (17 s in 60) a page closed in the Sunken Bell's hall, twelve metres on from the last thing that was saved, opens right there, with the water where it was
+ok   saves-tower-turned (8 s in 31) a page closed in the Upside-Down Tower once it stands the other way up opens in the same room of the same tower
+ok   saves-rift-island (8 s in 39) a page closed on the Ember Rift's island opens up there, and the hero can walk about on it
+ok   saves-warden-again (7 s in 42) a page closed in the middle of the Warden's fight opens on one Warden, whole, and a hero who can move
+ok   saves-film-cut (7 s in 24) a page closed in the middle of a mission's film opens on the game: no film, no bars, and the hero can walk
+ok   saves-dead-in-hall (6 s in 20) who falls in a mission's hall and closes the page on the death screen wakes at its door, where Rise stands them, alive and whole
+       14s fell: {"at":[-170.5,41,-65.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.bars","local":[0.5,10.1,-13.5],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   saves-dead-by-lantern (6 s in 12) who falls beside a lantern far from home and closes the page on the death screen wakes by the lantern, not at home
+       8s fell: {"at":[131.5,47.7,83.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   saves-falling (5 s in 12) a page closed in a fall from forty metres opens with the hero over the same place, and they come down alive
+ok   saves-swimming (13 s in 17) a page closed out in the sea opens with the hero swimming in the same place, and nobody drowns
+ok   saves-bull-wades (13 s in 18) a page closed as a beast that stands in the shallows opens on a person who stands or swims there, and lives
