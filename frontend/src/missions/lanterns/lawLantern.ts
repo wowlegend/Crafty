@@ -6,6 +6,8 @@ import { settled, story } from '../../game/road.ts';
 import { teleportPlayer } from '../../game/stanceState.ts';
 import { goToWorld } from '../../game/worldSwitch.ts';
 import type { Line } from '../../i18n/i18n.ts';
+import { gameIsUp } from '../../input/inputLive.js';
+import { getInput } from '../../input/inputState.js';
 import { me } from '../../net/players.ts';
 import { inSession, net } from '../../net/role.ts';
 import { roomFor } from '../../night/landVisit.ts';
@@ -13,8 +15,11 @@ import { dismount, riding } from '../../pets/ride.ts';
 import { owe } from '../../powers/book.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat, Point } from '../../types/place.ts';
+import { landLaid } from '../../utils/turns.ts';
+import { farWoods } from '../../world/beyondTrees.ts';
 import { surfaceBlockAt } from '../../world/climate.ts';
 import { LANDS, type Land } from '../../world/law.ts';
+import { film, type Cut } from '../shot.ts';
 import type { MissionDeps } from '../types.ts';
 import { today } from './on.ts';
 
@@ -23,12 +28,16 @@ export const LAW_POST: Flat = Object.freeze({ x: -5.6, z: 16.2 }); // on the vil
 const TAKES_M = 2.1, TOLD_M = 11, STRIKES_M = 3.6;
 /** How long it carries them up before the land goes from under them, and how long the light takes to close about them, ms; how fast, m/s. */
 export const RIDE_MS = 4600, CLOSES_MS = 1300;
-const RISES = 11, DRIFTS = 2.2, SINKS = 5.5, FROM_M = 32, LANDS_M = 2.6, DOWN_MOST_MS = 14_000;
+const RISES = 11, DRIFTS = 2.2, SINKS = 5.5, FROM_M = 32, LANDS_M = 2.6, DOWN_MOST_MS = 21_000;
 const COINS = 150, XP = 150;
+/** The first sight of a land: from high over the south of the valley, past the village to the mountain, and in to the hero as they hang under the lantern at `at`. The gate alone looks
+ *  as it does at home in some of them. */
+const FIRST_MS = 6400, /** The light opens on it once the woods, the mountain and the sky of that land are there, or after so long. */ SETTLES_MS = 900, LAYS_MS = 7500, CLEARS_MS = 1100;
+const firstSight = (at: Point, law: Land): Cut[] => [{ from: { x: at.x + 27, y: at.y + 34, z: at.z + 128 }, to: { x: at.x + 4.5, y: at.y + 2.4, z: at.z + 10 }, look: { x: at.x - 20, y: at.y - 26, z: at.z - 90 }, lookTo: { x: at.x, y: at.y + 0.6, z: at.z }, ms: FIRST_MS, title: `law.${law}` }];
 
 export type LawLantern = ReturnType<typeof makeLawLantern>;
 export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now'>) {
-  let ride: { at: number; up: boolean; law: Land | null; gone?: true } | null = null, turned = 0, told = false, came = !story.flown, warned = false, aglow = -1e9;
+  let ride: { at: number; up: boolean; law: Land | null; gone?: true } | null = null, turned = 0, told = false, came = !story.flown, warned = false, /** They have just come to a land they never saw, and hang high up in the light: since when, looking at the game. */ hangs: number | null = null, /** Since when it opens again. */ clears = -1e9, aglow = -1e9;
   const vel = { x: 0, y: 0, z: 0 };
   const homeId = () => (story.away ? net.home?.() ?? null : getState()._sessionWorldId);
   /** Each player's own, and said in their hero's save with what it paid (travel/gear.ts). */
@@ -43,6 +52,7 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
     const from = [...order.slice(first), ...order.slice(0, first)], ways = story.away ? [null, ...from.filter((law) => law !== story.away)] : from;
     return ways[turned % ways.length]!;
   };
+  const sees = () => gameIsUp(getState(), getInput().active);
   const off = () => { const p = me(); return Math.hypot(p.x - LAW_POST.x, p.z - LAW_POST.z); };
   const near = (reach: number) => open() && !ride && getState().isAlive !== false && off() < reach && Math.abs(me().y - post().y) < 5;
   function flies() {
@@ -78,7 +88,7 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
     post, next, been: () => been().length, open: () => open(), home: () => !!story.away,
     ride: () => ride, aglow: () => aglow,
     /** How far the light has closed about them, 0 to 1: as they leave, and as they come. */
-    closed: () => (ride?.up ? Math.min(1, Math.max(0, (now() - ride.at - (RIDE_MS - CLOSES_MS)) / CLOSES_MS)) : 0),
+    closed: () => (hangs !== null && sees() ? 1 : now() - clears < CLEARS_MS ? 1 - (now() - clears) / CLEARS_MS : ride?.up ? Math.min(1, Math.max(0, (now() - ride.at - (RIDE_MS - CLOSES_MS)) / CLOSES_MS)) : 0),
     /** Called once a frame, the paused ones too: whoever flew here comes down out of the sky, and the page opens on that. */
     frame() {
       const s = getState(), body = s.playerRigidBodyRef?.current;
@@ -87,7 +97,7 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
       if (off() > 5) return; // this came late, and they are on their way
       const at = post();
       teleportPlayer(body, { x: at.x, y: at.y + FROM_M, z: at.z + 2 });
-      ride = { at: now(), up: false, law: null };
+      ride = { at: now(), up: false, law: null }; if (story.away && !been().includes(story.away as Land)) hangs = Infinity;
     },
     offer: (): Line | null => (near(TAKES_M) ? (next() ? `act.law.${next()!}` : 'act.lanterns.home') : null),
     use: () => near(TAKES_M) && flies(),
@@ -105,6 +115,7 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
     /** How it carries them, m/s, or null. */
     carry(p: Readonly<Point>) {
       if (!ride) return null;
+      if (hangs !== null) { ride.at = now(); vel.x = vel.y = vel.z = 0; return vel; }
       const t = now() - ride.at;
       if (ride.up) {
         const k = Math.min(1, t / 1400);
@@ -118,10 +129,14 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
     },
     /** Four times a second. */
     tick() {
+      if (hangs !== null && sees()) {
+        hangs = Math.min(hangs, now());
+        if (now() - hangs > (landLaid() && farWoods.stand ? SETTLES_MS : LAYS_MS)) { hangs = null; clears = now(); film(firstSight(me(), story.away as Land), true); }
+      }
       if (ride?.up) { if (!ride.gone && now() - ride.at > RIDE_MS) goes(ride); return; }
       if (story.away && came && !ride && !told) { told = true; welcomes(); return; }
       if (!story.away && !told && !been().length && near(TOLD_M)) { told = true; getState().addNotification?.('lawland.heard', 'quest'); }
     },
-    reset() { ride = null; turned = 0; told = false; },
+    reset() { ride = null; turned = 0; told = false; hangs = null; },
   };
 }

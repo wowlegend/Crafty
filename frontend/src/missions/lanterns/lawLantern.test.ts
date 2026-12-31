@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { story } from '../../game/road.ts';
 import type { GameState } from '../../store/gameState.ts';
+import { useGameStore } from '../../store/useGameStore.tsx';
 import { LANDS } from '../../world/law.ts';
 import { LAW_POST, makeLawLantern, RIDE_MS } from './lawLantern.ts';
 
@@ -11,6 +12,10 @@ vi.mock('../../net/players.ts', () => ({ me: () => went.at }));
 vi.mock('../../net/role.ts', () => ({ inSession: () => went.friends, net: { home: () => 'home' } }));
 vi.mock('../../pets/ride.ts', () => ({ dismount() {}, riding: () => false }));
 
+vi.mock('../../utils/turns.ts', () => ({ landLaid: () => true }));
+vi.mock('../../world/beyondTrees.ts', () => ({ farWoods: { stand: true } }));
+const up = vi.hoisted(() => ({ now: true }));
+vi.mock('../../input/inputLive.js', () => ({ gameIsUp: () => up.now, blockingSurfaceUp: () => false }));
 let now = 0, s: Record<string, unknown>;
 const lantern = () => makeLawLantern({ now: () => now, getState: () => s as unknown as GameState, setState: (o) => { Object.assign(s, o); } } as Parameters<typeof makeLawLantern>[0]);
 const flies = (l: ReturnType<typeof lantern>, ms: number) => { for (let t = 0; t < ms; t += 250) { now += 250; l.carry({ x: 0, y: 50 - t / 200, z: 0 }); l.tick(); } };
@@ -62,5 +67,17 @@ describe('the pale lantern', () => {
     lantern().tick();
     expect([s.coins, (s.missionCard as { text: string }).text]).toEqual([300, 'lawland.all']);
     expect(l.offer()).toBe('act.lanterns.home');
+  });
+  it('shows a land from high up the first time they come down into it, once they look at the game', () => {
+    const body = { translation: () => ({ x: LAW_POST.x, y: 11, z: LAW_POST.z }), setTranslation: vi.fn(), setLinvel: vi.fn(), setNextKinematicTranslation: vi.fn() }, shot = () => useGameStore.getState().missionShot;
+    for (const [seen, films] of [[[], true], [['winter'], false]] as const) {
+      story.away = 'winter'; story.flown = true; Object.assign(s, { playerRigidBodyRef: { current: body }, isSpawnChunkLoaded: true, gameStarted: true, travelGear: { lands: seen } });
+      const l = lantern(); up.now = false;
+      l.frame(); l.tick(); expect(shot()).toBeNull();
+      up.now = true; l.tick(); expect([!!shot(), l.closed()], 'the light is about them until the land is there').toEqual([false, films ? 1 : 0]);
+      expect(l.carry({ x: 0, y: 43, z: 0 })!.y).toBe(films ? 0 : -5.5);
+      now += 1000; l.tick(); expect(!!shot()).toBe(films);
+      l.tick(); useGameStore.setState({ missionShot: null });
+    }
   });
 });

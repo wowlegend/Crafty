@@ -12,3 +12,5 @@ closed or loaded again there is home. So nobody has to choose which of thirteen 
   would pay twelve times.
 - **Alone, for now.** It is not there while friends share the world, and a land is nobody's to join: the page of each would have to agree on which land it is.
 - **What it paid is in the hero's own save** (`travel/gear.ts` lands), with the coins, and not told from whether a land is there.
+- The first time in a land the lantern's light stays closed about them until the woods, the mountain and the sky of that land are there (`landLaid`, `farWoods`; 7.5 seconds at most), and
+  opens high over the south of the valley: from the gate alone the Mirror Land and the Drowned Year look as home does.
