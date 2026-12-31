@@ -10,6 +10,8 @@ import { smoothstep } from '../utils/maths.ts';
 const SQUARE = 78, COMPANY = 330, WIDE = [10, 24] as const, HIGH = [19, 62] as const;
 /** The bed rises to this share of the shore's ramp at a stack's foot (oceanProfile.ts oceanGroundY), some two metres under the water, out to this many times its width. */
 const FOOT = 0.56, APRON = 1.9;
+/** On the shore's ramp from here out a stack changes the bed, 0 to 1. */
+const DEEP = 0.5;
 /** From a stack's edge to its head, metres. */
 const WALL = 7;
 /** How far from its square's middle a stack's rock and shallows can reach, squares. */
@@ -32,7 +34,9 @@ function stackIn(noise2D: Noise, i: number, j: number, keeps: (x: number, z: num
   // A company thins out to its edge, and its greatest stand in its middle.
   const much = smoothstep(-0.05, 0.4, noise2D(x / COMPANY + 155.6, z / COMPANY - 150.4));
   if (dice(i, j, 3) > much * 0.95 || deep(noise2D, x, z) < 0.62 || keeps(x, z)) return null;
-  const great = dice(i, j, 4) ** 1.3 * (0.35 + 0.65 * much), a = WIDE[0] + (WIDE[1] - WIDE[0]) * great, turn = dice(i, j, 5) * Math.PI;
+  const great = dice(i, j, 4) ** 1.3 * (0.35 + 0.65 * much), a = WIDE[0] + (WIDE[1] - WIDE[0]) * great;
+  for (let q = 0; q < 8; q++) if (deep(noise2D, x + Math.sin(q * 0.7854) * a * 1.4, z + Math.cos(q * 0.7854) * a * 1.4) < DEEP) return null; // the shore's own bed would cut it off flat
+  const turn = dice(i, j, 5) * Math.PI;
   return { x, z, a, b: a * (0.62 + 0.3 * dice(i, j, 6)), c: Math.cos(turn), s: Math.sin(turn), high: HIGH[0] + (HIGH[1] - HIGH[0]) * Math.min(1, great * 0.75 + dice(i, j, 7) * 0.3), own: dice(i, j, 8) * 50 };
 }
 
@@ -73,7 +77,7 @@ export function holeAt(noise2D: Noise, x: number, z: number): typeof hole | null
 /** Whether a stack changes the column at (x, z), whose own continent is given; what it makes of it is in `stackHere`. */
 export function stackAt(noise2D: Noise, x: number, z: number, continent: number, keeps: (x: number, z: number) => boolean): boolean {
   const out = oceanBlend(continent);
-  if (out < 0.5) return false;
+  if (out < DEEP) return false;
   let mine = known.get(noise2D);
   if (!mine) known.set(noise2D, mine = new Map());
   const i0 = Math.floor(x / SQUARE), j0 = Math.floor(z / SQUARE);

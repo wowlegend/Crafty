@@ -2,6 +2,7 @@
 // holds). The masthead of each stands out of the water with a lamp on it that never went out: it is what somebody on the shore sees, and asks about. She
 // is the pirates' wreck (wreckShape.ts), so where her planks are is known, and what the sea grows on them is worked out here. Where
 // one lies comes from the world's hashes and the bed alone. Pure.
+import { onStack } from './seaStacks.ts';
 import { hash01 } from '../game/grassVariation.ts';
 import type { BiomeName } from './biomeTable.ts';
 import { COVER_KIND as K } from './coverKinds.ts';
@@ -25,7 +26,7 @@ export const WRECK_REACH_M = 24;
  *  in the pirates' sea: ships sail there, and her mast would come up through their decks. */
 export function wreckIn(i: number, j: number, noise2D: Noise): Wreck | null {
   const roll = (salt: number) => hash01(i, j, 6200 + salt), landAt = landBeforeMissions(noise2D);
-  const bed = (x: number, z: number) => { const c = columnSurface(noise2D, Math.floor(x), Math.floor(z)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), biome: c.biome.name }; };
+  const bed = (x: number, z: number) => { const c = columnSurface(noise2D, Math.floor(x), Math.floor(z)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), rock: onStack(c.continent), biome: c.biome.name }; };
   if (roll(0) > 0.8) return null;
   let best: Wreck | null = null, least = Infinity;
   for (let k = 0; k < 26; k++) {
@@ -38,7 +39,11 @@ export function wreckIn(i: number, j: number, noise2D: Noise): Wreck | null {
     }
     if (!level) continue;
     let shore = 400;
-    for (let q = 0; q < 12; q++) for (const r of [35, 60, 95, 140]) if (r < shore && !bed(x + Math.sin(q * 0.5236) * r, z + Math.cos(q * 0.5236) * r).isWater) { shore = r; break; }
+    for (let q = 0; q < 12; q++) for (const r of [35, 60, 95, 140]) {
+      if (r >= shore) break;
+      const at = bed(x + Math.sin(q * 0.5236) * r, z + Math.cos(q * 0.5236) * r);
+      if (!at.isWater && !at.rock) shore = r;
+    }
     if (shore < least) { least = shore; best = { key: `${i} ${j}`, x, z, y: here.groundY + 0.5, yaw: roll(1) * 6.2832 }; }
   }
   return best;

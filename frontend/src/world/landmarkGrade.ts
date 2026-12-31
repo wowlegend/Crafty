@@ -6,6 +6,7 @@ import { CHUNK_SIZE } from './chunkLayout.ts';
 import { greater, isLandmarkChunk } from './landmarks.ts';
 import { oceanGroundY, oceanBlend, baseForGround, isSeaColumn } from './oceanProfile.ts';
 import { blocks } from './carve.ts';
+import { onStack } from './seaStacks.ts';
 import { wildness } from './wilds.ts';
 import { isCarved } from './worldNoise.ts';
 import type { LandColumn } from './heightAt.ts';
@@ -94,7 +95,7 @@ function siteAt(cx: number, cz: number, ask: Asker, lair: Flat): Site | null {
   if (Math.hypot(x - lair.x, z - lair.z) < LAIR_CLEAR_M) return null;
   if (ask.sea(x, z)) return null;
   const column = ask.raw(x, z);
-  if (onStrand(column.continent)) return null;
+  if (onStrand(column.continent) || onStack(column.continent)) return null; // a rock in the sea is no place for a ruin
   const y = groundOf(column);
   const surfaceY = Math.floor(y);
   return isSeaColumn(surfaceY) || surfaceY < LANDMARK_MIN_SURFACE_Y ? null : { cx, cz, x, z, y, surfaceY };
