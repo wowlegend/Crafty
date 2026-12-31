@@ -5,6 +5,7 @@
 // every edit. A dungeon's stone wall, a trunk, the Hearth's cap, a dug cell, a placed block (even one matching the ground it fills)
 // is not ground.
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from './chunkLayout.ts';
+import { BLOCK_ID } from './blockIds.ts';
 import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.ts';
 import type { LandMesh, generateMesh as Mesher } from './mesher.ts';
 import type { Noise } from './worldNoise.ts';
@@ -12,7 +13,7 @@ import { columnSurface } from './columnSurface.ts';
 import { groundBiomeId } from './biomeTable.ts';
 import type { Hollowed } from './caves/carve.ts';
 
-const WATER = 9;
+const WATER = 9, GLASS = BLOCK_ID.glass;
 
 /** Bytes of a chunk's ground mask: one bit a cell. */
 const GROUND_BYTES = CHUNK_VOLUME >> 3;
@@ -171,19 +172,19 @@ export function cubeBlocks(blocks: Uint8Array, ground: Uint8Array, out: Uint8Arr
  *  bytes run low to high in a word on every machine that runs a browser). */
 const GROUND4 = Uint32Array.from({ length: 16 }, (_, n: number) => (n & 1 ? 0xff : 0) | (n & 2 ? 0xff00 : 0) | (n & 4 ? 0xff0000 : 0) | (n & 8 ? 0xff000000 : 0));
 
-/** Where a mesh's drawn faces end: [what the open sky reaches, that and the caves, all that is solid]. */
-const ends = (m: LandMesh) => [m.surfaceIndexCount ?? m.indices.length, m.drawnIndexCount ?? m.indices.length, m.indices.length];
+/** Where a mesh's parts end: [what the open sky reaches, that and the caves, what a model stands over, all that is solid]. */
+const ends = (m: LandMesh) => [m.surfaceIndexCount ?? m.indices.length, m.drawnIndexCount ?? m.indices.length, m.glassFrom ?? m.indices.length, m.indices.length];
 
 /**
  * Two meshes as one geometry: `b`'s indices move past `a`'s vertices. Each lists its cave triangles after the rest, and
- * what is solid but not drawn after those, and so does the whole.
+ * what is solid but not drawn after those, then its glass, and so does the whole.
  */
 export function mergeMeshes(a: LandMesh, b: LandMesh): LandMesh {
   if (a.positions.length === 0) return b;
   const count = a.positions.length / 3;
   const cat = (x: Float32Array, y: Float32Array) => { const out = new Float32Array(x.length + y.length); out.set(x); out.set(y, x.length); return out; };
   const indices = new Uint32Array(a.indices.length + b.indices.length), aEnds = ends(a), bEnds = ends(b);
-  for (let part = 0, at = 0, i = 0, j = 0; part < 3; part++) {
+  for (let part = 0, at = 0, i = 0, j = 0; part < 4; part++) {
     for (; i < aEnds[part]; i++) indices[at++] = a.indices[i];
     for (; j < bEnds[part]; j++) indices[at++] = b.indices[j] + count;
   }
@@ -196,7 +197,23 @@ export function mergeMeshes(a: LandMesh, b: LandMesh): LandMesh {
     indices,
     surfaceIndexCount: aEnds[0] + bEnds[0],
     drawnIndexCount: aEnds[1] + bEnds[1],
+    glassFrom: aEnds[2] + bEnds[2],
   };
+}
+
+/**
+ * The cubes with their glass apart. Behind glass the other blocks show the face they turn to it, so they are meshed as if it were air; the glass is
+ * what the whole mesh has of it, no face between two panes or on a wall. It goes last: solid, and drawn see-through (panes.ts) from `glassFrom` on.
+ */
+function withGlass(cubes: LandMesh, rest: LandMesh): LandMesh {
+  const quads: number[] = [];
+  for (let q = 0; q < cubes.indices.length / 6; q++) if (cubes.colors[q * 12] === GLASS) quads.push(q);
+  /** Four corners a quad, in the mesher's own order. */
+  const of = (from: Float32Array, size: number) => { const out = new Float32Array(quads.length * 4 * size); quads.forEach((q, i) => out.set(from.subarray(q * 4 * size, (q + 1) * 4 * size), i * 4 * size)); return out; };
+  const indices = new Uint32Array(quads.length * 6);
+  quads.forEach((q, i) => { for (let k = 0; k < 6; k++) indices[i * 6 + k] = cubes.indices[q * 6 + k] - (q - i) * 4; });
+  const glass = { positions: of(cubes.positions, 3), normals: of(cubes.normals, 3), colors: of(cubes.colors, 3), uvs: of(cubes.uvs, 2), ao: of(cubes.ao, 1), indices, surfaceIndexCount: 0, drawnIndexCount: 0, glassFrom: 0 };
+  return mergeMeshes(rest, glass);
 }
 
 /** Whether a model stands over the block at a chunk-local cell, so that nothing need draw it. */
@@ -269,10 +286,12 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   hollowAt?: (dx: number, dz: number) => Hollowed | undefined; generateMesh: typeof Mesher; clothed?: Clothed | null;
 }) {
   if (!cubeBuf || cubeBuf.length !== blocks.length) cubeBuf = new Uint8Array(blocks.length);
-  const cubes = generateMesh(cx, cz, cubeBlocks(blocks, ground, cubeBuf), biomeIds);
+  const cubes = generateMesh(cx, cz, cubeBlocks(blocks, ground, cubeBuf), biomeIds), glazed = cubeBuf.includes(GLASS);
   const { kind, type, height } = fieldInputs(columns, chunkAt);
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
   if (hollowAt) hollowField(s, kind, columns.topY, height, hollowAt);
   const surfaceMesh = smoothMesh(s, type, columns.biome, height, columns.topY);
-  return { mesh: mergeMeshes(inOrder(cubes, clothed), surfaceMesh), field: s, height };
+  if (!glazed) return { mesh: mergeMeshes(inOrder(cubes, clothed), surfaceMesh), field: s, height };
+  for (let i = cubeBuf.indexOf(GLASS); i >= 0; i = cubeBuf.indexOf(GLASS, i + 1)) cubeBuf[i] = 0;
+  return { mesh: mergeMeshes(withGlass(cubes, inOrder(generateMesh(cx, cz, cubeBuf, biomeIds), clothed)), surfaceMesh), field: s, height };
 }

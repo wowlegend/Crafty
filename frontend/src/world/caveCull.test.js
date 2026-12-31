@@ -95,12 +95,37 @@ describe('the mesh lists its cave triangles last', () => {
     const put = (x, y, z, b) => { blocks[voxelIndex(x, y, z)] = b; clearGround(ground, voxelIndex(x, y, z)); };
     for (let x = 3; x < 12; x++) for (let z = 3; z < 12; z++) for (let y = 10; y < 14; y++) put(x, y, z, 0);
     put(7, 11, 7, 14); // held in the hollow
-    put(7, TOP + 1, 7, 15); // set on the land
+    put(7, TOP + 1, 7, 13); // set on the land
     const n = SPAN * SPAN;
     const columns = { surface: new Float32Array(n).fill(TOP + 0.9), topY: new Int16Array(n).fill(TOP), biome: new Uint8Array(n), top: new Uint8Array(n).fill(STONE), second: new Uint8Array(n).fill(STONE), scale: new Float32Array(n).fill(1) };
     const { mesh: m } = meshSmoothChunk({ cx: 0, cz: 0, blocks, ground, biomeIds: null, columns, chunkAt: (dx, dz) => (dx === 0 && dz === 0 ? { blocks, ground } : beside), generateMesh });
     const typesIn = (from, to) => new Set([...m.indices.subarray(from, to)].map((v) => `${m.colors[v * 3]}${m.colors[v * 3 + 2] ? ' ground' : ''}`));
-    expect(typesIn(0, m.surfaceIndexCount)).toEqual(new Set(['15', '3 ground']));
+    expect(typesIn(0, m.surfaceIndexCount)).toEqual(new Set(['13', '3 ground']));
     expect(typesIn(m.surfaceIndexCount, m.indices.length)).toEqual(new Set(['14', '3 ground']));
+  });
+
+  it('behind glass a block shows the face it turns to it; the glass comes last, solid, with no face on a wall or between two panes', () => {
+    const blocks = new Uint8Array(CHUNK_VOLUME).fill(STONE, 0, voxelIndex(0, TOP + 1, 0));
+    const whole = blocks.slice(), ground = groundMask(blocks, whole), beside = { blocks: whole, ground: ground.slice() };
+    const put = (x, y, z, b) => { blocks[voxelIndex(x, y, z)] = b; clearGround(ground, voxelIndex(x, y, z)); };
+    // A wall of four in the air: stone, two panes, stone.
+    [14, 15, 15, 14].forEach((b, i) => put(5 + i, TOP + 4, 7, b));
+    const n = SPAN * SPAN;
+    const columns = { surface: new Float32Array(n).fill(TOP + 0.9), topY: new Int16Array(n).fill(TOP), biome: new Uint8Array(n), top: new Uint8Array(n).fill(STONE), second: new Uint8Array(n).fill(STONE), scale: new Float32Array(n).fill(1) };
+    const { mesh: m } = meshSmoothChunk({ cx: 0, cz: 0, blocks, ground, biomeIds: null, columns, chunkAt: (dx, dz) => (dx === 0 && dz === 0 ? { blocks, ground } : beside), generateMesh });
+    /** The sides of block `b` from index `from` to `to`, as normal and area. */
+    const sides = (b, from, to) => {
+      const out = [];
+      for (let i = from; i < to; i += 6) {
+        const v = m.indices[i] - (m.indices[i] % 4 === 0 ? 0 : m.indices[i] % 4), p = (k) => [0, 1, 2].map((c) => m.positions[(v + k) * 3 + c]);
+        if (m.colors[v * 3] !== b || m.colors[v * 3 + 2]) continue;
+        const a = p(0), c = p(2), size = a.map((q, k) => Math.abs(q - c[k])).filter(Boolean).reduce((x, y) => x * y, 1);
+        out.push(`${[0, 1, 2].map((k) => m.normals[v * 3 + k]).join()} ${size}`);
+      }
+      return out.sort();
+    };
+    expect(sides(15, 0, m.glassFrom)).toEqual([]);
+    expect(sides(15, m.glassFrom, m.indices.length), 'four long sides of the two together').toEqual(['0,-1,0 2', '0,0,-1 2', '0,0,1 2', '0,1,0 2']);
+    expect(sides(14, 0, m.drawnIndexCount).filter((s) => /^-?1,0,0/.test(s)), 'both ends of both stones').toEqual(['-1,0,0 1', '-1,0,0 1', '1,0,0 1', '1,0,0 1']);
   });
 });

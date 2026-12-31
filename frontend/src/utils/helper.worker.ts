@@ -1,5 +1,8 @@
 // helper.worker.ts: what a helper can do (utils/helpers.ts), each thing read when it is first asked of it. A job answers as often as it likes, and what
 // its answer is made of is handed over, not copied.
+import { shelf } from './kept.ts';
+import { buffersIn } from './serveWorks.ts';
+
 export type Tell = (answer: unknown, over?: Transferable[]) => void;
 type Job = (ask: never, tell: Tell) => unknown;
 const JOBS = {
@@ -21,10 +24,25 @@ const JOBS = {
 } satisfies Record<string, () => Promise<{ job: Job }>>;
 export type JobName = keyof typeof JOBS;
 
+/** Those whose answer hangs on nothing but the ask, and takes longer to work out than to read: what a visit asks for as it begins is kept for the next one
+ *  (utils/kept.ts), which asks the same. */
+const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'waterMap']);
+const BEGINS_MS = 120000;
+const works = shelf('works', self.location.href, 'all', 300);
+async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) => unknown, tell: Tell) {
+  const key = `${name} ${JSON.stringify(ask)}`, was = await works.one(key) as unknown[] | undefined;
+  if (was) { for (const answer of was) tell(answer, buffersIn(answer)); return; }
+  const answers: Parameters<Tell>[] = [];
+  await job(ask, (...answer) => { answers.push(answer); });
+  if (performance.now() < BEGINS_MS && answers.length) await works.put([[key, answers.map(([answer]) => answer)]]);
+  for (const answer of answers) tell(...answer);
+}
+
 self.onmessage = async ({ data: { n, name, ask } }: MessageEvent<{ n: number; name: JobName; ask: unknown }>) => {
   try {
-    const { job } = await JOBS[name]();
-    await (job as (ask: unknown, tell: Tell) => unknown)(ask, (answer, over = []) => { self.postMessage({ n, answer }, { transfer: over }); });
+    const job = async (what: unknown, say: Tell) => ((await JOBS[name]()).job as (ask: unknown, tell: Tell) => unknown)(what, say);
+    const tell: Tell = (answer, over = []) => { self.postMessage({ n, answer }, { transfer: over }); };
+    await (ONCE.has(name) ? once(name, ask, job, tell) : job(ask, tell));
     self.postMessage({ n, over: true });
   } catch (error) { self.postMessage({ n, over: true, failed: String(error) }); }
 };

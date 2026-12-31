@@ -15,6 +15,8 @@ export const WORDS = 25, GROUP = 256, ROOM = SMALL ? 1 << 16 : 1 << 17, MOST = S
 export const LODS = [[6, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
 export const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
 export const TUFTS = 14;
+/** A flower's petals let no light through that is worth drawing; what is written for how much does says how far their own is up instead, from 0 to this. No blade says so little. */
+export const PETAL = 0.4;
 /** Where flowers stand thickest, this share of the blades are one. */
 const FLOWERS = 0.17;
 const BODIES = BEND_SLOTS + WAKE;
@@ -198,6 +200,8 @@ ${WENT}
 fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * b.w; push += off / max(far, .05) * q * q * 2.4; } return push; }
 /** The short waves that run in a gust. */
 fn paws(xz: vec2f, t: f32) -> f32 { let d = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); return .2 + .8 * smoothstep(-.2, .95, sin(dot(xz, d) * .78 - t * 6.3 + sin(dot(xz, vec2f(-d.y, d.x)) * .24 + t * .5) * 1.9)); }
+/** How far the light of the flowers is up at a place by night, 0 to 1: render/petalLight.ts, and more round whom the lens looks at and where a blade is pushed. */
+fn shines(xz: vec2f, t: f32, gust: f32, pushed: f32) -> f32 { let swell = sin(xz.x * .047 + xz.y * .071 - t * .42 + sin(xz.y * .029 + t * .13) * 2.) * .5 + .5; let near = distance(xz, F.hero.xz) / 3.4; return min(.3 + swell * .25 + gust * .4 + exp(-near * near) * .4 + min(pushed, 1.) * .5, 1.); }
 /** The wind lays a blade over, and it flutters across that. */
 fn blown(wind: vec2f, time: f32, own: f32, xz: vec2f) -> vec2f { return wind * .56 + vec2f(-wind.y, wind.x) * sin(time * 5.5 + own * 31. - dot(xz, vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]})) * .5) * .12; }
 /** It bends as a blade does, in an arc that keeps its length: how far a point goes that stands so far up it, and the angle there. */
@@ -231,7 +235,7 @@ const JUNE = vec3f(.25, .43, .047);
   let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
   let gust = smoothstep(${GUST_PALE}, 1., (length(unpack2x16float(me.wind)) / max(F.how.w, .05) - .25) / .75) * paws(me.at.xz, F.how.z) * t; c *= mix(vec3f(1. - .07 * t), vec3f(1.55, 1.5, 1.7), gust); // where a gust lays it over it shows its pale back (windNode.ts paleAt)
   var sap = 1. - .45 * ground.w; // what comes through it from behind: a petal passes less than a blade, and none of its yellow
-  if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .24 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); sap *= .25; }
+  if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .24 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); sap = ${PETAL} * shines(me.at.xz, F.how.z, gust, length(push - blown(unpack2x16float(me.wind), F.how.z, own, me.at.xz))); }
   let pos = F.viewProj * vec4f(P, 1.);
   return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), sap), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before)${florets ? `, vec3f(side, t * ${[24, 24, 15, 11][lod]}. * clamp(h, .5, 1.3), select(0., 1., blooms))` : bunch ? ', vec3f(side, t, select(0., 1., blooms))' : ''});
 }
@@ -247,8 +251,8 @@ fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); ret
   ${bunch ? `// afar one blade stands for several, and a spike as wide as that would be a shard: it is a bunch of three, each to a height of its own, in the leaves they stand in
   if (i.floret.z > .5) {
     let nth = min(floor((i.floret.x + 1.) * 1.5), 2.); let mid = (nth + .5) / 1.5 - 1.; let own = fract(sin(nth * 78.23 + f32(i.id & 1023u) * 3.17) * 437.5); let up = i.floret.y / ((1.02 - abs(mid)) * mix(.72, 1., own));
-    let on = smoothstep(0., .3, .95 * sqrt(max(1. - up, 0.)) * smoothstep(.05, .3, up) - abs(i.floret.x - mid) * 3.);
-    c = vec4f(mix(vec3f(.36, .52, .24) * mix(.7, 1.1, i.floret.y), c.rgb * mix(.8, 1.1, own), on), c.a);
+    let on = smoothstep(0., .3, 1.05 * sqrt(max(1. - up, 0.)) * smoothstep(.02, .22, up) - abs(i.floret.x - mid) * 2.);
+    c = vec4f(mix(mix(vec3f(.36, .52, .24) * mix(.7, 1.1, i.floret.y), c.rgb, .3), c.rgb * mix(.8, 1.1, own), on), c.a); // so far off some of the colour of each lies on its neighbours
   }` : ''}
   return Told(c, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id, i.went); }
 `; };

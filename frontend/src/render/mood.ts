@@ -105,6 +105,12 @@ function greyToward(c: THREE.Color, a: number) {
   return c.lerp(_grey.setRGB(y, y, y), a);
 }
 
+/** What is left of the light on a leaf or a blade once the sun is down: what grows goes darker than what is cut, forged or alive, so that a village, a path
+ *  and whoever comes at one stand out before it. */
+export const LEAF_BY_NIGHT = 0.62;
+/** 0 by day to 1 once the sun, whose direction is so high, is well down. */
+export const nightAt = (sunY: number) => THREE.MathUtils.smoothstep(-sunY, -0.06, 0.14);
+
 /**
  * The sky frame for a `mood` at a `cycle` fraction, written into `out` (a shared scratch when omitted: read it before the next call).
  * `keyColor`, `keyIntensity` and `keyDir` are the directional light, the moon's at night; `sunDir` and `sunColor` are the
@@ -143,7 +149,7 @@ export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0
   out.blood = blood;
   out.bloodMoon = blood * (1 - STORM_BLOOD_VEIL * t1) * (1 - t2);
   out.rim.copy(PALE_RIM).lerp(BLOOD_RIM, blood);
-  out.leaf.copy(PLAIN_LEAF).lerp(BLOOD_LEAF, blood);
+  out.leaf.copy(PLAIN_LEAF).multiplyScalar(1 - (1 - LEAF_BY_NIGHT) * nightAt(k.sunDir[1])).lerp(BLOOD_LEAF, blood);
   out.stars = sc.stars * (1 - t1);
   out.storm = t1;
   out.motes = sc.motes * (1 - t2);

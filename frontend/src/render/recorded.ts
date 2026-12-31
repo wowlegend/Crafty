@@ -65,17 +65,17 @@ export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps:
       if (fresh && d) {
         const from = sideOf(d.x, d.z, entity.rotation || 0);
         body.jolt(from.x, from.z, 2);
-        body.flinch(`flinch${from.side}`);
+        if (!LYING.has(body.clip?.name ?? '')) body.flinch(`flinch${from.side}`);
       }
     }
     const reeling = isStaggered(entity, wnow);
     if (reeling && !me.reeling) {
-      const d = entity.hitDirection, own = ordeal(me, entity, wnow);
+      const d = entity.hitDirection, own = LYING.has(body.clip?.name ?? '') ? 'rise' : ordeal(me, entity, wnow);
       body.play(own ?? `stagger${d ? sideOf(d.x, d.z, entity.rotation || 0).side : 'F'}`, { blend: own === 'wake' ? 0 : 80 });
     }
     me.reeling = reeling;
     swing(me, entity, wnow);
-    if (!reeling) { stamp(me, entity, wnow); feel(me, entity, wnow); live(me, entity.isAggro ? null : entity.does, !!entity.isAggro); }
+    if (!reeling) { stamp(me, entity, wnow); feel(me, entity, wnow); live(me, entity.isAggro ? null : entity.does, !!entity.isAggro, !entity.natural || !!entity.isAlly); }
   }
   if (body.clip && body.done && !me.dead) body.play(null, { blend: 240 });
   if (me.life) {
@@ -117,12 +117,12 @@ function feel(me: Recorded, { howlUntil = 0, happyUntil = 0 }: Told, wnow: numbe
 }
 
 const LYING: ReadonlySet<string> = new Set(['lieDown', 'sleep']);
-/** What a beast does with nobody after it (game/wildLife.ts), where it has the moves: down, asleep and up again, or its head in the grass. In a fight it is
- *  on its feet at once. */
-function live({ body }: Recorded, does: Told['does'], fights: boolean): void {
+/** What a beast does with nobody after it (game/wildLife.ts), where it has the moves: down, asleep and up again, or its head in the grass. In a fight one
+ *  that `springs` is on its feet at once; a monster has to get there. */
+function live({ body }: Recorded, does: Told['does'], fights: boolean, springs: boolean): void {
   const now = body.clip?.name ?? '';
   if (LYING.has(now)) {
-    if (fights) body.play(null, { blend: 180 });
+    if (fights && springs) body.play(null, { blend: 180 });
     else if (does !== 'sleep') body.play('rise', { blend: now === 'sleep' ? 260 : 420 });
     else if (now === 'lieDown' && body.done) body.play('sleep', { blend: 300 });
   } else if (now === 'graze') {

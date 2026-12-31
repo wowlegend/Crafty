@@ -7,7 +7,7 @@ import { useSounds } from '../audio/SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';
 import { canSound } from '../audio/audioRecovery.ts';
-import { makeEar } from '../audio/glide.ts';
+import { makeEar } from '../audio/ear.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
 import { ROOF_M, easeShelter, feelShelter, shelter, type Shelter } from '../audio/shelter.ts';
 import { inCave } from '../audio/biomeAmbience.ts';

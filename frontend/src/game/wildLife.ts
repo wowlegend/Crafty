@@ -1,13 +1,14 @@
 // wildLife.ts: what a beast does with itself while nobody is after it: it grazes, lies down for a while by day, and sleeps most of the night. By its id and
 // the leader's clock, so the mind that would walk it off (game/mobBrain.ts) and every friend's picture of it (render/CharacterBody.tsx) agree unasked.
-// Whoever comes near wakes it. One bound to a player lies down beside them where they stand a while.
-import type { EntityId } from '../ecs/entity.ts';
+// Whoever comes near wakes it. The dark's own creatures have it the other way round: by day most of those the wild set down lie where they fell, and whoever
+// goes softly gets to them before they are up. One bound to a player lies down beside them where they stand a while.
+import type { EntityId, Mob } from '../ecs/entity.ts';
 import { isCreatureType } from './creatureIds.ts';
 
 export type Pastime = 'sleep' | 'graze';
 
 /** It lies, or does not, for so long, seconds; and how likely each is by day and by night. */
-const REST_S = 52, BY_DAY = 0.2, BY_NIGHT = 0.86;
+const REST_S = 52, BY_DAY = 0.2, BY_NIGHT = 0.86, DOZES = 0.66;
 /** The same for its head in the grass, of the time it stands. */
 const GRAZE_S = 13, GRAZES = 0.6;
 /** Nearer than this and it is up, metres; it lies down again when they are further than that. */
@@ -33,6 +34,29 @@ export const liesDown = (type: string | undefined): boolean => type === 'cow' ||
 
 /** Whether it would lie at `t`, seconds on the leader's clock. */
 export const restsAt = (id: EntityId, t: number, night: boolean): boolean => draw(id, stretch(id, t, REST_S), 2) < (night ? BY_NIGHT : BY_DAY);
+
+/** The dark's creatures that have a way to lie: the spiders have none, and stand guard. */
+const DARK: ReadonlySet<string> = new Set(['zombie', 'skeleton', 'emberhusk', 'moss_brute', 'duskhound']);
+type Dozer = Pick<Mob, 'id' | 'type'> & Partial<Pick<Mob, 'natural' | 'isAggro' | 'passive' | 'mission' | 'siegeRole' | 'hunts' | 'isAlly' | 'isCompanion' | 'rousedUntil'>> & { marchX?: number | null };
+/** Whether one of them lies asleep at `t`, seconds on the leader's clock, and `wnow` on this browser's own. */
+export const dozes = (m: Dozer, t: number, wnow: number, night: boolean): boolean => !night && !!m.natural && !m.isAggro && !((m.rousedUntil ?? 0) > wnow) && !Number.isFinite(m.marchX) && !m.passive && !m.isAlly && !m.isCompanion && !m.mission && !m.siegeRole && !m.hunts
+  && DARK.has(m.type) && draw(m.id, stretch(m.id, t, REST_S), 2) < DOZES;
+/** How near somebody gets who goes `mps` metres a second before it hears them, metres: softly almost to its side, and at a run nobody. */
+export const hearsAt = (mps: number): number => 2.4 + 0.95 * mps;
+/** On its feet and fit to strike, ms after it woke; and among what it is `tired` of (ecs/entity.ts), until when it is not. */
+export const WAKING_MS = 1350, WAKES = 'wakes';
+export const isWaking = (m: Pick<Mob, 'tired'>, wnow: number): boolean => (m.tired?.[WAKES] ?? 0) > wnow;
+/** Once struck it lies down no more for so long, and reels for so long, ms. */
+const ROUSED_MS = 25_000, REELS_MS = 1100;
+/** Something hurts `m`: asleep, it is up at once, whoever did it. Answers what a player's blow counts for: more where it finds it asleep, still more than usual
+ *  while it is getting up, and no more than any other blow while it reels, which has a price of its own (game/perfectDodge.ts). */
+export function startle(m: Dozer & Pick<Mob, 'tired' | 'staggerUntil'>, t: number, wnow: number, night: boolean): number {
+  const asleep = dozes(m, t, wnow, night);
+  if (!asleep && (!isWaking(m, wnow) || (m.staggerUntil ?? 0) > wnow)) return 1;
+  if (asleep) m.rousedUntil = wnow + ROUSED_MS;
+  m.staggerUntil = Math.max(m.staggerUntil ?? 0, wnow + REELS_MS);
+  return asleep ? 2.5 : 1.6;
+}
 
 /** What one body remembers of it: seconds it has stood, and whether somebody is about. */
 export interface Calm { stood: number; about: boolean }
