@@ -8,7 +8,7 @@ vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: 
 import { mount, riding } from '../../pets/ride.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { liveGear } from '../../travel/gear.ts';
-import { getClimateSeed, seedClimate, surfaceBlockAt } from '../../world/climate.ts';
+import { climateNoise, getClimateSeed, seedClimate, surfaceBlockAt } from '../../world/climate.ts';
 import { clears } from './bowWay.ts';
 import { makeSecrets } from './secrets.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.ts';
@@ -16,7 +16,6 @@ import { falls, torrentIn } from '../../world/torrents.ts';
 import { openWaterHere } from '../../world/openWater.ts';
 import { wreckIn } from '../../world/wrecks.ts';
 import { chestOf } from '../../world/wreckHere.ts';
-import { surfaceBlockUnderfoot } from '../../world/climate.ts';
 
 const s = makeSecrets({ getState: useGameStore.getState, setState: useGameStore.setState as never, now: () => clock, mobs: () => [], remove: () => {} });
 
@@ -76,7 +75,7 @@ it('the chest of a sunken ship is opened once, and her air lifts whoever opened 
   useGameStore.setState({ isAlive: true, travelGear: {} });
   const purse = () => useGameStore.getState().coins, tick = (n: number) => { while (n-- > 0) { clock += 250; s.tick(); } };
   let w = null;
-  for (let i = -4; i < 4 && !w; i++) for (let j = -4; j < 4 && !w; j++) w = wreckIn(i, j, surfaceBlockUnderfoot);
+  for (let i = -4; i < 4 && !w; i++) for (let j = -4; j < 4 && !w; j++) w = wreckIn(i, j, climateNoise());
   const c = chestOf(w!), had = purse();
   Object.assign(at, { x: w!.x + 60, y: SEA_LEVEL, z: w!.z }); tick(20);
   expect([s.deeps.near()?.key, s.offer(), s.use()]).toEqual([w!.key, null, false]);
