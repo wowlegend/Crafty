@@ -36,7 +36,7 @@ const pick = (values: ByHour, s: number) => {
   return values[i] + (values[i + 1] - values[i]) * t * t * (3 - 2 * t);
 };
 
-export const makeAir = () => ({ clear: CLEAR[3], mist: 0, color: new THREE.Color(), leeward: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, floor: MIST_FLOOR, sunDir: new THREE.Vector3(0, 1, 0) });
+export const makeAir = () => ({ clear: CLEAR[3], shut: 0, mist: 0, color: new THREE.Color(), leeward: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, floor: MIST_FLOOR, sunDir: new THREE.Vector3(0, 1, 0) });
 
 export type Air = ReturnType<typeof makeAir>;
 
@@ -55,7 +55,8 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
   // A wet country's breath hangs under its crowns: whoever stands high over it looks at its roof through clear air.
   const over = Math.min(1, Math.max(0, (sea.eye - country.floor - 8) / 40)), breath = country.thick * (1 - 0.75 * over);
   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
-  out.clear = 1 / (thin + breath * (1 - boss) + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + gale.much / GALE_CLEAR);
+  out.shut = Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + gale.much / GALE_CLEAR;
+  out.clear = 1 / (thin + breath * (1 - boss) + out.shut);
   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
   out.mist = MIST_FULL * (hour + country.mist * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5);
   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
