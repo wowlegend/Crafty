@@ -2,8 +2,8 @@
 // carries them when they change (net/partySync.ts). They come from another player's browser, so whoever draws one checks what it asks for.
 // Alone, nobody asks for any of it.
 
-/** `ride`: pets/ride.ts, `pup`: pets/petBrain.ts, `hold` and `hook`: travel/travel.ts, `glass`: missions/mirror/run.ts. */
-const WAYS = ['ride', 'pup', 'hold', 'hook', 'glass'] as const;
+/** `ride`: pets/ride.ts, `pup`: pets/petBrain.ts, `hold` and `hook`: travel/travel.ts, `glass`: missions/mirror/run.ts, `wyrm`: fishing/fishing.ts. */
+const WAYS = ['ride', 'pup', 'hold', 'hook', 'glass', 'wyrm'] as const;
 export type WayName = (typeof WAYS)[number];
 /** Whole numbers: places in centimetres, turns in hundredths of a radian. */
 export type Way = readonly number[];

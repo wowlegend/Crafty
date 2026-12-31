@@ -18,13 +18,16 @@ const LAND: Readonly<Record<number, Ambience>> = {
 const SEA: Ambience = { cutoff: 1150, gain: 0.085, label: 'sea' };
 const UNDERWATER: Ambience = { cutoff: 380, gain: 0.16, label: 'underwater' }; // muffled, enveloping
 const CAVE: Ambience = { cutoff: 300, gain: 0.12, label: 'cave' };
+/** So deep under the land that no wind comes. */
+export const inCave = ({ deep }: Pick<Shelter, 'deep'>) => deep > 0.5;
 /** What a roof takes of the wind, and how much lower it is through one. */
 const ROOF_TAKES = 0.7, ROOF_LOWERS = 0.45;
 
 /** The bed for the player at a world position. `submerged`: their head is under water, whatever the column holds. */
-export function ambienceAt(worldX: number, worldZ: number, submerged = false, { roof, deep }: Pick<Shelter, 'roof' | 'deep'> = { roof: 0, deep: 0 }): Ambience {
+export function ambienceAt(worldX: number, worldZ: number, submerged = false, over: Pick<Shelter, 'roof' | 'deep'> = { roof: 0, deep: 0 }): Ambience {
   if (submerged) return UNDERWATER;
-  if (deep > 0.5) return CAVE;
+  if (inCave(over)) return CAVE;
+  const { roof } = over;
   const { surfaceBlock, isWater } = surfaceBlockUnderfoot(worldX, worldZ), open = isWater ? SEA : LAND[surfaceBlock] ?? LAND[1];
   return roof > 0.05 ? { ...open, cutoff: open.cutoff * (1 - ROOF_LOWERS * roof), gain: open.gain * (1 - ROOF_TAKES * roof) } : open;
 }

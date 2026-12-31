@@ -207,7 +207,7 @@ export function installNight() {
   // The shrine is found again from where the player stands, never taken from their browser's word.
   onAct('night.holdShrine', (a, by) => {
     const at = by ?? me();
-    const site = unlitShrineNear(at.x, at.z, useGameStore.getState().litShrines);
+    const site = unlitShrineNear(at, useGameStore.getState().litShrines);
     if (site) hold.begin(site);
   });
   useGameStore.setState({ holdShrine: () => act('night.holdShrine'), holdViews: { Ring: HoldRing, Bar: HoldBar } });

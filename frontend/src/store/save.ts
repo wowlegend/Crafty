@@ -9,7 +9,7 @@ import { keepStorage } from '../game/keepStorage.ts';
 import { byNewerGame, leavesOut, NewerSave } from '../game/newerSave.ts';
 import { asRespawned, BOSS_WIPE_REPAIR, buildSaveData, migrateRetired, migrateSaveData, TALENT_CUT, type Tombstone } from '../game/saveSchema.ts';
 import { teleportPlayer } from '../game/stanceState.ts';
-import { emptyPlaceholder, listWorlds, mintWorldId, pruneEmptySlots, readWorld, setActiveWorldId, type WorldMeta, type WorldSave, writeWorld } from '../game/worldSaves.ts';
+import { deletedByHand, emptyPlaceholder, listWorlds, mintWorldId, pruneEmptySlots, readWorld, setActiveWorldId, type WorldMeta, type WorldSave, writeWorld } from '../game/worldSaves.ts';
 import { net } from '../net/company.ts';
 import { choicesNow, liveBook as liveRunes } from '../powers/book.ts';
 import type { Point } from '../types/place.ts';
@@ -39,7 +39,7 @@ export interface SaveFields {
   _tombstone: Tombstone;
   _bootAttempt: string | null;
   _bootNotices: Parameters<AddNotification>[];
-  slotConflict: { id: string } | null;
+  slotConflict: { id: string; deleted?: true } | null;
   continueWorld: { id: string | null; name: string | null; level: number; savedAt: string | null } | null;
   bootHeld: { id: string; name: string | null; reason: 'stopped' | 'unreadable' | 'newer' } | null;
 }
@@ -57,12 +57,12 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
   _sessionWorldId: null,
   // When that slot was written, as this tab last read or wrote it.
   _slotSavedAt: null,
-  // This tab would have written over a newer save of the slot from another tab: it saves nothing more, and the panel offers the reload
-  // (ui/SlotConflictPanel.tsx).
+  // This tab would have written over a newer save of the slot from another tab, or brought back a world that was deleted there: it saves
+  // nothing more, and the panel offers the reload (ui/SlotConflictPanel.tsx).
   slotConflict: null,
   // The last save failed to write. The first of a run says so, and one that lands ends the run.
   _saveFailing: false,
-  // The World Manager deleted or put back the world this tab plays: nothing more is saved, and the page reloads.
+  // The World Manager, here or in another tab, deleted or put back the world this tab plays: nothing more is saved, and the page reloads.
   _slotDeleted: false,
   // The world the boot loaded, for the title's Continue; the one it did not open, and why; the one whose attempt it left for the first
   // frame to take back (game/worldBoot.ts); and the notices it raised before the quest log could show them.
@@ -137,11 +137,12 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     if (id) setActiveWorldId(id);
   },
 
-  // Another page wrote to this browser's storage (game/autosave.ts): where it saved this tab's slot, the conflict is said now and not at
-  // this tab's next save.
+  // Another page wrote to this browser's storage (game/autosave.ts): where it saved this tab's slot, or deleted it, that is said now and not
+  // at this tab's next save.
   noteStorageWrite: () => {
     const id = get()._sessionWorldId;
     const entry = id && listWorlds().find((w) => w.id === id);
+    if (id && !entry && deletedByHand(id) && !get()._slotDeleted) set({ _slotDeleted: true, slotConflict: { id, deleted: true } });
     if (entry && writtenSince(entry.saved_at, get()._slotSavedAt) && !get().slotConflict) set({ slotConflict: { id } });
   },
 
@@ -163,6 +164,10 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
       setActiveWorldId(id);
     }
     const existing = listWorlds().find((w) => w.id === id);
+    if (!existing && deletedByHand(id)) {
+      set({ _slotDeleted: true, slotConflict: { id, deleted: true } });
+      return false;
+    }
     if (existing && writtenSince(existing.saved_at, get()._slotSavedAt)) {
       if (!get().slotConflict) set({ slotConflict: { id } });
       return false;

@@ -1,18 +1,24 @@
 // isle.ts: what is up there. The Isleback (world/isleback.ts) carries a piece of the broken land with a wood, a pond, a gold tree and somebody's house. From its back
 // whoever rides it sees a thread of light stand over every place that still keeps its secret, and jumps where they like: whoever has been up there comes down softly.
+import { BODY_OVER_FEET_M, EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
+import { playerFight } from '../../fight/playerFight.ts';
 import { me } from '../../net/players.ts';
 import { deeds } from '../../game/playerDeeds.ts';
+import { eyeOf } from '../../render/playerEye.ts';
 import { owe } from '../../powers/book.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { worldNow } from '../../game/worldClock.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { Flat } from '../../types/place.ts';
 import { Vector3 } from 'three';
-import { isle, onIsle, toIsle } from '../../world/islebackHere.ts';
+import { fromIsle, isle, onIsle, toIsle } from '../../world/islebackHere.ts';
 import { HOME } from '../../world/islebackShape.ts';
+import { getClimateSeed } from '../../world/climate.ts';
+import { wasPaid, withPaid } from '../../travel/gear.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import { nearestShrine } from '../../world/shrines.ts';
 import { falls } from '../../world/torrents.ts';
+import type { Deck } from '../types.ts';
 import { OPEN, type Shared } from './kind.ts';
 import { statuesNear } from './statues.ts';
 
@@ -29,7 +35,7 @@ const clock = () => worldNow() / 1000;
 const _v = new Vector3();
 
 export function makeIsle({ say, sound, once, away, found, later }: Shared, kinds: readonly LandmarkKind[]) {
-  let on = false, off = -1e9, looked = -1e9, threads: readonly Flat[] = [], visit = 0, shaken = 0, knocked = 0, told = 0;
+  let on = false, off = -1e9, looked = -1e9, threads: readonly Flat[] = [], visit = 0, knocked = 0, told = 0;
   /** What still keeps its secret, the nearest first. */
   function hidden(p: Flat): Flat[] {
     const st = useGameStore.getState(), lit = new Set(st.litShrines ?? []), out: Flat[] = statuesNear(p, SEES_M, kinds).filter((s) => found(s.key) < OPEN);
@@ -40,16 +46,37 @@ export function makeIsle({ say, sound, once, away, found, later }: Shared, kinds
   }
   const by = (at: { x: number; z: number; near: number }) => { if (!on) return false; toIsle(me(), _v); return Math.hypot(_v.x - at.x, _v.z - at.z) < at.near; };
   const now = () => isle.way?.visit.at ?? 0;
+  /** Whether `what` of this visit has paid already, also before the page was opened again; and that it has now. */
+  const paid = (what: string) => wasPaid(useGameStore.getState().travelGear, getClimateSeed(), `${what} ${now()}`);
+  const pays = (what: string) => useGameStore.setState(({ travelGear }) => ({ travelGear: { ...travelGear, paid: withPaid(travelGear, getClimateSeed(), `${what} ${now()}`) } }));
   function come() {
-    const s = useGameStore.getState(), n = (s.travelGear.isle ?? 0) + 1;
     if (visit === now()) return;
     visit = now();
+    if (paid('isle')) { say('secret.isle.threads'); return; }
+    pays('isle');
+    const s = useGameStore.getState(), n = (s.travelGear.isle ?? 0) + 1;
     useGameStore.setState({ travelGear: { ...s.travelGear, isle: n }, ...(n === 1 && { runeBook: owe(s.runeBook, s.level), missionCard: { id: 'secret.isle.won', at: worldNow() } }) });
     s.grantXP?.(n === 1 ? FIRST_XP : XP, 'Quest');
     say('secret.isle.threads');
     if (n === 1) later(9000, () => { say('secret.isle.rune'); say('notice.rune', { key: 'K' }); });
   }
+  const yaw = () => Math.atan2(-isle.pose.heads.x, -isle.pose.heads.y);
+  /** It swims as fast as a horse runs: friends draw whoever is up there by their place on it, or they would slide and run where they stand. */
+  const deck: Deck = {
+    deckPlace() {
+      const p = me();
+      if (!on || !onIsle(p)) return null;
+      toIsle({ x: p.x, y: p.y - EYE_HEIGHT_M - BODY_OVER_FEET_M, z: p.z }, _v);
+      const cam = useGameStore.getState().gameCamera;
+      return { x: _v.x, y: _v.y, z: _v.z, yaw: playerFight.facing(cam ? eyeOf(cam).rotation.y : 0) - yaw(), on: 'isle' };
+    },
+    onShip: fromIsle,
+    hull: () => ({ yaw: yaw(), rudder: 0 }),
+    turn: isle.lies,
+  };
   return {
+    /** Itself, as what carries players; null while it is not in the sky. */
+    deck: () => (isle.way ? deck : null),
     /** Whether this player is up there. */
     on: () => on,
     /** Where the threads of light stand: a new list when it changes. */
@@ -71,11 +98,11 @@ export function makeIsle({ say, sound, once, away, found, later }: Shared, kinds
         if (isle.way?.visit.stops && isle.t > -14 && isle.t < 30 && Math.hypot(p.x, p.z) < 70 && once('isle over')) say('secret.isle.seen');
       }
     },
-    offer: (): Line | null => (by(TREE) && shaken !== now() ? 'secret.isle.tree' : by(DOOR) && knocked !== now() ? 'secret.isle.door' : null),
+    offer: (): Line | null => (by(TREE) && !paid('gold tree') ? 'secret.isle.tree' : by(DOOR) && knocked !== now() ? 'secret.isle.door' : null),
     use(): boolean {
       const s = useGameStore.getState(), p = me();
-      if (by(TREE) && shaken !== now()) {
-        shaken = now();
+      if (by(TREE) && !paid('gold tree')) {
+        pays('gold tree');
         s.addCoins?.(COINS);
         useGameStore.setState({ playerHealth: s.maxHealth ?? s.playerHealth, mana: s.maxMana ?? s.mana });
         sound('starTaken', p, 0.8, 40);
@@ -89,7 +116,7 @@ export function makeIsle({ say, sound, once, away, found, later }: Shared, kinds
       return true;
     },
     soft: () => (!on && clock() - off < DOWN_S ? SOFT : Infinity),
-    reset() { on = false; off = looked = -1e9; threads = []; visit = shaken = knocked = told = 0; },
+    reset() { on = false; off = looked = -1e9; threads = []; visit = knocked = told = 0; },
   };
 }
 export type Isle = ReturnType<typeof makeIsle>;

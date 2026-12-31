@@ -67,14 +67,9 @@ const FASTEST_MPS = 26;
 // How near something has to be for a body to watch it: a neighbour greets you, a hunter never takes its eyes off you.
 const WATCH_M = 9;
 const HUNT_M = 26;
-/** What a pet does about its player: its joy at a pat for as long as that lasts, and the howl that calls the lightning; and what it does by itself. */
+/** What a friendly body with clips of its own does: its joy at a pat for as long as that lasts, and what it does by itself (a hen's pecking). */
 function petPose(inst: CharacterInstance, entity: Owner, wnow: number) {
-  const { joy, howl } = inst.folk, { howlUntil = 0, happyUntil = 0 } = entity;
-  if (howl && howlUntil > wnow) {
-    inst.pose.clip = 'howl';
-    inst.pose.t = Math.max(0, 1 - (howlUntil - wnow) / (howl.getClip().duration * 1000));
-    return inst.pose;
-  }
+  const { joy } = inst.folk, { happyUntil = 0 } = entity;
   const glad = !!joy && happyUntil > wnow, clip = glad ? 'joy' : (entity.plays ?? entity.does ?? '') as FolkClip, act = (inst.folk as Partial<Record<string, typeof joy>>)[clip];
   if (!act) return null;
   const ms = act.getClip().duration * 1000;
@@ -223,8 +218,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
       if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1, doing: entity.doing, tells: (entity.speaksUntil ?? 0) > wnow, turning: !!person && Math.abs(wrap(person.stands.yaw - person.life!.yaw)) > 0.32, first: entity.role === 'smith', clock: leaderNow(), plays: entity.plays, playsFrom: entity.playsFrom }, wnow);
       dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
     } else {
-      pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
-      if (!pose && (entity?.happyUntil || entity?.howlUntil || entity?.plays || entity?.does)) pose = petPose(inst, entity, wnow);
+      pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs);
+      if (!pose && (entity?.happyUntil || entity?.plays || entity?.does)) pose = petPose(inst, entity, wnow);
       stepCharacter(inst, dt, me.mps, pose);
       dying = pose?.clip === 'death';
     }

@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type * as Rapier from '@dimforge/rapier3d-compat';
@@ -9,11 +9,13 @@ import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';
 import { canSound } from '../audio/audioRecovery.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
 import { ROOF_M, easeShelter, feelShelter, shelter, type Shelter } from '../audio/shelter.ts';
+import { inCave } from '../audio/biomeAmbience.ts';
+import { DROP_WHOLE_M, makeDrips } from '../audio/drips.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
 import { whenMoved } from '../audio/whenMoved.ts';
 import { playerPoint } from '../game/playerPoint.ts';
 import { movesAbout } from '../game/movingGround.ts';
-import { realDelta } from '../game/worldClock.ts';
+import { realDelta, worldDelta } from '../game/worldClock.ts';
 import { surfaceBlockUnderfoot } from '../world/climate.ts';
 import { grownColliders } from '../world/chop.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
@@ -50,6 +52,7 @@ const SpatialAudioController = () => {
   const wetGainRef = useRef<GainNode | null>(null);
   const activeSpatialSoundsRef = useRef<Playing[]>([]);
   const playerRigidBodyRef = useGameStore(state => state.playerRigidBodyRef);
+  const [dripsIn] = useState(makeDrips);
   const sheltered = useRef({ due: 0, to: { roof: 0, deep: 0, rings: 0 } as Shelter });
   /** What is over the player's head. A tree is no roof, nor is a hull or a giant going by. */
   const shelterAt = (ear: Readonly<Point>) => {
@@ -202,6 +205,11 @@ const SpatialAudioController = () => {
       const deep = Math.max(inTheDark(), shelter.deep), rings = Math.max(inTheDark(), shelter.rings);
       glide(filterRef.current.frequency, 20000 - 13000 * deep, audioContext.currentTime, 0.1);
       if (wetGainRef.current) glide(wetGainRef.current.gain, 0.42 * rings * volume, audioContext.currentTime, 0.1);
+
+      // A mission's hall is as deep, and has its own music.
+      const { missionHere, submerged, playSpatialSound } = useGameStore.getState();
+      const drop = inCave(shelter) && !submerged && !missionHere ? dripsIn(worldDelta(frameDelta), playerPoint(camera.position)) : null;
+      if (drop) playSpatialSound?.('nibble', drop.at, drop.rate, DROP_WHOLE_M);
 
       // Dynamic recursive raycasting audio occlusion calculations
       const activeSounds = activeSpatialSoundsRef.current;

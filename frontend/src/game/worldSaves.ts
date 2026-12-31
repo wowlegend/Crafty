@@ -12,6 +12,7 @@ const INDEX_KEY = 'crafty_world_saves';
 const BLOB_PREFIX = 'crafty_world_save_';
 const ACTIVE_WORLD_KEY = 'crafty_active_world';
 const COPY_KEY = 'crafty_world_before_visit';
+const DELETED_KEY = 'crafty_worlds_deleted';
 
 const safeGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const safeSet = (k: string, v: string) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
@@ -50,6 +51,7 @@ export function writeWorld(id: string, meta: WorldMeta, saveData: WorldSave, { a
   const blob = JSON.stringify({ id, ...meta, ...saveData });
   const others = listWorlds().filter((w) => w.id !== id), older = byAge ? others.findIndex((w) => (w.saved_at ?? '') <= (meta.saved_at ?? '')) : 0;
   const land = () => safeSet(BLOB_PREFIX + id, blob) && saveIndex(others.toSpliced(older < 0 ? others.length : older, 0, { id, ...meta }));
+  if (deletedByHand(id)) saveDeleted(deleted().filter((d) => d !== id)); // it was brought back
   if (land()) return true;
   // A copy kept for later never costs the save of now.
   if (!atAnyCost || !worldCopy()) return false;
@@ -116,6 +118,18 @@ export function deleteWorld(id: string) {
   safeRemove(BLOB_PREFIX + id);
   if (worldCopy()?.id === id) dropWorldCopy();
   if (getActiveWorldId() === id) setActiveWorldId(null);
+}
+
+/** The worlds the player deleted themselves, the last few: another tab that plays one is told by this, and does not write it back. A world
+ *  that is only gone from the list (pruned while it was empty, a storage that was cleared) is not among them, and its tab saves it again. */
+const deleted = (): string[] => { try { const v = JSON.parse(safeGet(DELETED_KEY) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const saveDeleted = (ids: string[]) => safeSet(DELETED_KEY, JSON.stringify(ids.slice(0, 20)));
+export const deletedByHand = (id: string) => deleted().includes(id);
+/** The mark goes first, so that no tab finds the world gone and nothing to say why; and again where there was no room for it before. */
+export function deleteWorldByHand(id: string) {
+  const mark = () => saveDeleted([id, ...deleted().filter((d) => d !== id)]), marked = mark();
+  deleteWorld(id);
+  if (!marked) mark();
 }
 
 export function getActiveWorldId() { return safeGet(ACTIVE_WORLD_KEY); }

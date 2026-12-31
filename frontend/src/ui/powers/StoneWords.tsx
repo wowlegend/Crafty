@@ -15,7 +15,7 @@ import { CURSE_TONE, FAMILY_TONE } from '../../powers/tones.ts';
 import { useStones, type Stone } from '../../powers/stones/stones.ts';
 import { useWaking, familiesIn, type Waking } from '../../powers/stones/waking.ts';
 import { curseGlyph } from '../../powers/stones/glyphs.ts';
-import { HEART_TONE, familyGlyph, heartGlyph } from './roster.ts';
+import { HEART_TONE, familyGlyph, heartGlyph, idleNames } from './roster.ts';
 import '../../theme/stones.css';
 
 mergeStrings(POWER_STRINGS);
@@ -44,6 +44,7 @@ function Looked({ s }: { s: Stone }) {
       <p>{t((isCurse(c) ? `curse.${c}.what` : `rune.${c}.what`) as Line)}</p>
       {more && <b data-wakes={more.wakes || undefined}>{more.text}</b>}
       {more?.what && <p className="stone-wakes">{more.what}</p>}
+      {s.stir.idle && <b data-testid="stone-idle">{t('stones.idle', { what: idleNames(s.stir.idle, t) })}</b>}
     </div>
   );
 }

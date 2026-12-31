@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The hero's own body as it is drawn (src/fight/FightHero.tsx), on the model and the moves that ship.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
 import * as THREE from 'three';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js')); // tests/gates/_r3f.jsx says why
@@ -207,4 +208,26 @@ describe('with a line out', () => {
     const z = new THREE.Vector3(), g = scene.getObjectByName('fight-hero');
     expect(g.worldToLocal(g.getObjectByName('fistR').getWorldPosition(z)).z).toBeGreaterThan(0.1);
   });
+});
+
+it('the block they build with is in the hand in place of the weapon, till a blow, the water or a giant\'s body needs it', async () => {
+  useGameStore.setState({ equipment: { ...saved.equipment, weapon: 'Iron Sword' } });
+  const seen = (name) => { let o = scene.getObjectByName(name); if (!o) return false; for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const hand = () => [seen('held-block'), seen('held-outside')];
+  await whenDrawn(() => seen('held-outside'), () => step(0.1));
+  expect(scene.getObjectByName('held-block')).toBeUndefined();
+  await act(() => useGameStore.getState().setSelectedBlock('snow'));
+  await step(1);
+  expect(hand()).toEqual([true, false]);
+  expect(scene.getObjectByName('held-block').getWorldPosition(new THREE.Vector3()).y, 'out of the grass').toBeGreaterThan(1);
+  playerFight.doing = 'swim'; await step(0.1);
+  expect(hand(), 'swimming').toEqual([false, true]);
+  playerFight.doing = ''; form.tall = 3; await step(0.1);
+  expect(hand(), 'a giant').toEqual([false, true]);
+  form.tall = 1; playerFight.hand.press('light'); await step(0.1);
+  expect(hand(), 'a blow').toEqual([false, true]);
+  playerFight.me.move = null; playerFight.clock += 2; await step(0.1);
+  expect(hand(), 'and back').toEqual([true, false]);
+  await act(() => useGameStore.setState({ building: 0 })); await step(0.1);
+  expect(hand(), 'put back on the belt').toEqual([false, true]);
 });

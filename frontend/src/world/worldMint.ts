@@ -3,10 +3,12 @@
 // Home needs no check. Simplex noise is 0 at the origin under every seed, so the Hearth stands on land everywhere, with a
 // coast never nearer than about 60 m, and the shrines and the Lost Pup's trail find their own ground. What a seed can spoil
 // is the far end: the Blight Heart stands at one fixed place, which in a quarter of all worlds is sea, and now and then a
-// mission finds nothing dry, or the pirate sea lies across the water from home. Those worlds are drawn again. Each test reads the continent alone, one noise call a sample,
-// and rivers are left out on purpose: at most 28 m of water, a swim.
-import { makeWorldNoise, type Noise } from './worldNoise.ts';
+// mission finds nothing dry, or the pirate sea lies across the water from home. And in one of six the land climbs right before the watchtower's
+// board, and whoever leaps off it with their first kite stands on a hillside. Those worlds are drawn again. The tests of the sea read the
+// continent alone, one noise call a sample, and rivers are left out on purpose: at most 28 m of water, a swim.
+import { makeWorldNoise, type LandAt, type Noise } from './worldNoise.ts';
 import { blightHeartSite } from './blightHeart.js';
+import { WATCHTOWER } from './hubLayout.ts';
 import { landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
 import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
@@ -70,12 +72,21 @@ function landRoute(noise2D: Noise, sea: Spot, site: Spot): boolean {
   return false;
 }
 
+/** Is there air before the watchtower's board for the first flight: under a way down half as steep again as a kite's own? */
+function boardClear(landAt: LandAt): boolean {
+  const from = WATCHTOWER.y + WATCHTOWER.floor;
+  for (let d = 4; d <= 24; d += 4) if (landAt(Math.round(WATCHTOWER.tip.x - d), WATCHTOWER.z) > from - d / 5) return false;
+  return true;
+}
+
 /** Can the whole story be played in the world of `seed`? */
 export function isPlayableSeed(seed: number): boolean {
   const { noise2D } = makeWorldNoise(seed);
   const lair = blightHeartSite();
   if (!arenaDry(noise2D, lair)) return false;
-  const landAt = landBeforeMissions(noise2D), sea = seaPlace(noise2D, landAt);
+  const landAt = landBeforeMissions(noise2D);
+  if (!boardClear(landAt)) return false;
+  const sea = seaPlace(noise2D, landAt);
   if (sea.wet > 0 || wetShare(noise2D, sea, lair) > WALK_WET_MAX || !landRoute(noise2D, sea, lair)) return false;
   const sites = missionSites(noise2D, landAt) as Record<string, { dry: boolean }>;
   return Object.values(sites).every((s) => s.dry);

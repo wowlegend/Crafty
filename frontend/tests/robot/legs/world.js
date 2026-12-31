@@ -43,7 +43,7 @@ export const powers = {
     const met = eyes().met, was = { ...met }, came = (what) => (met[what] ?? 0) - (was[what] ?? 0);
     for (let i = 0; i < 60 && !(came('grow') && came('burst:fire')) && seen.felled < 8; i++) {
       if (!S().isAlive) await p.rise();
-      const f = foes(60, 40).filter((x) => !x.boss && x.e.type !== 'emberhusk' && there(x.e)).sort((a, b) => a.d - b.d - (a.e.health - b.e.health) / 40)[0]; // near, not one that falls at a touch, nor one of fire, which no fire lights
+      const f = foes(60, 40).filter((x) => !x.boss && x.e.type !== 'emberhusk' && x.e.trait !== 'ward' && there(x.e)).sort((a, b) => a.d - b.d - (a.e.health - b.e.health) / 40)[0]; // near, not one that falls at a touch, nor one of fire, which no fire lights, nor behind a shield that spells break on
       if (!f) { await p.fight({ home: HEARTH, m: 24, limit: 5 }); continue; }
       const { e } = f, at = () => ({ x: e.position.x, y: e.position.y + 0.5, z: e.position.z });
       if (f.d > 9) await p.walk(() => e.position, { within: 8, limit: 60, fight: false, what: `a ${e.type}` }).catch(() => p.still());

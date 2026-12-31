@@ -8,7 +8,6 @@ from _beast import Beast
 from build import Character
 from form_golem import Gem, crystal
 from ox import along, lock, pelt
-from rig import bake, ease_in, ease_out, keys, wave
 from sdf import Shell, V, ball, cone, curve, ell, plane, rot
 
 HIDE, DEEP, LIT = '#2B5C9E', '#173868', '#5C93CC'
@@ -18,7 +17,7 @@ ICE, ICE2, HOT = '#35B4F2', '#A6EBFF', '#F4FEFF'
 MATTER = {HIDE: 'fur', DEEP: 'fur', LIT: 'fur', SNOW: 'fur', SNOW2: 'fur', SNOW3: 'fur', NOSE: 'leather', HOOF: 'smooth', '*': 'fur'}
 APART, DEPTH = True, .50
 STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
-WALK_MPS, WALK_S, RUN_MPS, RUN_S = 1.3, 1.1, 6.0, .56
+WALK_MPS, RUN_MPS = 1.3, 6.0
 
 
 def grain(p):
@@ -148,106 +147,4 @@ def make():
     sh.append(e)
 
     sh += fur.over(sh, {'hide': (1500, .060), 'mantle': (2300, .15), 'forelock': (260, .08)}, grain, width=.30, lift=18, droop=16)
-    return Character('form-bull', r, sh, motion(b), scale=.92, lift=0, size=1.7, extras={'walkMps': WALK_MPS * .92, 'runMps': RUN_MPS * .92})
-
-
-def motion(b):
-    r = b.rig
-
-    def tail(s, up, sway, t, n=1):
-        for i in range(3):
-            b.nod(s, f'tail{i}', up - 5 * i, 0, (sway + sway * i) * wave(t, n, -.09 * i))
-        return s
-
-    def ready(s):
-        """Head low and forward, horns to what is ahead."""
-        s.hips = s.hips + V(0, -.03, 0)
-        b.nod(s, 'neck', 8)
-        return b.nod(s, 'head', 8)
-
-    def idle(t):
-        s = ready(b.rest())
-        br = wave(t, 2)
-        s.hips = s.hips + V(.02 * wave(t, 1), .010 * br, 0)
-        b.nod(s, 'chest', 1.4 * br)
-        b.nod(s, 'neck', 2 * br, 7 * wave(t, 1, .1))
-        b.nod(s, 'head', -3 * br, 6 * wave(t, 1, .05), 4 * wave(t, 1, .3))
-        paw = np.clip((t - .55) / .3, 0, 1)
-        up = np.sin(np.pi * paw)
-        s.feet[1] = V(0, .16 * up, .20 * np.sin(2 * np.pi * paw))
-        s.paws[1] = rot(45 * up)
-        p = b.pose(tail(s, 6, 7, t, 2)).rot('jaw', 4 + 4 * br)
-        flick = np.sin(np.pi * np.clip((t - .2) / .06, 0, 1))
-        return p.rot('ear_L', 0, 0, 26 * flick + 4 * wave(t, 1)).rot('ear_R', 0, 0, -4 * wave(t, 1) - 22 * np.sin(np.pi * np.clip((t - .45) / .06, 0, 1)))
-
-    def walked(s, t):
-        ready(s)
-        b.nod(s, 'neck', 3 * wave(t, 2, .05))
-        b.nod(s, 'hips', 0, 0, 3 * wave(t, 1, .1))
-        s.hips[0] += .035 * wave(t, 1, .1)
-        tail(s, 6, 5, t)
-
-    def ran(s, t):
-        b.nod(s, 'hips', 5 * wave(t, 1, .42))
-        b.nod(s, 'neck', 26 + 5 * wave(t, 1, .3))
-        b.nod(s, 'head', 14 - 5 * wave(t, 1, .3))
-        for i in range(3):
-            b.nod(s, f'tail{i}', 44 - 6 * i + 6 * wave(t, 1, -.15 * i))
-
-    def strike(t):
-        """The horns go in low and come up through it."""
-        dip = keys(t, (0, 0), (.22, 1, ease_out), (.42, 0, ease_in), (1, 0))
-        toss = keys(t, (.18, 0), (.46, 1.1, ease_out), (.62, .8), (1, 0))
-        s = ready(b.rest())
-        s.hips = s.hips + V(0, -.10 * dip + .02 * toss, .16 * dip + .30 * toss)
-        b.nod(s, 'hips', 6 * dip - 5 * toss)
-        b.nod(s, 'chest', 10 * dip - 10 * toss)
-        b.nod(s, 'neck', 28 * dip - 34 * toss, 0, 7 * toss)
-        b.nod(s, 'head', 26 * dip - 26 * toss, 10 * toss)
-        for k in (0, 1):
-            s.feet[k] = V(0, .10 * np.sin(np.pi * np.clip(t / .4, 0, 1)) * (k == 1), .20 * toss)
-        return b.pose(tail(s, 30 * max(dip, toss), 4, t)).rot('jaw', 16 * toss)
-
-    def rear(t):
-        """Up on the haunches and down again, both forehooves to the ground together."""
-        up = keys(t, (0, 0), (.42, 1, ease_out), (.56, .95), (.72, -.12, ease_in), (1, 0))
-        s = ready(b.rest())
-        k = max(0, up)
-        s.hips = s.hips + V(0, .10 * k - .12 * max(0, -up) * 8, -.30 * k)
-        b.nod(s, 'hips', -44 * up)
-        b.nod(s, 'neck', 24 * k + 14 * max(0, -up) * 8)
-        b.nod(s, 'head', 10 * k)
-        for i, a in ((0, 0), (1, .12)):
-            s.feet[i] = V(0, 1.10 * k + a * k, -.10 * k)
-            s.paws[i] = rot(70 * k)
-        return b.pose(tail(s, 26 * k, 4, t)).rot('jaw', 22 * k)
-
-    def roar(t):
-        k = keys(t, (0, 0), (.25, 1, ease_out), (.8, 1), (1, 0))
-        shake = np.sin(2 * np.pi * 7 * t) * k
-        s = ready(b.rest())
-        s.hips = s.hips + V(0, -.05 * k, -.06 * k)
-        b.nod(s, 'chest', -8 * k)
-        b.nod(s, 'neck', -34 * k, 3 * shake)
-        b.nod(s, 'head', -16 * k, 4 * shake, 3 * shake)
-        return b.pose(tail(s, 34 * k, 6, t, 3)).rot('jaw', 30 * k)
-
-    def hit(t):
-        e = keys(t, (0, 0), (.17, 1, ease_out), (.42, .55), (1, 0))
-        s = ready(b.rest())
-        s.hips = s.hips + V(.03, -.05, -.12) * e
-        b.nod(s, 'neck', -10 * e, 14 * e)
-        b.nod(s, 'head', -8 * e, 10 * e, -10 * e)
-        return b.pose(tail(s, 14 * e, 3, t)).rot('jaw', 14 * e)
-
-    def leap(t):
-        s = b.rest()
-        b.nod(s, 'hips', -8 + 2 * wave(t, 1))
-        b.nod(s, 'neck', 14)
-        for i in range(4):
-            s.feet[i] = V(0, .34 if i < 2 else .16, -.10 if i < 2 else -.42)
-            s.paws[i] = rot(50)
-        return b.pose(tail(s, 40, 5, t))
-    return [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, b.gait('Walk', WALK_MPS, WALK_S, duty=.64, lift=.14, extra=walked), True),
-            bake(r, 'run', RUN_S, b.gait('Gallop', RUN_MPS, RUN_S, duty=.34, lift=.24, share=.9, extra=ran), True), bake(r, 'leap', 1.0, leap, True),
-            bake(r, 'strike', .45, strike), bake(r, 'stamp', .75, rear), bake(r, 'roar', 1.1, roar), bake(r, 'hit', .35, hit)]
+    return Character('form-bull', r, sh, scale=.92, lift=0, size=1.7, extras={'walkMps': WALK_MPS * .92, 'runMps': RUN_MPS * .92})

@@ -332,7 +332,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     // What a browser's own player walks up to is theirs to ask for.
     if (kit.here() && getState().isAlive !== false) {
       if (r.ghost >= BLOWS && !r.m3 && ghost.bottled()) { const b = bottleAt(), h = ship()?.aboard() ? ship()!.hull() : p; if (by(h, b, ship()?.aboard() ? 11 : 4)) ask('piece', 'reef'); }
-      if (joined(r) && !r.island && by(p, at().isle('sleeper'), at().isle('sleeper').r) && afoot() && p.y > SEA_LEVEL + 1.4) ask('island');
+      if (joined(r) && !r.island && by(p, at().isle('sleeper'), at().isle('sleeper').r) && afoot() && p.y > SEA_LEVEL + 1.4 && p.y < SEA_LEVEL + 60) ask('island'); // and not over it, on the Isleback
     }
     if (leadsWorld()) guards();
   };
