@@ -42,26 +42,30 @@ function widen({ camera, velocityY }: Self, { trip }: Frame, pace: number, motio
 const BEAST_FALLS: Readonly<Partial<Record<string, number>>> = { ice: 0.68, arcane: 0.6 }, MOUNT_FALLS = { mother: 0.72, pup: 0.9 };
 /** A gallop is heard in pairs, the second foot this soon behind the first, seconds. */
 const GALLOP_MPS = 9, GATHERED_S = 0.1;
+/** With this much water over the feet a step is heard in that, metres. A jump comes down slower than JUMPS_MPS; faster lands heavier, and hardest at HARDEST_MPS. */
+const ANKLE_M = 0.15, JUMPS_MPS = 14, HARDEST_MPS = 38;
 
 /** Footsteps in stride, by what is underfoot and whose feet they are, and the thud and the dip of a landing. A giant's are its own (powers/titan.ts). */
 function tread(p: Self, f: Frame, walks: boolean, pace: number) {
   const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, play = isGiant() ? null : useGameStore.getState().playSpatialSound;
   const mount = riding(), low = mount ? MOUNT_FALLS[mount] : (f.asBeast && BEAST_FALLS[useGameStore.getState().activeBeastForm ?? '']) || 1, gallops = !!mount && pace > GALLOP_MPS;
-  const dust = (on: string, speed?: number) => kickUp(f.at.x, f.feetY, f.at.z, on, speed);
+  const wades = walks && f.waterFace !== null && f.waterFace > f.feetY + ANKLE_M;
+  const dust = (on: string, speed?: number) => { if (!wades) kickUp(f.at.x, f.feetY, f.at.z, on, speed); };
+  const splash = (rate: number, reach: number) => play?.('splash', [f.at.x, f.waterFace!, f.at.z], rate, reach);
   const wait = gallops ? (p.gathered ? 0.24 : GATHERED_S) : low < 1 ? 0.4 : Math.max(0.28, 0.42 - pace * 0.01);
   if (walks && pace > 1.2 && now - p.lastStep > wait) {
     p.lastStep = now;
     p.gathered = !p.gathered;
     const on = treadsOn(p, f), light = low === 1 || (gallops && p.gathered);
-    play?.(light ? `footstep:${on}` : `land:${on}`, [x, y, z], low, 5);
+    if (wades) splash(1.6 * low, 1.2); else play?.(light ? `footstep:${on}` : `land:${on}`, [x, y, z], low, 5);
     if (pace > 5) dust(on);
   }
   if (walks && !p.prevGrounded) {
-    const on = treadsOn(p, f);
-    play?.(`land:${on}`, [x, y, z], low < 1 ? low * 0.85 : 1, 8);
+    const on = treadsOn(p, f), hard = THREE.MathUtils.clamp((-p.fell - JUMPS_MPS) / (HARDEST_MPS - JUMPS_MPS), 0, 1);
+    if (wades) splash(1.1, 4); else play?.(`land:${on}`, [x, y, z], (low < 1 ? low * 0.85 : 1) * (1 - 0.3 * hard), 8);
     p.lastStep = now;
     if (playerFight.me.move?.clip !== 'fall') dust(on, -p.fell); // a leap's blow throws up its own
-    addKick(p.kick, KICK_PROFILES.land);
+    addKick(p.kick, [0, KICK_PROFILES.land[1] * (1 + 1.5 * hard), 0]);
   }
   brushPast(f.at.x, f.feetY, f.at.z, f.vx, f.vz);
   p.fell = f.grounded || f.swimming ? 0 : p.velocityY;

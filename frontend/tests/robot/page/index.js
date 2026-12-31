@@ -54,6 +54,7 @@ window.__robot = {
   state: () => see.state(),
   pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),
+  tap: (id) => player.tap(id),
   /** What a page that closes now has to bring back. What lies about counts as theirs (src/ecs/lying.ts): it is in the bag when they return. */
   keep() {
     const s = see.S(), l = window.__craftyEyes.lying(), blocks = { ...s.inventory?.blocks };

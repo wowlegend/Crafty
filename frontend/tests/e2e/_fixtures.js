@@ -106,8 +106,18 @@ const lockOnTrustedGestureOnly = () => {
   };
 };
 
-/** What a page that a spec opens for itself needs to draw with, where the machine has no card: the `page` of a test has it already. */
-export async function lendCard(page) {
+/** What the pages of the test that runs threw and nobody caught, each once, but for a mouse lock that was refused: Playwright itself fails no test for it. */
+let threw = new Map();
+const LOCK = /pointer ?lock|exited the lock|the lock asks/i;
+
+/** What every page of a test needs, the `page` it is given (which has it) and any that a spec opens for itself: something to draw with where the
+ *  machine has no card, and somebody who hears what it throws. */
+export async function equip(page) {
+  page.on('pageerror', ({ message, stack }) => {
+    if (LOCK.test(message) || threw.has(message)) return;
+    threw.set(message, page.url());
+    console.log(`[the page threw] ${message}\n${(stack || '(no stack)').split('\n').slice(0, 12).join('\n')}`);
+  });
   if (CARD) return;
   await page.addInitScript(takeSoftCard);
   await page.addInitScript(noPicture);
@@ -127,7 +137,8 @@ export const test = base.extend({
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
     await page.addInitScript(countFrames);
     if (lean) await page.addInitScript((how) => { window.__e2eLean = how; }, lean === 'blind' ? 'blind' : true);
-    await lendCard(page);
+    threw = new Map();
+    await equip(page);
     if (CARD && lean === 'blind') await page.addInitScript(noPicture);
     const isolated = isolatedFailureTracker(gameEntry(), BUILT ? gameEntry() : undefined);
     page.on('console', (message) => isolated.onConsole(message.type(), message.text()));
@@ -174,7 +185,9 @@ export const test = base.extend({
     const verdict = isolated.verdict(testInfo.title);
     console.log(verdict.line);
 
-    if (verdict.problem) throw new Error(verdict.problem);
+    // In the guard's eyes (scripts/ci/guard.mjs) a break that is named, and not one that takes a landing back: a spec that cannot go on says that.
+    const thrown = [...threw].map(([message, url]) => `the page at ${new URL(url).pathname} threw: ${message}`);
+    if (verdict.problem || thrown.length) throw new Error([verdict.problem, ...thrown].filter(Boolean).join('\n'));
   },
 });
 

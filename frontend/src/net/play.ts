@@ -92,8 +92,8 @@ const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
 export const listsTold = () => `${SPELLS.join()};${movesTold()}`;
 export const EMOTE_GAP_MS = 700;
 
-/** What carries whoever is at `d`: the ship, or the giant; null where this browser has none. */
-export const deckOf = (d: DeckPlace | null) => (d ? (d.on ? GameMethods.mission?.deck() : GameMethods.ship) ?? null : null);
+/** What carries whoever is at `d`: the ship, the giant or the Isleback; null where this browser has none. */
+export const deckOf = (d: DeckPlace | null) => (d ? (d.on ? GameMethods.mission?.deck(d.on) : GameMethods.ship) ?? null : null);
 interface Moment { at: number; x: number; y: number; z: number; yaw: number; pitch: number; deck: DeckPlace | null; act: number; acts: number; actMs: number }
 
 /** A friend as net/ui/Friends.jsx draws them and net/players.ts counts them. */
@@ -132,7 +132,7 @@ export interface Friend extends Player, Acting {
   whiteAt: number;
   fireAt: number;
   emote: { kind: string; at: number } | null;
-  /** Where they are on the ship's decks or the giant's back, in its own space; x, y, z and yaw above follow from it. */
+  /** Where they are on the ship's decks or on a back that carries them, in its own space; x, y, z and yaw above follow from it. */
   deck: DeckPlace | null;
   /** They are in the world: a packet of theirs has come. */
   seen: boolean;
@@ -295,7 +295,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     return {
       id, x: m.x, y: m.y, z: m.z, yaw: playerFight.facing(r?.y ?? 0), pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
       swings: deeds.swings, step: deeds.step, guard: playerFight.guarding, rod: rodNow(), casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts, act: self.away ? 0 : fight.act, acts: fight.acts, actMs: fight.actMs,
-      deck: GameMethods.ship?.deckPlace() ?? GameMethods.mission?.deck()?.deckPlace() ?? null,
+      deck: GameMethods.ship?.deckPlace() ?? GameMethods.mission?.deck('giant')?.deckPlace() ?? GameMethods.mission?.deck('isle')?.deckPlace() ?? null,
     };
   }
   /** What changes seldom goes over the sure channel, when it does. */

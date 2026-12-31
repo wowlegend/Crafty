@@ -23,15 +23,20 @@ export function fakeDevice() {
   return { device, canvas, live };
 }
 
-/** IN THE PAGE, before its own scripts and as text, handed the function above: a browser that has no WebGPU, as Safari in a simulator, is lent this
- *  card. The game plays in it whole, with nothing drawn; its screens are the browser's own. */
+/** IN THE PAGE, before its own scripts and as text, handed the function above: a browser that has no card, as Safari in a simulator, is lent this one.
+ *  The game plays in it whole, with nothing drawn; its screens are the browser's own. Safari there may well have WebGPU, and answers that it has no card. */
 export function lendFakeCard(make) {
-  if (navigator.gpu) return;
-  const { device, canvas } = make(), info = { description: 'lent, and draws nothing' };
-  device.adapterInfo = info;
-  device.features.delete('texture-compression-bc'); // nothing would come back of a picture sent to be packed
-  const adapter = { features: device.features, limits: device.limits, info, requestDevice: async () => device };
-  Object.defineProperty(navigator, 'gpu', { value: { requestAdapter: async () => adapter, getPreferredCanvasFormat: () => 'bgra8unorm' } });
-  const real = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function getContext(kind, ...a) { return kind === 'webgpu' ? canvas.getContext() : real.call(this, kind, ...a); };
+  const own = navigator.gpu, ask = own?.requestAdapter.bind(own), real = HTMLCanvasElement.prototype.getContext;
+  let lent = null;
+  const lend = () => {
+    if (lent) return lent;
+    const { device, canvas } = make(), info = { description: 'lent, and draws nothing' };
+    device.adapterInfo = info;
+    device.features.delete('texture-compression-bc'); // nothing would come back of a picture sent to be packed
+    HTMLCanvasElement.prototype.getContext = function getContext(kind, ...a) { return kind === 'webgpu' ? canvas.getContext() : real.call(this, kind, ...a); };
+    return (lent = { features: device.features, limits: device.limits, info, requestDevice: async () => device });
+  };
+  if (!own) lend();
+  const gpu = { requestAdapter: async (...a) => (!lent && await ask(...a).catch(() => null)) || lend(), getPreferredCanvasFormat: () => own?.getPreferredCanvasFormat() ?? 'bgra8unorm' };
+  Object.defineProperty(navigator, 'gpu', { value: gpu, configurable: true });
 }

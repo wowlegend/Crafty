@@ -634,11 +634,13 @@ it('a fire that is full again while a Heart is awake keeps it awake, and Ember F
   const lasts = (heart, again, relic = null) => {
     act(() => useGameStore.setState((s) => ({ ember: 100, equipment: { ...s.equipment, relic }, runeBook: { ...s.runeBook, won: [heart], heart } })));
     act(() => GameMethods.powers.awaken());
+    expect(GameMethods.powers.left(), 'the fire has all of its time yet').toBe(1);
     if (again) { run(1000); act(() => { useGameStore.setState({ ember: 100 }); GameMethods.powers.awaken(); }); expect(S().ember).toBe(0); }
     const from = awake.until;
     act(() => GameMethods.powers.rest());
     const ms = from - awake.from;
     run(100);
+    expect(GameMethods.powers.left()).toBeNull();
     return ms;
   };
   for (const [heart, ms] of [['prism', 15000], ['giant', 20000]]) expect([lasts(heart), lasts(heart, true), lasts(heart, false, 'Ember Fang')], heart).toEqual([ms, 2 * ms, ms + 4000]);

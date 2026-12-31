@@ -84,10 +84,10 @@ export const waterShape = Fn(([xz]: [Vec2]) => {
   return mix(far, texture(water.nearShape, uvN).level(0), inN);
 });
 
-/** What kind of water lies at a world (x, z): vec3(seaness, cold, swamp), 0 to 1 each. */
+/** What kind of water lies at a world (x, z): vec4(seaness, cold, swamp, how far coral and weed cover its bed), 0 to 1 each. */
 export const waterKind = Fn(([xz]: [Vec2]) => {
   const uvF = xz.sub(water.farOrigin).div(WATER_FAR_STEP).add(0.5).div(WATER_MAP_SIZE);
-  return mix(vec3(0.6, 0, 0), texture(water.farKind, uvF).level(0).xyz, water.farReady);
+  return mix(vec4(0.6, 0, 0, 0), texture(water.farKind, uvF).level(0), water.farReady);
 });
 
 /** How high the swell runs here: the open sea's in deep water, hardly any on a pond, gone where the bed comes up, and

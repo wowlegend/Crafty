@@ -92,7 +92,7 @@ describe('the line, the compass and the Journal name the same next thing', () =>
     const rise = { line: 'Go home and see the ring rise', journal: 'Go home and see the ring rise', row: 'mirror', to: HOME }, bell = { heard: true, seen: true, done: true };
     expect(says(null, 0, { missions: { bell } })).toEqual(rise);
     expect(says('mirror', 70, { missions: { bell } })).toEqual(rise);
-    expect(says(null, 0, { missions: { bell, mend: { ring: { bell: true } } } })).toMatchObject({ line: 'Mend the great ring', journal: 'Mend the great ring', row: 'mirror' });
+    expect(says(null, 0, { missions: { bell, mend: { ring: { bell: true } } } })).toMatchObject({ line: 'Listen for the next piece of the ring', journal: 'Listen for the next piece of the ring', row: 'mirror' });
   });
   it('at the foot of the tower, its hook just won and no door in that copy of it: how to get out, and once out, home', () => {
     const won = (at) => {

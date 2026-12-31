@@ -80,3 +80,26 @@ def reactions(size=1.0, base=None, slow=1.0):
           (760, {'place': (.22, -.57, 0), 'hips': (2, 8, -78), 'neck': (-2, 0, 0), 'head': (-2, 0, 4), 'slack': (1, 0, 0), 'jaw': (18, 0, 0)}),
           (1100, {'place': (.22, -.61, 0), 'hips': (2, 8, -86), 'slack': (1, 0, 0), 'jaw': (12, 0, 0), 'shut': (1, 0, 0)})),
     ]
+
+
+def calm(size=1.0, slow=1.0, neck=(46, 26), grass=True, asleep=(66, -24), bed=0, **more):
+    """What a beast does with nobody after it: down on the ground, asleep there, up again (render/recorded.ts), and its head in the grass.
+    neck: how far its neck and head go down to that, degrees. asleep: the same as it lies. bed: how
+    much higher than a dog lies it does, for one with short legs and a deep body."""
+    t = lambda ms: round(ms * slow)
+    back, off, on = {'ear_L': (-20, 0, 0), 'ear_R': (-20, 0, 0)}, {'shut': (.1, 0, 0)}, {'shut': (1, 0, 0)}
+    down = {'place': (0, bed, 0), 'neck': (asleep[0], 10, 0), 'head': (asleep[1], 8, 12), **back}
+    breath = lambda k: {**down, 'chest': (-1.6 * k, 0, 0), 'spine': (-1.2 * k, 0, 0), 'neck': (asleep[0] + 1.5 * k, 10, 0), **on}  # noqa: E731
+    out = [
+        Cut('lieDown', 'Dog_Lie', [(0, 8), (t(650), 23), (t(880), 34), (t(1100), 47), (t(1350), 60), (t(1900), 100), (t(3000), 100.5)], lean=[(0, off), (t(1300), off), (t(2200), {**down, 'shut': (.5, 0, 0)}), (t(3000), breath(0))], fps=20, **more),
+        Cut('sleep', 'Dog_Lie', [(0, 100.5), (t(4400), 101)], loop=True, fps=10, lean=[(0, breath(0)), (t(1700), breath(1)), (t(2500), breath(.9)), (t(4400), breath(0))], **more),
+        Cut('rise', 'Dog_Lie', [(0, 100.5), (t(500), 80), (t(700), 47), (t(920), 34), (t(1150), 23), (t(1800), 8)], then=(t(1500), 'idle'), lean=[(0, breath(0)), (t(260), {'neck': (-6, 0, 0), 'head': (4, 14, 0), **off}), (t(700), off), (t(1800), off)], fps=30, **more),
+    ]
+    if grass:
+        n, h = neck
+        low = lambda dn=0, turn=0, jaw=0: {'place': (0, -.07, .02), 'chest': (10, 0, 0), 'neck': (n + dn, turn, 0), 'head': (h - dn * .4, turn * .6, 0), 'jaw': (jaw, 0, 0), 'tail0': (0, turn * 1.5, 0)}  # noqa: E731
+        # A tuft taken and pulled, another a little to the side, and up to chew with an eye on the land.
+        up = lambda jaw: {'neck': (6, -10, 0), 'head': (4, -12, 0), 'jaw': (jaw, jaw * .5 - 3, 0)}  # noqa: E731
+        out.append(keyed('graze', (0, {}), (t(700), low(jaw=10)), (t(900), low(3, 2, 14)), (t(1050), low(2, 4, 0)), (t(1300), low(-7, 10, 0)), (t(1650), low(2, 12, 14)), (t(1800), low(2, 14, 0)), (t(2050), low(-8, 6, 0)),
+                         (t(2400), low(3, -6, 14)), (t(2550), low(2, -8, 0)), (t(2850), low(-9, -12, 0)), (t(3300), up(2)), *((t(3500 + 230 * i), up(9 if i % 2 else 1)) for i in range(7)), (t(5500), {}), size=size, fps=15, **more))
+    return out

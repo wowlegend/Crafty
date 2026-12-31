@@ -15,6 +15,7 @@ import { climateTable, hexLinear, CLIMATE_CHANNELS, FAR_BIOME, type ClimateTable
 import { BIOME_NAMES, pickBiome } from './biomeTable.ts';
 import { biomeShares } from './coverBiomes.ts';
 import { bloomAt, newBloom } from './blooms.ts';
+import { bedColour, growthOf, newGrowth } from './seaBed.ts';
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { FarEdits } from './farEdits.ts';
 import { woodDensity, crowded, DENSEST, ROOM_MOST } from './treePlanting.ts';
@@ -76,6 +77,7 @@ const CROWN_R = 4.1, CONIFER_R = 2.3;
 
 let table: ClimateTable | null = null;
 const shares = new Float32Array(BIOME_NAMES.length), bloom = newBloom();
+const growth = newGrowth(), bed = [0, 0, 0];
 /** How much of a hill's colour its flowers are, seen from afar. */
 const FLOWERY = 1;
 const climate = new Float32Array(CLIMATE_CHANNELS);
@@ -107,6 +109,11 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   if (!block && h > SEA_LEVEL + 4 && bloomAt(noise2D, biomeShares(temperature, moisture, continent, shares), x, z, bloom).share > 0) {
     const k = Math.min(1, bloom.share * 1.6) * FLOWERY * (1 - smooth(ROCK_LINE - 30, ROCK_LINE, h));
     out.r += (bloom.rgb[0] - out.r) * k; out.g += (bloom.rgb[1] - out.g) * k; out.b += (bloom.rgb[2] - out.b) * k;
+  }
+  if (cell <= 8 && h < SEA_LEVEL - 1.2) {
+    bed[0] = out.r; bed[1] = out.g; bed[2] = out.b;
+    bedColour(growthOf(noise2D, biomeShares(temperature, moisture, continent, shares), x, z, SEA_LEVEL - h, growth), bed);
+    [out.r, out.g, out.b] = bed as [number, number, number];
   }
   const y = h - 0.5, grows = 1 - smooth(-6, 6, h - wanderedLine(TREE_LINE, n));
   out.wood = 0;

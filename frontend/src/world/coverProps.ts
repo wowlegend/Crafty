@@ -154,7 +154,8 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         if (r.graze) graze(shape, u, v, r.graze[0] * size, r.graze[1] * size);
         put(k, cx * CHUNK_SIZE + u, groundAt(u, v) - r.sink, cz * CHUNK_SIZE + v, size, next() * 6.2831853, nx * r.lean, nz * r.lean, next(), tint, r.frost ? 0.95 * site.shares[i * biomes + SNOW] : r.cap);
       };
-      if (wet) { waterside(wx, wz, h, cx, cz, x, z, noise2D, groundAt, site, i, blocks); continue; }
+      const broken = edits?.get(voxelIndex(x, brokenAt(h), z)) === 0;
+      if (wet) { waterside(wx, wz, h, cx, cz, x, z, noise2D, groundAt, site, i, blocks, broken); continue; }
       const beach = (1 - smoothstep(SEA_LEVEL + 1.6, SEA_LEVEL + 3, h)) * (1 - site.shares[i * biomes + SWAMP]);
       if (beach > 0) shore(wx, wz, beach, cx, cz, x, z, groundAt);
       if (beach > 0.5) continue;
@@ -178,7 +179,7 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         // The Hearth's marchers and builders keep open ground: nothing solid by it.
         if (COVER_KINDS[rule.k].casts && outpostDistance(wx + 0.5, wz + 0.5) < (SOLID.has(rule.k) ? 14 : 4)) continue;
         if (trees && nearTree(trees, x, z, rule.k)) continue;
-        if (SOLID.has(rule.k) && edits?.get(voxelIndex(x, brokenAt(h), z)) === 0) continue;
+        if (broken && SOLID.has(rule.k)) continue;
         while (n-- > 0) {
           const stone = rule.rocky > 0;
           const tint = stone ? stoneTint(site.shares, i) : rule.tint[Math.floor(next() * rule.tint.length) % rule.tint.length];
@@ -223,10 +224,11 @@ function shore(wx: number, wz: number, beach: number, cx: number, cz: number, x:
 }
 
 /** In the shallows: reed beds at the edge, lily pads on water a metre or two deep, each in its own patches. */
-function waterside(wx: number, wz: number, h: number, cx: number, cz: number, x: number, z: number, noise2D: Noise, groundAt: GroundAt, site: WholeTile['site'], i: number, blocks: Uint8Array) {
+function waterside(wx: number, wz: number, h: number, cx: number, cz: number, x: number, z: number, noise2D: Noise, groundAt: GroundAt, site: WholeTile['site'], i: number, blocks: Uint8Array, broken: boolean) {
   const u = x + hash01(wx, wz, 840), v = z + hash01(wx, wz, 841), s = hash01(wx, wz, 842);
   const depth = SEA_LEVEL - h;
   if (depth > 1.1 && blocks[voxelIndex(x, Math.round(h) + 1, z)] === 9 && site.ny[i]! > 0.6) seaBed({ wx, wz, h, noise2D, shares: site.shares.subarray(i * BIOME_NAMES.length, (i + 1) * BIOME_NAMES.length), put: (k, scale, tint, sink = 0) => {
+    if (broken && SOLID.has(k)) return;
     const at = (salt: number) => hash01(wx, wz, salt + k * 7), u2 = x + at(860), v2 = z + at(861);
     put(k, cx * CHUNK_SIZE + u2, groundAt(u2, v2) - sink, cz * CHUNK_SIZE + v2, scale, at(862) * 6.283, 0, 0, at(863), tint, 0.35);
   } });

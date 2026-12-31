@@ -4,21 +4,19 @@ there was flesh. He still wears his work shirt, his trousers, a rope and one boo
 import numpy as np
 from scipy.spatial import cKDTree
 
-from _folk import *  # noqa: F403
-from _people import Human, Leaves, Made, Worn, given, hold, reshape
+from _people import Human, Leaves, Made, Worn, given, reshape
 from _wear import Straps, gauss
 from build import Character
 from drape import Cloth, drape
 from hair import Hair
 from human import Skin
 from matter import ridge, smooth
-from rig import bake
 from sdf import Prim, V, bezier, box, ell, noise, plane, rot, shift
 
 SKIN, DEEP, PIT, SHIRT, TROUSER, BOOT, SOLE, ROPE, ROPE2 = '#E0C896', '#A07E4C', '#3A2A1C', '#93463A', '#44506F', '#5E4433', '#2C211B', '#CBAE76', '#6E5230'
 SILK, SILK2, SILK3 = '#6E3520', '#D9B06A', '#A35A30'
 LEAF, LEAF2, LEAF3, GREEN, STRAW, TOOTH, TOOTH2, GUM, EYE = '#EEDBA2', '#D2B472', '#A07E48', '#C3BE78', '#E2C67E', '#EBD08A', '#C98F48', '#3E261E', '#DDFFB4'
-WALK_MPS, WALK_S, SCALE = 0.92, 1.16, 1.15
+WALK_MPS, SCALE = 0.92, 1.15
 LEAVES = (((0, LEAF3), (0.3, LEAF2), (0.75, LEAF), (1, LEAF2)), ((0, LEAF2), (0.4, LEAF), (0.85, LEAF), (1, LEAF3)), ((0, LEAF3), (0.35, GREEN), (0.8, LEAF), (1, LEAF3)),
           ((0, LEAF3), (0.6, LEAF2), (1, LEAF3)))
 
@@ -383,85 +381,7 @@ def make():
     fall = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.16 - 0.3 * t), 0.15 - 2.2 * t, 1.0 - 1.4 * t], 1)  # noqa: E731
     sh.append(Hair('wisps', m, wisp, 10, lambda q: 0.21 + 0.06 * noise(q, 0.02, 72), fall, (SILK3, SILK2, SILK2), width=0.0065, steps=8, lift=0.15, stiff=0.6, weight=0.4, off=0.007, layers=2, seed=8, wave=0.006))
 
-    # --- How it moves -------------------------------------------------------------------------------------------------
-    def slump(amt=1.0):
-        p = Pose(r)
-        p.rot('spine', 9 * amt, 0, 2).rot('spine2', 9 * amt, 0, 2).rot('chest', 10 * amt, 0, 3).rot('neck', 8 * amt).rot('head', -12 * amt, 0, -10)
-        p.rot('jaw', 5).rot('clav_L', 0, 0, 7).rot('clav_R', 0, 0, 2)
-        return p
-
-    def curl(p, a=1.0):
-        for sd, sg in (('_L', 1), ('_R', -1)):
-            p.rot('fing0' + sd, 8 * a, 0, -sg * 8 * a).rot('fing1' + sd, 8 * a, 0, -sg * 10 * a)
-        return p
-
-    HANG_L, HANG_R = V(0.22, -0.88, 0.22), V(0.16, -0.90, 0.16)
-
-    def hang(p, l=(0, 0, 0), rr=(0, 0, 0)):
-        return hold(r, p, V(HANG_L) + V(l), V(HANG_R) + V(rr))
-
-    def legs_(p, spread=0.0, out=10):
-        return stand(r, p, spread, out)
-
-    def idle(t):
-        p, b = curl(slump()), wave(t, 2)
-        p.move('hips', x=0.02 * wave(t, 1), y=-0.035 + 0.004 * b).rot('hips', 0, 3 * wave(t, 1), 2)
-        p.rot('chest', -1.8 * b).rot('head', 2.5 * wave(t, 2, -0.1), 9 * wave(t, 1, 0.1), 4 * wave(t, 1, 0.3)).rot('jaw', 3 * wave(t, 2, 0.1))
-        hang(p, (0.02 * wave(t, 1), 0.01 * b, 0.03 * wave(t, 1, 0.2)), (0.02 * wave(t, 1), 0.01 * b, -0.03 * wave(t, 1, 0.1)))
-        return legs_(p)
-
-    def walk(t):
-        p = curl(slump(), 0.6)
-        gait(r, p, t, stride_for(WALK_MPS / SCALE, WALK_S), lift=0.07, bob=0.018, sway=0.04, roll=5, twist=9, limp=1.0, toe_out=10, width=-0.05)
-        p.move('hips', y=-0.035)
-        p.rot('chest', 3 * wave(t, 2, 0.1), 0, 5 * wave(t, 1, 0.1)).rot('head', 4 * wave(t, 2, 0.3), 5 * wave(t, 1), -5 * wave(t, 1, 0.2)).rot('jaw', 5 * abs(wave(t, 1)))
-        return hold(r, p, (V(0.10 + 0.04 * wave(t, 1), -0.42 + 0.05 * wave(t, 2, 0.2), 0.78 + 0.05 * wave(t, 1, 0.1)), (-20 + 8 * wave(t, 1, 0.4), 0, 0)),
-                    (V(0.06, -0.62 + 0.05 * wave(t, 2, 0.35), 0.62 - 0.05 * wave(t, 1, 0.1)), (-24 + 8 * wave(t, 1, 0.1), 0, 0)))
-
-    UP_L, UP_R, DOWN_L, DOWN_R, ROUND = V(0.26, 0.66, 0.22), V(0.34, 0.52, 0.10), V(-0.20, -0.02, 0.92), V(-0.12, -0.14, 0.88), V(0.30, 0.0, 0.62)
-
-    def windup(t):
-        e = keys(t, (0, 0), (0.7, 1), (1, 1.08))
-        p = curl(slump(1 - 1.5 * e), 1 + e)
-        p.move('hips', y=-0.035 - 0.05 * e, z=-0.09 * e).rot('hips', -6 * e, -16 * e)
-        p.rot('chest', -10 * e, -14 * e).rot('head', 6 * e, 22 * e, 6 * e).rot('jaw', 16 * e)
-        k, bow = 0.014 * np.sin(t * 60) * max(0, e - 0.6), np.sin(np.pi * min(1, max(0, e)))
-        hold(r, p, (HANG_L * (1 - e) + (UP_L + V(0, k, 0)) * e + ROUND * bow, (-40 * e, 0, 0)), (HANG_R * (1 - e) + (UP_R - V(0, k, 0)) * e + ROUND * bow, (-50 * e, 0, 0)), pole=(1, 0.1, -0.5))
-        return legs_(p, 0.02, 14)
-
-    def strike(t):
-        e = keys(t, (0, 0), (0.28, 1, ease_in), (0.45, 1.05), (1, 0.0))
-        w = keys(t, (0, 1), (0.28, 0, ease_in), (1, 0))
-        p = curl(slump(1 - 1.5 * w), 1 + w)
-        p.move('hips', y=-0.085 - 0.03 * e, z=-0.09 * w + 0.16 * e).rot('hips', -6 * w + 14 * e, -16 * w + 14 * e)
-        p.rot('spine', 8 * e).rot('chest', -10 * w + 8 * e, -14 * w + 12 * e).rot('head', 6 * w - 18 * e, 22 * w, 0).rot('jaw', 16 * w + 18 * e)
-        hold(r, p, (UP_L * w + (DOWN_L * e + HANG_L * (1 - e)) * (1 - w) + ROUND * (0.5 * np.sin(np.pi * w) + 0.3 * np.sin(np.pi * min(1, e)) * (t > 0.45)), (-40 * w + 30 * e, 0, 0)), (UP_R * w + (DOWN_R * e + HANG_R * (1 - e)) * (1 - w) + ROUND * (0.5 * np.sin(np.pi * w) + 0.3 * np.sin(np.pi * min(1, e)) * (t > 0.45)), (-50 * w + 30 * e, 0, 0)), pole=(1, 0.1, -0.5))
-        return legs_(p, 0.02, 14)
-
-    def hit(t):
-        e = keys(t, (0, 0), (0.18, 1, ease_out), (0.4, 0.7), (1, 0, ease))
-        p = curl(slump(1 - 1.6 * e))
-        p.move('hips', y=-0.035 - 0.05 * e, z=-0.10 * e).rot('hips', -10 * e, 12 * e).rot('chest', -14 * e, 20 * e, -6 * e).rot('head', -26 * e, 24 * e, 12 * e).rot('jaw', 20 * e)
-        hang(p, V(0.26, 0.55, 0.16) * e, V(0.22, 0.42, 0.40) * e)
-        return legs_(p)
-
-    def death(t):
-        # Struck upright, a beat on its heels, then it goes at the knees and folds onto its face.
-        up = keys(t, (0, 0), (0.12, 1, ease_out), (0.34, 1), (0.55, 0))
-        kn = keys(t, (0.22, 0), (0.52, 1, ease_in), (1, 1))
-        fl = keys(t, (0.46, 0), (0.80, 1, ease_in), (0.88, 0.95), (1, 1))
-        p = curl(slump((1 - 1.4 * up) * (1 - fl)))
-        p.rot('root', 90 * fl).move('root', y=0.11 * fl, z=0.18 * kn - 0.30 * fl)
-        p.move('hips', y=-0.035 - 0.40 * kn * (1 - fl), z=-0.06 * up)
-        p.rot('hips', -8 * up + 6 * kn * (1 - fl), 10 * up).rot('chest', -12 * up + 8 * kn * (1 - fl), 8 * up).rot('head', -20 * up + 14 * kn * (1 - fl) - 12 * fl, 62 * fl, 10 * up).rot('jaw', 18 * up + 6 * fl)
-        for s_, sg in (('_L', 1), ('_R', -1)):
-            p.rot('thigh' + s_, -52 * kn * (1 - fl) - 7 * fl, 0, sg * 4 * fl).rot('shin' + s_, 100 * kn * (1 - fl * 0.97)).rot('foot' + s_, 62 * fl)
-        hang(p, V(0.22, 0.50, 0.10) * up + V(0.34, 1.42, -0.06) * fl, V(0.18, 0.38, 0.30) * up + V(0.26, 0.16, -0.02) * fl)
-        return p
-
-    clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.55, strike),
-             bake(r, 'hit', 0.42, hit), bake(r, 'death', 1.1, death)]
-    return Character('mob-husk', r, sh, clips, scale=SCALE, lift=-0.6, extras={'walkMps': WALK_MPS})
+    return Character('mob-husk', r, sh, scale=SCALE, lift=-0.6, extras={'walkMps': WALK_MPS})
 
 
 # What each colour is made of (matter.py).

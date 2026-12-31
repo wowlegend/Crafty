@@ -1,7 +1,7 @@
 """The wild creatures on four legs, cut from the same dog as the beasts of the night, each by its own size and temper: a ram butts, a deer
 fights with its antlers and its forehooves, a cat strikes with its paws, a newt winds from side to side as it goes and snaps. A small one's
 legs go quicker, by the root of its height."""
-from _beast import alert, flat, joy, keyed, reactions
+from _beast import alert, calm, flat, joy, keyed, reactions
 from cut import Cut
 
 HOUND = 0.90                    # where the hound's own hips stand, m
@@ -113,5 +113,6 @@ def wild(hips, temper, lid, give=None, stance=1.0, look=1.0, wind=0):
         *([] if temper == 'newt' else [Cut('run', 'Dog_Gallop', [(0, 267), (legs(580), 292)], loop=True, fps=30, also=flat(legs(580)), give=give, stance=stance)]),
         *kinds[temper](),
         joy(size),
+        *calm(size, slow=max(0.8, size ** 0.35), neck=(78, 34) if temper == 'deer' else (52, 26), grass=temper in ('ram', 'deer'), **({'asleep': (12, -4), 'bed': .07} if temper == 'newt' else {}), give=give, stance=stance),
         *reactions(size, slow=max(0.8, size ** 0.35)),
     ]

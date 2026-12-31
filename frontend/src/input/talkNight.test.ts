@@ -18,7 +18,7 @@ vi.mock('../night/nightLoader.ts', () => ({ loadNight: () => loadNight() }));
 const { KINDLE_RANGE, talkToNearest, unlitShrineNear } = await import('./talk.ts');
 
 const S = () => useGameStore.getState();
-const stand = (x: number, z: number, chest = false) => { const gameCamera = new PerspectiveCamera(); gameCamera.position.set(x, 52, z); useGameStore.setState({ gameCamera, openNearbyChest: () => chest }); };
+const stand = (x: number, z: number, chest = false, y = 52) => { const gameCamera = new PerspectiveCamera(); gameCamera.position.set(x, y, z); useGameStore.setState({ gameCamera, openNearbyChest: () => chest }); };
 const here = async () => { arrive(); await new Promise((r) => { setTimeout(r, 0); }); };
 const landmark = (type: number) => {
   for (let r = 0; r <= 48; r++) for (let z = -r; z <= r; z++) for (let x = -r; x <= r; x++) {
@@ -59,12 +59,12 @@ it('at a fire that has gone out it lights it again, once the fight is over', asy
 it('at an unlit shrine it starts the hold; a chest beside them comes first, and a lit shrine or an arch starts none', async () => {
   const shrine = landmark(0), arch = landmark(1), holdShrine = vi.fn();
   useGameStore.setState({ holdShrine });
-  stand(shrine.worldX + 1, shrine.worldZ, true);
+  stand(shrine.worldX + 1, shrine.worldZ, true, shrine.surfaceY + 2);
   expect(talkToNearest(S())).toBe('chest');
-  stand(shrine.worldX + SHRINE_START_M - 0.3, shrine.worldZ);
+  stand(shrine.worldX + SHRINE_START_M - 0.3, shrine.worldZ, false, shrine.surfaceY + 2);
   expect(talkToNearest(S())).toBe('hold');
   await here();
   expect(holdShrine).toHaveBeenCalledTimes(1);
-  expect(unlitShrineNear(shrine.worldX, shrine.worldZ, [`${shrine.cx}_${shrine.cz}`])).toBeNull();
-  expect(unlitShrineNear(arch.worldX, arch.worldZ)).toBeNull();
+  expect(unlitShrineNear({ x: shrine.worldX, y: shrine.surfaceY + 1, z: shrine.worldZ }, [`${shrine.cx}_${shrine.cz}`])).toBeNull();
+  expect(unlitShrineNear({ x: arch.worldX, y: arch.surfaceY + 1, z: arch.worldZ })).toBeNull();
 });

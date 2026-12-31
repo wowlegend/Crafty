@@ -13,6 +13,9 @@ const stray = (b: number, r: number) => { const k = ((b % 6) + 6) % 6; return 0.
 
 export interface Arc { stone: THREE.BufferGeometry; gold: THREE.BufferGeometry; /** Its sign, on both faces. */ sign: THREE.BufferGeometry; /** Its middle when it stands. */ at: THREE.Vector3 }
 
+/** How far up its piece each of the two lowest wears its sign, radians: at its middle the steps would hide it. */
+const LIFTED: Readonly<Record<number, number>> = { 5: -0.3, 0: 0.3 };
+
 /** The piece whose foot is the `k`th joint, counted from the bottom, anticlockwise from the front. */
 export function arc(k: number, sign: THREE.BufferGeometry): Arc {
   const a0 = -Math.PI / 2 + k * SIXTH, a1 = a0 + SIXTH, steps = (long: number) => Math.round(long / 0.12);
@@ -20,10 +23,10 @@ export function arc(k: number, sign: THREE.BufferGeometry): Arc {
   const along = (r: number) => { const n = steps(r * SIXTH), s0 = a0 + stray(k, r), s1 = a1 + stray(k + 1, r); return Array.from({ length: n + 1 }, (_, i) => polar(s0 + ((s1 - s0) * i) / n, r)); };
   const up = end(k, a0, RING.in, RING.out), over = end(k + 1, a1, RING.in, RING.out);
   const line = [...along(RING.out), ...over.slice(1, -1).reverse(), ...along(RING.in).reverse(), ...up.slice(1, -1)];
-  const mid: P2 = polar((a0 + a1) / 2, SIGN_R), middle = (a0 + a1) / 2;
+  const middle = (a0 + a1) / 2, lift = LIFTED[k] ?? 0, mid = polar(middle, SIGN_R), seat = polar(middle + lift, SIGN_R);
   const groove = (r: number, at: number) => Math.exp(-(((r - at) / 0.05) ** 2));
   const cut = (x: number, y: number) => {
-    const r = Math.hypot(x, y), d = Math.hypot(x - mid[0], y - mid[1]), dish = Math.min(1, Math.max(0, (0.56 - d) / 0.06));
+    const r = Math.hypot(x, y), d = Math.hypot(x - seat[0], y - seat[1]), dish = Math.min(1, Math.max(0, (0.56 - d) / 0.06));
     return 0.07 * (groove(r, RING.in + 0.2) + groove(r, RING.out - 0.2)) * (d < 0.62 ? 0 : 1) + 0.055 * dish - 0.012 * Math.sin(x * 3.1 + 1) * Math.sin(y * 2.7);
   };
   const broke = (x: number, y: number) => { const r = Math.hypot(x, y); return r > RING.in + 0.03 && r < RING.out - 0.03; };
@@ -35,10 +38,10 @@ export function arc(k: number, sign: THREE.BufferGeometry): Arc {
     const t = i / n, w = Math.sin(t * Math.PI), j = 0.05 * Math.sin(t * 9 + k * 2) * w;
     return [from[0] + (to[0] - from[0]) * t + j, from[1] + (to[1] - from[1]) * t - j];
   });
-  const low = RING.in + 0.13, p1 = polar(middle - 0.24, low + 0.08), p2 = polar(middle + 0.2, low);
-  const lines = [upIn, upOut, overIn, overOut, vein(upIn[6], p1, 7), vein(p1, p2, 9), vein(p2, overIn[6], 7), vein(p1, polar(middle - 0.3, RING.out), 11), vein(p2, polar(middle + 0.27, RING.out), 11)];
+  const low = RING.in + 0.13, p1 = polar(middle - 0.24, low + (lift < 0 ? 0 : 0.08)), p2 = polar(middle + 0.2, low);
+  const lines = [upIn, upOut, overIn, overOut, vein(upIn[lift < 0 ? 1 : 6], p1, 7), vein(p1, p2, 9), vein(p2, overIn[lift > 0 ? 1 : 6], 7), ...(lift < 0 ? [] : [vein(p1, polar(middle - 0.3, RING.out), 11)]), ...(lift > 0 ? [] : [vein(p2, polar(middle + 0.27, RING.out), 11)])];
   const gold = beads(lines, RING.out, HALF).translate(-mid[0], -mid[1], 0);
-  const front = sign.clone().translate(0, 0, HALF - 0.05), back = sign.clone().rotateY(Math.PI).translate(0, 0, -HALF);
+  const x = seat[0] - mid[0], y = seat[1] - mid[1], front = sign.clone().translate(x, y, HALF - 0.05), back = sign.clone().rotateY(Math.PI).translate(x, y, -HALF);
   return { stone, gold, sign: mergeGeometries([front, back]), at: new THREE.Vector3(mid[0], mid[1], 0) };
 }
 

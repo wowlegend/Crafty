@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { slams, slideMob, stepSlides, tossHeight, heft } from './mobSlide.js';
+import { GameMethods } from '../GameMethods.ts';
 import { freezeMob, isFrozen, shatter } from './frost.js';
 
 const mob = (type, extra) => ({ id: 1, type, health: 100, maxHealth: 100, position: { x: 0, y: 1, z: 0 }, ...extra });
@@ -32,6 +33,21 @@ describe('a blow throws a monster', () => {
       run(e, 1 / 60, (_x, z) => (z < -1 ? 6 : 0.5));
       expect([type, e.position.z > -1.2]).toEqual([type, true]);
     }
+  });
+
+  it('to the face of an old arch, which is no ground, and not through it', () => {
+    GameMethods.wallBetween = (a, b) => (a.z > -1 && b.z <= -1 ? ((a.z + 1) / (a.z - b.z)) * Math.hypot(b.x - a.x, b.z - a.z) : null);
+    try {
+      const ends = [1 / 20, 1 / 60, 1 / 120].map((dt) => { const e = mob('zombie'); slideMob(e, 0, -1, 5, 0, 1); return run(e, dt, () => 0.5).position.z; });
+      for (const z of ends) expect(z).toBeCloseTo(-0.6, 2); // half its body before it
+      const off = mob('zombie', { position: { x: 0, y: 1, z: -0.6 } });
+      slideMob(off, 0, 1, 2, 0);
+      expect(run(off, 1 / 60, () => 0.5).position.z).toBeGreaterThan(0.5);
+      GameMethods.wallBetween = (a) => (a.y - 0.5 < 1.2 ? 0 : null); // it stands in a shrine's steps, 1.2 m high
+      const within = mob('zombie');
+      slideMob(within, 0, -1, 2, 0, 1);
+      expect(run(within, 1 / 60, () => 0.5).position.z).toBeLessThan(-1.5);
+    } finally { delete GameMethods.wallBetween; }
   });
 
   it('against a wall once, with what it had left to go, and never for a nudge', () => {

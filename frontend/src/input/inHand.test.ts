@@ -30,6 +30,18 @@ it('whoever has walked off is not building any more', () => {
   expect(building()).toBe(false);
 });
 
+it('the shape picked on the Build page outlasts a fight, and is one block again once the building is over', () => {
+  const shape = () => useGameStore.getState().buildingMode;
+  useGameStore.getState().setBuildingMode('delete'); minHand(home, false);
+  t += 20_000; minHand(home, true);
+  expect([building(), shape()]).toEqual([false, 'delete']);
+  minHand({ x: 40, z: 0 }, false);
+  expect(shape()).toBe('single');
+  useGameStore.getState().setBuildingMode('wall'); minHand(home, false);
+  t += 95_000; minHand(home, false);
+  expect(shape()).toBe('single');
+});
+
 it('a tap of C takes the block in hand and another puts it back; held through a click it stays', () => {
   buildKeyDown(); t += 100; buildKeyUp();
   expect(building()).toBe(true);

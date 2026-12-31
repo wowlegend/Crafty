@@ -585,9 +585,9 @@ describe('the world is one', async () => {
   ]) it(title, async () => {
     const { host, friend } = w;
     const { unlitShrineNear } = await friend.page.load('/src/input/talk.ts');
-    let shrine = null;
-    for (let r = 60; r < 400 && !shrine; r += 4) for (let a = 0; a < 6.28 && !shrine; a += 4 / r) shrine = unlitShrineNear(Math.cos(a) * r, Math.sin(a) * r);
     const { surfaceBlockAt } = await friend.page.load('/src/world/climate.ts');
+    let shrine = null;
+    for (let r = 60; r < 400 && !shrine; r += 4) for (let a = 0; a < 6.28 && !shrine; a += 4 / r) { const x = Math.cos(a) * r, z = Math.sin(a) * r; shrine = unlitShrineNear({ x, y: surfaceBlockAt(x, z).groundY, z }); }
     friend.go({ x: shrine.x, z: shrine.z + 1, y: surfaceBlockAt(shrine.x, shrine.z + 1).groundY });
     await w.seconds(0.5);
     before();
