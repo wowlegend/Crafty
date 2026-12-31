@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-the-sun-in-the-tower.md b/docs/superpowers/decisions.d/2026-12-31-the-sun-in-the-tower.md
 new file mode 100644
-index 000000000..9cc2d7551
+index 000000000..38ee1e8f4
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-the-sun-in-the-tower.md
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,16 @@
 +# The sun comes into the Upside-Down Tower (2026-12-31)
 +
 +Its rooms were lit evenly by three lamps each, with brown patchwork walls and windows that glowed and lit nothing: a toy beside the Sunken Bell and the Mirror
@@ -17,6 +17,9 @@ index 000000000..9cc2d7551
 +- **The windows are one list** (`windows.ts`): the rooms are built from it and lit from it.
 +- **The walls are cut stone in courses**, worked out where they are drawn from the photograph the columns already wear: one picture less to load.
 +- The game's own sun and most of its sky are kept out of the rooms. Nothing solid has moved.
++- **Outside** it was a smooth green slab over brown patchwork, on a landmark seen from half a kilometre. Its walls are the same laid stone (`laidStone.ts`), in blocks a
++  metre high and honey coloured; its turf is dark at the tower's foot and bright at the rim, with long grass hanging from it that the wind moves and the sun
++  comes through (`outsideLook.ts`). 8,000 triangles more.
 diff --git a/frontend/src/missions/tower/furniture.ts b/frontend/src/missions/tower/furniture.ts
 index 7ab9f7089..33cfed62e 100644
 --- a/frontend/src/missions/tower/furniture.ts
@@ -57,7 +60,7 @@ index 7ab9f7089..33cfed62e 100644
    for (let j = 0; j < n; j++) {
      const a = ((j + 0.5) / n) * TAU, c = Math.cos(a) * r, q = Math.sin(a) * r;
 diff --git a/frontend/src/missions/tower/inside.ts b/frontend/src/missions/tower/inside.ts
-index 07a5037c1..48f702215 100644
+index 07a5037c1..52dcbe1d0 100644
 --- a/frontend/src/missions/tower/inside.ts
 +++ b/frontend/src/missions/tower/inside.ts
 @@ -7,7 +7,7 @@
@@ -65,7 +68,7 @@ index 07a5037c1..48f702215 100644
  import { clay, shaped, type Clay } from './clay.ts';
  import { ROOMS, HATCHES, GALLERY, cutOf } from './plan.ts';
 -import { surface, plain } from './surfaces.ts';
-+import { coursed, heavenly, plain, sunned, surface } from './surfaces.ts';
++import { looks, picture, plain, surface } from './surfaces.ts';
  import {
    T, along, arch, archPath, ball, block, board, circle, clip, grain, makeKit, mesher, pave, ribbon, roundPath, slab, steps, stud, sweep, turned, wood,
  } from './kit.ts';
@@ -74,7 +77,7 @@ index 07a5037c1..48f702215 100644
  } from './furniture.ts';
  import type { Copy, RoomName } from './plan.ts';
 +import { WINDOWS } from './windows.ts';
-+import { paneMaterial, shaftGeometry, shaftMaterial } from './roomLight.ts';
++import { shaftGeometry } from './windows.ts';
  import type { Kit, Place, Point, Put, Shape, Station, Stuff } from './kit.ts';
  import type { Solid, V3 } from './shapes.ts';
  
@@ -209,12 +212,12 @@ index 07a5037c1..48f702215 100644
    switch (name) {
 -    case 'paint': return plain('tower-paint', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }));
 -    case 'iron': return plain('tower-iron', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.55 }));
-+    case 'paint': return plain('tower-paint', () => sunned({ vertexColors: true, roughness: 0.78 }));
-+    case 'iron': return plain('tower-iron', () => sunned({ vertexColors: true, roughness: 0.42, metalness: 0.55 }));
++    case 'paint': return plain('tower-paint', () => looks.sunned({ vertexColors: true, roughness: 0.78 }));
++    case 'iron': return plain('tower-iron', () => looks.sunned({ vertexColors: true, roughness: 0.42, metalness: 0.55 }));
      case 'glow': return plain('tower-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
-+    case 'pane': return plain('tower-pane', paneMaterial);
-+    case 'heaven': return plain('tower-heaven', heavenly);
-+    case 'wall': return plain('tower-courses', () => coursed({ vertexColors: true }));
++    case 'pane': return plain('tower-pane', looks.paneMaterial);
++    case 'heaven': return plain('tower-heaven', looks.heavenly);
++    case 'wall': return plain('tower-courses', () => looks.coursed(picture('trim', 'color'), picture('trim', 'normal')));
      default: return surface(name, { vertexColors: true });
    }
  }
@@ -236,7 +239,7 @@ index 07a5037c1..48f702215 100644
      mesh.matrixAutoUpdate = false;
      group.add(mesh);
    }
-+  const shafts = new THREE.Mesh(twin ? twin.userData.shafts : shaftGeometry(), plain('tower-shaft', shaftMaterial));
++  const shafts = new THREE.Mesh(twin ? twin.userData.shafts : shaftGeometry(), plain('tower-shaft', looks.shaftMaterial));
 +  shafts.name = 'inside-shafts'; shafts.renderOrder = 3; shafts.frustumCulled = false; group.userData.shafts = shafts.geometry;
 +  group.add(shafts);
    return group;
@@ -275,23 +278,215 @@ index 26a6f589a..4ea23533f 100644
          bin.p.push(v.x, v.y, v.z);
          v.set(g.n[k], g.n[k + 1], g.n[k + 2]).applyMatrix3(nm).normalize();
          bin.n.push(v.x, v.y, v.z);
+diff --git a/frontend/src/missions/tower/laidStone.ts b/frontend/src/missions/tower/laidStone.ts
+new file mode 100644
+index 000000000..f6950c451
+--- /dev/null
++++ b/frontend/src/missions/tower/laidStone.ts
+@@ -0,0 +1,35 @@
++// laidStone.ts: cut stone in courses, worked out where it is drawn: blocks of many lengths, each its own piece of one photograph, worn along their edges, a hair out
++// of true, with the joints dark between them.
++import { dFdx, dFdy, cross, dot, float, floor, fract, min, mix, normalize, select, sin, smoothstep, texture, vec2, vec3 } from 'three/tsl';
++import type { Texture } from 'three';
++
++// three's node types cannot follow a graph this size.
++// eslint-disable-next-line @typescript-eslint/no-explicit-any
++type N = any;
++/** What the photograph's bands are paled toward: as strong as in it they are wood's. */
++export const PALE = [0.72, 0.68, 0.61] as const;
++
++interface Laid {
++  /** A photograph of the stone and its relief. */
++  map: Texture; relief: Texture;
++  /** The point and the way its wall faces, in the building's own frame, and what turns such a way to the eye's. */
++  at: N; faces: N; toEye: (n: N) => N;
++  /** The height of a course in metres; how far each block stands out of true; how far its edges are worn. */
++  course?: number; rough?: number; worn?: number;
++  /** How unlike each other the blocks are. */
++  mixed?: number;
++}
++export function laidStone({ map, relief, at: own, faces: n, toEye, course: H = 0.5, rough = 0.05, worn: W = 0.035, mixed = 0.22 }: Laid): { colour: N; normal: N; rough: N } {
++  const hash = (v: N): N => fract(sin(v).mul(43758.5453)), side: N = normalize(cross(vec3(0, 1, 0), n).add(vec3(1e-5, 0, 0)));
++  const s: N = dot(own, side), row: N = floor(own.y.div(H).add(0.002)), long: N = mix(float(H * 1.6), float(H * 2.7), hash(row.mul(12.9898).add(3.1))), x: N = s.div(long).add(row.mul(0.5)).add(hash(row.mul(78.233)));
++  const block: N = hash(row.mul(17.13).add(floor(x).mul(131.7))), other: N = hash(block.mul(917.3)), fx: N = fract(x).mul(long), fy: N = fract(own.y.div(H).add(0.002)).mul(H);
++  const edge: N = min(min(fx, long.sub(fx)), min(fy, float(H).sub(fy))), joint = smoothstep(W * 0.34, W * 0.11, edge);
++  const lean = (v: N, all: N): N => select(v.lessThan(all.mul(0.5)), smoothstep(W, W * 0.11, v).negate(), smoothstep(W, W * 0.11, all.sub(v)));
++  const base: N = vec2(s, own.y).div(2.1), at = base.add(vec2(block, other).mul(7)), dx = dFdx(base), dy = dFdy(base);
++  const photo: N = (texture(map, at) as N).grad(dx, dy).rgb, bump: N = (texture(relief, at) as N).grad(dx, dy).xyz.mul(2).sub(1);
++  const tilt = side.mul(lean(fx, long).mul(0.7).add(bump.x.mul(0.8)).add(block.sub(0.5).mul(rough))).add(vec3(0, 1, 0).mul(lean(fy, float(H)).mul(0.7).add(bump.y.mul(0.8)).add(other.sub(0.5).mul(rough))));
++  return {
++    colour: mix(photo, vec3(...PALE), 0.58).mul(mix(vec3(1.05, 0.99, 0.9), vec3(0.97, 0.98, 1), other)).mul(block.sub(0.5).mul(mixed).add(0.97)).mul(joint.mul(0.62).oneMinus()),
++    normal: normalize(toEye(normalize(n.add(tilt)))), rough: block.mul(0.2).add(0.62),
++  };
++}
+diff --git a/frontend/src/missions/tower/models.test.ts b/frontend/src/missions/tower/models.test.ts
+index ade8edd8a..23cb89e05 100644
+--- a/frontend/src/missions/tower/models.test.ts
++++ b/frontend/src/missions/tower/models.test.ts
+@@ -23,7 +23,7 @@ function held(outside: boolean) {
+     const { isMesh, geometry, material } = o as Mesh<BufferGeometry, Material>;
+     if (!isMesh) return;
+     shapes.add(geometry); looks.add(material);
+-    for (const v of Object.values(material)) if ((v as Texture | null)?.isTexture) pictures.add(v as Texture);
++    for (const v of [...Object.values(material), ...((material.userData.pictures ?? []) as unknown[])]) if ((v as Texture | null)?.isTexture) pictures.add(v as Texture);
+   });
+   return { shapes, looks, pictures };
+ }
+diff --git a/frontend/src/missions/tower/models.ts b/frontend/src/missions/tower/models.ts
+index 9a9a4ec41..775be3edc 100644
+--- a/frontend/src/missions/tower/models.ts
++++ b/frontend/src/missions/tower/models.ts
+@@ -9,7 +9,11 @@ import { CLAY, type ClayName } from './makers.ts';
+ import type { Clay, Lumps } from './clay.ts';
+ import { helper, type Helper } from '../../utils/helpers.ts';
+ import { FRONT, GATE, GLASSES, HATCHES } from './plan.ts';
+-import { giveBack } from './surfaces.ts';
++import { giveBack, looks } from './surfaces.ts';
++import * as roomLight from './roomLight.ts';
++import * as outsideLook from './outsideLook.ts';
++
++Object.assign(looks, roomLight, outsideLook);
+ 
+ const across = ([a, b]: readonly [number, number]) => b - a;
+ const bars = (h: 'library' | 'works') => () => buildBars({ width: across(HATCHES[h].x), depth: across(HATCHES[h].z) });
+diff --git a/frontend/src/missions/tower/outside.ts b/frontend/src/missions/tower/outside.ts
+index 91ba7d6d9..66eb35cb6 100644
+--- a/frontend/src/missions/tower/outside.ts
++++ b/frontend/src/missions/tower/outside.ts
+@@ -6,7 +6,7 @@
+ import * as THREE from 'three';
+ import { clay, shaped, type Clay } from './clay.ts';
+ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+-import { surface, plain } from './surfaces.ts';
++import { looks, picture, plain, surface } from './surfaces.ts';
+ import { V, UP, at, bar, begin, block, clamp, eightWalls, finish, hull, moulding, mul, noise, put, ringOf, rnd, soup, stud, tri, turned, wallPanel } from './masonry.ts';
+ import type { Colour, Face, Stuff, Wall } from './masonry.ts';
+ import type { Solid } from './shapes.ts';
+@@ -28,7 +28,7 @@ const honey = (p: Vec): Colour => {
+   const damp = noise(p.x * 0.5, p.y * 0.12, p.z * 0.5 + 40);
+   return [k * 1.08, k * mix(1.0, 0.94, damp), k * mix(1.02, 0.84, damp)];
+ };
+-const pale = (p: Vec): Colour => { const k = mix(0.9, 1.1, noise(p.x * 0.8, p.y * 0.8, p.z * 0.8 + 5)) * mix(0.75, 1, shade(p.y)); return [k * 1.04, k, k * 0.92]; };
++const pale = (p: Vec): Colour => { const k = mix(0.9, 1.1, noise(p.x * 0.8, p.y * 0.8, p.z * 0.8 + 5)) * mix(0.75, 1, shade(p.y)); return [k * 0.88, k * 0.82, k * 0.72]; };
+ const GOLD: Colour = [1.25, 1.2, 1.1], LEAD: Colour = [0.07, 0.04, 0.02], PANES: Colour[] = [[0.92, 0.38, 0.06], [0.95, 0.45, 0.08], [0.9, 0.33, 0.05], [1, 0.58, 0.15], [0.75, 0.15, 0.03]];
+ const pick = <X>(list: readonly X[]): X => list[floor(rnd(list.length))];
+ 
+@@ -452,12 +452,13 @@ function garden() {
+     if (abs(x) < 5.4 && abs(z) > 10) continue;
+     crown(V(x, lawn(x, z) + s * 0.55, z), s, 44, pick<Colour>([[0.24, 0.5, 0.08], [0.3, 0.55, 0.1]]), i % 2 ? pick(PINKS) : null);
+   }
+-  for (let i = 0; i < 420; i++) {
+-    const a = i < 170 ? rnd(-0.75, 0.75) : rnd(PI * 2), r = Math.sqrt(rnd(12.3 ** 2, 21.6 ** 2)), x = sin(a) * r, z = cos(a) * r;
++  // Its grass has grown long, and hangs: thickest and longest at the rim, where the sun gets in under it.
++  for (let i = 0; i < 2600; i++) {
++    const a = i < 170 ? rnd(-0.75, 0.75) : rnd(PI * 2), r = i % 3 ? Math.sqrt(rnd(12.3 ** 2, 23 ** 2)) : rim(a) - rnd(0.5, 2.6), x = sin(a) * r, z = cos(a) * r;
+     if (r > rim(a) - 0.5 || (z > 0 && abs(x - lane(clamp((z - 12.4) / 9.2)).x) < 1.1) || (abs(x) < 5.2 && z < -10 && z > -20)) continue;
+-    const n = lawn(x, z), c = mul(pick<Colour>([[0.3, 0.55, 0.08], [0.42, 0.66, 0.12], [0.22, 0.46, 0.07]]), rnd(0.85, 1.2)), k = rnd(0.7, 1.3), bloom = i % 4 === 0;
+-    for (let j = 0; j < 3; j++) {
+-      const b = rnd(6.28), d = V(sin(b), 0, cos(b)), p = V(x + d.x * 0.12, n - 0.04, z + d.z * 0.12), w = V(d.z, 0, -d.x).multiplyScalar(0.06 * k);
++    const n = lawn(x, z), sun = smoothstep(12, 21.5, r), c = mul(pick<Colour>([[0.2, 0.4, 0.05], [0.34, 0.5, 0.08], [0.13, 0.31, 0.045]]), rnd(0.75, 1.2) * mix(0.42, 1, sun)), k = rnd(0.8, 1.5) * mix(0.8, 1.35, sun), bloom = i % 24 === 0;
++    for (let j = 0; j < 4; j++) {
++      const b = rnd(6.28), d = V(sin(b), 0, cos(b)), p = V(x + d.x * rnd(0.05, 0.4), n - 0.04, z + d.z * rnd(0.05, 0.4)), w = V(d.z, 0, -d.x).multiplyScalar(0.07 * k);
+       tri('leaf', p.clone().add(w), p.clone().sub(w), p.clone().addScaledVector(d, 0.2 * k).setY(n + rnd(0.3, 0.62) * k), d.clone().setY(0.9).normalize(), mul(c, 0.55), mul(c, 0.55), c);
+     }
+     if (bloom) flower(V(x, n + 0.45 * k, z), V(rnd(-0.5, 0.5), 1, rnd(-0.5, 0.5)).normalize(), rnd(0.12, 0.2), pick<Colour>([[1.4, 1.35, 1.2], [1.5, 1.05, 0.2], [1.4, 0.25, 0.5], [0.8, 0.6, 1.5]]));
+@@ -469,7 +470,9 @@ function garden() {
+ function dress(name: Stuff): THREE.Material {
+   switch (name) {
+     case 'glow': return plain('outside-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
+-    case 'leaf': return plain('outside-leaf', () => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.75 }));
++    case 'leaf': return plain('outside-leaf', looks.leaves);
++    case 'wall': return plain('outside-wall', () => looks.oldWalls(picture('trim', 'color'), picture('trim', 'normal')));
++    case 'grass': return plain('outside-turf', () => looks.turf(picture('grass', 'color'), picture('grass', 'normal')));
+     case 'spill': return plain('outside-spill', () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+     default: return surface(name, { vertexColors: true });
+   }
+diff --git a/frontend/src/missions/tower/outsideLook.ts b/frontend/src/missions/tower/outsideLook.ts
+new file mode 100644
+index 000000000..db8e66d42
+--- /dev/null
++++ b/frontend/src/missions/tower/outsideLook.ts
+@@ -0,0 +1,62 @@
++// outsideLook.ts: how the outside of the tower is drawn: its honey stone in courses, the turf that hangs over it, and leaves that the sun comes through and the wind moves.
++import {
++  Fn, abs, attribute, clamp, dot, float, length, mix, mx_noise_float, normalGeometry, normalView, normalize, positionGeometry, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, transformNormalToView, uniform,
++  cameraViewMatrix, uv, vec3, vec4, max,
++} from 'three/tsl';
++import * as THREE from 'three';
++import { MeshStandardNodeMaterial } from 'three/webgpu';
++import { skyFrameRef } from '../../render/mood.ts';
++import { windAt, windTime } from '../../render/windNode.ts';
++import { laidStone } from './laidStone.ts';
++
++// eslint-disable-next-line @typescript-eslint/no-explicit-any
++type N = any;
++type Look = MeshStandardNodeMaterial & THREE.MeshStandardMaterial;
++
++/** The sun, or the moon: the way to it and its light. */
++const key = () => ({
++  way: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.fromArray(skyFrameRef.current.keyDir).normalize()) as N,
++  light: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)) as N,
++});
++
++/** Its walls. The colour laid on them (outside.ts honey) was made for a dark photograph. */
++export function oldWalls(map: THREE.Texture, relief: THREE.Texture): Look {
++  const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), p: N = positionGeometry;
++  const { colour, normal, rough } = laidStone({ map, relief, at: p, faces: normalize(normalGeometry), toEye: transformNormalToView as (n: N) => N, course: 0.95, rough: 0.22, worn: 0.085, mixed: 0.6 });
++  // A hundred years of rain: darker stains that run the way water ran before the turn, and after it.
++  const stain: N = mx_noise_float(vec3(p.x.mul(0.55), p.y.mul(0.09), p.z.mul(0.55))).mul(0.5).add(mx_noise_float(p.mul(0.33)).mul(0.5));
++  m.colorNode = colour.mul(vec3(0.52, 0.365, 0.2)).mul(mix(vec3(0.74, 0.74, 0.78), vec3(1.05, 1.02, 0.98), smoothstep(-0.5, 0.2, stain)));
++  m.normalNode = normal; m.roughnessNode = rough.add(0.18);
++  m.userData.pictures = [map, relief];
++  return m as Look;
++}
++
++/** The turf, seen from beneath: dark and deep round the tower's foot, where little light comes, and bright toward its rim. */
++export function turf(map: THREE.Texture, relief: THREE.Texture): Look {
++  const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0, roughness: 0.95 }), p: N = positionGeometry, r: N = length(p.xz);
++  const broad: N = mx_noise_float(p.xz.mul(0.21)), near: N = mx_noise_float(p.xz.mul(1.15).add(4)), blades: N = mx_noise_float(p.xz.mul(7.5));
++  const deep: N = smoothstep(10.5, 21, r).mul(0.72).add(0.28), photo: N = (texture(map, uv().div(2.6)) as N).rgb;
++  const green: N = mix(vec3(0.3, 0.46, 0.2), vec3(0.62, 0.74, 0.26), smoothstep(-0.35, 0.45, broad.add(near.mul(0.5))));
++  m.colorNode = photo.mul(green).mul(blades.mul(0.9).add(near.mul(0.35)).add(0.85)).mul(deep);
++  m.normalNode = Fn(() => {
++    const b: N = (texture(relief, uv().div(2.6)) as N).xyz.mul(2).sub(1), n: N = normalize(normalGeometry);
++    return normalize(transformNormalToView(n.add(vec3(b.x.add(near.mul(0.9)), 0, b.y.add(blades.mul(0.8))).mul(0.9))));
++  })();
++  m.userData.pictures = [map, relief];
++  return m as Look;
++}
++
++/** Leaves, vines and the grass that hangs from the turf. */
++export function leaves(): Look {
++  const m = new MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62 }), { way, light } = key(), p: N = positionGeometry;
++  m.positionNode = Fn(() => {
++    // Each hand's breadth goes its own way, the free air's more than what lies on a wall.
++    const at: N = p.toVar(), w: N = windAt(positionWorld.xz), phase: N = p.x.mul(0.9).add(p.z.mul(1.3)), free: N = smoothstep(11, 21, length(p.xz)).mul(0.13).add(0.035);
++    at.x.addAssign(sin(windTime.mul(1.7).add(phase).add(p.y.mul(0.6))).mul(free).mul(w.z));
++    at.z.addAssign(sin(windTime.mul(2.3).add(phase.mul(1.7)).add(p.y.mul(0.8))).mul(free).mul(w.z));
++    return at;
++  })();
++  const own: N = attribute<'vec3'>('color', 'vec3'), sun: N = cameraViewMatrix.mul(vec4(way, 0)).xyz, back: N = max(dot(normalView, sun).negate(), 0), toward: N = pow(max(dot(positionViewDirection.negate(), sun), 0), 3);
++  m.emissiveNode = own.mul(vec3(1.2, 1.4, 0.55)).mul(light).mul(back.mul(0.16).add(toward.mul(0.2))).mul(clamp(abs(way.y).mul(3), 0, 1)).mul(float(0.9));
++  return m as Look;
++}
 diff --git a/frontend/src/missions/tower/roomLight.ts b/frontend/src/missions/tower/roomLight.ts
 new file mode 100644
-index 000000000..2e3d25c08
+index 000000000..1a8a16458
 --- /dev/null
 +++ b/frontend/src/missions/tower/roomLight.ts
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,164 @@
 +// roomLight.ts: the sun in the tower's rooms. No shadow map reaches them, so it is asked of the windows themselves: whoever looks from a point toward the
 +// sun looks through one or does not, and through which of its panes. So the glass lies on floor, books and tortoise in its own colours and leads, and moves
 +// with nothing. What it falls on gives light back to the room; the polished floor mirrors every window; and the dust in the air shows the way it takes.
-+import { MeshBasicNodeMaterial } from 'three/webgpu';
++import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 +import {
-+  Fn, If, Loop, abs, attribute, atan, cameraPosition, cameraViewMatrix, clamp, cross, dFdx, dFdy, diffuseColor, dot, float, floor, fract, int, length, materialEmissive, max, min, mix, mx_noise_float, normalView, normalWorld,
++  Fn, If, Loop, abs, attribute, atan, cameraPosition, cameraViewMatrix, clamp, diffuseColor, dot, float, floor, fract, int, length, materialEmissive, max, min, mix, mx_noise_float, normalView, normalWorld,
 +  normalWorldGeometry, normalize, positionView, positionViewDirection, positionWorld, pow, reflect, select, sin, smoothstep, texture, time, uniform, uniformArray, vec2, vec3, vec4,
 +} from 'three/tsl';
 +import * as THREE from 'three';
 +import { GALLERY, ROOMS, type RoomName } from './plan.ts';
 +import { SUN, WINDOWS, falls, placed, sunlit, type Kind, type Window } from './windows.ts';
++import { PALE, laidStone } from './laidStone.ts';
 +import type { V3 } from './shapes.ts';
 +
 +// three's node types cannot follow a graph this size.
@@ -300,32 +495,9 @@ index 000000000..2e3d25c08
 +
 +/** Turns the world into the tower's own frame, whichever way up it stands: scene.tsx writes it. */
 +export const ownFrame = { value: new THREE.Matrix4() };
-+/** The way the sun takes through each window it stands before, as far as it goes: `position` and `color` of a mesh that shaftMaterial draws. */
-+export function shaftGeometry(): THREE.BufferGeometry {
-+  const position: number[] = [], normal: number[] = [], color: number[] = [];
-+  for (const w of WINDOWS.filter(sunlit)) {
-+    const { at, along } = placed(w), r = w.w / 2, seg = 14, top = w.h - r;
-+    const outline = w.kind === 'arch' ? [[-r, 0], ...Array.from({ length: seg + 1 }, (_, k) => { const a = Math.PI - (k / seg) * Math.PI; return [Math.cos(a) * r, top + Math.sin(a) * r]; }), [r, 0]]
-+      : Array.from({ length: seg * 2 }, (_, k) => { const a = -(k / (seg * 2)) * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; });
-+    const ring = outline.map(([u, v]): V3 => [at[0] + along[0] * u, at[1] + v, at[2] + along[2] * u]), ends = ring.map((p) => falls(w.room, p)), c = w.kind === 'rose' ? [1, 0.6, 0.42] : [1, 0.68, 0.3];
-+    const mid = [0, 1, 2].map((i) => ring.reduce((s, p) => s + p[i], 0) / ring.length);
-+    for (let k = 0; k < ring.length; k++) {
-+      const j = (k + 1) % ring.length, quad = [ring[k], ring[j], ends[j], ring[k], ends[j], ends[k]];
-+      quad.forEach((p, i) => {
-+        const from = [0, 3, 5].includes(i) && i !== 5 ? ring[k] : i === 1 ? ring[j] : i === 5 ? ring[k] : ring[j], o = from.map((v, a) => v - mid[a]), l = Math.hypot(...o) || 1;
-+        position.push(...p); normal.push(o[0] / l, o[1] / l, o[2] / l);
-+        const far = i === 2 || i === 4 || i === 5 ? 0.55 : 1;
-+        color.push(c[0] * far, c[1] * far, c[2] * far);
-+      });
-+    }
-+  }
-+  const g = new THREE.BufferGeometry();
-+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
-+  return g;
-+}
-+/** The nodes, made when the first of them is asked for: the worker that cuts the rooms' shapes takes this file along, and draws nothing. */
++/** The nodes, made when the first of them is asked for. */
 +const nodes = () => {
-+  const pick: N = select, PALE = vec3(0.72, 0.68, 0.61);
++  const pick: N = select;
 +const toOwn: N = uniform(new THREE.Matrix4()).onRenderUpdate((_: unknown, self: N) => self.value.copy(ownFrame.value));
 +const L: N = vec3(...SUN), own: N = toOwn.mul(vec4(positionWorld, 1)).xyz, turned = (v: N): N => toOwn.mul(vec4(v, 0)).xyz;
 +
@@ -399,23 +571,8 @@ index 000000000..2e3d25c08
 +}
 +const sign1 = (v: N): N => pick(v.greaterThan(0), 1, -1);
 +
-+/** Cut stone in courses, laid over a wall in the tower's own frame: `map` and `relief` photographs of it. Its colour and the way it faces, to the eye. */
-+function courses(map: THREE.Texture, relief: THREE.Texture): { colour: N; normal: N; rough: N } {
-+  const hash = (v: N): N => fract(sin(v).mul(43758.5453)), n: N = normalize(turned(normalWorldGeometry)), side: N = normalize(cross(vec3(0, 1, 0), n).add(vec3(1e-5, 0, 0)));
-+  const s: N = dot(own, side), H = 0.5, row: N = floor(own.y.div(H).add(0.002)), long: N = mix(float(0.8), float(1.35), hash(row.mul(12.9898).add(3.1))), x: N = s.div(long).add(row.mul(0.5)).add(hash(row.mul(78.233)));
-+  const block: N = hash(row.mul(17.13).add(floor(x).mul(131.7))), other: N = hash(block.mul(917.3)), fx: N = fract(x).mul(long), fy: N = fract(own.y.div(H).add(0.002)).mul(H);
-+  const near = vec2(min(fx, long.sub(fx)), min(fy, float(H).sub(fy))), edge: N = min(near.x, near.y), joint = smoothstep(0.012, 0.004, edge), W = 0.035;
-+  const lean = (v: N, all: N): N => pick(v.lessThan(all.mul(0.5)), smoothstep(W, 0.004, v).negate(), smoothstep(W, 0.004, all.sub(v)));
-+  const base: N = vec2(s, own.y).div(2.1), at = base.add(vec2(block, other).mul(7)), dx = dFdx(base), dy = dFdy(base);
-+  const photo: N = (texture(map, at) as N).grad(dx, dy).rgb, bump: N = (texture(relief, at) as N).grad(dx, dy).xyz.mul(2).sub(1);
-+  const tilt = side.mul(lean(fx, long).mul(0.7).add(bump.x.mul(0.8)).add(block.sub(0.5).mul(0.05))).add(vec3(0, 1, 0).mul(lean(fy, float(H)).mul(0.7).add(bump.y.mul(0.8)).add(other.sub(0.5).mul(0.05))));
-+  const mine = normalize(n.add(tilt)) as N, world: N = vec4(mine, 0).mul(toOwn).xyz;
-+  return {
-+    // The photograph's bands are wood's when they are as strong as in it.
-+    colour: mix(photo, PALE, 0.58).mul(mix(vec3(1.05, 0.99, 0.9), vec3(0.97, 0.98, 1), other)).mul(block.mul(0.22).add(0.86)).mul(joint.mul(0.62).oneMinus()),
-+    normal: normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz), rough: block.mul(0.2).add(0.62),
-+  };
-+}
++/** The rooms' walls: cut stone in courses (laidStone.ts). */
++const courses = (map: THREE.Texture, relief: THREE.Texture) => laidStone({ map, relief, at: own, faces: normalize(turned(normalWorldGeometry)), toEye: (n) => cameraViewMatrix.mul(vec4(vec4(n, 0).mul(toOwn).xyz, 0)).xyz });
 +
 +/** A sky of blue stone, in the tower's own frame: drifts of paler and of violet stone, the pale way across it, two gold rings with their marks, and stars that glint one after another. */
 +function heaven(): { colour: N; shining: N } {
@@ -452,16 +609,34 @@ index 000000000..2e3d25c08
 +}
 +  /** The game's own light in here: the sun it moves over the land does not come in, and the sky's hardly. */
 +  const shut = (m: N) => { m.receivedShadowNode = Fn(([shadow]: N[]) => shadow.mul(within.oneMinus())); m.aoNode = mix(float(1), 0.52, within); };
-+  const bleached = (map: THREE.Texture, tint: THREE.Color): N => mix(texture(map).rgb, PALE, 0.5).mul(vec3(tint.r, tint.g, tint.b));
++  const bleached = (map: THREE.Texture, tint: THREE.Color): N => mix(texture(map).rgb, vec3(...PALE), 0.5).mul(vec3(tint.r, tint.g, tint.b));
 +  return { shut, bleached, heaven, inRoomLight, courses, paneMaterial, shaftMaterial };
 +};
 +let made: ReturnType<typeof nodes> | null = null;
 +const room = () => (made ??= nodes());
-+export const inRoomLight = (gloss = 0): N => room().inRoomLight(gloss);
-+export const courses = (map: THREE.Texture, relief: THREE.Texture) => room().courses(map, relief);
-+export const bleached = (map: THREE.Texture, tint: THREE.Color): N => room().bleached(map, tint);
-+export const heaven = () => room().heaven();
-+export const shutIn = (m: N) => room().shut(m);
++type Sunned = MeshStandardNodeMaterial & THREE.MeshStandardMaterial;
++/** A material the rooms' sun falls on; `gloss`: how well it mirrors the windows. */
++export function sunned(params: THREE.MeshStandardMaterialParameters, gloss = 0): Sunned {
++  const m = new MeshStandardNodeMaterial(params as ConstructorParameters<typeof MeshStandardNodeMaterial>[0]);
++  m.emissiveNode = room().inRoomLight(gloss);
++  room().shut(m);
++  return m as Sunned;
++}
++/** The rooms' walls: pale stone cut and laid in courses. */
++export function coursed(map: THREE.Texture, relief: THREE.Texture): Sunned {
++  const m = sunned({ vertexColors: true }), { colour, normal, rough } = room().courses(map, relief);
++  m.colorNode = colour; m.normalNode = normal; m.roughnessNode = rough;
++  m.userData.pictures = [map, relief];
++  return m;
++}
++/** The painted skies: polished blue stone with stars and rings let into it in gold. Turned over it is a floor. */
++export function heavenly(): Sunned {
++  const m = sunned({ roughness: 0.3 }), { colour, shining } = room().heaven();
++  m.colorNode = colour; m.emissiveNode = room().inRoomLight(0.8).add(shining);
++  return m;
++}
++/** Has the bands of a stone's photograph paled, as the walls' are. */
++export const bleach = (m: THREE.MeshStandardMaterial) => { (m as Sunned).colorNode = room().bleached(m.map!, m.color); };
 +export const paneMaterial = () => room().paneMaterial();
 +export const shaftMaterial = () => room().shaftMaterial();
 diff --git a/frontend/src/missions/tower/scene.tsx b/frontend/src/missions/tower/scene.tsx
@@ -485,62 +660,52 @@ index 5e9bc1ee0..bd826f926 100644
      LAMPS.forEach((l, i) => { const req = lamps.current[i]; if (req) req.intensity = l.room === room || (!room && l.room === 'attic') ? l.intensity : 0; });
  
 diff --git a/frontend/src/missions/tower/surfaces.ts b/frontend/src/missions/tower/surfaces.ts
-index 3d35af9b1..5de6a1f2a 100644
+index 3d35af9b1..412659aa0 100644
 --- a/frontend/src/missions/tower/surfaces.ts
 +++ b/frontend/src/missions/tower/surfaces.ts
-@@ -2,6 +2,8 @@
- // materials, which both renderers draw. A geometry's uv is in METRES along the face, so one picture lies at one size
- // everywhere; `tile` is how many metres it covers. Colours are set here and nowhere else in the tower.
+@@ -4,6 +4,10 @@
  import * as THREE from 'three';
-+import { MeshStandardNodeMaterial } from 'three/webgpu';
-+import { bleached, courses, heaven, inRoomLight, shutIn } from './roomLight.ts';
  import { clamp01 } from '../../utils/maths.ts';
  
++/** How what is drawn takes the light (roomLight.ts, outsideLook.ts). models.ts puts them here: the worker that cuts the shapes takes this file along, and would take
++ *  the whole of three's shading language with it. */
++export const looks = {} as typeof import('./roomLight.ts') & typeof import('./outsideLook.ts');
++
  const files = import.meta.glob<string>('./textures/*.webp', { query: '?url', import: 'default', eager: true });
-@@ -64,6 +66,29 @@ export function surroundings(): THREE.DataTexture {
+ 
+ type Look = readonly [picture: string, tile: number, tint: string, roughness: number, metalness: number, bump: number];
+@@ -26,7 +30,7 @@ export type SurfaceName = keyof typeof SURFACES;
+ 
+ const pictures = new Map<string, THREE.Texture>();
+ /** One of a surface's two pictures, at its own size: every material of that surface shows this one, for WebGPU sends each texture up by itself. */
+-function picture(name: SurfaceName, kind: 'color' | 'normal'): THREE.Texture {
++export function picture(name: SurfaceName, kind: 'color' | 'normal'): THREE.Texture {
+   const key = `${name}.${kind}`, had = pictures.get(key);
+   if (had) return had;
+   const [file, tile] = SURFACES[name], t = new THREE.TextureLoader().load(files[`./textures/${file}.${kind}.webp`]);
+@@ -64,6 +68,8 @@ export function surroundings(): THREE.DataTexture {
  const made = new Map<string, THREE.MeshStandardMaterial>();
  /** Metal is only as bright as what it mirrors, and the game sets no scene.environment. */
  const shine = () => ({ envMap: surroundings(), envMapIntensity: 1.2 });
 +/** How well each mirrors the windows. */
 +const GLOSS: Partial<Record<SurfaceName, number>> = { floor: 0.9, trim: 0.8, gold: 0.5 };
-+type Sunned = MeshStandardNodeMaterial & THREE.MeshStandardMaterial;
-+/** A material the rooms' sun falls on (roomLight.ts). */
-+export function sunned(params: THREE.MeshStandardMaterialParameters, gloss = 0): Sunned {
-+  const m = new MeshStandardNodeMaterial(params as ConstructorParameters<typeof MeshStandardNodeMaterial>[0]);
-+  m.emissiveNode = inRoomLight(gloss);
-+  shutIn(m);
-+  return m as Sunned;
-+}
-+/** The rooms' walls: pale stone cut and laid in courses. */
-+export function coursed(params: THREE.MeshStandardMaterialParameters): Sunned {
-+  const m = sunned(params), { colour, normal, rough } = courses(picture('trim', 'color'), picture('trim', 'normal'));
-+  m.colorNode = colour; m.normalNode = normal; m.roughnessNode = rough;
-+  m.userData.pictures = [picture('trim', 'color'), picture('trim', 'normal')];
-+  return m;
-+}
-+/** The painted skies: polished blue stone with stars and rings let into it in gold. Turned over it is a floor. */
-+export function heavenly(): Sunned {
-+  const m = sunned({ roughness: 0.3 }), { colour, shining } = heaven();
-+  m.colorNode = colour; m.emissiveNode = inRoomLight(0.8).add(shining);
-+  return m;
-+}
  /**
   * The one material of a surface, shared by everything made of it. `more` (side, vertexColors, a tint) makes another,
   * kept under its own key.
-@@ -73,10 +98,11 @@ export function surface(name: SurfaceName, more: THREE.MeshStandardMaterialParam
+@@ -73,10 +79,11 @@ export function surface(name: SurfaceName, more: THREE.MeshStandardMaterialParam
    const had = made.get(key);
    if (had) return had;
    const [, , tint, roughness, metalness, bump] = SURFACES[name];
 -  const m = new THREE.MeshStandardMaterial({ color: tint, roughness, metalness, ...(name === 'gold' ? shine() : null), ...more });
-+  const m = sunned({ color: tint, roughness, metalness, ...(name === 'gold' ? shine() : null), ...more }, GLOSS[name] ?? 0);
++  const m = looks.sunned({ color: tint, roughness, metalness, ...(name === 'gold' ? shine() : null), ...more }, GLOSS[name] ?? 0);
    m.map = picture(name, 'color');
    m.normalMap = picture(name, 'normal');
    m.normalScale.set(bump, bump);
-+  if (name === 'trim') (m as MeshStandardNodeMaterial).colorNode = bleached(m.map, m.color);
++  if (name === 'trim') looks.bleach(m);
    m.userData.surface = name;
    made.set(key, m);
    return m;
-@@ -89,7 +115,7 @@ export function plain(key: string, make: () => THREE.Material): THREE.Material {
+@@ -89,7 +96,7 @@ export function plain(key: string, make: () => THREE.Material): THREE.Material {
    return m;
  }
  
@@ -574,11 +739,12 @@ index 000000000..d8daf917a
 +});
 diff --git a/frontend/src/missions/tower/windows.ts b/frontend/src/missions/tower/windows.ts
 new file mode 100644
-index 000000000..aeafb0260
+index 000000000..6cb091b27
 --- /dev/null
 +++ b/frontend/src/missions/tower/windows.ts
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,72 @@
 +// windows.ts: the tower's windows, as numbers: inside.ts builds them, roomLight.ts has the sun come through them.
++import * as THREE from 'three';
 +import { GALLERY, ROOMS, cutOf, type RoomName } from './plan.ts';
 +import type { V3 } from './shapes.ts';
 +
@@ -624,4 +790,28 @@ index 000000000..aeafb0260
 +  const over = (p[1] - GALLERY.n[1]) / SUN[1];
 +  if (room === 'library' && over > 0 && p[0] - SUN[0] * over < GALLERY.x[1]) t = Math.min(t, over);
 +  return [p[0] - SUN[0] * t, p[1] - SUN[1] * t, p[2] - SUN[2] * t];
++}
++
++/** The way the sun takes through each window it stands before, as far as it goes: `position` and `color` of a mesh that shaftMaterial draws. */
++export function shaftGeometry(): THREE.BufferGeometry {
++  const position: number[] = [], normal: number[] = [], color: number[] = [];
++  for (const w of WINDOWS.filter(sunlit)) {
++    const { at, along } = placed(w), r = w.w / 2, seg = 14, top = w.h - r;
++    const outline = w.kind === 'arch' ? [[-r, 0], ...Array.from({ length: seg + 1 }, (_, k) => { const a = Math.PI - (k / seg) * Math.PI; return [Math.cos(a) * r, top + Math.sin(a) * r]; }), [r, 0]]
++      : Array.from({ length: seg * 2 }, (_, k) => { const a = -(k / (seg * 2)) * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; });
++    const ring = outline.map(([u, v]): V3 => [at[0] + along[0] * u, at[1] + v, at[2] + along[2] * u]), ends = ring.map((p) => falls(w.room, p)), c = w.kind === 'rose' ? [1, 0.6, 0.42] : [1, 0.68, 0.3];
++    const mid = [0, 1, 2].map((i) => ring.reduce((s, p) => s + p[i], 0) / ring.length);
++    for (let k = 0; k < ring.length; k++) {
++      const j = (k + 1) % ring.length, quad = [ring[k], ring[j], ends[j], ring[k], ends[j], ends[k]];
++      quad.forEach((p, i) => {
++        const from = [0, 3, 5].includes(i) && i !== 5 ? ring[k] : i === 1 ? ring[j] : i === 5 ? ring[k] : ring[j], o = from.map((v, a) => v - mid[a]), l = Math.hypot(...o) || 1;
++        position.push(...p); normal.push(o[0] / l, o[1] / l, o[2] / l);
++        const far = i === 2 || i === 4 || i === 5 ? 0.55 : 1;
++        color.push(c[0] * far, c[1] * far, c[2] * far);
++      });
++    }
++  }
++  const g = new THREE.BufferGeometry();
++  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
++  return g;
 +}

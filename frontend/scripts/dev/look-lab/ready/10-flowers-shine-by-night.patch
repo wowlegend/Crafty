@@ -31,7 +31,7 @@ index ae631c38a..bc432d02f 100644
    });
  
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index b9f15b2a8..e09ecffb2 100644
+index b660899f7..7290b0d1b 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
 @@ -10,6 +10,7 @@ import { photograph } from './surface.ts';

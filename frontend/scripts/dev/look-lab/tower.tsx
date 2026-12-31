@@ -1,10 +1,8 @@
 import { Physics } from '@react-three/rapier';
-import * as W from '${CRAFTY:-$PWD}/src/missions/ward.ts';
-import { toWorld } from '${CRAFTY:-$PWD}/src/missions/sites.ts';
 // COPY=up|down, AT = own frame x,n,z of the eye, then of what it looks at; ROOM found from the eye
 export default async ({ world }: any) => {
   const at = (p: string) => import(/* @vite-ignore */ p);
-  const [{ TowerScene, TowerFar }, P, { buildNext, models }, { setPlayerPoint }, { useGameStore }] = await Promise.all(['/src/missions/tower/scene.tsx', '/src/missions/tower/plan.ts', '/src/missions/tower/models.ts', '/src/game/playerPoint.ts', '/src/store/useGameStore.tsx'].map(at)) as any;
+  const [W, { toWorld }, { TowerScene, TowerFar }, P, { buildNext, models }, { setPlayerPoint }, { useGameStore }] = await Promise.all(['/src/missions/ward.ts', '/src/missions/sites.ts', '/src/missions/tower/scene.tsx', '/src/missions/tower/plan.ts', '/src/missions/tower/models.ts', '/src/game/playerPoint.ts', '/src/store/useGameStore.tsx'].map(at)) as any;
   const site = W.sitesHere().tower as any, copy = process.env.COPY ?? 'down', v = process.env.AT!.split(',').map(Number);
   const put = (x: number, n: number, z: number) => { const l = P.toCopy(copy, { x, n, z }), w = toWorld(site, l.x, l.z); return [w.x, site.floor + l.h, w.z]; };
   const eye = put(v[0], v[1], v[2]), look = put(v[3], v[4], v[5]);
