@@ -48,7 +48,7 @@ import { Shutter } from './render/Shutter.tsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
-import { leftTier } from './render/deviceTier.ts';
+import { easedTo, leftTier } from './render/deviceTier.ts';
 import { CHUNK_SIZE } from './world/chunkLayout.ts';
 import { createGovernor, governorDecline, governorEases, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
 import { quietFor } from './utils/turns.ts';
@@ -157,7 +157,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const renderDistance = renderDistanceFor(qualityTier, renderDistancePin);
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
-  const [governor] = useState(createGovernor);
+  const [governor] = useState(() => createGovernor(useGameStore.getState().pointsEased, performance.now()));
   const settled = useSettled(drawn && !atTitle);
   const governorStep = useRef((kind: 'decline' | 'incline', monitor?: { index: number }) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
@@ -167,7 +167,10 @@ export const GameScene = React.memo(function GameSceneRender({
     const eased = monitor ? governorEases(governor, kind, performance.now(), st.qualityTier) : null;
     if (eased !== null) {
       if (kind === 'decline' && eased < 0.65) leftTier(st.qualityTier); // the next visit opens with the cheapest there is
-      if (eased !== st.pointsEased) useGameStore.setState({ pointsEased: eased });
+      if (eased !== st.pointsEased) {
+        useGameStore.setState({ pointsEased: eased });
+        if (st.qualityTier === 'low') easedTo(eased);
+      }
       return null;
     }
     const next = governorDecline(governor, st.qualityTier);
