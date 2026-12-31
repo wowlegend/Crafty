@@ -7,6 +7,7 @@ import type { CounterLine } from './counterStrings.ts';
 import type { MenuLine } from './menuStrings.ts';
 import type { PowerLine } from './powerStrings.ts';
 import type { BondLine } from './bondStrings.ts';
+import type { LawLine } from './lawStrings.ts';
 import type { TOUCH_STRINGS } from './touchStrings.ts';
 import type { FishingLine } from '../fishing/strings.ts';
 import type { BellLine } from '../missions/bell/words.ts';
@@ -35,6 +36,8 @@ import type { SpeedLine } from '../speedTest/words.ts';
 /** Every line there is, the boot's and each chunk's: a key no table holds does not compile. A new table joins here. */
 export type Line = BootLine | MenuLine | PowerLine | CounterLine | CreatureLine | ArmsLine | WonderLine | FishingLine | ShipLine | CoopLine
   | LinesOf<typeof NIGHT_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | LanternLine | TowerLine | MapsLine | GiantLine | SecretLine | CaveLine | EndingLine | SpeedLine | StoryLine | BondLine | LordLine | DeepLine | VigilLine;
+export type Line = BootLine | MenuLine | PowerLine | CounterLine | CreatureLine | ArmsLine | FishingLine | ShipLine | CoopLine
+  | LinesOf<typeof NIGHT_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | LanternLine | TowerLine | MapsLine | GiantLine | SecretLine | CaveLine | EndingLine | SpeedLine | StoryLine | BondLine | LordLine | DeepLine | VigilLine | LawLine;
 
 /** What stands in a line's `{braces}`. A name that is null would be read out as "null". */
 export type Vars = Readonly<Record<string, string | number>>;
