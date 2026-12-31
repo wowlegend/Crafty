@@ -72,7 +72,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 /** The build, and the door to the page that has it open. `script` runs in it before the game's own; `/other` is a page of another tab. */
 export async function serve(script = '', heard = () => {}) {
   const index = (THROUGH ? await (await fetch(`${THROUGH}/`)).text() : readFileSync(join(BUILD, 'index.html'), 'utf8')).replace('<head>', () => `<head><script>(${inPage.agent})();(${lendFakeCard})(${fakeDevice})</script>${script && '<script src="/__safari/script.js"></script>'}`);
-  let jobs = [], waiting = null, open = new Map(), pages = [], next = 0;
+  let jobs = [], waiting = null, open = new Map(), pages = [], next = 0, heardAt = 0;
   const hand = () => { if (waiting && jobs.length) { waiting.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(jobs.shift())); waiting = null; } };
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
@@ -85,6 +85,7 @@ export async function serve(script = '', heard = () => {}) {
       const said = JSON.parse(text);
       if (!pages.includes(said.page)) pages.push(said.page);
       if (said.page !== pages.at(-1)) { setTimeout(() => res.writeHead(204).end(), 2000); return; } // a page since left
+      heardAt = Date.now();
       if (pathname.endsWith('/answer')) { open.get(said.id)?.(said); open.delete(said.id); res.writeHead(204).end(); return; }
       waiting?.writeHead(204).end();
       waiting = res;
@@ -112,6 +113,8 @@ export async function serve(script = '', heard = () => {}) {
   return {
     url: `http://127.0.0.1:${PORT}/`,
     get loads() { return pages.length; },
+    /** How long ago the page last asked for something to do, or answered, ms: one that is busy did so a moment ago, one that is gone has not since. */
+    get silent() { return Date.now() - heardAt; },
     fresh() { jobs = []; open = new Map(); pages = []; waiting?.destroy(); waiting = null; },
     /** `fn` in the page, with one argument, and what it answered. */
     ask(fn, value, ms = 30000) {

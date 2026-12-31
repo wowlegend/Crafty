@@ -6,7 +6,7 @@ import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { getItemSlot } from '../game/equipment.js';
-import { ALL_RELICS, glassDealt, glassTaken, isGift, relicByName } from '../game/relics.js';
+import { ALL_RELICS, glassDealt, glassTaken, isGift, relicByName, wornPower } from '../game/relics.js';
 import { bossCombat, BOSS_TARGET_ID, resetBossCombat } from '../game/bossCombat.ts';
 import { isFrozen } from '../game/frost.js';
 import { worldNow } from '../game/worldClock.js';
@@ -205,5 +205,22 @@ describe('where relics come from and go', () => {
     useGameStore.setState({ equipment: { ...s().equipment, relic: null } });
     takeRelic('Blood Cup');
     expect([s().equipment.relic, s().relicTiers['Blood Cup']]).toEqual([null, 2]);
+  });
+
+  it('has a second place once all five lanterns were lit in one go: both work, neither twice', () => {
+    takeRelic('Blood Cup'); takeRelic('Echo Bell');
+    expect([s().equipment.relic2, s().inventory.blocks['Echo Bell']], 'not open yet').toEqual([undefined, 1]);
+    useGameStore.setState({ roadPaid: { day: 20818, lit: 5, most: 5 } });
+    s().equipItem('relic', 'Echo Bell');
+    expect([s().equipment.relic, s().equipment.relic2, s().inventory.blocks['Echo Bell'] ?? 0]).toEqual(['Blood Cup', 'Echo Bell', 0]);
+    expect([wornPower(s(), 'blood') > 0, wornPower(s(), 'echo') > 0]).toEqual([true, true]);
+    takeRelic('Echo Bell');
+    expect(s().relicTiers['Echo Bell'], 'a second of one makes it stronger, wherever it is worn').toBe(2);
+    takeRelic('Glass Fang');
+    expect([s().equipment.relic, s().equipment.relic2, s().inventory.blocks['Glass Fang']], 'both taken').toEqual(['Blood Cup', 'Echo Bell', 1]);
+    s().equipItem('relic', 'Glass Fang');
+    expect([s().equipment.relic, s().inventory.blocks['Blood Cup']]).toEqual(['Glass Fang', 1]);
+    s().unequipItem('relic2');
+    expect([s().equipment.relic2, s().inventory.blocks['Echo Bell'], wornPower(s(), 'echo')]).toEqual([null, 1, 0]);
   });
 });

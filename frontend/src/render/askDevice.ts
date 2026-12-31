@@ -26,6 +26,9 @@ async function again(ask: () => Promise<boolean>, left: number): Promise<void> {
   if (!await ask()) await again(ask, left - 1);
 }
 
+/** The guess anew, before the scene is there: the last page of this tab was ended for all that it held, which was not known yet (net/dropped.ts). */
+export function openLighter() { const { tier, measured } = openingTier(); open(tier, measured); }
+
 let asked: Promise<void> | null = null;
 
 /** Opens on what is known now, and resolves once the card has answered or the wait is over. Safe to call again. */

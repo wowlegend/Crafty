@@ -70,6 +70,7 @@ export function RoadGate() {
       <div className="font-display text-xl leading-none text-text">{t('lanterns.gate.today')}</div>
       <LawLines laws={gate.laws} whole />
       {gate.step > 0 && <div className="mt-1 text-base leading-tight text-accent-raise">{t('lanterns.gate.deep', { n: gate.step, k: gate.more })}</div>}
+      {gate.opens && <div className="mt-1 text-base leading-tight text-accent-raise">{t(`lanterns.gate.${gate.opens}`)}</div>}
       {gate.most > 0 && <div className="mt-1 text-base leading-tight text-text">{t('lanterns.gate.far', { n: gate.lit, most: gate.most })}</div>}
       <div className="mt-1 text-base leading-tight text-text">{gate.best ? t('lanterns.gate.best', { best: gate.best, h: gate.hours }) : t('lanterns.gate.next', { h: gate.hours })}</div>
     </div>

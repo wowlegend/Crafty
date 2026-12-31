@@ -9,7 +9,7 @@
  * loot by its name ('Leather', 'Iron Nugget', 'Emerald'), so the drops the night pays are what the armour costs.
  * The goods stay listed, to be bought as often as the player pays.
  */
-import { RELIC_MAX_TIER, isRelic, relicTier, type RelicName } from './relics.ts';
+import { RELIC_MAX_TIER, wornRelics, type RelicName, type RelicPlace } from './relics.ts';
 import { gearWorth } from './equipment.ts';
 import { inSession } from '../net/company.ts';
 import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
@@ -22,7 +22,7 @@ type ArmourSlot = 'offhand' | 'head' | 'chest' | 'boots';
 export interface Buyer {
   inventory?: Partial<Record<Bag, Counts>>;
   coins?: number;
-  equipment?: Partial<Record<ArmourSlot | 'weapon' | 'relic', ItemName | null>>;
+  equipment?: Partial<Record<ArmourSlot | 'weapon' | RelicPlace, ItemName | null>>;
   relicTiers?: Partial<Record<RelicName, number>>;
   weaponTemper?: Counts;
   chests?: ReadonlyMap<string, { inventory?: Counts }>;
@@ -140,13 +140,10 @@ function weaponOffer(state: Buyer): Offer | null {
   };
 }
 
-function relicOffer(state: Buyer): Offer | null {
-  const name = state.equipment?.relic;
-  if (!isRelic(name)) return null;
-  const tier = relicTier(state.relicTiers, name) + 1;
-  if (tier > RELIC_MAX_TIER) return null;
-  return { id: `relic:${name}:${tier}`, line: 'relic', give: name, count: 1, tier, price: RELIC_PRICE[tier] };
-}
+const relicOffers = (state: Buyer): Offer[] => wornRelics(state).flatMap(([name, now]) => {
+  const tier = now + 1;
+  return tier > RELIC_MAX_TIER ? [] : [{ id: `relic:${name}:${tier}`, line: 'relic', give: name, count: 1, tier, price: RELIC_PRICE[tier] }];
+});
 
 // The next piece for `slot` above the best the player owns on its line, or null when they own its top.
 function armourOffer(state: Buyer, slot: ArmourSlot): Offer | null {
@@ -161,7 +158,7 @@ function armourOffer(state: Buyer, slot: ArmourSlot): Offer | null {
 /** Everything she offers this player now. */
 export function forgeOffers(state: Buyer): Offer[] {
   const armour = (Object.keys(ARMOUR_LINES) as ArmourSlot[]).map((slot) => armourOffer(state, slot));
-  return [weaponOffer(state), relicOffer(state), ...armour, ...GOODS].filter((o) => o !== null);
+  return [weaponOffer(state), ...relicOffers(state), ...armour, ...GOODS].filter((o) => o !== null);
 }
 
 /** What the player is short of for an offer, in the order of its price. */

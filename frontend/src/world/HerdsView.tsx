@@ -17,6 +17,8 @@ import { getClimateSeed, surfaceBlockAt } from './climate.ts';
 
 /** How many beasts a full herd has, by how strong the card is, and how near one is drawn as it was modelled. */
 const MANY = { low: 34, med: 48, high: 72 } as const, FINE_M = { low: 26, med: 40, high: 60 } as const;
+/** Over how much more than they are seen they grow from nothing. */
+const FADES_M = 40;
 /** None comes into being nearer than this, metres, but for the first look at the world. */
 const UNSEEN = 150;
 const DUST: Readonly<Record<Breed, string>> = { lyrehorn: '#c9a26a', oryx: '#e0c090', caribou: '#f2f6fc', horse: '#b09868' };
@@ -35,6 +37,7 @@ function makeHerds() {
   const cells = new Map<string, Herd | null>(), sound = hooves(), feet = new Map<Player['id'], { x: number; z: number; speed: number }>();
   const ground: Ground = {
     height: (x, z) => useGameStore.getState().getMobGroundLevel?.(x, z) ?? landAt(x, z).groundY + 0.5,
+    land: (x, z) => landAt(x, z).groundY + 0.5,
     open: (x, z) => !landAt(x, z).isWater && Math.hypot(x, z) > 70,
   };
   const drawnOf = (breed: Breed): Drawn => {
@@ -58,10 +61,10 @@ function makeHerds() {
   const look = (x: number, z: number, many: number) => {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), n = Number(getClimateSeed()) || 0;
     const best: { herd: Herd | null } = { herd: null };
-    let near = SEEN;
+    let near = SEEN + FADES_M - 2; // while they are still nothing
     const ask = (key: string, make: () => Herd | null) => {
       if (!cells.has(key)) { cells.set(key, make()); if (cells.size > 90) cells.delete(cells.keys().next().value!); }
-      const h = cells.get(key), d = h ? Math.hypot(h.x - x, h.z - z) : SEEN;
+      const h = cells.get(key), d = h ? Math.hypot(h.x - x, h.z - z) : Infinity;
       if (h && d < near && (d > UNSEEN || time < 20)) { near = d; best.herd = h; } // nobody sees them come out of the air
     };
     if (Math.hypot(x, z) < 500) ask('home', () => homeHerd(n, landAt));
@@ -78,7 +81,7 @@ function makeHerds() {
   const write = (h: Roaming, eye: THREE.Vector3, fineM: number) => {
     const { meshes, lists } = drawnOf(h.of.breed), n = [0, 0], first = Number.isNaN(was[0]!), mx = h.x, mz = h.z, my = h.beasts[0]!.floor;
     for (let i = 0; i < h.beasts.length; i++) {
-      const b = h.beasts[i]!, k = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z) < fineM ? 0 : 1, to = lists[k]!.array as Float32Array, o = n[k]! * BEAST_STRIDE, w = i * 8, far = Math.hypot(b.x - eye.x, b.z - eye.z), size = b.size * Math.min(1, Math.max(0, (SEEN + 40 - far) / 40));
+      const b = h.beasts[i]!, k = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z) < fineM ? 0 : 1, to = lists[k]!.array as Float32Array, o = n[k]! * BEAST_STRIDE, w = i * 8, far = Math.hypot(b.x - eye.x, b.z - eye.z), size = b.size * Math.min(1, Math.max(0, (SEEN + FADES_M - far) / FADES_M));
       n[k]!++;
       to[o] = b.x - mx; to[o + 1] = b.y - my; to[o + 2] = b.z - mz; to[o + 3] = b.yaw; to[o + 4] = b.phase; to[o + 5] = b.gait; to[o + 6] = b.graze; to[o + 7] = b.dice;
       to[o + 8] = b.slope; to[o + 9] = b.bank; to[o + 10] = b.look; to[o + 11] = size;
@@ -122,7 +125,7 @@ function makeHerds() {
       });
       herd.step(delta, who);
       group.visible = !under;
-      if (under) return;
+      if (under) { sound(0, 0, camera, 0, 0); return; }
       write(herd, camera.position, FINE_M[st.qualityTier]);
       // The ground they tear up, behind those in the rear, and the thunder of it.
       let runs = 0;
@@ -134,7 +137,7 @@ function makeHerds() {
         const b = herd.beasts[Math.floor(Math.random() * herd.beasts.length)]!;
         if (b.gait > 0.5 && b.leapt < 0 && far < 120) GameMethods.scatter?.dust(b.x - Math.sin(b.yaw) * 0.5, b.floor + 0.1, b.z - Math.cos(b.yaw) * 0.5, DUST[herd.of.breed], 0.75, 1, 0.2, 0.3);
       }
-      sound(runs, far, camera, herd.x, herd.z);
+      sound(delta > 0 ? runs : 0, far, camera, herd.x, herd.z);
     },
     dispose() { leave(); for (const { meshes } of drawn.values()) for (const m of meshes) m.geometry.dispose(); material.dispose(); sound(0, 0, null, 0, 0); },
   };

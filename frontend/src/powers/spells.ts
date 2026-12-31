@@ -40,8 +40,8 @@ import { build, cursed, woken } from './build.ts';
 import { ELEMENT_AT } from './book.ts';
 import { clearOwn, flights, later, lay, middle, patches, show, stage, stand, type Flight, type Mirrored } from './stage.ts';
 
-/** An awakened Heart casts for nothing. */
-const pay = (n: number) => woken() || (cursed('blood') ? payInBlood(n) : !!S().useMana?.(n));
+/** An awakened Heart casts for nothing, and so does everybody where magic has no price (missions/lanterns/laws.ts). */
+const pay = (n: number) => woken() || !!S().riftPowers?.free || (cursed('blood') ? payInBlood(n) : !!S().useMana?.(n));
 function payInBlood(n: number) {
   const { playerHealth: hp, maxHealth } = S(), cost = inBlood(maxHealth, n);
   if (hp <= cost + 1) return false;

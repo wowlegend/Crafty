@@ -60,11 +60,11 @@ export interface Beast {
   slope: number; bank: number; size: number; dice: number;
   /** Where it means to feed, and till when it stays there. */ spotX: number; spotZ: number; stays: number;
   /** Its place in the herd that runs, 0 in front to 1 behind and -1 to 1 across; when the alarm reaches it. */ back: number; across: number; starts: number;
-  /** Seconds into a leap, or -1; how high it goes; and what it goes round a tree by. */ leapt: number; high: number; round: number; floor: number;
+  /** Seconds into a leap, or -1; how high it goes; and what it goes round a tree by. */ leapt: number; high: number; round: number; floor: number; /** How often in a row the ground was not where it goes. */ lost: number;
 }
 export interface Who { x: number; z: number; /** Metres a second. */ speed: number }
-/** The ground at a place, or null where none is known; `open` where a herd may run. */
-export interface Ground { height: (x: number, z: number) => number | null; open: (x: number, z: number) => boolean }
+/** What is on top at a place, a tree's crown too, or null where none is known; `land`: the bare land there, whatever stands on it; `open` where a herd may run. */
+export interface Ground { height: (x: number, z: number) => number | null; land: (x: number, z: number) => number; open: (x: number, z: number) => boolean }
 
 const TAU = Math.PI * 2, LEAP_S = 0.78;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -88,11 +88,11 @@ export class Roaming {
     const { size } = BREEDS[of.breed], n = Math.max(8, Math.round(many * BREEDS[of.breed].share)), wide = 3.5 + Math.sqrt(n) * 2.3;
     this.next = 14 + draw() * 22;
     this.beasts = Array.from({ length: n }, (_, i) => {
-      const a = draw() * TAU, r = Math.sqrt(draw()) * wide, x = of.x + Math.cos(a) * r, z = of.z + Math.sin(a) * r, y = ground.height(x, z) ?? 0;
+      const a = draw() * TAU, r = Math.sqrt(draw()) * wide, x = of.x + Math.cos(a) * r, z = of.z + Math.sin(a) * r, y = Math.min(ground.height(x, z) ?? Infinity, ground.land(x, z));
       return {
         x, y, z, yaw: draw() * TAU, v: 0, phase: draw(), gait: -1, graze: draw() < 0.7 ? 1 : 0, look: 0, slope: 0, bank: 0, dice: draw() * 0.999, floor: y,
         size: size * (i % 7 === 3 ? 0.62 + 0.1 * draw() : 0.9 + 0.17 * draw()), // one in seven is a young one
-        spotX: x, spotZ: z, stays: draw() * 9, back: i / n, across: draw() * 2 - 1, starts: 0, leapt: -1, high: 0, round: 0,
+        spotX: x, spotZ: z, stays: draw() * 9, back: i / n, across: draw() * 2 - 1, starts: 0, leapt: -1, high: 0, round: 0, lost: 0,
       };
     });
   }
@@ -219,8 +219,10 @@ export class Roaming {
     b.look += clamp(round - b.look, -dt * 2.4, dt * 2.4);
     // The ground under it and a step ahead: a few of them ask each frame.
     if ((i + this.turn) % (off ? 3 : 9) === 0) {
-      const g0 = this.ground.height(b.x, b.z), g1 = this.ground.height(b.x + s * 1.3, b.z + c * 1.3), g2 = off ? this.ground.height(b.x + s * 5, b.z + c * 5) : null;
-      if (g0 !== null && Math.abs(g0 - b.floor) < 1.6 + b.v * 0.2) { b.floor = g0; if (g1 !== null && Math.abs(g1 - g0) < 1.6) b.slope += (clamp(Math.atan((g1 - g0) / 1.3), -0.6, 0.6) - b.slope) * 0.5; }
+      const top = this.ground.height(b.x, b.z), near = (g: number) => Math.abs(g - b.floor) < 1.6 + b.v * 0.2, bare = top !== null && near(top) ? top : this.ground.land(b.x, b.z), g1 = this.ground.height(b.x + s * 1.3, b.z + c * 1.3), g2 = off ? this.ground.height(b.x + s * 5, b.z + c * 5) : null;
+      // Under a crown it goes on along the land; and what has lost the ground, over a bank or a wall, stands on it again half a second later.
+      const g0 = near(bare) ? bare : ++b.lost > 4 ? Math.min(top ?? Infinity, bare) : null;
+      if (g0 === null) b.slope = 0; else { b.lost = 0; b.floor = g0; if (g1 !== null && Math.abs(g1 - g0) < 1.6) b.slope += (clamp(Math.atan((g1 - g0) / 1.3), -0.6, 0.6) - b.slope) * 0.5; }
       // A tree or a rock ahead: round it, to the side it is on its way to.
       b.round = g2 !== null && g2 - b.floor > 2.6 ? (b.round || (b.dice < 0.5 ? -9 : 9)) : 0;
     } else b.floor += Math.tan(b.slope) * b.v * dt;

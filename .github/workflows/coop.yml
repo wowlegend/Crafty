@@ -103,7 +103,7 @@ jobs:
       - run: npx playwright install chromium
       - name: Play
         env: { E2E_GPU: '1', COOP_SHOTS: ../coop-shots }
-        run: mkdir -p ../coop-shots && npx playwright test tests/e2e/coop.spec.js --retries=0
+        run: mkdir -p ../coop-shots && npx playwright test tests/e2e/coop.spec.js tests/e2e/coop-back.spec.js --retries=0
       - name: Publish the pictures
         if: always()
         env:
@@ -135,7 +135,7 @@ jobs:
           sudo tc filter add dev lo parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match ip dst 127.0.0.53/32 flowid 1:1
           sudo tc filter add dev lo parent 1: protocol ip prio 2 u32 match ip protocol 17 0xff flowid 1:4
       - name: Play
-        run: npx playwright test tests/e2e/coop.spec.js --retries=0
+        run: npx playwright test tests/e2e/coop.spec.js tests/e2e/coop-back.spec.js --retries=0
       - name: What the slow link did
         if: always()
         run: sudo tc -s qdisc show dev lo

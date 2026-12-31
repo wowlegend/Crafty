@@ -14,7 +14,7 @@ import { hudModeNow, useHudMode } from './hudLayout.ts';
 import { useWonGear } from './wonGear.ts';
 import { useFriendNews } from './friendNews.ts';
 import { useWonderNews } from './wonderNews.ts';
-import { useCratesWon } from './crateWon.ts';
+import { useCratesWon } from '../store/crateWon.ts';
 import { WAIT_MS, admits, grave, hushed, joined, joins, lifeOf, stillNews, toNotification, waits, type Notification } from './notifications.ts';
 
 type Notice = ReturnType<typeof toNotification> & { id: number; timestamp: number };

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { secondKeys } from '../input/secondHands.ts';
 import { Button, Icon, Key } from './primitives/index.ts';
 import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS, laysOn, type KeyRow } from '../game/keyMap.ts';
 import { hasPower, type TravelPower } from '../travel/powers.ts';
@@ -78,7 +79,7 @@ export const ControlsPanel = ({ onClose }: { onClose: () => void }) => {
             <section key={group} data-controls-group={group}>
               <Heading>{t(KEY_GROUP_LABEL_KEYS[group])}</Heading>
               {rows.map((r) => (
-                <div key={r.key} data-controls-key={r.key} className="control"><span>{keys ? <Keys row={r} asks={asks} ask={ask} /> : <Key>{r.key}</Key>}</span><span>{t(r.labelKey)}</span></div>
+                <div key={r.key} data-controls-key={r.key} className="control"><span>{keys ? <Keys row={r} asks={asks} ask={ask} /> : <Key>{r.key}</Key>}</span><span>{t(r.labelKey, secondKeys())}</span></div>
               ))}
             </section>
           ))}

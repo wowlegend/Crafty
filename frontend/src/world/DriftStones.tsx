@@ -14,6 +14,8 @@ import { surfaceBlockUnderfoot } from './climate.ts';
 import { lawOf } from './law.ts';
 
 const MOST = 130, NEAR_M = 5, FAR_M = 62;
+/** None rises among the village's houses, so far from its middle, metres. */
+const HOME_M = 36;
 
 /** A stone a metre across, broken along flat faces and worn at its corners. */
 function stone() {
@@ -56,7 +58,8 @@ function Drifting() {
         const a = roll() * Math.PI * 2, r = NEAR_M + Math.sqrt(roll()) * (FAR_M - NEAR_M), s = roll();
         d.x = eye.x + Math.sin(a) * r; d.z = eye.z + Math.cos(a) * r;
         const { groundY, isWater } = surfaceBlockUnderfoot(d.x, d.z);
-        d.there = !isWater; d.from = groundY; d.size = s > 0.9 ? 0.9 + roll() * 1.9 : 0.09 + s * s * 0.75; d.high = (1.2 + roll() * 9) * (1 + d.size); d.lasts = 26 + roll() * 50; d.t = o.begun ? 0 : roll() * d.lasts;
+        // Nor out of a house, a tree or what somebody built.
+        d.there = !isWater && Math.hypot(d.x, d.z) > HOME_M && (useGameStore.getState().getMobGroundLevel?.(d.x, d.z) ?? groundY) < groundY + 1.2; d.from = groundY; d.size = s > 0.9 ? 0.9 + roll() * 1.9 : 0.09 + s * s * 0.75; d.high = (1.2 + roll() * 9) * (1 + d.size); d.lasts = 26 + roll() * 50; d.t = o.begun ? 0 : roll() * d.lasts;
       }
       const k = d.t / d.lasts, size = d.there ? d.size * smoothstep(0, 0.03, k) * (1 - smoothstep(0.86, 1, k)) : 0;
       o.at.set(d.x, d.from - d.size * 0.5 + d.high * (1 - (1 - Math.min(1, k * 1.15)) ** 2) + Math.sin(d.t * 0.5 + i) * 0.09, d.z);

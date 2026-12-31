@@ -16,6 +16,7 @@ import { growsOn, underWreck, wreckIn, WRECK_REACH_M, WRECK_SQUARE_M, type Wreck
 import { columnSurface } from './columnSurface.ts';
 import { isSeaColumn } from './oceanProfile.ts';
 import { CLIFF_NY, cliffSide } from './cliffSide.ts';
+import { onStone } from './relief.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
@@ -177,7 +178,9 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
           wx, wz, nx, ny, nz, noise2D, shares: site.shares, from: i * biomes, fall: (m) => h - groundAt(x + 0.5 + (nx / flat) * m, z + 0.5 + (nz / flat) * m),
           put: (k, { u, v, scale, yaw, lean, sink, tint }) => {
             if (COVER_KINDS[k].casts && (outpostDistance(wx + 0.5, wz + 0.5) < 14 || !clearRound(site, x, z) || (trees && nearTree(trees, x, z, k)))) return;
-            put(k, wx + u, groundAt(x + u, z + v) - sink, wz + v, scale, yaw, nx * lean, nz * lean, hash01(wx, wz, 970 + k), tint, 0);
+            // The stone they see is cut back from the ground they stand by: they grow on the stone, or ivy hangs a metre before the rock.
+            const [px, py, pz] = onStone(wx + u, groundAt(x + u, z + v), wz + v, nx, ny, nz);
+            put(k, px, py - sink, pz, scale, yaw, nx * lean, nz * lean, hash01(wx, wz, 970 + k), tint, 0);
           },
         });
       }

@@ -2,6 +2,8 @@
 // that falls through a hole in its crown, and a pool that shines blue from below. By night its light falls out through a gap over the shore. Here is
 // where one stands and how it is shaped; missions/secrets/grottoRock.ts cuts it, grotto.ts says what lies in it. Pure.
 import { hash01 } from '../game/grassVariation.ts';
+import { seaAt } from '../sea/seaColumn.ts';
+import { landBeforeMissions } from './heightAt.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import type { Bed } from './shoals.ts';
 import { columnSurface } from './columnSurface.ts';
@@ -30,13 +32,13 @@ export const PEARL_AT = { x: -6.3, y: 0.72, z: -0.6 } as const;
 /** From its own frame to the world. */
 export const fromGrotto = (g: Grotto, p: { x: number; y: number; z: number }) => { const c = Math.cos(g.yaw), s = Math.sin(g.yaw); return { x: g.x + p.x * c + p.z * s, y: SEA_LEVEL + p.y, z: g.z - p.x * s + p.z * c }; };
 
-/** The grotto of square (i, j), or null: of the places with room for it the one nearest a shore. */
+/** The grotto of square (i, j), or null: of the places with room for it the one nearest a shore. None in the pirates' sea: ships sail and fight there. */
 export function grottoIn(i: number, j: number, bed: (x: number, z: number) => Bed, noise2D: Noise): Grotto | null {
-  const roll = (salt: number) => hash01(i, j, 6600 + salt);
+  const roll = (salt: number) => hash01(i, j, 6600 + salt), landAt = landBeforeMissions(noise2D);
   let best: Grotto | null = null, least = Infinity;
   for (let k = 0; k < 90; k++) {
     const x = Math.floor((i + 0.04 + 0.92 * roll(10 + k * 2)) * GROTTO_SQUARE_M) + 0.5, z = Math.floor((j + 0.04 + 0.92 * roll(11 + k * 2)) * GROTTO_SQUARE_M) + 0.5, here = bed(x, z), down = SEA_LEVEL - here.groundY;
-    if (!here.isWater || here.biome === 'swamp' || down < 7 || down > 13) continue;
+    if (!here.isWater || here.biome === 'swamp' || down < 7 || down > 13 || seaAt(noise2D, Math.floor(x), Math.floor(z), landAt)) continue;
     let room = true;
     for (let q = 0; q < 16 && room; q++) { const r = q % 2 ? 17 : 9, at = bed(x + Math.sin(q * 0.3927) * r, z + Math.cos(q * 0.3927) * r); room = at.isWater && SEA_LEVEL - at.groundY > 3 && SEA_LEVEL - at.groundY < 13.8; }
     if (!room) continue;

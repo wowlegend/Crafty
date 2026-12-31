@@ -197,7 +197,7 @@ interface Deps {
   /** The host's: a friend's line broke or their page went, before they were seen here too, and they may be back in a moment. */
   went?: (f: Friend) => void;
   /** The host said goodbye; 'back': for a moment, and may be at the door `code` again. */
-  ended?: (why: 'closed' | 'removed' | 'spent' | 'used' | 'idle' | 'back' | 'gone', code?: unknown) => void;
+  ended?: (why: 'closed' | 'removed' | 'spent' | 'used' | 'idle' | 'back' | 'gone' | 'elsewhere', code?: unknown) => void;
   /** The host's door has a new code. */
   moved?: (code: unknown) => void;
 }
@@ -262,6 +262,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     host, mends, pass: led?.shows,
     tell: (msg, but) => { if (!host) { if (!led || (msg.t !== 'pack' && msg.t !== 'way')) send(0, msg); } else for (const f of friends) if (f.id !== but && f.here && !veiled(f.id, but)) send(f.id, msg); },
     goes: (who, k, a) => { const f = friend(who); if (!f) return; if (a) f.ways[k] = a; else delete f.ways[k]; },
+    under: (who) => { const f = friend(who); return f?.alive && f.ways.ride ? GameMethods.underRider?.(f) ?? null : null; },
   });
   const duel = createDuelRun(), lift = createLift(), carry = createCarry();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
@@ -563,7 +564,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
     dragon(from, { m, a, w }) { if (isWord(m) && isPlace(a) && typeof w === 'number' && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
     door(from, { c }) { moved(c); },
-    bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'used' || r === 'idle' || r === 'back' || r === 'gone' ? r : 'closed', c); },
+    bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'used' || r === 'idle' || r === 'back' || r === 'gone' || r === 'elsewhere' ? r : 'closed', c); },
   };
 
   function hear(from: PlayerId, msg: { t: string }) {
@@ -694,7 +695,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       if (over) return;
       // One who goes by choice still has what they last did heard. However else it ends, the line is dead already.
       const cut = !host && !!links.get(0)?.link.mending;
-      if (!host) world.giveBack((why === 'left' || why === 'page' || why === 'removed') && !cut ? DEAD_LINE_MS : 0);
+      if (!host) world.giveBack((why === 'left' || why === 'page' || why === 'removed' || why === 'elsewhere') && !cut ? DEAD_LINE_MS : 0);
       for (const { link } of links.values()) { link.onClose = null; link.send({ t: 'bye', r: why, ...(code && { c: code }) }); }
       over = true;
       const open = [...links.values()];

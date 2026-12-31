@@ -76,21 +76,35 @@ export const mirrored = (steps: number) => Fn(([from, dir, reach]: [Vec3, Vec3, 
   return hit;
 });
 
+/** The same in two looks, for a phone: what lies far off along the ray stands in the picture very nearly where the ray's own end does, so the mountains, the far shore and the
+ *  clouds are found at once; and what is not so far by asking again at the distance of what was found. Nothing nearer than twice as far as the water itself. */
+export const glimpsed = Fn(([from, dir]: [Vec3, Vec3]) => {
+  const ahead = max(dir.z.negate(), 0.03).toVar(), here = from.z.negate().toVar(), seen = (t: Float) => getScreenPosition(from.add(dir.mul(t)), cameraProjectionMatrix);
+  const away = clamp(depthAt(onScreen(seen(float(2600)))).sub(here).div(ahead), 12, 2600).toVar(), uv = seen(away).toVar(), found = depthAt(onScreen(uv)).toVar();
+  const inside = smoothstep(0, 0.1, uv.x).mul(smoothstep(0, 0.1, float(1).sub(uv.x))).mul(smoothstep(0, 0.07, uv.y)).mul(smoothstep(0, 0.02, float(1).sub(uv.y)));
+  // What was found stands about where the ray is by then: no reed before the eye, and no trunk far behind.
+  const there = smoothstep(1.4, 2.2, found.div(here)).mul(smoothstep(0.35, 0.6, found.div(here.add(ahead.mul(away)))));
+  return vec4(colourBehind(onScreen(uv)).rgb, inside.mul(there).mul(stepNode(dir.z, -0.05)));
+});
+
 /** What the ambient pass reads of the sheet: a flat face `up` (1) or down (-1), and no albedo, so it adds no bounce to a mirror. */
 export const sheetTargets = (up: number) => mrt({
   diffuseColor: vec4(0, 0, 0, 1),
   normal: vec4(packNormalToRGB(normalize(cameraViewMatrix.mul(vec4(0, up, 0, 0)).xyz)), 1),
 });
 
-/** Plates of young ice, pressed together and worn round, in the cells `at` counts in: how far inside its plate a point is (under 0 between two), the plate's
- *  own number, and which way its middle lies. */
+/** Broken plates of ice in the cells `at` counts in, straight edged with their corners off: how far inside its plate a point is (under 0 between two), the
+ *  plate's own number, and which way its middle lies. */
 const plates = Fn(([at]: [Vec2]) => {
-  const cell = floor(at).toVar(), here = at.sub(cell).toVar(), first = float(9).toVar(), next = float(9).toVar(), own = float(0).toVar(), way = vec2(0).toVar();
+  const cell = floor(at).toVar(), here = at.sub(cell).toVar(), first = float(9).toVar(), next = float(9).toVar(), own = float(0).toVar(), way = vec2(0).toVar(), other = vec2(9).toVar();
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-    const c = cell.add(vec2(i, j)), n = hash(c.x.add(c.y.mul(1931)).add(70001)).toVar(), to = vec2(i, j).add(vec2(n, fract(n.mul(57.31))).mul(0.62).add(0.19)).sub(here).toVar(), d = length(to).toVar();
-    If(d.lessThan(first), () => { next.assign(first); first.assign(d); own.assign(fract(n.mul(311.7))); way.assign(to); }).Else(() => { next.assign(min(next, d)); });
+    const c = cell.add(vec2(i, j)), n = hash(c.x.add(c.y.mul(1931)).add(70001)).toVar(), to = vec2(i, j).add(vec2(n, fract(n.mul(57.31))).mul(0.62).add(0.19)).sub(here).toVar(), d = dot(to, to).toVar();
+    If(d.lessThan(first), () => { next.assign(first); other.assign(way); first.assign(d); own.assign(fract(n.mul(311.7))); way.assign(to); })
+      .ElseIf(d.lessThan(next), () => { next.assign(d); other.assign(to); });
   }
-  return vec4(min(next.sub(first).mul(0.5), float(0.52).sub(first)), own, way);
+  // From the line midway between two middles, not from the middle: a plate is a broken pane and no pebble.
+  const edge = next.sub(first).div(max(length(other.sub(way)), 0.05)).mul(0.5);
+  return vec4(min(edge, float(0.66).sub(max(way.x.abs().add(way.y.abs()).mul(0.72), max(way.x.abs(), way.y.abs())))), own, way);
 });
 
 /** The sheet's position and what its fragments need of the undisplaced point, shared by both faces. */
@@ -108,7 +122,7 @@ export function waterVertex() {
   return { centre, position, xz: varying(flat, 'vSheet') };
 }
 
-/** The surface's material at a tier: the lower, the fewer steps the reflection's march takes; at the lowest it shows the sky alone. */
+/** The surface's material at a tier: the lower, the fewer steps the reflection's march takes; at the lowest it is two looks at what stands far off. */
 export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnType<typeof createWakes>; tier?: Tier }) {
   const steps = { high: 14, med: 7, low: 0 }[tier];
   const plain = tier === 'low';
@@ -219,10 +233,8 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
     body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
     sky.addAssign((aurora.inWater(R) as Vec3).mul(open));
-    if (!plain) {
-      const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
-      sky.assign(mix(sky, got.rgb, got.a));
-    }
+    const along = cameraViewMatrix.mul(vec4(R, 0)).xyz, got = (plain ? glimpsed(positionView, along) : mirrored(steps)(positionView, along, clamp(dist.mul(3), 24, 900))).toVar();
+    sky.assign(mix(sky, got.rgb, got.a));
     const lit = mix(body, sky, fresnel).toVar();
 
     // THE SUN ON IT, OR THE MOON. Sharp flecks whose size on screen holds at any distance, thick along the light's path.
@@ -284,23 +296,30 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
       const weed = smoothstep(0.6, 0.7, leafy.add(own.sub(0.5).mul(0.12).mul(near))).mul(kind.z).mul(smoothstep(5, 2.6, depth)).mul(mix(0.94, leaf.mul(0.5).add(0.5), near));
       lit.assign(mix(lit, mix(lin('#5F8420'), lin('#B2CC48'), mix(lace, own, near.mul(0.7))).mul(white).mul(0.62), weed));
     });
-    // Cold water is freezing over: plates of young ice, their rims turned up where they rub, close along the shore and scattered out on the open water. They part
-    // round whoever wades.
+    // Cold water is freezing over: broken plates of ice with snow on them, close along the shore and scattered out on the open water, each with a ledge under
+    // the water that shines green about it. They part round whoever wades.
     const cold = smoothstep(0.45, 0.9, kind.y).toVar();
     If(cold.greaterThan(0.02), () => {
-      const on = p.sub(drift.mul(0.6)).toVar(), raft = texture(water.webs, on.div(61).add(0.43)).a, far = smoothstep(60, 190, dist).toVar();
-      const close = cold.mul(raft.mul(1.5).add(smoothstep(26, 2, shore).mul(0.5)).sub(0.32)).sub(smoothstep(0.2, 1.1, speed).add(wakeFoam.mul(1.6)).add(ringed.mul(0.35)).add(storm.mul(0.25))).toVar();
-      const ice = float(0).toVar(), tone = float(0.8).toVar();
-      const lay = (across: number, share: Float) => {
-        const it = plates(on.add(b.ag.sub(0.5).mul(0.22)).div(across)).toVar(), px = dist.div(across * 700), lies = smoothstep(-0.05, 0.05, share.sub(it.y));
-        const inside = smoothstep(float(0.018).sub(px), px.add(0.03), it.x).mul(lies).mul(ice.oneMinus()).toVar(), rim = smoothstep(0.13, 0.03, it.x);
-        const lean = dot(normalize(it.zw.add(1e-4)), water.keyDir.xz).negate(); // the side of the rim that faces the light
-        tone.assign(mix(tone, it.y.mul(0.14).add(0.74).add(lace.sub(0.4).mul(0.13)).add(rim.mul(lean.mul(0.3).add(0.2))), inside)); ice.assign(max(ice, inside));
+      const on = p.sub(drift.mul(0.6)).toVar(), far = smoothstep(60, 190, dist).toVar();
+      const close = cold.mul(smoothstep(26, 2, shore).mul(0.5).sub(0.32)).sub(smoothstep(0.2, 1.1, speed).add(wakeFoam.mul(1.6)).add(ringed.mul(0.35)).add(storm.mul(0.25))).toVar();
+      const ice = float(0).toVar(), ledge = float(0).toVar(), tone = float(0.8).toVar();
+      const lay = (across: number, less: number) => {
+        // Whether a plate is there is asked at its middle, so each is there whole or not at all.
+        const it = plates(on.add(b.ag.sub(0.5).mul(0.2)).div(across)).toVar(), raft = texture(water.webs, on.add(it.zw.mul(across)).div(61).add(0.43)).level(1).a;
+        const share = close.sub(less).add(cold.mul(raft).mul(1.5)), px = dist.div(across * 700), lies = smoothstep(-0.02, 0.02, share.sub(it.y));
+        const inside = smoothstep(float(0.03).sub(px), px.add(0.036), it.x).mul(lies).mul(ice.oneMinus()).toVar(), metres = it.x.sub(0.03).mul(across).toVar();
+        ledge.assign(max(ledge, smoothstep(-0.42, -0.04, metres).mul(lies)));
+        // Bare ice at the broken edge, its lip bright on the side of the light, and blown snow over the rest, thin in the middle of some.
+        const lean = dot(normalize(it.zw.add(1e-4)), water.keyDir.xz).negate(), lip = smoothstep(0.16, 0.05, metres), bare = smoothstep(0.5, 0.12, metres.add(lace.sub(0.4).mul(0.5)));
+        const snow = it.y.mul(0.1).add(0.86).add(lace.sub(0.4).mul(0.1)).sub(smoothstep(0.55, 0.8, b.b.mul(0.6).add(raft.mul(0.5))).mul(0.12));
+        tone.assign(mix(tone, mix(snow, 0.7, bare).add(lip.mul(lean.mul(0.24).add(0.14))), inside)); ice.assign(max(ice, inside));
       };
-      lay(3.1, close);
-      if (!plain) lay(1.15, close.sub(0.12));
-      ice.assign(mix(ice, clamp(close, 0, 1).mul(0.72), far)); tone.assign(mix(tone, 0.78, far));
-      lit.assign(mix(lit, mix(lin('#6FB4D6'), lin('#F6FBFF'), smoothstep(0.6, 0.95, tone)).mul(white).mul(tone.mul(1.08)), ice.mul(0.95)));
+      lay(4.3, 0);
+      if (!plain) lay(1.3, 0.12);
+      const all = clamp(close.add(cold.mul(texture(water.webs, on.div(61).add(0.43)).a).mul(1.5)), 0, 1);
+      ice.assign(mix(ice, all.mul(0.72), far)); tone.assign(mix(tone, 0.8, far));
+      lit.assign(mix(lit, lin('#4FC3C4').mul(white).mul(0.5), ledge.mul(ice.oneMinus()).mul(far.oneMinus()).mul(0.6)));
+      lit.assign(mix(lit, mix(lin('#5FAFD2'), lin('#F8FBFF'), smoothstep(0.62, 0.92, tone)).mul(white).mul(tone.mul(1.08)), ice.mul(0.97)));
       foam.mulAssign(ice.oneMinus());
     });
     lit.assign(mix(lit, foamLit, foam));

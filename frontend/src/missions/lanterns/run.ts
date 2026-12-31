@@ -20,7 +20,9 @@ import { FLASK } from '../../game/flasks.ts';
 import { settled } from '../../game/road.ts';
 import { placeBody } from '../../game/kinematicMove.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
-import { RELIC_MAX_TIER, type RelicName } from '../../game/relics.ts';
+import { isTouchDevice } from '../../input/touchDevice.ts';
+import { useCratesWon } from '../../store/crateWon.ts';
+import { RELIC_MAX_TIER, RELIC_PLACES, relicPlaces, type RelicName } from '../../game/relics.ts';
 import { t as say, type Line } from '../../i18n/i18n.ts';
 import { me, players } from '../../net/players.ts';
 import { act as request, inSession, leadsWorld, onAct } from '../../net/role.ts';
@@ -92,6 +94,8 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   /** Who has a part in the run, and who of them has chosen: the leader's. */
   const joined = new Set<number>(), ready = new Set<number>();
   let part: Part | null = null, offers: Offer[] = [], offeredAt = -Infinity, keeps = false, ways: Way[] = [], waysAt = -Infinity;
+  /** The run they went home from: its lantern does not take them again until they have walked away from it. */
+  let leftRun = 0;
   let ride: Ride | null = null, thrown = false, landedAt = -Infinity, cameAt = -Infinity, flashAt = -Infinity;
 
   // WHERE THINGS ARE
@@ -152,7 +156,9 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     if (p.lit > n) return;
     p.lit = n + 1;
     const day = dayOf(run.day), had = s.roadPaid?.day === day ? s.roadPaid : null;
-    if (!before) setState({ roadPaid: { ...had, day, lit: Math.min(LAST + 1, n + 1), ...(n > LAST && { far: n + 1 }) } });
+    const most = Math.max(s.roadPaid?.most ?? 0, n + 1), places = relicPlaces(s).length;
+    setState({ roadPaid: before ? { ...s.roadPaid!, most } : { ...had, day, lit: Math.min(LAST + 1, n + 1), ...(n > LAST && { far: n + 1 }), most } });
+    if (relicPlaces(getState()).length > places) s.addNotification?.(`mission.lanterns.said.${RELIC_PLACES[places] as 'relic2' | 'relic3'}`, 'reward');
     if (n === LAST) { const secs = secsOf(p), paid = getState().roadPaid!; setState({ roadPaid: { ...paid, best: Math.min(secs, paid.best ?? Infinity) } }); }
     p.coins += pay.coins;
     kit.pay(pay);
@@ -186,7 +192,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     getState().addNotification?.('mission.lanterns.said.crate', 'reward');
   }
   /** One of theirs still stands there, or what was in it is just being shown. */
-  const crateWaits = () => { const t = now() - part!.crateAt; return t < CRATE_MOST_MS && (t < 2600 || cratesQuery.entities.some((c) => c.of === undefined && upThere(c.position) && (c.strike?.burstAt === undefined || c.age - c.strike.burstAt < 2.2))); };
+  const crateWaits = () => { const t = now() - part!.crateAt; return t < CRATE_MOST_MS && (t < 2600 || cratesQuery.entities.some((c) => c.of === undefined && upThere(c.position) && (c.strike?.burstAt === undefined || c.age - c.strike.burstAt < 2.2)) || isTouchDevice() && useCratesWon.getState().all.length > 0); }; // a phone has one place for a card
   /** Three to choose from, in an arc before the player. On the last island each is a relic for good. */
   function offer() {
     const p = part!, h = here();
@@ -278,7 +284,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     ride = null;
     cameAt = landedAt = now();
     sound('riftLand', to);
-    if (lands === 'home') { if (part && !part.over) finish('left'); part = null; setPowers(); return; }
+    if (lands === 'home') { if (part && !part.over) finish('left'); leftRun = part?.id ?? 0; part = null; setPowers(); return; }
     // Whose lantern was slow, or came late, lands on an island whose trial the others have ended: it is theirs too.
     const { run } = record();
     if (run && run.phase !== 'trial' && walking() && part!.at === run.at) won(run);
@@ -446,7 +452,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     gate() {
       if (!atPost()) return null;
       const { roadPaid, dark } = getState(), step = dark?.step ?? 0, mine = roadPaid?.day === today() ? roadPaid : null;
-      return { laws: under(), step, more: Math.round((paysAt(step) - 1) * 100), best: mine?.best ? clockOf(mine.best) : null, lit: mine ? mine.far ?? mine.lit : 0, most: record().best, hours: hoursLeft() };
+      return { laws: under(), step, more: Math.round((paysAt(step) - 1) * 100), best: mine?.best ? clockOf(mine.best) : null, lit: mine ? mine.far ?? mine.lit : 0, most: Math.max(roadPaid?.most ?? 0, record().best), opens: RELIC_PLACES[relicPlaces(getState()).length] as 'relic2' | 'relic3' | undefined, hours: hoursLeft() };
     },
     /** Where the lantern waits, while it would take somebody up; `fresh`: today's islands still have something for this player. */
     waits() { const p = site()?.post, r = record(), { roadPaid } = getState(); return p && r.heard && !r.run && open() ? { x: p.x, z: p.z, fresh: !(roadPaid?.day === today() && roadPaid.lit > LAST) } : null; },
@@ -516,10 +522,14 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       const s = getState(), r = record(), run = r.run;
       if (!r.heard && leadsWorld() && s.isDay !== false && open() && s.gameStarted) ask('heard');
       aloft.lord = run?.phase === 'trial' && run.at === LAST ? roadOf(run.day).lord : aloft.lord;
+      if (!run) leftRun = 0;
       if (run && !thrown && s.isAlive !== false) {
         // Whoever stands by the post as a run begins goes up with it, and whoever is on the road when it moves on moves with it.
         const m = me(), p = post();
-        if ((!part || part.id !== run.id) && !ride && p && Math.hypot(p.x - m.x, p.z - m.z) < 6 && run.at === 0 && run.phase === 'trial' && now() - landedAt > 1500) { join(run); board(onIsle(hereOf(run), isleOf(run), LANDS_AT), 'isle'); }
+        const off = p ? Math.hypot(p.x - m.x, p.z - m.z) : Infinity;
+        if (off > 9 && !ride && !part) leftRun = 0;
+        // Only from the first road's first island: whoever joined later would be paid for lanterns they never lit.
+        if ((!part || part.id !== run.id) && run.id !== leftRun && !ride && off < 6 && run.at === 0 && !legsOf(run.day) && run.phase === 'trial' && now() - landedAt > 1500) { join(run); board(onIsle(hereOf(run), isleOf(run), LANDS_AT), 'isle'); }
         else if (part && !part.over && part.at !== run.at && !ride) { board(onIsle(hereOf(run), isleOf(run), LANDS_AT), 'isle', run.at === 0); part.at = run.at; }
       }
       if (leadsWorld()) lead();

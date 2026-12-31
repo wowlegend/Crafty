@@ -27,7 +27,7 @@ import { useShownNotices } from '../useNotices.ts';
 import { useWonGear } from '../wonGear.ts';
 import { useFriendNews } from '../friendNews.ts';
 import { useWonderNews } from '../wonderNews.ts';
-import { useCratesWon } from '../crateWon.ts';
+import { useCratesWon } from '../../store/crateWon.ts';
 
 /** So long the place of one that has gone stays empty: the second press of a double tap on Wear put on the next, which nobody had read. */
 const REST_MS = 600;
@@ -93,7 +93,7 @@ export function PrizeCard() {
       useWonGear.setState({ up: next });
       ring(p);
     }, LOOK_MS);
-    const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && isInputLive(useGameStore.getState(), getInput().active)) wearPrize(); };
+    const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && !inTrouble() && isInputLive(useGameStore.getState(), getInput().active)) wearPrize(); };
     window.addEventListener('keydown', key);
     return () => { clearInterval(id); window.removeEventListener('keydown', key); };
   }, []);

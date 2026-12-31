@@ -182,6 +182,20 @@ describe('what is kept', () => {
 });
 
 describe('a page that was ended without a word', () => {
+  it('behind another app: since when, what it held, and how soon it was played again; not one that came back, or that said that it goes', () => {
+    const s = box(), stays = page(s), goes = page(s, NOON + 1e6), dies = page(s, NOON + 2e6);
+    for (const p of [stays, goes, dies]) { p.play(16, 60); p.diary.keep(true, true); p.away(20_000); p.diary.keep(true, true); }
+    stays.diary.keep(false); stays.diary.keep(true);
+    goes.diary.keep(true);
+    expect(kept(s).map((r) => r.hidden).filter(Boolean)).toEqual([NOON + 2e6 + 60_000]);
+    const next = page(s, NOON + 2e6 + 105_000);
+    next.play(16, 10);
+    const runs = next.diary.runs().map((r) => ({ ...r, doing: 'night, 410 MB on the card' }));
+    expect(runs.filter((r) => runWords(r, reader()).says.some((w) => w.includes('out of sight'))).map((r) => r.hidden)).toEqual([NOON + 2e6 + 60_000]);
+    expect(diaryText(runs, 'Safari', reader())).toMatch(/410 MB on the card\nplayed again 45 s after it was hidden/);
+    expect(suddenEnds(kept(s), NOON + 1e7)).toEqual([expect.stringContaining('went out of sight at')]);
+  });
+
   it('leaves what was going on for the speed test to show, and one that was closed leaves nothing', () => {
     const storage = box();
     const over = page(storage);

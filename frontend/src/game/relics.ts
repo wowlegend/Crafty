@@ -58,30 +58,40 @@ export const RUNE_RELICS = Object.freeze({
 export type RelicName = keyof typeof RELICS | keyof typeof BATTLE_RELICS | keyof typeof RUNE_RELICS | GiftName;
 type AnyRelic = Relic | BattleRelic | RuneRelic | LordGift;
 export const ALL_RELICS: Readonly<Record<RelicName, AnyRelic>> = Object.freeze({ ...RELICS, ...BATTLE_RELICS, ...RUNE_RELICS, ...LORD_GIFTS });
-/** The rune the worn relic is, and how great, or null. */
-export function wornRune(s: Wearer): readonly [Rune, number] | null {
-  const relic = relicByName(s?.equipment?.relic);
-  return relic?.rune ? [relic.rune, relicTier(s.relicTiers, s.equipment?.relic)] : null;
+/** Where relics are worn. The second place opens to whoever has lit all five lanterns of a Lantern Road in one go, the third to whoever flew on and lit ten. */
+export const RELIC_PLACES = ['relic', 'relic2', 'relic3'] as const;
+export type RelicPlace = (typeof RELIC_PLACES)[number];
+export const PLACE_AT: Readonly<Record<RelicPlace, number>> = { relic: 0, relic2: 5, relic3: 10 };
+/** The places open to them. */
+export const relicPlaces = (s: { roadPaid?: { most?: number } | null }) => RELIC_PLACES.filter((p) => (s.roadPaid?.most ?? 0) >= PLACE_AT[p]);
+/** The relics worn, each with its tier. */
+export function wornRelics(s: Wearer): (readonly [RelicName, number])[] {
+  const e = s?.equipment, out: (readonly [RelicName, number])[] = [];
+  if (e) for (const p of RELIC_PLACES) { const name = e[p]; if (isRelic(name) && !out.some(([n]) => n === name)) out.push([name, relicTier(s.relicTiers, name)]); }
+  return out;
 }
+/** The runes that the worn relics are, and how great. */
+export const wornRunes = (s: Wearer): (readonly [Rune, number])[] => wornRelics(s).flatMap(([name, tier]) => { const { rune } = ALL_RELICS[name]; return rune ? [[rune, tier] as const] : []; });
 
 export const isRelic = (name: unknown): name is RelicName => typeof name === 'string' && Object.hasOwn(ALL_RELICS, name);
 /** The relic named `name`, or null. */
 export const relicByName = (name: unknown): AnyRelic | null => (isRelic(name) ? ALL_RELICS[name] : null);
 
-type Wearer = { equipment?: { relic?: string | null } | null; relicTiers?: unknown; riftPowers?: RiftPowers | null };
+type Wearer = { equipment?: { [P in RelicPlace]?: string | null } | null; relicTiers?: unknown; riftPowers?: RiftPowers | null };
 /** What the Ember Rift's boons add for as long as a run lasts (missions/rift/run.ts): to a battle power, to every blow dealt,
  *  and off every blow taken, in percent. */
 export type RiftPowers = Partial<Record<BattlePower | 'might' | 'hide' | 'blizzard' | 'bladestorm' | 'bloodthorn' | 'pull' | 'pace' | 'free' | 'dry', number>>;
 /** How strong the battle power `power` is on the player of store state `s`: its number at the relic's tier and the Rift's, or 0. */
 export function wornPower(s: Wearer, power: BattlePower | GiftPower) {
-  const relic = relicByName(s?.equipment?.relic);
-  const worn = relic?.power === power ? relic.n[relicTier(s.relicTiers, s.equipment?.relic) - 1] ?? 0 : 0;
-  return worn + (s?.riftPowers?.[power as BattlePower] ?? 0);
+  let sum = s?.riftPowers?.[power as BattlePower] ?? 0;
+  for (const [name, tier] of wornRelics(s)) { const r = ALL_RELICS[name]; if (r.power === power) sum += r.n[tier - 1] ?? 0; }
+  return sum;
 }
-/** What the worn relic adds to `key`, the roar's seconds or the snare's arc. */
+/** What the worn relics add to `key`, the roar's seconds or the snare's arc. */
 export function wornAdds(s: Wearer, key: Relic['mod']['key']) {
-  const relic = relicByName(s?.equipment?.relic);
-  return relic?.mod?.key === key ? relic.mod.add * relicTier(s.relicTiers, s.equipment?.relic) : 0;
+  let sum = 0;
+  for (const [name, tier] of wornRelics(s)) { const r = ALL_RELICS[name]; if (r.mod?.key === key) sum += r.mod.add * tier; }
+  return sum;
 }
 /** What a blow is multiplied by for the Glass Fang and the Rift's might, and what one taken is. */
 export const glassDealt = (s: Wearer) => (1 + wornPower(s, 'glass') / 100) * (1 + (s?.riftPowers?.might ?? 0) / 100) * giftDealt(s);

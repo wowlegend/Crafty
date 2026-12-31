@@ -5,12 +5,12 @@ import { statsWith } from '../game/equipment.ts';
 import { buy as forgeBuy } from '../game/forge.ts';
 import { sellLoot } from '../game/merchant.ts';
 import { deriveMaxStats } from '../game/progression.ts';
-import type { RelicName } from '../game/relics.ts';
+import { RELIC_PLACES, relicPlaces, type RelicName, type RelicPlace } from '../game/relics.ts';
 import { STARTING_BAG, STARTING_BLADE } from '../game/startingBag.ts';
 import { giantOf, type GiantName, type WeaponName, type Rarity } from '../game/weapons.ts';
 import { NO_WONDERS, SETS_FOR, found, put, wonderFrom, type Source, type Wonder, type Wonders } from '../game/wonders.ts';
 import { resolvePlacement } from '../world/placementEconomy.ts';
-import type { Chest, Counts, GameState, GetState, SetState, Slice, Slot } from './gameState.ts';
+import type { Chest, Counts, GameState, GetState, SetState, Slice, Slot, WornPlace } from './gameState.ts';
 
 /** One of `item` out of the first bag that has any, in the bags it is given. */
 const takeOne = ({ blocks, tools, magic }: GameState['inventory'], item: ItemName) => {
@@ -25,7 +25,7 @@ const worn = (state: GameState, equipment: GameState['equipment']) => {
 };
 
 export interface BagFields {
-  equipment: Record<Slot, ItemName | null>;
+  equipment: Record<Slot, ItemName | null> & { [P in Exclude<RelicPlace, 'relic'>]?: ItemName | null };
   relicTiers: Partial<Record<RelicName, number>>;
   crates: Crates;
   /** How far each giant weapon is tempered. */
@@ -47,7 +47,7 @@ export interface BagTakes {
   /** `away`: in a friend's world, whose chests are not theirs. */
   sellSpareWeapon: [weapon: string, away?: boolean];
   equipItem: [slot: Slot, item: ItemName];
-  unequipItem: [slot: Slot];
+  unequipItem: [slot: WornPlace];
   addToInventory: [item: BagKey, quantity?: number];
   removeFromInventory: [item: BagKey, quantity?: number];
   consumeForPlacement: [block: BlockKey];
@@ -129,7 +129,11 @@ export const bag = (set: SetState, get: GetState) => ({
     relic: null
   },
   equipItem: (slot, itemName) => set((state) => {
-    const was = state.equipment[slot], equipment = { ...state.equipment, [slot]: itemName };
+    // A relic goes to the first place that is open and empty, or else into the first of all.
+    const open = slot === 'relic' ? relicPlaces(state) : [];
+    if (slot === 'relic' && RELIC_PLACES.some((p) => state.equipment[p] === itemName)) return {};
+    const place = open.find((p) => !state.equipment[p]) ?? slot;
+    const was = state.equipment[place], equipment = { ...state.equipment, [place]: itemName };
     const inventory = { blocks: { ...state.inventory.blocks }, tools: { ...state.inventory.tools }, magic: { ...state.inventory.magic } };
     if (!takeOne(inventory, itemName)) return {};
     // To the bag the Gear panel and a chest show, whichever bag it came from.

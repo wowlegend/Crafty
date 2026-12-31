@@ -1,4 +1,4 @@
-// lanterns.js: the Lantern Road (src/missions/lanterns/), island by island. Asked for with --query road=1 while it hangs behind that flag.
+// lanterns.js: the Lantern Road (src/missions/lanterns/), island by island. --query road=<day> walks the road of that day.
 import { roadOf, sanitize, SONG, songOf } from '../../../src/missions/lanterns/rules.ts';
 import { singerAt } from '../../../src/missions/lanterns/shape.ts';
 import { S, body, eyes, mobs } from '../page/see.js';
@@ -125,7 +125,7 @@ export const lanterns = [
   {
     id: 'lanterns-home', proves: ['lanterns-home'], from: () => START, limit: 900,
     does: 'past the lord one relic is chosen for good, and a lantern goes home with all of it',
-    async play(_p, _s, t) {
+    async play(player, _s, t) {
       const post = run().post(), { steps } = roadOf(run().day());
       await t.put({ x: post.x, z: post.z + 2 }); await t.seconds(0.4); await t.talk();
       const there = async (at) => t.ok(await t.soon(() => told().run?.at === at && !run().ride() && run().view(), 14), `never came to island ${at}: ${JSON.stringify(told())}`);
@@ -149,7 +149,7 @@ export const lanterns = [
       t.ok(body().y > y0 + 1, `the lantern goes home down through the island: from ${y0.toFixed(1)} to ${body().y.toFixed(1)}`); await t.picture?.('home-c-ride');
       // With the bag open on the way, and over the land all of it.
       let least = Infinity; const over = () => { const b = body(), y = S().getMobFloor?.(b.x, b.z, b.y); if (Number.isFinite(y)) least = Math.min(least, b.feet - y); };
-      S().setShowInventory(true); for (let k = 0; k < 10; k++) { await t.seconds(0.2); over(); } S().setShowInventory(false);
+      await t.page('bag'); for (let k = 0; k < 6; k++) { await t.seconds(0.2); over(); } if (S().showInventory) await player.close(); if (S().showInventory) await t.press('Tab');
       t.ok(await t.soon(() => { over(); return !run().ride() && !told().run && Math.hypot(body().x - post.x, body().z - post.z) < 6 && t.hero().grounded; }, 24), `not home: ${JSON.stringify([told(), body()])}`);
       t.ok(least > -0.6, `it flew ${(-least).toFixed(1)} m through the land`);
       t.ok(told().best === steps.length, `the best is ${told().best}`);

@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest';
 import { grottoRock, stoneAt } from '../missions/secrets/grottoRock.ts';
 import { climateNoise, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
-import { FIRST_WORLD_SEED } from './worldSeed.ts';
+import { seaPlace } from '../sea/seaColumn.ts';
+import { SEA_R } from '../sea/seaSite.ts';
+import { landBeforeMissions } from './heightAt.ts';
+import { CARVED, FIRST_WORLD_SEED, SPRINGS } from './worldSeed.ts';
 import { grottoIn, PEARL_AT, SKYLIGHT, WAY_IN } from './grottos.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 
@@ -12,6 +15,14 @@ it('one stands within a swim of the shore near the first village, in water deep 
   expect(all.length).toBeGreaterThan(2);
   expect(Math.min(...all.map((g) => Math.hypot(g.x, g.z)))).toBeLessThan(600);
   for (const g of all) expect(SEA_LEVEL - g.y).toBeGreaterThan(-WAY_IN.y + WAY_IN.high);
+});
+it('none stands in the pirates\' sea, where ships sail and fight', () => {
+  for (const seed of [6969220, 6557432, 182637]) {
+    seedClimate(seed + CARVED + SPRINGS);
+    const sea = seaPlace(climateNoise(), landBeforeMissions(climateNoise())), off = [];
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const g = grottoIn(i, j, surfaceBlockUnderfoot, climateNoise()); if (g) off.push(Math.hypot(g.x - sea.x, g.z - sea.z)); }
+    expect(Math.min(...off), `world ${seed}`).toBeGreaterThan(SEA_R);
+  }
 });
 it('its rock is hollow: a swimmer gets in under the water, up to the air, out on the shore, and sees the sky', () => {
   for (let x = 20; x > 2; x -= 0.5) expect(stoneAt(x, WAY_IN.y, WAY_IN.z), `the way in at ${x}`).toBeGreaterThan(0.9);

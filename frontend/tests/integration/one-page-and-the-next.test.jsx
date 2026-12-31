@@ -2,7 +2,7 @@
 // What a player finds when they come back, refresh, or go to another of their worlds: their own world, as they left it.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { closeBrowser, freshBrowser, later, leave, listed, manageWorlds, note, onDisk, open, put, saved, tab, wait } from '../_support/page.jsx';
+import { closeBrowser, drop, freshBrowser, later, leave, listed, manageWorlds, note, onDisk, open, put, saved, tab, wait } from '../_support/page.jsx';
 import { STRINGS } from '../../src/i18n/strings.ts';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.ts';
 import PRE_CUT from '../fixtures/pre-cut-save.json';
@@ -195,6 +195,184 @@ describe('a refresh goes on with the world this tab was in', () => {
     press('title-continue');
     leave({ kept: true });
     expect(note()).toBeNull();
+  }, 30000);
+});
+
+describe('a page that the phone ended while somebody played', () => {
+  const paused = () => shows('resume-overlay'), inPlay = () => sessionStorage.getItem('crafty.inPlay');
+  const shown = () => act(() => { tab.store.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
+  /** `keep` goes on, over an older `other`, and has been saved in play. */
+  const play = async () => {
+    localStorage.setItem('crafty_onboarded', '1');
+    await put('other', { coins: 50 });
+    await put('keep', { coins: 10 }, { position: { x: 61.5, y: 40, z: -44.5 } });
+    const g = await open();
+    press('title-continue');
+    act(() => { g().addCoins(5); });
+    saved();
+    return g;
+  };
+  /** Another page of the tab, and whether it is in play with nobody having pressed. */
+  const next = async (how) => { const g = await open(how); shown(); return [g().gameStarted, shows('title-screen'), paused(), g()._sessionWorldId]; };
+
+  it('goes on in the same place, held still until it is touched, with no title before it', async () => {
+    let g = await play();
+    act(() => { g().addCoins(1); }); // not saved yet as it goes
+    drop();
+    g = await open();
+    expect([g().gameStarted, shows('title-screen'), shows('world-waking'), paused()], 'while the world wakes').toEqual([true, false, true, false]);
+    shown();
+    expect([shows('world-waking'), paused(), says(STRINGS.en['ui.paused']), g().coins, g().resumeSpawn]).toEqual([false, true, true, 16, { x: 61.5, y: 40, z: -44.5 }]);
+    const { isWorldFrozenNow } = await import('../../src/game/worldClock.ts'), at = g().gameTime;
+    saved();
+    expect([isWorldFrozenNow(), g().gameTime], 'something moved before they were there').toEqual([true, at]);
+  }, 30000);
+
+  it('goes on in a new world with nothing in it too, and not in the older one that was earned', async () => {
+    localStorage.setItem('crafty_onboarded', '1');
+    await put('real', { coins: 50 });
+    await open();
+    press('title-new-world');
+    leave();
+    const g = await open();
+    press('title-start');
+    shown();
+    const seed = g().worldSeed;
+    drop();
+    expect(await next()).toEqual([true, false, true, expect.not.stringMatching('real')]);
+    expect(tab.store.getState().worldSeed, 'another land').toBe(seed);
+  }, 30000);
+
+  it('comes back as it was from behind another app, and a step lighter when it was ended before the player\'s eyes', async () => {
+    await play();
+    act(() => { tab.store.setState({ qualityTier: 'med' }); });
+    drop();
+    expect((await next())[0]).toBe(true);
+    expect(sessionStorage.getItem('crafty_graphics_lost_at')).toBeNull();
+    act(() => { tab.store.setState({ qualityTier: 'med' }); document.dispatchEvent(new Event('visibilitychange')); });
+    drop({ away: false });
+    expect((await next())[0]).toBe(true);
+    expect([sessionStorage.getItem('crafty_graphics_lost_at'), tab.store.getState().qualityTier]).toEqual(['med', 'low']);
+  }, 30000);
+
+  it('twice in five minutes, and then the title has it; later on it goes on again', async () => {
+    await play();
+    drop();
+    for (const goesOn of [true, true, false]) {
+      expect(await next()).toEqual([goesOn, !goesOn, goesOn, 'keep']);
+      if (goesOn) drop({ away: false }); // before anything of it was saved
+    }
+    press('title-continue');
+    saved();
+    later(6);
+    drop();
+    expect((await next())[0]).toBe(true);
+  }, 30000);
+
+  it('is one like any other for whoever comes back after half an hour, refreshed it, or closed it', async () => {
+    await play();
+    drop();
+    later(31);
+    expect(await next()).toEqual([false, true, false, 'keep']);
+    press('title-continue');
+    saved();
+    leave();
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange')); // which a browser says of a page after it has said that it goes
+    vi.restoreAllMocks();
+    expect([inPlay(), await next()]).toEqual([null, [false, true, false, 'keep']]);
+  }, 30000);
+
+  it.each([
+    ['deleted in another tab', () => { localStorage.removeItem('crafty_world_save_keep'); localStorage.setItem('crafty_world_saves', JSON.stringify(listed().filter((w) => w.id !== 'keep'))); }, 'other'],
+    ['that can no longer be read', () => localStorage.setItem('crafty_world_save_keep', '{"game_state":'), 'other'],
+    ['saved by a newer game, on another device', () => { document.head.innerHTML = '<meta name="build" content="abc 2026-10-31T00:00:00Z">'; localStorage.setItem('crafty_world_save_keep', JSON.stringify({ ...onDisk('keep'), built: '2026-11-01T00:00:00Z', somethingNew: { a: 1 } })); }, null],
+    ['named in a note that nobody can read', () => sessionStorage.setItem('crafty.inPlay', '{"page":7'), 'keep'],
+    ['left by a version that knew nothing of this', () => { sessionStorage.clear(); sessionStorage.setItem('crafty.boot', '{"world":"other","left":true}'); }, 'other'],
+  ])('leaves the title to a world %s', async (_, happens, world) => {
+    await play();
+    drop();
+    happens();
+    const got = await next();
+    expect(got.slice(0, 3)).toEqual([false, true, false]);
+    document.head.innerHTML = '';
+    expect([got[3], tab.store.getState().bootHeld?.reason]).toEqual([world, world ? undefined : 'newer']);
+  }, 30000);
+
+  it('is not brought back into a world that breaks: that one is held on the title', async () => {
+    await play();
+    drop();
+    for (let i = 0; i < 2; i++) { await open({ runs: false }); drop({ away: false }); }
+    const g = await open();
+    expect([g().gameStarted, g().bootHeld?.id]).toEqual([false, 'keep']);
+  }, 30000);
+
+  it('a tab copied from one that still plays has the title', async () => {
+    await play();
+    drop();
+    const { answerForNote } = await import('../../src/net/copiedTab.ts'), { page } = JSON.parse(inPlay()), stop = answerForNote(() => page);
+    try { expect(await next()).toEqual([false, true, false, 'keep']); } finally { stop(); }
+  }, 30000);
+
+  it('nor beside another tab that plays the same world: one of them would write over the other', async () => {
+    await play();
+    drop();
+    const { answerForNote } = await import('../../src/net/copiedTab.ts'), stop = answerForNote(() => 'a page of its own', () => 'world keep');
+    try { expect(await next()).toEqual([false, true, false, 'keep']); } finally { stop(); }
+  }, 30000);
+
+  it('left long ago, a new world with nothing in it gives way to the one they earned, and says nothing of the graphics', async () => {
+    localStorage.setItem('crafty_onboarded', '1');
+    await put('real', { coins: 50 });
+    sessionStorage.setItem('crafty.inPlay', JSON.stringify({ page: 'a', world: null, at: Date.now() - 3 * 86400_000, away: false, opened: false, tier: 'high' }));
+    expect(await next()).toEqual([false, true, false, 'real']);
+    expect(sessionStorage.getItem('crafty_graphics_lost_at')).toBeNull();
+  }, 30000);
+
+  it('has its first safe seconds when the player is back, and not behind the pause', async () => {
+    await play();
+    drop();
+    await next();
+    later(1);
+    press('resume-button');
+    expect(Date.now() - tab.store.getState()._spawnTime).toBeLessThan(5000);
+  }, 30000);
+
+  it('a new player who was ended in the opening film sees it from its start; one who had seen it goes on at the cold Hearth', async () => {
+    const g = await open();
+    press('title-start');
+    shown();
+    drop();
+    expect([g().hearthLit, (await next())[0]]).toEqual([false, false]);
+    press('title-continue');
+    act(() => { tab.store.setState({ opened: true }); });
+    saved();
+    drop();
+    expect([(await next()).slice(0, 3), tab.store.getState().opened]).toEqual([[true, false, true], true]);
+  }, 30000);
+
+  it('a night that was held is held on, at its own hour', async () => {
+    history.replaceState(null, '', '/?hold');
+    try {
+      await open();
+      press('title-start');
+      shown();
+      saved();
+      const { vigil, gameTime, _sessionWorldId } = tab.store.getState();
+      drop();
+      expect([await next(), location.search]).toEqual([[true, false, true, _sessionWorldId], '?hold']);
+      expect(tab.store.getState()).toMatchObject({ vigil, gameTime });
+    } finally { history.replaceState(null, '', '/'); }
+  }, 30000);
+
+  it('an invite in the address comes first', async () => {
+    await play();
+    drop();
+    history.replaceState(null, '', '/?join=CDF234');
+    try {
+      const g = await open({ until: () => shows('join-screen') });
+      expect([inPlay(), g().gameStarted]).toEqual([null, false]);
+    } finally { history.replaceState(null, '', '/'); }
   }, 30000);
 });
 

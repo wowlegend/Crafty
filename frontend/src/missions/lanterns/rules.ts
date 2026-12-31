@@ -72,7 +72,7 @@ export function sanitize(raw: { readonly [K in keyof RoadStory]?: unknown } | nu
   const phase = (['trial', 'gift', 'ways', 'home'] as const).find((p) => p === r?.phase), best = whole(raw.best, MOST_ROADS * (LAST + 1));
   return {
     heard: raw.heard === true || best > 0, seen: raw.seen === true || best > 0, best, day: whole(raw.day, DAYS), lit: whole(raw.lit, LAST + 1),
-    run: id && day && phase ? { id, day, at: whole(r?.at, LAST), side: r?.side === 1 ? 1 : 0, phase } : null,
+    run: id && dayOf(day) && phase ? { id, day, at: whole(r?.at, LAST), side: r?.side === 1 ? 1 : 0, phase } : null,
   };
 }
 

@@ -55,7 +55,7 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: 'Y',   code: 'KeyY',   label: 'Dance; with friends, say something first', labelKey: 'controls.greet', group: 'Friends' },
   { key: 'N',   code: 'KeyN',   label: 'Point at something',               labelKey: 'controls.point',     group: 'Friends' },
   { key: 'O',   code: 'KeyO',   label: 'Yes, to a friend who asks',        labelKey: 'controls.yes',       group: 'Friends' },
-  { key: '\u2190 \u2191 \u2193 \u2192', label: 'Somebody beside you plays one of your creatures (Enter: strike, /: its skill, right Shift: leap, comma: the next one)', labelKey: 'controls.second', group: 'Friends' },
+  { key: '\u2190 \u2191 \u2193 \u2192', label: 'Somebody beside you plays one of your creatures (Enter: strike, /: leap, full stop: its skill, comma: the next one)', labelKey: 'controls.second', group: 'Friends' },
   { key: 'P',   code: 'KeyP',   label: 'No, to a friend who asks',         labelKey: 'controls.no',        group: 'Friends' },
 ];
 /** What of a row the player may lay on another key. Esc is the browser's, and F3 has its switch in Settings. */
