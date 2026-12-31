@@ -78,6 +78,8 @@ export async function openWorld(names, { seed = 7, delay = 30, night = false, la
     told: (p) => sockets.get(p.page),
     server: {
       S, world, store: game.store.useGameStore,
+      /** The land as it was made, by the server's own page. */
+      ground: (x, z) => game.climate.surfaceBlockAt(x, z).groundY,
       mobs: () => game.ecs.mobsQuery.entities,
       mob: (id) => game.ecs.mobsQuery.entities.find((e) => e.id === id && e.health > 0),
       /** The land bare of monsters, and one of `type` at (x, z). */

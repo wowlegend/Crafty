@@ -4,7 +4,7 @@
  * whether everybody sees the same. Every player is a whole copy of the game's own friend, walking and fighting.
  *   node scripts/cloud/crowd.mjs --players 16 --seconds 30              all in this process: the server's own work, and nothing else's
  *   node scripts/cloud/crowd.mjs --players 16 --at ws://127.0.0.1:8788  against a server that runs (npx wrangler dev --var OPEN_WORLDS:yes --var CROWD:yes)
- * With --check it fails unless everybody sees everybody and all hold the same cells (cloudflare.yml).
+ * With --check it fails unless everybody sees everybody, all hold the same cells and all stand on the server's ground (cloudflare.yml).
  */
 import { bundleGame } from './bundle.mjs';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -93,6 +93,8 @@ const seen = guests.map((p) => p.friends().filter((f) => f.seen).length), blocks
 const off = guests.flatMap((p) => p.friends().map((f) => { const q = guests.find((g) => g.id === f.id); return q && f.seen ? Math.hypot(f.x - q.at.x, f.z - q.at.z) : NaN; })).filter(Number.isFinite).sort((a, b) => a - b);
 console.log(`each sees ${Math.min(...seen)} to ${Math.max(...seen)} others, ${off[Math.floor(off.length / 2)]?.toFixed(2)} m from where they are; monsters in sight ${Math.min(...guests.map((p) => p.mobs().length))} to ${Math.max(...guests.map((p) => p.mobs().length))}; cells ${Math.min(...blocks)} to ${Math.max(...blocks)}`);
 console.log(`this process: ${((process.cpuUsage(cpu).user) / 1e6 / s * 100).toFixed(0)} % of a core, ${Math.round(process.memoryUsage().rss / 1e6)} MB`);
-const same = Math.min(...seen) === N - 1 && Math.min(...blocks) === Math.max(...blocks) && (off[Math.floor(off.length / 2)] ?? 9) < 3;
+const apart = guests[0].apart();
+console.log(`the ground: ${apart ?? 'the server\'s, wherever one looks'}`);
+const same = !apart && Math.min(...seen) === N - 1 && Math.min(...blocks) === Math.max(...blocks) && (off[Math.floor(off.length / 2)] ?? 9) < 3;
 if (process.argv.includes('--check') && !same) { console.error('the world is not the same for everybody'); process.exit(1); }
 process.exit(0);

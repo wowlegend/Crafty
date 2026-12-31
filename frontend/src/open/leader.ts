@@ -30,6 +30,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import type { Chest } from '../store/gameState.ts';
 import { seedClimate } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
+import { mintWorldSeed } from '../world/worldMint.ts';
 import { invites, makeBody, type AgentBody, type Deeds, type Order } from './body.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { makeLand } from './land.ts';
@@ -37,7 +38,7 @@ import { makeRules, type Book, type Placed } from './rules.ts';
 import { makeShows } from './shows.ts';
 import { runWild } from './wild.ts';
 
-export { makeLink };
+export { makeLink, mintWorldSeed };
 export type { Card, Link, Order, Pipe };
 
 /** A world as it is kept. `cells`: [key, block, whose hand]. */
