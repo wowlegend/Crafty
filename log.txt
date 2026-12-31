@@ -1,0 +1,19 @@
+ok   title (9 s played in 19 s) {} {"steps":283,"films":1}
+ok   first fight (33 s played in 17 s) {"weapon":"Wood Axe","dug":0} {"steps":989,"swings":22,"casts":11,"dodges":3,"roars":2,"jumps":1,"metres":197}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (78 s played in 13 s) {"level":4,"coins":69,"at":"12","left":16} {"steps":552,"metres":45}
+       129s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":308,"metres":33}
+  ... powers, 45 s: 7055 steps, {"at":[4,53,0.6],"health":"235/235","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1376 s played in 63 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":5347,"casts":1,"metres":42}
+       1536s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 422 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 1749, land 7370062103): 5 of 5 legs, 25 min of play in 1.9 min
