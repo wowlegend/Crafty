@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-the-wanderer.md b/docs/superpowers/decisions.d/2026-12-31-the-wanderer.md
 new file mode 100644
-index 000000000..e2e7e4ee5
+index 000000000..eb9a4df69
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-the-wanderer.md
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,16 @@
 +# The Wanderer (2026-12-31)
 +
 +The picture Kevin chose for the look of the whole game has a giant of round grey stones in it, with gold in every seam and a small wood on its back. The game had the meadow, the tower and the
@@ -19,6 +19,7 @@ index 000000000..e2e7e4ee5
 +- **Its stones are made of numbers** (`render/wanderer/sculpt.ts`), by a helper, in about a second: round shapes run together, parted into stones by who lies nearest. The material finds the seams anew at every
 +  point of the picture, so they are fine from close by. Its trees are the forest's own (`garden.ts`).
 +- **Its shadow** is worked out for the whole land (`render/wandererShade.ts`): the sun's maps hold only what is near.
++- **Far off** (over 230 metres, where it is most of the time) it is drawn with half its stones and a third of its leaves; the whole of it is made once somebody comes near.
 diff --git a/frontend/src/GameScene.tsx b/frontend/src/GameScene.tsx
 index 6dce47f89..75b19a6dc 100644
 --- a/frontend/src/GameScene.tsx
@@ -108,10 +109,10 @@ index fe665ed55..0b99077d6 100644
    useLayoutEffect(() => {
 diff --git a/frontend/src/render/Wanderer.tsx b/frontend/src/render/Wanderer.tsx
 new file mode 100644
-index 000000000..5706e8362
+index 000000000..3fc717a7a
 --- /dev/null
 +++ b/frontend/src/render/Wanderer.tsx
-@@ -0,0 +1,136 @@
+@@ -0,0 +1,156 @@
 +// Wanderer.tsx: the giant that walks round the valley (world/wanderer.ts), in the scene: its stones (wanderer/look.ts), what grows on it, and its shadow.
 +import { useEffect, useRef, useState } from 'react';
 +import { useFrame } from '@react-three/fiber';
@@ -167,20 +168,35 @@ index 000000000..5706e8362
 +
 +/** Its grass is drawn from this near, metres. */
 +const GRASS_M = 75;
++/** And it is whole from this near. */
++const WHOLE_M = 230;
 +
 +async function loadWanderer(tier: string) {
-+  const small = tier === 'low', [stones, grows, layers] = await Promise.all([make(small ? 'small stones' : 'stones', true), make(small ? 'small garden' : 'garden', true), foliageLayers()]);
-+  const body = makeWandererBody(stones), leaves = new TreeNodeMaterial(foliageTextures(layers, tier)), camp = makeCamp(), group = new THREE.Group(), ball = new THREE.Sphere(new THREE.Vector3(), 62 * SIZE), frustum = new THREE.Frustum(), seen = new THREE.Matrix4(), { gait } = wanderer;
++  const small = tier === 'low', [stones, grows, layers] = await Promise.all([make('small stones', true), make('small garden', true), foliageLayers()]);
++  const leaves = new TreeNodeMaterial(foliageTextures(layers, tier)), camp = makeCamp(), group = new THREE.Group(), ball = new THREE.Sphere(new THREE.Vector3(), 62 * SIZE), frustum = new THREE.Frustum(), seen = new THREE.Matrix4(), { gait } = wanderer;
++  const dressed = (rock: typeof stones, green: typeof grows) => {
++    const body = makeWandererBody(rock), gardens = (['chest', 'pelvis', 'head'] as const).map((bone) => ({ mesh: planted(green[bone], leaves), bone: BONES.indexOf(bone) }));
++    group.add(body.mesh, ...gardens.map(({ mesh }) => mesh));
++    return { body, gardens };
++  };
 +  setLanding(stones);
 +  leaves.name = 'wanderer garden';
-+  const gardens = (['chest', 'pelvis', 'head'] as const).map((bone) => ({ mesh: planted(grows[bone], leaves), bone: BONES.indexOf(bone) }));
 +  group.name = 'the-wanderer'; group.visible = false;
-+  group.add(body.mesh, camp.group, ...gardens.map(({ mesh }) => mesh));
++  group.add(camp.group);
++  // Far off, where it is most of the time, and on a phone it is made of half the stones and a third of the leaves. The whole of it is made once one comes near.
++  const afar = dressed(stones, grows), both = [afar];
++  let close: typeof afar | null = null, sent = small, gone = false;
++  const fill = async () => {
++    const [rock, green] = await Promise.all([make('stones', true), make('garden', true)]);
++    if (gone) return;
++    close = dressed(rock, green); both.push(close); setLanding(rock);
++    close.body.now.forEach((m, k) => { m.copy(afar.body.now[k]!); close!.body.was[k]!.copy(m); });
++  };
 +  // Its turf has grass and flowers for whoever is up there, made once one comes near. A phone keeps the painted one.
-+  let grass: THREE.Mesh[] = [], asked = small, gone = false;
++  let grass: typeof afar.gardens = [], asked = small;
 +  const grow = async () => {
 +    const made = await make('turf', true);
-+    if (!gone) grass = (['chest', 'pelvis'] as const).map((bone) => { const mesh = planted(made[bone], leaves); gardens.push({ mesh, bone: BONES.indexOf(bone) }); group.add(mesh); return mesh; });
++    if (!gone) grass = (['chest', 'pelvis'] as const).map((bone) => { const mesh = planted(made[bone], leaves); group.add(mesh); return { mesh, bone: BONES.indexOf(bone) }; });
 +  };
 +  const down = LIMBS.map(() => 0);
 +  let walk: typeof wanderer.walk = null, fresh = true, lay = 0;
@@ -191,19 +207,24 @@ index 000000000..5706e8362
 +      const { out, clock } = wanderer;
 +      if (walk !== wanderer.walk) { walk = wanderer.walk; fresh = true; }
 +      if (!walk) { group.visible = false; wandererAt.value.w = 0; return; }
-+      body.now.forEach((m, i) => { body.was[i]!.copy(m); });
-+      gait.bones.forEach((m, i) => { body.now[i]!.copy(m); if (fresh) body.was[i]!.copy(m); });
++      for (const { body } of both) {
++        body.now.forEach((m, i) => { body.was[i]!.copy(m); });
++        gait.bones.forEach((m, i) => { body.now[i]!.copy(m); if (fresh) body.was[i]!.copy(m); });
++      }
 +      gait.down.forEach(({ since, at }, i) => { if (since < down[i]! && !fresh && !out && delta > 0) lands(at, camera); down[i] = since; });
 +      // It lets itself down with a groan, and the ground hears it get up.
 +      const { lies, wakes } = gait.doing;
 +      if (!fresh && !out && delta > 0 && ((lay < 0.9 && lies >= 0.9) || (lay >= 1 && lies < 1))) lands(_at.set(gait.chest.x, gait.chest.y - 16 * SIZE, gait.chest.z), camera);
 +      lay = lies; fresh = false;
 +      ball.center.copy(gait.chest); ball.center.y -= 6 * SIZE;
-+      const near = camera.position.distanceTo(gait.chest) < CASTS;
++      const off = camera.position.distanceTo(gait.chest), near = off < CASTS;
++      if (off < WHOLE_M && !sent) { sent = true; void fill(); }
 +      group.visible = !out && (near || frustum.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth).intersectsSphere(ball));
 +      wandererAt.value.set(gait.chest.x, gait.chest.y - SIZE, gait.chest.z, out ? 0 : 1).addScaledVector(new THREE.Vector4(Math.sin(gait.heads), 0, Math.cos(gait.heads), 0), -9 * SIZE);
 +      wandererHeads.value.set(Math.sin(gait.heads), Math.cos(gait.heads));
 +      if (!group.visible) return;
++      const shows = close && off < WHOLE_M ? close : afar, { body } = shows;
++      for (const one of both) for (const mesh of [one.body.mesh, ...one.gardens.map((g) => g.mesh)]) mesh.visible = one === shows;
 +      body.mesh.castShadow = near;
 +      const pace = (walk.long / WALKS) * GAME_UNITS_PER_SECOND;
 +      // As it wakes the light runs up through all of it at once.
@@ -213,12 +234,12 @@ index 000000000..5706e8362
 +      body.dark.value = 1 - THREE.MathUtils.smoothstep(skyFrameRef.current.daylight, 0.08, 0.55);
 +      camp.dark.value = body.dark.value; camp.step();
 +      body.time.value = (clock / GAME_UNITS_PER_SECOND) % 3600;
-+      const upClose = camera.position.distanceTo(gait.chest) < GRASS_M;
++      const upClose = off < GRASS_M;
 +      if (upClose && !asked) { asked = true; void grow(); }
-+      for (const mesh of grass) mesh.visible = upClose;
-+      for (const { mesh, bone } of gardens) { mesh.matrix.copy(gait.bones[bone]!); mesh.matrixWorldNeedsUpdate = true; }
++      for (const { mesh } of grass) mesh.visible = upClose;
++      for (const { mesh, bone } of [...shows.gardens, ...grass]) { mesh.matrix.copy(gait.bones[bone]!); mesh.matrixWorldNeedsUpdate = true; }
 +    },
-+    dispose() { gone = true; wandererAt.value.w = 0; body.dispose(); camp.dispose(); leaves.dispose(); for (const { mesh } of gardens) mesh.geometry.dispose(); },
++    dispose() { gone = true; wandererAt.value.w = 0; for (const { body } of both) body.dispose(); camp.dispose(); leaves.dispose(); for (const { mesh } of [...both.flatMap((one) => one.gardens), ...grass]) mesh.geometry.dispose(); },
 +  };
 +}
 +

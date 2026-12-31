@@ -1,0 +1,211 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-clouds-are-read-smoothly.md b/docs/superpowers/decisions.d/2027-01-01-clouds-are-read-smoothly.md
+new file mode 100644
+index 000000000..71251746a
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-clouds-are-read-smoothly.md
+@@ -0,0 +1,11 @@
++# What stands in for a picture is read as the picture is (2027-01-01)
++
++On the page every cloud's edge climbed the sky in steps, and a cloud jumped to its next shape twice a minute where it should have faded. `npm run draw` showed none of it.
++
++three writes a surface's program when it is first drawn, by the pictures it holds at that moment. The sky is drawn before its clouds are painted, and held one plain `DataTexture` for both of
++the two pictures it fades between. Such a texture is read point by point and held at its edges, and of two readers of the same texture three makes one: so the program read one picture,
++in steps, whatever came later. The northern lights and the near moon had the steps too.
++
++- `render/standIn.ts` makes what stands in: one texel that is read smoothly, one for each picture. A lint rule sends whoever makes another there.
++- `npm run draw -- --finish` draws two frames before anything has come, as a browser does, so that such a fault shows there.
++- With the sun behind the eye a great heap was one white cut-out, since nothing on it shades anything one sees. Less of the day gets into the clefts between its billows now (`cloudMapNode.ts`).
+diff --git a/frontend/oxlint.config.ts b/frontend/oxlint.config.ts
+index 858b71705..4ec73619a 100644
+--- a/frontend/oxlint.config.ts
++++ b/frontend/oxlint.config.ts
+@@ -83,6 +83,11 @@ const GAME = [
+     selector: "JSXOpeningElement[name.name!='primitive'] > JSXAttribute[name.name='dispose']",
+     message: 'leave dispose out: shared geometry and materials are safe without it, and with it the graphics card never lets go of the mesh',
+   },
++  // three writes a program by the picture that is there at that moment, and this one is read point by point: every cloud had steps, and no footprint showed.
++  {
++    selector: "NewExpression:matches([callee.property.name='DataTexture'], [callee.name='DataTexture'])[arguments.1.value=1][arguments.2.value=1]",
++    message: 'let standIn() (src/render/standIn.ts) stand in for a picture that is still to come: what takes the place of a plain DataTexture is read in steps, as that was',
++  },
+   // The offline copy answers a file under a name that never changes with the one it has: the ground, the leaves, the stone and the Rift were drawn with
+   // the last version's sheets on the first visit after an update.
+   {
+diff --git a/frontend/scripts/dev/draw.mjs b/frontend/scripts/dev/draw.mjs
+index 3c193dd47..d3f4e7b7f 100644
+--- a/frontend/scripts/dev/draw.mjs
++++ b/frontend/scripts/dev/draw.mjs
+@@ -317,6 +317,9 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn =
+     }
+     await settle();
+     let t = 0;
++    // As in a browser: three writes a program by the pictures that are there when a thing is first drawn, and there most are still on their way. Every cloud had steps
++    // on the page for weeks, and was smooth here.
++    if (finish) { const only = renderer.render; renderer.render = onScreen; for (let k = 0; k < 2; k++) { shoot(t); await wait(0); } renderer.render = only; }
+     for (; t < time; t += 1 / 60) { step(t); if (Math.round(t * 60) % 15 === 0) await wait(0); }
+     // What comes asks for more once a frame has seen it (the land, piece by piece): until thirty frames bring nothing new, for the far trees are
+     // looked after only every twelfth.
+diff --git a/frontend/src/render/aurora.ts b/frontend/src/render/aurora.ts
+index 6c3015083..75e2099ca 100644
+--- a/frontend/src/render/aurora.ts
++++ b/frontend/src/render/aurora.ts
+@@ -4,6 +4,7 @@ import { NodeMaterial, QuadMesh, type Node, type WebGPURenderer } from 'three/we
+ import type { Tier } from './tierGovernor.ts';
+ import { buildAhead } from './buildAhead.ts';
+ import { onGraphicsBack } from './graphicsBack.ts';
++import { standIn } from './standIn.ts';
+ 
+ // The northern lights: curtains that hang over the snow country. A curtain is a line that wanders over the land, and it hangs from a height of 1 upward.
+ // They change slowly, so they are painted into one picture of the sky a few columns a frame, each laid softly over what stood there, and the dome and the
+@@ -89,7 +90,7 @@ class Aurora {
+   private target: THREE.RenderTarget | null = null;
+   private quad: QuadMesh | null = null;
+   private own: NodeMaterial | null = null;
+-  private blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
++  private blank = standIn([0, 0, 0, 0], THREE.RepeatWrapping);
+   private seen = texture(this.blank);
+   private size = uniform(new THREE.Vector2(1, 1));
+   private time = uniform(0);
+@@ -106,7 +107,6 @@ class Aurora {
+   private risen = 0;
+ 
+   constructor() {
+-    this.blank.needsUpdate = true;
+     onGraphicsBack(() => { this.tier = null; this.seen.value = this.blank; this.risen = 0; });
+   }
+ 
+diff --git a/frontend/src/render/cloudMapNode.ts b/frontend/src/render/cloudMapNode.ts
+index 09c4b48e6..603a9a237 100644
+--- a/frontend/src/render/cloudMapNode.ts
++++ b/frontend/src/render/cloudMapNode.ts
+@@ -9,6 +9,7 @@ import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
+ import { CLOUD_BASE, CLOUD_THICK, SKY_RADIUS, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
+ import { buildAhead } from './buildAhead.ts';
+ import { onGraphicsBack } from './graphicsBack.ts';
++import { standIn } from './standIn.ts';
+ import { WIND_DIR } from './wind.ts';
+ import { billowNode, fieldNode, nearThinNode, drawCloudField } from './cloudFieldNode.ts';
+ 
+@@ -182,7 +183,9 @@ function marchMaterial(steps: number) {
+         const through = exp(depth.mul(-0.0085)).mul(0.78).add(exp(depth.mul(-0.0016)).mul(0.22));
+         const face = smoothstep(-0.16, 0.16, e.x.sub(near));
+         const inside = float(ENDS).sub(dot(p.xz.sub(u.eye.xz), u.way)).max(0);
+-        const sunLit = through.mul(mix(float(0.5), float(1), face)).mul(mix(float(1), exp(inside.div(-3000)), u.gap));
++        // With the sun behind the eye nothing on a heap shades anything one sees, and it was one white cut-out: less of the day gets into the clefts between its billows.
++        const cleft = mix(float(0.32), float(1), smoothstep(0.42, 0.78, e.z));
++        const sunLit = through.mul(mix(float(0.5), float(1), face)).mul(cleft).mul(mix(float(1), exp(inside.div(-3000)), u.gap));
+         const up = clamp(h.div(max(e.y, 0.18)), 0, 1);
+         const crease = mix(float(0.76), float(1.05), smoothstep(0.42, 0.8, e.z));
+         // Under a deck the light comes down through it: pale where it is thin, dark under its heavy folds.
+@@ -258,9 +261,9 @@ export class CloudMap {
+   building = false; // and is not there yet
+   round = 0; // the card's late answers count for the march they were about: another tier or another card begins a new one
+   fresh = true;
+-  blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+-  older = texture(this.blank);
+-  newer = texture(this.blank);
++  blanks = [standIn([0, 0, 0, 0], THREE.RepeatWrapping), standIn([0, 0, 0, 0], THREE.RepeatWrapping)] as const;
++  older = texture(this.blanks[0]);
++  newer = texture(this.blanks[1]);
+   fade = uniform(1);
+   from = 0; // what the fade starts from: above 0 when a step of quality began the next picture anew, half-way over
+   /** How much of the clouds is seen, 0 to 1: the first picture of them may come after the land's, and then they gather. */
+@@ -271,12 +274,11 @@ export class CloudMap {
+   sizeOld = uniform(new THREE.Vector2(1, 1));
+   sizeNew = uniform(new THREE.Vector2(1, 1));
+   constructor() {
+-    this.blank.needsUpdate = true;
+     onGraphicsBack(() => {
+       this.fresh = true;
+       this.begin();
+       this.old = this.new = null; // what they showed went with the card
+-      this.older.value = this.newer.value = this.blank;
++      [this.older.value, this.newer.value] = this.blanks;
+     });
+   }
+ 
+diff --git a/frontend/src/render/mirrors.ts b/frontend/src/render/mirrors.ts
+index 8bea3d81f..309142d7e 100644
+--- a/frontend/src/render/mirrors.ts
++++ b/frontend/src/render/mirrors.ts
+@@ -7,6 +7,7 @@ import { abs, array, clamp, float, floor, int, mix, step, texture, vec2 } from '
+ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+ import { ahead } from './ahead/ahead.ts';
+ import { PANES, STEPS, wayOf, type Gather } from './ahead/gather.ts';
++import { standIn } from './standIn.ts';
+ 
+ const HIGH = PANES[0] + 2, FROM = PANES.map((_, i) => PANES.slice(0, i).reduce((a, n) => a + n + 2, 0)), WIDE = FROM[STEPS]! + PANES[STEPS]! + 2;
+ 
+@@ -84,7 +85,7 @@ function mirrorOf(sky: Texture & { pmremVersion?: number }) {
+   return mine.panes;
+ }
+ 
+-const nothing = new DataTexture(new Uint8Array(4), 1, 1);
++const nothing = standIn();
+ type Mirror = PMREMNode & { _value: Texture; _texture: ReturnType<typeof texture>; panes?: true };
+ interface Context { getUV(node: Node, builder: NodeBuilder): Vec3; getTextureLevel(node: Node): Float }
+ /** three's own blurred sky from now on is this one. */
+diff --git a/frontend/src/render/nearMoon.ts b/frontend/src/render/nearMoon.ts
+index d2f8dd8ef..bab59ac37 100644
+--- a/frontend/src/render/nearMoon.ts
++++ b/frontend/src/render/nearMoon.ts
+@@ -6,6 +6,7 @@ import { abs, asin, clamp, cross, dot, exp, float, Fn, If, max, mix, normalize,
+ import type { Float, Vec3 } from '../types/nodes.ts';
+ import { toward } from '../world/crown.ts';
+ import { seeded } from '../utils/maths.ts';
++import { standIn } from './standIn.ts';
+ 
+ /** Half its width in the sky, radians. */
+ export const NEAR_R = 0.34;
+@@ -17,7 +18,7 @@ export const nearMoon = {
+   /** Where the sun is, as it stands to the face one sees: to its right, over it, and before it. */
+   sun: uniform(new THREE.Vector3(0.5, 0.3, 0.8)),
+ };
+-const blank = new THREE.DataTexture(new Uint8Array([128, 128, 160, 255]), 1, 1); blank.needsUpdate = true;
++const blank = standIn([128, 128, 160, 255]);
+ const face = texture(blank);
+ 
+ const SIZE = 1024;
+diff --git a/frontend/src/render/standIn.ts b/frontend/src/render/standIn.ts
+new file mode 100644
+index 000000000..443dab0dc
+--- /dev/null
++++ b/frontend/src/render/standIn.ts
+@@ -0,0 +1,14 @@
++// standIn.ts: what stands in for a picture that is not there yet. three writes a surface's program by the picture it holds at that moment, and keeps it: a DataTexture as it comes is
++// read point by point and held at its edges, so whatever took its place was read that way too, and of two that hold the same one it makes one. Every cloud in the sky had steps for it,
++// and jumped to its next shape where it should have faded into it.
++import { ClampToEdgeWrapping, DataTexture, LinearFilter, type Wrapping } from 'three';
++
++/** One texel, read as smoothly as what will take its place. Each picture needs its own; `wrapS` and `wrapT` say how that one goes on past its edges. */
++export function standIn([r, g, b, a] = [0, 0, 0, 0], wrapS: Wrapping = ClampToEdgeWrapping, wrapT: Wrapping = ClampToEdgeWrapping) {
++  // oxlint-disable-next-line crafty/never -- this is the one that reads smoothly
++  const t = new DataTexture(new Uint8Array([r!, g!, b!, a!]), 1, 1);
++  t.magFilter = t.minFilter = LinearFilter;
++  t.wrapS = wrapS; t.wrapT = wrapT;
++  t.needsUpdate = true;
++  return t;
++}
+diff --git a/frontend/src/render/surface.ts b/frontend/src/render/surface.ts
+index b03fd6d8e..eb5293a84 100644
+--- a/frontend/src/render/surface.ts
++++ b/frontend/src/render/surface.ts
+@@ -9,6 +9,7 @@ import { heldSky } from './heldLook.ts';
+ import { packPhoto } from './packPictures.ts';
+ import { wearGold } from './mendedGoldNode.ts';
+ import { opens } from './seeThroughNode.ts';
++import { standIn } from './standIn.ts';
+ 
+ /** `tile` metres a repeat, `bump` how deep the relief reads, `rough` and `metal` as a standard material has them. */
+ const KINDS = {
+@@ -50,9 +51,7 @@ const loader = new THREE.TextureLoader();
+ const pictures = new Map<string, { node: TextureNode; here: Promise<unknown> }>();
+ /** One texel that leaves a stuff its own colour, as flat and as rough as it is told to be. */
+ function plain(colour: boolean) {
+-  const t = new THREE.DataTexture(new Uint8Array(colour ? [188, 188, 188, 255] : [128, 128, 128, 255]), 1, 1);
+-  worn(t, colour).needsUpdate = true;
+-  return t;
++  return worn(standIn(colour ? [188, 188, 188, 255] : [128, 128, 128, 255]), colour);
+ }
+ function worn<T extends THREE.Texture<unknown>>(t: T, colour: boolean) {
+   t.wrapS = t.wrapT = THREE.RepeatWrapping;

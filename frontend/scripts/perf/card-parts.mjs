@@ -39,6 +39,8 @@ const POSES = {
   wanderer: { far: true, cycle: 0.25, position: [151, 53, -145], lookAt: [136, 90, -215] }, 'wanderer-night': { far: true, cycle: 0.7, position: [170, 50, 108], lookAt: [206, 84, 134] },
   // Fresh snow that a crowd has trodden (render/trodden.ts), by a winter wood in the late sun.
   tracks: { far: true, trodden: true, cycle: 0.44, position: [20, 49.6, 322], lookAt: [20, 46.5, 336] },
+  // Before the frozen waterfall of the first world's south bay (world/icefalls.ts), with the sun through it.
+  icefall: { far: true, cycle: 0.4, position: [404, 30.3, 495], lookAt: [432, 36, 491] },
   stag: { asks: 'stag', cycle: 0.72, position: [190, 54, -50], lookAt: [214, 54, -21] },
   // New Year's night at its height: every shell of the great end, and the river of lanterns behind them (render/Feast.tsx).
   feast: { asks: 'feast', cycle: 0.733, position: [3, 53.6, 24], lookAt: [-5, 66, -20] },

@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-tracks-in-snow-and-sand.md b/docs/superpowers/decisions.d/2026-12-31-tracks-in-snow-and-sand.md
 new file mode 100644
-index 000000000..b1a82ca23
+index 000000000..55cd80aef
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-tracks-in-snow-and-sand.md
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,12 @@
 +# Tracks pressed into snow and sand (2026-12-31)
 +
 +Since Dec 24 whoever walked over snow and sand left flat prints: 640 small squares laid over the ground, each lit by itself. By one's feet they looked painted on, a herd left none, and
@@ -14,6 +14,8 @@ index 000000000..b1a82ca23
 +player seen from above: 24 metres at 2.3 centimetres a point, and 96 metres for the ways that lead off (half as many points on a phone). A point holds the moment at which it will be
 +full again and not its depth, laid over with the later of the two: the wind fills a print in a minute and a half with nothing painted for it, and there is no bound on how many there are.
 +Where nobody treads snow or sand the ground reads nothing. Prints are seen and not felt: what one stands on is as it was.
++
++In the running game nobody left a print at first: the ground's program was written before anybody had trodden, and read what stood in for the two pictures (`render/standIn.ts`).
 diff --git a/frontend/src/render/ahead/tracksSheet.ts b/frontend/src/render/ahead/tracksSheet.ts
 index b594e98a2..1c83ec5f8 100644
 --- a/frontend/src/render/ahead/tracksSheet.ts
@@ -85,10 +87,10 @@ index 564858b0d..bd5747e50 100644
    /** Put the player's body somewhere, at rest. */
 diff --git a/frontend/src/render/trodden.ts b/frontend/src/render/trodden.ts
 new file mode 100644
-index 000000000..87bd699c4
+index 000000000..27e9b8c59
 --- /dev/null
 +++ b/frontend/src/render/trodden.ts
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,201 @@
 +// trodden.ts: what feet have pressed into snow and sand (scatter/tracks.ts), in two pictures of the ground round the player seen from above: a fine one for the prints by one's
 +// feet, and a wide one for the ways that lead off over the snow. The wind fills them again. A point holds not how deep it is but the moment at which it will be full,
 +// so nothing is painted where nobody walks: a new tread is laid over with the later of the two, and the ground reads how much is left of it.
@@ -101,6 +103,7 @@ index 000000000..87bd699c4
 +import { FEET, REACH, SIDE } from './ahead/tracksSheet.ts';
 +import { buildAhead } from './buildAhead.ts';
 +import { onGraphicsBack } from './graphicsBack.ts';
++import { standIn } from './standIn.ts';
 +import type { Tier } from './tierGovernor.ts';
 +
 +/** Metres a side of each picture, and its points by the tier. */
@@ -120,9 +123,10 @@ index 000000000..87bd699c4
 +/** The clock is set back once it says this, or the picture's numbers would grow coarse. */
 +const LATE = 4;
 +
-+const now = uniform(0), any = uniform(0), middle = uniform(new THREE.Vector2()), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
-+blank.needsUpdate = true;
-+const seen = SPANS.map(() => texture(blank)), wide = uniform(1 / 1024);
++const now = uniform(0), any = uniform(0), middle = uniform(new THREE.Vector2());
++/** Before anybody treads anything. What is read off one edge of a picture stands at the other. */
++const blanks = SPANS.map(() => standIn([0, 0, 0, 0], THREE.RepeatWrapping, THREE.RepeatWrapping));
++const seen = blanks.map((t) => texture(t)), wide = uniform(1 / 1024);
 +
 +/** Where the sun or the moon is, seen from a hollow: how far off (x, z) the edge stands that shades its middle, and how high it has to be for that. */
 +const shades = uniform(new THREE.Vector3());
@@ -200,7 +204,7 @@ index 000000000..87bd699c4
 +
 +  constructor() { onGraphicsBack(() => { this.drop(); }); }
 +
-+  private drop() { for (const p of this.pictures) p.target.dispose(); this.pictures = []; this.tier = null; this.quiet = 1e9; any.value = 0; seen.forEach((s) => { s.value = blank; }); }
++  private drop() { for (const p of this.pictures) p.target.dispose(); this.pictures = []; this.tier = null; this.quiet = 1e9; any.value = 0; seen.forEach((s, i) => { s.value = blanks[i]!; }); }
 +
 +  /** Something has trodden here. It shows from the next frame on. */
 +  press(t: Tread) { if (this.waits.length < WAIT) this.waits.push(t); }
@@ -289,7 +293,7 @@ index 000000000..87bd699c4
 +}
 +export const trodden = new Trodden();
 diff --git a/frontend/src/scatter/ScatterView.tsx b/frontend/src/scatter/ScatterView.tsx
-index b3c1f543f..3efb2d2a4 100644
+index 1e1f171bf..ef707fb94 100644
 --- a/frontend/src/scatter/ScatterView.tsx
 +++ b/frontend/src/scatter/ScatterView.tsx
 @@ -7,6 +7,7 @@ import { ownHero } from '../game/heroes.ts';
@@ -300,7 +304,7 @@ index b3c1f543f..3efb2d2a4 100644
  import { GameMethods } from '../GameMethods.ts';
  import { fightLook } from '../fight/fightView.ts';
  import { consumeBindCeremony, readSnareState, SOULBIND_JADE } from '../game/snareChannel.ts';
-@@ -48,8 +49,7 @@ export default function ScatterView() {
+@@ -53,8 +54,7 @@ export default function ScatterView() {
        scatter.dispose();
      };
    }, [scatter]);
@@ -310,7 +314,7 @@ index b3c1f543f..3efb2d2a4 100644
      const dt = worldDelta(frame), snare = readSnareState(), bound = consumeBindCeremony();
      if (bound) scatter.joined(bound, SOULBIND_JADE);
      if (snare.channeling) scatter.tether(snare.from, snare.to, snare.progress);
-@@ -61,10 +61,10 @@ export default function ScatterView() {
+@@ -66,10 +66,10 @@ export default function ScatterView() {
      sight.out = fightLook.out;
      scatter.much = useGameStore.getState().qualityTier === 'low' ? 0.55 : 1;
      scatter.step(dt, sight);
@@ -566,7 +570,7 @@ index 9a5b53b68..000000000
 -  return m;
 -}
 diff --git a/frontend/src/scatter/whoWalks.ts b/frontend/src/scatter/whoWalks.ts
-index 27610e496..e7907287a 100644
+index 27610e496..8b2458e29 100644
 --- a/frontend/src/scatter/whoWalks.ts
 +++ b/frontend/src/scatter/whoWalks.ts
 @@ -1,5 +1,6 @@
@@ -576,7 +580,7 @@ index 27610e496..e7907287a 100644
  import { alliesQuery, companionsQuery, mobsQuery } from '../ecs/world.ts';
  import type { Ally, Mob } from '../ecs/entity.ts';
  import { feetOf } from '../combat/blowPath.ts';
-@@ -8,8 +9,11 @@ import { groundUnder } from '../motion/ground.ts';
+@@ -8,13 +9,16 @@ import { groundUnder } from '../motion/ground.ts';
  import { players } from '../net/players.ts';
  import { EYE_OVER_SOLES_M } from '../net/play.ts';
  import { riding } from '../pets/ride.ts';
@@ -588,6 +592,12 @@ index 27610e496..e7907287a 100644
  import { SEA_LEVEL } from '../world/oceanProfile.ts';
  import { BLOCK_ID } from '../world/blockIds.ts';
  import { SEEN_M, Tracks, type Loose, type Walker } from './tracks.ts';
+ 
+-const loose: Loose = (x, z, y) => {
++export const looseUnder: Loose = (x, z, y) => {
+   const { surfaceBlock, groundY } = surfaceBlockUnderfoot(x, z), kind = surfaceBlock === BLOCK_ID.snow ? 'snow' : surfaceBlock === BLOCK_ID.sand ? 'sand' : null;
+   if (!kind) return null;
+   const at = groundUnder(x, z, y + 0.4);
 @@ -42,19 +46,22 @@ export function gaitOf(type: string): Gait | null {
    return g;
  }
@@ -610,7 +620,7 @@ index 27610e496..e7907287a 100644
 -      }
 -      tracks.step(dt);
 -    },
-+  const tracks = new Tracks(loose, groundUnder, (t) => { trodden.press(t); }), one = { x: 0, y: 0, z: 0 } as Walker;
++  const tracks = new Tracks(looseUnder, groundUnder, (t) => { trodden.press(t); }), one = { x: 0, y: 0, z: 0 } as Walker;
 +  const walk = (who: unknown, x: number, y: number, z: number, g: Gait, k = 1) => { one.x = x; one.y = y; one.z = z; one.foot = g.foot; one.size = g.size * k; one.wide = g.wide * k; one.long = g.long * k; tracks.walks(who, one); };
 +  return (dt: number, camera: Camera, renderer: WebGPURenderer) => {
 +    const e = camera.matrixWorld.elements, near = (p: { x: number; z: number }) => (p.x - e[12]) ** 2 + (p.z - e[14]) ** 2 < SEEN_M * SEEN_M, st = useGameStore.getState();
@@ -648,3 +658,38 @@ index 1211a1e51..09db9d3a8 100644
    });
    // WET ground is darker and shines; standing water gathers in the low places of the level. Not under grass: what the eye
    // sees there is blades, and a mirror among them throws the low sun back as a white sheet.
+diff --git a/frontend/tests/world/tracks-on-land.test.ts b/frontend/tests/world/tracks-on-land.test.ts
+new file mode 100644
+index 000000000..e388dad5e
+--- /dev/null
++++ b/frontend/tests/world/tracks-on-land.test.ts
+@@ -0,0 +1,29 @@
++import { beforeAll, expect, it } from 'vitest';
++import { groundUnder } from '../../src/motion/ground.ts';
++import { looseUnder } from '../../src/scatter/whoWalks.ts';
++import { Tracks, type Tread } from '../../src/scatter/tracks.ts';
++import { useGameStore } from '../../src/store/useGameStore.tsx';
++import { createGroundIndex } from '../../src/world/groundIndex.ts';
++
++// The land as its worker makes it: the worker takes `self` at import, so it runs behind a stand-in (as in tests/gates/smooth-ground-floor-gates.test.js).
++interface Mail { type: string; payload: { cx: number; cz: number } }
++const posted: Mail[] = [], page = globalThis as { self?: unknown };
++const desk: { postMessage(m: Mail): void; onmessage: ((e: { data: unknown }) => void) | null } = { postMessage: (m) => { posted.push(m); }, onmessage: null };
++const behind = (what: () => void) => { page.self = desk; try { what(); } finally { delete page.self; } };
++beforeAll(async () => { page.self = desk; try { await import('../../src/world/terrain.worker.js' as string); } finally { delete page.self; } });
++
++it('whoever walks over the snow country leaves a print at every step', () => {
++  const send = (type: string, payload: object) => behind(() => desk.onmessage!({ data: { type, payload } }));
++  send('init', { ground: 'smooth' }); send('load_modifications', { modifications: [] });
++  for (let cx = 0; cx <= 2; cx++) for (let cz = 20; cz <= 22; cz++) send('generate', { cx, cz });
++  const land = createGroundIndex();
++  for (const { type, payload } of posted) if (type === 'chunk_mesh') land.setChunk(payload.cx, payload.cz, payload as never);
++  useGameStore.setState({ getMobFloor: land.floorAt } as never);
++  const feet: Tread[] = [], tracks = new Tracks(looseUnder, groundUnder, (t) => { if (t.foot) feet.push(t); });
++  let y = 80;
++  for (let z = 325; z < 360; z += 0.12) {
++    y = groundUnder(20, z, y + 1) ?? y;
++    tracks.step(1 / 60); tracks.walks('hero', { x: 20, y, z, foot: 'boot', size: 0.4, wide: 0.14, long: 0 });
++  }
++  expect(feet.length).toBeGreaterThan(22); // a run's step is 1.06 metres
++});

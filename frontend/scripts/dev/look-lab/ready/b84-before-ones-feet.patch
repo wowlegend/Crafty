@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-what-stands-before-ones-feet.md b/docs/superpowers/decisions.d/2026-12-31-what-stands-before-ones-feet.md
 new file mode 100644
-index 000000000..ff9adb8e1
+index 000000000..ff6d8085e
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-what-stands-before-ones-feet.md
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,16 @@
 +# What stands right before one's feet (2026-12-31)
 +
 +A walk through the hero's own eyes, at places drawn by lot: the land is fine, the small things a step away were not. Fallen leaves were shards of paper, brown mushrooms were balls, a fern in the
@@ -19,6 +19,7 @@ index 000000000..ff9adb8e1
 +- A stump and the end of a log show their years and the cracks they dried in (`rings`).
 +- A tree fern has a shaggy trunk with the stubs of old fronds on it, and three young ones still rolled up; it was a smooth pole.
 +- The leaves of a young tree draw in where it stands between the lens and the hero; its stems stayed and were bare sticks across the picture. They thin to nothing with their leaves (`coverShapes.ts` `among`).
++- Spikes of lavender and heather have their rings of florets each at its own height, hanging a little: in one line across a whole tuft they were a woven cloth.
 diff --git a/frontend/src/render/cliffModels.ts b/frontend/src/render/cliffModels.ts
 index 87b2b3d19..c8f87e886 100644
 --- a/frontend/src/render/cliffModels.ts
@@ -322,3 +323,19 @@ index 70f1904e1..1566aff5c 100644
      }).ElseIf(which.greaterThan(6.5), () => {
        const wave = own.mul(61).add(side.mul(2.3)), ruffle = sin(t.mul(41).add(wave)).mul(0.07).add(sin(t.mul(77).add(wave.mul(1.7))).mul(0.045)).mul(near);
        const body = pow(max(sin(clamp(t.sub(0.09).mul(1.11), 0, 1).mul(3.1416)), 0), 0.62).mul(mix(0.92, 0.6, t.mul(t))), bulb = max(float(1).sub(pow(t.sub(0.055).div(0.05), 2)), 0).sqrt().mul(0.3);
+diff --git a/frontend/src/render/sward/swardShaders.ts b/frontend/src/render/sward/swardShaders.ts
+index 04ddcb68d..b3f15cced 100644
+--- a/frontend/src/render/sward/swardShaders.ts
++++ b/frontend/src/render/sward/swardShaders.ts
+@@ -243,9 +243,9 @@ const LIGHT = vec3f(.3, .6, .1); const JUNE = vec3f(.25, .43, .047);
+ struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32, @location(3) went: vec2f };
+ fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
+ @fragment fn told(i: V) -> Told { var c = i.col;
+-  ${florets ? `// a spike is florets in rings up its stalk, green between them
++  ${florets ? `// a spike is florets in rings up its stalk, green between them, each hanging a little and no spike's rings beside its neighbour's: in one line they were a woven cloth
+   if (i.floret.z > .5) {
+-    let ring = i.floret.y + select(0., .5, i.floret.x > 0.); let f = abs(fract(ring) * 2. - 1.); let own = fract(sin(floor(ring) * 12.99 + f32(i.id & 63u) + select(0., 3., i.floret.x > 0.)) * 437.5); let gap = abs(i.floret.x) > 1.08 - .8 * f * f;
++    let ring = i.floret.y + fract(f32(i.id & 63u) * .618) + abs(i.floret.x) * .34 + select(0., .5, i.floret.x > 0.); let f = abs(fract(ring) * 2. - 1.); let own = fract(sin(floor(ring) * 12.99 + f32(i.id & 63u) + select(0., 3., i.floret.x > 0.)) * 437.5); let gap = abs(i.floret.x) > 1.08 - .8 * f * f;
+     ${lod === 0 ? 'if (gap && i.floret.y > 6.) { discard; }' : ''}
+     c = vec4f(mix(c.rgb * mix(1.06, .72, f * f) * mix(.86, 1.12, own), vec3f(.36, .52, .24), select(0., .85, gap)), c.a);
+   }` : ''}
