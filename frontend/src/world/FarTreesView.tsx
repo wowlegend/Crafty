@@ -12,7 +12,7 @@ import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.ts';
 import { ATLAS_KINDS, atlasLeaves, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
 import { createFarTreeNodeMaterial } from './farTreeNodeMaterial.ts';
 import { setCrownTones } from './farGround.ts';
-import { beyondReach, beyondTrees, treesBeyond } from './beyondTrees.ts';
+import { beyondReach, beyondTrees, farWoods, treesBeyond } from './beyondTrees.ts';
 import { onGraphicsBack } from '../render/graphicsBack.ts';
 import { canDraw } from '../render/letGo.ts';
 import type { FarSource } from './FarLand.tsx';
@@ -85,7 +85,7 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
   const uReach = useMemo(() => uniform(new THREE.Vector2()), []), uBeyond = useMemo(() => uniform(0), []);
   const grown = useRef<Grown | null>(null);
   const baked = useRef<{ size: number; atlas: TreeAtlas; material: THREE.Material } | null>(null);
-  const field = useRef<{ x: number; z: number; thin: number; generation: number; version: number; tiles: TileAt[]; wait: number }>({ x: NaN, z: NaN, thin, generation: -1, version: -1, tiles: [], wait: 0 });
+  const field = useRef<{ x: number; z: number; thin: number; generation: number; version: number; tiles: TileAt[]; /** Nearly every tile has come. */ all: boolean; wait: number }>({ x: NaN, z: NaN, thin, generation: -1, version: -1, tiles: [], all: false, wait: 0 });
 
   useEffect(() => {
     const { done, stop } = growShapes();
@@ -131,6 +131,7 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
     }
     // Tiles come in by the dozen while the player walks: written together, a few times a second at most.
     f.wait -= 1;
+    farWoods.stand = f.all && f.version >= 0 && !!baked.current;
     if (f.version === source.treesVersion || f.wait > 0) return;
     f.version = source.treesVersion;
     f.wait = 12;
@@ -140,15 +141,17 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
       beyondTrees.list = treesBeyond(f.tiles.flatMap(([tx, tz]) => { const t = source.trees.get(`${tx}_${tz}`); return t ? [[tx, tz, t] as const] : []; }), x, z, beyondTrees.reach + FOLLOW_M * 1.5, source.world.seed);
       beyondTrees.version += 1;
     }
-    let count = 0;
+    let count = 0, here = 0;
     const show: [data: Float32Array, n: number][] = [];
     for (const [tx, tz, d] of f.tiles) {
       const t = source.trees.get(`${tx}_${tz}`);
       if (!t) continue;
+      here += 1;
       // A tile wholly past the full ring draws only the share that is kept.
       const n = d - TREE_TILE * 0.71 > full ? t.kept : t.count;
       if (n) { show.push([t.data, n]); count += n; }
     }
+    f.all = here > f.tiles.length * 0.9;
     const g = mesh.geometry;
     if (drawn.trees.count < count) drawn.trees = setRoom(g, Math.ceil(count * 1.25));
     const { trees } = drawn;
