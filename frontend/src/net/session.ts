@@ -689,6 +689,7 @@ function doorMoved(to: unknown) {
   if (!code) return;
   set({ code });
   history.replaceState(null, '', `${location.pathname}?join=${code}`);
+  if (document.visibilityState === 'hidden' && get().status === 'playing') keepWait(code, true, stoodAt(), cameBy); // what it left as it went out of sight has the old one
 }
 
 // The visit is over but the page still stands in the host's world, so the player is told, and goes home by a load.
