@@ -55,7 +55,7 @@ index ccc784bda..6a56f0576 100644
    const range = useMemo(createFarRange, []);
    useEffect(() => () => range.dispose(), [range]);
 diff --git a/frontend/src/world/Terrain.tsx b/frontend/src/world/Terrain.tsx
-index 5904a64e2..4929668e3 100644
+index 50952d3b0..659414176 100644
 --- a/frontend/src/world/Terrain.tsx
 +++ b/frontend/src/world/Terrain.tsx
 @@ -250,6 +250,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
@@ -607,18 +607,18 @@ index 79fe8c70c..a2abf09ce 100644
  export const UNLIT = 0.25;
  export const PANE_DARK = 128;
 diff --git a/frontend/src/world/terrain.worker.ts b/frontend/src/world/terrain.worker.ts
-index fe5bb40cc..7a48a8b2d 100644
+index c0707fc37..118f03322 100644
 --- a/frontend/src/world/terrain.worker.ts
 +++ b/frontend/src/world/terrain.worker.ts
-@@ -31,6 +31,7 @@ import { coverTile } from './coverTile.ts';
+@@ -29,6 +29,7 @@ import { coverTile } from './coverTile.ts';
  import { coverProps } from './coverProps.ts';
  import type { Cover } from './loadedCover.ts';
  import type { Breaker, BrokenBlock, ChunkNews, FromLand, ToLand } from './landMessages.ts';
 +import { carveCliffs } from './relief.ts';
  import { digest, forgetAllSent, forgetSent, forgetTrees, heldOf, holdsTrees, leaveOut } from './sentChunks.ts';
  import { withSolids } from './coverSolids.ts';
- import { cactusRecord, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
-@@ -453,7 +454,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
+ import { cactusRecord, plantCacti, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
+@@ -451,7 +452,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
    const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
    const cover = chunkCover(cx, cz, key, blocks, cacti);
    const mesh = packMesh(meshData), { ores } = meshData as { ores?: Float32Array };

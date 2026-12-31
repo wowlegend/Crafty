@@ -1,0 +1,306 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-petals-fly-up.md b/docs/superpowers/decisions.d/2026-12-31-petals-fly-up.md
+new file mode 100644
+index 000000000..9e39aa3a5
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-petals-fly-up.md
+@@ -0,0 +1,9 @@
++# Petals fly up (Dec 31)
++
++People ran and fought through the rivers of flowers and not one petal stirred. Now they answer (`scatter/petals.ts`): petals fly up from running feet and go along
++a while, so one sees them through the hero's own eyes too; a great blow on the ground throws a ring of them out with its shock; a blade that mows flowers fills the
++air with them. By night each one shines, as the flowers do.
++
++- A petal is written once, when it is born, and the card works out its flight from that: 640 at most, one draw, nothing at all while none is in the air.
++- Where flowers stand is asked of `world/blooms.ts`, and none come where they are mown (`coverMap.tall`).
++- A friend's feet raise them too, straight up: what a friend sends does not say which way they go on.
+diff --git a/frontend/src/fight/effects.ts b/frontend/src/fight/effects.ts
+index 0109874b7..d77d4a34f 100644
+--- a/frontend/src/fight/effects.ts
++++ b/frontend/src/fight/effects.ts
+@@ -21,6 +21,7 @@ import { BLADE, CLOD, DISC, GLOW, LEAF, LENS, Quads, RING, SHRED, STAR, STRAW, l
+ import { Scars } from './scars.ts';
+ import { groundAt } from '../motion/ground.ts';
+ import { coverMap } from '../render/coverMap.ts';
++import { GameMethods } from '../GameMethods.ts';
+ import { makeWarmUp } from '../render/warmUp.ts';
+ import { blow } from '../render/wind.ts';
+ 
+@@ -158,6 +159,7 @@ export class Effects {
+       coverMap.mow(_a.x, _a.z, 0.75, Math.max(0.14, up * 0.6));
+       coverMap.tipAt(_a.x, _a.z, _c);
+       this.ground = floor;
++      GameMethods.scatter?.petals.raise(_a.x, floor + Math.max(0, up - 0.4), _a.z, _b.x * 0.7, _b.z * 0.7, 2, dt * 190, 0, 0.3);
+       for (let n = dt * 240 * Math.min(1, tall * 1.4) + R(); n >= 1; n--) this.clipping(_a.x + (R() - 0.5) * 0.3, floor + Math.max(0.1, up) + R() * 0.2, _a.z + (R() - 0.5) * 0.3, _b.x + (R() - 0.5) * 2, 1.1 + R() * 2.2 + Math.max(0, _b.y) * 0.4, _b.z + (R() - 0.5) * 2);
+     }
+   }
+diff --git a/frontend/src/player/view.ts b/frontend/src/player/view.ts
+index 1a393e7a7..9bfa5445f 100644
+--- a/frontend/src/player/view.ts
++++ b/frontend/src/player/view.ts
+@@ -50,7 +50,7 @@ function tread(p: Self, f: Frame, walks: boolean, pace: number) {
+   const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, play = isGiant() ? null : useGameStore.getState().playSpatialSound;
+   const mount = riding(), low = mount ? MOUNT_FALLS[mount] : (f.asBeast && BEAST_FALLS[useGameStore.getState().activeBeastForm ?? '']) || 1, gallops = !!mount && pace > GALLOP_MPS;
+   const wades = walks && f.waterFace !== null && f.waterFace > f.feetY + ANKLE_M;
+-  const dust = (on: string, speed?: number) => { if (!wades) kickUp(f.at.x, f.feetY, f.at.z, on, speed); };
++  const dust = (on: string, speed?: number) => { if (!wades) kickUp(f.at.x, f.feetY, f.at.z, on, speed, f.vx, f.vz); };
+   const splash = (rate: number, reach: number) => play?.('splash', [f.at.x, f.waterFace!, f.at.z], rate, reach);
+   const wait = gallops ? (p.gathered ? 0.24 : GATHERED_S) : low < 1 ? 0.4 : Math.max(0.28, 0.42 - pace * 0.01);
+   if (walks && pace > 1.2 && now - p.lastStep > wait) {
+diff --git a/frontend/src/scatter/ScatterView.tsx b/frontend/src/scatter/ScatterView.tsx
+index d6fef3226..65a486f7e 100644
+--- a/frontend/src/scatter/ScatterView.tsx
++++ b/frontend/src/scatter/ScatterView.tsx
+@@ -60,7 +60,7 @@ export default function ScatterView() {
+     scatter.much = useGameStore.getState().qualityTier === 'low' ? 0.55 : 1;
+     scatter.step(dt, sight);
+     trails.step(dt, camera);
+-    if (warming()) trails.tracks.mesh.visible = scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = true; // their programs are built before the first spark
++    if (warming()) trails.tracks.mesh.visible = scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = scatter.petals.mesh.visible = true; // their programs are built before the first spark
+   });
+   return <><primitive object={scatter.group} /><primitive object={trails.tracks.mesh} /></>;
+ }
+diff --git a/frontend/src/scatter/kickUp.ts b/frontend/src/scatter/kickUp.ts
+index 31017c777..ce2ea8f16 100644
+--- a/frontend/src/scatter/kickUp.ts
++++ b/frontend/src/scatter/kickUp.ts
+@@ -5,10 +5,11 @@ import { earthOf } from '../fight/earth.ts';
+ /** The ground that a running foot lifts. Grass and rock keep still under it. */
+ const LOOSE: Readonly<Record<string, number>> = { sand: 0.26, snow: 0.24, dirt: 0.18 };
+ 
+-/** A foot comes down at (x, y, z) on `ground` (world/underfoot.ts), at `speed` metres a second where one lands. */
+-export function kickUp(x: number, y: number, z: number, ground: string, speed?: number) {
++/** A foot comes down at (x, y, z) on `ground` (world/underfoot.ts), at `speed` metres a second where one lands. Whoever it is goes on at (vx, vz), and through flowers takes their petals along. */
++export function kickUp(x: number, y: number, z: number, ground: string, speed?: number, vx = 0, vz = 0) {
+   const { scatter } = GameMethods;
+   if (!scatter || ground === 'wood') return;
++  if (ground === 'grass') scatter.petals.raise(x, y, z, vx, vz, speed ? 2.6 + speed * 0.12 : 3, speed ? 16 + speed * 2 : 9 + Math.hypot(vx, vz) * 3, speed ? 0 : 0.34);
+   if (speed === undefined) { if (LOOSE[ground]) scatter.dust(x, y, z, earthOf(ground).dust, LOOSE[ground], 3, 0.3); return; }
+   if (speed > 3) scatter.dust(x, y, z, earthOf(ground).dust, Math.min(1, 0.12 + speed * 0.035), Math.round(5 + Math.min(9, speed * 0.4)), 0.4);
+ }
+diff --git a/frontend/src/scatter/petals.test.ts b/frontend/src/scatter/petals.test.ts
+new file mode 100644
+index 000000000..64fe3ba75
+--- /dev/null
++++ b/frontend/src/scatter/petals.test.ts
+@@ -0,0 +1,48 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { coverMap } from '../render/coverMap.ts';
++import { advanceWind, blow, wind } from '../render/wind.ts';
++import { seedClimate } from '../world/climate.ts';
++import { Petals } from './petals.ts';
++
++/** In the river of flowers on the slope that a newcomer climbs (world/blooms.ts HOME), and on a bare hill far from any. */
++const RIVER = [34, 21] as const;
++const born = (p: Petals) => { const a = p.mesh.geometry.getAttribute('born'); return Array.from({ length: a.count }, (_, i) => a.getW(i)).filter((w) => w > -99).length; };
++
++describe('petals', () => {
++  afterEach(() => { vi.restoreAllMocks(); });
++  const meadow = (tall = 0.5) => { seedClimate(12345 + 2 ** 32); vi.spyOn(coverMap, 'tall').mockReturnValue(tall); vi.spyOn(coverMap, 'ground').mockReturnValue(50); };
++
++  it('fly up from feet that run through flowers, are seen while they fly, and are gone after', () => {
++    meadow();
++    const p = new Petals(() => 0.5);
++    p.step(0.016);
++    expect(p.mesh.visible).toBe(false);
++    p.raise(RIVER[0], 50, RIVER[1], 7, 0, 3, 20, 0.34);
++    p.step(0.016);
++    expect(born(p)).toBeGreaterThan(15);
++    expect(p.mesh.visible).toBe(true);
++    for (let i = 0; i < 300; i++) p.step(0.016);
++    expect(p.mesh.visible).toBe(false);
++    p.dispose();
++  });
++
++  it('there are none where no flowers grow, nor where they are mown', () => {
++    meadow(0.05);
++    const p = new Petals(() => 0.5);
++    p.raise(RIVER[0], 50, RIVER[1], 7, 0, 3, 20);
++    meadow();
++    p.raise(0, 50, 260, 7, 0, 3, 20);
++    expect(born(p)).toBe(0);
++    p.dispose();
++  });
++
++  it('go up in a ring where the shock of a great blow goes by', () => {
++    meadow();
++    const p = new Petals();
++    blow(RIVER[0], RIVER[1], 4);
++    for (let i = 0; i < 20; i++) { advanceWind(0.03); p.step(0.03); }
++    expect(wind.blasts.some(([x]) => x === RIVER[0])).toBe(true);
++    expect(born(p)).toBeGreaterThan(20);
++    p.dispose();
++  });
++});
+diff --git a/frontend/src/scatter/petals.ts b/frontend/src/scatter/petals.ts
+new file mode 100644
+index 000000000..10a860e3a
+--- /dev/null
++++ b/frontend/src/scatter/petals.ts
+@@ -0,0 +1,118 @@
++// petals.ts: the rivers of flowers (world/blooms.ts) answer whoever goes through them. Petals fly up from running feet and go along a while, a
++// blow on the ground throws a ring of them out with its shock, and a blade that mows flowers fills the air with them. By night each one shines.
++//
++// A petal is written once, when it is born: where, how fast and when. The card works out its whole flight from that.
++import * as THREE from 'three';
++import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
++import { Fn, attribute, cos, cross, dot, exp, float, fract, max, mix, normalize, positionGeometry, positionPrevious, sin, smoothstep, uniform, varying, vec3 } from 'three/tsl';
++import { coverMap } from '../render/coverMap.ts';
++import { skyFrameRef } from '../render/mood.ts';
++import { PETAL_LIGHT, petalHue, petalNight } from '../render/petalLight.ts';
++import { WIND_DIR, wind } from '../render/wind.ts';
++import type { Vec3 } from '../types/nodes.ts';
++import { bloomOver, newBloom } from '../world/blooms.ts';
++import { climateNoise } from '../world/climate.ts';
++
++const MOST = 640, LIFE_S = 3.8;
++/** How soon the air stops a petal, how fast it sinks, and how much of the wind it takes. */
++const DRAG = 1.7, SINKS = 0.62;
++/** Fewer flowers than this is no river, and no shower of petals. */
++const THIN = 0.12;
++const PALE = new THREE.Color(1, 0.94, 1);
++
++/** One petal, a metre long: five corners, cupped along its middle. */
++function petal() {
++  const g = new THREE.InstancedBufferGeometry();
++  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 0.3, 0.1, -0.05, 0.2, 0.06, 0.42, 0, -0.02, 0.5, -0.2, 0.06, 0.42, -0.3, 0.1, -0.05, 0, -0.04, 0.05], 3));
++  g.setIndex([6, 1, 0, 6, 2, 1, 6, 3, 2, 6, 4, 3, 6, 5, 4, 6, 0, 5]);
++  return g;
++}
++
++export class Petals {
++  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, MeshBasicNodeMaterial>;
++  /** Where each was born and when; how it was thrown, and its own number; its colour. */
++  private readonly born = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
++  private readonly thrown = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
++  private readonly tint = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3);
++  private readonly now = uniform(0);
++  private readonly before = uniform(0);
++  private readonly light = uniform(new THREE.Color());
++  private readonly air = uniform(new THREE.Vector2());
++  private next = 0;
++  /** When the last of them will have come down. */
++  private until = -1;
++  private readonly bloom = newBloom();
++  private readonly spot = { x: NaN, z: NaN };
++  private readonly random: () => number;
++
++  constructor(random: () => number = Math.random) {
++    this.random = random;
++    for (let i = 0; i < MOST; i++) this.born.setW(i, -99);
++    const g = petal();
++    for (const [name, a] of [['born', this.born], ['thrown', this.thrown], ['tint', this.tint]] as const) g.setAttribute(name, a);
++    g.instanceCount = MOST;
++    const born = attribute('born', 'vec4'), thrown = attribute('thrown', 'vec4'), own = thrown.w, age = max(this.now.sub(born.w), 0);
++    const turned = (v: Vec3, axis: Vec3, a: Node<'float'>) => v.mul(cos(a)).add(cross(axis, v).mul(sin(a))).add(axis.mul(dot(axis, v)).mul(cos(a).oneMinus()));
++    const axis = normalize(vec3(sin(own.mul(17.3)), cos(own.mul(29.1)).mul(0.6), cos(own.mul(11.7)))) as Vec3;
++    /** Where a corner is at `t`: thrown, soon held by the air, then down in a sway, and on with the wind. */
++    const flight = (t: Node<'float'>): Vec3 => {
++      const a = max(t.sub(born.w), 0).toVar(), held = exp(a.mul(-DRAG)).oneMinus().div(DRAG).toVar(), free = a.sub(held), sway = a.mul(3.1).add(own.mul(40));
++      const grown = smoothstep(0, 0.12, a).mul(smoothstep(LIFE_S, LIFE_S * 0.72, a)).mul(fract(own.mul(7.7)).mul(0.06).add(0.075));
++      const at = born.xyz.add(thrown.xyz.mul(held)).add(vec3(this.air.x, float(-SINKS), this.air.y).mul(free)).add(vec3(sin(sway), cos(sway.mul(1.7)).mul(0.35), cos(sway)).mul(free.mul(0.16)));
++      return at.add(turned(positionGeometry.mul(grown) as Vec3, axis, a.mul(own.mul(5).add(4)).add(own.mul(60)))) as Vec3;
++    };
++    const m = new MeshBasicNodeMaterial({ side: THREE.DoubleSide });
++    m.positionNode = Fn(() => { positionPrevious.assign(flight(this.before)); return flight(this.now); })();
++    // It is thin: lit from either side, and brighter as it turns to the eye.
++    const flash = varying(sin(age.mul(own.mul(5).add(4)).add(own.mul(60))).mul(0.5).add(0.5)), tint = attribute('tint', 'vec3') as Vec3;
++    m.colorNode = mix(tint, petalHue(tint), petalNight).mul(this.light).mul(flash.mul(0.5).add(0.62)).add(petalHue(tint).mul(tint).mul(petalNight).mul(PETAL_LIGHT * 1.2).mul(flash.mul(0.6).add(0.7)));
++    m.name = 'petals';
++    this.mesh = new THREE.Mesh(g, m);
++    this.mesh.name = 'scatter-petals';
++    this.mesh.frustumCulled = false;
++    this.mesh.matrixAutoUpdate = false;
++    this.mesh.visible = false;
++  }
++
++  /** What blooms at (x, z), or null where hardly anything does, or what did is mown. */
++  private at(x: number, z: number) {
++    const { spot, bloom } = this;
++    if (!(Math.abs(x - spot.x) < 1 && Math.abs(z - spot.z) < 1)) { spot.x = x; spot.z = z; bloomOver(climateNoise(), x, z, bloom); }
++    return bloom.share > THIN && coverMap.tall(x, z) > 0.2 ? bloom : null;
++  }
++
++  /** Up to `many` petals from the flowers about (x, y, z), thrown along (vx, vz) and `up`, metres a second, over the next `over` seconds of whoever goes that way. */
++  raise(x: number, y: number, z: number, vx: number, vz: number, up: number, many: number, over = 0, wide = 0.7) {
++    const b = this.at(x, z), R = this.random;
++    if (!b) return;
++    for (let n = many * Math.min(1, b.share * 1.4) + R(); n >= 1; n--) {
++      const i = this.next, a = R() * Math.PI * 2, r = wide * Math.sqrt(R()), late = over * R(), out = 0.5 + R() * 1.1, pale = 0.35 + R() * 0.45, dim = 0.8 + R() * 0.35, k = 0.55 + R() * 0.6;
++      this.next = (i + 1) % MOST;
++      this.born.setXYZW(i, x + Math.cos(a) * r + vx * late, y + 0.25 + R() * 0.5, z + Math.sin(a) * r + vz * late, this.now.value + late);
++      this.thrown.setXYZW(i, vx * k + Math.cos(a) * out, up * (0.35 + R() * 1), vz * k + Math.sin(a) * out, R());
++      this.tint.setXYZ(i, (b.rgb[0] + (PALE.r - b.rgb[0]) * pale * pale) * dim, (b.rgb[1] + (PALE.g - b.rgb[1]) * pale * pale) * dim, (b.rgb[2] + (PALE.b - b.rgb[2]) * pale * pale) * dim);
++      for (const t of [this.born, this.thrown, this.tint]) { t.addUpdateRange(i * t.itemSize, t.itemSize); t.needsUpdate = true; }
++      this.until = this.now.value + late + LIFE_S;
++    }
++  }
++
++  /** One frame: `dt` seconds of the world's own. The shock of a great blow (render/wind.ts blow) throws petals up where its front goes by. */
++  step(dt: number, much = 1) {
++    this.before.value = this.now.value;
++    this.now.value += dt;
++    if (dt > 0) for (const [x, z, front, push] of wind.blasts) {
++      if (push < 0.6) continue;
++      for (let i = 0; i < 6; i++) {
++        const a = this.random() * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), px = x + c * front, pz = z + s * front;
++        this.raise(px, coverMap.ground(px, pz), pz, c * push * 1.6, s * push * 1.6, 1.4 + push, dt * 34 * push * much, 0, 0.5);
++      }
++    }
++    const f = skyFrameRef.current, by = Math.max(0, f.keyDir[1]) * 0.7 + 1.1; // the sun comes through them too
++    this.light.value.copy(f.keyColor).multiplyScalar(f.keyIntensity * by / Math.PI).add(_c.copy(f.hemiSky).multiplyScalar(f.hemiIntensity * 1.4 / Math.PI));
++    this.air.value.set(WIND_DIR[0], WIND_DIR[1]).multiplyScalar(0.4 + wind.strength * 2.4);
++    this.mesh.visible = this.now.value < this.until;
++  }
++
++  dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
++}
++const _c = new THREE.Color();
+diff --git a/frontend/src/scatter/scatter.ts b/frontend/src/scatter/scatter.ts
+index a5d90f1ca..cb4abaa33 100644
+--- a/frontend/src/scatter/scatter.ts
++++ b/frontend/src/scatter/scatter.ts
+@@ -12,6 +12,7 @@ import { FLAME as TONGUE, GLOW, HEART, Light, PUFF as LUMP, RING, STAR, TAIL, ty
+ import { Dust } from '../fight/dust.ts';
+ import { makeLightRequest } from '../render/lightPool.tsx';
+ import { Chips } from './chips.ts';
++import { Petals } from './petals.ts';
+ import { stuffOf } from './stuff.ts';
+ 
+ /** What something at (x, z) and height `y` would come down on: null inside something solid, or where no ground is known. */
+@@ -43,6 +44,7 @@ export class Scatter {
+   readonly light = new Light(1500);
+   readonly chips: Chips;
+   readonly clouds = new Dust();
++  readonly petals: Petals;
+   /** One wish to the game's pool of lights, for fire and storm. */
+   readonly lamp = makeLightRequest();
+   private readonly bits: Bit[] = [];
+@@ -58,11 +60,12 @@ export class Scatter {
+     this.floor = floor;
+     this.random = random;
+     this.chips = new Chips(floor, random);
++    this.petals = new Petals(random);
+     this.lamp.anchor = new THREE.Object3D();
+     Object.assign(this.lamp, { distance: 6, decay: 1.7 });
+     this.group.name = 'scatter';
+     this.light.mesh.name = 'scatter-light';
+-    this.group.add(this.chips.mesh, this.clouds.mesh, this.light.mesh);
++    this.group.add(this.chips.mesh, this.clouds.mesh, this.light.mesh, this.petals.mesh);
+   }
+ 
+   /** How many are in the air: quads and pieces. */
+@@ -248,6 +251,7 @@ export class Scatter {
+   step(dt: number, { camera, day, out }: Sight) {
+     this.chips.step(dt, camera);
+     this.clouds.step(dt);
++    this.petals.step(dt, this.much);
+     sinks(this.lamp, Math.exp(-dt * (7 + day * 9))); // by day it is over in a blink
+     const { light, bits } = this;
+     light.clear();
+@@ -405,5 +409,5 @@ export class Scatter {
+     }
+     this.facing(GLOW, to.x, to.y, to.z, 0.34 + 0.3 * done, JADE, k * 0.6);
+   }
+-  dispose() { this.light.dispose(); this.chips.dispose(); this.clouds.dispose(); }
++  dispose() { this.light.dispose(); this.chips.dispose(); this.clouds.dispose(); this.petals.dispose(); }
+ }
