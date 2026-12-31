@@ -323,7 +323,7 @@ export function installVigil(): () => void {
     if (++quarter % 3) return;
     // The dark beyond the light: nothing at first, and then it bites. A star in the hand keeps it off.
     // Where it is seen to end: that moves, in or out, a little behind what the fire has.
-    const out = flat(p, HEARTH_BRAZIER) - Math.max(theDark.reach, lightOf(v.step, s.hearthFlame, s.isDay));
+    const R = lightOf(v.step, s.hearthFlame, s.isDay), out = flat(p, HEARTH_BRAZIER) - (theDark.to < Infinity ? Math.max(theDark.reach, R) : R);
     if (leads) burnsDown();
     const lit = v.loads.some((o) => o.kind === 'star' && o.by !== null && players().some((q) => q.id === o.by && flat(q, p) < STAR_M));
     theDark.star = lit;
