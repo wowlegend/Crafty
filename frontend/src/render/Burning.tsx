@@ -11,6 +11,7 @@ import { hearthFireNodes } from './hearthFireNode.ts';
 import { makeLightRequest, registerPooledLight } from './lightPool.tsx';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { worldNow } from '../game/worldClock.ts';
+import { turned } from '../game/starlit.ts';
 
 /** One flame: the bone it stands on, where its foot is on the body at rest, how wide and high it burns, metres, and how bright. */
 export interface Flame { on: string; at: Triple; wide: number; high: number; bright: number }
@@ -37,6 +38,7 @@ export const BURNS: Readonly<Record<string, Fire>> = {
   'creature-calderox': { light: 6, from: [0, 2.4, -0.2], flames: both({ on: 'smokeL1', at: [0.32, 0.92, -0.26], wide: 0.36, high: 0.66, bright: 0.75 }) },
 };
 
+const WARM = new THREE.Color('#FF7A2A');
 const FEWER = 3; // on the lowest tier: each is a sheet the card blends over what is behind it, and the first ones make the outline
 const MOST = 96; // flames at once: some dozen husks, more than a night sends
 
@@ -54,15 +56,16 @@ function makeField() {
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
   const light = makeLightRequest();
-  light.color.set('#FF7A2A'); light.distance = 11; light.decay = 1.6; light.lightsHands = false;
+  light.color.copy(WARM); light.distance = 11; light.decay = 1.6; light.lightsHands = false;
   return { mesh, base, puff, free: Array.from({ length: MOST }, (_, i) => i), bodies: 0, light, away: Infinity, off: () => {} };
 }
 let field: ReturnType<typeof makeField> | null = null;
 
 const _at = new THREE.Vector3(), _m = new THREE.Matrix4();
 
-/** The fire on `mesh`, a body's skinned mesh with its own bones. `lit`: how high it burns, 0 to 1 and over (it flares before a blow, and dies with it). */
-export function Burning({ mesh, fire: { flames: all, light, from }, lit }: { mesh: THREE.SkinnedMesh; fire: Fire; lit: { readonly current: number } }) {
+/** The fire on `mesh`, a body's skinned mesh with its own bones. `lit`: how high it burns, 0 to 1 and over (it flares before a blow, and dies with it). `turn`: how far its colours
+ *  are turned, radians (game/starlit.ts). */
+export function Burning({ mesh, fire: { flames: all, light, from }, lit, turn = 0 }: { mesh: THREE.SkinnedMesh; fire: Fire; lit: { readonly current: number }; turn?: number }) {
   const scene = useThree((s) => s.scene), ref = useRef<THREE.Object3D>(null), low = useGameStore((s) => s.qualityTier === 'low');
   const flames = useMemo(() => (low ? all.slice(0, FEWER) : all), [all, low]);
   useEffect(() => {
@@ -78,7 +81,7 @@ export function Burning({ mesh, fire: { flames: all, light, from }, lit }: { mes
         const { wide, high, bright } = flames[i], { bone, at } = foot[i];
         _at.copy(at).applyMatrix4(flat ? flat.worldOf(skeleton, bone, body, _m) : skeleton.bones[bone].matrixWorld).toArray(f.base.array, slot * 3);
         const up = Math.min(1.5, lit.current);
-        f.puff.array.set([(slot * 0.37) % 1, wide * tall * Math.min(1, 0.4 + up * 0.6), high * tall * up, bright * Math.min(1, up * 2)], slot * 4);
+        f.puff.array.set([(slot * 0.37) % 1 + Math.round((turn / (Math.PI * 2)) * 64), wide * tall * Math.min(1, 0.4 + up * 0.6), high * tall * up, bright * Math.min(1, up * 2)], slot * 4);
       });
       f.base.needsUpdate = f.puff.needsUpdate = true;
     };
@@ -89,12 +92,13 @@ export function Burning({ mesh, fire: { flames: all, light, from }, lit }: { mes
       if (f.light.anchor === o) { f.light.anchor = null; f.away = Infinity; }
       if (!--f.bodies) { f.mesh.removeFromParent(); f.off(); }
     };
-  }, [mesh, flames, lit, scene]);
+  }, [mesh, flames, lit, scene, turn]);
   useFrame(({ camera }) => {
     const f = field, o = ref.current;
     if (!f || !o) return;
     const away = _at.setFromMatrixPosition(o.parent!.matrixWorld).distanceToSquared(camera.position);
     if (f.light.anchor !== o && away >= f.away) return;
+    if (f.light.anchor !== o) f.light.color.setRGB(...turned([WARM.r, WARM.g, WARM.b], turn));
     f.light.anchor = o; f.away = away;
     f.light.intensity = light * lit.current * (0.9 + 0.1 * Math.sin(worldNow() * 0.013) * Math.sin(worldNow() * 0.0071));
   });

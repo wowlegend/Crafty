@@ -3,7 +3,7 @@
 // It waits until nobody is left to fight. One of a kind they have already is a line.
 import { useEffect, useState } from 'react';
 import { CREATURES, isCreature } from '../../game/creatures.ts';
-import { EVENTS, on } from '../../game/eventBus.ts';
+import { EVENTS, on, type FriendNews } from '../../game/eventBus.ts';
 import { halfOf } from '../../game/hybrids.ts';
 import { whoStays } from '../../game/homeRoster.ts';
 import { playerPoint } from '../../game/playerPoint.ts';
@@ -19,6 +19,8 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { inTrouble } from '../../store/words.ts';
 import { comesAlong, named } from '../../world/squadChoices.ts';
 import { useFriendNews } from '../friendNews.ts';
+import { kindName } from '../../game/creatureName.ts';
+import { ONE_IN } from '../../game/starlit.ts';
 import { useHudMode } from '../hudLayout.ts';
 import { Portrait } from '../Portrait.tsx';
 import { Key } from '../primitives/index.ts';
@@ -49,11 +51,11 @@ export function FriendKeeper() {
 }
 
 /** The place at home of the one the card tells of, the last of its kind to come. */
-const atHome = (s: Pick<GameState, 'home'>, type: string) => s.home.findLastIndex((m) => m.type === type);
+const atHome = (s: Pick<GameState, 'home'>, { type, starlit }: FriendNews) => s.home.findLastIndex((m) => m.type === type && !!m.starlit === !!starlit);
 /** The one on the card comes along now: the key's, and a finger's. */
 function along(): boolean {
   const { up } = useFriendNews.getState(), s = useGameStore.getState();
-  if (!up?.home || comesAlong(useGameStore, atHome(s, up.type)) === undefined) return false;
+  if (!up?.home || comesAlong(useGameStore, atHome(s, up)) === undefined) return false;
   useFriendNews.setState({ up: null });
   return true;
 }
@@ -80,27 +82,27 @@ export function FriendCard() {
       useFriendNews.setState({ waiting, up: next });
       const { x, y, z } = playerPoint(useGameStore.getState().playerPosition), play = useGameStore.getState().playSpatialSound;
       play?.('rareDrop', [x, y, z], isCreature(next.type) && CREATURES[next.type].legend ? 0.8 : 1, 10);
-      if (next.kind !== 'joined' || (isCreature(next.type) && CREATURES[next.type].legend)) play?.('fanfare', [x, y, z], 0.95, 10);
+      if (next.kind !== 'joined' || next.starlit || (isCreature(next.type) && CREATURES[next.type].legend)) play?.('fanfare', [x, y, z], 0.95, 10);
     }, LOOK_MS);
     const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && !inTrouble() && isInputLive(useGameStore.getState(), getInput().active)) along(); };
     window.addEventListener('keydown', key);
     return () => { clearInterval(id); window.removeEventListener('keydown', key); };
   }, []);
   if (!up || hidden) return null;
-  const c = isCreature(up.type) ? CREATURES[up.type] : null, kindOf = t(`mob.${up.type}.one` as Line), given = (up.home ? home : squad).findLast((m) => m.type === up.type)?.name, name = given ?? kindOf;
+  const c = isCreature(up.type) ? CREATURES[up.type] : null, kindOf = kindName(t, up.type, up.starlit), given = (up.home ? home : squad).findLast((m) => m.type === up.type && !!m.starlit === !!up.starlit)?.name, name = given ?? kindOf;
   const does = said(t, c ? `creature.${c.id}.skill` : `squad.is.${up.type}`), title = c?.legend ? said(t, `creature.${c.id}.title`) : given ? kindOf : '';
   // What it may still become: with one they have already, or by itself, or with one they have not met. Of two who bound both halves of a pale hound neither knew that two can become one.
   const one = (type: string) => t(`mob.${type}.one` as Line), other = (h: { of: readonly string[] }) => h.of.find((type) => type !== up.type) ?? up.type, halves = halfOf(up.type);
   const has = halves.find((h) => [...squad, ...home].some((m) => m.type === other(h))), half = has ?? (c?.evolvesTo ? null : halves[0]);
   const may = half ? said(t, 'squad.half', { other: one(other(half)), name: one(half.id) }) : c?.evolvesTo && !up.home ? said(t, 'squad.wins', { n: 0, all: c.evolveWins ?? 0, name: one(c.evolvesTo) }) : '';
   const stays = up.home && squad.length >= squadCap(binds) ? squad[whoStays(squad)] : null;
-  const kind = up.kind === 'grown' ? t('friend.grown', { from: t(`mob.${up.from}.one` as Line) }) : up.kind === 'fused' ? t('friend.fused') : c?.legend ? t('friend.legend') : t(up.home ? 'friend.home' : 'friend.joined');
+  const kind = up.kind === 'grown' ? t('friend.grown', { from: t(`mob.${up.from}.one` as Line) }) : up.kind === 'fused' ? t('friend.fused') : c?.legend ? t('friend.legend') : up.starlit ? t('friend.starlit', { n: ONE_IN }) : t(up.home ? 'friend.home' : 'friend.joined');
   return (
-    <div data-testid="friend-card" data-friend={up.type} data-kind={up.kind} data-legend={c?.legend || undefined} className={`friend ${c ? `text-spell-${c.element}` : 'text-[rgb(var(--ui-magic))]'}`}>
+    <div data-testid="friend-card" data-friend={up.type} data-kind={up.kind} data-legend={c?.legend || up.starlit || undefined} className={`friend ${c ? `text-spell-${c.element}` : 'text-[rgb(var(--ui-magic))]'}`}>
       <div className="friend-art">
         <i className="friend-rays" />
-        {up.from && <div className="friend-was"><Portrait id={up.from} size={240} /></div>}
-        <div className="friend-is"><Portrait id={up.type} size={240} /></div>
+        {up.from && <div className="friend-was"><Portrait id={up.from} starlit={up.starlit} size={240} /></div>}
+        <div className="friend-is"><Portrait id={up.type} starlit={up.starlit} size={240} /></div>
       </div>
       <div className="friend-told halo">
         <div className="friend-kind">{kind}</div>
@@ -109,7 +111,7 @@ export function FriendCard() {
         {does && <p>{does}</p>}
         {may && <p data-testid="friend-may">{may}</p>}
         {!up.home && carries(up.type) && <p>{t('friend.rides')}</p>}
-        {up.home && atHome({ home }, up.type) >= 0 && (
+        {up.home && atHome({ home }, up) >= 0 && (
           <button type="button" data-touch-btn data-testid="friend-along" className="prize-wear" {...onTap(() => { along(); })}>
             {keys && <Key>U</Key>}{stays ? t('friend.along', { name: t(`mob.${stays.type}.one` as Line) }) : t('friend.along.free')}
           </button>

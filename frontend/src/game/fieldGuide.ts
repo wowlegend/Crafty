@@ -1,12 +1,12 @@
-// fieldGuide.ts: the creatures the player has met: those seen in the wild and those bound to the squad. A world's own record, saved beside the squad.
+// fieldGuide.ts: the creatures the player has met: those seen in the wild, those bound to the squad, and those it has had starlit (starlit.ts). A world's own record, saved beside the squad.
 import type { Mob } from '../ecs/entity.ts';
 import { CREATURE_TYPES as CREATURE_IDS, isCreatureType as isCreature, type CreatureId } from './creatureIds.ts';
 
 /** Replaced, never changed. */
-export interface FieldGuide { readonly seen: readonly CreatureId[]; readonly bound: readonly CreatureId[] }
+export interface FieldGuide { readonly seen: readonly CreatureId[]; readonly bound: readonly CreatureId[]; readonly starlit: readonly CreatureId[] }
 
 /** A world that has met no creature. */
-export const EMPTY_GUIDE: FieldGuide = { seen: [], bound: [] };
+export const EMPTY_GUIDE: FieldGuide = { seen: [], bound: [], starlit: [] };
 
 /** How near a creature has to come to count as seen, in metres: a sighting, not a spawn at the edge of the loaded world. */
 export const SEEN_M = 24;
@@ -17,19 +17,20 @@ const ids = (list: unknown): CreatureId[] => (Array.isArray(list) ? [...new Set(
 export function liveGuide(saved: unknown): FieldGuide {
   if (!saved || typeof saved !== 'object') return EMPTY_GUIDE;
   const guide = saved as { [K in keyof FieldGuide]?: unknown };
-  const bound = ids(guide.bound);
-  return { seen: ids([...ids(guide.seen), ...bound]), bound };
+  const starlit = ids(guide.starlit), bound = ids([...ids(guide.bound), ...starlit]);
+  return { seen: ids([...ids(guide.seen), ...bound]), bound, starlit };
 }
 
 /** `guide` with these creatures added: the SAME object when that adds nothing. */
-export function noteInGuide(guide: FieldGuide, seen: readonly string[] = [], bound: readonly string[] = []): FieldGuide {
-  const s = new Set(guide.seen), b = new Set(guide.bound);
-  const before = s.size + b.size;
+export function noteInGuide(guide: FieldGuide, seen: readonly string[] = [], bound: readonly string[] = [], starlit: readonly string[] = []): FieldGuide {
+  const s = new Set(guide.seen), b = new Set(guide.bound), l = new Set(guide.starlit);
+  const before = s.size + b.size + l.size;
   for (const id of bound) if (isCreature(id)) { b.add(id); s.add(id); }
   for (const id of seen) if (isCreature(id)) s.add(id);
-  if (s.size + b.size === before) return guide;
+  for (const id of starlit) if (isCreature(id)) l.add(id);
+  if (s.size + b.size + l.size === before) return guide;
   // Kept in roster order, so a save reads the same whatever order the creatures were met in.
-  return { seen: CREATURE_IDS.filter((id) => s.has(id)), bound: CREATURE_IDS.filter((id) => b.has(id)) };
+  return { seen: CREATURE_IDS.filter((id) => s.has(id)), bound: CREATURE_IDS.filter((id) => b.has(id)), starlit: CREATURE_IDS.filter((id) => l.has(id)) };
 }
 
 /** A creature's standing in `guide`. */

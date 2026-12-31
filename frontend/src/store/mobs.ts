@@ -29,7 +29,7 @@ export interface MobsFields {
   legendCrest: Published<(element: Element, bound: string[] | undefined) => string | null>;
 }
 export interface MobsTakes {
-  noteCreatures: [seen: string[], bound: string[]];
+  noteCreatures: [seen: string[], bound: string[], starlit?: string[]];
 }
 
 export const mobs = (set: SetState) => ({
@@ -50,8 +50,8 @@ export const mobs = (set: SetState) => ({
   home: [],
   // What this world has seen and bound (game/fieldGuide.ts).
   fieldGuide: EMPTY_GUIDE,
-  noteCreatures: (seen, bound) => set((s) => {
-    const fieldGuide = noteInGuide(s.fieldGuide, seen, bound);
+  noteCreatures: (seen, bound, starlit) => set((s) => {
+    const fieldGuide = noteInGuide(s.fieldGuide, seen, bound, starlit);
     return fieldGuide === s.fieldGuide ? s : { fieldGuide };
   }),
   // The storm pup (pets/pup.ts), or null before its mission gave it.

@@ -52,13 +52,13 @@ const HAND_TO_HAND_M = 5;
 const BLOWS_TO_TIP = 24;
 
 /** Whether the player would have this one: they can bind, one more has a place with them or at home, and they have just reached for it, or it is a
- *  creature or a hound of a kind they never had (game/spare.ts). A calm beast is wanted when they reach for any. */
+ *  creature or a hound of a kind they never had, or a starlit one (game/spare.ts). A calm beast is wanted when they reach for any. */
 function wantsIt(entity: Mob): boolean {
   const s = useGameStore.getState(), now = worldNow();
   if (!s.binds || (bound(alliesQuery.entities).length >= s.binds && !roomAtHome(s))) return false;
   if (isAskedFor(entity, now)) return true;
   if ((isCreatureType(entity.type) || !!entity.passive) && now - reached.at < REACH_MS) return true;
-  return isCreatureType(entity.type) ? !s.fieldGuide.bound.includes(entity.type) : entity.type === 'duskhound' && ![...s.squad, ...s.home].some((m) => m.type === 'duskhound' || m.type === 'grimhound');
+  return isCreatureType(entity.type) ? !!entity.starlit || !s.fieldGuide.bound.includes(entity.type) : entity.type === 'duskhound' && ![...s.squad, ...s.home].some((m) => m.type === 'duskhound' || m.type === 'grimhound');
 }
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two

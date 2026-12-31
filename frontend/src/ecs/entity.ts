@@ -59,6 +59,8 @@ interface Body extends Marks {
   /** The type whose body it is drawn with, where that is not its own. */
   baseType?: string;
   bodySize?: Triple;
+  /** Born under falling stars: its colours are turned (game/starlit.ts). */
+  starlit?: boolean;
   headSize?: Triple;
   /** Drawn at its exact place this frame, not eased to it. */
   snapSync?: boolean;

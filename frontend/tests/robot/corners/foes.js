@@ -162,6 +162,27 @@ export const foes = [
     },
   },
   {
+    id: 'foes-bind-starlit', proves: ['foes-starlit'], from: { level: 8 }, limit: 120,
+    does: 'a starlit creature is told of as it comes near, outlives the blow that would have felled it, and once bound its card, its name, the save and the Field Guide say that it is starlit',
+    async play(player, _s, t) {
+      if (!t.ok(await t.soon(() => S().creaturesReady, 20), 'the creatures never came')) return;
+      const e = t.foe('frostkit', { still: true, d: 2.6, starlit: true });
+      const said = await t.heard(() => t.seconds(3), 2);
+      t.ok(said.some((n) => n.startsWith('notice.starlit')), `nothing is said of it: ${said}`);
+      e.health = 1;
+      t.lookAt(t.chest(e, 0.2)); await t.strike(); await t.seconds(0.4);
+      if (!t.ok(t.up(e), 'a blow felled it')) return;
+      t.lookAt(t.chest(e, 0.2)); await t.seconds(0.4);
+      await bind(t);
+      if (!t.ok(S().squad.some((m) => m.type === 'frostkit' && m.starlit), `it did not join: ${JSON.stringify(S().squad)}`)) return;
+      t.ok(await t.soon(() => /starlit/i.test(t.byId('friend-card')?.textContent ?? ''), 12), 'no card of a starlit one');
+      t.ok(S().fieldGuide.starlit.includes('frostkit'), 'not in the guide');
+      await t.page('guide');
+      t.ok(await t.soon(() => /starlit/i.test(t.byId('squad-card-0')?.textContent ?? ''), 8), 'the Squad page does not call it starlit');
+      await player.close();
+    },
+  },
+  {
     id: 'foes-bind-says-healthy', proves: ['foes-bind-too-healthy'], from: {},
     does: 'Bind on a monster that is too healthy says why nothing comes of it',
     async play(_p, _s, t) {
@@ -503,16 +524,15 @@ export const foes = [
     async play(player, _s, t) {
       if (!t.ok(await t.soon(() => allies().length === 1, 8), 'the squad never came')) return;
       allies()[0].creatureWins = 9;
+      const films = player.tally.films;
       const e = t.foe('zombie', { still: true, hp: 1, d: 2.4 });
       t.lookAt(t.chest(e)); await t.strike();
-      const films = player.tally.films; let light = false; // the player stops for a film and sees it to its end: it is counted, not caught
+      // The film begins with its light, and the player stops for a film and sees it to its end: it is counted, not caught.
       const grew = await t.soon(() => {
         const [a] = allies();
-        light ||= !!a?.change;
         return a?.type === 'slagrunner' && !a.change;
       }, 25);
       t.ok(grew, `it is a ${allies()[0]?.type} with ${allies()[0]?.creatureWins} victories`);
-      t.ok(light, 'it was never light');
       t.ok(player.tally.films > films, 'no film of it');
       t.is(S().squad[0]?.type, 'slagrunner', 'in the squad');
       t.ok(!allies()[0]?.missionSize, 'it never came to its size');

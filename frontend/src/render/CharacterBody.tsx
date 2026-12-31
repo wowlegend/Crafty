@@ -23,6 +23,9 @@ import { eyeOf } from './playerEye.ts';
 import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
+import { MOB_TYPES } from '../game/mobTypes.ts';
+import { starlitTurn } from '../game/starlit.ts';
+import { Starlight } from './Starlight.tsx';
 import { dozes, liesDown, makeCalm, stepCalm } from '../game/wildLife.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { players } from '../net/players.ts';
@@ -145,6 +148,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const follows = !!entity?.follows || (ally && !entity.isNPC && !entity.isResident), lies = follows || liesDown(entity?.type, !!entity?.isResident);
+  const turn = entity?.starlit ? starlitTurn(entity.type ?? '') : 0;
   const own = ally || rank ? undefined : look; // a bound one and a lord have colours that say so
   const gear = useGear(RANK, !!rank), worn = useMemo(() => (rank && gear ? rankWear(inst.body, rank, gear) : null), [inst, rank, gear]);
   useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
@@ -152,7 +156,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     const seen = () => { inst.unseen = 0; };
     const leave = inst.meshes.map(({ mesh, sphere }, i) => {
       const drawn = realRef.current[i];
-      return drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, dye: own?.dye, seen }) : null;
+      return drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, dye: turn ? -turn : own?.dye, seen }) : null;
     });
     return () => { for (const l of leave) l?.(); for (const { mesh } of inst.meshes) mesh.skeleton.dispose(); }; // the card holds its bones as a picture
   }, [inst]);
@@ -260,7 +264,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body">
       <primitive object={inst.root} />
-      {BURNS[inst.body.name] && <Burning mesh={inst.body} fire={BURNS[inst.body.name]} lit={lit} />}
+      {BURNS[inst.body.name] && <Burning mesh={inst.body} fire={BURNS[inst.body.name]} lit={lit} turn={turn} />}
+      {turn > 0 && <Starlight size={MOB_TYPES[entity!.type!]?.bodySize ?? [1, 1, 1]} />}
       {worn && <RankWear mesh={inst.body} worn={worn} gear={gear!} />}
       {blood && entity?.elite === 'bloodlord' && <LordMist entity={entity} />}
       {inst.meshes.map(({ mesh, part, sphere, lift, glow, drawn, shaded }, i) => (part === 'glow' ? (

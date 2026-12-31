@@ -391,6 +391,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'folk.0': '农场帮工', 'folk.1': '赶集的大婶', 'folk.2': '卖茶老人', 'folk.3': '歌者',
   'deny.bindCalm': '它没惹你：先打它一下',
   'bind.now': '让它加入你',
+  'creature.starlit': '星辉{name}', 'friend.starlit': '{n}只里才有一只，它是你的了', 'notice.starlit': '附近有什么在闪光：一只在流星下出生的生灵。收服它，它就是你的。',
   'friend.joined': '它加入了你', 'friend.home': '它在你的村子里住下了', 'friend.legend': '传说归你了', 'friend.grown': '{from}长大了', 'friend.fused': '二者合为一体',
   'friend.along': '带上它，{name}留在家里', 'friend.along.free': '带上它',
   'deny.elementShut': '{level} 级时获得这种元素',

@@ -4,7 +4,7 @@ import { EMPTY_GUIDE, SEEN_M, liveGuide, noteInGuide, guideState, sightings, sta
 describe('the field guide\'s record', () => {
   it('notes a sighting and a bind, in roster order, and a bound creature as seen', () => {
     let g = noteInGuide(EMPTY_GUIDE, ['coilet', 'scorchnewt']);
-    expect(g).toEqual({ seen: ['scorchnewt', 'coilet'], bound: [] });
+    expect(g).toEqual({ seen: ['scorchnewt', 'coilet'], bound: [], starlit: [] });
     g = noteInGuide(g, [], ['frostkit']);
     expect(g.bound).toEqual(['frostkit']);
     expect(g.seen).toContain('frostkit');
@@ -17,7 +17,7 @@ describe('the field guide\'s record', () => {
   });
 
   it('comes back from a save as creatures only, with the bound among the seen', () => {
-    expect(liveGuide({ seen: ['coilet', 'zombie', 'coilet'], bound: ['frostkit', 7] })).toEqual({ seen: ['coilet', 'frostkit'], bound: ['frostkit'] });
+    expect(liveGuide({ seen: ['coilet', 'zombie', 'coilet'], bound: ['frostkit', 7] })).toEqual({ seen: ['coilet', 'frostkit'], bound: ['frostkit'], starlit: [] });
     expect(liveGuide(null)).toBe(EMPTY_GUIDE);
     expect(liveGuide('broken')).toBe(EMPTY_GUIDE);
   });
