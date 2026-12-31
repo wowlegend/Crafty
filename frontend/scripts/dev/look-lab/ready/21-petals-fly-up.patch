@@ -133,17 +133,17 @@ index 000000000..64fe3ba75
 +});
 diff --git a/frontend/src/scatter/petals.ts b/frontend/src/scatter/petals.ts
 new file mode 100644
-index 000000000..10a860e3a
+index 000000000..2850c5241
 --- /dev/null
 +++ b/frontend/src/scatter/petals.ts
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,122 @@
 +// petals.ts: the rivers of flowers (world/blooms.ts) answer whoever goes through them. Petals fly up from running feet and go along a while, a
 +// blow on the ground throws a ring of them out with its shock, and a blade that mows flowers fills the air with them. By night each one shines.
 +//
 +// A petal is written once, when it is born: where, how fast and when. The card works out its whole flight from that.
 +import * as THREE from 'three';
 +import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
-+import { Fn, attribute, cos, cross, dot, exp, float, fract, max, mix, normalize, positionGeometry, positionPrevious, sin, smoothstep, uniform, varying, vec3 } from 'three/tsl';
++import { Fn, attribute, cameraPosition, cos, cross, distance, dot, exp, float, fract, max, mix, normalize, positionGeometry, positionPrevious, sin, smoothstep, uniform, varying, vec3 } from 'three/tsl';
 +import { coverMap } from '../render/coverMap.ts';
 +import { skyFrameRef } from '../render/mood.ts';
 +import { PETAL_LIGHT, petalHue, petalNight } from '../render/petalLight.ts';
@@ -159,11 +159,12 @@ index 000000000..10a860e3a
 +const THIN = 0.12;
 +const PALE = new THREE.Color(1, 0.94, 1);
 +
-+/** One petal, a metre long: five corners, cupped along its middle. */
++/** One petal, a metre long, cupped along its middle and bent back a little: narrow where it grew, round and notched at its end. */
 +function petal() {
++  const side = [[0, -0.5], [0.15, -0.38], [0.27, -0.12], [0.3, 0.12], [0.24, 0.36], [0.11, 0.5], [0, 0.43]], round = [...side, ...side.slice(1, -1).reverse().map(([x, z]) => [-x!, z!])] as [number, number][];
 +  const g = new THREE.InstancedBufferGeometry();
-+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 0.3, 0.1, -0.05, 0.2, 0.06, 0.42, 0, -0.02, 0.5, -0.2, 0.06, 0.42, -0.3, 0.1, -0.05, 0, -0.04, 0.05], 3));
-+  g.setIndex([6, 1, 0, 6, 2, 1, 6, 3, 2, 6, 4, 3, 6, 5, 4, 6, 0, 5]);
++  g.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.04, 0.05, ...round.flatMap(([x, z]) => [x, Math.abs(x) * 0.42 - z * z * 0.22, z])], 3));
++  g.setIndex(round.flatMap((_, i) => [0, ((i + 1) % round.length) + 1, i + 1]));
 +  return g;
 +}
 +
@@ -198,13 +199,16 @@ index 000000000..10a860e3a
 +      const a = max(t.sub(born.w), 0).toVar(), held = exp(a.mul(-DRAG)).oneMinus().div(DRAG).toVar(), free = a.sub(held), sway = a.mul(3.1).add(own.mul(40));
 +      const grown = smoothstep(0, 0.12, a).mul(smoothstep(LIFE_S, LIFE_S * 0.72, a)).mul(fract(own.mul(7.7)).mul(0.06).add(0.075));
 +      const at = born.xyz.add(thrown.xyz.mul(held)).add(vec3(this.air.x, float(-SINKS), this.air.y).mul(free)).add(vec3(sin(sway), cos(sway.mul(1.7)).mul(0.35), cos(sway)).mul(free.mul(0.16)));
-+      return at.add(turned(positionGeometry.mul(grown) as Vec3, axis, a.mul(own.mul(5).add(4)).add(own.mul(60)))) as Vec3;
++      // One that goes by right before the eye would hide the fight behind it.
++      const near = smoothstep(0.4, 2.6, distance(at, cameraPosition));
++      return at.add(turned(positionGeometry.mul(grown.mul(near)) as Vec3, axis, a.mul(own.mul(5).add(4)).add(own.mul(60)))) as Vec3;
 +    };
 +    const m = new MeshBasicNodeMaterial({ side: THREE.DoubleSide });
 +    m.positionNode = Fn(() => { positionPrevious.assign(flight(this.before)); return flight(this.now); })();
 +    // It is thin: lit from either side, and brighter as it turns to the eye.
 +    const flash = varying(sin(age.mul(own.mul(5).add(4)).add(own.mul(60))).mul(0.5).add(0.5)), tint = attribute('tint', 'vec3') as Vec3;
-+    m.colorNode = mix(tint, petalHue(tint), petalNight).mul(this.light).mul(flash.mul(0.5).add(0.62)).add(petalHue(tint).mul(tint).mul(petalNight).mul(PETAL_LIGHT * 1.2).mul(flash.mul(0.6).add(0.7)));
++    const leaf = varying(positionGeometry.z.mul(0.5).add(1)); // deeper where it grew
++    m.colorNode = mix(tint, petalHue(tint), petalNight).mul(this.light).mul(flash.mul(0.5).add(0.62).mul(leaf)).add(petalHue(tint).mul(tint).mul(petalNight).mul(PETAL_LIGHT * 1.2).mul(flash.mul(0.6).add(0.7)).mul(leaf));
 +    m.name = 'petals';
 +    this.mesh = new THREE.Mesh(g, m);
 +    this.mesh.name = 'scatter-petals';

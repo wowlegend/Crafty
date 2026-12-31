@@ -26,6 +26,10 @@ const POSES = {
   first: { position: [8, 52.8, 34], lookAt: [-3, 59, 0] },
   // The same in a thunderstorm, toward where it ends.
   storm: { weather: 'storm', position: [8, 52.8, 34], lookAt: [-14, 57, 10] },
+  // The same as the storm has gone: the land is wet, and a bow stands over it (render/rainbow.ts).
+  bow: { after: 'storm', cycle: 0.396, position: [20, 58, -75], lookAt: [8, 60, 0] },
+  // The great broken ring by the fire in its court, and a reef under the sea.
+  ring: { position: [1.5, 54.4, -4.8], lookAt: [0, 52.6, -17] }, reef: { position: [-150, 22.5, -10], lookAt: [-200, 16, 10] },
   // The river of flowers north of the village, and one that covers a slope.
   blooms: { position: [4, 53.7, -18], lookAt: [-6, 55.8, -60] }, slope: { position: [184, 55.2, -74], lookAt: [187, 54.3, -80] },
   // Close under the Isleback as it comes from the mountain, at the hour these pictures are taken.
@@ -212,6 +216,7 @@ try {
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
+      if (POSES[place]?.after) { await p.page.evaluate((kind) => window.__craftyLookbook.weather(kind), POSES[place].after); await delay(2500); }
       if (POSES[place]) { await p.page.evaluate((kind) => window.__craftyLookbook.weather(kind), POSES[place].weather ?? 'fair'); await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(at.cycle ?? 0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].cave ? await intoCave(p, POSES[place]) : POSES[place].far ? await toFar(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by && !POSES[place].cave && !POSES[place].far) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {

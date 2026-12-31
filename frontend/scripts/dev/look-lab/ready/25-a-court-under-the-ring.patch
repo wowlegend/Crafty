@@ -1,0 +1,121 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-the-ring-stands-in-a-court.md b/docs/superpowers/decisions.d/2026-12-31-the-ring-stands-in-a-court.md
+new file mode 100644
+index 000000000..159282c51
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-the-ring-stands-in-a-court.md
+@@ -0,0 +1,6 @@
++# The great broken ring stands in an old court (Dec 31)
++
++It is the middle of the story and a player looks at it from the first minute, and it stood on a round of bare mud. Three rounds of old flags lie between its steps and
++its kerb now (`missions/mend/sealShapes.ts` courtOf): worn, sunk and tilted, some cracked across, some gone, more of them the farther out. They wear the steps' own
++stone, so the gold runs through them too, a share for each piece that comes home. Nothing bumps into them: the highest stands five centimetres over the ground, as the
++village's lanes do. The worker makes the shape with the ring's others (`missions/shapes.ts`).
+diff --git a/frontend/src/missions/mend/RingView.tsx b/frontend/src/missions/mend/RingView.tsx
+index fa11d2e88..8ec115c61 100644
+--- a/frontend/src/missions/mend/RingView.tsx
++++ b/frontend/src/missions/mend/RingView.tsx
+@@ -15,7 +15,7 @@ import { surface } from '../../render/surface.ts';
+ import { RING } from './arcs.ts';
+ import { COLOURS, goldLook, Kerb, mendedSteps, Moss, stoneLook } from './Seal.tsx';
+ import { JOIN, type HomeRing } from './ring.ts';
+-import { arcs, JOINT, MIDDLE, PARTS, signs, steps, STEPS, WAY, wayAt, ways, type Part } from './ringShapes.ts';
++import { arcs, court, JOINT, MIDDLE, PARTS, signs, steps, STEPS, WAY, wayAt, ways, type Part } from './ringShapes.ts';
+ import { smooth } from '../../utils/maths.ts';
+ import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';
+ 
+@@ -93,11 +93,16 @@ function Ways({ ring }: { ring: HomeRing }) {
+   );
+ }
+ 
+-/** The steps: the gold climbs them a share for each piece that has joined, up to the ring's foot. */
++/** The steps and the court round them: the gold runs through them a share for each piece that has joined, up to the ring's foot. */
+ function Steps({ ring, close }: { ring: HomeRing; close: boolean }) {
+-  const mesh = useRef<THREE.Mesh>(null);
+-  useFrame(() => { if (mesh.current) crownLive.mended = mesh.current.userData.mended = PARTS.reduce((n, id) => n + smooth((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
+-  return <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow />;
++  const mesh = useRef<THREE.Mesh>(null), floor = useRef<THREE.Mesh>(null);
++  useFrame(() => { if (mesh.current && floor.current) crownLive.mended = mesh.current.userData.mended = floor.current.userData.mended = PARTS.reduce((n, id) => n + smooth((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
++  return (
++    <>
++      <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow />
++      <mesh ref={floor} geometry={court()} material={mendedSteps()} receiveShadow />
++    </>
++  );
+ }
+ 
+ /** The film waits so many frames for the ring's last stone. */
+diff --git a/frontend/src/missions/mend/ringShapes.ts b/frontend/src/missions/mend/ringShapes.ts
+index 07843bb23..64fe6d30a 100644
+--- a/frontend/src/missions/mend/ringShapes.ts
++++ b/frontend/src/missions/mend/ringShapes.ts
+@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
+ import { PIECES } from '../../game/story.ts';
+ import { stocked, type Stocked } from '../stock.ts';
+ import { arc, RING, signShape, SIGNS, type Arc } from './arcs.ts';
+-import { stepsOf } from './sealShapes.ts';
++import { courtOf, stepsOf } from './sealShapes.ts';
+ 
+ /** The story in its order: the pieces' order too, from the foot up, a side at a time. */
+ export const PARTS = PIECES;
+@@ -22,5 +22,7 @@ export const wayAt = (i: number) => { const a = (i - 2) * 0.36; return { x: Math
+ export const signs = Object.fromEntries(Object.keys(SIGNS).map((id) => [id, stocked(`sign ${id}`, () => signShape(id))]));
+ export const arcs = Object.fromEntries(PARTS.map((id) => [id, stocked(`arc ${id}`, () => arc(JOINT[id], signs[id]()))])) as Record<Part, Stocked<Arc>>;
+ export const steps = stocked('ring steps', () => stepsOf(STEPS.ends, STEPS.rise));
++/** The old court it stands in, out to its kerb. */
++export const court = stocked('ring court', () => courtOf(STEPS.ends[0], 8.05));
+ /** The stones that lead away, in one mesh, a little sunk. */
+ export const ways = stocked('ring ways', () => mergeGeometries(PARTS.slice(0, 5).map((_, i) => { const { x, z } = wayAt(i); return new THREE.CylinderGeometry(WAY.r - 0.05, WAY.r + 0.03, WAY.h + 0.3, 28).rotateY(i).translate(x, (WAY.h - 0.3) / 2, z); })));
+diff --git a/frontend/src/missions/mend/sealShapes.ts b/frontend/src/missions/mend/sealShapes.ts
+index 778fa4153..e619cd72d 100644
+--- a/frontend/src/missions/mend/sealShapes.ts
++++ b/frontend/src/missions/mend/sealShapes.ts
+@@ -44,3 +44,30 @@ export function stepsOf(ends: readonly number[], rise: number) {
+   return steps;
+ }
+ export const slabbed = stocked('seal steps', () => stepsOf(STONE.ends, STONE.rise));
++
++/** The old court round the steps, from `inner` to `outer` metres out: three rounds of flags let into the earth, worn, sunk and tilted each its own way, some
++ *  cracked across and some long gone, more of them the farther out. Nobody bumps into it: no flag stands higher than a pebble. */
++export function courtOf(inner: number, outer: number) {
++  const rounds = 3, wide = (outer - inner) / rounds, flags: THREE.BufferGeometry[] = [];
++  for (let ring = 0; ring < rounds; ring++) {
++    const near = inner + ring * wide, far = near + wide, n = Math.round(((near + far) / 2) * (4.6 - ring * 0.5)), off = roll(ring, 51);
++    for (let i = 0; i < n; i++) {
++      if (roll(ring * 97 + i, 52) < [0.06, 0.16, 0.38][ring]!) continue;
++      const a = ((i + off + 0.22 * roll(ring * 97 + i, 53)) / n) * Math.PI * 2, b = ((i + 1 + off + 0.22 * roll(ring * 97 + ((i + 1) % n), 53)) / n) * Math.PI * 2, gap = 0.028 / far;
++      // Cracked across, some of them, and the halves have parted.
++      const cuts = roll(ring * 97 + i, 54) < 0.3 ? [a, a + (b - a) * (0.35 + 0.3 * roll(i, 55)), b] : [a, b];
++      for (let k = 0; k + 1 < cuts.length; k++) {
++        const id = ring * 331 + i * 2 + k, from = cuts[k]! + gap, to = cuts[k + 1]! - gap * (k + 2 < cuts.length ? 0.4 : 1), shape = new THREE.Shape(), worn = 0.05 + 0.1 * roll(id, 56);
++        const corner = (r: number, t: number) => new THREE.Vector2(Math.cos(t) * r, Math.sin(t) * r), cut = worn / far;
++        shape.setFromPoints([corner(near + 0.03, from), corner(far - 0.03 - worn * roll(id, 57), from), corner(far - 0.03, from + cut), corner(far - 0.03, (from + to) / 2), corner(far - 0.03, to - cut * roll(id, 58)), corner(far - 0.03 - worn, to), corner(near + 0.03, to), corner(near + 0.02, (from + to) / 2)]);
++        const g = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.022, bevelOffset: -0.022, bevelSegments: 2, curveSegments: 1 }).rotateX(-Math.PI / 2);
++        const mid = corner((near + far) / 2, (from + to) / 2), lean = (n2: number) => (roll(id, n2) - 0.5) * 0.06;
++        g.translate(-mid.x, -0.138, mid.y).rotateX(lean(59)).rotateZ(lean(60)).translate(mid.x, 0.012 + 0.034 * roll(id, 61), -mid.y);
++        flags.push(g);
++      }
++    }
++  }
++  const court = mergeGeometries(flags);
++  flags.forEach((g) => g.dispose());
++  return court;
++}
+diff --git a/frontend/src/missions/shapes.ts b/frontend/src/missions/shapes.ts
+index 5dd8c7661..c0eb51d59 100644
+--- a/frontend/src/missions/shapes.ts
++++ b/frontend/src/missions/shapes.ts
+@@ -1,12 +1,12 @@
+ // shapes.ts: which shapes the missions' places are furnished with are made in a worker as the game loads (stock.ts), in two loads: what stands at home first.
+ import { coral, rock } from './rocks.ts';
+ import { face, solid } from './maps/skull.ts';
+-import { arcs, signs, steps, ways } from './mend/ringShapes.ts';
++import { arcs, signs, steps, court, ways } from './mend/ringShapes.ts';
+ import { close, far, slabbed } from './mend/sealShapes.ts';
+ import { packAll } from './stock.ts';
+ 
+ const SEEDS = [0, 1, 2, 3];
+ export const LOADS = {
+-  homeShapes: () => packAll([...Object.values(signs), ...Object.values(arcs), steps, ways, ...SEEDS.map((s) => rock(s))]),
++  homeShapes: () => packAll([...Object.values(signs), ...Object.values(arcs), steps, court, ways, ...SEEDS.map((s) => rock(s))]),
+   farShapes: () => packAll([far, slabbed, close, ...SEEDS.map(coral), face, solid]),
+ };

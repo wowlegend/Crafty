@@ -59,7 +59,7 @@ index ccc784bda..6a56f0576 100644
    const range = useMemo(createFarRange, []);
    useEffect(() => () => range.dispose(), [range]);
 diff --git a/frontend/src/world/Terrain.tsx b/frontend/src/world/Terrain.tsx
-index f44506d6f..56a4636f5 100644
+index fe5391e69..becee5fbb 100644
 --- a/frontend/src/world/Terrain.tsx
 +++ b/frontend/src/world/Terrain.tsx
 @@ -250,6 +250,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {

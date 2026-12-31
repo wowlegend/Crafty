@@ -26,6 +26,9 @@ const STOPS = [
   { name: 'dawn-hills', at: 0.012, eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'dawn-lake', at: 0.012, eye: [530, 55, -880], look: [600, 48, -1078], wait: 12000 }, { name: 'dawn-desert', at: 0.02, eye: [-453, 60, -452], look: [-380, 50, -470], wait: 9000 }, { name: 'dawn-under', at: 0.02, eye: [560, 33, -905], look: [620, 40, -1000], wait: 9000 },
   // Weather.
   { name: 'rain', at: 0.2, sky: 'rain', stand: [8, 34, 340, 2] }, { name: 'storm', at: 0.4, sky: 'storm', eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'fog', at: 0.04, sky: 'fog', eye: [52, 50.02, 88], look: [70, 49, 60] },
+  { name: 'bow', at: 0.396, after: 'storm', eye: [20, 58, -75], look: [8, 60, 0] }, { name: 'bow-dawn', at: 0.0375, after: 'storm', eye: [0, 62, 75], look: [30, 58, 0] },
+  // Flowers that shine under the northern lights, the great broken ring in its court, and a reef.
+  { name: 'flowers-night', at: 0.704, eye: [30.2, 53.2, 27.6], look: [22, 53.4, 18] }, { name: 'ring-court', at: 0.12, eye: [1.5, 54.4, -4.8], look: [0, 52.6, -17] }, { name: 'reef', at: 0.2, eye: [-150, 22.5, -10], look: [-200, 16, 10], wait: 9000 },
   // Water that falls, water that stands, and painted hills.
   { name: 'cliff', at: 0.36, eye: [150, 42, 1250], look: [175, 52, 1290], wait: 12000 }, { name: 'canyon-floor', at: 0.12, eye: [2440, 60, 930], look: [2425, 50, 880], wait: 12000 },
   { name: 'falls-jungle', at: 0.13, eye: [-955, 42.5, 511], look: [-1018, 74, 561], wait: 12000 }, { name: 'falls-woods', at: 0.375, eye: [122.6, 42, 1205], look: [133, 82, 1306], wait: 12000 }, { name: 'falls-lake', at: 0.12, eye: [-136, 34, 840], look: [-221, 56, 826], wait: 12000 },
@@ -53,6 +56,7 @@ try {
         await p.page.evaluate(({ eye: [x, , z] }) => window.__craftyLookbook.pose({ position: [x, 160, z], lookAt: [x + 1, 60, z + 1] }), s);
         await p.page.waitForFunction(({ eye: [x, , z] }) => window.__craftyLookbook.groundAt({ x, z }) !== null, s, { timeout: 40000, polling: 200 });
       }
+      if (s.after) { await p.page.evaluate((kind) => window.__craftyLookbook.weather(kind), s.after); await delay(2500); } // what a storm leaves behind it
       await p.page.evaluate(({ stand, eye, look, over, sky, site }) => {
         const b = window.__craftyLookbook, up = ([x, y, z]) => [x, over ? Math.max(28.4, b.groundAt({ x, z }) ?? 40) + y : y, z];
         b.weather(sky ?? 'fair');

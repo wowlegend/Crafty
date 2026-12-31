@@ -1,0 +1,57 @@
+diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
+index 174b9ff09..977a42aaa 100644
+--- a/frontend/src/render/coverPropNodeMaterial.ts
++++ b/frontend/src/render/coverPropNodeMaterial.ts
+@@ -21,6 +21,9 @@ import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
+ // leaned, tinted and swayed in the vertex stage from the twelve floats the terrain worker gave it (world/coverKinds.ts
+ // PROP_STRIDE), and shrinks away over the last of its kind's reach.
+ 
++/** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral. */
++const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)); return dot(sin(p), cos(p.yzx)) as Float; };
++
+ /** `textures` the ground's (render/coverMap.ts), `leaves` the twigs' (render/trees/foliage.ts). */
+ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leaves: Pick<FoliageTextures, 'detail'>) {
+   const read = coverReader(textures);
+@@ -101,8 +104,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+   // At arm's length a photograph of two metres is a blur: within some paces the same rock lies over it once more, five times as fine.
+   const [grit, chips] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q.mul(4.7).add(0.23)).rgb); });
+   const close = float(1).sub(smoothstep(2.5, 9, length(world.sub(eye))));
+-  // A coral is as rough as the rock it makes; what is thin enough for the sun to shine through is weed.
+-  const coral = worn.and(world.y.lessThan(SEA_LEVEL - 1)).and(fx.x.lessThan(0.6)).and(stony.not());
++  // A coral is a skin of small mouths over folds; what is thin enough for the sun to shine through is weed, and what wears a leaf's picture a leaf.
++  const coral = worn.not().and(world.y.lessThan(SEA_LEVEL - 1)).and(fx.x.lessThan(0.6)).and(stony.not());
+   // Read for a stone alone: a flower or a bush pays nothing for it.
+   const facet = Fn(() => {
+     const n = up.toVar();
+@@ -131,8 +134,12 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+       c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
+     }).ElseIf(coral, () => {
+       const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)), pores = speck.r.add(speck.g).add(speck.b).mul(0.95);
+-      c.mulAssign(mix(float(1), pores, close.mul(0.75).add(0.1)));
+-    });
++      // Folds a hand wide with fine ones on them, and mouths no wider than a finger's tip, which are gone at arm's length and a half.
++      const folds = weave(world.mul(62)).add(weave(world.mul(27).add(3)).mul(0.6)).toVar(), mouths = weave(world.mul(210)), hue = weave(world.mul(6.1).add(1));
++      c.mulAssign(smoothstep(-1.1, 1.3, folds).mul(0.62).add(0.58).mul(mix(float(1), smoothstep(-0.2, 0.9, mouths).mul(0.6).add(0.75), close)));
++      c.mulAssign(mix(float(1), pores, close.mul(0.6)));
++      c.assign(mix(c, c.yzx.mul(0.35).add(c.mul(0.65)), hue.mul(0.3).add(0.3).clamp(0, 0.6)));
++        });
+     return c;
+   });
+ 
+diff --git a/frontend/src/render/seaModels.ts b/frontend/src/render/seaModels.ts
+index e325c8a02..941368256 100644
+--- a/frontend/src/render/seaModels.ts
++++ b/frontend/src/render/seaModels.ts
+@@ -74,10 +74,10 @@ export const braincoral = () => both((m, near) => {
+ 
+ /** A table coral: one broad plate on a short foot, with a smaller one under its edge. */
+ export const tablecoral = () => both((m, near) => {
+-  const r = dice(233), sides = near ? 26 : 10;
++  const r = dice(233), sides = near ? 44 : 14;
+   for (const [x, z, y, wide] of [[0, 0, 0.62, 0.95], [0.62, 0.42, 0.34, 0.5]] as const) {
+     tube(m, [[x * 0.7, -0.08, z * 0.7], [x * 0.9, y * 0.6, z * 0.9], [x, y, z]], (t) => mix(0.12, 0.2, t) * wide, () => mul(PETAL_WHITE, 0.5), { sides: near ? 8 : 5, tint: 1 });
+-    const edge = Array.from({ length: sides }, (_, k) => wide * (1 + 0.1 * Math.sin(k * 1.9 + y * 9) + r.in(-0.04, 0.04)));
++    const edge = Array.from({ length: sides }, (_, k) => { const a = (k / sides) * TAU; return wide * (1 + 0.08 * Math.sin(a * 3 + y * 9) + 0.05 * Math.sin(a * 5 + y * 4) + 0.025 * Math.sin(a * 11) + r.in(-0.012, 0.012)); });
+     const rings = [[0.12, -0.02, -1], [0.92, 0.05, -1], [1, 0.09, 0], [0.9, 0.11, 1], [0.45, 0.05, 1]] as const;
+     let last: number[] | null = null;
+     for (const [share, up, face] of rings) {

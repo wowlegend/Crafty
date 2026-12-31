@@ -39,10 +39,10 @@ index c7cc12bda..516c0f9a8 100644
      if (!scene.fog) {
 diff --git a/frontend/src/render/aurora.ts b/frontend/src/render/aurora.ts
 new file mode 100644
-index 000000000..f52f8f147
+index 000000000..cafcb00b9
 --- /dev/null
 +++ b/frontend/src/render/aurora.ts
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,99 @@
 +import { Break, Fn, If, Loop, abs, clamp, exp, float, floor, fract, int, max, min, mix, select, sign, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
 +import type { Node } from 'three/webgpu';
 +
@@ -69,11 +69,13 @@ index 000000000..f52f8f147
 +  const h = max(dir.y, 0.03), off = each(n, (q) => q[0]).toVar(), c = each(n, (q) => Math.cos(q[1])).toVar(), s = each(n, (q) => Math.sin(q[1])).toVar(), own = each(n, (q) => q[2]).toVar(), bright = each(n, (q) => q[3]).toVar();
 +  /** Over the land, for each height gained: along the curtain and across it. */
 +  const way = vec2(dir.x.mul(c).add(dir.z.mul(s)), dir.z.mul(c).sub(dir.x.mul(s))).div(h).toVar(), stride = way.length().toVar();
++  // Low over the land one step along a look goes past a whole small fold: there it hangs smooth.
++  const small = smoothstep(6.5, 3, stride).mul(0.12).toVar(), broad = smoothstep(14, 7, stride).mul(0.42).toVar();
 +  /** How far past the curtain a look has come at height `a`. */
 +  const across = (a: F): F => {
 +    const x = way.x.mul(a).toVar();
-+    return way.y.mul(a).sub(off).sub(sin(x.mul(0.62).add(t.mul(0.035)).add(own)).mul(0.9)).sub(sin(x.mul(1.7).sub(t.mul(0.06)).add(own.mul(2))).mul(0.42))
-+      .sub(sin(x.mul(4.1).add(t.mul(0.13)).add(sin(x.mul(1.3).sub(t.mul(0.05))).mul(1.6))).mul(0.12));
++    return way.y.mul(a).sub(off).sub(sin(x.mul(0.62).add(t.mul(0.035)).add(own)).mul(0.9)).sub(sin(x.mul(1.7).sub(t.mul(0.06)).add(own.mul(2))).mul(broad))
++      .sub(sin(x.mul(4.1).add(t.mul(0.13)).add(sin(x.mul(1.3).sub(t.mul(0.05))).mul(1.6))).mul(small));
 +  };
 +  return { off, way, stride, own, bright, across };
 +}
@@ -108,7 +110,7 @@ index 000000000..f52f8f147
 +              If(q.y.mul(gm).lessThan(0), () => { q.zw.assign(vec2(mid, gm)); }).Else(() => { q.xy.assign(vec2(mid, gm)); });
 +              const a = mix(q.x, q.z, q.y.div(q.y.sub(q.w))).toVar(), x = way.x.mul(a).add(own.mul(7)).toVar(), far = stride.mul(a).toVar();
 +              // Seen along its own length it is as bright as it is deep, and at the very fold it thins out.
-+              const sheer = abs(across(a.add(0.02)).sub(across(a.sub(0.02)))).div(stride.mul(0.04)).toVar(), deep = min(float(1).div(sheer.add(0.17)), 4.5).mul(smoothstep(0, 0.34, sheer));
++              const sheer = abs(across(a.add(0.02)).sub(across(a.sub(0.02)))).div(stride.mul(0.04)).toVar(), deep = min(float(1).div(sheer.add(0.17)), 4.5).mul(smoothstep(0, 0.6, sheer.mul(sheer))).mul(1.2);
 +              const fine = smoothstep(0.012, 0.003, px.mul(far).mul(far.add(1)));
 +              const rays = mix(float(0.5), soft(x.mul(21).add(t.mul(0.23))), fine).mul(0.6).add(mix(float(0.5), soft(x.mul(57).sub(t.mul(0.31))), fine).mul(0.4)).toVar();
 +              const wave = soft(x.mul(0.9).sub(t.mul(0.11))).mul(soft(x.mul(2.3).add(t.mul(0.17))).mul(0.6).add(0.4)).toVar();

@@ -1,0 +1,16 @@
+diff --git a/frontend/src/render/air.ts b/frontend/src/render/air.ts
+index 37ff7207c..34277bdaf 100644
+--- a/frontend/src/render/air.ts
++++ b/frontend/src/render/air.ts
+@@ -52,8 +52,10 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
+   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
+   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
+   const thin = 1 / pick(CLEAR, s);
++  // A wet country's breath hangs under its crowns: whoever stands high over it looks at its roof through clear air.
++  const over = Math.min(1, Math.max(0, (sea.eye - country.floor - 8) / 40)), breath = country.thick * (1 - 0.75 * over);
+   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
+-  out.clear = 1 / (thin + country.thick * (1 - boss) + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + gale.much / GALE_CLEAR);
++  out.clear = 1 / (thin + breath * (1 - boss) + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + gale.much / GALE_CLEAR);
+   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
+   out.mist = MIST_FULL * (hour + country.mist * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5);
+   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
