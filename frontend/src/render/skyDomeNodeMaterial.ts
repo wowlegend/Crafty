@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, Loop, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
-  normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal,
+  normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal, modelViewProjection,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { billowNode } from './cloudFieldNode.ts';
@@ -139,6 +139,8 @@ const smoothNoise = (p: Vec2) => {
 };
 const roughNoise = (p: Vec2) => smoothNoise(p).mul(0.65).add(smoothNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
 
+/** The dome's place among the solid things. */
+export const SKY_LAST = 1000;
 /** The sky dome's node material. */
 export function createSkyDomeNodeMaterial() {
   const u = skyUniforms;
@@ -289,8 +291,11 @@ export function createSkyDomeNodeMaterial() {
     return vec4(col, 1);
   });
 
-  const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+  const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
   material.colorNode = sky();
+  // As far off as the picture goes, so that what stands before it hides it: drawn after all of that (SKY_LAST), it is worked out where it is seen and nowhere else.
+  const at = vec4(modelViewProjection as never);
+  material.vertexNode = vec4(at.xy, at.w, at.w);
   material.name = 'sky dome';
   return Object.assign(material, { uniforms: u });
 }
