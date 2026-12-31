@@ -15,6 +15,7 @@ import type { Point } from '../types/place.ts';
 import { atHand } from './atHand.ts';
 import { playerFeet } from './petBrain.ts';
 import { tansy } from './villageChild.ts';
+import { grain, parents } from './villageFamily.ts';
 import { flagsAt } from './villageFloor.ts';
 import { dodge, makeAnimals, stepAnimals, type Animal, type Person } from './villageLife.ts';
 import { ANIMAL_VOICES } from './voices.ts';
@@ -93,8 +94,10 @@ export function stepVillageAnimals(dt: number): void {
   passers.length = 0;
   for (const e of mobsQuery.entities) if (e.isNPC && e.role) passers.push({ id: e.role, x: e.position.x, z: e.position.z });
   if (tansy.out) passers.push({ id: 'tansy', x: tansy.x, z: tansy.z }); // she means to catch one
+  const fed = grain();
+  for (const q of parents) if (q.out && !(fed && q.id === 'father')) passers.push({ id: q.id, x: q.x, z: q.z });
   if (after !== null && worldNow() > until) after = null;
-  stepAnimals(animals, { t: leaderNow() / 1000, wnow: worldNow(), dt, isDay: s.isDay !== false, alarm: !!s.siege, people: players(), passers, heard: say, after });
+  stepAnimals(animals, { t: leaderNow() / 1000, wnow: worldNow(), dt, isDay: s.isDay !== false, alarm: !!s.siege, people: players(), passers, heard: say, after, grain: fed });
   if (!s.getMobGroundLevel) return;
   for (const a of animals) {
     const floor = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, a.x, a.z, Number.isFinite(a.y) ? a.y + 0.4 : 80);

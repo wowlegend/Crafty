@@ -2,7 +2,7 @@
 // fire, the gate or the flowers, does something there, and walks home. A neighbour walks as a person does: turns first, picks up
 // speed, slows before they stop. They stop for a player who comes up, come back when one waits at their post, and stay home at
 // night and while they have a word of the story to give. Written into the entity each frame; allocates nothing once a way is laid.
-import { ERRANDS, ROUND_S, type Errand } from './hubErrands.ts';
+import { CHEERS_M, ERRANDS, ROUND_S, type Errand } from './hubErrands.ts';
 import type { NeighbourRole } from './hubLayout.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat } from '../types/place.ts';
@@ -79,12 +79,14 @@ export interface Asked {
   waits: boolean;
   /** A card or a panel of someone's is open. */
   talks: boolean;
+  /** Since when they cheer for whoever held the night, world ms (world/villageCheer.ts). */
+  cheers?: number | null;
   /** The one they go to meet, if this world has them yet. */
   mate?: { e: Mob; day: Day } | undefined;
 }
 
 /** One frame of neighbour `e`'s day: where they stand, which way they face, what they do. */
-export function stepDay(day: Day, e: Mob, { t, dt, isDay, people, waits, talks, mate }: Asked): void {
+export function stepDay(day: Day, e: Mob, { t, dt, isDay, people, waits, talks, mate, cheers = null }: Asked): void {
   const role = e.role!, at = ((t % ROUND_S) + ROUND_S) % ROUND_S;
   let near = Infinity, called = false, player: Flat | null = null;
   for (const p of people) {
@@ -108,7 +110,9 @@ export function stepDay(day: Day, e: Mob, { t, dt, isDay, people, waits, talks, 
   day.rising = Math.max(0, day.rising - dt);
 
   if (near > PART_M || talks) day.patience = PATIENCE_S;
-  e.met = near < (rests ? GREET_M : PASS_M) && (rests || day.patience > 0);
+  const hail = cheers !== null && rests && near < CHEERS_M;
+  if (hail) { e.plays = 'cheer'; e.playsFrom = cheers; }
+  e.met = hail || (near < (rests ? GREET_M : PASS_M) && (rests || day.patience > 0));
   if (e.met && !rests) day.patience -= dt;
 
   let face = e.facing ?? 0, max = 2.6;

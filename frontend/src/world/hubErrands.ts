@@ -19,6 +19,8 @@ export interface Errand {
 }
 
 export const ROUND_S = 180;
+/** Further off than this nobody makes out who it is they cheer, metres (world/villageCheer.ts). */
+export const CHEERS_M = 34;
 
 /** The benches by the fire: where one stands to sit down on each, with the fire ahead. */
 const WEST_BENCH: P2 = [-2.36, -4.51], EAST_BENCH: P2 = [3.36, -4.51];
