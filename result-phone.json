@@ -1,0 +1,121 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.93,
+   "real": 13.8335,
+   "did": {
+    "steps": 210,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 34.749,
+   "real": 28.187399999999908,
+   "did": {
+    "steps": 1053,
+    "swings": 22,
+    "casts": 13,
+    "dodges": 8,
+    "roars": 1,
+    "metres": 189
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 7,
+      "crowd": 7,
+      "run": {
+       "page": 303,
+       "card": 469,
+       "cardMost": 470,
+       "models": 71
+      },
+      "dawn": {
+       "page": 297,
+       "card": 468,
+       "cardMost": 473,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 11,
+      "run": {
+       "page": 320,
+       "card": 492,
+       "cardMost": 492,
+       "models": 73
+      },
+      "dawn": {
+       "page": 311,
+       "card": 495,
+       "cardMost": 498,
+       "models": 75
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 312,
+       "card": 503,
+       "cardMost": 509,
+       "models": 77
+      },
+      "dawn": {
+       "page": 313,
+       "card": 505,
+       "cardMost": 511,
+       "models": 77
+      }
+     }
+    ],
+    "most": 511,
+    "mobs": 15
+   },
+   "game": 1097.514,
+   "real": 495.4743,
+   "did": {
+    "steps": 33258,
+    "swings": 652,
+    "casts": 153,
+    "dodges": 168,
+    "heavies": 14,
+    "roars": 8,
+    "jumps": 15,
+    "drinks": 5,
+    "falls": 1,
+    "films": 3,
+    "metres": 7699
+   },
+   "said": [
+    "357s a blow dug the ground, at a pyrehorn 3.5 m off, -1.3 m up, with 6925 left",
+    "1144s fell: {\"at\":[7.9,51.8,21.9],\"health\":\"0/320\",\"alive\":false,\"level\":8,\"coins\":543,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 4.2 m\",\"zombie 19.3 m\",\"zombie 19.5 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
