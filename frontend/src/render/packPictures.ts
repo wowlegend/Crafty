@@ -3,9 +3,10 @@
 // third of what a packed picture of the same quality weighs on the way.
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { letGo, parkedCopy } from './letGo.ts';
+import { dataCopy, letGo, parkedCopy } from './letGo.ts';
 import { mayGoSmall } from './nearPictures.ts';
 import { packer } from './packer.ts';
+import { keepPictures, keptPictures, stepsOf, type Kept, type KeptPicture } from './keptPictures.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
 import { turn, type Rank } from '../utils/turns.ts';
 import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
@@ -31,6 +32,8 @@ async function theCard(gone?: GPUDevice): Promise<GPUDevice | undefined> {
   if (gl._isDeviceLost || (gone && gl.backend?.device === gone)) await new Promise<void>((back) => { const heard = onGraphicsBack(() => { heard(); back(); }); }); // kept plain meanwhile, they would lie four times as large on the next
   return gl.backend?.device;
 }
+/** What it reads packed, or null where that is nothing packed here. */
+const packsAs = ({ features }: GPUDevice) => (features.has('texture-compression-astc') ? THREE.RGBA_ASTC_4x4_Format : features.has('texture-compression-bc') ? THREE.RGBA_BPTC_Format : null);
 let kit: Promise<Kit | null> | null = null, madeFor: GPUDevice | null = null;
 /** What packs, or null where nothing does: a picture then stays plain. */
 async function theKit(device: GPUDevice | undefined): Promise<Kit | null> {
@@ -38,11 +41,11 @@ async function theKit(device: GPUDevice | undefined): Promise<Kit | null> {
   if (madeFor !== device) { // a card that was lost and came back is another device
     madeFor = device;
     kit = (async () => {
-      const astc = device.features.has('texture-compression-astc');
-      if (!astc && !device.features.has('texture-compression-bc')) return null;
+      const format = packsAs(device);
+      if (!format) return null;
       const make = (label: string, code: string) => device.createComputePipelineAsync({ label, layout: 'auto', compute: { module: device.createShaderModule({ label, code }) } });
-      const [halve, pack] = await Promise.all([make('halve a picture', HALVE_WGSL), make('pack a picture', packWgsl(astc))]);
-      return { device, format: astc ? THREE.RGBA_ASTC_4x4_Format : THREE.RGBA_BPTC_Format, halve, pack };
+      const [halve, pack] = await Promise.all([make('halve a picture', HALVE_WGSL), make('pack a picture', packWgsl(format === THREE.RGBA_ASTC_4x4_Format))]);
+      return { device, format, halve, pack };
     })();
   }
   return kit;
@@ -120,39 +123,66 @@ async function pack({ device, halve, pack: squeeze }: Kit, pictures: Picture[], 
   }
 }
 
+type Mips = Packed['mips'];
+const SLOTTED = (gltf: GLTF) => {
+  const mats = new Set<THREE.MeshStandardMaterial>();
+  gltf.scene.traverse((o) => { if (o.isMesh) for (const m of [(o as THREE.Mesh).material].flat()) mats.add(m as THREE.MeshStandardMaterial); });
+  return mats;
+};
+/** Puts packed pictures in the place of plain ones, by their source. */
+function wear(gltf: GLTF, format: THREE.CompressedPixelFormat, made: ReadonlyMap<THREE.Texture['source'], { mips: Mips; from?: KeptPicture }>) {
+  const worn = new Map<THREE.Texture, THREE.CompressedTexture>();
+  for (const m of SLOTTED(gltf)) for (const slot of SLOTS) {
+    const t = m[slot], it = t && made.get(t.source);
+    if (!t || !it) continue;
+    let p = worn.get(t);
+    if (!p) {
+      const { mips, from } = it;
+      worn.set(t, p = new THREE.CompressedTexture(mips, mips[0]!.width, mips[0]!.height, format));
+      Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, channel: t.channel, needsUpdate: true });
+      const copy = from ? dataCopy(mips, async () => (await stepsOf(from)).map(({ data }) => data)) : parkedCopy(mips);
+      letGo(p, copy);
+      mayGoSmall(gltf, p, copy);
+    }
+    m[slot] = p;
+  }
+}
+/** What stands for a picture of a model that is kept packed (render/readModel.ts), until `wearKept`. */
+export interface StandIn { width: number; height: number; kept: KeptPicture }
+/** `gltf` in the pictures an earlier visit packed. Whether this card can read them. */
+export async function wearKept(gltf: GLTF, { format }: Kept, rank?: Rank) {
+  const device = await theCard();
+  if (!device || packsAs(device) !== format) return false;
+  const made = new Map<THREE.Texture['source'], { mips: Mips; from: KeptPicture }>();
+  for (const m of SLOTTED(gltf)) for (const slot of SLOTS) {
+    const t = m[slot], from = (t?.image as StandIn | undefined)?.kept;
+    if (!t || !from || made.has(t.source)) continue;
+    made.set(t.source, { mips: await stepsOf(from), from });
+  }
+  await turn(rank);
+  wear(gltf, format, made);
+  return true;
+}
+
 let last: Promise<unknown> = Promise.resolve();
-/** `gltf` with its pictures packed, or as it was where the device can't. The pictures of one model at a time, so that a village's worth of them never lies
+/** `gltf` with its pictures packed, or as it was where the device can't, and kept under `name` for the next visit. The pictures of one model at a time, so that a village's worth of them never lies
  *  plain at once (a player's own waits for no other); the next goes on while the card still packs the last. */
-export function packPictures(gltf: GLTF, rank: Rank = 'body'): Promise<GLTF> {
+export function packPictures(gltf: GLTF, rank: Rank = 'body', name = ''): Promise<GLTF> {
   let handed = () => {};
   const waits = rank === 'body', before = waits ? last : Promise.resolve();
   if (waits) last = new Promise<void>((go) => { handed = go; });
   return before.then(() => onTheCard(async (use) => {
-    const mats = new Set<THREE.MeshStandardMaterial>();
-    gltf.scene.traverse((o) => { if (o.isMesh) for (const m of [(o as THREE.Mesh).material].flat()) mats.add(m as THREE.MeshStandardMaterial); });
-    const pictures = new Map<THREE.Texture['source'], Picture>(), images = new Set<ImageBitmap>();
-    for (const m of mats) for (const slot of SLOTS) {
+    const pictures = new Map<THREE.Texture['source'], Picture>(), images = new Set<ImageBitmap>(), lies = new Map<THREE.Texture['source'], number>();
+    for (const m of SLOTTED(gltf)) for (const slot of SLOTS) {
       const t = m[slot], image = t?.image as ImageBitmap | undefined;
-      if (t && image?.width && image.width % 4 === 0 && image.height % 4 === 0) { pictures.set(t.source, ofImage(image, t.colorSpace === THREE.SRGBColorSpace)); images.add(image); }
+      if (t && image?.width && image.width % 4 === 0 && image.height % 4 === 0) { pictures.set(t.source, ofImage(image, t.colorSpace === THREE.SRGBColorSpace)); images.add(image); lies.set(t.source, t.userData.lies as number); }
     }
     if (!pictures.size) return;
     const packed = await pack(use, [...pictures.values()], rank, handed);
     if (!packed) return;
-    const made = new Map([...pictures.keys()].map((source, i) => [source, packed[i]!.mips]));
-    const worn = new Map<THREE.Texture, THREE.CompressedTexture>();
-    for (const m of mats) for (const slot of SLOTS) {
-      const t = m[slot], mips = t && made.get(t.source);
-      if (!t || !mips) continue;
-      let p = worn.get(t);
-      if (!p) {
-        worn.set(t, p = new THREE.CompressedTexture(mips, mips[0]!.width, mips[0]!.height, use.format));
-        Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, channel: t.channel, needsUpdate: true });
-        const copy = parkedCopy(mips);
-        letGo(p, copy);
-        mayGoSmall(gltf, p, copy);
-      }
-      m[slot] = p;
-    }
+    const made = new Map([...pictures.keys()].map((source, i) => [source, packed[i]!]));
+    if ([...lies.values()].every((at) => at !== undefined)) keepPictures(name, use.format, Object.fromEntries([...made].map(([source, { mips }]) => [lies.get(source)!, mips])));
+    wear(gltf, use.format, made);
     for (const image of images) image.close?.();
   })).catch((error) => { console.error('A model keeps its pictures plain:', error); }).then(() => { handed(); return gltf; });
 }
@@ -210,13 +240,29 @@ export async function packPhoto(t: THREE.Texture<ImageBitmap>, colour = t.colorS
   } catch (error) { console.error('A picture stays plain:', error); return t; }
 }
 
-/** An array of pictures (the ground's, the walls'), packed, or as it was where the device can't. */
-export async function packArray(t: THREE.DataArrayTexture): Promise<THREE.Texture> {
+/** Arrays packed on an earlier visit, by `name`, one for each of `keys`, or null: where there are none, or this card reads others. */
+export async function arraysOnce(name: string, keys: readonly string[]): Promise<{ levels: Level[]; format: THREE.CompressedPixelFormat; kept: KeptPicture }[] | null> {
+  const was = await keptPictures(name);
+  if (!was || !keys.every((key) => was.pictures[key])) return null;
+  const device = await theCard();
+  if (!device || packsAs(device) !== was.format) return null;
+  return Promise.all(keys.map(async (key) => ({ levels: await stepsOf(was.pictures[key]!), format: was.format, kept: was.pictures[key]! })));
+}
+
+const arrayLike = (t: THREE.DataArrayTexture, levels: Level[], format: THREE.CompressedPixelFormat) => Object.assign(
+  new THREE.CompressedArrayTexture(levels, levels[0]!.width, levels[0]!.height, t.image.depth, format),
+  { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: t.minFilter, anisotropy: t.anisotropy, needsUpdate: true });
+/** The array an earlier visit packed and kept under `name`, worn as `t` is, whose own picture is not read; or null. */
+export async function keptArray(name: string, t: THREE.DataArrayTexture): Promise<THREE.Texture | null> {
+  const [was] = await arraysOnce(name, ['all']) ?? [];
+  return was ? letGo(arrayLike(t, was.levels, was.format), dataCopy(was.levels, async () => (await stepsOf(was.kept)).map(({ data }) => data))) : null;
+}
+/** An array of pictures (the ground's, the walls'), packed and kept under `name`, or as it was where the device can't. */
+export async function packArray(t: THREE.DataArrayTexture, name = ''): Promise<THREE.Texture> {
   try {
-    const { width, height, depth } = t.image, packed = await packLevels([t.image as Level], depth, t.colorSpace === THREE.SRGBColorSpace);
+    const { depth } = t.image, packed = await packLevels([t.image as Level], depth, t.colorSpace === THREE.SRGBColorSpace);
     if (!packed) return t;
-    const p = new THREE.CompressedArrayTexture(packed.levels, width, height, depth, packed.format);
-    Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: t.minFilter, anisotropy: t.anisotropy, needsUpdate: true });
-    return letGo(p, parkedCopy(packed.levels));
+    keepPictures(name, packed.format, { all: packed.levels });
+    return letGo(arrayLike(t, packed.levels, packed.format), parkedCopy(packed.levels));
   } catch (error) { console.error('An array of pictures stays plain:', error); return t; }
 }
