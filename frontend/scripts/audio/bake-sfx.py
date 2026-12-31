@@ -38,6 +38,13 @@ V = {
     'land:sand': (-24, 2, [('land-dirt', dict(len=.2, lp=1800)), ('step-powder', dict(gain=-2, start=.3, len=.35))]),
     'land:snow': (-24, 2, [('land-soft', dict(len=.2)), ('step-snow', dict(gain=-1, len=.26, rate=.85))]),
     'land:wood': (-22, 2, [('land-wood', dict(len=.25)), ('step-floorboard', dict(gain=-2, start=.04, len=.2, rate=.85))]),
+    # What is worn moves with whoever wears it: under every step, softer than the step. Then the same as it is put on.
+    'gear:iron': (-36, 4, [('chain-rattle', dict(start=.05, len=.17, lp=6500, fade=.09)), ('belt-buckle', dict(gain=-3, start=.1, len=.22, lp=6500, fade=.1)), ('hit-metal', dict(gain=-13, len=.14, hp=600, lp=4500, rate=1.35, fade=.1))]),
+    'gear:crystal': (-36, 4, [('glass-clink', dict(len=.16, rate=.72, lp=6000, fade=.1)), ('belt-buckle', dict(gain=-4, start=.1, len=.2, lp=6000, fade=.1)), ('cloth-rustle', dict(gain=-9, start=.1, len=.2, fade=.1))]),
+    'gear:leather': (-37, 4, [('leather-grab', dict(start=.05, len=.2, lp=5000, fade=.08)), ('cloth-rustle', dict(gain=-5, start=.08, len=.2, lp=5000, fade=.1))]),
+    'wear:iron': (-21, 2, [('belt-buckle', dict(at=.12)), ('metal-drop', dict(gain=-7, len=.34, lp=5000, fade=.2)), ('leather-grab', dict(gain=-6, start=.05, len=.25)), ('lock-key', dict(gain=-9, at=.26, start=.36, len=.2))]),
+    'wear:crystal': (-21, 2, [('glass-clink', dict(rate=.7, len=.5, fade=.25)), ('belt-buckle', dict(gain=-3, at=.13)), ('leather-grab', dict(gain=-6, start=.05, len=.25))]),
+    'wear:leather': (-22, 2, [('leather-grab', dict(start=.05, len=.3)), ('swipe-cloth', dict(gain=-4, start=.08, len=.3)), ('belt-buckle', dict(gain=-9, at=.16, lp=6000))]),
     'jump': (-27, 2, [('swipe-cloth', dict(start=.06, len=.3)), ('land-soft', dict(gain=-6, rate=1.2, len=.1))]),
     # Blades. The whoosh carries the swing, the edge only glints on it.
     'swing': (-20, 4, [('sword-swing', dict(len=.3)), ('swing-blade', dict(gain=-3, len=.28)), ('shine-blade', dict(gain=-17, at=.03, start=.05))]),

@@ -1,0 +1,37 @@
+// armour.ts: what of the armour worn is seen, and how one player tells another of it. A piece belongs to a suit (scripts/art/sculpt/cast/armour_*.py),
+// and a look is four letters, one for each place on the body, `-` where nothing is worn: "iil-".
+import type { ItemName } from '../data/items.ts';
+import type { Slot } from '../store/gameState.ts';
+
+export const ARMOUR_SLOTS = ['head', 'chest', 'boots', 'offhand'] as const satisfies readonly Slot[];
+export type ArmourSlot = (typeof ARMOUR_SLOTS)[number];
+export const SUITS = { l: 'leather', i: 'iron', c: 'crystal', g: 'crown', d: 'dragon-crown' } as const;
+export type SuitLetter = keyof typeof SUITS;
+
+const OF: Readonly<Partial<Record<ItemName, SuitLetter>>> = {
+  'Leather Helmet': 'l', 'Leather Chestplate': 'l', 'Leather Boots': 'l', 'Wooden Shield': 'l',
+  'Iron Helmet': 'i', 'Iron Chestplate': 'i', 'Iron Boots': 'i', 'Iron Shield': 'i',
+  'Diamond Helmet': 'c', 'Diamond Chestplate': 'c', 'Diamond Boots': 'c', 'Diamond Shield': 'c',
+  'Golden Crown': 'g', 'Crown of the Dragon King': 'd',
+};
+
+export const BARE = '----';
+export const armourLook = (worn: Partial<Record<Slot, string | null>> | null | undefined): string =>
+  ARMOUR_SLOTS.map((s) => OF[(worn?.[s] ?? '') as ItemName] ?? '-').join('');
+
+/** What a friend's page says they wear: bare where it is no look. A crown is for the head alone. */
+export const armourTold = (of: unknown): string => (typeof of === 'string' && /^[-licgd][-lic]{3}$/.test(of) ? of : BARE);
+
+/** What it sounds like as its wearer moves, by the plate on the chest or else the boots: null for bare feet and a crown. */
+const SOUNDS = { l: 'leather', i: 'iron', c: 'crystal' } as const;
+export type GearSound = (typeof SOUNDS)[keyof typeof SOUNDS];
+export const gearSound = (look: string): GearSound | null => SOUNDS[look[1] as 'l'] ?? SOUNDS[look[2] as 'l'] ?? null;
+/** And what a piece of it does as it is put on. */
+export const wearSound = (item: string): GearSound | null => SOUNDS[OF[item as ItemName] as 'l'] ?? null;
+
+/** The suits a look is made of, and which places each is worn at. */
+export function suitsOf(look: string): Map<SuitLetter, ArmourSlot[]> {
+  const out = new Map<SuitLetter, ArmourSlot[]>();
+  ARMOUR_SLOTS.forEach((slot, i) => { const s = look[i]; if (Object.hasOwn(SUITS, s)) out.set(s as SuitLetter, [...(out.get(s as SuitLetter) ?? []), slot]); });
+  return out;
+}

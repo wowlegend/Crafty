@@ -283,7 +283,12 @@ def make(name='boss-dragon', scale=1.0, lift=-.8, burning=False):
         along = np.interp(-z, (1.75, 4.0, 7.2), (.28, .19, .085)) * (up > -.35)
         outer = np.where(leg, n[:, 0] * np.sign(p[:, 0]), 0)
         limb = np.interp(outer + .35 * n[:, 2] * (z > 0), (.05, .7), (0, .20)) * np.clip((y - .34) / .5, 0, 1)
-        out = np.where(necky, nape, np.where(tailed, along, np.where(leg, limb, trunk)))
+        if burning:
+            # The young one has scales where the old one's hide is bare.
+            trunk = np.maximum(trunk, np.interp(up, (-.7, -.45), (0, .21)))
+            nape = np.maximum(nape, np.interp(n @ (V(0, .5, -.86)), (-.75, -.5), (0, .19)))
+            limb = np.maximum(limb, np.interp(outer, (-.45, -.2), (0, .17)) * np.clip((y - .5) / .3, 0, 1))
+        out = np.where(necky, nape, np.where(tailed, along, np.where(leg, limb, trunk))) * (1.3 if burning else 1)
         return np.where(out < .09, 0, out)
     mail = Scutes('mail', s, plated, grain, (PLATE, PLATE_TIP), tris=11000, gap=.62, soft=.05, ao=.9)
 

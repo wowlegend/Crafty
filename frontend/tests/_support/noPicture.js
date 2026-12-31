@@ -18,8 +18,8 @@ export function noPicture(on = true) {
     Encoder.prototype.beginRenderPass = function begin(how) {
       const view = [...how.colorAttachments][0]?.view, depth = how.depthStencilAttachment?.view;
       // So are the far trees, from every side, in a picture that has smaller sizes: without them a wood afar is a wall of grey slabs. Its first drawing
-      // or two only have its programs built (render/buildAhead.ts), and leave it empty.
-      const pic = of.get(view), times = kept.get(pic) ?? 0, once = pic?.mipLevelCount > 1 && !smaller.has(view) && times < 3;
+      // or two only have its programs built (render/buildAhead.ts), and leave it empty. And the heads that clouds and the dark are made of (render/cloudFieldNode.ts).
+      const pic = of.get(view), times = kept.get(pic) ?? 0, once = (pic?.mipLevelCount > 1 && !smaller.has(view) || pic?.label === 'drawn once') && times < 3;
       if (once) kept.set(pic, times + 1);
       if (!on || once || smaller.has(view) && !drawnTo.has(of.get(view)) || on === 'what was drawn before' && of.has(view) && !drawn.has(of.get(view))) {
         quiet.delete(this);

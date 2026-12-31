@@ -1,13 +1,15 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  Fn, If, Loop, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
+  Fn, If, Loop, acos, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
   normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal, modelViewProjection,
 } from 'three/tsl';
 import * as THREE from 'three';
+import { nearMoon, withNearMoon } from './nearMoon.ts';
 import { billowNode } from './cloudFieldNode.ts';
 import { cloudMap } from './cloudMapNode.ts';
 import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
 import { MOON_NOON } from './keyLight.ts';
+import { skyInDark } from './theDark.ts';
 import type { Float, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 
 // THE SKY: the hour's colours, the sun, the night (stars, the Milky Way, the moon, a rare
@@ -96,6 +98,7 @@ export const skyUniforms = {
   sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
   gap: uniform(new THREE.Vector4(1, 0, 0, 0)), // the level way to where a storm ends, how much light comes in there (stormBreak.ts), and how closed the sky is
   gapColor: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
+  ring: uniform(0), // the ring that ice in the air draws round the sun (lawSky.ts)
 };
 
 /** The band low in the sky that a view direction meets, warmer on the sun's side: 1 toward the sun, 0 away. */
@@ -166,6 +169,15 @@ export function createSkyDomeNodeMaterial() {
     // The sun: a wide warmth, a halo, and the disc.
     const glare = u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.5)).add(pow(s, 260).mul(0.7))).toVar();
     col.addAssign(glare);
+    If(u.ring.greaterThan(0.004), () => {
+      // Ice in the air bends it by 22 degrees: a ring, red inside and blue out; a second sun to each side of it, as high as it is, with a tail; and a bar of light that joins them.
+      const away = acos(min(s, 1)).toVar(), at = away.sub(0.386).toVar(), level = h.sub(sun.y).toVar(), up = smoothstep(-0.01, 0.05, h);
+      const band = vec3(exp(at.add(0.007).div(0.011).mul(at.add(0.007).div(0.011)).negate()), exp(at.div(0.013).mul(at.div(0.013)).negate()), exp(at.sub(0.01).div(0.018).mul(at.sub(0.01).div(0.018)).negate()));
+      const beside = exp(level.div(0.022).mul(level.div(0.022)).negate()).mul(smoothstep(0.36, 0.39, away)).mul(exp(max(at, 0).mul(-9)));
+      const bar = exp(level.div(0.007).mul(level.div(0.007)).negate()).mul(smoothstep(0.9, 0.3, away)).mul(0.22);
+      col.addAssign(u.sunlit.mul(band.mul(0.3).add(mix(vec3(1.25, 0.72, 0.42), vec3(0.8, 0.95, 1.15), smoothstep(0, 0.05, at)).mul(beside).mul(1.15)).add(bar)).mul(u.ring).mul(up));
+      col.assign(mix(col, col.mul(0.94), smoothstep(0.38, 0.3, away).mul(u.ring).mul(smoothstep(0.05, 0.12, away)))); // and within it the sky is a little darker
+    });
     const disc = float(1).sub(u.gap.w).max(0).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
     col.assign(mix(col, u.sunFace, disc));
 
@@ -217,7 +229,7 @@ export function createSkyDomeNodeMaterial() {
       // THE MOON: a globe with its seas, its phase, and the light it spills into the air round it.
       const moon = normalize(u.uMoonDir);
       const m = max(dot(dir, moon), 0).toVar();
-      const risen = smoothstep(-0.05, 0.05, moon.y).mul(u.uStar).mul(float(1).sub(min(u.uBlood.mul(4), 1))).toVar();
+      const risen = smoothstep(-0.05, 0.05, moon.y).mul(u.uStar).mul(float(1).sub(min(u.uBlood.mul(4).add(nearMoon.at.w), 1))).toVar();
       col.addAssign(vec3(0.42, 0.55, 0.86).mul(pow(m, 9).mul(0.07).add(pow(m, 90).mul(0.2)).add(pow(m, 900).mul(0.35))).mul(risen));
       If(m.greaterThan(Math.cos(MOON_R * 1.08)), () => {
         const right = normalize(cross(vec3(0, 1, 0), moon));
@@ -234,6 +246,8 @@ export function createSkyDomeNodeMaterial() {
         col.assign(mix(col, face.mul(day.mul(0.74).add(0.03)), edge.mul(risen)));
       });
     });
+
+    col.assign(withNearMoon(col, dir, u.uStar, b0));
 
     // THE BLOOD MOON in the pale one's place (BLOOD_MOON): the ember
     // along the horizon under it, its halo, and a huge painted face with ragged seas and one crater.
@@ -289,7 +303,7 @@ export function createSkyDomeNodeMaterial() {
     col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear)))));
     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
-    return vec4(col, 1);
+    return vec4(skyInDark(col, dir), 1);
   });
 
   const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });

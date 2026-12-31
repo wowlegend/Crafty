@@ -8,6 +8,7 @@ const seconds = (page, s) => page.evaluate((ms) => new Promise((done) => { setTi
 
 test('the last seconds of a lord are a film that plays, upright, and it is there beside the night to send', async ({ page }) => {
   test.setTimeout(300000);
+  page.on('console', (m) => { if (m.text().startsWith('[film]')) console.log(m.text()); });
   await holdOffMonsters(page);
   await bootDev(page, { path: '/?film&night=1.39u.1.7.3.14.4.4.0.1.9.0.Iron_Sword.VEkqAgY' });
   await startPlayActive(page);
@@ -23,6 +24,7 @@ test('the last seconds of a lord are a film that plays, upright, and it is there
   // One blow takes a twelfth of a lord at most, so it is struck till it is near its end.
   await expect.poll(() => page.evaluate(() => { const hit = window.__craftyTest.call, { left, full } = hit('nightFilm'); return hit('nightFilm', left / full > 0.32 ? 1 : 0); }), { timeout: 45000, intervals: [400] }).toMatchObject({ films: true });
   const filmed = await rate();
+  console.log(`[night-film] ${free} a second before, ${filmed} while it is filmed: ${JSON.stringify(await lord())}`);
   await expect.poll(async () => { await page.evaluate(() => { window.__craftyTest.call('nightFilm', 1); }); return (await lord()).end; }, { timeout: 45000, intervals: [400] }).toBe('won');
   await expect.poll(() => page.evaluate(() => window.__craftyTest.call('nightFilm').film), { timeout: 60000 }).not.toBeNull();
   const seen = await page.evaluate(async () => {
@@ -35,11 +37,11 @@ test('the last seconds of a lord are a film that plays, upright, and it is there
       const { data } = c.getImageData(0, 200, 360, 240);
       return { light: data.reduce((a, b, i) => a + (i % 4 === 3 ? 0 : b), 0) / (data.length * 0.75), picture: c.canvas.toDataURL('image/jpeg', 0.8) };
     };
-    const { duration, videoWidth, videoHeight } = film, bytes = await (await fetch(url)).blob();
-    return { duration, size: [videoWidth, videoHeight], bytes: bytes.size, pictures: [await at(1), await at(duration - 3.5), await at(duration - 0.5)] };
+    const { duration, videoWidth, videoHeight } = film, bytes = await (await fetch(url)).blob(), packed = await new Promise((done) => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(bytes); });
+    return { duration, size: [videoWidth, videoHeight], bytes: bytes.size, packed, pictures: [await at(1), await at(duration - 3.5), await at(duration - 0.5)] };
   });
   console.log(`[night-film] ${seen.duration.toFixed(1)} s, ${seen.size}, ${Math.round(seen.bytes / 1024)} KB, light ${seen.pictures.map((p) => p.light.toFixed(0))}; drawn ${free} a second before it was filmed, and ${filmed} while it was; ${JSON.stringify(await lord())}`);
-  if (process.env.SCREENS) { mkdirSync(process.env.SCREENS, { recursive: true }); for (const [i, p] of seen.pictures.entries()) writeFileSync(`${process.env.SCREENS}/night-film-${i}.jpg`, Buffer.from(p.picture.split(',')[1], 'base64')); }
+  if (process.env.SCREENS) { mkdirSync(process.env.SCREENS, { recursive: true }); for (const [i, p] of seen.pictures.entries()) writeFileSync(`${process.env.SCREENS}/night-film-${i}.jpg`, Buffer.from(p.picture.split(',')[1], 'base64')); writeFileSync(`${process.env.SCREENS}/night-film.mp4`, Buffer.from(seen.packed.split(',')[1], 'base64')); }
   expect(seen.size).toEqual([720, 1280]);
   expect(seen.duration).toBeGreaterThan(6);
   expect(seen.duration).toBeLessThan(16);

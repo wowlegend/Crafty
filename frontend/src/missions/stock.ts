@@ -1,6 +1,7 @@
 // stock.ts: shapes that take milliseconds each and are made once a page. A worker makes them all as the game loads (missions/shapes.ts) and they are kept here;
 // whoever wants one sooner makes it. Made on the page in its idle moments, one was still a frame lost, and there are some thirty.
 import { BufferAttribute, BufferGeometry, Quaternion, Sphere, Vector3 } from 'three';
+import { weld } from '../render/weld.ts';
 
 const made = new Map<string, unknown>();
 export interface Stocked<T> { (): T; readonly key: string }
@@ -13,11 +14,12 @@ type Numbers = [name: string, numbers: BufferAttribute['array'], size: number, n
 /** What a message can carry of a made thing: numbers, and what they were. */
 export function pack(v: unknown): Packed {
   if (v instanceof BufferGeometry) {
+    const w = weld(v);
     if (!v.boundingSphere) v.computeBoundingSphere();
     const { center: { x, y, z }, radius } = v.boundingSphere!;
     // Copied: another shape may be made of this one after it has gone.
-    const data = Object.entries(v.attributes as Record<string, BufferAttribute>).map(([name, a]): Numbers => [name, a.array.slice(), a.itemSize, a.normalized]);
-    return { of: 'geometry', it: { data, index: v.index?.array.slice() ?? null, ball: [x, y, z, radius] } };
+    const data = Object.entries(w.attributes as Record<string, BufferAttribute>).map(([name, a]): Numbers => [name, a.array.slice(), a.itemSize, a.normalized]);
+    return { of: 'geometry', it: { data, index: w.index?.array.slice() ?? null, ball: [x, y, z, radius] } };
   }
   if (v instanceof Vector3) return { of: 'vector', it: v.toArray() };
   if (v instanceof Quaternion) return { of: 'turn', it: v.toArray() };

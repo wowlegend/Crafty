@@ -19,8 +19,9 @@ export function stepTo(land: Land, x: number, z: number, from: number): number |
   return at(from + STEP_UP) ?? at(from); // from where a step up would bring them; and under a lintel too low for that, as they stand
 }
 
-/** The columns to walk, first step first: to within `near` of the goal, or as near to it as the search came; empty when no step helps. */
-export function wayTo(land: Land, at: Point, goal: Flat, near = 0.8): Point[] {
+/** The columns to walk, first step first: to within `near` of the goal, or as near to it as the search came; empty when no step helps. `bars`: a step that is not to be taken, as past
+ *  somebody who wants room. */
+export function wayTo(land: Land, at: Point, goal: Flat, near = 0.8, bars: (from: Flat, to: Flat) => boolean = () => false): Point[] {
   const sx = Math.floor(at.x), sz = Math.floor(at.z), gx = Math.floor(goal.x), gz = Math.floor(goal.z);
   const left = (x: number, z: number) => { const a = Math.abs(x - gx), b = Math.abs(z - gz); return Math.max(a, b) + 0.42 * Math.min(a, b); };
   interface Node { x: number; z: number; y: number; g: number; f: number; from: Node | null; done: boolean }
@@ -36,6 +37,7 @@ export function wayTo(land: Land, at: Point, goal: Flat, near = 0.8): Point[] {
     for (const [dx, dz, cost] of STEPS) {
       const x = n.x + dx, z = n.z + dz;
       if (Math.abs(x - sx) > LOOKS_M || Math.abs(z - sz) > LOOKS_M) continue;
+      if (bars({ x: n.x + 0.5, z: n.z + 0.5 }, { x: x + 0.5, z: z + 0.5 })) continue;
       const y = stepTo(land, x, z, n.y);
       if (y === null || (dx && dz && (stepTo(land, n.x + dx, n.z, n.y) === null || stepTo(land, n.x, n.z + dz, n.y) === null))) continue;
       const g = n.g + cost + Math.abs(y - n.y) * 0.4, key = `${x}_${z}`, was = seen.get(key);

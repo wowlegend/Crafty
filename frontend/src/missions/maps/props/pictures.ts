@@ -49,18 +49,6 @@ export const glintPicture = () => paint('glint', 64, 64, (u, v) => {
   const x = Math.abs(u - 0.5) * 2, y = Math.abs(v - 0.5) * 2, ray = (a: number, b: number) => Math.max(0, 1 - a) ** 2.2 * Math.exp(-((b / (0.055 * (1 - a) + 0.012)) ** 2));
   return ray(x, y) + ray(y, x) + 1.1 * Math.max(0, 1 - Math.hypot(x, y) * 3.2) ** 2;
 });
-/** Smoke that joins up with itself both ways: how thick it is, and in its tone how each billow is rounded. */
-export const smokePicture = () => {
-  const n = field(47, true), m = field(61, true), thick = (u: number, v: number) => { const w = 0.09 * (m(u, v, 4, 4) - 0.5); return n(u + w, v + w, 5, 5); };
-  const t = paint('smoke', 256, 256, (u, v) => smoothstep(0.24, 0.76, thick(u, v)), true, (u, v) => 0.5 + 2.4 * (thick(u, v - 0.012) - thick(u, v + 0.012)));
-  t.wrapT = THREE.RepeatWrapping;
-  return t;
-};
-/** Two narrow eyes, side by side. */
-export const eyesPicture = () => paint('eyes', 128, 64, (u, v) => {
-  const x = Math.abs(u - 0.5) * 2 - 0.5, y = (v - 0.5) - x * 0.24, r = Math.hypot(x / 0.34, y / 0.17), slit = smoothstep(0.02, 0.05, Math.abs(x) + Math.abs(y) * 0.12);
-  return smoothstep(1, 0.72, r) * (0.15 + 0.85 * slit) + 0.3 * Math.exp(-r * r * 0.9);
-});
 /** A bank of fog seen from the side, joined round: billows heaped on each other, lit on their tops, thinning to nothing at the water and above. */
 export const fogPicture = () => {
   const n = field(11), m = field(29), top = (u: number) => 0.34 + 0.62 * n(u, 0.4, 6, 3) ** 1.15;

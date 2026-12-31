@@ -10,7 +10,8 @@ skitterling:mob-skitterling:1024:11000 husk:mob-husk bonepicker:mob-bonepicker:1
 settler_a:mob-settler-a:1024:11000 settler_b:mob-settler-b:1024:11000 smith:hub-smith:1024:10500 guide:hub-guide:1024:11000 merchant:hub-merchant:1024:11500 healer:hub-healer:1024:11000 captain:hub-captain:1024:14500 kid:hub-kid:1024:11000 mother:hub-mother:1024:12500 father:hub-father:1024:12500
 storm_pup:pet-storm-pup:1024:8500 storm_youth:pet-storm-youth:1024:8000 storm_grown:pet-storm-grown:1024:6000 cat:pet-cat:512:7000 hen:hub-hen:512:7000
 dragon:boss-dragon:2048:42000 gloam:boss-gloam:1024:12500 storm_mother:pet-storm-mother:1024:5000 hero_warden:hero-warden:1536:30500 hero_wayfinder:hero-wayfinder:1536:29500 hero_spellblade:hero-spellblade:1536:29500
-form_comet:form-comet:1024:24000 form_bull:form-bull:1024:17500
+armour_leather:armour-leather:1024:16000 armour_iron:armour-iron:1024:17600 armour_crystal:armour-crystal:1024:18900 armour_crown:armour-crown:512:4000 armour_dragon_crown:armour-dragon-crown:512:4000
+form_comet:form-comet:1024:30000 form_bull:form-bull:1024:17500
 form_hawk:form-hawk:1024:24000 form_golem:form-golem:1024:20000 tidewyrm:../../fishing/models/tidewyrm:1024:20000
 hand_r:hand-warden-right:1024:9000:warden hand_l:hand-warden-left:1024:9000:warden
 hand_r:hand-wayfinder-right:1024:9000:wayfinder hand_l:hand-wayfinder-left:1024:9000:wayfinder
@@ -29,5 +30,7 @@ EOF
   if [ $# -gt 0 ]; then case " $* " in *" $who "*) ;; *) continue ;; esac; fi
   HERO=${hero:-warden} "$py" "$here/bake.py" "$who" "$models/$name.glb" --size "${size:-1024}" --tris "${tris:-16000}" | tail -1
 done
+# What of a hero each suit of armour hides, which either's bake can change.
+(cd "$here/../../.." && node scripts/art/armour-hides.mjs) | tail -1
 # The Tidewyrm's body is drawn as it swims (src/fishing/serpent.ts), in a hide that repeats along it.
 case " ${*:-hide} " in *" hide "*) "$py" "$here/hide.py" "$models/../../fishing/models/tidewyrm-hide.glb" | tail -1 ;; esac

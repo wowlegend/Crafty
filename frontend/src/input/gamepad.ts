@@ -255,6 +255,7 @@ function readOn(aside: number, by: number) {
   if (!page) return;
   const board = page.querySelector('[data-pad-board]'); // a map, which it moves over
   if (board) { board.dispatchEvent(new CustomEvent('pad-pan', { detail: { x: aside, y: by } })); return; }
+  if (aside) page.querySelector('[data-pad-turn]')?.dispatchEvent(new CustomEvent('pad-turn', { detail: aside })); // the hero in the bag, who turns about
   const lists = [page, ...page.querySelectorAll<HTMLElement>('*')].filter((el) => el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY));
   const own = lists.filter((el) => el !== page && el.contains(document.activeElement));
   for (const el of own.length ? own : lists) el.scrollTop += by;

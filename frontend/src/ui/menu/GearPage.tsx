@@ -9,6 +9,7 @@ import { Button, Icon, Panel, RarityPips, Slot, Coin } from '../primitives/index
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { getItemRarity, held, CURRENCY_KEYS, type BagKey, type BlockKey, type ItemName } from '../../data/items.ts';
 import { RARITY_ORDER } from '../../theme/tokens.ts';
+import { wearSound } from '../../game/armour.ts';
 import { getItemSlot, getWeaponBaseDamage } from '../../game/equipment.ts';
 import { mindOf, playerBlow } from '../../combat/damage.ts';
 import { QUICK_SHARE, castOf } from '../../powers/elements.ts';
@@ -20,10 +21,15 @@ import type { GameState, Slot as WornSlot } from '../../store/gameState.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { HeroPicker } from './HeroPicker.tsx';
+import { HeroWindow } from './HeroWindow.tsx';
 import { ItemLook } from './ItemLook.tsx';
 import { itemName } from './names.ts';
 
-const WORN = [['weapon', 'sword'], ['offhand', 'shield'], ['head', 'helmet'], ['chest', 'chestplate'], ['boots', 'boots'], ['relic', 'pendant']] as const satisfies readonly (readonly [WornSlot, IconName])[];
+/** What is worn stands on both sides of the hero who wears it. */
+const WORN = [
+  [['head', 'helmet'], ['chest', 'chestplate'], ['boots', 'boots']],
+  [['weapon', 'sword'], ['offhand', 'shield'], ['relic', 'pendant']],
+] as const satisfies readonly (readonly (readonly [WornSlot, IconName])[])[];
 
 /** What a press on a thing does. `off`: it takes something away or would do nothing, so the button is not the fire's. */
 interface Act { label: string; run: () => void; off?: boolean }
@@ -76,7 +82,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const actOn = (name: BagKey): Act | null => {
     if (name === CRATE) return { label: t('crate.look'), run: openCrates };
     const slot = getItemSlot(name);
-    if (slot) return { label: t('gear.wear'), run: () => { useGameStore.getState().equipItem?.(slot, name as ItemName); atTheEar('grab'); } };
+    if (slot) return { label: t('gear.wear'), run: () => { useGameStore.getState().equipItem?.(slot, name as ItemName); const suit = wearSound(name); atTheEar(suit ? `wear:${suit}` : 'grab'); } };
     // The refusal is the button's own words: a notice would wait under the menu until it closed.
     if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => { if (!useUp(name)) atTheEar('uiClose', 0.8); }, off: wasted(name) };
     if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name as BlockKey) };
@@ -95,22 +101,27 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
     <MenuPage testId="inventory-modal" label={t('ui.inventory')} onClose={onClose}>
       <div className="menu-cols gear">
         <div className="menu-col">
-          <Heading className="worn-h">{t('gear.worn')}</Heading>
-          <div className="worn">
-            {WORN.map(([slot, icon]) => {
-              const name = equipment[slot];
-              return (
-                <button key={slot} type="button" className="worn-row" disabled={!name} data-testid={`${slot}-slot`} aria-current={!!name && shown === name}
-                  aria-label={`${t(`slot.${slot}`)}: ${name ? itemName(t, name) : t('gear.empty')}`}
-                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)} onMouseDown={noFocus}
-                  onClick={() => (touch && shown !== name ? setLook(name) : takeOff(slot))}>
-                  <Slot rarity={name ? getItemRarity(name) : undefined}>
-                    {name ? <ItemIcon itemName={name} size={32} /> : <Icon name={icon} size={26} className="opacity-25" />}
-                  </Slot>
-                  <span><b className={name ? '' : 'text-text-muted'}>{name ? itemName(t, name) : t('gear.empty')}</b><small>{t(`slot.${slot}`)}</small></span>
-                </button>
-              );
-            })}
+          <div className="doll">
+            {WORN.map((side, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && <HeroWindow />}
+                <div className="doll-side">
+                  {side.map(([slot, icon]) => {
+                    const name = equipment[slot];
+                    return (
+                      <button key={slot} type="button" className="doll-slot" disabled={!name} data-testid={`${slot}-slot`} aria-current={!!name && shown === name}
+                        title={name ? itemName(t, name) : t(`slot.${slot}`)} aria-label={`${t(`slot.${slot}`)}: ${name ? itemName(t, name) : t('gear.empty')}`}
+                        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)} onMouseDown={noFocus}
+                        onClick={() => (touch && shown !== name ? setLook(name) : takeOff(slot))}>
+                        <Slot rarity={name ? getItemRarity(name) : undefined}>
+                          {name ? <ItemIcon itemName={name} size={36} /> : <Icon name={icon} size={26} className="opacity-30" />}
+                        </Slot>
+                      </button>
+                    );
+                  })}
+                </div>
+              </React.Fragment>
+            ))}
           </div>
           <HeroPicker />
         </div>
