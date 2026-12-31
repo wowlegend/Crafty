@@ -22,7 +22,8 @@ const walk = setInterval(() => {
   for (const [k, p] of crowd.entries()) { const a = (k / N) * Math.PI * 2 + t * 0.15; p.stand(Math.cos(a) * 9, Math.sin(a) * 9); if (Math.random() < 0.02) p.swing(); p.tick(); }
 }, 50);
 const known = new Set(crowd.map((p) => p.id));
-const page_ = () => crowd[0].friends().find((f) => !known.has(f.id) && f.seen);
+/** The page, as any of them sees it: whom it hid does not. */
+const page_ = () => crowd.flatMap((p) => p.friends()).find((f) => !known.has(f.id) && f.seen);
 
 /** Far from the fire, where the mountains are, the highest place that is level enough to stand still on. */
 function heights({ land }) {
