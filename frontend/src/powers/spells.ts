@@ -69,11 +69,11 @@ const spot = (on: Mob | Point): Point => ('position' in on ? chest(on) : on);
 const inSight = (e: Mob) => opens(eye.at, e, feetUnderEye(eye.at.y));
 /** Of what a quick spell is worth on a monster, what it is on the dragon, which gives it more to meet: about one blow, whichever it is. */
 const ON_DRAGON = 1.3;
-/** The hostile body nearest the middle of the view within `far` metres and `wide` radians, and behind no wall, or null. */
-export function aimed(far: number, wide: number): Mob | null {
+/** The hostile body nearest the middle of the view within `far` metres and `wide` radians, and behind no wall, or null; of those that `may` allows. */
+export function aimed(far: number, wide: number, may = mayHold): Mob | null {
   let best: Mob | null = null, score = wide;
   for (const e of mobsQuery.entities) {
-    if (!mayHold(e)) continue;
+    if (!may(e)) continue;
     const c = chest(e);
     _a.set(c.x - eye.at.x, c.y - eye.at.y, c.z - eye.at.z);
     const d = _a.length();

@@ -92,8 +92,11 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     }
     if (S().missionShot) {
       const press = (on) => (hands.kind === 'pad' ? hands.jump(on) : hands.at(x, y, on));
-      // The first press may be a sword still swinging: the film says how to end it, and the second does.
-      for (let k = 0; k < 2 && S().missionShot?.at === shotAt; k++) { press(true); await step(2); press(false); await step(2); }
+      // The first press may be a sword still swinging: the film says how to end it, and the second does, once that can have been read.
+      for (let k = 0; k < 2 && S().missionShot?.at === shotAt; k++) {
+        press(true); await step(2); press(false);
+        for (const read = performance.now() + 700; S().missionShot?.at === shotAt && performance.now() < read;) await step();
+      }
       if (S().missionShot?.at === shotAt) fail(`two taps at ${Math.round(x)}, ${Math.round(y)} did not end the film`);
       if (openPanel().length > open) fail(`the tap that ended a film, at ${Math.round(x)}, ${Math.round(y)}, opened ${openPanel()}`);
     }

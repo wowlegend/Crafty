@@ -28,7 +28,7 @@ import { type Asks, type Might, NEAR_M, NOVICE, mightOf, strangersMight, strange
 import { asByDay, scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
-import { AWAY_SHARE, FAR_NOTICE, FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown, GUARDS_M, heldOff, wallsAt } from './hearthFlame.ts';
+import { AWAY_SHARE, FAR_NOTICE, FAR_NOTICE_ALL, FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown, GUARDS_M, heldOff, wallsAt } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
@@ -154,7 +154,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     for (const e of mobs()) {
       if (!tracks.has(e.id)) continue;
       for (const k of ['marchX', 'marchZ', 'siegeRole', 'siegeWave', 'hunts'] as const) delete e[k];
-      e.natural = true;
+      e.natural = e.letGo = true;
       unrout(e);
     }
     tracks.clear();
@@ -306,7 +306,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
     if (asks.share < 1) press = Math.min(press, 1); // few and new: it may ease for them, and grows no harder
     had = low = left;
     call(plan.waves[pace.launched - 1], t);
-    writeSiege({ wave: pace.launched });
+    // Who was passed over for its lord comes no more, after a reload neither.
+    const passed = plan.waves.slice(was.launched, pace.launched - 1).flatMap((wave) => wave.members.map((member) => numberOf({ wave, member })));
+    writeSiege({ wave: pace.launched, ...(passed.length ? { felled: [...getState().siege?.felled ?? [], ...passed] } : null) });
     readBuild();
   };
 
@@ -380,10 +382,11 @@ export function createSiegeDirector(deps: SiegeDeps) {
     writeSiege({ captainId: null });
   };
 
-  /** Each routed marcher keeps running from its light until its rout ends, then marches afresh. */
+  /** Each routed marcher keeps running from its light until its rout ends, then marches afresh. A lord turns its back by itself as well, on
+   *  its way to the fire (night/lords/fight.ts thirsts), and that is not a rout to end here. */
   const routs = (t: number) => {
     for (const e of mobs()) {
-      if (!e.routed || !tracks.has(e.id) || e.missionLord) continue;
+      if (!e.routed || !tracks.has(e.id) || (e.missionLord && !e.routFrom)) continue;
       if (e.routFrom && t < (e.routUntil ?? 0)) {
         const r = routPoint(e.position.x, e.position.z, e.routFrom);
         anchor(e, r.x, r.z);
@@ -411,7 +414,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const next = flameShown(flame);
     if (next === shown) return;
     setState({ hearthFlame: next });
-    if (away && next > 0) { const vars = { n: Math.round(next * 4) }; s.addNotification?.(FAR_NOTICE, 'danger', { vars }); }
+    if (away && next > 0) { const vars = { n: Math.round(next * 4) }; s.addNotification?.(FAR_NOTICE, 'danger', { vars }); net.tell?.(FAR_NOTICE_ALL, 'danger'); }
     if (next === 0) { s.addNotification?.(DOUSED_NOTICE, 'warning'); net.tell?.(DOUSED_NOTICE, 'warning'); }
   };
 
@@ -452,10 +455,10 @@ export function createSiegeDirector(deps: SiegeDeps) {
     },
   });
 
-  /** One of the plan is out of it for good: it is not called again after a reload. Whether it was still marching. */
-  const over = (id: EntityId): boolean => {
+  /** One of the plan is out of it for good: it is not called again after a reload, unless the night's lord still `stands` in another body. Whether it was still marching. */
+  const over = (id: EntityId, stands = false): boolean => {
     const { siege } = getState(), number = numbers.get(id);
-    if (siege && number !== undefined) { numbers.delete(id); writeSiege({ felled: [...siege.felled, number] }); }
+    if (siege && number !== undefined) { numbers.delete(id); if (!stands) writeSiege({ felled: [...siege.felled, number] }); }
     if (!tracks.delete(id)) return false;
     writeSiege({ alive: tracks.size });
     return true;
@@ -499,8 +502,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
     kill(entity: Pick<Mob, 'id'> | null | undefined) {
       const s = getState();
       if (!plan || !s.siege || s.siege.broken || entity?.id == null) return;
-      if (!over(entity.id)) return;
-      if (lord?.who(plan.night) ? !(entity as Mob).missionLord || !lord.fell(entity) : entity.id !== s.siege.captainId) return;
+      const ends = lord?.who(plan.night) ? !!(entity as Mob).missionLord : entity.id === s.siege.captainId;
+      const stands = ends && !!lord?.who(plan.night) && tracks.has(entity.id) && !lord.fell(entity);
+      if (!over(entity.id, stands) || !ends || stands) return;
       const { night } = plan;
       release();
       writeSiege({ broken: true });

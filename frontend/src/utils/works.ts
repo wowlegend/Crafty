@@ -1,4 +1,4 @@
-// works.ts: what is made of numbers alone, by name, by a helper: one message a work, asked for once. A list of them is `serve`d by a job of its own and
+// works.ts: what is made of numbers alone, by name, by a helper: one message a work, asked for once and kept, unless who asks says to `forget` it as it comes. A list of them is `serve`d by a job of its own and
 // asked for through `works`; with no helper to be had, the page makes them.
 import { helper, type Helper } from './helpers.ts';
 import type { JobName } from './helper.worker.ts';
@@ -26,9 +26,10 @@ export function works<W extends Works>(job: JobName, list: () => Promise<{ WORKS
     }
     worker.postMessage(name);
   });
-  return <N extends Name>(name: N): Promise<ReturnType<W[N]>> => {
+  return <N extends Name>(name: N, forget = false): Promise<ReturnType<W[N]>> => {
     let work = made.get(name);
     if (!work) made.set(name, work = typeof Worker === 'undefined' ? here(name) : there(name));
+    if (forget) void work.then(() => { made.delete(name); });
     return work as Promise<ReturnType<W[N]>>;
   };
 }

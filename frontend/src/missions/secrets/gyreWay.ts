@@ -65,8 +65,10 @@ export function* gyresNear(seed: number, day: number, home: Flat, at: Flat, reac
 /** A whirl: when it began, whether it goes in or out, and from where round the middle. */
 export interface Whirl { since: number; way: 'in' | 'out'; angle: number; off: number; y: number }
 export const WHIRL_S = { in: 6.5, out: 6 } as const;
-/** Whether the wall takes whoever is `off` metres from the middle and `up` over the ground. */
-export const catches = (off: number, up: number): Whirl['way'] | null => (up > 28 || off < EYE + 2.5 || off > EDGE - 4 ? null : off < WALL - 3 ? 'out' : 'in');
+/** From this far under the ground on, metres, a storm walks by overhead: whoever is in a cave is left alone. */
+export const UNDER = -4;
+/** Whether the wall takes whoever is `off` metres from the middle and `up` over the ground where they are. */
+export const catches = (off: number, up: number): Whirl['way'] | null => (up > 28 || up < UNDER || off < EYE + 2.5 || off > EDGE - 4 ? null : off < WALL - 3 ? 'out' : 'in');
 
 /** Where the whirl has somebody `s` seconds into it, `mid` where the storm is by then and `floor` the ground there. */
 export function whirled(w: Whirl, s: number, mid: Flat, ground: (x: number, z: number) => number, out: Point = { x: 0, y: 0, z: 0 }): Point {

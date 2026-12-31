@@ -20,7 +20,7 @@ import { skyFrameRef } from '../render/mood.ts';
 import { SMALL } from '../render/small.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
-import { callOver } from './islebackCall.ts';
+import { callOver, readyCall } from './islebackCall.ts';
 import { BEATS, isle, onIsle, stepIsle, toIsle } from './islebackHere.ts';
 import bodyFile from './range/isleback-body.bin?url';
 import skinFile from './range/isleback-skin.avif?url';
@@ -143,12 +143,13 @@ export async function loadIsleback(): Promise<Isleback> {
   if (walls) { walls.name = 'isleback-house'; walls.position.set(HOME.x, HOME.y, HOME.z); walls.rotation.y = HOME.turn; walls.userData.lit = 1; walls.visible = false; mesh.add(walls); }
   carriedTrees.list = WOOD; carriedTrees.version += 1; carriedTrees.step = stepIsle;
 
-  let heard = 0;
+  let heard = 0, readied = 0;
   return {
     mesh,
     follow(there, eye, ahead, tier, who, dt) {
       const { pose, way, t, seconds } = isle;
       if (!way) { mesh.visible = carriedTrees.wanted = false; islebackAt.value.w = 0; return; }
+      if (readied !== way.visit.at) { readied = way.visit.at; readyCall(); }
       there *= pose.here;
       mesh.visible = there > 0; here.value = there;
       islebackAt.value.set(isle.place.x, isle.place.y, isle.place.z, there); islebackHeads.value.copy(pose.heads);

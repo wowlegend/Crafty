@@ -42,6 +42,7 @@ function Worn({ entity, trait, h, d }: { entity: Mob | Ally; trait: Trait; h: nu
   useFrame(() => {
     const g = move.current, now = worldNow();
     if (!g) return;
+    g.visible = entity.trait === trait; // a shield that broke is gone, and nothing draws the body anew for it
     if (trait === 'plate' && white.current) {
       const open = plateOpen(entity, now), up = (entity.windupUntil ?? 0) > now;
       white.current.material = open ? stuff.spent() : stuff.blade();

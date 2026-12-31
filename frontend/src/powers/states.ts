@@ -13,8 +13,9 @@ import { bornOf, yields, type Element } from './elements.ts';
 /** Who is behind it: a world's fire pays nobody. */
 export type By = 'player' | 'friend' | 'ally' | 'world';
 export interface Way { x: number; z: number; y?: number }
-/** How a wound lands: `force` as in a blow (1 a knife, 5 a hammer), `from` where it comes from, `quiet` a tick of something. */
-export interface Hurt { el: Element | null; by: By; force?: number; from?: Point; toss?: number; quiet?: boolean; stagger?: number }
+/** How a wound lands: `force` as in a blow (1 a knife, 5 a hammer), `from` where it comes from, `quiet` a tick of something, `arm` a blow of
+ *  the body or the weapon itself, which a shield takes as steel, whatever element the blade holds. */
+export interface Hurt { el: Element | null; by: By; arm?: boolean; force?: number; from?: Point; toss?: number; quiet?: boolean; stagger?: number }
 export type Meeting = 'steam' | 'thaw' | 'ice' | 'run' | 'blast' | 'burst:fire' | 'burst:frost' | 'burst:storm' | 'burst:void' | 'burst:water';
 
 export interface World {

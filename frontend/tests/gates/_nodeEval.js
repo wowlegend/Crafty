@@ -14,6 +14,7 @@ const MATH = {
   oneMinus: each((a) => 1 - a),
   exp: each(Math.exp),
   abs: each(Math.abs),
+  sin: each(Math.sin),
   pow: each(Math.pow),
   clamp: each(clamp),
   min: each((a, b) => Math.min(a, b)),

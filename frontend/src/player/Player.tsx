@@ -44,7 +44,7 @@ import { installKeys } from './keys.ts';
 import { mirror } from './mirror.ts';
 import { lieDead, place, rise, wakesAt } from './place.ts';
 import { wallAhead } from './probe.ts';
-import { askRoar, followForm, stepRoar, takeForm } from './roar.ts';
+import { askRoar, feedForm, followForm, stepRoar, takeForm } from './roar.ts';
 import { feeler } from '../fight/scrape.ts';
 import { makeSelf, type Frame, type Self } from './self.ts';
 import { stepSnare } from './snare.ts';
@@ -139,6 +139,7 @@ function lendBody(p: Self): () => void {
       p.velocityY = 0;
     },
     roar: () => askRoar(p),
+    feedForm: (sec: number) => feedForm(p, sec),
     wakesAt,
   };
   Object.assign(GameMethods, lent);

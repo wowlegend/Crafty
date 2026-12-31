@@ -29,10 +29,12 @@ export interface Strides { moveMult: number; gravityMult: number; jumpMult: numb
 const GIANTS: Strides = { moveMult: 1.45, gravityMult: 1.15, jumpMult: 1.9 };
 /** Somebody as small as a thimble is quick, and light. */
 const SMALLS: Strides = { moveMult: 1.35, gravityMult: 0.9, jumpMult: 1.25 };
-export const strides = (): Strides | null => (form.tall > 1.5 ? GIANTS : form.tall < 0.8 ? SMALLS : null);
+/** Whether the steps are a giant's, which strike the ground and are heard by themselves (titan.ts). */
+export const isGiant = () => form.tall > 1.5;
+export const strides = (): Strides | null => (isGiant() ? GIANTS : form.tall < 0.8 ? SMALLS : null);
 
 /** The share of a blow either still feels. */
-export const hide = () => (form.tall > 1.5 ? 0.35 : form.dragon > 0.5 ? 0.45 : form.tall < 0.8 ? 1.6 : 1);
+export const hide = () => (isGiant() ? 0.35 : form.dragon > 0.5 ? 0.45 : form.tall < 0.8 ? 1.6 : 1);
 
 export interface Wings { ahead: number; side: number; up: boolean }
 const FLY = { mps: 17, climb: 10, hover: 3.2, top: 42, eases: 3.4, sinks: 9 };

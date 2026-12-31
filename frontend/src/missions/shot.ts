@@ -14,6 +14,9 @@ export interface MissionShot { at: number; cuts: Cut[]; /** The hero is in it: e
 
 /** How long before a press may end one, so that the blow that began it does not. */
 export const HOLD_MS = 700;
+/** How long the words that tell how to end one take to read. A press that comes sooner is another of the same hand's blows, and the wait begins anew: a
+ *  string of them ends no film. */
+export const READ_MS = 600;
 
 export const lengthOf = (shot: MissionShot) => shot.cuts.reduce((ms, c) => ms + c.ms, 0);
 

@@ -20,17 +20,23 @@ export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'ar
 export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.ts). */
 export type DamageSource = 'player' | 'player-blade' | 'player-dot' | 'ally' | 'friend' | 'hazard';
+/** What of a blow only the page that struck it can tell (net/mobSync.ts), for whoever runs the monster has no more than what is left of it. `great`: to a
+ *  lord, it was a great one by the striker's own light blow; to a shield, it broke it. Left out by a page of before, and asked of the damage then.
+ *  `wanted`: they would have this creature, so that it is beaten and not killed (game/spare.ts). */
+export interface Judged { great?: boolean; wanted?: boolean }
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
 export type Tint = string | number | Color;
 
 interface Methods {
   // systems/CombatSystem.tsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. `seeps`: nothing struck it, it burns or
-   *  freezes: it takes the hurt and shows no blow. */
-  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, seeps?: boolean): { id?: EntityId; health: number } | null;
+   *  freezes: it takes the hurt and shows no blow. `told`: it was struck on another page, which has judged what the monster wears. */
+  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, seeps?: boolean, told?: Judged): { id?: EntityId; health: number } | null;
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
+  /** One that splits fell on the page of a friend who ran it: the leader stands its two up all the same (systems/traitFight.ts). Their ids. */
+  comesApart(mob: Mob): number[];
   /** Fire of the player's touches it, as the powers' own does (powers/states.ts): it burns, or what it holds answers. `amount` is how much fire
    *  that is, 1 what a man's body takes in at once. */
   burnMob(e: Mob, amount?: number): void;
@@ -88,6 +94,8 @@ interface Methods {
   loft(speed: number): void;
   /** Turn into the beast, as holding the roar's key does: false when the fire does not pay for it. */
   roar(): boolean;
+  /** The beast that is worn stays for at least `sec` more. */
+  feedForm(sec: number): void;
   /** Put the player's body, and its collider with it, at `p`: a power carries it. */
   carry(p: Point): void;
   /** Where a player who fell at `fell` will rise, or null for home (player/place.ts). */

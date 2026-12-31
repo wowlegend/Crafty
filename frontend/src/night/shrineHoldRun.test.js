@@ -138,6 +138,23 @@ describe('the hold, run', () => {
     expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.fell);
   });
 
+  it('a second try after a fall under its keeper has one keeper, and the shrine takes light when that one falls', () => {
+    const keepers = () => r.placed.filter((m) => m.great && m.health > 0);
+    r.run.begin(SITE);
+    next(5000); next(10000);
+    r.set({ isAlive: false });
+    expect(r.at(12000)).toBe('failed');
+    expect(keepers(), 'it stays, to fight').toHaveLength(1);
+    r.set({ isAlive: true });
+    r.at(40000);
+    r.run.begin(SITE);
+    const others = (m) => !m.great;
+    fell(others); r.at(45000); r.at(47000); fell(others); r.at(50000); r.at(52000);
+    expect(keepers()).toHaveLength(1);
+    fell();
+    expect(r.at(53000)).toBe('lit');
+  });
+
   it('a member the door refuses waits, in order, and the wave line waits for its first mob', () => {
     let open = 3;
     r = rig({ refuse: (n) => n >= open });

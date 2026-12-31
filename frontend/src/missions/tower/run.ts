@@ -25,7 +25,7 @@ import { madeFor, type Reads } from '../../night/might.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
-import { me, players } from '../../net/players.js';
+import { me, players, type Player } from '../../net/players.js';
 import { placeBody, type PhysicsWorld } from '../../game/kinematicMove.ts';
 import { leaveTravel } from '../../travel/travel.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
@@ -50,9 +50,9 @@ export const SLABBACK = Object.freeze({
   blows: 110, share: 0.09, waveHurt: 1.1, overMs: Object.freeze([6600, 6000, 5400]), riseMs: 1500, landsMs: 1150, wakeM: 5,
   waveMps: 8, waveReach: 17, shellM: 1.75, standsM: 2.5, tallM: 2.5,
 });
-/** What it is born with, for whoever is here, called back for the `again`th time. */
-export function slabTag(s: Reads, again = 0): Partial<Mob> {
-  const by = strength(again), { health, damage } = madeFor(s, players(), { blows: SLABBACK.blows * by.health, share: SLABBACK.share * by.damage }, 'tower');
+/** What it is born with, for whoever is `here` in its hall, called back for the `again`th time. */
+function slabTag(s: Reads, here: readonly Player[], again = 0): Partial<Mob> {
+  const by = strength(again), { health, damage } = madeFor(s, here, { blows: SLABBACK.blows * by.health, share: SLABBACK.share * by.damage }, 'tower');
   return { great: 'tower', health, maxHealth: health, damage };
 }
 const SHELL = Object.freeze([3.4, 2.4, 3.4] as const);
@@ -382,6 +382,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     e.speed = 1.5 + 0.7 * (1 - e.health / e.maxHealth);
   }
 
+  /** The players in the tortoise's hall. */
+  const whoIsIn = () => players().filter((p) => p.alive && near(p, REACH_M) && roomAt(ownOf(p).at) === 'hall');
   /** The tortoise, on the hall's floor of `copy`. */
   function lay(copy: Copy, tag: Partial<Mob>) {
     kit.place('moss_brute', toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 }), { keeper: true, missionBody: true, crusted: true, npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper', speed: 1.5, missionStandoff: SLABBACK.standsM, ...tag });
@@ -398,8 +400,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     },
     live: () => !!keeper(),
     start(tier) {
-      const who = players().find((p) => p.alive && near(p, REACH_M) && roomAt(ownOf(p).at) === 'hall');
-      lay(who ? ownOf(who).copy : 'down', { again: tier, ...slabTag(getState(), tier), staggerUntil: now() + 3000, downUntil: now() + 3000 });
+      const here = whoIsIn();
+      lay(here[0] ? ownOf(here[0]).copy : 'down', { again: tier, ...slabTag(getState(), here, tier), staggerUntil: now() + 3000, downUntil: now() + 3000 });
     },
   };
 
@@ -545,7 +547,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       if (!record().works || r.keeper || !inHall.length) return;
       ask('hall');
       if (!e) {
-        const tag = slabTag(getState());
+        const tag = slabTag(getState(), whoIsIn());
         lay(inHall[0].copy, { ...tag, missionAsleep: true, health: Math.min(hurt, tag.health!), staggerUntil: t + 1500, downUntil: t + 1500 });
       }
     },
