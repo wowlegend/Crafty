@@ -1,0 +1,19 @@
+ok   title (11 s played in 23 s) {} {"steps":344,"films":1}
+ok   first fight (35 s played in 23 s) {"weapon":"Tidepiercer","dug":0} {"steps":1056,"swings":28,"casts":12,"dodges":1,"roars":2,"metres":199}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 17 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":619,"metres":63}
+       136s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (12 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":355,"metres":33}
+  ... powers, 45 s: 6098 steps, {"at":[3.8,53,0.7],"health":"265/265","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1360 s played in 81 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":4858,"casts":1,"metres":34}
+       1535s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 423 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 1762, land 8123878814): 5 of 5 legs, 25 min of play in 2.6 min
