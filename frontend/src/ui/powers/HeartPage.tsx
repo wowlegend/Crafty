@@ -107,11 +107,11 @@ function HeartList({ view, wake, t, n }: { view: PowersView; wake: PowersActs['w
 }
 
 function ElementLook({ id, view, t }: { id: ElementId; view: PowersView; t: T }) {
-  const { icon, tone: c } = ELEMENT_LOOK[id], { open, level } = view.elements[id], key = String(ELEMENTS.indexOf(id) + 1);
+  const { icon, tone: c } = ELEMENT_LOOK[id], { open, level } = view.elements[id], key = String(ELEMENTS.indexOf(id) + 1), pad = usePad();
   return (
     <div className="element-look" style={tone(c)}>
       <div className="look-art"><Icon name={icon} size={84} /></div>
-      <div className="look-name">{t(`element.${id}`)}{!isTouchDevice() && <Key>{key}</Key>}</div>
+      <div className="look-name">{t(`element.${id}`)}{(pad || !isTouchDevice()) && <Key>{key}</Key>}</div>
       {!open && <div className="look-kind text-text-muted"><Icon name="lock" size={16} />{t('powers.opens', { n: level })}</div>}
       <dl>{(['quick', 'great', 'leaves'] as const).map((k) => <div key={k}><dt>{t(`powers.${k}`)}</dt><dd>{t(`element.${id}.${k}`)}</dd></div>)}</dl>
     </div>

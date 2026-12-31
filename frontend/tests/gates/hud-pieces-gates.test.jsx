@@ -30,6 +30,7 @@ import { nametagFor } from '../../src/game/nametagData.ts';
 import { mirror } from '../../src/player/mirror.ts';
 import { greatNear } from '../../src/fight/greatFoes.ts';
 import { me } from '../../src/net/players.ts';
+import { setPadHeld } from '../../src/input/pad.ts';
 
 const S = () => useGameStore.getState();
 import { TOLD } from '../_support/told.ts';
@@ -260,6 +261,10 @@ describe('what Talk would do', () => {
     expect([button.tagName, !!ownsTouch(button)]).toEqual(['BUTTON', true]);
     fireEvent.click(button);
     expect(openNearbyChest).toHaveBeenCalledTimes(1);
+    expect(button.querySelector('.pad')).toBeNull();
+    act(() => setPadHeld('xbox')); // and with a controller held to the tablet it says which of its buttons does it
+    expect(button.querySelector('.pad').dataset.pad).toBe('west');
+    act(() => setPadHeld(null));
   });
   it('Talk stays while a villager is still speaking: a thumb has no other way to press it', () => {
     const smith = ecs.add({ isMob: true, type: 'villager', health: 20, role: 'smith', npcName: 'Mara', id: 'smith', position: { x: 501, y: 60, z: 500 } });
