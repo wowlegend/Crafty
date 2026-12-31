@@ -33,6 +33,8 @@ export interface Events {
   hearthLends: [night: number];
   /** Somebody stroked the village's cat (pets/villageAnimals.ts). */
   catStroked: [];
+  /** The village's hens have had enough of player `by`. */
+  hensTurn: [by: number];
   /** The cold Hearth took fire (night/kindle.js). */
   kindle: [];
   /** Player `by` struck a tree or a rock at the cell (world/blows.ts); told of friends' blows too. */
@@ -55,7 +57,7 @@ export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
-  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', kindle: 'kindle', dragonSlain: 'dragonSlain', catStroked: 'catStroked',
+  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', kindle: 'kindle', dragonSlain: 'dragonSlain', catStroked: 'catStroked', hensTurn: 'hensTurn',
   risen: 'risen', verbUsed: 'verbUsed', frostNova: 'frostNova', playerHurt: 'playerHurt',
 });
 

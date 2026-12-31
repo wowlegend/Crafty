@@ -34,6 +34,7 @@ import { tossPlayer, travelPose } from '../../travel/travel.ts';
 import { HOOK } from '../../travel/hook.ts';
 import { dismount, riding } from '../../pets/ride.ts';
 import { pet, petErrand } from '../../pets/petBrain.ts';
+import { deckPet } from '../../pets/petAboard.ts';
 import { STAGES } from '../../pets/pup.ts';
 import { hasPower } from '../powers.ts';
 import { getWeaponBaseDamage } from '../../game/equipment.ts';
@@ -276,7 +277,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 
   /** A grown pup by its player's side goes for a claw stuck in the sand, and holds it there. */
   function sendPup(f: Fight, s: number, m: Mine) {
-    const to = f.aim, grown = getState().pup?.stage === 3 && pet.placed && m.alive && !riding();
+    const to = f.aim, grown = getState().pup?.stage === 3 && pet.placed && !deckPet.on && m.alive && !riding();
     if (!to || !grown || !clawDown(f, s) || (f.held && holder !== begun)) { petErrand.at = null; return; }
     const claw = toWorld({ ...to, y: 0 });
     petErrand.at ??= () => (fight()?.act === 'slam' ? claw : null);

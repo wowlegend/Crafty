@@ -6,11 +6,12 @@ import * as THREE from 'three';
 import type { OwnLook } from '../render/ownLook.ts';
 import { characterModel, loadCharacterModel, STORM_MODEL_URLS, type CharacterModel } from '../render/characterModels.js';
 
+const UP = new THREE.Vector3(0, 1, 0);
 export type HoundKind = keyof typeof STORM_MODEL_URLS;
-/** Where a hound stands this frame: its feet and its heading. How fast it goes the body sees for itself. */
-export interface HoundAt { x: number; y: number; z: number; yaw: number }
+/** Where a hound stands this frame: its feet and its heading, and the turn of what it stands on, where that has one. How fast it goes the body sees for itself. */
+export interface HoundAt { x: number; y: number; z: number; yaw: number; on?: THREE.Quaternion | null }
 /** The stamps its clips read, on the world's clock: a bite, a pat, a howl; and a move that goes on where it stands (a hen's pecking), since when. */
-export interface HoundMind { lastAttackTime?: number; happyUntil?: number; howlUntil?: number; plays?: string | null; playsFrom?: number }
+export interface HoundMind { lastAttackTime?: number; happyUntil?: number; howlUntil?: number; plays?: string | null; playsFrom?: number; /** Its own pace, where what it stands on moves too. */ pace?: number | null }
 
 /** `read` answers where it stands this frame, or null while it is not there. One that grows keeps its old body until the
  *  new one has loaded. */
@@ -33,7 +34,8 @@ export function PetBody({ name, url, read, mind = null, look }: { name: string; 
     root.current.visible = !!at;
     if (!at) return;
     root.current.position.set(at.x, at.y, at.z);
-    root.current.rotation.y = at.yaw;
+    root.current.quaternion.setFromAxisAngle(UP, at.yaw);
+    if (at.on) root.current.quaternion.premultiply(at.on);
   });
   return <group ref={root} name={name} scale={look?.size ?? 1}>{model && <model.Body gltf={model.gltf} motion={model.motion} entity={mind} look={look} />}</group>;
 }

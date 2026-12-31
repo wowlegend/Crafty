@@ -5,13 +5,13 @@ import { ecs } from '../ecs/world.ts';
 import { emit, on, EVENTS } from '../game/eventBus.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
-import { animals, animalsHere, catOffer, installAnimals, stepVillageAnimals, strokeCat } from './villageAnimals.ts';
+import { animals, animalsHere, catOffer, installAnimals, stepVillageAnimals, strokeCat, swingAtHens } from './villageAnimals.ts';
 
 const cat = animals.at(-1)!;
 /** The player on foot at (x, z), who looks along (dx, dz). */
-function stand(x: number, z: number, dx: number, dz: number) {
+function stand(x: number, z: number, dx: number, dz: number, over = 0) {
   const d = Math.hypot(dx, dz) || 1, elements = [1, 0, 0, 0, 0, 1, 0, 0, -dx / d, 0, -dz / d, 0, x, 53, z, 1];
-  const at = { x, y: 52 + 0.9 + EYE_HEIGHT_M, z };
+  const at = { x, y: 52 + over + 0.9 + EYE_HEIGHT_M, z };
   useGameStore.setState({ isAlive: true, isDay: true, playerPosition: at, gameCamera: { position: at, matrixWorld: { elements } } } as never);
 }
 let wall = 0;
@@ -56,4 +56,31 @@ it('the cat can be stroked by who stands before it and looks at it, and is glad 
   run(3);
   emit(EVENTS.catStroked);
   expect(sound.mock.calls.filter(([name]) => name === 'catPurr')).toHaveLength(2);
+});
+
+it('whoever keeps striking at the hens has all of them after them for a while, and is never pecked to death', () => {
+  const told = vi.fn(), hen = animals[0];
+  useGameStore.setState({ addNotification: told, playerHealth: 20, isDay: true } as never);
+  for (let i = 0; i < 6; i++) {
+    run(0.6);
+    stand(hen.x + 1.2, hen.z, -1, 0);
+    run(0.05);
+    swingAtHens({ x: hen.x + 1.2, y: hen.y + 1.2, z: hen.z }, { x: -1, y: 0, z: 0 });
+    expect(told).toHaveBeenCalledTimes(i < 5 ? 0 : 1);
+  }
+  run(10);
+  expect(useGameStore.getState().playerHealth).toBe(12);
+  useGameStore.setState({ playerHealth: 90 } as never);
+  run(1);
+  expect(useGameStore.getState().playerHealth).toBeLessThan(90);
+  // Up on something, out of their reach.
+  const up = { ...useGameStore.getState().playerPosition! };
+  stand(up.x, up.z, 0, 1, 3);
+  useGameStore.setState({ playerHealth: 90 } as never);
+  run(1);
+  expect(useGameStore.getState().playerHealth).toBe(90);
+  run(5);
+  stand(up.x, up.z, 0, 1);
+  run(6);
+  expect(useGameStore.getState().playerHealth, 'they have forgotten').toBe(90);
 });
