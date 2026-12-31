@@ -36,6 +36,7 @@ import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { bladeBurns } from '../powers/caster.ts';
+import { heldBlade } from '../render/heldItems.ts';
 import { form } from '../powers/form.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { dragonFoe } from './dragonFoe.ts';
@@ -52,6 +53,7 @@ import { Ghosts } from './ghosts.ts';
 import { holdsBack } from './holding.ts';
 import { kitOf } from './heroKit.ts';
 import { viewNow } from './viewPick.ts';
+import { Crowd } from './crowd.ts';
 import { OwnArms } from './ownArms.ts';
 import { RodArms } from './rodArms.ts';
 import { fishPose } from '../fishing/fishPose.ts';
@@ -113,7 +115,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   useEffect(() => () => { ghosts.dispose(); hero.skeleton.dispose(); }, [ghosts, hero]);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), plates = useRef<THREE.Group>(null), arms = useRef<THREE.SkinnedMesh>(null);
   const dressed = useGameStore((s) => armourLook(s.equipment)), worn = useArmour(hero, dressed, true);
-  const own = useMemo(() => ({ arms: new OwnArms(hero.root), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
+  const own = useMemo(() => ({ arms: new OwnArms(hero.root), crowd: new Crowd(), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
   const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, faced: null as number | null, dressed: '', armed: 0, holds: NaN as unknown as string | undefined });
@@ -297,7 +299,14 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
       g.position.copy(_e).sub(_v.set(0, EYE_M, 0).applyQuaternion(g.quaternion));
       const turn = wrap(view - w.yaw) / h, pitching = (camera.rotation.x - w.pitch) / h, bob = Math.min(1, speed / 5);
       const at = state.clock.elapsedTime * 15;
-      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping, ARMFULS.has(rec.body.acting ?? ''));
+      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping, ARMFULS.has(rec.body.acting ?? ''), own.crowd, !me.move && !me.reaction && !me.guard.up && !rec.body.acting && !useGameStore.getState().equipment?.offhand);
+      // With no room for the weapon it is kept out of what stands there: asked of where the hand would be with room enough.
+      const { crowd } = own, bare = thrown(), steel = bare ? null : heldBlade(weaponNow());
+      hero.fistR.updateWorldMatrix(true, false);
+      _p.copy(own.arms.fist).applyMatrix4(g.matrixWorld); _q.copy(crowd.turn).invert();
+      _w.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld).applyQuaternion(_q);
+      hero.fistR.getWorldPosition(_v).sub(_p).sub(crowd.back).applyQuaternion(_q).add(_p);
+      crowd.step(feel ?? null, camera.position, _v, _w, (steel?.edge[1] ?? 0.5) * HELD_SIZE * size, bare || !!me.move || !!me.reaction, real);
       fx.shown.of = me;
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }
@@ -368,7 +377,7 @@ const TRIES = ['easeNeck', 'easeShoulder', 'easeLook', 'easeShoulder'], ARMED_S 
 const LAMP = 13;
 /** Nothing of a fight in it: they stand for their picture. */
 const AT_EASE = { move: null, ms: 0 } as unknown as typeof playerFight.me;
-const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _w = new THREE.Vector3(), _shift = new THREE.Matrix4();
 
 function Skin({ of, geometry, at, shadow = false }: { of: Hero; geometry: THREE.BufferGeometry; at: React.RefObject<THREE.SkinnedMesh | null>; shadow?: boolean }) {
   return (

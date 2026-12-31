@@ -1,11 +1,12 @@
 // ownArms.ts: one's own arms as one's own eyes see them. The hands do just what the recording has them do, but held up into sight and off the
 // face; the arms are bent to reach them from shoulders below the view, so no shoulder ever comes before the eye.
 import * as THREE from 'three';
+import type { Crowd } from './crowd.ts';
 import { plainNumbers } from '../utils/plainNumbers.ts';
 
 type Side = 'L' | 'R';
 interface Arm { arm: THREE.Object3D; fore: THREE.Object3D; hand: THREE.Object3D; upper: number; lower: number; rest: [THREE.Object3D, THREE.Vector3][] }
-const _a = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3();
+const _a = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3(), _g = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _t = new THREE.Quaternion();
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix4();
 
@@ -16,6 +17,8 @@ export class OwnArms {
   private readonly now: Record<Side, THREE.Vector3> = { L: new THREE.Vector3(), R: new THREE.Vector3() };
   private readonly want: Record<Side, THREE.Vector3> = { L: new THREE.Vector3(), R: new THREE.Vector3() };
   private readonly sway = { x: 0, y: 0, vx: 0, vy: 0 };
+  /** Where the first fist would be with room enough, in the body's space. */
+  readonly fist = new THREE.Vector3();
   private clock = 0;
   private holds = 0;
   private begun = false;
@@ -55,8 +58,9 @@ export class OwnArms {
 
   /** After the body is posed. `eye` is in the space of `body`; `turn` how fast the view turns, radians a second: the arms trail a little behind.
    *  `both`: how far the second fist is closed on what the first one holds, 0 to 1. `holds`: they gather a great spell or throw one, and stay in the
-   *  picture: arms flung wide would leave the view empty just as it goes off. */
-  lay(body: THREE.Object3D, eye: { x: number; y: number; z: number }, dt: number, turn = 0, pitch = 0, both = 0, holds = false) {
+   *  picture: arms flung wide would leave the view empty just as it goes off. `crowd`: the weapon is kept out of what stands before it.
+   *  `idle`: the free hand hangs with nothing in it, and stays under the picture: a thumb on its lower edge is no hand. */
+  lay(body: THREE.Object3D, eye: { x: number; y: number; z: number }, dt: number, turn = 0, pitch = 0, both = 0, holds = false, crowd: Pick<Crowd, 'back' | 'turn' | 'gives'> | null = null, idle = false) {
     body.updateMatrixWorld(true);
     _m.copy(body.matrixWorld).invert();
     this.clock += dt;
@@ -70,6 +74,7 @@ export class OwnArms {
       // Low hands come up into the frame, near ones go out from the face; the way across is hardly touched.
       const far = Math.max(0.36, 0.2 + z * 0.72), edge = far * 0.72, over = x * 0.8 + side * 0.05, up = y * 0.5 - 0.03;
       this.want[s].set(over + (Math.max(-edge, Math.min(edge, over)) - over) * this.holds - x, up + Math.max(0, edge * -0.65 - up) * this.holds - y, far - z);
+      if (s === 'L' && idle) this.want.L.y -= 0.075;
       if (s === 'L') this.want.L.lerp(this.want.R, both); // a second hand on the grip goes where the first one goes
     }
     const k = this.begun ? 1 - Math.exp(-dt * 40) : 1;
@@ -80,13 +85,23 @@ export class OwnArms {
       hand.getWorldPosition(_h).applyMatrix4(_m).add(n);
       _h.x += w.x; _h.y += w.y + Math.sin(this.clock * 2.1) * 0.004;
       if (s === 'R') this.shift.copy(n).add(_v.set(w.x, w.y, 0));
+      const lent = !crowd?.gives ? 0 : s === 'R' ? 1 : both;
+      if (s === 'R') this.fist.copy(_h);
+      if (crowd && lent) {
+        // The first fist is moved and turned; the second goes round it with what they both hold.
+        _p.identity().slerp(_q.copy(crowd.turn), lent);
+        _g.copy(this.fist).applyMatrix4(body.matrixWorld);
+        _h.applyMatrix4(body.matrixWorld).sub(_g).applyQuaternion(_p).add(_g).addScaledVector(crowd.back, lent).applyMatrix4(_m);
+        _t.premultiply(_p);
+        if (s === 'R') this.shift.copy(_h).sub(this.fist).add(n).add(_v.set(w.x, w.y, 0));
+      }
       _s.set(eye.x + side * 0.2, eye.y - 0.4, eye.z - 0.1);
       // Too far for the arm: the shoulder comes along.
       _d.subVectors(_h, _s);
       const far = _d.length(), most = (upper + lower) * 0.985;
       if (far > most) { _s.addScaledVector(_d, (far - most) / far); _d.subVectors(_h, _s); }
-      const d = _d.length(), a = (upper * upper - lower * lower + d * d) / (2 * d), up = Math.sqrt(Math.max(0, upper * upper - a * a));
-      _d.divideScalar(d);
+      const d = Math.max(_d.length(), Math.abs(upper - lower) + 0.06), a = (upper * upper - lower * lower + d * d) / (2 * d), up = Math.sqrt(Math.max(0, upper * upper - a * a));
+      _d.normalize();
       // The elbow hangs down and a little out.
       _u.set(side * 0.55, -1, -0.15).addScaledVector(_d, -_u.dot(_d)).normalize();
       _e.copy(_s).addScaledVector(_d, a).addScaledVector(_u, up);
