@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1926,
+ "land": 4991696897,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 9.339,
+   "real": 20.851299999999988,
+   "did": {
+    "steps": 283,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 29.733,
+   "real": 24.096599999999977,
+   "did": {
+    "steps": 901,
+    "swings": 19,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 165
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 386,
+    "buttons": 52,
+    "panels": "Settings Credits Inventory Powers LandMap Achievements Controls Picture FieldGuide WorldManager QuestLog BuildingTools",
+    "falls": 0
+   },
+   "game": 284.427,
+   "real": 150.8607,
+   "did": {
+    "steps": 8619,
+    "films": 1,
+    "metres": 1869
+   },
+   "said": [
+    "81s presses anything at mirror"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 12.383,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,10 @@
+ok   title (9 s played in 21 s) {} {"steps":283,"films":1}
+ok   first fight (30 s played in 24 s) {"weapon":"Watchman's Pike","dug":0} {"steps":901,"swings":19,"casts":8,"dodges":4,"roars":1,"metres":165}
+  ... anything goes, 45 s: 3224 steps, {"at":[323.2,53.9,-92.5],"health":"220/220","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-92.5,-33,-33.2],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5358 steps, {"at":[408.8,49.1,-36.5],"health":"220/220","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 8703 steps, {"at":[315.3,46.4,-145.4],"health":"109/240","alive":true,"level":4,"coins":66,"day":false,"night":1,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.den","record":{"heard":false,"seen":false,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":["emberhusk 5.5 m","skeleton 9 m"],"panel":[]}
+ok   anything goes (284 s played in 151 s) {"where":"mirror","acts":386,"buttons":52,"panels":"Settings Credits Inventory Powers LandMap Achievements Controls Picture FieldGuide WorldManager QuestLog BuildingTools","falls":0} {"steps":8619,"films":1,"metres":1869}
+       81s presses anything at mirror
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1926, land 4991696897): 4 of 4 legs, 6 min of play in 3.5 min
