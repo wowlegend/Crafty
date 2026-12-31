@@ -2,7 +2,10 @@
 // of it is skin, cloth and hair. Light goes in through skin and comes out red a little further round, so a cheek turns into its shade
 // through a blush and not at a line; cloth has a nap that catches it at the edges; and a lock of hair shines in a streak across its strands.
 import { PhysicalLightingModel, type NodeBuilder } from 'three/webgpu';
-import { attribute, dFdx, dFdy, diffuseColor, float, max, normalView, positionView, positionViewDirection, uv, vec3 } from 'three/tsl';
+import { attribute, dFdx, dFdy, diffuseColor, float, max, normalView, normalWorld, positionView, positionViewDirection, positionWorld, renderGroup, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { Color } from 'three';
+import { skyFrameRef } from './mood.ts';
+import { skyShareNode } from './skyLightNode.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 
 const LAMBERT = 1 / Math.PI;
@@ -10,6 +13,13 @@ const LAMBERT = 1 / Math.PI;
 const BLEED = vec3(0.42, 0.13, 0.06);
 /** How much of the shine three gives any surface skin throws back: it bends light less than what most things are made of. */
 const SKIN_SHINE = 0.7;
+/** What a meadow in the sun throws back up of the light that falls on it. */
+const MEADOW = new Color(0.32, 0.34, 0.20);
+/** That light now, on whatever faces the ground. Whoever stands between the eye and the sun is seen by it: by the sky's alone their legs were black. */
+const thrown = uniform(new Color()).setGroup(renderGroup).onRenderUpdate((_, self) => {
+  const f = skyFrameRef.current;
+  self.value.copy(f.keyColor).multiply(MEADOW).multiplyScalar(f.keyIntensity * Math.max(0, f.keyDir[1]) ** 0.6);
+});
 interface Lit { directDiffuse: Vec3; directSpecular: Vec3; indirectDiffuse: Vec3; indirectSpecular: Vec3 }
 
 /** Whether this body says at its corners what it is made of. */
@@ -26,6 +36,8 @@ export class BodyLight extends PhysicalLightingModel {
   /** The way its hair runs and its nap at this point, the same for every light: worked out once, and not again by each of a night's lamps. */
   private along: Vec3 | null = null;
   private nap: Float | null = null;
+  /** How much of the screen's own occlusion it takes (skyLightNode.ts): its map has the folds and hollows already, and with both on them they were black. */
+  readonly shades = 0.5;
 
   override start(builder: NodeBuilder) {
     if (alive(builder)) {
@@ -53,6 +65,8 @@ export class BodyLight extends PhysicalLightingModel {
   }
 
   override indirect(builder: NodeBuilder) {
+    const { irradiance } = (builder as unknown as { context: { irradiance: Vec3 } }).context;
+    irradiance.addAssign(thrown.mul(smoothstep(0.9, -0.7, normalWorld.y)).mul(skyShareNode(positionWorld as unknown as Vec3)));
     super.indirect(builder);
     if (!alive(builder)) return;
     const { reflectedLight } = (builder as unknown as { context: { reflectedLight: Lit } }).context, m = matter();

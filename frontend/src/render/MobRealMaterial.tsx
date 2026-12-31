@@ -30,6 +30,7 @@ export function MobRealMaterial({ like, great = false, own = false, emissive = '
       normalMap={like.normalMap}
       normalScale={like.normalScale}
       aoMap={like.aoMap}
+      aoMapIntensity={0.65}
       roughnessMap={like.roughnessMap}
       metalnessMap={like.metalnessMap}
       emissiveMap={like.emissiveMap}
