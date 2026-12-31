@@ -1,0 +1,6 @@
+ok   title (6 s played in 19 s) {} {"steps":189,"films":1}
+STOP first fight (41 s played in 29 s) {} {"steps":1253,"swings":18,"casts":8,"dodges":4,"roars":1,"metres":135}
+::error title=The robot stopped at "first fight" (touch)::waited 15 s for crate-card on the screen | {"at":[28.9,53,26.8],"health":"210/210","alive":true,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (touch, dice 2098, land 33407539641): 1 of 4 legs, 1 min of play in 0.8 min; stopped at "first fight"
