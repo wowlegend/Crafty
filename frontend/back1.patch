@@ -1,0 +1,1692 @@
+diff --git a/frontend/src/i18n/strings.ts b/frontend/src/i18n/strings.ts
+index 81965d49df..7e0f5b0f08 100644
+--- a/frontend/src/i18n/strings.ts
++++ b/frontend/src/i18n/strings.ts
+@@ -61,8 +61,6 @@ const EN = {
+     // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
+     // dragon's calls (dragon/encounter.ts) and what a level brings (powers/lessons.ts): every one is a toast in the
+     // notification stack (ui/notifications.js). {boss} and {item} are themselves keys, translated when shown.
+-    'notice.starfall': 'The stars are falling tonight. Look up.',
+-    'notice.eclipse': 'The moon is walking over the sun. Look up.',
+     'notice.feast.new': 'Happy New Year! There are fireworks over the village tonight.', 'notice.feast.lunar': 'Happy Lunar New Year! There are fireworks over the village tonight.', 'notice.feast.tenth': 'Ten more nights lived through: the village lights fireworks.',
+     'notice.siege.first': 'Night {n}. Hold until dawn!',
+     'notice.siege.harder': 'Night {n}. The horde presses harder.',
+diff --git a/frontend/src/i18n/zhStrings.ts b/frontend/src/i18n/zhStrings.ts
+index 7a69b1751b..20101f8d3c 100644
+--- a/frontend/src/i18n/zhStrings.ts
++++ b/frontend/src/i18n/zhStrings.ts
+@@ -33,8 +33,6 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
+   'notice.dragonLoadGaveUp': '巨龙加载失败。请刷新页面（尤其是游戏刚刚更新的时候），或者离开巢穴再回来重试。它的生命值会保留。',
+   'notice.dusk': '黄昏将至。火焰积满即可唤醒你的心{how}。',
+   'notice.keyHint': '（{key}）',
+-  'notice.starfall': '今夜满天流星，抬头看！',
+-  'notice.eclipse': '月亮正走到太阳前面，抬头看！',
+   'notice.feast.new': '新年快乐！今晚村子上空有烟花。', 'notice.feast.lunar': '新春快乐！今晚村子上空有烟花。', 'notice.feast.tenth': '又平安度过十个夜晚，村民们放起了烟花。',
+   'notice.siege.first': '第 {n} 夜。坚守到黎明！',
+   'notice.siege.harder': '第 {n} 夜。怪物攻势更猛了。',
+diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
+index 4d405a2668..15a21364d7 100644
+--- a/frontend/src/render/Atmosphere.tsx
++++ b/frontend/src/render/Atmosphere.tsx
+@@ -20,9 +20,6 @@ import {
+ import { advanceWind } from './wind.ts';
+ import { SKY_LAST, createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
+ import { inCountry } from './countryAir.ts';
+-import { eclipseSky } from './eclipse.ts';
+-import { starsFall } from './starfall.ts';
+-import { skyWeather } from './skyWeather.ts';
+ import { lawSky } from './lawSky.ts';
+ import { bloodSky } from './colourScript.ts';
+ import { makeSkyClock, followSkyClock } from './skyClock.ts';
+@@ -161,12 +158,10 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+     // stepped once a second (the dawn key popped three times on its way up). followSkyClock moves toward it every frame.
+     // During the dawn rush (the captain's kill, W3-A N6a) the clock steps 60 units a tick: the sky follows at that rate.
+     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
+-    const now = followSkyClock(skyClock, st.gameTime, delta, rate), cycle = liveCycle(now);
++    const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
+     advanceWind(delta, st.weatherMoodBoost, lawHere() === 'wind' ? 1.25 : 0);
+     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+     lawSky(inCountry(m, Math.min(1, Math.max(0, moodRef.current - 1))));
+-    if (eclipseSky(m, now, Math.min(1, Math.max(0, moodRef.current - 1))) && st.gameStarted) st.addNotification?.('notice.eclipse', 'info');
+-    if (starsFall(now, (1 - skyWeather.deck) * (1 - m.blood) * (1 - Math.min(1, Math.max(0, moodRef.current - 1)))) && st.gameStarted) st.addNotification?.('notice.starfall', 'info');
+     // Under the ground the sky's light is what comes in there, and the frame stays the sky's own: the lights ask it of each point (skyLightNode.ts).
+     const open = followEyeLight(delta);
+     // The land under the player throws the light back up in its own colour.
+diff --git a/frontend/src/render/HubModels.tsx b/frontend/src/render/HubModels.tsx
+index 92bf13d13d..81c2ccec23 100644
+--- a/frontend/src/render/HubModels.tsx
++++ b/frontend/src/render/HubModels.tsx
+@@ -12,7 +12,6 @@ import { useRapier } from '@react-three/rapier';
+ import * as THREE from 'three';
+ import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.ts';
+ import { HUB_LANES } from '../world/hubDressing.ts';
+-import { lawOf } from '../world/law.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+ import { laidWays, readyVillage } from './placeModels.ts';
+ import { SMALL } from './small.ts';
+@@ -21,7 +20,6 @@ import type { createGroundIndex } from '../world/groundIndex.ts';
+ import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
+ import { hearthFireNodes } from './hearthFireNode.ts';
+ import { hearthGlowRef, villageLamps } from './hearthGlow.ts';
+-import { paintLampGround } from './lampLight.ts';
+ import { fireLight, villageLights } from './villageLaid.ts';
+ import { streetLamps, type StreetLamp } from './wetStreet.ts';
+ import { drawFor, landDrawn as ground, PAD_TOP, villageColumns, villageSmoke, villageSolids, villageThings, type Thing } from './villageGeometry.ts';
+@@ -102,7 +100,7 @@ const villageParts = (v: Village) => [v.about, v.floor, v.far, ...v.houses.map((
+ /** `index`: the ground as monsters read it (world/groundIndex.ts). */
+ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) {
+   const [village, setVillage] = useState<Village | null>(null);
+-  const [ways, setWays] = useState<THREE.BufferGeometry | null>(null), winter = useGameStore((s) => lawOf(s.worldSeed) === 'winter');
++  const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
+   const { world, rapier } = useRapier();
+   const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true }), []), stands = useMemo(() => meanwhile(createPlaceNodeMaterial({ lamps: true, opens: true }), paint), [paint]);
+   const near = useRef<THREE.Group>(null), far = useRef<THREE.Mesh>(null);
+@@ -111,9 +109,7 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
+     const things = villageThings(ground, PAD_TOP);
+     void villageModels()(things, PAD_TOP).then((laid) => {
+       if (!live) return;
+-      const lamps = villageLights(things), fire = fireLight(PAD_TOP);
+-      paintLampGround(lamps, fire, ground, PAD_TOP);
+-      setVillage({ ...laid, things, smoke: villageSmoke(things), lights: [...lamps, fire] });
++      setVillage({ ...laid, things, smoke: villageSmoke(things), lights: [...villageLights(things), fireLight(PAD_TOP)] });
+       markShadowWorldChanged();
+     });
+     return () => { live = false; };
+@@ -167,15 +163,14 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
+   });
+   if (!village) return null;
+   // The village grows its own moss and never a drift: it is lived in.
+-  // Where winter never ends (world/law.ts) its roofs lie deep in snow, and the square is trodden half bare.
+-  const wear = { moss: '#76914C', mossAmount: winter ? 0.2 : 0.62, snow: winter ? 0.97 : 0, sand: 0 }, trodden = { ...wear, snow: wear.snow * 0.55 };
++  const wear = { moss: '#76914C', mossAmount: 0.62, snow: 0, sand: 0 };
+   return (
+     <group name={`village-${HUB_BUILDINGS.length}`}>
+       <group ref={near}>
+         {village.houses.map(({ kind, geometry }) => <mesh key={kind} name={`village-${kind}`} geometry={geometry} material={stands} userData={wear} castShadow receiveShadow />)}
+         <mesh name="village-about" geometry={village.about} material={stands} userData={wear} castShadow receiveShadow />
+-        <mesh name="village-floor" geometry={village.floor} material={paint} userData={trodden} receiveShadow />
+-        {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={trodden} receiveShadow />}
++        <mesh name="village-floor" geometry={village.floor} material={paint} userData={wear} receiveShadow />
++        {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={wear} receiveShadow />}
+         <Fire smoke={village.smoke} />
+       </group>
+       <mesh ref={far} name="village-far" geometry={village.far} material={paint} userData={wear} visible={false} />
+diff --git a/frontend/src/render/LightStag.tsx b/frontend/src/render/LightStag.tsx
+deleted file mode 100644
+index 04e745a4e8..0000000000
+--- a/frontend/src/render/LightStag.tsx
++++ /dev/null
+@@ -1,103 +0,0 @@
+-// LightStag.tsx: the stag of light round the player (world/lightStag.ts), and the light it throws on the ground and the trunks about it.
+-import { useEffect, useMemo, useRef, useState } from 'react';
+-import { useFrame } from '@react-three/fiber';
+-import { Object3D } from 'three';
+-import { CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
+-import { worldDelta } from '../game/worldClock.ts';
+-import { players, type Player } from '../net/players.ts';
+-import { useGameStore } from '../store/useGameStore.tsx';
+-import { shown } from '../utils/turns.ts';
+-import { inTheDark } from '../world/caves/eyeLight.ts';
+-import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
+-import { BACK_M, BURSTS_S, CELL, GATHERS_S, GONE_S, GREAT, lateEnough, Round, SEEN, shyOf, stagIn } from '../world/lightStag.ts';
+-import { STRIDE } from './herdMaterial.ts';
+-import { makeLightRequest, registerPooledLight } from './lightPool.tsx';
+-import { LIGHTS, makeLightStag } from './lightStagLook.ts';
+-
+-const MANY = { low: 620, med: 900, high: LIGHTS } as const, GLOW = 48;
+-const landAt = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z));
+-const heightAt = (x: number, z: number) => useGameStore.getState().getMobGroundLevel?.(x, z) ?? landAt(x, z).groundY + 0.5;
+-/** `?stag` on the page's address has one walk before whoever is there, at any hour. */
+-const forced = () => typeof location !== 'undefined' && /[?&]stag\b/.test(location.search ?? '');
+-
+-/** The one that is here now, for a film's director. */
+-export const lightStag: { x: number; z: number; apart: number; here: boolean } = { x: 0, z: 0, apart: 0, here: false };
+-
+-function makeStag() {
+-  const look = makeLightStag(), glow = makeLightRequest(), cells = new Map<string, Round | null>(), was = new Map<Player['id'], { x: number; z: number; speed: number }>();
+-  glow.anchor = new Object3D(); glow.color.set('#ffb055'); glow.distance = 15; glow.decay = 1.6;
+-  let round: Round | null = null, looks = 9, seed: unknown, y = NaN, pitch = 0, head = 0, burst = -1;
+-  look.group.visible = false;
+-  const leave = () => { round = null; was.clear(); y = NaN; burst = -1; look.group.visible = lightStag.here = false; glow.intensity = 0; };
+-  return {
+-    look, glow,
+-    step(delta: number) {
+-      const st = useGameStore.getState(), p = st.playerPosition, here = getClimateSeed(), day = Math.floor(st.gameTime / CYCLE_UNITS), always = forced(), share = st.gameTime / CYCLE_UNITS - day;
+-      const late = always ? 1 : lateEnough(share);
+-      if (seed !== here) { seed = here; cells.clear(); leave(); }
+-      if (!p || !(late > 0) || inTheDark() > 0.5 || st.missionHere) { if (round) leave(); return; }
+-      if ((looks += delta) > 0.8) {
+-        looks = 0;
+-        const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL), n = Number(here) || 0;
+-        let near = SEEN, best: Round | null = null;
+-        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+-          const key = `${cx + i}_${cz + j}_${day}`;
+-          if (!cells.has(key)) { cells.set(key, stagIn(cx + i, cz + j, n, day, landAt)); if (cells.size > 60) cells.delete(cells.keys().next().value!); }
+-          const r = cells.get(key), d = r ? Math.hypot(r.x - p.x, r.z - p.z) : SEEN;
+-          if (r && d < near) { near = d; best = r; }
+-        }
+-        if (always && (!round || Math.hypot(round.x - p.x, round.z - p.z) > SEEN)) best = new Round(`asked ${p.x}`, p.x + 24, p.z + 24, (k) => (k * 0.37) % 1);
+-        else if (always) best = round;
+-        if (best?.key !== round?.key) { leave(); round = best; }
+-      }
+-      if (!round) return;
+-      const s = round.when((share - 0.6) * CYCLE_UNITS / GAME_UNITS_PER_SECOND + 40), size = GREAT;
+-      // Who comes too near too fast.
+-      let close = Infinity;
+-      for (const { id, x, z } of players()) {
+-        const f = was.get(id) ?? { x, z, speed: 0 };
+-        const went = Math.hypot(x - f.x, z - f.z);
+-        if (delta > 0 && went < 4) f.speed += (Math.min(30, went / delta) - f.speed) * Math.min(1, delta * 6); // further in one picture is a waking or a portal, not a run
+-        f.x = x; f.z = z; was.set(id, f);
+-        const d = Math.hypot(x - s.x, z - s.z);
+-        close = Math.min(close, d);
+-        if (burst < 0 && d < shyOf(f.speed)) burst = 0;
+-      }
+-      if (burst >= 0) {
+-        // It stays away while anybody is there, and then it all runs back the way it went.
+-        if (burst < BURSTS_S + GONE_S || close > BACK_M) burst += delta;
+-        if (burst > BURSTS_S + GONE_S + GATHERS_S) burst = -1;
+-      }
+-      const back = burst - BURSTS_S - GONE_S, apart = burst < 0 ? 0 : back > 0 ? 1.25 * (1 - back / GATHERS_S) ** 2 : Math.min(1.25, burst / BURSTS_S * 1.25);
+-      const floor = heightAt(s.x, s.z), [fx, fz] = [Math.sin(s.yaw), Math.cos(s.yaw)], tilt = Math.atan2(heightAt(s.x + fx, s.z + fz) - heightAt(s.x - fx, s.z - fz), 2);
+-      const soon = Number.isNaN(y) ? 1 : Math.min(1, delta * 3.5);
+-      y = Number.isNaN(y) ? floor : y + (floor - y) * soon;
+-      pitch += (Math.max(-0.4, Math.min(0.4, tilt)) - pitch) * soon;
+-      // Where it stands it lifts its head and looks to whoever is near.
+-      const to = ((Math.atan2(p.x - s.x, p.z - s.z) - s.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+-      head += ((close < 34 && s.walks < 0.5 ? Math.max(-1.1, Math.min(1.1, to)) : Math.sin(s.gone * 0.2) * 0.2) - head) * Math.min(1, delta * 1.6);
+-      look.group.position.set(s.x, y, s.z); look.place.copy(look.group.position);
+-      look.at.set(0, 0, 0, s.yaw);
+-      look.gait.set((s.gone / (STRIDE.walk * size)) % 4096, s.walks - 1, 0, 0.37);
+-      look.lie.set(pitch, 0, head, size);
+-      look.apart.value = apart; look.walks.value = s.walks;
+-      const far = Math.hypot(s.x - p.x, s.z - p.z), there = late * Math.min(1, Math.max(0, (SEEN + 60 - far) / 40));
+-      look.bright.value = there * 1.8;
+-      look.count(MANY[st.qualityTier as keyof typeof MANY] ?? MANY.med);
+-      look.group.visible = there > 0.01 && apart < 1.24;
+-      glow.anchor!.position.set(s.x + fx * 0.4, y + 1.5 * size, s.z + fz * 0.4); glow.anchor!.updateMatrixWorld();
+-      glow.intensity = look.group.visible ? GLOW * there * Math.max(0, 1 - apart) : 0;
+-      Object.assign(lightStag, { x: s.x, z: s.z, apart, here: look.group.visible });
+-    },
+-    dispose() { leave(); look.dispose(); },
+-  };
+-}
+-
+-/** It comes once the first picture of the world is there. */
+-export function LightStag() {
+-  const [ready, setReady] = useState(false), stag = useMemo(() => (ready ? makeStag() : null), [ready]), gone = useRef(false);
+-  useEffect(() => { gone.current = false; void shown().then(() => { if (!gone.current) setReady(true); }); return () => { gone.current = true; }; }, []);
+-  useEffect(() => { if (!stag) return; const off = registerPooledLight(stag.glow); return () => { off(); stag.dispose(); }; }, [stag]);
+-  useFrame((_, delta) => stag?.step(Math.min(worldDelta(delta), 0.1)));
+-  return stag && <primitive object={stag.look.group} />;
+-}
+diff --git a/frontend/src/render/clearIce.ts b/frontend/src/render/clearIce.ts
+index 4d7314da6d..165046586d 100644
+--- a/frontend/src/render/clearIce.ts
++++ b/frontend/src/render/clearIce.ts
+@@ -94,7 +94,7 @@ export function clearIce(bay: FrozenBay | null, ice: Ice, tier: Tier) {
+     const N = normalize(mix(vec3(slope.x.mul(-0.035), 1, slope.y.mul(-0.035)), normalWorld, side)).toVar(), facing = max(dot(N, V), 0), fresnel = float(0.025).add(pow(facing.oneMinus(), 4.2).mul(0.9)).toVar(), R = reflect(V.negate(), N).toVar();
+     R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
+     const sky = skyAlong(R).toVar();
+-    if (!plain) { const got = mirrored(tier === 'high' ? 14 : 7)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 10, 400)).toVar(); sky.assign(mix(sky, got.rgb, got.a.abs())); }
++    if (!plain) { const got = mirrored(tier === 'high' ? 14 : 7)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 10, 400)).toVar(); sky.assign(mix(sky, got.rgb, got.a)); }
+     const lit = mix(body, sky, fresnel).toVar();
+     lit.addAssign(water.keyColor.mul(pow(max(dot(N, normalize(V.add(water.keyDir))), 0), 1400)).mul(1.6));
+ 
+diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
+index 576549c20a..b0833b73f7 100644
+--- a/frontend/src/render/coverModels.ts
++++ b/frontend/src/render/coverModels.ts
+@@ -117,34 +117,15 @@ const campion = () => posy(43, 10, 0.4, (m, near, r, x, z) => {
+   if (near && r() < 0.4) tuftLeaves(m, near, r, x, z, 2, 0.13, 0.026, lin('#7C9E62'));
+ });
+ 
+-/** A moonbell's cup, hung along `way`: deep blue where it holds to its stem, ribbed, its lip drawn out to points that curl up and give the most light; and in it a bright drop. */
+-function moonCup(m: Mesh, at: V3, way: V3, size: number, near: boolean, bend: number) {
+-  const a = unit(cross(way, Math.abs(way[1]) > 0.9 ? [1, 0, 0] : UP)), b = cross(way, a), n = near ? 10 : 5;
+-  const rows = near ? [[0, 0.07], [0.1, 0.24], [0.32, 0.36], [0.62, 0.38], [0.86, 0.47], [1, 0.68]] : [[0, 0.12], [0.45, 0.4], [1, 0.62]];
+-  const deep: V3 = [0.34, 0.15, 0.5], pale: V3 = [0.62, 0.8, 0.86];
+-  let last: number[] | null = null;
+-  for (const [t, r] of rows) {
+-    const ring: number[] = [], lip = near ? Math.max(0, t - 0.8) * 5 : 0;
+-    for (let k = 0; k < n; k++) {
+-      const u = (k / n) * TAU, out = add(mul(a, Math.cos(u)), b, Math.sin(u)), rib = k % 2 ? 0 : 1;
+-      const p = add(add(at, way, size * (t - (rib ? 0 : 0.17) * lip)), out, size * r * (rib ? 1 + 0.12 * lip : 0.9 - 0.08 * lip));
+-      ring.push(m.v(p, unit(add(out, way, -0.2 - 0.6 * lip)), mix3(deep, pale, t * t * (rib ? 1 : 0.8)), 1, [bend, 0.85, mix(0.42, rib ? 1.05 : 0.8, t), 0]));
+-    }
+-    if (last) for (let k = 0; k < n; k++) { const q = (k + 1) % n; m.t(last[k], last[q], ring[k]); m.t(last[q], ring[q], ring[k]); }
+-    last = ring;
+-  }
+-  if (near) tube(m, [add(at, way, size * 0.3), add(at, way, size * 0.8), add(at, way, size * 1.12)], (t: number) => size * mix(0.03, 0.09, t), () => [0.95, 1, 0.92], { sides: 4, fx: () => [bend, 0.6, 1.8, 0] });
+-}
+-/** Moonbells: stems that arch over, with bells of light hung along them, the largest at the end. */
+ const moonbell = () => posy(19, 3, 0.2, (m, near, r, x, z) => {
+-  const h = r.in(0.86, 1.2), a = r() * TAU, lean = [Math.cos(a) * 0.42, Math.sin(a) * 0.42], curl = 0.26;
+-  const { top } = stem(m, x, z, h, lean, { near, curl, colour: lin('#5E8C86'), segs: near ? 7 : 3, r: 0.008 });
+-  moonCup(m, top, unit([Math.cos(a) * 0.3, -1, Math.sin(a) * 0.3]), near ? 0.125 : 0.14, near, h * h * 1.2);
+-  for (let k = 0; k < (near ? 4 : 2); k++) {
+-    const t = 0.88 - k * (near ? 0.13 : 0.22), u = a + (k % 2 ? 1 : -1) * 0.9;
+-    moonCup(m, [x + lean[0] * t * t, h * (t - curl * t ** 3), z + lean[1] * t * t], unit([Math.cos(u) * 0.5, -1, Math.sin(u) * 0.5]), 0.1 - 0.013 * k, near, t * t * h * h * 1.2);
++  const h = r.in(0.5, 0.8), a = r() * TAU, lean = [Math.cos(a) * 0.24, Math.sin(a) * 0.24];
++  const { top } = stem(m, x, z, h, lean, { near, curl: 0.2, colour: lin('#5E8C86'), segs: near ? 5 : 2, r: 0.011 });
++  bell(m, top, unit([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), near ? 0.115 : 0.13, near ? 7 : 4, mul(PETAL_WHITE, 0.62), PETAL_WHITE, h * h * 1.2, 1);
++  for (let k = 0; k < (near ? 3 : 1); k++) {
++    const t = 0.5 + k * 0.16;
++    bell(m, [x + lean[0] * t * t, h * (t - 0.2 * t ** 3), z + lean[1] * t * t], unit([Math.sin(a + k * 2), -1.1, Math.cos(a + k * 2)]), 0.068, near ? 6 : 3, mul(PETAL_WHITE, 0.62), PETAL_WHITE, t * t * h * h, 0.8);
+   }
+-  tuftLeaves(m, near, r, x, z, 5, 0.4, 0.06, lin('#4F8078'));
++  tuftLeaves(m, near, r, x, z, 4, 0.34, 0.06, lin('#4F8078'));
+ });
+ 
+ const lupin = () => posy(23, 3, 0.26, (m, near, r, x, z) => {
+diff --git a/frontend/src/render/coverNodes.ts b/frontend/src/render/coverNodes.ts
+index 0e63877f8f..ae8d7ad5c6 100644
+--- a/frontend/src/render/coverNodes.ts
++++ b/frontend/src/render/coverNodes.ts
+@@ -10,7 +10,6 @@ import { COVER_SIZE, type CoverMap } from './coverMap.ts';
+ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+ import { moodRef, sunDirRef } from './mood.ts';
+ import { looksBack } from './windNode.ts';
+-import { lampOnGround } from './lampLight.ts';
+ 
+ // What grass, flowers, leaves and stones share: how they read the ground they stand on, and how light falls on them.
+ 
+@@ -118,7 +117,7 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
+     this.colorNode = vec4(landGradeNode(paint(albedo), mood), 1);
+     this.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(normal), 0)).xyz);
+     this.aoNode = fx.z;
+-    this.emissiveNode = albedo.mul(lampOnGround(world).mul(fx.z).mul(1.8).add(fx.w));
++    this.emissiveNode = albedo.mul(fx.w);
+     const shade = cloudShadeNode(world, sun);
+     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
+   }
+diff --git a/frontend/src/render/eclipse.test.ts b/frontend/src/render/eclipse.test.ts
+deleted file mode 100644
+index 7f373bd04c..0000000000
+--- a/frontend/src/render/eclipse.test.ts
++++ /dev/null
+@@ -1,26 +0,0 @@
+-import { expect, it } from 'vitest';
+-import { CYCLE_UNITS, GAME_UNITS_PER_SECOND, isDayAtUnit } from '../game/dayNight.ts';
+-import { BITES_S, HALF_DARK_S, eclipseAt } from './eclipse.ts';
+-
+-const noon = (day: number, seconds = 0) => (day + 0.25) * CYCLE_UNITS + seconds * GAME_UNITS_PER_SECOND;
+-
+-it('stands before the sun at noon of the third day and every seventh from there, and on no other', () => {
+-  expect([0, 1, 2, 3, 8, 9, 16].map((day) => eclipseAt(noon(day), false).dark)).toEqual([0, 0, 1, 0, 0, 1, 1]);
+-  expect(eclipseAt(NaN, false).hides).toBe(0);
+-  expect(eclipseAt(-5, false).hides).toBe(0);
+-});
+-
+-it('takes a growing bite, is dark as long as it says, and gives the sun back, all of it by day', () => {
+-  let last = 0, dark = 0;
+-  for (let s = -HALF_DARK_S - BITES_S - 1; s <= 0; s += 0.1) {
+-    const now = eclipseAt(noon(2, s), false);
+-    expect(now.hides).toBeGreaterThanOrEqual(last - 1e-9);
+-    expect(isDayAtUnit(noon(2, s))).toBe(true);
+-    if (now.hides === 1) dark += 0.1;
+-    last = now.hides;
+-  }
+-  expect(last).toBe(1);
+-  expect(dark).toBeCloseTo(HALF_DARK_S, 0);
+-  expect(eclipseAt(noon(2, 20), false).hides).toBeCloseTo(eclipseAt(noon(2, -20), false).hides, 6);
+-  expect(eclipseAt(noon(2, HALF_DARK_S + BITES_S + 0.1), false).hides).toBe(0);
+-});
+diff --git a/frontend/src/render/eclipse.ts b/frontend/src/render/eclipse.ts
+deleted file mode 100644
+index c0d969957b..0000000000
+--- a/frontend/src/render/eclipse.ts
++++ /dev/null
+@@ -1,122 +0,0 @@
+-// eclipse.ts: THE MOON BEFORE THE SUN. On the third day of a world, and every seventh from there, the moon walks over the sun at noon, where it stands over
+-// the great mountain. For the better part of a minute a bite grows in the sun and the light goes thin and silver; then it is gone: a black disc with a
+-// white crown, the stars at midday, an evening's red all the way round the edge of the land, every lamp and every flower alight. Then one bead of sun, and the
+-// day comes back. All of it follows from the clock, so friends see it together. `?eclipse` on the page's address gives every day one.
+-import { Color } from 'three';
+-import { If, abs, cross, dot, exp, float, length, max, mix, normalize, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
+-import type { Float, Vec3 } from '../types/nodes.ts';
+-import { CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
+-import { lawHere } from '../world/climate.ts';
+-import { smoothstep as ease } from '../utils/maths.ts';
+-import { billowNode } from './cloudFieldNode.ts';
+-import type { SkyFrame } from './mood.ts';
+-
+-/** Seconds from the first bite to darkness, and half as long as the darkness lasts. */
+-export const BITES_S = 24, HALF_DARK_S = 13;
+-/** The moon's width over the sun's: how far their middles may be apart while none of the sun is seen. */
+-const WIDER = 1.06, LAST = WIDER + 1;
+-const FIRST_DAY = 2, EVERY = 7;
+-const forced = () => typeof location !== 'undefined' && /[?&]eclipse\b/.test(location.search ?? '');
+-
+-export interface Eclipse { /** The moon's middle from the sun's, in half widths of the sun: from past 2 on one side through nought to the other. */ off: number; /** The share of the sun it hides. */ hides: number; /** 0 until the last bead goes to 1 in the dark. */ dark: number }
+-const NONE: Eclipse = { off: 9, hides: 0, dark: 0 };
+-
+-/** The share of a disc one wide that another, WIDER wide and `d` from it, lies over. */
+-function hidden(d: number) {
+-  const R = WIDER;
+-  if (d >= 1 + R) return 0;
+-  if (d <= R - 1) return 1;
+-  const a = Math.acos((d * d + 1 - R * R) / (2 * d)), b = Math.acos((d * d + R * R - 1) / (2 * d * R));
+-  return (a + R * R * b - 0.5 * Math.sqrt((-d + 1 + R) * (d + 1 - R) * (d - 1 + R) * (d + 1 + R))) / Math.PI;
+-}
+-
+-/** What stands before the sun at `gameTime`. */
+-export function eclipseAt(gameTime: number, always = forced()): Eclipse {
+-  const day = Math.floor(gameTime / CYCLE_UNITS);
+-  if (!(gameTime >= 0) || !(always || (day >= FIRST_DAY && (day - FIRST_DAY) % EVERY === 0))) return NONE;
+-  const s = (gameTime - (day + 0.25) * CYCLE_UNITS) / GAME_UNITS_PER_SECOND, away = Math.abs(s);
+-  if (away > HALF_DARK_S + BITES_S) return NONE;
+-  // It crawls over the middle, so that the dark lasts long enough to look round in.
+-  const d = away < HALF_DARK_S ? (WIDER - 1) * 0.92 * (away / HALF_DARK_S) : (WIDER - 1) * 0.92 + ((away - HALF_DARK_S) / BITES_S) * (LAST - (WIDER - 1) * 0.92);
+-  const hides = hidden(d);
+-  return { off: Math.sign(s) * d, hides, dark: ease(0.955, 1, hides) };
+-}
+-
+-/** This frame's, for whoever asks on the page (mood.ts nightAt) and on the card. */
+-export const eclipseNow = { ...NONE };
+-const off = uniform(9), large = uniform(0), dark = uniform(0), bead = uniform(0);
+-/** 1 while the sun is gone: the lamps burn and the flowers shine as they do at night. */
+-export const noonDark = dark;
+-
+-const c = (hex: string, k = 1) => new Color(hex).multiplyScalar(k), _c = new Color();
+-const DARK = {
+-  skyTop: c('#0D1338'), skyMid: c('#262C66'), skyHorizon: c('#EE8650', 0.7), fog: c('#5B4A72', 0.8), hemiSky: c('#5468B8'), hemiGround: c('#8A5A4A'), ambient: c('#5A64A8'), keyColor: c('#B9CBFF'), sunColor: c('#FFFFFF'),
+-} as const;
+-const BANDS = { near0: c('#FF9A58', 0.62), near1: c('#A85A6E', 0.42), near2: c('#141B4A', 0.8), far1: c('#B8605C', 0.46), far2: c('#10163C', 0.8), sunlit: c('#A9B9EE', 0.34), shade: c('#1A2048', 0.8) } as const;
+-
+-/** Under two of the laws nobody sees the sun: the night that never ends, and the land at the bottom of the sea. */
+-const sunless = () => lawHere() === 'night' || lawHere() === 'deep';
+-
+-/** One frame of it, laid over the hour's own sky. Returns whether it has just begun. */
+-export function eclipseSky(m: SkyFrame, gameTime: number, boss = 0): boolean {
+-  const was = eclipseNow.hides, now = sunless() ? NONE : eclipseAt(gameTime), left = 1 - now.hides, much = 1 - boss;
+-  Object.assign(eclipseNow, now, { dark: now.dark * much });
+-  off.value = now.off; dark.value = eclipseNow.dark; large.value = ease(LAST, 0.9, Math.abs(now.off)); bead.value = ease(0, 0.004, left) * (1 - ease(0.008, 0.05, left)) * much;
+-  if (now.hides <= 0) return false;
+-  // What is left of the light goes slowly at first: an eye makes up for the half of it.
+-  const light = 1 - (1 - left ** 0.62) * 0.97 * much, soft = 1 - (1 - left ** 0.5) * 0.6 * much, d = eclipseNow.dark;
+-  m.keyIntensity = m.keyIntensity * light + 0.62 * d;
+-  m.ambientIntensity *= soft + 0.24 * d; m.hemiIntensity *= soft + 0.3 * d;
+-  for (const k of ['skyTop', 'skyMid', 'skyHorizon', 'fog'] as const) m[k].multiplyScalar(0.35 + 0.65 * soft);
+-  for (const k in DARK) m[k as keyof typeof DARK].lerp(DARK[k as keyof typeof DARK], d);
+-  m.stars = Math.max(m.stars, d * 0.9); m.daylight *= 1 - 0.86 * d; m.motes *= 1 - d;
+-  m.grade.contrast += 0.05 * d; m.grade.saturation += 0.05 * d;
+-  return was <= 0;
+-}
+-/** The sky's own bands and its clouds, which skyDriver.ts has just set for the hour. */
+-export function eclipseBands(u: Readonly<Record<keyof typeof BANDS | 'halo', { value: Color }>>) {
+-  const { hides, dark: d } = eclipseNow;
+-  if (hides <= 0) return;
+-  const soft = 0.4 + 0.6 * (1 - hides) ** 0.5;
+-  for (const k in BANDS) { const at = k as keyof typeof BANDS; u[at].value.multiplyScalar(soft).lerp(_c.copy(BANDS[at]), d); }
+-  u.halo.value.multiplyScalar((1 - hides) ** 0.7);
+-}
+-
+-/** The crown's streamers: which way each goes, how far, in half widths of the sun, and how broad its foot is. */
+-const STREAMERS = [[0.3, 1.9, 0.62], [0.95, 0.9, 0.42], [1.75, 0.6, 0.36], [2.62, 1.5, 0.5], [3.35, 2.2, 0.66], [4.05, 0.8, 0.4], [4.8, 0.65, 0.36], [5.75, 1.3, 0.48]] as const;
+-/** The sun's own half width meanwhile, radians: it swells before the eye as a thing one stares at does. */
+-const SWOLLEN = 0.058;
+-/** 1 on any other day, when the sun is drawn as it always is. */
+-export const sunWhole = step(LAST, off.abs());
+-/** `col`, the sky with no sun in it, with the sun as the moon leaves it: `face` its light, `dir` and `sun` unit vectors, `plain` half its width on any other day. Returns where the dark moon stands, which no thin cloud may veil. */
+-export const eclipsedSun = (col: Vec3, dir: Vec3, sun: Vec3, face: Vec3, plain: number, over: Float) => {
+-  const moonThere = float(0).toVar();
+-  If(off.abs().lessThan(LAST), () => {
+-    const wide = mix(float(plain), float(SWOLLEN), large), right = normalize(cross(sun, vec3(0, 1, 0))).toVar(), top = cross(right, sun);
+-    const p = vec2(dot(dir, right), dot(dir, top)).div(wide).toVar(), r = length(p).add(step(0, dot(dir, sun)).oneMinus().mul(99)).toVar();
+-    If(r.lessThan(14), () => {
+-      // The moon comes from the upper right.
+-      const moon = p.sub(vec2(0.82, 0.57).mul(off.negate())).toVar(), m = length(moon).toVar(), px = float(0.03), bare = smoothstep(float(WIDER).sub(px), float(WIDER).add(px), m);
+-      col.assign(mix(col, face, smoothstep(float(1).add(px), float(1).sub(px), r).mul(bare).mul(over)));
+-      If(dark.greaterThan(0.001), () => {
+-        // The crown: a thin bright ring, a soft glow that sinks away in it, and out of that the streamers, broad at their foot and drawn out to a point, no two as long; all
+-        // of it combed into fine threads, and rose where it is hottest.
+-        const way = p.div(max(r, 0.001)).toVar(), out = max(r.sub(WIDER), 0).toVar(), threads = billowNode(vec3(way.mul(2.9), 0.77).add(vec3(0.4, 0, r.mul(0.02)))).x.toVar();
+-        const crown = exp(out.mul(-5.5)).mul(1.7).add(exp(out.mul(-1.5)).mul(0.34)).toVar();
+-        for (const [turn, long, foot] of STREAMERS) {
+-          const along = way.x.mul(Math.cos(turn)).add(way.y.mul(Math.sin(turn))), aside = max(float(1).sub(along), 0).mul(2).sqrt().mul(r.pow(1.25)).div(foot); // how far off its middle line, wider and wider as it narrows
+-          crown.addAssign(exp(aside.mul(aside).negate().sub(out.div(long))).mul(step(0, along)).mul(0.5));
+-        }
+-        crown.mulAssign(threads.mul(0.95).add(0.4).mul(smoothstep(11, 6, r)));
+-        col.addAssign(vec3(0.86, 0.93, 1.1).mul(crown).add(vec3(1.5, 0.35, 0.5).mul(exp(out.mul(-24))).mul(smoothstep(0.45, 0.8, billowNode(vec3(way.mul(1.1), 0.12)).x))).mul(dark).mul(bare).mul(over));
+-        // And the moon itself, with a breath of the earth's light on it.
+-        col.assign(mix(vec3(0.004, 0.005, 0.013), col, max(bare, dark.oneMinus())));
+-        moonThere.assign(bare.oneMinus().mul(dark));
+-      });
+-      // The last bead of it, and the first.
+-      const at = vec2(0.82, 0.57).mul(off.sign()), b = length(p.sub(at.mul(0.985))).toVar(), beam = exp(abs(dot(p.sub(at), vec2(0.57, -0.82))).mul(-9)).add(exp(abs(dot(p.sub(at), vec2(0.82, 0.57))).mul(-9))).mul(exp(b.mul(-0.7)));
+-      col.addAssign(vec3(1.25, 1.15, 1).mul(exp(b.mul(b).mul(-14)).mul(9).add(exp(b.mul(-1.9)).mul(1.1)).add(beam.mul(0.5))).mul(bead).mul(over));
+-    });
+-  });
+-  return moonThere;
+-};
+diff --git a/frontend/src/render/herdMaterial.ts b/frontend/src/render/herdMaterial.ts
+index c125830965..d7efc52ee9 100644
+--- a/frontend/src/render/herdMaterial.ts
++++ b/frontend/src/render/herdMaterial.ts
+@@ -34,47 +34,42 @@ const turned = (p: Vec3, at: { y: Float; z: Float }, a: Float) => {
+   return vec3(p.x, at.y.add(dy.mul(c)).sub(dz.mul(s)), at.z.add(dy.mul(s)).add(dz.mul(c)));
+ };
+ 
+-/** What bends a point of a beast's model at `rest`, inside a shader: the words of its limb are herdShape.ts's `aPart`, `aHinge` and `aLook`. */
+-export function beastPose(rest: Vec3, part: Vec4, hinge: Vec4, look: Vec4) {
+-  const fore = is(part.x, PART.fore), hind = is(part.x, PART.hind), leg = fore.add(hind), neck = is(part.x, PART.neck).add(is(part.x, PART.mane)), tail = is(part.x, PART.tail), mane = is(part.x, PART.mane);
+-  /** `at`: where its feet are, and its heading; `gait`: where in its stride it is, how much of a gallop that is (under 0 it stands), how far its head is down, its dice; `lie`: up the slope, into the turn, how it is turned its head, its size. */
+-  const posed = (at: Vec4, gait: Vec4, lie: Vec4) => {
+-    const phase = gait.x, run = max(gait.y, 0).toVar(), goes = smoothstep(-1, -0.6, gait.y).toVar(), dice = fract(gait.w), slow = gait.x.mul(0.37).add(dice.mul(40));
+-    // A leg: down, and going back under the body, for so much of the stride; then folded, forward and down again.
+-    const c = fract(phase.add(mix(look.x, part.w, run))), duty = mix(float(0.62), 0.27, run), down = min(c.div(duty), 1), up = max(c.sub(duty), 0).div(duty.oneMinus()), swung = smoothstep(0, 1, up), lifts = sin(up.mul(Math.PI)).toVar();
+-    const ahead = mix(float(0.4), 0.68, run), behind = mix(float(0.42), 0.78, run), swing = mix(mix(ahead.negate(), behind, down), ahead.negate(), swung).mul(goes);
+-    const early = sin(min(up.mul(1.7), 1).mul(Math.PI)), fold = select(fore.greaterThan(0.5), lifts.mul(mix(float(0.85), 1.75, run)), early.mul(mix(float(0.5), 1.05, run)).sub(lifts.mul(mix(float(0.2), 0.7, run)))).mul(goes);
+-    // The back: it gathers and stretches once a stride at a gallop, and nods twice at a walk.
+-    const beat = phase.mul(TAU), pitch = sin(beat.add(0.7)).mul(0.1).mul(run), rise = sin(beat.sub(1.1)).mul(0.085).mul(run).add(sin(beat.mul(2)).mul(0.012).mul(goes));
+-    const graze = gait.z, bow = graze.mul(2.32).add(run.mul(sin(beat.add(0.2)).mul(0.13).add(0.3))).add(sin(beat.mul(2)).mul(0.05).mul(goes).mul(run.oneMinus())), nod = graze.mul(-1.5).sub(run.mul(0.42)).add(sin(slow.mul(3)).mul(0.05).mul(graze));
+-    const a = swing.mul(leg).add(bow.mul(neck)).add(run.mul(0.95).add(sin(slow.mul(2.3)).mul(0.12)).mul(tail)), b = fold.mul(leg).add(nod.mul(neck));
+-    const p = rest.toVar();
+-    // Its own hair flies: a mane and a long tail, further out the faster it goes.
+-    const flies = is(look.z, STUFF.hair), wave = sin(beat.mul(1).add(look.w.mul(5)).add(p.x.mul(9)));
+-    p.addAssign(vec3(wave.mul(0.035).add(sin(slow.mul(1.7).add(look.w.mul(3))).mul(0.02)), run.mul(mane).mul(step(0.03, abs(p.x))).mul(sin(beat.sub(look.w.mul(7))).mul(0.024).add(0.018)), run.mul(mane).mul(-0.09).mul(step(0.03, abs(p.x)))).mul(flies).mul(mix(look.w, float(1), mane)));
+-    p.assign(turned(p, { y: hinge.z, z: hinge.w }, b.mul(part.z)));
+-    // The haunch folds up under it as the leg comes forward: a thigh and a shin, where the model has one bone.
+-    const short = lifts.mul(hind.mul(mix(float(0.1), 0.24, run)).add(fore.mul(mix(float(0.03), 0.1, run)))).mul(goes).mul(part.y);
+-    p.assign(vec3(p.x, mix(p.y, hinge.x, short), p.z));
+-    p.assign(turned(p, { y: hinge.x, z: hinge.y }, a.mul(part.y)));
+-    // The head goes round to whoever comes near.
+-    const round = lie.z.mul(neck).mul(part.y.mul(part.y)), hx = p.x, hz = p.z.sub(0.34), rc = cos(round), rs = sin(round);
+-    p.assign(vec3(mix(hx, hx.mul(rc).add(hz.mul(rs)), neck), p.y, mix(p.z, hz.mul(rc).sub(hx.mul(rs)).add(0.34), neck)));
+-    p.assign(turned(p, { y: float(0.9), z: float(-0.05) }, pitch.negate()));
+-    p.y.addAssign(rise);
+-    p.mulAssign(lie.w);
+-    // On the slope, into the turn, and round to its heading.
+-    const fwd = vec3(sin(at.w).mul(cos(lie.x)), sin(lie.x), cos(at.w).mul(cos(lie.x))), flat = vec3(cos(at.w), 0, sin(at.w).negate()), side = normalize(flat.add(vec3(0, lie.y, 0))), above = cross(fwd, side);
+-    return { p: at.xyz.add(side.mul(p.x)).add(above.mul(p.y)).add(fwd.mul(p.z)), fwd, side, above, a: a.mul(part.y).add(b.mul(part.z)), pitch };
+-  };
+-  return posed;
+-}
+-
+ export function createHerdMaterial() {
+   const vRest = varying(positionGeometry, 'vHerdRest'), vPart = varying(vec4(attribute('aPart', 'vec4').x, attribute('aLook', 'vec4').z, attribute('aLook', 'vec4').w, attribute('iCoat', 'vec4').w), 'vHerdPart');
+   const vSeed = varying(fract(attribute('iGait', 'vec4').w), 'vHerdSeed');
+   const material = new CoverNodeMaterial('herds', Fn((_: unknown, builder: NodeBuilder) => {
+-    const coat = attribute('iCoat', 'vec4'), look = attribute('aLook', 'vec4'), posed = beastPose(positionGeometry, attribute('aPart', 'vec4'), attribute('aHinge', 'vec4'), look);
++    const part = attribute('aPart', 'vec4'), hinge = attribute('aHinge', 'vec4'), look = attribute('aLook', 'vec4'), coat = attribute('iCoat', 'vec4');
++    const fore = is(part.x, PART.fore), hind = is(part.x, PART.hind), leg = fore.add(hind), neck = is(part.x, PART.neck).add(is(part.x, PART.mane)), tail = is(part.x, PART.tail), mane = is(part.x, PART.mane);
++    /** `at`: where its feet are, and its heading; `gait`: where in its stride it is, how much of a gallop that is (under 0 it stands), how far its head is down, its dice; `lie`: up the slope, into the turn, how it is turned its head, its size. */
++    const posed = (at: Vec4, gait: Vec4, lie: Vec4) => {
++      const phase = gait.x, run = max(gait.y, 0).toVar(), goes = smoothstep(-1, -0.6, gait.y).toVar(), dice = fract(gait.w), slow = gait.x.mul(0.37).add(dice.mul(40));
++      // A leg: down, and going back under the body, for so much of the stride; then folded, forward and down again.
++      const c = fract(phase.add(mix(look.x, part.w, run))), duty = mix(float(0.62), 0.27, run), down = min(c.div(duty), 1), up = max(c.sub(duty), 0).div(duty.oneMinus()), swung = smoothstep(0, 1, up), lifts = sin(up.mul(Math.PI)).toVar();
++      const ahead = mix(float(0.4), 0.68, run), behind = mix(float(0.42), 0.78, run), swing = mix(mix(ahead.negate(), behind, down), ahead.negate(), swung).mul(goes);
++      const early = sin(min(up.mul(1.7), 1).mul(Math.PI)), fold = select(fore.greaterThan(0.5), lifts.mul(mix(float(0.85), 1.75, run)), early.mul(mix(float(0.5), 1.05, run)).sub(lifts.mul(mix(float(0.2), 0.7, run)))).mul(goes);
++      // The back: it gathers and stretches once a stride at a gallop, and nods twice at a walk.
++      const beat = phase.mul(TAU), pitch = sin(beat.add(0.7)).mul(0.1).mul(run), rise = sin(beat.sub(1.1)).mul(0.085).mul(run).add(sin(beat.mul(2)).mul(0.012).mul(goes));
++      const graze = gait.z, bow = graze.mul(2.32).add(run.mul(sin(beat.add(0.2)).mul(0.13).add(0.3))).add(sin(beat.mul(2)).mul(0.05).mul(goes).mul(run.oneMinus())), nod = graze.mul(-1.5).sub(run.mul(0.42)).add(sin(slow.mul(3)).mul(0.05).mul(graze));
++      const a = swing.mul(leg).add(bow.mul(neck)).add(run.mul(0.95).add(sin(slow.mul(2.3)).mul(0.12)).mul(tail)), b = fold.mul(leg).add(nod.mul(neck));
++      const p = positionGeometry.toVar();
++      // Its own hair flies: a mane and a long tail, further out the faster it goes.
++      const flies = is(look.z, STUFF.hair), wave = sin(beat.mul(1).add(look.w.mul(5)).add(p.x.mul(9)));
++      p.addAssign(vec3(wave.mul(0.035).add(sin(slow.mul(1.7).add(look.w.mul(3))).mul(0.02)), run.mul(mane).mul(step(0.03, abs(p.x))).mul(sin(beat.sub(look.w.mul(7))).mul(0.024).add(0.018)), run.mul(mane).mul(-0.09).mul(step(0.03, abs(p.x)))).mul(flies).mul(mix(look.w, float(1), mane)));
++      p.assign(turned(p, { y: hinge.z, z: hinge.w }, b.mul(part.z)));
++      // The haunch folds up under it as the leg comes forward: a thigh and a shin, where the model has one bone.
++      const short = lifts.mul(hind.mul(mix(float(0.1), 0.24, run)).add(fore.mul(mix(float(0.03), 0.1, run)))).mul(goes).mul(part.y);
++      p.assign(vec3(p.x, mix(p.y, hinge.x, short), p.z));
++      p.assign(turned(p, { y: hinge.x, z: hinge.y }, a.mul(part.y)));
++      // The head goes round to whoever comes near.
++      const round = lie.z.mul(neck).mul(part.y.mul(part.y)), hx = p.x, hz = p.z.sub(0.34), rc = cos(round), rs = sin(round);
++      p.assign(vec3(mix(hx, hx.mul(rc).add(hz.mul(rs)), neck), p.y, mix(p.z, hz.mul(rc).sub(hx.mul(rs)).add(0.34), neck)));
++      p.assign(turned(p, { y: float(0.9), z: float(-0.05) }, pitch.negate()));
++      p.y.addAssign(rise);
++      p.mulAssign(lie.w);
++      // On the slope, into the turn, and round to its heading.
++      const fwd = vec3(sin(at.w).mul(cos(lie.x)), sin(lie.x), cos(at.w).mul(cos(lie.x))), flat = vec3(cos(at.w), 0, sin(at.w).negate()), side = normalize(flat.add(vec3(0, lie.y, 0))), above = cross(fwd, side);
++      return { p: at.xyz.add(side.mul(p.x)).add(above.mul(p.y)).add(fwd.mul(p.z)), fwd, side, above, a: a.mul(part.y).add(b.mul(part.z)), pitch };
++    };
+     if (looksBack(builder)) positionPrevious.assign(posed(attribute('iWas', 'vec4'), attribute('iGaitWas', 'vec4'), attribute('iLie', 'vec4')).p);
+     const { p, fwd, side, above, a } = posed(attribute('iAt', 'vec4'), attribute('iGait', 'vec4'), attribute('iLie', 'vec4'));
+     const { albedo, normal, world, fx } = coverVaryings, n = turned(attribute('normal', 'vec3'), { y: float(0), z: float(0) }, a);
+diff --git a/frontend/src/render/lampFall.ts b/frontend/src/render/lampFall.ts
+deleted file mode 100644
+index ee7be03074..0000000000
+--- a/frontend/src/render/lampFall.ts
++++ /dev/null
+@@ -1,16 +0,0 @@
+-// lampFall.ts: how the light of a lantern, a window or the fire falls off (render/villageLaid.ts paints it on the houses, render/lampLight.ts on the ground).
+-import type { Vector3 } from 'three';
+-
+-export interface Lamp { p: Vector3; reach: number; power: number }
+-
+-/** A light's fall on a point with normal n: soft at the lamp, gone at its reach, wrapped a little round a form. */
+-export function fall(l: Lamp, x: number, y: number, z: number, nx: number, ny: number, nz: number) {
+-  const dx = l.p.x - x, dy = l.p.y - y, dz = l.p.z - z;
+-  const d2 = dx * dx + dy * dy + dz * dz;
+-  if (d2 > l.reach * l.reach) return 0;
+-  const d = Math.sqrt(d2) || 1e-3;
+-  const facing = ((dx * nx + dy * ny + dz * nz) / d + 0.3) / 1.3;
+-  if (facing <= 0) return 0;
+-  const edge = 1 - d2 / (l.reach * l.reach);
+-  return l.power * facing * edge * edge / (1 + d2 * 0.22);
+-}
+diff --git a/frontend/src/render/lampLight.test.ts b/frontend/src/render/lampLight.test.ts
+deleted file mode 100644
+index 4eca1bb357..0000000000
+--- a/frontend/src/render/lampLight.test.ts
++++ /dev/null
+@@ -1,19 +0,0 @@
+-import { expect, it } from 'vitest';
+-import { DataUtils, Vector3 } from 'three';
+-import { groundPicture, paintLampGround } from './lampLight.ts';
+-
+-const at = (x: number, z: number, k: 0 | 1) => { const { data, texels, wide } = groundPicture, i = Math.floor((x / wide + 0.5) * texels), j = Math.floor((z / wide + 0.5) * texels); return DataUtils.fromHalfFloat(data[(i + j * texels) * 2 + k]!); };
+-
+-it('lights the ground under a lantern and by the fire, each apart, as far as they reach and as low as it lies', () => {
+-  const lamp = { p: new Vector3(10, 63, -6), reach: 7, power: 1.5 }, fire = { p: new Vector3(0, 62, 0), reach: 15, power: 1.7 };
+-  paintLampGround([lamp], fire, () => 60, 60);
+-  expect(at(10, -6, 0)).toBeGreaterThan(0.2);
+-  expect(at(10, -6, 0)).toBeGreaterThan(at(13, -6, 0) * 1.5);
+-  expect(at(18, -6, 0)).toBe(0);
+-  expect(at(0, 0, 0)).toBe(0);
+-  expect(at(0, 2, 1)).toBeGreaterThan(at(0, 9, 1));
+-  const level = at(10, -6, 0);
+-  paintLampGround([lamp], null, (x) => (x > 5 ? 57 : 60), 60);
+-  expect(at(10, -6, 0), 'a hollow under it').toBeLessThan(level);
+-  expect(at(0, 2, 1), 'the fire is out of it').toBe(0);
+-});
+diff --git a/frontend/src/render/lampLight.ts b/frontend/src/render/lampLight.ts
+deleted file mode 100644
+index eb069a9ac0..0000000000
+--- a/frontend/src/render/lampLight.ts
++++ /dev/null
+@@ -1,76 +0,0 @@
+-// THE VILLAGE'S LAMPLIGHT: how its lanterns, windows and fire light what stands by them. On the houses and the flags it is painted (render/villageLaid.ts
+-// works out how much of it each corner has); on what grows or lies there of itself, the land, the grass, the flowers, the leaves, it is read from one small
+-// picture of the village seen from above, `lampOnGround`. Before that a lantern hung over blue grass, and only the stones under it were warm.
+-import { Color, DataTexture, DataUtils, HalfFloatType, LinearFilter, RGFormat, Vector3 } from 'three';
+-import { Fn, If, abs, float, length, max, mix, sin, smoothstep, step, texture, time, uniform, vec2, vec3 } from 'three/tsl';
+-import type { Float, Tint, Vec2, Vec3 } from '../types/nodes.ts';
+-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+-import { noonDark } from './eclipse.ts';
+-import { hearthGlowRef, hearthLight, villageLamps } from './hearthGlow.ts';
+-import { sunDirRef } from './mood.ts';
+-import { fall, type Lamp } from './lampFall.ts';
+-
+-const LAMP = new Color('#FFB052');
+-const fireColour = uniform(hearthLight) as unknown as Tint;
+-const sunDir = uniform(new Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.copy(sunDirRef.current); });
+-/** How dark it is, 0 by day to 1 once the sun is down or the moon stands before it: what turns the night lights on. */
+-export const lampsNight = max(float(1).sub(smoothstep(-0.06, 0.16, sunDir.y)), noonDark);
+-/** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village. */
+-export const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
+-
+-const lampFront = uniform(999).onFrameUpdate(() => villageLamps.front), lampTo = uniform(1).onFrameUpdate(() => villageLamps.to);
+-/** How a village light burns at `at`, 0 to 1 (hearthGlow.ts); those of other places have nothing to do with the fire. */
+-export const burnsAt = (at: Vec2) => {
+-  const d = length(at.sub(vec2(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z)));
+-  return max(mix(lampTo, float(1).sub(lampTo), smoothstep(-1.2, 1.2, d.sub(lampFront))), step(90, d));
+-};
+-/** The light that falls where the lanterns give `lamp.x` and the fire `lamp.y`: times a thing's colour it is what one sees. */
+-export const lampLight = (lamp: Vec2, burns: Float) => {
+-  const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
+-  return vec3(LAMP.r, LAMP.g, LAMP.b).mul(lamp.x).mul(lampsNight.mul(0.94).add(0.06)).mul(burns).add(fireColour.mul(lamp.y).mul(flick).mul(hearthGlow).mul(lampsNight.mul(0.8).add(0.2))) as unknown as Vec3;
+-};
+-
+-/** The picture: this many texels a side, over this many metres about the middle of the world. */
+-const TEXELS = 128, WIDE_M = 80;
+-const fallen = new Uint16Array(TEXELS * TEXELS * 2);
+-const picture = new DataTexture(fallen, TEXELS, TEXELS, RGFormat, HalfFloatType);
+-picture.minFilter = picture.magFilter = LinearFilter;
+-picture.needsUpdate = true;
+-const top = uniform(0);
+-/** @internal What the picture holds, for its test. */
+-export const groundPicture = { data: fallen, texels: TEXELS, wide: WIDE_M };
+-/** The land's height is asked for this many metres apart. */
+-const COARSE_M = 4;
+-
+-/** Paints it: what `lamps` and the fire give level ground that is as high as `ground` says; `up` is the village's own floor. With no lamps it is dark. */
+-export function paintLampGround(lamps: readonly Lamp[], fire: Lamp | null, ground: (x: number, z: number) => number, up: number) {
+-  const half = WIDE_M / 2, cell = WIDE_M / TEXELS, n = WIDE_M / COARSE_M + 1, given = new Float32Array(fallen.length);
+-  const high = lamps.length || fire ? Float32Array.from({ length: n * n }, (_, i) => ground((i % n) * COARSE_M - half, Math.floor(i / n) * COARSE_M - half)) : null;
+-  const level = (x: number, z: number) => {
+-    const u = (x + half) / COARSE_M, v = (z + half) / COARSE_M, i = Math.min(n - 2, Math.floor(u)), j = Math.min(n - 2, Math.floor(v)), a = u - i, b = v - j, at = i + j * n;
+-    return (high![at]! * (1 - a) + high![at + 1]! * a) * (1 - b) + (high![at + n]! * (1 - a) + high![at + n + 1]! * a) * b;
+-  };
+-  const lay = (l: Lamp, k: 0 | 1) => {
+-    const to = (v: number) => Math.min(TEXELS - 2, Math.max(1, Math.round((v + half) / cell - 0.5))); // its edge stays dark, and so all that lies past it
+-    for (let j = to(l.p.z - l.reach); j <= to(l.p.z + l.reach); j++) for (let i = to(l.p.x - l.reach); i <= to(l.p.x + l.reach); i++) {
+-      const x = (i + 0.5) * cell - half, z = (j + 0.5) * cell - half;
+-      given[(i + j * TEXELS) * 2 + k] += fall(l, x, level(x, z), z, 0, 1, 0);
+-    }
+-  };
+-  for (const l of lamps) lay(l, 0);
+-  if (fire) lay(fire, 1);
+-  for (let i = 0; i < given.length; i++) fallen[i] = DataUtils.toHalfFloat(given[i]!);
+-  top.value = up;
+-  picture.needsUpdate = true;
+-}
+-
+-/** The lamplight on what stands at `p` of the world and is no part of a house, a little paler than on timber: on brown earth and green blades it was all
+- *  rust. Nothing is read for it outside the village. */
+-export const lampOnGround = Fn(([p]: [Vec3]) => {
+-  const light = vec3(0).toVar();
+-  If(max(abs(p.x), abs(p.z)).lessThan(WIDE_M / 2), () => {
+-    // A crown over the lamps has them under it, and none in its top.
+-    light.assign(lampLight(texture(picture, p.xz.div(WIDE_M).add(0.5)).level(0).rg as unknown as Vec2, burnsAt(p.xz as unknown as Vec2) as unknown as Float).mul(vec3(0.95, 1.15, 1.8)).mul(smoothstep(8, 3, p.y.sub(top))));
+-  });
+-  return light;
+-});
+diff --git a/frontend/src/render/lightStagLook.ts b/frontend/src/render/lightStagLook.ts
+deleted file mode 100644
+index ac78bad327..0000000000
+--- a/frontend/src/render/lightStagLook.ts
++++ /dev/null
+@@ -1,104 +0,0 @@
+-// lightStagLook.ts: how the stag of light is made (world/lightStag.ts): lights strewn over the model of a caribou, that walk with its limbs (herdMaterial.ts beastPose),
+-// wander a little about their own places, fall behind it as a wake, and fly apart when it is startled; and within them the ghost of its hide, bright where it turns from
+-// the eye, that keeps the beast whole from afar. Two draws, and nothing to write but where it is.
+-import * as THREE from 'three';
+-import { MeshBasicNodeMaterial } from 'three/webgpu';
+-import { attribute, cameraPosition, cross, dot, exp, float, Fn, fract, length, max, mix, normalize, positionGeometry, sin, smoothstep, step, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+-import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
+-import { makeSeededRandom } from '../game/seededRandom.ts';
+-import { beastPose } from './herdMaterial.ts';
+-import { herdGeometry, STUFF } from './herdShape.ts';
+-import { windTime } from './windNode.ts';
+-
+-/** The most lights it is made of. */
+-export const LIGHTS = 1250;
+-/** Floats of a light: its place on the beast and its dice; then its limb's words. */
+-const WORDS = [['aRest', 0], ['aHinge', 4], ['aPart', 8], ['aLook', 12]] as const, STRIDE = 16;
+-
+-/** Lights over the skin of `shape`, evenly by its area, thicker where it is horn. */
+-function strewn(shape: THREE.BufferGeometry): THREE.InstancedInterleavedBuffer {
+-  const at = shape.getAttribute('position'), words = (['aHinge', 'aPart', 'aLook'] as const).map((n) => shape.getAttribute(n)), index = shape.index!, r = makeSeededRandom('the stag of light');
+-  const tri = index.count / 3, upTo = new Float32Array(tri), [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+-  let all = 0;
+-  for (let i = 0; i < tri; i++) {
+-    const [p, q, s] = [index.getX(i * 3), index.getX(i * 3 + 1), index.getX(i * 3 + 2)];
+-    a.fromBufferAttribute(at, p); b.fromBufferAttribute(at, q).sub(a); c.fromBufferAttribute(at, s).sub(a);
+-    const stuff = words[2]!.getZ(p);
+-    upTo[i] = all += b.cross(c).length() * (stuff === STUFF.horn ? 3.2 : stuff === STUFF.eye ? 12 : a.z > 0.6 ? 1.6 : 1);
+-  }
+-  const out = new Float32Array(LIGHTS * STRIDE);
+-  for (let k = 0; k < LIGHTS; k++) {
+-    const want = r() * all;
+-    let lo = 0, hi = tri - 1;
+-    while (lo < hi) { const m = (lo + hi) >> 1; if (upTo[m]! < want) lo = m + 1; else hi = m; }
+-    let u = r(), v = r();
+-    if (u + v > 1) { u = 1 - u; v = 1 - v; }
+-    const ids = [0, 1, 2].map((q) => index.getX(lo * 3 + q)), w = [1 - u - v, u, v], o = k * STRIDE;
+-    for (let q = 0; q < 3; q++) { out[o] = out[o]! + at.getX(ids[q]!) * w[q]!; out[o + 1] = out[o + 1]! + at.getY(ids[q]!) * w[q]!; out[o + 2] = out[o + 2]! + at.getZ(ids[q]!) * w[q]!; }
+-    out[o + 3] = r();
+-    // What limb it is on is its first corner's word; how far it turns with it, all three's.
+-    words.forEach((word, n) => { for (let e = 0; e < 4; e++) out[o + 4 + n * 4 + e] = word.getComponent(ids[0]!, e); });
+-    for (const e of [1, 2]) out[o + 8 + e] = ids.reduce((s, id, q) => s + words[1]!.getComponent(id, e) * w[q]!, 0);
+-  }
+-  return new THREE.InstancedInterleavedBuffer(out, STRIDE, 1);
+-}
+-
+-export function makeLightStag() {
+-  /** Where its feet are and its heading; its stride, its gait, its head and its dice; the slope, the lean, where it looks and its size (herdMaterial.ts). */
+-  const at = uniform(new THREE.Vector4()), gait = uniform(new THREE.Vector4()), lie = uniform(new THREE.Vector4(0, 0, 0, 1));
+-  /** Where the whole of it stands in the world: what follows is told from there. */
+-  const place = uniform(new THREE.Vector3());
+-  /** How far it has gone to pieces, 0 to 1 and on; how bright it is; how fast it walks, 0 to 1. */
+-  const apart = uniform(0), bright = uniform(0), walks = uniform(0);
+-  const pose = [at, gait, lie] as unknown as [Vec4, Vec4, Vec4], hide = herdGeometry('caribou', true), body = vec3(at.x, at.y.add(lie.w.mul(0.95)), at.z);
+-
+-  const quad = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(), all = strewn(hide);
+-  g.index = quad.index;
+-  for (const a of ['position', 'uv', 'normal']) g.setAttribute(a, quad.getAttribute(a));
+-  for (const [name, off] of WORDS) g.setAttribute(name, new THREE.InterleavedBufferAttribute(all, 4, off));
+-  const m = new MeshBasicNodeMaterial({ name: 'stag of light', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), shine = varying(vec4(0), 'vStagLight');
+-  m.positionNode = Fn(() => {
+-    const own = attribute('aRest', 'vec4') as unknown as Vec4, look = attribute('aLook', 'vec4') as unknown as Vec4, d = own.w, e = fract(d.mul(91.7)), f = fract(d.mul(517.3)), horn = step(0.5, look.z).mul(step(look.z, 1.5)), eye = step(2.5, look.z).mul(step(look.z, 3.5));
+-    const { p, fwd } = beastPose(own.xyz as unknown as Vec3, attribute('aPart', 'vec4') as unknown as Vec4, attribute('aHinge', 'vec4') as unknown as Vec4, look)(...pose);
+-    // Each wanders about its place; one in five comes loose, and is left behind and rises.
+-    const loose = step(e, 0.2).mul(eye.oneMinus()), age = fract(windTime.mul(0.16).add(f.mul(7))).toVar(), wander = vec3(sin(windTime.mul(1.3).add(d.mul(70))), sin(windTime.mul(1.1).add(e.mul(90))), sin(windTime.mul(1.7).add(f.mul(80)))) as unknown as Vec3;
+-    const left = loose.mul(age), spot = p.add(wander.mul(mix(float(0.018), 0.16, left))).sub(fwd.mul(left.mul(walks).mul(4.2))).add(vec3(0, left.mul(left).mul(1.7), 0)).toVar();
+-    // Startled, it bursts from its middle, turns in the air and goes up between the trees, each light in its own time.
+-    const goes = max(apart.sub(d.mul(0.18)), 0).toVar(), out = normalize(spot.sub(body).add(wander.mul(0.3)).add(vec3(0, 0.25, 0))), burst = float(1).sub(exp(goes.mul(-3.6)));
+-    spot.addAssign(out.mul(burst.mul(e.mul(3.6).add(1.6))));
+-    spot.addAssign(vec3(sin(goes.mul(4).add(f.mul(40))), goes.mul(1.4), sin(goes.mul(3.3).add(e.mul(40)))).mul(goes.mul(f.add(0.5))));
+-    const away = spot.add(place).sub(cameraPosition).toVar(), far = length(away).toVar(), dir = away.div(max(far, 0.1)), right = normalize(cross(dir, vec3(0, 1, 0))), top = cross(right, dir);
+-    // Never finer than a point of the picture: what is too far to be so small is as much dimmer.
+-    const wide = mix(mix(float(0.02), 0.046, f.mul(f)), 0.032, horn).add(eye.mul(0.03)), size = max(wide, far.mul(0.0022)).toVar(), dim = wide.div(size);
+-    const beats = sin(windTime.mul(e.mul(3).add(1.6)).add(d.mul(60))).mul(0.3).add(0.8), gold = mix(mix(vec3(1, 0.42, 0.08), vec3(1, 0.66, 0.24), f), vec3(1, 0.86, 0.56), max(horn, eye));
+-    const gone = smoothstep(1.05, 0.35, goes.add(d.mul(0.1))), fades = mix(float(1), float(1).sub(age).mul(smoothstep(0, 0.08, age)), loose);
+-    shine.assign(vec4(gold.mul(beats).mul(mix(float(1), 1.5, horn)).mul(eye.mul(2).add(1)).mul(mix(float(1), dim, 0.8)).mul(gone).mul(fades).mul(bright), 1));
+-    return spot.add(right.mul(positionGeometry.x.mul(size))).add(top.mul(positionGeometry.y.mul(size)));
+-  })() as unknown as Vec3;
+-  const r = length(uv().sub(vec2(0.5, 0.5)).mul(2)), core = smoothstep(1, 0, r);
+-  // Their alpha is how far the picture takes this frame's points over the ones it has gathered (nodePostFx.tsx), or the wood behind them would turn to grain.
+-  const heart = smoothstep(0.42, 0.1, r), taken = max(max(heart, core.pow(2.2).mul(0.3)), 0.002);
+-  m.colorNode = vec4(shine.xyz.mul(core.pow(2.2).mul(1.1).add(heart.mul(2.6))).div(taken), taken);
+-  const lights = new THREE.Mesh(g, m);
+-
+-  // Its hide, seen only where it turns away.
+-  const ghost = new MeshBasicNodeMaterial({ name: 'ghost of a stag', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), rim = varying(float(0), 'vStagRim'), own = varying(positionGeometry, 'vStagRest');
+-  ghost.positionNode = Fn(() => {
+-    const { p, fwd, side, above } = beastPose(positionGeometry as unknown as Vec3, attribute('aPart', 'vec4') as unknown as Vec4, attribute('aHinge', 'vec4') as unknown as Vec4, attribute('aLook', 'vec4') as unknown as Vec4)(...pose);
+-    const n = attribute('normal', 'vec3') as unknown as Vec3, turned = normalize(side.mul(n.x).add(above.mul(n.y)).add(fwd.mul(n.z)));
+-    rim.assign(float(1).sub((dot(turned, normalize(cameraPosition.sub(p).sub(place))) as unknown as Float).abs()));
+-    return p;
+-  })() as unknown as Vec3;
+-  const veins = sin(own.y.mul(17).add(sin(own.z.mul(9)).mul(1.6)).sub(windTime.mul(1.4))).mul(0.5).add(0.5).pow(5);
+-  const edge = rim.pow(2.4), hides = edge.mul(0.5).add(0.05);
+-  ghost.colorNode = vec4(mix(vec3(0.9, 0.4, 0.09), vec3(1, 0.75, 0.4), rim).mul(edge.mul(0.62).add(veins.mul(0.05)).add(0.022)).mul(bright).mul(smoothstep(0.32, 0, apart)).div(hides), hides);
+-  hide.instanceCount = 1;
+-  const skin = new THREE.Mesh(hide, ghost), group = new THREE.Group();
+-  for (const mesh of [skin, lights]) { mesh.frustumCulled = false; mesh.renderOrder = 5; group.add(mesh); }
+-  group.name = 'stag-of-light'; group.userData.apart = apart;
+-  return {
+-    group, place: place.value, at: at.value, gait: gait.value, lie: lie.value, apart, bright, walks,
+-    /** How many lights it has now. */ count(n: number) { g.instanceCount = Math.min(LIGHTS, n); },
+-    dispose() { g.dispose(); hide.dispose(); m.dispose(); ghost.dispose(); },
+-  };
+-}
+diff --git a/frontend/src/render/mood.ts b/frontend/src/render/mood.ts
+index f6643ca375..c230852e68 100644
+--- a/frontend/src/render/mood.ts
++++ b/frontend/src/render/mood.ts
+@@ -11,7 +11,6 @@ import { sampleScript, makeScriptFrame, type Grade } from './colourScript.ts';
+ import { resolveKeyLight, makeKeyLight } from './keyLight.ts';
+ import type { Dir } from './sunArc.ts';
+ import { afterglowAt, makeAfterglow, redden, type Afterglow } from './afterglow.ts';
+-import { eclipseNow } from './eclipse.ts';
+ import { skyWeather } from './skyWeather.ts';
+ import { RIM } from './characterStyle.js';
+ 
+@@ -123,8 +122,8 @@ function greyToward(c: THREE.Color, a: number) {
+ /** What is left of the light on a leaf or a blade once the sun is down: what grows goes darker than what is cut, forged or alive, so that a village, a path
+  *  and whoever comes at one stand out before it. */
+ export const LEAF_BY_NIGHT = 0.62;
+-/** 0 by day to 1 once the sun, whose direction is so high, is well down, or the moon stands before it. */
+-export const nightAt = (sunY: number) => Math.max(THREE.MathUtils.smoothstep(-sunY, -0.06, 0.14), eclipseNow.dark);
++/** 0 by day to 1 once the sun, whose direction is so high, is well down. */
++export const nightAt = (sunY: number) => THREE.MathUtils.smoothstep(-sunY, -0.06, 0.14);
+ 
+ /**
+  * The sky frame for a `mood` at a `cycle` fraction, written into `out` (a shared scratch when omitted: read it before the next call).
+diff --git a/frontend/src/render/placeNodeMaterial.ts b/frontend/src/render/placeNodeMaterial.ts
+index b276f01900..3c4a4493c1 100644
+--- a/frontend/src/render/placeNodeMaterial.ts
++++ b/frontend/src/render/placeNodeMaterial.ts
+@@ -8,9 +8,8 @@ import * as THREE from 'three';
+ import { landGradeNode, cloudShadeNode } from './landNodes.ts';
+ import { skyFrameRef, sunDirRef, moodRef } from './mood.ts';
+ import { windAt } from './windNode.ts';
+-import { burnsAt, hearthGlow, lampLight, lampsNight as night } from './lampLight.ts';
+-import { HUB_FIRE } from '../world/hubLayout.ts';
+-import { HEARTH_Y } from '../world/homeAnchor.ts';
++import { hearthGlowRef, hearthLight, villageLamps } from './hearthGlow.ts';
++import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+ import { opens } from './seeThroughNode.ts';
+ import { wearGold } from './mendedGoldNode.ts';
+ import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
+@@ -33,8 +32,6 @@ const LAID: [metres: number, deep: number, rough: number, shows: number][] = [
+ ];
+ /** A course of a landmark's wall, metres. */
+ const COURSE = 1.3;
+-/** The floor of the Hearth, metres up. */
+-const HEARTH_FOOT = HEARTH_Y + 1;
+ const IRON = 6, MOSS = 7, ROCK = 2, CLIFF = 3, BARK = 4;
+ 
+ const hash3 = (p: Vec3) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
+@@ -47,11 +44,26 @@ const runs = (p: Vec3) => texture(cloths.cloth, vec2(p.x.add(p.z.mul(0.83)).div(
+ const COLD = new THREE.Color('#A9C4E4');
+ const SNOW = new THREE.Color('#E9EFF7');
+ const SAND = new THREE.Color('#E2C48C');
++const LAMP = new THREE.Color('#FFB052');
++const fireLight = uniform(hearthLight);
+ 
+ const sunDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.copy(sunDirRef.current); });
+ const keyColour = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.keyColor).multiplyScalar(f.keyIntensity); });
+ const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.fromArray(skyFrameRef.current.keyDir).normalize(); });
+ const mood = uniform(0).onFrameUpdate(() => moodRef.current);
++/** How dark it is, 0 by day to 1 once the sun is down: what turns the night lights on. */
++const night = float(1).sub(smoothstep(-0.06, 0.16, sunDir.y));
++
++/** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village. */
++const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
++
++/** How a village light burns at `at`, 0 to 1 (hearthGlow.ts); those of other places have nothing to do with the fire. */
++const lampFront = uniform(999).onFrameUpdate(() => villageLamps.front), lampTo = uniform(1).onFrameUpdate(() => villageLamps.to);
++const burnsAt = (at: Vec3) => {
++  const d = length(at.xz.sub(vec2(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z)));
++  return max(mix(lampTo, float(1).sub(lampTo), smoothstep(-1.2, 1.2, d.sub(lampFront))), step(90, d));
++};
++
+ const own = (name: string, fallback: number) => uniform(fallback).onObjectUpdate(({ object }) => object?.userData[name] ?? fallback);
+ const ownFour = (name: string) => uniform(new THREE.Vector4()).onObjectUpdate(({ object }, n) => { n.value.fromArray(object?.userData[name] ?? NONE); }) as unknown as Vec4;
+ const NONE = [0, 0, 0, 0];
+@@ -255,7 +267,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
+     const whenLit = clamp(fx.w.sub(0.75).mul(8), 0, 1);
+     const always = float(1).sub(clamp(fx.w.mul(8), 0, 1)).add(float(1).sub(clamp(abs(fx.w.sub(0.25)).mul(8), 0, 1)).mul(hearthGlow));
+     const breath = sin(time.mul(1.3).add(rest.x.mul(0.2))).mul(0.12).add(1);
+-    const burns = lamps ? varying(burnsAt(worldRest.xz), 'vBurns') : float(1);
++    const burns = lamps ? varying(burnsAt(worldRest), 'vBurns') : float(1);
+     const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(1.6)), vec3(0.95, 0.6, 0.23), lit);
+     const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight)).toVar();
+     // The heart of a shrine is a cut stone: deep where one looks along a facet, clear where one looks into it, and no two facets alike.
+@@ -264,17 +276,6 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
+     const cold = mix(vec3(0.05, 0.16, 0.62), vec3(COLD.r, COLD.g, COLD.b), clear).mul(clear), warm = mix(vec3(own.r, own.g.mul(0.5), own.b.mul(0.2)), own, clear).mul(clear.mul(0.9).add(0.1));
+     e.addAssign(mix(cold.mul(mix(float(0.3), float(1.35), night)), warm.mul(mix(float(2.4), float(3.6), night)), lit).mul(whenLit));
+     e.mulAssign(glow.mul(breath));
+-    // The heart of the Hearth's fire: a crust forms on its coals and breaks, and its brands are burned through, with live cracks that breathe, hottest low down.
+-    if (lamps) {
+-      const off = rest.sub(vec3(HUB_FIRE.x, HEARTH_FOOT, HUB_FIRE.z)).toVar();
+-      If(off.xz.length().lessThan(0.95).and(off.y.greaterThan(0)).and(off.y.lessThan(1.05)), () => {
+-        const broad = texture(cloths.cloth, vec2(off.x.add(off.y.mul(0.71)), off.z.add(off.y.mul(0.83))).div(0.86)).level(1), fine = texture(cloths.cloth, vec2(off.x.sub(off.y.mul(0.6)), off.z.add(off.y)).div(0.29)).level(1.5), small = texture(cloths.cloth, vec2(off.x.add(off.y.mul(0.5)), off.z.sub(off.y.mul(0.9))).div(0.21)).level(2);
+-        const skin = broad.a.mul(0.6).add(fine.r.mul(0.4)).toVar(), breathes = sin(time.mul(1.6).add(broad.r.mul(17))).mul(0.5).add(0.5).toVar(), coal = clamp(glow.mul(8), 0, 1);
+-        const dark = smoothstep(0.16, 0.05, dot(own, vec3(0.3, 0.6, 0.1))), crack = smoothstep(0.045, 0.004, abs(skin.sub(0.5))).add(smoothstep(0.62, 0.72, skin).mul(0.35));
+-        e.mulAssign(mix(float(1), mix(float(1.15), float(0.07), smoothstep(0.42, 0.56, broad.a.mul(0.3).add(small.a.mul(0.7)).sub(breathes.mul(0.07)))), coal));
+-        e.addAssign(vec3(3.4, 0.72, 0.07).mul(crack).mul(smoothstep(0.95, 0.2, off.y)).mul(breathes.mul(0.8).add(0.4)).mul(dark).mul(coal.oneMinus()).mul(hearthGlow));
+-      });
+-    }
+     // Light through a leaf or a cloth with the sun behind it.
+     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));
+     const back = max(dot(normalize(rest.sub(cameraPosition)), keyDir), 0);
+@@ -282,7 +283,9 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
+     if (lamps) If(wet.greaterThan(0.01), () => { e.addAssign(lampsInWet(rest, cameraWorldMatrix.mul(vec4(wetted.xyz, 0)).xyz, wetted.w, paint.a).mul(min(wet.mul(1.6), 1)).mul(smoothstep(0.55, 0.9, up)).mul(wetted.w.mul(0.75).add(0.25))); });
+     if (lamps) {
+       const lamp = varying(attribute('lamp', 'vec2'), 'vLamp');
+-      e.addAssign(surface.mul(lampLight(lamp, burns)));
++      const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
++      const dark = night.mul(0.94).add(0.06);
++      e.addAssign(surface.mul(vec3(LAMP.r, LAMP.g, LAMP.b).mul(lamp.x).mul(dark).mul(burns).add(fireLight.mul(lamp.y).mul(flick).mul(hearthGlow).mul(night.mul(0.8).add(0.2)))));
+     }
+     return e;
+   })();
+diff --git a/frontend/src/render/rangeInWater.ts b/frontend/src/render/rangeInWater.ts
+deleted file mode 100644
+index f9967e1c19..0000000000
+--- a/frontend/src/render/rangeInWater.ts
++++ /dev/null
+@@ -1,17 +0,0 @@
+-import { Fn, If, dot, max, smoothstep, vec4 } from 'three/tsl';
+-import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
+-import { fromAfarNode } from './heightFogNode.ts';
+-import { bandAt, rangeHere, rangeHides, rangeLight, rangeLit, rangePicture } from './rangeLook.ts';
+-
+-/** The range as still water holds it: its light along `dir`, and how much of it there is. From its picture as it was painted, before a crown was cut out of it: whatever hangs
+- *  in pieces over the land, in a lake the great mountain stands whole, as it was once and will be again. */
+-export const rangeInWater = Fn(([dir]: [Vec3]) => {
+-  const seen = vec4(0).toVar(), { up, at } = bandAt(dir), { hours, last, peak, from, key, sky } = rangeLight;
+-  If(rangeHere.greaterThan(0).and(up.lessThan(1)), () => {
+-    const painted = rangePicture.sample(at).level(1).toVar(), lit = rangeLit.sample(at).level(1).toVar(), sun = lit.mul(lit).toVar();
+-    const light = (key as unknown as Vec3).mul(dot(sun, hours)).add(sky as unknown as Vec3).add((peak as unknown as Vec3).mul(dot(sun, last).mul(0.84).add(0.16)).mul(smoothstep(from, from.add(0.09), dir.y)));
+-    const far = fromAfarNode(painted.rgb.mul(painted.rgb).mul(light) as unknown as Vec3, dir, max(painted.a, 0.35) as unknown as Float, smoothstep(0.075, -0.004, dir.y) as unknown as Float) as unknown as Vec4;
+-    seen.assign(vec4(far.rgb, far.a.mul(rangeHides(painted.a as unknown as Float)).mul(rangeHere).mul(smoothstep(1, 0.98, up))));
+-  });
+-  return seen;
+-});
+diff --git a/frontend/src/render/rangeLook.ts b/frontend/src/render/rangeLook.ts
+index 2436402b31..e498993e09 100644
+--- a/frontend/src/render/rangeLook.ts
++++ b/frontend/src/render/rangeLook.ts
+@@ -2,7 +2,7 @@
+ // picture, and how far it has faded in. The sun the shafts are cast from hides behind it.
+ import * as THREE from 'three';
+ import { asin, atan, clamp, float, fract, smoothstep, texture, uniform, vec2 } from 'three/tsl';
+-import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
++import type { Float, Vec3 } from '../types/nodes.ts';
+ 
+ /** The band its pictures cover, degrees over the horizon. */
+ export const RANGE_LOW = -1, RANGE_HIGH = 21.5;
+@@ -12,18 +12,9 @@ export const rangeHere = uniform(0);
+ /** How much of what lies behind it a texel of that alpha hides. */
+ export const rangeHides = (alpha: Float) => smoothstep(0.03, 0.33, alpha) as Float;
+ 
+-/** How much sun reaches each spot of it at four hours of its day; how much of each hour the light of this frame is, and of the last or first sun; what that sun leaves on the
+- *  peaks and from how high; the key light and the sky's. world/farRange.ts keeps them. */
+-export const rangeLit = texture(new THREE.Texture());
+-export const rangeLight = { hours: uniform(new THREE.Vector4()), last: uniform(new THREE.Vector4()), peak: uniform(new THREE.Color(0, 0, 0)), from: uniform(0), key: uniform(new THREE.Color()), sky: uniform(new THREE.Color()) };
+-
+-/** How far up its band `dir` looks, and where in its pictures that is. */
+-export const bandAt = (dir: Vec3) => {
+-  const up = asin(clamp(dir.y, -1, 1)).mul(180 / Math.PI).sub(RANGE_LOW).div(RANGE_HIGH - RANGE_LOW);
+-  return { up, at: vec2(fract(atan(dir.x, dir.z.negate()).div(Math.PI * 2)), float(1).sub(clamp(up, 0, 1))) as unknown as Vec2 };
+-};
+ /** How much of the sky the range hides along `dir`. */
+ export function rangeOver(dir: Vec3): Float {
+-  const { up, at } = bandAt(dir), seen = rangePicture.sample(at).level(float(0)) as unknown as { a: Float };
++  const up = asin(clamp(dir.y, -1, 1)).mul(180 / Math.PI).sub(RANGE_LOW).div(RANGE_HIGH - RANGE_LOW);
++  const seen = rangePicture.sample(vec2(fract(atan(dir.x, dir.z.negate()).div(Math.PI * 2)), float(1).sub(clamp(up, 0, 1)))).level(float(0)) as unknown as { a: Float };
+   return rangeHides(seen.a).mul(rangeHere).mul(smoothstep(1, 0.99, up));
+ }
+diff --git a/frontend/src/render/skyDomeNodeMaterial.ts b/frontend/src/render/skyDomeNodeMaterial.ts
+index 82d8a4dd15..a0c4f87643 100644
+--- a/frontend/src/render/skyDomeNodeMaterial.ts
++++ b/frontend/src/render/skyDomeNodeMaterial.ts
+@@ -4,8 +4,6 @@ import {
+   normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal, modelViewProjection,
+ } from 'three/tsl';
+ import * as THREE from 'three';
+-import { eclipsedSun, sunWhole } from './eclipse.ts';
+-import { starfall } from './starfall.ts';
+ import { nearMoon, withNearMoon } from './nearMoon.ts';
+ import { aurora, auroraNow } from './aurora.ts';
+ import { billowNode } from './cloudFieldNode.ts';
+@@ -182,11 +180,10 @@ export function createSkyDomeNodeMaterial() {
+       col.addAssign(u.sunlit.mul(band.mul(0.3).add(mix(vec3(1.25, 0.72, 0.42), vec3(0.8, 0.95, 1.15), smoothstep(0, 0.05, at)).mul(beside).mul(1.15)).add(bar)).mul(u.ring).mul(up));
+       col.assign(mix(col, col.mul(0.94), smoothstep(0.38, 0.3, away).mul(u.ring).mul(smoothstep(0.05, 0.12, away)))); // and within it the sky is a little darker
+     });
+-    const disc = float(1).sub(u.gap.w).max(0).mul(sunWhole).mul(lawLook.deep.oneMinus()).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
++    const disc = float(1).sub(u.gap.w).max(0).mul(lawLook.deep.oneMinus()).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
+     col.assign(mix(col, u.sunFace, disc));
+ 
+     If(u.uStar.greaterThan(0.004), () => {
+-      const bare = col.toVar();
+       // The night turns about the pole, so the stars rise and set.
+       const c = cos(u.starTurn);
+       const n = sin(u.starTurn);
+@@ -214,12 +211,16 @@ export function createSkyDomeNodeMaterial() {
+       const tail = smoothstep(u.meteor.x.sub(0.42), u.meteor.x, along).mul(float(1).sub(smoothstep(u.meteor.x, u.meteor.x.add(0.012), along)));
+       col.addAssign(vec3(0.8, 0.95, 1.2).mul(exp(wide.mul(wide).negate())).mul(tail.mul(tail)).mul(u.meteor.y).mul(up));
+ 
++      // The northern lights (aurora.ts).
++      If(auroraNow.greaterThan(0.004).and(h.greaterThan(0.02)), () => {
++        col.addAssign(aurora.node(dir).mul(auroraNow).mul(smoothstep(0.03, 0.2, h)).mul(u.uStar));
++      });
++
+       // THE MOON: a globe with its seas, its phase, and the light it spills into the air round it.
+       const moon = normalize(u.uMoonDir);
+       const m = max(dot(dir, moon), 0).toVar();
+       const risen = smoothstep(-0.05, 0.05, moon.y).mul(u.uStar).mul(float(1).sub(min(u.uBlood.mul(4).add(nearMoon.at.w), 1))).toVar();
+-      const spilt = vec3(0.42, 0.55, 0.86).mul(pow(m, 9).mul(0.07).add(pow(m, 90).mul(0.2)).add(pow(m, 900).mul(0.35))).mul(risen).toVar();
+-      col.addAssign(spilt);
++      col.addAssign(vec3(0.42, 0.55, 0.86).mul(pow(m, 9).mul(0.07).add(pow(m, 90).mul(0.2)).add(pow(m, 900).mul(0.35))).mul(risen));
+       If(m.greaterThan(Math.cos(MOON_R * 1.08)), () => {
+         const right = normalize(cross(vec3(0, 1, 0), moon));
+         const top = cross(moon, right);
+@@ -232,19 +233,11 @@ export function createSkyDomeNodeMaterial() {
+         const face = mix(vec3(1.02, 1, 0.92), vec3(0.42, 0.5, 0.66), smoothstep(0.56, 0.7, seas)).mul(smoothstep(0.35, 0.9, pits.x).mul(0.2).add(0.86));
+         const day = smoothstep(-0.06, 0.24, dot(ball, normalize(vec3(sin(u.moonPhase), 0.18, cos(u.moonPhase)))));
+         const edge = float(1).sub(smoothstep(0.94, 1.02, sqrt(rr)));
+-        // It stands beyond the air and before the stars: on its dark side one sees the sky's own blue, with no star in it.
+-        col.assign(mix(col, bare.add(spilt.mul(0.6)).add(face.mul(day.mul(0.74).add(0.012))), edge.mul(risen)));
+-      });
+-
+-      // Nearer than any moon: the night they all fall, and the northern lights (aurora.ts).
+-      col.addAssign(starfall(dir, px).mul(u.uStar));
+-      If(auroraNow.greaterThan(0.004).and(h.greaterThan(0.02)), () => {
+-        col.addAssign(aurora.node(dir).mul(auroraNow).mul(smoothstep(0.03, 0.2, h)).mul(u.uStar));
++        col.assign(mix(col, face.mul(day.mul(0.74).add(0.03)), edge.mul(risen)));
+       });
+     });
+ 
+     col.assign(withNearMoon(col, dir, u.uStar, b0));
+-    const darkMoon = eclipsedSun(col, dir, sun, vec3(u.sunFace), SUN_R, float(1).sub(u.gap.w).max(0).mul(smoothstep(-0.012, 0.004, h)));
+ 
+     // THE BLOOD MOON in the pale one's place (BLOOD_MOON): the ember
+     // along the horizon under it, its halo, and a huge painted face with ragged seas and one crater.
+@@ -300,7 +293,6 @@ export function createSkyDomeNodeMaterial() {
+     col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear)))));
+     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
+     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
+-    col.mulAssign(darkMoon.mul(0.82).oneMinus());
+     If(lawLook.deep.greaterThan(0.01), () => { col.assign(faceFromBelow(col, dir, sun, smoothstep(-0.1, 0.25, sun.y).mul(0.94).add(0.06))); });
+     return vec4(skyInDark(col, dir), 1);
+   });
+diff --git a/frontend/src/render/skyDriver.ts b/frontend/src/render/skyDriver.ts
+index f01369fa98..6584183166 100644
+--- a/frontend/src/render/skyDriver.ts
++++ b/frontend/src/render/skyDriver.ts
+@@ -1,7 +1,6 @@
+ import { aurora, auroraNow } from './aurora.ts';
+ import * as THREE from 'three';
+ import type { WebGPURenderer } from 'three/webgpu';
+-import { eclipseBands } from './eclipse.ts';
+ import { lawPalette } from './lawSky.ts';
+ import { cloudMap, type CloudState } from './cloudMapNode.ts';
+ import { advanceClouds, cloudLive } from './cloudShape.ts';
+@@ -101,7 +100,6 @@ export class SkyDriver {
+     if (w.fog > 0.01) for (const k of ['near0', 'near1', 'far1'] as const) u[k].value.lerp(sky.skyHorizon, w.fog * 0.6);
+     lawPalette(u, sky.daylight);
+     u.halo.value.multiplyScalar(1 - 0.8 * grey);
+-    eclipseBands(u);
+     u.lightDir.value.copy(st.sun);
+     u.sunFace.value.copy(sky.sunColor).lerp(WHITE, smooth(0.05, 0.5, s) * 0.6).multiplyScalar(4.2 * (1 - boss));
+ 
+diff --git a/frontend/src/render/starfall.test.ts b/frontend/src/render/starfall.test.ts
+deleted file mode 100644
+index 757af4a8db..0000000000
+--- a/frontend/src/render/starfall.test.ts
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import { expect, it } from 'vitest';
+-import { CYCLE_UNITS } from '../game/dayNight.ts';
+-import { starfallAt } from './starfall.ts';
+-
+-it('comes on the second night of a world and every seventh from there, by night alone', () => {
+-  const nights = Array.from({ length: 10 }, (_, day) => starfallAt((day + 0.75) * CYCLE_UNITS, false));
+-  expect(nights).toEqual([0, 1, 0, 0, 0, 0, 0, 0, 1, 0]);
+-  expect(starfallAt(1.25 * CYCLE_UNITS, false)).toBe(0);
+-  expect(starfallAt(1.52 * CYCLE_UNITS, false)).toBe(0);
+-  expect(starfallAt(1.97 * CYCLE_UNITS, false)).toBe(0);
+-  expect(starfallAt(NaN, true)).toBe(0);
+-});
+diff --git a/frontend/src/render/starfall.ts b/frontend/src/render/starfall.ts
+deleted file mode 100644
+index 6663a899a9..0000000000
+--- a/frontend/src/render/starfall.ts
++++ /dev/null
+@@ -1,66 +0,0 @@
+-// starfall.ts: THE NIGHT THE STARS FALL. On the second night of a world, and every seventh from there, hundreds of shooting stars run out over the land from one
+-// place in the sky, high over the broken mountain: fine ones all the time, bright ones now and then, and every few seconds one that burns green and leaves its
+-// way glowing behind it. Each is a share of the sky about that place, its own time and its own reach, worked out where it is seen from the clock alone: no picture,
+-// no list, nothing for a frame to do, and friends see the same one fall. `?starfall` on the page's address gives every night one.
+-import { Vector3 } from 'three';
+-import { If, acos, atan, clamp, dot, exp, floor, fract, max, sin, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
+-import type { Float, Vec3 } from '../types/nodes.ts';
+-import { CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
+-import { smoothstep as ease } from '../utils/maths.ts';
+-
+-const FIRST_NIGHT = 1, EVERY = 7;
+-const forced = () => typeof location !== 'undefined' && /[?&]starfall\b/.test(location.search ?? '');
+-
+-/** How thick they fall at `gameTime`, 0 to 1: from an hour after dusk till the first grey. */
+-export function starfallAt(gameTime: number, always = forced()): number {
+-  const day = Math.floor(gameTime / CYCLE_UNITS), share = gameTime / CYCLE_UNITS - day;
+-  if (!(gameTime >= 0) || !(always || (day >= FIRST_NIGHT && (day - FIRST_NIGHT) % EVERY === 0))) return 0;
+-  return ease(0.57, 0.62, share) * (1 - ease(0.9, 0.95, share));
+-}
+-
+-const much = uniform(0), clock = uniform(0);
+-let falling = false;
+-/** One frame of it: `clear` 0 to 1 says how much of the sky one sees. Returns whether it has just begun. */
+-export function starsFall(gameTime: number, clear: number): boolean {
+-  const now = starfallAt(gameTime), was = falling;
+-  much.value = now * clear;
+-  clock.value = (gameTime / GAME_UNITS_PER_SECOND) % 4096;
+-  falling = now > 0.02;
+-  return falling && !was && now < 0.5;
+-}
+-
+-/** Where they come from, and two ways across it. */
+-const FROM = new Vector3(-0.44, 0.72, -0.64).normalize(), ACROSS = new Vector3(0, 1, 0).cross(FROM).normalize(), UPWARD = FROM.clone().cross(ACROSS);
+-/** The kinds: how many ways round, how long from one to the next on each, how many of them do come, how wide it is, how bright, how long it runs. */
+-const KINDS = [[89, 2.6, 0.55, 0.0016, 0.7, 0.55], [47, 3.4, 0.5, 0.0021, 1.5, 0.8], [23, 6.1, 0.5, 0.003, 2.6, 1.2]] as const;
+-const chance = (a: Float, b: Float | number, k: number) => fract(sin(a.mul(127.1).add(typeof b === 'number' ? b * 311.7 : b.mul(311.7)).add(k * 74.7)).mul(43758.5453)) as unknown as Float;
+-
+-/** Their light from `dir`; `soft` times as wide, as in water that is never still; never thinner than `px`, a point of the picture as one sees it: under that
+- *  they were there and nobody saw them. */
+-export function starfall(dir: Vec3, px: Float, soft = 1): Vec3 {
+-  const light = vec3(0).toVar();
+-  If(much.greaterThan(0.004).and(dir.y.greaterThan(0)), () => {
+-    const away = acos(clamp(dot(dir, vec3(...FROM.toArray())), -1, 1)).toVar(), round = (atan(dot(dir, vec3(...ACROSS.toArray())), dot(dir, vec3(...UPWARD.toArray()))) as unknown as Float).div(Math.PI * 2).add(0.5).toVar(), aside = sin(away).toVar();
+-    for (const [i, [ways, wait, share, wide, bright, runs]] of KINDS.entries()) {
+-      const at = round.mul(ways).add(i * 0.37).toVar(), way = floor(at).toVar(), t = clock.div(wait).add(chance(way, 0, i + 1)).toVar(), turn = floor(t).mod(977).toVar(), s = fract(t).mul(wait / runs).toVar();
+-      const lot = vec2(chance(way, turn, i + 11), chance(way, turn, i + 23)).toVar(), comes = step(chance(way, turn, i + 37), much.mul(share));
+-      If(comes.greaterThan(0.5).and(s.lessThan(i === 2 ? 4 : 1.3)), () => {
+-        // The nearer to where they come from, the more it runs at one's eye and the shorter it looks.
+-        const from = lot.x.mul(1.3).add(0.1).toVar(), long = from.mul(0.55).add(0.16).mul(lot.y.mul(0.8).add(0.6)).toVar(), head = from.add(long.mul(s.min(1))).toVar(), behind = head.sub(away).toVar();
+-        const side = fract(at).sub(0.5).add(lot.y.sub(0.5).mul(0.7)).mul(aside.mul(Math.PI * 2 / ways)).toVar();
+-        const tail = smoothstep(long.mul(0.7), 0, behind).mul(smoothstep(-0.0025 * soft, 0.001, behind)).toVar(), w = tail.mul(0.7).add(0.3).mul(max(px.mul(1.3), wide * soft));
+-        const burns = smoothstep(0, 0.25, s).mul(smoothstep(1.25, 0.85, s)).mul(s.mul(0.7).add(0.5));
+-        const seen = exp(side.mul(side).div(w.mul(w)).negate()).mul(tail.mul(tail)).mul(burns).mul(bright / soft).toVar();
+-        light.addAssign((i === 2 ? vec3(0.62, 1.12, 1.02) : vec3(0.8, 0.95, 1.2)).mul(seen));
+-        // The brightest burns green about its head and its way glows on, wider and fainter.
+-        if (i === 2) {
+-          light.addAssign(vec3(0.3, 1.2, 0.8).mul(exp(side.mul(side).add(behind.mul(behind)).div(-0.00009 * soft)).mul(burns).mul(1.1 / soft)));
+-          const way2 = smoothstep(from, from.add(long.mul(0.3)), away).mul(smoothstep(from.add(long), from.add(long.mul(0.8)), away)).mul(step(away, head)), w2 = s.mul(0.0011).add(0.0014).mul(soft);
+-          light.addAssign(vec3(0.42, 0.75, 1.05).mul(exp(side.mul(side).div(w2.mul(w2)).negate())).mul(way2).mul(exp(max(s.sub(0.4), 0).mul(-1.1))).mul(smoothstep(4, 3, s)).mul(0.45 / soft));
+-        }
+-      });
+-    }
+-    light.mulAssign(smoothstep(0.01, 0.12, dir.y));
+-  });
+-  return light as unknown as Vec3;
+-}
+diff --git a/frontend/src/render/sward/swardMaterial.ts b/frontend/src/render/sward/swardMaterial.ts
+index 51f9a597f0..c40837b8d2 100644
+--- a/frontend/src/render/sward/swardMaterial.ts
++++ b/frontend/src/render/sward/swardMaterial.ts
+@@ -10,7 +10,6 @@ import { CoverNodeMaterial, coverVaryings, nightShare } from '../coverNodes.ts';
+ import { skyFrameRef } from '../mood.ts';
+ import type { Sward } from './sward.ts';
+ import { FASTEST, PETAL } from './swardShaders.ts';
+-import { lampOnGround } from '../lampLight.ts';
+ import { PETAL_LIGHT, grassByNight, petalHue, petalNight } from '../petalLight.ts';
+ import { lawLook, SEAGRASS } from '../lawLook.ts';
+ import { breathes, crownHue, landHue, living, livingAt, wakes } from '../livingLight.ts';
+@@ -54,7 +53,6 @@ export class SwardMaterial extends CoverNodeMaterial {
+     this.depthNode = far;
+     this.maskNode = far.lessThan(1);
+     this.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
+-    this.emissiveNode = coverVaryings.albedo.mul(coverVaryings.fx.w).add(day.mul(lampOnGround(world)).mul(select(leaf, sees, high.mul(2.6).add(0.9)))); // by a lantern it has its own green back
+     const shaded = this.receivedShadowNode as unknown as (q: Vec3) => Vec3;
+     this.receivedShadowPositionNode = world.add(sun.mul(select(leaf, float(0.75), float(0)))); // a crown's front never speckles itself
+     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shaded(shadow).mul(sunny)) as never;
+diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
+index b0519b4316..ac740437f5 100644
+--- a/frontend/src/render/trees/growTree.ts
++++ b/frontend/src/render/trees/growTree.ts
+@@ -690,9 +690,9 @@ function conifer(level: number, v: number, snow: boolean) {
+   const sag = [0.34, 0.65, 0.34][level], leans = level === 2 ? 0.8 : 0;
+   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
+   const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
+-  // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole. Close by it was a mast painted green from a man's height up.
+-  const heart = [0.1, 0.27, 0.44][level];
+-  if (!wantsTwigs) t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
++  // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole.
++  const heart = wantsTwigs ? 0.09 : [0.1, 0.27, 0.44][level];
++  t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
+     (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(leaf.deep, leaf.body, 0.2 + 0.4 * u) });
+   const whorls = Math.round((H - skirt) / [0.44, 0.66, 0.92][level]);
+   for (let i = 0; i < whorls; i++) {
+diff --git a/frontend/src/render/villageGround.ts b/frontend/src/render/villageGround.ts
+index 43aea16071..65036c1680 100644
+--- a/frontend/src/render/villageGround.ts
++++ b/frontend/src/render/villageGround.ts
+@@ -1,6 +1,5 @@
+-// villageGround.ts: what lies on the trodden ways between the village's doors (world/hubDressing.ts HUB_LANES): the pebbles feet have kicked to their
+-// sides and the stones one steps on. The ways themselves are the land's own trodden earth (world/coverTile.ts, world/groundLook.ts): a ribbon of gravel
+-// laid over it had a knife's edge and a light of its own. Pure but for three's math.
++// villageGround.ts: the trodden ways between the village's doors (world/hubDressing.ts HUB_LANES), as ribbons of earth and
++// gravel lying on the land, and the pebbles feet have kicked to their sides. Pure but for three's math.
+ import * as THREE from 'three';
+ import { HUB_LANES } from '../world/hubDressing.ts';
+ import { roll } from '../utils/maths.ts';
+@@ -8,9 +7,10 @@ import { roll } from '../utils/maths.ts';
+ export type Ground = (x: number, z: number) => number;
+ export type Part = { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 };
+ 
+-const ROCK = 2, FLAG = 34; // scripts/art/placekit.py LAYER, and with it how much of a stone's weather it wears
++const GRAVEL = 8, ROCK = 2; // scripts/art/placekit.py LAYER
+ /** A painted colour as the models carry it: the square root of its linear light. */
+ const paint = (hex: string) => new THREE.Color(hex).toArray().map((c) => Math.sqrt(c) * 255);
++const EARTH = paint('#A48562'), WORN = paint('#C6AA84');
+ const STONES = ['#A9A296', '#8D8A86', '#C2B59C', '#9C8C7A', '#77787C'].map(paint);
+ 
+ function part(p: number[], n: number[] | null, c: number[], fx: number[], loc: number[], index: number[]): Part {
+@@ -25,32 +25,31 @@ function part(p: number[], n: number[] | null, c: number[], fx: number[], loc: n
+   return { geometry: g, matrix: new THREE.Matrix4() };
+ }
+ 
+-/** How a stepping stone stands over its middle's height at a share of its half width: worn to a dish where feet fall, rounded off at the rim, and down into the earth. */
+-const STONE_RINGS = [[0, 0.03], [0.34, 0.033], [0.66, 0.043], [0.88, 0.041], [0.97, 0.024], [1.02, -0.02], [1.05, -0.24]] as const;
+-const ROUND = 20;
+-/** The `k`th stepping stone, about its own middle: no two have one outline, one tilt or one colour. */
+-export function steppingStone(k: number): THREE.BufferGeometry {
++const ACROSS = 8, STEP = 0.4;
++
++function lane(points: readonly (readonly [x: number, z: number])[], wide: number, ground: Ground): Part {
++  const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
++  const rows = Math.max(3, Math.round(curve.getLength() / STEP));
+   const p: number[] = [], c: number[] = [], fx: number[] = [], loc: number[] = [], index: number[] = [];
+-  const tone = STONES[Math.floor(roll(k, 21) * 4)]!, light = 0.98 + 0.16 * roll(k, 22), long = 1 + 0.28 * roll(k, 23), wide = 0.44 + 0.09 * roll(k, 24), tilt = (roll(k, 25) - 0.5) * 0.05;
+-  // Broken from a bed, not turned: a few straight sides with their corners worn off.
+-  const sides = 5 + Math.floor(roll(k, 26) * 3), far = Array.from({ length: sides }, (_, s) => ({ a: (s + 0.5 * roll(k, 30 + s)) / sides * Math.PI * 2, d: 0.86 + 0.2 * roll(k, 40 + s) }));
+-  const out = (a: number) => -Math.log(far.reduce((sum, f) => sum + Math.exp(-9 * f.d / Math.max(0.12, Math.cos(a - f.a))), 0)) / 9 + 0.1;
+-  STONE_RINGS.forEach(([r, y], ring) => {
+-    for (let i = 0; i < (ring ? ROUND : 1); i++) {
+-      const a = (i / ROUND) * Math.PI * 2, off = r * wide * out(a), x = Math.cos(a) * off * long, z = Math.sin(a) * off;
+-      const lump = ring > 4 ? 0 : 0.009 * Math.sin(x * 9 + k) * Math.cos(z * 11 - k) + 0.005 * Math.sin(x * 23 - z * 19 + k);
+-      p.push(x, y + lump + x * tilt, z);
+-      c.push(...tone.map((q) => Math.min(255, q * light * (1 + 0.09 * Math.sin(x * 7 + z * 5 + k * 2)))), ring > 5 ? 90 : ring > 4 ? 170 : 255);
+-      fx.push(FLAG, 0, 0, 0);
+-      loc.push(x + k * 1.7, y, z + k * 0.9);
++  for (let i = 0; i <= rows; i++) {
++    const at = curve.getPointAt(i / rows), t = curve.getTangentAt(i / rows);
++    const end = Math.min(1, (Math.min(i, rows - i) + 0.4) * STEP / 0.9);
++    for (let j = 0; j <= ACROSS; j++) {
++      const u = (j / ACROSS) * 2 - 1;
++      const ragged = 1 + 0.2 * Math.sin(at.x * 2.1 + at.z * 1.7 + u * 3) + 0.12 * Math.sin(at.z * 5.3 + u * 9);
++      const off = u * wide * 0.5 * ragged * (0.35 + 0.65 * end);
++      const x = at.x - t.z * off, z = at.z + t.x * off;
++      // Its edge dives under the turf, so the line where it meets the grass is the land's own.
++      p.push(x, ground(x, z) + 0.045 - 0.11 * Math.abs(u) ** 5, z);
++      const w = (1 - Math.abs(u)) * 0.8 + 0.2 * roll(i, j);
++      for (let k = 0; k < 3; k++) c.push(EARTH[k] + (WORN[k] - EARTH[k]) * w);
++      c.push(255);
++      fx.push(GRAVEL, 0, 0, 0);
++      loc.push(x, z, 0);
++      if (i < rows && j < ACROSS) { const a = i * (ACROSS + 1) + j, b = a + ACROSS + 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
+     }
+-  });
+-  const at = (ring: number, i: number) => ring ? 1 + (ring - 1) * ROUND + (i % ROUND) : 0;
+-  for (let ring = 0; ring + 1 < STONE_RINGS.length; ring++) for (let i = 0; i < ROUND; i++) {
+-    if (ring) index.push(at(ring, i), at(ring, i + 1), at(ring + 1, i));
+-    index.push(at(ring, i + 1), at(ring + 1, i + 1), at(ring + 1, i));
+   }
+-  return part(p, null, c, fx, loc, index).geometry;
++  return part(p, null, c, fx, loc, index);
+ }
+ 
+ /** A ball's corners, each once, and its faces but for those that lie in the ground. */
+@@ -93,7 +92,7 @@ function pebbles(spots: { x: number; z: number; r: number }[], ground: Ground):
+   return part(p, n, c, fx, loc, index);
+ }
+ 
+-/** Everything loose that lies on the village's ways. */
++/** Everything that lies on the village's ground, ready to be merged with its paving. */
+ export function villageGround(ground: Ground): Part[] {
+   const spots: { x: number; z: number; r: number }[] = [];
+   HUB_LANES.forEach(({ way, wide }, l) => {
+@@ -107,5 +106,5 @@ export function villageGround(ground: Ground): Part[] {
+       }
+     }
+   });
+-  return [pebbles(spots, ground)];
++  return [...HUB_LANES.map(({ way, wide }) => lane(way, wide, ground)), pebbles(spots, ground)];
+ }
+diff --git a/frontend/src/render/villageLaid.ts b/frontend/src/render/villageLaid.ts
+index b15781518a..c2faf7970d 100644
+--- a/frontend/src/render/villageLaid.ts
++++ b/frontend/src/render/villageLaid.ts
+@@ -4,12 +4,12 @@
+ import * as THREE from 'three';
+ import { HUB_FIRE } from '../world/hubLayout.ts';
+ import { HUB_LIGHTS, HUB_WALLS } from '../world/hubDressing.ts';
+-import { steppingStone, type Part } from './villageGround.ts';
++import type { Part } from './villageGround.ts';
+ import type { Place } from './placeFile.ts';
+ import type { Thing, ThingKind } from './villageGeometry.ts';
+-import { fall, type Lamp } from './lampFall.ts';
+ import { grow } from './villageGreen.ts';
+ 
++interface Lamp { p: THREE.Vector3; reach: number; power: number }
+ /** A kind's meshes: as it is seen close by, a simple one for far off, and what the player bumps into. */
+ export type Models = Partial<Record<string, { near?: THREE.BufferGeometry; far?: THREE.BufferGeometry; solid?: THREE.BufferGeometry }>>;
+ 
+@@ -27,6 +27,18 @@ export function villageLights(things: readonly Thing[]) {
+   return out;
+ }
+ 
++/** A light's fall on a point with normal n: soft at the lamp, gone at its reach, wrapped a little round a form. */
++function fall(l: Lamp, x: number, y: number, z: number, nx: number, ny: number, nz: number) {
++  const dx = l.p.x - x, dy = l.p.y - y, dz = l.p.z - z;
++  const d2 = dx * dx + dy * dy + dz * dz;
++  if (d2 > l.reach * l.reach) return 0;
++  const d = Math.sqrt(d2) || 1e-3;
++  const facing = ((dx * nx + dy * ny + dz * nz) / d + 0.3) / 1.3;
++  if (facing <= 0) return 0;
++  const edge = 1 - d2 / (l.reach * l.reach);
++  return l.power * facing * edge * edge / (1 + d2 * 0.22);
++}
++
+ /** `parts` merged into one geometry in the world's own space, with the lights painted on. */
+ export function mergeVillage(parts: readonly Part[], lights: readonly Lamp[], fire: Lamp) {
+   let n = 0, m = 0;
+@@ -82,8 +94,8 @@ export function mergeVillage(parts: readonly Part[], lights: readonly Lamp[], fi
+  */
+ export function layVillage(models: Models, things: readonly Thing[], top: number) {
+   const lights = villageLights(things), fire = fireLight(top);
+-  const pick = (detail: 'near' | 'far', want: (kind: ThingKind) => boolean = () => true) => things.flatMap(({ kind, matrix }, k): Part[] => {
+-    const geometry = detail === 'near' && (kind === 'step' || kind === 'step2') ? steppingStone(k) : models[kind]?.[detail];
++  const pick = (detail: 'near' | 'far', want: (kind: ThingKind) => boolean = () => true) => things.flatMap(({ kind, matrix }): Part[] => {
++    const geometry = models[kind]?.[detail];
+     return geometry && want(kind) ? [{ geometry, matrix }] : [];
+   });
+   const isHouse = (kind: ThingKind) => kind in HUB_WALLS, laid = (parts: readonly Part[]) => mergeVillage(parts, lights, fire);
+diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
+index 53db9ac20d..2625eef381 100644
+--- a/frontend/src/render/waterMaterial.ts
++++ b/frontend/src/render/waterMaterial.ts
+@@ -13,8 +13,6 @@ import {
+ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { windAt, windTime } from './windNode.ts';
+ import { aurora, auroraNow } from './aurora.ts';
+-import { starfall } from './starfall.ts';
+-import { rangeInWater } from './rangeInWater.ts';
+ import { WAKE_SIZE, WAKE_STEP, type createWakes } from './waterWakes.ts';
+ import type { Tier } from './tierGovernor.ts';
+ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+@@ -38,11 +36,7 @@ const SAND = lin('#D9C08C'), GROWN = lin('#3F5F58'); // a bed nobody can see: ba
+ 
+ const depthAt = (uv: Vec2) => perspectiveDepthToViewZ(depthBehind(uv).r, cameraNear, cameraFar).negate();
+ 
+-/** -1 where nothing but the sky is in the picture, 1 where something stands. */
+-const skyward = (uv: Vec2) => stepNode(0.99999, depthBehind(onScreen(uv)).r).mul(-2).add(1);
+-
+-/** What a ray from `from` along `dir` (view space) meets on screen: vec4(colour, how sure), and that under nought where it is only the sky. `steps` 0 looks only
+- *  at what stands far off. */
++/** What a ray from `from` along `dir` (view space) meets on screen: vec4(colour, how sure). `steps` 0 looks only at the sky. */
+ export const mirrored = (steps: number) => Fn(([from, dir, reach]: [Vec3, Vec3, Float]) => {
+   const hit = vec4(0).toVar();
+   if (steps > 0) {
+@@ -73,12 +67,11 @@ export const mirrored = (steps: number) => Fn(([from, dir, reach]: [Vec3, Vec3,
+     });
+   }
+   If(hit.a.lessThan(0.01), () => {
+-    // Nothing in the way as far as was looked: what stands beyond it, where the picture holds it. The sky, clouds and all, and before it the far ranges and the great
+-    // mountain, which stand further off than any step reaches: asked for sky alone, a still lake had none of them in it.
++    // Nothing in the way: the sky itself, clouds and all, where the picture holds it.
+     const uv = getScreenPosition(from.add(dir.mul(2600)), cameraProjectionMatrix).toVar();
+     const inside = smoothstep(0, 0.15, uv.x).mul(smoothstep(0, 0.15, float(1).sub(uv.x))).mul(smoothstep(0, 0.12, uv.y)).mul(smoothstep(0, 0.02, float(1).sub(uv.y)));
+-    const open = smoothstep(0.75, 0.95, depthAt(onScreen(uv)).div(from.z.negate().add(max(dir.z.negate(), 0.03).mul(reach))));
+-    hit.assign(vec4(colourBehind(onScreen(uv)).rgb, inside.mul(open).mul(stepNode(dir.z, -0.02)).mul(skyward(uv))));
++    const open = stepNode(0.99999, depthBehind(onScreen(uv)).r);
++    hit.assign(vec4(colourBehind(onScreen(uv)).rgb, inside.mul(open).mul(stepNode(dir.z, -0.02))));
+   });
+   return hit;
+ });
+@@ -91,7 +84,7 @@ export const glimpsed = Fn(([from, dir]: [Vec3, Vec3]) => {
+   const inside = smoothstep(0, 0.1, uv.x).mul(smoothstep(0, 0.1, float(1).sub(uv.x))).mul(smoothstep(0, 0.07, uv.y)).mul(smoothstep(0, 0.02, float(1).sub(uv.y)));
+   // What was found stands about where the ray is by then: no reed before the eye, and no trunk far behind.
+   const there = smoothstep(1.4, 2.2, found.div(here)).mul(smoothstep(0.35, 0.6, found.div(here.add(ahead.mul(away)))));
+-  return vec4(colourBehind(onScreen(uv)).rgb, inside.mul(there).mul(stepNode(dir.z, -0.05)).mul(skyward(uv)));
++  return vec4(colourBehind(onScreen(uv)).rgb, inside.mul(there).mul(stepNode(dir.z, -0.05)));
+ });
+ 
+ /** What the ambient pass reads of the sheet: a flat face `up` (1) or down (-1), and no albedo, so it adds no bounce to a mirror. */
+@@ -152,10 +145,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     // THE SURFACE. Two wind-driven layers and one the current carries; a gust darkens and roughens the patch it crosses.
+     const wp = toWind(p).toVar();
+     const wind = windAt(p).z.toVar();
+-    // A lake lies like glass between the breaths of the wind, and what stands behind it stands in it: broad still sheets, and the ruffled patches that cross them.
+-    const breath = texture(water.ripples, wp.div(vec2(118, 71)).sub(vec2(t.mul(0.011), t.mul(0.004)))).a.mul(0.75).add(texture(water.ripples, wp.div(vec2(37, 19)).sub(vec2(t.mul(0.02), 0))).a.mul(0.25));
+-    const glass = mirror ? float(0) : smoothstep(0.6, 0.44, breath.add(wind.mul(0.12))).mul(sea.oneMinus()).mul(river.oneMinus()).mul(float(1).sub(storm)).mul(float(1).sub(water.rain)).toVar();
+-    const rough = mix(mix(float(0.3), float(0.62), sea), float(0.45), river).mul(wind.mul(0.75).add(0.7)).mul(storm.mul(0.9).add(1)).mul(mirror ? 0.035 : glass.mul(0.86).oneMinus()).toVar();
++    const rough = mix(mix(float(0.3), float(0.62), sea), float(0.45), river).mul(wind.mul(0.75).add(0.7)).mul(storm.mul(0.9).add(1)).mul(mirror ? 0.035 : 1).toVar();
+     const slopeOf = (texel: Vec4) => texel.rg.sub(0.5).mul(2);
+     const a = texture(water.ripples, wp.div(vec2(13, 17)).sub(vec2(t.mul(0.05), 0)));
+     const turned = vec2(wp.x.mul(0.92).add(wp.y.mul(0.39)), wp.y.mul(0.92).sub(wp.x.mul(0.39)));
+@@ -237,7 +227,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     // THE MIRROR.
+     const calmN = normalize(vec3(slope.x.mul(-0.55), 1, slope.y.mul(-0.55))).toVar();
+     const nv0 = max(dot(calmN, V), 0.0);
+-    const fresnel = float(0.02).add(pow(float(1).sub(nv0), 4).mul(0.98)).mul(mix(0.9, 0.72, smoothstep(0.4, 1.2, rough))).pow(mix(float(1), float(0.6), glass)).toVar(); // and where it is still one sees more of what stands over it than of its bed
++    const fresnel = float(0.02).add(pow(float(1).sub(nv0), 4).mul(0.98)).mul(mix(0.9, 0.72, smoothstep(0.4, 1.2, rough))).toVar();
+     if (mirror) fresnel.assign(fresnel.mul(0.4).add(0.6)); // over white salt the sky is brighter than what lies under it
+     const R = reflect(V.negate(), calmN).toVar();
+     R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
+@@ -245,12 +235,9 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     const den = smoothstep(water.den.z, water.den.z.sub(0.9), length(p.sub(water.den.xy))).toVar(), open = den.oneMinus();
+     const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
+     body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
+-    sky.addAssign(((mirror ? aurora.node(R).mul(auroraNow) : aurora.inWater(R)) as Vec3).add(starfall(R, float(0), 2.6)).mul(open));
++    sky.addAssign(((mirror ? aurora.node(R).mul(auroraNow) : aurora.inWater(R)) as Vec3).mul(open));
+     const along = cameraViewMatrix.mul(vec4(R, 0)).xyz, got = (plain && !mirror ? glimpsed(positionView, along) : mirrored(steps)(positionView, along, clamp(dist.mul(3), mirror ? 300 : 24, 900))).toVar();
+-    sky.assign(mix(sky, got.rgb, got.a.abs()));
+-    // The great range is painted on the sky after this picture of it was taken, so it is laid in the water from its own picture; and there the broken mountain stands whole.
+-    const peaks = rangeInWater(R).toVar();
+-    sky.assign(mix(sky, peaks.rgb, peaks.a.mul(max(got.a, 0).oneMinus()).mul(open)));
++    sky.assign(mix(sky, got.rgb, got.a));
+     const lit = mix(body, sky, fresnel).toVar();
+ 
+     // THE SUN ON IT, OR THE MOON. Sharp flecks whose size on screen holds at any distance, thick along the light's path.
+diff --git a/frontend/src/render/wetStreet.ts b/frontend/src/render/wetStreet.ts
+index ce925eb153..7d8dceb095 100644
+--- a/frontend/src/render/wetStreet.ts
++++ b/frontend/src/render/wetStreet.ts
+@@ -7,7 +7,7 @@ import type { Node } from 'three/webgpu';
+ import { Fn, If, Loop, cameraPosition, dot, exp, float, floor, fract, length, max, mix, normalize, reflect, sin, smoothstep, step, time, uniform, uniformArray, vec2, vec3 } from 'three/tsl';
+ import type { Float, Tint, Vec2, Vec3 } from '../types/nodes.ts';
+ import { countryNow } from './countryAir.ts';
+-import { nightAt, skyFrameRef, sunDirRef } from './mood.ts';
++import { skyFrameRef, sunDirRef } from './mood.ts';
+ import { skyWeather } from './skyWeather.ts';
+ 
+ /** The most lamps a point asks. */
+@@ -28,7 +28,7 @@ const ease = (a: number, b: number, v: number) => { const t = Math.min(1, Math.m
+ 
+ /** The nearest and brightest of `lamps` before `eye`'s lens, each as bright as `burns` says, 0 to 1; none by day or in the dry. One frame of it. */
+ export function streetLamps(lamps: readonly StreetLamp[], eye: Camera, burns: (lamp: StreetLamp) => number) {
+-  const dark = nightAt(sunDirRef.current.y);
++  const dark = 1 - ease(-0.06, 0.16, sunDirRef.current.y);
+   many.value = 0;
+   if (dark < 0.02 || Math.max(skyWeather.wetness, countryNow.wet) < 0.02) return;
+   eye.getWorldDirection(_way).setY(0).normalize();
+diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
+index a3f0e26cb8..dfe6e4c168 100644
+--- a/frontend/src/world/FarLand.tsx
++++ b/frontend/src/world/FarLand.tsx
+@@ -33,7 +33,6 @@ import { IslebackView } from './IslebackView.tsx';
+ import { TorrentsView } from '../render/TorrentsView.tsx';
+ import { BirdsView } from './BirdsView.tsx';
+ import { HerdsView } from './HerdsView.tsx';
+-import { LightStag } from '../render/LightStag.tsx';
+ import { realDelta } from '../game/worldClock.ts';
+ 
+ type Tier = 'low' | 'med' | 'high';
+@@ -255,7 +254,6 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+       <TorrentsView />
+       <BirdsView />
+       <HerdsView />
+-      <LightStag />
+       <primitive object={draws.open.mesh} />
+       <primitive object={draws.edge.mesh} />
+       <FarTrees source={source} reach={trees} cut={cut} />
+diff --git a/frontend/src/world/farRange.ts b/frontend/src/world/farRange.ts
+index 607344b475..6dd62e2bb0 100644
+--- a/frontend/src/world/farRange.ts
++++ b/frontend/src/world/farRange.ts
+@@ -11,7 +11,7 @@ import type { Float, Vec3 } from '../types/nodes.ts';
+ import { cloths } from './farLandMaps.ts';
+ import { hexLinear } from './farPalette.ts';
+ import { skyFrameRef } from '../render/mood.ts';
+-import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangeLight, rangeLit, rangePicture } from '../render/rangeLook.ts';
++import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangePicture } from '../render/rangeLook.ts';
+ import { packPhoto } from '../render/packPictures.ts';
+ import { rangeFile } from '../render/small.ts';
+ import { takeAhead } from '../render/fetchAhead.ts';
+@@ -104,7 +104,7 @@ async function picture(name: Parameters<typeof rangeFile>[0]) {
+ 
+ interface FarRange { mesh: THREE.Object3D; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
+ export function createFarRange(): FarRange {
+-  const { hours, last, peak, from, key, sky } = rangeLight;
++  const hours = uniform(new THREE.Vector4()), last = uniform(new THREE.Vector4()), peak = uniform(new THREE.Color(0, 0, 0)), from = uniform(0), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
+   const none = rangePicture.value, sunny = new THREE.Texture(), lits: { value: THREE.Texture }[] = [];
+   rangeHere.value = 0;
+   const seams = texture(new THREE.Texture()), mended = uniform(0), time = uniform(0), gold = uniform(0);
+@@ -161,7 +161,7 @@ export function createFarRange(): FarRange {
+     if (gone) { for (const t of came) t.dispose(); return; }
+     worn = came;
+     rangePicture.value = came[0]!; seams.value = came[2]!;
+-    for (const l of [...lits, rangeLit]) l.value = came[1]!;
++    for (const l of lits) l.value = came[1]!;
+     mesh.visible = crown.visible = falls.visible = true;
+   }, (error) => console.warn('The horizon stays without its mountains:', error));
+ 
+@@ -184,6 +184,6 @@ export function createFarRange(): FarRange {
+       gold.value = 1.7 - 0.6 * f.daylight;
+       if (mesh.visible) rangeHere.value = (window as { __craftySkyAtOnce?: boolean }).__craftySkyAtOnce ? 1 : Math.min(1, rangeHere.value + delta / FADE_IN);
+     },
+-    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = rangeLit.value = none; for (const m of [mesh, crown, falls, under, dust.mesh]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
++    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, falls, under, dust.mesh]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
+   };
+ }
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index 1211a1e51a..f6e15e15da 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -156,7 +156,6 @@ export interface GroundIn {
+   /** leaf litter, arid, red, worn. */ wild: N;
+   /** the turf's colour, and how thick the grass stands. */ turf: N; bed: N; open: N; wet: N;
+   /** 1 where the sky's light does not come: rock there is water's work, laid in soft beds and wet, and none of it is split by frost. */ cave: N;
+-  /** 1 on what is cut from a cliff (world/relief.ts), as far off as it is seen cut. */ ledge: N;
+ }
+ 
+ /**
+@@ -178,7 +177,7 @@ function windCarves(p: N, n: N, broad: N, small: N, size: N, snowy: N) {
+ }
+ 
+ /** The land at a point: { albedo, normal (world), rough, ao, glow (its own light) }, assigned into the given variables. */
+-export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open, wet, cave, ledge }: GroundIn, out: { albedo: N; normal: N; rough: N; ao: N; glow: N }) {
++export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open, wet, cave }: GroundIn, out: { albedo: N; normal: N; rough: N; ao: N; glow: N }) {
+   const broad: N = texture(cloths.cloth, p.xz.div(31)).toVar('groundDrift');
+   const point = max(max(abs(dx.x).add(abs(dx.z)), abs(dy.x).add(abs(dy.z))), 1e-4).toVar();
+   const wander = broad.a.sub(0.5).mul(1.5).add(small.r.sub(0.5).mul(1.1)).toVar();
+@@ -197,13 +196,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
+   const holds: N = mix(float(0.23), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
+   const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06)));
+-  // On a cliff's ledges turf holds in clumps, thick where the ledge is broad, with the stone between them: whole, each ledge was a strip of green carpet with a cut edge.
+-  const clumps: N = float(0).toVar();
+-  If(ledge.greaterThan(0.01), () => {
+-    const sharp = point.mul(512 / 2.3).log2().max(0), patch: N = texture(cloths.cloth, p.xz.div(2.3).add(p.y.div(9))).level(sharp), fine: N = texture(cloths.cloth, p.zx.div(0.83)).level(sharp.add(1.5));
+-    clumps.assign(smoothstep(0.41, 0.53, patch.a.mul(0.55).add(fine.r.mul(0.3)).add(small.r.mul(0.15))).mul(0.96).mul(ledge));
+-  });
+-  const bare = max(max(steep, clumps), stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
++  const bare = max(steep, stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
+ 
+   const grown = max(float(1).sub(snow).sub(sand).sub(stone).sub(soil), 0).toVar();
+   const thin = smoothstep(0.1, 0.24, slope.add(wander.mul(0.07))).mul(mix(float(0.75), float(0.45), smoothstep(20, 55, far)));
+@@ -334,15 +327,6 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   // Grass goes on past its drawn blades (farSward.ts).
+   const sward = farSward({ p, n, dx, dy, far, grown: kept.mul(float(1).sub(bare)), land: turf.rgb });
+   albedo.mulAssign(sward.tint);
+-  // Between the blades close by one looks down into the turf: tufts and hollows as wide as a hand or a foot, old straw and dark damp. Its picture is a fine lawn, and three steps off
+-  // that was one smooth green.
+-  const tufted = carpet.mul(float(1).sub(moss)).mul(float(1).sub(bare)).mul(smoothstep(48, 20, far)).toVar();
+-  If(tufted.greaterThan(0.02), () => {
+-    const sharp = point.mul(512 / 1.6).log2().max(0), wide: N = texture(cloths.cloth, p.xz.div(1.6)).level(sharp), hand: N = texture(cloths.cloth, p.zx.div(0.52).add(0.3)).level(sharp.add(1.6));
+-    const tuft = smoothstep(0.3, 0.68, wide.a.mul(0.5).add(hand.r.mul(0.5))).toVar();
+-    albedo.mulAssign(mix(vec3(1), mix(vec3(0.5, 0.56, 0.6), vec3(1.2, 1.13, 0.98), tuft), tufted));
+-    ao.mulAssign(mix(float(1), tuft.mul(0.45).add(0.62), tufted));
+-  });
+   // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
+   albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
+   const blown = max(sand, snow).mul(float(1).sub(bare)).toVar();
+diff --git a/frontend/src/world/lightStag.test.ts b/frontend/src/world/lightStag.test.ts
+deleted file mode 100644
+index d5c6d0d4b4..0000000000
+--- a/frontend/src/world/lightStag.test.ts
++++ /dev/null
+@@ -1,38 +0,0 @@
+-import { describe, expect, it } from 'vitest';
+-import { CELL, GOES_S, lateEnough, Round, shyOf, STANDS_S, stagIn, WALKS, type Land } from './lightStag.ts';
+-
+-const wood = (): Land => ({ biome: 'forest', isWater: false }), some = (n: number) => (n * 0.618) % 1;
+-
+-describe('the stag of light', () => {
+-  it('walks at a stag\'s pace, stands with its feet still, and never jumps', () => {
+-    const r = new Round('a', 500, -300, some), dt = 0.05;
+-    let was = r.when(0), stood = 0;
+-    for (let t = dt; t < 180; t += dt) {
+-      const s = r.when(t), step = Math.hypot(s.x - was.x, s.z - was.z);
+-      expect(step).toBeLessThan(WALKS * dt * 1.03);
+-      expect(Math.abs(s.gone - was.gone - step)).toBeLessThan(0.004); // its stride is told from the way it went, or its feet would slide
+-      if (s.walks === 0 && was.walks === 0) { stood += dt; expect(step).toBeLessThan(1e-6); }
+-      was = s;
+-    }
+-    expect(stood).toBeGreaterThan((180 / (GOES_S + STANDS_S) - 1) * STANDS_S * 0.9);
+-  });
+-  it('is the same one for all who play that night, and another the next', () => {
+-    const of = (night: number) => [...Array(40).keys()].map((i) => stagIn(i, 3, 12345, night, wood)?.key ?? '-').join();
+-    expect(of(2)).toBe(of(2));
+-    expect(of(2)).not.toBe(of(3));
+-  });
+-  it('is met in most woods, in no desert and in no water, and leaves the village be', () => {
+-    const met = (land: () => Land) => [...Array(200).keys()].filter((i) => stagIn(i + 2, 1, 7, 1, land)).length;
+-    expect(met(wood)).toBeGreaterThan(140);
+-    expect(met(() => ({ biome: 'desert', isWater: false }))).toBe(0);
+-    expect(met(() => ({ biome: 'forest', isWater: true }))).toBe(0);
+-    for (let n = 0; n < 60; n++) { const r = stagIn(0, 0, n, 1, wood); if (r) expect(Math.hypot(r.x, r.z)).toBeGreaterThan(100); }
+-    expect(CELL).toBeGreaterThan(200);
+-  });
+-  it('comes late and is gone by the first grey, and lets whoever stands still come close', () => {
+-    expect([0.3, 0.55, 0.97].map(lateEnough)).toEqual([0, 0, 0]);
+-    expect(lateEnough(0.75)).toBe(1);
+-    expect(shyOf(0)).toBeLessThan(shyOf(2));
+-    expect(shyOf(2)).toBeLessThan(shyOf(6));
+-  });
+-});
+diff --git a/frontend/src/world/lightStag.ts b/frontend/src/world/lightStag.ts
+deleted file mode 100644
+index 4b40be4009..0000000000
+--- a/frontend/src/world/lightStag.ts
++++ /dev/null
+@@ -1,71 +0,0 @@
+-// lightStag.ts: THE STAG OF LIGHT. When it is late, a great stag goes through the woods that is nothing but small lights, as if every spark that ever flew up from a
+-// fire had gone there. It walks its own round and stops now and then with its head up. Whoever runs at it sees it burst and drift away between the trees, and it comes
+-// together again when they have gone; whoever stands still may have it walk by within reach of a hand. Where it walks follows from the world, the night and the clock
+-// alone, so friends see one stag. Pure: render/LightStag.tsx draws it.
+-import { hash01 } from '../game/grassVariation.ts';
+-import { smoothstep } from '../utils/maths.ts';
+-import type { BiomeName } from './biomeTable.ts';
+-
+-/** A square of land that may have one, metres, and how far off one is still seen. */
+-export const CELL = 240, SEEN = 150;
+-/** Metres a second at a walk; seconds it walks and stands by turns; how much larger than life it is. */
+-export const WALKS = 1.35, GOES_S = 27, STANDS_S = 8, GREAT = 1.55;
+-const WOODS: Partial<Readonly<Record<BiomeName, number>>> = { forest: 0.85, taiga: 0.85, jungle: 0.6, snow: 0.45, swamp: 0.45, meadow: 0.4, plains: 0.3 };
+-const TAU = Math.PI * 2, STEPS = 240;
+-
+-/** How far it is there at this share of a day (0 dawn, 0.5 dusk): from two hours after dusk till the first grey. */
+-export const lateEnough = (share: number) => smoothstep(0.6, 0.64, share) * (1 - smoothstep(0.92, 0.95, share));
+-
+-export interface Stands { x: number; z: number; yaw: number; /** Metres walked since the night began. */ gone: number; /** 1 while it walks, 0 while it stands. */ walks: number }
+-/** The round one of them walks: a loop with bays in it, told by how far along it one is. */
+-export class Round {
+-  readonly key: string; readonly x: number; readonly z: number; readonly long: number;
+-  private readonly at: Float32Array; private readonly upTo: Float32Array; private readonly from: number;
+-  constructor(key: string, x: number, z: number, dice: (n: number) => number) {
+-    this.key = key; this.x = x; this.z = z;
+-    const wide = 30 + dice(1) * 16, a = dice(2) * TAU, b = dice(3) * TAU, hand = dice(4) < 0.5 ? 1 : -1;
+-    this.at = new Float32Array((STEPS + 1) * 2); this.upTo = new Float32Array(STEPS + 1);
+-    for (let i = 0; i <= STEPS; i++) {
+-      const w = (i / STEPS) * TAU, r = wide * (1 + 0.26 * Math.sin(2 * w + a) + 0.13 * Math.sin(3 * w + b));
+-      this.at[i * 2] = x + Math.sin(w * hand) * r; this.at[i * 2 + 1] = z + Math.cos(w * hand) * r;
+-      if (i) this.upTo[i] = this.upTo[i - 1]! + Math.hypot(this.at[i * 2]! - this.at[i * 2 - 2]!, this.at[i * 2 + 1]! - this.at[i * 2 - 1]!);
+-    }
+-    this.long = this.upTo[STEPS]!;
+-    this.from = dice(5) * this.long;
+-  }
+-  private place(far: number): readonly [number, number] {
+-    const m = ((far % this.long) + this.long) % this.long;
+-    let lo = 0, hi = STEPS;
+-    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (this.upTo[mid]! <= m) lo = mid; else hi = mid; }
+-    const k = (m - this.upTo[lo]!) / (this.upTo[hi]! - this.upTo[lo]! || 1), p = this.at;
+-    return [p[lo * 2]! + (p[hi * 2]! - p[lo * 2]!) * k, p[lo * 2 + 1]! + (p[hi * 2 + 1]! - p[lo * 2 + 1]!) * k];
+-  }
+-  /** Where it is `t` seconds into its night. */
+-  when(t: number): Stands {
+-    const turn = GOES_S + STANDS_S, k = Math.floor(t / turn), u = t - k * turn, ramp = 1.6;
+-    // It gathers way and comes to a stand, each over a second and a half.
+-    const walks = smoothstep(0, ramp, u) * (1 - smoothstep(GOES_S - ramp, GOES_S, u));
+-    const whole = GOES_S - ramp, eased = u <= ramp ? intoIt(u / ramp) * ramp : u < GOES_S - ramp ? u - ramp / 2 : u < GOES_S ? whole - intoIt((GOES_S - u) / ramp) * ramp : whole;
+-    const gone = (k * whole + eased) * WALKS, far = this.from + gone, [x, z] = this.place(far), [ax, az] = this.place(far + 1.2), [bx, bz] = this.place(far - 1.2);
+-    return { x, z, yaw: Math.atan2(ax - bx, az - bz), gone, walks };
+-  }
+-}
+-/** The way made while smoothstep(0, 1) rises to `u`. */
+-const intoIt = (u: number) => u * u * u - 0.5 * u * u * u * u;
+-
+-export interface Land { biome: BiomeName; isWater: boolean }
+-/** The stag of a square of land on night `night`, or null. */
+-export function stagIn(cx: number, cz: number, seed: number, night: number, landAt: (x: number, z: number) => Land): Round | null {
+-  const dice = (n: number) => hash01(cx * 7919 + n * 131 + night * 17, cz * 6047 + n * 53, (seed | 0) + night * 101);
+-  for (let i = 0; i < 3; i++) {
+-    const x = (cx + 0.25 + dice(20 + i * 2) * 0.5) * CELL, z = (cz + 0.25 + dice(21 + i * 2) * 0.5) * CELL, here = landAt(x, z), likely = WOODS[here.biome] ?? 0;
+-    if (here.isWater || Math.hypot(x, z) < 120) continue;
+-    return dice(9) < likely ? new Round(`${cx}_${cz}_${night}`, x, z, dice) : null;
+-  }
+-  return null;
+-}
+-
+-/** How near one may come before it goes to pieces, metres, by how fast they go. */
+-export const shyOf = (speed: number) => (speed < 0.35 ? 2.2 : speed < 3 ? 6.5 : 13);
+-/** Seconds it takes to burst, how long it is gone, how near nobody may be before it comes together again, and how long that takes. */
+-export const BURSTS_S = 2.6, GONE_S = 9, BACK_M = 20, GATHERS_S = 4;
+diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
+index 75491d1236..8732450e4e 100644
+--- a/frontend/src/world/terrainNodeMaterial.ts
++++ b/frontend/src/world/terrainNodeMaterial.ts
+@@ -17,7 +17,6 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
+ import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
+ import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
+ import { shoreReach, wetByShore } from '../render/waterNodes.ts';
+-import { lampOnGround } from '../render/lampLight.ts';
+ import { lampsInWet, rings, veiled, wetness } from '../render/wetStreet.ts';
+ import { cloudLive } from '../render/cloudShape.ts';
+ import { SEA_LEVEL } from './oceanProfile.ts';
+@@ -166,7 +165,7 @@ export function createTerrainNodeMaterial() {
+     const wet = wetByShore(vLand.zw, worldPos.y, patches.a).toVar();
+     If(smoothV.greaterThan(SMOOTH_MARK), () => {
+       const rain = wetness.mul(smoothstep(0.5, 0.8, n.y)).mul(0.86); // puddles, and not a flood
+-      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar(), ledge: select(abs(smoothV.sub(SMOOTH_WORN)).lessThan(0.05), smoothstep(60, 34, far), float(0)) }, { ...found, glow: shine });
++      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, { ...found, glow: shine });
+       // Only a skin of water over a thing shines: under the sea itself nothing does.
+       const sunk = float(SEA_LEVEL).sub(worldPos.y).toVar();
+       found.rough.assign(max(found.rough, wet.mul(smoothstep(0.05, 0.5, sunk)).mul(0.95)));
+@@ -209,8 +208,6 @@ export function createTerrainNodeMaterial() {
+   const emissive = Fn(() => {
+     const e = vec3(materialEmissive).toVar();
+     e.addAssign(shine);
+-    // The lanterns' light on the ground they hang over (render/lampLight.ts), with its own grain and stones standing in it.
+-    e.addAssign(found.albedo.mul(lampOnGround(worldPos)).mul(found.normal.y.max(0).pow(2).mul(1.1)).mul(found.ao));
+     // In the rain the lamps of the village lie in the bare ground between its flags, as in the flags (render/wetStreet.ts).
+     If(wetness.greaterThan(0.01).and(found.rough.lessThan(0.5)), () => {
+       const ring = rings(worldPos.xz as unknown as Vec2).mul(smoothstep(22, 7, distance(worldPos, cameraPosition))), still = smoothstep(0.45, 0.12, found.rough).toVar();

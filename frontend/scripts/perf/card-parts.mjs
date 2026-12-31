@@ -19,7 +19,7 @@ const SCREENS = { laptop: [1728, 1117, 2], phone: [956, 440, 3], tablet: [1376, 
 /** Places by the eye: a glade under trees, open grass with trees far off, a wood of the jungle, a lane into the village, a wood of firs in the snow, the deep jungle, willows by a lake, dunes with cacti. */
 const POSES = {
   field: { position: [52, 50.02, 88], lookAt: [70, 49, 60] }, open: { position: [0, 53.2, -22], lookAt: [0, 51.6, -60] },
-  jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] }, hills: { position: [0, 62, 75], lookAt: [0, 50, 0] },
+  jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lanenight: { hour: 0.725, position: [14, 52.1, 30], lookAt: [0, 52.5, 0] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] }, hills: { position: [0, 62, 75], lookAt: [0, 50, 0] },
   rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [590, 56, -250], lookAt: [604, 57, -268] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
   // From a glider's height, west over the water and east over the woods.
   'above-west': { position: [0, 95, 40], lookAt: [-200, 40, 200] }, 'above-east': { position: [0, 95, 40], lookAt: [250, 60, -150] },
