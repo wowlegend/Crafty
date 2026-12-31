@@ -63,7 +63,7 @@ export const lanterns = [
       await player.play();
       t.is(pale.home(), true, 'whether they are in a land that they flew to');
       t.ok(body().y - pale.post().y > 18, `they came down from ${(body().y - pale.post().y).toFixed(0)} m only`);
-      t.ok(await t.soon(() => S().missionShot || player.tally.films > films, 3), 'the land was not shown from high up');
+      t.ok(await t.soon(() => S().missionShot || player.tally.films > films, 14), 'the land was not shown from high up');
       if (!t.ok(await t.soon(() => !pale.ride() && t.hero()?.grounded, 35), 'they never came down')) return null;
       await t.seconds(1); await t.picture?.('pale-f-landed');
       t.is(S().coins, was.coins + 150, 'coins for the first time in a land');

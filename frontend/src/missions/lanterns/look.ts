@@ -2,8 +2,11 @@
 // lanterns. Made on the page the first time an island is near, from the numbers in shape.ts.
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { float, positionGeometry, positionLocal, positionWorld, sin, vec3 } from 'three/tsl';
+import {
+  abs, atan, attribute, cameraPosition, cos, dot, float, length, max, mix, modelWorldMatrix, normalize, normalWorld, positionGeometry, positionLocal, positionWorld, sin, smoothstep as soft, uniform, varying, vec3, vec4,
+} from 'three/tsl';
 import type { Node } from 'three/webgpu';
+import type { Float, Vec3, Vec4 } from '../../types/nodes.ts';
 import type { CarriedTree } from '../../render/trees/carriedTrees.ts';
 import { windTime } from '../../render/windNode.ts';
 import { roll, seeded, smoothstep } from '../../utils/maths.ts';
@@ -159,4 +162,49 @@ export function lanternShapes() {
   lobes.setAttribute('color', new THREE.BufferAttribute(color, 3)); lobes.computeVertexNormals();
   const wood: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.19, 0.22, 0.07, 12).translate(0, 0.45, 0), new THREE.CylinderGeometry(0.22, 0.17, 0.07, 12).translate(0, -0.45, 0)];
   return { paper: lobes, cap: wood, hold: new THREE.TorusGeometry(0.11, 0.016, 8, 20).translate(0, -1.02, 0), cord: new THREE.CylinderGeometry(0.008, 0.008, 0.44, 5).translate(0, -0.7, 0) };
+}
+
+/** One string of small lanterns, hung from `a` to `b`. */
+export interface Span { readonly a: THREE.Vector3; readonly b: THREE.Vector3 }
+const LAMPS = 26;
+/** The small paper lanterns that lead up from one great lantern to the next, all of them one draw. An ember lies in the foot of each; once the lantern they lead to burns they
+ *  blaze, one after another up the string. */
+export function lampStrings(hung: readonly Span[]) {
+  const side: THREE.Vector2[] = [];
+  for (let i = 0; i <= 6; i++) { const t = i / 6; side.push(new THREE.Vector2(0.075 + 0.135 * Math.sin(Math.PI * t) ** 0.6, t * 0.46 - 0.23)); }
+  side.push(new THREE.Vector2(0.05, 0.27), new THREE.Vector2(0.001, 0.275));
+  const paper = new THREE.LatheGeometry(side, 12), g = new THREE.InstancedBufferGeometry(), n = hung.length * LAMPS, at = new Float32Array(n * 4), burns = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), v = new THREE.Vector3();
+  g.index = paper.index;
+  for (const a of ['position', 'normal']) g.setAttribute(a, paper.getAttribute(a));
+  hung.forEach(({ a, b }, l) => {
+    for (let i = 0; i < LAMPS; i++) {
+      const k = (i + 0.5) / LAMPS;
+      v.lerpVectors(a, b, k).setY(v.y - Math.sin(Math.PI * k) * a.distanceTo(b) * 0.07).toArray(at, (l * LAMPS + i) * 4);
+      at[(l * LAMPS + i) * 4 + 3] = i * 0.6 + l;
+    }
+  });
+  g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute('burns', burns); g.instanceCount = n;
+  const m = new MeshStandardNodeMaterial({ name: 'strings of lanterns', roughness: 0.9 }), there = uniform(1), hangs = attribute<'vec4'>('at', 'vec4') as unknown as Vec4, turn = hangs.w;
+  // Never before the eyes, and never less than a point of light however far off.
+  const away = length((modelWorldMatrix as unknown as { mul(v: Vec4): Vec4 }).mul(vec4(hangs.xyz, 1)).xyz.sub(cameraPosition)), size = max(away.mul(0.0045), 1).mul(soft(1.8, 3.4, away)).mul(there);
+  const swing = sin(windTime.mul(1.3).add(turn.mul(2.3))).mul(0.16), own = positionGeometry.mul(size), low = own.y.sub(0.27);
+  m.positionNode = hangs.xyz.add(vec3(own.x.add(low.mul(swing)), own.y.add(sin(windTime.mul(0.71).add(turn)).mul(0.12)), own.z)) as unknown as Node;
+  // Red paper over ribs of cane, dark at its crown and its foot; the flame shines through low down, and most where one looks straight into it.
+  const up = positionGeometry.y.add(0.23).div(0.46), round = atan(positionGeometry.z, positionGeometry.x) as unknown as Float, rib = varying(round), wood = max(soft(1, 1.04, up), soft(0, 0.03, up).oneMinus()), cane = soft(0.8, 1, abs(cos(rib.mul(6)))).mul(0.35);
+  const lit = varying(attribute<'float'>('burns', 'float') as unknown as Float), flick = varying(sin(windTime.mul(7).add(turn.mul(17))).mul(sin(windTime.mul(11.3).add(turn.mul(5)))).mul(0.12).add(1));
+  const facing = abs(dot(normalWorld, normalize(cameraPosition.sub(positionWorld)) as unknown as Vec3)).mul(0.5).add(0.5), sheet = wood.oneMinus().mul(cane.oneMinus());
+  m.colorNode = mix(vec3(0.62, 0.13, 0.07), vec3(0.07, 0.04, 0.03), wood).mul(cane.oneMinus());
+  m.emissiveNode = mix(mix(vec3(0.5, 0.14, 0.03), vec3(0.09, 0.012, 0.004), soft(0.05, 0.75, up)), mix(vec3(3.1, 1.75, 0.6), vec3(1.5, 0.42, 0.09), soft(0.1, 1, up)), lit).mul(facing).mul(sheet).mul(flick);
+  const mesh = new THREE.Mesh(g, m), to = new Float32Array(hung.length);
+  mesh.frustumCulled = false;
+  return {
+    mesh, there, clear() { g.dispose(); paper.dispose(); m.dispose(); },
+    /** String `l` burns or not; it takes a second and a half to run up it. `dt` seconds have gone by. */
+    burn(l: number, on: boolean, dt: number) {
+      const was = to[l]!, now = to[l] = Math.max(0, Math.min(1, was + (on ? dt : -dt) / 1.5));
+      if (now === was) return;
+      for (let i = 0; i < LAMPS; i++) burns.setX(l * LAMPS + i, Math.max(0, Math.min(1, now * (LAMPS + 4) / 4 - i / 4)));
+      burns.needsUpdate = true;
+    },
+  };
 }

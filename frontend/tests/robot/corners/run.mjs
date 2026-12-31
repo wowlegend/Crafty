@@ -103,9 +103,15 @@ async function openOn(entries) {
 }
 const within = (s, what, work) => { let timer; return Promise.race([work, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the page stopped answering during ${what}`)), s * 1000); })]).finally(() => clearTimeout(timer)); };
 
+/** What each scene's own page is opened on. */
+const starts = new Map();
 /** One scene from its start to its end; with `opened`, on a page of its own. */
 async function play(s, opened) {
-  if (opened) { const entries = await page.evaluate((id) => window.__corners.kept(id), s.id).catch(() => null) ?? first; await newPage(); await openOn(entries); }
+  if (opened) {
+    const entries = starts.get(s.id) ?? await page.evaluate((id) => window.__corners.kept(id), s.id).catch(() => null) ?? first; // a scene that left its page cannot be asked again
+    starts.set(s.id, entries);
+    await newPage(); await openOn(entries);
+  }
   await asHeld();
   errors.splice(0);
   left = null;
