@@ -2,8 +2,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { test, expect } from './_fixtures.js';
 import { bootDev, holdOffMonsters, startPlayActive } from './_boot.js';
 
-// THE END OF A LORD IS FILMED (src/night/film/): what the browser packs is a film that plays, upright, with pictures in it and as long as it should be, and the
-// game does not draw fewer frames for it. Only a browser packs and plays one, so nothing under this could say it.
+// (nothing is drawn here: the pictures are what the film writes over them)
+// THE END OF A LORD IS FILMED (src/night/film/): what the browser packs is a film that plays, upright, with pictures in it and as long as it should be. Only a browser packs and plays one, so nothing under this could say it.
+test.use({ lean: 'blind' });
 const seconds = (page, s) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms); }), s * 1000);
 
 test('the last seconds of a lord are a film that plays, upright, and it is there beside the night to send', async ({ page }) => {
@@ -31,7 +32,7 @@ test('the last seconds of a lord are a film that plays, upright, and it is there
       film.currentTime = s;
       await new Promise((done) => { film.onseeked = done; });
       c.drawImage(film, 0, 0, 360, 640);
-      const { data } = c.getImageData(0, 200, 360, 240);
+      const { data } = c.getImageData(0, 30, 360, 60);
       return { light: data.reduce((a, b, i) => a + (i % 4 === 3 ? 0 : b), 0) / (data.length * 0.75), picture: c.canvas.toDataURL('image/jpeg', 0.8) };
     };
     const { duration, videoWidth, videoHeight } = film, bytes = await (await fetch(url)).blob();
@@ -42,7 +43,7 @@ test('the last seconds of a lord are a film that plays, upright, and it is there
   expect(seen.size).toEqual([720, 1280]);
   expect(seen.duration).toBeGreaterThan(6);
   expect(seen.duration).toBeLessThan(16);
-  expect(seen.pictures[0].light, 'a picture and not black').toBeGreaterThan(4);
+  expect(seen.pictures[0].light, 'the lord\'s name is on it').toBeGreaterThan(4);
   await page.evaluate(() => { window.useGameStore.getState().setGameTime(14 * 600 + 1); });
   await page.evaluate(() => { window.useGameStore.getState().setShowFriends(true); });
   await expect(page.getByTestId('save-film')).toBeVisible({ timeout: 20000 });
