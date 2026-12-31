@@ -1,5 +1,5 @@
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
-import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min } from 'three/tsl';
+import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min, uniform } from 'three/tsl';
 import * as THREE from 'three';
 import { gone } from './seeThroughNode.ts';
 import { BodyLight } from './bodyLight.ts';
@@ -16,7 +16,9 @@ import { REAL_RIM, rimUniforms, type RimUniforms } from './characterStyle.ts';
 // one's. Both go on after the fog.
 
 /** What any body does before the lens behind the hero: gone within an arm of it, and open round a hero it hides, so that nobody's back is ever the whole picture. Enough is left of a foe there to see it strike. */
-const BODY = { size: 0.62, near: 0.7, ghost: 0.28 };
+export const BODY = { size: 0.62, near: 0.7, ghost: 0.28 };
+/** How thin this one is drawn, on its mesh (standAside.ts). */
+const thin = uniform(0).onObjectUpdate(({ object }) => object?.userData.thin ?? 0);
 
 /** The edge light and the flash as a shader reads them. */
 export interface Edge { color: Vec3; power: Float; strength: Float; own: Float; flash: Float }
@@ -34,7 +36,7 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   }
 
   override setupDiffuseColor(builder: NodeBuilder) { this.opens().discard(); super.setupDiffuseColor(builder); }
-  opens() { return gone(BODY); }
+  opens() { return gone({ ...BODY, thin }); }
 
   override setupLightingModel() { return new BodyLight(); }
 
@@ -51,7 +53,7 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
 /** A body great enough to stand over a hero opens wider, and so does what glows on it. Thrown away where it is drawn, not as a mask: its shadow stays whole. */
 export class GreatBodyNodeMaterial extends MobRealNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|great`; }
-  override opens() { return gone(); }
+  override opens() { return gone({ thin }); }
 }
 /** The body the player wears: the hero's, a beast's, a dragon's. */
 export class OwnBodyNodeMaterial extends MobRealNodeMaterial {
@@ -62,7 +64,7 @@ export class OwnBodyNodeMaterial extends MobRealNodeMaterial {
 /** What glows on a body of a common size: eyes, embers. */
 export class BodyGlowNodeMaterial extends MeshBasicNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|body`; }
-  override setupDiffuseColor(builder: NodeBuilder) { gone(BODY).discard(); super.setupDiffuseColor(builder); }
+  override setupDiffuseColor(builder: NodeBuilder) { gone({ ...BODY, thin }).discard(); super.setupDiffuseColor(builder); }
 }
 /** What a rank wears on such a body (RankWear.tsx): a crown, a banner on its pole. */
 export class BodyWearNodeMaterial extends MeshStandardNodeMaterial {

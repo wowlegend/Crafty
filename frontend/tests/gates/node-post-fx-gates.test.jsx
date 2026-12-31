@@ -19,6 +19,8 @@ vi.mock('three/webgpu', async (importOriginal) => {
   }
   return { ...actual, RenderPipeline: RecordingPipeline };
 });
+// How three is put back after a draw that throws has a test of its own (src/render/afterThrow.test.ts): this file's renderer has nothing to put back.
+vi.mock('../../src/render/afterThrow.ts', () => ({ drawWhole: (pipeline) => pipeline.render() }));
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
   buildNodePostChain, disposeChain, driveNodePost, WorldAndHandsPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,

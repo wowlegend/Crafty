@@ -85,9 +85,9 @@ describe('a crowd', () => {
     struck.color.setRGB(0.25, 0.5, 0.75); struck.emissive.setRGB(1, 0.5, 0.25); struck.emissiveIntensity = 2;
     crowd.gather(camera, 800);
     const sent = (slot: number) => [...crowdNumbers.array.slice(slot * BODY * 4 + 2, (slot + 1) * BODY * 4)];
-    // flash, dye, the edge's colour and strength, the wash, the edge's width, the glow, the edge's own light
-    expect(sent(0)).toEqual([0.75, 0, 0.875, 0.125, 0.25, 2.5, 0.25, 0.5, 0.75, 1.25, 2, 1, 0.5, 0.5]);
-    expect(sent(1)[0]).toBe(0);
+    // one and the flash (with how thin it is drawn), dye, the edge's colour and strength, the wash, the edge's width, the glow, the edge's own light
+    expect(sent(0)).toEqual([1.75, 0, 0.875, 0.125, 0.25, 2.5, 0.25, 0.5, 0.75, 1.25, 2, 1, 0.5, 0.5]);
+    expect(sent(1)[0]).toBe(1);
   });
 
   it('is gone from the picture while the speed test asks what the creatures cost', () => {

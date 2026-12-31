@@ -464,7 +464,9 @@ export function ArmsVfx() {
     for (const list of [blades, theirBlades]) for (const b of list) {
       if (nBlade >= BLADES) break;
       _p.set(b.x, b.y, b.z);
-      ghosts.setMatrixAt(nBlade++, _m.compose(_p, _q.setFromEuler(_e.set(0, Math.PI / 2 - b.a, Math.PI / 2 - 0.25)), _k.set(1.9, 1.5, 1.9)));
+      const near = Math.min(1, Math.max(0, (_p.distanceTo(state.camera.position) - 1.4) / 2.2)); // one that goes by the lens was as wide as the picture
+      if (near < 0.05) continue;
+      ghosts.setMatrixAt(nBlade++, _m.compose(_p, _q.setFromEuler(_e.set(0, Math.PI / 2 - b.a, Math.PI / 2 - 0.25)), _k.set(1.9, 1.5, 1.9).multiplyScalar(near)));
     }
     ghosts.count = nBlade;
     ghosts.visible = nBlade > 0;

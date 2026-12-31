@@ -1,5 +1,5 @@
 // stars.ts: stars fall at night. One comes down a few hundred metres off with a tail across the sky, and lies where it fell under a thread of light
-// until the sun is well up. Whoever gets there has it: their health and magic whole, coins, and with every third one a rune.
+// until the next evening. Whoever gets there has it: their health and magic whole, coins, and with every third one a rune.
 import { act, onAct, worldHears } from '../../net/role.ts';
 import { me } from '../../net/players.ts';
 import { owe } from '../../powers/book.ts';

@@ -48,6 +48,8 @@ const HEEDS = 1.15;       // how far the head goes round after something, with t
 const CLASP_S = 0.09;      // how long a second fist takes to close on the shaft, or to let it go
 /** What a body does with its legs alone: who carries a weapon in both hands keeps both on it. */
 const LEGWORK: ReadonlySet<string> = new Set(['stop', 'turnL', 'turnR', 'readyTurnL', 'readyTurnR', 'about', 'pivot', 'air', 'drop', 'land', 'landHard']);
+/** Whoever has their feet this far over the water is not in it, metres. */
+const OVER_M = 1.5;
 /** How far under the water's face the hips are, metres: of one who lies in it, and of one who treads it; deeper than UNDER_M it dives. */
 const LIES_M = 0.13, TREADS_M = 0.5, UNDER_M = 1.75;
 const WIDE_M = 0.05;      // stood with a foot this far off its place for this long, it takes a step of this length in time to bring it in
@@ -357,9 +359,9 @@ export class LivingBody extends BodyMotion {
     }
   }
 
-  /** In the water: the hips so far under its face, the body along its slope, or along the way it dives. */
+  /** In the water (carp carry them up a fall, and in the light of a near moon one swims through the air: neither is in the sea under it): the hips so far under its face, the body along its slope, or along the way it dives. */
   private float(q: Float32Array, dt: number, s: number, c: number): void {
-    const { told: t, at } = this, P = this.J * 4 + 1, swims = t.doing === 'swim' && !!t.face, name = this.clip?.name;
+    const { told: t, at } = this, P = this.J * 4 + 1, swims = t.doing === 'swim' && !!t.face && t.face(t.x, t.z) > t.y - OVER_M, name = this.clip?.name;
     this.wet += ((swims ? 1 : 0) - this.wet) * (1 - Math.exp(-dt * 9));
     if (this.wet < 0.01) { this.wet = 0; return; }
     if (swims) {

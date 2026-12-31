@@ -38,6 +38,7 @@ import { treesOver } from '../world/roofOver.ts';
 import { crowns } from './sward/crowns.ts';
 import { isHouse, villageToCome } from './firstVillage.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
+import { drawWhole } from './afterThrow.ts';
 import { stageDraws, untilBuilt, type Passes, type StagedRenderer } from './stagedDraws.ts';
 import { realDelta, worldDelta } from '../game/worldClock.ts';
 import { lawHere } from '../world/climate.ts';
@@ -609,7 +610,7 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   const first = !useGameStore.getState().worldDrawn;
   chain.bloom.held = first;
   stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) }, first ? comesFirst : undefined);
-  pipeline.render();
+  drawWhole(pipeline, chain.world.scene);
   chain.warmed = true;
   const left = stage.waiting().size > 0;
   markShadowWorldChanged(); // a shadow map draws nothing it is not due to, and this frame's drew nothing at all
@@ -731,11 +732,11 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
       if (shafts.shown === 0 && shafts.uniforms.on.value > 0 && !shaftsTurn(chain, st.atTitle)) shafts.uniforms.on.value = 0;
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
-    if (!chain.stage) { chain.bloom.shown.value = 1; chain.pipeline.render(); return; }
+    if (!chain.stage) { chain.bloom.shown.value = 1; drawWhole(chain.pipeline, chain.world.scene); return; }
     if (st.worldDrawn && !st.atTitle) {
       if (chain.warmed) chain.stage.play(late(chain));
       chain.warmed = chain.bloom.held = false;
-      chain.pipeline.render();
+      drawWhole(chain.pipeline, chain.world.scene);
       chain.drew = true;
       showGlow(chain, realDelta(delta));
       showShafts(chain, realDelta(delta));
@@ -746,7 +747,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.stood = st.isSpawnChunkLoaded && !st.resumeSpawn ? chain.stood + 1 : 0;
     // Nobody sees this frame. One drawn whole now and then sends the card what has changed since, so the first of play need not.
     const now = performance.now();
-    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.bloom.held = false; chain.stage.play(late(chain)); chain.pipeline.render(); showGlow(chain, GLOW_IN); showShafts(chain, SHAFTS_IN); chain.warmed = false; }
+    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.bloom.held = false; chain.stage.play(late(chain)); drawWhole(chain.pipeline, chain.world.scene); showGlow(chain, GLOW_IN); showShafts(chain, SHAFTS_IN); chain.warmed = false; }
     else warm(chain, get().gl as unknown as WebGPURenderer);
   }, 1);
   return null;

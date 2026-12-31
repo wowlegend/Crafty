@@ -12,7 +12,7 @@ function fake(costMs: number) {
     _currentRenderContext: {}, _currentRenderBundle: null,
     _objects: { get: (object: object) => object },
     _nodes: { nodeBuilderCache: new Map(), get: () => ({ nodeBuilderState: {} }), updateBefore() {}, updateForRender() { clock += costMs; } },
-    _geometries: { updateForRender() {}, deleteNodeAttributes(o: { name: string }) { freed.push(o.name); } }, _bindings: { updateForRender() {} },
+    _geometries: { updateForRender() {}, deleteNodeAttributes(o: { getAttributes(): { name: string }[] }) { freed.push(...o.getAttributes().map((a) => a.name)); } }, _bindings: { updateForRender() {} },
     _pipelines: {
       get: of,
       getForRender(o: object, promises: Promise<unknown>[]) { const pipeline = { ready: false }; of(o).pipeline = pipeline; promises.push(Promise.resolve()); compiling.push(() => { pipeline.ready = true; }); },
@@ -105,8 +105,17 @@ describe('things seen for the first time', () => {
     stageDraws(three.renderer, [{}], three.now);
     const { _geometries } = three.renderer;
     _geometries.deleteNodeAttributes({ ...thing('in line'), _nodeBuilderState: null } as never);
-    _geometries.deleteNodeAttributes({ ...thing('drawn'), _nodeBuilderState: {} } as never);
-    expect(three.freed).toEqual(['drawn']);
+    expect(three.freed).toEqual([]);
+  });
+
+  it('take only what their shader brought along when they go: corners taken off a shape first are others\' too', () => {
+    const three = fake(0), brought = { name: 'brought' }, corners = { name: 'corners' };
+    stageDraws(three.renderer, [{}], three.now);
+    three.renderer._geometries.deleteNodeAttributes({
+      ...thing('a suit'), getAttributes: () => [brought, corners],
+      _nodeBuilderState: { nodeAttributes: [{ node: { attribute: brought, getObjectAttribute: () => brought } }, { node: null }] },
+    } as never);
+    expect(three.freed).toEqual(['brought']);
   });
 
   it('are drawn by another material until the card has their own program, which it is asked for once nothing else waits', async () => {
