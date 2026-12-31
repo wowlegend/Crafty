@@ -4,6 +4,7 @@ import {
   normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal, modelViewProjection,
 } from 'three/tsl';
 import * as THREE from 'three';
+import { eclipsedSun, sunWhole } from './eclipse.ts';
 import { nearMoon, withNearMoon } from './nearMoon.ts';
 import { aurora, auroraNow } from './aurora.ts';
 import { billowNode } from './cloudFieldNode.ts';
@@ -180,7 +181,7 @@ export function createSkyDomeNodeMaterial() {
       col.addAssign(u.sunlit.mul(band.mul(0.3).add(mix(vec3(1.25, 0.72, 0.42), vec3(0.8, 0.95, 1.15), smoothstep(0, 0.05, at)).mul(beside).mul(1.15)).add(bar)).mul(u.ring).mul(up));
       col.assign(mix(col, col.mul(0.94), smoothstep(0.38, 0.3, away).mul(u.ring).mul(smoothstep(0.05, 0.12, away)))); // and within it the sky is a little darker
     });
-    const disc = float(1).sub(u.gap.w).max(0).mul(lawLook.deep.oneMinus()).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
+    const disc = float(1).sub(u.gap.w).max(0).mul(sunWhole).mul(lawLook.deep.oneMinus()).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
     col.assign(mix(col, u.sunFace, disc));
 
     If(u.uStar.greaterThan(0.004), () => {
@@ -238,6 +239,7 @@ export function createSkyDomeNodeMaterial() {
     });
 
     col.assign(withNearMoon(col, dir, u.uStar, b0));
+    const darkMoon = eclipsedSun(col, dir, sun, vec3(u.sunFace), SUN_R, float(1).sub(u.gap.w).max(0).mul(smoothstep(-0.012, 0.004, h)));
 
     // THE BLOOD MOON in the pale one's place (BLOOD_MOON): the ember
     // along the horizon under it, its halo, and a huge painted face with ragged seas and one crater.
@@ -293,6 +295,7 @@ export function createSkyDomeNodeMaterial() {
     col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear)))));
     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
+    col.mulAssign(darkMoon.mul(0.82).oneMinus());
     If(lawLook.deep.greaterThan(0.01), () => { col.assign(faceFromBelow(col, dir, sun, smoothstep(-0.1, 0.25, sun.y).mul(0.94).add(0.06))); });
     return vec4(skyInDark(col, dir), 1);
   });

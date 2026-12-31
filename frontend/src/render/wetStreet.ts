@@ -7,7 +7,7 @@ import type { Node } from 'three/webgpu';
 import { Fn, If, Loop, cameraPosition, dot, exp, float, floor, fract, length, max, mix, normalize, reflect, sin, smoothstep, step, time, uniform, uniformArray, vec2, vec3 } from 'three/tsl';
 import type { Float, Tint, Vec2, Vec3 } from '../types/nodes.ts';
 import { countryNow } from './countryAir.ts';
-import { skyFrameRef, sunDirRef } from './mood.ts';
+import { nightAt, skyFrameRef, sunDirRef } from './mood.ts';
 import { skyWeather } from './skyWeather.ts';
 
 /** The most lamps a point asks. */
@@ -28,7 +28,7 @@ const ease = (a: number, b: number, v: number) => { const t = Math.min(1, Math.m
 
 /** The nearest and brightest of `lamps` before `eye`'s lens, each as bright as `burns` says, 0 to 1; none by day or in the dry. One frame of it. */
 export function streetLamps(lamps: readonly StreetLamp[], eye: Camera, burns: (lamp: StreetLamp) => number) {
-  const dark = 1 - ease(-0.06, 0.16, sunDirRef.current.y);
+  const dark = nightAt(sunDirRef.current.y);
   many.value = 0;
   if (dark < 0.02 || Math.max(skyWeather.wetness, countryNow.wet) < 0.02) return;
   eye.getWorldDirection(_way).setY(0).normalize();
