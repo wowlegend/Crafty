@@ -60,18 +60,20 @@ export const turfDrift = (g: Node<'vec3'>, broad: Node<'vec4'>, mid: Node<'vec4'
 /** Which bed the rock at `p` is cut from, 0 dark to 1 pale: beds a dozen metres thick, tilted and wandering. */
 export const rockBed = (p: Node<'vec3'>, broad: Node<'vec4'>) => smoothstep(0.36, 0.66, texture(cloths.cloth, vec2(p.y.add(broad.a.mul(36)).div(150), broad.r.mul(0.35).add(0.5))).level(float(0)).r);
 
-/** The cliff's photograph on the two upright faces at `p`: `rel` its colour over its mean, `lean` along the face and up. */
-function facePhoto(p: Node<'vec3'>, rocky: Node<'bool'>, wx: Node<'float'>, share: Node<'float'>, drift: Node<'vec4'>) {
+/** The cliff's photograph on the two upright faces at `p`, and from above as far as the rock lies `flat`, or it ran down a gentle slope like wax: `rel` its colour
+ *  over its mean, `lean` along the face and up. */
+function facePhoto(p: Node<'vec3'>, rocky: Node<'bool'>, wx: Node<'float'>, flat: Node<'float'>, share: Node<'float'>, drift: Node<'vec4'>) {
   const all = Fn(() => {
     const dx = dFdx(p).toVar(), dy = dFdy(p).toVar(), c = vec3(0).toVar(), l = vec2(0).toVar();
     const on = share.mul(laid as Node<'float'>).toVar();
     If(rocky.and(on.greaterThan(0.01)), () => {
-      const take = (w: Node<'float'>, uv: Node<'vec2'>, ux: Node<'vec2'>, uy: Node<'vec2'>) => If(w.greaterThan(0.1), () => {
+      const take = (w: Node<'float'>, uv: Node<'vec2'>, ux: Node<'vec2'>, uy: Node<'vec2'>, leans = true) => If(w.greaterThan(0.1), () => {
         const m = cliffMacro(uv, ux, uy, drift);
-        c.addAssign(m.c.rgb.mul(4).sub(1).mul(w)); l.addAssign(m.d.xy.mul(2).sub(1).mul(w));
+        c.addAssign(m.c.rgb.mul(4).sub(1).mul(w)); if (leans) l.addAssign(m.d.xy.mul(2).sub(1).mul(w));
       });
-      take(wx, p.zy, dx.zy, dy.zy);
-      take(wx.oneMinus(), p.xy, dx.xy, dy.xy);
+      take(wx.mul(flat.oneMinus()), p.zy, dx.zy, dy.zy);
+      take(wx.oneMinus().mul(flat.oneMinus()), p.xy, dx.xy, dy.xy);
+      take(flat, p.xz, dx.xz, dy.xz, false);
     });
     farLean.assign(l.mul(on));
     return c.mul(on).add(1).max(0.1);
@@ -120,18 +122,23 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const course = sin(lift.mul(1.9).add(lump.b.mul(5))).mul(0.5).add(0.5);
   // The cliff's photograph, as large as the near ground lays it far off (world/groundLook.ts), so a face keeps its cracks
   // and ledges where the loaded land gives out.
-  const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far), fine);
+  // Water runs down a sheer face and not over rock that lies down. Near by the beds have the face, or a low sun lit it like candle wax.
+  const lies = smoothstep(0.64, 0.8, n.y).toVar('rockLies');
+  const photo = facePhoto(p, rocky, wx, lies, smoothstep(1100, 500, far), fine);
   // Nearer than that it is cut from the beds the near cliffs are cut from, and they run on into it.
-  const laidIn = smoothstep(EASY_LEAN, STEEP_LEAN, n.y).mul(smoothstep(760, 380, far)).toVar('laidIn');
+  // In dry country they show on gentler slopes too, where no turf hides them.
+  const laidIn = smoothstep(EASY_LEAN, STEEP_LEAN, n.y.sub(smoothstep(0.35, 0.7, arid).mul(0.14))).mul(smoothstep(760, 380, far)).toVar('laidIn');
   const beds = Fn(() => { const v = float(1).toVar(); If(laidIn.greaterThan(0.01), () => { v.assign(mix(1, bedShade(p, ddx, ddy), laidIn)); }); return v; })().toVar('beds');
-  const bareRock = (painted(rockColour(rockBed(p, broad), arid), strata, red.mul(0.85), slope) as Node<'vec3'>).mul(photo.rel).mul(mix(0.78, 1.1, smoothstep(0.22, 0.72, streak.g)))
+  const unwashed = max(lies, laidIn).toVar('unwashed');
+  const bareRock = (painted(rockColour(rockBed(p, broad), arid), strata, red.mul(0.85), slope) as Node<'vec3'>).mul(photo.rel).mul(mix(0.78, 1.1, mix(smoothstep(0.22, 0.72, streak.g), float(0.6), unwashed)))
     .mul(mix(1, mix(0.78, 1.06, smoothstep(0.02, 0.42, ledge)), bedded.mul(laidIn.oneMinus())))
     .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near.mul(laidIn.oneMinus()))).mul(mix(0.38, 1.02, beds)).toVar('bareRock');
   // Moss and lichen on the kinder faces.
   const rock = mix(bareRock, mix(g.mul(0.62), bareRock, 0.35), smoothstep(0.52, 0.72, lump.b.mul(0.5).add(mid.r.mul(0.5))).mul(0.45).mul(float(1).sub(arid)).mul(float(1).sub(snow))).toVar('rock');
 
   const rough = mid.r.sub(0.5).mul(0.10).add(streak.g.sub(0.5).mul(0.10)).add(fine.r.sub(0.5).mul(0.05));
-  const steep0 = smoothstep(0.20, 0.27, slope.add(rough).sub(smoothstep(0.68, 0.78, arid).mul(red.oneMinus()).mul(0.2))); // sand lies on all of a desert but its cliffs
+  // Sand lies on all of a desert but its cliffs. Up to where the land is loaded it shows its beds of stone on every slope, as the near ground does.
+  const steep0 = smoothstep(0.20, 0.27, slope.add(rough).sub(smoothstep(0.68, 0.78, arid).mul(red.oneMinus()).mul(smoothstep(380, 760, far)).mul(0.2)));
   // Ledges hold turf: on ground only just steep enough for rock, the level of each ledge stays green.
   const steep = steep0.mul(float(1).sub(smoothstep(0.62, 0.9, ledge).mul(float(1).sub(smoothstep(0.24, 0.36, slope))).mul(0.8))).toVar('steep');
   // A HIGH FLANK is cut by rain into crests and gullies (farCrags.ts): crests stand bare, and snow lies in what is between.
@@ -173,7 +180,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const craggy = stony.mul(float(1).sub(white.mul(0.6))).toVar('craggy');
   // Along the face the streaks' slopes turn it left and right; each ledge turns its lip up and its foot down.
   const lean = vec3(side.y.mul(photo.lean.x), photo.lean.y, side.x.mul(photo.lean.x)).mul(1.2);
-  const across = vec3(side.y.mul(s2.b), 0, side.x.mul(s2.b).negate()).mul(0.75).add(vec3(0, s2.a.mul(0.25).sub(cos(lift.mul(0.52)).mul(bedded).mul(0.2)), 0));
+  const across = vec3(side.y.mul(s2.b), 0, side.x.mul(s2.b).negate()).mul(unwashed.mul(-0.65).add(0.75)).add(vec3(0, s2.a.mul(0.25).sub(cos(lift.mul(0.52)).mul(bedded).mul(0.2)), 0));
   const bump = vec3(s1.r, 0, s1.g).mul(mix(0.16, 0.34, max(white, craggy))).add(vec3(s1.b, 0, s1.a).mul(craggy.mul(0.42)))
     .add(vec3(s3.b, 0, s3.a).mul(near.mul(0.07))).add(across.add(lean).mul(craggy));
   const lay = flank.rg.mul(2).sub(1).mul(alpine).mul(1.5), falls = n.xz.div(max(slope.mul(2).sqrt(), 0.05));
@@ -184,14 +191,15 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // along its slope closes up, as trees stand in front of one another.
   const graze = max(dot(view, n), 0.08);
   const closed = float(1).sub(exp(trees.negate().mul(2.1).div(graze.add(0.12)))).toVar('closed');
-  const wood = closed.mul(float(1).sub(stony)).mul(float(1).sub(sand)).toVar('wood');
+  // Its picture is laid on from above, so down a steep face the crowns would run like paint.
+  const wood = closed.mul(float(1).sub(stony)).mul(float(1).sub(sand)).mul(smoothstep(0.6, 0.78, n.y)).toVar('wood');
   const wooded = roofed.greaterThan(0.001).and(trees.greaterThan(0.004)).toVar('wooded');
   const roof = readWhere(wooded, cloths.tops, p.xz.div(ROOF_SPAN), [0.5, 0.5, 0, 1], TOPS.crowns).toVar('roof');
   const roof2 = readWhere(wooded, cloths.tops, vec2(p.x.mul(0.83).sub(p.z.mul(0.56)), p.x.mul(0.56).add(p.z.mul(0.83))).div(ROOF_SPAN * 1.31).add(0.37), [0.5, 0.5, 0, 1], TOPS.crowns).toVar('roof2');
   const top = max(roof.b, roof2.b);
   const crown = mix(roof.rg, roof2.rg, smoothstep(-0.05, 0.05, roof2.b.sub(roof.b))).mul(2).sub(1);
   // Dense wood is crowns nearly everywhere with dark gaps between; thin wood is crowns here and there over grass.
-  const shown = smoothstep(0.02, 0.14, top.sub(float(1).sub(wood).mul(0.72)).sub(mid.a.sub(0.5).mul(0.25))).toVar('shown');
+  const shown = smoothstep(0.02, 0.14, top.sub(float(1).sub(wood).mul(0.72)).sub(mid.a.sub(0.5).mul(0.25))).mul(smoothstep(0.02, 0.2, wood)).toVar('shown');
   // A drier or a wetter land's trees follow its ground's hue.
   const broadleaf = crowns.oak.mul(mix(vec3(1), g.div(FOREST_GROUND), 0.6)).mul(mix(vec3(0.86, 0.97, 1), vec3(1.16, 1.06, 0.8), warm));
   const needles = mix(crowns.pine, crowns.snowpine, snow);

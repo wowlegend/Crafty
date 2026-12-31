@@ -6,8 +6,8 @@ export const NEW_VILLAGE = 'own';
 export const isVillage = (name: unknown): name is string => typeof name === 'string' && NAME.test(name);
 /** The villages this browser was in, the last one first. Its name is the only way into one, so none is forgotten for another. */
 export function villages(): string[] { try { const all: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(all) ? all.filter(isVillage) : []; } catch { return []; } }
-/** They are in it: a page that loads again comes back to it, and so does the next visit. */
-export function inVillage(name: string) {
+/** They are in it, by the link `was` when it has another now: a page that loads again comes back to it, and so does the next visit. */
+export function inVillage(name: string, was: string | null = null) {
   history.replaceState(null, '', `${location.pathname}?open=${name}`);
-  try { localStorage.setItem(KEY, JSON.stringify([name, ...villages().filter((v) => v !== name)].slice(0, MOST))); } catch { /* the link still has it */ }
+  try { localStorage.setItem(KEY, JSON.stringify([name, ...villages().filter((v) => v !== name && v !== was)].slice(0, MOST))); } catch { /* the link still has it */ }
 }

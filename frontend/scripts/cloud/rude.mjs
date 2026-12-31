@@ -17,7 +17,10 @@ const next = await player(AT, 2);
 first.ws.close();
 await sleep(300);
 const ann = await next.enter();
-const X = 120 + Math.floor(Math.random() * 400); // where no run before this one built
+// Where no run before this one built, and the ground is near level: up a cliff nobody stands beside what they build.
+const level = (x) => { const tops = [[2, 41], [1, 44], [3, 48], [3, 50], [20, 60], [22, 60], [21, 63]].map(([dx, z]) => ann.land.top(x + dx + 0.5, z + 0.5)); return Math.max(...tops) - Math.min(...tops) < 3; };
+let X = 0;
+for (let tries = 0; tries < 200 && !(X && level(X)); tries++) X = 120 + Math.floor(Math.random() * 400);
 ann.stand(X, 40);
 const turn = async (who, n) => { for (let k = 0; k < n; k++) { for (const p of who) p.tick(); await sleep(50); } };
 await turn([ann], 10);

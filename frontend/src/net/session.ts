@@ -107,6 +107,8 @@ export interface Coop {
   hidden: ReadonlySet<PlayerId>;
   /** There, some of what others built is not shown to this player, who asked for that. */
   lessBuilt: boolean;
+  /** They started this village: they may put somebody out, change its link, and go back to a copy of it, of which these are the hours. */
+  started: { copies: number[] } | null;
   /** Whose line is broken, and being mended. */
   mending: readonly PlayerId[];
   /** Grows whenever that list changes. */
@@ -114,7 +116,7 @@ export interface Coop {
   news: { id: number; kind: NewsKind; name: Card['name']; agent?: boolean; colour: string; at: Triple | null; emote: string | null } | null;
 }
 export const useCoop = create<Coop>(() => ({
-  role: 'solo', status: 'idle', problem: null, waits: false, code: null, link: null, card: readCard(), open: false, requests: [], friends: [], hidden: new Set<PlayerId>(), lessBuilt: false, mending: [], version: 0, news: null,
+  role: 'solo', status: 'idle', problem: null, waits: false, code: null, link: null, card: readCard(), open: false, requests: [], friends: [], hidden: new Set<PlayerId>(), lessBuilt: false, started: null, mending: [], version: 0, news: null,
 }));
 const set = (p: Partial<Coop>) => useCoop.setState(p);
 const get = () => useCoop.getState();
@@ -588,17 +590,17 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   const at = [x, y, z];
   if (!world || !isInt(id) || !isPlace(at)) {
     link.close();
-    return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version', w.name);
+    return fail(w.t === 'no' ? (w.why === 'full' || w.why === 'gone' || w.why === 'removed' ? w.why : 'version') : 'version', w.name);
   }
-  set({ lessBuilt: w.less === true });
+  set({ lessBuilt: w.less === true, started: Array.isArray(w.copies) ? { copies: w.copies.filter(isInt) } : null });
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
   set({ status: 'loading', role: 'guest', open, link: name ? `${location.origin}/?open=${name}` : null });
-  if (isVillage(name)) inVillage(name);
+  if (isVillage(name)) inVillage(name, openWorldOf);
   const enter = () => {
-    const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n) } : undefined, card: get().card, changed, said: say, ended: end, moved: open ? undefined : doorMoved });
+    const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n), renamed: (now) => { if (!isVillage(now)) return; inVillage(now, get().link?.split('=').pop()); set({ link: `${location.origin}/?open=${now}` }); useGameStore.getState().addNotification?.('coop.village.linkNew', 'info'); } } : undefined, card: get().card, changed, said: say, ended: end, moved: open ? undefined : doorMoved });
     p.enter(link, { id, players, state });
     if (open) welcomeAmong(name, elsewhere);
-    link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && get().problem === 'lost') void backToOpen(); };
+    link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && get().problem === 'lost') void backToOpen(link.cut); };
     keepGoing(p);
     window.addEventListener('pagehide', pageWent);
   };
@@ -614,10 +616,11 @@ function welcomeAmong(name: string, elsewhere: boolean) {
   setTimeout(() => say('notice.tip.loop', 'info'), 4000);
   setTimeout(() => say('notice.tip.dodge', 'info'), 12_000);
 }
-/** To the door of the open worlds again by itself once they answer, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. */
-async function backToOpen() {
+/** To the door of the open worlds again by itself once they answer, not all at the same moment; once in five minutes, or a world that keeps putting them out would never let go. `asked`: the
+ *  world itself said that they come again, as when a village goes back a day. */
+async function backToOpen(asked = false) {
   const KEY = 'crafty.cameBack';
-  try { if (Date.now() - Number(sessionStorage.getItem(KEY)) < 300_000) return; sessionStorage.setItem(KEY, String(Date.now())); } catch { return; }
+  try { if (!asked && Date.now() - Number(sessionStorage.getItem(KEY)) < 300_000) return; sessionStorage.setItem(KEY, String(Date.now())); } catch { return; }
   for (let i = 0; i < 40 && get().status === 'ended'; i++) {
     await sleep(1000 + Math.random() * 2000);
     if (get().status === 'ended' && await openToAll().catch(() => false)) return knockAgain();
@@ -665,6 +668,12 @@ export function report(id: PlayerId) { play?.about(id, 'report'); hide(id); }
 /** What stands nearest to this player goes from their screen with all that its builder built, who is reported, here or gone. */
 export function hideBuilds() { play?.about(0, 'builds'); set({ lessBuilt: true }); }
 export function showBuilds() { play?.about(0, 'allBuilds'); set({ lessBuilt: false }); }
+/** Of whoever started a village. All in it are told its new link, and to go back brings everybody's page in again. */
+export const putOutFor = (id: PlayerId) => play?.about(id, 'out');
+export const newLink = () => play?.about(0, 'link');
+/** `at`: the hour of the copy. */
+export const goBackTo = (at: number) => play?.about(at, 'back');
+export const endVillage = () => play?.about(0, 'end');
 /** Back to the village and its fire, from wherever this player is stuck. */
 export const toHearth = () => useGameStore.setState({ resumeSpawn: { x: 0.5, y: HEARTH_Y + 2, z: 6.5 } });
 
