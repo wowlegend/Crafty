@@ -11,7 +11,7 @@ const part = (data: Source, offset: number, length: number) => (ArrayBuffer.isVi
   : new Uint8Array(data as ArrayBuffer, offset, length));
 
 /** From here on a write is large. */
-const LARGE = 128 * 1024, MOST_WAITING = 8 * 1024 * 1024;
+const LARGE = 256 * 1024, MOST_WAITING = 8 * 1024 * 1024;
 /** Texels to a side of one block. */
 const block = (format: GPUTextureFormat) => (/^(astc-4x4|bc|etc2|eac)/.test(format) ? 4 : 1);
 
