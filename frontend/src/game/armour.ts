@@ -22,6 +22,13 @@ export const armourLook = (worn: Partial<Record<Slot, string | null>> | null | u
 /** What a friend's page says they wear: bare where it is no look. A crown is for the head alone. */
 export const armourTold = (of: unknown): string => (typeof of === 'string' && /^[-licgd][-lic]{3}$/.test(of) ? of : BARE);
 
+/** What it sounds like as its wearer moves, by the plate on the chest or else the boots: null for bare feet and a crown. */
+const SOUNDS = { l: 'leather', i: 'iron', c: 'crystal' } as const;
+export type GearSound = (typeof SOUNDS)[keyof typeof SOUNDS];
+export const gearSound = (look: string): GearSound | null => SOUNDS[look[1] as 'l'] ?? SOUNDS[look[2] as 'l'] ?? null;
+/** And what a piece of it does as it is put on. */
+export const wearSound = (item: string): GearSound | null => SOUNDS[OF[item as ItemName] as 'l'] ?? null;
+
 /** The suits a look is made of, and which places each is worn at. */
 export function suitsOf(look: string): Map<SuitLetter, ArmourSlot[]> {
   const out = new Map<SuitLetter, ArmourSlot[]>();

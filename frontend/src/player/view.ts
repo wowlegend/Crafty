@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { EYE_BOB_M, EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { playerFight } from '../fight/playerFight.ts';
+import { armourLook, gearSound } from '../game/armour.ts';
 import { KICK_PROFILES, addKick, stepKick } from '../game/cameraKick.ts';
 import { decayShake, shakeDir, shakeTrauma } from '../game/cameraShakeChannel.ts';
 import { rideTurn } from '../game/movingGround.ts';
@@ -58,6 +59,8 @@ function tread(p: Self, f: Frame, walks: boolean, pace: number) {
     p.gathered = !p.gathered;
     const on = treadsOn(p, f), light = low === 1 || (gallops && p.gathered);
     if (wades) splash(1.6 * low, 1.2); else play?.(light ? `footstep:${on}` : `land:${on}`, [x, y, z], low, 5);
+    const gear = mount || f.asBeast ? null : gearSound(armourLook(useGameStore.getState().equipment));
+    if (gear) play?.(`gear:${gear}`, [x, y, z], pace > 5 ? 1.06 : 0.96, 5);
     if (pace > 5) dust(on);
   }
   if (walks && !p.prevGrounded) {

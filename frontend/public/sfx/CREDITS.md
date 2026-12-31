@@ -30,7 +30,12 @@ Some of those sounds were made from recordings in the public domain, which ask f
 - "impact-sounds/footstep_grass_001" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/impact-sounds>
 - "Footstep in the Snow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footstep-in-the-snow-2-s2890.html>
 - "Steps on the Twigs" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/steps-on-the-twigs-s1301.html>
+- "Interior door lock" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/interior-door-lock-s0037.html>
 - "Soft Cover Book Open 4.wav" by yossirafa100 (CC0 1.0), <https://freesound.org/people/yossirafa100/sounds/638379>
+- "Medium chain #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/medium-chain-2-s0361.html>
+- "Medium Chain #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/medium-chain-1-s0360.html>
+- "Small chain #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-chain-3-s0357.html>
+- "Falling sheet steel bar #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/falling-sheet-steel-bar-1-s1771.html>
 - "Broken twigs #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-twigs-1-s1299.html>
 - "Broken twigs #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-twigs-2-s1300.html>
 - "Feet in leaves #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-in-leaves-2-s2889.html>

@@ -9,6 +9,7 @@ import { Button, Icon, Panel, RarityPips, Slot, Coin } from '../primitives/index
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { getItemRarity, held, CURRENCY_KEYS, type BagKey, type BlockKey, type ItemName } from '../../data/items.ts';
 import { RARITY_ORDER } from '../../theme/tokens.ts';
+import { wearSound } from '../../game/armour.ts';
 import { getItemSlot, getWeaponBaseDamage } from '../../game/equipment.ts';
 import { mindOf, playerBlow } from '../../combat/damage.ts';
 import { QUICK_SHARE, castOf } from '../../powers/elements.ts';
@@ -81,7 +82,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const actOn = (name: BagKey): Act | null => {
     if (name === CRATE) return { label: t('crate.open'), run: openCrates };
     const slot = getItemSlot(name);
-    if (slot) return { label: t('gear.wear'), run: () => { useGameStore.getState().equipItem?.(slot, name as ItemName); atTheEar('grab'); } };
+    if (slot) return { label: t('gear.wear'), run: () => { useGameStore.getState().equipItem?.(slot, name as ItemName); const suit = wearSound(name); atTheEar(suit ? `wear:${suit}` : 'grab'); } };
     // The refusal is the button's own words: a notice would wait under the menu until it closed.
     if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => { if (!useUp(name)) atTheEar('uiClose', 0.8); }, off: wasted(name) };
     if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name as BlockKey) };
