@@ -418,7 +418,11 @@ const thrownIn = now(({ ms, S, store }, H) => {
   }
   const near = H.near();
   // Whom the hero looks at is what the picture shows: them all, then the friend in the air, then the nearest.
-  if (u < 0) Object.assign(a, H.M.carry.seat(H.M.players.me()), { yaw: H.M.players.me().yaw ?? Math.PI });
+  // The leader lets go of two who are apart, as these are until the hero has landed: they are put together again until the throw.
+  if (u < 0) {
+    Object.assign(a, H.M.carry.seat(H.M.players.me()), { yaw: H.M.players.me().yaw ?? Math.PI });
+    if (!store.getState().carries) store.setState({ carries: { [H.M.players.me().id]: a.id } });
+  }
   const eye = u < 0 ? { ...mid, y: a.y - 1.2 } : u < 1.4 ? a : near && { x: near.e.position.x, y: near.e.position.y + 1.2, z: near.e.position.z };
   if (eye) H.look(eye, dt, u >= 0 && u < 1.4 ? 9 : 4);
   if (u < 1) H.goes(b, { x: -8, z: 14 }, dt, 1);
