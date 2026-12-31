@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+// oxlint-disable-next-line crafty/never -- handed a ray's number, 0 and up
 import { atan, clamp, float, floor, fract, fwidth, hash, mix, positionGeometry, sin, smoothstep, uniform, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldDelta, worldNow } from '../game/worldClock.ts';

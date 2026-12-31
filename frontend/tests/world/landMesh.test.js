@@ -41,13 +41,21 @@ describe('the land as one object', () => {
     expect(ranges.find((r) => r.colour[0] === 7)).toEqual({ x: [-48, -33], colour: [7] });
   });
 
-  it('holds a whole view of ordinary chunks without its buffers growing', () => {
+  it('holds a whole view of the steepest mountains without its buffers growing', () => {
     const { vertices, indices } = roomForView(4);
     const land = new LandMesh(new THREE.MeshBasicMaterial(), vertices, indices);
     const { geometry } = land;
-    for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) land.setChunk(x, z, chunk(800));
+    for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) land.setChunk(x, z, chunk(x % 2 ? 1500 : 3400)); // 9,700 corners on the mean
     expect(land.chunks.size).toBe(121);
     expect(land.geometry).toBe(geometry);
+  });
+
+  it('grows both buffers in one go for a chunk that neither has room for', () => {
+    const land = new LandMesh(new THREE.MeshBasicMaterial(), 200, 200), { build } = land;
+    let stops = 0;
+    land.build = (...to) => { stops += 1; build.apply(land, to); };
+    land.setChunk(0, 0, chunk(50));
+    expect(stops).toBe(1);
   });
 
   it('draws a cliff as it is cut close by and as plain land far off, and gives it back whole', () => {
