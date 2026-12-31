@@ -9,7 +9,7 @@ const SIDES = 8;
 /** Rings from foot to top as [height, half-width x, half-width z], metres at scale 1, and the least scale that is solid. */
 export const SOLIDS = [
   { kind: K.boulderA, least: 0.7, rings: [[-0.2, 0.72, 0.7], [0.4, 0.7, 0.64], [0.88, 0.42, 0.36]] },
-  { kind: K.boulderB, least: 0.7, rings: [[-0.2, 0.46, 0.76], [0.4, 0.5, 0.6], [0.98, 0.46, 0.48]] },
+  { kind: K.boulderB, least: 0.7, rings: [[-0.2, 0.7, 0.5], [0.4, 0.68, 0.51], [1.05, 0.36, 0.3]] },
   { kind: K.log, least: 0, rings: [[-0.05, 1.28, 0.2], [0.25, 1.3, 0.28], [0.5, 1.26, 0.16]] },
   { kind: K.stump, least: 0, rings: [[-0.1, 0.42, 0.42], [0.42, 0.29, 0.29]] },
 ];
