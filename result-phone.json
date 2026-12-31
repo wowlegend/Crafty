@@ -1,0 +1,165 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1868,
+ "land": 8457668828,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 11.352,
+   "real": 22.726600000000033,
+   "did": {
+    "steps": 344,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 42.075,
+   "real": 28.58729999999993,
+   "did": {
+    "steps": 1275,
+    "swings": 13,
+    "casts": 12,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 247
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 63,
+    "at": "12",
+    "left": 16
+   },
+   "game": 80.196,
+   "real": 16.968699999999952,
+   "did": {
+    "steps": 612,
+    "metres": 62
+   },
+   "said": [
+    "142s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Militia Sword"
+   },
+   "game": 10.362,
+   "real": 7.309099999999977,
+   "did": {
+    "steps": 314,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 1,
+    "lit": 1,
+    "blows": 1,
+    "grown": 1,
+    "greats": 0,
+    "burst": 1,
+    "felled": 1
+   },
+   "game": 1353.978,
+   "real": 80.49029999999993,
+   "did": {
+    "steps": 4666,
+    "casts": 1,
+    "metres": 37
+   },
+   "said": [
+    "1532s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [
+    "crossed: \"Put it on\" (prize-wear) and the button \"Talk to Sister Wren\" (act-prompt)",
+    "crossed: \"Talk to Sister Wren\" (act-prompt) and the button \"Put it on\" (prize-wear)"
+   ],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  }
+ ]
+}

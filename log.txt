@@ -1,0 +1,19 @@
+ok   title (11 s played in 23 s) {} {"steps":344,"films":1}
+ok   first fight (42 s played in 29 s) {"weapon":"Militia Sword","dug":0} {"steps":1275,"swings":13,"casts":12,"dodges":4,"roars":1,"jumps":1,"metres":247}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: crossed: "Put it on" (prize-wear) and the button "Talk to Sister Wren" (act-prompt); crossed: "Talk to Sister Wren" (act-prompt) and the button "Put it on" (prize-wear)
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 17 s) {"level":4,"coins":63,"at":"12","left":16} {"steps":612,"metres":62}
+       142s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":314,"metres":31}
+  ... powers, 45 s: 6286 steps, {"at":[3.8,53,0.8],"health":"235/235","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1354 s played in 80 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":1,"felled":1} {"steps":4666,"casts":1,"metres":37}
+       1532s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 433 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 1868, land 8457668828): 5 of 5 legs, 25 min of play in 2.6 min
