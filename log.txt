@@ -1,0 +1,8 @@
+ok   title (7 s played in 14 s) {} {"steps":208,"films":1}
+ok   first fight (29 s played in 20 s) {"weapon":"Wood Axe","dug":0} {"steps":886,"swings":24,"casts":6,"dodges":1,"roars":1,"jumps":2,"metres":154}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+STOP first errand (68 s played in 7 s) {} {"steps":257,"metres":8}
+::warning title=The robot stopped at "first errand" the first time (touch)::the phone was put away for 1 minutes on open ground: nothing was saved as the page went out of sight: the save has them 2.7 m from where they stood | {"at":[5.5,53,1.2],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
