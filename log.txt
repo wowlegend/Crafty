@@ -1,0 +1,7 @@
+ok   title (7 s played in 23 s) {} {"steps":202,"films":1}
+  ... first fight, 45 s: 1070 steps, {"at":[1.2,53,-5.7],"health":"199/210","alive":true,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (33 s played in 51 s) {"weapon":"Tidepiercer","dug":0} {"steps":990,"swings":26,"casts":13,"dodges":3,"heavies":1,"roars":1,"jumps":2,"metres":183}
+ok   death (3 s played in 3 s) {"fellAt":[1,-7],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":100,"falls":1,"metres":3}
+       61s fell: {"at":[1.3,53,-6.7],"health":"0/240","alive":false,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 2287): 3 of 3 legs, 1 min of play in 1.3 min
