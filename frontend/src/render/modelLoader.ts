@@ -14,7 +14,7 @@ const queue: (() => void)[] = [];
 const place = (rank: Rank) => (free > 0 || rank !== 'body' ? (free--, Promise.resolve()) : new Promise<void>((go) => { queue.push(go); }));
 const leave = () => { const go = free < 0 ? undefined : queue.shift(); if (go) go(); else free++; };
 
-/** Null where its `kept` pictures are not for this card. */
+/** Null where its `kept` pictures are lost, or not for this card. */
 async function load(url: string, rank: Rank, kept?: Kept): Promise<GLTF | null> {
   const whole = `${url}#packed`; // three's own count of what is on its way ends with the file; `npm run draw` waits for this
   let placed = 0;
@@ -36,6 +36,6 @@ async function load(url: string, rank: Rank, kept?: Kept): Promise<GLTF | null> 
 export async function loadModel(url: string, rank: Rank = 'body'): Promise<GLTF> {
   const kept = await keptPictures(url), model = await load(url, rank, kept);
   if (model) return model;
-  await dropPictures(url); // packed for another graphics card
+  await dropPictures(url);
   return (await load(url, rank))!;
 }

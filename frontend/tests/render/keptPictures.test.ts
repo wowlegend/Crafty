@@ -59,3 +59,10 @@ it('an array of pictures comes back as it was packed', async () => {
   expect(steps(back)).toEqual(steps(packed));
   expect([back.format, (back.image as { depth: number }).depth, asked.mock.calls.length]).toEqual([packed.format, 3, 0]);
 });
+
+it('one that the browser lists and no longer has is made again, and an array too', async () => {
+  const lost = { steps: [[4, 4, 16]] as const, all: { arrayBuffer: () => Promise.reject(new Error('gone')) } as unknown as Blob };
+  expect(await wearKept(model({ width: 4, height: 4, kept: lost }).gltf, { format: RGBA_BPTC_Format, pictures: { 2: lost } }, 'first')).toBe(false);
+  store.set('/assets/ground-a7VnhP68.avif', { format: RGBA_BPTC_Format, pictures: { all: lost } });
+  expect(await keptArray('/assets/ground-a7VnhP68.avif', new DataArrayTexture(new Uint8Array(4 * 4 * 4), 4, 4, 1))).toBe(null);
+});

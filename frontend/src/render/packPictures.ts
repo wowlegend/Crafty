@@ -149,7 +149,7 @@ function wear(gltf: GLTF, format: THREE.CompressedPixelFormat, made: ReadonlyMap
 }
 /** What stands for a picture of a model that is kept packed (render/readModel.ts), until `wearKept`. */
 export interface StandIn { width: number; height: number; kept: KeptPicture }
-/** `gltf` in the pictures an earlier visit packed. Whether this card can read them. */
+/** `gltf` in the pictures an earlier visit packed. Whether they are there, and this card can read them. */
 export async function wearKept(gltf: GLTF, { format }: Kept, rank?: Rank) {
   const device = await theCard();
   if (!device || packsAs(device) !== format) return false;
@@ -157,7 +157,7 @@ export async function wearKept(gltf: GLTF, { format }: Kept, rank?: Rank) {
   for (const m of SLOTTED(gltf)) for (const slot of SLOTS) {
     const t = m[slot], from = (t?.image as StandIn | undefined)?.kept;
     if (!t || !from || made.has(t.source)) continue;
-    made.set(t.source, { mips: await stepsOf(from), from });
+    try { made.set(t.source, { mips: await stepsOf(from), from }); } catch { return false; } // the store lost what it lists
   }
   await turn(rank);
   wear(gltf, format, made);
@@ -246,7 +246,7 @@ export async function arraysOnce(name: string, keys: readonly string[]): Promise
   if (!was || !keys.every((key) => was.pictures[key])) return null;
   const device = await theCard();
   if (!device || packsAs(device) !== was.format) return null;
-  return Promise.all(keys.map(async (key) => ({ levels: await stepsOf(was.pictures[key]!), format: was.format, kept: was.pictures[key]! })));
+  return Promise.all(keys.map(async (key) => ({ levels: await stepsOf(was.pictures[key]!), format: was.format, kept: was.pictures[key]! }))).catch(() => null);
 }
 
 const arrayLike = (t: THREE.DataArrayTexture, levels: Level[], format: THREE.CompressedPixelFormat) => Object.assign(
