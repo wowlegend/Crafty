@@ -13,7 +13,7 @@ import type { Point } from '../types/place.ts';
 import type { Tier } from '../render/tierGovernor.ts';
 import { looksBack } from '../render/windNode.ts';
 import { cloudShadowNode } from '../render/cloudFieldNode.ts';
-import { islebackAt, islebackHeads } from '../render/islebackShade.ts';
+import { islebackAt, islebackDark, islebackHeads } from '../render/islebackShade.ts';
 import { cloths } from './farLandMaps.ts';
 import { packPhoto } from '../render/packPictures.ts';
 import { skyFrameRef } from '../render/mood.ts';
@@ -152,7 +152,7 @@ export async function loadIsleback(): Promise<Isleback> {
       if (readied !== way.visit.at) { readied = way.visit.at; readyCall(); }
       there *= pose.here;
       mesh.visible = there > 0; here.value = there;
-      islebackAt.value.set(isle.place.x, isle.place.y, isle.place.z, there); islebackHeads.value.copy(pose.heads);
+      islebackAt.value.set(isle.place.x, isle.place.y, isle.place.z, there * islebackDark.share); islebackHeads.value.copy(pose.heads);
       // Once a visit, as it comes over the ridge.
       if (heard !== way.visit.at && there > 0.9 && t > -CALLS && t < 0) { heard = way.visit.at; callOver(isle.place.distanceTo(eye)); }
       const off = isle.place.distanceTo(eye);

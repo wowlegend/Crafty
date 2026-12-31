@@ -219,7 +219,8 @@ export function openWorld(kept: Kept | null, seed: number) {
         if (y === 'show') mine.delete(mask); else if (mine.size < 200) mine.add(mask);
         hides.delete(by.key); // who hid somebody last stands last
         if (mine.size) hides.set(by.key, mine);
-        for (const k of hides.keys()) if (hides.size > 2000) hides.delete(k); else break;
+        let names = [...hides.values()].reduce((sum, of) => sum + of.size, 0);
+        for (const [k, of] of hides) if (hides.size > 2000 || names > UNSEEN) { names -= of.size; hides.delete(k); } else break;
         for (const h of all) { h.body?.shun(from, y === 'hide'); if (h !== them && y === 'hide') by.link.send({ t: 'about', i: h.f.id, y }); }
       },
       hands: {
@@ -285,7 +286,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       manners.delete(by);
       manners.set(by, its);
       for (const k of manners.keys()) if (manners.size > 500) manners.delete(k); else break;
-      const body = makeBody({ manners: its, keyOf: (id) => keyOf(id) ?? String(id), deeds: who.deeds, land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : w === who.key ? 'mine' : 'another'; }, loose: (k) => rules.loose(who.key, k), maySearch: () => searches > 0 && (searches -= 1) === 0 });
+      const body = makeBody({ manners: its, keyOf: (id) => keyOf(id) ?? String(id), deeds: who.deeds, land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : rules.handOf(w) === rules.handOf(who.key) ? 'mine' : 'another'; }, why: (k) => rules.why(who.key, k), loose: (k) => rules.loose(who.key, k), maySearch: () => searches > 0 && (searches -= 1) === 0 });
       const h = enter(body.link, { ...who, agent: true });
       h.body = body;
       body.enter(h.f.id, h.to);

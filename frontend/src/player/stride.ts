@@ -99,7 +99,7 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.grounded = f.grounded; playerFight.shell = travel.ride.on; playerFight.rises = p.velocityY;
   playerFight.pool = f.swimming ? f.roomFace : null;
   playerFight.afloat = f.swimming; // a rider in the sea keeps the saddle: the mount swims
-  playerFight.doing = mounted && !trip?.on ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : ''; // with no mode, a ladder
+  playerFight.doing = mounted && !trip?.on ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (('slung' in trip && trip.slung) || (travel.mode && travel.mode !== 'climb') ? 'hang' : 'climb') : ''; // with no mode, a ladder
   // Eyes on the great one are asked for by a key, and stay on it as the beast, in the saddle, on the wing and at the wheel too.
   const looks = live && dt > 0, great = looks ? greatFrom(camera.position) : null;
   if (looks && watch.on) watch.step(camera.rotation, great, dt);

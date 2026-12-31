@@ -1,6 +1,6 @@
 // ward.ts — the main thread's questions of a mission's stone, on the world the player is in (missions/stamp.ts wardAt holds
 // the rule).
-import { climateNoise } from '../world/climate.js';
+import { climateNoise, surfaceBlockAt } from '../world/climate.js';
 import { useGameStore } from '../store/useGameStore';
 import { landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.ts';
@@ -8,6 +8,8 @@ import { MISSION_SITES, missionGrade, missionSites } from './sites.ts';
 import { pupSite } from './pup/where.ts';
 import { mapsSite } from './maps/where.ts';
 import { riftSite } from './rift/site.ts';
+import { roadOn } from './lanterns/on.ts';
+import { roadSite } from './lanterns/site.ts';
 import { giantSite } from './giant/where.ts';
 import type { Noise2D } from './pup/trail.ts';
 import type { BuildHit, PlacedBlocks, Placed, Ward } from './types.ts';
@@ -54,7 +56,10 @@ let here: { noise: Noise2D | null; sites: Readonly<Record<string, Placed | null>
 /** This world's mission sites by id: the ones built into the land (missions/sites.ts), the Lost Pup's trail over it, the pirate sea, the Rift and the giant's island. */
 export function sitesHere() {
   const noise = climateNoise();
-  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise), maps: mapsSite(), rift: riftSite(noise, landBeforeMissions(noise)), giant: giantSite(noise) }) };
+  if (here.noise !== noise) {
+    const rift = riftSite(noise, landBeforeMissions(noise));
+    here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise), maps: mapsSite(), rift, giant: giantSite(noise), ...(roadOn && { lanterns: roadSite((x, z) => surfaceBlockAt(x, z).surfaceY, rift) }) }) };
+  }
   return here.sites;
 }
 

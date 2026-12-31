@@ -20,6 +20,8 @@ export interface Gear {
   leaps?: number;
   /** The chests they have opened in ships on the bed of the sea (missions/secrets/deeps.ts). */
   wrecks?: number;
+  /** The pearls they have taken in blue grottos (missions/secrets/grotto.ts). */
+  pearls?: number;
   /** The times they have been on the Isleback's back (missions/secrets/isle.ts). */
   isle?: number;
   /** What of the land has paid them, the last few: a rainbow's end or a storm's light pays once, also when the page is opened again. */
@@ -59,8 +61,8 @@ export const withPaid = ({ paid = [] }: Gear, seed: number, what: string) => [..
 
 /** A saved record made safe. */
 export function liveGear(raw: unknown): Gear {
-  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows' | 'gyres' | 'leaps' | 'wrecks' | 'isle') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
+  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows' | 'gyres' | 'leaps' | 'wrecks' | 'pearls' | 'isle') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
   const paid = Array.isArray(saved.paid) ? saved.paid.filter((k): k is string => typeof k === 'string' && k.length < 60).slice(-PAID_MOST) : [];
   const won = Array.isArray(had) ? POWERS.filter((name) => had.includes(name)) : [];
-  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...(paid.length && { paid }), ...count('stars'), ...count('bows'), ...count('gyres'), ...count('leaps'), ...count('wrecks'), ...count('isle') };
+  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...(paid.length && { paid }), ...count('stars'), ...count('bows'), ...count('gyres'), ...count('leaps'), ...count('wrecks'), ...count('pearls'), ...count('isle') };
 }
