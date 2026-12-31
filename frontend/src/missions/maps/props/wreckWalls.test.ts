@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { BREACH } from './wreckShape.ts';
+import { BREACH } from '../../../world/wreckShape.ts';
 import { wreckWalls } from './wreckWalls.ts';
 
 const { points, faces } = wreckWalls(), shape = new THREE.BufferGeometry();
