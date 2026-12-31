@@ -22,7 +22,7 @@ const to = new THREE.Vector3(), want = new THREE.Vector3();
 /** Where its head goes `t` seconds into breaking out and standing over somebody at `by`: up through the hole, over, and down to look at them. */
 export function standsAt(out: V, bay: FrozenBay, by: { x: number; z: number }, t: number) {
   const dx = by.x - bay.x, dz = by.z - bay.z, l = Math.hypot(dx, dz) || 1, up = smooth(t / 1.15), over = smooth((t - 0.75) / 1.9), sway = Math.sin(t * 0.9) * 0.5 * over, lean = Math.min(l - 2.6, 5.4) * over;
-  return out.set(bay.x + (dx / l) * (lean - 1.2) - (dz / l) * sway, SEA_LEVEL - 7 + up * 17.2 - over * (5.4 + 1.1 * smooth((t - 4) / 2)) + 0.25 * Math.sin(t * 1.3) * over, bay.z + (dz / l) * (lean - 1.2) + (dx / l) * sway);
+  return out.set(bay.x + (dx / l) * (lean - 1.2) - (dz / l) * sway, SEA_LEVEL - 7 + up * 17.2 - over * (4.7 + 1.1 * smooth((t - 4) / 2)) + 0.25 * Math.sin(t * 1.3) * over, bay.z + (dz / l) * (lean - 1.2) + (dx / l) * sway);
 }
 /** One step of `dt` seconds; `by` is who it swims under. */
 export function swim(s: Swims, bay: FrozenBay, does: Does, by: { x: number; z: number } | null, t: number, dt: number) {
@@ -55,5 +55,7 @@ export function alongTrail(out: V[], s: Swims, step: number) {
   }
   return out;
 }
+/** How far it turns its head aside `t` seconds into standing over somebody, radians: its eyes sit on the sides of its head, so it looks with the one, and then with the other. */
+export const aside = (t: number) => 0.68 * smooth((t - 1.6) / 1.1) - 1.32 * smooth((t - 5.4) / 1.3);
 /** How high over the ice its head stands. */
 export const over = (s: Swims) => s.head.y - ICE_FACE;

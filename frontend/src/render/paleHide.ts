@@ -22,7 +22,9 @@ export function paleHide(like: MeshStandardMaterial, shines: Shines, body: boole
     const fin = smoothstep(1.17, 1.215, u);
     spots = max(max(row(0.21, 0.34, 0), row(0.13, 0.2, 0.5)), fin.mul(0.55)).mul(sin(v.mul(0.85).sub(at.mul(3.4))).mul(0.5).add(0.5).pow(2).mul(0.85).add(0.3));
   }
-  m.colorNode = pale;
-  m.emissiveNode = vec3(0.03, 0.62, 1).mul(spots.mul(4.2).add(rim.mul(0.12))).mul(light).add(pale.mul(vec3(0.01, 0.05, 0.08)).mul(light));
+  // Its eyes are the one yellow thing on its head's picture: they burn, but for the slit.
+  const eye = body ? float(0) : smoothstep(0.42, 0.6, own.g).mul(smoothstep(0.32, 0.12, own.b));
+  m.colorNode = mix(pale, vec3(0.02, 0.1, 0.16), eye);
+  m.emissiveNode = vec3(0.03, 0.62, 1).mul(spots.mul(4.2).add(rim.mul(0.12)).add(eye.mul(2.6))).mul(light).add(pale.mul(vec3(0.01, 0.05, 0.08)).mul(light));
   return m;
 }
