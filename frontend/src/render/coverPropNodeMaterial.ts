@@ -7,7 +7,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { barkPaint, leafPaint } from './trees/treeNodeMaterial.ts';
 import { FIRST_BARK } from './trees/leafLayers.ts';
 import { photograph } from './surface.ts';
-import { cutLeaf } from './cutLeaf.ts';
+import { cutLeaf, weave } from './cutLeaf.ts';
 import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, wader } from './coverNodes.ts';
 import { grassByNight, petalsGive } from './petalLight.ts';
@@ -100,9 +100,9 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   const [photo, relief] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q).rgb); });
   // At arm's length a photograph of two metres is a blur: within some paces the same rock lies over it once more, five times as fine.
   const [grit, chips] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q.mul(4.7).add(0.23)).rgb); });
-  const close = float(1).sub(smoothstep(2.5, 9, length(world.sub(eye))));
-  // A coral is as rough as the rock it makes; what is thin enough for the sun to shine through is weed.
-  const coral = worn.and(world.y.lessThan(SEA_LEVEL - 1)).and(fx.x.lessThan(0.6)).and(stony.not());
+  const away = length(world.sub(eye)), close = float(1).sub(smoothstep(2.5, 9, away));
+  // A coral is a skin of small mouths over folds; what is thin enough for the sun to shine through is weed, and what wears a leaf's picture a leaf.
+  const coral = worn.not().and(world.y.lessThan(SEA_LEVEL - 1)).and(fx.x.lessThan(0.6)).and(stony.not());
   // Read for a stone alone: a flower or a bush pays nothing for it.
   const facet = Fn(() => {
     const n = up.toVar();
@@ -131,7 +131,14 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
       c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
     }).ElseIf(coral, () => {
       const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)), pores = speck.r.add(speck.g).add(speck.b).mul(0.95);
-      c.mulAssign(mix(float(1), pores, close.mul(0.75).add(0.1)));
+      // Folds a hand wide, by reach of arm fine ones on them, and mouths no wider than a finger's tip: each is worked out no farther off than it can be seen.
+      const folds = weave(world.mul(27).add(3)).mul(0.9).toVar(), mouths = float(1).toVar();
+      If(away.lessThan(11), () => {
+        folds.assign(mix(folds, weave(world.mul(62)).add(folds.mul(0.67)), smoothstep(11, 7, away)));
+        If(close.greaterThan(0.02), () => { mouths.assign(mix(float(1), smoothstep(-0.2, 0.9, weave(world.mul(210))).mul(0.6).add(0.75), close)); });
+      });
+      c.mulAssign(smoothstep(-1.1, 1.3, folds).mul(0.62).add(0.58).mul(mouths).mul(mix(float(1), pores, close.mul(0.6))));
+      c.assign(mix(c, c.yzx.mul(0.35).add(c.mul(0.65)), sin(world.x.mul(6.1).add(sin(world.z.mul(5.3).add(world.y.mul(3.7))).mul(1.6))).mul(0.3).add(0.3)));
     });
     return c;
   });

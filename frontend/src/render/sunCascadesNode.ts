@@ -35,6 +35,9 @@ class SunCascades extends CSMShadowNode {
   }
 }
 
+/** The cascades in force, for what reads their maps besides the surfaces they fall on (airLight.ts). */
+export const sunMaps: { node: SunCascades | null; /** The sun itself, where one map is all it has. */ one: readonly DirectionalLight[] | null } = { node: null, one: null };
+
 /** The sun's cascades (render/sunCascades.ts): three r187's CSMShadowNode over the light, its splits read
  *  through `live`, blended across each split and faded out at the reach. The node takes the light's shadow and then reads
  *  the light for its place alone, so it is given `stand`, which holds still between the shadow's turns (shadowAim.ts). */
@@ -42,5 +45,6 @@ export function makeSunCascades(light: DirectionalLight, splits: readonly number
   const node = new SunCascades(light, cascadeData(splits));
   node.light = stand as Object3D as Light;
   node.fade = true;
+  sunMaps.node = node;
   return node;
 }

@@ -15,7 +15,7 @@ interface Gpu { _nodes: { nodeFrame: { update(): void } }; backend: { device: GP
  *  when the game draws something new that nobody put in a part. */
 export const PARTS = {
   shadows: null,
-  light: ['ambient', 'shafts', 'glow'],
+  light: ['ambient', 'air', 'shafts', 'glow'],
   clouds: ['clouds'],
   land: /^(land$|far-(land|range|plain|crown|dust)|isleback$|mouth-rock|cave-|ore-|tracks$)/,
   grass: /^(grass-|sward$|cover)/,
