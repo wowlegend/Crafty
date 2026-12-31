@@ -16,6 +16,7 @@ import { spare } from '../../utils/turns.ts';
 import { siteYaw, toWorld } from '../sites.ts';
 import { column as shaftShape, pillar } from '../pillar.ts';
 import { Powers } from '../rift/scene.tsx';
+import { fetchGear } from '../../night/lords/carved.ts';
 import { King, StormBells } from './TrialViews.tsx';
 import { drawn, kit, light, once, pulse } from './glow.ts';
 import { bellAt, BELLS } from './bells.ts';
@@ -316,5 +317,6 @@ export function RoadFar({ run }: RunProps) {
 }
 /** What is there only for whoever is on the road. */
 export function RoadScene({ run }: RunProps) {
+  useEffect(() => { void fetchGear(); }, []); // the stone king's face, and what the lord at the end wears: a megabyte, and here before they are
   return <><Powers run={run} /><Ways run={run} /><Rings run={run} /><Singers run={run} /><StormBells run={run} /><King run={run} /></>;
 }

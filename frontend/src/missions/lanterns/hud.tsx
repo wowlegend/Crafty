@@ -4,7 +4,9 @@ import { useT } from '../../i18n/i18n.ts';
 import { LawLines } from './LawLines.tsx';
 import { missionRuns } from '../live.ts';
 import { BOONS, boonWords, held, pairOf } from '../rift/boons.ts';
-import { LAST } from './rules.ts';
+import { lawsOf } from './laws.ts';
+import { roadOn, today } from './on.ts';
+import { LAST, sanitize } from './rules.ts';
 import { tiersOf } from '../rift/forGood.ts';
 import { Held } from '../rift/Held.tsx';
 import { useGameStore } from '../../store/useGameStore.tsx';
@@ -49,6 +51,12 @@ export function RoadLine() {
       {view.fresh ? <LawLines laws={view.laws} whole /> : <div className="mt-1 flex flex-wrap items-center justify-center gap-1"><LawLines laws={view.laws} small /><Held boons={view.boons} /></div>}
     </div>
   );
+}
+/** On the title, under who comes tonight: what holds up there today, for whoever has not lit all five of it. */
+export function RoadAtTitle() {
+  const t = useT(), heard = useGameStore((s) => sanitize(s.missions?.lanterns).heard), paid = useGameStore((s) => s.roadPaid);
+  if (!roadOn || !heard || (paid?.day === today() && paid.lit > LAST)) return null;
+  return <div className="title-tonight title-road" data-testid="title-road"><b>{t('lanterns.title')}</b><LawLines laws={lawsOf(today())} /></div>;
 }
 /** By the lantern at the gate: what holds up there, how deep it is, the time to beat, and what it gives. */
 export function RoadGate() {
