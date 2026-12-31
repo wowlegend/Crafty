@@ -2,7 +2,7 @@ import { Vector4 } from 'three';
 import { Fn, If, uniform, vec2, vec3, float, sin, dot, exp, length, max, mix, smoothstep } from 'three/tsl';
 import type { NodeBuilder } from 'three/webgpu';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
-import { WIND_DIR, wind, windBefore } from './wind.ts';
+import { GUST_PALE, WIND_DIR, wind, windBefore } from './wind.ts';
 
 // render/wind.ts as nodes.
 export const windTime = uniform(0).onFrameUpdate(() => wind.time);
@@ -19,18 +19,25 @@ const [blasts, blastsWas] = [wind, windBefore].map((w) => w.blasts.map((at) => u
  * fronts some 30 m apart that travel downwind, with a slower lull over them; no texture is read. A plant bends by
  * `dir * gust * itsReach`, and adds its own quick flutter on top.
  */
-const blowing = (t: Float, strength: Float) => Fn(([xz]: [Vec2]) => {
-  const dir = vec2(...WIND_DIR);
-  const along = dot(xz, dir);
-  const across = dot(xz, vec2(-WIND_DIR[1], WIND_DIR[0]));
+const gusts = (xz: Vec2, t: Float) => {
+  const along = dot(xz, vec2(...WIND_DIR)), across = dot(xz, vec2(-WIND_DIR[1], WIND_DIR[0]));
   const front = sin(along.mul(0.21).sub(t.mul(1.7)).add(sin(across.mul(0.09).add(t.mul(0.23))).mul(1.6)));
   const lull = sin(along.mul(0.031).sub(t.mul(0.31)).add(across.mul(0.017)));
-  const gust = smoothstep(-0.7, 1, front.mul(0.7).add(lull.mul(0.5)));
+  return { along, across, gust: smoothstep(-0.7, 1, front.mul(0.7).add(lull.mul(0.5))) };
+};
+const blowing = (t: Float, strength: Float) => Fn(([xz]: [Vec2]) => {
+  const dir = vec2(...WIND_DIR), { across, gust } = gusts(xz, t);
   const turn = sin(across.mul(0.05).add(t.mul(0.4))).mul(0.35);
   const d = vec2(dir.x.sub(dir.y.mul(turn)), dir.y.add(dir.x.mul(turn)));
   return vec3(d, mix(float(0.25), float(1), gust).mul(strength));
 });
 export const windAt = blowing(windTime, windStrength), windWas = blowing(windTimeWas, strengthWas);
+/** How pale grass is at a world (x, z), 0 to 1: where a gust lays it over it shows its backs, in waves of a few metres that run with it, so one sees the
+ *  wind go over a hill. swardShaders.ts has the same sums. */
+export const paleAt = (xz: Vec2): Float => {
+  const { along, across, gust } = gusts(xz, windTime);
+  return smoothstep(GUST_PALE, 1, gust).mul(smoothstep(-0.2, 0.95, sin(along.mul(0.78).sub(windTime.mul(6.3)).add(sin(across.mul(0.24).add(windTime.mul(0.5))).mul(1.9)))).mul(0.8).add(0.2)) as unknown as Float;
+};
 
 /** The same for what grows low, and what blows on the ground near by (wind.ts blow) drive over it: a ring that runs out, harder than any gust, with a
  *  pull inward behind its front. `z` can pass 2. */
