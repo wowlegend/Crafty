@@ -1,0 +1,12 @@
+ok   title (6 s played in 15 s) {} {"steps":177,"films":1}
+ok   first fight (31 s played in 27 s) {"weapon":"Everfrost","dug":0} {"steps":925,"swings":19,"casts":9,"dodges":3,"roars":1,"jumps":1,"metres":164}
+ok   first errand (65 s played in 4 s) {"level":3,"coins":66,"at":"7","left":16} {"steps":152,"metres":33}
+       119s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Everfrost"} {"steps":222,"metres":38}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":659,"jumps":1,"metres":32}
+ok   watchtower (16 s played in 11 s) {"metres":173,"seconds":7.2,"health":280} {"steps":476,"jumps":4,"metres":220}
+  ... powers, 45 s: 6735 steps, {"at":[0.7,52.9,3.5],"health":"196/280","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1325 s played in 58 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3793,"casts":2,"jumps":2,"metres":324}
+       1522s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.2 min
