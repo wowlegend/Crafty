@@ -189,8 +189,8 @@ test('a finger starts the game without asking for the pointer, sees every contro
     }));
     const stolen = sweep.filter((r) => r.hit !== 'self');
     console.log(`[touch-controls] all open: ${sweep.length} controls: ${sweep.map((r) => r.control).join(' ')}`);
-    // the small map, pause, bag, view, action, power, use, jump, dodge, awaken, bind.
-    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything up: ${JSON.stringify(sweep)}`).toBe(11);
+    // the small map, pause, bag, view, the dances, action, power, use, jump, dodge, awaken, bind.
+    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything up: ${JSON.stringify(sweep)}`).toBe(12);
     expect(stolen, `controls whose centre lands on something else: ${JSON.stringify(stolen)}`).toEqual([]);
   });
 
