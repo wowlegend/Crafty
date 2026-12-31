@@ -95,7 +95,7 @@ export const HUB_LIGHTS: Readonly<Partial<Record<BuildingKind | PropKind, readon
   lodge: [{ at: [-1.6, 2.2, 3.3], reach: 6, power: 1.2 }, { at: [1.6, 2.2, 3.3], reach: 6, power: 1.2 }, { at: [-2.7, 1.9, 3.3], reach: 5, power: 0.7 }, { at: [2.7, 1.9, 3.3], reach: 5, power: 0.7 }, { at: [0, 4.0, 5.2], reach: 5, power: 0.6 }],
   forge: [{ at: [0, 1.6, -0.6], reach: 7, power: 2.0 }, { at: [0, 2.2, 2.3], reach: 5.5, power: 1.0 }],
   stall: [{ at: [-1.2, 2.2, 1.5], reach: 6, power: 1.2 }, { at: [1.2, 2.2, 1.5], reach: 6, power: 1.2 }],
-  watchtower: [{ at: [0, 10.4, 0], reach: 8, power: 2.0 }, { at: [1.0, 1.9, 2.7], reach: 5, power: 1.0 }],
+  watchtower: [{ at: [0, 8.4, 0], reach: 8, power: 2.0 }, { at: [1.66, 5.15, -1.66], reach: 5.5, power: 1.0 }, { at: [1.25, 2.15, -1.7], reach: 6, power: 1.2 }],
   cabin: COTTAGE_LIGHTS, house: COTTAGE_LIGHTS,
   lamp: [{ at: [0.78, 2.4, 0], reach: 7.5, power: 1.5 }],
   gate: [{ at: [-1.55, 2.3, 0], reach: 6, power: 1.1 }, { at: [1.55, 2.3, 0], reach: 6, power: 1.1 }],

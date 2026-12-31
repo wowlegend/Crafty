@@ -30,12 +30,12 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
     const x = abs(at.x.sub(0.5)).mul(2).toVar(), t = at.y.toVar(), near = float(1).sub(smoothstep(0.012, 0.045, step)).toVar();
     If(which.lessThan(2.5), () => {
       // A fern's frond: leaflets swept toward its tip, scalloped, each with a rib of its own.
-      const apart = float(1).sub(smoothstep(0.012, 0.045, along)).toVar();
+      const apart = float(1).sub(smoothstep(0.02, 0.062, along)).toVar();
       const s = t.sub(x.mul(0.085)).mul(17).add(side.mul(0.5)).toVar(), foot = clamp(floor(s).add(0.5).sub(side.mul(0.5)).div(17), 0, 1).toVar(), off = abs(fract(s).sub(0.5)).mul(2).toVar();
       const long = pow(max(sin(min(foot.mul(0.84).add(0.17), 1).mul(3.1416)), 0), 0.75).mul(float(1).sub(foot.mul(0.25))).toVar(), out = x.div(max(long, 0.02)).toVar();
       const thick = mix(float(0.96), pow(max(float(1).sub(out), 0), 0.55).mul(float(0.84).add(cos(x.mul(62)).mul(0.2).mul(near))), apart);
       told.x.assign(max(min(thick.sub(off), float(1).sub(out)), float(0.05).sub(x)));
-      told.z.assign(max(float(1).sub(smoothstep(0.03, 0.06, x)).mul(0.8).mul(near), float(1).sub(smoothstep(0.05, 0.16, off)).mul(0.4).mul(apart)));
+      told.z.assign(max(float(1).sub(smoothstep(0.022, 0.045, x)).mul(0.5).mul(near), float(1).sub(smoothstep(0.05, 0.16, off)).mul(0.3).mul(apart)));
       told.y.assign(mix(float(0.86), float(1.12), off.mul(apart).oneMinus()).mul(mix(0.82, 1.12, x)));
     }).ElseIf(which.lessThan(3.5), () => {
       // A banana's: ribs side by side from its spine to its edge, and the wind has torn it along some of them.

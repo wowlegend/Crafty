@@ -12,6 +12,7 @@ import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.ts';
 import { HUB_LANES } from '../world/hubDressing.ts';
+import { lawOf } from '../world/law.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { laidWays, readyVillage } from './placeModels.ts';
 import { SMALL } from './small.ts';
@@ -19,7 +20,10 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
-import { hearthGlowRef } from './hearthGlow.ts';
+import { hearthGlowRef, villageLamps } from './hearthGlow.ts';
+import { paintLampGround } from './lampLight.ts';
+import { fireLight, villageLights } from './villageLaid.ts';
+import { streetLamps, type StreetLamp } from './wetStreet.ts';
 import { drawFor, landDrawn as ground, PAD_TOP, villageColumns, villageSmoke, villageSolids, villageThings, type Thing } from './villageGeometry.ts';
 import { setRoofs } from './groundMapNode.ts';
 import { me } from '../net/players.ts';
@@ -90,13 +94,15 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
   );
 }
 
-type Village = Awaited<ReturnType<ReturnType<typeof readyVillage>>> & { things: Thing[]; smoke: Mouth[] };
+type Village = Awaited<ReturnType<ReturnType<typeof readyVillage>>> & { things: Thing[]; smoke: Mouth[]; lights: StreetLamp[] };
+/** How a village light burns this frame, 0 to 1: placeNodeMaterial.ts burnsAt, for one light. */
+const burning = ({ p }: StreetLamp) => (Math.hypot(p.x - HUB_FIRE.x, p.z - HUB_FIRE.z) < villageLamps.front ? villageLamps.to : 1 - villageLamps.to);
 const villageParts = (v: Village) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
 
 /** `index`: the ground as monsters read it (world/groundIndex.ts). */
 export default function HubModels({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) {
   const [village, setVillage] = useState<Village | null>(null);
-  const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
+  const [ways, setWays] = useState<THREE.BufferGeometry | null>(null), winter = useGameStore((s) => lawOf(s.worldSeed) === 'winter');
   const { world, rapier } = useRapier();
   const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true }), []), stands = useMemo(() => meanwhile(createPlaceNodeMaterial({ lamps: true, opens: true }), paint), [paint]);
   const near = useRef<THREE.Group>(null), far = useRef<THREE.Mesh>(null);
@@ -105,7 +111,9 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
     const things = villageThings(ground, PAD_TOP);
     void villageModels()(things, PAD_TOP).then((laid) => {
       if (!live) return;
-      setVillage({ ...laid, things, smoke: villageSmoke(things) });
+      const lamps = villageLights(things), fire = fireLight(PAD_TOP);
+      paintLampGround(lamps, fire, ground, PAD_TOP);
+      setVillage({ ...laid, things, smoke: villageSmoke(things), lights: [...lamps, fire] });
       markShadowWorldChanged();
     });
     return () => { live = false; };
@@ -153,19 +161,21 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
     near.current.visible = !away;
     far.current.visible = away;
     if (away || !village) return;
+    streetLamps(village.lights, camera, burning);
     for (const { geometry } of village.houses) drawFor(geometry, geometry.boundingSphere!.center.distanceTo(camera.position) - geometry.boundingSphere!.radius);
     for (const g of [village.about, village.floor]) drawFor(g, g.boundingSphere!.center.distanceTo(camera.position) - g.boundingSphere!.radius);
   });
   if (!village) return null;
   // The village grows its own moss and never a drift: it is lived in.
-  const wear = { moss: '#76914C', mossAmount: 0.62, snow: 0, sand: 0 };
+  // Where winter never ends (world/law.ts) its roofs lie deep in snow, and the square is trodden half bare.
+  const wear = { moss: '#76914C', mossAmount: winter ? 0.2 : 0.62, snow: winter ? 0.97 : 0, sand: 0 }, trodden = { ...wear, snow: wear.snow * 0.55 };
   return (
     <group name={`village-${HUB_BUILDINGS.length}`}>
       <group ref={near}>
         {village.houses.map(({ kind, geometry }) => <mesh key={kind} name={`village-${kind}`} geometry={geometry} material={stands} userData={wear} castShadow receiveShadow />)}
         <mesh name="village-about" geometry={village.about} material={stands} userData={wear} castShadow receiveShadow />
-        <mesh name="village-floor" geometry={village.floor} material={paint} userData={wear} receiveShadow />
-        {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={wear} receiveShadow />}
+        <mesh name="village-floor" geometry={village.floor} material={paint} userData={trodden} receiveShadow />
+        {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={trodden} receiveShadow />}
         <Fire smoke={village.smoke} />
       </group>
       <mesh ref={far} name="village-far" geometry={village.far} material={paint} userData={wear} visible={false} />

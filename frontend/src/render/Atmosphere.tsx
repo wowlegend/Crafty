@@ -20,6 +20,7 @@ import {
 import { advanceWind } from './wind.ts';
 import { SKY_LAST, createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
 import { inCountry } from './countryAir.ts';
+import { eclipseSky } from './eclipse.ts';
 import { lawSky } from './lawSky.ts';
 import { bloodSky } from './colourScript.ts';
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
@@ -158,10 +159,11 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     // stepped once a second (the dawn key popped three times on its way up). followSkyClock moves toward it every frame.
     // During the dawn rush (the captain's kill, W3-A N6a) the clock steps 60 units a tick: the sky follows at that rate.
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
-    const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
+    const now = followSkyClock(skyClock, st.gameTime, delta, rate), cycle = liveCycle(now);
     advanceWind(delta, st.weatherMoodBoost, lawHere() === 'wind' ? 1.25 : 0);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     lawSky(inCountry(m, Math.min(1, Math.max(0, moodRef.current - 1))));
+    if (eclipseSky(m, now, Math.min(1, Math.max(0, moodRef.current - 1))) && st.gameStarted) st.addNotification?.('notice.eclipse', 'info');
     // Under the ground the sky's light is what comes in there, and the frame stays the sky's own: the lights ask it of each point (skyLightNode.ts).
     const open = followEyeLight(delta);
     // The land under the player throws the light back up in its own colour.

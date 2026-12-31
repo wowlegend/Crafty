@@ -154,7 +154,7 @@ export class TreeNodeMaterial extends NodeMaterial {
 
     const leaf = varying(step(0.5, skin.y), 'vLeaf').setInterpolation('flat');
     const layer = varying(skin.x.mul(255), 'vLayer').setInterpolation('flat');
-    const given = varying(skin.zw, 'vThrough'), through = given.x;
+    const given = varying(vec3(skin.zw, smoothstep(0.02, 0.1, sway.y)), 'vThrough'), through = given.x, limbs = given.z; // and whether it is a limb that swings, not the trunk
     const paint = varying(tint, 'vPaint');
     const share = varying(look.w, 'vShare').setInterpolation('flat');
     // The field's own meshes stand unturned; a tree on its way down is a mesh of its own, turned about its cut (felling.ts).
@@ -172,7 +172,8 @@ export class TreeNodeMaterial extends NodeMaterial {
       const between = max(smoothstep(1.7, 2.9, off).oneMinus().mul(smoothstep(far.sub(1.3), far.sub(0.3), along).oneMinus()), smoothstep(1.4, 3.4, eye).oneMinus()).mul(sight.w);
       const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(max(smoothstep(0.5, 1.5, eye).oneMinus(), between).mul(0.55));
       // A trunk opens round the hero as a wall does: the lens goes through it (player/probe.ts lensStops).
-      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not(), texel.a.greaterThan(thin.add(0.5)));
+      // Its limbs go where their leaves have gone: left there, they were bare rods across the picture.
+      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(between).lessThan(0.1)), texel.a.greaterThan(thin.add(0.5)));
       // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
       const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
       const mine = select(share.greaterThanEqual(0), n.lessThan(share), n.greaterThanEqual(share.negate()));
