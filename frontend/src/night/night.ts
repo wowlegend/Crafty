@@ -10,7 +10,9 @@ import { installLords } from './lords/run.ts';
 import { LORD_STRINGS } from './lords/words.ts';
 import { LORD_VOICES } from './lords/voices.ts';
 import { LordWorld } from './lords/views.tsx';
+import { t } from '../i18n/i18n.ts';
 import { watchNights } from './lastNight.ts';
+import { watchFilm } from './film/nightFilm.ts';
 import { SendNight } from './SendNight.tsx';
 import { called, LordBar, TonightCard } from './lords/hud.tsx';
 import { makeGroupPlacer } from './groupPlacement.ts';
@@ -82,7 +84,7 @@ export function installNight() {
   }
   startSiegeDirector({ lord: lordsOn ? installLords() : undefined });
   if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called, Send: SendNight } });
-  if (lordsOn) watchNights();
+  if (lordsOn) { watchNights(); watchFilm(t); }
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
   installBloodSky();

@@ -233,7 +233,8 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     else if (ctx) synthLoad.then(() => { if (liveBank === bank) holdSynth(); });
     // W4-T9b: publish the shared ctx + master-bus input so the WeatherSystem can route its storm bed
     // through the same limiter (null-safe: getMasterBus() returns null if the ctx failed to init).
-    setAudioBridge(audioContext.current, getMasterBus());
+    const world = getMasterBus(), bus = masterBusRef.current;
+    setAudioBridge(audioContext.current, world, bus ? [bus.limiter, bus.music] : []);
     // B8: re-provide the context value now that audioContext.current + sounds.current are populated (refs
     // don't re-render) — so consumers get the real context immediately, not after the first hostile spawn.
     setAudioReady(true);
