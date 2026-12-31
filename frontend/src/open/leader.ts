@@ -293,8 +293,9 @@ export function openWorld(kept: Kept | null, seed: number) {
       const now = performance.now(), dt = Math.min(0.25, (now - at) / 1000);
       at = now;
       tickWorldClock(now);
-      if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); if (S().nightCount >= NIGHTS && S().isDay && S().gameTime % HALF_CYCLE_UNITS > HALF_CYCLE_UNITS / 2) store.setState({ nightCount: 0 }); }
-      if (S().isDay !== day) { day = S().isDay; if (day) { store.setState({ nightsHeld: S().hearthFlame > 0 ? S().nightsHeld + 1 : 0 }); rout(now); } }
+      if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); if (S().nightCount >= NIGHTS && S().isDay && S().gameTime % HALF_CYCLE_UNITS > HALF_CYCLE_UNITS / 2) store.setState({ nightCount: 0, fireOutOn: 0 }); }
+      if (S().isDay !== day) { day = S().isDay; if (day) { store.setState({ nightsHeld: S().hearthFlame > 0 && S().fireOutOn !== S().nightCount ? S().nightsHeld + 1 : 0 }); rout(now); } }
+      if (!day && !(S().hearthFlame > 0) && S().fireOutOn !== S().nightCount) store.setState({ fireOutOn: S().nightCount }); // on a page that leads, night/fireWatch.ts says it
       if (flees.size) flee(now);
       for (const h of here.values()) turn(h, now);
       wild.step(dt, now);
