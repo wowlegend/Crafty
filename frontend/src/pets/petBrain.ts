@@ -28,7 +28,7 @@ import { wrapAngle } from '../utils/maths.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
 export type PetGame = Pick<GameState, 'pup' | 'shipState' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
-  | 'siege' | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'> & Partial<Pick<GameState, 'riftPowers'>>;
+  | 'siege' | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'> & Partial<Pick<GameState, 'riftPowers' | 'missionHere' | 'fightSize'>>;
 interface Feet { x: number; y: number; z: number; alive: boolean }
 /** What a bite reads of a creature, or of the dragon while it is down. */
 interface Foe {
@@ -126,6 +126,7 @@ export function stepPet(dt: number) {
     return;
   }
   if (afloat) { pet.placed = afloat = false; } // off her with them, onto their ground
+  if (s.riftPowers && s.missionHere === 'lanterns' && pet.placed) { pet.mps = 0; return; } // it waits by the gate, as the others do (world/SquadAISystem.tsx)
   // The ground under a player who flies, hangs or falls is where it keeps up with them.
   const under = floorAt(s, p.x, p.z, p.y);
   if (!pet.placed && Number.isNaN(under)) return; // the land of a page that has just opened is still to come: it would stand in its player for good
@@ -239,7 +240,7 @@ export function growPet(won = false) {
 
 /** Whether the pup is in reach and what the player looks at: it is always near, and must not come between them and a villager. */
 function petAtHand(s: PetGame) {
-  if (!s.pup || !pet.placed || (deckPet.on && (s.shipState === 'wheel' || s.shipState === 'near'))) return false; // her wheel comes first
+  if (!s.pup || !pet.placed || (s.fightSize ?? 0) > 0 || (deckPet.on && (s.shipState === 'wheel' || s.shipState === 'near'))) return false; // her wheel comes first
   const p = playerFeet(), dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz);
   if (d > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
   const c = s.gameCamera;

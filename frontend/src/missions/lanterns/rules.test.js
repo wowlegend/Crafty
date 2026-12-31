@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FRESH, crowdOf, isleOf, LANDS, LAST, roadOf, sanitize, SONG, songOf, step } from './rules.ts';
+import { dayOf, farOf, FRESH, crowdOf, isleOf, LANDS, LAST, legsOf, roadOf, sanitize, SONG, songOf, step } from './rules.ts';
 import { groundAt, homeward, homewardAt, LANDS_AT, placeOf, wayAt } from './shape.ts';
 
 describe('the Lantern Road', () => {
@@ -30,13 +30,22 @@ describe('the Lantern Road', () => {
   it('lets nothing that is not a road into a save', () => {
     for (const bad of [null, 3, 'x', { run: { id: -1 } }, { run: { id: 1, day: 20818, at: 99, side: 'left', phase: 'gift' }, best: 1e9 }]) {
       const s = sanitize(bad);
-      expect(s.best).toBeLessThanOrEqual(LAST + 1);
+      expect(s.best).toBeLessThanOrEqual(10 * (LAST + 1));
       if (s.run) expect(isleOf(s.run)).toBeTruthy();
     }
   });
   it('asks more of whoever has come further, and more again of two', () => {
     for (const land of LANDS) { expect(crowdOf(land, 3).length).toBeGreaterThan(crowdOf(land, 0).length); expect(crowdOf(land, 0, 2).length).toBeGreaterThan(crowdOf(land, 0).length); }
     SONG.rounds.forEach((n, i) => { const notes = songOf({ seed: 99 }, i); expect(notes).toHaveLength(n); notes.forEach((v, k) => expect(v !== notes[k - 1] && v < SONG.stones).toBe(true)); });
+  });
+  it('goes on past the lord as another road of the same day, and counts its lanterns on', () => {
+    let s = { ...FRESH, run: { id: 1, day: 20818, at: LAST, side: 0, phase: 'trial' } };
+    s = step(s, 'lit', LAST); expect(s.best).toBe(5); s = step(step(s, 'open', LAST), 'on');
+    expect([s.run.at, s.run.phase, dayOf(s.run.day), legsOf(s.run.day)]).toEqual([0, 'trial', 20818, 1]);
+    expect(roadOf(s.run.day).steps[0][0].seed).not.toBe(roadOf(20818).steps[0][0].seed);
+    expect(step(step(s, 'lit', 0), 'go', 0).best).toBe(6);
+    expect(sanitize(s).run).toEqual(s.run);
+    expect(farOf(s.run)).toBeGreaterThan(farOf({ day: 20818, at: 3 }) - 1);
   });
   it('goes home over every island, through none', () => {
     for (let day = 20800; day < 20830; day++) {

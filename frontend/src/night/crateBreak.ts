@@ -53,7 +53,7 @@ export const tells = (c: LootDrop) => shownAfter(c.strike!.n - (c.made === 'bite
 function hit(c: LootDrop) {
   if (!c.strike) {
     opening.quiet = true; // it is told when it is seen
-    try { const won = S().openCrate(true, c.made === 'bite' ? 'rare' : undefined); if (!won) return; c.strike = { n: 0, at: 0, won }; } finally { opening.quiet = false; }
+    try { const won = S().openCrate(true, c.least ?? (c.made === 'bite' ? 'rare' : undefined)); if (!won) return; c.strike = { n: 0, at: 0, won }; } finally { opening.quiet = false; }
   }
   const it = c.strike, p = c.position;
   it.n += 1;

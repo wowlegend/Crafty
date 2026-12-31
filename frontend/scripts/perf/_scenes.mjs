@@ -178,4 +178,28 @@ export const SCENES = {
       await p.page.evaluate((position) => window.__craftyLookbook.stand({ position }), SQUARE);
     },
   },
+
+  /** The first island of the Lantern Road, on a day of many small ones: five islands over the whole land, a meadow's grass, thirty and more monsters. */
+  road: {
+    async enter(p) {
+      const find = () => p.page.evaluate(() => { const at = window.__craftyEyes?.missions?.().lanterns?.post?.(); return at ? { x: at.x, y: at.y + 1.4, z: at.z + 2.5 } : null; });
+      let at = await find();
+      for (const until = Date.now() + 20000; !at && Date.now() < until; at = await find()) await delay(300);
+      if (!at) throw new CouldNotMeasure('this build has no Lantern Road');
+      await p.page.evaluate((o) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.clearHostiles({ radius: 300 }); window.__craftyLookbook.stand({ position: [o.x, o.y, o.z] }); }, at);
+      await settle(p);
+      await keepUp(p);
+      await p.page.evaluate(() => { const { missions } = window.useGameStore.getState(); window.useGameStore.setState({ missions: { ...missions, lanterns: { heard: true, best: 0, run: { id: 1, day: 20816, at: 0, side: 0, phase: 'trial' } } } }); });
+      const crowd = () => p.page.evaluate(() => (window.__craftyEyes.mobs.entities ?? []).filter((e) => e.mission === 'lanterns' && e.health > 0).length);
+      for (const until = Date.now() + 40000; Date.now() < until && (await crowd()) < 12;) await delay(250);
+      const spawned = await crowd();
+      if (!spawned) throw new CouldNotMeasure('nobody waited on the first island');
+      return { spawned };
+    },
+    async leave(p) {
+      await p.page.evaluate(() => { const { missions } = window.useGameStore.getState(); window.useGameStore.setState({ missions: { ...missions, lanterns: { ...missions?.lanterns, run: null } } }); });
+      await letGo(p);
+      await p.page.evaluate((position) => window.__craftyLookbook.stand({ position }), SQUARE);
+    },
+  },
 };

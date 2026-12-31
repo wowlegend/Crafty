@@ -164,6 +164,8 @@
 /* upright, it has what the powers and the small map leave between them */
 .hud[data-hud='phone'] .way { top: calc(var(--t) + 62px); left: calc(var(--l) + 38px); right: calc(var(--r) + 82px); width: auto; min-width: 0; transform: none; }
 .hud[data-hud='short'] .way { width: 214px; min-width: 0; }
+/* What the Lantern Road says before a choice: wider than the column it hangs in, where there is nothing beside it. */
+.road-wide { width: min(92vw, 35rem); } .hud[data-hud='phone'] .road-wide { width: 100%; } .hud[data-hud='short'] .road-wide { width: 44vw; }
 .hud:is([data-hud='phone'], [data-hud='short']) .objective { font-size: 15px; margin-top: 2px; }
 .hud[data-hud='short'] .objective { width: max-content; max-width: calc(100vw - 2 * (env(safe-area-inset-right) + 204px)); } /* as far as the small map */
 .hud:is([data-hud='phone'], [data-hud='short']) .objective small { font-size: 15px; }

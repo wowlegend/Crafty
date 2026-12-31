@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { ConeCollider, CuboidCollider, RigidBody, useRapier } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
-import { worldDelta, worldNow } from '../../game/worldClock.js';
+import { realDelta, worldDelta, worldNow } from '../../game/worldClock.js';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface, surfacesHere } from '../../render/surface.ts';
@@ -366,31 +366,34 @@ function writing(o: Offer, have: number) {
 }
 
 /** The stones that powers are chosen from, wherever one is held out: on the Rift, and on the Lantern Road (missions/lanterns/). */
-interface Offering { offers(): readonly Offer[]; boons(): Boons | null }
+interface Offering { offers(): readonly Offer[]; boons(): Boons | null; /** The one the player looks at. */ looked?(): Offer | null }
 export function Powers({ run }: { run: Offering }) { return useShaped() ? <Offers run={run} /> : null; }
 function Offers({ run }: { run: Offering }) {
   const [shown, setShown] = useState<readonly Offer[]>([]);
   useFrame(() => { const now = run.offers(); if (now !== shown) setShown(now); });
-  return <>{shown.map((o, i) => <Stone key={`${o.id}:${o.x}`} o={o} i={i} have={o.relic ? tiersOf(useGameStore.getState(), o.relic) : held(run.boons(), o.id)} />)}</>;
+  return <>{shown.map((o, i) => <Stone key={`${o.id}:${o.x}`} o={o} i={i} run={run} have={o.relic ? tiersOf(useGameStore.getState(), o.relic) : held(run.boons(), o.id)} />)}</>;
 }
-function Stone({ o, i, have }: { o: Offer; i: number; have: number }) {
+function Stone({ o, i, have, run }: { o: Offer; i: number; have: number; run: Offering }) {
   const { camera } = useThree();
-  const root = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null), born = useRef(worldNow());
+  const root = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null), born = useRef(worldNow()), seen = useRef(0);
   const [face, map, edge, slab] = useMemo(() => {
     const m = writing(o, have);
     return [new THREE.MeshBasicMaterial({ map: m, toneMapped: false, fog: false }), m, light(kit().ring, { color: BOONS[o.id].color }), new THREE.BoxGeometry(STONE_W + 0.16, STONE_H + 0.16, 0.2)] as const;
   }, [o, have]);
   useEffect(() => () => { face.dispose(); map.dispose(); edge.dispose(); slab.dispose(); }, [face, map, edge, slab]);
-  useFrame(() => {
+  useFrame((_, delta) => {
     if (!root.current || !ring.current) return;
+    // The one looked at comes forward, the others step back into the dusk: it is the one the key takes.
+    const eyed = run.looked?.(); seen.current += ((eyed ? (eyed === o ? 1 : -1) : 0) - seen.current) * Math.min(1, realDelta(delta) * 10);
+    face.color.setScalar(1 + Math.min(0, seen.current) * 0.55);
     const now = worldNow(), k = Math.min(1, Math.max(0, (now - born.current - i * 110) / 480)), e = 1 - (1 - k) ** 3;
     root.current.position.set(o.x, o.y + 0.75 + STONE_H / 2 + (e - 1) * 3.4 + Math.sin(now / 700 + i) * 0.05, o.z);
     root.current.rotation.y = Math.atan2(camera.position.x - o.x, camera.position.z - o.z);
-    root.current.scale.setScalar(1 + o.taking * 0.12);
+    root.current.scale.setScalar(1 + o.taking * 0.12 + seen.current * 0.07);
     root.current.visible = k > 0;
     ring.current.position.set(o.x, o.y + 0.1, o.z);
     ring.current.scale.setScalar(2.5 + 0.2 * pulse(now, 900, i) - o.taking * 0.9);
-    edge.opacity = e * (0.75 + o.taking);
+    edge.opacity = e * (0.75 + o.taking + Math.max(0, seen.current) * 0.3);
   });
   return (
     <>
