@@ -1,0 +1,122 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.161,
+   "real": 13.948200000000012,
+   "did": {
+    "steps": 217,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter",
+    "dug": 0
+   },
+   "game": 26.466,
+   "real": 27.020799999999987,
+   "did": {
+    "steps": 802,
+    "swings": 21,
+    "casts": 8,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 133
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 314,
+       "card": 401,
+       "cardMost": 410,
+       "models": 58
+      },
+      "dawn": {
+       "page": 316,
+       "card": 411,
+       "cardMost": 411,
+       "models": 62
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 332,
+       "card": 436,
+       "cardMost": 445,
+       "models": 71
+      },
+      "dawn": {
+       "page": 342,
+       "card": 458,
+       "cardMost": 461,
+       "models": 75
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 6,
+      "run": {
+       "page": 367,
+       "card": 494,
+       "cardMost": 495,
+       "models": 82
+      },
+      "dawn": {
+       "page": 353,
+       "card": 493,
+       "cardMost": 497,
+       "models": 82
+      }
+     }
+    ],
+    "most": 497,
+    "mobs": 16
+   },
+   "game": 1336.83,
+   "real": 611.9711000000001,
+   "did": {
+    "steps": 40510,
+    "swings": 668,
+    "casts": 125,
+    "dodges": 110,
+    "heavies": 12,
+    "roars": 12,
+    "jumps": 102,
+    "drinks": 3,
+    "films": 5,
+    "metres": 7608
+   },
+   "said": [
+    "649s a blow dug the ground, at a duskhound 2.8 m off, -1.3 m up, with 1 left",
+    "908s a blow dug the ground, at a oreheart 1.7 m off, 2.4 m up, with 5963 left",
+    "1063s walking to corner 6 (117, -197) took over 150 s | {\"at\":[40.8,46.5,-198.8],\"health\":\"375/375\",\"alive\":true,\"level\":9,\"co",
+    "1302s a blow dug the ground, at a zombie 2.4 m off, -4.6 m up, with 829 left"
+   ]
+  }
+ ],
+ "turned": []
+}
