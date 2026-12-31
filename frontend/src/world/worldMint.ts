@@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
 import { WATCHTOWER } from './hubLayout.ts';
 import { landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, SPRINGS } from './worldSeed.ts';
+import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS } from './worldSeed.ts';
 import { columnSurface } from './columnSurface.ts';
 import { missionSites } from '../missions/sites.ts';
 import { seaPlace } from '../sea/seaColumn.js';
@@ -133,10 +133,10 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
  *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). */
 export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown; springsAsked?: unknown } | null | undefined, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
   const seed = resolveWorldSeed(saved?.worldSeed);
-  if (seed >= CARVED) {
-    const made = Date.parse(begun ?? ''), springs = seed < SPRINGS && made >= SPRINGS_CAME && saved?.springsAsked !== true ? SPRINGS : 0;
+  if (says(seed, CARVED)) {
+    const made = Date.parse(begun ?? ''), springs = !says(seed, SPRINGS) && made >= SPRINGS_CAME && saved?.springsAsked !== true ? SPRINGS : 0;
     const carved = { worldSeed: seed + springs, landKept: saved?.landKept === true };
-    if (seed >= SPRINGS || carved.landKept || saved?.landAsked === true || !(made < CARVED_SINCE)) return carved;
+    if (says(seed, SPRINGS) || carved.landKept || saved?.landAsked === true || !(made < CARVED_SINCE)) return carved;
     return builtOnOld(blocks, makeWorldNoise(seed - CARVED).noise2D, makeWorldNoise(seed).noise2D) ? { worldSeed: seed - CARVED, landKept: true } : carved;
   }
   const kept = { worldSeed: seed, landKept: true };
