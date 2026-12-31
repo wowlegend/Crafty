@@ -1,0 +1,18 @@
+ok   arms-wonders (57 s in 92) each wonder in a weapon does what it says, and does it to whom the blade did not reach {"n":13}
+       13s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-bramble (3 s in 8) Bramble Blade: the last cut of the string roots whom it hits
+       70s fell: {"at":[131.5,101.9,83.1],"health":"455/455","alive":false,"level":12,"coins":9,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 7.7 m"],"panel":[]}
+ok   arms-tidepiercer (2 s in 8) Tidepiercer: any hit slows to under half pace
+       73s fell: {"at":[131.4,47.9,81.5],"health":"400/400","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.6 m"],"panel":[]}
+ok   arms-emberbrand (6 s in 16) Emberbrand: the last cut sets whom it hits alight, and the fire goes on hurting
+       74s fell: {"at":[131.4,47.9,81.8],"health":"420/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.5 m"],"panel":[]}
+ok   arms-reaver (4 s in 17) the Reaver takes far more of who is under two fifths of their health
+       80s fell: {"at":[131.3,47.9,81.5],"health":"420/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.5 m"],"panel":[]}
+ok   arms-maul (15 s in 34) Mason's Maul takes more of the big than of the small {"small":[160,160,160],"big":[216,216,216]}
+       84s fell: {"at":[131.2,47.9,81.5],"health":"400/400","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.1 m"],"panel":[]}
+ok   arms-pike (16 s in 31) Watchman's Pike reaches a metre farther than another spear {"pike":5.2,"spear":4.4}
+       99s fell: {"at":[131.2,48.9,76.5],"health":"400/400","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.2 m"],"panel":[]}
+ok   arms-gravecleaver (2 s in 6) Gravecleaver: a kill with the blade gives back a twelfth of all health
+       115s fell: {"at":[131.5,47.7,83.5],"health":"390/390","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-gravecleaver-fire (2 s in 6) Gravecleaver heals for a kill by a spell too, as its words say of every kill
+       117s fell: {"at":[131.4,47.7,83.1],"health":"100/420","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
