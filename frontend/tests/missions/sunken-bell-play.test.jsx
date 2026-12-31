@@ -227,6 +227,7 @@ describe('the Sunken Bell, start to finish', () => {
     seconds(2.5);
     const hall = p.run().local(warden.position.x, warden.position.y, warden.position.z);
     expect([Math.hypot(hall.x, hall.z - plan.HALL_Z) < 9, hall.h < 1, warden.health, p.mobs().filter((e) => e.warden).length]).toEqual([true, true, left, 1]);
+    seconds(1.5); // and out of it again, before it is fought
   });
 
   it('the Warden gives way only while its crust is off, and its wave is one a jump clears', () => {
