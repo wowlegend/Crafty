@@ -214,7 +214,7 @@ const banana = () => both((m, near) => {
       if (near) tube(m, [[x + 0.02 + out[0]! * 0.03, foot, z + out[2]! * 0.03], [x + 0.02 + out[0]! * (0.05 + reach * 0.3), foot + up * 0.6, z + out[2]! * (0.05 + reach * 0.3)], end], (u: number) => 0.034 - 0.016 * u, (u: number) => mix3(sheath, lin('#B4C676'), u), { sides: 4, fx: (u: number) => [0.08 + 0.04 * u, 0.4, 0, 0] });
       const old = k < 2 && tall > 1;
       leaf(m, { at: end, way: [out[0]!, rise, out[2]!], side: unit([-out[2]!, r.in(-0.25, 0.25), out[0]!]), long, wide: long * r.in(0.27, 0.33), segs: near ? 7 : 3, droop: 0.4 + 0.42 * r(), fold: r.in(0.16, 0.42), shape: bananaWide,
-        from: old ? mul(lin('#A9A13F'), 0.8) : mul(lin('#7B9C45'), r.in(0.8, 1)), to: old ? lin('#C8B24A') : mix3(lin('#9FC25A'), lin('#C6D86E'), r() * 0.6), tint: old ? 0.35 : 0.72, sap: 1, bend: 0.1, bendTo: 0.55, cut: 'banana', own: r() });
+        from: old ? mul(lin('#8E8B45'), 0.8) : mul(lin('#7B9C45'), r.in(0.8, 1)), to: old ? lin('#A5834E') : mix3(lin('#9FC25A'), lin('#C6D86E'), r() * 0.6), tint: old ? 0.35 : 0.72, sap: 1, bend: 0.1, bendTo: 0.55, cut: 'banana', own: r() });
     }
     if (tall < 1) continue;
     // Two dead ones hang down the trunk, and out of its top the fruit: green hands, one over the other, and the red heart they come from.
@@ -449,8 +449,12 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
     let q = mul(d, 1 + 0.07 * Math.sin(d[0] * 5 + seed) * Math.cos(d[2] * 4 - seed)), by = 0, face: V3 | null = null;
     for (let pass = 0; pass < 2; pass++) for (const c of planes) { const over = dot(q, c.d) - c.o; if (over > 0) { q = add(q, c.d, -over * 0.95); by = c.tone; face = c.d; } }
     // It was broken by frost and lies on its broad side: pits and ridges finer than its faces, and a foot wider than its head.
-    const h = clamp01(q[1] * 0.5 + 0.5), rough = bumps(mul(q, 2.3), seed) * 0.075 + bumps(mul(q, 5.1), seed + 7) * 0.035;
+    const h = clamp01(q[1] * 0.5 + 0.5), rough = bumps(mul(q, 2.3), seed) * 0.1 + bumps(mul(q, 5.1), seed + 7) * 0.05;
     q = add(q, d, rough);
+    // Its beds stand out one over the other, each with a lip: they lie a little aslant, and none is undercut at its foot.
+    const bed = q[1] * 3.4 + q[0] * 0.5 - q[2] * 0.3 + seed, lip = bed - Math.floor(bed), out = Math.hypot(d[0], d[2]) * (smoothstep(0, 0.7, lip) - smoothstep(0.78, 1, lip) - 0.5) * (0.1 + 0.05 * bumps([Math.floor(bed) * 3.1, d[0] * 1.5, d[2] * 1.5], seed + 3));
+    const wide = 1 + (q[1] < -0.1 ? Math.max(out, 0) : out);
+    q = [q[0] * wide, q[1], q[2] * wide];
     const spread = mix(1.24, 0.82, h);
     q = [q[0] * spread, q[1], q[2] * spread];
     if (strata) q[1] += strata * Math.sin(q[1] * 21) * 0.02;
@@ -476,7 +480,7 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
     const g = lit * mix(0.62, 1, low);
     return [g * mix(0.92, 1.02, low), g, g * mix(1.1, 0.96, low)];
   }, { tint, fx: (v: V3, n: V3) => [0, STONE, 0, smoothstep(0.42, 0.86, n[1] + 0.16 * Math.sin(v[0] * 7 + v[2] * 5 + seed))] });
-  faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 2.5)); k < 3; k++) m.n[o + k] = u[k]; });
+  faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 0.8)); k < 3; k++) m.n[o + k] = u[k]; });
 }
 const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [1.02, 0.8, 0.86], cuts: 17 }));
 const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 100, { size: [0.84, 0.94, 0.76], cuts: 14, depth: [0.5, 0.84], sink: 0.27 }));
@@ -650,15 +654,20 @@ const shells = () => both((m, near) => {
 
 const reeds = () => both((m, near) => {
   const r = dice(173), green = lin('#A3B765'), dark = lin('#5F7F45');
-  for (let k = 0; k < (near ? 16 : 8); k++) {
-    const a = r() * TAU, d = 0.24 * Math.sqrt(r()), t = r() * TAU, lean = r.in(0.08, 0.34), long = r.in(0.9, 1.6);
-    leaf(m, { at: [Math.cos(a) * d, -0.1, Math.sin(a) * d], way: unit([Math.cos(t) * lean, 1, Math.sin(t) * lean]), side: [-Math.sin(t), 0, Math.cos(t)], long, wide: near ? 0.034 : 0.06, segs: near ? 4 : 2, belly: 0.3, droop: lean * 0.7, from: mul(dark, 0.8), to: green, tint: 1, sap: 0.8, bend: 0, bendTo: 0.5 });
+  for (let k = 0; k < (near ? 22 : 8); k++) {
+    // Near, every fifth has bent over at its middle.
+    const a = r() * TAU, d = 0.24 * Math.sqrt(r()), t = r() * TAU, bent = near && k % 5 === 4, lean = bent ? r.in(0.35, 0.5) : r.in(0.08, 0.34), long = r.in(0.9, 1.6);
+    leaf(m, { at: [Math.cos(a) * d, -0.1, Math.sin(a) * d], way: unit([Math.cos(t) * lean, 1, Math.sin(t) * lean]), side: [-Math.sin(t), 0, Math.cos(t)], long, wide: near ? 0.03 : 0.06, segs: near ? (bent ? 7 : 5) : 2, belly: 0.3, droop: bent ? 1.15 : lean * 0.8, from: mul(dark, 0.8), to: green, tint: 1, sap: 0.8, bend: 0, bendTo: 0.5 });
   }
   for (let k = 0; k < (near ? 4 : 3); k++) {
     const a = k * 2.2, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13, h = r.in(1.25, 1.7), lean = [r.in(-0.12, 0.12), r.in(-0.12, 0.12)];
     stem(m, x, z, h, lean, { near, r: 0.009, colour: lin('#9DAE66') });
     const at = (t: number) => [x + lean[0] * t * t, h * t, z + lean[1] * t * t];
-    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t: number) => (near && (t < 0.1 || t > 0.9) ? 0.01 : 0.022), () => lin('#6E5542'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
+    if (!near) { tube(m, [at(0.79), at(0.95)], () => 0.022, () => lin('#6E5542'), { sides: 4, fx: () => [h * 0.55, 0.1, 0, 0] }); continue; }
+    // A head of brown velvet, round at both ends, darker in streaks where it is wet; and the stalk goes on over it, dry and thin.
+    const ROUND = [0.3, 0.74, 0.95, 1, 1.03, 1, 0.88, 0.6, 0.22], UPS = [0.772, 0.779, 0.795, 0.83, 0.87, 0.91, 0.938, 0.952, 0.958], fat = r.in(0.02, 0.026);
+    tube(m, UPS.map(at), (t: number) => fat * ROUND[Math.round(t * 8)]!, (t: number, j: number) => mix3(lin('#4B3323'), lin('#8E6B45'), clamp01(0.5 + 0.34 * Math.sin(j * 2.4 + k * 3) + 0.2 * Math.sin(t * 11 + j))), { sides: 9, fx: () => [h * 0.55, 0.1, 0, 0] });
+    tube(m, [at(0.955), at(1.01), at(1.07)], (t: number) => 0.007 * (1 - t * 0.8), () => lin('#B79A62'), { sides: 4, fx: () => [h * 0.6, 0.2, 0, 0] });
   }
 });
 

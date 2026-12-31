@@ -1,4 +1,4 @@
-import { Fn, If, atan, dot, length, vec2, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
+import { Fn, If, atan, dot, length, vec2, vec3, vec4, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
 import type { Float, Vec3 } from '../types/nodes.ts';
 
 // Great leaves whose edge, slits and veins are cut in the picture and not in corners: a frond of thirty leaflets is a strip of a few triangles
@@ -22,6 +22,15 @@ export type Cut = keyof typeof CUTS;
 
 /** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral or of a weed. */
 export const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)); return dot(sin(p), cos(p.yzx)) as Float; };
+
+/** Three of them at once for the price of one, which is a tenth of a true noise's: for a slope. */
+export const weaves = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)).toVar(); return sin(p).mul(cos(p.yzx)) as unknown as Vec3; };
+
+/** The same channels with the way they rise (xyz) beside how high (w): cushions, dark between them, that stand out as they are lit. */
+export const cushions = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)).toVar(), s = sin(p).toVar(), c = cos(p).toVar(); return vec4(c.mul(c.yzx).sub(s.zxy.mul(s)), dot(s, c.yzx)); };
+
+/** Moss by arm's reach: tufts of three sizes, about nought. */
+export const tufts = (at: Vec3) => weave(at.mul(43)).mul(0.45).add(weave(at.mul(118)).mul(0.5)).add(weave(at.mul(260)).mul(0.45)) as Float;
 
 const chance = (n: Float) => fract(sin(n.mul(12.9898)).mul(43758.547));
 

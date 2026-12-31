@@ -72,6 +72,8 @@ export function beastPose(rest: Vec3, part: Vec4, hinge: Vec4, look: Vec4) {
 
 export function createHerdMaterial() {
   const vRest = varying(positionGeometry, 'vHerdRest'), vPart = varying(vec4(attribute('aPart', 'vec4').x, attribute('aLook', 'vec4').z, attribute('aLook', 'vec4').w, attribute('iCoat', 'vec4').w), 'vHerdPart');
+  /** A lock of hair: how far across it, 0 to 1 (under nought where there is none), and which. */
+  const vLock = varying(vec4(attribute('aPart', 'vec4').w.sub(2), attribute('aLook', 'vec4').y, 0, 0), 'vHerdLock');
   const vSeed = varying(fract(attribute('iGait', 'vec4').w), 'vHerdSeed');
   const material = new CoverNodeMaterial('herds', Fn((_: unknown, builder: NodeBuilder) => {
     const coat = attribute('iCoat', 'vec4'), look = attribute('aLook', 'vec4'), posed = beastPose(positionGeometry, attribute('aPart', 'vec4'), attribute('aHinge', 'vec4'), look);
@@ -89,7 +91,7 @@ export function createHerdMaterial() {
     const y = vRest.y, z = vRest.z, x = abs(vRest.x), part = vPart.x, stuff = vPart.y, breed = vPart.w;
     const lyre = is(breed, COAT.lyrehorn), oryx = is(breed, COAT.oryx), caribou = is(breed, COAT.caribou), horse = is(breed, COAT.horse);
     const body = is(part, PART.body), fore = is(part, PART.fore), hind = is(part, PART.hind), leg = fore.add(hind), neck = is(part, PART.neck);
-    const rough = mx_noise_float(vRest.mul(vec3(9, 9, 5)).add(vSeed.mul(31))), hairs = mx_noise_float(vRest.mul(vec3(70, 46, 24)));
+    const rough = mx_noise_float(vRest.mul(vec3(9, 9, 5)).add(vSeed.mul(31))), hairs = mx_noise_float(vRest.mul(vec3(70, 46, 24))), fine = mx_noise_float(vRest.mul(vec3(260, 190, 60)));
     const at = y.add(rough.mul(0.018)), pale = base.mul(0.35).add(vec3(0.5, 0.46, 0.4)), dark = base.mul(0.16);
     const c = base.mul(mix(float(0.8), 1.12, smoothstep(0.7, 1.2, y))).toVar();
     // The one with the lyre: white under, a dark band along the flank, a white rump, and a face with a blaze down it.
@@ -114,10 +116,14 @@ export function createHerdMaterial() {
     c.assign(mix(c, vec3(0.055, 0.048, 0.042), is(stuff, STUFF.hoof)));
     c.assign(mix(c, vec3(0.008), is(stuff, STUFF.eye)));
     c.assign(mix(c, mix(base.mul(0.12), base.mul(1.5).add(0.12), step(0.62, fract(vSeed.mul(5.1)))), is(stuff, STUFF.hair)));
-    return c.mul(rough.mul(0.1).add(hairs.mul(0.16)).add(1));
+    return c.mul(rough.mul(0.16).add(hairs.mul(0.16)).add(fine.mul(0.17)).add(1));
   }) as unknown as (c: Vec3) => Vec3, true);
+  // A lock is some hairs side by side, each as long as it grew, and thinner toward its end.
+  const hair = vLock.x.mul(9), one = fract(sin(hair.floor().add(vLock.y.mul(57)).mul(12.9898)).mul(4375.8)), ends = one.mul(0.55).add(0.5), body = fract(hair).sub(0.5).abs().mul(2);
+  material.maskNode = vLock.x.lessThan(-0.5).or(vPart.y.lessThan(STUFF.hair - 0.5)).or(vPart.z.lessThan(ends).and(body.lessThan(smoothstep(0.25, 1.05, vPart.z.div(ends)).mul(0.75).oneMinus().add(0.05))));
+  material.sheen = 0.62;
   // A body that gallops has no frames behind it to even out a shadow's grain, which lay on its shaded side as bright specks: what is mostly shade is shade.
   const shaded = material.receivedShadowNode as unknown as (light: Vec3) => Vec3;
-  material.receivedShadowNode = Fn(([light]: [Vec3]) => shaded(smoothstep(0.3, 0.85, light))) as unknown as () => Vec3;
+  material.receivedShadowNode = Fn(([light]: [Vec3]) => shaded(smoothstep(0.12, 0.92, light))) as unknown as () => Vec3;
   return material;
 }

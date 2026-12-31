@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { attribute, cameraPosition, dot, float, max, min, mix, mrt, normalize, positionLocal, sin, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { fromAfarNode, throughAirNode } from '../render/heightFogNode.ts';
+import { sendFrom } from '../render/goldWave.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { cloths } from './farLandMaps.ts';
 import { hexLinear } from './farPalette.ts';
@@ -16,9 +17,9 @@ import { packPhoto } from '../render/packPictures.ts';
 import { rangeFile } from '../render/small.ts';
 import { takeAhead } from '../render/fetchAhead.ts';
 import { shown } from '../utils/turns.ts';
-import { CROWN, crownLive, crownShape, toward } from './crown.ts';
+import { CROWN, crownLive, crownShape, toward, wayToCrown } from './crown.ts';
 import { fallsMaterial, fallsShape } from './crownFalls.ts';
-import { createCrownDust, crownOn, looseNode, ringsNode, tellStruck } from './crownFall.ts';
+import { createCrownDust, crownOn, looseNode, ringsNode, struck, tellStruck } from './crownFall.ts';
 
 /** The shares of the light's half day the pictures were lit at, and the sun's bearing at its noon. */
 const KEYS = [0.07, 0.35, 0.65, 0.93] as const, NOON = Math.atan2(-55, -52);
@@ -179,6 +180,7 @@ export function createFarRange(): FarRange {
       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
       time.value += delta;
       mended.value = crownOn(mended.value, crownLive.mended, delta);
+      if (struck.since === 0 && !struck.all) sendFrom(eye.x, eye.z, wayToCrown()); // as a piece comes home, light runs out from the mountain over the whole land
       tellStruck();
       dust.tell();
       gold.value = 1.7 - 0.6 * f.daylight;

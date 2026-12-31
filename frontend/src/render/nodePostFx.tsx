@@ -24,6 +24,8 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { TIERS, type Tier } from './quality.ts';
 import { colourless, driveColourless } from './colourless.ts';
 import { burnt, driveEmber } from './emberLand.ts';
+import { driveWave, waved } from './goldWave.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
 import { renderScaleFor, shadedShare } from './pixelBudget.ts';
@@ -32,6 +34,7 @@ import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { AmbientLightNode } from './ambientLight.ts';
 import { AirLightNode, airThick, roofed } from './airLight.ts';
+import { treesOver } from '../world/roofOver.ts';
 import { crowns } from './sward/crowns.ts';
 import { isHouse, villageToCome } from './firstVillage.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
@@ -484,7 +487,7 @@ export function buildNodePostChain(
   const frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
   const drawn: Vec3 = mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive), clear: Vec3 = ambient ? drawn : air.pass.on(drawn, air.colour);
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
-  const lit = burnt(colourless(shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear, world.getTextureNode('depth').r), world.getTextureNode('depth').r);
+  const deep = world.getTextureNode('depth').r, lit = waved(burnt(colourless(shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear, deep), deep), deep);
   const graded = gradeNode(lit, u.saturation, u.contrast);
   // The bloom reads the world as it was drawn, the frame before the grade, and its composite adds onto the graded colour.
   const glow = new GlowNode(frame, BLOOM_BASE, BLOOM_THRESHOLD);
@@ -713,13 +716,14 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
     driveColourless(!st.atTitle && lawHere() === 'ash' ? 1 : 0, state.camera, st.playerRigidBodyRef?.current?.translation() ?? null, worldDelta(delta), st.litShrines);
+    driveWave(state.camera, worldDelta(delta), st.atTitle || !st.worldDrawn ? null : st.hearthLit !== false && (st.hearthFlame ?? 1) > 0, st.litShrines, st.playerPosition, () => { const at = st.playerPosition; if (at) GameMethods.scatter?.gilds(at.x, at.y, at.z); });
     driveEmber(!st.atTitle && lawHere() === 'ember' ? 1 : 0, state.camera, worldDelta(delta), skyFrameRef.current.keyColor);
     const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass
     const tier = TIERS[st.qualityTier];
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     const hidden = st.submerged && state.camera.position.y < SEA_LEVEL ? 1 : inTheDark(); // under water its own light hangs in it, and the shore's trees throw none down there
-    driveAir(chain.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, hidden), state.camera, roofed(skyFrameRef.current, crowns.count, hidden), realDelta(delta));
+    driveAir(chain.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, hidden), state.camera, roofed(skyFrameRef.current, treesOver(state.camera.position.x, state.camera.position.y, state.camera.position.z), hidden), realDelta(delta));
     if (chain.shafts) {
       const { shafts } = chain;
       if (!chain.stage) shafts.shown = 1;

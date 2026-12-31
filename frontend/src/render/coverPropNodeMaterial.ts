@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import {
-  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, step, cameraPosition, positionPrevious, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
+  Fn, If, mx_noise_float, clamp, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, step, cameraPosition, positionPrevious, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
 } from 'three/tsl';
 import { COVER_KINDS } from '../world/coverKinds.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { barkPaint, leafPaint } from './trees/treeNodeMaterial.ts';
 import { FIRST_BARK } from './trees/leafLayers.ts';
 import { photograph } from './surface.ts';
-import { cutLeaf, weave } from './cutLeaf.ts';
+import { cushions, cutLeaf, tufts, weave, weaves } from './cutLeaf.ts';
 import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, redByNight, wader } from './coverNodes.ts';
 import { grassByNight, petalsGive } from './petalLight.ts';
@@ -88,7 +88,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     // Moss, snow or blown sand on what faces up, and the foot of a stone or a log sunk in the land's own colour.
     const lies = fx.w.mul(dye.w);
     const sunk = float(1).sub(smoothstep(-0.02, 0.2, local.y)).mul(dye.w).mul(0.55);
-    albedo.assign(mix(own, mix(land, tip, 0.25), max(lies, sunk)));
+    albedo.assign(mix(own, mix(land, tip, 0.25), max(select(fx.y.lessThan(0), 0, lies), sunk))); // on a stone it is grown point by point, below
     normal.assign(turn(attribute('normal', 'vec3')));
     normalLocal.assign(normal);
     world.assign(p);
@@ -115,18 +115,27 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   const away = length(world.sub(eye)), close = float(1).sub(smoothstep(2.5, 9, away));
   // A coral is a skin of small mouths over folds; what is thin enough for the sun to shine through is weed, and what wears a leaf's picture a leaf.
   const coral = worn.not().and(world.y.lessThan(SEA_LEVEL - 1)).and(fx.x.lessThan(0.6)).and(stony.not());
-  // Read for a stone alone: a flower or a bush pays nothing for it.
+  /** Which way it faces there, and how thick it is overgrown: above nought there is moss on it, or snow, or blown sand. Read for a stone or a coral alone: a flower or a bush pays nothing for it. */
   const facet = Fn(() => {
-    const n = up.toVar();
+    const n = up.toVar(), grown = float(-1).toVar();
     If(stony, () => {
-      const slope = relief.map((t, i) => t.xy.mul(2).sub(1).mul(1.5).add(chips[i].xy.mul(2).sub(1).mul(close.mul(1.1))));
-      n.assign(normalize(vec3(up.x, slope[0].y.add(up.y), slope[0].x.add(up.z)).mul(facing.x).add(vec3(slope[1].x.add(up.x), up.y, slope[1].y.add(up.z)).mul(facing.y)).add(vec3(slope[2].x.add(up.x), slope[2].y.add(up.y), up.z).mul(facing.z))));
+      // The faces that broke it are not planes: they swell and sink by a hand's breadth, and the photograph's beds stand out of them.
+      const slope = relief.map((t, i) => t.xy.mul(2).sub(1).mul(2.4).add(chips[i].xy.mul(2).sub(1).mul(close.mul(1.5))));
+      const swell = weaves(world.mul(3.4) as Vec3).mul(0.3).add(weaves(world.mul(9.7) as Vec3).mul(0.15));
+      const s = normalize(vec3(up.x, slope[0].y.add(up.y), slope[0].x.add(up.z)).mul(facing.x).add(vec3(slope[1].x.add(up.x), up.y, slope[1].y.add(up.z)).mul(facing.y)).add(vec3(slope[2].x.add(up.x), slope[2].y.add(up.y), up.z).mul(facing.z)).add(swell)).toVar();
+      // It grows thick on what faces up, in the hollows first, and it has an edge. It was a tint that ran out over a metre, and close by the stone looked like glass.
+      grown.assign(mix(up.y, s.y, 0.45).add(weave(world.mul(2.3).add(5) as Vec3).mul(0.17)).sub(mix(float(1.3), 0.52, fx.y.negate())));
+      const soft = vec3(0).toVar(), e = 0.004;
+      If(close.greaterThan(0.02).and(grown.greaterThan(0)), () => { soft.assign(vec3(tufts(world.add(vec3(e, 0, 0))), tufts(world.add(vec3(0, e, 0))), tufts(world.add(vec3(0, 0, e)))).sub(tufts(world)).mul(close).mul(0.6)); });
+      If(grown.greaterThan(0), () => { soft.addAssign(cushions(world.mul(17) as Vec3).xyz.mul(smoothstep(34, 18, away)).mul(0.45)); });
+      n.assign(normalize(mix(s, up.mul(1.6).add(s.mul(0.3)).sub(soft), smoothstep(0, 0.08, grown))));
     }).ElseIf(coral, () => {
       const bump = chips.map((t) => t.xy.mul(2).sub(1).mul(close.mul(1.5)));
       n.assign(normalize(up.add(vec3(0, bump[0].y, bump[0].x).mul(facing.x)).add(vec3(bump[1].x, 0, bump[1].y).mul(facing.y)).add(vec3(bump[2].x, bump[2].y, 0).mul(facing.z))));
     });
-    return n;
+    return vec4(n, grown);
   });
+  const shaped = facet().toVar() as unknown as Vec4;
   const paint = Fn(([albedo]: [Vec3]) => {
     gone({ stands: true, short: 0, size: 0.45, cuts: true }).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
     const rib = select(leaf.z.lessThan(-4.5), vec3(0.66, 0.56, 0.36), albedo.mul(1.25).add(vec3(0.05, 0.07, 0.02))), dry = mix(vec3(1), vec3(0.95, 0.5, 0.28), max(cut.z.negate(), 0));
@@ -142,6 +151,16 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
       const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
       c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
       c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
+      // Under each bed it is dark and over it light, in the shade too, where no lamp shows its relief; and a few cracks run through it.
+      const bare = shaped.y.sub(up.y), crack = smoothstep(0.004, 0.03, abs(mx_noise_float(world.mul(1.35).add(bare.mul(0.07)).add(3))).add(away.mul(-0.0006)));
+      c.mulAssign(clamp(bare.mul(0.95).add(1), 0.42, 1.5).mul(crack.mul(0.6).add(0.4)));
+      const lies = smoothstep(0, 0.07, shaped.w), here = mix(read.root(world.xz).rgb, read.tip(world.xz).rgb, 0.45).toVar(), rim = pow(float(1).sub(abs(dot(up, normalize(eye.sub(world))))), 3);
+      // Only what is green has tufts: snow and sand lie smooth. It is thick enough to throw a little shade on the stone at its edge.
+      const grows = smoothstep(0.02, 0.12, here.g.sub(max(here.r, here.b))), clump = weave(world.mul(7.1).add(9)).toVar();
+      const lump = smoothstep(-1.05, 0.5, weave(world.mul(17) as Vec3)).sub(0.62).mul(smoothstep(34, 18, away)).mul(0.62);
+      // From some steps off it is cushions, dark between them, and here and there gone old and golden: in one tone it was a cap of felt.
+      const lush = here.mul(mix(float(1), tufts(world).mul(close).mul(0.34).add(0.72).add(smoothstep(0, 0.3, shaped.w).mul(0.16)).add(lump).add(clump.mul(0.14)).add(broad.mul(0.16)).add(rim.mul(0.45)), grows)).mul(mix(vec3(1), vec3(1.42, 1.06, 0.62), smoothstep(-0.02, 0.4, broad.add(clump.mul(0.3))).mul(0.5).mul(grows)));
+      c.assign(mix(c.mul(smoothstep(-0.13, 0, shaped.w).mul(0.42).oneMinus()), lush.mul(redByNight(lush)), lies));
     }).ElseIf(coral, () => {
       const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)), pores = speck.r.add(speck.g).add(speck.b).mul(0.95);
       // Folds a hand wide, by reach of arm fine ones on them, and mouths no wider than a finger's tip: each is worked out no farther off than it can be seen.
@@ -157,7 +176,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   });
 
   const material = new CoverNodeMaterial('cover props', place, paint, true);
-  material.normalNode = normalize(cameraViewMatrix.mul(vec4(facet(), 0)).xyz);
+  material.normalNode = normalize(cameraViewMatrix.mul(vec4(shaped.xyz, 0)).xyz);
   material.maskNode = select(worn, texel.a.greaterThan(0.5).or(barked), cut.x.greaterThan(0));
   Object.assign(material.userData, { eye, kinds, leafy: true });
   return material;
