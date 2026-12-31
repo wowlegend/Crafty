@@ -4,8 +4,6 @@ import type { LinesOf } from '../i18n/strings.ts';
 export const VIGIL_STRINGS = {
   en: {
     'vigil.held': 'Nights held: {n}',
-    'vigil.held.none': 'Hold the night',
-    'vigil.best': 'Most: {n}',
     'vigil.fire': 'The fire: {n} of {of} until it grows',
     'vigil.road.first': 'The fire is hungry. Pick up the log!',
     'vigil.road.carry': 'Bring it to the fire. Strike to throw it!',
@@ -34,8 +32,6 @@ export const VIGIL_STRINGS = {
   },
   'zh-CN': {
     'vigil.held': '已守住 {n} 夜',
-    'vigil.held.none': '守住今夜',
-    'vigil.best': '最多：{n}',
     'vigil.fire': '炉火再壮大：{n}/{of}',
     'vigil.road.first': '炉火饿了，捡起那根木头！',
     'vigil.road.carry': '带到炉火边，挥击就能扔出去！',

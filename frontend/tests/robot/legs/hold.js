@@ -52,6 +52,9 @@ export const hold = {
       await p.walk(() => { const o = v().loads.find((l) => l.id === load.id); return o && o.by === null ? o : body(); }, { within: 1.4, limit: 90, what: `the ${load.kind}` });
       const there = v().loads.find((l) => l.id === load.id);
       if (!there || there.by !== null) return;
+      // By a finger there is only the prompt, and somebody else may have been quicker.
+      for (let i = 0; i < 20 && !byId('act-prompt'); i++) await p.step();
+      if (!byId('act-prompt') || v().loads.find((l) => l.id === load.id)?.by !== null) return;
       await p.talk();
       for (let i = 0; i < 30 && !mine(); i++) await p.step();
       if (!mine()) { none += 1; p.log(`pressed for the ${load.kind} and it stayed where it was`); if (none > 4) p.fail(`the ${load.kind} could not be taken, five times`); } else { none = 0; if (load.kind === 'star') out.stars += 1; }
