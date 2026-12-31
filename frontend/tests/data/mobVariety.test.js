@@ -5,7 +5,7 @@ import { makeSpawnMob } from '../../src/systems/spawnMob.ts';
 const door = (rng = Math.random) => {
   const added = [];
   const d = makeSpawnMob({
-    getState: () => ({ isDay: true, nightCount: 0, getMobGroundLevel: () => 10, getMobFloor: null }),
+    getState: () => ({ isDay: true, nightCount: 1, getMobGroundLevel: () => 10, getMobFloor: null }),
     add: (e) => added.push(e), liveCount: () => 0, player: () => ({ x: 0, z: 0 }), now: () => 0, rng,
   });
   return { ...d, added };
@@ -17,7 +17,7 @@ it('a skitterling comes into the world on a spider\'s legs', () => {
   expect(d.added[0].legMode).toBe('spider');
 });
 
-it('a moss brute is as rare as its weight, past the first ring', () => {
+it('a moss brute is as rare as its weight, past the first ring and the first night', () => {
   let a = 1;
   const d = door(() => { a = (a * 16807) % 2147483647; return a / 2147483647; });
   for (let i = 0; i < 20000; i++) d.spawnMob(300, 0);

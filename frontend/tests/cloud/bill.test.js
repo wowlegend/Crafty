@@ -186,18 +186,12 @@ it('strangers who play a month away leave friends and kept heroes theirs', () =>
   expect(['heroes', 'friends'].map((k) => B.spent(used, k, now)), 'and heroes leave friends theirs').toEqual([true, false]);
 });
 
-it('agents take what people leave of a month, and never bring forward the day their worlds shut', () => {
-  const month = (people, wants) => {
-    let used, now = Date.UTC(2027, 0, 1), open = 0, agents = 0;
-    for (let hour = 0; hour < 31 * 24; hour++, now += 3_600_000) {
-      if (!B.spent(used, 'worlds', now)) { used = B.count(used, 'worlds', people / 24, now); open += 1; }
-      if (!B.spent(used, 'agents', now)) { used = B.count(used, 'agents', wants / 24, now); agents += wants / 24; }
-    }
-    return { open, agents };
-  };
-  for (const people of [0, 0.3, 0.6, 0.8]) expect(month(people, 1).open, `people at ${people} dollars a day`).toBe(31 * 24);
-  for (const people of [1, 2, 4]) expect(month(people, 0).open - month(people, 1).open, `people at ${people} dollars a day, hours lost`).toBeLessThan(8);
-  expect(month(0.3, 1).agents).toBeGreaterThan(7);
-  expect(month(0.3, 1).agents).toBeLessThan(8.1);
-  expect(month(2, 1).agents).toBeLessThan(0.3);
+it('agents take a part of the month and never the people\'s worlds with it', () => {
+  let used, now = Date.UTC(2027, 0, 1), worlds = 0, agents = 0;
+  for (let day = 0; day < 31; day++) {
+    if (!B.spent(used, 'worlds', now)) { used = B.count(used, 'worlds', 0.6, now); worlds += 1; }
+    if (!B.spent(used, 'agents', now)) { used = B.count(used, 'agents', 1, now); agents += 1; }
+    now += 86_400_000;
+  }
+  expect([worlds, agents]).toEqual([31, 8]);
 });

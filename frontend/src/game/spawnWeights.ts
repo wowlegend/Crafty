@@ -10,3 +10,7 @@ export function weightedPick<K>(entries: readonly (readonly [key: K, weight: num
   }
   return entries[entries.length - 1][0];
 }
+
+/** Who walks a new land until its first dawn: the first fight's own (night/firstFight.ts PACK) and the boar. Each other kind is half a megabyte or more to fetch, and
+ *  a newcomer's first ten minutes were spent on fetching seven of them; from the second day on there is somebody new to meet. */
+export const FIRST_KINDS: ReadonlySet<string> = new Set(['zombie', 'emberhusk', 'skitterling', 'pig']);
