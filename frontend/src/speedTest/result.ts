@@ -1,4 +1,5 @@
 // result.ts: what a speed test found, what it comes to, and the short text a player copies.
+import { BRAND } from '../theme/brand.ts';
 import type { Tier } from '../render/tierGovernor.ts';
 import type { Part, Range, Whole } from './card.ts';
 import type { Device } from './device.ts';
@@ -134,7 +135,7 @@ export function asText(r: SpeedResult, ends: readonly string[] = []): string {
     'heat and battery (no browser tells them)',
   ];
   return [
-    `Crafty speed test, ${r.at}, build ${r.build}`,
+    `${BRAND.name} speed test, ${r.at}, build ${r.build}`,
     `${r.device.name}, ${r.device.browser}, ${r.api}, screen ${r.screen[0]}x${r.screen[1]} at ${r.screen[2]}`,
     `picture ${r.tier}, canvas ${r.canvas.join('x')}${r.shaded ? `, world ${r.shaded.join('x')}` : ''}, browser gives ${r.beat ?? '?'}/s, cap ${r.cap || 'none'}, clock step ${r.clock} ms`,
     'scene: fps | slowest 1% ms | stutters | code ms + page ms | code alone ms | graphics ms | spare at 60 | held back by',

@@ -1,19 +1,21 @@
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, attribute, varying, mat3, uniform, uniformArray, texture, vec2, vec3, vec4, float, int, sin, atan, fract, dot, length, mix, max, min, clamp, smoothstep, abs,
-  cross, normalize, sign, select, positionGeometry, positionLocal, positionView, normalGeometry, normalLocal, normalViewGeometry, modelWorldMatrix,
+  cross, normalize, sign, select, cameraViewMatrix, cameraWorldMatrix, positionGeometry, positionLocal, positionView, normalGeometry, normalLocal, normalViewGeometry, modelWorldMatrix,
   cameraPosition, dFdx, dFdy, time, step,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { landGradeNode, cloudShadeNode } from './landNodes.ts';
 import { skyFrameRef, sunDirRef, moodRef } from './mood.ts';
 import { windAt } from './windNode.ts';
-import { hearthGlowRef, hearthLight, villageLamps } from './hearthGlow.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { burnsAt, hearthGlow, lampLight, lampsNight as night } from './lampLight.ts';
+import { HUB_FIRE } from '../world/hubLayout.ts';
+import { HEARTH_Y } from '../world/homeAnchor.ts';
 import { opens } from './seeThroughNode.ts';
 import { wearGold } from './mendedGoldNode.ts';
 import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
 import { cloths } from '../world/farLandMaps.ts';
+import { lampsInWet, rings, veiled, wetBy } from './wetStreet.ts';
 import type { Node } from 'three/webgpu';
 import type { Float, Tint, Vec3, Vec4 } from '../types/nodes.ts';
 
@@ -31,6 +33,8 @@ const LAID: [metres: number, deep: number, rough: number, shows: number][] = [
 ];
 /** A course of a landmark's wall, metres. */
 const COURSE = 1.3;
+/** The floor of the Hearth, metres up. */
+const HEARTH_FOOT = HEARTH_Y + 1;
 const IRON = 6, MOSS = 7, ROCK = 2, CLIFF = 3, BARK = 4;
 
 const hash3 = (p: Vec3) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
@@ -43,26 +47,11 @@ const runs = (p: Vec3) => texture(cloths.cloth, vec2(p.x.add(p.z.mul(0.83)).div(
 const COLD = new THREE.Color('#A9C4E4');
 const SNOW = new THREE.Color('#E9EFF7');
 const SAND = new THREE.Color('#E2C48C');
-const LAMP = new THREE.Color('#FFB052');
-const fireLight = uniform(hearthLight);
 
 const sunDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.copy(sunDirRef.current); });
 const keyColour = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.keyColor).multiplyScalar(f.keyIntensity); });
 const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.fromArray(skyFrameRef.current.keyDir).normalize(); });
 const mood = uniform(0).onFrameUpdate(() => moodRef.current);
-/** How dark it is, 0 by day to 1 once the sun is down: what turns the night lights on. */
-const night = float(1).sub(smoothstep(-0.06, 0.16, sunDir.y));
-
-/** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village. */
-const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
-
-/** How a village light burns at `at`, 0 to 1 (hearthGlow.ts); those of other places have nothing to do with the fire. */
-const lampFront = uniform(999).onFrameUpdate(() => villageLamps.front), lampTo = uniform(1).onFrameUpdate(() => villageLamps.to);
-const burnsAt = (at: Vec3) => {
-  const d = length(at.xz.sub(vec2(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z)));
-  return max(mix(lampTo, float(1).sub(lampTo), smoothstep(-1.2, 1.2, d.sub(lampFront))), step(90, d));
-};
-
 const own = (name: string, fallback: number) => uniform(fallback).onObjectUpdate(({ object }) => object?.userData[name] ?? fallback);
 const ownFour = (name: string) => uniform(new THREE.Vector4()).onObjectUpdate(({ object }, n) => { n.value.fromArray(object?.userData[name] ?? NONE); }) as unknown as Vec4;
 const NONE = [0, 0, 0, 0];
@@ -199,6 +188,21 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     return mat3(colour, normalize(n.add(bend)), vec3(glint, 0, 0));
   })();
 
+  // RAIN (wetStreet.ts): a film fills the pores of what faces up, and on the level it stands in pools with the rings of the drops. The way the surface
+  // then faces, in view space, and how much of it is pool.
+  const wet = wetBy(up);
+  const wetted = Fn(() => {
+    const n = look.element(1).toVar(), pool = float(0).toVar();
+    If(wet.greaterThan(0.01), () => {
+      const close = smoothstep(26, 8, far);
+      const low = blotches(rest).toVar();
+      pool.assign(smoothstep(-0.16, -0.02, low.x.mul(0.6).add(low.y.mul(0.5)).sub(dot(look.element(0), vec3(0.33)).sub(1).mul(0.3))).mul(smoothstep(0.93, 0.985, up)).mul(min(wet.mul(1.8), 1)));
+      const ring = rings(rest.xz).mul(close).toVar();
+      n.assign(normalize(mix(mix(n, normalize(normalViewGeometry), wet.mul(0.45)), cameraViewMatrix.mul(vec4(ring.x, 1, ring.y, 0)).xyz, pool.mul(0.94))));
+    });
+    return vec4(n, pool);
+  })();
+
   const surface = Fn(() => {
     const p = rest;
     const near = float(1).sub(smoothstep(24, 70, far)).toVar();
@@ -238,6 +242,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     // A light that sleeps is cold glass; relit, it takes its own colour.
     const soul = clamp(fx.w.sub(0.75).mul(8), 0, 1).mul(step(0.05, glow));
     col.assign(mix(col, vec3(COLD.r * 0.05, COLD.g * 0.12, COLD.b * 0.24), soul.mul(float(1).sub(lit))));
+    // Wet, it is darker; what is glazed or iron hardly.
+    col.mulAssign(mix(float(1), select(layer.equal(IRON), float(0.9), mix(float(0.52), float(0.24), wetted.w)), min(wet.mul(1.6), 1)));
     return landGradeNode(col, mood);
   })();
 
@@ -249,7 +255,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const whenLit = clamp(fx.w.sub(0.75).mul(8), 0, 1);
     const always = float(1).sub(clamp(fx.w.mul(8), 0, 1)).add(float(1).sub(clamp(abs(fx.w.sub(0.25)).mul(8), 0, 1)).mul(hearthGlow));
     const breath = sin(time.mul(1.3).add(rest.x.mul(0.2))).mul(0.12).add(1);
-    const burns = lamps ? varying(burnsAt(worldRest), 'vBurns') : float(1);
+    const burns = lamps ? varying(burnsAt(worldRest.xz), 'vBurns') : float(1);
     const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(1.6)), vec3(0.95, 0.6, 0.23), lit);
     const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight)).toVar();
     // The heart of a shrine is a cut stone: deep where one looks along a facet, clear where one looks into it, and no two facets alike.
@@ -258,15 +264,25 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const cold = mix(vec3(0.05, 0.16, 0.62), vec3(COLD.r, COLD.g, COLD.b), clear).mul(clear), warm = mix(vec3(own.r, own.g.mul(0.5), own.b.mul(0.2)), own, clear).mul(clear.mul(0.9).add(0.1));
     e.addAssign(mix(cold.mul(mix(float(0.3), float(1.35), night)), warm.mul(mix(float(2.4), float(3.6), night)), lit).mul(whenLit));
     e.mulAssign(glow.mul(breath));
+    // The heart of the Hearth's fire: a crust forms on its coals and breaks, and its brands are burned through, with live cracks that breathe, hottest low down.
+    if (lamps) {
+      const off = rest.sub(vec3(HUB_FIRE.x, HEARTH_FOOT, HUB_FIRE.z)).toVar();
+      If(off.xz.length().lessThan(0.95).and(off.y.greaterThan(0)).and(off.y.lessThan(1.05)), () => {
+        const broad = texture(cloths.cloth, vec2(off.x.add(off.y.mul(0.71)), off.z.add(off.y.mul(0.83))).div(0.86)).level(1), fine = texture(cloths.cloth, vec2(off.x.sub(off.y.mul(0.6)), off.z.add(off.y)).div(0.29)).level(1.5), small = texture(cloths.cloth, vec2(off.x.add(off.y.mul(0.5)), off.z.sub(off.y.mul(0.9))).div(0.21)).level(2);
+        const skin = broad.a.mul(0.6).add(fine.r.mul(0.4)).toVar(), breathes = sin(time.mul(1.6).add(broad.r.mul(17))).mul(0.5).add(0.5).toVar(), coal = clamp(glow.mul(8), 0, 1);
+        const dark = smoothstep(0.16, 0.05, dot(own, vec3(0.3, 0.6, 0.1))), crack = smoothstep(0.045, 0.004, abs(skin.sub(0.5))).add(smoothstep(0.62, 0.72, skin).mul(0.35));
+        e.mulAssign(mix(float(1), mix(float(1.15), float(0.07), smoothstep(0.42, 0.56, broad.a.mul(0.3).add(small.a.mul(0.7)).sub(breathes.mul(0.07)))), coal));
+        e.addAssign(vec3(3.4, 0.72, 0.07).mul(crack).mul(smoothstep(0.95, 0.2, off.y)).mul(breathes.mul(0.8).add(0.4)).mul(dark).mul(coal.oneMinus()).mul(hearthGlow));
+      });
+    }
     // Light through a leaf or a cloth with the sun behind it.
     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));
     const back = max(dot(normalize(rest.sub(cameraPosition)), keyDir), 0);
     e.addAssign(own.mul(keyColour).mul(thin).mul(back.mul(back).mul(0.13).add(0.03)));
+    if (lamps) If(wet.greaterThan(0.01), () => { e.addAssign(lampsInWet(rest, cameraWorldMatrix.mul(vec4(wetted.xyz, 0)).xyz, wetted.w, paint.a).mul(min(wet.mul(1.6), 1)).mul(smoothstep(0.55, 0.9, up)).mul(wetted.w.mul(0.75).add(0.25))); });
     if (lamps) {
       const lamp = varying(attribute('lamp', 'vec2'), 'vLamp');
-      const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
-      const dark = night.mul(0.94).add(0.06);
-      e.addAssign(surface.mul(vec3(LAMP.r, LAMP.g, LAMP.b).mul(lamp.x).mul(dark).mul(burns).add(fireLight.mul(lamp.y).mul(flick).mul(hearthGlow).mul(night.mul(0.8).add(0.2)))));
+      e.addAssign(surface.mul(lampLight(lamp, burns)));
     }
     return e;
   })();
@@ -275,8 +291,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
   material.positionNode = positionLocal.add(local);
   material.colorNode = vec4(surface, 1);
   material.emissiveNode = glowing;
-  material.normalNode = look.element(1);
-  material.roughnessNode = look.element(2).x;
+  material.normalNode = wetted.xyz;
+  material.roughnessNode = mix(look.element(2).x, mix(float(0.3), float(0.07), wetted.w).max(veiled), wet.mul(0.85));
   material.metalnessNode = select(layer.equal(IRON), float(0.35), float(0));
   material.aoNode = mix(float(0.7), float(1), paint.a);
   const shade = cloudShadeNode(rest, sunDir);

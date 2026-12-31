@@ -43,6 +43,8 @@ export const LEVELS = Object.freeze([{ keep: 1, grow: 1, across: 1 }, { keep: 0.
 export const CARD = Object.freeze([[0, 0.2], [0.45, 0.5], [1, 0.32]]);
 /** Afar a card is a square of twigs. */
 const CARD_FAR = [[0, 0.5], [1, 0.5]];
+/** Snow that lies on a bough. */
+const SNOW_ON: V3 = hex('#DAE4F1');
 
 // THE ARRAYS. Every vertex: position (metres from the trunk's foot), normal, uv, `tint` its colour (square-rooted, so
 // eight bits hold the darks) with the sky it sees in alpha, `sway` how far wind moves it (the trunk's bend, its limb's
@@ -258,7 +260,7 @@ export class Tree {
     layer: number; laden?: boolean; rows?: number; fold?: number; colour: (t: number, s: number) => V3; ao: (p: V3, t: number, s: number) => number;
     normal: (p: V3, t: number, s: number, face: V3) => V3; swing?: number; phase?: number; flutter?: number; through?: number; v0?: number; v1?: number; flat?: boolean;
   }) {
-    if (this.twigs && layer === LAYER.snow) return; // it lies on the shoots themselves
+    if (this.twigs && layer === LAYER.snow) { this.pillow(pts, wide, width, swing, phase); return; }
     if (this.twigs && layer === LAYER.frond) {
       // A palm's: a bowed stalk, and lengths of its comb of long leaves along it, shorter at the foot and the tip.
       const small = Math.min(1, len(sub(pts[pts.length - 1], pts[0])) / 1.8), n = small < 0.7 ? 5 : 8; // a fern's on a trunk is a third of a palm's
@@ -318,6 +320,27 @@ export class Tree {
     }
   }
 
+  /**
+   * The snow that a bough of shoots carries: a thick soft pillow that lies along `pts` and hangs over to both sides, in lumps, with a round end that sags off
+   * the bough's tip. White stains on the shoots alone left a tree speckled, with no boughs one could tell apart.
+   */
+  private pillow(pts: readonly V3[], wide: V3, width: (t: number) => number, swing: number, phase: number) {
+    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), near = this.level === 0, R = near ? 6 : 3, C = near ? 6 : 4, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.07 + 0.15 * Math.min(1, long / 2);
+    for (let i = 0; i <= R; i++) {
+      const u = i / R, t = lerp(from, to, u), c = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.04)), along(pts, t - 0.04))), w = norm(sub(wide, [d[0] * dot(wide, d), d[1] * dot(wide, d), d[2] * dot(wide, d)])), f = norm(cross(w, d)), up = f[1] < 0 ? [-f[0], -f[1], -f[2]] : f;
+      // Round at both its ends, and never as wide twice.
+      const round = Math.sqrt(Math.max(0, 1 - Math.abs(u * 2 - 1) ** 2.6)), half = width(t) * 0.4 * round * (1 + 0.24 * Math.sin(lump + u * 7.3)) + 0.004;
+      for (let s = 0; s <= C; s++) {
+        const q = (s / C) * 2 - 1, dome = Math.sqrt(Math.max(0, 1 - q * q)), side = q * half * (1 + 0.16 * Math.sin(lump * 2 + u * 11 + q * 5));
+        const high = 0.06 + deep * round * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42, p = add(add(c, w, side), up, high);
+        // (Of its picture it sees a finger's breadth, which is one grey: snow has no bark. Drawn very small instead, it was a weave to whoever stood close.)
+        const n = norm(add(add([0, 0.25 + dome * 0.6, 0], up, 0.35 + dome), add([0, 0, 0], w, q * 1.1).map((v, k) => v + d[k] * (u - 0.5) * 1.5 * (1 - round * 0.5)) as V3, 1));
+        m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, lerp(0.62, 1, dome) * lerp(0.8, 1, u), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
+      }
+    }
+    for (let i = 0; i < R; i++) for (let s = 0; s < C; s++) { const a = first + i * (C + 1) + s, b = a + C + 1; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
+  }
+
   /** A trunk from the ground to `top`, wandering by `wander`, its foot spread into `roots` roots. Returns its line. */
   trunk({ height, r0, r1, wander = 0.3, roots = 5, flare = 1.1, flareH = 0.09, sides = 10, rings = 9, lean = [0, 0], power = 0.8, colour = null, cap = false }: {
     height: number; r0: number; r1: number; wander?: number; roots?: number; flare?: number; flareH?: number; sides?: number; rings?: number; lean?: V3;
@@ -372,7 +395,7 @@ export const LEAF = {
   mapleGold: { deep: hex('#A06A26'), body: hex('#E0A332'), tip: hex('#FFD75E') },
   mapleRed: { deep: hex('#A22A20'), body: hex('#E2482C'), tip: hex('#FF9148') },
   pine: { deep: hex('#184430'), body: hex('#367149'), tip: hex('#7BA264') },
-  snow: { deep: hex('#1A3C35'), body: hex('#376854'), tip: hex('#779777') },
+  snow: { deep: hex('#14322C'), body: hex('#275443'), tip: hex('#527E66') }, // dark, for the snow to lie on
   jungle: { deep: hex('#184A26'), body: hex('#45892C'), tip: hex('#97BB3F') },
   acacia: { deep: hex('#475822'), body: hex('#879633'), tip: hex('#C9C056') },
   willow: { deep: hex('#3B5B26'), body: hex('#819D3D'), tip: hex('#C5CA64') },
@@ -667,9 +690,9 @@ function conifer(level: number, v: number, snow: boolean) {
   const sag = [0.34, 0.65, 0.34][level], leans = level === 2 ? 0.8 : 0;
   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
   const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
-  // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole.
-  const heart = wantsTwigs ? 0.09 : [0.1, 0.27, 0.44][level];
-  t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
+  // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole. Close by it was a mast painted green from a man's height up.
+  const heart = [0.1, 0.27, 0.44][level];
+  if (!wantsTwigs) t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
     (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(leaf.deep, leaf.body, 0.2 + 0.4 * u) });
   const whorls = Math.round((H - skirt) / [0.44, 0.66, 0.92][level]);
   for (let i = 0; i < whorls; i++) {
@@ -738,8 +761,8 @@ function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number, s: n
   const { m } = t, first = m.count, big = at(0.6, 0, 0)[0] + 0.4, round = Math.max(1, Math.round((TAU * big) / tile / 2));
   for (let i = 0; i <= rings; i++) for (let s = 0; s <= sides; s++) {
     const u = i / rings, k = s % sides, a = (k / sides) * TAU, [r, y] = at(u, a, k), [r0, y0] = at(Math.max(0, u - 0.03), a, k), [r1, y1] = at(Math.min(1, u + 0.03), a, k);
-    // The way the line of the pot runs, turned a quarter: out of it.
-    const dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1, out = (inside ? dy : -dy) / l, up = (inside ? -dr : dr) / l, [c, ao, glow] = look(u, k, a);
+    // The way the line of the pot runs, turned a quarter: out of it, and under a cap down.
+    const dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1, out = -dy / l, up = dr / l, [c, ao, glow] = look(u, k, a);
     m.vert([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], [Math.cos(a) * out, up, Math.sin(a) * out], (s / sides) * round, v ? lerp(v[0], v[1], u) : (u * big) / tile, c, ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, moss, glow);
   }
   for (let i = 0; i < rings; i++) for (let s = 0; s < sides; s++) {

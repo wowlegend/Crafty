@@ -10,6 +10,7 @@ import { COVER_SIZE, type CoverMap } from './coverMap.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import { moodRef, sunDirRef } from './mood.ts';
 import { looksBack } from './windNode.ts';
+import { lampOnGround } from './lampLight.ts';
 
 // What grass, flowers, leaves and stones share: how they read the ground they stand on, and how light falls on them.
 
@@ -117,7 +118,7 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
     this.colorNode = vec4(landGradeNode(paint(albedo), mood), 1);
     this.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(normal), 0)).xyz);
     this.aoNode = fx.z;
-    this.emissiveNode = albedo.mul(fx.w);
+    this.emissiveNode = albedo.mul(lampOnGround(world).mul(fx.z).mul(1.8).add(fx.w));
     const shade = cloudShadeNode(world, sun);
     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
   }

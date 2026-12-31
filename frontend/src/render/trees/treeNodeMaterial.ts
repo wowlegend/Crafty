@@ -6,13 +6,14 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
-import { inBlossom } from '../lawLook.ts';
-import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
+import { capCoat, inBlossom, sunkOwn } from '../lawLook.ts';
+import type { Float, Tint, Vec2, Vec3 } from '../../types/nodes.ts';
 import { carriedBy } from './carriedTrees.ts';
 import { gone, sight } from '../seeThroughNode.ts';
 import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.ts';
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef } from '../mood.js';
+import { treeGives } from '../livingLight.ts';
 
 // The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
 // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
@@ -86,6 +87,9 @@ export const capLight = (own: Node<'vec3'>, sunDir: Node<'vec3'>) => {
   return mix(own.mul(own).mul(1.6), hue, pale).mul(smoothstep(0.08, -0.16, sunDir.y));
 };
 
+/** How much of the sun comes through a cap. */
+const BELLY = 0.42;
+
 /** Moss, linear: in its hollows and on its cushions. */
 const MOSS_DEEP = vec3(0.05, 0.1, 0.018), MOSS_TIP = vec3(0.2, 0.3, 0.045);
 /** Moss grows on the side the sun never reaches (render/sunArc.js: its noon stands over -x, -z). */
@@ -150,7 +154,7 @@ export class TreeNodeMaterial extends NodeMaterial {
 
     const leaf = varying(step(0.5, skin.y), 'vLeaf').setInterpolation('flat');
     const layer = varying(skin.x.mul(255), 'vLayer').setInterpolation('flat');
-    const given = varying(skin.zw, 'vThrough'), through = given.x;
+    const given = varying(vec3(skin.zw, smoothstep(0.02, 0.1, sway.y)), 'vThrough'), through = given.x, limbs = given.z; // and whether it is a limb that swings, not the trunk
     const paint = varying(tint, 'vPaint');
     const share = varying(look.w, 'vShare').setInterpolation('flat');
     // The field's own meshes stand unturned; a tree on its way down is a mesh of its own, turned about its cut (felling.ts).
@@ -168,7 +172,8 @@ export class TreeNodeMaterial extends NodeMaterial {
       const between = max(smoothstep(1.7, 2.9, off).oneMinus().mul(smoothstep(far.sub(1.3), far.sub(0.3), along).oneMinus()), smoothstep(1.4, 3.4, eye).oneMinus()).mul(sight.w);
       const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(max(smoothstep(0.5, 1.5, eye).oneMinus(), between).mul(0.55));
       // A trunk opens round the hero as a wall does: the lens goes through it (player/probe.ts lensStops).
-      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not(), texel.a.greaterThan(thin.add(0.5)));
+      // Its limbs, and the snow on them, go where their leaves have gone: left there, they were bare rods and white slabs across the picture.
+      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(max(between, smoothstep(0.9, 1.9, eye).oneMinus())).lessThan(0.1)), texel.a.greaterThan(thin.add(0.5)));
       // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
       const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
       const mine = select(share.greaterThanEqual(0), n.lessThan(share), n.greaterThanEqual(share.negate()));
@@ -187,9 +192,9 @@ export class TreeNodeMaterial extends NodeMaterial {
     });
 
     this.colorNode = Fn(() => {
-      const c = paint.rgb.mul(paint.rgb).toVar();
+      const c = capCoat(paint.rgb.mul(paint.rgb) as unknown as Vec3, look2.x as unknown as Float).toVar();
       // One tree from the next.
-      const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), look2.x), texel).mul(look2.y).mul(u.wine);
+      const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), sunkOwn(look2.x, look2.y)), texel).mul(look2.y).mul(u.wine);
       const wood = barkPaint(c, texel).mul(mix(1, look2.y, 0.6));
       const green = mix(MOSS_DEEP, MOSS_TIP, texel.b).mul(lightOf(texel).mul(0.7).add(0.4));
       return vec4(mix(mix(wood, green, mossed().mul(0.88)), own, leaf), 1);
@@ -202,7 +207,10 @@ export class TreeNodeMaterial extends NodeMaterial {
       If(given.y.greaterThan(0.01), () => {
         const own = paint.rgb.mul(paint.rgb), wave = sin(windTime.mul(1.05).sub(uv().y.mul(2.4)).add(look2.z.mul(6.283))).mul(0.5).add(0.5);
         light.assign(capLight(own, u.sunDir as unknown as Node<'vec3'>).mul(given.y.mul(given.y)).mul(wave.mul(wave).mul(wave).mul(1.2).add(0.95)));
+        // By day the sun comes down through its flesh: from under it the gills are a lit lamp's shade and not a cellar's roof.
+        light.addAssign(own.mul(vec3(1.24, 1, 0.8)).mul(u.keyLight).mul(smoothstep(0, 0.35, u.sunDir.y)).mul(smoothstep(-0.05, -0.4, normalize(worldN).y)).mul(given.y).mul(BELLY));
       });
+      light.addAssign(treeGives(at.xz as unknown as Vec2).mul(leaf).mul(lightOf(texel)).mul(clamp(paint.a, 0, 1)).mul(0.7)); // in the night without end every crown shines
       return light;
     })();
 

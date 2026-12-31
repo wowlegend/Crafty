@@ -1,4 +1,5 @@
 // words.ts: what stands written on the film of a night: whose end it is over it, where it is played under it, and the last picture, which dares whoever sees it.
+import { BRAND } from '../../theme/brand.ts';
 import { UI } from '../../theme/tokens.ts';
 import type { Say } from '../../i18n/i18n.ts';
 import { nameOf, titleOf } from '../lords/words.ts';
@@ -40,7 +41,7 @@ export function over(t: Say, lord: Lord): OffscreenCanvas {
 export function card(c: Pen, t: Say, lord: Lord, won: boolean) {
   c.fillStyle = `rgb(${INK} / 0.72)`;
   c.fillRect(0, 0, WIDE, HIGH);
-  line(c, 'Crafty', 420, 132, FIRE);
+  line(c, BRAND.name, 420, 132, FIRE);
   line(c, titleOf(t, lord), 545, 48, BONE);
   line(c, t(won ? 'film.won' : 'film.lost'), 610, 48, BONE);
   line(c, t('film.dare'), 770, 60, FIRE);

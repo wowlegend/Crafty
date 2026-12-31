@@ -14,7 +14,7 @@ import { setIntent } from '../input/inputState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { foldTravel } from '../travel/travel.ts';
 import { lawHere } from '../world/climate.ts';
-import { PULL } from '../world/law.ts';
+import { PULL, SINKS, strokeAt } from '../world/law.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { sayHowToSwim } from '../world/openWater.ts';
 import { openWaterAt } from './probe.ts';
@@ -151,6 +151,12 @@ export function stepRise(p: Self, f: Frame) {
     p.velocityY = GLUE_VELOCITY;
   } else {
     p.velocityY = applyGravity(p.velocityY, f.loco.gravityMult * (GameMethods.powers?.floats() ? 0.42 : 1) * PULL[lawHere()] * (useGameStore.getState().riftPowers?.pull ?? 1), bodyDt);
+    p.swimsOver = 0;
+    if (lawHere() === 'deep') {
+      const { x, z } = f.at, over = p.swimsOver = Math.max(0, feetY - (useGameStore.getState().getMobGroundLevel?.(x, z) ?? feetY)), up = live && !rolls && input.jump ? strokeAt(over, p.velocityY) : 0;
+      if (up > 0.5) { p.velocityY = up; setIntent('jump', false); p.lastJumpPress = null; useGameStore.getState().playSpatialSound?.('splash', [x, f.at.y, z], 1.5, 0.35); }
+      p.velocityY = Math.max(p.velocityY, SINKS);
+    }
     if (playerFight.drop) p.velocityY = Math.min(p.velocityY, -19); // a leap's blow drags its owner down
   }
 }

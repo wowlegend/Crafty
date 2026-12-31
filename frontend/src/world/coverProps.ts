@@ -22,6 +22,7 @@ import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
 import type { TreeRecord } from './treeSpots.ts';
 import { outpostDistance } from './homeAnchor.ts';
+import { lawAt } from './law.ts';
 
 const linear = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const tints = (...list: string[]) => list.map(linear);
@@ -29,9 +30,9 @@ const tints = (...list: string[]) => list.map(linear);
 type Tint = readonly number[];
 interface Rule {
   in: Partial<Record<BiomeName, number>>; size?: [number, number]; tint?: Tint[]; graze?: [reach: number, tall: number]; drift?: [wave: number, from: number];
-  lean?: number; sink?: number; cap?: number; flat?: number; rocky?: number; frost?: boolean;
+  lean?: number; sink?: number; cap?: number; flat?: number; rocky?: number; frost?: boolean; deep?: [often: number, large: number];
 }
-type Grown = Required<Omit<Rule, 'in' | 'graze' | 'drift' | 'frost'>> & Pick<Rule, 'graze' | 'drift' | 'frost'>;
+type Grown = Required<Omit<Rule, 'in' | 'graze' | 'drift' | 'frost' | 'deep'>> & Pick<Rule, 'graze' | 'drift' | 'frost' | 'deep'>;
 type GroundAt = (lx: number, lz: number) => number;
 
 /**
@@ -39,7 +40,8 @@ type GroundAt = (lx: number, lz: number) => number;
  * metres, the noise level a drift starts at]), `size` its least and greatest scale, `tint` the colours it takes, `lean`
  * how far it stands along the ground's normal and not straight up, `sink` metres into the ground, `cap` how much of the
  * land's own colour (moss, snow, sand) lies on its upward faces (`frost`: only where that is snow), `graze` how far from
- * it and how tall the grass stands, `flat` the slope it needs (the normal's least y).
+ * it and how tall the grass stands, `flat` the slope it needs (the normal's least y), `deep` how many times as often it stands in
+ * the heart of a wood, and how many times as large.
  */
 const RULES = ([
   [K.daisy, { in: { meadow: 1.1, plains: 0.9, forest: 0.12, taiga: 0.15 }, graze: [0.5, 0.3], drift: [26, 0.28], size: [0.8, 1.25], tint: tints('#FFFFFF', '#FFFFFF', '#FFE3EE') }],
@@ -49,15 +51,15 @@ const RULES = ([
   [K.lupin, { in: { meadow: 0.36, taiga: 0.4, plains: 0.2, forest: 0.12 }, graze: [0.6, 0.5], drift: [40, 0.42], size: [0.8, 1.35], tint: tints('#9A6BF0', '#7E79F5', '#E07BC8', '#F4B6DC') }],
   [K.crocus, { in: { snow: 0.3, taiga: 0.25 }, graze: [0.35, 0.24], drift: [24, 0.42], size: [0.8, 1.2], tint: tints('#B79CFF', '#D9CBFF', '#8FB2FF') }],
   [K.moonbell, { in: { forest: 0.05, swamp: 0.09, jungle: 0.05, meadow: 0.022, taiga: 0.03 }, graze: [0.7, 0.35], drift: [30, 0.4], size: [0.8, 1.3], tint: tints('#7FE8FF', '#9FD0FF') }],
-  [K.fern, { in: { forest: 0.2, jungle: 0.32, taiga: 0.12, swamp: 0.12 }, frost: true, graze: [0.7, 0.34], drift: [15, 0.0], size: [0.7, 1.35], tint: tints('#FFFFFF', '#E4FFD0', '#D8F4D8'), lean: 0.5 }],
+  [K.fern, { in: { forest: 0.2, jungle: 0.32, taiga: 0.12, swamp: 0.12 }, frost: true, graze: [0.7, 0.34], drift: [15, 0.0], size: [0.7, 1.35], tint: tints('#FFFFFF', '#E4FFD0', '#D8F4D8'), lean: 0.5, deep: [3.6, 1.2] }],
   [K.broadleaf, { in: { jungle: 0.2, swamp: 0.02 }, graze: [0.9, 0.3], drift: [18, -0.1], size: [0.75, 1.5], tint: tints('#FFFFFF', '#E2FFC8', '#D2F0D0') }],
   [K.bush, { in: { forest: 0.011, jungle: 0.012, plains: 0.0045, meadow: 0.004, taiga: 0.007, swamp: 0.008, savanna: 0.006, snow: 0.004 }, graze: [0.7, 0.3], size: [0.7, 1.5], tint: tints('#FFFFFF', '#E6F5C0', '#CFEBC8'), frost: true, sink: 0.08 }],
   [K.rosebush, { in: { meadow: 0.005, plains: 0.0022, forest: 0.0022, jungle: 0.004 }, graze: [0.7, 0.3], size: [0.7, 1.3], tint: tints('#FF9EC4', '#FFFFFF', '#FFC46B', '#FF7D8E'), sink: 0.08 }],
-  [K.sapling, { in: { forest: 0.005, plains: 0.0012, meadow: 0.0015, taiga: 0.0015, jungle: 0.003 }, frost: true, graze: [0.4, 0.4], size: [0.7, 1.3], tint: tints('#FFFFFF', '#F2FFC0') }],
-  [K.clover, { in: { forest: 0.05, meadow: 0.04, plains: 0.035, jungle: 0.03 }, graze: [0.5, 0.3], drift: [12, 0.1], size: [0.8, 1.4], tint: tints('#FFFFFF', '#E8FFE0') }],
-  [K.litter, { in: { forest: 0.2, jungle: 0.1, taiga: 0.09, swamp: 0.1 }, graze: [0.5, 0.3], drift: [9, -0.15], size: [0.8, 1.5], tint: tints('#D98A3C', '#C46A34', '#E2B24C', '#A9743F') }],
-  [K.toadstool, { in: { forest: 0.012, taiga: 0.01, swamp: 0.004 }, graze: [0.4, 0.26], drift: [20, 0.1], size: [0.7, 1.5], tint: tints('#E8402F', '#F05A35') }],
-  [K.browncap, { in: { forest: 0.018, taiga: 0.01, swamp: 0.02, jungle: 0.012 }, graze: [0.35, 0.24], drift: [14, 0.1], size: [0.7, 1.3], tint: tints('#C98F5C', '#E0C09A', '#B8794A') }],
+  [K.sapling, { in: { forest: 0.005, plains: 0.0012, meadow: 0.0015, taiga: 0.0015, jungle: 0.003 }, frost: true, graze: [0.4, 0.4], size: [0.7, 1.3], tint: tints('#FFFFFF', '#F2FFC0'), deep: [3, 1] }],
+  [K.clover, { in: { forest: 0.05, meadow: 0.04, plains: 0.035, jungle: 0.03 }, graze: [0.5, 0.3], drift: [12, 0.1], size: [0.8, 1.4], tint: tints('#FFFFFF', '#E8FFE0'), deep: [2.5, 1.2] }],
+  [K.litter, { in: { forest: 0.2, jungle: 0.1, taiga: 0.09, swamp: 0.1 }, graze: [0.5, 0.3], drift: [9, -0.15], size: [0.8, 1.5], tint: tints('#D98A3C', '#C46A34', '#E2B24C', '#A9743F'), deep: [2.4, 1.2] }],
+  [K.toadstool, { in: { forest: 0.012, taiga: 0.01, swamp: 0.004 }, graze: [0.4, 0.26], drift: [20, 0.1], size: [0.7, 1.5], tint: tints('#E8402F', '#F05A35'), deep: [4, 1.2] }],
+  [K.browncap, { in: { forest: 0.018, taiga: 0.01, swamp: 0.02, jungle: 0.012 }, graze: [0.35, 0.24], drift: [14, 0.1], size: [0.7, 1.3], tint: tints('#C98F5C', '#E0C09A', '#B8794A'), deep: [4, 1.3] }],
   [K.log, { in: { forest: 0.0016, taiga: 0.0012, swamp: 0.0016, jungle: 0.0012 }, graze: [1.3, 0.2], size: [0.8, 1.25], tint: tints('#FFFFFF', '#E8DCCB'), lean: 1, cap: 0.9, sink: 0.05, flat: 0.93 }],
   [K.stump, { in: { forest: 0.0012, taiga: 0.001, plains: 0.0002 }, graze: [0.8, 0.2], size: [0.8, 1.3], tint: tints('#FFFFFF'), cap: 0.7, sink: 0.05, flat: 0.9 }],
   [K.boulderA, { in: { taiga: 0.0036, snow: 0.0032, plains: 0.0013, meadow: 0.0012, forest: 0.0022, swamp: 0.0012, jungle: 0.0016, savanna: 0.0018, desert: 0.0016, mesa: 0.004 }, graze: [1.0, 0.3], rocky: 1, size: [0.45, 1.5], cap: 1 }],
@@ -189,7 +191,10 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         if (ny < rule.flat) { roll += 8; continue; }
         let p = 0;
         for (let b = 0; b < biomes; b++) { const w = site.shares[i * biomes + b]; if (w > 0) p += w * rule.in[b]; }
+        if (rule.deep) p += site.deep[i]! * (site.shares[i * biomes + MEADOW]! + site.shares[i * biomes + PLAINS]!) * rule.in[FOREST]!; // a copse in open country has a forest's floor
         if (p <= 0) continue;
+        const deep = rule.deep ? site.deep[i]! : 0, large = rule.deep ? 1 + (rule.deep[1] - 1) * deep : 1;
+        if (rule.deep) p *= 1 + (rule.deep[0] - 1) * deep;
         if (rule.drift) {
           const f = noise2D(wx / rule.drift[0] + r * 37.7, wz / rule.drift[0] - r * 19.3) * 0.75 + noise2D(wx / 5.5 - r * 11.1, wz / 5.5 + r * 7.7) * 0.25;
           p *= smoothstep(rule.drift[1], rule.drift[1] + 0.3, f);
@@ -208,7 +213,7 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         while (n-- > 0) {
           const stone = rule.rocky > 0;
           const tint = stone ? stoneTint(site.shares, i) : rule.tint[Math.floor(next() * rule.tint.length) % rule.tint.length];
-          spot(rule.k, rule, tint);
+          spot(rule.k, rule, tint, large);
           // A boulder has its broken pieces about it.
           if ((rule.k === K.boulderA || rule.k === K.boulderB) && next() < 0.7) spot(K.pebbles, { ...rule, size: [0.9, 1.6], sink: 0 }, tint);
           if (rule.k === K.boulderA && next() < 0.45) spot(K.boulderB, { ...rule, size: [0.3, 0.7] }, tint);
@@ -258,7 +263,7 @@ function clearRound({ whole, clear }: WholeTile['site'], x: number, z: number) {
   return true;
 }
 
-const SWAMP = BIOME_NAMES.indexOf('swamp'), SNOW = BIOME_NAMES.indexOf('snow');
+const SWAMP = BIOME_NAMES.indexOf('swamp'), SNOW = BIOME_NAMES.indexOf('snow'), FOREST = BIOME_NAMES.indexOf('forest'), MEADOW = BIOME_NAMES.indexOf('meadow'), PLAINS = BIOME_NAMES.indexOf('plains');
 const WHITE = linear('#FFFFFF');
 const REED = tints('#FFFFFF', '#F2F4C8'), SHELL = tints('#FFFFFF', '#FFE0D0', '#FFD6E2'), DRIFT = tints('#FFFFFF', '#EADFD0');
 
@@ -286,7 +291,7 @@ function waterside(wx: number, wz: number, h: number, cx: number, cz: number, x:
   const lush = 1 - Math.min(1, site.dry[i] * 1.2);
   if (depth < 0.75 && site.ny[i] > 0.75) {
     const bed = smoothstep(0.05, 0.4, noise2D(wx / 21 + 9.1, wz / 21 - 4.4));
-    if (hash01(wx, wz, 843) < 0.5 * bed * lush) put(K.reeds, cx * CHUNK_SIZE + u, groundAt(u, v), cz * CHUNK_SIZE + v, 0.8 + 0.6 * s, s * 40, 0, 0, s, REED[s < 0.5 ? 0 : 1], 0);
+    if (hash01(wx, wz, 843) < 0.5 * bed * lush * (lawAt(noise2D) === 'mirror' ? 0.07 : 1)) put(K.reeds, cx * CHUNK_SIZE + u, groundAt(u, v), cz * CHUNK_SIZE + v, 0.8 + 0.6 * s, s * 40, 0, 0, s, REED[s < 0.5 ? 0 : 1], 0);
   } else if (depth > 0.8 && depth < 3.2 && blocks[voxelIndex(x, SEA_LEVEL, z)] === 9) {
     // Still water: a river's, or a swamp's own shore.
     const calm = Math.max(computeHeight(noise2D, wx, wz).river.strength, site.shares[i * BIOME_NAMES.length + SWAMP]) * smoothstep(0.2, 0.5, noise2D(wx / 17 - 3.7, wz / 17 + 8.8));

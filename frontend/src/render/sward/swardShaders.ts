@@ -92,8 +92,8 @@ const APART = array<f32, 4>(${CELL}, ${CELL}, ${FAR_CELL}, ${HILL_CELL}); const 
   if (shape.w * 1.15 < mix(d.z * .9, d.z, root.w) + .02) { return; } var tall = shape.z * 1.38 * mix(.72, 1.22, e.x); tall = tall / pow(1. + pow(tall / .85, 3.), 1. / 3.); if (g.z == 1u) { tall = min(tall * .45, .1); } if (tall < .025) { return; }
   // which tuft stands here goes by what it grows to: sunk, it is the same one lower
   let grows = tall;
-  // and round a lens that stands behind the player: a blade before it is a third of the picture
-  tall *= mix(1., smoothstep(.7, 2.2, length(vec3f(xz.x, y + tall * .5, xz.y) - F.eye.xyz)), F.size.w); if (tall < .03) { return; }
+  // and round a lens that stands behind the player: a blade before it is a third of the picture. The short turf under the blades stays, or one looks down on bare ground
+  if (g.z != 1u) { tall *= mix(1., smoothstep(.7, 2.2, length(vec3f(xz.x, y + tall * .5, xz.y) - F.eye.xyz)), F.size.w); } if (tall < .03) { return; }
   // the field sinks at its end into the plainer grass beyond
   tall *= 1. - smoothstep(select(.72, .6, far), 1., (away + e.y * 1.5) / end); if (far) { tall *= smoothstep(.68, .92, (away + e.y * 1.5) / from_); } if (tall < .02) { return; }
   var kind = u32(e.z * 3.999); if (grows > .42) { kind = 8u + u32(e.z * 2.999); } else if (grows > .13) { kind = 4u + u32(e.z * 3.999); } if (tip.w > .55 && grows > .2 && e.w < .5) { kind = 11u + u32(e.z * 2.999); }
@@ -197,7 +197,7 @@ fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
 const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u, vec2f(0.)${florets || bunch ? ', vec3f(0.)' : ''});
 ${WENT}
 /** How far whoever walks through it pushes a blade aside. */
-fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / (1.5 * max(b.w, 1.)), 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * min(b.w, 1.); push += off / max(far, .05) * q * q * 2.4; } return push; }
+fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / (1.15 * max(b.w, 1.)), 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * min(b.w, 1.); push += off / max(far, .05) * q * q * 2.4; } return push; }
 /** The short waves that run in a gust. */
 fn paws(xz: vec2f, t: f32) -> f32 { let d = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); return .2 + .8 * smoothstep(-.2, .95, sin(dot(xz, d) * .78 - t * 6.3 + sin(dot(xz, vec2f(-d.y, d.x)) * .24 + t * .5) * 1.9)); }
 /** How far the light of the flowers is up at a place by night, 0 to 1: render/petalLight.ts, and more round whom the lens looks at and where a blade is pushed. */
@@ -226,7 +226,7 @@ const JUNE = vec3f(.25, .43, .047);
   var P = me.at + vec3f(foot.x, -dot(foot, me.tilt) - .012, foot.y) + H * x + vec3f(0., y, 0.) + S * side * w * .5 + N * w * fold * select(-.35, .5, side != 0.);
   // the wind lays it over, and so does whoever walks through it
   let own = g.z; var push = blown(unpack2x16float(me.wind), F.how.z, own, me.at.xz); var past = blown(unpack2x16float(me.was), F.was.x, own, me.at.xz);
-  if ((me.kind >> 8u) != 0u) { push += trodden(P, me.at.y, F.bodies); past += trodden(P, me.at.y, F.trod); }
+  if ((me.kind >> 8u) != 0u) { let stiff = mix(.22, 1., smoothstep(.07, .3, unpack2x16float(me.grown).x)); push += trodden(P, me.at.y, F.bodies) * stiff; past += trodden(P, me.at.y, F.trod) * stiff; } // short turf only leans from a foot
   let up = max(y, 0.); let over = bent(push, up, t); let dir = push / max(length(push), 1e-4); let a = over.w; let before = P + bent(past, up, t).xyz; P += over.xyz;
   let nd = dot(N.xz, dir); let flat = N.xz - dir * nd; let nt = vec2f(nd * cos(a) + N.y * sin(a), N.y * cos(a) - nd * sin(a)); N = vec3f(flat + dir * nt.x, nt.y).xzy;
   var c = mix(mix(colour(tufts[o + 4u]), colour(tufts[o + 5u]), clamp(t / .4, 0., 1.)), colour(tufts[o + 6u]), clamp((t - .4) / .6, 0., 1.));

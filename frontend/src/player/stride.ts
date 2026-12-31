@@ -112,7 +112,7 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.grounded = f.grounded; playerFight.shell = travel.ride.on; playerFight.rises = p.velocityY;
   playerFight.pool = f.swimming ? f.roomFace : null;
   playerFight.afloat = f.swimming; // a rider in the sea keeps the saddle: the mount swims
-  playerFight.doing = (mounted && !trip?.on) || (trip && 'seated' in trip) ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (('slung' in trip && trip.slung) || (travel.mode && travel.mode !== 'climb') ? 'hang' : 'climb') : ''; // with no mode, a ladder
+  playerFight.doing = (mounted && !trip?.on) || (trip && 'seated' in trip) ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) || (p.swimsOver > 1.2 && !f.grounded && !trip?.on && !playerFight.me.move) ? 'swim' : trip?.on ? (('slung' in trip && trip.slung) || (travel.mode && travel.mode !== 'climb') ? 'hang' : 'climb') : ''; // with no mode, a ladder
   const { me } = playerFight, danced = ownDance();
   if (!danced) p.danced = false;
   else {

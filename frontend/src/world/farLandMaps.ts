@@ -84,6 +84,8 @@ const placeNodes = uniformArray(places, 'vec4');
 const placeOf = (level: Node<'int'>) => placeNodes.element(level) as Node as Node<'vec4'>; // its types say only that it is a node
 /** The finest map in place: a ring inside it is drawn by none. */
 export const finest = uniform(FAR_LEVELS, 'int');
+/** Whether any map is in. */
+export const FAR_LEVELS_IN = finest.lessThan(FAR_LEVELS);
 export function setPlace(level: number, ox: number, oz: number, layer: number) { places[level].set(ox, oz, layer, farCell(level)); }
 
 // The key light's bearing as weights on the two of HORIZON_DIRS either side of it, and its height's sine.

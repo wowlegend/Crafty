@@ -8,7 +8,6 @@ import { ownPress } from '../../input/ownPress.ts';
 import { Button, Icon, Panel, RarityPips, Slot, Coin } from '../primitives/index.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { getItemRarity, held, CURRENCY_KEYS, type BagKey, type BlockKey, type ItemName } from '../../data/items.ts';
-import { RARITY_ORDER } from '../../theme/tokens.ts';
 import { wearSound } from '../../game/armour.ts';
 import { getItemSlot, getWeaponBaseDamage } from '../../game/equipment.ts';
 import { mindOf, playerBlow } from '../../combat/damage.ts';
@@ -25,6 +24,7 @@ import { HeroPicker } from './HeroPicker.tsx';
 import { HeroWindow } from './HeroWindow.tsx';
 import { LookPicker } from './LookPicker.tsx';
 import { ItemLook } from './ItemLook.tsx';
+import { bagShut, inOrder, newInBag } from './bagNews.ts';
 import { itemName } from './names.ts';
 
 /** What is worn stands on both sides of the hero who wears it. The further places of a relic open one after the other, and the next one that has not
@@ -76,6 +76,8 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const places = useGameStore((s) => relicPlaces(s).length), next = useGameStore((s) => s.missions?.lanterns?.heard === true) ? RELIC_PLACES[places] : undefined;
   const [look, setLook] = React.useState<BagKey | null>(null), [dyes, setDyes] = React.useState(false);
   const touch = isTouchDevice();
+  const [news] = React.useState(newInBag);
+  React.useEffect(() => bagShut, []);
   // Chrome gives a tapped button the focus before its click: the first tap would look and act at once. Safari gives none.
   const noFocus = (e: React.MouseEvent) => { if (touch) e.preventDefault(); };
 
@@ -96,7 +98,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
 
   const have = held(blocks).filter(([name]) => !CURRENCY_KEYS.includes(name));
   const shelves = SHELVES.map((id) => [id, have.filter(([name]) => shelfOf(name) === id)
-    .sort(([a], [b]) => RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)))] as const).filter(([, items]) => items.length);
+    .sort(inOrder)] as const).filter(([, items]) => items.length);
   const shown = look && (worn(look) || blocks[look]) ? look : null;
   const act = shown && (worn(shown) && !(blocks[shown] && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(whereOn(shown)!), off: true } : actOn(shown));
   // A crown can be worn or cashed in: the card offers the second as well, and says that the crown goes.
@@ -149,6 +151,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
                       <Slot rarity={getItemRarity(name)}><ItemIcon itemName={name} size={38} /></Slot>
                       {id !== 'block' && <RarityPips rarity={getItemRarity(name)} />}
                       {n > 1 && <span className="bag-n">{n}</span>}
+                      {id !== 'block' && news.has(name) && <i className="bag-new" role="img" aria-label={t('gear.new')} />}
                     </button>
                   ))}
                 </div>

@@ -1,6 +1,7 @@
 import { aurora, auroraNow } from './aurora.ts';
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
+import { eclipseBands } from './eclipse.ts';
 import { lawPalette } from './lawSky.ts';
 import { cloudMap, type CloudState } from './cloudMapNode.ts';
 import { advanceClouds, cloudLive } from './cloudShape.ts';
@@ -15,6 +16,7 @@ import { noSky } from './country.ts';
 import { makeBreak, MOON_TAKES, stormBreak } from './stormBreak.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { LAIR_SITE } from '../world/heightAt.ts';
+import { lawHere } from '../world/climate.ts';
 
 // skyDriver.ts: what the sky does each frame: it moves the clouds, gives the dome its colours for the hour and the weather, turns the
 // stars, looses a shooting star now and then, and has the cloud map draw its next columns. The game (SkyLife.tsx) and the workbench page
@@ -99,14 +101,15 @@ export class SkyDriver {
     if (w.fog > 0.01) for (const k of ['near0', 'near1', 'far1'] as const) u[k].value.lerp(sky.skyHorizon, w.fog * 0.6);
     lawPalette(u, sky.daylight);
     u.halo.value.multiplyScalar(1 - 0.8 * grey);
+    eclipseBands(u);
     u.lightDir.value.copy(st.sun);
     u.sunFace.value.copy(sky.sunColor).lerp(WHITE, smooth(0.05, 0.5, s) * 0.6).multiplyScalar(4.2 * (1 - boss));
 
     // The night.
     u.starTurn.value = cycle * Math.PI * 0.5; // a quarter turn a night: any faster and the stars are seen to crawl
     u.moonPhase.value = MOON_AGE[day % MOON_AGE.length];
-    const great = day % 3 === 0;
-    auroraNow.value = Math.max(w.cold * (great ? 1 : 0.65), great ? 0.5 : 0) * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (1 - boss) * (1 - sky.blood);
+    const great = day % 3 === 0, lights = lawHere() === 'night' ? 0.8 * (1 - smooth(-0.12, 0.02, s)) : Math.max(w.cold * (great ? 1 : 0.65), great ? 0.5 : 0) * (1 - smooth(-0.5, -0.2, s));
+    auroraNow.value = lights * (1 - grey) * (1 - boss) * (1 - sky.blood);
     if (!noSky()) aurora.update(renderer, tier, u.uTime.value, !!atOnce);
     // Lightning lights the cloud it came from.
     const k = strikeNow;
