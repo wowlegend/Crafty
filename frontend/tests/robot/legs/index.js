@@ -43,4 +43,4 @@ export const LEGS = [
   giant,
 ];
 /** Legs of their own, played when they are asked for by name. */
-export const ASKED = [haul, anything, loft, whale, star, caps, bow, gyre];
+export const ASKED = [haul, anything, loft, whale, star, caps, bow, gyre, { name: 'new world', does: 'New World is pressed beside Continue, and begins in another land while the old one is kept', reload: true, limit: 200 }];

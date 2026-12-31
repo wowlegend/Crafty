@@ -6,6 +6,8 @@ import type { Voices } from '../types.ts';
 
 /** The Upside-Down Tower's voices, `(ctx) => AudioBuffer`, by name. */
 export const VOICES = {
+  // The tower from afar: its own turn, the wrong way round. The sand comes first, the fall is drawn in, and the stone and its wind swell after it.
+  towerCalls: (ctx): AudioBuffer | null => { const turn = VOICES.towerTurn(ctx); turn?.getChannelData(0).reverse(); return turn; },
   // The whole tower going over: stone grinding on stone, a rush of air that swells and drops, sand poured from end to end,
   // and the thump of everything loose coming down.
   towerTurn: (ctx) => {

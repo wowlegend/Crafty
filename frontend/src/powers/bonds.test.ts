@@ -60,6 +60,12 @@ describe('the book', () => {
     expect(stirOf(woke, 'pull-blow', 12)).toEqual({ heart: null, wakes: [], sleeps: ['steel-many'], instead: 'steel-blow' });
     expect(stirOf(b, 'steel-kill', 12).heart).toBe('blade');
   });
+  it('who cannot dodge is told what has no use then, whichever of the two comes first', () => {
+    const b = bookOf(runeOf('pull', 'blow'), runeOf('pull', 'dodge'), runeOf('wild', 'heavy'), runeOf('wild', 'spell')), before = bookOf(runeOf('pull', 'blow'), runeOf('wild', 'heavy'), runeOf('wild', 'spell'));
+    expect(stirOf(b, 'rooted', 12).idle).toEqual(['pull-dodge', 'pull-wild']);
+    expect(stirOf({ ...before, curses: ['rooted'] }, 'pull-guard', 12)).toMatchObject({ wakes: [], idle: ['pull-wild'] });
+    expect(stirOf({ ...before, curses: ['ash'] }, 'pull-guard', 12)).toEqual({ heart: null, wakes: ['pull-wild'], sleeps: [], instead: null });
+  });
   it('one of the three would wake something wherever one can', () => {
     const b: Book = { ...bookOf(runeOf('steel', 'blow'), runeOf('steel', 'heavy'), runeOf('pull', 'spell')), owed: ['any'] };
     for (let i = 1; i < 40; i++) expect(offerOf(b, 4, seeded(i)).some((c) => { const s = stirOf(b, c, 4); return s.heart || s.wakes.length; })).toBe(true);

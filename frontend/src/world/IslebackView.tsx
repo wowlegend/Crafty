@@ -12,7 +12,7 @@ import { loadIsleback, type Isleback as Beast } from './isleback.ts';
 /** From the middle of a hero to the soles of their feet. */
 const ahead = new Vector3();
 const FEET = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
-/** The great beast that swims over the land (world/isleback.ts). It comes once the first picture of the world is there, and keeps away from a boss's sky. */
+/** The great beast that swims over the land (world/isleback.ts). It comes once the first picture of the world is there, and keeps away from a boss's sky (render/mood.ts, over 1); a storm it swims through whole. */
 export function IslebackView() {
   const [beast, setBeast] = useState<Beast | null>(null);
   useEffect(() => {
@@ -24,7 +24,7 @@ export function IslebackView() {
     if (!beast) return;
     const dt = worldDelta(frameDelta), { qualityTier, playerRigidBodyRef } = useGameStore.getState(), p = playerRigidBodyRef?.current?.translation();
     stepIsle(clock.elapsedTime, dt);
-    beast.follow(Math.min(1, Math.max(0, 2 - moodRef.current * 1.6)), camera.position, camera.getWorldDirection(ahead), qualityTier, p ? { x: p.x, y: p.y - FEET, z: p.z } : null, realDelta(frameDelta));
+    beast.follow(Math.min(1, Math.max(0, 1 - (moodRef.current - 1) * 1.6)), camera.position, camera.getWorldDirection(ahead), qualityTier, p ? { x: p.x, y: p.y - FEET, z: p.z } : null, realDelta(frameDelta));
   });
   return beast && <primitive object={beast.mesh} />;
 }

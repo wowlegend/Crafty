@@ -68,6 +68,11 @@ describe('the vitals', () => {
     set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     expect(fire.dataset.full).toBe('true');
     expect(lit(), 'a full fire is cut off at its tip').toMatch(/^inset\(-/);
+    // The Heart it woke is awake for so long, and the fire that is empty by then says how much of that is left.
+    set({ ember: 0, heartLeft: 0.25 });
+    expect([lit().slice(0, 9), fire.dataset.full, fire.getAttribute('aria-valuenow')]).toEqual(['inset(75%', 'false', '25']);
+    set({ heartLeft: null });
+    expect(lit()).toMatch(/^inset\(100%/);
   });
 
   const keys = () => [...screen.getByTestId('powers').querySelectorAll('.power')].map((el) => [el.dataset.testid, el.textContent, el.dataset.lit]);
@@ -121,10 +126,22 @@ describe('the belt', () => {
     const read = (b) => [slot(b).querySelector('[data-hotbar-count]').textContent, slot(b).dataset.empty];
     expect(['grass', 'dirt', 'stone', 'wood', 'sand'].map(read)).toEqual([['5', 'false'], ['1', 'false'], ['0', 'true'], ['0', 'true'], ['999+', 'false']]);
   });
+  it('has a lit slot with its count for a block chosen in the bag, among nine as ever', () => {
+    render(belt({ snow: 7 }));
+    expect(slot('snow')).toBeNull();
+    act(() => useGameStore.getState().setSelectedBlock('snow'));
+    expect([slot('snow').querySelector('[data-hotbar-count]').textContent, slot('snow').className.includes('slot-lit'), document.querySelectorAll('[data-hotbar-block]').length]).toEqual(['7', true, 9]);
+  });
   it.each([[0, '0%'], [75, '50%'], [400, '100%'], [-5, '0%'], [undefined, '0%']])('%s XP toward level 3 fills the thread to %s', (currentXP, width) => {
     set({ level: 2, currentXP });
     render(<Belt />);
     expect([screen.getByTestId('hotbar-xp').style.width, screen.getByTestId('hotbar-level').textContent]).toEqual([width, 'Lv 2']);
+  });
+  it('names the shape that is being built with, and says nothing of single blocks', () => {
+    render(belt({}));
+    expect(screen.queryByTestId('belt-shape')).toBeNull();
+    set({ buildingMode: 'wall' });
+    expect(screen.getByTestId('belt-shape').querySelector('svg')).not.toBeNull();
   });
   it('shows the spell in hand on a keyboard, and owns its taps on touch', () => {
     set({ activeSpell: 'iceball' });

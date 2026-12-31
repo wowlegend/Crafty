@@ -24,9 +24,11 @@ const LINE = { offline: false, downloadThroughput: (20 * 1e6) / 8, uploadThrough
 /** A card's speed at which this screen opens at medium. */
 const MEDIUM = 5;
 /** The most it may take, in milliseconds. `stop` is the longest the picture may stand still, on the title or in the first twenty
- *  seconds of play; `film` is when the recorded opening is on the screen and `own` when it gives way to the player's own world, which wakes behind it; `lost` is all the time over a tenth of a second that it stood still in those; `people` when the first body stood in the world. A fifth over the worst of four runs on this
- *  rented Mac on 2026-12-24: bring them down as it gets quicker. AIM is what a player puts up with. */
-const LIMITS = { 'at once': { start: 3500, film: 3000, own: 16500, stop: 2800, lost: 12500, people: 20000 }, 'after ten seconds': { start: 3500, film: 2500, own: 14500, stop: 2800, lost: 15000, people: 13000 } };
+ *  seconds of play; `film` is when the recorded opening is on the screen and `own` when it gives way to the player's own world, which wakes behind it; `lost` is all the time over a tenth of a second that it stood still in those; `people` when the first body stood in the world.
+ *  GitHub lends two kinds of Mac: the yardstick takes one 470 to 490 ms and the other 570 to 660, and on the same game the other stands still twice as
+ *  long. Each is held to a fifth over the worst of what its own kind took from 24 to 29 December 2026: bring them down as it gets quicker. AIM is what a player puts up with. */
+const LIMITS = { 'at once': { start: 3500, film: 3000, own: 16500, stop: 2800, lost: 9600, people: 20000 }, 'after ten seconds': { start: 3500, film: 2500, own: 14500, stop: 2800, lost: 11500, people: 13000 } };
+const SLOWER_MAC_MS = 530, ON_A_SLOWER_MAC = { 'at once': { film: 3700, lost: 17000 }, 'after ten seconds': { film: 3100, stop: 3200, lost: 24800, people: 18000 } };
 const AIM = { start: 3000, film: 500, own: 10500, stop: 500, lost: 3000, people: 6000 };
 
 /** macOS keeps every program it has built for the card, for each app and for good, so a second visit on this Mac was never a first
@@ -241,17 +243,19 @@ async function visitOnce(url, waits, shoot = async () => {}, traced = false, spe
 }
 
 const server = await serveBuild(resolve(arg('build', 'build')), 0, { many: true });
-let bad = 0;
+let bad = 0, slower = false;
 try {
   const probe = await launch({ free: false });
   try {
     console.log(`the card: ${JSON.stringify(await cardOf(await probe.newContext({ ignoreHTTPSErrors: true }), server.url))}`);
-    console.log(`the yardstick: ${(await (await probe.newPage()).evaluate(yardstick)).toFixed(0)} ms`);
+    const took = await (await probe.newPage()).evaluate(yardstick);
+    slower = took > SLOWER_MAC_MS;
+    console.log(`the yardstick: ${took.toFixed(0)} ms, ${slower ? 'a slower' : 'a quicker'} Mac`);
   } catch (e) { console.error(e.message); process.exit(3); } finally { await probe.close(); }
   mkdirSync(OUT, { recursive: true });
   const results = {};
   for (const [who, waits] of process.argv.includes('--looked') ? [] : [['at once', 0], ['after ten seconds', 10000]]) {
-    const most = LIMITS[who], slow = {};
+    const most = { ...LIMITS[who], ...(slower && ON_A_SLOWER_MAC[who]) }, slow = {};
     let over = [];
     // One run differs from the next by half, on the same Mac: what is over a limit is looked at again, and counts when both were.
     for (let go = 1; go < 3 && (go === 1 || over.length); go++) {

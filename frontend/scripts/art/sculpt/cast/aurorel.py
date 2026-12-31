@@ -3,10 +3,9 @@ let them go. The antlers are the whole idea: ice that runs from sea green to vio
 import numpy as np
 
 from _beast import Beast
-from _ice import FROST, ICE, PALE_ICE, Ice, eyes, shut
+from _ice import FROST, ICE, PALE_ICE, Ice, eyes
 from build import Character
 from fur import VARIANTS, Fur
-from rig import bake, ease, ease_in, ease_out, keys, wave
 from sdf import Prim, Shell, V, ball, bezier, both, cone, ell, noise, plane, rot, srgb
 
 PEARL, SNOW, MIST, DUSK, NIGHT = '#F3F8FF', '#FFFFFF', '#A3C6F7', '#86A6EE', '#5C72D6'   # flank, throat and belly, back, legs, over the hooves
@@ -20,7 +19,7 @@ MATTER = {TEAL: 'down', LILAC: 'down', PEARL: 'down', SNOW: 'down', MIST: 'down'
 FINE = {'head': .5, 'ears': .5, 'antlers': 1.6}
 DEPTH = .16
 STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
-WALK_MPS, WALK_S, RUN_MPS, RUN_S = 1.4, 1.30, 4.6, .66
+WALK_MPS, RUN_MPS = 1.4, 4.6
 LIDS, SCALE = .20, .935
 H, C = .165, V(0, 2.665, 1.075)                                      # half the skull's width, and its middle
 EYE_AT, EYE_R, EYE_TURN = V(.112, 2.690, 1.172), V(.062, .064, .064), rot(-2, 46, 12)
@@ -289,151 +288,4 @@ def make():
             Crest('crest', s, 260, crest, lambda p, w: np.tile([0, .55, -1.0], (len(p), 1)), width=.52, lift=46, droop=26, seed=2),
             Fur('brush', tail, 150, lambda p, w: .13 + 0 * p[:, 0], lambda p, w: grain(p), width=.55, lift=22, droop=18, seed=3, tip=ends),
             Rays('curtain', s, 68, seed=4)]
-    return Character('creature-aurorel', r, out, motion(b), scale=SCALE, lift=-.6, size=1.35, extras={'walkMps': round(WALK_MPS * SCALE, 3), 'runMps': round(RUN_MPS * SCALE, 3)})
-
-
-def motion(b):
-    r = b.rig
-
-    def done(s, t, beat=1, lid=0.0, blow=0.0, jaw=0.0):
-        """Pose it, with the curtain rippling `beat` waves a clip and streaming back by `blow` degrees."""
-        p = b.pose(s)
-        for i in range(VEIL):
-            a = 2 * np.pi * (beat * t - i * .19)
-            p.rot(f'veil{i}', x=9 * np.sin(a) - blow, z=6 * np.sin(a + 1.3)).move(f'veil{i}', 0, .010 * np.sin(a + .6), .018 * np.sin(a))
-        shut(p, EYE_TURN, LIDS, lid * .62)
-        return p
-
-    def tail(s, up, sway, t, n=1):
-        for i in range(3):
-            b.nod(s, f'tail{i}', up, 0, sway * wave(t, n, -.1 * i))
-        return s
-
-    def ears(s, back=0.0, l=0.0, r_=0.0):  # noqa: E741
-        b.nod(s, 'ear_L', y=back + l)
-        b.nod(s, 'ear_R', y=-back - r_)
-        return s
-
-    def blink(t, *at):
-        return max(np.sin(np.pi * np.clip((t - a) / .045, 0, 1)) for a in at)
-
-    def idle(t):
-        """It stands as if listening to the sky: the great head turns slowly, one ear at a time."""
-        s = b.rest()
-        br = wave(t, 2)
-        look = keys(t, (0, 0), (.22, 1, ease), (.45, 1), (.62, -.6, ease), (.82, -.6), (1, 0, ease))
-        s.hips = V(.012 * wave(t, 1), .010 * br, 0)
-        b.nod(s, 'chest', x=-.8 * br)
-        b.nod(s, 'neck', x=1.5 * br, y=9 * look, z=-2 * look)
-        b.nod(s, 'head', x=2 - 1.5 * br, y=9 * look, z=3 * look)
-        ears(s, 0, 24 * keys(t, (.26, 0), (.29, 1), (.36, 0)), 24 * keys(t, (.66, 0), (.69, 1), (.76, 0)))
-        lift_ = np.sin(np.pi * np.clip((t - .48) / .16, 0, 1))
-        s.feet[1] = V(0, .10 * lift_, .06 * lift_)
-        s.paws[1] = rot(30 * lift_)
-        return done(tail(s, 2, 6, t, 2), t, 2, blink(t, .20, .60, .92))
-
-    def walked(s, t):
-        b.nod(s, 'hips', z=2 * wave(t, 1, .1))
-        b.nod(s, 'neck', x=-3 + 3 * wave(t, 2, .05))
-        b.nod(s, 'head', x=2 - 2 * wave(t, 2, .05))
-        tail(s, 4, 6, t)
-
-    def ran(s, t):
-        b.nod(s, 'neck', x=9 + 4 * wave(t, 1, .3))
-        b.nod(s, 'head', x=4 - 4 * wave(t, 1, .3))
-        tail(s, -34, 6, t)
-        ears(s, 30)
-
-    def gait(clip, mps, T, duty, lift, extra, blow, share):
-        f = {}
-
-        def keep(s, t):
-            extra(s, t)
-            f['s'] = s
-        g = b.gait(clip, mps, T, duty=duty, lift=lift, share=share, extra=keep)
-
-        def fn(t):
-            g(t)
-            return done(f['s'], t, 1, 0, blow)
-        return fn
-
-    LOW = b.rest()                                                     # antlers levelled, one hoof ready
-    LOW.hips = V(0, -.10, -.16)
-    b.nod(LOW, 'hips', x=3)
-    b.nod(LOW, 'chest', x=5)
-    b.nod(LOW, 'neck', x=44)
-    b.nod(LOW, 'head', x=8)
-    ears(LOW, 34)
-
-    def windup(t):
-        s = b.blend(b.rest(), LOW, ease_out(t))
-        up = np.sin(np.pi * np.clip(t / .8, 0, 1))
-        s.feet[0] = V(0, .26 * up, .10 * up - .10 * ease(t))
-        s.paws[0] = rot(48 * up)
-        return done(tail(s, -10 * t, 0, t), t, 1, .12 * t, -10 * t)
-    HIGH = b.rest()
-    HIGH.hips = V(0, -.02, .34)
-    b.nod(HIGH, 'hips', x=-7)
-    b.nod(HIGH, 'chest', x=-7)
-    b.nod(HIGH, 'neck', x=-16)
-    b.nod(HIGH, 'head', x=-14)
-
-    def strike(t):
-        """A sweep of the antlers, low to high, with the lights streaming after them."""
-        low = b.blend(LOW, LOW, 0)
-        low.feet[0] = V(0, 0, -.10)
-        if t < .17:
-            s = b.blend(low, HIGH, ease_in(t / .17, 1.5))
-        else:
-            s = b.blend(HIGH, b.rest(), keys(t, (.17, 0), (.42, .12), (1, 1, ease)))
-        k = keys(t, (0, 0), (.17, 1), (.45, .8), (1, 0))
-        b.nod(s, 'neck', y=12 * np.sin(np.pi * min(1, t / .45)))
-        for i in (0, 1):
-            s.feet[i] = s.feet[i] * (1 - k) + V(0, .14 * np.sin(np.pi * np.clip(t / .17, 0, 1)), .42 + .10 * i) * k
-        for i in (2, 3):
-            s.feet[i] = V(0, 0, .12 * k * (i - 1.5))
-        ears(s, 30 * (1 - t))
-        return done(tail(s, -14 * k, 0, t), t, 1, 0, 34 * np.sin(np.pi * min(1, t / .5)) - 10 * (1 - min(1, t / .17)))
-
-    def hit(t):
-        e = keys(t, (0, 0), (.17, 1, ease_out), (.45, .5), (1, 0))
-        s = b.rest()
-        s.hips = V(.03, -.06, -.12) * e
-        b.nod(s, 'neck', x=-12 * e, y=14 * e)
-        b.nod(s, 'head', x=-6 * e, z=-8 * e)
-        ears(s, 34 * e)
-        return done(s, t, 1, .8 * e, -18 * e)
-
-    def joy(t):
-        """It bows its crown to you, eyes shut, and paws the snow like a fawn."""
-        s = b.rest()
-        a = wave(t, 1)
-        s.hips = V(.03 * a, .020 * abs(wave(t, 1)) - .04, 0)
-        b.nod(s, 'hips', y=3 * a)
-        b.nod(s, 'chest', x=3)
-        b.nod(s, 'neck', x=20 + 5 * wave(t, 2, .1), y=5 * a)
-        b.nod(s, 'head', x=12 + 5 * wave(t, 2, .3), z=11 * a, y=4 * a)
-        for i in (0, 1):
-            f = max(0, wave(t, 1, .5 * i))
-            s.feet[i] = V(0, .24 * f, .10 * f)
-            s.paws[i] = rot(44 * f)
-        ears(s, 16 + 10 * wave(t, 2))
-        return done(tail(s, -26, 16, 2 * t, 2), t, 2, .97)
-
-    def death(t):
-        """It folds its legs like a resting fawn, and lays its head on the snow."""
-        k = keys(t, (0, 0), (.62, 1, ease_in), (.74, .97), (.84, 1), (1, 1))
-        n = keys(t, (0, 0), (.25, -.15), (.90, 1, ease), (1, 1))
-        s = b.rest()
-        s.hips = V(0, -1.29 * k, 0)
-        b.nod(s, 'hips', z=4 * k, x=2 * np.sin(np.pi * k))
-        b.nod(s, 'neck', x=60 * n, y=12 * n)
-        b.nod(s, 'head', x=-22 * n, y=6 * n, z=8 * n)
-        for i in range(4):
-            up = np.sin(np.pi * k)
-            s.feet[i] = V((.16 if i % 2 == 0 else -.16) * k, -.075 * k * 0 + .05 * up, ((.16 if i < 2 else .66) + .05 * (i % 2)) * k)
-            s.paws[i] = rot(60 * k if i < 2 else 20 * k)
-        ears(s, 26 * n)
-        return done(tail(s, 6 * k, 0, t), t, 1, max(0, n), -20 * k)
-    return [bake(r, 'idle', 5.0, idle, True), bake(r, 'walk', WALK_S, gait('Walk', WALK_MPS, WALK_S, .62, .20, walked, 8, 1.0), True), bake(r, 'run', RUN_S, gait('Gallop', RUN_MPS, RUN_S, .34, .34, ran, 26, .8), True),
-            bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', 1.2, death), bake(r, 'joy', 1.3, joy, True)]
+    return Character('creature-aurorel', r, out, scale=SCALE, lift=-.6, size=1.35, extras={'walkMps': round(WALK_MPS * SCALE, 3), 'runMps': round(RUN_MPS * SCALE, 3)})

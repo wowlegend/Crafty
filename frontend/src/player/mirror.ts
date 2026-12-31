@@ -1,5 +1,5 @@
-// mirror.ts: what the player's frame tells the screen, about seven times a second: the snare's rest for its button, whoever is looked at
-// for the bar over them, and what a click would do now for the crosshair.
+// mirror.ts: what the player's frame tells the screen, about seven times a second: the snare's rest for its button, how long a Heart stays
+// awake for the fire, whoever is looked at for the bar over them, and what a click would do now for the crosshair.
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
@@ -14,6 +14,7 @@ import { minHand } from '../input/inHand.ts';
 import { getInput } from '../input/inputState.ts';
 import { reticleState, setReticle } from '../input/reticle.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { beastLeft } from './roar.ts';
 import type { Frame, Self } from './self.ts';
 
 const EVERY_S = 0.15;
@@ -23,6 +24,8 @@ export function mirror(p: Self, f: Frame) {
   if (now - p.mirroredAt <= EVERY_S) return;
   p.mirroredAt = now;
   useGameStore.getState().setAbilityCooldowns({ snare: snareRest(p.soulbind, f.verbNow) });
+  const s = useGameStore.getState(), left = s.beastFormActive ? beastLeft(p, f) : GameMethods.powers?.left() ?? null, heartLeft = left && Math.round(Math.min(1, Math.max(0, left)) * 100) / 100;
+  if (heartLeft !== s.heartLeft) useGameStore.setState({ heartLeft });
 
   // The very aim a click has (input/aimContext.ts), and the nearest in it.
   const way = new THREE.Vector3();

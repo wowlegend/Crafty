@@ -375,17 +375,16 @@ export const fight = [
       t.hands.primary(true); await t.seconds(1.2);
       t.ok(t.hero().stage >= 1 || t.hero().move === 'charge', `holding the button did ${t.hero().move || 'nothing'}`);
       if (t.hands.kind === 'touch' && !t.byId('touch-guard')) { t.hands.primary(false); return; }
-      const had = e.health, saw = [];
-      let hp = had;
-      // What the hero was at as the foe lost something, for whoever reads why.
-      const look = () => { if (e.health < hp - 0.5) saw.push(`${(hp - e.health).toFixed(0)} in "${t.hero().move}"${t.hero().guard ? ' under the guard' : ''}`); hp = e.health; };
+      // What each blow took and what the hero was at. A flame that the scene before left on the ground bites by four, and is no blow.
+      const saw = [];
+      let hp = e.health;
+      const look = () => { if (e.health < hp - 6) saw.push(`${(hp - e.health).toFixed(0)} in "${t.hero().move}"${t.hero().guard ? ' under the guard' : ''}`); hp = e.health; };
       await t.during(look, () => t.hands.guard(true), 0.4);
       t.is(t.hero().guard, true, 'the guard up');
-      const before = e.health;
+      t.is(saw.join(', '), '', 'what the foe lost under the raised guard, the button still down');
       await t.during(look, () => t.hands.primary(false), 0.5);
       t.hands.guard(false);
-      t.ok(before >= had - 1, `under the raised guard, the button still down, the foe lost ${saw.join(', ')}`);
-      t.ok(e.health >= before - 1, `letting go of the button under the guard struck all the same: ${saw.join(', ')}`);
+      t.is(saw.join(', '), '', 'what letting go of the button under the guard struck');
     },
   },
   {

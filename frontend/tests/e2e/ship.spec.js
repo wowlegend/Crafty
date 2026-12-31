@@ -4,7 +4,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 // The ship, played: from the dock aboard with the talk key, out to sea with W and a turn, the wheel let go, and ashore again
 // the only way there is. It holds the join nothing else runs: the Player loop's body carried by her deck (player/stride.ts),
 // the wheel's keys kept from the walk, and her place kept in the save.
-test.use({ e2eDprCap: 0.25 }); // it reads no pixel, and open water is a screen full of it
+test.use({ lean: 'blind' }); // it reads no pixel
 const ship = (page) => page.evaluate(() => {
   const door = window.__craftyTest.call('ship');
   if (!door) return null;

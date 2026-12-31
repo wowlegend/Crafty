@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { fire, gun, loadGun, onBlast, setTargets, stepGun } from './gun.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { ecs } from '../ecs/world.js';
@@ -64,6 +65,23 @@ describe('the bow gun', () => {
       return landed[0] < 3 ? 'burst on it' : 'flew past';
     };
     expect([over({}), over({ isNPC: true }), over({ isAlly: true })]).toEqual(['burst on it', 'flew past', 'flew past']);
+  });
+
+  it('is heard where its ball comes down: the sea thrown up, or the ground struck', () => {
+    const heard: string[] = [], was = useGameStore.getState().playSpatialSound;
+    useGameStore.setState({ playSpatialSound: (name) => { heard.push(name); } });
+    const camera = new THREE.PerspectiveCamera(), wall = { x: at.x, y: SEA_LEVEL + 12, z: at.z - 50, meets: (p: { z: number }) => p.z < at.z - 48 };
+    for (const [marks, y] of [[[], SEA_LEVEL], [[wall], wall.y]] as const) {
+      setTargets(marks);
+      camera.position.set(at.x, SEA_LEVEL + 8, at.z + 20);
+      camera.lookAt(at.x, y, at.z - 60);
+      camera.updateMatrixWorld();
+      for (let i = 0; i < 120; i++) stepGun(1 / 60, camera, true);
+      fire();
+      for (let i = 0; i < 240; i++) stepGun(1 / 60, camera, true);
+    }
+    useGameStore.setState({ playSpatialSound: was });
+    expect(heard).toEqual(['splash', 'slam']);
   });
 
   it('on touch what was picked out stays picked out while the thumb comes off to fire and she turns; a mouse has no need of it', () => {

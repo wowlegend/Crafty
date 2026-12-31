@@ -92,6 +92,15 @@ function instrument() {
     });
     return id;
   };
+  // How many programs the card still builds, and when the last was done: a scene timed meanwhile is timed at the pace of its builds.
+  Object.assign(P, { building: 0, lastBuilt: 0 });
+  const D = window.GPUDevice?.prototype, ask = D?.createRenderPipelineAsync;
+  if (ask) D.createRenderPipelineAsync = function createRenderPipelineAsync(...a) {
+    const made = ask.apply(this, a), end = () => { P.building -= 1; P.lastBuilt = performance.now(); };
+    P.building += 1;
+    made.then(end, end);
+    return made;
+  };
   window.cancelAnimationFrame = (id) => { if (P.held) P.held = P.held.filter(([k]) => k !== id); cancel(id); };
   // Stands the game still between two frames, so that a second build in another page has the machine to itself, and lets it
   // go on: the world takes the gap as one capped step. What the page animates by itself stops with it.
@@ -191,6 +200,13 @@ export async function settle(p, most = 45000) {
     if (n !== count) { count = n; since = Date.now(); }
     await delay(200);
   }
+}
+
+/** Wait until the card has built nothing for three seconds; answers how long that took. */
+export async function programsBuilt(p, most = 40000) {
+  const from = Date.now();
+  while (Date.now() - from < most && !await p.page.evaluate(() => window.__pp.building === 0 && performance.now() - window.__pp.lastBuilt > 3000)) await delay(250);
+  return Date.now() - from;
 }
 
 /** IN THE PAGE, before its scripts: it always has the mouse and the focus. One browser gives them to one page at a time, so of two

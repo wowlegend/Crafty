@@ -5,8 +5,9 @@
  * process of its own: a player keeps one core busy, and a rented Linux machine has four. A machine to each took fourteen of
  * the account's twenty for two landings, and the next landings waited for one.
  *   npm run build && node scripts/ci/robot-players.mjs keys touch [--legs "title,first fight"]
- * With SEED set, all but `keys` and `long` play in a world of their own with that number's dice: the same world every time found nothing the
- * tests had not, and sixty others found two faults in ten minutes. `node tests/robot/run.mjs --hands touch --seed <it>` plays one again.
+ * With SEED set, all but `keys` and `long` play with that number's dice: the same ones every time found nothing the tests had not, and sixty
+ * others found two faults in ten minutes. NEW_LAND of them also begin in a land that New World could have made of it, where the first visit's was
+ * walked by all nine for weeks. `node tests/robot/run.mjs --hands phone --seed <it> --land new` plays one again.
  * `corners-<area>-<hands>` is a player of the corners of the game (tests/robot/corners/run.mjs), `corners-powers-pad-2of3` of a third of an area.
  * With SHA set, each one's log and pictures go to refs/robot/<SHA>-<player>, also while it plays: a cloud session cannot
  * download artifacts but can fetch refs. Exit 0 when all got through.
@@ -32,7 +33,7 @@ const PLAYERS = {
   line: ['--hands', 'phone', '--line', 'drops', '--legs', 'title,first fight,first errand,mine and forge,powers'],
   full: ['--hands', 'phone', '--storage', 'full', '--legs', 'title,first fight,death'],
   // Whoever presses anything: on from an old world, another one every time (the newest with no SEED), and in a new one with a thumb.
-  wild: ['--hands', 'keys', '--save', `tests/saves/${SAVES[process.env.SEED ? process.env.SEED % SAVES.length : SAVES.length - 1]}`, '--legs', 'title,anything goes,save and reload'],
+  wild: ['--hands', 'keys', '--save', `tests/saves/${SAVES[process.env.SEED ? process.env.SEED % SAVES.length : SAVES.length - 1]}`, '--legs', 'title,anything goes,save and reload,new world'],
   mash: ['--hands', 'touch', '--legs', 'title,first fight,anything goes,save and reload'],
 };
 
@@ -40,11 +41,13 @@ const PLAYERS = {
 function runOf(name) {
   const [, area, hands, nth, of] = name.match(/^corners-([a-z]+)-(keys|touch|phone|pad)(?:-(\d+)of(\d+))?$/) ?? [];
   if (area) return ['tests/robot/corners/run.mjs', '--area', area, '--hands', hands, ...(nth ? ['--part', `${nth}/${of}`] : [])];
-  return PLAYERS[name] ? ['tests/robot/run.mjs', ...PLAYERS[name], ...(legs ? ['--legs', legs] : []), ...(process.env.SEED && !STEADY.includes(name) ? ['--seed', process.env.SEED] : []), ...(process.env.SHA ? ['--keep-going'] : [])] : null;
+  return PLAYERS[name] ? ['tests/robot/run.mjs', ...PLAYERS[name], ...(legs ? ['--legs', legs] : []), ...(process.env.SEED && !STEADY.includes(name) ? ['--seed', process.env.SEED, ...(NEW_LAND.includes(name) ? ['--land', 'new'] : [])] : []), ...(process.env.SHA ? ['--keep-going'] : [])] : null;
 }
 
 /** Whose numbers are held against the last run's. */
 const STEADY = ['keys', 'long'];
+/** Who begins in a land nobody has seen. `touch` goes the whole journey where every player's first visit goes, by other dice. */
+const NEW_LAND = ['phone', 'line', 'mash'];
 
 const at = process.argv.indexOf('--legs'), legs = at > 0 ? process.argv[at + 1] : null;
 const who = process.argv.slice(2).filter((a, i, all) => a !== '--legs' && all[i - 1] !== '--legs');

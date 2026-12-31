@@ -47,7 +47,8 @@ export function withPrizes(gear: Gear, missions: Missions, id: string | null = n
   return more.length ? { ...gear, won: [...won, ...more] } : gear;
 }
 
-const PAID_MOST = 12;
+/** Rainbows, storms and waterfalls: more than a long life in one world finds, and what falls out of the list would pay again. */
+const PAID_MOST = 80;
 /** Whether `what` of the world `seed` has paid already; and the list with it in. */
 export const wasPaid = ({ paid }: Gear, seed: number, what: string) => !!paid?.includes(`${seed} ${what}`);
 export const withPaid = ({ paid = [] }: Gear, seed: number, what: string) => [...paid, `${seed} ${what}`].slice(-PAID_MOST);
