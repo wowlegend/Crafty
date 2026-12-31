@@ -62,7 +62,7 @@ jobs:
       - name: Play, and publish the logs and the pictures
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          SEED: 1680
+          SEED: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && github.run_number || '' }}
           LEGS: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,works,watchtower,powers' || '' }}
         run: node scripts/ci/robot-players.mjs ${{ matrix.who }} ${LEGS:+--legs "$LEGS"}
 
