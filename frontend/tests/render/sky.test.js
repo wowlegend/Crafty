@@ -92,7 +92,7 @@ describe('the balance of light', () => {
     expect(sun / fill(day)).toBeGreaterThan(2.5);
     expect(sun / fill(day)).toBeLessThan(7);
     expect([day.keyColor.r > day.keyColor.b, day.hemiSky.b > day.hemiSky.r, night.keyColor.b > night.keyColor.r]).toEqual([true, true, true]);
-    expect(moon / sun).toBeLessThan(0.5);
+    expect(moon / sun).toBeLessThan(0.7); // it was held under a half, and the open land by night was one flat blue green: the moon draws what stands there
     expect(moon).toBeGreaterThan(fill(night));
   });
 
