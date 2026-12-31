@@ -12,7 +12,7 @@ import type { Sward } from './sward.ts';
 import { FASTEST, PETAL } from './swardShaders.ts';
 import { PETAL_LIGHT, grassByNight, petalHue, petalNight } from '../petalLight.ts';
 import { lawLook } from '../lawLook.ts';
-import { breathes, crownHue, landHue, living, wakes } from '../livingLight.ts';
+import { breathes, crownHue, landHue, living, livingAt, wakes } from '../livingLight.ts';
 
 export class SwardMaterial extends CoverNodeMaterial {
   constructor(sward: Sward) {
@@ -33,10 +33,13 @@ export class SwardMaterial extends CoverNodeMaterial {
     const petals = select(flower, smoothstep(0.02, 0.2, max(day.r, day.b).sub(day.g)), float(0)); // and none of the stalk between them
     const plain = mix(day, select(petals.greaterThan(0), petalHue(day), vec3(0.62, 1, 0.66).mul(dot(day, vec3(0.3, 0.6, 0.1)))), nightShare.mul(max(petals, 0.4))).mul(select(leaf, float(1), mix(grassByNight, float(1), petals))); // a leaf's own shader has seen to it
     // in the night without end every blade shines at its tip, and every leaf (livingLight.ts)
-    const up = select(leaf, breathes(world.xz).mul(clamp(lie.z, 0, 1).pow(2).mul(0.7).add(clamp(lie.z, 0, 1).pow(8).mul(0.9)).add(0.12)), breathes(world.xz).add(wakes(world.xz)).mul(high.pow(3).mul(0.5).add(high.pow(9).mul(1.5))).mul(select(flower, float(0.12), float(1)))).mul(living); // a flower has a light of its own
+    const own2 = livingAt(() => {
+      const breath = breathes(world.xz), top = clamp(lie.z, 0, 1);
+      return vec4(select(leaf, crownHue(world.xz), landHue(world.xz)), select(leaf, breath.mul(top.pow(2).mul(0.7).add(top.pow(8).mul(0.9)).add(0.12)), breath.add(wakes(world.xz)).mul(high.pow(3).mul(0.5).add(high.pow(9).mul(1.5))).mul(select(flower, float(0.05), float(1))))); // a flower has a light of its own
+    }).toVar('living'), up = own2.w;
     // and under the great wind it is ripe
     const ripe = mix(plain, mix(vec3(0.86, 0.5, 0.13), vec3(1, 0.7, 0.27), high.pow(3)).mul(dot(plain, vec3(0.3, 0.6, 0.1)).mul(2.6).add(0.03)), lawLook.gold.mul(select(leaf, float(0), float(0.9).sub(petals))));
-    const albedo = mix(ripe, select(leaf, crownHue(world.xz), landHue(world.xz)).mul(0.2), living.mul(select(leaf, float(0.8), high.mul(high).mul(0.9).mul(petals.oneMinus()))));
+    const albedo = mix(ripe, own2.rgb.mul(0.2), living.mul(select(leaf, float(0.8), high.mul(high).mul(0.9).mul(petals.oneMinus()))));
     const shine = up.mul(7.5).add(petals.mul(paint.a.div(PETAL)).mul(petalNight).mul(PETAL_LIGHT).mul(high.mul(high).mul(1.1).add(0.3)));
     // over it stand the others: the sun comes down through them, and the sky, and in short turf there is little over anything
     // Afar it is one lawn with the ground it stands on, which has no such shade.
