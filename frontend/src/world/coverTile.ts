@@ -175,7 +175,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       // A hollow holds water and grows tall; a crest is grazed short.
       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
       const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * stand) * (1 - 0.6 * steep);
-      const density = g.density * (1 - 0.7 * frost) * stone * (1 - 0.85 * steep) * Math.min(1, stand * 1.6);
+      const density = g.density * (1 - 0.7 * frost) * stone * Math.max(0, 1 - 1.1 * steep) * Math.min(1, stand * 1.6); // none on a wall of rock
       shape[o + 2] = byte(tall / GRASS_MAX);
       shape[o + 3] = byte(density);
       bloom[o + 3] = byte(blooms * Math.min(1, stand * 1.6));

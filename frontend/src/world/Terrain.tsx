@@ -250,6 +250,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         const { x, y, z } = camera.position;
         const top = ground.topAt(x, z, true); // rock: a crown over the eye is no cave's roof
         land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
+        const rings = land.mesh.cliffRings = viewRadius();
+        landMaterial().userData.shader.uniforms.uCliffs.value.set(rings * CHUNK_SIZE * 0.62, rings * CHUNK_SIZE);
         const p = useGameStore.getState().playerRigidBodyRef?.current?.translation() ?? camera.position;
         land.firm(chunkOf(p.x), chunkOf(p.z));
         askEyeLight(post, performance.now(), ground.rev());
