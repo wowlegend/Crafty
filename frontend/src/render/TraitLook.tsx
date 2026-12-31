@@ -73,7 +73,12 @@ function Worn({ entity, trait, things, h, d }: { entity: Mob | Ally; trait: Trai
       // Before its chest while it is closed, over its head as it draws back, its point in the ground once it has struck.
       const turn = open ? 2.35 : up ? -0.7 : 0.05;
       g.rotation.x += (turn - g.rotation.x) * 0.22;
-    } else if (trait === 'mend') { g.position.y = h + 0.5 + Math.sin(now * 0.003) * 0.08; g.rotation.y = now * 0.001; } else if (trait === 'ward') { g.position.y = h * 0.56 + Math.sin(now * 0.002) * 0.03; g.rotation.z = Math.sin(now * 0.0013) * 0.035; } else if (trait === 'pounce') {
+    } else if (trait === 'mend') { g.position.y = h + 0.5 + Math.sin(now * 0.003) * 0.08; g.rotation.y = now * 0.001; } else if (trait === 'ward') {
+      // It draws the gate aside to strike, so that its own blow is seen as it comes.
+      const aside = (entity.windupUntil ?? 0) > now ? 1 : 0;
+      g.rotation.y += (aside * -0.95 - g.rotation.y) * 0.2;
+      g.position.set(g.rotation.y * 0.55, h * 0.56 + Math.sin(now * 0.002) * 0.03, g.position.z); g.rotation.z = Math.sin(now * 0.0013) * 0.035;
+    } else if (trait === 'pounce') {
       // Its mane stands up as it gathers to leap.
       const up = (entity.windupUntil ?? 0) > now ? 1.7 : 1 + Math.sin(now * 0.011) * 0.12;
       g.scale.y += (up - g.scale.y) * 0.3;
