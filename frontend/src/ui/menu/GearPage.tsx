@@ -20,10 +20,15 @@ import type { GameState, Slot as WornSlot } from '../../store/gameState.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { HeroPicker } from './HeroPicker.tsx';
+import { HeroWindow } from './HeroWindow.tsx';
 import { ItemLook } from './ItemLook.tsx';
 import { itemName } from './names.ts';
 
-const WORN = [['weapon', 'sword'], ['offhand', 'shield'], ['head', 'helmet'], ['chest', 'chestplate'], ['boots', 'boots'], ['relic', 'pendant']] as const satisfies readonly (readonly [WornSlot, IconName])[];
+/** What is worn stands on both sides of the hero who wears it. */
+const WORN = [
+  [['head', 'helmet'], ['chest', 'chestplate'], ['boots', 'boots']],
+  [['weapon', 'sword'], ['offhand', 'shield'], ['relic', 'pendant']],
+] as const satisfies readonly (readonly (readonly [WornSlot, IconName])[])[];
 
 /** What a press on a thing does. `off`: it takes something away or would do nothing, so the button is not the fire's. */
 interface Act { label: string; run: () => void; off?: boolean }
@@ -95,22 +100,27 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
     <MenuPage testId="inventory-modal" label={t('ui.inventory')} onClose={onClose}>
       <div className="menu-cols gear">
         <div className="menu-col">
-          <Heading className="worn-h">{t('gear.worn')}</Heading>
-          <div className="worn">
-            {WORN.map(([slot, icon]) => {
-              const name = equipment[slot];
-              return (
-                <button key={slot} type="button" className="worn-row" disabled={!name} data-testid={`${slot}-slot`} aria-current={!!name && shown === name}
-                  aria-label={`${t(`slot.${slot}`)}: ${name ? itemName(t, name) : t('gear.empty')}`}
-                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)} onMouseDown={noFocus}
-                  onClick={() => (touch && shown !== name ? setLook(name) : takeOff(slot))}>
-                  <Slot rarity={name ? getItemRarity(name) : undefined}>
-                    {name ? <ItemIcon itemName={name} size={32} /> : <Icon name={icon} size={26} className="opacity-25" />}
-                  </Slot>
-                  <span><b className={name ? '' : 'text-text-muted'}>{name ? itemName(t, name) : t('gear.empty')}</b><small>{t(`slot.${slot}`)}</small></span>
-                </button>
-              );
-            })}
+          <div className="doll">
+            {WORN.map((side, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && <HeroWindow />}
+                <div className="doll-side">
+                  {side.map(([slot, icon]) => {
+                    const name = equipment[slot];
+                    return (
+                      <button key={slot} type="button" className="doll-slot" disabled={!name} data-testid={`${slot}-slot`} aria-current={!!name && shown === name}
+                        title={name ? itemName(t, name) : t(`slot.${slot}`)} aria-label={`${t(`slot.${slot}`)}: ${name ? itemName(t, name) : t('gear.empty')}`}
+                        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)} onMouseDown={noFocus}
+                        onClick={() => (touch && shown !== name ? setLook(name) : takeOff(slot))}>
+                        <Slot rarity={name ? getItemRarity(name) : undefined}>
+                          {name ? <ItemIcon itemName={name} size={36} /> : <Icon name={icon} size={26} className="opacity-30" />}
+                        </Slot>
+                      </button>
+                    );
+                  })}
+                </div>
+              </React.Fragment>
+            ))}
           </div>
           <HeroPicker />
         </div>

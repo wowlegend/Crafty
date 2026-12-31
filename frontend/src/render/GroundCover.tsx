@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { faceView } from '../game/faceView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { realDelta } from '../game/worldClock.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { collectBendSources, BEND_SLOTS, INACTIVE } from '../game/grassBend.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { loadedCover } from '../world/loadedCover.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { coverMap, type CoverMap } from './coverMap.ts';
@@ -23,6 +25,13 @@ import { SwardView, swardShows } from './sward/SwardView.tsx';
 
 /** More patches than any tier can hold in view at once. */
 const PATCH_CAPACITY = 1000;
+/** Round a hero who stands for their picture (game/faceView.ts), and all the way from them to the lens, it lies in beds so many times as wide as a body's, STEP_M apart. */
+const FACE_BED = 2.2, STEP_M = 2.2;
+function layForPicture(slots: readonly THREE.Vector4[], at: { x: number; y: number; z: number }) {
+  const { lens } = faceView, x = lens.x - at.x, z = lens.z - at.z, far = Math.hypot(x, z) || 1;
+  slots[0].w = FACE_BED;
+  for (let i = 1; i < BEND_SLOTS && i * STEP_M < far + 1; i++) { const k = (i * STEP_M) / far, px = at.x + x * k, pz = at.z + z * k; slots[i].set(px, surfaceBlockAt(px, pz).groundY + 1, pz, FACE_BED); }
+}
 let shown = true;
 const isShown = () => shown;
 
@@ -76,6 +85,7 @@ function Grass({ map }: { map: CoverMap }) {
     if (player) wader.value.set(player.x, player.y, player.z);
     const bodies = collectBendSources(player, mobsQuery);
     for (let i = 0; i < bodies.length; i++) slots[i].set(...bodies[i]);
+    if (faceView.on && player) layForPicture(slots, player);
     // The player's wake: the grass behind is still rising.
     const lag = 1 - Math.exp(-realDelta(frameDelta) * 3.2);
     for (let i = 0; i < WAKE; i++) {

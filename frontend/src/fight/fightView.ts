@@ -53,6 +53,15 @@ function wear(camera: PerspectiveCamera, sign: 1 | -1) {
   camera.rotation.y += sign * laid.yaw; camera.rotation.x += sign * laid.pitch; camera.rotation.z += sign * laid.roll;
   camera.fov += sign * laid.fov;
 }
+/** Another lens in place of the one just laid on, for the same frame: it comes off as that does. */
+export function layLens(camera: PerspectiveCamera, to: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number }) {
+  if (!on_) { laid.x = laid.y = laid.z = laid.yaw = laid.pitch = laid.roll = laid.fov = 0; on_ = camera; standsOff(true); }
+  const { position: p, rotation: r } = camera;
+  laid.x += to.x - p.x; laid.y += to.y - p.y; laid.z += to.z - p.z;
+  laid.yaw += to.yaw - r.y; laid.pitch += to.pitch - r.x; laid.roll -= r.z; laid.fov += to.fov - camera.fov;
+  p.set(to.x, to.y, to.z); r.set(to.pitch, to.yaw, 0); camera.fov = to.fov;
+  camera.updateProjectionMatrix();
+}
 /** Takes the last frame's off the camera. */
 export function unseeFight() { if (on_) { wear(on_, -1); on_ = null; standsOff(false); } }
 /**

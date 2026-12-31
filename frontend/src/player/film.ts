@@ -3,6 +3,7 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { RootState } from '@react-three/fiber';
 import { GameMethods } from '../GameMethods.ts';
+import { form } from '../powers/form.ts';
 import { fightLook, seeFight, seePast, skipFight, unseeFight, type Room } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { clearPlayerPoint } from '../game/playerPoint.ts';
@@ -15,6 +16,8 @@ import { titleViewBegin, titleViewEnd, titleViewOn } from '../render/titleView.t
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Point } from '../types/place.ts';
 import { lensFloor, solesOf, sweepLens, veiled, waterAt } from './probe.ts';
+import { seeFace } from './faceLens.ts';
+import { faceIs, faceView } from '../game/faceView.ts';
 import type { Frame, Self } from './self.ts';
 
 const middle = new Vector3();
@@ -51,7 +54,7 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
   if (playerFight.able) {
     const body = p.body.current;
     const deck = GameMethods.ship?.footing?.() && GameMethods.ship, face = (at: Point) => (deck ? deck.planksUnder(at) : waterAt(p, at));
-    if (away || !body) { skipFight(eye); shotOpens(eye); }
+    if (away || !body) { skipFight(eye); shotOpens(eye); faceIs(false); }
     else {
       const floor = lensFloor(p), room: Room = {
         sweep: (from, dir, far) => sweepLens(p, floor, from, dir, far),
@@ -60,6 +63,7 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
         face,
       };
       seeFight(eye, p.afoot, real, useGameStore.getState().juiceIntensity ?? 1, room);
+      if (faceView.window || faceView.on) seeFace(eye, body.nextTranslation(), solesOf(p), playerFight.me.yaw, p.afoot && !playerFight.doing && !p.boom && form.tall < 1.1 && form.dragon < 0.5 && useGameStore.getState().isAlive !== false, room);
       if (p.boom > 0) seePast(eye, middle.copy(body.nextTranslation()).setY(solesOf(p) + MIDDLE), p.boom, real, room);
     }
     // Under water is where the picture is taken, which may be over a diver's head.
@@ -71,5 +75,5 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
   const { submerged, missionShot, beastFormActive } = useGameStore.getState(), staged = !!missionShot || titleViewOn();
   if (submerged !== (p.under && !staged)) useGameStore.setState({ submerged: !submerged });
   const hands = p.hands.group.current;
-  if (hands) hands.visible = !(playerFight.ready || fightLook.out > 0.35) && !beastFormActive && !staged && !ship?.seenFromOutside();
+  if (hands) hands.visible = !(playerFight.ready || fightLook.out > 0.35 || faceView.on) && !beastFormActive && !staged && !ship?.seenFromOutside();
 }
