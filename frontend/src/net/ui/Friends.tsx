@@ -27,7 +27,7 @@ import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero }
 import type { Style } from '../../game/weapons.ts';
 import { HEROES } from '../../game/heroes.ts';
 import { inStyle } from '../../game/armour.ts';
-import { lookTold, stepOf } from '../../game/looks.ts';
+import { lookTold, stepOf, swatchOf } from '../../game/looks.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
 import { groundAt } from '../../motion/ground.ts';
@@ -614,6 +614,7 @@ function Friend({ f }: { f: Known }) {
         const r = rod.current;
         if (f.rod && !r.asked) { r.asked = true; askAgain(() => import('../../fishing/friendRod.ts')).then((made) => { if (rod.current !== r) return; r.now = new made.FriendRod(hero); world.current.add(r.now.air); }, () => {}); }
         r.now?.step(alive ? f.rod : 0, root.current, facing, dt, wyrmOf(f));
+        if (m.glide > 0.02) hero.clasp(m.glide); // both hands about the kite's bar
         // In the saddle their eyes are where the rider's own are (fight/FightHero.tsx).
         if (c.on && top) { root.current.updateMatrixWorld(true); root.current.position.y += y + c.lift - 0.1 - top.getWorldPosition(_p).y; }
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
@@ -729,7 +730,7 @@ function Friend({ f }: { f: Known }) {
         <group ref={body}>
           {hero && <HeroBody key={hero.root.uuid} hero={hero} armour={inStyle(armour, lookTold(dyes).style)} weapon={weapon} away={angles} />}
         </group>
-        <FriendKite m={m} over={EYE_OVER_FEET_M} />
+        <FriendKite m={m} over={EYE_OVER_FEET_M} cloth={swatchOf(lookTold(dyes), 'cloth') ?? colour} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
       </group>
       {winged && <WornDragon read={() => flown} />}
