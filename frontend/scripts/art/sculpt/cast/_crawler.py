@@ -1,11 +1,12 @@
-"""What many-legged characters share: planar legs of three segments, reached by their tips, and a scuttling gait.
+"""What many-legged characters share: planar legs of three segments, reached by their tips. The game steps the spiders' own
+(src/render/crawling.ts), so they bring no clips.
 
 A leg rests in the upright plane through its hip along its own outward direction, and is always posed in the upright plane
 through its hip and its tip. All three segments turn about that plane's normal, so no knee can flip, wherever the tip goes."""
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from rig import Pose, ease, frame
+from rig import ease, frame
 from sdf import V
 
 UP = V(0, 1, 0)
@@ -103,42 +104,3 @@ def scuttle(phase, travel, lift, duty):
         return travel * (0.5 - f / duty), 0.0
     u = (f - duty) / (1 - duty)
     return travel * (ease(u) - 0.5), lift * np.sin(np.pi * u ** 0.8)
-
-
-def gait(legs, p, t, mps, seconds, duty, lift, reach=0.0):
-    """Every leg at its own phase, tips moving back at mps while they stand."""
-    travel = mps * seconds * duty
-    tips = {}
-    for leg in legs:
-        z, y = scuttle(t + leg.phase, travel, lift, duty)
-        tips[leg.name] = V(0, y, z + reach)
-    return crawl(legs, p, tips)
-
-
-def mix(a, b, k):
-    """The pose k of the way from a to b, every joint turned by the shorter arc. k may be a function of the joint's name."""
-    at = k if callable(k) else lambda _name: k
-    p = Pose(a.rig)
-    for i, (A, B) in enumerate(zip(a.R, b.R)):
-        k = at(a.rig.names[i])
-        p.R[i] = A @ Rotation.from_rotvec(Rotation.from_matrix(A.T @ B).as_rotvec() * k).as_matrix()
-        p.T[i] = a.T[i] * (1 - k) + b.T[i] * k
-    return p
-
-
-def ground(p, marks):
-    """Lift a falling body until none of its marks is under the ground. marks: [(joint, places at rest (N, 3), radius)]."""
-    low = min((p.world(j)[0] @ (np.atleast_2d(at) - p.rig.at(j)).T)[1].min() + p.world(j)[1][1] - q for j, at, q in marks)
-    return p.move('root', y=max(0.0, -low))
-
-
-def shell_points(c, r, R=np.eye(3), n=90):
-    """Places spread over an ellipsoid, for ground()."""
-    i = np.arange(n) + 0.5
-    y, a = 1 - 2 * i / n, np.pi * (1 + 5 ** 0.5) * i
-    q = np.sqrt(1 - y * y)
-    return V(c) + (np.stack([q * np.cos(a), y, q * np.sin(a)], 1) * r) @ R.T
-
-
-def leg_marks(legs, q):
-    return [m for a in legs for m in ((a.bones[1], a.knee, q), (a.bones[2], a.ankle, q * 0.6), (a.bones[2], a.tip, 0.012))]

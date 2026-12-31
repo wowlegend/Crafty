@@ -36,24 +36,6 @@ import { BootSettle } from '../../src/systems/BootSettle.jsx';
  * BLIND SPOT: that BootSettle is mounted in the real GameScene and its frame comes is the e2e's
  * (tests/e2e/save-load.spec.js: the reload's attempt is left, then taken back); that its effect arms it only after the
  * mount's effects is by reading.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commits:
- *   G1 the load keeps every block entry (no filter)                           -> RED expected
- *   G2 plausible-wrong: a two-part key counts as a cell                       -> RED expected
- *   G3 plausible-wrong: any string key is a cell                              -> RED expected
- *   T1 a throwing load is not reset (M16a: the page keeps its slot claim)     -> RED expected
- *   T2 a throwing load rethrows (M16b: a blank page)                          -> RED expected
- *   T3 the failed load's seed is kept                                         -> RED expected
- *   T4 the failed load's notices are replayed                                 -> RED expected
- *   T5 the title does not say the world could not be opened                   -> RED expected
- *   B1 the plain visit never checks the attempt (the reload loop)             -> RED expected
- *   B2 the boot leaves no attempt                                              -> RED expected
- *   B3 plausible-wrong: a page takes back any attempt, not its own            -> RED expected
- *   B4 plausible-wrong: a note is held too (Open it anyway does nothing)      -> RED expected
- *   B5 the world's frame never takes the attempt back                         -> RED expected
- *   B6 the held title offers no way to open the world                         -> RED expected
- *   B7 plausible-wrong: the held line says the save did not load              -> RED expected
- *   G0 identity (a comment edit)                                              -> must SURVIVE
  */
 
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.

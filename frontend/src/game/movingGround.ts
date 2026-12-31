@@ -1,17 +1,13 @@
-// movingGround.js — bodies that move and carry whoever stands on them: the giant's shell, a ship's deck. Pure of React; the
-// Player loop (player/footing.ts) and its controller write (game/kinematicMove.js) use it.
+// movingGround.ts: bodies that move and carry whoever stands on them: the giant's shell, a ship's deck.
 //
-// THE PLAYER'S OWN MOVE AND THE RIDE ARE TWO MOVES. Rapier moves a carrier and the player in the same world step, so the
-// player's own move is swept against the carrier where it still is, and the carrier's move from that pose to its next is
-// added to it, swept against everything but the carrier. Added before the sweep instead, a deck going down would stop its
-// rider's ride at the deck, and one coming up would be walked into.
+// The player's own move and the ride are two moves. Rapier moves the carrier and the player in one world step, so the player's own is swept against the
+// carrier where it still is, and the ride is added to that, swept against everything but the carrier. Swept together, a deck going down would hold its rider
+// back and one coming up would be walked into.
 //
-// A CARRIER IS A FIXED BODY, moved by setTranslation and setRotation once a frame, never a kinematic one: Rapier's character
-// controller adds a kinematic body's last speed to whoever touches it, on the frames its contact is near enough, on top of
-// the ride given here (a rider slid a metre a second round a turning deck). Its colliders stay where the last step left
-// them until the next: that pose is `now`, read off its first collider, which sits at the body's own origin.
+// A carrier is a fixed body whose pose is set once a frame, never a kinematic one: Rapier's character controller adds a kinematic body's last speed to
+// whoever touches it, on top of the ride. Its colliders stay where the last step left them: that pose is read off its first, at the body's own origin.
 //
-// A jump keeps the ride: the ground under a jump on a moving deck is the deck, so a jump straight up lands where it left.
+// A jump keeps the ride, so one straight up lands where it left.
 
 import type { Collider, RigidBody, World } from '@dimforge/rapier3d-compat';
 
@@ -25,10 +21,7 @@ export interface Ride { on: RigidBody | null; air: number; given: V3; yaw: numbe
 const AIR_S = 1.5;
 const carriers = new Map<number, Carrier>(); // by the rigid body's handle
 
-/**
- * A fixed body that carries. `step(dt)` gives it its next pose; it runs once a frame, before the player moves, so the two
- * take the same world step. Returns the removal.
- */
+/** A fixed body that carries. `step(dt)` gives it its next pose, once a frame before the player moves. Returns the removal. */
 export function addCarrier(body: RigidBody, step: Carrier['step'] = null): () => void {
   const c: Carrier = { body, step };
   carriers.set(body.handle, c);

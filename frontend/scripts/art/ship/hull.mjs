@@ -46,7 +46,7 @@ export function hull(zn, y, out = v3()) {
     z = MID_A + (sternZ(y) - MID_A) * k;
     const deck = halfBeam(Math.min(zn, STERN_Z - 1e-6)) / HALF_BEAM;       // the contract's own taper at the sheer
     const e = sternHalf(y) / lean(y - sheer(STERN_Z)), low = M - (M - e) * Math.pow(k, 2.3);
-    x = mix(low, M * deck, smooth(0.72, 1, d) * (1 - k) + (d >= 1 ? 0 : 0));
+    x = mix(low, M * deck, smooth(0.72, 1, d) * (1 - k));
     if (d >= 1) x = mix(M * deck, low, k);
   }
   return out.set(Math.max(0.06, x * lean(up)), y, z);

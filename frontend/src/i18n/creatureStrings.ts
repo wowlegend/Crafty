@@ -1,7 +1,5 @@
-// creatureStrings.ts — the creature roster's words (names, the Field Guide, the evolution notice), in each locale. English
-// comes from the roster itself (game/creatureRoster.js), so a name or blurb is written once; the zh-CN table is by hand.
-// The creature chunk merges them (creatures/creatureChunk.js), so the boot bundle carries none of them; only the Journal's
-// tab label, which shows before the chunk is in, lives in i18n/strings.js.
+// creatureStrings.ts: what the creatures and the field guide say. English comes from the roster itself (game/creatureRoster.ts). They come with the
+// creatures' own chunk (creatures/creatureChunk.ts), after the title.
 import type { CreatureId } from '../game/creatureIds.ts';
 import { CREATURE_DEFS, type CreatureDef } from '../game/creatureRoster.ts';
 import type { LinesOf } from './strings.ts';

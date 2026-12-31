@@ -1,13 +1,13 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { holdFairWeather } from './_weatherHold.js';
+import { xpForLevel } from '../../src/game/progression.ts';
 
 // Reads the store and the DOM's boxes, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// WHERE THE HUD STANDS, in a browser (jsdom has no layout; tests/gates/hud-pieces-gates.test.jsx says what renders). At each
-// size a player holds, with everything the HUD can carry up at once, no two pieces meet, none lies over the crosshair and
-// none leaves the screen: at rest, with two notices and a foe in the aim, in the dragon's fight, and by the pirate's dock.
+// Where the HUD stands, which only a browser can say. At each size a player holds, with all it can carry up at once, no two pieces meet, none lies over the
+// crosshair and none leaves the screen: at rest, with two notices and a foe in the aim, in the dragon's fight, and by the pirate's dock.
 
 const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'radial-minimap', 'coin-readout'];
 const THUMBS = ['touch-pause', 'touch-bag', 'touch-view', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind', 'touch-drink'];
@@ -119,13 +119,15 @@ test.describe('with a keyboard', () => {
   test('nothing meets at a window\'s sizes, and the XP thread follows the store', async ({ page }) => {
     test.setTimeout(240000);
     await walk(page, [[1280, 800], [1024, 768]], ['spell-in-hand']);
-    const thread = () => page.evaluate(() => {
-      const fill = document.querySelector('[data-testid="hotbar-xp"]');
-      const xp = window.useGameStore.getState().getPlayerXP();
-      return { drawn: fill.getBoundingClientRect().width / fill.parentElement.getBoundingClientRect().width, held: xp.current / xp.required, level: xp.level };
-    });
+    const thread = async () => {
+      const { drawn, xp, level } = await page.evaluate(() => {
+        const fill = document.querySelector('[data-testid="hotbar-xp"]'), { currentXP, level } = window.useGameStore.getState();
+        return { drawn: fill.getBoundingClientRect().width / fill.parentElement.getBoundingClientRect().width, xp: currentXP, level };
+      });
+      return { drawn, xp, level, held: xp / xpForLevel(level) };
+    };
     const before = await thread();
-    await page.evaluate(() => { const s = window.useGameStore.getState(); const xp = s.getPlayerXP(); s.grantXP(Math.max(1, Math.floor(xp.required / 2) - xp.current), 'e2e'); });
+    await page.evaluate((more) => window.useGameStore.getState().grantXP(more, 'e2e'), Math.max(1, Math.floor(xpForLevel(before.level) / 2) - before.xp));
     await page.waitForTimeout(800);
     const after = await thread();
     expect(after.level, 'SETUP: the grant crossed a level').toBe(before.level);

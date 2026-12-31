@@ -29,7 +29,7 @@ let clock = 0;
 let place: (Flat & { bearing: number }) | null = null;
 
 /** PURE. Whether the title films this frame: the player is at it (MenuSystem), no one is playing, no lookbook pose holds the camera. */
-export const titleFilms = ({ atTitle, active, posed }: { atTitle: boolean; active: boolean; posed: boolean }) => !!atTitle && !active && !posed;
+const titleFilms = ({ atTitle, active, posed }: { atTitle: boolean; active: boolean; posed: boolean }) => !!atTitle && !active && !posed;
 
 /** PURE. 0 to 1 with a soft start and a softer landing. */
 export const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);

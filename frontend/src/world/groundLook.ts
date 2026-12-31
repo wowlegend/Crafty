@@ -1,4 +1,4 @@
-// The ground's photographed surfaces: two texture arrays (world/ground, cut by groundSheets.worker.ts), and
+// The ground's photographed surfaces: two texture arrays (world/ground, cut by groundSheets.job.ts), and
 // the nodes that lay them over the land.
 //
 // A pixel of ground takes the two surfaces that weigh most there, read once each from above, and rock from the sides it
@@ -14,8 +14,7 @@ import {
   If, Loop, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, length, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
-import SheetWorker from './groundSheets.worker.ts?worker';
-import { sureWorker } from '../utils/sureWorker.ts';
+import { helper } from '../utils/helpers.ts';
 import { dataCopy, letGo, together } from '../render/letGo.ts';
 import { packArray } from '../render/packPictures.ts';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
@@ -48,9 +47,9 @@ const details: N = texture(arrayOf(even(128, 128, 170, 255), 4, false));
 
 interface Sheets { colour: Uint8Array<ArrayBuffer>; detail: Uint8Array<ArrayBuffer> }
 const readSheets = together(() => new Promise<Sheets>((done, failed) => {
-  const worker = sureWorker(() => new SheetWorker());
-  worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); if (data.error) failed(data.error); else done(data); };
-  worker.addEventListener('error', () => { worker.terminate(); failed('no worker'); });
+  const worker = helper('sheets');
+  worker.onmessage = ({ data }: MessageEvent<Sheets>) => { done(data); };
+  worker.onerror = ({ message }) => { failed(message); };
   worker.postMessage(null);
 }));
 /** Its own function, so that what reads it again holds on to nothing of what was read. */
@@ -86,6 +85,11 @@ const BUMP: N = array(LAYER_ROWS.map((l) => float(l.bump)));
 const read = (uv: N, dx: N, dy: N, layer: N) => {
   const c = colours.sample(uv).depth(int(layer)).grad(dx, dy).toVar(), d = details.sample(uv).depth(int(layer)).grad(dx, dy).toVar();
   return { c, d };
+};
+/** A layer's colour over its mean, and its lean, at `uv` metres along any plane, whose own changes from one point of the screen to the next are `dx` and `dy`. */
+export const layerAt = (uv: N, dx: N, dy: N, layer: N): { rel: N; lean: N } => {
+  const k = TILE.element(int(layer)), { c, d } = read(uv.mul(k), dx.mul(k), dy.mul(k), layer);
+  return { rel: mix(vec3(1), c.rgb.mul(4), laid), lean: vec2(d.x.mul(2).sub(1), d.y.mul(-2).add(1)).mul(BUMP.element(int(layer))).mul(laid) };
 };
 // The large copy's turn, and how much larger it is.
 const COS = Math.cos(0.62), SIN = Math.sin(0.62), LARGE = 1 / 4.3;

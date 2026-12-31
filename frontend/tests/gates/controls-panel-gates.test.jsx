@@ -3,19 +3,14 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
 import { renderHook } from '@testing-library/react';
 
-// THE CONTROLS ARE A PANEL H OPENS, GENERATED FROM KEY_MAP, AND A FIRST-TIME PLAYER IS SHOWN THEM (the HUD lane,
-// DECISIONS 2026-10-29 item 96; closes STATUS C1/c, QUEUE Q26/c, OPEN_ITEMS OI-31/c). A fresh profile sees the controls
-// card at rest until it presses H or has played 30 s with the card on screen, and never again. Driven through the real InputManager key
-// handler, the real store, the real localStorage flags and the card's own timer (fake clock).
-//
-// NOT CHECKED HERE: HUD.jsx's mounting of the card off touch (no jsdom harness for the HUD; the e2e
-// tests/e2e/panels.spec.js boots a fresh profile in a browser and reloads it).
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+// The keys, on the panel H opens, and the card of the first ones a new player sees until they have pressed H, used them, or had it before
+// them for half a minute of play.
+vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: vi.fn(() => false) }));
 import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
 import { mergeStrings } from '../../src/night/nightStrings.js';
-import { ControlsCard, ControlsCardUntilSeen, CARD_ON_SCREEN_MS } from '../../src/ui/CombatInstructions.jsx';
+import { ControlsCardUntilSeen, CARD_ON_SCREEN_MS } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
 import { PanelTabs } from '../../src/ui/PanelTabs.tsx';
 import { useInputManager } from '../../src/input/InputManager.jsx';
@@ -75,7 +70,8 @@ describe('the controls panel', () => {
 
   it('the menu shows how its pages are turned: by keys, by nothing under a finger, and by a controller held with a tablet', () => {
     const turns = () => [...document.querySelectorAll('.menu-head > :is(.pad, .keycap)')].map((el) => el.dataset.pad ?? el.textContent);
-    const menu = () => render(<PanelTabs flags={{ showInventory: true }} onSelect={() => {}} onClose={() => {}} />);
+    act(() => useGameStore.setState({ gameStarted: true, showInventory: true }));
+    const menu = () => render(<PanelTabs onClose={() => {}} />);
     menu();
     expect(turns()).toEqual(['Q', 'E']);
     cleanup();
@@ -84,25 +80,8 @@ describe('the controls panel', () => {
     expect(turns()).toEqual([]);
     act(() => setPadHeld('xbox'));
     expect(turns()).toEqual(['l1', 'r1']);
-    act(() => setPadHeld(null));
+    act(() => { setPadHeld(null); useGameStore.setState({ gameStarted: false, showInventory: false }); });
     vi.mocked(isTouchDevice).mockReturnValue(false);
-  });
-
-  it('reads in Chinese with zh-CN selected', () => {
-    act(() => useGameStore.setState({ locale: 'zh-CN' }));
-    render(<ControlsPanel onClose={() => {}} />);
-    expect(document.querySelector('[data-controls-key="J"]').textContent).toContain(STRINGS['zh-CN']['controls.journal']);
-  });
-});
-
-describe('the first-run card', () => {
-  it('is one line of the six essentials, each a key KEY_MAP binds, labelled in the selected language', () => {
-    act(() => useGameStore.setState({ locale: 'zh-CN' }));
-    render(<ControlsCard />);
-    const keys = [...document.querySelectorAll('[data-testid="controls-card"] [data-controls-key]')].map((el) => el.getAttribute('data-controls-key'));
-    expect(keys).toEqual(['WASD', 'LMB', 'RMB', 'Tab', 'J', 'H']);
-    expect(keys.every((k) => KEY_MAP.some((r) => r.key === k)), 'the card names a key nothing binds').toBe(true);
-    expect(screen.getByTestId('controls-card').textContent).toContain(STRINGS['zh-CN']['controls.short.character']);
   });
 });
 

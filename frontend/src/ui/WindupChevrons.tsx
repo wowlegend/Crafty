@@ -11,22 +11,8 @@ import { subscribeResize } from './hudLayout.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
 
-/**
- * WindupChevrons — a chevron at the screen edge for each windup the player cannot see (masterpiece Phase 1,
- * close-quarters combat; plan docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, Task 7).
- *
- * A telegraphed strike from outside the view was readable only by its sound. Now each hostile winding up within 12 m
- * and off screen (game/windupChevrons.js: the camera's projection, so a steep pitch counts) gets a chevron on an inset
- * frame clear of the HUD, pointing toward it, brightening as the strike nears.
- *
- * GAME-LOOP ISOLATION. Four DOM nodes, rendered once. The HUD ticker (ui/hudTicker.js) drives the tick, which reads the
- * camera, the ECS mobs and the world clock transiently and writes transform, opacity and data-* through refs, and only
- * when the quantised value changed (angle to 2 degrees, ramp to 0.1, position to whole px). No React state is set.
- * The tick is NOT throttled: a 380 ms windup read at 15 Hz loses up to 66 ms of the reaction budget, while the scan is
- * O(mobs) plus at most four projections, and write-on-change already bounds the DOM cost.
- *
- * GPU: none. transform and opacity only; no filter, no box-shadow.
- */
+/** A chevron at the edge of the screen for each blow being drawn back out of the player's sight, brighter as it is about to fall (game/windupChevrons.ts
+ *  says which). Every tick of the HUD, since a sixtieth of a second counts, and only where a value has changed. */
 const ndc = new THREE.Vector3();
 let projCamera: THREE.Camera | null = null;
 const project = (p: Point) => { ndc.set(p.x, p.y, p.z); return projCamera ? ndc.project(projCamera) : ndc; };

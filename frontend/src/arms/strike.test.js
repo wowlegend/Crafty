@@ -8,7 +8,7 @@ import { damageableInCone } from '../combat/targeting.js';
 import { isPointInCone } from '../combat/cone.js';
 import { bossCombat } from '../game/bossCombat.js';
 import { net } from '../net/role.js';
-import { resetWorldClock, worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.js';
 import { isFrozen, shatter } from '../game/frost.js';
 import { weaponMoves, ALL_WEAPONS } from '../game/weapons.js';
 import { G, builtLand, hut } from '../../tests/_support/builtLand.js';
@@ -28,7 +28,6 @@ const swing = (name, { heavy = false, step = 1, dealt = 20 } = {}) => {
 const hurt = () => mobsQuery.entities.filter((e) => e.health < e.maxHealth);
 
 beforeEach(() => {
-  resetWorldClock?.();
   resetArms();
   GameMethods.checkMobsInMeleeCone = (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r, a, useGameStore.getState().getMobFloor);
   GameMethods.damageMob = (mobId, damage) => {
@@ -83,9 +82,10 @@ describe('each kind of weapon reaches its own way', () => {
   });
 
   it('knives held are a flurry, the last blow the one that staggers', () => {
-    const blows = blowsOf(swing('Twin Knives', { heavy: true }));
-    expect(blows).toHaveLength(5);
-    expect(blows.map((b) => b.s.last)).toEqual([false, false, false, false, true]);
+    const e = stand(0, -1.2, { health: 1000, maxHealth: 1000 }), staggers = [];
+    for (const { s } of blowsOf(swing('Twin Knives', { heavy: true }))) { e.staggerUntil = 0; landStrike(s, env()); staggers.push(e.staggerUntil > worldNow()); }
+    expect(e.health, 'SETUP: the knives met nobody').toBeLessThan(1000);
+    expect(staggers).toEqual([false, false, false, false, true]);
   });
 
   it('a thrown axe hits on the way out and again on the way back, and stops at a wall', () => {

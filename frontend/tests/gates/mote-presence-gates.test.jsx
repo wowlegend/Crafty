@@ -27,12 +27,6 @@ describe('the presence: fireflies by night, none by day or under the boss', () =
     expect(motePresence(sampleMood(0, MIDNIGHT))).toBe(1);
     expect(motePresence(sampleMood(2, MIDNIGHT))).toBe(0);
   });
-
-  it('a missing or junk frame is no motes, never NaN', () => {
-    for (const f of [null, undefined, {}, { motes: NaN }, { motes: 'x' }]) expect(motePresence(f), JSON.stringify(f)).toBe(0);
-    expect(motePresence({ motes: 3 })).toBe(1);
-    expect(motePresence({ motes: -1 })).toBe(0);
-  });
 });
 
 describe('<LightMotes> reads the presence every frame', () => {

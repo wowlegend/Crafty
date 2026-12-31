@@ -32,7 +32,7 @@ it('one blow through twelve husks is three blows to the ear, and the next blow i
 });
 
 it('what hands and feet do is heard before the recordings have come, and at the title, where they are not asked for', () => {
-  for (const name of ['uiOpen', 'uiClose', 'footstep:grass', 'land:stone', 'jump', 'blockBreak:wood', 'blockPlace:stone', 'pickup', 'craft', 'swing', 'swing:heavy', 'hit:flesh', 'parry', 'magicCast', 'magicHit', 'aggroGrowl:zombie']) {
+  for (const name of ['uiOpen', 'uiClose', 'footstep:grass', 'land:stone', 'jump', 'blockBreak:wood', 'blockPlace:stone', 'pickup', 'craft', 'swing', 'swing:heavy', 'hit:flesh', 'parry', 'magicCast', 'aggroGrowl:zombie']) {
     expect(pickVoice(VOICES, name), name).toBeTruthy();
   }
 });

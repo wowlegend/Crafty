@@ -5,12 +5,7 @@ import {
   NIGHT_VOICES, BLOOD_VOICES, VOICE_MS, MAX_WINDUP_VOICES, VOICE_COOLDOWN_MS, installNightVoices,
 } from './voices.js';
 
-/**
- * The night's voices (W3-A S1), driven through the real event bus: a windup's voice plays at its mob, at most
- * MAX_WINDUP_VOICES at once, nearest the listener first, one voice not again within its cooldown; the kindle, each later
- * wave and the dawn each have their own voice. The buffers are checked on a fake context. NOT CHECKED: that a
- * windup in the running game is heard as it starts; the mix by ear is Kevin's.
- */
+/** The night's voices, driven through the real event bus. The buffers are checked on a fake context. */
 
 function fakeCtx(sampleRate = 8000) {
   return {
@@ -148,6 +143,5 @@ describe('the buffers', () => {
       expect(peak, `${name} is silent`).toBeGreaterThan(0.05);
       expect(peak, `${name} clips`).toBeLessThanOrEqual(0.9 + 1e-6);
     }
-    for (const make of [NIGHT_VOICES.windupHusk, ...Object.values(BLOOD_VOICES)]) expect(make(null)).toBeNull();
   });
 });

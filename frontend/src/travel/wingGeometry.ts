@@ -1,4 +1,4 @@
-// wingGeometry.js: the wing (wingShape.js) as a mesh's geometry, and the ripple in its cloth.
+// wingGeometry.ts: the wing (wingShape.ts) as a mesh's geometry, and the ripple in its cloth.
 import * as THREE from 'three';
 import { buildWing } from './wingShape.ts';
 

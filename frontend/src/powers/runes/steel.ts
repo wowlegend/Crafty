@@ -10,7 +10,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import { hang } from '../bodies.ts';
 import { woken } from '../build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from '../caster.ts';
-import { along, breakIt, grow, inOpen, lightUp, nearest, rings, woundDragon, world } from '../deeds.ts';
+import { along, breakIt, grow, inOpen, lightUp, mayStrike, nearest, rings, woundDragon, world } from '../deeds.ts';
 import type { Cast, Element, Tint } from '../elements.ts';
 import { eye } from '../eye.ts';
 import { QUICK, floorAt } from '../spells.ts';
@@ -60,10 +60,10 @@ function slamDown(n: number) {
   show('arrive', el ?? 'steel', at, 520, r);
   pounds(at, 5);
   let any = false;
-  for (const e of nearest(at, r, undefined, 6)) {
+  for (const e of nearest(at, r, undefined, 6, mayStrike)) {
     const way = { x: e.position.x - at.x, z: e.position.z - at.z, y: -0.9 };
     if (breakIt(e, way)) any = true;
-    world.hurt(e, world.blow('player') * (1.7 + 0.4 * n), { el, by: 'player', force: 5, from: at, toss: 1.4, stagger: 900 });
+    world.hurt(e, world.blow('player') * (1.7 + 0.4 * n), { el, by: 'player', arm: true, force: 5, from: at, toss: 1.4, stagger: 900 });
   }
   if (woundDragon(at, r, world.blow('player') * (2 + 0.4 * n), el ?? 'steel')) any = true;
   if (any) { feed(MANA.burst); if (!woken('blade')) emptyBlade(); }

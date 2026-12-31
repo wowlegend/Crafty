@@ -1,8 +1,4 @@
-/**
- * snareChannel.ts — S2-B3-M4: the TRANSIENT channel-state bridge.
- * player/snare.ts writes {channeling, targetId, progress, from, to} per frame; scatter/ScatterView.tsx
- * reads it in useFrame. Zero store writes per frame (Game-Loop-Isolation). Single slot.
- */
+// snareChannel.ts: the binding under way, for whoever draws it (scatter/ScatterView.tsx). player/snare.ts writes it every frame, so it is not in the store.
 import type { EntityId } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 
@@ -16,8 +12,7 @@ export function writeSnareState(s: SnareState) { Object.assign(_snare, s); }
 export function readSnareState(): Readonly<SnareState> { return _snare; }
 export function clearSnareState() { _snare.channeling = false; _snare.targetId = null; _snare.progress = 0; }
 
-// S2-B3 feel pass: the BIND CEREMONY one-shot — fired on
-// bind AND on fusion; scatter/ScatterView.tsx winds light up round the creature.
+// Light winds up round a creature that has just joined, or been made of two.
 let _ceremony: Point | null = null;
 export function fireBindCeremony(pos: Point) { _ceremony = { x: pos.x, y: pos.y, z: pos.z }; }
 export function consumeBindCeremony() { const c = _ceremony; _ceremony = null; return c; }

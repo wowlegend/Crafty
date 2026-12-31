@@ -4,18 +4,19 @@
 import type { Unread } from '../types.ts';
 import { BELLS, type BellKey, type Tide } from './plan.ts';
 import type { Line } from '../../i18n/i18n.ts';
+import { readable, set, unset } from '../record.ts';
 
 const FLAGS = ['heard', 'seen', 'low', 'power', 'tolled', 'warden', 'done'] as const;
 type Flag = typeof FLAGS[number];
 export type BellStory = Readonly<Record<Flag, boolean> & { tide: Tide }>;
 export type BellEvent = 'heard' | 'seen' | 'ring' | 'power' | 'toll' | 'warden' | 'treasure';
-export const FRESH: BellStory = Object.freeze({ tide: 2, heard: false, seen: false, low: false, power: false, tolled: false, warden: false, done: false });
+export const FRESH: BellStory = Object.freeze({ ...unset(FLAGS), tide: 2 });
 const isBell = (k: unknown): k is BellKey => k === 'low' || k === 'mid' || k === 'high';
 const isTide = (n: unknown): n is Tide => n === 0 || n === 1 || n === 2;
 
 /** A saved record made safe. What a flag proves is kept proven: the treasure was not reached past a living Warden. */
 export function sanitize(raw: Unread<BellStory>): BellStory {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...FRESH };
+  if (!readable(raw)) return { ...FRESH };
   const s = { tide: isTide(raw.tide) ? raw.tide : FRESH.tide } as { -readonly [K in keyof BellStory]: BellStory[K] };
   for (const f of FLAGS) s[f] = raw[f] === true;
   if (s.done) s.warden = true;
@@ -27,10 +28,8 @@ export function sanitize(raw: Unread<BellStory>): BellStory {
 /** What an event does to the record: the same object when it does nothing. `arg` is the bell that was rung. */
 export function step(s: BellStory, event: BellEvent, arg?: unknown): BellStory {
   switch (event) {
-    case 'heard':
-      return s.heard ? s : { ...s, heard: true };
-    case 'seen':
-      return s.seen ? s : { ...s, heard: true, seen: true };
+    case 'heard': case 'power': return set(s, event);
+    case 'seen': return s.seen ? s : { ...s, heard: true, seen: true };
     case 'ring': {
       if (!isBell(arg)) return s;
       const bell = BELLS[arg];
@@ -38,16 +37,10 @@ export function step(s: BellStory, event: BellEvent, arg?: unknown): BellStory {
       if (s.tolled || (s.tide === bell.tide && (arg !== 'low' || s.low))) return s;
       return { ...s, seen: true, tide: bell.tide, low: s.low || arg === 'low' };
     }
-    case 'power':
-      return s.power ? s : { ...s, power: true };
-    case 'toll':
-      return s.tolled || !s.power ? s : { ...s, tolled: true, tide: 0 };
-    case 'warden':
-      return s.warden || !s.tolled ? s : { ...s, warden: true };
-    case 'treasure':
-      return s.done || !s.warden ? s : { ...s, done: true };
-    default:
-      return s;
+    case 'toll': return s.tolled || !s.power ? s : { ...s, tolled: true, tide: 0 };
+    case 'warden': return s.tolled ? set(s, 'warden') : s;
+    case 'treasure': return s.warden ? set(s, 'done') : s;
+    default: return s;
   }
 }
 

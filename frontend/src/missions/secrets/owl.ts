@@ -18,7 +18,7 @@ export const STARTLE_M = 3.4, RUN_MPS = 8.5, RISE_MS = 1500;
 /** The owl's eyes, the top of its head, and where the mouse goes to ground, in the owl's own frame: metres right, up, front. */
 export const EYES = Object.freeze({ apart: 0.43, up: 6.95, z: -3.64 });
 export const PERCH = Object.freeze({ up: 7.42, z: -4.42 });
-export const BURROW = Object.freeze({ x: 0, z: 6.5 });
+const BURROW = Object.freeze({ x: 0, z: 6.5 });
 
 // To either side by turns, each a little further out.
 const HIDES = [[0.95, 12], [-0.62, 16], [0.3, 20]] as const;

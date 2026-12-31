@@ -39,7 +39,7 @@ const LANDS_M = 5;
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, Math.PI];
 
 type Stage = 'husk' | 'pack' | 'brute' | 'crate' | 'after' | 'done';
-export interface FirstFightDeps {
+interface FirstFightDeps {
   getState: () => GameState;
   /** Whether the game runs under the player's hand. */
   playing: () => boolean;
@@ -95,7 +95,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
 
   const steps: Record<Exclude<Stage, 'done'>, (t: number) => void> = {
     husk(t) {
-      if (getState().hearthLit !== false) { go('pack'); return; } // lit by hand (input/talk.js)
+      if (getState().hearthLit !== false) { go('pack'); return; } // lit by hand (input/talk.ts)
       if (spark) {
         const u = Math.min(1, (now() - spark.since) / SPARK_MS);
         if (u < 1) return;
@@ -139,7 +139,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
       const p = player();
       if (blockingSurfaceUp(s) || mobs().some((e) => !e.passive && !e.isAlly && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < QUIET_M)) return;
       go('after');
-      s.setShowCrates?.(true);
+      s.setShowCrates(true);
     },
     after(t) {
       if (getState().showCrates) at = now();

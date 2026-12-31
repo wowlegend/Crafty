@@ -4,15 +4,14 @@
 import type { Point } from '../types/place.ts';
 
 export type Cells = readonly Readonly<Point>[];
-const NONE: Cells = Object.freeze([]);
+export const NONE: Cells = Object.freeze([]);
 
 /**
  * The cells of `blocks` holding block `id`, as frozen [{ x, y, z }] in the Map's order; `prev` itself when it lists the
- * same cells, so an edit that moves no lantern hands its readers the list they already hold. No cells while `id` is
- * undefined (a build with no lantern block). O(edited cells), beside the copy of the whole Map every edit already makes.
+ * same cells, so an edit that moves no lantern hands its readers the list they already hold. O(edited cells), beside the copy
+ * of the whole Map every edit already makes.
  */
-export function lanternsIn(blocks: ReadonlyMap<string, number> | null | undefined, id?: number, prev: Cells = NONE): Cells {
-  if (id === undefined || !blocks) return NONE;
+export function lanternsIn(blocks: ReadonlyMap<string, number>, id: number, prev: Cells = NONE): Cells {
   const cells: Readonly<Point>[] = [];
   for (const [key, block] of blocks) {
     if (block !== id) continue;

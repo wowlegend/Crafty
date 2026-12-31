@@ -1,6 +1,6 @@
 // cutTree.ts: a grown tree in the pieces an axe makes of it: the stump, the tree over it, and a length of the trunk. The bark is
 // cut clean along a plane and the wood inside is laid over the cut: rings from sapwood to heart, with the splinters of the
-// hinge it tore on across the middle. Pure: the tree worker runs it (treeModels.worker.ts).
+// hinge it tore on across the middle. Pure: the tree worker runs it (treeModels.job.ts).
 import type { Grown } from './treeGeometry.ts';
 import type { TreeKind } from './growTree.ts';
 

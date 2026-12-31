@@ -1,5 +1,5 @@
 // mason.ts — what the missions' halls are built with: dressed stones laid course by course over a blueprint's blocks, and the
-// things carved by hand that stand among them. Plain arrays, so a worker can make a hall (halls.worker.ts). The blocks stay
+// things carved by hand that stand among them. Plain arrays, so a worker can make a hall (halls.job.ts). The blocks stay
 // what is stood on; nothing here is solid.
 //
 // Everything is laid on a face: a function from metres along it, metres up it and metres out of it to a place. A flat wall, a
@@ -88,7 +88,7 @@ export class Mason {
 
 /** A face of a block that is about to be dressed: the block's cell, and the way it looks. */
 export type Side = readonly [i: number, j: number, k: number];
-export interface Laying {
+interface Laying {
   plan: Blueprint;
   /** The block that is dressed; every other stays the land's to draw. */
   block: number;
@@ -118,7 +118,7 @@ export function joints(from: number, to: number, long: number, seed: number): nu
   return [...at, to];
 }
 /** Courses of stones over a flat stretch of a face. */
-export function courses(m: Mason, face: Face, s0: number, s1: number, t0: number, t1: number, tone: (at: P3) => Tone, { seed = 0, stuff = 'wall' as Stuff, long = 1.6, rough = 1 } = {}) {
+export function courses(m: Mason, face: Face, s0: number, s1: number, t0: number, t1: number, tone: (at: P3) => Tone, { seed = 0, stuff = 'wall' as Stuff, long = 1.6 } = {}) {
   for (let h = Math.floor(t0); h < t1; h++) {
     const cuts = halves(h) ? [h, h + 0.5, h + 1] : [h, h + 1];
     for (let c = 1; c < cuts.length; c++) {
@@ -128,7 +128,7 @@ export function courses(m: Mason, face: Face, s0: number, s1: number, t0: number
       for (let k = 1; k < ends.length; k++) {
         const q = [seed, h, c, k] as const, worn = dice(...q, 1);
         m.stone(face, ends[k - 1], ends[k], a, b, {
-          stuff, proud: rough * (0.02 + 0.06 * dice(...q, 2) - (worn < 0.06 ? 0.018 : 0)), bevel: 0.04 + 0.035 * dice(...q, 3), knock: dice(...q, 4) < 0.16 * rough ? Math.floor(dice(...q, 5) * 4) + 0.15 + 0.5 * dice(...q, 6) : -1,
+          stuff, proud: 0.02 + 0.06 * dice(...q, 2) - (worn < 0.06 ? 0.018 : 0), bevel: 0.04 + 0.035 * dice(...q, 3), knock: dice(...q, 4) < 0.16 ? Math.floor(dice(...q, 5) * 4) + 0.15 + 0.5 * dice(...q, 6) : -1,
           tone: dim(tone(face((ends[k - 1] + ends[k]) / 2, (a + b) / 2, 0)), 0.9 + 0.2 * dice(...q, 8)),
         });
       }

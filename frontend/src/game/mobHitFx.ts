@@ -1,16 +1,8 @@
-/**
- * mobHitFx.js -- PURE damageMob hit-FX pulls (no THREE/React; node-testable). Extracted from
- * SimplifiedNPCSystem's damageMob (the god-file de-monolith, charter S3-M6) -- the element->spark
- * table + the knockback/hit-direction math. The component keeps the impure parts
- * (entity mutation, triggerGPUSparks, sounds). These had ZERO tests before (charter S3 characterization).
- */
+// mobHitFx.ts: how a blow on a mob looks: its sparks, which way it knocks, and how the body tips.
 import type { DamageKind } from '../GameMethods.ts';
 import type { Flat, Triple } from '../types/place.ts';
 
-/**
- * Spark color + particle count for a hit. count = 60 on crit else 25; color by spell element,
- * with physical = glowing gold on crit / crimson otherwise. Unknown types fall to the physical case.
- */
+/** The sparks of a hit; a critical one throws more, and a plain blow's go gold. */
 export function sparkFor(type: DamageKind, isCrit: boolean): { color: string; count: number } {
   const count = isCrit ? 60 : 25;
   switch (type) {
@@ -23,12 +15,7 @@ export function sparkFor(type: DamageKind, isCrit: boolean): { color: string; co
   }
 }
 
-/**
- * Knockback impulse + hit-direction for a mob hit, given the mob + camera (player) positions.
- * Horizontal away-from-player unit dir; knockback is that dir * 2 (y=0). With no camera, knockback
- * is null (untouched by the caller) and hitDir defaults to forward [0,0,-1]. Returns plain arrays;
- * the component wraps hitDir in a THREE.Vector3.
- */
+/** Which way a hit knocks a mob: away from the player, or nowhere without one. */
 export function hitKnockback(entityPos: Flat, cameraPos: Flat | null | undefined): { knockback: Triple | null; hitDir: Triple } {
   if (!cameraPos) return { knockback: null, hitDir: [0, 0, -1] };
   const kx = entityPos.x - cameraPos.x;
@@ -37,13 +24,7 @@ export function hitKnockback(entityPos: Flat, cameraPos: Flat | null | undefined
   return { knockback: [kx / kd * 2, 0, kz / kd * 2], hitDir: [kx / kd, 0, kz / kd] };
 }
 
-/**
- * Directional flinch tilt for a hit. The mob model is a child of a group rotated by `facingY`
- * about Y, so the WORLD away-from-player hit dir (hitDirX, hitDirZ) is rotated into the model's
- * LOCAL frame, then the model tips its top along that push: pitch (rotation.x) along local Z,
- * roll (rotation.z) along local X, scaled by the `wave` flinch envelope. Replaces the old
- * arbitrary id-parity roll. Pure + RNG-free.
- */
+/** The body tips along the blow: its direction, turned into the frame of a model that faces `facingY`, times the flinch's `wave`. */
 export function flinchTilt(hitDirX: number, hitDirZ: number, facingY: number, wave: number, tilt = 0.22): { pitch: number; roll: number } {
   const c = Math.cos(facingY), s = Math.sin(facingY);
   const localX = hitDirX * c - hitDirZ * s;

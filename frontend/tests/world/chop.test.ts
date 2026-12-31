@@ -14,7 +14,7 @@ const kindAt = (x: number, y: number, z: number) => { const t = treeAtCell(x, y,
 const S = () => useGameStore.getState();
 
 beforeEach(() => {
-  useGameStore.setState({ ...useGameStore.getInitialState(), onBlockBreak: vi.fn() }, true);
+  useGameStore.setState(useGameStore.getInitialState(), true);
   GameMethods.trees = { strike: vi.fn(), fell: vi.fn() };
 });
 
@@ -42,7 +42,6 @@ describe('felling', () => {
     expect(post.mock.calls).toEqual([[{ type: 'fell', payload: { cx: 0, cz: 0, x: 3, z: 4, stump: false, source: 'player', take: expect.any(Number) } }]]);
     expect(play).toHaveBeenCalledTimes(need);
     expect(GameMethods.trees!.strike).toHaveBeenCalledTimes(need);
-    expect(S().onBlockBreak).toHaveBeenCalledTimes(need);
     chop(oak, at, { post, play });
     expect(post, 'and counts from the start after').toHaveBeenCalledTimes(1);
   });

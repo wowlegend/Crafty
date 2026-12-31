@@ -17,7 +17,7 @@ import file from '../../render/models/landmark-loft.glb?url';
 import { makeSeededRandom } from '../../game/seededRandom.ts';
 import { Block, GILT } from '../pieces.tsx';
 import { Chest } from '../props.tsx';
-import { GOLD } from './glows.ts';
+import { GOLD } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import { LEFT, LOFT, seesTurf } from './loftAir.ts';
 import type { Statue } from './statues.ts';

@@ -1,14 +1,20 @@
 // Bonds, the runes with a price and the second way to fight: what the book makes of them, and what each does to a crowd.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { playerBlow } from '../combat/damage.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import { mobEntity } from '../game/mobTypes.ts';
-import { tickWorldClock, worldNow } from '../game/worldClock.ts';
+import { deeds as feet } from '../game/playerDeeds.ts';
+import { FORM_DURATION_SEC, makeTransformState } from '../game/beastTransform.ts';
+import { playNow, tickWorldClock, worldNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { feedForm, stepRoar } from '../player/roar.ts';
+import type { Frame, Self } from '../player/self.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { throughTrait } from '../systems/traitFight.ts';
 import { inFlight, isLoose, stepBodies } from './bodies.ts';
-import { atLevel, bondsOf, choose, gain, heartsOf, layDown, liveBook, newBook, offerOf, offered, stirOf, swap, wearRune, type Book } from './book.ts';
+import { atLevel, bondsOf, choose, gain, heartsOf, layDown, liveBook, newBook, offerOf, offered, stirOf, swap, wearHeart, wearRune, winHeart, type Book } from './book.ts';
 import { coat, nobodyThere } from './bondDeeds.ts';
 import { BONDS, type Bond } from './bonds.ts';
 import { awake, build, cursed } from './build.ts';
@@ -18,6 +24,7 @@ import { guarded } from './curseDeeds.ts';
 import { isCurse, type Curse } from './curses.ts';
 import { world } from './deeds.ts';
 import { eye } from './eye.ts';
+import { THIMBLE, form, hide, strides } from './form.ts';
 import { shades, stepFields, twisters } from './fields.ts';
 import { clearMoments, dodging, done, down, killed, meets, met, stepMoments, thrown } from './moments.ts';
 import { bonds } from './on.ts';
@@ -25,6 +32,7 @@ import { runeOf, type Family, type Rune } from './runes.ts';
 import { press, stepFlights } from './spells.ts';
 import { clearStage, flights, runDue } from './stage.ts';
 import { touch } from './states.ts';
+import { heartsBy, wokenBy } from './stones/waking.ts';
 
 const seeded = (n: number) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
 /** A book of `runes`, each in its place. */
@@ -59,6 +67,14 @@ describe('the book', () => {
     const woke = gain(b, 'many-dodge', 12);
     expect(stirOf(woke, 'pull-blow', 12)).toEqual({ heart: null, wakes: [], sleeps: ['steel-many'], instead: 'steel-blow' });
     expect(stirOf(b, 'steel-kill', 12).heart).toBe('blade');
+  });
+  it('a Heart won from a boss stays on when three runes would wake another, and nobody is told that one woke', () => {
+    const b: Book = { ...wearHeart(winHeart(bookOf(runeOf('steel', 'blow'), runeOf('steel', 'heavy')), 'dragon'), 'dragon'), owed: ['any'], offer: ['steel-dodge'] };
+    expect(stirOf(b, 'steel-dodge', 12).heart).toBeNull();
+    const next = choose(b, 'steel-dodge', 12);
+    expect([next.heart, wokenBy({ runeBook: next }, { runeBook: b }), heartsBy({ runeBook: next }, { runeBook: b })]).toEqual(['dragon', [], [{ h: 'blade', worn: false }]]);
+    const beast: Book = { ...b, heart: 'beast' };
+    expect(wokenBy({ runeBook: choose(beast, 'steel-dodge', 12) }, { runeBook: beast })).toEqual([{ kind: 'heart', id: 'blade' }]);
   });
   it('one of the three would wake something wherever one can', () => {
     const b: Book = { ...bookOf(runeOf('steel', 'blow'), runeOf('steel', 'heavy'), runeOf('pull', 'spell')), owed: ['any'] };
@@ -145,6 +161,30 @@ describe('in a fight', () => {
     expect(lost(far)).toBeGreaterThan(0);
     expect(flights).toHaveLength(0);
   });
+  it('what the body itself does breaks a shield that spells break on, whatever the blade holds: the giant\'s blow, the slam, the leap and the reel', () => {
+    GameMethods.damageMob = ((id: number, damage: number, type: never, source: never) => { const e = mobsQuery.entities.find((m) => m.id === id)!, got = throughTrait(e, damage, type, source, playerBlow(S())); e.health -= got; return got > 0 ? e : null; }) as never;
+    const shield = (z: number, act: () => void) => {
+      const e = husk(0, z);
+      Object.assign(e, { trait: 'ward', rotation: 0 }); // it looks at the player
+      lightBlade('fire');
+      expect(down(blow({ heavy: true }))).toBe(true);
+      act();
+      const { trait } = e;
+      clearMoments(); ecs.remove(e);
+      me = { x: 0, y: 20.9, z: 0 };
+      Object.assign(build, { worn: {}, bonds: [] });
+      return trait;
+    };
+    Object.assign(awake, { heart: 'giant', from: worldNow(), until: worldNow() + 9000 });
+    expect(shield(-4, () => pass(0.8))).toBeNull();
+    build.worn = { heavy: 'wild' };
+    expect(shield(-8, () => pass(0.8))).toBeNull();
+    wearBond('steel-pull');
+    expect(shield(-11, () => pass(0.8))).toBeNull();
+    build.worn = { heavy: 'steel' };
+    me = { x: 0, y: 24, z: 0 }; feet.grounded = false;
+    expect(shield(-3, () => { me = { x: 0, y: 20.9, z: 0 }; feet.grounded = true; pass(0.2); })).toBeNull();
+  });
   it('Reel: a heavy at one out of reach brings it to the blade; one in reach is struck as ever', () => {
     wearBond('steel-pull');
     const far = husk(0, -11);
@@ -157,6 +197,15 @@ describe('in a fight', () => {
     const near = husk(0, -2);
     expect(down(blow({ heavy: true }))).toBe(false);
     expect(lost(near)).toBe(0);
+  });
+  it('Reel leaves a heavy alone that another power has taken: the slam out of the air pulls nobody in', () => {
+    wearBond('steel-pull'); build.worn = { heavy: 'steel' };
+    const far = husk(0, -11);
+    me = { x: 0, y: 23.5, z: 0 }; feet.grounded = false;
+    expect(down(blow({ heavy: true }))).toBe(true);
+    pass(0.4);
+    feet.grounded = true;
+    expect(far.position.z).toBeCloseTo(-11, 0);
   });
   it('Rampage: the last blow of a string goes on to the next two, and stops when there is nobody', () => {
     wearBond('steel-wild');
@@ -285,6 +334,13 @@ describe('in a fight', () => {
     pass(0.2);
     expect(S().playerHealth).toBe(90);
   });
+  it('Giant\'s Arm: whoever meets a guardian in its crust with it, or a bell, has met something', () => {
+    bears('arm');
+    Object.assign(husk(0, -2), { crusted: true });
+    down(blow({ heavy: true })); done(true);
+    pass(0.2);
+    expect(S().playerHealth).toBe(100);
+  });
   it('Followed: lightning falls where the player stood, on whoever is there now', () => {
     bears('followed');
     const e = husk(1, -1), damage = vi.fn();
@@ -299,6 +355,15 @@ describe('in a fight', () => {
     expect(damage).toHaveBeenCalled();
     useGameStore.setState({ damagePlayer: was });
   });
+  it('Thimble: quick and easily hurt on their own feet, and a beast is as big, as slow and as tough as any', () => {
+    bears('small');
+    pass(2);
+    expect([form.tall, strides()!.moveMult > 1, hide() > 1]).toEqual([THIMBLE, true, true]);
+    useGameStore.setState({ beastFormActive: true, activeBeastForm: 'arcane' });
+    pass(1);
+    expect([strides(), hide()]).toEqual([null, 1]);
+    useGameStore.setState({ beastFormActive: false, activeBeastForm: null });
+  });
   it('Hungry Heart: it eats, and a kill keeps it awake', () => {
     bears('hungry');
     Object.assign(awake, { heart: 'blade', from: worldNow(), until: worldNow() + 1500 });
@@ -309,6 +374,22 @@ describe('in a fight', () => {
     expect(awake.heart).toBe('blade');
     pass(4);
     expect(awake.heart).toBeNull();
+  });
+  it('Hungry Heart: the beast is fed and eats as any other Heart', () => {
+    bears('hungry');
+    const p = { roar: makeTransformState() } as Self, f = { input: {}, live: true } as Frame;
+    const frame = () => { f.verbNow = playNow() / 1000; stepRoar(p, f); };
+    GameMethods.feedForm = (sec) => feedForm(p, sec);
+    p.roar.activeSince = playNow() / 1000;
+    useGameStore.setState({ beastFormActive: true, activeBeastForm: 'fire' });
+    pass(FORM_DURATION_SEC - 1, frame);
+    expect(S().playerHealth).toBeLessThan(80);
+    killed(husk(0, -2));
+    pass(6, frame);
+    expect(S().beastFormActive).toBe(true);
+    pass(2, frame);
+    expect(S().beastFormActive).toBe(false);
+    delete GameMethods.feedForm;
   });
   it('Planted Feet: what the guard stops is thrown back, and nobody else\'s guard does it', () => {
     const e = husk(0, -2);

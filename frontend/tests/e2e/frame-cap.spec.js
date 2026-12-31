@@ -7,18 +7,10 @@ import { TITLE_FPS, TITLE_IDLE_FPS } from '../../src/render/canvasPace.js';
 // tests/render/pace.test.jsx holds the maths over simulated displays; it cannot see that the pacer
 // is mounted (R3F's loop switched to 'demand') or that the loop really draws only as often as it says.
 //
-// WHY FRAMES PER TICK, AND A TEST CAP. A page ticks at about 60 Hz, so the real 60 cap never binds here. And the demand
-// loop is not idle without the cap: @react-three/rapier invalidates from inside its step for every awake body, and the
-// player's never sleeps, so "frames were drawn under the cap" is true even when the cap draws nothing. So the store is set
-// straight to 1 fps (setFrameCap admits only 0 / 60) and the spec counts R3F frames against DISPLAY TICKS (a page rAF
-// counter): a cap that binds draws on a small fraction of ticks and the skipped ticks run fast; a loop that draws on every
-// tick has a ratio near 1 however slow the renderer is. The window invalidates the canvas every 100 ms itself, because a
-// commit used to restart R3F's loop and rapier kept it drawing until the next capped frame.
-// NOT CHECKED: 60 of 120. No display here is faster than the cap.
+// Here the screen is no faster than the cap of 60, so the store is told one frame a second, and the frames drawn are counted against the screen's own
+// ticks: under a cap that binds there are few, however slow the machine. The page asks for a frame every tenth of a second, since that once broke the cap.
 
-/** The HUD ticks on the canvas's frames under a cap and on its own under Unlimited: one driven by the cap's loop alone froze
- *  when the player picked Unlimited. So the compass strip is written to when the camera turns, in both. That the capped
- *  HUD runs no loop of its own: tests/gates/hud-ticker-gates. */
+/** The HUD goes on under a cap and without one: the compass is written to as the camera turns (ui/hudTicker.ts). */
 async function compassFollows(page) {
   // Drawn frames as well as time: on a slow machine frames come seconds apart.
   const settle = (ms, frames) => page.evaluate(async ({ ms, frames }) => {
@@ -98,10 +90,7 @@ test('capped by default; the cap binds, costs nothing below it, and lets go for 
   // Unlimited first: the first window after boot still catches the world's warm-up, and the 60-cap reading needs a
   // settled renderer to mean anything (it starved twice as the first window at a load of 40).
   await setCap(0);
-  // And SETTLE, measured rather than timed: no fixed wait fits every load. With 5 s alone the unlimited window then
-  // caught the stall instead — 2 frames in 3 s, so "too slow for a 1 fps cap to bind" (full run, load ~40,
-  // 2026-10-27). Wait, unlimited, until two consecutive 1 s windows each draw at least 3 frames, up to 60 s; a
-  // renderer that never gets there fails here, named, as a precondition.
+  // And settled, by measure: two seconds in a row of three frames or more each, or a start's stall is taken for the rate.
   let settled = 0;
   const settling = [];
   for (let i = 0; i < 60 && settled < 2; i++) {
@@ -145,19 +134,12 @@ test('capped by default; the cap binds, costs nothing below it, and lets go for 
   expect(at60.perTick, `under the 60 cap the loop drew on ${at60.frames} of ${at60.ticks} display ticks — a slow renderer's every tick should draw: ${where}`).toBeGreaterThan(0.75);
 });
 
-// THE TITLE, A PANEL AND AN UNFOCUSED WINDOW PACE THE CANVAS (render/canvasPace.js). Behind the title the world is drawn at
-// TITLE_FPS, not at zero: stopping it would move every shader compile to the instant Start is pressed. The frames drawn
-// there are the pacer's own (FrameCap's advance() count, `paced`: the declared pace alone stays 10 when the pacer is not
-// running), and THE GOVERNOR DOES NOT SAMPLE THEM: it once read the 10 fps pace as a slow machine and stepped every desktop
-// down to `low` before play. The tier is set to `med` on the title and must still read `med` after GOVERNOR_FRAMES more:
-// drei decides on 10 samples, each closing on the first frame 250 ms after its first, so at TITLE_FPS on about 90 frames; a
-// fresh monitor's first decision is ignored (render/tierGovernor.js), so 200 frames hold one that counts, and at that rate
-// it is always a decline. (That the same governor does step down in play: quality-tiers.spec.js.)
+// The title, a panel and an unfocused window slow the canvas (render/canvasPace.ts). Behind the title the world is drawn slowly and not stopped, or every
+// shader would be made as Start is pressed. The governor must not judge those frames: it once took the pace for a slow machine and gave every desktop
+// the cheapest picture before play. 200 frames hold a decision of its that counts.
 const GOVERNOR_FRAMES = 200;
-// The title is held for the whole window by refusing the pointer lock. Playwright runs every page.evaluate as a user gesture,
-// so the auto-lock 100 ms after the world builds (App.jsx) can be granted inside one of this test's own reads, and a
-// granted lock starts the game. A lock asked for with no gesture is one the game expects refused, so this page refuses it
-// as a browser does: a pointerlockerror and a rejected promise.
+// The title is held by refusing the mouse: Playwright calls into the page as if a player had pressed something, so the request the game makes by itself
+// could be granted, and would start it. This page refuses one that no press asked for, as a browser does.
 const refusePointerLock = () => {
   Element.prototype.requestPointerLock = function refused() {
     setTimeout(() => document.dispatchEvent(new Event('pointerlockerror')), 0);

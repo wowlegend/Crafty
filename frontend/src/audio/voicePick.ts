@@ -43,9 +43,11 @@ export function roomFor(mix: object, name: string, now = performance.now()) {
   return b.n < AT_ONCE && !!++b.n;
 }
 
-const STRUCK: Readonly<Record<string, 'bone' | 'stone' | undefined>> = { bone: 'bone', chitin: 'bone', stone: 'stone' };
 /** A blow on a mob until the fight's own sounds are in, and one of a power's: bone and shell crack, rock knocks, the rest is flesh. */
-export const hitVoice = (mobType: string): VoiceName => `hit:${STRUCK[materialOf(mobType)] ?? 'flesh'}`;
+export function hitVoice(mobType: string): VoiceName {
+  const of = materialOf(mobType);
+  return of === 'bone' || of === 'chitin' ? 'hit:bone' : of === 'stone' ? 'hit:stone' : 'hit:flesh';
+}
 
 const HURT_GAP_MS = 550;
 const SNARL_GAP_MS = 2500;

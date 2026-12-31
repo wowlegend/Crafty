@@ -5,12 +5,12 @@ import { whenDrawn } from '../_support/whenLoaded.js';
 
 /** How many times more the worker's script is lost on the way. */
 const line = vi.hoisted(() => ({ lost: 0, layers: null as unknown }));
-vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: class {
+vi.mock('../../src/utils/helpers.ts', () => ({ helper: () => new (class {
   onmessage: ((e: unknown) => void) | null = null;
   onerror: (() => void) | null = null;
   postMessage() { setTimeout(() => { if (line.lost-- > 0) this.onerror?.(); else this.onmessage?.({ data: { layers: line.layers ?? { detail: [{ width: 1, height: 1, data: new Uint8Array(4) }], relief: [{ width: 1, height: 1, data: new Uint8Array(4) }] } } }); }, 1); }
   terminate() {}
-} }));
+})() }));
 afterEach(() => { vi.useRealTimers(); });
 
 describe('the leaves, packed', () => {

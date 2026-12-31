@@ -4,8 +4,8 @@ import { render, screen, cleanup, act, fireEvent } from '@testing-library/react'
 
 // WHAT EACH PIECE OF THE HUD SAYS, rendered from the real components on the real store. Where a piece stands, and that no two
 // meet, is tests/e2e/hud-at-rest.spec.js's: jsdom has no layout.
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
-import { isTouchUIMode } from '../../src/input/touchDevice';
+vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: vi.fn(() => false) }));
+import { isTouchDevice } from '../../src/input/touchDevice';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { hudMode } from '../../src/ui/hudLayout.js';
 import { Vitals } from '../../src/ui/hud/Vitals.jsx';
@@ -34,7 +34,7 @@ import { me } from '../../src/net/players.ts';
 const S = () => useGameStore.getState();
 import { TOLD } from '../_support/told.ts';
 const set = (patch) => act(() => useGameStore.setState(patch));
-beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); isTouchUIMode.mockReturnValue(false); });
+beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); isTouchDevice.mockReturnValue(false); });
 afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState(useGameStore.getInitialState(), true); });
 
 describe('the layout for each screen', () => {
@@ -112,7 +112,7 @@ describe('the vitals', () => {
   });
 
   it('a thumb screen has the elements on its own button, and keeps the rune to choose', () => {
-    isTouchUIMode.mockReturnValue(true);
+    isTouchDevice.mockReturnValue(true);
     set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     book({ open: ['fire', 'frost'], owed: ['spell'] });
     render(<Vitals />);
@@ -252,7 +252,7 @@ describe('what Talk would do', () => {
     expect(screen.queryByTestId('act-prompt')).toBeNull();
   });
   it('on touch the prompt is the button, and it does it', () => {
-    isTouchUIMode.mockReturnValue(true);
+    isTouchDevice.mockReturnValue(true);
     const openNearbyChest = vi.fn(() => true);
     set({ ...at(500, 500), treasureChestsList: CHEST, hearthLit: true, hearthFlame: 1, openNearbyChest });
     render(<ActPrompt />);
@@ -265,7 +265,7 @@ describe('what Talk would do', () => {
     const smith = ecs.add({ isMob: true, type: 'villager', health: 20, role: 'smith', npcName: 'Mara', id: 'smith', position: { x: 501, y: 60, z: 500 } });
     try {
       set({ ...at(500, 500), treasureChestsList: [], hearthLit: true, hearthFlame: 1, spineCard: { mode: 'taken', index: 1, who: 'smith', at: 0 } });
-      isTouchUIMode.mockReturnValue(true);
+      isTouchDevice.mockReturnValue(true);
       render(<ActPrompt />);
       expect(screen.getByTestId('act-prompt').dataset.act).toBe('talk');
     } finally { ecs.remove(smith); set({ spineCard: null }); }

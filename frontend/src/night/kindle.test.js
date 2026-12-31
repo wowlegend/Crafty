@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { create } from 'zustand';
-import { kindleBeat, runKindle, KINDLE_SWELL_MS, EMBER_SLEEPS_NOTICE } from './kindle.js';
+import { runKindle, KINDLE_SWELL_MS, EMBER_SLEEPS_NOTICE } from './kindle.js';
 import { EMBER_MAX } from '../game/ember.js';
 import { LEND_NOTICE } from './hearthLend.js';
 import { on, EVENTS } from '../game/eventBus.js';
@@ -20,11 +20,7 @@ function store(init = {}) {
 
 afterEach(() => { localStorage.clear(); });
 
-describe('the kindle (W3-A D2)', () => {
-  it('runs its steps in order, each once', () => {
-    expect(kindleBeat.map(([name]) => name)).toEqual(['notice', 'lit', 'swell', 'voice', 'lend', 'onboarded']);
-  });
-
+describe('the kindle', () => {
   it('lights a cold Hearth: lit, the swell, the voice, the lent fire, the profile onboarded', () => {
     const { s } = store();
     const voice = vi.fn();

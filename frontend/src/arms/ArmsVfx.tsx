@@ -32,7 +32,7 @@ import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics, theirBlades } from './relicPowers.ts';
 import { padHeld } from '../input/pad.ts';
-import { isTouchUIMode } from '../input/touchDevice.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { skyLight } from '../render/skyLight.ts';
 
 /** Since when each has been held in ice. */
@@ -176,7 +176,7 @@ function ghostBlade() {
   return g;
 }
 
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
 /** Everything, made once: `kinds` holds the pooled meshes of each picture, the rest are instanced. */
 function build() {
@@ -312,7 +312,7 @@ export function ArmsVfx() {
     const stop = useGameStore.subscribe((s, was) => {
       const f = s.activeBeastForm;
       if (!f || f === was.activeBeastForm || s.coach || (told[f] = (told[f] || 0) + 1) > 2) return;
-      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchUIMode() && !padHeld() ? 'beast.holdTouch' : 'beast.hold') }), 'info');
+      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchDevice() && !padHeld() ? 'beast.holdTouch' : 'beast.hold') }), 'info');
     });
     return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetCataclysms(); delete GameMethods.beastPower; resetBeastPower(); };
   }, []);

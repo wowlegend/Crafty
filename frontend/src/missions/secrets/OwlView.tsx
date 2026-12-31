@@ -11,21 +11,17 @@ import { surfaceBlockAt } from '../../world/climate.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { TIMBER } from '../../world/structureColliders.ts';
 import { Burst } from '../Burst.tsx';
+import { GOLD, light, shaded } from '../glows.ts';
 import { Block, GILT, type Look } from '../pieces.tsx';
 import { Chest } from '../props.tsx';
 import { burrowOf, EYES, HOME, PERCH, RISE_MS } from './owl.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
-const GOLD = '#FFC24A';
 const EARTH: Look = { kind: 'rock', color: '#8A6A48', tile: 0.8 };
 
-const painted = (g: THREE.BufferGeometry, bright: (x: number, y: number) => number) => {
-  const p = g.getAttribute('position'), c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) c.fill(bright(p.getX(i), p.getY(i)), i * 3, i * 3 + 3);
-  return g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-};
 const pair = (g: THREE.BufferGeometry) => mergeGeometries([g.clone().translate(-EYES.apart, 0, 0), g.translate(EYES.apart, 0, 0)])!;
 const soft = (r: number) => (1 - Math.min(1, r)) ** 2;
 
@@ -39,11 +35,7 @@ function pool() {
     const at = 1 + (j - 1) * round + i, next = 1 + (j - 1) * round + ((i + 1) % round);
     if (j === 1) index.push(0, next, at); else index.push(at - round, next, at, at - round, next - round, next);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(index);
-  return g;
+  return shapeOf({ position: pos, color: col }, index);
 }
 
 /** A mouse of gold about 80 cm long, its nose along +z. */
@@ -58,14 +50,12 @@ function mouse() {
   return mergeGeometries(parts)!;
 }
 
-const lit = (opacity: number) => new THREE.MeshBasicMaterial({ color: GOLD, vertexColors: true, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
-
 let kept: ReturnType<typeof make> | null = null;
 function make() {
   return {
-    eyes: pair(new THREE.CircleGeometry(0.27, 28)), pupils: pair(new THREE.CircleGeometry(0.115, 20)), halos: pair(painted(new THREE.RingGeometry(0, 1.1, 28, 8), (x, y) => soft(Math.hypot(x, y) / 1.1))),
+    eyes: pair(new THREE.CircleGeometry(0.27, 28)), pupils: pair(new THREE.CircleGeometry(0.115, 20)), halos: pair(shaded(new THREE.RingGeometry(0, 1.1, 28, 8), (x, y) => soft(Math.hypot(x, y) / 1.1))),
     // From the eyes down: half a metre wide there and as wide as its pool at the ground, brightest where it begins.
-    beam: painted(new THREE.PlaneGeometry(2, 1, 16, 14).translate(0, 0.5, 0), (x, y) => (1 - Math.abs(x)) ** 1.6 * (1 - 0.3 * y) * Math.min(1, y * 14) * (1 - y ** 6)),
+    beam: shaded(new THREE.PlaneGeometry(2, 1, 16, 14).translate(0, 0.5, 0), (x, y) => (1 - Math.abs(x)) ** 1.6 * (1 - 0.3 * y) * Math.min(1, y * 14) * (1 - y ** 6)),
     mouse: mouse(),
     amber: new THREE.MeshBasicMaterial({ color: '#FFB52E', toneMapped: false }), dark: new THREE.MeshBasicMaterial({ color: '#2A1606' }),
     fur: new THREE.MeshStandardMaterial({ color: '#FFB43A', emissive: '#FF9A20', emissiveIntensity: 0.16, metalness: 0.75, roughness: 0.34 }),
@@ -88,7 +78,7 @@ export function OwlSecret({ at: owl, secrets }: { at: Statue; secrets: Secrets }
   const burrow = useMemo(() => burrowOf(owl), [owl]);
   const n = useGameStore((s) => { void s.missions; return secrets.found(owl.key); }), camera = useThree((s) => s.camera);
   const k = useMemo(() => { if (!kept) { kept = make(); shaped(kept.beam); } return kept; }, []);
-  const own = useMemo(() => ({ pool: pool(), beam: lit(0), glow: lit(0), spot: lit(0) }), []);
+  const own = useMemo(() => ({ pool: pool(), beam: light(), glow: light(), spot: light() }), []);
   const eyes = useRef<THREE.Group>(null), pupils = useRef<THREE.Mesh>(null), beam = useRef<THREE.Mesh>(null), spot = useRef<THREE.Mesh>(null), small = useRef<THREE.Group>(null), lamp = useRef<THREE.Group>(null), chest = useRef<THREE.Group>(null);
   const m = useRef({ open: 0, x: Infinity, z: Infinity, y: 0, laidX: Infinity, laidZ: Infinity, turn: 0 });
   const [lamps, setLamps] = useState(false), [up, setUp] = useState(false);

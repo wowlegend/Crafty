@@ -6,11 +6,12 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldNow } from '../../game/worldClock.ts';
 import { Burst } from '../Burst.tsx';
 import type { Look } from '../pieces.tsx';
-import { light, patch, roll, smooth } from './glows.ts';
+import { light, patch, roll } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import { NOSE, SNEEZE } from './skull.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { smooth } from '../../utils/maths.ts';
 
 const PUFFS = 46, SEEN_M = 90;
 const COINS: Look = { kind: 'metal', color: '#FFC04A' };

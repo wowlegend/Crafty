@@ -105,7 +105,7 @@ async function page({ webgpu, sharp, paper }, width, height) {
   };
   globalThis.Path2D = window.Path2D = paper.Path2D;
   window.HTMLCanvasElement.prototype.getContext = function getContext(kind) { return kind === '2d' ? paperOf(this).getContext('2d') : null; };
-  // The workers' own (src/world/groundSheets.worker.ts, render/trees/leafLayers.ts): a copy of a picture or a part, read back.
+  // The workers' own (src/world/groundSheets.job.ts, render/trees/leafLayers.ts): a copy of a picture or a part, read back.
   globalThis.OffscreenCanvas = class {
     constructor(w, h) { Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }); }
     getContext() {

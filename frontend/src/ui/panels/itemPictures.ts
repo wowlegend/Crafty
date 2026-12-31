@@ -1,4 +1,4 @@
-// The small picture of a thing the forge made (scripts/art/forge/sheet.mjs --icons), by the name the bag gives it. A new
+// The small picture of a thing the forge made (scripts/art/forge/README.md), by the name the bag gives it. A new
 // weapon's picture joins by its file: ui/arms/<slug>.webp, the weapon's name in small letters with hyphens.
 const FILES = import.meta.glob<string>('../arms/*.webp', { query: '?url', import: 'default', eager: true });
 const SLUG: Record<string, string> = {

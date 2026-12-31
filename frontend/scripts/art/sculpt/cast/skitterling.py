@@ -2,15 +2,15 @@
 never stop, and jaws made for whatever has stopped moving."""
 import numpy as np
 
-from _crawler import Leg, crawl, gait, ground, leg_marks, mix, shell_points
+from _crawler import Leg
 from build import Character
 from fur import Fur
 from matter import smooth
-from rig import Pose, Rig, bake, ease_in, ease_out, keys, wave
+from rig import Rig
 from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot, shift
 
 VIOLET, BRONZE, BLACK, JOINT, HORN, EYE = '#5D3F9E', '#A0603C', '#2B2233', '#7B4A35', '#3A2620', '#F0A02C'
-WALK_MPS, WALK_S, RUN_MPS, RUN_S = 1.6, 1 / 3, 4.0, 0.2
+WALK_MPS, RUN_MPS = 1.6, 4.0
 STRANDS = {'hairs': 40, 'wide': (0.009, 0.020), 'spread': 0.90, 'blunt': 0.35}
 COAT_ROUGH, FAR_EVERY = 0.85, 6
 
@@ -133,103 +133,7 @@ def make():
     down = lambda p, w: np.stack([0.3 * np.sign(p[:, 0]), -1 + 0 * p[:, 0], -0.3 + 0 * p[:, 0]], 1)  # noqa: E731
     sh.append(Fur('fringe', b, 260, lambda p, w: 0.034 + 0 * p[:, 0], down, width=0.55, lift=30, droop=14, seed=2, tip=lambda c: np.clip(c * 1.8 + 0.04, 0, 1)))
 
-    # --- How it moves -------------------------------------------------------------------------------------------------
-    def nips(p, lift=0.0, spread=0.0, snap=0.0):
-        p.sym('nip', -lift, spread, 0)
-        return p.sym('claw', 0, -snap, 0)
-
-    def feel(p, t, amt=1.0, sweep=0.0):
-        p.rot('feeler0_L', sweep + 7 * amt * wave(t, 2), 0, 9 * amt * wave(t, 1, 0.1))
-        return p.rot('feeler0_R', sweep + 8 * amt * wave(t, 3, 0.3), 0, 7 * amt * wave(t, 2, 0.2))
-
-    def low():
-        return Pose(r).rot('body', -3).rot('head', 3, 0, -4)
-
-    def idle(t):
-        p = low()
-        look = keys(t, (0, 0), (0.14, 0), (0.16, 1, ease_out), (0.36, 1), (0.38, -1, ease_out), (0.56, -1), (0.58, 0.25, ease_out), (0.84, 0.25), (0.86, 0, ease_out), (1, 0))
-        hop = keys(t, (0.62, 0), (0.66, -0.4), (0.69, 1, ease_out), (0.73, 0, ease_in), (0.76, -0.35), (0.82, 0), (1, 0))
-        p.move('body', x=0.01 * look, y=0.006 * wave(t, 6) + 0.05 * hop).rot('body', 1.5 * wave(t, 3) - 5 * max(hop, 0), 6 * look, 2 * wave(t, 2))
-        p.rot('head', 2 * wave(t, 3, 0.2), 9 * look, 14 * look)
-        nips(p, 6 * wave(t, 4), 8 * wave(t, 2, 0.2), 14 * max(0, wave(t, 6)))
-        feel(p, t)
-        tap = keys(t, (0.18, 0), (0.21, 1), (0.235, 0.1, ease_in), (0.26, 1, ease_out), (0.285, 0.1, ease_in), (0.31, 1, ease_out), (0.34, 0, ease_in), (1, 0))
-        tips = {a.name: V(0, 0.045 * max(hop, 0), 0) for a in L}
-        tips['1_L'] = tips['1_L'] + V(0, 0.09 * tap, 0.05 * tap)
-        return crawl(L, p, tips)
-
-    def scurry(mps, seconds, duty, lift, bob, lean, sweep):
-        def fn(t):
-            p = low()
-            p.move('body', x=0.012 * wave(t, 1), y=bob * (1 + wave(t, 2, 0.1))).rot('body', lean + 2 * wave(t, 2, 0.3), 5 * wave(t, 1, 0.1), 5 * wave(t, 1))
-            p.rot('head', -lean, -5 * wave(t, 1, 0.1), -5 * wave(t, 1, -0.1))
-            nips(p, 14 + 6 * wave(t, 1), 6, 16 * max(0, wave(t, 1, 0.2)))
-            feel(p, t, 0.0, sweep)
-            return gait(L, p, t, mps, seconds, duty, lift)
-        return fn
-
-    def coil(p, e, q=0.0):
-        p.move('body', y=-0.035 * e, z=-0.13 * e).rot('body', -15 * e + q, 0, 7 * e).rot('head', 7 * e, 0, 5 * e)
-        p.rot('feeler0_L', -34 * e, 0, 0).rot('feeler0_R', -42 * e, 0, 0)
-        return nips(p, 46 * e, 34 * e, -30 * e)
-
-    CLAWING = {'1_L': V(0.05, 0.10, 0.02), '1_R': V(-0.05, 0.13, 0)}
-
-    def windup(t):
-        e = keys(t, (0, 0), (0.12, -0.15), (0.7, 1.05), (1, 1))
-        p = coil(low(), e, 1.8 * np.sin(t * 24 * np.pi) * max(0, t - 0.5))
-        lift = keys(t, (0.1, 0), (0.5, 1), (1, 1))
-        return crawl(L, p, {n: v * lift for n, v in CLAWING.items()})
-
-    def strike(t):
-        w = keys(t, (0, 1), (0.18, 0, ease_in), (1, 0))
-        e = keys(t, (0, 0), (0.18, 1, ease_in), (0.34, 0.92), (1, 0))
-        air = keys(t, (0, 0), (0.10, 1, ease_out), (0.22, 0, ease_in), (1, 0))
-        p = coil(low(), w)
-        p.move('body', y=0.10 * air - 0.02 * e, z=0.26 * e).rot('body', 14 * e).rot('head', -8 * e).rot('feeler0_L', 30 * e).rot('feeler0_R', 24 * e)
-        nips(p, 12 * e, -14 * e, 24 * e)
-        back_ = np.clip((t - 0.40) / 0.5, 0, 1)
-        tips = {}
-        for i, a in enumerate(L):
-            hop = 0.05 * np.sin(np.pi * np.clip(back_ * 1.6 - 0.6 * (i % 2), 0, 1))
-            tips[a.name] = CLAWING.get(a.name, V(0, 0, 0)) * w + V(0, 0.05 * air + hop, 0.18 * e)
-        return crawl(L, p, tips)
-
-    def hit(t):
-        e = keys(t, (0, 0), (0.2, 1, ease_out), (0.45, 0.6), (1, 0))
-        hop = keys(t, (0, 0), (0.2, 1, ease_out), (0.5, 0, ease_in), (1, 0))
-        p = low()
-        p.move('body', y=0.06 * hop - 0.03 * e, z=-0.12 * e).rot('body', -20 * e, 16 * e, 14 * e).rot('head', -10 * e, 14 * e, 18 * e)
-        p.rot('feeler0_L', 30 * e).rot('feeler0_R', 38 * e)
-        nips(p, 40 * e, 30 * e, -20 * e)
-        return crawl(L, p, {'1_L': (0.04 * e, 0.16 * e, 0), '1_R': (-0.04 * e, 0.10 * e, 0), '2_L': (0.03 * e, 0.08 * e, 0)})
-
-    def death(t):
-        # Knocked head over heels, it lands on its own dome, rocks like a bowl and folds up.
-        roll = keys(t, (0, 0), (0.34, 1, lambda u: u), (1, 1))
-        rock = np.sin((t - 0.34) * 24) * np.exp(-(t - 0.34) * 6.5) * (1 - t) if t > 0.34 else 0.0
-        curl = keys(t, (0.30, 0), (0.50, 0.25), (0.85, 1), (1, 1))
-        kick = np.sin(t * 60) * keys(t, (0.05, 0), (0.3, 1), (0.75, 0), (1, 0))
-        flung, shut = Pose(r), Pose(r)
-        for i, a in enumerate(L):
-            a.fold(flung, -14 + 14 * kick * (-1) ** i, -26, -10)
-            a.fold(shut, 62 + 6 * (i % 3), 0 + 8 * (i * 2 % 3), 62)
-        flung.rot('head', -12).rot('feeler0_L', 108, 0, -14).rot('feeler0_R', 116, 0, 18)
-        shut.rot('head', 16, 0, 12).rot('feeler0_L', 98, 0, -20).rot('feeler0_R', 106, 0, 26)
-        nips(flung, 30, 30, -20)
-        nips(shut, -20, -18, 12)
-        stand = crawl(L, low())
-        p = mix(mix(stand, flung, np.clip(t / 0.12, 0, 1)), shut, curl)
-        p.rot('root', -8 * roll + 26 * rock, 0, 160 * roll + 30 * rock)
-        p.move('root', x=0.10 * roll, y=0.42 * np.sin(np.pi * np.clip(t / 0.34, 0, 1)), z=-0.10 * roll)
-        return ground(p, MARKS)
-
-    DOME = shell_points((0, 0.225, -0.115), (0.218, 0.188, 0.312))
-    MARKS = leg_marks(L, 0.036) + [('body', DOME[DOME[:, 1] > 0.2], 0.0), ('body', V((0, 0.41, -0.05), (0, 0.41, -0.20)), 0.01)]
-    clips = [bake(r, 'idle', 3.0, idle, True), bake(r, 'walk', WALK_S, scurry(WALK_MPS, WALK_S, 0.55, 0.07, 0.008, 0, -10), True),
-             bake(r, 'run', RUN_S, scurry(RUN_MPS, RUN_S, 0.45, 0.09, 0.016, 5, -26), True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.5, strike),
-             bake(r, 'hit', 0.35, hit), bake(r, 'death', 1.0, death)]
-    return Character('mob-skitterling', r, sh, clips, lift=-0.6, size=0.5, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS})
+    return Character('mob-skitterling', r, sh, [], lift=-0.6, size=0.5, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS})
 
 
 # What each colour is made of (matter.py).

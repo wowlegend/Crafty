@@ -74,19 +74,25 @@ export function makeFx(looks: Looks) {
   // ---- motes: thrown once, and the card carries them
   const motes = instanced(MOTES, ['aPos', 'aVel', 'aTint', 'aHow']);
   add(motes.g, mats.motes, 14);
-  let head = 0, first = -1, wrote = 0, most = 0, ends = 0; // `ends`: when the last of them dies
+  let head = 0, first = -1, wrote = 0, most = 0, ends = 0, lasts = 0; // `ends`: when the last of them dies, and `lasts` when the last of those that outlive a frame does
   /** What lasts only till the next frame is thrown anew each frame. While the clock stands none grows old, and they would pile up to a glare. */
   const FRAME_S = 0.05;
+  /** The light about whoever has a bond awake throws a spark or two a frame for the whole visit. With nothing else alive they go round in this many places:
+   *  else the list fills up, and the card works out four thousand sparks in every frame for the sake of two. */
+  const FEW = 256;
   let stopped = false;
   const mote = (kind: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, c: RGB, size: number, life: number, gravity = 0, drag = 0, stretch = 0, wait = 0) => {
     if (stopped && life <= FRAME_S) return;
+    const now = secs(worldNow());
+    if (first < 0 && head >= FEW && now > lasts) { head = 0; most = FEW; }
     const i = head;
     head = (head + 1) % MOTES;
     most = Math.max(most, i + 1);
     if (first < 0) first = i;
     wrote += 1;
-    const [p, v, t, h] = motes.at, from = secs(worldNow()) + wait;
+    const [p, v, t, h] = motes.at, from = now + wait;
     ends = Math.max(ends, from + life);
+    if (life > FRAME_S) lasts = Math.max(lasts, from + life);
     p.setXYZW(i, x, y, z, from);
     v.setXYZW(i, vx, vy, vz, life);
     t.setXYZW(i, c[0], c[1], c[2], size);
@@ -524,9 +530,7 @@ export function makeFx(looks: Looks) {
   };
 
   return {
-    group,
-    mats,
-    mote, spray, flame, ring, lightning, star,
+    group, mote, ring, lightning,
     /** Fire out of the hand, a little more of it each frame. */
     pour(from: THREE.Vector3, dir: THREE.Vector3, dt: number, k = 1, lands = Infinity) {
       const huge = k > 1;

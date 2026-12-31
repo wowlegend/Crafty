@@ -20,7 +20,6 @@ export const LootSystem = () => {
 
   useFrame((_state, frameDelta) => {
     const delta = worldDelta(frameDelta); // loot hangs through a hitstop
-    if (!camera) return;
     if (lootDropsQuery.entities.length === 0) return;
     const store = useGameStore.getState();
     const playerPos = playerPoint(camera.position); // the body's eye: a form's camera is behind it
@@ -54,7 +53,7 @@ export const LootSystem = () => {
           ecs.remove(entity);
           continue;
         }
-        if (store.addToInventory) store.addToInventory(entity.item, 1);
+        store.addToInventory(entity.item, 1);
         if (step.expired) {
           // Banked where the player is not (its lifetime ran out, or it is far behind, or the bound cut it): the item and
           // the XP reach them, and the pop, the text and the chime, which belong to a pickup in their hands at a spot they
@@ -63,9 +62,9 @@ export const LootSystem = () => {
           bankedItem = entity.item;
           if (entity.xp > 0) bankedXP += entity.xp;
         } else {
-          if (entity.xp > 0 && GameMethods.grantXP) GameMethods.grantXP(entity.xp, entity.item);
+          if (entity.xp > 0) GameMethods.grantXP?.(entity.xp, entity.item);
           if (store.riftPowers) GameMethods.riftLoot?.(entity.item);
-          else if (store.addNotification) store.addNotification('notice.looted', 'loot', { vars: { items: [entity.item] }, each: true });
+          else store.addNotification?.('notice.looted', 'loot', { vars: { items: [entity.item] }, each: true });
           playPickup();
           GameMethods.spawnLootPop?.(entity.position, lookOfItem(entity.item).colour);
         }
@@ -73,10 +72,10 @@ export const LootSystem = () => {
       }
     }
     if (banked > 0) {
-      if (bankedXP > 0 && GameMethods.grantXP) GameMethods.grantXP(bankedXP, 'Looted');
+      if (bankedXP > 0) GameMethods.grantXP?.(bankedXP, 'Looted');
       if (store.addNotification) {
         if (banked === 1 && bankedItem) store.addNotification('notice.looted', 'loot', { vars: { items: [bankedItem] }, each: true });
-        else store.addNotification('notice.lootedMany', 'loot', { vars: { n: banked }, each: true });
+        else store.addNotification?.('notice.lootedMany', 'loot', { vars: { n: banked }, each: true });
       }
     }
   });

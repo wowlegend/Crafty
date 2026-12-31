@@ -2,15 +2,15 @@
 abdomen, and a low head that is all black eyes and fangs."""
 import numpy as np
 
-from _crawler import Leg, crawl, gait, ground, leg_marks, mix, shell_points, unit
+from _crawler import Leg, unit
 from build import Character
 from fur import Fur
 from matter import smooth
-from rig import Pose, Rig, bake, ease_in, ease_out, keys, wave
+from rig import Rig
 from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot, shift
 
 UMBER, DARK, RING, PALE, SHIELD, FANG, EYE = '#6A4C39', '#33261F', '#D09A58', '#E4CDA2', '#6E523C', '#1D1513', '#120D10'
-WALK_MPS, WALK_S, RUN_MPS, RUN_S = 1.4, 0.6, 3.2, 0.4
+WALK_MPS, RUN_MPS = 1.4, 3.2
 BELLY, BELLY_R = V(0, 0.71, -0.50), V(0.40, 0.355, 0.47)
 TILT = rot(10)
 STRANDS = {'hairs': 40, 'wide': (0.009, 0.020), 'spread': 0.90, 'blunt': 0.35}
@@ -152,101 +152,7 @@ def make(name='mob-spider', dress=None):
     if dress:
         sh = dress(r, L, sh)
 
-    # --- How it moves -------------------------------------------------------------------------------------------------
-    def fangs(p, gape, palps=0.0):
-        p.sym('fang', -gape * 0.5, 0, gape)
-        return p.sym('palp', -palps, palps * 0.6, 0)
-
-    def poised():
-        p = Pose(r)
-        p.rot('body', -3, 2, 0).rot('abdomen', -4, 0, 0).rot('head', 6, 0, 0)
-        return p
-
-    def idle(t):
-        p = poised()
-        b = wave(t, 2)
-        jerk = keys(t, (0, 0), (0.20, 0), (0.225, 1, ease_out), (0.44, 1), (0.465, -0.7, ease_out), (0.80, -0.7), (0.83, 0, ease_out), (1, 0))
-        p.move('body', x=0.012 * wave(t, 1), y=0.012 * b, z=0.012 * wave(t, 1, 0.2)).rot('body', 0.8 * b, 2.5 * jerk, 1.2 * wave(t, 1))
-        p.rot('abdomen', 2.2 * wave(t, 2, -0.15), 3 * wave(t, 1, 0.1), 0).rot('head', 2 * b, 11 * jerk, 5 * jerk)
-        fangs(p, 7 + 7 * wave(t, 5) * (0.5 + 0.5 * wave(t, 1)), 8 * wave(t, 4, 0.1))
-        p.rot('palp_L', -10 * max(0, wave(t, 6)))
-        # One front leg feels ahead and taps twice; a middle one shifts its foothold.
-        up = keys(t, (0.08, 0), (0.16, 1), (0.22, 0.75), (0.245, 0.15, ease_in), (0.29, 0.8, ease_out), (0.315, 0.15, ease_in), (0.36, 0.7, ease_out), (0.44, 0, ease_in), (1, 0))
-        out = keys(t, (0.08, 0), (0.18, 1), (0.36, 1), (0.44, 0), (1, 0))
-        two = keys(t, (0.56, 0), (0.60, 1, ease_out), (0.64, 0, ease_in), (0.66, 0), (0.70, 0.7, ease_out), (0.74, 0, ease_in), (1, 0))
-        return crawl(L, p, {'1_R': (-0.02 * out, 0.30 * up, 0.12 * out), '3_L': (0.05 * two, 0.14 * two, 0.03 * two)})
-
-    def scurry(mps, seconds, duty, lift, bob, lean, crouch):
-        def fn(t):
-            p = poised()
-            p.move('body', x=0.022 * wave(t, 1), y=-crouch + bob * wave(t, 2, 0.1)).rot('body', lean + 2 * wave(t, 2, 0.3), 3.5 * wave(t, 1, 0.1), 2.5 * wave(t, 1))
-            p.rot('abdomen', 3 * wave(t, 2, -0.1), -6 * wave(t, 1, 0.05), 3 * wave(t, 1, -0.2)).rot('head', -lean - 2 * wave(t, 2, 0.2), -4 * wave(t, 1, 0.1))
-            fangs(p, 10 + 5 * wave(t, 2), 8 * wave(t, 2, 0.2))
-            return gait(L, p, t, mps, seconds, duty, lift)
-        return fn
-
-    HIGH = {'1_L': V(1.22, 1.92, 0.74), '1_R': V(-1.06, 2.10, 0.60), '2_L': V(1.52, 1.12, 0.60), '2_R': V(-1.54, 0.92, 0.66)}
-    REST = {leg.name: leg.tip for leg in L}
-
-    MARKS = leg_marks(L, 0.085) + [('abdomen', shell_points(BELLY, BELLY_R, TILT), 0.0), ('head', V((0.20, 0.722, 0.50), (-0.20, 0.722, 0.50)), 0.024)]
-
-    def rear(p, e, tremble=0.0):
-        """The threat: nose up, abdomen down, the front four legs thrown high and wide."""
-        p.move('body', y=0.09 * e, z=-0.16 * e).rot('body', -31 * e).rot('abdomen', 9 * e).rot('head', 16 * e)
-        fangs(p, 10 * (1 - e) + 34 * e, -26 * e)
-        return ({n: (HIGH[n] - REST[n]) * e + V(0, tremble * (1 if n[2] == 'L' else -1), 0) for n in HIGH},
-                {n: (0.5, -0.86 + 1.7 * e) for n in ('1_L', '1_R')} | {n: (0.5 + 0.4 * e, -0.86 + 0.75 * e) for n in ('2_L', '2_R')} if e > 0 else {})
-
-    def windup(t):
-        e = keys(t, (0, 0), (0.10, -0.12), (0.62, 1.04), (1, 1))
-        p = poised()
-        tips, toes = rear(p, max(e, 0), 0.02 * np.sin(t * 22 * np.pi) * max(0, t - 0.6))
-        p.move('body', y=0.5 * min(e, 0))
-        return crawl(L, p, tips, toes)
-
-    def strike(t):
-        w = keys(t, (0, 1), (0.18, 0, ease_in), (1, 0))
-        e = keys(t, (0, 0), (0.18, 1, ease_in), (0.36, 0.94), (1, 0))
-        bite = keys(t, (0, 0), (0.12, 0), (0.20, 1, ease_in), (0.45, 0.8), (1, 0))
-        p = poised()
-        tips, toes = rear(p, w)
-        p.move('body', y=-0.03 * e, z=0.42 * e).rot('body', 9 * e).rot('head', -9 * e).rot('abdomen', -12 * e)
-        p.sym('fang', 16 * bite, 0, -14 * bite)
-        for n, d in (('1_L', (0.10, 0, 0.30)), ('1_R', (-0.12, 0, 0.26)), ('2_L', (0.06, 0, 0.22)), ('2_R', (-0.06, 0, 0.20))):
-            hop = 0.10 * np.sin(np.pi * np.clip((t - 0.5) / 0.4, 0, 1))
-            tips[n] = tips[n] + V(d) * e + V(0, hop, 0)
-        return crawl(L, p, tips, toes)
-
-    def hit(t):
-        e = keys(t, (0, 0), (0.20, 1, ease_out), (0.42, 0.65), (1, 0))
-        p = poised()
-        p.move('body', x=-0.05 * e, y=-0.15 * e, z=-0.20 * e).rot('body', -13 * e, 12 * e, 8 * e).rot('abdomen', 12 * e, -10 * e).rot('head', -14 * e, 18 * e, 14 * e)
-        fangs(p, 30 * e, -20 * e)
-        return crawl(L, p, {'1_L': (0.05 * e, 0.42 * e, -0.10 * e), '1_R': (-0.10 * e, 0.24 * e, -0.05 * e), '2_L': (0.05 * e, 0.16 * e, 0)})
-
-    def death(t):
-        # It rears from the blow, topples over its own abdomen and closes like a fist; two legs never quite shut.
-        up = keys(t, (0, 0), (0.14, 1, ease_out), (0.30, 0.6), (0.50, 0))
-        roll = keys(t, (0.10, 0), (0.46, 1, ease_in), (0.56, 0.93), (0.68, 1), (1, 1))
-        curl = keys(t, (0.12, 0), (0.44, 0.55), (0.62, 0.50), (0.84, 1.06), (0.94, 1), (1, 1))
-        a_ = poised()
-        tips, toes = rear(a_, up * 0.6)
-        crawl(L, a_, tips, toes)
-        dead = Pose(r)
-        dead.rot('abdomen', 14, 0, 0).rot('head', 26, 12, 0)
-        fangs(dead, 4, 10)
-        for i, leg in enumerate(L):
-            loose = 1 if leg.name in ('2_L', '4_R') else 0
-            leg.fold(dead, 62 + 6 * (i % 3) - 6 * loose, 22 + 8 * (i * 5 % 4) - 34 * loose, 62 - 20 * loose)
-        under = keys(t, (0.04, 0), (0.24, 0.9), (0.44, 0.9), (0.84, 1), (1, 1))   # the side it falls on folds first
-        p = mix(a_, dead, lambda n: max(curl, under) if n.endswith('_R') and n[:4] in ('femu', 'tibi', 'tars') else curl)
-        p.rot('root', -8 * roll, 0, 160 * roll).move('root', x=0.35 * roll, y=0.12 * np.sin(np.pi * np.clip(t / 0.44, 0, 1)))
-        return ground(p, MARKS)
-
-    clips = [bake(r, 'idle', 3.0, idle, True), bake(r, 'walk', WALK_S, scurry(WALK_MPS, WALK_S, 0.62, 0.17, 0.014, 0, 0.03), True),
-             bake(r, 'run', RUN_S, scurry(RUN_MPS, RUN_S, 0.5, 0.20, 0.022, 3, 0.07), True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.5, strike),
-             bake(r, 'hit', 0.35, hit), bake(r, 'death', 1.0, death)]
-    return Character(name, r, sh, clips, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS})
+    return Character(name, r, sh, [], lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS})
 
 
 # What each colour is made of (matter.py).

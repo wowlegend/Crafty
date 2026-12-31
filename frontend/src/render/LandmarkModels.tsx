@@ -170,7 +170,7 @@ export default function LandmarkModels() {
       const design = LANDMARK_DESIGNS[m.kind];
       const dist = Math.hypot(m.x - p.x, m.z - p.z);
       seen.add(m.key);
-      if (state.stars) stars = writeStar(state.stars, stars, m, star.fromArray(design.star).applyAxisAngle(UP, m.yaw).add({ x: m.x, y: m.y, z: m.z }));
+      stars = writeStar(state.stars, stars, m, star.fromArray(design.star).applyAxisAngle(UP, m.yaw).add({ x: m.x, y: m.y, z: m.z }));
       let mesh = state.drawn.get(m.key);
       if (!mesh) {
         const wear = LANDMARK_WEAR[m.biome] ?? LANDMARK_WEAR.plains!;
@@ -226,11 +226,9 @@ export default function LandmarkModels() {
       state.walls.delete(k);
     }
     ruinsHere.tell(green);
-    if (state.stars) {
-      state.stars.geometry.instanceCount = stars;
-      for (const name of ['aBase', 'aPuff']) state.stars.geometry.getAttribute(name).needsUpdate = true;
-    }
+    state.stars.geometry.instanceCount = stars;
+    for (const name of ['aBase', 'aPuff']) state.stars.geometry.getAttribute(name).needsUpdate = true;
     if (casters) markShadowWorldChanged();
   });
-  return <group ref={group}>{state.stars && <primitive object={state.stars} />}</group>;
+  return <group ref={group}><primitive object={state.stars} /></group>;
 }

@@ -2,28 +2,27 @@
 // with hard edges, and ground cover drawn along those edges reads as a map. Here the same cuts are soft, so a column is
 // a share of each biome and grass, flowers and stones pass from one into the next over a few metres. Pure; the terrain
 // worker calls it once a column (world/coverTile.ts, world/coverProps.ts).
-import { BIOME_NAMES, type BiomeName } from './biomeTable.ts';
+import { BIOME_ID, BIOME_NAMES, hexToRgb01, type BiomeName } from './biomeTable.ts';
 import type { Noise } from './worldNoise.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 
 /** Half-width of a biome's edge in climate units: about 3 m of ground in the home valley, tens of metres in the wild. */
 const EDGE = 0.022;
 const past = (x: number, at: number) => smoothstep(at - EDGE, at + EDGE, x);
 
-const I = Object.fromEntries(BIOME_NAMES.map((n, i) => [n, i])) as Record<BiomeName, number>;
 
 /** Each biome's share of a column, summing to 1, written into `out` (one float a biome, in BIOME_NAMES order). */
 export function biomeShares(temperature: number, moisture: number, continent: number, out = new Float32Array(BIOME_NAMES.length)) {
   out.fill(0);
   let rest = 1;
-  const take = (name: BiomeName, share: number) => { const v = rest * share; out[I[name]] += v; return v; };
+  const take = (name: BiomeName, share: number) => { const v = rest * share; out[BIOME_ID[name]] += v; return v; };
   rest -= take('snow', 1 - past(temperature, 0.3));
   const hot = rest * past(temperature, 0.7);
   if (hot > 0) {
     const wet = past(moisture, 0.55), dry = 1 - past(moisture, 0.3);
-    out[I.desert] = hot * dry;
-    out[I.jungle] = hot * wet;
-    out[I.savanna] = hot * Math.max(0, 1 - dry - wet);
+    out[BIOME_ID.desert] = hot * dry;
+    out[BIOME_ID.jungle] = hot * wet;
+    out[BIOME_ID.savanna] = hot * Math.max(0, 1 - dry - wet);
     rest -= hot;
   }
   rest -= take('mesa', past(temperature, 0.55) * (1 - past(moisture, 0.25)));
@@ -36,8 +35,6 @@ export function biomeShares(temperature: number, moisture: number, continent: nu
   take('plains', (1 - soaked - damp) * inland);
   return out;
 }
-
-const hex = (h: string) => [1, 3, 5].map((i: number) => parseInt(h.slice(i, i + 2), 16) / 255);
 
 /**
  * A biome's grass and ground: `tip` the blade's sunlit colour and `ground` the land's own under it (sRGB), which a
@@ -56,9 +53,9 @@ const GRASS: Record<BiomeName, { tip: string; ground: string; height: number; de
   desert:  { tip: '#F4E8BC', ground: '#EAD6A2', height: 0.44, density: 0.2, clump: 1, dry: 1 },
   mesa:    { tip: '#F0D8A2', ground: '#D39A68', height: 0.4, density: 0.2, clump: 1, dry: 1 },
 };
-const ROWS = BIOME_NAMES.map((n) => { const g = GRASS[n]; return { ...g, tip: hex(g.tip), ground: hex(g.ground) }; });
+const ROWS = BIOME_NAMES.map((n) => { const g = GRASS[n]; return { ...g, tip: hexToRgb01(g.tip), ground: hexToRgb01(g.ground) }; });
 /** Marram on the sand behind a beach. */
-const SHORE = { tip: hex('#E6E6B4'), ground: hex('#EEDDB0'), height: 0.62, density: 0.3, clump: 1, dry: 0.6 };
+const SHORE = { tip: hexToRgb01('#E6E6B4'), ground: hexToRgb01('#EEDDB0'), height: 0.62, density: 0.3, clump: 1, dry: 0.6 };
 
 const FIELDS = ['height', 'density', 'clump', 'dry'] as const;
 const COLOURS = ['tip', 'ground'] as const;
@@ -78,7 +75,7 @@ export function blendGrass(shares: ArrayLike<number>, shore: number, out = newGr
   return out;
 }
 
-const FRESH = hex('#C9E276'), COOL = hex('#93CBA0'), STRAW = hex('#EBDB9C');
+const FRESH = hexToRgb01('#C9E276'), COOL = hexToRgb01('#93CBA0'), STRAW = hexToRgb01('#EBDB9C');
 const lerp3 = (a: number[], b: readonly number[], t: number) => { for (let k = 0; k < 3; k++) a[k] += (b[k] - a[k]) * t; };
 
 /**

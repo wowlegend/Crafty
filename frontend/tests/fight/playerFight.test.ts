@@ -288,6 +288,12 @@ describe('a great blow of a monster', () => {
     f.dodge(1, 0);
     expect(f.me.reaction).toBeNull();
   });
+  it('from one in plate stops the hero in their tracks, whatever is in the plate', () => {
+    const feels = (more: object) => { const e = husk(1.5, more as Partial<Mob>), { f } = fighter(); f.theirs.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100); ecs.remove(e); return f.me.reaction?.kind; };
+    const plated = feels({ type: 'zombie', act: 'slam', trait: 'plate' });
+    expect(feels({ type: 'emberhusk', act: 'swing', trait: 'plate' })).toBe(plated);
+    expect(feels({ type: 'emberhusk', act: 'swing' })).not.toBe(plated);
+  });
   it('moves no giant and no dragon', () => {
     for (const as of [{ tall: 5.6 }, { dragon: 1 }]) {
       Object.assign(form, as);

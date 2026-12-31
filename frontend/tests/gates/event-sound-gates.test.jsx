@@ -18,7 +18,7 @@ import { EVENT_VOICES } from '../../src/audio/soundEvents.js';
 // owns the moment), the REAL bus and the REAL provider, and read which voice's buffer the provider started. The
 // AudioContext is the one fake: jsdom has none, so it records each started buffer source.
 
-let started;
+let started, gains;
 const audioParam = { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} };
 const PARAMS = new Set(['gain', 'threshold', 'knee', 'ratio', 'attack', 'release', 'frequency', 'Q', 'detune', 'pan', 'delayTime', 'playbackRate']);
 const makeNode = () => new Proxy(function noop() {}, {
@@ -30,7 +30,7 @@ const makeNode = () => new Proxy(function noop() {}, {
   set() { return true; },
 });
 const makeSource = () => {
-  const base = { buffer: null, playbackRate: audioParam, start() { started.push(base.buffer); } };
+  const base = { buffer: null, playbackRate: audioParam, start() { started.push(base.buffer); gains.push(audioParam.value); } }; // every param is one object, and the gain is written last
   return new Proxy(base, {
     get(t, p) { return p in t ? t[p] : () => makeNode(); },
     set(t, p, v) { t[p] = v; return true; },
@@ -50,17 +50,18 @@ function makeCtx() {
   return new Proxy(base, { get(t, p) { return p in t ? t[p] : () => makeNode(); } });
 }
 
-let sounds;
-function SoundsProbe() { ({ sounds } = useSounds()); return null; }
+let sounds, settings;
+function SoundsProbe() { settings = useSounds(); ({ sounds } = settings); return null; }
 const starts = (voice) => started.filter((b) => b && b === sounds[voice]).length;
 const withSound = ({ children }) => createElement(SoundProvider, null, createElement(SoundsProbe), children);
 
 function LevelProbe() { useSimpleExperience(); return null; }
 
-const STATS = { kills: 0, kills_by_type: {}, spells: 0, blocks_placed: 0, blocks_broken: 0, chests: 0, distance: 0, deaths: 0, level: 1 };
+const STATS = { kills: 0, kills_by_type: {}, spells: 0, blocks_placed: 0, chests: 0, distance: 0, deaths: 0, level: 1 };
 
 beforeEach(() => {
   started = [];
+  gains = [];
   sounds = undefined;
   globalThis.AudioContext = function AudioContext() { return makeCtx(); };
   GameMethods.grantXP = vi.fn();
@@ -68,6 +69,18 @@ beforeEach(() => {
   useGameStore.setState({ level: 1, coins: 0, questState: null, onLevelChanged: null });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it('sound switched off, or on again and quieter, holds for what sounds next', () => {
+  render(createElement(withSound, null, createElement(LevelProbe)));
+  act(() => settings.setSoundEnabled(false));
+  act(() => useGameStore.setState({ level: 2 }));
+  expect(starts('levelUp')).toBe(0);
+  act(() => settings.setSoundEnabled(true));
+  act(() => settings.setVolume(0.2));
+  act(() => useGameStore.setState({ level: 3 }));
+  expect(starts('levelUp')).toBe(1);
+  expect(gains[started.indexOf(sounds.levelUp)]).toBe(0.2);
+});
 
 describe('the voices the bus plays are real', () => {
   it('every event with a sound names a voice the provider synthesises', () => {

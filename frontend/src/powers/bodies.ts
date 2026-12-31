@@ -226,6 +226,5 @@ export function stepBodies(dt: number, w: World) {
   }
 }
 
-export const tilt = (e: Mob) => { const l = loose.get(e); return l ? l.phase + worldNow() * (l.flying ? 0.02 : 0.0012) : 0; };
 export function dropBodies() { for (const l of [...loose.values()]) letGo(l); }
 export const heightOf = (e: Mob) => bodySizeOf(e)[1];

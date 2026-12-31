@@ -1,23 +1,13 @@
-// LightMotes.tsx: fireflies: small additive quads that drift in a box around the camera when the hour has them (motePresence.ts:
+// LightMotes.tsx: fireflies: small additive quads that hang over the grass round the player when the hour has them (motePresence.ts:
 // at night, some at dusk and before dawn), faded out near the camera so that none sits on the lens. One instanced mesh, moved
-// and turned in the vertex shader; by day it is not drawn.
+// and turned in the vertex shader (moteMaterial.ts); by day it is not drawn.
 import React, { useRef, useMemo, useLayoutEffect, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { makeSeededRandom } from '../game/seededRandom.ts';
 import { skyFrameRef } from './mood.ts';
 import { EMBER_MOTE, FIREFLY_COLOR, FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePresence } from './motePresence.ts';
-import { MOTE_BOX, makeMoteMaterial } from './moteMaterial.ts';
-
-// Mote count is supplied by the caller from the active quality tier (`TIERS[tier].moteCount`
-// in quality.ts): low 36 / med 80 / high 140. Fill-rate scales with count, so low-end
-// devices get a sparse layer and high-end gets the full signature cloud.
-const DEFAULT_COUNT = 140;
-
-// The motes occupy a box centred on the camera (render/moteMaterial.ts MOTE_BOX, half-extents in metres).
-// Motion is a slow upward drift + a small lateral sway, wrapped within the box so the cloud
-// is steady-state (no spawn/despawn pops). The box follows the camera each frame.
-const BOX = MOTE_BOX;
+import { makeMoteMaterial } from './moteMaterial.ts';
 
 // Drift speeds (m/s and rad/s) — deliberately SLOW so motes read as ambient dust, not snow.
 const RISE_MIN = 0.18, RISE_SPAN = 0.42;     // vertical rise speed range
@@ -26,19 +16,19 @@ const SWAY_FREQ_MIN = 0.10, SWAY_FREQ_SPAN = 0.35; // lateral sway frequency ran
 const FIREFLY = new THREE.Color(FIREFLY_COLOR);
 const EMBER = new THREE.Color(EMBER_MOTE.color).multiplyScalar(EMBER_MOTE.gain);
 
-export function LightMotes({ count = DEFAULT_COUNT }) {
+export function LightMotes({ count }: { count: number }) {
   const camera = useThree((s) => s.camera);
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
-  // Seeded per-instance attributes (positions + drift phases).
+  // Where in the field each hangs, 0 to 1 along each side, and how it drifts.
   const [seeds, phases] = useMemo(() => {
     const rnd = makeSeededRandom('light-motes-layout');
     const s = new Float32Array(count * 3);
     const p = new Float32Array(count * 4);
     for (let i = 0; i < count; i++) {
-      s[i * 3 + 0] = (rnd() - 0.5) * 2 * BOX.w;
-      s[i * 3 + 1] = (rnd() - 0.5) * 2 * BOX.h;
-      s[i * 3 + 2] = (rnd() - 0.5) * 2 * BOX.d;
+      s[i * 3 + 0] = rnd();
+      s[i * 3 + 1] = rnd();
+      s[i * 3 + 2] = rnd();
       p[i * 4 + 0] = RISE_MIN + rnd() * RISE_SPAN;          // rise speed
       p[i * 4 + 1] = SWAY_FREQ_MIN + rnd() * SWAY_FREQ_SPAN; // sway freq
       p[i * 4 + 2] = rnd() * Math.PI * 2;                    // sway phase

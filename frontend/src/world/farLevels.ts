@@ -10,7 +10,7 @@ import { seaTreeless } from '../sea/seaColumn.ts';
 import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL, BEACH_BAND_TOP } from './oceanProfile.ts';
 import { snowLine, wanderedLine, TREE_LINE, ROCK_LINE } from './columnSurface.ts';
 import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.ts';
-import { vegRandom, type Noise } from './worldNoise.ts';
+import { isCarved, vegRandom, type Noise } from './worldNoise.ts';
 import { climateTable, hexLinear, CLIMATE_CHANNELS, FAR_BIOME, type ClimateTable } from './farPalette.ts';
 import { BIOME_NAMES, pickBiome } from './biomeTable.ts';
 import { biomeShares } from './coverBiomes.ts';
@@ -53,6 +53,7 @@ export function makeLevel(level: number) {
   return {
     level, ox: NaN, oz: NaN,
     wood: new Float32Array(n), // the chance a column here roots a tree; the worker's own, not sent
+    grown: new Uint8Array(n), // how much of the ground the crowns cover by that chance alone, before any is laid down one by one; not sent either
     h: new Float32Array(n), a: new Uint16Array(n * 4), b: new Uint8Array(n * 4), c: new Uint8Array(n * 4),
     d0: new Uint8Array(n * 4), d1: new Uint8Array(n * 4),
   };
@@ -111,7 +112,7 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   out.wood = 0;
   if (grows > 0 && y > SEA_LEVEL && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
     const biome = pickBiome(cap > 0.5 ? 0 : temperature, moisture, continent);
-    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP && biome.name !== 'swamp' ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
+    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP && (biome.name !== 'swamp' || !isCarved(noise2D)) ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
   }
   // Neighbours thin a dense wood to about one tree in ROOM_MOST metres' round; what is left spreads its crown.
   const stand = (1 - Math.exp(-out.wood * ROOM)) / ROOM, crown = CROWN_R + (CONIFER_R - CROWN_R) * out.conifer;
@@ -136,15 +137,33 @@ export interface FarChanges { edits: FarEdits; felledShare(x: number, z: number)
 /** Ground dug this deep shows rock, not turf. */
 const BARE_FROM = 4;
 
+/** The height of a river drawn as wide as a texel, which is not a finer map's to take. */
+const RIVER_TOP = RIVER_BED_Y + 1;
+/** Copies a column that `outer` holds already. Whether it does. */
+function take(map: Level, outer: Level, i: number, j: number) {
+  const I = ((map.ox + i) >> 1) - outer.ox, J = ((map.oz + j) >> 1) - outer.oz;
+  if (I < 0 || J < 0 || I >= FAR_N || J >= FAR_N) return false;
+  const from = J * FAR_N + I, o = j * FAR_N + i, p = from * 4, q = o * 4;
+  if (outer.h[from] === RIVER_TOP) return false;
+  map.h[o] = outer.h[from]; map.wood[o] = outer.wood[from]; map.grown[o] = outer.grown[from];
+  map.a[q + 2] = outer.a[p + 2]; map.a[q + 3] = outer.a[p + 3];
+  map.b[q] = outer.b[p]; map.b[q + 1] = outer.b[p + 1]; map.b[q + 2] = outer.b[p + 2]; map.b[q + 3] = outer.grown[from];
+  map.c[q] = outer.c[p]; map.c[q + 2] = outer.grown[from]; map.c[q + 3] = outer.c[p + 3];
+  return true;
+}
+
 /** Fill the columns of texels [i0, i1) x [j0, j1): everything but what neighbours decide (normals, horizon, crowns). */
-function fillColumns(map: Level, noise2D: Noise, changes: FarChanges | null, i0: number, i1: number, j0: number, j1: number) {
-  const cell = farCell(map.level);
+function fillColumns(map: Level, noise2D: Noise, changes: FarChanges | null, i0: number, i1: number, j0: number, j1: number, outer: Level | null = null) {
+  const cell = farCell(map.level), holes = changes?.edits.digs((map.ox + i0 - 1) * cell, (map.oz + j0 - 1) * cell, (map.ox + i1) * cell, (map.oz + j1) * cell) ?? [];
+  const known = outer && !holes.length ? outer : null; // a hole takes less off a wider texel
   for (let j = j0; j < j1; j++) {
     for (let i = i0; i < i1; i++) {
+      // One column in four is the coarser map's as well.
+      if (known && ((map.ox + i) & 1) === 0 && ((map.oz + j) & 1) === 0 && take(map, known, i, j)) continue;
       const p = farPoint(noise2D, (map.ox + i) * cell, (map.oz + j) * cell, cell, point);
       if (changes && p.trees > 0) p.trees *= 1 - changes.felledShare((map.ox + i) * cell, (map.oz + j) * cell);
       const o = j * FAR_N + i, q = o * 4;
-      map.h[o] = p.h; map.wood[o] = p.wood;
+      map.h[o] = p.h; map.wood[o] = p.wood; map.grown[o] = byte(p.trees);
       map.a[q + 2] = half(p.arid); map.a[q + 3] = half(p.bare);
       map.b[q] = SRGB[Math.round(clamp01(p.r) * 4096)]; map.b[q + 1] = SRGB[Math.round(clamp01(p.g) * 4096)]; map.b[q + 2] = SRGB[Math.round(clamp01(p.b) * 4096)];
       map.b[q + 3] = byte(p.trees);
@@ -152,7 +171,7 @@ function fillColumns(map: Level, noise2D: Noise, changes: FarChanges | null, i0:
     }
   }
   // A dug column takes its own share off the texel it lies in, so a pit is as deep as it is wide enough to be seen.
-  for (const { x, z, depth } of changes?.edits.digs((map.ox + i0 - 1) * cell, (map.oz + j0 - 1) * cell, (map.ox + i1) * cell, (map.oz + j1) * cell) ?? []) {
+  for (const { x, z, depth } of holes) {
     const i = Math.round(x / cell) - map.ox, j = Math.round(z / cell) - map.oz;
     if (i < i0 || i >= i1 || j < j0 || j >= j1) continue;
     const o = j * FAR_N + i, share = 1 / (cell * cell);
@@ -195,11 +214,17 @@ function fillCrowns(map: Level, seed: number, changes: FarChanges | null, i0: nu
   const reach = Math.ceil((CROWN_R + cell) / cell) * cell;
   const hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt);
   for (let z = (map.oz + j0) * cell - reach; z < (map.oz + j1) * cell + reach; z++) {
-    for (let x = (map.ox + i0) * cell - reach; x < (map.ox + i1) * cell + reach; x++) {
+    const v = z / cell - map.oz, row = Math.min(N - 1, Math.max(0, Math.round(v))) * N, last = (map.ox + i1) * cell + reach;
+    // A texel's columns together, and none of them where no wood stands.
+    for (let x = (map.ox + i0) * cell - reach, near = 0, until = x; x < last; x++) {
+      if (x >= until) {
+        const col = Math.round(x / cell - map.ox);
+        near = row + Math.min(N - 1, Math.max(0, col)); until = Math.ceil((col + map.ox + 0.5) * cell);
+        if (map.wood[near] <= 0) { x = until - 1; continue; }
+      }
       const h = vegRandom(seed, x, z, 1);
       if (h >= DENSEST) continue;
-      const u = x / cell - map.ox, v = z / cell - map.oz;
-      const near = Math.min(N - 1, Math.max(0, Math.round(v))) * N + Math.min(N - 1, Math.max(0, Math.round(u)));
+      const u = x / cell - map.ox;
       if (h >= map.wood[near] || crowded(hash, x, z, h, ROOM_MOST) || cutAt(changes, map.h[near], x, z)) continue;
       const crown = CROWN_R + (CONIFER_R - CROWN_R) * (map.c[near * 4 + 3] / 255);
       const e = Math.ceil((crown + cell) / cell);
@@ -220,6 +245,10 @@ function fillCrowns(map: Level, seed: number, changes: FarChanges | null, i0: nu
 
 const STEPS = [1, 2, 3, 5, 8, 12, 18, 27];
 
+/** How steeply the land rises from each texel, as far as it was looked. */
+const tans = new Float64Array(FAR_N * FAR_N);
+const SQUARE = Float64Array.from({ length: 256 }, (_, v) => (v / 255) ** 2);
+
 /**
  * How high the land stands round every texel, as the sine of its elevation in each of HORIZON_DIRS directions: this map's
  * own heights out to STEPS' last texel, and past them what the next coarser map (`outer`) already found.
@@ -233,17 +262,21 @@ function fillHorizon(map: Level, outer: Level | null) {
     const from = outer && (k < 4 ? outer.d0 : outer.d1);
     const di = steps.map((s) => Math.round(dx * s)), dj = steps.map((s) => Math.round(dz * s));
     const inv = steps.map((_, s) => 1 / (Math.hypot(di[s], dj[s]) * cell));
+    tans.fill(0);
+    // One step of all the texels after another: none of them asks whether it is still on the map.
+    for (let s = 0; s < steps.length; s++) {
+      const i0 = Math.max(0, -di[s]), i1 = Math.min(N, N - di[s]), j1 = Math.min(N, N - dj[s]), off = dj[s] * N + di[s], per = inv[s];
+      for (let j = Math.max(0, -dj[s]); j < j1; j++) {
+        for (let o = j * N + i0, end = j * N + i1; o < end; o++) {
+          const y = h[o], t = (h[o + off] - (y > FAR_SEA_Y ? y : FAR_SEA_Y)) * per;
+          if (t > tans[o]) tans[o] = t;
+        }
+      }
+    }
     for (let j = 0; j < N; j++) {
       const oj = outer ? ((map.oz + j) >> 1) - outer.oz : 0;
       for (let i = 0; i < N; i++) {
-        const o = j * N + i, y = Math.max(h[o], FAR_SEA_Y);
-        let tan = 0;
-        for (let s = 0; s < steps.length; s++) {
-          const x = i + di[s], z = j + dj[s];
-          if (x < 0 || z < 0 || x >= N || z >= N) break;
-          const t = (h[z * N + x] - y) * inv[s];
-          if (t > tan) tan = t;
-        }
+        const o = j * N + i, tan = tans[o];
         let sin = tan > 0 ? tan / Math.sqrt(1 + tan * tan) : 0;
         if (from) {
           const far = from[(oj * N + ((map.ox + i) >> 1) - outer.ox) * 4 + ch] / 255;
@@ -255,7 +288,7 @@ function fillHorizon(map: Level, outer: Level | null) {
   }
   for (let o = 0; o < N * N * 4; o += 4) {
     let sum = 0;
-    for (let k = 0; k < 4; k++) sum += (d0[o + k] / 255) ** 2 + (d1[o + k] / 255) ** 2;
+    for (let k = 0; k < 4; k++) sum += SQUARE[d0[o + k]] + SQUARE[d1[o + k]];
     c[o + 1] = byte(1 - sum / HORIZON_DIRS);
   }
 }
@@ -271,12 +304,12 @@ export function moveLevel(map: Level, outer: Level | null, noise2D: Noise, seed:
   const strips: [i0: number, i1: number, j0: number, j1: number][] = [];
   if (fresh) strips.push([0, N, 0, N]);
   else {
-    for (const [name, k] of [['h', 1], ['wood', 1], ['a', 4], ['b', 4], ['c', 4]] as const) shift(map[name], k, di, dj);
+    for (const [name, k] of [['h', 1], ['wood', 1], ['grown', 1], ['a', 4], ['b', 4], ['c', 4]] as const) shift(map[name], k, di, dj);
     if (di) strips.push(di > 0 ? [N - di, N, 0, N] : [0, -di, 0, N]);
     if (dj) strips.push(dj > 0 ? [0, N, N - dj, N] : [0, N, 0, -dj]);
   }
   let columns = 0;
-  for (const s of strips) { fillColumns(map, noise2D, changes, ...s); columns += (s[1] - s[0]) * (s[3] - s[2]); }
+  for (const s of strips) { fillColumns(map, noise2D, changes, ...s, outer); columns += (s[1] - s[0]) * (s[3] - s[2]); }
   for (const [i0, i1, j0, j1] of strips) fillNormals(map, Math.max(0, i0 - 1), Math.min(N, i1 + 1), Math.max(0, j0 - 1), Math.min(N, j1 + 1));
   if (map.level < CROWN_LEVELS) for (const s of strips) fillCrowns(map, seed, changes, ...s);
   fillHorizon(map, outer);

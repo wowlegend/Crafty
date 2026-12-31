@@ -113,11 +113,8 @@ function texture(gl: WebGL2RenderingContext, unit: number, from: ImageBitmap | [
 const open = async (url: string, opt?: ImageBitmapOptions) => createImageBitmap(await (await fetch(url, { priority: 'low' })).blob(), opt);
 const RAW: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
 
-/**
- * Draws into the canvas until the function it answers with is called, which gives back all it holds. `first` is called when its
- * first frame, the still itself, stands there; `tired` when this machine is too slow for it, or its card was lost. It rests while
- * the page is hidden and once whoever looks is `leaving`, slows after half a minute with nobody there and stands still after five.
- */
+/** Draws into the canvas until the function it answers with is called. `first` is called when its first frame stands there, `tired` when this machine is
+ *  too slow for it or its card was lost. It rests while the page is hidden or being left, slows after half a minute with nobody there and stops after five. */
 export async function living(canvas: HTMLCanvasElement, shot: Shot, first: () => void, tired: () => void, leaving: () => boolean = () => false): Promise<() => void> {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
   if (!gl) throw new Error('no graphics card');

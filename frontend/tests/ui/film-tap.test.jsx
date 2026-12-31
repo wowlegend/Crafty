@@ -4,10 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@react-three/fiber', async (real) => ({ ...await real(), useFrame: () => {} }));
-vi.mock('../../src/input/touchDevice', async (real) => ({ ...await real(), isTouchDevice: () => true, isTouchUIMode: () => true }));
+vi.mock('../../src/input/touchDevice', async (real) => ({ ...await real(), isTouchDevice: () => true }));
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import { Shot } from '../../src/missions/ShotView.tsx';
-import { HOLD_MS } from '../../src/missions/shot.ts';
+import { HOLD_MS, READ_MS } from '../../src/missions/shot.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput, resetInput, setActive } from '../../src/input/inputState.js';
 
@@ -51,6 +51,7 @@ it.each([
   act(() => { useGameStore.setState({ missionShot: { at: 0, cuts: [{ from: at, look: at, ms: 9000 }] } }); });
   vi.advanceTimersByTime(HOLD_MS + 1);
   tap(screen.getByTestId(id));
+  vi.advanceTimersByTime(READ_MS);
   tap(screen.getByTestId(id));
   expect([useGameStore.getState().missionShot, pressed()]).toEqual([null, false]);
   tap(screen.getByTestId(id));

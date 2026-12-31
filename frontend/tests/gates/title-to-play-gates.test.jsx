@@ -2,13 +2,11 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 
-// FROM THE TITLE TO THE FIRST MINUTE OF PLAY, through the real App on a desktop, with the two 3D scenes, the HUD and the
-// sound stubbed. The title is left by its own buttons and nothing else, and what a new player is told waits until there
-// is a HUD to read it on. The store's requester stands in for the scene's; the browser's grant is the `active` gate, as
-// player/Player.tsx sets it.
+// From the title to the first minute of play, through the real App on a desktop. The title is left by its own buttons alone, and what a player is told
+// waits until there is a HUD to read it on. The store's own requester stands in for the scene's; `active` is the browser's grant of the mouse.
 const said = vi.hoisted(() => ({ now: [] }));
 const scene = vi.hoisted(() => ({ drawn: 0 }));
-vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false }));
 vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { scene.drawn += 1; return null; } })); // with no memo, as often as App
 vi.mock('../../src/ui/HUD', async () => {
@@ -19,7 +17,6 @@ vi.mock('../../src/ui/HUD', async () => {
     return null;
   } };
 });
-vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/audio/SoundManager', () => ({
@@ -177,7 +174,7 @@ describe('a fight', () => {
     const drew = {};
     const during = async (what, does) => { const was = scene.drawn; await act(async () => { does(); }); drew[what] = scene.drawn - was; };
     await during('a spell cast', () => { S().onSpellCast(); S().onSpellHit(); });
-    await during('a block broken', () => S().onBlockBreak());
+    await during('a block placed', () => S().onBlockPlace(1));
     await during('a block picked up', () => S().addToInventory('dirt', 1));
     await during('a kill\'s XP', () => S().grantXP(5, 'kill'));
     await during('a blow taken', () => useGameStore.setState({ playerHealth: 40 }));
@@ -188,7 +185,7 @@ describe('a fight', () => {
     expect(S().mana, 'SETUP: no mana came back').toBeGreaterThan(had);
     drew['a second of mana'] = scene.drawn - was;
     expect(Object.entries(drew).filter(([, n]) => n)).toEqual([]);
-    expect(S().questState.stats, 'SETUP: the quest log counted nothing').toMatchObject({ spells: 1, blocks_broken: 1 });
+    expect(S().questState.stats, 'SETUP: the quest log counted nothing').toMatchObject({ spells: 1, blocks_placed: 1 });
   });
 });
 

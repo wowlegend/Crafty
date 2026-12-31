@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { BLOCK_ID, type BlockName } from './blockIds.ts';
 import { linearLightMipChain, PLAIN_LEVELS, type TileStack } from './proceduralTextures.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 
 /** Strength per block, times its own colour; past 1 it blooms. */
 const BLOCK_GLOW = { iron: 0.35, gold: 0.8, diamond: 1.25, lantern: 1.6 } as const satisfies Partial<Record<BlockName, number>>;

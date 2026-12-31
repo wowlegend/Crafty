@@ -8,7 +8,7 @@ import { choicesNow } from '../../powers/book.ts';
 import { dryAt } from '../../powers/build.ts';
 import { SPELL as SPELL_OF } from '../../powers/elements.ts';
 import { ELEMENTS, ELEMENT_LOOK } from '../powers/roster.ts';
-import { applyPanelWrites, panelWrites } from '../panelGroups.ts';
+import { openOnly } from '../panelGroups.ts';
 import { onTap } from '../../input/touchTap.ts';
 import { useT } from '../../i18n/i18n.ts';
 import { EMBER_MAX } from '../../game/ember.ts';
@@ -89,7 +89,7 @@ export const Elements = React.memo(function Elements({ keys }: { keys: boolean }
       {full && heart && keys && <Beside k={pad && 'R'}><span className="power" data-lit data-testid="awaken-key"><Icon name="ember" size={22} />{!pad && <b className="power-key halo">{keyName('R')}</b>}</span></Beside>}
       {calm && owed > 0 && (
         <Beside k={pad && 'K'}>
-          <button type="button" data-hud-interactive data-testid="rune-waiting" className="power rune-waiting" title={t('hud.runeWaiting')} aria-label={t('hud.runeWaiting')} {...onTap(() => applyPanelWrites(panelWrites('showPowers'), useGameStore.getState()))}>
+          <button type="button" data-hud-interactive data-testid="rune-waiting" className="power rune-waiting" title={t('hud.runeWaiting')} aria-label={t('hud.runeWaiting')} {...onTap(() => openOnly('showPowers'))}>
             <Icon name="magic" size={22} />{keys && !pad && <b className="power-key halo">{keyName('K')}</b>}{owed > 1 && <i className="num">{owed}</i>}
           </button>
         </Beside>

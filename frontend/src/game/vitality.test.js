@@ -1,18 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { isCalm, regenTick, CALM_REGEN_MS, REGEN_HP_PER_S, MAX_SPAN_MS } from './vitality.js';
+import { regenTick, REGEN_HP_PER_S, MAX_SPAN_MS } from './vitality.js';
 
 const calm = { engaged: false };
 const alive = { isAlive: true, playerHealth: 50, maxHealth: 100, stance: calm };
-
-describe('isCalm: no engaged stance, and 4 s of world time since the last hit', () => {
-  it('not before 4 s after a hit, and from then on', () => {
-    expect(isCalm(calm, 1000, 1000 + 3900)).toBe(false);
-    expect(isCalm(calm, 1000, 1000 + 4100)).toBe(true);
-    expect(isCalm({ engaged: true }, null, 1e9)).toBe(false);
-    expect(isCalm(calm, null, 0)).toBe(true);
-    expect(CALM_REGEN_MS).toBe(4000);
-  });
-});
 
 describe('regenTick: health by the calm world time a tick covers', () => {
   it('a tick of 500 ms of calm gives 3 HP; a long tick is paid by its span, up to the cap', () => {

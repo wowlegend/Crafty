@@ -1,6 +1,7 @@
 // anchorage.ts — where she lies when a player calls her from a shore: the nearest water she swims in, clear all round her,
 // with the last of her way in to it as clear. Pure.
 import { BOW_Z, DRAFT, HALF_BEAM, STERN_Z } from './shipShape.js';
+import { wrapAngle } from '../utils/maths.ts';
 
 const NEAR_M = 7, REACH_M = 90, STEP_M = 3;
 const ROUND = 24, HEADINGS = 8;
@@ -16,7 +17,7 @@ export function anchorage(from: { x: number; z: number }, w: { depth(x: number, 
     // Broadside to whoever called first, so her gangway is what they see.
     for (let k = 0; k < HEADINGS; k++) {
       const yaw = a + Math.PI / 2 + (k * Math.PI * 2) / HEADINGS;
-      if (clear(x, z, yaw, w)) return { x, z, yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)) };
+      if (clear(x, z, yaw, w)) return { x, z, yaw: wrapAngle(yaw) };
     }
   }
   return null;

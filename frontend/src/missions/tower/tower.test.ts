@@ -92,6 +92,14 @@ describe('the tower with friends in it', () => {
     expect(run.body()).toBe(mobs[0]);
   });
 
+  it('friends who are off about something else make the tortoise no longer to beat, and one beside them does', () => {
+    const met = (friends: object[]) => { setFriends(friends as never); try { inHall({ works: true }); return run.keeper()!.maxHealth; } finally { setFriends([]); } };
+    const friend = (id: number, x: number) => ({ id, name: 'Juno', alive: true, x, y: 58 + 1.6 - 52, z: 3, level: 1 });
+    const alone = met([]);
+    expect(met([friend(1, 1500), friend(2, 1600)])).toBe(alone);
+    expect(met([friend(1, 501)])).toBeGreaterThan(alone);
+  });
+
   it('a save that says someone is in the hall with its hatch still barred opens it: nobody is shut in', () => {
     inHall({ library: true });
     expect(run.record().works).toBe(true);

@@ -1,7 +1,8 @@
-import { TAU, bell, noise, synth } from '../voices.js';
+import { bell } from '../voices.ts';
+import { noise, synth } from '../../audio/synth.ts';
 import type { Voices } from '../types.ts';
+import { TAU, smooth } from '../../utils/maths.ts';
 
-const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 /** A wet, hollow voice singing `notes` ([semitones over 220, seconds from the start, how long]), through a mouth that opens and shuts. */
 function ghostly(ctx: BaseAudioContext, seconds: number, notes: readonly (readonly [number, number, number])[], sag = 0) {
   let ph = 0, ph2 = 0, lp = 0, f = 0;
@@ -32,7 +33,7 @@ export const VOICES = {
   // A shot coming down: a whistle that falls.
   shotFall: (ctx) => {
     let ph = 0;
-    return synth(ctx, 1.8, (t, k) => { ph += (TAU * (1500 - 1050 * k * k)) / ctx.sampleRate; return (Math.sin(ph) + noise() * 0.12) * 0.3 * ease(k * 4) * (0.35 + 0.65 * k); });
+    return synth(ctx, 1.8, (t, k) => { ph += (TAU * (1500 - 1050 * k * k)) / ctx.sampleRate; return (Math.sin(ph) + noise() * 0.12) * 0.3 * smooth(k * 4) * (0.35 + 0.65 * k); });
   },
   fuse: (ctx) => {
     let hp = 0, last = 0;
@@ -50,7 +51,7 @@ export const VOICES = {
   // An eye catches: a breath of fire, and a low bell.
   eyeLit: (ctx) => {
     let lp = 0;
-    return synth(ctx, 2.6, (t, k) => { lp += (noise() - lp) * (0.03 + 0.2 * ease(t * 3) * (1 - k)); return (lp * 2.4 * ease(t * 5) * (1 - k) + bell(147, t, 1.3) * 0.5) * (1 - k); });
+    return synth(ctx, 2.6, (t, k) => { lp += (noise() - lp) * (0.03 + 0.2 * smooth(t * 3) * (1 - k)); return (lp * 2.4 * smooth(t * 5) * (1 - k) + bell(147, t, 1.3) * 0.5) * (1 - k); });
   },
   mapPiece: (ctx) => synth(ctx, 1.9, (t, k) => {
     let v = noise() * 0.16 * Math.exp(-t * 7) * Math.abs(Math.sin(TAU * 14 * t));
@@ -81,7 +82,7 @@ export const VOICES = {
   whistle: (ctx) => {
     let ph = 0;
     return synth(ctx, 0.95, (t) => {
-      const f = t < 0.32 ? 1500 + 1300 * ease(t / 0.3) : t < 0.42 ? 0 : 2500 - 1000 * ease((t - 0.42) / 0.45);
+      const f = t < 0.32 ? 1500 + 1300 * smooth(t / 0.3) : t < 0.42 ? 0 : 2500 - 1000 * smooth((t - 0.42) / 0.45);
       ph += (TAU * f) / ctx.sampleRate;
       return f ? (Math.sin(ph) + noise() * 0.07) * 0.5 * Math.min(1, t * 40, Math.abs(t - 0.32) * 40, (0.95 - t) * 12) : 0;
     });

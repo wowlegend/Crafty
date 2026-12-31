@@ -38,10 +38,6 @@ export interface Fighter extends Stand {
   reaction: { kind: Reaction; ms: number; for: number; then?: Move } | null;
   /** How it answers a blow, where its body has a move for it: flinchF, staggerL, knockB... and what comes after: rise, daze. */
   answers: Readonly<Partial<Record<string, Move>>> | null;
-  /** The ground speed it walks at, body space. */
-  vx: number; vz: number;
-  /** Off the ground: how high, and how fast it rises. */
-  up: number; vy: number;
   poise: number;
   guard: { up: boolean; since: number };
   dead: boolean;
@@ -59,7 +55,7 @@ export function person(tall: number, wide: number): Capsule[] {
 export function makeFighter(id: FighterId, side: number, o: Partial<Fighter> = {}): Fighter {
   return {
     id, side, x: 0, y: 0, z: 0, yaw: 0, shape: person(1.8, 0.62), mass: 1, material: 'flesh', move: null, ms: 0, met: new Set(), brushed: null, target: null,
-    held: 0, creep: 0, rush: 0, leapt: 0, back: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, vx: 0, vz: 0, up: 0, vy: 0, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
+    held: 0, creep: 0, rush: 0, leapt: 0, back: 0, slide: { x: 0, z: 0 }, reaction: null, answers: null, poise: 0, guard: { up: false, since: 1e9 }, dead: false, ...o,
   };
 }
 
@@ -133,8 +129,6 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
   const k = 1 - Math.exp(-9 * own);
   f.x += f.slide.x * k; f.z += f.slide.z * k;
   f.slide.x -= f.slide.x * k; f.slide.z -= f.slide.z * k;
-  const c = Math.cos(f.yaw), n = Math.sin(f.yaw);
-  if (!f.move) { f.x += (f.vx * c + f.vz * n) * own; f.z += (f.vz * c - f.vx * n) * own; }
   const m = f.move;
   if (!m) { f.back = 0; return own; }
   if (f.back > 0) {
@@ -175,7 +169,7 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
     let first: { hit: Meeting; who: Fighter } | null = null;
     for (const o of others) {
       if (o === f || o.side === f.side || o.dead || f.met.has(o.id)) continue;
-      const at = { x: o.x, y: o.y + o.up, z: o.z, yaw: o.yaw }, meets = (deep: number) => sweep(m.path, m.edge, Math.max(a, from), Math.min(b, to), _was, f, o.shape, at, kind, deep);
+      const at = { x: o.x, y: o.y, z: o.z, yaw: o.yaw }, meets = (deep: number) => sweep(m.path, m.edge, Math.max(a, from), Math.min(b, to), _was, f, o.shape, at, kind, deep);
       const hit = meets(BITE);
       if (hit && (!first || hit.ms < first.hit.ms)) first = { hit, who: o };
       else if (!hit && !f.brushed) { const skin = meets(1); if (skin) f.brushed = { hit: skin, who: o }; }

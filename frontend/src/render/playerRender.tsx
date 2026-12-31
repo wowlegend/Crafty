@@ -15,7 +15,6 @@ import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, 
 import { HeldBlock } from './HeldBlock.tsx';
 import { useGameStore } from '../store/useGameStore';
 import { MAGIC } from '../theme/tokens.ts';
-import { WAND_CONFIGS } from '../game/spellVisualProfiles.ts';
 import { makeRibbonMaterial } from './ribbonMaterial.ts';
 import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.ts';
@@ -247,7 +246,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, w
   const heldModel = useHeldModel(!wanted ? '' : blade ? blade.model : WAND.model);
   const gemMat = useMemo(() => new THREE.MeshBasicMaterial(), []);
   useEffect(() => () => gemMat.dispose(), [gemMat]);
-  useEffect(() => { gemMat.color.set((WAND_CONFIGS[activeSpell] || WAND_CONFIGS.fireball).gemColor).multiplyScalar(GEM_GAIN); }, [gemMat, activeSpell]);
+  useEffect(() => { gemMat.color.set(currentSpellColor).multiplyScalar(GEM_GAIN); }, [gemMat, currentSpellColor]);
 
   const swayRef = useRef<THREE.Group>(null);
   const leftHoldsRef = useRef(false);
@@ -446,7 +445,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, w
       if (wandRef.current) wandRef.current.visible = fishPose.rod <= 0; // the rod has this hand (fishing/scene.tsx)
       if (offItemRef.current) offItemRef.current.visible = !onLine;
       if (fingers.left) {
-        fingers.left.step(dtW, onLine || blade?.pair ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
+        fingers.left.step(dtW, onLine || blade?.pair ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? swingElapsed / CAST_S : null);
         const cut = leftCuts ? 1 : 0;
         holdLeft.aim = still ? cut : holdLeft.aim + (cut - holdLeft.aim) * (1 - Math.exp(-dtW * (cut ? 45 : 9)));
         if (holdLeft.aim > 1e-3) {

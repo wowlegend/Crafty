@@ -40,7 +40,7 @@ export function askDevice(): Promise<void> {
       if (!held) return cardKnown();
       const { atTitle, worldDrawn } = useGameStore.getState();
       if (atTitle || !worldDrawn) open(held, true);
-      else useGameStore.setState({ qualityCeiling: held }); // already playing: the governor climbs to it, and the next visit opens on it
+      else useGameStore.setState({ qualityCeiling: held }); // already playing: the next visit opens on it
       return true;
     };
     if (!await ask()) void again(ask, TRIES - 1); // the scene goes on meanwhile

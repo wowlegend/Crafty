@@ -7,7 +7,7 @@ fight's own timers and lays over a loop on the bones they move: windup_bite, bit
 death. So those turn joints from rest, and leave alone what they do not mean to hold."""
 import numpy as np
 
-from _beast import Beast, State
+from _beast import Beast
 from build import Character
 from _made import Made
 from _scutes import Scutes
@@ -623,4 +623,4 @@ def moves(b):
             bake(r, 'breath', 12 / 24, breath), bake(r, 'roar', 18 / 24, roar), bake(r, 'hit', 6 / 24, hit), bake(r, 'stagger', 1.0, stagger), bake(r, 'death', 36 / 24, death)]
 
 
-__all__ = ['make', 'State']
+__all__ = ['make']

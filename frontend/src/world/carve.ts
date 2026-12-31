@@ -5,7 +5,7 @@
 //
 // It is the land of a world whose seed says so (worldSeed.ts). A world from before keeps the ground its houses stand on.
 import { REGION_FREQ } from './wilds.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 import type { Noise } from './worldNoise.ts';
 
 /** How high the ranges stand over the plain at their crests, metres, before they are cut, and how the land swells between them. */

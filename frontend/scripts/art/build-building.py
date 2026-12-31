@@ -2,8 +2,8 @@
 
 Run with Blender's Python module (pip package `bpy`, Blender 5.3; no GPU needed):
     python3 -I frontend/scripts/art/build-building.py <kind> frontend/src/render/models/building-<kind>.glb [preview.png [ex,ey,ez lx,ly,lz]]
-where <kind> is a key of KINDS below; world/hubLayout.js says where each one stands. `props` is one file of many small
-meshes, each named, which render/villageGeometry.js sets out again and again.
+where <kind> is a key of KINDS below; world/hubLayout.ts says where each one stands. `props` is one file of many small
+meshes, each named, which render/villageGeometry.ts sets out again and again.
 
 WHO BUILT THEM. The Hearth-keepers: the people who kept one fire lit when the others went out. They build with what the
 valley gives (round river stone to the knee, chunky warm timber, cream plaster, thatch and clay shingle), round and a
@@ -555,7 +555,7 @@ def stall(k):
     def cloth(u, v):
         x = (u - 0.5) * 5.4
         sagx = -0.17 * math.sin(math.pi * ((u * 2) % 1.0)) * (0.4 + 0.6 * math.sin(math.pi * v))
-        return (x, 1.75 - 3.5 * (1 - v) if False else -1.78 + 3.55 * v, 2.46 + 0.72 * v + 0.13 * math.sin(math.pi * v) + sagx)
+        return (x, -1.78 + 3.55 * v, 2.46 + 0.72 * v + 0.13 * math.sin(math.pi * v) + sagx)
     for i in range(n):
         m = CLOTH if (i // 2) % 2 == 0 else CREAM
         u0, u1 = i / n, (i + 1) / n
@@ -675,7 +675,7 @@ def woodpile(k, x, y, n, h, seed=0):
 def watchtower(k):
     """The warden's lookout over the frontier: four hewn legs on stone feet, cross-braced, a planked floor under a steep
     shingled roof, a ladder up the side the fire sees (+Y here, -Z in the game) and a board out over the drop (-X).
-    Every measure a body meets is `tower_solid`'s, and world/hubLayout.js WATCHTOWER's: move none here alone."""
+    Every measure a body meets is `tower_solid`'s, and world/hubLayout.ts WATCHTOWER's: move none here alone."""
     # Its feet: a low course of river stone, and a boulder under each leg.
     stones(k, [(-1.42, -1.42), (1.42, -1.42), (1.42, 1.42), (-1.42, 1.42)], 0.95, size=0.56, z=-0.38, closed=True, d=0.46)
     k.box((0, 0, 0.22), (2.7, 2.7, 0.7), STONE, bevel=0.06)

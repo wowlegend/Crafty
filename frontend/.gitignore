@@ -5,7 +5,6 @@ coverage/
 test-results/
 playwright-report/
 playwright/.cache/
-.land-main.mjs
 full-results/
 by-hand-out/
 robot-out/

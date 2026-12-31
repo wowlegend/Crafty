@@ -4,7 +4,7 @@
 
 import type { Flat } from '../types/place.ts';
 import type { Noise } from './worldNoise.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 
 /** Metres from the Hearth: inside INNER the land is the home valley, by OUTER the wild lands are at full height. */
 export const HOME_CALM_INNER = 500;
@@ -18,10 +18,12 @@ export const LAIR_SITE: Readonly<Flat> = { x: 725, z: 725 };
 
 /** How wild a column is, 0 in the home valley and the lair's arena, 1 far out. Pure geometry. */
 export function wildness(worldX: number, worldZ: number) {
+  if (worldX === askedX && worldZ === askedZ) return answer;
+  askedX = worldX; askedZ = worldZ;
   const home = smoothstep(HOME_CALM_INNER, HOME_CALM_OUTER, Math.hypot(worldX, worldZ));
-  if (home === 0) return 0;
-  return home * smoothstep(LAIR_CALM_INNER, LAIR_CALM_OUTER, Math.hypot(worldX - LAIR_SITE.x, worldZ - LAIR_SITE.z));
+  return answer = home === 0 ? 0 : home * smoothstep(LAIR_CALM_INNER, LAIR_CALM_OUTER, Math.hypot(worldX - LAIR_SITE.x, worldZ - LAIR_SITE.z));
 }
+let askedX = NaN, askedZ = NaN, answer = 0; // half a dozen parts of one column's height ask it in turn
 
 // Regions. A walk that crosses a biome every hundred metres is a walk through a patchwork, and none of it reads as a place.
 // In the home valley the climate is a compass (homeClimate): the pirate cove lies in the warm country, the snow stands behind

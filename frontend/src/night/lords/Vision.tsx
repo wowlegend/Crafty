@@ -55,7 +55,7 @@ function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
     const k = Math.min(HIGH_M / Math.max(0.3, box.max.y), LONG_M / Math.max(0.3, size.z, size.x));
     return [i, l, k, (box.max.z + box.min.z) / 2, box.max.y * k] as const;
   }, [model]);
-  useEffect(() => () => { look.material.dispose(); }, [look]);
+  useEffect(() => () => { look.material.dispose(); for (const { mesh } of inst.meshes) mesh.skeleton.dispose(); }, [look, inst]); // the card holds its bones as a picture
   useFrame((state, frameDelta) => {
     const g = root.current;
     if (!g) return;
@@ -75,7 +75,7 @@ function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
     <group ref={root} name="lord-vision" position={[HUB_FIRE.x, HEARTH_Y + 1 + FEET_M, HUB_FIRE.z]} visible={false}>
       <group scale={scale} position={[0, 0, -middle * scale]}>
         <primitive object={inst.root} />
-        {inst.meshes.filter((m) => m.part === 'body' || m.part === 'face').map(({ mesh }) => (
+        {inst.meshes.filter((m) => m.part === 'body').map(({ mesh }) => (
           <skinnedMesh key={mesh.name} geometry={mesh.geometry} skeleton={mesh.skeleton} material={look.material} frustumCulled={false} renderOrder={4} onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)} />
         ))}
       </group>

@@ -1,4 +1,4 @@
-// placeWork.ts: what render/place.worker.ts does with a place's model, and the page itself where it has no worker.
+// placeWork.ts: what render/place.job.ts does with a place's model, and the page itself where it has no worker.
 import { Matrix4 } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { placeOf, send, type Place, type Sent } from './placeFile.ts';

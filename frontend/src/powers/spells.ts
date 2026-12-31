@@ -28,7 +28,7 @@ import { EVENTS, emit } from '../game/eventBus.ts';
 import { spreadsTo } from '../world/onTheGround.ts';
 import { getInput } from '../input/inputState.ts';
 import { isInputLive } from '../input/inputLive.ts';
-import { COST, QUICK_SHARE, SPELL, type Cast } from './elements.ts';
+import { COST, QUICK_SHARE, type Cast } from './elements.ts';
 import { asks, fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
@@ -69,11 +69,11 @@ const spot = (on: Mob | Point): Point => ('position' in on ? chest(on) : on);
 const inSight = (e: Mob) => opens(eye.at, e, feetUnderEye(eye.at.y));
 /** Of what a quick spell is worth on a monster, what it is on the dragon, which gives it more to meet: about one blow, whichever it is. */
 const ON_DRAGON = 1.3;
-/** The hostile body nearest the middle of the view within `far` metres and `wide` radians, and behind no wall, or null. */
-export function aimed(far: number, wide: number): Mob | null {
+/** The hostile body nearest the middle of the view within `far` metres and `wide` radians, and behind no wall, or null; of those that `may` allows. */
+export function aimed(far: number, wide: number, may = mayHold): Mob | null {
   let best: Mob | null = null, score = wide;
   for (const e of mobsQuery.entities) {
-    if (!mayHold(e)) continue;
+    if (!may(e)) continue;
     const c = chest(e);
     _a.set(c.x - eye.at.x, c.y - eye.at.y, c.z - eye.at.z);
     const d = _a.length();
@@ -407,7 +407,6 @@ function cast(el: Cast) {
 export function press(el: Cast) {
   if (GameMethods.ship?.steering()) return; // both hands are on her wheel, and a click is her gun's
   if (!build.open.includes(el)) { notifyDenied('element-shut', String(ELEMENT_AT[el])); return; }
-  if (S().activeSpell !== SPELL[el]) S().setActiveSpell?.(SPELL[el]);
   takeInHand(el);
   down[el] = worldNow();
   castQuick(el);
@@ -476,7 +475,7 @@ function takeHold(e = aimed(16, 0.4)) {
   sound('rune', eye.hand, 0.8, 20);
 }
 /** Throw what the hand holds along `dir`; looking down brings it down. False when it holds nothing. */
-export function throwHeld(dir: { x: number; y: number; z: number }): boolean {
+function throwHeld(dir: { x: number; y: number; z: number }): boolean {
   const e = hand.mob, k = hand.rock;
   hand.mob = hand.rock = null;
   if (held.el === 'void') held.el = null;

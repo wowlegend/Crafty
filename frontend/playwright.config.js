@@ -20,11 +20,7 @@ export default defineConfig({
   testMatch: '**/*.spec.js',
   fullyParallel: false, // one vite dev + shared in-page game state -> serialize
   workers: Number(process.env.E2E_WORKERS || 1),
-  retries: process.env.CI ? 2 : 0,
-  // The json report is what the guard and the shards read (scripts/ci/guard.mjs, full-suite.mjs).
-  reporter: process.env.CI
-    ? [['github'], ['list'], ['json', { outputFile: 'test-results/results.json' }]]
-    : 'list',
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   // The helpers in tests/e2e/_boot.js may legally wait 75 s (the bridge, then the world), so a shorter budget would end a
   // slow boot with no name for what was slow. A spec that does more sets its own.
   timeout: 120000,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { dawnPayoffBeat, dawnLine, routPoint, startDawnPayoff, ROUT_RADIUS_M, ROUT_TO_M, ROUT_MS, DAWN_SWELL_MS, LANTERN_LINE_MS } from './dawnPayoff.js';
+import { dawnPayoffBeat, dawnLine, startDawnPayoff, ROUT_RADIUS_M, ROUT_TO_M, ROUT_MS, DAWN_SWELL_MS, LANTERN_LINE_MS } from './dawnPayoff.js';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { FIRST_BLOOD_NIGHT } from '../game/bloodMoon.js';
@@ -8,8 +8,6 @@ import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { notificationText, toNotification } from '../ui/notifications.js';
 import { tIn } from '../i18n/i18n.js';
 
-// DAWN'S PAYOFF (W3-A D3): the beat's order and membership, the line held or survived, the rout, and that only the bus's
-// dawn crossing fires it (a load at dawn flips isDay and crosses nothing).
 function rig({ hearthLit = true, hearthFlame = 1, mobs = [] } = {}) {
   const calls = [];
   const state = {
@@ -131,12 +129,5 @@ describe('the rout', () => {
     e.marchZ = 5;
     r.timers[0][0]();
     expect([e.marchX, e.marchZ]).toEqual([5, 5]);
-  });
-
-  it('routPoint is ROUT_TO_M out along the bearing, straight out from a mob on the brazier', () => {
-    const p = routPoint(HEARTH_BRAZIER.x + 3, HEARTH_BRAZIER.z + 4);
-    expect(p.x).toBeCloseTo(HEARTH_BRAZIER.x + 0.6 * ROUT_TO_M);
-    expect(p.z).toBeCloseTo(HEARTH_BRAZIER.z + 0.8 * ROUT_TO_M);
-    expect(routPoint(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z)).toEqual({ x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z - ROUT_TO_M });
   });
 });

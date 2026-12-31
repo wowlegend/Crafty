@@ -6,8 +6,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
-import TreeModelsWorker from '../render/trees/treeModels.worker.ts?worker';
-import { sureWorker } from '../utils/sureWorker.ts';
+import { helper } from '../utils/helpers.ts';
 import { foliageLayers, type FoliageLayers } from '../render/trees/foliage.ts';
 import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.ts';
 import { ATLAS_KINDS, atlasLeaves, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
@@ -63,16 +62,16 @@ function treeMesh() {
 }
 
 interface Grown { shapes: Map<string, GrownTree>; layers: FoliageLayers }
-/** From render/trees/treeModels.worker.ts, asked for shapes alone. */
+/** From render/trees/treeModels.job.ts, asked for shapes alone. */
 interface FromModels { type: 'shape'; shape: string; grown: GrownTree[] }
 /** Every shape the pictures are taken of, grown by the forest's own worker. */
 function growShapes() {
-  const worker = sureWorker(() => new TreeModelsWorker());
+  const worker = helper('trees');
   const shapes = new Map<string, GrownTree>();
   const done = new Promise<Grown>((resolve) => {
     worker.onmessage = ({ data }: MessageEvent<FromModels>) => {
       shapes.set(data.shape, data.grown[0]);
-      if (shapes.size === ATLAS_KINDS.length * FAR_SHAPES) { worker.terminate(); foliageLayers().then((layers) => resolve({ shapes, layers })); }
+      if (shapes.size === ATLAS_KINDS.length * FAR_SHAPES) { foliageLayers().then((layers) => resolve({ shapes, layers })); }
     };
   });
   for (const kind of ATLAS_KINDS) for (let variant = 0; variant < FAR_SHAPES; variant++) worker.postMessage({ type: 'shape', kind, variant, level: SAT_FOR });

@@ -23,7 +23,7 @@ describe('each fights for the player as it fought against them', () => {
   });
 });
 
-describe('S2-B3-M5: the squad brain (pure)', () => {
+describe('the squad brain (pure)', () => {
   it('no hostiles near the player -> FOLLOW: moves toward the ring, never inside it', () => {
     const { moves, attacks } = stepSquad([ally()], [], P, 10, true);
     expect(attacks).toEqual([]);
@@ -67,7 +67,7 @@ describe('S2-B3-M5: the squad brain (pure)', () => {
     expect(teleports).toHaveLength(1);
     expect(Math.hypot(teleports[0].x - P.x, teleports[0].z - P.z)).toBeLessThanOrEqual(FOLLOW_RING.max);
   });
-  it('player dead -> squad disengages atomically (no moves, no attacks — the §4 edge contract)', () => {
+  it('player dead -> squad disengages atomically', () => {
     const h = hostile();
     const a = ally({ position: { x: h.position.x + 1, y: 10, z: h.position.z } });
     const { moves, attacks } = stepSquad([a], [h], P, 10, false);
@@ -81,10 +81,7 @@ describe('S2-B3-M5: the squad brain (pure)', () => {
   });
 });
 
-// THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): an ally strikes a body with a
-// bodyRadius (the dragon's record, game/bossCombat.js) from its edge rather than walking into it; a mob as before.
-// Mutation-Proof: observed RED, an identity mutant GREEN: Q1 the attack range ignores bodyRadius.
-describe('an ally strikes a big body from its edge (row 25)', () => {
+describe('an ally strikes a big body from its edge', () => {
   it('3.5 m from the dragon\'s centre the ally attacks it; 3.5 m from a mob it closes in', () => {
     const near = { position: { x: 0, y: 10, z: 3.5 } };
     const dragon = hostile({ id: 'shadow-dragon', bodyRadius: 1.6, position: { x: 0, y: 10, z: 0 } });

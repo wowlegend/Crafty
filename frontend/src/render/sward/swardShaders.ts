@@ -19,9 +19,9 @@ export const TUFTS = 14;
 const FLOWERS = 0.17;
 const BODIES = BEND_SLOTS + WAKE;
 
-export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 8 + 4 + 16 + 4 + (1 + BODIES + 2) * 4;
+export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 8 + 4 + 16 + 4 + (1 + BODIES + 2) * 4 + 4;
 /** Where in it what blew and trod at the last picture begins, that picture's own, and the rest. */
-export const WAS = FRAME_FLOATS - (1 + BODIES + 2) * 4, PAST = WAS - 20, HERO = PAST - 4, BLAST = HERO - 8, TREAD = BLAST - BODIES * 4;
+export const CARRIED_WENT = FRAME_FLOATS - 4, WAS = CARRIED_WENT - (1 + BODIES + 2) * 4, PAST = WAS - 20, HERO = PAST - 4, BLAST = HERO - 8, TREAD = BLAST - BODIES * 4;
 /** How far a blade may have moved on the screen since the last picture for the filter over time to follow it, points. */
 export const FASTEST = 12;
 export const FRAME = /* wgsl */ `
@@ -41,6 +41,7 @@ struct Frame {
   was: vec4f,                 // the wind's time and strength then, and who trod there and what blew
   trod: array<vec4f, ${BODIES}>,
   blew: array<vec4f, 2>,
+  carried: vec4f,             // how far what moves has carried the trees on it since the last picture (trees/carriedTrees.ts)
 };
 @group(0) @binding(0) var<uniform> F: Frame;
 struct Tuft { at: vec3f, turn: u32, tip: u32, root: u32, scale: f32, high: f32, tilt: vec2f, own: u32, kind: u32, many: f32, lod: u32, grown: u32, wind: u32, was: u32, a: u32, b: u32, c: u32 };

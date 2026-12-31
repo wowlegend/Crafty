@@ -708,7 +708,7 @@ def hops(b, L, floor):
         b.nod(s, 'head', x=sniff)
         return show(s, shut(t, .08, .46, .49, .90, wide=.022), (4 + 20 * tw - 8 * up, 6 - 8 * up), (0, flop[1] * (1 - .55 * up)), 8 * wave(t, 3))
 
-    def hop(high, pitch, back_):
+    def hop(high, pitch):
         """What the trunk does through a bound: down on the fore feet, rolling over them, off the hind."""
         def f(s, t):
             fly = np.sin(np.pi * np.clip((t - .56) / .50, 0, 1)) + np.sin(np.pi * np.clip((t + 1 - .56) / .50, 0, 1))
@@ -716,11 +716,10 @@ def hops(b, L, floor):
             b.nod(s, 'hips', x=pitch * wave(t, 1, .08))
             b.nod(s, 'chest', x=-.6 * pitch * wave(t, 1, .16))
             b.nod(s, 'head', x=-.55 * pitch * wave(t, 1, .02) - 2)
-            s.fly = fly
         return f
 
     def bound(mps, secs, duty, high, pitch, lift, ears):
-        go = hop(high, pitch, 0)
+        go = hop(high, pitch)
         land = (.02, .10, .38, .42)
         g = b.gait('Gallop', mps, secs, duty, lift, 0.0, land, (.05 * h, .10 * h), None)
 

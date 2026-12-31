@@ -1,7 +1,5 @@
-// bloodTally.ts — what the player at this browser has won from the blood moon that is up: how many of its monsters they
-// felled, and the coins and crates those dropped. Plain numbers in the store under `bloodTally`, one player's own (never
-// shared with friends), marked with the night they belong to: the next nightfall makes them last time's by itself.
-// Counting and telling it is the night chunk's (night/tally.ts).
+// bloodTally.ts: what the player here has won from the blood moon that is up. One player's own, never shared with friends, and marked with its
+// night, so that the next nightfall makes it last time's by itself. night/tally.ts counts and tells it.
 import { isPlainObject } from './saveSchema.ts';
 
 export interface Tally { night: number; felled: number; coins: number; crates: number }

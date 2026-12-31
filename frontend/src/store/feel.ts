@@ -1,7 +1,7 @@
 // feel.ts: what a blow does to the clock, the view and the ear. The systems that make the sounds and the sparks lend theirs as they mount.
 import type { DamageKind } from '../GameMethods.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
-import { addShake, decayShake } from '../game/cameraShakeChannel.ts';
+import { addShake } from '../game/cameraShakeChannel.ts';
 import { mayLight, type Whose } from '../game/flashes.ts';
 import { stackHitstop } from '../game/hitstop.ts';
 import { slowMoBlocksHitstop, slowMoLost } from '../game/slowMo.ts';
@@ -15,7 +15,7 @@ const LIT_APART_MS = 420, SWELL_MS = 300;
 let litAt = -Infinity;
 
 export interface FeelFields {
-  /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
+  /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.tsx). */
   playSpatialSound: PlaySpatial | null;
   playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
@@ -26,7 +26,6 @@ export interface FeelFields {
 export interface FeelTakes {
   /** `weight` 1 is a blow; (dirX, dirZ) is the way it throws the view. */
   triggerCameraShake: [weight?: number, dirX?: number, dirZ?: number];
-  decayCameraShake: [seconds: number];
   triggerHitstop: [ms: number];
   triggerSlowMo: [at: number];
   triggerBloomSpike: [ms?: number];
@@ -73,12 +72,11 @@ export const feel = (set: SetState, get: GetState) => ({
   // The shake itself is in game/cameraShakeChannel.ts and not here: it runs down every frame, and a write a frame would ask every reader of
   // the store whether it had changed.
   triggerCameraShake: (weight = 1.0, dirX, dirZ) => { addShake(weight, dirX, dirZ); },
-  decayCameraShake: (dt) => { decayShake(dt); },
 
   // Null until the system that has each mounts.
-  playSpatialSound: null, // render/SpatialAudioController.jsx
-  playAttackSounds: null, // App.jsx: the swing and the hit sound of a melee attack
-  playHitSound: null, // App.jsx
-  playDefeatSound: null, // App.jsx
-  triggerGPUSparks: null, // scatter/ScatterView.tsx
+  playSpatialSound: null,
+  playAttackSounds: null, // the swing and the hit of a melee attack
+  playHitSound: null,
+  playDefeatSound: null,
+  triggerGPUSparks: null,
 }) satisfies Slice;

@@ -21,7 +21,6 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
 import { MobToonMaterial } from './MobToonMaterial.tsx';
 import { OUTLINE } from './characterStyle.ts';
-import { TIERS } from './quality.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
 import { mobTones, HOSTILE_EYE } from './mobTones.ts';
 import { TraitLook } from './TraitLook.tsx';
@@ -31,11 +30,7 @@ import { useT, type Line } from '../i18n/i18n.ts';
 import { characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
 import { settlerLine } from '../game/road.ts';
 
-// MobModel + HealthBar — the mob render cluster, extracted BYTE-EXACT from SimplifiedNPCSystem.jsx
-// (S3-M6 NPC de-monolith). NPCSystem imports MobModel.
-
-// Mob-distinctness T3: a feature box's shade from its `tone` hint — 'bone' = a pale off-white (horns,
-// ribs), 'dark' = the body color crushed ~55% (shoulder slabs, moss-crown), else the body color.
+// MobModel.tsx: one mob as it is drawn: its body (CharacterBody.tsx, or boxes for a kind that has none), its look this frame, its words.
 
 /** A mob's look this frame, as mobLook fills it, and what writes it into one of its meshes. */
 interface Look extends MobLook { seq: Contact; visit(child: THREE.Object3D): void }
@@ -51,6 +46,9 @@ function underTheWay(el: THREE.Object3D, camera: THREE.Camera, size: { width: nu
   return [Math.max(130, Math.min(size.width - 130, ((_over.x + 1) * size.width) / 2)), Math.max(top, ((1 - _over.y) * size.height) / 2)];
 }
 
+/** The edge round a body made of boxes: it says that a blow is coming or has landed. */
+const INK = <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />;
+
 const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const t = useT();
   const groupRef = useRef<THREE.Group>(null);
@@ -61,13 +59,11 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const modelRef = useRef<THREE.Group>(null);
 
   const mobConfig = MOB_TYPES[entity.type] || MOB_TYPES.pig;
-  // S2-B3-M6: HYBRIDS carry their own parametric dims/legMode on the ENTITY (no MOB_TYPES entry);
-  // every pre-M6 entity lacks these fields and falls back to its type's.
+  // A hybrid carries its own sizes and legs on the entity.
   const [bodyW, bodyH, bodyD] = entity.bodySize || mobConfig.bodySize;
   const [headW, headH, headD] = entity.headSize || mobConfig.headSize;
 
-  // Mob-distinctness T3: per-type silhouette feature boxes (pure game/mobFeatures), derived from the
-  // body dims. Empty for unfeatured types (pig, spider) -> zero render change for them.
+  // What tells its kind's outline from another's: horns, slabs, a crown (game/mobFeatures.ts).
   const features = useMemo(
     () => mobFeatures(entity.type, { bodyW, bodyH, bodyD, headW, headH, headD }),
     [entity.type, bodyW, bodyH, bodyD, headW, headH, headD],
@@ -75,9 +71,6 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
   // Two more tones on parts the mob already has (render/mobTones.ts): a lighter head, darker legs.
   const tones = useMemo(() => mobTones(entity.color), [entity.color]);
-
-  const qualityTier = useGameStore(state => state.qualityTier) || 'low';
-  const q = TIERS[qualityTier as keyof typeof TIERS] || TIERS.low;
 
   // This mob's look this frame and its contact sequence (render/feedbackGrammar.js), written into its materials below.
   // `visit` is made once, so the per-frame traverse allocates nothing.
@@ -105,7 +98,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const unmade = !!bodyModelUrl && !failed && !bodyReady && !entity.missionBody;
   const risen = useRef(unmade ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
   if (bodyModel?.crawls || entity.passive) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
-  const riseRef = useRef<THREE.Group>(null);
+  const riseRef = useRef<THREE.Group>(null), wornRef = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     if (!unmade) return undefined;
     entity.unmade = true;
@@ -165,6 +158,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       risen.current = Math.min(1, risen.current + realDelta(frameDelta) / RISE_S);
       const left = (1 - risen.current) ** 2;
       riseRef.current.position.y = -left * (bodyH + headH + 0.4);
+      if (wornRef.current) wornRef.current.position.y = riseRef.current.position.y;
     }
 
     // 1. Sync position/rotation from the ECS entity (No React State!). The AI worker ticks at
@@ -330,7 +324,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     <mesh key={`feat-${i}`} castShadow receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
       <boxGeometry args={f.box} />
       <MobToonMaterial color={featureColor(f.tone, entity.color)} />
-      {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
+      {INK}
     </mesh>
   );
 
@@ -343,20 +337,20 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity} look={own} />
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} entity={entity} look={own} />
         </>)}
         {!bodyReady && (!bodyModelUrl || failed) && (<>
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
           <boxGeometry args={[bodyW, bodyH, bodyD]} />
           <MobToonMaterial color={entity.color} />
-          {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
+          {INK}
         </mesh>
         {/* Head */}
         <mesh castShadow receiveShadow position={[0, bodyH + headH / 2, bodyD / 3]}>
           <boxGeometry args={[headW, headH, headD]} />
           <MobToonMaterial color={tones.head} />
-          {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
+          {INK}
         </mesh>
         {/* Eyes for hostile mobs, flush with the head: its shadow is theirs, so they are not drawn in the shadow maps */}
         {hasHostileEyes(entity, mobConfig) && (
@@ -387,17 +381,17 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
             <mesh castShadow receiveShadow position={[0, bodyH + headH / 2 - 0.1, bodyD / 3 + headD / 2 + 0.06]}>
               <boxGeometry args={[0.12, 0.25, 0.15]} />
               <MobToonMaterial color="#d2b48c" />
-              {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
+              {INK}
             </mesh>
           </>
         )}
         {/* Legs */}
         {(entity.legMode ? entity.legMode !== 'spider' : entity.type !== 'spider') ? (
           <>
-            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[0] = el; }} position={[-bodyW / 3, -0.3, bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}</mesh>
-            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[1] = el; }} position={[bodyW / 3, -0.3, bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}</mesh>
-            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[2] = el; }} position={[-bodyW / 3, -0.3, -bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}</mesh>
-            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[3] = el; }} position={[bodyW / 3, -0.3, -bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}</mesh>
+            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[0] = el; }} position={[-bodyW / 3, -0.3, bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{INK}</mesh>
+            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[1] = el; }} position={[bodyW / 3, -0.3, bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{INK}</mesh>
+            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[2] = el; }} position={[-bodyW / 3, -0.3, -bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{INK}</mesh>
+            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[3] = el; }} position={[bodyW / 3, -0.3, -bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{INK}</mesh>
           </>
         ) : (
           [...Array(8)].map((_, i) => (
@@ -406,22 +400,16 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
             ]} rotation={[0, 0, Math.PI / 4]}>
               <boxGeometry args={[0.1, 0.8, 0.1]} />
               <MobToonMaterial color={tones.leg} />
-              {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
+              {INK}
             </mesh>
           ))
         )}
-        {/* Mob-distinctness T3: per-type SILHOUETTE features (game/mobFeatures) — static boxes in the
-            body-local frame, same toon material + inverted-hull outline as the body so the creature
-            reads as ONE form; `tone` shades them. Empty for unfeatured types (no render change). */}
         {features.map(featureMesh)}
         </>)}
         </>)}
       </group></group></group>
-      {(entity.trait || entity.affix) && <TraitLook entity={entity} />}
+      {!unmade && (entity.trait || entity.affix) && <group ref={wornRef} position={[0, risen.current < 1 ? -(bodyH + headH + 0.4) : 0, 0]}><TraitLook entity={entity} /></group>}
       </group>
-      {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled,
-          name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the
-          double-bar (it stacked under the nametag bar on hostiles + showed a stray green bar on passives). */}
       {dialogue && (
         <Html position={[0, bodyH + headH + 0.8, 0]} center calculatePosition={underTheWay}>
           <Panel

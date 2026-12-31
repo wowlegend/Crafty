@@ -1,5 +1,5 @@
 // What the drawn water knows of the land under it, on a square grid: how deep it is, how far the shore is, which way it
-// runs, and what kind of water it is. Built by world/waterMap.worker.ts from the generator's own columns, read by
+// runs, and what kind of water it is. Built by world/waterMap.job.ts from the generator's own columns, read by
 // render/waterNodes.js as two small textures. Pure: the caller passes the world's seeded noise.
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
@@ -21,20 +21,6 @@ const smooth01 = (e0: number, e1: number, v: number) => { const t = Math.min(1, 
 
 /** The drawn ground's height at a column (the smooth surface passes through groundY + 0.5). */
 const groundTop = (c: { groundY: number }) => c.groundY + 0.5;
-
-const Half = globalThis.Float16Array;
-const half = Half
-  ? (n: number) => { const f = new Half(n); return { write: f, bits: new Uint16Array(f.buffer) }; }
-  : null;
-const _f = new Float32Array(1), _u = new Uint32Array(_f.buffer);
-/** A number as half-float bits, for an engine without Float16Array. */
-export function toHalf(v: number) {
-  _f[0] = v;
-  const x = _u[0], sign = (x >>> 16) & 0x8000, e = ((x >>> 23) & 0xff) - 112;
-  if (e <= 0) return sign;
-  if (e >= 31) return sign | 0x7bff;
-  return sign | (e << 10) | ((x >>> 13) & 0x3ff);
-}
 
 /**
  * Signed metres to the waterline from `depth` (positive under water), by sweeping |grad d| = 1 out from the cells the
@@ -103,11 +89,9 @@ export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, 
     }
   }
   const dist = shoreDistance(depth, size, step), tops = Int16Array.from(depth, (d) => Math.round(d * -10));
-  const made = half ? half(n * 4) : null;
-  const shape = made ? made.bits : new Uint16Array(n * 4);
-  const put = made ? (k: number, v: number) => { made.write[k] = v; } : (k: number, v: number) => { shape[k] = toHalf(v); };
+  const halves = new Float16Array(n * 4), shape = new Uint16Array(halves.buffer);
   for (let k = 0; k < n; k++) {
-    put(k * 4, depth[k]); put(k * 4 + 1, dist[k]); put(k * 4 + 2, flow[k * 2]); put(k * 4 + 3, flow[k * 2 + 1]);
+    halves[k * 4] = depth[k]; halves[k * 4 + 1] = dist[k]; halves[k * 4 + 2] = flow[k * 2]; halves[k * 4 + 3] = flow[k * 2 + 1];
   }
   return { shape, kind, tops, originX, originZ };
 }

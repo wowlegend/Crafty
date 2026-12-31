@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { stocked } from '../stock.ts';
-import { breakDisc, fallen, roll, stepHeight, type Broken, type Pose } from './shards.ts';
+import { roll } from '../../utils/maths.ts';
+import { breakDisc, fallen, stepHeight, type Broken, type Pose } from './shards.ts';
 
 /** The stone: its radius and depth, the steps it stands on by how far out each ends, how tall one is. Metres. */
 export const STONE = Object.freeze({ r: 2.35, deep: 0.62, ends: Object.freeze([4.1, 3.35, 2.6]), rise: 0.27 });

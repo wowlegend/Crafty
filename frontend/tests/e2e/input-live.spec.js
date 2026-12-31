@@ -3,16 +3,10 @@ import { bootDev, startPlayActive } from './_boot.js';
 // Reads the store, the clock and the page, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// WHAT TAKES THE GAME OVER TAKES THE INPUT, ON A KEYBOARD UNDER A HELD POINTER LOCK: VICTORY, Esc and a death each hand the
-// pointer back, hold the world and turn no click or key into a verb; and the way back gives the controls again.
-// tests/gates/input-live-gates.test.jsx holds every surface and opener in jsdom. The same on an iPad, which has no pointer
-// lock: gameplay-flow.spec.js.
+// What takes the game over takes the input, on a keyboard with the mouse locked: the ending, Esc and a death each give the mouse back, hold the world and
+// turn no press into a deed; and the way back gives the controls again. Every other surface: tests/integration/keys-and-pages.test.jsx.
 //
-// Headless Chromium holds no pointer lock, so the page stands one in before the app loads: pointerLockElement reads the
-// body until exitPointerLock is called, which counts the call and fires `pointerlockchange` as the browser would. The
-// game's own requests go to the stand-in too: a real lock the browser granted behind it would never be released, and a
-// locked pointer's events carry the lock point, not the click's. The browser's own Esc-to-unlock step is not here: no page
-// can observe it.
+// Headless Chromium holds no lock, so the page stands one in before the game loads: it counts what lets it go and tells the page as a browser would.
 function standInLock() {
   let locked = null;
   const standIn = { exits: 0 };
@@ -141,9 +135,7 @@ test('VICTORY, Esc and a death each give the pointer back, hold the world and ta
   });
 
   await test.step('Esc, with Shift held across it', async () => {
-    // One task from the press to the release, so no frame can spend the held Shift as a roll in between: what is read after
-    // the keyup is the keyup's doing. A Shift left up, or pressed while the game is not live, came back as a roll the
-    // player never asked for.
+    // One task from the press to the release, so that no frame rolls in between: a Shift left up once came back as a roll nobody asked for.
     const shift = await page.evaluate(() => {
       const key = (type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'ShiftLeft', bubbles: true }));
       const dodge = () => window.__craftyTest.call('readIntents').dodge;

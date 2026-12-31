@@ -15,7 +15,8 @@ import { findSea, HOME_KEEP, SEA_FAR, SEA_R, SHORE_EDGE, SHORE_WANDER } from './
 import type { LandColumn, River } from '../world/heightAt.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
 import type { Flat } from '../types/place.ts';
-import { COVE_STONE, armRock, coveArms, coveBeach, coveHold, coveSand, coveShore, dredged, ease, islandAt, mix, seabedOff, smax, smin } from './seaLand.ts';
+import { COVE_STONE, armRock, coveArms, coveBeach, coveHold, coveSand, coveShore, dredged, islandAt, seabedOff, smax, smin } from './seaLand.ts';
+import { mix, smooth } from '../utils/maths.ts';
 
 const { sand: SAND, stone: STONE } = BLOCK_ID;
 /** What a foot stands on is the smooth surface, half a cell over a column's ground height (world/smoothMesher.ts). */
@@ -53,8 +54,6 @@ export interface SeaPlace extends Readonly<Flat> {
   readonly turn: number;
   /** The Hearth in its frame. */
   readonly hearth: Readonly<Flat>;
-  /** How much of it was sea already, 0..1. */
-  readonly share: number;
   /** Metres of water on the walk to it. */
   readonly wet: number;
 }
@@ -67,8 +66,8 @@ export function seaPlace(noise2D: Noise, landAt: LandAt): SeaPlace {
   if (lastSea && noise2D === lastNoise) return lastSea;
   let sea = byNoise.get(noise2D);
   if (!sea) {
-    const { x, z, turn, share, wet } = findSea(noise2D, landAt);
-    sea = Object.freeze({ x, z, turn, share, wet, hearth: Object.freeze(toLocal({ x, z, turn }, 0, 0)) });
+    const { x, z, turn, wet } = findSea(noise2D, landAt);
+    sea = Object.freeze({ x, z, turn, wet, hearth: Object.freeze(toLocal({ x, z, turn }, 0, 0)) });
     byNoise.set(noise2D, sea);
   }
   lastNoise = noise2D;
@@ -135,12 +134,12 @@ export function seaAt(noise2D: Noise, wx: number, wz: number, landAt: LandAt): S
 }
 
 /** The continent a coast column has: a land's edge, so the ranges and the rivers behind the shore ease down to it. */
-export const coastContinent = (c: SeaColumn, own: number) => Math.min(own, FINISHED + 0.004 * Math.max(0, c.shore) + (c.shore > SHORE_EDGE ? 1.4 * ease((c.shore - SHORE_EDGE) / (INLAND - SHORE_EDGE)) : 0));
+export const coastContinent = (c: SeaColumn, own: number) => Math.min(own, FINISHED + 0.004 * Math.max(0, c.shore) + (c.shore > SHORE_EDGE ? 1.4 * smooth((c.shore - SHORE_EDGE) / (INLAND - SHORE_EDGE)) : 0));
 
 /** How far (0..1) the sea's own warm air has a column: all of the open water, and the land about the cove. */
 function warmth(c: SeaColumn) {
-  const offshore = ease((-12 - c.shore) / 34);
-  const byCove = 1 - ease((Math.hypot(c.lx, c.lz - 450) - 85) / 120);
+  const offshore = smooth((-12 - c.shore) / 34);
+  const byCove = 1 - smooth((Math.hypot(c.lx, c.lz - 450) - 85) / 120);
   return Math.max(offshore, byCove);
 }
 
@@ -169,7 +168,7 @@ function shoreRise(s: number, bluff: number) {
 export function coastColumn(c: SeaColumn, noise2D: Noise, wx: number, wz: number, own: LandColumn): LandColumn {
   const { lx, lz, shore } = c;
   const natural = own.continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(own.baseHeight, own.n, own.continent) : own.baseHeight;
-  const bluff = ease(noise2D(wx / 150 - 71.7, wz / 150 + 38.3) * 1.6 - 0.1);
+  const bluff = smooth(noise2D(wx / 150 - 71.7, wz / 150 + 38.3) * 1.6 - 0.1);
   let ground = smin(natural, groundOf(shore < 0 ? seabedOff(-shore) : shoreRise(shore, bluff)), 3);
   let block: LandColumn['block'] = 0;
   if (bluff > 0.45 && shore > 1.5 && natural > ground + 1.5) block = STONE;

@@ -5,7 +5,7 @@
 //   set      0..1  how far her sails are raised        fill    0..1  how full of wind they stand
 //   side    -1..1  where the boom swings (+1 starboard) wheel  radians  rudder  radians (+ its tail to starboard)
 //   gunYaw, gunPitch  radians (+ to port, + up)          recoil  0..1    night  0..1 how bright her lamps burn
-//   sails    0..5  the suit of sails she wears (sailClothPicture.ts SAILS; left out, her own)
+//   sails    0..5  the suit of sails she wears (sailClothPicture.ts DYES; left out, her own)
 // With `ghost` she is the ghost ship: the same ship in sea-green light, her sails in rags. Two more numbers are read then:
 //   ghost    0..1  how much of her is here (left out, all)  sink  0..1  going under: she flares and is gone (whoever places her tilts and lowers her)
 import { useEffect, useRef, useState } from 'react';
@@ -34,7 +34,7 @@ export function preloadShip() {
 
 type Ship = ReturnType<typeof makeShip>;
 /** What a ship of this model is drawn by, whoever sails her; the last three may be left out. */
-export type ShipLook = Omit<typeof shipLook, 'sails'> & { sails?: number; ghost?: number; sink?: number };
+type ShipLook = Omit<typeof shipLook, 'sails'> & { sails?: number; ghost?: number; sink?: number };
 
 /** Every sail and line of her is worked out anew for a picture. From this far off, metres, one in three will do, and from further one in ten. */
 const NEAR_M = 90, FAR_M = 260;

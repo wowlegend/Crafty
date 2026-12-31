@@ -1,6 +1,5 @@
-// thumbCluster.js: where the thumb's buttons sit. One rectangle each, read by the glyph a player sees
-// (ui/TouchControlsSurface.jsx) and by the area a finger lands on (ui/TouchControls.jsx), so the two layers cannot drift
-// apart: they did, and 11 to 40% of each drawn button took no tap (AUDIT:ultra-1101:4-ui-3).
+// thumbCluster.ts: where the thumb's buttons stand: one rectangle each, for the glyph that is seen (TouchControlsSurface.tsx) and for the place a finger
+// lands on (TouchControls.tsx).
 import { FIGHT_PAD } from './touch/fightPad.ts';
 
 const fromRight = (px: number) => `calc(env(safe-area-inset-right,0px) + ${px}px)`;

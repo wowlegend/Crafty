@@ -4,7 +4,7 @@
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { ShipDoor } from '../../ship/ship.ts';
-import { newHull, stepSail, headway, type HelmKeys, type Hull } from '../../ship/sail.ts';
+import { newHull, stepSail, type HelmKeys, type Hull } from '../../ship/sail.ts';
 import { sailsHere } from '../../ship/crew.ts';
 import { shareVessel, type VesselPose } from '../../net/vessels.ts';
 import { leadsWorld } from '../../net/role.js';
@@ -191,7 +191,6 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     reel: () => Math.max(0, 1 - (now() - reelAt) / (REEL_S * 1000)),
     /** 0 afloat, to 1 under the water. */
     sink: () => (sunkAt === -Infinity ? 0 : Math.min(1, (now() - sunkAt) / (SINK_S * 1000))),
-    way: () => headway(hull),
     /** The rings on the water: where each shot in the air comes down, and what is left of its flight, 1 to 0. */
     rings(): readonly Ring[] { return volley && !judged ? shots.map((s) => ({ ...s, left: Math.max(0, 1 - flown / FLIGHT_S) })) : []; },
     volley: () => (judged ? null : volley),

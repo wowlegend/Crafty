@@ -17,14 +17,25 @@ const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 /** Gradient noise repeating every `p` cells, about -1 to 1. */
 function gradient(x: number, y: number, p: number, seed: number) {
-  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
-  const corner = (i: number, j: number) => {
-    const a = hash((((x0 + i) % p) + p) % p, (((y0 + j) % p) + p) % p, seed) * Math.PI * 2;
-    return Math.cos(a) * (fx - i) + Math.sin(a) * (fy - j);
-  };
-  const u = fade(fx), v = fade(fy);
-  const a = corner(0, 0) + (corner(1, 0) - corner(0, 0)) * u, b = corner(0, 1) + (corner(1, 1) - corner(0, 1)) * u;
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, ways = waysOf(p, seed);
+  const i0 = ((x0 % p) + p) % p, i1 = (i0 + 1) % p, j0 = (((y0 % p) + p) % p) * p, j1 = (j0 + p) % (p * p);
+  const u = fade(fx), v = fade(fy), o00 = (j0 + i0) * 2, o10 = (j0 + i1) * 2, o01 = (j1 + i0) * 2, o11 = (j1 + i1) * 2;
+  const c00 = ways[o00]! * fx + ways[o00 + 1]! * fy, c10 = ways[o10]! * (fx - 1) + ways[o10 + 1]! * fy;
+  const c01 = ways[o01]! * fx + ways[o01 + 1]! * (fy - 1), c11 = ways[o11]! * (fx - 1) + ways[o11 + 1]! * (fy - 1);
+  const a = c00 + (c10 - c00) * u, b = c01 + (c11 - c01) * u;
   return (a + (b - a) * v) * 1.5;
+}
+/** Which way the noise climbs at each corner of its `p` by `p` cells, x and y: asked for sixteen texels and more in turn. */
+const allWays = new Map<number, Float64Array>();
+function waysOf(p: number, seed: number) {
+  const key = seed * 65536 + p;
+  let ways = allWays.get(key);
+  if (!ways) {
+    ways = new Float64Array(p * p * 2);
+    for (let j = 0; j < p; j++) for (let i = 0; i < p; i++) { const a = hash(i, j, seed) * Math.PI * 2, o = (j * p + i) * 2; ways[o] = Math.cos(a); ways[o + 1] = Math.sin(a); }
+    allWays.set(key, ways);
+  }
+  return ways;
 }
 
 /** Octaves of it over the unit square; `ridge` folds each octave into crests. */
@@ -88,24 +99,21 @@ function roofTexture() {
       });
     }
   }
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) / n, v = (j + 0.5) / n;
-      let best = 0, nx = 0, ny = 0, rank = 1;
-      for (const c of crowns) {
-        let dx = u - c.x, dy = v - c.y;
-        dx -= Math.round(dx); dy -= Math.round(dy);
-        // Lobed, not round: a crown is a heap of leaf masses.
-        const a = Math.atan2(dy, dx), r = c.r * (1 + 0.13 * Math.sin(a * 5 + c.rank * 40) + 0.07 * Math.sin(a * 9 + c.top * 50));
-        const d = Math.hypot(dx, dy) / r;
-        if (d >= 1) continue;
-        const h = c.top * Math.sqrt(1 - d * d);
-        if (h <= best) continue;
-        best = h; rank = c.rank;
-        nx = (dx / r) * 0.95; ny = (dy / r) * 0.95;
-      }
-      const o = (j * n + i) * 4;
-      out[o] = byte(nx * 0.5 + 0.5); out[o + 1] = byte(ny * 0.5 + 0.5); out[o + 2] = byte(best); out[o + 3] = byte(rank);
+  for (let o = 0; o < out.length; o += 4) { out[o] = out[o + 1] = byte(0.5); out[o + 3] = 255; }
+  const best = new Float64Array(n * n), wrap = (i: number) => ((i % n) + n) % n;
+  for (const c of crowns) {
+    const reach = c.r * 1.2 * n + 1;
+    for (let q = Math.floor(c.y * n - reach); q <= c.y * n + reach; q++) for (let p = Math.floor(c.x * n - reach); p <= c.x * n + reach; p++) {
+      const i = wrap(p), j = wrap(q), at = j * n + i;
+      let dx = (i + 0.5) / n - c.x, dy = (j + 0.5) / n - c.y;
+      dx -= Math.round(dx); dy -= Math.round(dy);
+      // Lobed, not round: a crown is a heap of leaf masses.
+      const a = Math.atan2(dy, dx), r = c.r * (1 + 0.13 * Math.sin(a * 5 + c.rank * 40) + 0.07 * Math.sin(a * 9 + c.top * 50)), d = Math.hypot(dx, dy) / r;
+      if (d >= 1) continue;
+      const h = c.top * Math.sqrt(1 - d * d);
+      if (h <= best[at]!) continue;
+      best[at] = h;
+      out[at * 4] = byte((dx / r) * 0.95 * 0.5 + 0.5); out[at * 4 + 1] = byte((dy / r) * 0.95 * 0.5 + 0.5); out[at * 4 + 2] = byte(h); out[at * 4 + 3] = byte(c.rank);
     }
   }
   return out;

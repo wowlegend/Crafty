@@ -3,7 +3,7 @@ import React, { type ReactNode } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { Key } from '../primitives/index.ts';
-import { isTouchUIMode } from '../../input/touchDevice';
+import { isTouchDevice } from '../../input/touchDevice';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest, type Quest } from '../../quests/journal.ts';
 import { keyName, usePad } from '../../input/pad.ts';
@@ -30,7 +30,7 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   const coach = useGameStore((s) => s.coach);
   const pad = usePad(); // keyName's answer changes with it
   if (Rift) return <Rift />;
-  if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo">{BUTTON[coach] && (pad || !isTouchUIMode()) && <Key>{BUTTON[coach]}</Key>}<span>{t(coach, { key: keyName('R') })}</span></div>;
+  if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo">{BUTTON[coach] && (pad || !isTouchDevice()) && <Key>{BUTTON[coach]}</Key>}<span>{t(coach, { key: keyName('R') })}</span></div>;
   const idle = !Step && !road && !lead;
   if (idle && (story.told || !told)) return null;
   return (

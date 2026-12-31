@@ -1,6 +1,7 @@
 // bodies.ts: what a monster's body is to a blow, for whoever strikes it, hears it or draws what flies off. Small, since boot carries it.
 import { MOB_TYPES } from '../game/mobTypes.ts';
-import type { Material, Weapon } from './fightSound.ts';
+import type { Material } from '../fight/types.ts';
+import type { Weapon } from './fightSound.ts';
 import type { Element } from '../store/gameState.ts';
 
 const MATERIAL: Readonly<Record<string, Material>> = {

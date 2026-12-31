@@ -1,8 +1,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from './cn.ts';
 
-// The button. Primary is a bar of ember, one to a screen; secondary is night stone that catches the light when you reach
-// it; ghost has no body until then. The look is theme/firelight.css `.btn`; here are only its names and sizes.
+// Primary is a bar of ember, one to a screen; secondary is night stone that catches the light when you reach it; ghost has no body until then.
 const VARIANTS = { primary: 'btn-primary', secondary: 'btn-secondary', ghost: 'btn-ghost', danger: 'btn-danger' };
 
 // `icon` is a square the caller sizes with w-/h-. `size={null}` leaves gap, type size and padding to className.

@@ -1,18 +1,14 @@
-// creatureSkills.ts — each roster creature's squad skill: what it does at the player's side, on its own cooldown, beside
-// the squad's ordinary strike (game/squadAI.js). Pure: stepCreatureSkills reads the squad, the foes and the loot and
-// returns what to do; the creature chunk's runner (creatures/creatureSkillRunner.js) does it.
-//
-// A skill is one of a few kinds, tuned by its numbers:
-// - strike: one foe, the nearest to the creature within `range` (or the weakest, under `below` of its health);
+// creatureSkills.ts: what each creature does at the player's side besides its ordinary strike (game/squadAI.ts), on a cooldown of its own.
+// stepCreatureSkills says what is to be done; creatures/creatureSkillRunner.ts does it. A skill is one of a few kinds, tuned by its numbers:
+// - strike: the nearest foe within `range` (or the weakest, under `below` of its health);
 // - multi:  up to `n` foes, the nearest first;
-// - chain:  a first foe within `range`, then hops of `hop` metres to the nearest foe not yet hit, `falloff` a hop;
+// - chain:  a first foe within `range`, then hops of `hop` metres to the nearest not yet hit, `falloff` a hop;
 // - burst:  every foe within `radius` of the creature or of the player (`at`);
-// - line:   every foe within `width` of the line from the creature toward its nearest foe, `range` long;
+// - line:   every foe within `width` of the line toward the nearest foe, `range` long;
 // - heal:   the player and the squad, when someone is hurt;
-// - fetch:  the loot drop nearest the creature within `range`, carried to the player.
-// What lands on a foe: `damage`; `burn` [seconds, damage a second]; `slow` [speed multiplier, seconds] (0 holds it in
-// place); `stun` milliseconds, in which it neither moves nor strikes. `blink` sets the creature down behind the last foe
-// it struck. `heal` (hit points) and `allyHeal` (a share of each squad member's health) ride a burst or a heal.
+// - fetch:  the drop nearest the creature within `range`, carried to the player.
+// `burn` is [seconds, damage a second]; `slow` [speed, seconds], where 0 holds it still; `stun` ms in which it neither moves nor strikes. `blink`
+// sets the creature down behind the last foe it struck. `heal` is in points, `allyHeal` a share of each one's health.
 import type { Ally, EntityId, LootDrop, Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { CreatureId } from './creatureIds.ts';

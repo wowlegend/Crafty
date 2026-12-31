@@ -1,4 +1,4 @@
-/* FIRELIGHT: how the interface is drawn (2026-12-23). The tokens are theme/tokens.js; this file is the shapes.
+/* FIRELIGHT: how the interface is drawn. The tokens are theme/tokens.js; this file is the shapes.
 
    One shape: a corner with a single cube cut out of it. `.cut` draws it round anything, as a ring (the edge) over a fill,
    on two pseudo-elements behind the content, so a badge or a focus ring may still stand outside the element.
@@ -49,7 +49,7 @@
   --fill: linear-gradient(180deg, #FFB56B, #F98A33 55%, #DD6620);
 }
 .btn-primary:hover, .btn-primary:focus-visible { filter: brightness(1.08) drop-shadow(0 0 16px rgb(var(--ui-accent) / 0.5)); }
-.btn-secondary, .slot-press { --fill: linear-gradient(180deg, rgb(var(--ui-control)), rgb(var(--ui-slot))); }
+.btn-secondary { --fill: linear-gradient(180deg, rgb(var(--ui-control)), rgb(var(--ui-slot))); }
 .btn-ghost { --edge: transparent; --fill: transparent; }
 .btn-danger { color: #2B0705; --edge: #FFB4A8; --fill: linear-gradient(180deg, #FF8E7F, #E24B3D); }
 .btn-secondary:hover, .btn-secondary:focus-visible, .btn-ghost:hover, .btn-ghost:focus-visible,
@@ -94,6 +94,8 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 
 .spell-ring { color: rgb(var(--spell)); background: radial-gradient(circle at 50% 120%, rgb(var(--spell) / 0.35), transparent 65%), rgb(var(--ui-panel-inset) / 0.85); box-shadow: inset 0 0 0 2px rgb(var(--spell) / 0.45); }
 .spell-ring-lit { box-shadow: inset 0 0 0 2.5px rgb(var(--spell)), 0 0 22px rgb(var(--spell) / 0.55); }
+@media (max-width: 760px) { .spell-ring svg { width: 38px; height: 38px; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .spell-ring svg { width: 36px; height: 36px; } }
 
 .notice {
   color: rgb(var(--ui-text)); border-left: 3px solid currentColor;
@@ -113,9 +115,6 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 .bf-slider::-moz-range-track { height: 6px; background: rgb(var(--ui-ink)); box-shadow: 0 0 0 1px rgb(var(--ui-line) / 0.8); }
 .bf-slider::-moz-range-progress { height: 6px; background: linear-gradient(90deg, rgb(var(--ui-accent-deep)), rgb(var(--ui-accent))); }
 .bf-slider::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 0; background: rgb(var(--ui-accent-raise)); box-shadow: 0 0 0 3px rgb(var(--ui-ink)), 0 0 12px rgb(var(--ui-ember) / 0.7); }
-
-/* A heading's rule: a hairline that starts at a cube and fades */
-.rule { height: 5px; background: linear-gradient(rgb(var(--ui-accent)), rgb(var(--ui-accent))) 0 50% / 5px 5px no-repeat, linear-gradient(90deg, rgb(var(--ui-line) / 0.9), transparent) 12px 50% / 100% 1px no-repeat; }
 
 /* Thin scrollbars in the same stone */
 .scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--ui-line)) transparent; overscroll-behavior: contain; }
