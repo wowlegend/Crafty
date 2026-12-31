@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { worldNow } from '../../game/worldClock.ts';
 import { fightLook, grip } from '../../fight/fightView.ts';
 import { getViewmodel } from '../../render/viewmodel.js';
+import { LIVES } from '../../render/BladeLife.tsx';
 import { heldBlade } from '../../render/heldItems.js';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { CAST, LIGHT, type Cast, type Tint } from '../elements.ts';
@@ -11,7 +12,7 @@ import { players } from '../../net/players.ts';
 import { bearer, theirs } from '../mirror.ts';
 import type { PlayerId } from '../../net/messages.ts';
 import type { Point } from '../../types/place.ts';
-import { bladeGlow } from '../caster.ts';
+import { bladeGlow, BORN } from '../caster.ts';
 import { woken } from '../build.ts';
 import { GREAT_MS, great } from '../runes/steel.ts';
 import { eye } from '../eye.ts';
@@ -51,7 +52,8 @@ function makeLit(looks: Looks) {
     /** `out`: how far its bearer is seen from outside. The blade in a drawn fist points along the hand's +z and is a little longer; the first-person one is the hand's own +y. */
     burn(hand: THREE.Object3D, weapon: string | null | undefined, el: Cast, glow: number, fist: boolean, big: boolean, out: number, now: number) {
       const steel = heldBlade(weapon);
-      if (!steel || glow <= 0.01) { this.out(); return; }
+      // A weapon that is alive by itself (render/BladeLife.tsx) shows what it is made of in its own way: this is for what a spell has lit.
+      if (!steel || glow <= 0.01 || (glow <= BORN && LIVES[steel.slug ?? ''])) { this.out(); return; }
       if (mesh.parent !== hand) hand.add(mesh);
       mesh.visible = true;
       const from = steel.edge[0] * 0.8, to = steel.edge[1], k = fist ? 1.15 : 1;

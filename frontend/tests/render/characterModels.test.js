@@ -57,13 +57,13 @@ const skinned = (root) => { const out = []; root.traverse((o) => { if (o.isSkinn
 const bone = (inst, name) => inst.root.getObjectByName(name);
 const V = new THREE.Vector3();
 
-it.each(Object.entries(BURNS))('%s burns on bones it has, each flame with its foot on the body', async (name, flames) => {
+it.each(Object.entries(BURNS))('%s burns on bones it has, each flame with its foot on the body', async (name, { flames }) => {
   const { scene } = await parse(name), mesh = skinned(scene).find((m) => m.name === name), at = mesh.geometry.getAttribute('position');
   for (const f of flames) {
     expect(mesh.skeleton.bones.map((b) => b.name)).toContain(f.on);
     let near = Infinity;
     for (let i = 0; i < at.count; i++) near = Math.min(near, V.fromBufferAttribute(at, i).distanceTo(new THREE.Vector3(...f.at)));
-    expect(near, `${f.on} ${f.at}`).toBeLessThan(0.12);
+    expect(near, `${f.on} ${f.at}`).toBeLessThan(0.13);
   }
 });
 

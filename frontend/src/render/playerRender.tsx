@@ -21,7 +21,7 @@ import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.ts';
 import { handSwing, slashSweep } from '../game/meleeString.ts';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
 import { HAND_REST_ROT, VIEWMODEL, handAnchors } from './viewmodel.ts';
-import { WAND, heldBlade, type HeldBlade } from './heldItems.ts';
+import { WAND, edgeOf, heldBlade, type HeldBlade } from './heldItems.ts';
 import { makeSway, stepSway } from './handSway.ts';
 import { GameMethods } from '../GameMethods';
 import { HERO_HANDS } from './heroHands.ts';
@@ -475,6 +475,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, w
   const holdsBlock = shownAttack !== 'spell' && !!selectedBlock && !blade?.pair && !arena;
   leftHoldsRef.current = holdsBlock;
   const rest = blade ? HELD_REST.weapon : HELD_REST.wand;
+  const alive = heldModel && blade?.slug && heldModel.kit.LIVES[blade.slug] && <heldModel.kit.BladeLife slug={blade.slug} edge={edgeOf(blade)} inHand />;
 
   return (
     <group ref={swayRef}>
@@ -490,7 +491,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, w
         {rightModel && <rightModel.kit.Hand gltf={rightModel.gltf} onHand={onRight} />}
         {/* The transforms and userData.rest come from HELD_REST, so the authored pose and the frame loop's resets agree. */}
         <group key={blade ? 'weapon' : 'wand'} ref={wandRef} position={rest.position} rotation={rest.rotation} userData={{ rest }}>
-          {heldModel && <group scale={blade?.scale || 1}><heldModel.kit.Held gltf={heldModel.gltf} /></group>}
+          {heldModel && <group scale={blade?.scale || 1}><heldModel.kit.Held gltf={heldModel.gltf} />{alive}</group>}
           {heldModel && !blade && <heldModel.kit.WandGem material={gemMat} />}
         </group>
       </group>
@@ -506,7 +507,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, w
           {holdsBlock && <HeldBlock blockId={selectedBlock} />}
           {/* Hidden for a cast, never unmounted: in a mirror it is a pipeline of its own, too dear to build at every spell. */}
           {blade?.pair && heldModel && (
-            <group visible={shownAttack !== 'spell'} position={rest.position} rotation={rest.rotation} scale={[-blade.scale, blade.scale, blade.scale]}><heldModel.kit.Held gltf={heldModel.gltf} /></group>
+            <group visible={shownAttack !== 'spell'} position={rest.position} rotation={rest.rotation} scale={[-blade.scale, blade.scale, blade.scale]}><heldModel.kit.Held gltf={heldModel.gltf} />{alive}</group>
           )}
         </group>
       </group>

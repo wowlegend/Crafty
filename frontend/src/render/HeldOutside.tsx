@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { WAND, heldBlade } from './heldItems.js';
+import { WAND, edgeOf, heldBlade } from './heldItems.js';
 import { useHeldModel } from './playerRender.jsx';
 import { MAGIC } from '../theme/tokens.js';
 
@@ -28,13 +28,14 @@ type Blade = NonNullable<ReturnType<typeof heldBlade>>;
 function Fists({ model, blade, right, left, size, away }: { model: Model; blade: Blade | null; right: Fist; left: Fist; size: number; away?: () => boolean }) {
   const gem = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(MAGIC.arcane).multiplyScalar(1.8) }), []);
   useEffect(() => () => gem.dispose(), [gem]);
-  const { Held, WandGem } = model.kit;
+  const { Held, WandGem, BladeLife, LIVES } = model.kit, edge = useMemo(() => (blade ? edgeOf(blade) : null), [blade]);
   const k = size * (blade?.scale ?? 1);
   const held = useRef<(THREE.Group | null)[]>([]);
   useFrame(() => { if (away) for (const g of held.current) if (g) g.visible = !away(); });
   const inFist = (fist: Fist, mirror: number) => createPortal(
     <group ref={(g) => { held.current[mirror > 0 ? 0 : 1] = g; }} name="held-outside" position={fist.position} rotation={OUT} scale={[k, k, k * mirror]}>
       <Held gltf={model.gltf} shadow />
+      {blade?.slug && edge && LIVES[blade.slug] && <BladeLife slug={blade.slug} edge={edge} />}
       {!blade && <WandGem material={gem} />}
     </group>, fist.bone as unknown as THREE.Scene);
   return <>{inFist(right, 1)}{blade?.pair && inFist(left, -1)}</>;

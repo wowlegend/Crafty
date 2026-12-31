@@ -18,7 +18,7 @@ const ARMS = import.meta.glob<string>('./models/arm-*.glb', { query: '?url', imp
 type Edge = readonly [foot: number, point: number];
 interface Blade { readonly model: string; readonly trail: string; readonly edge: Edge }
 /** A smith's blade as it is, or a crate's weapon at its size; a pair is held one in each hand. */
-export type HeldBlade = (Blade & { readonly scale?: undefined; readonly pair?: undefined }) | (Blade & { readonly scale: number; readonly pair: boolean });
+export type HeldBlade = (Blade & { readonly scale?: undefined; readonly pair?: undefined; readonly slug?: undefined }) | (Blade & { readonly scale: number; readonly pair: boolean; readonly slug: string });
 const blade = (model: string, trail: string, edge: Edge): Blade => ({ model, trail, edge });
 export const BLADES: Readonly<Record<string, Blade>> = {
   'Stone Sword': blade(stoneUrl, '#A8B0B8', [0.12, 0.78]),
@@ -49,7 +49,7 @@ function armOf(name: string | null | undefined): HeldBlade | null {
   if (!arm) {
     const scale = (w.giant ? GIANT_SCALE : 1) * (w.art === 'longreach' ? PIKE_SCALE : 1);
     const [foot, point] = OWN_EDGE[w.slug] || EDGE[w.style];
-    arm = Object.freeze({ ...blade(ARMS[`./models/arm-${w.slug}.glb`] || STAND_IN[w.rarity], w.trail, [foot * scale, point * scale]), scale, pair: w.style === 'knives' });
+    arm = Object.freeze({ ...blade(ARMS[`./models/arm-${w.slug}.glb`] || STAND_IN[w.rarity], w.trail, [foot * scale, point * scale]), scale, pair: w.style === 'knives', slug: w.slug });
     ARMED.set(w.name, arm);
   }
   return arm;
@@ -57,6 +57,9 @@ function armOf(name: string | null | undefined): HeldBlade | null {
 
 /** The blade a weapon's name stands for (a plain 'sword' is the iron one), or null for a hand with a wand in it. */
 export const heldBlade = (weapon: string | null | undefined): HeldBlade | null => (weapon && Object.hasOwn(BLADES, weapon) ? BLADES[weapon] : null) || armOf(weapon) || (weapon === 'sword' ? BLADES['Iron Sword'] : null);
+
+/** Where a crate weapon's edge runs on its model itself, for what lives on it (BladeLife.tsx). */
+export const edgeOf = (b: HeldBlade): Edge => [b.edge[0] / (b.scale ?? 1), b.edge[1] / (b.scale ?? 1)];
 
 /** The wand's file, and where its gem sits above the grip. */
 export const WAND: { readonly model: string; readonly gem: Triple; readonly gemRadius: number } = { model: wandUrl, gem: [0, 0.42, 0], gemRadius: 0.034 };

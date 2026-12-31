@@ -44,6 +44,9 @@ async function wonder(t, id, how, { at, on, up, small, again, s = 1.4 }) {
   return other ? lost(other) > 0 : on ? had > e.health : small ? shrank : up ? high > 1.2 || e.liftedUntil > 0 : false;
 }
 
+/** How many living weapons are drawn (render/BladeLife.tsx): in the player's own hands, which are a scene of their own, and in the world. */
+const alive = () => { let n = 0; for (const s of [window.__threeScene, window.__craftyTest?.call('viewmodel')?.scene]) s?.traverse((o) => { if (o.name === 'blade-life') n++; }); return n; };
+
 export const arms = [
   {
     id: 'arms-wonders', proves: ['arms-wonders'], from: { weapon: 'Everfrost', at: 'floor', half: 24 }, limit: 170,
@@ -54,6 +57,26 @@ export const arms = [
       for (const [id, how, more] of WONDERS) if (!(await wonder(t, id, how, more)) && !(await wonder(t, id, how, more))) not.push(id);
       t.is(not, [], 'wonders that did nothing');
       return { n: WONDERS.length };
+    },
+  },
+  {
+    id: 'arms-alive', proves: ['arms-alive'], from: { weapon: 'Emberbrand', view: 'eyes' },
+    does: 'a rare weapon burns in the player\'s own hands',
+    async play(_p, _s, t) {
+      t.ok(await t.soon(() => alive() > 0, 10), 'nothing burns on Emberbrand');
+      await t.strike(); await t.seconds(0.2);
+      await t.picture?.('ember-eyes');
+      return { alive: alive() };
+    },
+  },
+  {
+    id: 'arms-alive-behind', proves: ['arms-alive'], from: { weapon: 'Everfrost', view: 'behind' },
+    does: 'a rare weapon is alive in the hero\'s hand, and a swing drags its cold through the air',
+    async play(_p, _s, t) {
+      t.ok(await t.soon(() => alive() > 0, 10), 'nothing falls from Everfrost');
+      await t.strike(); await t.seconds(0.2);
+      await t.picture?.('frost-behind');
+      return { alive: alive() };
     },
   },
   {
