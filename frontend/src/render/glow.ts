@@ -3,11 +3,14 @@
 // This is the same glow, five rings of the same widths and weights each half as wide as the next, every one kept only as finely as its
 // blur can show: a quarter of the memory and of the reads.
 import { RenderTarget, Vector2, Vector3, Node, QuadMesh, NodeMaterial, NodeUpdateType, RendererUtils, HalfFloatType, type NodeBuilder, type NodeFrame, type Texture } from 'three/webgpu';
-import { uniform, vec2, vec4, uv, texture, passTexture, context, luminance, smoothstep } from 'three/tsl';
+import { uniform, vec2, vec4, uv, texture, passTexture, context, luminance, smoothstep, min, max, float } from 'three/tsl';
 
 // three's TSL types do not follow a chain of swizzles.
 type N = any;
 
+/** No point gives more than the sun's own face does (skyDriver.ts). The sun in a polished blade is hundreds of times as bright as white: with all of that
+ *  let through, a sword held in the sun was a lamp. */
+const BRIGHTEST = 4.2;
 const quad = new QuadMesh(new NodeMaterial()), canvas = new Vector2();
 /** Each ring: the share of the canvas it is kept at, how wide its blur is in texels of its own, and how much of the glow it is. BloomNode's are 4, 14, 40,
  *  104 and 256 points of the canvas wide; a texel's own width and the smoothing between texels are taken off here. */
@@ -100,7 +103,8 @@ export class GlowNode extends Node {
     // Four reads over the sixteen points under a texel, each let through by its own light: one bright point among them still counts.
     const seen = ([x, y]: readonly [number, number]): N => {
       const c: N = this.inputNode.context({ getUV: () => at.add(vec2(x, y).mul(this._full as N)) }).rgb.toConst();
-      return c.mul(smoothstep(this.threshold as N, this.threshold.add(this.smoothWidth) as N, luminance(c) as N));
+      const light: N = luminance(c).toConst();
+      return c.mul(smoothstep(this.threshold as N, this.threshold.add(this.smoothWidth) as N, light)).mul(min(1, float(BRIGHTEST).div(max(light, 0.001))));
     };
     paints(this._pick, vec4(([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(seen).reduce((a, b) => a.add(b)).mul(0.25), 1));
     let from: Texture = this._bright.texture;
