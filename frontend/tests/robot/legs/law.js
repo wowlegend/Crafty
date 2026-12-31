@@ -1,12 +1,25 @@
-// A land under the long winter (src/world/law.ts), for a run that begins in one: `--land` with 1099511627776 over its seed. Its water bears whoever walks out on it.
+// A land under a law (src/world/law.ts), for a run that begins in one: `--land` with that law's number times 2^40 over its seed. By day and by night it is looked at; under the
+// long winter the sea is walked over, and under the near moon a leap is measured.
 import { seedClimate, surfaceBlockUnderfoot } from '../../../src/world/climate.js';
 import { ICE_FACE } from '../../../src/world/frozenBays.ts';
 import { lawOf } from '../../../src/world/law.ts';
 
 export const law = {
-  name: 'winter', does: 'the sea is walked over, under a winter that never ends', limit: 240,
+  name: 'law', does: 'a land under a law is lived in: its days, its nights and what it changes', limit: 400,
   async play(p, { S, body }) {
-    if (lawOf(S().worldSeed) !== 'winter') p.fail('this land is under no winter: begin it with --land');
+    const it = lawOf(S().worldSeed);
+    if (it === 'none') p.fail('this land is under no law: begin it with --land');
+    const hour = (f) => { window.useGameStore.setState({ gameTime: Math.floor(S().gameTime / 1200) * 1200 + 1200 * f, isDay: f < 0.5 }); };
+    const foot = () => S().getMobGroundLevel?.(body().x, body().z) ?? NaN;
+    for (const [name, f] of [['day', 0.2], ['night', 0.72]]) { hour(f); p.aim({ x: body().x + 10, y: body().y + 5, z: body().z - 40 }); await p.seconds(5); await p.picture(`law-${it}-${name}`); }
+    hour(0.2);
+    // A leap from where one stands.
+    await p.seconds(1);
+    const from0 = body().y; let high = 0;
+    p.hands.jump(true); await p.step(); await p.step(); p.hands.jump(false);
+    await p.until(() => { high = Math.max(high, body().y - from0); return high > 0.5 && body().y - from0 < 0.3; }, 20, 'a leap, and the ground again');
+    if (it === 'moon' ? high < 4 : high > 3) p.fail(`a leap of ${high.toFixed(2)} m`);
+    if (it !== 'winter') return { law: it, leap: +high.toFixed(2), foot: +foot().toFixed(1) };
     seedClimate(S().worldSeed);
     const deep = (x, z) => surfaceBlockUnderfoot(x, z).groundY < 24, me = body();
     let from = null;
@@ -23,6 +36,6 @@ export const law = {
     p.still();
     await p.picture('winter-walked');
     if (least < ICE_FACE + 0.4) p.fail(`went into the water at ${least.toFixed(2)}`);
-    return { from: [Math.round(from.x), Math.round(from.z)], stood: +(body().y - ICE_FACE).toFixed(2) };
+    return { law: it, leap: +high.toFixed(2), from: [Math.round(from.x), Math.round(from.z)], stood: +(body().y - ICE_FACE).toFixed(2) };
   },
 };

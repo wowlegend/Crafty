@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
+import { lawPalette } from './lawSky.ts';
 import { cloudMap, type CloudState } from './cloudMapNode.ts';
 import { advanceClouds, cloudLive } from './cloudShape.ts';
 import { sampleSkyPalette, type SkyPalette } from './skyPalette.ts';
@@ -95,6 +96,7 @@ export class SkyDriver {
     u.shade.value.multiply(_c.setRGB(1 - 0.3 * gap.much, 1 - 0.1 * gap.much, 1 + 0.08 * gap.much));
     if (w.dust > 0.01) for (const k of ['near0', 'near1', 'near2', 'far1', 'far2', 'sunlit', 'shade'] as const) u[k].value.lerp(sky.skyHorizon, w.dust * 0.85);
     if (w.fog > 0.01) for (const k of ['near0', 'near1', 'far1'] as const) u[k].value.lerp(sky.skyHorizon, w.fog * 0.6);
+    lawPalette(u, sky.daylight);
     u.halo.value.multiplyScalar(1 - 0.8 * grey);
     u.lightDir.value.copy(st.sun);
     u.sunFace.value.copy(sky.sunColor).lerp(WHITE, smooth(0.05, 0.5, s) * 0.6).multiplyScalar(4.2 * (1 - boss));

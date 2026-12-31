@@ -37,7 +37,7 @@ export function driveColourless(on: number, camera: THREE.Camera, me: { x: numbe
 
 const ROUNDS = uniformArray(rounds, 'vec4');
 /** `col`, the frame before its grade, with the colour gone from it where nothing has given it back. */
-export const colourless = (col: Vec3, depth: Node<'float'>): Vec3 => Fn(() => {
+export const colourless = Fn(([col, depth]: [Vec3, Float]) => {
   const out = vec3(col).toVar();
   If(much.greaterThan(0.001), () => {
     const p = eye.mul(vec4(getViewPosition(uv(), depth, lens), 1)).xyz.toVar(), wave = sin(p.x.mul(0.9).add(time.mul(0.35))).add(sin(p.z.mul(1.1).sub(time.mul(0.28)).add(p.y.mul(0.7)))).add(sin(p.x.add(p.z).mul(2.3))).mul(0.1).toVar();
@@ -58,4 +58,4 @@ export const colourless = (col: Vec3, depth: Node<'float'>): Vec3 => Fn(() => {
     out.addAssign(vec3(1, 0.86, 0.55).mul(brim.mul(near.oneMinus()).mul(light.mul(0.55).add(0.02))).mul(much));
   });
   return out;
-})() as unknown as Vec3;
+}) as unknown as (col: Vec3, depth: Node<'float'>) => Vec3;
