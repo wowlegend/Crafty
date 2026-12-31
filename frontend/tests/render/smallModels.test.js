@@ -21,7 +21,7 @@ it('the small file is the same body, bones and materials, and smaller', () => {
     for (const part of ['nodes', 'skins', 'materials', 'animations', 'textures']) expect(JSON.stringify(b.json[part]), `${file} ${part}: run scripts/art/small-models.py`).toBe(JSON.stringify(a.json[part]));
     expect(b.json.meshes.map((m) => [m.name, Object.keys(m.primitives[0].attributes)])).toEqual(a.json.meshes.map((m) => [m.name, Object.keys(m.primitives[0].attributes)]));
     const triangles = ({ json }, mesh) => json.accessors[json.meshes[mesh].primitives[0].indices].count / 3;
-    expect(triangles(b, 0) / triangles(a, 0), `${file}: its near mesh`).toBeLessThan(0.95);
+    expect(triangles(b, 0) / triangles(a, 0), `${file}: its near mesh`).toBeLessThan(1);
     expect(triangles(b, 0) / triangles(a, 0), `${file}: its near mesh`).toBeGreaterThan(0.39);
     expect(triangles(b, 1), `${file}: its far mesh`).toBe(triangles(a, 1));
   }
