@@ -5,6 +5,8 @@ export const WIND_DIR: readonly [x: number, z: number] = [0.8, 0.6];
 /** Strength on a fair day and in a full storm (0 still, 1 gale). */
 export const WIND_CALM = 0.35;
 export const WIND_STORM = 1;
+/** From what share of a gust on grass shows its pale backs. */
+export const GUST_PALE = 0.62;
 
 /** Read live by the wind's uniforms. `time` runs faster in a strong wind, so a gust front moves faster too. `blasts`: the air that great blows on
  *  the ground drive out, the last two of them: where each struck (x, z), how far its front is out now (m), and how hard it blows there, 0 when none
