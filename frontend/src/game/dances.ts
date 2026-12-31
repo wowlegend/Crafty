@@ -16,44 +16,58 @@ const LEARNT = 'crafty.dances';
 const kept = (): string[] => { try { return (localStorage.getItem(LEARNT) ?? '').split(','); } catch { return []; } };
 /** Those that are this player's: anybody's, and what the nights of this world or of one before it have taught. */
 export const dancesKnown = () => { const had = kept(); return DANCES.filter((d) => !d.from || had.includes(d.id)); };
-/** What the nights held in this world teach that is new. */
-export function learnDances(s: Parameters<typeof nightsSurvived>[0]): DanceId[] {
-  const held = nightsSurvived(s), had = kept(), now = DANCES.filter((d) => d.from && (had.includes(d.id) || d.from <= held)).map((d) => d.id), fresh = now.filter((id) => !had.includes(id));
+/** What the nights held in this world teach that is new. In a friend's world only a night they were there for counts, and it teaches the next one (`guest`: such a night is over). */
+export function learnDances(s: Parameters<typeof nightsSurvived>[0], guest: boolean | null = null): DanceId[] {
+  const had = kept(), next = DANCES.find((d) => d.from && !had.includes(d.id)), held = guest === null ? nightsSurvived(s) : guest ? next?.from ?? 0 : 0;
+  const now = DANCES.filter((d) => d.from && (had.includes(d.id) || (guest === null ? d.from <= held : d === next && held > 0))).map((d) => d.id), fresh = now.filter((id) => !had.includes(id));
   if (fresh.length) try { localStorage.setItem(LEARNT, now.join(',')); } catch { return []; }
   return fresh;
 }
 export const isDancing = (doing: string | undefined): doing is Dancing => !!doing?.startsWith('dance.');
 export const danceOf = (doing: Dancing): DanceId => doing.slice(6) as DanceId;
 
-/** Someone not seen for this long has stopped, ms. */
-const GONE_MS = 350;
-interface Dancer { id: DanceId; x: number; y: number; z: number; seen: number }
+/** Someone not seen for this long is gone, ms: longer than the hitches of a slow machine, which would else begin every tune anew. Who only stops says so (rests). */
+const GONE_MS = 1500;
+interface Dancer { id: DanceId; x: number; z: number; seen: number }
 const floor = new Map<string | number, Dancer>(), since = new Map<DanceId, number>();
+/** This player among the dancers. */
+export const OWN = 'own';
 
 let own: DanceId | null = null;
 export const ownDance = (): DanceId | null => own;
-export function dance(id: DanceId | null) { own = id; if (!id) floor.delete('own'); }
+export function dance(id: DanceId | null) { own = id; if (!id) floor.delete(OWN); }
+/** `who` does not dance. */
+export function rests(who: string | number) { if (floor.size) floor.delete(who); }
 
 /** `who` dances `id` here in this frame. Returns how long its tune has played, ms. */
-export function dances(who: string | number, id: DanceId, at: { x: number; y: number; z: number }, now: number): number {
+export function dances(who: string | number, id: DanceId, at: { x: number; z: number }, now: number): number {
   let going = false;
   for (const d of floor.values()) if (d.id === id && now - d.seen < GONE_MS) going = true;
   if (!going) since.set(id, now);
-  const was = floor.get(who);
-  if (was) Object.assign(was, { id, x: at.x, y: at.y, z: at.z, seen: now }); else floor.set(who, { id, x: at.x, y: at.y, z: at.z, seen: now });
+  let d = floor.get(who);
+  if (!d) floor.set(who, d = { id, x: 0, z: 0, seen: 0 });
+  d.id = id; d.x = at.x; d.z = at.z; d.seen = now;
   return now - since.get(id)!;
 }
 
-/** The dancer nearest to (x, z), no further than `most` metres off: what they dance, how far they are, and how long their tune has played. */
-export function dancerBy(x: number, z: number, most: number, now: number): { id: DanceId; far: number; ms: number } | null {
-  let best: Dancer | null = null, far = most;
+/** Who dances where, as it is answered: the one object of every asker, good till the next asks. */
+export interface Danced { id: DanceId; far: number; ms: number }
+const found: Danced = { id: 'jig', far: 0, ms: 0 };
+/** The dancer nearest to (x, z), no further than `most` metres off: what they dance, how far they are, and how long their tune has played. `keeps`: what is danced
+ *  there already stays the answer until another is nearer by three metres. `first`: who counts before anybody. */
+export function dancerBy(x: number, z: number, most: number, now: number, keeps: DanceId | null = null, first?: string): Danced | null {
+  if (!floor.size) return null;
+  let best: Dancer | null = null, least = Infinity, far = 0;
   for (const [who, d] of floor) {
     if (now - d.seen > GONE_MS) { floor.delete(who); continue; }
-    const m = Math.hypot(d.x - x, d.z - z);
-    if (m < far) { far = m; best = d; }
+    const m = Math.hypot(d.x - x, d.z - z), cost = who === first ? -Infinity : m - (d.id === keeps ? KEEPS_M : 0);
+    if (m < most && (cost < least || !best)) { least = cost; far = m; best = d; }
   }
-  return best && { id: best.id, far, ms: now - since.get(best.id)! };
+  if (!best) return null;
+  found.id = best.id; found.far = far; found.ms = now - since.get(best.id)!;
+  return found;
 }
+const KEEPS_M = 3;
 
 /** How long one round of each lasts, ms: told by its clip as the dances come (motion/heroMoves.ts). */
 const rounds = new Map<DanceId, number>();

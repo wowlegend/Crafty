@@ -31,12 +31,12 @@ export function createBand() {
     plays = null;
   };
   return {
-    /** A frame: `id` has been danced for `ms` here, a round of it takes `round` ms; `loud` 0 to 1. */
-    play(id: DanceId, ms: number, round: number, loud: number) {
+    /** A frame: `id` has been danced for `ms` here, a round of it takes `round` ms; `loud` 0 to 1. Returns whether it sounds. */
+    play(id: DanceId, ms: number, round: number, loud: number): boolean {
       const { ctx, out } = getAudioBridge(), to = out[1];
-      if (!ctx || !to || ctx.state !== 'running' || loud <= 0) { stop(); return; }
+      if (!ctx || !to || ctx.state !== 'running' || loud <= 0) { stop(); return false; }
       const buffer = tune(ctx, id, round);
-      if (!buffer) { if (plays?.id !== id) stop(); return; }
+      if (!buffer) { if (plays?.id !== id) stop(); return false; }
       const now = ctx.currentTime, at = (ms / 1000) % buffer.duration;
       if (plays) {
         const slip = Math.abs((((now - plays.at) - at) % plays.long + plays.long * 1.5) % plays.long - plays.long / 2);
@@ -50,6 +50,7 @@ export function createBand() {
         plays = { id, ctx, from, gain, at: now - at, long: buffer.duration };
       }
       glide(plays.gain.gain, loud, now, SOFT_S);
+      return true;
     },
     stop,
   };

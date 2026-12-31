@@ -69,6 +69,7 @@ export default function DanceLayer() {
     window.addEventListener('keydown', down, true);
     return () => window.removeEventListener('keydown', down, true);
   }, [friends]);
+  useEffect(() => { if (!active) shut(); }, [active]);
   if (!started || !active) return null;
   return (
     <div className="hud coop" data-hud={mode}>

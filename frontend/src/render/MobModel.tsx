@@ -198,7 +198,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
     // 2. Squash & Tilt Flinch Animation
     if (modelRef.current) {
-      modelRef.current.position.y = 0;
+      modelRef.current.position.y = modelRef.current.rotation.y = 0;
+      const joins = gentle && !('carries' in entity && entity.carries) && !(wnow - (entity.lastAttackTime ?? -1e9) < 2500); // not under a rider, nor in a fight
       if (entity.dyingUntil) {
         if (entity.inPieces) { modelRef.current.scale.setScalar(0.001); return; }
         // The corpse falls, lies a moment and fades into the ground (game/deathFx.js). An authored body falls in its own
@@ -213,7 +214,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       if (recorded.current) {
         modelRef.current.scale.set(1, 1, 1);
         modelRef.current.rotation.set(0, 0, 0);
-        if (gentle) dancesAlong(modelRef.current, along.current, entity.position, realDelta(frameDelta));
+        if (joins) dancesAlong(modelRef.current, along.current, entity.position, realDelta(frameDelta));
       } else if (hitElapsed < 250) {
         const t = hitElapsed / 250;
         // Sine curve 0 -> 1 -> 0, the tilt's 250 ms; under an authored body's own hit clip it only says from where.
@@ -254,7 +255,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       } else {
         modelRef.current.scale.set(1, 1, 1);
         modelRef.current.rotation.set(0, 0, 0);
-        if (gentle) dancesAlong(modelRef.current, along.current, entity.position, realDelta(frameDelta));
+        if (joins) dancesAlong(modelRef.current, along.current, entity.position, realDelta(frameDelta));
       }
     }
 

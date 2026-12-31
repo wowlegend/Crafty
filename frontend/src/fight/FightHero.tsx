@@ -23,7 +23,7 @@ import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
 import { swatchOf, useOwnLook } from '../game/looks.ts';
-import { danceOf, dances, isDancing } from '../game/dances.ts';
+import { OWN, danceOf, dances, isDancing } from '../game/dances.ts';
 import { teachDances, teachWords } from '../motion/heroMoves.ts';
 import { makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
 import { lightHero } from '../render/heroLight.ts';
@@ -276,7 +276,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : ''; say.perched = outside && bearer !== null;
     if (inSession()) teachWords(rec.body.motion);
     say.beat = undefined;
-    if (isDancing(doing)) { if (!rec.body.has(doing)) teachDances(rec.body.motion); else say.beat = dances('own', danceOf(doing), p, performance.now()); }
+    if (isDancing(doing)) { if (!rec.body.has(doing)) teachDances(rec.body.motion); else say.beat = dances(OWN, danceOf(doing), p, performance.now()); }
     say.fight = !faces && !isDancing(doing) && (!outside || fights || !!gathers || playerFight.clock - playerFight.busy < 4);
     // With nobody to fight, the head goes to what is worth a look: a chest, a monster that has not seen them, a neighbour.
     const sees = outside && !faces && !doing && !say.fight && !works && !under.carried ? heeds.step(real, _at.set(p.x, soles + EYE_M, p.z), rec.body.yaw, heedable) : (heeds.drop(), null);

@@ -114,10 +114,14 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.afloat = f.swimming; // a rider in the sea keeps the saddle: the mount swims
   playerFight.doing = (mounted && !trip?.on) || (trip && 'seated' in trip) ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (('slung' in trip && trip.slung) || (travel.mode && travel.mode !== 'climb') ? 'hang' : 'climb') : ''; // with no mode, a ladder
   const { me } = playerFight, danced = ownDance();
-  if (danced) {
+  if (!danced) p.danced = false;
+  else {
     // It lasts until they do anything else, or somebody does something to them.
-    if (!fights || !f.grounded || Math.hypot(f.vx, f.vz) > 0.6 || me.move || me.reaction || me.guard.up || playerFight.deed && worldNow() - playerFight.deed.at < 300) dance(null);
-    else playerFight.doing = `dance.${danced}`;
+    if (!fights || !f.grounded || Math.hypot(f.vx, f.vz) > 0.6 || me.move || me.reaction || me.guard.up || playerFight.deed && worldNow() - playerFight.deed.at < 300) {
+      dance(null);
+      if (!p.danced) useGameStore.getState().addNotification?.('dance.notHere', 'info');
+      p.danced = false;
+    } else { playerFight.doing = `dance.${danced}`; p.danced = true; }
   }
   // Eyes on the great one are asked for by a key, and stay on it as the beast, in the saddle, on the wing and at the wheel too.
   const looks = live && dt > 0, great = looks ? greatFrom(camera.position) : null;
