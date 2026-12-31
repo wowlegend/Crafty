@@ -1,0 +1,122 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.785,
+   "real": 13.195,
+   "did": {
+    "steps": 145,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 33.627,
+   "real": 46.134600000000006,
+   "did": {
+    "steps": 1019,
+    "swings": 27,
+    "casts": 8,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 173
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 300,
+       "card": 870,
+       "cardMost": 877,
+       "models": 69
+      },
+      "dawn": {
+       "page": 298,
+       "card": 888,
+       "cardMost": 894,
+       "models": 70
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 11,
+      "run": {
+       "page": 319,
+       "card": 910,
+       "cardMost": 911,
+       "models": 73
+      },
+      "dawn": {
+       "page": 313,
+       "card": 956,
+       "cardMost": 958,
+       "models": 74
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 12,
+      "run": {
+       "page": 319,
+       "card": 973,
+       "cardMost": 979,
+       "models": 75
+      },
+      "dawn": {
+       "page": 316,
+       "card": 972,
+       "cardMost": 979,
+       "models": 75
+      }
+     }
+    ],
+    "most": 979,
+    "mobs": 16
+   },
+   "game": 1123.683,
+   "real": 776.4898,
+   "did": {
+    "steps": 34051,
+    "swings": 890,
+    "casts": 141,
+    "dodges": 170,
+    "heavies": 13,
+    "roars": 9,
+    "jumps": 17,
+    "drinks": 5,
+    "falls": 1,
+    "films": 3,
+    "metres": 8012
+   },
+   "said": [
+    "656s a blow dug the ground, at a duskhound 1.5 m off, -4.4 m up, with 259 left",
+    "1170s fell: {\"at\":[2.2,50.2,20.7],\"health\":\"0/340\",\"alive\":false,\"level\":8,\"coins\":656,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"spider 2 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
