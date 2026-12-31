@@ -1,0 +1,12 @@
+ok   title (8 s played in 26 s) {} {"steps":235,"films":1}
+  ... first fight, 45 s: 1047 steps, {"at":[32.7,55.9,-2.3],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (31 s played in 50 s) {"weapon":"Gravecleaver","dug":0} {"steps":950,"swings":33,"casts":10,"dodges":4,"roars":2,"metres":191}
+  ... anything goes, 45 s: 2833 steps, {"at":[95.1,44.6,-15.8],"health":"260/260","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skitterling 4.1 m"],"panel":[]}
+  ... anything goes, 90 s: 3858 steps, {"at":[125.4,53.7,48],"health":"260/260","alive":true,"level":4,"coins":74,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-58,22.8,-19.4],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 4815 steps, {"at":[126.7,54.9,66.6],"health":"260/260","alive":true,"level":4,"coins":74,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-39.4,24,-20.7],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 180 s: 6950 steps, {"at":[162.1,51.6,-3.7],"health":"260/260","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (246 s played in 221 s) {"where":"home","acts":397,"buttons":98,"panels":"Settings Powers WorldManager Inventory BuildingTools Controls QuestLog Achievements LandMap FieldGuide Credits Picture","falls":0} {"steps":7465,"metres":1488}
+       64s presses anything at home
+ok   save and reload (20 s played in 20 s) {"moved":0} {}
+
+robot (touch, dice 2400, land 31957534471): 4 of 4 legs, 5 min of play in 5.3 min
