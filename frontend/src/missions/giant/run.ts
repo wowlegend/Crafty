@@ -70,11 +70,10 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   let placed = false, phys: Colliders | null = null, physics: World | null = null;
   let known: Fight | null = null, skew = 0, begun = -1, beats: Array<readonly [number, () => void]> = [], beat = 0;
   let recent: Act[] = [], aloneSince = 0, deadSince = 0;
-  let spatAt = 0, ringed = -1, swept = -1, burnt = 0, footAt = 0, ventAt = 0, shookAt = 0, winAt = 0, toldAt = new Map<string, number>();
+  let spatAt = 0, ringed = -1, swept = -1, burnt = 0, footAt = 0, ventAt = 0, shookAt = 0, toldAt = new Map<string, number>();
   const spits: Spit[] = [], swell = BARNACLES.map(() => 0), restUntil = BARNACLES.map(() => 0);
   const puffs: Puff[] = [], marks: Mark[] = [];
   const pace = new Map<unknown, { x: number; z: number; t: number; vx: number; vz: number }>();
-  let onWin: (() => void) | null = null;
   const ear = makeEar(now, deps.mobs);
   let hollow = false, here = 1;
   let spent = false; // it lies as its last fight left it, for as long as anyone here can see it
@@ -479,7 +478,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       feel.taken(bodyWorld({ x: 0, y: 15.6, z: 0 }));
       const told = kit.due(); // the last of the story, or taken before its time by an older version of it
       kit.unveil({ x: 0, h: 14.72, z: 0 }, won('done') && told ? 'mission.giant.treasure' : 'mission.giant.treasure.again', Math.PI / 2); // from behind whoever took it, it rose in the lens
-      if (won('done')) { if (told && leadsWorld() && !kit.here()) getState().markGameWon?.(); for (const item of ['Star Fragment', 'Diamond', 'Diamond'] as const) kit.pay({ item }); if (told && kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
+      if (won('done')) { if (told && leadsWorld()) getState().markGameWon?.(); for (const item of ['Star Fragment', 'Diamond', 'Diamond'] as const) kit.pay({ item }); } else kit.say('mission.giant.said.again');
     }
   }
 
@@ -551,10 +550,6 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     } else if (was.crust > 0 && f.crust <= 0) { const w = at(f.crystal); feel.bared(w, far(w)); puff('chips', toArena(w), 3); }
   }
 
-  /** The ending has not been answered: the page went in front of it, a friend took the treasure while its host was elsewhere, or
-   *  something of the story was still to do when it was taken. */
-  const owes = () => { const s = getState(); return leadsWorld() && record().owed && kit.due() && !s.endingPending && !s.missionShot && s.isAlive !== false && ear.ready(true, 6000); };
-
   /** How many of its crystals are gone, and which of its coats it wears (tiers.ts), as it is seen. */
   const broken = () => fight()?.crystal ?? (spent ? ALL_CRYSTALS : record().broken);
   const tier = () => fight()?.tier ?? record().beaten - (spent ? 1 : 0);
@@ -603,7 +598,6 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     colliders: () => phys,
     /** A frame with nothing of it in the physics: only its picture, from afar. */
     step: frame,
-    onWin(cb: (() => void) | null) { onWin = cb; },
 
     goal(): Line | null {
       const r = record(), f = fight();
@@ -685,14 +679,13 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     tick() {
       if (!site()) return;
       kit.hearOfIt();
-      if (winAt) { if (onWin && now() > winAt) { winAt = 0; onWin(); } } else if (owes()) onWin?.();
       if (!leadsWorld()) return;
       if (!record().seen && !mapped() && players().some((p) => p.alive && near(p, 95))) ask('seen');
       // The leader is somewhere else, or behind another tab, and a friend fights it: nothing draws it here, and it is directed all the same.
       if (fight() && now() - framedAt > 600) { unseen = phys !== null; step(0.25); }
     },
     reset() {
-      placed = spent = false; known = null; skew = 0; begun = -1; beats = []; recent = []; aloneSince = deadSince = 0; ringed = swept = -1; winAt = 0; framedAt = -Infinity;
+      placed = spent = false; known = null; skew = 0; begun = -1; beats = []; recent = []; aloneSince = deadSince = 0; ringed = swept = -1; framedAt = -Infinity;
       spits.length = puffs.length = 0; toldAt = new Map(); pace.clear();
       if (leadsWorld() && fight()) setState({ giantFight: null });
       kit.reset(); ear.reset();

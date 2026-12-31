@@ -80,7 +80,7 @@ export function makeRematches(deps: MissionDeps<GameState>, runs: () => readonly
       const p = me(), by = p.alive && !riding() ? stones().find((s) => near(p, s.at, USE_M)) ?? null : null, was = getState().callStone;
       if (by?.id !== was?.id || by?.tier !== was?.tier) setState({ callStone: by && { id: by.id, name: by.name, tier: by.tier } });
       // Once in a world, after its win has been seen.
-      if (leadsWorld() && !record()?.told && !getState().dragonDying && !getState().endingPending && stones().length) keep({ told: true });
+      if (leadsWorld() && !record()?.told && !getState().dragonDying && !getState().endingPending && !(getState().missions?.giant as { owed?: unknown } | undefined)?.owed && stones().length) keep({ told: true });
     },
     /** One called back has fallen again: the leader counts it. */
     beaten(id: string) {

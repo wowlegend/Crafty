@@ -128,6 +128,9 @@ export function LordBar() {
   return <div className="lord-told halo" data-testid="lord-told"><small>{t('lord.tonight')}</small><Told t={t} lord={now.lord} brief /></div>;
 }
 
+/** Who comes tonight, for the line that says what to do. */
+export const called = (t: Say): string | null => { const lord = comingIn(useGameStore.getState()); return lord && calledOf(t, lord); };
+
 /** The Journal's: who comes tonight, or stands now, and the lords this world has seen fall. */
 export function TonightCard() {
   const t = useT();

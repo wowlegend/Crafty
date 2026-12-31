@@ -37,7 +37,7 @@ describe('the way follows the one road', () => {
     vi.useFakeTimers();
     useGameStore.setState(state({ missions: { bell: { heard: true } }, hearthLit: true }));
     roadTo({ id: 'bell', at: null });
-    const { getByTestId } = render(<ObjectiveLine quests={[]} />);
+    const { getByTestId } = render(<ObjectiveLine />);
     act(() => vi.advanceTimersByTime(1100));
     expect(getByTestId('road-line').textContent).toMatch(/road\.bell|Sunken Bell/);
   });
@@ -54,7 +54,7 @@ describe('the line, the compass and the Journal name the same next thing', () =>
     store.setState({ ...state(more), hearthLit: true, hearthFlame: 1, gameStarted: true, coach: null, missionHere: null, playerPosition: { x: c.x * k, y: 60, z: c.z * k }, spineViews: { Card: () => null },
       missionViews: { Objective: MissionObjective, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => !!missionRuns()[s.missionHere]?.leaving?.() } });
     missions.tick();
-    const line = render(<ObjectiveLine quests={[]} />).container.textContent, to = followed(S(), S().playerPosition, {});
+    const line = render(<ObjectiveLine />).container.textContent, to = followed(S(), S().playerPosition, {});
     const box = render(<QuestLog quests={[]} onClose={() => {}} />).container, now = box.querySelector('[data-now]') ?? box.querySelector('.story-now');
     cleanup();
     return { line, journal: (now?.querySelector('em') ?? now)?.textContent, row: now?.dataset.step, to };
@@ -99,7 +99,7 @@ describe('the line, the compass and the Journal name the same next thing', () =>
       const done = { heard: true, seen: true, done: true }, { x, y, z } = missionRuns().tower.world(at);
       store.setState({ missionHere: null, playerPosition: { x, y, z }, missions: { bell: done, mirror: done, pup: done, tower: { heard: true, done: true }, mend: { ring: { bell: true, mirror: true, pup: true } } } });
       missions.tick();
-      const text = render(<ObjectiveLine quests={[]} />).container.textContent;
+      const text = render(<ObjectiveLine />).container.textContent;
       cleanup();
       return text;
     };
