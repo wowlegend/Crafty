@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
+import { EMAIL, NAME } from '../../scripts/dev/names.mjs';
 import { fixtureGitWith, isolatedGitEnv } from './_isolatedGit.js';
 import { lines, moves, played, text, tools } from './_rehearsalTools.cjs';
 
@@ -57,9 +58,11 @@ export function rehearsal(files) {
     has(ref) { main.checkout(); git('push', '-q', '--force', 'origin', `HEAD:${ref}`); },
     /** Origin refuses the next push to `ref`, once: a bad moment of the network. */
     refuseOnce: (ref) => writeFileSync(join(top, 'origin.git/hooks/update'), `#!/bin/sh\n[ "$1" = ${ref} ] && [ ! -e '${top}/blip' ] && { touch '${top}/blip'; exit 1; }\nexit 0\n`, { mode: 0o755 }),
-    /** A pull request stands open that is to land by hand, and nobody comes for it. */
-    byHand(n) {
+    /** A pull request stands open that is to land by hand, and nobody comes for it. `change`: the files it writes. */
+    byHand(n, change = {}) {
       main.checkout();
+      for (const [file, words] of Object.entries(change)) writeFileSync(join(app, file), words);
+      if (Object.keys(change).length) { git('add', '-A'); git('-c', `user.name=${NAME}`, '-c', `user.email=${EMAIL}`, 'commit', '-q', '-m', 'x'); }
       git('push', '-q', 'origin', `HEAD:refs/heads/by-hand-${n}`);
       const repo = { full_name: 'a/b' };
       appendFileSync(join(top, 'pulls'), `${JSON.stringify({ number: n, title: 'x', labels: [{ name: 'land:by-hand' }], head: { sha: git('rev-parse', 'HEAD'), ref: `by-hand-${n}`, repo }, base: { repo } })}\n`);

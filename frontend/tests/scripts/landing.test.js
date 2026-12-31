@@ -10,6 +10,7 @@ import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal
 import { health, landingLines } from '../../scripts/dev/land.mjs';
 import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
+import { takesOut } from '../../scripts/ci/undone.mjs';
 import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
@@ -387,6 +388,20 @@ describe('what goes live', () => {
     expect(there()).toBe(next);
     expect(said.at(-1)).toMatch(/DID NOT GO to crafty.neondrop.gg: ! \[rejected\]/);
   }));
+
+  it('stops a branch whose files are older than the main it stands on, and none that works on what landed, takes one file back or means it', () => standIn(({ commit, git }) => {
+    const first = { 'src/a.js': 'a1', 'src/a.test.js': 't1', 'src/b.js': 'b1' };
+    commit(first);
+    commit({ 'src/a.js': 'a2', 'src/a.test.js': 't2' }, 'Land #7: The limits');
+    const main = commit({ 'src/a.js': 'a3' }, 'Land #8: Lower, says @who');
+    const from = (files, words) => { git('checkout', '-q', '--detach', main); return takesOut(main, commit(files, words)); };
+    const no = from({ ...first, 'src/mine.js': 'mine' });
+    expect(no.why).toMatch(/: a\.js, a\.test\.js$/);
+    expect(no.more).toMatch(/^- `Land #8: Lower, says @who`: frontend\/src\/a\.js\n- `Land #7: The limits`: frontend\/src\/a\.js, frontend\/src\/a\.test\.js\n\n/);
+    expect(from({ ...first, 'src/mine.js': 'mine' }, 'Unlimited\n\nTakes back #7: nobody liked it')).toBe(null);
+    expect(from({ 'src/a.js': 'a4', 'src/a.test.js': 't4' })).toBe(null);
+    expect(from({ 'src/a.js': 'a1' })).toBe(null);
+  }), 20_000);
 
   it('is read from the page', () => {
     expect(builtFrom('<head><meta name="build" content="5dda4063010b4789f32ed6ccf876344a60fb08d7 2026-12-23T11:35:00Z"></head>')).toBe('5dda4063010b4789f32ed6ccf876344a60fb08d7');

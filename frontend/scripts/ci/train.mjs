@@ -24,6 +24,7 @@ import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
 import { goesLive, ledger, mirror, owes, pair, publish, room, watch } from './live.mjs';
 import { REPO, api, dispatch, failedItself, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
+import { takesOut } from './undone.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
 import { marked, putRight } from '../dev/names.mjs';
 
@@ -71,7 +72,7 @@ const status = (sha, state, description) => setStatus(sha, state, 'landing', des
 const unlabel = (n, name) => { try { sh('gh', ['api', '-X', 'DELETE', `repos/${REPO}/issues/${n}/labels/${encodeURIComponent(name)}`]); } catch { /* already gone */ } };
 const rerun = (run) => api(`repos/${REPO}/actions/runs/${run.id}/rerun-failed-jobs`, '-X', 'POST');
 
-function stop(pr, why) {
+function stop(pr, why, more = 'Merge `origin/main` into the branch, fix it, push') {
   log(`#${pr.number} stopped: ${why}`);
   status(pr.sha, 'failure', why);
   unlabel(pr.number, LAND);
@@ -80,7 +81,7 @@ function stop(pr, why) {
   const second = why.startsWith('red') && firsts.has(pr.number);
   if (second) { unlabel(pr.number, FIRST); firsts.delete(pr.number); }
   // A comment wakes the session that watches the PR; a label or a status does not.
-  api(`repos/${REPO}/issues/${pr.number}/comments`, '-X', 'POST', '-f', `body=This did not land: ${why}.\n\nMerge \`origin/main\` into the branch, fix it, push, then \`node scripts/dev/land.mjs go${second ? ' --first' : ''}\`.${second ? ' Until then it no longer goes first, so the PRs that waited for it land.' : ''} Posted by the landing train (\`frontend/scripts/ci/train.mjs\`).`);
+  api(`repos/${REPO}/issues/${pr.number}/comments`, '-X', 'POST', '-f', `body=This did not land: ${why}.\n\n${more.replace(/\.$/, '')}, then \`node scripts/dev/land.mjs go${second ? ' --first' : ''}\`.${second ? ' Until then it no longer goes first, so the PRs that waited for it land.' : ''} Posted by the landing train (\`frontend/scripts/ci/train.mjs\`).`);
 }
 
 const CAR = 'workflow_dispatch';
@@ -159,11 +160,24 @@ function named(pr) {
   return null;
 }
 
-/** Merge one PR into the checked-out car. Returns null, or { stop: why }, or { wait: why } for a later car. */
+const whole = new Map(); // where a PR left main, and its head: what undone.mjs said
+/** Why this PR would take out what others have just landed, or null. When that cannot be told, no landing waits for it. */
+function older(pr) {
+  const key = `${git('merge-base', 'origin/main', pr.sha)} ${pr.sha}`;
+  if (!whole.has(key)) try { whole.set(key, takesOut('origin/main', pr.sha)); } catch (e) {
+    log(`whether #${pr.number} takes out newer work cannot be told: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
+    whole.set(key, null);
+  }
+  return whole.get(key);
+}
+
+/** Merge one PR into the checked-out car. Returns null, or { stop: why, more: what to do }, or { wait: why } for a later car. */
 function board(pr) {
   const no = named(pr); // first: until then a branch from main's old history seems to edit all that main ever changed
   if (no) return { stop: no };
   if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return { stop: 'edits a workflow: land it from its session with land.mjs go --wait' };
+  const old = older(pr);
+  if (old) return { stop: old.why, more: old.more };
   const ours = git('rev-parse', 'HEAD');
   try {
     git('merge', '--no-ff', '--no-commit', pr.sha);
@@ -202,7 +216,7 @@ function depart(ready) {
     if (riders.length >= Math.min(room, seats.get(pr.number) || SEATS)) continue;
     const no = board(pr);
     if (!no) { riders.push(pr); room = Math.min(room, seats.get(pr.number) || SEATS); }
-    else if (no.stop) stop(pr, no.stop);
+    else if (no.stop) stop(pr, no.stop, no.more);
     else tell(pr, no.wait);
   }
   if (!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) return false;
@@ -456,6 +470,12 @@ async function round() {
       if (putRight(hand.head.sha) !== hand.head.sha) {
         unlabel(hand.number, BY_HAND);
         stop({ number: hand.number, sha: hand.head.sha }, 'a commit is not by wowlegend: `land.mjs go` puts it right, in the copy main has');
+        return true;
+      }
+      const old = older({ number: hand.number, sha: hand.head.sha }); // its session may run a land.mjs that does not ask
+      if (old) {
+        unlabel(hand.number, BY_HAND);
+        stop({ number: hand.number, sha: hand.head.sha }, old.why, old.more);
         return true;
       }
       const tail = line.at(-1)?.sha || 'origin/main';

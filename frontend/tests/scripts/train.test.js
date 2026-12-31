@@ -39,3 +39,11 @@ it('tries again when crafty.neondrop.gg had a bad moment, and waits beside a pul
   main.train(80);
   expect(given(main)).toEqual(['old', 'new']);
 }, 90_000);
+
+it('starts no check for one whose files are older than main, and tells it what it would take out', () => {
+  const main = served({ 'src/game.txt': 'old', 'src/rule.txt': 'old' });
+  main.land(11, { 'src/game.txt': 'new', 'src/rule.txt': 'new' });
+  main.byHand(5, { 'src/game.txt': 'old', 'src/rule.txt': 'old' });
+  main.train(80);
+  expect(main.told(5)[0]).toMatch(/^This did not land: has files older than the main it stands on[^]*`Land #11: x`: frontend\/src\/game\.txt, frontend\/src\/rule\.txt/);
+}, 90_000);
