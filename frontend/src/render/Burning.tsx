@@ -1,0 +1,89 @@
+// Burning.tsx: the fire on whoever burns (the Ember Husk's crown, his shoulders and the beams in his back). Each flame has its foot on a bone and
+// stands up from there whichever way the body leans, as fire does. All of them in the world are one draw, whose places the bodies write as three walks
+// the scene, so that no flame is a frame behind. One light of the pool
+// (lightPool.tsx) goes with whichever of them is nearest: a pack of them would leave none for the player's own spells.
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import * as THREE from 'three';
+import type { Triple } from '../types/place.ts';
+import { flatBonesOf } from './flatBones.ts';
+import { hearthFireNodes } from './hearthFireNode.ts';
+import { makeLightRequest, registerPooledLight } from './lightPool.tsx';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { worldNow } from '../game/worldClock.ts';
+
+/** One flame: the bone it stands on, where its foot is on the body at rest, how wide and high it burns, metres, and how bright. */
+export interface Flame { on: string; at: Triple; wide: number; high: number; bright: number }
+/** Whoever burns, by the name of their model. */
+export const BURNS: Readonly<Record<string, readonly Flame[]>> = {
+  'mob-emberhusk': [
+    { on: 'chest', at: [0.40, 1.60, -0.34], wide: 0.50, high: 0.78, bright: 0.9 }, { on: 'chest', at: [-0.295, 1.36, -0.42], wide: 0.38, high: 0.52, bright: 0.85 }, // the broken ends of his beams
+    { on: 'head', at: [0.02, 1.62, -0.10], wide: 0.46, high: 0.56, bright: 0.8 }, { on: 'head', at: [0.09, 1.66, -0.13], wide: 0.28, high: 0.44, bright: 0.7 },
+    { on: 'clav_R', at: [-0.27, 1.24, -0.05], wide: 0.32, high: 0.34, bright: 0.6 },
+  ],
+};
+
+const LIGHT = 7, HEART: Triple = [0, 2.5, -0.3]; // over his flames: nearer, it would wash him out
+const FEWER = 3; // on the lowest tier: each is a sheet the card blends over what is behind it, and the first ones make the outline
+const MOST = 96; // flames at once: some dozen husks, more than a night sends
+
+/** Every flame in the world, one draw. */
+function makeField() {
+  const g = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1);
+  g.index = quad.index;
+  for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, quad.getAttribute(k));
+  const base = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3), puff = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
+  g.setAttribute('aBase', base);
+  g.setAttribute('aPuff', puff);
+  g.instanceCount = MOST;
+  const mesh = new THREE.Mesh(g, hearthFireNodes.wildFlame());
+  mesh.name = 'wild-flames';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  const light = makeLightRequest();
+  light.color.set('#FF7A2A'); light.distance = 11; light.decay = 1.6; light.lightsHands = false;
+  return { mesh, base, puff, free: Array.from({ length: MOST }, (_, i) => i), bodies: 0, light, away: Infinity, off: () => {} };
+}
+let field: ReturnType<typeof makeField> | null = null;
+
+const _at = new THREE.Vector3(), _m = new THREE.Matrix4();
+
+/** The fire on `mesh`, a body's skinned mesh with its own bones. `lit`: how high it burns, 0 to 1 and over (it flares before a blow, and dies with it). */
+export function Burning({ mesh, flames: all, lit }: { mesh: THREE.SkinnedMesh; flames: readonly Flame[]; lit: { readonly current: number } }) {
+  const scene = useThree((s) => s.scene), ref = useRef<THREE.Object3D>(null), low = useGameStore((s) => s.qualityTier === 'low');
+  const flames = useMemo(() => (low ? all.slice(0, FEWER) : all), [all, low]);
+  useEffect(() => {
+    const f = (field ??= makeField()), o = ref.current!, { skeleton } = mesh, flat = flatBonesOf(skeleton);
+    if (!f.bodies++) { scene.add(f.mesh); f.off = registerPooledLight(f.light) as () => void; }
+    const mine = f.free.splice(0, flames.length), foot = flames.map(({ on, at }) => {
+      const bone = Math.max(0, skeleton.bones.findIndex((b) => b.name === on));
+      return { bone, at: new THREE.Vector3(...at).applyMatrix4(mesh.bindMatrix).applyMatrix4(skeleton.boneInverses[bone]) };
+    });
+    o.updateMatrixWorld = () => {
+      const body = o.parent!.matrixWorld, tall = body.getMaxScaleOnAxis();
+      mine.forEach((slot, i) => {
+        const { wide, high, bright } = flames[i], { bone, at } = foot[i];
+        _at.copy(at).applyMatrix4(flat ? flat.worldOf(skeleton, bone, body, _m) : skeleton.bones[bone].matrixWorld).toArray(f.base.array, slot * 3);
+        const up = Math.min(1.5, lit.current);
+        f.puff.array.set([(slot * 0.37) % 1, wide * tall * Math.min(1, 0.4 + up * 0.6), high * tall * up, bright * Math.min(1, up * 2)], slot * 4);
+      });
+      f.base.needsUpdate = f.puff.needsUpdate = true;
+    };
+    return () => {
+      for (const slot of mine) f.puff.array.fill(0, slot * 4, slot * 4 + 4);
+      f.puff.needsUpdate = true;
+      f.free.push(...mine);
+      if (f.light.anchor === o) { f.light.anchor = null; f.away = Infinity; }
+      if (!--f.bodies) { f.mesh.removeFromParent(); f.off(); }
+    };
+  }, [mesh, flames, lit, scene]);
+  useFrame(({ camera }) => {
+    const f = field, o = ref.current;
+    if (!f || !o) return;
+    const away = _at.setFromMatrixPosition(o.parent!.matrixWorld).distanceToSquared(camera.position);
+    if (f.light.anchor !== o && away >= f.away) return;
+    f.light.anchor = o; f.away = away;
+    f.light.intensity = LIGHT * lit.current * (0.9 + 0.1 * Math.sin(worldNow() * 0.013) * Math.sin(worldNow() * 0.0071));
+  });
+  return <object3D ref={ref} position={HEART} />;
+}
