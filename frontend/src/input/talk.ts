@@ -36,11 +36,16 @@ const BESIDE_M = 2.2;
 const LEVEL_M = 7;
 const level = (p: Readonly<Point>, y: number) => Math.abs(p.y - y) < LEVEL_M;
 const byFire = (p: Readonly<Point>, within: number) => level(p, HEARTH_Y) && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= within;
-/** Whether the player stands at the fire with nothing left to do but wait for the first night (game/road.ts). */
+/** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
+const AHEAD = 0.72, UNDERFOOT_M = 1.4;
+/** Whether the player stands at the fire with nothing left to do but wait for the first night (game/road.ts). The village sits on the benches round
+ *  that fire by day, an arm's length from whoever comes to it as they were told: only a neighbour they turn to is who they mean. */
 function waitsForNight(store: GameState, p: Point | null | undefined): boolean {
   if (!p || !byFire(p, KINDLE_RANGE + 1) || !nightAwaits(store)) return false;
-  const fire = Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z), by = nearestVillager(p);
-  return !(by && Math.hypot(by.position.x - p.x, by.position.z - p.z) < Math.min(fire, BESIDE_M)); // someone right beside them is who they mean
+  const by = villagerMeant(store)?.position, camera = store.gameCamera;
+  if (!by || !camera?.updateWorldMatrix) return true;
+  const way = looks(camera), dx = by.x - p.x, dz = by.z - p.z, d = Math.hypot(dx, dz);
+  return d > Math.min(Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z), BESIDE_M) || dx * way.x + dz * way.z < d * AHEAD;
 }
 /** Whether the player stands at a Hearth that has gone out. */
 function atDoused(store: GameState): boolean {
@@ -235,8 +240,6 @@ export function talk(store: GameState): Told | null {
 
 /** A mission's things that the button takes too. Not a mirror: the spell it throws turns whichever mirror is aimed at. */
 const HANDS = new Set(['hoard', 'glass', 'captain', 'hand', 'stroke', 'tansy']);
-/** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
-const AHEAD = 0.72, UNDERFOOT_M = 1.4;
 /**
  * The second button on what the talk key would open or greet, where the player looks at it: a chest, a neighbour, a mission's own chest. A
  * press meant for a chest once put blocks of grass on it, eight in a row, and the chest never said why (playtest, 24 Dec 2026). True when it was that.
