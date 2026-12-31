@@ -1,0 +1,199 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 6,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.161,
+   "real": 13.991799999999989,
+   "did": {
+    "steps": 217,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 30.888,
+   "real": 16.453,
+   "did": {
+    "steps": 936,
+    "swings": 26,
+    "casts": 9,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 157
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": false,
+   "error": "the phone was put away for 1 minutes on open ground: nothing was saved as the page went out of sight: the save has them 2.3 m from where they stood | {\"at\":[-5.1,53,-19.9],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":57,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 68.481,
+   "real": 8.398900000000022,
+   "did": {
+    "steps": 257,
+    "metres": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-errand-touch.jpg",
+   "first": "the phone was put away for 1 minutes on open ground: nothing was saved as the page went out of sight: the save has them 2.6 m from where they stood | {\"at\":[2.8,53.8,-14.1],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":49,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Mason's Maul"
+   },
+   "game": 10.593,
+   "real": 8.760899999999966,
+   "did": {
+    "steps": 321,
+    "metres": 49
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 25.839,
+   "real": 6.228099999999976,
+   "did": {
+    "steps": 783,
+    "metres": 38
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 116,
+    "seconds": 4.7,
+    "health": 225
+   },
+   "game": 11.913,
+   "real": 3.7380999999999767,
+   "did": {
+    "steps": 361,
+    "metres": 156
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 1,
+    "grown": 1,
+    "greats": 0,
+    "burst": 2,
+    "felled": 1
+   },
+   "game": 1355.958,
+   "real": 38.22829999999999,
+   "did": {
+    "steps": 4726,
+    "casts": 2,
+    "metres": 178
+   },
+   "said": [
+    "1424s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [
+    "crossed: \"› Behind you\" (hud-compass) and \"Changes your spells\" (stone-say)"
+   ],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [
+    "crossed: \"N\" (hud-compass) and \"Changes your spells\" (stone-say)",
+    "crossed: \"21m\" (hud-compass) and \"Changes your spells\" (stone-say)"
+   ],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
