@@ -1,0 +1,24 @@
+ok   title (9 s played in 18 s) {} {"steps":283,"films":1}
+ok   first fight (31 s played in 37 s) {"weapon":"Twin Knives","dug":0} {"steps":945,"swings":15,"casts":8,"dodges":7,"roars":1,"metres":201}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 42 s) {"level":3,"coins":62,"at":"12","left":16} {"steps":638,"metres":65}
+       126s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 11 s) {"stone":15,"bought":"goods:chest","weapon":"Twin Knives"} {"steps":321,"metres":32}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":4,"dug":14,"built":3,"broken":3} {"steps":673,"metres":36}
+ok   watchtower (17 s played in 12 s) {"metres":192,"seconds":7.5,"health":235} {"steps":519,"jumps":4,"metres":247}
+  ... first night, 45 s: 7078 steps, {"at":[-3.1,52.9,-0.2],"health":"207/255","alive":true,"level":5,"coins":188,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["emberhusk 5.8 m","zombie 9.3 m","zombie 11 m","moss_brute 11.1 m"],"panel":[]}
+ok   first night (135 s played in 81 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":4101,"swings":158,"casts":38,"dodges":26,"heavies":3,"roars":2,"jumps":4,"drinks":3,"films":1,"metres":878}
+  ... cave, 45 s: 11466 steps, {"at":[100.3,32.2,48],"health":"275/275","alive":true,"level":6,"coins":301,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... cave, 90 s: 14386 steps, {"at":[59.1,43.6,58],"health":"275/275","alive":true,"level":6,"coins":391,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 11.1 m"],"panel":[]}
+ok   cave (173 s played in 93 s) {"won":17,"blows":51,"fought":80,"coal":5,"iron":19,"gold":0,"diamond":0,"health":275} {"steps":5232,"swings":113,"casts":14,"dodges":11,"heavies":5,"jumps":8,"drinks":1,"falls":1,"films":2,"metres":609}
+       425s fell: {"at":[104.9,32.2,39.5],"health":"0/275","alive":false,"level":6,"coins":298,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["oreheart 1.4 m"],"panel":[]}
+       427s the guard of the hall won, 1 so far
+       481s a blow dug the ground, at a oreheart 4.4 m off, 1.9 m up, with 604 left
+ok   save and reload (20 s played in 19 s) {"moved":0} {}
+ok   death (3 s played in 4 s) {"fellAt":[54,60],"roseAt":[2,2],"coinsLost":0,"mobs":15} {"steps":101,"falls":1,"metres":3}
+       17s fell: {"at":[54.5,45.1,60.1],"health":"0/295","alive":false,"level":7,"coins":401,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
