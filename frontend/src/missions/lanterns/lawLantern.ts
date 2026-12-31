@@ -91,6 +91,8 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
     },
     offer: (): Line | null => (near(TAKES_M) ? (next() ? `act.law.${next()!}` : 'act.lanterns.home') : null),
     use: () => near(TAKES_M) && flies(),
+    /** Whoever strikes at it is turned to it, and steps no farther (fight/playerFight.ts). */
+    struck: (): Flat | null => (near(STRIKES_M) ? LAW_POST : null),
     /** A blow turns it to the next land. */
     swing(at: Point, dir: Point) {
       if (!near(STRIKES_M)) return false;

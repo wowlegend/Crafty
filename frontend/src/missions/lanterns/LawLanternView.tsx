@@ -56,7 +56,7 @@ export function LawLanternView({ run }: { run: Run }) {
           <mesh material={k.wood} position={[-1.15, 2.4, 0]} castShadow><cylinderGeometry args={[0.07, 0.1, 5, 7]} /></mesh>
           <mesh material={k.wood} position={[-0.55, 4.8, 0]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.05, 0.06, 1.5, 6]} /></mesh>
           <group ref={sign} position={[-2.5, 1.55, 0.5]}><Sign law={shows.law} been={shows.been} /></group>
-          <PooledLight position={[0, 2.6, 0.6]} intensity={7} distance={12} color={tint} />
+          <PooledLight position={[0, 2.6, 0.6]} intensity={3.5} distance={12} color={tint} />
         </group>
       )}
       <group ref={over} visible={false}><Lantern size={1.75} burns={() => 1} tint={tint} paper={PAPER} handle /></group>
