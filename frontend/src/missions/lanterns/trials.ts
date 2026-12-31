@@ -10,14 +10,16 @@ import { show } from '../../arms/armsWorld.ts';
 import { playerBlow } from '../../combat/damage.js';
 import { crowdOf, DUELS, LIGHT, lightAt, RAIDERS, SONG, songOf, THIEF, type Isle, type Trial } from './rules.ts';
 import { singerAt } from './shape.ts';
+import { bells } from './bells.ts';
+import { volley } from './volley.ts';
 
-interface Local { x: number; h: number; z: number }
+export interface Local { x: number; h: number; z: number }
 /** What a trial is told of its island and may do there. */
 export interface IsleWorld {
   readonly isle: Isle; readonly at: number; /** More or fewer of them come, by the day's laws. */ readonly many: number;
   now(): number;
   getState(): GameState;
-  players(): (Local & { self: boolean })[];
+  players(): (Local & { self: boolean; id: number })[];
   /** A place of the island's own, over its ground, in the world; and back. */
   spot(p: { x: number; z: number }, h?: number): Point;
   local(p: Point): Local;
@@ -27,6 +29,10 @@ export interface IsleWorld {
   send(type: string, more?: Partial<Mob>, k?: number): number | null;
   great(type: string): number | null;
   lord(): number | null;
+  /** Lightning is to come down there: the ring that says so, and then the stroke. */
+  bolt(p: Point, then?: () => void): void;
+  /** Lightning, at once, to look at. */
+  sky(p: Point): void;
 }
 /** What the screen says of it: its line, how far it is from 0 to 1 when that can be drawn, and the number in its words. */
 export interface TrialView { readonly line: Line; readonly n?: number; readonly share?: number }
@@ -34,6 +40,10 @@ export interface TrialView { readonly line: Line; readonly n?: number; readonly 
 export interface Ring extends Point { readonly r: number; readonly full: number; readonly on: boolean; /** It is about to leap away: 0 to 1. */ readonly trembles?: number }
 /** A stone that sings: which, how brightly it is lit, 0 to 1. */
 export interface Singer extends Point { readonly i: number; readonly lit: number }
+/** A storm bell: which, whether it has rung, and when it did last. */
+export interface StormBell extends Point { readonly i: number; readonly rung: boolean; readonly at: number }
+/** The stone king's face and his star: how often it has cracked, how far he has drawn breath and how lately he was hurt, 0 to 1, and whom he looks at. */
+export interface StoneKing extends Point { /** The ground under him. */ readonly floor: number; readonly broken: number; readonly breath: number; readonly hurt: number; readonly looks: Point & { readonly floor: number }; readonly star: (Point & { readonly heat: number; readonly goes: boolean; readonly grows?: number }) | null }
 export interface Going {
   tick(): boolean;
   view(): TrialView;
@@ -41,10 +51,14 @@ export interface Going {
   stop?(): void;
   rings?(): readonly Ring[];
   singers?(): readonly Singer[];
+  bells?(): readonly StormBell[];
+  king?(): StoneKing;
   /** For the other pages (told.ts): where the light walks, on the island; and the stone that sang last, with how many have. */
   walks?(): { x: number; z: number; r: number; full: number; on: boolean; trembles: number };
   rung?(): readonly [i: number, count: number];
-  /** A friend struck that stone. */
+  /** And what else they need to show it: a few numbers of its own. */
+  more?(): readonly number[];
+  /** A friend struck that stone, or the star of that number. */
   ring?(i: number): void;
   /** A swing from `at` along `dir`, both the island's own: true when it met something of the trial's. */
   struck?(at: Local, dir: Local): boolean;
@@ -224,4 +238,4 @@ function song(w: IsleWorld): Going {
   };
 }
 
-export const TRIALS: Readonly<Record<Trial, (w: IsleWorld) => Going>> = { crowd, duel, light, thief, song, lord };
+export const TRIALS: Readonly<Record<Trial, (w: IsleWorld) => Going>> = { crowd, duel, light, thief, song, bells, volley, lord };

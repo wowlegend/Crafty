@@ -8,27 +8,30 @@ import type { Line } from '../../i18n/i18n.ts';
 import { act as request } from '../../net/role.ts';
 import { SONG, type Isle } from './rules.ts';
 import { singerAt } from './shape.ts';
-import { RATES, stoneNear, STRUCK_M, USED_M, type Going, type Ring } from './trials.ts';
+import { RATES, stoneNear, STRUCK_M, USED_M, type Going, type IsleWorld, type Ring } from './trials.ts';
+import { bellsTold } from './bells.ts';
+import { volleyTold } from './volley.ts';
 
-/** `key` is the run and its island; `ring` where the light stands on the island, how wide, how full, whether anyone is in it, and how near it is to leaping; `rung` the stone that sang last
+/** `more` is what the bells and the stone king say of themselves (Going.more). `key` is the run and its island; `ring` where the light stands on the island, how wide, how full, whether anyone is in it, and how near it is to leaping; `rung` the stone that sang last
  *  and how many have. */
-export interface RoadTold { readonly key: string; readonly line: Line; readonly n: number | null; readonly share: number | null; readonly ring: readonly [x: number, z: number, r: number, full: number, on: number, trembles?: number] | null; readonly rung: readonly [i: number, count: number] | null }
+export interface RoadTold { readonly key: string; readonly line: Line; readonly n: number | null; readonly share: number | null; readonly ring: readonly [x: number, z: number, r: number, full: number, on: number, trembles?: number] | null; readonly rung: readonly [i: number, count: number] | null; readonly more?: readonly number[] | null }
 interface Deps {
-  getState(): Pick<GameState, 'roadTold'> & { setRoadTold(t: RoadTold | null): void };
+  getState(): GameState & { setRoadTold(t: RoadTold | null): void };
   now(): number;
   spot(p: { x: number; z: number }, h?: number): Point | null;
+  players(): ReturnType<IsleWorld['players']>;
   sound(name: VoiceName, p: Point, rate?: number, reach?: number): void;
 }
 const to = (v: number, by: number) => Math.round(v * by) / by;
 
-export function makeTold({ getState, now, spot, sound }: Deps) {
+export function makeTold({ getState, now, spot, players, sound }: Deps) {
   let was = '', ghost: Going | null = null, of = '';
   /** The leader's: what `trial` shows now, or that there is none. */
   function say(trial: Going | null, key = '') {
     let next: RoadTold | null = null;
     if (trial) {
       const v = trial.view(), at = trial.walks?.() ?? null, rung = trial.rung?.() ?? null;
-      next = { key, line: v.line, n: v.n ?? null, share: v.share === undefined ? null : to(v.share, 100), ring: at && [to(at.x, 20), to(at.z, 20), at.r, to(at.full, 100), at.on ? 1 : 0, to(at.trembles, 10)], rung };
+      next = { key, line: v.line, n: v.n ?? null, share: v.share === undefined ? null : to(v.share, 100), ring: at && [to(at.x, 20), to(at.z, 20), at.r, to(at.full, 100), at.on ? 1 : 0, to(at.trembles, 10)], rung, more: trial.more?.() ?? null };
     }
     const text = JSON.stringify(next);
     if (text === was || (!next && !getState().roadTold)) return;
@@ -45,6 +48,7 @@ export function makeTold({ getState, now, spot, sound }: Deps) {
     let heard = t()!.rung?.[1] ?? 0;
     const hears = () => { const r = t()?.rung; if (r && r[1] !== heard) { heard = r[1]; lit[r[0]] = now(); const p = spot(singerAt(r[0], SONG.stones), 1.4); if (p) sound('lanternNote', p, RATES[r[0]], 60); } };
     const strike = (i: number) => i >= 0 && request('missions.lanterns.ring', { i });
+    const page = { now, getState, players, spot: (p: { x: number; z: number }, h?: number) => spot(p, h) ?? { x: 0, y: 0, z: 0 }, sound }, more = () => t()?.more ?? null;
     return ghost = {
       tick: () => false,
       view: () => { const s = t(); return s ? { line: s.line, ...(s.n !== null && { n: s.n }), ...(s.share !== null && { share: s.share }) } : { line: 'lanterns.lit' }; },
@@ -59,6 +63,7 @@ export function makeTold({ getState, now, spot, sound }: Deps) {
         ring.trembles = trembles;
         return p ? [{ ...p, r: s[2], full: ring.full, on: s[4] > 0, trembles }] : [];
       },
+      ...(isle.trial === 'bells' && bellsTold(page, more)), ...(isle.trial === 'volley' && volleyTold(page, more, strike)),
       ...(sings && {
         frame: hears,
         singers: () => lit.map((at, i) => ({ ...spot(singerAt(i, SONG.stones))!, i, lit: Math.max(0, 1 - (now() - at) / 650) })),

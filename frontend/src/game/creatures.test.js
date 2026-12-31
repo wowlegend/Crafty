@@ -88,11 +88,11 @@ describe('where creatures turn up', () => {
 });
 
 describe('evolution', () => {
-  it('evolves a first stage at 10 wins and a second at 25, and never a final stage or a legendary', () => {
+  it('evolves a first stage at 10 wins and a second at 60, and never a final stage or a legendary', () => {
     expect(evolutionAfter('scorchnewt', 9)).toBeNull();
     expect(evolutionAfter('scorchnewt', 10)).toBe('slagrunner');
-    expect(evolutionAfter('slagrunner', 24)).toBeNull();
-    expect(evolutionAfter('slagrunner', 25)).toBe('calderox');
+    expect(evolutionAfter('slagrunner', 59)).toBeNull();
+    expect(evolutionAfter('slagrunner', 60)).toBe('calderox');
     expect(evolutionAfter('calderox', 999)).toBeNull();
     expect(evolutionAfter('orrery', 999)).toBeNull();
     expect(evolutionAfter('pig', 999)).toBeNull();

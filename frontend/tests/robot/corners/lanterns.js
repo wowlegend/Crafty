@@ -15,6 +15,20 @@ async function plays(t, player) {
   if (trial === 'crowd' || trial === 'duel' || trial === 'lord') { for (let i = 0; i < 12 && !over(); i++) { whole(t); await player.fight({ m: 34, limit: 12, home: body(), leash: 30, done: () => { whole(t); return over(); } }); await t.seconds(0.3); } }
   if (trial === 'light') { for (let i = 0; i < 400 && !over(); i++) { whole(t); const r = run().rings()[0]; if (r) { t.look(Math.atan2(-(r.x - body().x), -(r.z - body().z)), 0); t.hands.move(Math.hypot(r.x - body().x, r.z - body().z) > 1 ? { f: 1 } : undefined); } await t.seconds(0.12); } t.hands.move(); }
   if (trial === 'thief') { for (let i = 0; i < 300 && !over(); i++) { whole(t); const m = mine().find((e) => e.isStatic) ?? mine()[0]; if (m) { t.lookAt({ x: m.position.x, y: m.position.y, z: m.position.z }); const d = Math.hypot(m.position.x - body().x, m.position.z - body().z); t.hands.move({ f: d > 1.6 ? 1 : 0 }); if (d < 2.6) await t.strike(); } await t.seconds(0.1); } t.hands.move(); }
+  // It looks at the star, and strikes as it is there.
+  if (trial === 'volley') for (let i = 0; i < 900 && !over(); i++) {
+    whole(t); const k = run().trial?.()?.king?.(), s = k?.star, near = s && !s.goes && s.grows === undefined && Math.hypot(s.x - body().x, s.z - body().z) < 3.9;
+    if (k) t.lookAt(s && !s.goes ? { x: s.x, y: body().y, z: s.z } : { x: k.x, y: body().y, z: k.z });
+    if (near) { await t.strike(); await t.picture?.(`volley-hit-${i}`); } else await t.seconds(0.06);
+  }
+  // By a bell it waits, and steps off and back again, till the storm has rung it; then on to the next.
+  if (trial === 'bells') for (let i = 0; i < 900 && !over(); i++) {
+    whole(t); const b = (run().trial?.()?.bells?.() ?? []).find((o) => !o.rung), d = b ? Math.hypot(b.x - body().x, b.z - body().z) : 0, off = i % 26 > 19;
+    if (b) t.look(Math.atan2(-(b.x - body().x), -(b.z - body().z)) + (off ? Math.PI : 0), 0);
+    t.hands.move(b && (off || d > 2.3) ? { f: 1 } : undefined); await t.seconds(0.1);
+    if (i % 60 === 40) await t.picture?.(`bells-${i}`);
+  }
+  t.hands.move();
   // It looks at each stone as the song has them, and strikes it when the stones have done singing.
   if (trial === 'song') for (let i = 0; i < 60 && !over(); i++) {
     const v = run().view(), trialNow = run().trial?.(), says = trialNow?.view();
@@ -82,7 +96,7 @@ export const lanterns = [
     },
   },
   // One island each, the way there asked for and not played: what waits on it is.
-  ...[['thief', 1], ['light', 1], ['song', 2], ['duel', 2], ['lord', 4]].map(([trial, to]) => ({
+  ...[['thief', 1], ['light', 1], ['volley', 1], ['bells', 1], ['song', 2], ['duel', 2], ['lord', 4]].map(([trial, to]) => ({
     id: `lanterns-${trial}`, proves: [`lanterns-${trial}`], from: () => START, limit: 900,
     does: `the ${trial} of the road can be done, and its lantern burns`,
     async play(player, _s, t) {

@@ -10,7 +10,8 @@ import { me } from '../../net/players.ts';
 import { PooledLight } from '../../render/lightPool.tsx';
 import { LANDS, type Land } from '../../world/law.ts';
 import type { LawLantern as Run } from './lawLantern.ts';
-import { drawn, kit, Lantern } from './scene.tsx';
+import { drawn, kit } from './glow.ts';
+import { Lantern } from './scene.tsx';
 
 /** What shines in it: something of each land's own light. */
 const SHINES: Readonly<Record<Land | 'home', string>> = {

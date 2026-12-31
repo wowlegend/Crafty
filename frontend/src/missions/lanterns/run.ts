@@ -6,7 +6,7 @@
 // Nobody is held here: a lantern home hangs on every island, and all that was won is in the bag as it falls.
 import { islebackDark } from '../../render/islebackShade.ts';
 import type { Vector3 } from 'three';
-import { show } from '../../arms/armsWorld.ts';
+import { lightning, show } from '../../arms/armsWorld.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import type { Mob } from '../../ecs/entity.ts';
@@ -41,7 +41,7 @@ import { makeRiftPowers, powersOf } from '../rift/powers.ts';
 import type { Offer, Stage } from '../rift/run.ts';
 import type { Local, MissionDeps } from '../types.ts';
 import { depthOf, paysAt } from '../../game/dark.ts';
-import { foesUnder, lawful, lawsOf, sizeOf } from './laws.ts';
+import { BOLT, foesUnder, lawful, lawsOf, sizeOf } from './laws.ts';
 import { makeLawsHere } from './lawsHere.ts';
 import { hoursLeft, roadOn, today } from './on.ts';
 import { AGAIN, clockOf, dayOf, farOf, flightOf, FRESH, hangs, isleOf, lampNo, LAST, leastOf, legsOf, nextRoad, payOf, roadOf, sanitize, SONG, step, strengthOf, type Isle, type RoadStory, type Run } from './rules.ts';
@@ -49,6 +49,7 @@ import { FLAT_M, groundAt, homeward, homewardAt, LAMP_AT, LANDS_AT, onward, plac
 import type { RoadSite } from './site.ts';
 import { TRIALS, type Going, type Ring, type TrialView } from './trials.ts';
 import { makeTold } from './told.ts';
+import { bellAt, BELLS } from './bells.ts';
 
 const BODY_M = 0.97; // the body's middle over the ground it stands on
 const FEET_M = BODY_M + EYE_HEIGHT_M;
@@ -105,13 +106,15 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   /** A place of an island's own, over its ground, in the world. */
   const onIsle = (mid: Local, isle: Isle, p: { x: number; z: number }, h = 0): Point => kit.world({ x: mid.x + p.x, h: mid.h + (groundAt(isle, p.x, p.z) ?? 0) + h, z: mid.z + p.z });
   const here = () => { const run = record().run; return run && site() ? { run, mid: hereOf(run), isle: isleOf(run) } : null; };
-  const told = makeTold({ getState, now, spot: (p, h) => { const o = here(); return o && onIsle(o.mid, o.isle, p, h); }, sound: (name, p, rate, reach) => sound(name, p, rate, reach) });
+  const told = makeTold({ getState, now, spot: (p, h) => { const o = here(); return o && onIsle(o.mid, o.isle, p, h); }, players: () => aloftNow(), sound: (name, p, rate, reach) => sound(name, p, rate, reach) });
   /** What the trial shows here: the leader's own, or what the leader says of it. */
   const shown = (): Going | null => { const h = here(); return trial ?? (h && !leadsWorld() && h.run.phase === 'trial' ? told.trial(`${h.run.id} ${h.run.at}`, h.isle) : null); };
   /** A place of the world's in the frame of the island the run is on. */
   const localOf = (p: Point): Local | null => { const h = here(); if (!h) return null; const l = kit.local(p.x, p.y, p.z); return { x: l.x - h.mid.x, h: l.h - h.mid.h, z: l.z - h.mid.z }; };
   const upThere = (p: Point) => { const l = localOf(p); return !!l && Math.hypot(l.x, l.z) < REACH_M + 14 && l.h > -CATCH_M && l.h < 46; };
   const inside = () => players().filter((p) => p.alive && !p.away && upThere(p));
+  /** Whoever is on the island, in its own frame. */
+  const aloftNow = () => inside().map((p) => { const l = localOf(p)!; return { ...l, id: p.id as number, self: p.id === me().id }; });
   const mine = () => kit.mine() as Mob[];
   const walking = () => !!part && !part.over && !!record().run;
   /** The lantern at the edge of the village, over the ground that is there. */
@@ -306,11 +309,13 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     const mid = hereOf(run), isle = isleOf(run), at = run.at, ruled = foesUnder(lawsOf(run.day)), deep = depthOf(getState().dark);
     return {
       isle, at, many: ruled.many, day: run.day, now, getState,
-      players: () => inside().map((p) => { const l = localOf(p)!; return { ...l, self: p.id === me().id }; }),
+      players: aloftNow,
       spot: (p: { x: number; z: number }, h = 0) => onIsle(mid, isle, p, h),
       local: (p: Point) => localOf(p)!,
       up: mine,
       sound, remove: deps.remove,
+      bolt: (p: Point, then?: () => void) => laws.marks(p, BOLT, true, then),
+      sky(p: Point) { lightning({ x: p.x, y: p.y + 26, z: p.z }, p, 2, 340); sound('zap', p, 0.8, 70); },
       /** One of the island's, out of its ground, away from everyone. */
       send(type: string, more: Partial<Mob> = {}, k = 1) {
         const kind = MOB_TYPES[type] ?? MOB_TYPES.zombie!, s = strengthOf(farOf(run), might().hit, might().hold), all = inside().map((p) => localOf(p)!);
@@ -358,7 +363,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       if (trialOf !== key && !all.some((p) => { const l = localOf(p)!; return l.h < STANDS_M && !(ride && p.id === me().id); })) return; // still on their way: nothing begins before somebody stands there
       if (trialOf !== key) { trialOf = key; endedAt = giftAt = 0; ready.clear(); trial = TRIALS[isleOf(run).trial](world(run)); }
       const kind = isleOf(run).trial;
-      laws.tick(lawsOf(run.day), !endedAt && kind !== 'song'); // no lightning on those who listen
+      laws.tick(lawsOf(run.day), !endedAt && kind !== 'song' && kind !== 'bells'); // no lightning on those who listen, and the bells have their own
       const waits = laws.owed() && (kind === 'crowd' || kind === 'duel');
       if (!endedAt && trial!.tick() && !waits) { endedAt = t; trial!.stop?.(); laws.clear(); }
       if (inSession()) told.say(trial, key);
@@ -441,6 +446,8 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     ways: () => ways as readonly Way[], waysAt: () => waysAt, back,
     /** Where the four stones that sing stand, on the island that has them. */
     stones: (): readonly Point[] => { const h = here(); return h?.isle.trial === 'song' ? Array.from({ length: SONG.stones }, (_, i) => onIsle(h.mid, h.isle, singerAt(i, SONG.stones))) : []; },
+    /** And the bells. */
+    bells: (): readonly Point[] => { const h = here(); return h?.isle.trial === 'bells' ? Array.from({ length: BELLS.many }, (_, i) => onIsle(h.mid, h.isle, bellAt(i))) : []; },
     ride: () => ride, flashAt: () => flashAt,
     rings: (): readonly Ring[] => shown()?.rings?.() ?? [],
     trial: shown,
@@ -484,9 +491,10 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       if (o) { take(o); return true; }
       const w = nearest(ways, 4);
       if (w) { go(w); return true; }
+      if (upThere(me()) && shown()?.used?.(localOf(me())!)) return true; // before the lantern home: a star that is there is struck, wherever they stand
       const b = back();
       if (b && nearest([b], 2.6)) { go(b); return true; }
-      return (upThere(me()) && shown()?.used?.(localOf(me())!)) || false;
+      return false;
     },
     offer(): Line | null {
       if (ride) return null;
@@ -494,9 +502,10 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       if (looked() ?? nearest(offers, STONE_REACH_M + 1)) return 'act.riftPower';
       const w = nearest(ways, 4);
       if (w) return w.home ? 'act.lanterns.home' : w.on ? 'act.lanterns.on' : 'act.lanterns.go';
+      const asks = upThere(me()) && shown()?.usable?.(localOf(me())!);
+      if (asks) return asks;
       const b = back();
-      if (b && nearest([b], 2.6)) return 'act.lanterns.home';
-      return (upThere(me()) && shown()?.usable?.(localOf(me())!)) || null;
+      return b && nearest([b], 2.6) ? 'act.lanterns.home' : null;
     },
     /** The blow that would fell them: once for each second wind they hold it is a rising, and then the end of their road. */
     catches(key: string) {
@@ -547,7 +556,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       if (!h) return;
       dropThrown();
       trial?.frame?.(stage.dt);
-      if (leadsWorld() && h.run.phase === 'trial') laws.hurt(under());
+      if (leadsWorld() && h.run.phase === 'trial') { laws.land(); laws.hurt(under()); }
       if (ride || !part) return;
       const l = localOf(p)!;
       // Off its edge: the wind has them, and sets them down again. Once all is lit it lets them fly home, and whoever's road is over is home already.

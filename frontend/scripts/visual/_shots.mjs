@@ -686,6 +686,54 @@ const flight = `(o) => {
   if (offer) { R.rose ??= o.ms; look(offer, -0.12, 4); if (o.ms > R.rose + 1900) { R.rose = undefined; R.run.use(); } } else if (way) { R.came ??= o.ms; look(way, 0.06, 3); key('KeyW', o.ms > R.came + 1500); }
 }`;
 
+/** On the second island of a day's road (missions/lanterns): the stone king's, or with SIDE 0 the storm bells'. */
+const isleTrial = async ({ S, store, use, clock }) => {
+  const SIDE = 1, [{ missionRuns }, { mobsQuery, ecs }] = await Promise.all(['/src/missions/live.ts', '/src/ecs/world.ts'].map(use));
+  while (!missionRuns().lanterns?.site()) await clock.step(50);
+  const run = missionRuns().lanterns, rb = S().playerRigidBodyRef.current, cam = S().gameCamera, post = run.post(), at = () => run.record().run;
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({
+    ambientGroups: { place: () => null }, _spawnTime: 0, level: 12, equipment: { ...s.equipment, weapon: 'Everfrost' }, maxHealth: 400, playerHealth: 400, mana: s.maxMana, controlsSeen: true, controlsCardDone: true,
+    coach: null, hearthLit: true, hearthFlame: 1, questSpine: { ...s.questSpine, held: true },
+  }));
+  rb.setTranslation({ x: post.x, y: post.y + 1.2, z: post.z + 2 }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.order = 'YXZ';
+  for (let i = 0; i < 20; i++) await clock.step(33);
+  run.ask('begin', { id: 7, day: run.day() });
+  const there = async (n) => { for (let i = 0; i < 900 && !(at()?.at === n && !run.ride() && run.view()); i++) await clock.step(33); };
+  await there(0); run.ask('lit', 0); await clock.step(100); run.ask('open', 0); await clock.step(100); run.ask('go', SIDE); await clock.step(300); await there(1);
+  window.__trial = { run, said: [], last: '', down: 0, next: 0, ms: 0 };
+  window.__film.told = () => window.__trial.said.join('\n');
+};
+/** By a player with a good eye: the star is struck as it is there; by a bell they wait for the ring, and are gone when it closes. */
+const trialling = `(o) => {
+  const R = window.__trial, s = o.S(), ms = o.ms, cam = s.gameCamera, at = s.playerRigidBodyRef.current.translation(), dt = Math.min(0.1, Math.max(0, ms - R.ms) / 1000), t = R.run.trial();
+  R.ms = ms;
+  o.store.setState({ playerHealth: Math.max(s.playerHealth, s.maxHealth * 0.7) });
+  const now = [R.run.record().run?.phase, t?.king?.().broken ?? t?.bells?.().filter((b) => b.rung).length].join(' ');
+  if (now !== R.last) { R.last = now; R.said.push(Math.round(ms) + ' ' + now); }
+  R.keys ??= new Set();
+  const key = (code, on) => { if (on === R.keys.has(code)) return; if (on) R.keys.add(code); else R.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true })); };
+  const look = (p, up, by) => { const off = Math.atan2(at.x - p.x, at.z - p.z) - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * by); cam.rotation.x += (up - cam.rotation.x) * Math.min(1, dt * by); };
+  const press = () => { s.pressPrimary(0, 'mouse'); R.down = ms; };
+  if (R.down && ms > R.down + 70) { s.releasePrimary('mouse'); R.down = 0; }
+  const king = t?.king?.(), bells = t?.bells?.();
+  if (king) {
+    const star = king.star, far = star ? Math.hypot(star.x - at.x, star.z - at.z) : 99;
+    look(king, 0.1, 3.2);
+    key('KeyW', ms > 900 && ms < 1700);
+    if (star && !star.goes && star.grows === undefined && far < 4.4 && ms > R.next) { press(); R.next = ms + 520; }
+  } else if (bells) {
+    const next = bells.find((b) => !b.rung), last = bells.filter((b) => b.rung).sort((a, b) => b.at - a.at)[0], fresh = last && R.rang !== last.i;
+    if (fresh) { R.rang = last.i; R.off = ms + 500; }
+    if (!next || ms < (R.off ?? 0)) { key('KeyW', false); if (last) look(last, 0.12, 4); return; }
+    const d = Math.hypot(next.x - at.x, next.z - at.z), ring = ms - (R.ring ?? -9999);
+    if (d < 2.7 && ring > 2600) R.ring = ms;
+    const leaves = ring > 1900 && ring < 2600;
+    look(leaves ? { x: at.x * 2 - next.x, z: at.z * 2 - next.z } : next, 0.08, leaves ? 9 : 4); key('KeyW', leaves || d > 2.5);
+  } else { for (const code of [...R.keys]) key(code, false); }
+}`;
+
 export const SHOTS = {
   ...TRAILER,
   ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
@@ -713,6 +761,8 @@ export const SHOTS = {
   crates: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 18, ready: crates, each: breaking, begin: () => {}, wait: 7000 },
   wonders: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 40.8, ready: wonders, each: wondering, begin: () => {}, wait: 7000 },
   road: { size: [1280, 720], query: '&road=20829', at: 0.1, weather: 'fair', seconds: 36, ready: road, each: flight, begin: () => {}, wait: 7000 },
+  king: { size: [1280, 720], query: '&road=20836', at: 0.1, weather: 'fair', seconds: 27, ready: isleTrial, each: trialling, begin: () => {}, wait: 7000 },
+  bells: { size: [1280, 720], query: '&road=20836', at: 0.1, weather: 'fair', seconds: 27, ready: String(isleTrial).replace('SIDE = 1', 'SIDE = 0'), each: trialling, begin: () => {}, wait: 7000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },

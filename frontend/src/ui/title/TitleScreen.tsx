@@ -62,7 +62,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const locale = useGameStore((s) => s.locale), little = useOwnHero((s) => childAt(s.hero));
   const world = useGameStore((s) => s.continueWorld);
   const held = useGameStore((s) => s.bootHeld), vigil = useGameStore((s) => s.vigil);
-  const Tonight = useGameStore((s) => (s.continueWorld && !s.vigil ? s.lordViews?.AtTitle : null));
+  const Tonight = useGameStore((s) => (s.continueWorld && !s.vigil ? s.lordViews?.AtTitle : null)), Road = useGameStore((s) => (s.continueWorld && !s.vigil ? s.missionViews?.AtTitle : null));
   const notice = useGameStore((s) => s.titleNotice), way = useGameStore((s) => s.titleWay);
   const built = useGameStore((s) => s.isSpawnChunkLoaded), drawn = useGameStore((s) => s.worldDrawn);
   // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when
@@ -124,6 +124,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
             </Button>
             {world && <p data-testid="title-continue-meta" className="title-note">{vigil ? t('menu.hold.meta', { n: vigil.held, best: vigil.best }) : continueCaption(world, t, locale)}</p>}
             {Tonight && <Tonight />}
+            {Road && <Road />}
             {/* The boot did not open the newest world (game/worldBoot.js bootHeld): the title says why. */}
             {!world && held && (
               <p data-testid="title-held" className="title-note">{t(HELD[held.reason], { name: worldName(held, locale) })}</p>

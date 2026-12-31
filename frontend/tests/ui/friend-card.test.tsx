@@ -33,3 +33,20 @@ it('comes up again after the fight, with its choice, and nobody is swapped unsee
   pass(15_000);
   expect(up(), 'and then it goes').toBe(0);
 });
+
+it('says what it can still become: with one they have, by itself, or with one they have not met', async () => {
+  (await import('../../src/night/nightStrings.ts')).mergeStrings((await import('../../src/i18n/creatureStrings.ts')).CREATURE_STRINGS);
+  vi.useFakeTimers();
+  setActive(true);
+  const may = (type: string, more: Partial<ReturnType<typeof S>>) => {
+    useGameStore.setState({ gameStarted: true, atTitle: false, binds: 2, home: [], squad: [], ...more });
+    const page = render(<><FriendKeeper /><FriendCard /></>);
+    act(() => { emit(EVENTS.friendNews, { type, kind: 'joined', home: false, first: true }); }); pass(600);
+    const text = screen.queryByTestId('friend-may')?.textContent ?? null;
+    pass(15_000); page.unmount();
+    return text;
+  };
+  expect(may('duskhound', { squad: [{ type: 'duskhound' }, { type: 'skeleton' }] })).toMatch(/become/);
+  expect(may('scorchnewt', { squad: [{ type: 'scorchnewt' }] })).toMatch(/10/);
+  expect(may('cow', {})).not.toMatch(/victories/);
+});

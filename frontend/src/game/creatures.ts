@@ -44,8 +44,9 @@ const STAGE_STATS: Readonly<Record<Size, Stats>> = {
   legend: { health: 650, damage: 30, speed: 2.1, xp: 300 },
 };
 
-/** Victories in the squad that evolve a creature of each stage; a final stage and a legendary do not evolve. */
-export const EVOLVE_WINS: Readonly<Record<number, number>> = { 1: 10, 2: 25 };
+/** Victories in the squad that evolve a creature of each stage; a final stage and a legendary do not evolve. The first comes in the first fights; the last is an evening's: at 25 two players had all
+ *  there was of a creature ten minutes after they met it. */
+export const EVOLVE_WINS: Readonly<Record<number, number>> = { 1: 10, 2: 60 };
 
 // How often each stage turns up in the wild, against the others of its element.
 const STAGE_RARITY: Readonly<Record<number, number>> = { 1: 6, 2: 2, 3: 0.5 };

@@ -69,9 +69,9 @@ describe('a squad creature evolving', () => {
     expect(s.squad).toEqual([{ type: 'scorchnewt', wins: 2 }, { type: 'zombie' }]);
   });
 
-  it('takes a second stage on to its final stage at 25 more, and a final stage nowhere', () => {
+  it('takes a second stage on to its final stage at 60 more, and a final stage nowhere', () => {
     install();
-    ally('slagrunner', 'ally_1', { creatureWins: 24 });
+    ally('slagrunner', 'ally_1', { creatureWins: 59 });
     ally('calderox', 'ally_2');
     wins(1);
     vi.advanceTimersByTime(5000);
