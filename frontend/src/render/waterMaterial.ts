@@ -33,6 +33,9 @@ const DEEP: ByKind = [lin('#2C7C86'), lin('#1583AC'), lin('#3C86AE'), lin('#4659
 const FOAM = lin('#F4FAFA');
 const SAND = lin('#D9C08C'), GROWN = lin('#3F5F58'); // a bed nobody can see: bare, and under coral or weed
 
+/** How much of what stands behind it the water must mirror before anything but the sky is looked for, 0 to 1. */
+const GLANCE = 0.036;
+
 const depthAt = (uv: Vec2) => perspectiveDepthToViewZ(depthBehind(uv).r, cameraNear, cameraFar).negate();
 
 /** What a ray from `from` along `dir` (view space) meets on screen: vec4(colour, how sure). `steps` 0 looks only at the sky. */
@@ -215,8 +218,11 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
     const sky = skyAlong(R).toVar();
     if (!plain) {
-      const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
-      sky.assign(mix(sky, got.rgb, got.a));
+      // Seen from steeply over it, it shows a thirtieth of what it mirrors: the open sky does for that, and nothing is looked for.
+      If(fresnel.greaterThan(GLANCE), () => {
+        const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
+        sky.assign(mix(sky, got.rgb, got.a.mul(smoothstep(GLANCE, GLANCE * 1.6, fresnel))));
+      });
     }
     const lit = mix(body, sky, fresnel).toVar();
 
