@@ -49,7 +49,8 @@ export function SkyLife() {
     const st = useGameStore.getState();
     const t = followSkyClock(clock, st.gameTime, delta, st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND);
     const sky = skyFrameRef.current;
-    const day = Number.isFinite(st.gameTime) ? Math.floor(st.gameTime / CYCLE_UNITS) : 0, w = skyWeather;
+    // The day by the sky's own clock, which follows the game's: by the other it was a second of the next day before the sun was up.
+    const day = Number.isFinite(t) ? Math.floor(t / CYCLE_UNITS) : 0, w = skyWeather;
     driver.update({
       renderer: gl as unknown as WebGPURenderer /* nothing else mounts this */, eye: camera.position, sky, mood: moodRef.current, cycle: liveCycle(t),
       day, uniforms: skyUniforms, delta,
