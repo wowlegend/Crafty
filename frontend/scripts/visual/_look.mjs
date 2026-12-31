@@ -201,6 +201,8 @@ const byFalls = async ({ use }) => { const { surfaceBlockAt } = await use('/src/
 const byJungleFalls = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [-955, 511]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
 
 /** On a snowy hill among the firs, with the broken mountain in the north. */
+/** Before the frozen waterfall of the first world's south bay (world/icefalls.ts). */
+const onIce = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [404, 495]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -1.44 }; };
 const onSnow = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [20, 330]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: 0 }; };
 
 export const LOOK = {
@@ -290,6 +292,11 @@ export const LOOK = {
     const k = ease(t), on = (a, b, c) => a.map((_, i) => (1 - k) * (1 - k) * a[i] + 2 * k * (1 - k) * b[i] + k * k * c[i]);
     return { eye: on([482, 146, 2118], [458, 196, 2066], [392, 198, 2004]), look: on([330, 176, 1890], [60, 176, 1500], [-568, 128, 712]), fov: 68 }; } },
   // Northern lights over the snow (render/aurora.ts), from the firs up to the sky.
+  // From low over the shore up to the ice and close past its face, by night and as the sun goes down behind it.
+  icefall: { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 17, where: onIce, each: calm, wait: 14000,
+    camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [-7 + k * 13, 1.6 + k * 4.5, 4 - k * 11]), look: inPlace(p, [2 - k * 1.5, 7 + k * 6, -28]), fov: 62 }; } },
+  'icefall-day': { size: [1280, 720], at: 0.4, weather: 'fair', seconds: 15, where: onIce, each: calm, wait: 14000,
+    camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [8 - k * 12, 1.8 + k * 5, 2 - k * 10]), look: inPlace(p, [-1 + k * 2, 8 + k * 5, -28]), fov: 60 }; } },
   'northern-lights': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 16, where: onSnow, each: calm, wait: 12000,
     camera: (t, p) => { const a = -0.95 + ease(t) * 0.8; return { eye: inPlace(p, [ease(t) * 3, 7 + ease(t) * 3, 0]), look: inPlace(p, [Math.sin(a) * 100, 14 + ease(Math.min(1, t * 1.6)) * 34, -Math.cos(a) * 100]), fov: 70 }; } },
   crown: { size: [1280, 720], at: 0.462, weather: 'fair', seconds: 17, ready: crown, each: crowning, begin: () => {}, wait: 12000,
