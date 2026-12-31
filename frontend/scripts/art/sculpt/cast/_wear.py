@@ -471,7 +471,7 @@ def rooted(shell, m, scalp, colour, by=None):
     return Skin(m, 'scalp', deep, colour, relief=(lambda p: 0.0026 + 0.72 * by(p)) if by else (lambda p: 0.0022 + 0 * p[:, 0]), tris=700, ao=0.35)
 
 
-def edged(m, scalp, flow, colours, count=230, length=0.034, seed=15):
+def edged(m, scalp, flow, colours, count=230, length=0.034, seed=15, **kw):
     """The short fine hairs along a hairline: without them it is the edge of a cap."""
     from hair import Hair
     z0 = m.ahead
@@ -479,4 +479,4 @@ def edged(m, scalp, flow, colours, count=230, length=0.034, seed=15):
     def edge(p):
         near = np.min([scalp(p + V(0, d, 0)) for d in (-0.011, 0.011)] + [scalp(p + V(d, 0, 0)) for d in (-0.010, 0.010)], 0)
         return ((scalp(p) > 0) & (near == 0) & (p[:, 2] > z0 - 0.03)).astype(float)
-    return Hair('down', m, edge, count, length, flow, colours, width=0.0085, steps=3, lift=0.22, stiff=0.7, weight=0.05, off=0.0016, layers=2, wave=0.0006, seed=seed)
+    return Hair('down', m, edge, count, length, flow, colours, width=0.0085, steps=3, lift=0.22, stiff=0.7, weight=0.05, off=0.0016, layers=2, wave=0.0006, seed=seed, **kw)

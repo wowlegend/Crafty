@@ -1,11 +1,11 @@
 """Hero, the Warden: a keeper of the watchtowers. A long cloak in the player's own colour under a wolf-grey fur collar, one steel
-shoulder, a quilted coat, dark hair that has not seen a comb."""
+shoulder, a quilted coat, dark hair thrown back off the brow."""
 import os
 
 from _village import creased
 from _wear import *  # noqa: F403
 from build import Character
-from hair import Hair
+from hair import COMBED, LOOSE, Hair
 from fur import Fur
 
 DYE = os.environ.get('DYE')
@@ -139,10 +139,10 @@ def make():
     def comb(p, w):
         a = np.arctan2(p[:, 0], p[:, 2] - A['neck'][2])
         return np.stack([np.sin(a) * 0.8, -0.75 + 0 * a, np.cos(a) * 0.8], 1)
-    sh.append(Fur('pelt', ruff, 1300, lambda p, w: 0.034 + 0.012 * noise(p, 0.05, 3), comb, width=0.34, lift=30, droop=26, seed=2, tip=lambda c_: np.clip(c_ * 1.9, 0, 0.72)))
-    sh.append(Fur('guard', ruff, 620, lambda p, w: 0.054 + 0.016 * noise(p, 0.04, 8), comb, width=0.17, lift=44, droop=40, seed=5, tip=lambda c_: np.clip(c_ * 2.6, 0, 0.80)))
+    sh.append(Fur('pelt', ruff, 1300, lambda p, w: 0.034 + 0.012 * noise(p, 0.05, 3), comb, width=0.34, lift=30, droop=26, seed=2, tip=lambda c_: np.clip(c_ * 1.9, 0, 0.72), tiles=LOOSE))
+    sh.append(Fur('guard', ruff, 620, lambda p, w: 0.054 + 0.016 * noise(p, 0.04, 8), comb, width=0.17, lift=44, droop=40, seed=5, tip=lambda c_: np.clip(c_ * 2.6, 0, 0.80), tiles=LOOSE))
 
-    # --- Hair: thick, short, every way at once ------------------------------------------------------------------------
+    # --- Hair: thick, to the collar, thrown back with a hand ------------------------------------------------------------------------
     mid = k['mid']
 
     def scalp(p):
@@ -153,23 +153,20 @@ def make():
         ear = (x > 0.052) & (y < 0.006) & (z > -0.014) & (z < 0.012)
         behind = (z <= 0.0) & (y > -0.078 - 0.25 * np.maximum(0, z + 0.05))
         return ((front | behind | side) & ~ear & (m.down(p) < 0)).astype(float)
-    crown = V(0.012, top, -0.045)
-
     def flow(p, t, root):
-        d = root - crown
-        d[:, 1] *= 0.35
-        d = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6)
-        swirl = np.stack([-d[:, 2], 0 * d[:, 0], d[:, 0]], 1)
-        mess = np.stack([noise(root, 0.030, 70 + i) for i in range(3)], 1)
-        up = np.stack([0 * t, 0.65 * smooth(-0.02, 0.09, root[:, 2]) * (1 - t) + 0.12 - 0.75 * t, 0 * t], 1)
-        return d + 0.45 * swirl + 0.60 * mess + up
-    sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, flow, (HAIR, HAIR2, HAIR3))]
-    long = lambda p: 0.040 + 0.055 * smooth(mid[1] + 0.02, mid[1] + 0.09, p[:, 1]) + 0.020 * smooth(0.02, 0.07, p[:, 2])  # noqa: E731
-    sh.append(Hair('hair', m, scalp, 900, long, flow, (HAIR, HAIR2, HAIR3), width=0.016, steps=4, lift=0.55, stiff=0.6, weight=0.35, off=0.0045, layers=3, wave=0.0015, seed=2))
+        """Thrown back off the brow with a hand, over the ears, and down to the collar."""
+        x, y, z = root[:, 0] - 0.018, root[:, 1] - mid[1], root[:, 2]
+        crest = smooth(0.045, 0.095, y)
+        over = np.stack([np.clip(x / 0.03, -1, 1) * (0.55 - 0.35 * crest), 0.55 * crest * smooth(-0.02, 0.07, z) * (1 - 1.6 * t) - 0.55 * t - 0.45 * (1 - crest), -1.0 + 0.25 * smooth(-0.03, -0.09, p[:, 2])], 1)
+        mess = np.stack([noise(root, 0.034, 70 + i) for i in range(3)], 1)
+        return over + 0.17 * mess
+    sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, flow, (HAIR, HAIR2, HAIR3), tiles=LOOSE)]
+    long = lambda p: 0.080 + 0.075 * smooth(mid[1] + 0.02, mid[1] + 0.09, p[:, 1])  # noqa: E731
+    sh.append(Hair('hair', m, scalp, 420, long, flow, (HAIR, HAIR2, HAIR3), width=0.025, steps=8, lift=0.32, stiff=0.80, weight=0.20, off=0.0050, layers=3, wave=0.0028, seed=2, **COMBED))
     return Character('hero-warden', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists, 'cloak': cp.extras})
 
 
-COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.84, {'hairs': 60, 'wide': (0.009, 0.019), 'spread': 0.84, 'blunt': 0.5}
+COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.42, 0.84, {'hairs': 60, 'wide': (0.009, 0.019), 'spread': 0.84, 'blunt': 0.5, 'tiles': 'ffll'}
 FACE_SHARE, SHARES, CHARTS = 2.8, {'cape': 0.62}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'cape': 0.5, 'coat': 0.5, 'head': 0.8}
