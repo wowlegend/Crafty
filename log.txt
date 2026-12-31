@@ -1,0 +1,9 @@
+ok   title (8 s played in 19 s) {} {"steps":253,"films":1}
+ok   first fight (59 s played in 26 s) {"weapon":"Hunting Spear","dug":0} {"steps":1781,"swings":18,"casts":7,"dodges":5,"roars":1,"metres":181}
+  ... anything goes, 45 s: 5599 steps, {"at":[-134.5,30.6,-308.2],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 9241 steps, {"at":[-172,54.4,-421.6],"health":"210/210","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.wind","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":3,"calm":0},"foes":[],"panel":[]}
+ok   anything goes (268 s played in 98 s) {"where":"pup","acts":391,"buttons":106,"panels":"Settings LandMap Achievements Credits QuestLog Powers Inventory FieldGuide BuildingTools Controls WorldManager","falls":0} {"steps":8116,"swings":1,"casts":1,"films":2,"metres":1710}
+       118s presses anything at pup
+ok   save and reload (21 s played in 7 s) {"moved":0} {}
+
+robot (touch, dice 1818, land 4965325040): 4 of 4 legs, 6 min of play in 2.5 min

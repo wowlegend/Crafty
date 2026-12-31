@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1818,
+ "land": 4965325040,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.349,
+   "real": 18.518,
+   "did": {
+    "steps": 253,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 58.773,
+   "real": 25.515300000000018,
+   "did": {
+    "steps": 1781,
+    "swings": 18,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 181
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "pup",
+    "acts": 391,
+    "buttons": 106,
+    "panels": "Settings LandMap Achievements Credits QuestLog Powers Inventory FieldGuide BuildingTools Controls WorldManager",
+    "falls": 0
+   },
+   "game": 267.828,
+   "real": 98.16300000000003,
+   "did": {
+    "steps": 8116,
+    "swings": 1,
+    "casts": 1,
+    "films": 2,
+    "metres": 1710
+   },
+   "said": [
+    "118s presses anything at pup"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 7.397,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
