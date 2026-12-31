@@ -3,11 +3,13 @@
   python3 scripts/art/small-models.py [name ...]     all of NAMES without a name
 
 Beside the great ones from two and a half metres, nearer than anybody talks or fights, nobody can tell them apart on a phone's screen, whichever way it is held. The file is a
-quarter smaller, and most of its pictures are a quarter of the work to unpack and to pack for the chip. A laptop keeps the great ones (render/smallModels.ts).
+third smaller, and most of its pictures are a quarter of the work to unpack and to pack for the chip. small-meshes.mjs then takes a third to a half of their near mesh's
+triangles away. A laptop keeps the great ones (render/smallModels.ts).
 """
 import io
 import json
 import struct
+import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -81,6 +83,8 @@ def small(name):
 
 
 if __name__ == '__main__':
+    names = sys.argv[1:] or NAMES
     with ProcessPoolExecutor(4) as pool:
-        for line in pool.map(small, sys.argv[1:] or NAMES):
+        for line in pool.map(small, names):
             print(line)
+    subprocess.run(['node', Path(__file__).with_name('small-meshes.mjs'), *(MODELS / 'small' / f'{name}.glb' for name in names)], check=True)
