@@ -146,12 +146,14 @@ function applyFacts(e: Mob, f: unknown, was: Facts | null = null, these: ((k: st
   for (const [k, v] of Object.entries(now).slice(0, 60)) if (fact(k, v) && these?.(k) !== false) own[k] = v;
 }
 
+/** That its second half began is its runner's to say (systems/secondAct.ts), and makes a guardian of nobody. */
+const isTurn = (k: string, v: unknown) => k === 'missionAct2' && isFlag(v);
 /** A friend's word on a mob as the leader takes it, `was` being its record before: it can neither make a guardian nor a mob
  *  stronger than any of its kind, or than it was when they were given it. */
 function vetted({ id, y, f }: PackedMob, was: Facts | null): PackedMob {
   const kind = Object.hasOwn(MOB_TYPES, y) ? MOB_TYPES[y as keyof typeof MOB_TYPES] : null;
   const ok: Facts = isObject(f) ? { ...f } : {};
-  for (const k of Object.keys(ok)) if (isGuardians(k) && was?.[k] === undefined) delete ok[k];
+  for (const k of Object.keys(ok)) if (isGuardians(k) && was?.[k] === undefined && !isTurn(k, ok[k])) delete ok[k];
   for (const [k, [of, times]] of Object.entries(STRONGEST)) {
     const v = ok[k], had = was?.[k];
     if (!kind) delete ok[k]; // its chunk is still on its way here: it will be as strong as its kind

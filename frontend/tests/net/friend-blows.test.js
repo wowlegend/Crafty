@@ -86,3 +86,20 @@ it('one that comes apart when it falls does so whoever ran it, and however far f
   };
   expect([await falls(4), await falls(80), await falls(150)]).toEqual([2, 2, 2]);
 });
+
+it('a great one\'s second half that began beside a friend is not begun again beside the host', async () => {
+  const { host, friend } = w, shades = (p) => p.mobs().filter((e) => e.type === 'duskhound').length;
+  friend.go({ x: 90, z: 0 });
+  await w.seconds(0.5);
+  const id = host.spawn('zombie', 60, 0, { great: 'mirror', maxHealth: 1000, health: 1000, isAggro: true, ...STILL, speed: 2 });
+  host.mob(id).position.x = 86;
+  await w.seconds(1.5);
+  expect([!!friend.mob(id).remote, !!host.mob(id).remote], 'SETUP: the friend runs it').toEqual([false, true]);
+  friend.mob(id).health = 400;
+  await w.seconds(1.5);
+  const { speed } = friend.mob(id);
+  expect([shades(friend), speed > 2]).toEqual([2, true]);
+  friend.go({ x: -200, z: 0 }); host.go({ x: 84, z: 0 });
+  await w.seconds(3);
+  expect([!!host.mob(id).remote, host.mob(id).missionAct2, shades(host), host.mob(id).speed]).toEqual([false, true, 2, speed]);
+});
