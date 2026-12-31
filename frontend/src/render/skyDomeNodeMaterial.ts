@@ -4,6 +4,7 @@ import {
   normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal, modelViewProjection,
 } from 'three/tsl';
 import * as THREE from 'three';
+import { nearMoon, withNearMoon } from './nearMoon.ts';
 import { billowNode } from './cloudFieldNode.ts';
 import { cloudMap } from './cloudMapNode.ts';
 import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
@@ -228,7 +229,7 @@ export function createSkyDomeNodeMaterial() {
       // THE MOON: a globe with its seas, its phase, and the light it spills into the air round it.
       const moon = normalize(u.uMoonDir);
       const m = max(dot(dir, moon), 0).toVar();
-      const risen = smoothstep(-0.05, 0.05, moon.y).mul(u.uStar).mul(float(1).sub(min(u.uBlood.mul(4), 1))).toVar();
+      const risen = smoothstep(-0.05, 0.05, moon.y).mul(u.uStar).mul(float(1).sub(min(u.uBlood.mul(4).add(nearMoon.at.w), 1))).toVar();
       col.addAssign(vec3(0.42, 0.55, 0.86).mul(pow(m, 9).mul(0.07).add(pow(m, 90).mul(0.2)).add(pow(m, 900).mul(0.35))).mul(risen));
       If(m.greaterThan(Math.cos(MOON_R * 1.08)), () => {
         const right = normalize(cross(vec3(0, 1, 0), moon));
@@ -245,6 +246,8 @@ export function createSkyDomeNodeMaterial() {
         col.assign(mix(col, face.mul(day.mul(0.74).add(0.03)), edge.mul(risen)));
       });
     });
+
+    col.assign(withNearMoon(col, dir, u.uStar, b0));
 
     // THE BLOOD MOON in the pale one's place (BLOOD_MOON): the ember
     // along the horizon under it, its halo, and a huge painted face with ragged seas and one crater.

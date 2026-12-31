@@ -1,3 +1,4 @@
+import { DriftStones } from './DriftStones.tsx';
 import { LawFloor } from './LawFloor.tsx';
 import React, { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -352,7 +353,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     return (
         <group matrixAutoUpdate={false}>
             <primitive object={land.mesh} dispose={null} />
-            <LawFloor />
+            <LawFloor /><DriftStones />
             <GroundCover />
             <TreeField />
             <OreField />
