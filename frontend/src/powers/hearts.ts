@@ -5,12 +5,11 @@ import { alliesQuery, ecs } from '../ecs/world.ts';
 import { raiseFallen } from '../world/squadPersistence.ts';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
-import { feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { asks, fling, grip, heightOf, heldAt, inFlight } from './bodies.ts';
 import { awake } from './build.ts';
 import { bladeHolds, lightBlade } from './caster.ts';
-import { grow, inOpen, lightUp, mayHold, nearest, opens, world } from './deeds.ts';
+import { grow, inOpen, lightUp, mayHold, nearest, opensFrom, world } from './deeds.ts';
 import { CAST } from './elements.ts';
 import { eye } from './eye.ts';
 import { orbs, shade } from './fields.ts';
@@ -159,7 +158,7 @@ const pack: Woken = {
       const foes = nearest(p, 18, undefined, 6);
       up.forEach((b, i) => {
         if (now < b.next || !foes.length) return;
-        const { a } = b, gets = foes.filter((e) => opens(a.position, e, feetOf(a)));
+        const { a } = b, gets = foes.filter((e) => opensFrom(a, e));
         if (gets.length) pounce(b, gets[i % gets.length]); else b.next = now + 250; // a wall is in its way: it looks again
       });
       return;

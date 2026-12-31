@@ -19,6 +19,8 @@ export interface Ball {
   on: boolean; at: THREE.Vector3; v: THREE.Vector3; left: number;
   /** A friend's own, on their page: the leader flies the true one, and this one hurts only what that cannot. */
   told?: boolean;
+  /** That true one, on the leader's page: the giant's soft places have felt it already, for the friend's page tells of them as of their spells, wherever the leader is. */
+  theirs?: boolean;
 }
 
 const REST_S = 0.85, RECOIL_S = 0.5;
@@ -131,7 +133,7 @@ export function stepGun(dt: number, camera: THREE.PerspectiveCamera | null, mann
 }
 function fly(b: Ball, dt: number) {
   const met = fall(b, dt);
-  if (met || struck(b.at)) land(b, met === 'water');
+  if (met || struck(b)) land(b, met === 'water');
 }
 /** A ball `dt` seconds on: what stopped it, or null while it flies. */
 export function fall(b: Ball, dt: number): 'water' | 'ground' | null {
@@ -142,13 +144,14 @@ export function fall(b: Ball, dt: number): 'water' | 'ground' | null {
   if (b.at.y < face && ground < face) return 'water';
   return b.left <= 0 || b.at.y < ground + 0.4 ? 'ground' : null;
 }
-function struck(p: Vec) {
+function struck({ at: p, theirs }: Ball) {
   for (const e of mobsQuery.entities) {
     if (canPlayerDamage(e) && !e.isAlly && Math.hypot(e.position.x - p.x, e.position.y + 0.5 - p.y, e.position.z - p.z) < 1.8) return true;
   }
   if (targets.some((t) => t.meets?.(p))) return true;
-  // The giant stops a ball with its shell, and claw, buds and eyes feel one as a spell: under a weight of 1 no other place is asked (missions/missions.ts).
-  return !!GameMethods.mission?.struckBySpell(p, 0.99);
+  // The giant stops a ball with its shell, and claw, buds and eyes feel one as a spell: under a weight of 1 no other place is asked (missions/missions.ts),
+  // and one of 0 only stops there.
+  return !!GameMethods.mission?.struckBySpell(p, theirs ? 0 : 0.99);
 }
 function land(b: Ball, water: boolean) {
   b.on = false;
@@ -178,6 +181,7 @@ export function fire() {
   b.at.copy(_g).addScaledVector(b.v, 0.02);
   b.on = true;
   b.told = !leadsWorld();
+  b.theirs = false;
   b.left = t + 0.6;
   return true;
 }

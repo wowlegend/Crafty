@@ -21,6 +21,8 @@ export interface LandMesh {
   drawnIndexCount?: number;
   /** And from here on it is glass, solid and drawn see-through (panes.ts). */
   glassFrom?: number;
+  /** The corners before this one are the blocks' that stand on and in smooth ground, a solid of their own (groundIndex.ts). */
+  blockCorners?: number;
 }
 
 // 32-bit: the key needs 26 bits (8 type + 2 dir + 8 AO + 8 biome). It was 16-bit while the key was only

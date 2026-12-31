@@ -10,7 +10,7 @@ const STORE = 'kept', USED = 'used';
 const asked = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 /** Whoever has had no answer by then does without it: a browser has been known to leave a store shut for good. */
 const LATE_MS = 2000;
-const soon = <T>(answer: Promise<T>, without: T) => Promise.race([answer, new Promise<T>((late) => { setTimeout(late, LATE_MS, without); })]);
+const late = () => new Promise<null>((ok) => { setTimeout(ok, LATE_MS, null); });
 let opened: Promise<IDBDatabase | null> | undefined;
 const open = () => (opened ??= (async () => {
   try {
@@ -19,6 +19,9 @@ const open = () => (opened ??= (async () => {
     return await asked(r);
   } catch { return null; }
 })());
+let shut: Promise<null> | undefined;
+/** The store, or null where it is shut or has not opened yet: all who ask wait for it together, once, and it is used from when it does open. */
+const ready = () => Promise.race([open(), shut ??= late()]);
 
 export interface Shelf {
   /** All that lies on it, by name. */
@@ -40,7 +43,11 @@ export function shelf(kind: string, version: string | null, name: string, most =
   const within = (which: string) => IDBKeyRange.bound([kind, which], [kind, which, []]);
   /** What `work` answers of the store, or nothing: full, shut or late, all is made again. */
   const at = async <T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => Promise<T> | T): Promise<T | undefined> => {
-    try { return await soon(open().then((db) => db ? work(db.transaction(STORE, mode, { durability: 'relaxed' }).objectStore(STORE)) : undefined), undefined); } catch { return undefined; }
+    try {
+      const db = await ready();
+      if (db) return await Promise.race([work(db.transaction(STORE, mode, { durability: 'relaxed' }).objectStore(STORE)), late()]) ?? undefined;
+    } catch { /* made again */ }
+    return undefined;
   };
   const used = () => { void at('readwrite', (s) => { s.put(Date.now(), [USED, kind, mine]); }); };
   return {

@@ -12,9 +12,8 @@ import { falls } from '../../world/torrents.ts';
 import { getClimateSeed } from '../../world/climate.ts';
 import { wasPaid, withPaid } from '../../travel/gear.ts';
 import { behind, borneUp, enters, gateOf, type Gate } from './carpWay.ts';
-import { followIsle, isleGate } from './isleGate.ts';
+import { followIsle, isleGate, takesUp } from './isleGate.ts';
 import type { Shared } from './kind.ts';
-import { settled } from '../../game/road.ts';
 
 /** How far off the carp are drawn, metres; how near a fall somebody is told that something gold leaps there, and what it asks. */
 export const CARP_SEEN_M = 420;
@@ -69,7 +68,7 @@ export function makeCarp({ say, sound, once, away, boards, later }: Shared) {
       const p = me(), st = useGameStore.getState();
       for (const key of known.keys()) if (!falls.has(key)) known.delete(key);
       for (const [key, fall] of falls) if (!known.has(key)) known.set(key, gateOf(key, fall));
-      const over = settled(st) ? isleGate() : null, next = [over, ...known.values()].filter((g): g is Gate => !!g && away(p, g.foot) < CARP_SEEN_M);
+      const over = takesUp(st) ? isleGate() : null, next = [over, ...known.values()].filter((g): g is Gate => !!g && away(p, g.foot) < CARP_SEEN_M);
       if (next.length !== near.length || next.some((g, i) => g !== near[i])) near = next;
       if (leap) {
         const n = Math.floor(((clock() - leap.since) / leap.g.secs) * NOTES.length);

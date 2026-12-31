@@ -1,7 +1,7 @@
 // Friend.tsx: a creature that has come to the player, grown into another or been made of two has its moment: its picture in the light of its element, its
 // name, what it does. One of the four great ones was bound, a newt became a lizard, and all the game said was one line at the side (playtests, 31 Dec 2026).
 // It waits until nobody is left to fight. One of a kind they have already is a line.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { CREATURES, isCreature } from '../../game/creatures.ts';
 import { EVENTS, on } from '../../game/eventBus.ts';
 import { whoStays } from '../../game/homeRoster.ts';
@@ -59,12 +59,15 @@ const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && useS
 export function FriendCard() {
   const t = useT(), keys = useHudMode() === 'keys', { up } = useFriendNews();
   const home = useGameStore((s) => s.home), squad = useGameStore((s) => s.squad), binds = useGameStore((s) => s.binds);
+  const [hidden, setHidden] = useState(inTrouble);
   useEffect(() => {
     const id = setInterval(() => {
-      const w = useFriendNews.getState();
+      const w = useFriendNews.getState(), trouble = inTrouble();
+      setHidden(trouble);
       if (w.up) {
+        if (trouble) return; // it is told again once the fight is over: it is news once in a life
         left -= LOOK_MS / 1000;
-        if (left <= 0 || inTrouble()) useFriendNews.setState({ up: null });
+        if (left <= 0) useFriendNews.setState({ up: null });
         return;
       }
       const [next, ...waiting] = w.waiting;
@@ -75,11 +78,11 @@ export function FriendCard() {
       play?.('rareDrop', [x, y, z], isCreature(next.type) && CREATURES[next.type].legend ? 0.8 : 1, 10);
       if (next.kind !== 'joined' || (isCreature(next.type) && CREATURES[next.type].legend)) play?.('fanfare', [x, y, z], 0.95, 10);
     }, LOOK_MS);
-    const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && isInputLive(useGameStore.getState(), getInput().active)) along(); };
+    const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && !inTrouble() && isInputLive(useGameStore.getState(), getInput().active)) along(); };
     window.addEventListener('keydown', key);
     return () => { clearInterval(id); window.removeEventListener('keydown', key); };
   }, []);
-  if (!up) return null;
+  if (!up || hidden) return null;
   const c = isCreature(up.type) ? CREATURES[up.type] : null, name = t(`mob.${up.type}.one` as Line);
   const does = said(t, c ? `creature.${c.id}.skill` : `squad.is.${up.type}`), title = c?.legend ? said(t, `creature.${c.id}.title`) : '';
   const stays = up.home && squad.length >= squadCap(binds) ? squad[whoStays(squad)] : null;

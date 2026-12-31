@@ -42,13 +42,13 @@ const binHi = (hi: number) => Math.min(SPAN - 1, Math.floor(hi + ON_EDGE) + 1);
 let boxes = new Int16Array(0);
 
 /** A collider's triangles, in chunk-local metres, wound toward the air. */
-interface Triangles { positions: Float32Array; indices: ArrayLike<number> }
+interface Triangles { positions: Float32Array; indices: ArrayLike<number>; /** The corners before it are blocks', not the smooth ground's (mesher.ts). */ blockCorners?: number }
 /**
  * The mesh's triangles by column: `at[c]` to `at[c + 1]` are column c's in `tri`, each the place of its first corner in the
  * mesh's `indices`, with `hi` a whole height it does not rise over; the highest first, so a question can stop at the height
  * it needs. A triangle standing on edge, a wall, is left out: a vertical line runs along it and never through it.
  */
-function binTriangles({ positions: p, indices: ix }: Triangles) {
+function binTriangles({ positions: p, indices: ix, blockCorners = 0 }: Triangles) {
   const n = ix.length / 3;
   if (boxes.length < n * 5) boxes = new Int16Array(n * 5);
   const at = new Uint32Array(SPAN * SPAN + 1);
@@ -78,11 +78,12 @@ function binTriangles({ positions: p, indices: ix }: Triangles) {
       }
     }
   }
-  return { positions: p, indices: ix, at, tri, hi };
+  return { positions: p, indices: ix, blockCorners, at, tri, hi };
 }
 
-/** Whose crossing it is (game/mobFloor.ts columnFaces): the land's, what grows on it, or a placed cell's. They stand in one another. */
-const LAND = 1, GROWN = 2, PLACED = 4;
+/** Whose crossing it is (game/mobFloor.ts columnFaces): the land's, what grows on it, a placed cell's, or a block's in the land's mesh, whose foot goes a
+ *  cell into the ground (smoothChunk.ts cubeBlocks). They stand in one another, and the line that leaves the one is still in the other. */
+const LAND = 1, GROWN = 2, PLACED = 4, BLOCK = 8;
 
 /** How far over a building's wall the question where a walker could stand may still come from, metres. */
 const ASKED_FROM_ABOVE_M = 2.5;
@@ -127,7 +128,7 @@ export function createGroundIndex() {
     chunk.bins ??= chunk.meshes.map(binTriangles);
     const bin = (Math.floor(lz) + 1) * SPAN + Math.floor(lx) + 1;
     for (let m = 0; m < (landOnly ? chunk.land : chunk.bins.length); m++) {
-      const { positions: p, indices: ix, at, tri, hi } = chunk.bins[m];
+      const { positions: p, indices: ix, blockCorners, at, tri, hi } = chunk.bins[m];
       for (let i = at[bin], end = at[bin + 1]; i < end && hi[i] >= cut; i++) {
         const t = tri[i];
         const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
@@ -139,7 +140,7 @@ export function createGroundIndex() {
         // Its height is read ON the triangle: over the edge a steep one's plane ran 0.2 mm off its neighbour's, the pair came in the wrong order, and a
         // cave's guard fell 30 m through the rock there.
         const up = area > 0, ka = up === wa > 0 ? wa : 0, kb = up === wb > 0 ? wb : 0, kc = up === wc > 0 ? wc : 0;
-        cross((ka * p[a + 1] + kb * p[b + 1] + kc * p[c + 1]) / (ka + kb + kc), up, m < chunk.land ? LAND : GROWN);
+        cross((ka * p[a + 1] + kb * p[b + 1] + kc * p[c + 1]) / (ka + kb + kc), up, m >= chunk.land ? GROWN : ix[t] < blockCorners ? BLOCK : LAND);
       }
     }
   }

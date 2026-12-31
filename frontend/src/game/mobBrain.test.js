@@ -10,6 +10,8 @@ import { registerSworn } from '../missions/secrets/knight.ts';
 import { registerCreatureTypes } from './creatures.ts';
 import { registerOreheart } from '../missions/caves/caves.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { moveSpeed } from './locomotion.ts';
+import { HEAVY_WALK_MULT } from './heavyAttack.ts';
 import { STANCE_CAPS, PURSUERS } from './combatStance.js';
 
 const DT = 1 / 15;
@@ -49,10 +51,10 @@ registerSworn();
 registerCreatureTypes();
 registerOreheart();
 describe('beasts nobody is after', () => {
-  const herd = () => Array.from({ length: 12 }, (_, i) => mob('cow', 30 + i * 3, 0, { id: `cow-${i}`, passive: true, isAggro: false, moveTimer: i * 0.3 }));
+  const herd = (type) => Array.from({ length: 12 }, (_, i) => mob(type, 30 + i * 3, 0, { id: `cow-${i}`, passive: true, isAggro: false, moveTimer: i * 0.3 }));
   /** Metres each has walked in `seconds`, with a player at `x`. */
-  const walked = (night, x, seconds = 40) => {
-    const cows = herd(), went = cows.map(() => 0);
+  const walked = (night, x, seconds = 40, type = 'cow') => {
+    const cows = herd(type), went = cows.map(() => 0);
     let was = cows.map((m) => ({ ...m.position }));
     for (let i = 0; i < seconds / DT; i++) {
       const now = 5_000_000 + i * DT * 1000;
@@ -70,6 +72,9 @@ describe('beasts nobody is after', () => {
     expect(still(walked(true, 0))).toBeGreaterThan(5);
   });
   it('are up and about at night too with a player among them', () => { expect(still(walked(true, 45, 60).slice(4, 7))).toBeLessThan(3); });
+  it('but the legends walk their lands all night, which is when they come', () => {
+    for (const type of ['ashwhale', 'aurorel', 'thunderstilt', 'orrery']) expect(Math.min(...walked(true, 0, 60, type)), type).toBeGreaterThan(5);
+  });
 });
 
 describe('the dark sleeps by day', () => {
@@ -89,9 +94,10 @@ describe('the dark sleeps by day', () => {
   };
 
   it('who goes softly gets to one before it wakes, and who runs does not', () => {
-    const soft = heardAt(0.9), run = heardAt(8);
-    expect(soft).toBeLessThan(3.5);
-    expect(run).toBeGreaterThan(8);
+    const run = moveSpeed({ moveMult: 1 });
+    expect(heardAt(run)).toBeGreaterThan(8);
+    // Keys have one pace, the run: a heavy blow held ready slows it, or the guard (fight/playerFight.ts), as for the giant of a cave.
+    for (const soft of [0.9, run * HEAVY_WALK_MULT, run * 0.5]) expect(heardAt(soft * 1.08), `${soft} m/s`).toBeLessThan(4.2);
     expect(heardAt(0.9, true), 'at night it is up, and sees you').toBeGreaterThan(12);
     expect(heardAt(0.9, false, { natural: false }), 'a mission\'s own never sleep').toBeGreaterThan(12);
   });
