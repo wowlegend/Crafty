@@ -5,12 +5,12 @@ import { FriendTread } from './friendTread.ts';
 afterEach(() => { useGameStore.setState({ playSpatialSound: null }); });
 
 /** What is heard of a friend who does `at(t)` for `s` seconds, sixty times each. */
-function heard(s: number, at: (t: number) => { speed?: number; vy?: number; ground?: boolean; dist?: number; planks?: boolean; heavy?: boolean }) {
+function heard(s: number, at: (t: number) => { speed?: number; vy?: number; ground?: boolean; dist?: number; wood?: boolean; heavy?: boolean }) {
   const said: string[] = [], feet = new FriendTread();
   useGameStore.setState({ playSpatialSound: (name: string) => { said.push(name); } });
   for (let i = 0; i < s * 60; i++) {
-    const { speed = 0, vy = 0, ground = true, dist = 4, planks = true, heavy = false } = at(i / 60);
-    feet.step(0, 50, 0, speed, vy, { ground, planks, heavy, dist }, 10_000 + (i * 1000) / 60);
+    const { speed = 0, vy = 0, ground = true, dist = 4, wood = true, heavy = false } = at(i / 60);
+    feet.step(0, 50, 0, speed, vy, { ground, deck: wood ? 'wood' : null, heavy, dist }, 10_000 + (i * 1000) / 60);
   }
   return said;
 }
@@ -29,4 +29,5 @@ it('and comes down with a thud, once, from a height and not from a stone', () =>
   const drop = (fall: number) => heard(3, (t) => (t < 1 ? { ground: false, vy: -fall * t } : {}));
   expect(drop(20)).toEqual(['land:wood']);
   expect(drop(3)).toEqual([]);
+  expect(heard(3, (t) => (t < 1 ? { ground: false, vy: -20 * t } : t < 2 ? { ground: false, vy: 0 } : {})), 'out of the water they fell into').toEqual([]);
 });

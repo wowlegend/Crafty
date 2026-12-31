@@ -545,7 +545,8 @@ function Friend({ f }: { f: Known }) {
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
-    if (alive && !busy && !f.gliding && f.beast !== 'giant' && f.beast !== 'dragon') tread.step(x, feet, z, m.speed, m.vy, { ground: f.grounded !== false, planks: !!ship, heavy: el === 'ice' || el === 'arcane', dist }, now);
+    if (alive && !busy && !f.gliding && f.beast !== 'giant' && f.beast !== 'dragon') tread.step(x, feet, z, m.speed, m.vy, { ground: f.grounded !== false, deck: ship ? (f.deck?.on ? 'stone' : 'wood') : null, heavy: el === 'ice' || el === 'arcane', dist }, now);
+    else tread.rest();
     if (f.hero !== undefined && f.hero !== who) setWho(f.hero);
     if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
     // Grown as tall as the trees, or a dragon (powers/form.ts).

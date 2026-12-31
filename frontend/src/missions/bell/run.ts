@@ -48,9 +48,10 @@ const GUARD = Object.freeze([['zombie', 4.5, -25.5], ['zombie', -3.5, -14.5], ['
 export const RISE = Object.freeze({ x: -4.5, h: 0, z: HALL_Z + 1.5 });
 export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, treasure: { xp: 300, coins: 150, item: 'Iron Sword' } } as const);
 
-/** Whether a local point is in the rooms or the way down to them, dug out or not: low ground beside them is neither. */
 /** The Warden is this long out of its hall, ms, before it is put back. */
 const OUT_MS = 1200;
+
+/** Whether a local point is in the rooms or the way down to them, dug out or not: low ground beside them is neither. */
 const inRooms = (p: Local) => cellAt(bellPlan(), p) !== UNTOUCHED;
 const inBox = (v: { readonly x: readonly number[]; readonly z: readonly number[] }, p: Flat) => p.x >= v.x[0] && p.x < v.x[1] && p.z >= v.z[0] && p.z < v.z[1];
 const BELL_KEYS = Object.keys(BELLS) as BellKey[];
@@ -154,6 +155,18 @@ export function makeBell(deps: MissionDeps<Game>) {
   }
 
   const warden = kit.boss;
+  /** It has the stair to walk up like anyone, after whoever fled or fell, and stood in the meadow then with its hall empty. Out there it goes back
+   *  into the silt, and rises where it first rose, as hurt as it was. Whoever runs it sees to that (net/mobSync.ts). */
+  function keptIn(e: Mob | null, t: number) {
+    if (!e || e.remote || inHall(e.position)) { outAt = 0; return; }
+    if (!outAt) outAt = t;
+    if (t - outAt < OUT_MS) return;
+    const w = world({ ...RISE, h: 0.5 });
+    outAt = 0;
+    e.position.set(w.x, w.y, w.z);
+    Object.assign(e, { slide: null, knockback: null, snapSync: true, setDownAt: t, staggerUntil: t + 2600, downUntil: t + 2600 });
+    sound('roar', { ...RISE, h: 2 }, 0.62, 90);
+  }
 
   /** Ring the tide bell `key`, struck now. */
   const ring = (key: BellKey) => {
@@ -398,6 +411,7 @@ export function makeBell(deps: MissionDeps<Game>) {
       if (aimedAt !== null && t - aimedAt > FLIES_MS) { aimedAt = null; ring('low'); }
       if (t - framedAt > 500) flow(Math.min(1, (t - tickedAt) / 1000));
       tickedAt = t;
+      keptIn(warden(), t);
       if (!leadsWorld()) return;
       const s = getState();
       const r = record();
@@ -422,17 +436,6 @@ export function makeBell(deps: MissionDeps<Game>) {
         kit.place('moss_brute', RISE, { ...wardenTag(s, all.filter((p) => p.alive && inHall(p)), now()), staggerUntil: now() + 2600, downUntil: now() + 2600 });
       }
       if (e) wardenFrame(e, { now: now(), targets: all });
-      // It has the stair to walk up like anyone, after whoever fled or fell, and stood in the meadow then with its hall empty: out there it goes
-      // back into the silt, and rises where it first rose, as hurt as it was.
-      if (!e || inHall(e.position)) outAt = 0;
-      else if (!outAt) outAt = now();
-      else if (now() - outAt > OUT_MS) {
-        const w = world({ ...RISE, h: 0.5 });
-        outAt = 0;
-        e.position.set(w.x, w.y, w.z);
-        Object.assign(e, { slide: null, knockback: null, snapSync: true, setDownAt: now(), warnAt: 0, waveAt: 0, staggerUntil: now() + 2600, downUntil: now() + 2600 });
-        sound('roar', { ...RISE, h: 2 }, 0.62, 90);
-      }
     },
 
     /** The water's own frame, `dt` world seconds; and the Warden's wave, which this browser's player must be off the ground

@@ -15,16 +15,20 @@ export class FriendTread {
   private fell = 0;
   private aired = false;
 
-  /** One frame: their feet at (x, y, z), `speed` over the ground and `vy` up; `planks`: on a deck; `heavy`: a beast's. `now` ms. */
-  step(x: number, y: number, z: number, speed: number, vy: number, on: { ground: boolean; planks: boolean; heavy: boolean; dist: number }, now: number): void {
-    if (!on.ground) { this.aired = true; this.fell = Math.max(this.fell, -vy); return; }
+  /** Their feet are not their own: in a saddle, under a kite. */
+  rest(): void { this.aired = false; this.fell = 0; }
+
+  /** One frame: their feet at (x, y, z), `speed` over the ground and `vy` up; `deck`: what carries them, by what it sounds like; `heavy`: a beast's. `now` ms. */
+  step(x: number, y: number, z: number, speed: number, vy: number, on: { ground: boolean; deck: 'wood' | 'stone' | null; heavy: boolean; dist: number }, now: number): void {
+    // A fall that water, a kite or a rope has broken is no fall any more.
+    if (!on.ground) { this.aired = true; this.fell = vy < -1 ? Math.max(this.fell, -vy) : 0; return; }
     const fell = this.aired ? this.fell : 0;
     this.aired = false;
     this.fell = 0;
     const lands = fell > JUMPS_MPS && on.dist < LAND_M;
     if (!lands && (on.dist > STEP_M || speed < 1.2 || now - this.steppedAt < (on.heavy ? 400 : Math.max(280, 420 - speed * 10)))) return;
     this.steppedAt = now;
-    const under = on.planks ? 'wood' : groundUnderfoot(x, y, z), play = useGameStore.getState().playSpatialSound;
+    const under = on.deck ?? groundUnderfoot(x, y, z), play = useGameStore.getState().playSpatialSound;
     const hard = Math.min(1, fell / HARDEST_MPS), low = on.heavy ? 0.66 : 1;
     if (play && maySound()) play(lands || on.heavy ? `land:${under}` : `footstep:${under}`, [x, y + 0.1, z], low * (1 - 0.3 * hard), lands ? LAND_M : STEP_M);
     if (lands || speed > 5) kickUp(x, y, z, under, lands ? fell : undefined);
