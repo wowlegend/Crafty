@@ -245,6 +245,7 @@ export const CombatSystem = () => {
       s.triggerGPUSparks?.(new THREE.Vector3(x, y + 1, z), dragon ? '#C9A6FF' : '#D9CDB8', dragon ? 44 : 34, 'physical', null, 'blow');
     };
     GameMethods.dragonPlate = (now: number) => plateCracks(bossCombat, now);
+    GameMethods.plateCracks = plateCracks;
     const toppled = (e: Mob, at: Triple) => {
       const store = useGameStore.getState();
       showWord(e, 'down');

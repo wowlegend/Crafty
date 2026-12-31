@@ -52,7 +52,7 @@ export interface NightFields {
   /** How deep the dark goes, picked by day at the Hearth, and how deep it may (game/dark.ts). Saved. */
   dark: Dark;
   /** Its vision, its fight and its stones in the world; its name and its life on the HUD; and tonight's in the Journal. */
-  lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType; /** Who comes tonight, by name and nature. */ called: (t: Say) => string | null; /** The night that just ended, to send. */ Send: ComponentType } | null;
+  lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType; AtTitle: ComponentType; /** Who comes tonight, by name and nature. */ called: (t: Say) => string | null; /** The night that just ended, to send. */ Send: ComponentType } | null;
   /** The night is held here, by friends round one fire (game/vigil.ts): null in a world that tells the story. And its things in the world and its number on the HUD. */
   vigil: Vigil | null;
   /** The night a friend sent (night/sentNight.ts) that this world was made from: its hero is lent for it, so no visit and no plain start takes it for the player's own. */

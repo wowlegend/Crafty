@@ -14,10 +14,12 @@ import { BLOCK_ID } from '../../world/blockIds.ts';
 import { forgetFight, stepFight, strikes, thrown } from './fight.ts';
 
 let id = 900;
+/** So much that a light blow is nothing to its hide. */
+const FULL = 100000;
 const s = () => useGameStore.getState();
 const at = (x: number, z: number) => useGameStore.setState({ playerPosition: { x, y: 52.5, z }, gameCamera: { position: new THREE.Vector3(x, 52.5, z), rotation: new THREE.Euler() } as never });
 function lord(natures: string, x = 60, z = 0, over: Partial<Mob> = {}): Mob {
-  const e = { ...mobEntity('moss_brute', ++id, new THREE.Vector3(x, 51.5, z), 0), health: 1000, maxHealth: 1000, damage: 20, isAggro: true, missionLord: natures, missionBoss: true, missionSize: 1.7, missionStandoff: 3.4,
+  const e = { ...mobEntity('moss_brute', ++id, new THREE.Vector3(x, 51.5, z), 0), health: FULL, maxHealth: FULL, damage: 20, isAggro: true, missionLord: natures, missionBoss: true, missionSize: 1.7, missionStandoff: 3.4,
     missionPart: 0, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0, missionGone: '', missionHidden: false, missionLamps: 0, missionThirst: false, missionDrinks: false, missionUp: false, missionSips: 0, missionHalves: 0, ...over } as Mob;
   return ecs.add(e) as Mob;
 }
@@ -97,7 +99,7 @@ describe('struck', () => {
     expect(hit(e, 5)).toBe(0);
     go(2700);
     expect(e.missionGone).toBe('');
-    expect(e.health).toBe(450);
+    expect(e.health).toBe(FULL * 0.45);
     e.health = 10;
     hit(e, 5);
     expect(e.health).toBeLessThan(0);
@@ -107,11 +109,16 @@ describe('struck', () => {
     expect(home.health).toBeLessThan(0);
   });
 
-  it('no one blow takes more than a twelfth of it, till little is left', () => {
-    const e = lord('veiled');
-    expect(strikes(e, 600, 'physical', 'player', false, worldNow())).toBe(80);
-    e.health = 150;
-    expect(strikes(e, 600, 'physical', 'player', false, worldNow())).toBe(600);
+  it('its hide breaks plate by plate however hard it is struck: half a minute of it, less where an answer has it open, and a half of one that is Many lasts half as long', () => {
+    const lasts = (over: Partial<Mob> = {}, keeps: Partial<Mob> = {}) => {
+      const e = lord('veiled', 60, 0, over), from = worldNow();
+      while (e.health > 0 && worldNow() - from < 60000) { Object.assign(e, keeps); e.health -= strikes(e, FULL, 'physical', 'player', false, worldNow()); vi.advanceTimersByTime(100); }
+      return (worldNow() - from) / 1000;
+    };
+    const whole = lasts(), open = lasts({}, { missionBrittle: true }), half = lasts({ missionFull: FULL * 2 });
+    expect(whole).toBeGreaterThan(18); expect(whole).toBeLessThan(30);
+    expect(open / whole).toBeCloseTo(0.57, 1);
+    expect(half / whole).toBeCloseTo(0.5, 1);
   });
 
   it('a friend\'s blow was judged where it was struck: here it hurts as told, and still cracks the mirror', () => {

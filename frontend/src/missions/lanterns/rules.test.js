@@ -9,6 +9,7 @@ describe('the Lantern Road', () => {
       const { steps, lord } = roadOf(day);
       expect(steps.map((s) => s.length)).toEqual([1, 2, 2, 2, 1]);
       for (const [a, b] of steps.slice(1, LAST)) expect(a.trial !== b.trial && a.prize !== b.prize && a.land !== b.land, `day ${day}`).toBe(true);
+      for (const two of steps.slice(1, LAST)) expect(two.some((o) => o.trial !== 'light' && o.trial !== 'song'), `day ${day}: a way with a fight on it`).toBe(true);
       expect(steps[LAST][0].trial).toBe('lord');
       expect(lord.natures.length).toBeGreaterThan(0);
       seen.add(JSON.stringify(steps));

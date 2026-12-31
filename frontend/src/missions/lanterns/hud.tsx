@@ -58,13 +58,13 @@ function pairOf(id: BoonId, boons: Boons): { with: BoonId; into: BoonId } | null
 
 /** By the lantern at the gate: what holds up there, how deep it is, the time to beat, and what it gives. */
 export function RoadGate() {
-  const t = useT(), [gate, setGate] = useState(() => run()?.gate() ?? null);
+  const t = useT(), [gate, setGate] = useState(() => run()?.gate() ?? null), told = useGameStore((s) => !!s.missionCard); // how the last road went is read first
   useEffect(() => {
     let was = '';
     const id = setInterval(() => { const g = run()?.gate() ?? null, text = JSON.stringify(g); if (text !== was) { was = text; setGate(g); } }, 300);
     return () => clearInterval(id);
   }, []);
-  if (!gate) return null;
+  if (!gate || told) return null;
   return (
     <div data-testid="road-gate" className="road-wide halo mt-1 flex flex-col items-center text-center">
       <div className="font-display text-xl leading-none text-text">{t(gate.others ? 'lanterns.gate.others' : 'lanterns.gate.today')}</div>

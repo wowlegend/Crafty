@@ -120,9 +120,10 @@ it('is as strong as those who are up there, wherever the host is: a mean one\'s 
   useGameStore.setState({ level: 1 });
 });
 
-it('gives a power to whoever runs into its stone, and none to one who runs on as the wave falls and the stones rise', () => {
+it('gives a power to whoever runs into the stone they look at, and none to one who looks another way, or runs on as the wave falls and the stones rise', () => {
   const RUN_MPS = 14;
   /** Straight on at a run, from the middle of the lip's side to past the stone before them. */
+  const looks = (z: number) => useGameStore.setState({ gameCamera: { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, z, 0, 0, 0, 0, 1] } } } as never);
   const through = () => { for (let z = 14; z > 2; z -= RUN_MPS / 60) { t += 1000 / 60; useGameStore.setState({ playerPosition: { x: 0, y: 99.8, z } }); run.frame({ ...stage, dt: 1 / 60 }); } };
   run.use();
   useGameStore.setState({ playerPosition: { x: 0, y: 99.8, z: 14 } });
@@ -131,8 +132,13 @@ it('gives a power to whoever runs into its stone, and none to one who runs on as
   through();
   expect(run.offers()).toHaveLength(3);
   t += 1000;
+  looks(-1);
+  through();
+  expect(run.offers()).toHaveLength(3);
+  looks(1);
   through();
   expect([run.offers().length, Object.keys(run.view()!.boons).length]).toEqual([0, 1]);
+  useGameStore.setState({ gameCamera: null } as never);
 });
 
 it('fells whoever a friend throws off the edge while the host is at home, so that the wave can end', () => {

@@ -27,6 +27,8 @@ export type Land = (typeof LANDS)[number];
 /** crowd: beat who comes. duel: beat one great one. light: stay in a light that walks. thief: catch what runs. song: play back what the stones sing. */
 export const TRIALS = ['crowd', 'duel', 'light', 'thief', 'song'] as const;
 export type Trial = (typeof TRIALS)[number] | 'lord';
+/** The two that are no fight. They never wait side by side: whoever came to fight found a fork with nothing on it for them. */
+const QUIET: readonly Trial[] = ['light', 'song'];
 /** What an island gives past its power: a second power, health, coins, a crate. */
 export const PRIZES = ['power', 'heart', 'coins', 'crate'] as const;
 export type Prize = (typeof PRIZES)[number] | 'home';
@@ -50,7 +52,7 @@ export function roadOf(day: number): Road {
   let was: readonly Trial[] = [steps[0]![0]!.trial], lands: readonly Land[] = [steps[0]![0]!.land];
   for (let i = 1; i < LAST; i++) {
     // The two ways differ in all three, and neither is what was just done.
-    const a = drawn(TRIALS, roll, was as never), b = drawn(TRIALS, roll, [...was, a] as never), p = drawn(PRIZES, roll), q = drawn(PRIZES, roll, [p]), l = drawn(LANDS, roll, lands), m = drawn(LANDS, roll, [...lands, l]);
+    const a = drawn(TRIALS, roll, was as never), b = drawn(TRIALS, roll, [...was, a, ...(QUIET.includes(a) ? QUIET : [])] as never), p = drawn(PRIZES, roll), q = drawn(PRIZES, roll, [p]), l = drawn(LANDS, roll, lands), m = drawn(LANDS, roll, [...lands, l]);
     steps.push([isle(a, p, l), isle(b, q, m)]);
     was = [a, b]; lands = [l, m];
   }
@@ -138,9 +140,9 @@ export const DUELS: Readonly<Record<Land, string>> = { meadow: 'moss_brute', sno
 /** Who comes to put out a light. */
 export const RAIDERS: Readonly<Record<Land, string>> = { meadow: 'zombie', snow: 'duskhound', ember: 'skitterling', autumn: 'skeleton', crystal: 'skitterling' };
 
-/** How long a light asks to be stood in, seconds; how wide it is; how fast it walks. After `walks` ms it trembles for `warns` and leaps so far off, in `leaps` ms: a player who
+/** How long a light asks to be stood in, seconds, and the share of it that whoever falls in it is worth; how wide it is; how fast it walks. After `walks` ms it trembles for `warns` and leaps so far off, in `leaps` ms: a player who
  *  stood in one that only walked had half a minute with nothing to do. */
-export const LIGHT = Object.freeze({ secs: 15, r: 3.6, mps: 1.15, walks: 3600, warns: 850, leaps: 620, far: 9 });
+export const LIGHT = Object.freeze({ secs: 14, feeds: 0.08, r: 3.6, mps: 1.15, walks: 3600, warns: 850, leaps: 620, far: 9 });
 /** Where the light of an island is, `ms` after it was lit: `trembles` from 0 to 1 before a leap, `leaps` while it is in the air. */
 export function lightAt(seed: number, ms: number): { x: number; z: number; trembles: number; leaps: boolean } {
   const { walks, warns, leaps, far, mps } = LIGHT, each = walks + warns + leaps, n = Math.floor(ms / each), t = ms - n * each, turn = (seed % 100) / 16;
@@ -163,8 +165,8 @@ function leapt(seed: number, n: number, on: (s: number) => { x: number; z: numbe
   }
   return all[n]!;
 }
-/** The stones that sing: how many, and how long each of their songs is. */
-export const SONG = Object.freeze({ stones: 4, rounds: [2, 3, 4] as const, noteMs: 620 });
+/** The stones that sing: how many, how long each of their songs is, and how long they wait for an answer before they sing it again. */
+export const SONG = Object.freeze({ stones: 4, rounds: [3, 4] as const, noteMs: 560, waitsMs: 8000 });
 export const songOf = (isle: Pick<Isle, 'seed'>, round: number): number[] => {
   const roll = seeded(isle.seed * 31 + round * 7), out: number[] = [];
   for (let i = 0; i < 4; i++) roll();

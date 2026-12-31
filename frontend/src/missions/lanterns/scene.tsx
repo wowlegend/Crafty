@@ -248,6 +248,8 @@ function Carrier({ run }: RunProps) {
   return <group ref={root} visible={false}><Lantern size={1.75} burns={() => 1} handle /></group>;
 }
 
+/** The light that walks stands this high, metres: over the trees, so that whoever lost it finds it from anywhere on the island. */
+const SHAFT_M = 24;
 /** The light that walks, on the ground: its ring, and how full it is. */
 function Rings({ run }: RunProps) {
   const edge = useRef<THREE.Mesh>(null), fill = useRef<THREE.Mesh>(null), shaft = useRef<THREE.Mesh>(null), lamp = useRef<THREE.Group>(null);
@@ -260,10 +262,10 @@ function Rings({ run }: RunProps) {
     if (!r || !edge.current || !fill.current || !shaft.current || !lamp.current) return;
     edge.current.position.set(r.x, r.y + 0.06, r.z); edge.current.scale.setScalar(r.r * 2.12);
     fill.current.position.set(r.x, r.y + 0.08, r.z); fill.current.scale.setScalar(r.r * 2.4 * Math.max(0.12, r.full));
-    shaft.current.position.set(r.x, r.y, r.z); shaft.current.scale.set(r.r, 5.5, r.r);
+    shaft.current.position.set(r.x, r.y, r.z); shaft.current.scale.set(r.r, SHAFT_M, r.r);
     lamp.current.position.set(r.x, r.y + 2, r.z);
     const t = r.trembles ?? 0, shakes = t ? pulse(now, 150) : 1; // before it leaps
-    rim.opacity = (r.on ? 1 : 0.55 + 0.4 * pulse(now, 700)) * (0.35 + 0.65 * shakes); up.opacity = (r.on ? 0.34 : 0.14) * shakes + 0.25 * t;
+    rim.opacity = (r.on ? 1 : 0.55 + 0.4 * pulse(now, 700)) * (0.35 + 0.65 * shakes); up.opacity = (r.on ? 0.34 : 0.2) * shakes + 0.25 * t;
   });
   return (
     <>

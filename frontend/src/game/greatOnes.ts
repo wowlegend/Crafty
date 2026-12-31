@@ -10,6 +10,9 @@ import type { Mob } from '../ecs/entity.ts';
 export const PLATES = 10;
 /** The moment one plate stands for: a plate's worth of room comes back over so long. */
 export const MOMENT_MS = 2000;
+/** And for a lord of the dark, which has its natures and no balance: while it is whole, and while an answer to one of them has it open. One in the hands of a hero who had grown for two
+ *  evenings was dead in nine seconds, its natures never met. */
+export const LORD_MOMENT_MS = Object.freeze({ whole: 3000, open: 1700 });
 /** What is past a plate still scratches the next: this share of it, and no deeper in one moment than that much of a plate. */
 const SCRATCH = 0.08, DEEPEST = 0.3;
 
@@ -18,9 +21,9 @@ export interface Plated { took?: number; tookAt?: number }
 
 /** What of `share`, of its whole health, gets through at `now`, and what rang on the plate behind; `cracked` when this blow is what
  *  broke the plate. The last plate has nothing behind it. */
-export function throughPlate(e: Plated, share: number, left: number, now: number): { through: number; rang: number; cracked: boolean } {
+export function throughPlate(e: Plated, share: number, left: number, now: number, moment = MOMENT_MS): { through: number; rang: number; cracked: boolean } {
   const plate = 1 / PLATES;
-  const took = Math.max(0, (e.took ?? 0) - plate * Math.max(0, now - (e.tookAt ?? -Infinity)) / MOMENT_MS);
+  const took = Math.max(0, (e.took ?? 0) - plate * Math.max(0, now - (e.tookAt ?? -Infinity)) / moment);
   e.tookAt = now;
   if (left <= plate * 0.5) { e.took = took; return { through: share, rang: 0, cracked: false }; }
   const room = Math.max(0, plate - took);

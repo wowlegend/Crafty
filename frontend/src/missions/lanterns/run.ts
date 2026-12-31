@@ -69,7 +69,7 @@ const BREATH_MS = 1400;
 /** Till so long after they come to the first island the laws are written out in full: after that there is somebody to look at. */
 const LAWS_READ_MS = 2600;
 /** Whoever walks into a power's stone has it once they have stood there so long: two of three took one they had only run through. */
-const RISEN_MS = 700, TAKE_S = 0.42, STONE_M = 1.15, STONE_REACH_M = 3.4;
+const RISEN_MS = 700, TAKE_S = 0.45, STONE_M = 1.15, STONE_REACH_M = 3.4;
 /** Whoever falls this far under an island is brought back to it, and this is what it costs of their health. */
 const CATCH_M = 11, CATCH_COSTS = 0.12;
 
@@ -357,8 +357,9 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       const key = `${run.id} ${run.at}`;
       if (trialOf !== key && !all.some((p) => { const l = localOf(p)!; return l.h < STANDS_M && !(ride && p.id === me().id); })) return; // still on their way: nothing begins before somebody stands there
       if (trialOf !== key) { trialOf = key; endedAt = giftAt = 0; ready.clear(); trial = TRIALS[isleOf(run).trial](world(run)); }
-      laws.tick(lawsOf(run.day), !endedAt);
-      const kind = isleOf(run).trial, waits = laws.owed() && (kind === 'crowd' || kind === 'duel');
+      const kind = isleOf(run).trial;
+      laws.tick(lawsOf(run.day), !endedAt && kind !== 'song'); // no lightning on those who listen
+      const waits = laws.owed() && (kind === 'crowd' || kind === 'duel');
       if (!endedAt && trial!.tick() && !waits) { endedAt = t; trial!.stop?.(); laws.clear(); }
       if (inSession()) told.say(trial, key);
       if (endedAt && t - endedAt > 700) { endedAt = 0; kit.sweep(() => true); ask('lit', run.at); }
@@ -385,7 +386,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
 
   on(EVENTS.mobKill, (_type, _at, source, e) => {
     if (e?.mission !== id) return;
-    if (leadsWorld() && record().run?.phase === 'trial') laws.fell(under(), e);
+    if (leadsWorld() && record().run?.phase === 'trial') { laws.fell(under(), e); const at = localOf(e.position); if (at) trial?.fell?.(at); }
     if (!walking() || (source !== 'player' && source !== 'player-dot')) return;
     part!.kills += 1;
     const coins = laws.killed(under(), again(record().run!));
@@ -563,8 +564,10 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       const lost = laws.wounds(under(), part.over ? 0 : part.coins);
       if (lost) { part.coins -= lost; getState().spendCoins(lost); getState().triggerGPUSparks?.({ x: p.x, y: p.y - 0.4, z: p.z }, '#FFD24A', 14); sound('coin', p, 0.8, 20); }
       if (h.run.phase !== 'trial' && !part.over && now() > offeredAt && !crateWaits()) { if (part.owes) { part.owes = false; chosen(); } else if (part.gifts > 0 && !offers.length) offer(); }
+      const seen = looked();
       if (now() - offeredAt > RISEN_MS) for (const o of offers) {
-        const inIt = Math.hypot(o.x - p.x, o.z - p.z) < STONE_M;
+        // Whoever only passes by one, or is thrown into it, has not chosen it.
+        const inIt = Math.hypot(o.x - p.x, o.z - p.z) < STONE_M && (o.taking > 0 || o === seen);
         o.taking = inIt ? Math.min(1, o.taking + stage.dt / TAKE_S) : Math.max(0, o.taking - stage.dt * 3);
         if (o.taking >= 1) { take(o); break; }
       }
