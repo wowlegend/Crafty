@@ -62,6 +62,36 @@ export const lanterns = [
     },
   })),
   {
+    id: 'lanterns-home', proves: ['lanterns-home'], from: () => START, limit: 900,
+    does: 'past the lord one relic is chosen for good, and a lantern goes home with all of it',
+    async play(_p, _s, t) {
+      const post = run().post(), { steps } = roadOf(run().day());
+      await t.put({ x: post.x, z: post.z + 2 }); await t.seconds(0.4); await t.talk();
+      const there = async (at) => t.ok(await t.soon(() => told().run?.at === at && !run().ride() && run().view(), 14), `never came to island ${at}: ${JSON.stringify(told())}`);
+      if (!await there(0)) return null;
+      for (let at = 0; at < steps.length - 1; at++) {
+        run().ask('lit', at); await t.seconds(0.2); run().ask('open', at); await t.seconds(0.2); run().ask('go', 0);
+        await t.soon(() => run().ride(), 3);
+        if (!await there(at + 1)) return null;
+      }
+      const had = JSON.stringify([S().equipment?.relic, S().inventory?.blocks]);
+      run().ask('lit', steps.length - 1);
+      if (!t.ok(await t.soon(() => run().offers().length === 3 && run().keeps(), 8), 'no relics to choose from')) return null;
+      await t.seconds(1); await t.picture?.('home-a-relics');
+      const o = run().offers()[1]; t.lookAt({ x: o.x, y: o.y + 1, z: o.z }); t.hands.move({ f: 1 }); await t.soon(() => !run().offers().length, 6); t.hands.move();
+      t.ok(JSON.stringify([S().equipment?.relic, S().inventory?.blocks]) !== had, 'the relic is not theirs');
+      if (!t.ok(await t.soon(() => run().ways()[0]?.home, 8), `no lantern home: ${JSON.stringify(told())}`)) return null;
+      await t.seconds(1.4); await t.picture?.('home-b-card');
+      const w = run().ways()[0]; for (let k = 0; k < 40 && !run().ride(); k++) { t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); t.hands.move({ f: 1, s: k % 12 > 8 ? 1 : 0 }); await t.seconds(0.3); }
+      t.hands.move();
+      await t.seconds(2); await t.picture?.('home-c-ride');
+      t.ok(await t.soon(() => !run().ride() && !told().run && Math.hypot(body().x - post.x, body().z - post.z) < 6 && t.hero().grounded, 20), `not home: ${JSON.stringify([told(), body()])}`);
+      t.ok(told().best === steps.length, `the best is ${told().best}`);
+      await t.picture?.('home-d-village');
+      return null;
+    },
+  },
+  {
     id: 'lanterns-whole', proves: ['lanterns-road'], from: () => START, limit: 1200,
     does: 'the whole road can be walked: five trials, a power after each, a lantern to the next, a lord, and home',
     async play(player, _s, t) {

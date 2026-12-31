@@ -274,6 +274,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       if (endedAt && t - endedAt > 700) { endedAt = 0; kit.sweep(() => true); ask('lit', run.at); }
       return;
     }
+    if (mine().length) kit.sweep(() => true);
     if (run.phase === 'gift') { trial = null; if (all.length && all.every((p) => ready.has(p.id))) { if (!endedAt) endedAt = t; else if (t - endedAt > 900) { endedAt = 0; ask('open', run.at); } } return; }
   }
   /** Who is over nothing falls, and whoever threw them there has the kill. A great one climbs back up; and what is left from an island before is gone. */
