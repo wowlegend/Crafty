@@ -256,6 +256,8 @@ const EN = {
     'save.switchRefused': 'This browser blocked the switch to another world, so nothing changed.',
     'picture.failed': 'The picture did not come out. Try once more.',
     'boot.nightLost': 'That link says no night this game knows, so here is your own world.',
+    'boot.nightFull': 'This browser has no room left for that night. Deleting an old world, under Worlds in Settings, makes some.',
+    'boot.nightLater': 'That night did not come through. Open the page again to ask for it once more.',
   'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world, under Worlds in Settings, makes room.',
     // Chest prompt, world-gen splash (App), objective banner (HUD).
     'world.generating': 'Waking the world',

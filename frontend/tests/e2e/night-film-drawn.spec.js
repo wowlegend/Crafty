@@ -9,7 +9,7 @@ const seconds = (page, s) => page.evaluate((ms) => new Promise((done) => { setTi
 test('the last seconds of a lord are a film that plays, upright, and it is there beside the night to send', async ({ page }) => {
   test.setTimeout(300000);
   await holdOffMonsters(page);
-  await bootDev(page, { path: '/?night=1.39u.1.7.3.14.4.4.0.1.9.0.Iron_Sword.VEkqAgY' });
+  await bootDev(page, { path: '/?film&night=1.39u.1.7.3.14.4.4.0.1.9.0.Iron_Sword.VEkqAgY' });
   await startPlayActive(page);
   await page.waitForFunction(() => window.useGameStore.getState().lordViews, null, { timeout: 60000 });
   await page.evaluate(() => { window.useGameStore.getState().setGameTime(13 * 600 + 1); });

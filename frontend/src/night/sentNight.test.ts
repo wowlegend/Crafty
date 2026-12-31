@@ -14,11 +14,20 @@ it('comes back from its link as it went in, walls and all, and the link is short
   expect([whole, code.length < 80, /^[\w.-]+$/.test(code)]).toEqual([true, true, true]);
 });
 
-it('leaves out what is too much for a message, and says so', () => {
+it('sends what stands nearest the fire of what is too much for a message, and says so', () => {
   const walls = Array.from({ length: MOST_RUNS + 1 }, (_, i): [string, number] => [`${(i % 40) - 20}_50_${Math.floor(i / 40)}`, 3]);
   const { code, whole } = packNight({ ...night, walls });
   expect(whole).toBe(false);
-  expect(readNight(code, any)!.walls).toEqual([]);
+  const back = readNight(code, any)!.walls, far = ([key]: [string, number]) => { const [x, , z] = key.split('_').map(Number); return Math.hypot(x!, z!); };
+  expect(back.length).toBe(MOST_RUNS);
+  expect(Math.max(...back.map(far))).toBeLessThanOrEqual(Math.max(...walls.map(far)));
+  expect(back).toContainEqual(['0_50_0', 3]);
+});
+
+it('names every blade in letters that no messenger ends a link at', () => {
+  const blade = "Watchman's Pike", { code } = packNight({ ...night, blade });
+  expect(code).toMatch(/^[\w.-]+$/);
+  expect(readNight(code, (name) => name === blade)!.blade).toBe(blade);
 });
 
 it('takes nothing from a link that somebody wrote by hand and that says no night', () => {

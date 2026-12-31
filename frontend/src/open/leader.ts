@@ -54,6 +54,8 @@ export interface Kept {
   hearthFlame: number;
   /** Nights in a row that the fire lived through. */
   held?: number;
+  /** The last night in which it went out: that one was not held, whoever lit it again. */
+  fireOutOn?: number;
   /** What the rules know besides (rules.ts). */
   book?: Book;
   /** Whose builds each does not want to see. */
@@ -105,7 +107,7 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
   store.setState({
     worldSeed, gameTime, isDay: isDayAtUnit(gameTime), nightCount: kept?.nightCount ?? 0,
     worldBlocks: new Map(liveBlocks(kept?.cells.map(([k, v]) => [k, v]) ?? [])), chests: new Map(liveChests(kept?.chests.map(([k, c]) => [k, c]) ?? [])),
-    hearthLit: true, hearthFlame: kept?.hearthFlame ?? 1, nightsHeld: kept?.held ?? 0, gameStarted: true,
+    hearthLit: true, hearthFlame: kept?.hearthFlame ?? 1, nightsHeld: kept?.held ?? 0, fireOutOn: kept?.fireOutOn ?? 0, gameStarted: true,
     // Where a page keeps the worker that cuts its ground, this world keeps its own.
     terrainWorker: { postMessage: (m: { type: string; payload: { cells: [number, number, number, number | null][] } }) => { if (m.type === 'friend_edits') land.heard(m.payload.cells); } } as unknown as Worker,
   });
@@ -323,11 +325,11 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
         S().setWorldBlocks(next);
         land.heard(bare.map((k) => { const [x, y, z] = cellKeyParts(k)!; return [x, y, z, null]; }));
       }
-      const { chests, gameTime, nightCount, hearthFlame, nightsHeld, worldBlocks } = S(), was = chestsSaid;
+      const { chests, gameTime, nightCount, hearthFlame, nightsHeld, fireOutOn, worldBlocks } = S(), was = chestsSaid;
       return {
         cells: rules.changed().map((k): Placed => [k, worldBlocks.get(k) ?? null, rules.whose(k)]),
         chests: chests === was ? [] : [...new Set([...was.keys(), ...chests.keys()])].filter((k) => was.get(k) !== chests.get(k)).map((k): [string, Chest | null, string] => [k, chests.get(k) ?? null, rules.whoseChest(k)]),
-        state: { gameTime, nightCount, hearthFlame, held: nightsHeld, book: rules.book(), ...Object.fromEntries(Object.entries({ unseen, hides }).map(([k, all]) => [k, [...all].map(([by, of]): [string, string[]] => [by, [...of]])])) as Pick<Kept, 'unseen' | 'hides'> },
+        state: { gameTime, nightCount, hearthFlame, held: nightsHeld, fireOutOn, book: rules.book(), ...Object.fromEntries(Object.entries({ unseen, hides }).map(([k, all]) => [k, [...all].map(([by, of]): [string, string[]] => [by, [...of]])])) as Pick<Kept, 'unseen' | 'hides'> },
       };
     },
     reported() { const all = told; told = []; return all; },

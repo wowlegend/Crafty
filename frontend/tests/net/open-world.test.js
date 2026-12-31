@@ -243,6 +243,7 @@ it('all there count the nights in a row that their fire lived through', async ()
   expect([ann.S().nightsHeld, dawnLine(ann.S())]).toEqual([1, 'notice.hearthHeld']);
   await night(0, 1);
   expect([ann.S().nightsHeld, dawnLine(ann.S())], 'it went out, and somebody lit it again').toEqual([0, 'notice.hearthBack']);
+  expect(server.world.changes().state.fireOutOn, 'and a world that is woken in between knows it').toBe(S().nightCount);
 });
 
 it('who is new here is spared at night, told what to do and pointed to the fire', async () => {

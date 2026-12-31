@@ -26,8 +26,11 @@ export function startGame(root: { render(el: ReactElement): void }) {
     play();
   };
   if (nightSent !== null) {
-    history.replaceState(null, '', location.pathname); // a refresh goes on with it, and does not begin it anew
-    import('./night/openNight.ts').then(({ openNight }) => openNight(nightSent!), () => false).then((made) => { own(); if (!made) useGameStore.setState({ titleNotice: 'boot.nightLost' }); });
+    import('./night/openNight.ts').then(({ openNight }) => openNight(nightSent!), () => 'later' as const).then((how) => {
+      if (how !== 'later') history.replaceState(null, '', location.pathname); // a refresh asks again only for what did not come
+      own();
+      if (how !== 'here') useGameStore.setState({ titleNotice: how === 'bad' ? 'boot.nightLost' : how === 'full' ? 'boot.nightFull' : 'boot.nightLater' });
+    });
     return;
   }
   const code = invitedTo;

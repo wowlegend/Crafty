@@ -13,4 +13,5 @@ sent anywhere, and it costs nothing.
 - **Only where this player's own browser leads the world**: a night is there to send only for them (`lastNight.ts`).
 - **Friends' names stay in the picture**: a name is two words off our list and never typed, so it says nothing of anybody.
 - After a pause it begins anew, so no film holds a still minute. A film that came out black is not offered.
+- **`?film` for now**: it is on for all once its pictures from a real card have been looked at.
 - `mediabunny` (MPL-2.0) puts the packed pictures and the sound into one file, and is fetched only when there is one to make.

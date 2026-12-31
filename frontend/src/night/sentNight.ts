@@ -15,25 +15,26 @@ const TYPES = Object.keys(BODIES) as BodyId[], MID = 64, LOW = 8;
 const text = (bytes: number[]) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 const bytesOf = (s: string) => Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
 
-/** Blocks one over the other are one run: x, z, the lowest y, how many, which. Null when there are too many for a link. */
-function runs(walls: SentNight['walls']): number[] | null {
-  const cells = new Map(walls), out: number[] = [];
+/** Blocks one over the other are one run: x, z, the lowest y, how many, which. The nearest to the fire first. */
+function runs(walls: SentNight['walls']): number[][] {
+  const cells = new Map(walls), out: number[][] = [];
   for (const [key, block] of walls) {
     const [x, y, z] = cellKeyParts(key)!;
     if (cells.get(`${x}_${y - 1}_${z}`) === block) continue;
     let n = 1;
     while (n < 255 && cells.get(`${x}_${y + n}_${z}`) === block) n++;
     if ([x + MID, z + MID, y - LOW].some((v) => v < 0 || v > 255)) continue;
-    out.push(x + MID, z + MID, y - LOW, n, block);
+    out.push([x + MID, z + MID, y - LOW, n, block]);
   }
-  return out.length > MOST_RUNS * 5 ? null : out;
+  const far = ([x, z]: number[]) => Math.hypot(x! - MID, z! - MID);
+  return out.sort((a, b) => far(a) - far(b));
 }
 
-/** The night as the link says it. `whole` is false when what was built was too much for a link, and is left out. */
+/** The night as the link says it. `whole` is false when what was built was too much for a link: what stands farthest from the fire is left out. */
 export function packNight(n: SentNight): { code: string; whole: boolean } {
-  const { lord } = n, walls = runs(n.walls);
-  const head = [V, n.seed.toString(36), n.landKept ? 1 : 0, lord.night, TYPES.indexOf(lord.type), ...lord.name, lord.natures.map((x) => NATURES.indexOf(x)).join('') || '-', lord.beat, n.flame, n.level, n.friends, n.blade.replaceAll(' ', '_')];
-  return { code: [...head, ...(walls?.length ? [text(walls)] : [])].join('.'), whole: walls !== null };
+  const { lord } = n, walls = runs(n.walls), sent = walls.slice(0, MOST_RUNS).flat();
+  const head = [V, n.seed.toString(36), n.landKept ? 1 : 0, lord.night, TYPES.indexOf(lord.type), ...lord.name, lord.natures.map((x) => NATURES.indexOf(x)).join('') || '-', lord.beat, n.flame, n.level, n.friends, n.blade.replaceAll(' ', '_').replaceAll("'", '-')];
+  return { code: [...head, ...(sent.length ? [text(sent)] : [])].join('.'), whole: walls.length <= MOST_RUNS };
 }
 
 /** What a link says, or null for one that says no night. `isBlade`: whether there is such a weapon. */
@@ -45,7 +46,7 @@ export function readNight(code: string | null, isBlade: (name: string) => boolea
   const seed = parseInt(seedText, 36), natures = [...natureText.replace('-', '')].map((d) => NATURES[Number(d)]) as (Nature | undefined)[];
   if (resolveWorldSeed(seed) !== seed || !within(night, 1, MOST_NIGHT) || !TYPES[type] || !within(a, 0, NAMES[0] - 1) || !within(b, 0, NAMES[1] - 1) || !within(beat, 0, 2) || !within(flame, 0, 4) || !within(level, 1, MOST_LEVEL) || !within(friends, 0, 8)) return null;
   if (!natures.length || natures.length > 3 || natures.some((n, i) => !n || natures.slice(0, i).some((o) => !together(n, o!)))) return null;
-  const blade = rest[9].replaceAll('_', ' '), walls: SentNight['walls'] = [];
+  const blade = rest[9].replaceAll('_', ' ').replaceAll('-', "'"), walls: SentNight['walls'] = [];
   try {
     const raw = rest[10] ? bytesOf(rest[10]) : [];
     if (raw.length % 5 || raw.length > MOST_RUNS * 5) return null;
