@@ -1,0 +1,21 @@
+ok   title (7 s played in 14 s) {} {"steps":217,"films":1}
+ok   first fight (41 s played in 22 s) {"weapon":"Everfrost","dug":0} {"steps":1238,"swings":29,"casts":16,"dodges":6,"roars":2,"metres":251}
+  turned upright on open ground: crossed: "NE" (hud-compass) and "Changes your spells" (stone-say); crossed: "E" (hud-compass) and "Changes your spells" (stone-say)
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 15 s) {"level":4,"coins":75,"at":"12","left":16} {"steps":624,"metres":70}
+       131s put away for 1 minutes on open ground, and all stood as it was left
+STOP mine and forge (3 s played in 1 s) {} {"steps":85,"metres":25}
+::warning title=The robot stopped at "mine and forge" the first time (touch)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:3126:18)%0A    at tap (<anonymous>:3391:26)%0A    at Object.use (<anonymous>:3441:15)%0A    at Object.put (<anonymous>:5413:10)%0A    at async Object.play (<anonymous>:5914:11)%0A    at async Object.play (<anonymous>:11670:11)%0A    at async <anonymous>:381:23
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (15 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Everfrost"} {"steps":464,"jumps":4,"metres":55}
+ok   works (22 s played in 6 s) {"tree":"oak","chops":4,"wood":5,"dug":14,"built":4,"broken":4} {"steps":676,"metres":33}
+ok   watchtower (13 s played in 4 s) {"metres":120,"seconds":4.8,"health":300} {"steps":400,"jumps":1,"metres":169}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1314 s played in 30 s) {"casts":6,"lit":5,"blows":1,"grown":1,"greats":0,"burst":2,"felled":5} {"steps":3464,"casts":6,"jumps":1,"metres":191}
+       1376s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.6 min, "mine and forge" at the second try
