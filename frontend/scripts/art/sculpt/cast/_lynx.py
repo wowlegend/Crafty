@@ -9,7 +9,7 @@ from scipy.spatial.transform import Rotation
 from _beast import Beast
 from _ice import DEEP_ICE, FROST, ICE, PALE_ICE, Ice, eyes, shut, spots
 from build import Character
-from fur import Fur
+from fur import Fur, LOCKS
 from rig import bake, ease, keys, wave
 from sdf import Prim, Shell, V, ball, both, cone, curve, ell, noise, plane, rot
 
@@ -21,7 +21,7 @@ MATTER = {SNOW: 'down', MIST: 'down', SKY: 'down', MARK: 'down', FACE: 'down', C
           IRIS: 'wet', BRIGHT: 'wet', DEEP: 'wet', '#20294A': 'wet', '#0B0D18': 'wet', DEEP_ICE: 'ice', ICE: 'ice', PALE_ICE: 'ice', FROST: 'ice', '*': 'down'}  # the coat is the hair; the skin beneath it stays light
 FINE = {'head': .6, 'ears': .6, 'paws': .6, 'nose': .5, 'jaw': .5}
 DEPTH = .14
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
+STRANDS, COAT_EVEN = LOCKS, True
 
 # J: joints of the left side and the middle. q: trunk radii at hips, waist, chest. leg: thigh, hock, arm, wrist. H: half the skull's width, C its middle.
 STAGES = {
@@ -259,10 +259,10 @@ def lynx(stage):
     comb = lambda p, w: lay(p)  # noqa: E731
     pale = lambda c: np.clip(c * 1.10 + .03, 0, 1)  # noqa: E731
     n = P.count
-    sh += [Fur('coat', s, n, long, comb, width=.66, lift=24, droop=22, seed=1, tip=pale),
-           Fur('ruff', head, int(n * .20), ruff, comb, width=.56, lift=28, droop=24, seed=2, tip=pale),
-           Fur('brush', tail, int(n * .26), lambda p, w: .060 * u * P.coat + 0 * p[:, 0], comb, width=.62, lift=20, droop=16, seed=3, tip=pale),
-           Fur('down', ears, int(n * .05), lambda p, w: H * .30 * (p[:, 2] > ear0[2] + H * .02) * (p[:, 1] < ear0[1] + H * .55), lambda p, w: np.stack([.5 * np.sign(p[:, 0]), 1 + 0 * p[:, 0], .3 + 0 * p[:, 0]], 1), width=.34, lift=34, droop=6, seed=4, tip=lambda c: 0 * c + .95)]
+    sh += [Fur('coat', s, n, long, comb, width=.66, lift=24, droop=22, sunk=.003, outer=True, seed=1, tip=pale),
+           Fur('ruff', head, int(n * .20), ruff, comb, width=.56, lift=28, droop=24, sunk=.003, outer=True, seed=2, tip=pale),
+           Fur('brush', tail, int(n * .26), lambda p, w: .060 * u * P.coat + 0 * p[:, 0], comb, width=.62, lift=20, droop=16, sunk=.003, outer=True, seed=3, tip=pale),
+           Fur('down', ears, int(n * .05), lambda p, w: H * .30 * (p[:, 2] > ear0[2] + H * .02) * (p[:, 1] < ear0[1] + H * .55), lambda p, w: np.stack([.5 * np.sign(p[:, 0]), 1 + 0 * p[:, 0], .3 + 0 * p[:, 0]], 1), width=.34, lift=34, droop=6, sunk=.003, outer=True, seed=4, tip=lambda c: 0 * c + .95)]
     big = 1.15 if S == TABBY else 1.0          # a little over life, to be seen from behind a hero
     ex = {'walkMps': round(P.walk[0] * big, 3), 'runMps': round(P.run[0] * big, 3)}
     return Character(P.name, r, sh, moves(b, P) if S == TABBY else [], scale=big, lift=0 if S == TABBY else -.6, size=P.size, extras=ex)

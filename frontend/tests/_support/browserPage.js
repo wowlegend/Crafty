@@ -137,9 +137,8 @@ export function makeSpace({ seed = 1, delay = 40, loss = 0 } = {}) {
 /** WebRTC between the pages of one space: two agreed channels, the sure one in order and never lost, the fast one neither. */
 function peerConnection(page) {
   const { space } = page;
-  let last = space.peers.size;
   return class RTCPeerConnection {
-    constructor() { this.id = (last += 1) * 10 + page.n; space.peers.set(this.id, this); page.connections.push(this); this.channels = new Map(); this.connectionState = 'new'; this.iceGatheringState = 'complete'; this.localDescription = null; this.heard = {}; this.to = null; this.page = page; }
+    constructor() { this.id = space.peers.size + 1; space.peers.set(this.id, this); page.connections.push(this); this.channels = new Map(); this.connectionState = 'new'; this.iceGatheringState = 'complete'; this.localDescription = null; this.heard = {}; this.to = null; this.page = page; }
     addEventListener(type, fn) { (this.heard[type] ??= []).push(fn); }
     turn(state) { if (this.connectionState === 'closed' || this.connectionState === state) return; this.connectionState = state; for (const fn of this.heard.connectionstatechange ?? []) fn(); }
     createDataChannel(label, { id, ordered = true }) {
@@ -156,7 +155,7 @@ function peerConnection(page) {
           const at = space.t + delay * (1 + space.roll() * 0.3) + (lost ? 200 + 2 * delay : 0);
           this.lastAt = ordered ? Math.max(at, this.lastAt) : at;
           space.at((ordered ? this.lastAt : at) - space.t, () => {
-            const comes = () => { const c = pc.to?.channels.get(id); if (c?.readyState === 'open' && !pc.to.page.closed) c.onmessage?.({ data: copy }); };
+            const comes = () => { const c = pc.to?.channels.get(id); if (c?.readyState === 'open' && !pc.to.page.closed && !pc.page.unplugged && !pc.to.page.unplugged) c.onmessage?.({ data: copy }); };
             if (pc.to?.page.asleep) pc.to.page.asleep.push(comes); else comes();
           });
         },
@@ -217,7 +216,7 @@ const element = () => ({ ...listening(), style: {}, dataset: {}, classList: { ad
  * both to the next page for a reload. `load(path)` answers a module of the game's, this page's own copy; `log` is its console.
  */
 export async function openPage(space, { search = '', disk = makeStorage(), tab = makeStorage() } = {}) {
-  const page = { space, n: space.pages.length, disk, tab, hidden: false, closed: false, asleep: null, frame: null, connections: [], workers: [], log: [] };
+  const page = { space, n: space.pages.length, disk, tab, hidden: false, closed: false, asleep: null, unplugged: false, frame: null, connections: [], workers: [], log: [] };
   space.pages.push(page);
   const opened = space.t - 1500 - page.n * 700; // it took a while to load, each its own
   const now = () => space.t - opened;
@@ -257,7 +256,7 @@ export async function openPage(space, { search = '', disk = makeStorage(), tab =
     requestAnimationFrame: (fn) => wait(() => fn(now()), FRAME_MS, false, []), cancelAnimationFrame: stop,
     // Hashed for real, on another thread: the stepped time waits, or on a slow machine a minute of it is gone before the answer is there.
     crypto: { getRandomValues: (into) => crypto.getRandomValues(into), randomUUID: () => crypto.randomUUID(), subtle: { digest: (how, what) => space.hold(crypto.subtle.digest(how, what)) } },
-    fetch: space.fetch, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
+    fetch: (...asked) => (page.unplugged ? Promise.reject(new TypeError('Failed to fetch')) : space.fetch(...asked)), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
     console: Object.fromEntries(['log', 'info', 'debug', 'warn', 'error'].map((level) => [level, (...said) => { page.log.push([level, ...said]); }])),
     innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, isSecureContext: true, scrollTo() {}, BroadcastChannel: undefined, // Node's would carry words between two tests' computers
   };
@@ -278,6 +277,12 @@ export async function openPage(space, { search = '', disk = makeStorage(), tab =
     const now = page.asleep = [];
     space.at(5000, () => { if (page.asleep === now) for (const pc of page.connections) if (pc.connectionState === 'connected') pc.to?.turn('disconnected'); });
   };
+  /** Its line is down (a lift, a tunnel), and up again: neither browser is told, and both notice after five seconds. */
+  page.unplug = () => {
+    page.unplugged = true;
+    space.at(5000, () => { if (page.unplugged) for (const pc of page.connections) if (pc.connectionState === 'connected') { pc.turn('disconnected'); pc.to?.turn('disconnected'); } });
+  };
+  page.plug = () => { page.unplugged = false; };
   page.wake = () => {
     const kept = page.asleep;
     page.asleep = null;

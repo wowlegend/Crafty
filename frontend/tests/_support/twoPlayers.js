@@ -166,8 +166,7 @@ async function openGame(space, opts, more = {}) {
 }
 
 /** One player and their computer: the page changes when they reload, the storage stays. */
-export function player(name, space, opts) {
-  const disk = makeStorage();
+export function player(name, space, opts, disk = makeStorage()) {
   const me = {
     name, page: null, disk,
     get game() { return me.page.game; },
@@ -243,12 +242,12 @@ export async function twoPlayers({ delay = 40, loss = 0, seed = 1, land = false,
     for (let i = 0; i < 40 && host.coop().status !== 'open'; i++) await seconds(0.1);
     if (host.coop().status !== 'open') throw new Error(`the world did not open: ${JSON.stringify(host.coop())}`);
   };
-  /** The friend's page on an invite: `knock` presses the button, and `playing` is the world they step into, once they are let in. */
-  const openInvite = async (search) => {
-    if (friend.page && !friend.page.closed) friend.page.close();
-    await friend.open({ search });
+  /** The friend's page on an invite (or `who`'s, another tab of the friend's): `knock` presses the button, and `playing` is the world they step into, once they are let in. */
+  const openInvite = async (search, who = friend) => {
+    if (who.page && !who.page.closed) who.page.close();
+    await who.open({ search });
     const invite = { playing: null, knock: nothing };
-    friend.page.game.boot.joinFromInvite({ render: (el) => { invite.knock = el.props.onJoin; } }, new URLSearchParams(search).get('join'), { play: () => { invite.playing = space.hold(start(friend.page, { land, night })); }, home: nothing });
+    who.page.game.boot.joinFromInvite({ render: (el) => { invite.knock = el.props.onJoin; } }, new URLSearchParams(search).get('join'), { play: () => { invite.playing = space.hold(start(who.page, { land, night })); }, home: nothing });
     return invite;
   };
   /** The friend opens the invite, knocks, and is let in; in play when it answers. */

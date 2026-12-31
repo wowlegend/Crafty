@@ -72,7 +72,7 @@ def make():
     top = lambda z: float(np.interp(z, (-0.52, -0.33, -0.05, 0.15, 0.32, 0.44, 0.56), (0.68, 0.775, 0.80, 0.865, 0.845, 0.82, 0.76)))  # noqa: E731
     for i, z in enumerate(np.linspace(0.57, -0.46, 18)):
         u = i / 17
-        H = float(np.interp(z, (-0.46, -0.1, 0.15, 0.35, 0.57), (0.085, 0.15, 0.20, 0.17, 0.09))) * (0.50, 0.44, 0.54)[i % 3]
+        H = float(np.interp(z, (-0.46, -0.1, 0.15, 0.35, 0.57), (0.085, 0.15, 0.20, 0.17, 0.09))) * (0.30, 0.24, 0.33)[i % 3]
         c = ramp[int(u * 4)] * (1 - u * 4 % 1) + ramp[min(4, int(u * 4) + 1)] * (u * 4 % 1)
         x = (0.022, -0.020)[i % 2]
         bone = 'head' if z > 0.46 else along((-0.36, 'hips'), (-0.10, 'spine'), (0.13, 'chest'), (0.26, 'chest'), (0.36, 'neck'), (0.46, 'head'))((0, 0, z))
@@ -120,15 +120,16 @@ def make():
     q.add(cone(A('tail2'), (0, 0.93, -0.66), 0.020, 0.022), HIDE, 'tail2', 0.012)
     for a in (0, 120, 240):
         o = V(np.sin(np.radians(a)), 0, np.cos(np.radians(a))) * 0.024
-        lock(q, V(0, 0.91, -0.655) + o * 0.3, V(0, 0.985, -0.68) + o * 1.5, V(0, 1.06 + a * 0.0001, -0.745) + o, 0.034, CREAM, {'tuft0': 0.6, 'tuft1': 0.4}, None, 0.010)
+        lock(q, V(0, 0.91, -0.655) + o * 0.3, V(0, 0.985, -0.68) + o * 1.5, V(0, 1.06 + a * 0.0001, -0.745) + o, 0.024, CREAM, {'tuft0': 0.6, 'tuft1': 0.4}, None, 0.010)
     sh.append(q)
     eyes(sh, r, EYE_AT, (0.70, 0.16, 0.70), 0.031, HIDE, '#6B3A22')
-    sh += fur.over(sh, {'hide': (1700, .062), 'head': (420, .028)}, grain, width=.29, lift=18, droop=16)
-    sh.append(fur.Fur('bristles', n, 620, lambda p, w: 0.10 + 0.07 * np.exp(-((p[:, 2] - 0.18) / 0.22) ** 2), lambda p, w: np.tile([0, 0.9, -0.75], (len(p), 1)), width=.26, lift=30, droop=14, seed=7))
+    sh += fur.over(sh, {'hide': (3000, .080), 'head': (700, .036)}, grain, width=.46, lift=20, droop=13, sunk=.002, outer=True)
+    sh.append(fur.Fur('bristles', n, 800, lambda p, w: 0.13 + 0.09 * np.exp(-((p[:, 2] - 0.18) / 0.22) ** 2), lambda p, w: np.tile([0, 0.9, -0.75], (len(p), 1)), width=.20, lift=34, droop=16, seed=7, tiles=(2, 3)))
+    sh.append(fur.Fur('flag', q, 90, lambda p, w: 0.10 * (p[:, 1] > 0.90) + 0.004, lambda p, w: np.tile([0, 0.9, -0.5], (len(p), 1)), width=.22, lift=26, droop=8, seed=9))
     return Character('mob-boar', r, sh, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=0.9)
 
 
 # What each colour is made of (matter.py).
 MATTER = {HIDE: 'fur', DEEP: 'fur', LIT: 'fur', CREAM: 'fur', SOCK: 'fur', PINK: 'leather', NOSTRIL: 'leather', TUSK: 'bone', HOOF: 'bone', '*': 'smooth'}
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
-COAT_ROUGH, DEPTH = 0.86, 0.6
+STRANDS, COAT_EVEN = fur.LOCKS, True
+COAT_ROUGH, DEPTH = 0.86, 0.5
