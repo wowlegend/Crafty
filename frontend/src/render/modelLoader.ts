@@ -4,6 +4,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { packPictures, wearKept } from './packPictures.ts';
 import { dropPictures, keptPictures, type Kept } from './keptPictures.ts';
 import { readModel } from './readModel.ts';
+import { modelFile } from './smallModels.ts';
 import { shown, turn, type Rank } from '../utils/turns.ts';
 
 /** Models under way at once, from a file that has come to pictures on the card. A village's all together lay plain in memory, 12 MB each, and
@@ -33,8 +34,8 @@ async function load(url: string, rank: Rank, kept?: Kept): Promise<GLTF | null> 
   } finally { if (placed) leave(); manager.itemEnd(whole); }
 }
 /** `first`: comes at once, however many are under way. `picture`: and before the world shows, under the recorded opening. */
-export async function loadModel(url: string, rank: Rank = 'body'): Promise<GLTF> {
-  const kept = await keptPictures(url), model = await load(url, rank, kept);
+export async function loadModel(great: string, rank: Rank = 'body'): Promise<GLTF> {
+  const url = modelFile(great), kept = await keptPictures(url), model = await load(url, rank, kept);
   if (model) return model;
   await dropPictures(url);
   return (await load(url, rank))!;
