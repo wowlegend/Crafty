@@ -156,6 +156,7 @@ it('whoever a stone has closed round is set down beside it, once', async () => {
   useGameStore.setState({ getMobGroundLevel: onLand });
   let inside = 0;
   const held = [];
+  setIntent('moveF', false); // they walked on the way the last case had left them, and up a hill is no higher on the stone
   for (let i = 0; i < 400 && inside < 12; i++) {
     const a = rnd() * Math.PI * 2, r = 5 + rnd() * 4, at = { x: m.x + Math.cos(a) * r, z: m.z + Math.sin(a) * r };
     at.y = onLand(at.x, at.z) + 1.5;

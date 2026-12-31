@@ -23,6 +23,7 @@ import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { TitleScreen } from './title/TitleScreen.tsx';
 import { playRecorded } from '../night/recorded/recorded.ts';
+import { audioGain } from '../game/audioSettings.ts';
 import { TitleBackdrop } from './title/TitleBackdrop.tsx';
 
 /** After the next picture, or soon where none is drawn: the browser still counts it to the press. */
@@ -60,7 +61,7 @@ function enterPlay() {
   const { gameStarted, hearthLit, opened, masterMuted, sfxVolume } = useGameStore.getState();
   // The recorded opening is on the screen before anything else is done: the game's first step holds the page for up to two seconds, and the title
   // would stand there as if nobody had pressed.
-  if (!gameStarted && hearthLit === false && !opened && playRecorded(!masterMuted && sfxVolume > 0)) onceDrawn(enter); else enter();
+  if (!gameStarted && hearthLit === false && !opened && playRecorded(audioGain(sfxVolume, masterMuted))) onceDrawn(enter); else enter();
 }
 /** Back to where a panel was opened from: the game, or the title before one has begun. */
 const leavePanel = () => { if (useGameStore.getState().gameStarted) enterPlay(); };
@@ -75,14 +76,14 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
   const playing = useActiveInput(), started = useGameStore((s) => s.gameStarted);
   const up = useGameStore(useShallow((s) => PANEL_FLAGS.filter((flag) => s[flag])));
 
-  // Published for the canvas, which slows down under a layer that covers it (render/canvasPace.ts). `atTitle` holds under a panel opened from
-  // the title: the world behind it goes on being filmed (render/titleView.ts).
-  const titleUp = useGameStore(shouldShowTitleMenu) && !playing;
-  const atTitle = !playing && !started, panelCovering = useGameStore(isAnyPanelOpen);
-  useEffect(() => { useGameStore.setState({ titleCovering: titleUp, atTitle }); }, [titleUp, atTitle]);
+  const titleUp = useGameStore(shouldShowTitleMenu) && !playing, stopped = useGameStore(shouldShowResumeOverlay) && !playing, panelUp = useGameStore(isAnyPanelOpen);
+  // Published for the canvas, which slows down under what covers it (render/canvasPace.ts): the title's picture, which stays behind a page opened
+  // from it, with the world under it still being filmed (render/titleView.ts); and over the game a panel, PAUSED, the ending, a visit that is over
+  // or another tab's newer save.
+  const atTitle = !playing && !started, panelCovering = useGameStore((s) => s.endingPending || s.visitOver || !!s.slotConflict) || panelUp || stopped;
+  useEffect(() => { useGameStore.setState({ atTitle }); }, [atTitle]);
   useEffect(() => { useGameStore.setState({ panelCovering }); }, [panelCovering]);
 
-  const stopped = useGameStore(shouldShowResumeOverlay) && !playing;
   // Whether play was ever live. Until then the way back is the last step of a Start pressed early, not a pause.
   const [played, setPlayed] = useState(playing);
   if (playing && !played) setPlayed(true);
@@ -121,7 +122,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
         {panel('showTradingInterface', (onClose) => <Trade onClose={onClose} />)}
       </AnimatePresence>
 
-      {atTitle && panelCovering && <div className="fixed inset-0 z-40"><TitleBackdrop className="meadow-rest" /></div>}
+      {atTitle && panelUp && <div className="fixed inset-0 z-40"><TitleBackdrop className="meadow-rest" /></div>}
       <AnimatePresence>
         {titleUp && <TitleScreen key="title" onPlay={enterPlay} onOpen={openFromTitle} />}
       </AnimatePresence>

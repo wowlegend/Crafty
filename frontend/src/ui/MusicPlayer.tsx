@@ -4,6 +4,7 @@ import type { GameState } from '../store/gameState.ts';
 import { useShallow } from 'zustand/react/shallow';
 import { useSounds } from '../audio/SoundManager.jsx';
 import { onPageAway, onUserGesture, pageHidden } from '../audio/audioRecovery.ts';
+import { glide } from '../audio/glide.ts';
 import { AHEAD_M, MUSIC, musicAhead, musicScene, type Track } from '../audio/musicScene.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
@@ -67,10 +68,14 @@ export default function MusicPlayer() {
     // A track is as big as the game's code, and one fetched at mount shared the line with it. Until the world stands, a
     // track is fetched only by being played.
     let ahead: ReturnType<typeof setTimeout> | undefined, looks: ReturnType<typeof setInterval> | undefined;
-    const fetchAhead = (keys: readonly Track[]) => { for (const key of keys) if (tracks[key].el.preload !== 'auto') tracks[key].el.preload = 'auto'; };
-    const lookAhead = () => { const s = useGameStore.getState(); if (s.playerPosition) fetchAhead(musicAhead(s, GameMethods.mission?.nearing(s.playerPosition, AHEAD_M) ?? [], blightHeartSite())); };
+    const fetchAhead = () => {
+      const s = useGameStore.getState(), wanted = wantRef.current;
+      if (!wanted || !(tracks[wanted].target > 0)) return; // whoever has the music off spends none of a phone's data on it
+      const near = s.playerPosition ? musicAhead(s, GameMethods.mission?.nearing(s.playerPosition, AHEAD_M) ?? [], blightHeartSite()) : [];
+      for (const key of [...AHEAD, ...near]) if (tracks[key].el.preload !== 'auto') tracks[key].el.preload = 'auto';
+    };
     const stream = (s: GameState) => {
-      if (s.isSpawnChunkLoaded) ahead = setTimeout(() => { fetchAhead(AHEAD); looks = setInterval(lookAhead, LOOK_AHEAD_MS); }, AHEAD_MS);
+      if (s.isSpawnChunkLoaded) ahead = setTimeout(() => { fetchAhead(); looks = setInterval(fetchAhead, LOOK_AHEAD_MS); }, AHEAD_MS);
       return s.isSpawnChunkLoaded;
     };
     let offBuilt = () => {};
@@ -126,11 +131,8 @@ export default function MusicPlayer() {
       let longest = 0;
       for (const [k, t] of Object.entries(tracks)) {
         t.target = k === key ? VOL * musicVolume * level : 0;
-        const from = t.gain.gain.value;
-        const secs = Math.abs(t.target - from) / FADE_PER_SEC;
-        t.gain.gain.cancelScheduledValues(now);
-        t.gain.gain.setValueAtTime(from, now);
-        t.gain.gain.linearRampToValueAtTime(t.target, now + secs);
+        const secs = Math.abs(t.target - t.gain.gain.value) / FADE_PER_SEC;
+        glide(t.gain.gain, t.target, now, secs);
         longest = Math.max(longest, secs);
       }
       // Waited for by frames, not a timer: under a 10x CPU throttle a 600 ms timer fired after about 5 s while frames kept

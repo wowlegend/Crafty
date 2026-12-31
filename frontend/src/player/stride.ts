@@ -93,7 +93,7 @@ export function stepStride(p: Self, f: Frame) {
 
 /** THE FIGHT (fight/playerFight.ts) says how much of the walk is left while a blow is thrown, and carries the body itself. */
 export function stepFight(p: Self, f: Frame) {
-  const { camera, travel } = p, { at, dt, live, mounted, trip } = f;
+  const { camera, travel } = p, { at, dt, live, mounted } = f, trip = f.trip && 'thrown' in f.trip ? null : f.trip;
   const fights = playerFight.able && !f.asBeast && !mounted && !trip?.on && !f.swimming && !f.aboard?.steering && !GameMethods.fishing?.out();
   playerFight.afoot(fights);
   playerFight.grounded = f.grounded; playerFight.shell = travel.ride.on; playerFight.rises = p.velocityY;
@@ -159,7 +159,7 @@ export function sweep(p: Self, f: Frame) {
   const walks = want > 1e-4 && f.live && !trip?.on && !p.dodge.isActive && !ride.on && Math.hypot(p.planar.x, p.planar.z) > 2;
   if (!walks || moved.x * asked.x + moved.z * asked.z >= want * want * 0.4) p.stopped = 0;
   else {
-    const way = slipRound(p, collider.shape, was, asked.x / want, asked.z / want, f.bodyDt), far = Math.hypot(move.x, move.z) * 0.8;
+    const way = slipRound(p, collider.shape, was, asked.x / want, asked.z / want, f.nowSec), far = Math.hypot(move.x, move.z) * 0.8;
     // A bank too steep to walk up is climbed by whoever keeps at it, as out of the water; a cliff is not.
     if ((p.stopped += f.bodyDt) > BANK_S && f.grounded && !way) p.haulUntil = f.nowSec + HAUL_OUT_S;
     if (way) moveKinematic(body, p.controller, collider, { x: way.x * far, y: 0, z: way.z * far }, p.others, unindexed(), p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride, f.grounded ? 'afoot' : 'aloft');

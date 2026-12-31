@@ -19,7 +19,7 @@ import { Block, GILT } from '../pieces.tsx';
 import { Chest } from '../props.tsx';
 import { GOLD } from '../glows.ts';
 import { OPEN } from './kind.ts';
-import { LEFT, LOFT } from './loftAir.ts';
+import { LEFT, LOFT, seesTurf } from './loftAir.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
 
@@ -89,8 +89,8 @@ function fall() {
   }
   return g;
 }
-/** How much grass there is on it, and flowers in it; how far off they are drawn, metres. */
-const BLADES = 14000, BLOOMS = 260, GRASS_M = 75;
+/** How much grass there is on it, and flowers in it. */
+const BLADES = 14000, BLOOMS = 260;
 /** The share of the tufts a slower card draws, each the wider for it. */
 const SHARE = { low: 0.35, med: 0.5, high: 1 } as const;
 const stout = uniform(1);
@@ -180,7 +180,7 @@ export function LoftAir({ at: loft }: { at: Statue }) {
     const share = SHARE[useGameStore.getState().qualityTier as keyof typeof SHARE] ?? 1;
     stout.value = share ** -0.4;
     if (turf) (turf.grass as THREE.InstancedBufferGeometry).instanceCount = Math.round(BLADES * share);
-    if (field.current) field.current.visible = Math.hypot(camera.position.x - loft.x, camera.position.y - loft.y - LOFT.top, camera.position.z - loft.z) < GRASS_M;
+    if (field.current) field.current.visible = seesTurf(loft, camera.position);
     const f = skyFrameRef.current;
     time.value = worldNow() / 1000;
     place.value.set(loft.x, loft.y, loft.z);

@@ -8,6 +8,7 @@ import { closeWorld, goHome, hide, letIn, newCode, openWorld, removeFriend, repo
 import { normalizeCode } from '../signal.ts';
 import { CODE_LENGTH } from '../../../api/_coop/rooms.js';
 import { openToAll } from '../openLink.ts';
+import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { BRAND } from '../../theme/brand.ts';
@@ -88,7 +89,7 @@ const Problem = ({ problem }: { problem: Why | null }) => {
 
 /** The friends page: open the world, see who knocks and who is here; for a guest, the way home. */
 export function CoopPanel({ onClose }: { onClose: () => void }) {
-  const t = useT();
+  const t = useT(), pad = usePad();
   const { role, status, problem, code, link, requests, friends, open, hidden } = useCoop();
   const [about, setAbout] = useState<{ id: number; told: boolean } | null>(null);
   const locale = useGameStore((s) => s.locale);
@@ -150,7 +151,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
               ))}
             </Panel>
           ))}
-          {!isTouchDevice() && <p className="friends-keys"><span><Key>Y</Key>{t('coop.key.say')}</span><span><Key>N</Key>{t('coop.key.point')}</span></p>}
+          {(pad || !isTouchDevice()) && <p className="friends-keys"><span><Key>Y</Key>{t('coop.key.say')}</span><span><Key>N</Key>{t('coop.key.point')}</span></p>}
           {role === 'host' && <Button variant="ghost" onClick={closeWorld} data-testid="coop-close">{t('coop.close')}</Button>}
         </section>
       )}

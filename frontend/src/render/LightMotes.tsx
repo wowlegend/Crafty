@@ -19,7 +19,6 @@ const EMBER = new THREE.Color(EMBER_MOTE.color).multiplyScalar(EMBER_MOTE.gain);
 export function LightMotes({ count }: { count: number }) {
   const camera = useThree((s) => s.camera);
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const clockRef = useRef(new THREE.Clock());
 
   // Where in the field each hangs, 0 to 1 along each side, and how it drifts.
   const [seeds, phases] = useMemo(() => {
@@ -51,7 +50,7 @@ export function LightMotes({ count }: { count: number }) {
     geom.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 4));
   }, [seeds, phases]);
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const mesh = meshRef.current;
     if (!mesh) return;
     const presence = motePresence(skyFrameRef.current);
@@ -60,7 +59,7 @@ export function LightMotes({ count }: { count: number }) {
     uniforms.uColor.value.copy(FIREFLY).lerp(EMBER, blood);
     uniforms.uScale.value = fireflySize * (1 + (EMBER_MOTE.scale - 1) * blood);
     uniforms.uOpacity.value = FIREFLY_OPACITY * presence;
-    uniforms.uTime.value = clockRef.current.getElapsedTime(); // slow continuous drift
+    uniforms.uTime.value = clock.elapsedTime; // the picture's own, which a pause holds (render/FrameCap.ts)
     uniforms.uOrigin.value.copy(camera.position);
   });
 

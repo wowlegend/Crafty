@@ -9,11 +9,11 @@ import { useT } from '../../i18n/i18n.ts';
 import { RARITY_ORDER, RARITY_FILL } from '../../theme/tokens.ts';
 import { getAudioBridge } from '../../audio/audioBridge.ts';
 import { atTheEar } from '../../audio/atTheEar.ts';
+import { ownPress } from '../../input/ownPress.ts';
 import { CRATE, CRATE_PRICE, ODDS, GUARANTEE, cratesUntil, reelStrip, type Crates } from '../../game/crates.ts';
 import { CRATE_RARITIES, TEMPER_MAX, giantOf, type Rarity, type Weapon } from '../../game/weapons.ts';
 import { Counter } from '../menu/Counter.tsx';
 import { itemName } from '../menu/names.ts';
-import { useRest } from '../menu/useRest.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { CrateFilm, LID_MS } from './CrateFilm.tsx';
@@ -53,7 +53,8 @@ const Tile = ({ weapon }: { weapon: Weapon }) => (
   <Slot rarity={weapon.rarity} className="crate-tile"><ItemIcon itemName={weapon.name} size={72} /><RarityPips rarity={weapon.rarity} /></Slot>
 );
 
-/** The crate rattles and throws its lid up before the reel turns. */
+/** The crate rattles and throws its lid up before the reel turns. The button that opened it rests meanwhile and has let the focus go: this takes
+ *  it, and the reel after it, so that the same key or button pressed again skips on. */
 function LidUp({ quick, onDone }: Turning) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -65,7 +66,7 @@ function LidUp({ quick, onDone }: Turning) {
     return () => { clearTimeout(up); clearTimeout(done); };
   }, [quick, onDone]);
   return (
-    <button type="button" onClick={onDone} aria-label={t('crate.skip')} data-testid="crate-lid" className={`crate-box ${open ? 'crate-box-open' : 'crate-box-rattle'}`}>
+    <button type="button" autoFocus onClick={onDone} aria-label={t('crate.skip')} data-testid="crate-lid" className={`crate-box ${open ? 'crate-box-open' : 'crate-box-rattle'}`}>
       <i className="crate-glow" /><CrateFilm open={open} light={WARM} />
     </button>
   );
@@ -104,7 +105,7 @@ function Reel({ winner, quick, onDone }: Turning & { winner: Weapon }) {
     return () => { cancelAnimationFrame(raf); clearTimeout(timer); };
   }, [quick, finish]);
   return (
-    <button type="button" onClick={finish} aria-label={t('crate.skip')} data-testid="crate-reel" className="crate-window">
+    <button type="button" autoFocus onClick={finish} aria-label={t('crate.skip')} data-testid="crate-reel" className="crate-window">
       <span ref={belt} className="crate-reel">{strip.map((w, i) => <Tile key={i} weapon={w} />)}</span>
       <span className="crate-needle" />
     </button>
@@ -179,8 +180,6 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const [turning, setTurning] = useState(false);
   const [lid, setLid] = useState(false); // the crate is opening, the reel not turning yet
   const [quick, setQuick] = useState(false);
-  // Equip it leaves, and the button that pays for another crate comes under the same press.
-  const [resting, rest] = useRest();
 
   // The weapon is theirs from the press on, so whoever leaves while the reel turns is told what it was going to stop at.
   const untold = useRef<Weapon | null>(null);
@@ -225,10 +224,10 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       </div>
       {!first && <Odds crates={s.crates} lit={shown ? shown.weapon.rarity : null} />}
       <div className="crate-do">
-        {(!first || s.have > 0) && <Button size="lg" variant={shown && !held ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} resting={resting.has('open')} onClick={open} data-testid="crate-open">
+        {(!first || s.have > 0) && <Button size="lg" variant={shown && !held ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open" {...ownPress(`crate ${s.crates.opened}`)}>
           {s.have > 0 ? t(won ? 'crate.again' : 'crate.open') : price ? t('crate.buy', { price }) : t('crate.gift')}
         </Button>}
-        {shown && !held && <Button size="lg" onClick={() => { s.equipItem('weapon', shown.weapon.name); rest('open'); atTheEar('grab'); if (first) onClose(); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
+        {shown && !held && <Button size="lg" autoFocus onClick={() => { s.equipItem('weapon', shown.weapon.name); atTheEar('grab'); if (first) onClose(); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
         {s.have > 0 && <span className="crate-have" data-testid="crate-have">{t('crate.have', { n: s.have })}</span>}
         {!first && short > 0 && s.have < 1 && !turning && <p className="text-danger" data-testid="crate-short">{t('crate.short', { n: short })}</p>}
       </div>
