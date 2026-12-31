@@ -140,7 +140,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
   const bound = ally && !entity.hybridId && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours, and a hybrid is made in the bind's
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
-  const follows = !!entity?.follows || (ally && !entity.isNPC && !entity.isResident), lies = follows || liesDown(entity?.type);
+  const follows = !!entity?.follows || (ally && !entity.isNPC && !entity.isResident), lies = follows || liesDown(entity?.type, !!entity?.isResident);
   const own = ally || rank ? undefined : look; // a bound one and a lord have colours that say so
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
   useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);

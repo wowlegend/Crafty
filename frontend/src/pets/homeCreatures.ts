@@ -84,7 +84,7 @@ export function stepHome(dt: number): void {
     if (e.passive || e.isNPC || e.health <= 0 || e.missionHidden || Math.hypot(e.position.x - HUB_FIRE.x, e.position.z - HUB_FIRE.z) > FIRE_M) continue;
     foes.push({ id: e.id, x: e.position.x, z: e.position.z });
   }
-  const around = { t: leaderNow() / 1000, dt, siege, night, people: players(), foes, rests: (r: Resident) => liesDown(r.type) && restsAt(`home_${r.key}`, leaderNow() / 1000, night) };
+  const around = { t: leaderNow() / 1000, dt, siege, night, people: players(), foes, rests: (r: Resident) => liesDown(r.type, true) && restsAt(`home_${r.key}`, leaderNow() / 1000, night) };
   for (const r of all) {
     const foe = stepResident(r, around);
     let e = bodies.get(r.key);

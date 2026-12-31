@@ -3,7 +3,7 @@
 // Whoever comes near wakes it. The dark's own creatures have it the other way round: by day most of those the wild set down lie where they fell, and whoever
 // goes softly gets to them before they are up. One bound to a player lies down beside them where they stand a while.
 import type { EntityId, Mob } from '../ecs/entity.ts';
-import { isCreatureType } from './creatureIds.ts';
+import { isCreatureType, isLegend } from './creatureIds.ts';
 
 export type Pastime = 'sleep' | 'graze';
 
@@ -29,8 +29,8 @@ const draw = (id: EntityId, k: number, salt: number): number => {
 /** Which of its stretches of `long` seconds it is in at `t`: every beast's begin at another moment. */
 const stretch = (id: EntityId, t: number, long: number) => Math.floor(t / long + draw(id, 0, 1));
 
-/** Beasts, and no people. */
-export const liesDown = (type: string | undefined): boolean => type === 'cow' || type === 'pig' || isCreatureType(type);
+/** Beasts, and no people. The four legends come by night to walk their lands (creatures/legendWalk.ts), and lie down only where they are `atHome`. */
+export const liesDown = (type: string | undefined, atHome = false): boolean => type === 'cow' || type === 'pig' || isCreatureType(type) && (atHome || !isLegend(type));
 
 /** Whether it would lie at `t`, seconds on the leader's clock. */
 export const restsAt = (id: EntityId, t: number, night: boolean): boolean => draw(id, stretch(id, t, REST_S), 2) < (night ? BY_NIGHT : BY_DAY);
