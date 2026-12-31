@@ -81,6 +81,11 @@ export function clearIce(bay: FrozenBay | null, ice: Ice, tier: Tier) {
     // How far in along the eye's way the next pane stands, out of how far it can see.
     const toward = max(dot(normalize(a.zw), deepest), 0), sheet = smoothstep(toward.div(6.7).add(0.004), 0, a.x);
     pane.assign(max(pane, sheet.mul(0.34)));
+    if (!bay) {
+      // From high up the small plates are lost, and the long rifts between fields of them stay.
+      const far = own.add(texture(water.webs, turned.div(310)).ra.sub(0.5).mul(9)).div(74);
+      pane.assign(max(pane.mul(smoothstep(130, 28, dist).mul(0.85).add(0.15)), smoothstep(dist.mul(0.00003).add(0.005), 0.001, seams(far).x).mul(0.8)));
+    }
     if (!plain) pane.assign(max(pane, smoothstep(0.02, 0.004, seams(bent.div(2.3).add(9.1)).x).mul(0.4).mul(smoothstep(0.45, 0.62, wind.r.add(fine.a.mul(0.25))))));
     // BUBBLES hang under one another in strings, wide and thin like coins.
     const beads = float(0).toVar();

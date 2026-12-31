@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { computeHeight, landBeforeMissions } from './heightAt.ts';
 import { BLOCK_ID } from './blockIds.ts';
 import { seaTreeless } from '../sea/seaColumn.ts';
+import { lawAt } from './law.ts';
 import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL, BEACH_BAND_TOP } from './oceanProfile.ts';
 import { snowLine, wanderedLine, TREE_LINE, ROCK_LINE } from './columnSurface.ts';
 import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.ts';
@@ -102,7 +103,8 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   out.h = h;
   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];
   // The pirate sea says what its own ground is made of (sea/seaColumn.js).
-  if (block === SAND) [out.r, out.g, out.b] = BEACH;
+  const golden = block === SAND && lawAt(noise2D) !== 'winter';
+  if (golden) [out.r, out.g, out.b] = BEACH;
   const cap = smooth(-9, 9, h - snowLine(n, temperature));
   out.snow = Math.max(climate[3], cap);
   out.arid = climate[4];
