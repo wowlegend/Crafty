@@ -1,0 +1,216 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1651,
+ "land": null,
+ "reached": 9,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.2242999999999884,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -114
+    ],
+    "roseAt": [
+     43,
+     -78
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 8.085,
+   "real": 9.743700000000011,
+   "did": {
+    "steps": 245,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "12s fell: {\"at\":[272.5,95,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8.1,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "level": 7
+   },
+   "game": 37.422,
+   "real": 19.238,
+   "did": {
+    "steps": 1134,
+    "swings": 43,
+    "casts": 13,
+    "dodges": 11,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 236
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 165,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 1378.992,
+   "real": 63.50260000000001,
+   "did": {
+    "steps": 5424,
+    "swings": 92,
+    "casts": 12,
+    "dodges": 11,
+    "heavies": 3,
+    "jumps": 16,
+    "drinks": 3,
+    "films": 4,
+    "metres": 648
+   },
+   "said": [
+    "86s walked 165 m to the bell",
+    "1324s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 169,
+    "level": 8,
+    "falls": 2
+   },
+   "game": 191.664,
+   "real": 91.04350000000001,
+   "did": {
+    "steps": 5808,
+    "swings": 162,
+    "casts": 19,
+    "dodges": 22,
+    "heavies": 3,
+    "jumps": 6,
+    "drinks": 1,
+    "falls": 1,
+    "films": 6,
+    "metres": 876
+   },
+   "said": [
+    "1475s walked 169 m to the mirror",
+    "1550s fell: {\"at\":[287.5,87,-112.7],\"health\":\"0/345\",\"alive\":false,\"level\":8,\"coins\":1656,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.keeper\",\"local\":[-1.7,0.1,-19.5],\"record\":{\"turns\":{\"a\":1,\"b\":3,\"c\":3,\"d\":1},\"heard\":false,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":true,\"keeper\":false,\"done\":false},\"foes\":[\"duskhound 2 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 456,
+    "rodeFor": 22
+   },
+   "game": 234.465,
+   "real": 123.29720000000002,
+   "did": {
+    "steps": 7105,
+    "swings": 241,
+    "casts": 34,
+    "dodges": 38,
+    "heavies": 5,
+    "roars": 2,
+    "jumps": 6,
+    "drinks": 1,
+    "films": 6,
+    "metres": 1921
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 401,
+    "level": 10,
+    "turns": 7,
+    "falls": 3
+   },
+   "game": 239.94299999999976,
+   "real": 100.10960000000003,
+   "did": {
+    "steps": 7271,
+    "swings": 80,
+    "casts": 5,
+    "heavies": 1,
+    "jumps": 3,
+    "falls": 1,
+    "films": 10,
+    "metres": 902
+   },
+   "said": [
+    "1955s walked 401 m to the tower",
+    "2068s fell: {\"at\":[-163.5,91.6,386.6],\"health\":\"0/385\",\"alive\":false,\"level\":10,\"coins\":2315,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.keeper\",\"local\":[2.5,32.7,1.4],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":true,\"works\":true,\"hall\":true,\"keeper\":false,\"done\":false,\"stone\":{\"ix\":4,\"iz\":4},\"turns\":8,\"from\":\"down\"},\"foes\":[\"moss_brute 4.1 m\"],\"panel\":[]}",
+    "2069s fell to the tortoise, which had 27 of a hundred left after 3 turns"
+   ]
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 204.798,
+   "real": 101.62679999999999,
+   "did": {
+    "steps": 6206,
+    "swings": 212,
+    "casts": 37,
+    "dodges": 45,
+    "heavies": 5,
+    "roars": 3,
+    "jumps": 1,
+    "drinks": 2,
+    "films": 2,
+    "metres": 1866
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 17.961,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
