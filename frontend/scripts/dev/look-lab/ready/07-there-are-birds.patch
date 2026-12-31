@@ -230,7 +230,7 @@ index 000000000..e19eee4ae
 +export { lightDust as lightBirds };
 diff --git a/frontend/src/world/BirdsView.tsx b/frontend/src/world/BirdsView.tsx
 new file mode 100644
-index 000000000..af2df71ad
+index 000000000..570ee94b7
 --- /dev/null
 +++ b/frontend/src/world/BirdsView.tsx
 @@ -0,0 +1,149 @@
@@ -245,7 +245,7 @@ index 000000000..af2df71ad
 +import { skyWeather } from '../render/skyWeather.ts';
 +import { useGameStore } from '../store/useGameStore.tsx';
 +import { shown } from '../utils/turns.ts';
-+import { AWAY, CELL, DOVES, dusk, FLIES, flockIn, FLOCKS, IN_FLOCK, KINDS, scares, SEEN, type Flock } from './birds.ts';
++import { AWAY, CELL, DOVES, dusk, FLAGS, FLIES, flockIn, FLOCKS, IN_FLOCK, KINDS, scares, SEEN, type Flock } from './birds.ts';
 +import { inTheDark } from './caves/eyeLight.ts';
 +import { BIOMES } from './biomeTable.ts';
 +import { getClimateSeed, surfaceBlockAt } from './climate.ts';
@@ -301,7 +301,7 @@ index 000000000..af2df71ad
 +    for (let b = 0; b < IN_FLOCK; b++) {
 +      const at = i * IN_FLOCK + b, r = Math.sqrt(draw()) * kind.round, a = draw() * Math.PI * 2, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r, y = ground(x, z), light = 0.82 + draw() * 0.3;
 +      const sits = b < kind.count && y != null && Number.isFinite(y) && Math.abs(y - middle) < 1.6 && !biomeAt(x, z).isWater;
-+      lists.home.setXYZW(at, x, sits ? y : middle, z, draw() * 0.999);
++      lists.home.setXYZW(at, x, (sits ? y : middle) + (f === DOVES ? FLAGS : 0), z, draw() * 0.999);
 +      lists.off.setXYZW(at, NEVER, 0, 1, 0);
 +      lists.look.setXYZW(at, back[0] * light, back[1] * light, back[2] * light, sits ? kind.span * (0.9 + draw() * 0.2) : 0);
 +      lists.tip.setXYZW(at, tip[0], tip[1], tip[2], turn);
@@ -452,10 +452,10 @@ index 000000000..59ee08c08
 +});
 diff --git a/frontend/src/world/birds.ts b/frontend/src/world/birds.ts
 new file mode 100644
-index 000000000..0dc8e9009
+index 000000000..645cd95dc
 --- /dev/null
 +++ b/frontend/src/world/birds.ts
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,53 @@
 +// birds.ts: where birds feed, and when they are off. A few dozen sit in the grass together; whoever runs up to them sends the whole flock into the
 +// air, and they are gone for a while. At dusk a great flock swirls over the land before it goes to sleep. How they look and fly is render/birdLook.ts.
 +import { hash01 } from '../game/grassVariation.ts';
@@ -473,7 +473,7 @@ index 000000000..0dc8e9009
 +export type Kind = 'dove' | 'lark' | 'finch' | 'parrot' | 'gull' | 'bunting' | 'egret';
 +/** Metres from tip to tip, the colour of the back and of the wing's end, how many feed together and how far apart they sit. */
 +export const KINDS: Readonly<Record<Kind, { span: number; back: string; tip: string; count: number; round: number }>> = {
-+  dove: { span: 0.66, back: '#e9e6e2', tip: '#8f97a8', count: 26, round: 3.4 },
++  dove: { span: 0.84, back: '#e9e6e2', tip: '#8f97a8', count: 26, round: 3.4 },
 +  lark: { span: 0.62, back: '#dcb67c', tip: '#5a4330', count: 26, round: 5 },
 +  finch: { span: 0.52, back: '#e8b52c', tip: '#24303c', count: 22, round: 4 },
 +  parrot: { span: 0.95, back: '#d8261c', tip: '#1a55c8', count: 14, round: 4.5 },
@@ -486,8 +486,10 @@ index 000000000..0dc8e9009
 +};
 +
 +export interface Flock { key: string; x: number; z: number; kind: Kind }
-+/** The village's own doves, before the fire on the way in from the gate. */
-+export const DOVES: Flock = { key: 'village', x: 2.2, z: 5, kind: 'dove' };
++/** The village's own doves, before the fire on the way in from the gate, among the hens (pets/villageLife.ts). */
++export const DOVES: Flock = { key: 'village', x: 0.7, z: 2.5, kind: 'dove' };
++/** How far the drawn flags of the square stand over the floor that a body walks on, metres (pets/villageAnimals.ts). */
++export const FLAGS = 0.12;
 +
 +/** The flock of a square of land, or null: six squares in ten have one. The village has its doves and no others. */
 +export function flockIn(cx: number, cz: number, seed: number, biomeAt: (x: number, z: number) => { biome: BiomeName; isWater: boolean; sand: boolean }): Flock | null {

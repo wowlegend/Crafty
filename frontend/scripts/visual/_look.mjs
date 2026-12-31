@@ -29,6 +29,28 @@ const climbing = ({ S, ms }) => {
   cam.rotation.x += (up - cam.rotation.x) * k * 0.7;
   C.setStick(0, on && ms > 700 ? 0.68 : 0); // a walk
 };
+/** By night, at a run, down through the flowers east of the village and toward the great mountain: they flare round whoever wades there (render/petalLight.ts). */
+const wade = async ({ S, store, use, clock }) => {
+  const [{ setStick }, { mobsQuery, ecs }, { setView }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 1 });
+  setView('behind');
+  const cam = S().gameCamera, [x, z] = [43, 40];
+  S().playerRigidBodyRef.current.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.6, z }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.02, 0.8, 0);
+  window.__wade = { setStick, way: [[36, 32], [30, 25], [24, 21], [19, 18]], n: 0, ms: 0 };
+  for (let i = 0; i < 30; i++) await clock.step(33);
+};
+const wading = ({ S, L, ms }) => {
+  L.clearHostiles({ radius: 400 });
+  const C = window.__wade, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - C.ms) / 1000, at = s.playerRigidBodyRef.current.translation(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  C.ms = ms;
+  while (C.n < C.way.length && (Math.hypot(C.way[C.n][0] - at.x, C.way[C.n][1] - at.z) < 1.3 || at.z < C.way[C.n][1])) C.n++;
+  const on = C.way[C.n], yaw = on ? Math.atan2(at.x - on[0], at.z - on[1]) : 0.35, k = Math.min(1, dt * (on ? 3 : 1.2));
+  cam.rotation.y += wrap(yaw - cam.rotation.y) * k;
+  cam.rotation.x += ((on ? 0.04 : 0.2) - cam.rotation.x) * k * 0.6; // and there they stop, and look up at the mountain and the stars
+  C.setStick(0, on && ms > 500 ? 1 : 0);
+};
 /** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs. */
 const crown = async ({ use }) => {
   const [{ crownLive }, { islebackLive }, { visitAt }] = await Promise.all(['/src/world/crown.ts', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
@@ -48,6 +70,7 @@ export const LOOK = {
   'jungle-falls': { size: [1280, 720], at: 0.16, weather: 'fair', seconds: 9, where: byJungleFalls, wait: 12000,
     camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
+  wade: { size: [1280, 720], at: 0.71, weather: 'fair', seconds: 13, ready: wade, each: wading, begin: () => {}, wait: 12000 },
   // The wind goes over the meadow and the hills behind it (world/farSward.ts).
   gusts: { size: [1280, 720], at: 0.13, weather: 'fair', seconds: 10, each: calm, wait: 9000, camera: (t) => ({ eye: [2 + ease(t) * 3, 9 - ease(t) * 2, 74 - ease(t) * 6], look: [-6, 48, 10], fov: 60 }) },
   // The great flock of dusk (world/birds.ts) over the village.

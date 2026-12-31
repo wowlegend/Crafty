@@ -166,8 +166,8 @@ jobs:
               for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1; mv build ../b/now
               for b in was now twin now was; do echo "== $b"
-                node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low --places dunes,first --rounds 6 --cases 'without the birds'
-                node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places dunes,first,rainforest --rounds 4 --cases 'without the birds'; done ;;
+                node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low --places dunes,first,night --rounds 6 --cases 'without the birds'
+                node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places dunes,first,rainforest,night --rounds 4 --cases 'without the birds'; done ;;
             # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
             birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
