@@ -5,7 +5,8 @@
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import { packIndices, packUvs } from './chunkPayload.ts';
 import type { LandMesh } from './mesher.ts';
-import { SMOOTH_WHOLE, SMOOTH_WORN } from './smoothSurface.ts';
+import type { Free } from './reliefRests.ts';
+import { SMOOTH_CUT, SMOOTH_WHOLE, SMOOTH_WORN } from './smoothSurface.ts';
 
 /** The surface's upward lean at which the cutting begins, just past what feet can stand on (game/grounding.ts), and at which it is all cut. */
 export const EASY = 0.7, STEEP = 0.58;
@@ -75,15 +76,18 @@ export interface Cliffs {
   surface: ReturnType<typeof packIndices>; plain: number;
 }
 
-/** Chunk (cx, cz)'s cliffs. Null where nothing is steep. */
-export function carveCliffs({ positions: p, normals: n, colors: c, ao, indices, surfaceIndexCount: ends = indices.length }: LandMesh, cx: number, cz: number): Cliffs | null {
+/** Chunk (cx, cz)'s cliffs. Null where nothing is steep. `free` tells how much of the wear a place on the surface may have, 0 to 1 (reliefRests.ts). */
+export function carveCliffs({ positions: p, normals: n, colors: c, ao, indices, surfaceIndexCount: ends = indices.length }: LandMesh, cx: number, cz: number, free: Free | null = null): Cliffs | null {
   const count = p.length / 3, wide = new Float32Array(count), x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
   let any = false;
-  for (let v = 0; v < count; v++) if (c[v * 3 + 2] === SMOOTH_WHOLE) { const k = ramp(EASY, STEEP, n[v * 3 + 1]); wide[v] = k; any ||= k > 0; }
+  // A corner says for itself how much of it is cut, by what every chunk that has it knows: its lean, whether a hole or a cave is beside it, and what stands against it. Going by the
+  // triangles round it left the corners of a seam worn back in one chunk and not in the other, and a slit a metre deep between the two.
+  for (let v = 0; v < count; v++) if (c[v * 3 + 2] === SMOOTH_WHOLE) {
+    let k = ramp(EASY, STEEP, n[v * 3 + 1]);
+    if (k > 0 && free) k *= free(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]);
+    wide[v] = k; any ||= k > 0;
+  }
   if (!any) return null;
-  // What a cave or a hole in the ground shares stays where it is.
-  for (let i = 0; i < indices.length; i += 3) if (i >= ends || c[indices[i] * 3 + 2] !== SMOOTH_WHOLE || c[indices[i + 1] * 3 + 2] !== SMOOTH_WHOLE || c[indices[i + 2] * 3 + 2] !== SMOOTH_WHOLE) for (let k = 0; k < 3; k++) wide[indices[i + k]] = 0;
-
   const plain: number[] = [], cut: number[] = [];
   const P: number[] = [], N: number[] = [], C: number[] = [], A: number[] = [], U: number[] = [], I: number[] = [], known = new Map<number, number>();
   /** The corner `q` as part of bed `k`: `part` 0 its face, 1 the back of the ledge at its foot, 2 the lip of the ledge on it. */
@@ -93,7 +97,7 @@ export function carveCliffs({ positions: p, normals: n, colors: c, ao, indices, 
     const level = Math.hypot(q.nx, q.nz) || 1, hx = q.nx / level, hz = q.nz / level, t = Math.min(1, Math.max(0, (q.h - BEDS[k]) / (BEDS[k + 1] - BEDS[k])));
     const deep = wear(k, t, q.x + x0, q.y, q.z + z0, Math.min(1, q.ny / level)), d = q.w * Math.min(DEEPEST, deep), own = ao[q.from], bits = Math.floor(own / 4) * 4;
     const light = part === 1 ? 0.12 : part === 2 ? 1 : k % 2 ? 0.1 : 1 - 0.4 * ramp(0.4, 0, t) - 0.55 * ramp(0.24, 0.02, _block.edge);
-    P.push(q.x - hx * d, q.y, q.z - hz * d); N.push(0, 0, 0); C.push(c[q.from * 3], c[q.from * 3 + 1], SMOOTH_WORN); U.push(hx * d, hz * d); A.push(bits + (own - bits) * (1 - q.w * (1 - light)));
+    P.push(q.x - hx * d, q.y, q.z - hz * d); N.push(0, 0, 0); C.push(c[q.from * 3], c[q.from * 3 + 1], q.w || c[q.from * 3 + 2] !== SMOOTH_CUT ? SMOOTH_WORN : SMOOTH_CUT); U.push(hx * d, hz * d); A.push(bits + (own - bits) * (1 - q.w * (1 - light)));
     known.set(key, P.length / 3 - 1);
     return P.length / 3 - 1;
   };
