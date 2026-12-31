@@ -12,6 +12,7 @@ import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.ts';
 import { HUB_LANES } from '../world/hubDressing.ts';
+import { lawOf } from '../world/law.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { laidWays, readyVillage } from './placeModels.ts';
 import { SMALL } from './small.ts';
@@ -100,7 +101,7 @@ const villageParts = (v: Village) => [v.about, v.floor, v.far, ...v.houses.map((
 /** `index`: the ground as monsters read it (world/groundIndex.ts). */
 export default function HubModels({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) {
   const [village, setVillage] = useState<Village | null>(null);
-  const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
+  const [ways, setWays] = useState<THREE.BufferGeometry | null>(null), winter = useGameStore((s) => lawOf(s.worldSeed) === 'winter');
   const { world, rapier } = useRapier();
   const paint = useMemo(() => createPlaceNodeMaterial({ lamps: true }), []), stands = useMemo(() => meanwhile(createPlaceNodeMaterial({ lamps: true, opens: true }), paint), [paint]);
   const near = useRef<THREE.Group>(null), far = useRef<THREE.Mesh>(null);
@@ -163,14 +164,15 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
   });
   if (!village) return null;
   // The village grows its own moss and never a drift: it is lived in.
-  const wear = { moss: '#76914C', mossAmount: 0.62, snow: 0, sand: 0 };
+  // Where winter never ends (world/law.ts) its roofs lie deep in snow, and the square is trodden half bare.
+  const wear = { moss: '#76914C', mossAmount: winter ? 0.2 : 0.62, snow: winter ? 0.97 : 0, sand: 0 }, trodden = { ...wear, snow: wear.snow * 0.55 };
   return (
     <group name={`village-${HUB_BUILDINGS.length}`}>
       <group ref={near}>
         {village.houses.map(({ kind, geometry }) => <mesh key={kind} name={`village-${kind}`} geometry={geometry} material={stands} userData={wear} castShadow receiveShadow />)}
         <mesh name="village-about" geometry={village.about} material={stands} userData={wear} castShadow receiveShadow />
-        <mesh name="village-floor" geometry={village.floor} material={paint} userData={wear} receiveShadow />
-        {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={wear} receiveShadow />}
+        <mesh name="village-floor" geometry={village.floor} material={paint} userData={trodden} receiveShadow />
+        {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={trodden} receiveShadow />}
         <Fire smoke={village.smoke} />
       </group>
       <mesh ref={far} name="village-far" geometry={village.far} material={paint} userData={wear} visible={false} />
