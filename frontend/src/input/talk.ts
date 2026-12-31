@@ -152,6 +152,12 @@ export function villagerMeant(store: GameState): Mob | null {
   return meant;
 }
 
+/** Whether somebody is after them now. Nobody but the healer has a word for them then: a hand that looks for the talk key in a fight once opened Mara's shop
+ *  in the middle of a siege, and in a lord's face (players who saw only the screen, 31 Dec 2026). */
+const fought = (store: GameState): boolean => (store.fightSize ?? 0) > 0 || store.bossActive || !!store.giantFight || !isCalm(getStance(), store.lastHurtAt, worldNow());
+/** Whom a press would talk to now. */
+const listens = (store: GameState): Mob | null => { const v = villagerMeant(store); return v && v.role !== 'healer' && fought(store) ? null : v; };
+
 type Told = 'lift' | 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light';
 /**
  * Talk to the villager who is looked at, or the nearest, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
@@ -174,7 +180,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.mission?.use()) return 'mission';
   if (shipFirst(store) && GameMethods.ship?.use()) return 'ship';
   if (store.coach) return store.openNearbyChest?.() ? 'chest' : null; // a new player's first fight: nobody stops to chat
-  const villager = villagerMeant(store);
+  const villager = listens(store);
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
     if (holdIfNear(store)) return 'hold';
@@ -232,7 +238,7 @@ export function actNear(store: GameState): Offer | null {
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState && shipFirst(store)) return { act: 'ship', line: `ship.word.${store.shipState}` };
   if (store.coach) return chestInReach(store.treasureChestsList, store.playerPosition) ? { act: 'chest' } : null;
-  const v = villagerMeant(store);
+  const v = listens(store);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (!store.shrineHold && unlitShrineNear(p, store.litShrines)) return { act: 'hold' };
@@ -251,7 +257,7 @@ export function talk(store: GameState): Told | null {
   const result = talkToNearest(store);
   if (result) return result;
   const p = playerPoint(store.gameCamera?.position);
-  notifyDenied(atDoused(store) ? 'fire-later' : store.coach && p && nearestVillager(p) ? 'talk-later' : 'no-talk');
+  notifyDenied(atDoused(store) ? 'fire-later' : !p || !nearestVillager(p) ? 'no-talk' : store.coach ? 'talk-later' : 'talk-fight');
   return null;
 }
 
