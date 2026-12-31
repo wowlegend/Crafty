@@ -1,0 +1,8 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 1555 steps, {"at":[194.9,63.5,-141.2],"health":"325/325","alive":true,"level":7,"coins":1474,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-30.2,-23.4,73.1],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":["showControls"]}
+STOP anything goes (145 s played in 72 s) {} {"steps":4404,"metres":500}
+       8s presses anything at home
+::error title=The robot stopped at "anything goes" (keys)::the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood; before that: Tab+KeyU, "head-slot Head: Iron Helmet ", "Iron Nugget, 9 9", Esc, Space+KeyE+KeyF, KeyJ, Esc, use, strike 35, looks away, "rune-waiting A rune to choos", "choice-wild-heavy Heavy blow" | {"at":[157.4,52.8,-131.5],"health":"315/315","alive":true,"level":7,"coins":1475,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 1725): 1 of 4 legs, 2 min of play in 1.2 min; stopped at "anything goes"

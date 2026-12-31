@@ -1,0 +1,38 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1725,
+ "land": null,
+ "reached": 1,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.2265,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "the hero no longer answers: eighteen ways walked and jumped and four walls struck, and they stand where they stood; before that: Tab+KeyU, \"head-slot Head: Iron Helmet \", \"Iron Nugget, 9 9\", Esc, Space+KeyE+KeyF, KeyJ, Esc, use, strike 35, looks away, \"rune-waiting A rune to choos\", \"choice-wild-heavy Heavy blow\" | {\"at\":[157.4,52.8,-131.5],\"health\":\"315/315\",\"alive\":true,\"level\":7,\"coins\":1475,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 145.332,
+   "real": 72.11679999999981,
+   "did": {
+    "steps": 4404,
+    "metres": 500
+   },
+   "said": [
+    "8s presses anything at home"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/wild/anything-goes-keys.jpg"
+  }
+ ],
+ "turned": []
+}
