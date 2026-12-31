@@ -1,0 +1,7 @@
+ok   title (7 s played in 14 s) {} {"steps":212,"films":1}
+ok   first fight (28 s played in 27 s) {"weapon":"Galewing Knives","dug":0} {"steps":856,"swings":18,"casts":9,"dodges":3,"roars":1,"metres":179}
+ok   first errand (68 s played in 5 s) {"level":3,"coins":64,"at":"8","left":16} {"steps":253,"metres":50}
+       111s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":215,"metres":37}
+ok   works (22 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":662,"metres":29}
+ok   watchtower (15 s played in 8 s) {"metres":178,"seconds":6.8,"health":245} {"steps":469,"jumps":3,"metres":228}
