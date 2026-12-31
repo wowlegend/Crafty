@@ -1,0 +1,856 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-the-wanderer.md b/docs/superpowers/decisions.d/2026-12-31-the-wanderer.md
+new file mode 100644
+index 000000000..9c74db52b
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-the-wanderer.md
+@@ -0,0 +1,12 @@
++# The Wanderer (2026-12-31)
++
++The picture Kevin chose for the look of the whole game has a giant of round grey stones in it, with gold in every seam and a small wood on its back. The game had the meadow, the tower and the
++mountain of that picture, and not the giant. Now it walks round the valley: 78 metres high, four limbs, a red tree on its shoulders, a beard of moss, once round the Hearth in a day and a half. A new world
++begins with it in sight. By night the gold in it glows, and a light runs up from every foot that comes down.
++
++- **Where it is follows from the world's clock** (`world/wanderer.ts`), so friends see it in one place and nothing is sent. Its way is laid by the gentlest ground between 200 and 344 metres from the
++  fire. Each foot stands where it was set down until it is lifted, and a limb is two bones between a joint and that place.
++- **It is solid to nobody and fights nobody.** It is the land's, like the sky whale. What could follow: to climb it, or something in the wood on its back.
++- **Its stones are made of numbers** (`render/wanderer/sculpt.ts`), by a helper, in about a second: round shapes run together, parted into stones by who lies nearest. The material finds the seams anew at every
++  point of the picture, so they are fine from close by. Its trees are the forest's own (`garden.ts`).
++- **Its shadow** is worked out for the whole land (`render/wandererShade.ts`): the sun's maps hold only what is near.
+diff --git a/frontend/src/audio/giantStep.ts b/frontend/src/audio/giantStep.ts
+new file mode 100644
+index 000000000..5854ea3ae
+--- /dev/null
++++ b/frontend/src/audio/giantStep.ts
+@@ -0,0 +1,40 @@
++// A foot of the Wanderer comes down (render/Wanderer.tsx): one low blow, the earth under it giving, and a few stones that settle. Far off it is a slow drum behind the hills.
++import { getAudioBridge } from './audioBridge.ts';
++
++/** How loud it is close by, and the metres over which that halves; how far sound runs in a second. */
++const LOUD = 0.5, HALF = 62, RUNS = 340, LONG_S = 2.2;
++let made: AudioBuffer[] | null = null;
++function steps(ctx: BaseAudioContext) {
++  const rate = ctx.sampleRate, n = Math.floor(rate * LONG_S);
++  return [0, 1, 2].map((k) => {
++    const b = ctx.createBuffer(1, n, rate), out = b.getChannelData(0);
++    let turn = 0, earth = 0, deep = 0;
++    for (let i = 0; i < n; i++) {
++      const t = i / rate;
++      turn += ((30 + k * 2.5 + 34 * Math.exp(-t * 16)) * Math.PI * 2) / rate;
++      earth += (Math.random() * 2 - 1 - earth) * 0.035; deep += (earth - deep) * 0.08;
++      // A phone plays nothing under 200 Hz, and hears it by its overtones.
++      const knock = Math.sin(turn) + 0.5 * Math.sin(turn * 3) * Math.exp(-t * 7) + 0.34 * Math.sin(turn * 5) * Math.exp(-t * 11);
++      out[i] = (knock * Math.exp(-t * 4.6) + (earth * 2.2 * Math.exp(-t * 5) + deep * 9 * Math.exp(-t * 2.2))) * Math.min(1, i / 90);
++    }
++    for (let s = 0; s < 9; s++) { // what it broke loose
++      const from = Math.floor(rate * (0.12 + Math.random() * 1.1)), hz = 420 + Math.random() * 900, loud = 0.05 + Math.random() * 0.07;
++      for (let i = 0; i < rate * 0.05 && from + i < n; i++) out[from + i]! += Math.sin((i / rate) * hz * Math.PI * 2) * Math.exp((-i / rate) * 110) * loud * (1 - from / n);
++    }
++    return b;
++  });
++}
++
++/** It comes down `away` metres from who hears it, `side` -1 to their left and 1 to their right. */
++export function giantStep(away: number, side: number, water: boolean) {
++  const { ctx, busInput } = getAudioBridge(), loud = LOUD * 2 ** (-away / HALF);
++  if (!ctx || !busInput || ctx.state !== 'running' || loud < 0.004) return;
++  made ??= steps(ctx);
++  const from = ctx.createBufferSource(), dull = ctx.createBiquadFilter(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
++  from.buffer = made[Math.floor(Math.random() * made.length)]!; from.playbackRate.value = 0.92 + Math.random() * 0.14;
++  dull.type = 'lowpass'; dull.frequency.value = (water ? 260 : 700) * 2 ** (-away / 90) + 90;
++  gain.gain.value = loud; pan.pan.value = Math.max(-1, Math.min(1, side)) * 0.8;
++  from.connect(dull).connect(gain).connect(pan).connect(busInput);
++  from.start(ctx.currentTime + away / RUNS);
++  from.onended = () => { pan.disconnect(); };
++}
+diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
+index 0083911b0..6214fde5b 100644
+--- a/frontend/src/render/Atmosphere.tsx
++++ b/frontend/src/render/Atmosphere.tsx
+@@ -35,6 +35,7 @@ import { CASCADE_COUNT, cascadeTexelsPerMetre, disposeCascades } from './sunCasc
+ import { noSky } from './country.ts';
+ import { makeSunCascades, sunMaps } from './sunCascadesNode.ts';
+ import { islebackShadeNode } from './islebackShade.ts';
++import { wandererShadeNode } from './wandererShade.ts';
+ import { aimShadow, makeShadowAim } from './shadowAim.ts';
+ import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
+ import { createHeightFogNode } from './heightFogNode.ts';
+@@ -63,7 +64,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+   const cascaded = !!tierSplits;
+   // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts), and none of the three goes further into a cave than day does.
+   useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); if (ambientRef.current) fallsFromTheSky(ambientRef.current); }, []);
+-  useLayoutEffect(() => { if (sunRef.current) fallsFromTheSky(sunRef.current, islebackShadeNode()); }, [cascaded]);
++  useLayoutEffect(() => { if (sunRef.current) fallsFromTheSky(sunRef.current, islebackShadeNode().mul(wandererShadeNode())); }, [cascaded]);
+   // A tier step in the commit that brings the new size and reach, before any frame: R3F writes the shadow camera's sides and never its projection, and
+   // the shadow is drawn on demand (below), so it is asked for.
+   useLayoutEffect(() => {
+diff --git a/frontend/src/render/Wanderer.tsx b/frontend/src/render/Wanderer.tsx
+new file mode 100644
+index 000000000..ff66b9998
+--- /dev/null
++++ b/frontend/src/render/Wanderer.tsx
+@@ -0,0 +1,110 @@
++// Wanderer.tsx: the giant that walks round the valley (world/wanderer.ts), in the scene: its stones (wanderer/look.ts), what grows on it, and its shadow.
++import { useEffect, useState } from 'react';
++import { useFrame } from '@react-three/fiber';
++import * as THREE from 'three';
++import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
++import { worldDelta } from '../game/worldClock.ts';
++import { GameMethods } from '../GameMethods.ts';
++import { giantStep } from '../audio/giantStep.ts';
++import { useGameStore } from '../store/useGameStore.tsx';
++import { shown } from '../utils/turns.ts';
++import { works } from '../utils/works.ts';
++import { inTheDark } from '../world/caves/eyeLight.ts';
++import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
++import { SEA_LEVEL } from '../world/oceanProfile.ts';
++import { LIMBS, ROUND, SIZE, gaitAt, layWalk, newGait, type Walk } from '../world/wanderer.ts';
++import { skyFrameRef } from './mood.ts';
++import { followSkyClock, makeSkyClock } from './skyClock.ts';
++import { foliageLayers, foliageTextures } from './trees/foliage.ts';
++import type { Grown } from './trees/treeGeometry.ts';
++import { TreeNodeMaterial } from './trees/treeNodeMaterial.ts';
++import { makeWandererBody } from './wanderer/look.ts';
++import type { WORKS } from './wanderer/makers.ts';
++import { BONES } from './wanderer/sculpt.ts';
++import { wandererAt, wandererHeads } from './wandererShade.ts';
++import { blow } from './wind.ts';
++
++const make = works<typeof WORKS>('wanderer', () => import('./wanderer/makers.ts'));
++/** For a film or a picture: the clock it goes by in place of the world's; and where it is. */
++export const wandererLive: { clock: number | null; at: THREE.Vector3; heads: number } = { clock: null, at: new THREE.Vector3(), heads: 0 };
++/** Whoever is as near as this, metres, it looks at, if it can turn its head so far. */
++const LOOKS = 150, TURNS = 0.95;
++/** Its limbs are in the sun's maps for whoever is as near as this, metres. */
++const CASTS = 170;
++const landAt = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z)).groundY + 0.5;
++
++/** A foot has come down at `at`: heard across the valley; the grass bows away from it and dust rolls out, or the sea; and close by the ground shakes. */
++const _to = new THREE.Vector3();
++function lands(at: THREE.Vector3, camera: THREE.Camera) {
++  const away = _to.subVectors(at, camera.position).length(), side = _to.applyQuaternion(camera.quaternion.clone().invert()).x / Math.max(1, away), water = at.y < SEA_LEVEL - 1;
++  giantStep(away, side, water);
++  if (away < 190) { if (water) GameMethods.scatter?.surge(at.x, SEA_LEVEL, at.z, 22); else GameMethods.scatter?.dust(at.x, at.y + 0.6, at.z, '#b9ab8c', 7, 18, 0.42, 7.5); }
++  if (away < 110) blow(at.x, at.z, 32);
++  if (away < 90) useGameStore.getState().triggerCameraShake(1.1 * (1 - away / 90));
++}
++
++/** A bone's garden as a mesh of the trees' own kind, that stands in the bone's space. */
++function planted({ place, look, index }: Grown, material: THREE.Material) {
++  const g = new THREE.InstancedBufferGeometry(), at = new THREE.InterleavedBuffer(place, 5), of = new THREE.InterleavedBuffer(look, 16);
++  g.setAttribute('position', new THREE.InterleavedBufferAttribute(at, 3, 0)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(at, 2, 3));
++  ['facing', 'tint', 'sway', 'skin'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(of, 4, i * 4, true)));
++  for (const [name, own] of [['treeAt', [0, 0, 0, 1]], ['treeTurn', [1, 0, 0, 0]], ['treeLook', [0, 1, 0.37, 1]]] as const) g.setAttribute(name, new THREE.InstancedBufferAttribute(Float32Array.from(own), 4));
++  g.setIndex(new THREE.BufferAttribute(index, 1));
++  g.instanceCount = 1;
++  const mesh = new THREE.Mesh(g, material);
++  Object.assign(mesh, { name: 'wanderer-garden', frustumCulled: false, matrixAutoUpdate: false, receiveShadow: true });
++  return mesh;
++}
++
++async function loadWanderer(tier: string) {
++  const small = tier === 'low', [stones, grows, layers] = await Promise.all([make(small ? 'small stones' : 'stones', true), make(small ? 'small garden' : 'garden', true), foliageLayers()]);
++  const body = makeWandererBody(stones), leaves = new TreeNodeMaterial(foliageTextures(layers, tier)), group = new THREE.Group(), gait = newGait(), sky = makeSkyClock(), ball = new THREE.Sphere(new THREE.Vector3(), 62 * SIZE), frustum = new THREE.Frustum(), seen = new THREE.Matrix4();
++  leaves.name = 'wanderer garden';
++  const gardens = (['chest', 'pelvis', 'head'] as const).map((bone) => ({ mesh: planted(grows[bone], leaves), bone: BONES.indexOf(bone) }));
++  group.name = 'the-wanderer'; group.visible = false;
++  group.add(body.mesh, ...gardens.map(({ mesh }) => mesh));
++  const down = LIMBS.map(() => 0), looks: [number, number] = [0, 0];
++  let walk: Walk | null = null, land: unknown, fresh = true;
++  return {
++    group,
++    step(delta: number, camera: THREE.Camera) {
++      const st = useGameStore.getState(), seed = getClimateSeed(), clock = wandererLive.clock ?? followSkyClock(sky, st.gameTime, Math.min(delta, 0.25), st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND);
++      if (land !== seed || !walk) { land = seed; walk = layWalk(landAt); fresh = true; }
++      const out = st.missionHere || inTheDark() > 0.95;
++      body.now.forEach((m, i) => { body.was[i]!.copy(m); });
++      // It turns its head, slowly, after whoever is near.
++      const p = st.playerPosition, head = _to.setFromMatrixPosition(gait.bones[2]!), dx = p ? p.x - head.x : 0, dz = p ? p.z - head.z : 0, off = Math.hypot(dx, dz), aside = Math.atan2(dx, dz) - gait.heads, turn = Math.atan2(Math.sin(aside), Math.cos(aside)), much = p && !fresh ? (1 - THREE.MathUtils.smoothstep(off, LOOKS * 0.6, LOOKS)) * (1 - THREE.MathUtils.smoothstep(Math.abs(turn), TURNS, TURNS + 0.7)) : 0, eases = Math.min(1, delta * 0.7);
++      looks[0] += (THREE.MathUtils.clamp(turn, -TURNS, TURNS) * much - looks[0]) * eases; looks[1] += ((p ? THREE.MathUtils.clamp(Math.atan2(p.y - head.y, Math.max(8, off)), -0.6, 0.2) : 0) * much - looks[1]) * eases;
++      gaitAt(clock, walk, gait, looks);
++      gait.bones.forEach((m, i) => { body.now[i]!.copy(m); if (fresh) body.was[i]!.copy(m); });
++      gait.down.forEach(({ since, at }, i) => { if (since < down[i]! && !fresh && !out && delta > 0) lands(at, camera); down[i] = since; });
++      fresh = false;
++      wandererLive.at.copy(gait.chest); wandererLive.heads = gait.heads;
++      ball.center.copy(gait.chest); ball.center.y -= 6 * SIZE;
++      const near = camera.position.distanceTo(gait.chest) < CASTS;
++      group.visible = !out && (near || frustum.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth).intersectsSphere(ball));
++      wandererAt.value.set(gait.chest.x, gait.chest.y - SIZE, gait.chest.z, out ? 0 : 1).addScaledVector(new THREE.Vector4(Math.sin(gait.heads), 0, Math.cos(gait.heads), 0), -9 * SIZE);
++      wandererHeads.value.set(Math.sin(gait.heads), Math.cos(gait.heads));
++      if (!group.visible) return;
++      body.mesh.castShadow = near;
++      const pace = (walk.long / ROUND) * GAME_UNITS_PER_SECOND;
++      body.fell.value.fromArray(LIMBS.map((_, i) => gait.down[i]!.since / pace));
++      body.dark.value = 1 - THREE.MathUtils.smoothstep(skyFrameRef.current.daylight, 0.08, 0.55);
++      body.time.value = (clock / GAME_UNITS_PER_SECOND) % 3600;
++      for (const { mesh, bone } of gardens) { mesh.matrix.copy(gait.bones[bone]!); mesh.matrixWorldNeedsUpdate = true; }
++    },
++    dispose() { wandererAt.value.w = 0; body.dispose(); leaves.dispose(); for (const { mesh } of gardens) mesh.geometry.dispose(); },
++  };
++}
++
++/** It comes once the first picture of the world is there. */
++export function Wanderer() {
++  const [it, setIt] = useState<Awaited<ReturnType<typeof loadWanderer>> | null>(null);
++  useEffect(() => {
++    let gone = false, mine: typeof it = null;
++    shown().then(() => loadWanderer(useGameStore.getState().qualityTier)).then((w) => { if (gone) w.dispose(); else { mine = w; setIt(w); } }, (error) => { console.warn('The Wanderer stays away:', error); });
++    return () => { gone = true; mine?.dispose(); };
++  }, []);
++  useFrame(({ camera }, delta) => it?.step(worldDelta(delta), camera));
++  return it && <primitive object={it.group} />;
++}
+diff --git a/frontend/src/render/wanderer/garden.ts b/frontend/src/render/wanderer/garden.ts
+new file mode 100644
+index 000000000..cbcf7da2d
+--- /dev/null
++++ b/frontend/src/render/wanderer/garden.ts
+@@ -0,0 +1,73 @@
++// garden.ts: what grows on the Wanderer (world/wanderer.ts): on its back a red tree and a small wood, on its brow a tuft and from its chin a beard, and what hangs over the edges of
++// the land it carries. Grown as the forest's trees are (render/trees/growTree.ts), and stood on the turf of its own body (sculpt.ts). PURE and seeded: a helper runs it.
++import { BARK, LEAF, Tree, grown, growTree, hang, hex, type Leaf, type TreeKind } from '../trees/growTree.ts';
++import { LAYER } from '../trees/leafLayers.ts';
++import type { Grown } from '../trees/treeGeometry.ts';
++import { topOf, type Bone } from './sculpt.ts';
++
++/** Kind, which of it, where on its bone (to its left, before it), how tall beside others of its kind, how far it is turned. */
++type Stands = readonly [kind: TreeKind, variant: number, x: number, z: number, size: number, yaw: number];
++const WOOD: Readonly<Partial<Record<Bone, readonly Stands[]>>> = {
++  chest: [
++    ['maple', 2, 9, 2.5, 2.5, 0.4], ['pine', 1, -7.5, -5, 1.05, 1.2], ['pine', 0, -3, -8.5, 0.95, 2.6], ['pine', 3, -10.5, -9.5, 1.1, 4], ['oak', 1, 1.5, -6, 1, 5.1], ['birch', 1, -12, 1, 1.05, 0.9], ['pine', 2, 6, -12.5, 0.9, 3.3],
++    ['pine', 1, -13.5, -4.5, 0.8, 5.2], ['oak', 0, 12.5, -6, 0.85, 2.2], ['maple', 0, -5.5, 2, 0.8, 3], ['pine', 0, 0.5, -14, 0.85, 1.9], ['birch', 2, 4.5, 2, 0.75, 4.4],
++    ['oak', 2, 13.5, 6, 0.4, 1.5], ['oak', 3, -9, 6.5, 0.38, 0.5], ['oak', 0, -15.5, -9, 0.42, 3.5], ['oak', 1, 9.5, -14.5, 0.4, 2.7], ['oak', 2, 0, 5.5, 0.36, 4.7], ['oak', 3, -4.5, -13.5, 0.4, 5.5], ['maple', 0, 15.5, -1, 0.42, 1.1], ['oak', 1, -15, 4, 0.4, 0.2], ['oak', 0, 5.5, -2.5, 0.38, 3.9],
++  ],
++  pelvis: [['pine', 3, -3.5, -1, 0.85, 0.7], ['pine', 0, 3.5, -4, 0.7, 3], ['birch', 2, 5, 2.5, 0.75, 5], ['oak', 2, -6, 3.5, 0.4, 1], ['oak', 1, 0.5, -6.5, 0.4, 2], ['oak', 3, 7, -1.5, 0.36, 4]],
++  head: [['oak', 2, 2.5, -2, 0.3, 1], ['oak', 0, -2.8, -3.4, 0.34, 3], ['sapling', 1, 0.5, 0.5, 0.9, 2]],
++};
++const BLOOM: Leaf = { deep: hex('#7A3E8C'), body: hex('#C77BD6'), tip: hex('#F6C9EE') };
++const VINE: Leaf = { deep: hex('#2F5220'), body: hex('#66923A'), tip: hex('#B4C95A') }, BEARD: Leaf = { deep: hex('#33521F'), body: hex('#5F8A2C'), tip: hex('#9DBB45') };
++
++/** What hangs from a bone, all in its own space. */
++function hangs(bone: Bone, level: number) {
++  return grown(() => {
++    const t = new Tree(level, 911 + bone.length, BARK.oak), { r } = t, few = [1, 0.7, 0.45][level]!, wide = [1, 1.3, 1.8][level]!;
++    t.H = 1e6;
++    const round = (n: number, rx: number, rz: number, cx: number, cz: number, lo: number, hi: number, skips: (a: number) => boolean) => {
++      for (let i = 0; i < n * few; i++) {
++        const a = ((i + r()) / (n * few)) * Math.PI * 2; if (skips(a)) continue;
++        const k = 0.9 + 0.08 * r(), x = cx + Math.cos(a) * rx * k, z = cz + Math.sin(a) * rz * k, y = topOf(bone, x, z);
++        if (y !== null) hang(t, [x, y - 0.1, z], a, lo + (hi - lo) * r() ** 2, (1.7 + 1.2 * r()) * wide, r() < 0.7 ? LAYER.vine : LAYER.willow, VINE, 1.5);
++      }
++    };
++    // Brush over the turf, some of it in flower.
++    const brush = (n: number, rx: number, rz: number, cz: number, big: number) => {
++      for (const [share, leaf, layer] of [[0.8, LEAF.great, LAYER.broad], [0.2, BLOOM, LAYER.broad2]] as const) {
++        for (let i = 0; i < Math.ceil(n * share); i++) { const a = r() * Math.PI * 2, q = Math.sqrt(r()) * 0.95, x = Math.cos(a) * rx * q, z = cz + Math.sin(a) * rz * q, y = topOf(bone, x, z), w = big * (0.7 + 0.8 * r()); if (y !== null) t.mass([x, y + 0.15, z], [w, w * 0.62, w]); }
++        t.crown({ layers: [layer], ...leaf, per: 1.5, size: 1.05, inner: 0.4, wood: 0, bendTo: 0.2, flat: 0.5, vary: 0.5 });
++        t.masses = [];
++      }
++    };
++    if (bone === 'chest') brush(46, 17, 15, -3, 1.5);
++    if (bone === 'pelvis') brush(15, 9.6, 9.6, 1, 1.3);
++    if (bone === 'head') brush(9, 6.4, 5.6, -2.4, 1);
++    if (bone === 'chest') round(64, 18.4, 16.4, 0, -3, 2.5, 9, (a) => Math.sin(a) > 0.86);
++    if (bone === 'pelvis') round(26, 10.6, 10.6, 0, 1, 2, 6, () => false);
++    if (bone === 'head') {
++      round(16, 7.6, 6.8, 0, -2.4, 1, 2.6, (a) => Math.sin(a) > 0.6);
++      for (let i = 0; i < 44 * few; i++) { const u = (i + r()) / (44 * few) * 2 - 1, row = i % 3; hang(t, [u * 5.2, -7.9 - (1 - u * u) * 0.7 - row * 0.4, 6.6 - Math.abs(u) * 2.4 - row * 1.6], Math.PI / 2 + u * 0.7, (3.2 + 4.4 * (1 - u * u)) * (0.75 + 0.35 * r()), 1.7 * wide, LAYER.willow, BEARD, 0.15); }
++    }
++    return t;
++  });
++}
++
++/** All that grows on `bone`, as one tree's arrays. */
++export function garden(bone: Bone, level: number): Grown {
++  const parts: { g: Grown; at: readonly [number, number, number]; size: number; yaw: number }[] = [{ g: hangs(bone, level), at: [0, 0, 0], size: 1, yaw: 0 }];
++  for (const [kind, variant, x, z, size, yaw] of WOOD[bone] ?? []) { const y = topOf(bone, x, z); if (y !== null) parts.push({ g: growTree(kind, variant, level), at: [x, y - 0.3, z], size, yaw }); }
++  const points = parts.reduce((n, { g }) => n + g.place.length / 5, 0), place = new Float32Array(points * 5), look = new Uint8Array(points * 16), index = new Uint32Array(parts.reduce((n, { g }) => n + g.index.length, 0));
++  let p = 0, i = 0;
++  for (const { g, at, size, yaw } of parts) {
++    const c = Math.cos(yaw), s = Math.sin(yaw), n = g.place.length / 5;
++    look.set(g.look, p * 16);
++    for (let v = 0; v < n; v++) {
++      const [x, y, z] = [g.place[v * 5]! * size, g.place[v * 5 + 1]! * size, g.place[v * 5 + 2]! * size], o = (p + v) * 5, f = (p + v) * 16, nx = g.look[v * 16]! - 127.5, nz = g.look[v * 16 + 2]! - 127.5;
++      place[o] = x * c + z * s + at[0]; place[o + 1] = y + at[1]; place[o + 2] = z * c - x * s + at[2]; place[o + 3] = g.place[v * 5 + 3]!; place[o + 4] = g.place[v * 5 + 4]!;
++      look[f] = nx * c + nz * s + 127.5; look[f + 2] = nz * c - nx * s + 127.5;
++    }
++    for (let k = 0; k < g.index.length; k++) index[i + k] = g.index[k]! + p;
++    p += n; i += g.index.length;
++  }
++  return { place, look, index } as unknown as Grown;
++}
+diff --git a/frontend/src/render/wanderer/look.ts b/frontend/src/render/wanderer/look.ts
+new file mode 100644
+index 000000000..842155b6c
+--- /dev/null
++++ b/frontend/src/render/wanderer/look.ts
+@@ -0,0 +1,111 @@
++// look.ts: how the Wanderer looks (world/wanderer.ts): grey stones that time has rounded (sculpt.ts), gold in the seams between them, which a slow light runs up through from every foot
++// that comes down, and turf on its back and its brow. One mesh, one draw.
++import * as THREE from 'three';
++import { MeshStandardNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
++import {
++  Fn, If, abs, attribute, cameraViewMatrix, dFdx, dFdy, exp, float, int, ivec2, length, max, mix, normalLocal, normalize, positionGeometry, positionPrevious, positionView, positionWorld, select, sin, smoothstep, textureLoad, uniformArray, uniform, varying, vec2, vec3, vec4,
++} from 'three/tsl';
++import type { Float, Vec2, Vec3, Vec4 } from '../../types/nodes.ts';
++import { layerAt } from '../../world/groundLook.ts';
++import { LAYER } from '../../world/groundLayers.ts';
++import { cloudShadeNode } from '../landNodes.ts';
++import { sunDirRef } from '../mood.ts';
++import { looksBack } from '../windNode.ts';
++import { BONES, STONE_FLOATS, WARP, type Sculpted } from './sculpt.ts';
++
++/** Where its eyes are in its head, and what else is told the material. */
++const EYES = [3.5, 0.8, 6.1] as const;
++const HEAD = BONES.indexOf('head');
++/** The light that runs up from a foot, metres a second. */
++const RUNS = 17;
++const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
++
++export function makeWandererBody(shape: Sculpted) {
++  const g = new THREE.BufferGeometry(), wide = 256, stones = shape.stones.length / STONE_FLOATS, high = Math.ceil((stones * 2) / wide);
++  g.setAttribute('position', new THREE.BufferAttribute(shape.place, 3));
++  g.setAttribute('facing', new THREE.BufferAttribute(shape.facing, 4, true));
++  g.setAttribute('near', new THREE.BufferAttribute(shape.near, 4, false));
++  g.setAttribute('told', new THREE.BufferAttribute(shape.told, 4, false));
++  const data = new Float32Array(wide * high * 4); data.set(shape.stones);
++  const table = new THREE.DataTexture(data, wide, high, THREE.RGBAFormat, THREE.FloatType);
++  table.needsUpdate = true;
++  /** Its bones as they are, and as they were a picture ago. */
++  const now = Array.from(BONES, () => new THREE.Matrix4()), was = Array.from(BONES, () => new THREE.Matrix4()), bones = uniformArray(now, 'mat4'), before = uniformArray(was, 'mat4');
++  /** Seconds since each of its feet came down (left fist, right fist, left foot, right foot); how dark it is, 0 to 1. */
++  const fell = uniform(new THREE.Vector4(99, 99, 99, 99)), dark = uniform(0), time = uniform(0);
++  const m = new MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0 });
++  m.name = 'wanderer';
++  m.userData.openSky = true; // render/skyLightNode.ts
++
++  const told = attribute<'vec4'>('told', 'vec4'), bone = int(told.x.add(0.5)), given = attribute<'vec4'>('facing', 'vec4');
++  m.positionNode = Fn((_: unknown, builder: NodeBuilder) => {
++    const p = vec4(positionGeometry, 1), b = bones.element(bone) as unknown as Node<'mat4'>;
++    if (looksBack(builder)) positionPrevious.assign((before.element(bone) as unknown as Node<'mat4'>).mul(p).xyz);
++    normalLocal.assign(b.mul(vec4(given.xyz, 0)).xyz);
++    return b.mul(p).xyz;
++  })();
++
++  const own = varying(positionGeometry, 'vOwn') as unknown as Vec3, near = varying(attribute<'vec4'>('near', 'vec4'), 'vNear').setInterpolation('flat') as unknown as Vec4, which = varying(told.x, 'vBone').setInterpolation('flat') as unknown as Float;
++  const stands = varying(given.xyz, 'vStands') as unknown as Vec3, turf0 = varying(given.w, 'vTurf') as unknown as Float, open = varying(told.y.div(255), 'vOpen') as unknown as Float;
++  // How long ago the foot of the limb it is of came down, for the light that runs up from there: where that light is now, and how much is left of it.
++  const limb = int(told.z.add(0.5)), ago = select(limb.equal(0), fell.x, select(limb.equal(1), fell.y, select(limb.equal(2), fell.z, fell.w))), up0 = told.w.mul(0.25), runs = varying(vec2(up0.sub(ago.mul(RUNS)), exp(up0.div(-34))), 'vRuns');
++  const stone = (i: Float) => { const k = int(i.add(0.5)).mul(2); return textureLoad(table, ivec2(k.mod(wide), k.div(wide))) as unknown as Vec4; };
++
++  /** How far a point is from the nearest seam, and which way that lies. */
++  const seams = Fn(() => {
++    const p = own, by = float(WARP);
++    const w = vec3(
++      p.x.add(by.mul(sin(p.y.mul(0.9).add(p.z.mul(0.5))).add(sin(p.y.mul(2.3).sub(p.x.mul(1.1))).mul(0.4)))),
++      p.y.add(by.mul(sin(p.z.mul(0.8).add(p.x.mul(0.6))).add(sin(p.z.mul(2.1).add(p.x.mul(1.7))).mul(0.4)))),
++      p.z.add(by.mul(sin(p.x.mul(0.85).sub(p.y.mul(0.55))).add(sin(p.x.mul(2.2).add(p.y.mul(1.3))).mul(0.4)))),
++    ).toVar();
++    const one = float(1e3).toVar(), two = float(1e3).toVar(), first = vec3(0).toVar(), next = vec3(0).toVar();
++    for (const i of [near.x, near.y, near.z, near.w]) {
++      const s = stone(i).toVar(), d = length(w.sub(s.xyz)).sub(s.w).toVar();
++      If(d.lessThan(one), () => { two.assign(one); next.assign(first); one.assign(d); first.assign(s.xyz); }).ElseIf(d.lessThan(two), () => { two.assign(d); next.assign(s.xyz); });
++    }
++    return vec4(two.sub(one).mul(0.5), normalize(next.sub(first)));
++  });
++  const seam = seams().toVar(), off = seam.x, toward = seam.yzw as unknown as Vec3;
++  const eyeAt = own.sub(vec3(select(own.x.greaterThan(0), float(EYES[0]), float(-EYES[0])), EYES[1], EYES[2])), isHead = abs(which.sub(HEAD)).lessThan(0.5), eye = select(isHead, smoothstep(1.55, 0.95, length(eyeAt.mul(vec3(0.8, 1.35, 0.8)))), float(0)).toVar();
++  // Its own grain: the land's crag, laid on it from whichever side it is seen; and turf where that has grown.
++  const side = abs(stands), uvOf = (p: Vec3): Vec2 => select(side.y.greaterThan(max(side.x, side.z)), p.xz, select(side.x.greaterThan(side.z), p.zy, p.xy)) as unknown as Vec2;
++  const wx = vec3(dFdx(own.x), dFdx(own.y), dFdx(own.z)), wy = vec3(dFdy(own.x), dFdy(own.y), dFdy(own.z));
++  const rough = layerAt(uvOf(own).mul(0.42), uvOf(wx).mul(0.42), uvOf(wy).mul(0.42), float(LAYER.crag)), rock = { rel: rough.rel.toVar(), lean: rough.lean.toVar() };
++  const sod = layerAt(own.xz.mul(0.5), wx.xz.mul(0.5), wy.xz.mul(0.5), float(LAYER.turf)), grass = { rel: sod.rel.toVar(), lean: sod.lean.toVar() };
++  const patch = sin(own.x.mul(0.7).add(sin(own.z.mul(0.9)))).mul(sin(own.y.mul(0.8).add(own.z.mul(0.4)))).mul(0.5).add(0.5);
++  const up = varying(normalLocal.y, 'vUp') as unknown as Float;
++  // Moss lies on what looks up, and in the shade of the seams.
++  const moss = smoothstep(0.42, 0.95, up.add(patch.mul(0.5)).add(rock.rel.g.sub(1).mul(0.35))).mul(0.85).toVar(), turf = smoothstep(0.42, 0.6, turf0.add(rock.rel.g.sub(1).mul(0.2))).toVar();
++  const groove = exp(off.div(0.34).pow(2).negate()).mul(turf.oneMinus()).toVar();
++
++  m.colorNode = Fn(() => {
++    const grey = mix(lin('#a89b86'), lin('#d9cbb0'), patch).mul(rock.rel.mul(0.8).add(0.3)).toVar();
++    grey.mulAssign(mix(float(1), float(0.4), exp(off.div(0.55).pow(2).negate()))); // what lies deep is dark
++    const green = mix(lin('#38501a'), lin('#7f9a34'), rock.rel.g.mul(0.5)).toVar();
++    const sward = mix(lin('#4a7a24'), lin('#a4bf49'), patch.mul(0.7).add(grass.rel.g.mul(0.2))).mul(grass.rel.mul(0.7).add(0.3));
++    return vec4(mix(mix(grey, green, moss.mul(groove.mul(0.5).oneMinus())), sward, turf).mul(open.mul(0.55).add(0.45)), 1);
++  })();
++  m.normalNode = Fn(() => {
++    const n = normalize(stands.add(toward.mul(groove.mul(1.5)))).toVar(), lean = (mix(rock.lean.mul(1.1), grass.lean.mul(0.7), turf) as unknown as Vec2).toVar();
++    const top = side.y.greaterThan(max(side.x, side.z)), across = side.x.greaterThan(side.z);
++    n.assign(normalize(n.add(select(top, vec3(lean.x, 0, lean.y), select(across, vec3(0, lean.y.negate(), lean.x), vec3(lean.x, lean.y.negate(), 0))).mul(0.8))));
++    const b = bones.element(int(which.add(0.5))) as unknown as Node<'mat4'>;
++    return normalize(cameraViewMatrix.mul(vec4(b.mul(vec4(n, 0)).xyz, 0)).xyz);
++  })();
++  m.emissiveNode = Fn(() => {
++    // The gold: a thread by day, a glow by night. Where a foot has just come down it runs up from there.
++    const thick = sin(own.x.mul(0.31).add(own.y.mul(0.43))).mul(sin(own.z.mul(0.37).sub(own.y.mul(0.21)))).mul(0.11).add(0.115).add(length(positionView).mul(0.0007)), thread = smoothstep(thick.add(0.1), thick.mul(0.35), off), glow = exp(off.div(0.75).negate());
++    const breath = sin(time.mul(0.7).add(own.y.mul(0.12))).mul(0.14).add(0.86), gold = mix(vec3(1, 0.4, 0.05), vec3(1, 0.56, 0.13), thread);
++    const seen = thread.mul(mix(float(1.05), float(2.2), dark)).add(glow.mul(mix(float(0.05), float(0.4), dark))).mul(turf.oneMinus()).mul(breath.add(exp(runs.x.div(3.6).pow(2).negate()).mul(runs.y).mul(mix(float(2.4), float(4), dark))));
++    return gold.mul(seen).add(vec3(1, 0.68, 0.26).mul(eye).mul(mix(float(2.2), float(4), dark)));
++  })();
++  m.aoNode = open.mul(0.6).add(0.4);
++  const sun = uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current) as unknown as Vec3, cloud = cloudShadeNode(positionWorld, sun);
++  m.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(cloud)) as unknown as () => Node; // called with the shadow
++
++  const mesh = new THREE.Mesh(g, m);
++  mesh.name = 'wanderer'; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
++  return { mesh, now, was, fell, dark, time, dispose() { g.dispose(); m.dispose(); table.dispose(); } };
++}
++export type WandererBody = ReturnType<typeof makeWandererBody>;
+diff --git a/frontend/src/render/wanderer/makers.ts b/frontend/src/render/wanderer/makers.ts
+new file mode 100644
+index 000000000..b38d9c16a
+--- /dev/null
++++ b/frontend/src/render/wanderer/makers.ts
+@@ -0,0 +1,6 @@
++// makers.ts: what wanderer.job.ts makes, by name; and the page, where there is no worker. Its stones and its garden, each near and small.
++import { garden } from './garden.ts';
++import { sculpt } from './sculpt.ts';
++
++const grows = (level: number) => ({ chest: garden('chest', level), pelvis: garden('pelvis', level), head: garden('head', level) });
++export const WORKS = { stones: () => sculpt(0.95), 'small stones': () => sculpt(1.3), garden: () => grows(1), 'small garden': () => grows(2) };
+diff --git a/frontend/src/render/wanderer/sculpt.ts b/frontend/src/render/wanderer/sculpt.ts
+new file mode 100644
+index 000000000..e43f024e7
+--- /dev/null
++++ b/frontend/src/render/wanderer/sculpt.ts
+@@ -0,0 +1,161 @@
++// sculpt.ts: the stone body of the Wanderer (world/wanderer.ts), a piece to a bone, made of numbers alone. Each piece is a few round shapes run together, and its skin is
++// parted into stones: who lies nearest to one of the scattered middles is that stone's. The middles go along to the material (look.ts), which finds the seams between them
++// anew at every point of the picture, so that they are as fine as a hair from close by. PURE and seeded: a helper runs it (render/ahead/makers.ts).
++
++type P = readonly [number, number, number];
++/** Its bones, and which way they hang together is world/wanderer.ts's to say. */
++export const BONES = ['chest', 'pelvis', 'head', 'upperL', 'upperR', 'foreL', 'foreR', 'fistL', 'fistR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'] as const;
++export type Bone = (typeof BONES)[number];
++
++/** A round shape: its middle and its half-widths, or the two ends of a limb and how thick it is at either. `k`: how softly it runs into the rest. */
++type Shape = { c: P; r: P; k?: number; turf?: boolean } | { a: P; b: P; ra: number; rb: number; k?: number; turf?: undefined };
++interface Piece { shapes: readonly Shape[]; /** What is hollowed out of it. */ hollow?: readonly { c: P; r: P }[]; /** From one stone to the next, metres. */ stones: number; /** Stones that lie where they are told to. */ set?: readonly P[]; /** How fine it is cut, beside the rest. */ fine?: number }
++
++const both = (f: (s: 1 | -1) => Shape): Shape[] => [f(1), f(-1)];
++const PIECES: Readonly<Record<'chest' | 'pelvis' | 'head' | 'upper' | 'fore' | 'fist' | 'thigh' | 'shin' | 'foot', Piece>> = {
++  chest: {
++    stones: 6.4,
++    shapes: [
++      { c: [0, 0, 1], r: [15, 12, 12] }, ...both((s) => ({ c: [s * 15.5, 3, 3], r: [9, 8.5, 8.5], k: 3 })), { c: [0, 6, 9], r: [10, 7, 7], k: 4 }, { c: [0, -5, -10], r: [12, 9.5, 11], k: 4 }, ...both((s) => ({ c: [s * 6, -2, 9], r: [7.5, 6.5, 5.5], k: 2 })),
++      // The piece of land that it carries.
++      { c: [0, 10.5, -3], r: [18, 7, 16], k: 1.5, turf: true }, { c: [-6, 14.5, -6], r: [10, 6, 9], k: 5, turf: true }, { c: [12, 11.5, 2], r: [8, 5, 8], k: 4, turf: true }, { c: [3, 8, -14], r: [11, 6, 7], k: 4, turf: true },
++    ],
++  },
++  pelvis: { stones: 5.8, shapes: [{ c: [0, 0, 0], r: [11.5, 9, 9.5] }, { c: [0, 3.5, 7], r: [11, 8.5, 9], k: 4 }, ...both((s) => ({ c: [s * 6.6, -2.4, -1.5], r: [6.6, 7, 7], k: 3 })), { c: [0, 7, 1], r: [11, 4.6, 11], k: 2, turf: true }] },
++  head: {
++    stones: 4.4, fine: 0.62,
++    shapes: [
++      { c: [0, 0.6, -1], r: [8, 7.6, 7.4] }, { c: [0, -5.6, 2], r: [6.6, 4.4, 5.4], k: 2.5 }, { c: [0, 3.2, 5.4], r: [8, 1.9, 2.9], k: 0.6 }, { c: [0, -0.3, 7.6], r: [1.9, 3.1, 2.3], k: 0.5 }, ...both((s) => ({ c: [s * 4.9, -2, 5.2], r: [3, 2.2, 2.3], k: 0.6 })),
++      { c: [0, -4.7, 6.9], r: [4.9, 1.1, 1.9], k: 0.35 }, { c: [0, -7.1, 6.3], r: [4.2, 1.5, 2], k: 0.4 }, ...both((s) => ({ c: [s * 8, -0.5, -0.5], r: [1.9, 3.2, 2.6], k: 0.6 })), { c: [0, 7.2, -2.4], r: [7.6, 3.2, 6.8], k: 1.2, turf: true },
++    ],
++    hollow: [{ c: [3.5, 0.75, 7.4], r: [2.1, 1.15, 2.3] }, { c: [-3.5, 0.75, 7.4], r: [2.1, 1.15, 2.3] }, { c: [0, -5.85, 8.8], r: [4.1, 0.4, 1.9] }],
++    set: [[4.2, 3.4, 7.8], [-4.2, 3.4, 7.8], [0, -0.4, 9.9], [5.2, -2, 7.2], [-5.2, -2, 7.2], [2.6, -4.7, 8.5], [-2.6, -4.7, 8.5], [0, -7.4, 8.2], [0, 6, 5.6], [5.2, 6.2, 4.4], [-5.2, 6.2, 4.4], [9.6, -0.5, -0.4], [-9.6, -0.5, -0.4], [6.2, -7.4, 4], [-6.2, -7.4, 4]],
++  },
++  upper: { stones: 5.2, shapes: [{ c: [0, 0, 0], r: [7.4, 7, 7.2] }, { a: [0, -3, 0], b: [0, -16, 0], ra: 6.4, rb: 5.2, k: 3 }] },
++  fore: { stones: 5, shapes: [{ c: [0, 0, 0], r: [5.5, 5.2, 5.6] }, { a: [0, -4, 0], b: [0, -14.5, 0], ra: 5.7, rb: 6.5, k: 3 }] },
++  fist: {
++    stones: 3.6,
++    shapes: [{ c: [0, -0.5, 0], r: [5.6, 4.6, 5.2] }, { c: [0, -4.2, 0.6], r: [6.4, 3.9, 5.4], k: 2 }, ...[-4.8, -1.65, 1.65, 4.8].map((x, i): Shape => ({ c: [x, -5.6, 4.6 - Math.abs(x) * 0.18], r: [1.75, 2.9, 2.9 + (i % 2) * 0.2], k: 0.35 })), { c: [-5.9, -4.4, 1.2], r: [2, 2.6, 3.2], k: 0.5 }],
++    set: [[-4.8, -5.4, 6.8], [-1.65, -5.4, 7.2], [1.65, -5.4, 7.2], [4.8, -5.4, 6.8]],
++  },
++  thigh: { stones: 5, shapes: [{ c: [0, 0, 0], r: [7, 6.8, 7.2] }, { a: [0, -2, 0], b: [0, -11, 0], ra: 6.4, rb: 5.3, k: 3 }] },
++  shin: { stones: 4.4, shapes: [{ c: [0, 0, 0.4], r: [5.4, 5, 5.6] }, { a: [0, -3, 0], b: [0, -10, 0], ra: 5.2, rb: 4.7, k: 2.5 }] },
++  foot: { stones: 3.6, shapes: [{ c: [0, -0.6, 0], r: [4.9, 3.6, 5] }, { c: [0, -2.9, 2.6], r: [5.9, 2.7, 7.6], k: 2 }, ...[-3.9, 0, 3.9].map((x): Shape => ({ c: [x, -3.4, 8.8 - Math.abs(x) * 0.3], r: [2.1, 2.1, 2.6], k: 0.5 }))], set: [[-3.9, -3, 10], [0, -3, 11], [3.9, -3, 10]] },
++};
++const pieceOf = (b: Bone): Piece => PIECES[(/^(upper|fore|fist|thigh|shin|foot)/.exec(b)?.[0] ?? b) as keyof typeof PIECES];
++
++const ell = (p: P, c: P, r: P) => {
++  const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2], k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / r[0], y / r[1], z / r[2]);
++  return k1 < 1e-9 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1;
++};
++function limb(p: P, a: P, b: P, ra: number, rb: number) {
++  const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = p[0] - a[0], py = p[1] - a[1], pz = p[2] - a[2], t = Math.min(1, Math.max(0, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz)));
++  return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - (ra + (rb - ra) * t);
++}
++const blend = (a: number, b: number, k: number) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - (h * h * k) / 4; };
++/** How far outside a piece a place is, metres, less inside; and how much of it is turf there, 0 to 1. */
++function skin({ shapes, hollow = [] }: Piece, p: P): readonly [far: number, turf: number] {
++  let stone = 1e3, turf = 1e3, all = 1e3;
++  for (const s of shapes) { const d = 'c' in s ? ell(p, s.c, s.r) : limb(p, s.a, s.b, s.ra, s.rb); all = blend(all, d, s.k ?? 2); if (s.turf) turf = Math.min(turf, d); else stone = Math.min(stone, d); }
++  for (const h of hollow) { const d = -ell(p, h.c, h.r), k = 0.5, q = Math.max(0, k - Math.abs(all - d)) / k; all = Math.max(all, d) + (q * q * k) / 4; }
++  return [all, turf > 500 ? 0 : Math.min(1, Math.max(0, 0.5 + (stone - turf) * 0.4))];
++}
++
++/** How a place is shifted before its stone is looked for, so that no seam runs straight: look.ts has the same sum. */
++export const warped = ([x, y, z]: P, by: number): P => [x + by * (Math.sin(y * 0.9 + z * 0.5) + 0.4 * Math.sin(y * 2.3 - x * 1.1)), y + by * (Math.sin(z * 0.8 + x * 0.6) + 0.4 * Math.sin(z * 2.1 + x * 1.7)), z + by * (Math.sin(x * 0.85 - y * 0.55) + 0.4 * Math.sin(x * 2.2 + y * 1.3))];
++export const WARP = 0.34;
++/** What the material is told of a stone: its middle, how much it claims past half way to its neighbours; then its own lot, its size and its bone. */
++export const STONE_FLOATS = 8;
++
++export interface Sculpted { place: Float32Array; /** Its facing, and how much turf there is. */ facing: Int8Array; /** The four stones that lie nearest to its triangle. */ near: Uint16Array; /** Its bone; how much of the sky it sees; which of its four limbs it is of or nearest to (world/wanderer.ts LIMBS); and how far it is from that one's sole, quarters of a metre. */ told: Uint8Array; stones: Float32Array }
++
++/** From a limb's sole to where each of its bones begins, metres; and where the limbs join the body. */
++const RISES = { fist: 8.2, fore: 23.8, upper: 40.8, foot: 5.3, shin: 15.9, thigh: 27.5 } as const, JOINS = { chest: [18.5, 1, 3.5, 40.8, 0], pelvis: [8.5, -3.8, -1, 27.5, 2], head: [0, -3, -19, 48, 0] } as const;
++function limbOf(bone: Bone, x: number, y: number, z: number): [number, number] {
++  const part = bone.replace(/[LR]$/, ''), right = x < 0 ? 1 : 0;
++  if (part in RISES) return [(bone.endsWith('R') ? 1 : 0) + (/^(thigh|shin|foot)/.test(part) ? 2 : 0), Math.min(255, Math.max(0, (RISES[part as keyof typeof RISES] + y) * 4))];
++  const [jx, jy, jz, far, first] = JOINS[part as keyof typeof JOINS];
++  return [first + right, Math.min(255, (far + Math.hypot(Math.abs(x) - jx, y - jy, z - jz)) * 4)];
++}
++
++/** The whole body, its points `cell` metres apart. */
++export function sculpt(cell: number): Sculpted {
++  let lot = 77003; const r = () => (lot = (lot * 48271) % 2147483647) / 2147483647;
++  const place: number[] = [], facing: number[] = [], near: number[] = [], told: number[] = [], stones: number[] = [];
++  const cut = new Map<Piece, ReturnType<typeof carve>>();
++  BONES.forEach((bone, b) => {
++    const piece = pieceOf(bone);
++    if (!cut.has(piece)) cut.set(piece, carve(piece, cell * (piece.fine ?? 1), r));
++    // A left limb is the right one in a mirror.
++    const { at, n, corners, sees, turf, middles, four } = cut.get(piece)!, first = stones.length / STONE_FLOATS, m = bone.endsWith('R') ? -1 : 1;
++    for (const s of middles) stones.push(s.x * m, s.y, s.z, s.claims, s.lot, piece.stones, b, 0);
++    for (let i = 0; i < corners.length; i += 3) for (const k of m > 0 ? [0, 1, 2] : [0, 2, 1]) {
++      const v = corners[i + k]!;
++      place.push(at[v * 3]! * m, at[v * 3 + 1]!, at[v * 3 + 2]!); facing.push(n[v * 3]! * m * 127, n[v * 3 + 1]! * 127, n[v * 3 + 2]! * 127, turf[v]! * 127); told.push(b, sees[v]! * 255, ...limbOf(bone, at[v * 3]! * m, at[v * 3 + 1]!, at[v * 3 + 2]!));
++      for (let q = 0; q < 4; q++) near.push(first + four[(i / 3) * 4 + q]!);
++    }
++  });
++  return { place: Float32Array.from(place), facing: Int8Array.from(facing), near: Uint16Array.from(near), told: Uint8Array.from(told), stones: Float32Array.from(stones) };
++}
++
++/** One piece: its skin found on a grid, parted into stones, and each stone domed. */
++function carve(piece: Piece, cell: number, r: () => number) {
++  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
++  for (const s of piece.shapes) for (const [c, q] of 'c' in s ? [[s.c, s.r]] as const : [[s.a, [s.ra, s.ra, s.ra]], [s.b, [s.rb, s.rb, s.rb]]] as const) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, c[k]! - q[k]! - cell * 2.5); hi[k] = Math.max(hi[k]!, c[k]! + q[k]! + cell * 2.5); }
++  const [nx, ny, nz] = [0, 1, 2].map((k) => Math.ceil((hi[k]! - lo[k]!) / cell) + 1) as [number, number, number], id = (i: number, j: number, k: number) => (k * ny + j) * nx + i;
++  const field = new Float32Array(nx * ny * nz), own = new Int32Array(nx * ny * nz).fill(-1), at: number[] = [], corners: number[] = [];
++  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) field[id(i, j, k)] = skin(piece, [lo[0]! + i * cell, lo[1]! + j * cell, lo[2]! + k * cell])[0];
++  const EDGES = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]] as const;
++  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
++    const f = Array.from({ length: 8 }, (_, c) => field[id(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))]!), inside = f.filter((v) => v < 0).length;
++    if (inside === 0 || inside === 8) continue;
++    let x = 0, y = 0, z = 0, n = 0;
++    for (const [a, b] of EDGES) { if (f[a]! < 0 === f[b]! < 0) continue; const t = f[a]! / (f[a]! - f[b]!); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += ((a >> 1) & 1) + (((b >> 1) & 1) - ((a >> 1) & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; n++; }
++    own[id(i, j, k)] = at.length / 3;
++    at.push(lo[0]! + (i + x / n) * cell, lo[1]! + (j + y / n) * cell, lo[2]! + (k + z / n) * cell);
++  }
++  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
++    const f = field[id(i, j, k)]!, sq = (a: number, b: number, c: number, d: number, turned: boolean) => { if (Math.min(a, b, c, d) >= 0) corners.push(...(turned ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); };
++    if (f < 0 !== field[id(i + 1, j, k)]! < 0) sq(own[id(i, j - 1, k - 1)]!, own[id(i, j, k - 1)]!, own[id(i, j - 1, k)]!, own[id(i, j, k)]!, f >= 0);
++    if (f < 0 !== field[id(i, j + 1, k)]! < 0) sq(own[id(i - 1, j, k - 1)]!, own[id(i, j, k - 1)]!, own[id(i - 1, j, k)]!, own[id(i, j, k)]!, f < 0);
++    if (f < 0 !== field[id(i, j, k + 1)]! < 0) sq(own[id(i - 1, j - 1, k)]!, own[id(i, j - 1, k)]!, own[id(i - 1, j, k)]!, own[id(i, j, k)]!, f >= 0);
++  }
++  const count = at.length / 3, turf = new Float32Array(count), sees = new Float32Array(count), out = new Float32Array(count * 3), p = (v: number): P => [at[v * 3]!, at[v * 3 + 1]!, at[v * 3 + 2]!];
++  for (let v = 0; v < count; v++) { // which way is out
++    const [x, y, z] = p(v), e = 0.4, d = (a: number, b: number, c: number) => skin(piece, [x + a, y + b, z + c])[0], g = [d(e, 0, 0) - d(-e, 0, 0), d(0, e, 0) - d(0, -e, 0), d(0, 0, e) - d(0, 0, -e)], l = Math.hypot(...g) || 1;
++    for (let k = 0; k < 3; k++) out[v * 3 + k] = g[k]! / l;
++    const up = out[v * 3 + 1]!;
++    turf[v] = skin(piece, [x, y, z])[1] * Math.min(1, Math.max(0, (up + 0.5) / 0.35));
++  }
++  // The stones' middles, scattered over the skin, none too near to another.
++  const middles = (piece.set ?? []).map(([x, y, z]) => ({ x, y, z, claims: 0.3, lot: r() })), order = Array.from({ length: count }, (_, i) => i);
++  for (let i = count - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j]!, order[i]!]; }
++  for (const v of order) { const [x, y, z] = p(v), apart = piece.stones * (0.62 + 0.62 * r() ** 1.5); if (middles.every((m) => (m.x - x) ** 2 + (m.y - y) ** 2 + (m.z - z) ** 2 > apart * apart)) middles.push({ x, y, z, claims: (r() ** 1.6 - 0.3) * piece.stones * 0.34, lot: r() }); }
++  const closest = (q: P) => { const w = warped(q, WARP); return middles.map((m, i) => [Math.hypot(m.x - w[0], m.y - w[1], m.z - w[2]) - m.claims, i] as const).sort((a, b) => a[0] - b[0]); };
++  const four: number[] = [];
++  for (let i = 0; i < corners.length; i += 3) { const [a, b, c] = [p(corners[i]!), p(corners[i + 1]!), p(corners[i + 2]!)], all = closest([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3]); for (let q = 0; q < 4; q++) four.push(all[Math.min(q, all.length - 1)]![1]); }
++  // Each stone is a dome of its own, and stands out by its lot; turf lies over them in soft lumps.
++  const size = piece.stones / 5, raised = new Float32Array(at.length);
++  for (let v = 0; v < count; v++) {
++    const q = p(v), [one, two] = closest(q), edge = (two![0] - one![0]) / 2, t = Math.min(1, edge / (1.7 * size)), dome = (1 - (1 - t) ** 2.4) * 1.75 - 1.05, own1 = middles[one![1]]!;
++    const stone = (dome + (own1.lot - 0.5) * 0.7) * size + 0.16 * Math.sin(q[0] * 1.9 + own1.lot * 9) * Math.sin(q[1] * 1.7 + q[2] * 1.3), lumps = 0.85 * Math.sin(q[0] * 0.55 + 1 + Math.sin(q[2] * 0.4)) * Math.sin(q[2] * 0.6 + q[0] * 0.17) + 0.35 * Math.sin(q[0] * 1.3 + q[2] * 1.7) * Math.sin(q[2] * 1.4 - q[0] * 0.6), by = stone + (lumps + 0.5 - stone) * turf[v]!;
++    for (let k = 0; k < 3; k++) raised[v * 3 + k] = q[k]! + out[v * 3 + k]! * by;
++    const [x, y, z] = q; let open = 0;
++    for (const far of [1.6, 3.4]) open += Math.min(1, Math.max(0, skin(piece, [x + out[v * 3]! * far, y + out[v * 3 + 1]! * far, z + out[v * 3 + 2]! * far])[0] / far)) / 2;
++    sees[v] = open;
++  }
++  const n = new Float32Array(at.length);
++  for (let i = 0; i < corners.length; i += 3) {
++    const [a, b, c] = [corners[i]! * 3, corners[i + 1]! * 3, corners[i + 2]! * 3], u = [0, 1, 2].map((k) => raised[b + k]! - raised[a + k]!), w = [0, 1, 2].map((k) => raised[c + k]! - raised[a + k]!), g = [u[1]! * w[2]! - u[2]! * w[1]!, u[2]! * w[0]! - u[0]! * w[2]!, u[0]! * w[1]! - u[1]! * w[0]!];
++    for (const v of [a, b, c]) for (let k = 0; k < 3; k++) n[v + k] = n[v + k]! + g[k]!;
++  }
++  for (let v = 0; v < count; v++) { const l = Math.hypot(n[v * 3]!, n[v * 3 + 1]!, n[v * 3 + 2]!) || 1; for (let k = 0; k < 3; k++) n[v * 3 + k] = n[v * 3 + k]! / l; }
++  return { at: raised, n, corners, sees, turf, middles, four };
++}
++
++/** How high a bone's own land stands over (x, z), in its space, or null where there is none. */
++export function topOf(bone: Bone, x: number, z: number): number | null {
++  const piece = pieceOf(bone);
++  for (let y = 26; y > -8; y -= 0.3) if (skin(piece, [x, y, z])[0] < 0) return y;
++  return null;
++}
+diff --git a/frontend/src/render/wanderer/wanderer.job.ts b/frontend/src/render/wanderer/wanderer.job.ts
+new file mode 100644
+index 000000000..bc10b6980
+--- /dev/null
++++ b/frontend/src/render/wanderer/wanderer.job.ts
+@@ -0,0 +1,5 @@
++// wanderer.job.ts: cuts the Wanderer's stones and grows its garden, off the page.
++import { serveWorks } from '../../utils/serveWorks.ts';
++import { WORKS } from './makers.ts';
++
++export const job = serveWorks(WORKS);
+diff --git a/frontend/src/render/wandererShade.ts b/frontend/src/render/wandererShade.ts
+new file mode 100644
+index 000000000..5bf850fac
+--- /dev/null
++++ b/frontend/src/render/wandererShade.ts
+@@ -0,0 +1,27 @@
++// wandererShade.ts: the shadow of the Wanderer (world/wanderer.ts) on whatever lies behind it from the sun, itself among it, as far as the eye sees: the sun's maps hold only what is
++// near. Its body is one round shape; its limbs cast theirs in the maps, once one stands under it.
++import * as THREE from 'three';
++import { Fn, If, dot, cross, float, length, max, positionWorld, smoothstep, uniform, vec3 } from 'three/tsl';
++import type { Float, Vec3 } from '../types/nodes.ts';
++import { SIZE } from '../world/wanderer.ts';
++import { skyFrameRef } from './mood.ts';
++
++/** Its middle, and how much of a shadow it throws, none while it is not here; and the way it goes, on the ground plane. */
++export const wandererAt = uniform(new THREE.Vector4(0, 0, 0, 0)), wandererHeads = uniform(new THREE.Vector2(0, 1));
++/** Half as wide, as high and as long as it is, metres; and the share of the sun that it takes. */
++const HALF = [22 * SIZE, 13 * SIZE, 27 * SIZE] as const, DARK = 0.88;
++/** Nobody farther off than this is in its shadow. */
++const REACH = 480;
++const sunDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.fromArray(skyFrameRef.current.keyDir));
++
++/** The share of the sun's light that comes past it to the point drawn. */
++export const wandererShadeNode = Fn(() => {
++  const light = float(1).toVar(), to = wandererAt.xyz.sub(positionWorld).toVar();
++  If(wandererAt.w.greaterThan(0).and(dot(to, to).lessThan(REACH * REACH)), () => {
++    const its = (v: Vec3) => vec3(v.x.mul(wandererHeads.y).sub(v.z.mul(wandererHeads.x)), v.y, v.x.mul(wandererHeads.x).add(v.z.mul(wandererHeads.y))).div(vec3(...HALF)) as unknown as Vec3;
++    const o = its(to as unknown as Vec3).toVar(), s = its(sunDir as unknown as Vec3).toVar(), long = max(length(s), 1e-4), off = length(cross(o, s)).div(long);
++    const soft = smoothstep(0.15, 0.6, length(to).div(REACH)).mul(0.16).add(0.1);
++    light.assign(float(1).sub(smoothstep(float(0.98).add(soft), float(0.98).sub(soft), off).mul(smoothstep(0.45, 1.1, dot(o, s).div(long))).mul(DARK).mul(wandererAt.w).mul(smoothstep(0.03, 0.14, sunDir.y))));
++  });
++  return light;
++}) as unknown as () => Float;
+diff --git a/frontend/src/utils/helper.worker.ts b/frontend/src/utils/helper.worker.ts
+index 9ecb79222..e88f080c3 100644
+--- a/frontend/src/utils/helper.worker.ts
++++ b/frontend/src/utils/helper.worker.ts
+@@ -22,13 +22,14 @@ const JOBS = {
+   torrents: () => import('../world/torrents.job.ts'),
+   trees: () => import('../render/trees/treeModels.job.ts'),
+   voice: () => import('../audio/voice.job.ts'),
++  wanderer: () => import('../render/wanderer/wanderer.job.ts'),
+   waterMap: () => import('../world/waterMap.job.ts'),
+ } satisfies Record<string, () => Promise<{ job: Job }>>;
+ export type JobName = keyof typeof JOBS;
+ 
+ /** Those whose answer hangs on nothing but the ask, and takes longer to work out than to read: what a visit asks for as it begins is kept for the next one
+  *  (utils/kept.ts), which asks the same. */
+-const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'waterMap']);
++const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'wanderer', 'waterMap']);
+ const BEGINS_MS = 120000;
+ const works = shelf('works', madeBy(self.location.href), 'all', 300);
+ async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) => unknown, tell: Tell) {
+diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
+index 89619a6ae..93edb78a2 100644
+--- a/frontend/src/world/FarLand.tsx
++++ b/frontend/src/world/FarLand.tsx
+@@ -35,6 +35,7 @@ import { BirdsView } from './BirdsView.tsx';
+ import { HerdsView } from './HerdsView.tsx';
+ import { FireflyWood } from '../render/FireflyWood.tsx';
+ import { LightStag } from '../render/LightStag.tsx';
++import { Wanderer } from '../render/Wanderer.tsx';
+ import { realDelta } from '../game/worldClock.ts';
+ 
+ type Tier = 'low' | 'med' | 'high';
+@@ -258,6 +259,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+       <HerdsView />
+       <FireflyWood />
+       <LightStag />
++      <Wanderer />
+       <primitive object={draws.open.mesh} />
+       <primitive object={draws.edge.mesh} />
+       <FarTrees source={source} reach={trees} cut={cut} />
+diff --git a/frontend/src/world/wanderer.test.ts b/frontend/src/world/wanderer.test.ts
+new file mode 100644
+index 000000000..31b344977
+--- /dev/null
++++ b/frontend/src/world/wanderer.test.ts
+@@ -0,0 +1,44 @@
++import { beforeAll, describe, expect, it } from 'vitest';
++import { Vector3 } from 'three';
++import { BONES } from '../render/wanderer/sculpt.ts';
++import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
++import { seedClimate, surfaceBlockAt } from './climate.ts';
++import { LIMBS, ROUND, SIZE, STRIDE, SWINGS, gaitAt, layWalk, newGait, printOf, type Walk } from './wanderer.ts';
++
++const ground = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z)).groundY + 0.5;
++let walk: Walk;
++beforeAll(() => { seedClimate(20261231); walk = layWalk(ground); });
++
++describe('the Wanderer', () => {
++  it('goes round the valley and never through the village', () => {
++    let least = 1e9, most = 0;
++    for (let i = 0; i < walk.long; i++) { const d = Math.hypot(walk.path[i * 4]!, walk.path[i * 4 + 1]!); least = Math.min(least, d); most = Math.max(most, d); }
++    expect(least).toBeGreaterThan(180);
++    expect(most).toBeLessThan(350);
++    const pace = (walk.long / ROUND) * GAME_UNITS_PER_SECOND;
++    expect(pace, 'metres a second').toBeGreaterThan(1.6);
++    expect(pace).toBeLessThan(3.6);
++  });
++  it('stands on feet that do not slide, each on the land', () => {
++    const g = newGait(), print = new Vector3(), foot = new Vector3(), units = (STRIDE / walk.long) * ROUND;
++    for (let n = 0; n < 400; n++) {
++      const clock = 137 + (n / 40) * units; gaitAt(clock, walk, g);
++      LIMBS.forEach(({ when, bones, sole }, i) => {
++        const u = g.gone / STRIDE - when, k = Math.floor(u); if (u - k < SWINGS || u - k > 0.85) return;
++        printOf(walk, i, k, print); foot.setFromMatrixPosition(g.bones[BONES.indexOf(bones[2])]!);
++        if (Math.abs(print.y - g.y) > 10) return; // beside a cliff a hand goes into the rock
++        expect(Math.hypot(foot.x - print.x, foot.z - print.z), `${bones[2]} at ${clock}`).toBeLessThan(2.6);
++        expect(Math.abs(foot.y - sole * SIZE - print.y), `${bones[2]} at ${clock}`).toBeLessThan(2.4);
++      });
++    }
++  });
++  it('never jumps, and is the same for whoever looks at the same moment', () => {
++    const a = newGait(), b = newGait(), p = new Vector3(), q = new Vector3();
++    for (let n = 0; n < 1200; n++) {
++      gaitAt(n * 3 + 1, walk, a); gaitAt(n * 3 + 1.1, walk, b);
++      BONES.forEach((bone, i) => { expect(p.setFromMatrixPosition(a.bones[i]!).distanceTo(q.setFromMatrixPosition(b.bones[i]!)), `${bone} at ${n * 3 + 1}`).toBeLessThan(3.2); });
++    }
++    gaitAt(ROUND * 3 + 77, walk, b); gaitAt(77, walk, a);
++    expect(p.setFromMatrixPosition(a.bones[0]!).distanceTo(q.setFromMatrixPosition(b.bones[0]!))).toBeLessThan(STRIDE);
++  });
++});
+diff --git a/frontend/src/world/wanderer.ts b/frontend/src/world/wanderer.ts
+new file mode 100644
+index 000000000..b3895871e
+--- /dev/null
++++ b/frontend/src/world/wanderer.ts
+@@ -0,0 +1,140 @@
++// wanderer.ts: the way of the Wanderer round the valley, and how it walks. A giant of stones with gold in its joints and a garden on its back, taller than any wood, that has gone
++// round the Hearth since the mountain broke; it is out of sight behind a hill, or wades through the bay, or stands over the trees at the end of a lane. Where it is and where each of
++// its feet stands follows from the world's clock alone, so friends see it in one place. It is solid to nobody. Pure.
++import * as THREE from 'three';
++import { BONES, type Bone } from '../render/wanderer/sculpt.ts';
++
++type GroundAt = (x: number, z: number) => number;
++/** Units of the clock in which it goes round once: a day and a half, so that each day finds it elsewhere. A new world begins with it in sight. */
++export const ROUND = 1800;
++/** Where on its round a new world finds it: a bearing from the Hearth, 0 in the north and a quarter turn in the east. */
++const BEGINS = -0.62;
++/** How near to the Hearth it comes and how far off it goes, metres; in the north it keeps nearer, where whoever comes into the world looks first. */
++const NEAR = 200, LANES = 13, LANE = 12, KEEPS = (a: number) => 272 - 40 * Math.max(0, Math.cos(a + 0.6));
++/** No deeper than this under the land's usual height does it care to wade. */
++const DEEP = 9;
++
++export interface Walk { /** Once round, metres. */ long: number; /** x, z, the way it goes and the land's height there, smoothed, for each metre. */ path: Float32Array; groundAt: GroundAt }
++
++/** Lays its way: round the Hearth, by the gentlest ground there is. */
++export function layWalk(groundAt: GroundAt): Walk {
++  const N = 96, lie = Array.from({ length: N }, (_, i) => Array.from({ length: LANES }, (_, j) => {
++    const a = BEGINS + (i / N) * Math.PI * 2, r = NEAR + j * LANE, at = (da: number, dr: number) => groundAt(Math.sin(a + da) * (r + dr), -Math.cos(a + da) * (r + dr)), all = [at(0, 0), at(0.045, 0), at(-0.045, 0), at(0, 25), at(0, -25), at(0, 12), at(0, -12)];
++    return { mean: all.reduce((p, q) => p + q, 0) / 7, cost: Math.max(0, Math.max(...all) - Math.min(...all) - 7) * 0.3 + Math.max(0, DEEP - Math.min(...all)) * 4 + Math.abs(r - KEEPS(a)) * 0.03 };
++  }));
++  // The cheapest way round that ends in the lane it began in.
++  let best = { cost: Infinity, lanes: [] as number[] };
++  for (let first = 0; first < LANES; first += 2) {
++    let cost = Array.from({ length: LANES }, (_, j) => (j === first ? lie[0]![j]!.cost : Infinity));
++    const from: number[][] = [];
++    for (let i = 1; i <= N; i++) {
++      const row = lie[i % N]!, was = lie[i - 1]!, back = new Array<number>(LANES).fill(0);
++      cost = row.map((q, j) => {
++        let least = Infinity;
++        for (let k = Math.max(0, j - 2); k <= Math.min(LANES - 1, j + 2); k++) { const c = cost[k]! + (q.mean - was[k]!.mean) ** 2 * 0.05 + (j - k) ** 2 * 0.35; if (c < least) { least = c; back[j] = k; } }
++        return least + (i < N ? q.cost : 0);
++      });
++      from.push(back);
++    }
++    if (cost[first]! >= best.cost) continue;
++    const lanes = [first];
++    for (let i = N - 1; i >= 0; i--) lanes.unshift(from[i]![lanes[0]!]!);
++    best = { cost: cost[first]!, lanes };
++  }
++  const r = Array.from({ length: N }, (_, i) => { let sum = 0, w = 0; for (let k = -5; k <= 5; k++) { const g = Math.exp(-((k / 2.6) ** 2)); sum += g * (NEAR + best.lanes[(i + k + N) % N]! * LANE); w += g; } return sum / w; });
++  const FINE = 24, place = (f: number) => { const i = Math.floor(f), k = f - i, of = (n: number) => r[((n % N) + N) % N]!, [a, b, c, d] = [of(i - 1), of(i), of(i + 1), of(i + 2)] as const, q = 0.5 * (2 * b + (c - a) * k + (2 * a - 5 * b + 4 * c - d) * k * k + (3 * b - a - 3 * c + d) * k ** 3), t = BEGINS + (f / N) * Math.PI * 2; return [Math.sin(t) * q, -Math.cos(t) * q] as const; };
++  const xs: number[] = [], zs: number[] = [], run = [0];
++  for (let i = 0; i <= N * FINE; i++) { const [x, z] = place(i / FINE); if (i) run.push(run[i - 1]! + Math.hypot(x - xs[i - 1]!, z - zs[i - 1]!)); xs.push(x); zs.push(z); }
++  const long = Math.floor(run[N * FINE]!), path = new Float32Array(long * 4), high: number[] = [];
++  for (let m = 0, i = 0; m < long; m++) { const s = (m / long) * run[N * FINE]!; while (run[i + 1]! < s) i++; const k = (s - run[i]!) / (run[i + 1]! - run[i]!), x = xs[i]! + (xs[i + 1]! - xs[i]!) * k, z = zs[i]! + (zs[i + 1]! - zs[i]!) * k; path[m * 4] = x; path[m * 4 + 1] = z; }
++  for (let m = 0; m < long; m++) {
++    const a = ((m + 6) % long) * 4, b = ((m - 6 + long) % long) * 4, way = path[m * 4 + 2] = Math.atan2(path[a]! - path[b]!, path[a + 1]! - path[b + 1]!), x = path[m * 4]!, z = path[m * 4 + 1]!, sides = [-24, 0, 24].map((d) => groundAt(x + Math.cos(way) * d, z - Math.sin(way) * d));
++    high.push((sides[0]! + sides[1]! + sides[2]!) / 6 + Math.max(...sides) / 2); // over the higher of its two sides, or it would walk with that arm folded
++  }
++  for (let m = 0; m < long; m++) { let sum = 0; for (let k = -24; k <= 24; k += 3) sum += high[(m + k + long) % long]!; path[m * 4 + 3] = sum / 17; }
++  return { long, path, groundAt };
++}
++
++/** How large it is, beside the body that its bones were cut for (render/wanderer/sculpt.ts): 78 metres to its shoulders. */
++export const SIZE = 1.4;
++/** Metres from one print of a foot to the next, and for what share of that the foot is in the air. */
++export const STRIDE = 30 * SIZE, SWINGS = 0.3;
++/** What it stands on: when in its stride each comes forward, how far before its middle and how far to its side it is set down, how high its joint with the limb is over the sole, and
++ *  how high it is lifted, all in its own measure. The first two hang from the chest, the others from the pelvis. */
++export const LIMBS = [
++  { bones: ['upperL', 'foreL', 'fistL'], when: 0.25, ahead: 12, side: 18.5, sole: 8.2, lifts: 8 }, { bones: ['upperR', 'foreR', 'fistR'], when: 0.75, ahead: 12, side: -18.5, sole: 8.2, lifts: 8 },
++  { bones: ['thighL', 'shinL', 'footL'], when: 0, ahead: -14, side: 9, sole: 5.3, lifts: 6 }, { bones: ['thighR', 'shinR', 'footR'], when: 0.5, ahead: -14, side: -9, sole: 5.3, lifts: 6 },
++] as const satisfies readonly { bones: readonly [Bone, Bone, Bone]; when: number; ahead: number; side: number; sole: number; lifts: number }[];
++const big = <T extends readonly number[]>(v: T) => v.map((n) => n * SIZE) as { -readonly [K in keyof T]: number };
++/** Its two halves over the land, before and behind its middle; the joints in each half's own space; how long the bones of an arm and of a leg are. */
++const CHEST = { up: 38 * SIZE, ahead: 8 * SIZE }, PELVIS = { up: 26.5 * SIZE, ahead: -13 * SIZE }, ARM = big([17, 15.6]), LEG = big([11.6, 10.6]);
++/** In its own measure. */
++const SHOULDER = [18.5, 1, 3.5] as const, HIP = [8.5, -3.8, -1] as const, NECK = [0, 3, 19] as const;
++const LEANS = Math.atan2(CHEST.up - PELVIS.up, CHEST.ahead - PELVIS.ahead);
++const NUMBER = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<Bone, number>;
++
++export interface Gait { bones: THREE.Matrix4[]; /** Metres it has gone, its middle on the land, and the way it goes. */ gone: number; x: number; z: number; y: number; heads: number; /** Of each limb: metres it has gone since that foot came down, and where it did. */ down: { since: number; at: THREE.Vector3 }[]; chest: THREE.Vector3 }
++export const newGait = (): Gait => ({ bones: BONES.map(() => new THREE.Matrix4()), gone: 0, x: 0, z: 0, y: 0, heads: 0, down: LIMBS.map(() => ({ since: 0, at: new THREE.Vector3() })), chest: new THREE.Vector3() });
++
++const on = (walk: Walk, s: number, c: number) => { const f = ((s % walk.long) + walk.long) % walk.long, i = Math.floor(f), k = f - i, a = walk.path[i * 4 + c]!, b = walk.path[((i + 1) % walk.long) * 4 + c]!; return c === 2 ? a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k : a + (b - a) * k; };
++const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _p = new THREE.Vector3(), front = new THREE.Vector3(), left = new THREE.Vector3(), turn = new THREE.Euler(0, 0, 0, 'YXZ'), whole = new THREE.Vector3(SIZE, SIZE, SIZE), quat = new THREE.Quaternion();
++const wrists = LIMBS.map(() => new THREE.Vector3()), tips = LIMBS.map(() => 0);
++const smooth = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * c * (c * (c * 6 - 15) + 10); };
++/** The lower of two, without a corner where they cross. */
++const lower = (a: number, b: number, k: number) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - (h * h * k) / 4; };
++
++/** A bone from `a` down to `b`, its front the way it goes. */
++function hang(out: THREE.Matrix4, a: THREE.Vector3, b: THREE.Vector3) { _y.subVectors(a, b).normalize(); _x.crossVectors(_y, front).normalize(); _z.crossVectors(_x, _y); out.makeBasis(_x, _y, _z).scale(whole).setPosition(a); }
++
++/** Where a foot of limb `i` stands for the `k`th time. */
++export function printOf(walk: Walk, i: number, k: number, out: THREE.Vector3) {
++  const { when, ahead, side } = LIMBS[i]!, s = (k + when + SWINGS + (1 - SWINGS) / 2) * STRIDE + ahead * SIZE, a = on(walk, s, 2), x = on(walk, s, 0) + Math.cos(a) * side * SIZE, z = on(walk, s, 1) - Math.sin(a) * side * SIZE;
++  return out.set(x, walk.groundAt(x, z), z);
++}
++
++/** How it stands at `clock`: every bone in the world. `looks`: how far its head is turned, to its left and up. */
++export function gaitAt(clock: number, walk: Walk, out: Gait, looks: readonly [number, number] = [0, 0]): Gait {
++  const s = (clock / ROUND) * walk.long, a = on(walk, s, 2), step = s / STRIDE, wave = (at: number) => Math.cos((step - at) * Math.PI * 2);
++  out.gone = s; out.x = on(walk, s, 0); out.z = on(walk, s, 1); out.y = on(walk, s, 3); out.heads = a;
++  front.set(Math.sin(a), 0, Math.cos(a)); left.set(Math.cos(a), 0, -Math.sin(a));
++  let sinks = 0;
++  LIMBS.forEach(({ when, sole, lifts }, i) => {
++    const u = step - when, k = Math.floor(u), f = u - k, w = wrists[i]!, down = out.down[i]!;
++    printOf(walk, i, k, w);
++    if (f < SWINGS) { // it is slow to leave the ground and falls the last of the way
++      printOf(walk, i, k - 1, down.at); down.since = (f + 1 - SWINGS) * STRIDE;
++      const t = f / SWINGS, over = smooth(t ** 1.1), up = Math.sin(Math.PI * Math.min(1, t) ** 1.25) * lifts * SIZE;
++      w.x = down.at.x + (w.x - down.at.x) * over; w.z = down.at.z + (w.z - down.at.z) * over; w.y = down.at.y + (w.y - down.at.y) * smooth(t) + up + Math.max(0, Math.abs(w.y - down.at.y) - 3) * Math.sin(Math.PI * t) * 0.4;
++      tips[i] = Math.sin(Math.PI * t) * (i < 2 ? 0.55 : 0.35);
++    } else { down.at.copy(w); down.since = (f - SWINGS) * STRIDE; tips[i] = i < 2 ? 0 : 0.32 * smooth((f - 0.86) / 0.14); sinks += Math.exp(-(((down.since / SIZE - 1.3) / 1.2) ** 2)); }
++    w.y += (sole + Math.max(0, tips[i]!) * (i < 2 ? 0 : 1.6)) * SIZE;
++  });
++  // Its weight goes over to the side that stands. Neither half is ever higher than its limbs reach.
++  const half = (which: typeof CHEST, joint: readonly number[], limbs: readonly [number, number], bones: readonly number[], sways: number, at: number, to: THREE.Vector3) => {
++    const lie = on(walk, s + which.ahead, 3), swing = -wave(at) * sways * SIZE;
++    to.set(on(walk, s + which.ahead, 0), 0, on(walk, s + which.ahead, 1)).addScaledVector(left, swing);
++    let y = lie + which.up + (0.35 * wave(at * 2) - sinks * 0.55) * SIZE;
++    for (const i of limbs) { const m = i % 2 ? -1 : 1, w = wrists[i]!, jx = to.x + (left.x * joint[0]! * m + front.x * joint[2]!) * SIZE, jz = to.z + (left.z * joint[0]! * m + front.z * joint[2]!) * SIZE, long = bones[0]! + bones[1]! - 1.1 * SIZE, off = Math.hypot(w.x - jx, w.z - jz); y = lower(y, w.y + Math.sqrt(Math.max(4, long * long - off * off)) - joint[1]! * SIZE, 2); }
++    to.y = Math.max(y, lie + which.up - 8 * SIZE); // where the land falls away under it a foot hangs, rather than that it goes down on its belly
++    for (const i of limbs) wrists[i]!.y = lower(wrists[i]!.y, to.y + joint[1]! * SIZE - 0.45 * (bones[0]! + bones[1]!), 4 * SIZE); // and where a cliff stands beside it the hand goes into the rock: no arm is lifted over its own shoulder
++  };
++  const chest = out.chest, pelvis = _c;
++  half(CHEST, SHOULDER, [0, 1], ARM, 1.7, 0.4, chest); half(PELVIS, HIP, [2, 3], LEG, 1.5, 0.15, pelvis);
++  const lean = LEANS - Math.atan2(chest.y - pelvis.y, Math.hypot(chest.x - pelvis.x, chest.z - pelvis.z));
++  out.bones[NUMBER.chest]!.compose(chest, quat.setFromEuler(turn.set(lean, a + 0.05 * wave(0.65), 0.035 * wave(0.4))), whole);
++  out.bones[NUMBER.pelvis]!.compose(pelvis, quat.setFromEuler(turn.set(lean, a - 0.05 * wave(0.4), 0.04 * wave(0.15))), whole);
++  _p.set(NECK[0]!, NECK[1]!, NECK[2]!).applyMatrix4(out.bones[NUMBER.chest]!);
++  out.bones[NUMBER.head]!.compose(_p, quat.setFromEuler(turn.set(lean * 0.5 + 0.06 + 0.05 * Math.sin(clock * 0.047) - looks[1] + sinks * 0.02, a + 0.16 * Math.sin(clock * 0.021) + looks[0], 0.03 * Math.sin(clock * 0.034))), whole);
++  LIMBS.forEach(({ bones: [upper, fore, end] }, i) => {
++    const arm = i < 2, m = i % 2 ? -1 : 1, joint = arm ? SHOULDER : HIP, [l1, l2] = (arm ? ARM : LEG) as [number, number], w = wrists[i]!;
++    _a.set(joint[0]! * m, joint[1]!, joint[2]!).applyMatrix4(out.bones[arm ? NUMBER.chest : NUMBER.pelvis]!);
++    // Two bones between two places: elbows go back and out, knees forward.
++    const d = _b.subVectors(w, _a), reach = l1 + l2 - 0.4 * SIZE, long = lower(d.length(), reach, 6 * SIZE), along = (l1 * l1 - l2 * l2 + long * long) / (2 * long), high = Math.sqrt(Math.max(0, l1 * l1 - along * along));
++    d.normalize();
++    _p.set(0, 0.55, 0).addScaledVector(front, arm ? -0.7 : 0.95).addScaledVector(left, m * (arm ? 0.65 : 0.3)); _p.addScaledVector(d, -_p.dot(d)).normalize();
++    const mid = _p.multiplyScalar(high).addScaledVector(d, along).add(_a), foot = d.multiplyScalar(long).add(_a);
++    hang(out.bones[NUMBER[upper]]!, _a, mid); hang(out.bones[NUMBER[fore]]!, mid, foot);
++    out.bones[NUMBER[end]]!.compose(foot, quat.setFromEuler(turn.set(tips[i]!, a, 0)), whole);
++  });
++  return out;
++}

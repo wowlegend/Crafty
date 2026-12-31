@@ -140,6 +140,30 @@ const overSnow = ({ S, L, ms }) => {
   C.ms = ms; cam.rotation.y += dt * (back ? Math.PI / 4 : ms < 9200 ? 0.16 * Math.sin(ms / 1500) : 0);
   C.setStick(0, ms > 3600 && ms < 8600 ? 1 : ms > 400 && ms <= 3600 ? 0.45 : 0);
 };
+/** The Wanderer (render/Wanderer.tsx) comes over the meadow, goes by over whoever films, and on; `clock` is where on its way it is met, `by` how far to its right one stands, `far` how far before it. */
+const metBy = (clock0, far, by) => async ({ S, store, use, clock }) => {
+  const [{ mobsQuery, ecs }, { setView }, { surfaceBlockAt }, { wandererLive }, { islebackLive }, { visitAt }] = await Promise.all(['/src/ecs/world.ts', '/src/fight/viewPick.ts', '/src/world/climate.ts', '/src/render/Wanderer.tsx', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 1 });
+  let none = 0; while (visitAt(none)) none += 20;
+  islebackLive.clock = none; // the other beast is elsewhere
+  setView('behind');
+  wandererLive.clock = clock0;
+  for (let i = 0; i < 200 && !wandererLive.at.lengthSq(); i++) await clock.step(33);
+  if (!wandererLive.at.lengthSq()) throw new Error('it never came');
+  const { at, heads } = wandererLive, x = at.x + Math.sin(heads) * far - Math.cos(heads) * by, z = at.z + Math.cos(heads) * far + Math.sin(heads) * by, cam = S().gameCamera;
+  S().playerRigidBodyRef.current.setTranslation({ x, y: (S().getMobGroundLevel(x, z) ?? surfaceBlockAt(x, z).groundY + 1) + 1.6, z }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.2, Math.atan2(x - at.x, z - at.z), 0);
+  for (let i = 0; i < 150; i++) await clock.step(33);
+  window.__met = { live: wandererLive, from: clock0, ms: 0 };
+};
+const passingBy = ({ S, L, ms }) => {
+  L.clearHostiles({ radius: 400 });
+  const C = window.__met, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - C.ms) / 1000, me = s.playerRigidBodyRef.current.translation(), { at } = C.live, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), off = Math.hypot(at.x - me.x, at.z - me.z);
+  C.ms = ms; C.live.clock = C.from + (ms / 1000) * 2.5;
+  cam.rotation.y += wrap(Math.atan2(me.x - at.x, me.z - at.z) - cam.rotation.y) * Math.min(1, dt * 1.6);
+  cam.rotation.x += (Math.min(0.62, Math.atan2(at.y - 10 - me.y, off) * 0.8) - cam.rotation.x) * Math.min(1, dt * 1.4);
+};
 /** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs. */
 const crown = async ({ use }) => {
   const [{ crownLive }, { islebackLive }, { visitAt }] = await Promise.all(['/src/world/crown.ts', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
@@ -163,6 +187,9 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
   stag: { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 19, ready: stalk, each: stalking, begin: () => {}, wait: 14000 },
   fireflies: { size: [1280, 720], at: 0.665, weather: 'fair', seconds: 22, ready: inWood, each: amongFlies, begin: () => {}, wait: 14000 },
+  wanderer: { size: [1280, 720], at: 0.17, weather: 'fair', seconds: 26, ready: metBy(236, 110, 42), each: passingBy, begin: () => {}, wait: 16000 },
+  'wanderer-night': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 16, ready: metBy(215, 105, 80), each: passingBy, begin: () => {}, wait: 16000 },
+  'wanderer-bay': { size: [1280, 720], at: 0.46, weather: 'fair', seconds: 16, ready: metBy(1640, 95, 75), each: passingBy, begin: () => {}, wait: 16000 },
   tracks: { size: [1280, 720], at: 0.435, weather: 'fair', seconds: 15, ready: onFreshSnow, each: overSnow, begin: () => {}, wait: 14000 },
   herds: { size: [1280, 720], at: 0.11, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   'herds-dusk': { size: [1280, 720], at: 0.465, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
