@@ -1,0 +1,24 @@
+   3s host   the title is up
+   5s host   the world is open
+  11s host   lets second in
+  16s second is in: {"land":4294979641,"vigil":{"held":0,"best":0,"step":0,"fed":0,"mark":{"held":0,"step":0},"loads":[{"id":1,"kind":"log","x":2.5,"y":51.85,"z":-1.2999999999999998,"by":null,"n":0}],"next":2,"out":null,"star":0,"beast":0}}
+  76s second ... 2924 steps, {"at":[1.2,53,-1.7],"health":"250/250","alive":true,"level":5,"coins":193,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  76s host   ... 3143 steps, {"at":[3,52.9,-1.4],"health":"227/250","alive":true,"level":5,"coins":195,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 136s second ... 6280 steps, {"at":[-7.8,52.6,-0.4],"health":"270/270","alive":true,"level":6,"coins":269,"day":false,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 2.4 m","zombie 3.1 m"],"panel":[]}
+ 136s host   ... 6504 steps, {"at":[10.9,52.9,-11.6],"health":"270/270","alive":true,"level":6,"coins":288,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["duskhound 3.9 m","duskhound 4.6 m"],"panel":[]}
+ 180s host     12s pressed for the log and it stayed where it was
+ 180s host     35s night 1 comes: step 1, 1 things lie about
+ 180s host     109s dawn: {"night":1,"held":1,"best":1,"step":1,"low":0.5,"falls":0,"level":5,"health":"250/250","grew":1}
+ 180s host     214s night 2 comes: step 3, 0 things lie about
+ 180s host     295s dawn: {"night":2,"held":2,"best":2,"step":3,"low":0.5,"falls":0,"level":8,"health":"310/310","grew":2}
+ 180s host   ok    {"nights":[{"night":1,"held":1,"best":1,"step":1,"low":0.5,"falls":0,"level":5,"health":"250/250","grew":1},{"night":2,"held":2,"best":2,"step":3,"low":0.5,"falls":0,"level":8,"health":"310/310","grew":2}],"gave":11,"threw":4,"felled":14,"stars":0,"beasts":1,"held":2,"best":2,"step":3} {"steps":8655,"swings":261,"casts":52,"dodges":54,"heavies":8,"roars":4,"jumps":6,"films":2,"metres":1902} (286 s played in 164 s)
+ 180s second   22s pressed for the log and it stayed where it was
+ 180s second   35s night 1 comes: step 1, 1 things lie about
+ 180s second   110s dawn: {"night":1,"held":1,"best":1,"step":1,"low":0.5,"falls":0,"level":5,"health":"250/250","grew":1}
+ 180s second   212s night 2 comes: step 3, 1 things lie about
+ 180s second   297s dawn: {"night":2,"held":2,"best":2,"step":3,"low":0.5,"falls":0,"level":7,"health":"290/290","grew":2}
+ 180s second ok    {"nights":[{"night":1,"held":1,"best":1,"step":1,"low":0.5,"falls":0,"level":5,"health":"250/250","grew":1},{"night":2,"held":2,"best":2,"step":3,"low":0.5,"falls":0,"level":7,"health":"290/290","grew":2}],"gave":9,"threw":2,"felled":11,"stars":1,"beasts":0,"held":2,"best":2,"step":3} {"steps":8664,"swings":288,"casts":43,"dodges":55,"heavies":8,"roars":5,"jumps":3,"films":2,"metres":1961} (286 s played in 164 s)
+ 196s second ... 8664 steps, {"at":[1.2,52.8,1.5],"health":"290/290","alive":true,"level":7,"coins":512,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 196s host   ... 8871 steps, {"at":[47.8,61.9,54.2],"health":"310/310","alive":true,"level":8,"coins":551,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+
+2 robots together: 2 went to the end; nights held, at best 2
