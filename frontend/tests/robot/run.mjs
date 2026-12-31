@@ -41,6 +41,8 @@ const ROOT = resolve(HERE, '../..');
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const has = (k) => process.argv.includes(`--${k}`);
 
+/** What a leg fails with when the graphics card would not draw a frame. */
+const REFUSED = 'the graphics card refused a frame';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.webmanifest': 'application/manifest+json' };
 
 /** What is held, sideways: the page's size, and what its screen's edge takes of it (the notch, the round corners, the home bar). The
@@ -169,6 +171,8 @@ async function main() {
     const { page, held, safe, up, upright, edges } = await openPage(browser, hands);
     // What the game says when it had to stand its player somewhere (player/place.ts): out of the world, or in the rock.
     page.on('console', (m) => { if (m.type() === 'warning' && /^Player (fell|was)|did not load/.test(m.text())) console.log(process.env.GITHUB_ACTIONS && /^Player fell/.test(m.text()) ? `::warning title=Out of the world (${hands})::${m.text()}` : `       ${m.text()}`); });
+    // A frame that the card drops for something already freed: the world is gone from it, and nothing else says so.
+    page.on('console', (m) => { if (/Buffer .*while destroyed/.test(m.text()) && !pageErrors.includes(REFUSED)) { pageErrors.push(REFUSED); console.error(`  ${REFUSED}: ${m.text().slice(0, 300)}`); } });
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(theirs ? () => { window.__robotSees = true; } : takeSoftCard);
     await page.addInitScript(code);
