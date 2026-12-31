@@ -169,7 +169,7 @@ export const MENU_STRINGS = {
     'map.no.riding': '先下来',
     'map.no.light': '你手里的光得一步步带回家',
     'map.no.out': '炉火灭了，没有光能带你回去',
-    'map.no.pup': '小狗的妈妈正等着驮你回家',
+    'map.no.pup': '小狼的妈妈正等着驮你回家',
     'map.no.fight': '有敌人在追你，现在不行',
     'map.no.siege': '火正被围攻，现在不行，不过它能带你回家',
     ...zhItems,

@@ -6,11 +6,16 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { inSession } from './role.ts';
 
 const OUT_S = 2.5;
-let ahead = 0;
+let ahead = 0, heard = NaN;
 export function sharedSeconds() {
   const here = worldNow() / 1000;
   if (!inSession()) return here + ahead;
-  const { gameTime, dawnRush } = useGameStore.getState(), told = gameTime / GAME_UNITS_PER_SECOND;
-  if (!dawnRush && Number.isFinite(told) && Math.abs(here + ahead - told) > OUT_S) ahead = told - here;
+  const { gameTime, dawnRush } = useGameStore.getState();
+  // The hour stands while a night is held for its lord or for a light (game/useDayNightClock.ts), and these go on: only one that moved sets them.
+  if (!dawnRush && gameTime !== heard) {
+    heard = gameTime;
+    const told = gameTime / GAME_UNITS_PER_SECOND;
+    if (Number.isFinite(told) && Math.abs(here + ahead - told) > OUT_S) ahead = told - here;
+  }
   return here + ahead;
 }

@@ -14,8 +14,8 @@ import { blightHeartSite } from '../world/blightHeart.ts';
 const VOL = 0.4;
 // The crossfade's slope, in level per second: a step of 0.04 every 60 ms.
 const FADE_PER_SEC = 0.04 / 0.06;
-// Fetched ahead: the hour's own and the fight, which cannot wait for a download. The rest as the player comes near what they are for.
-const AHEAD: readonly Track[] = ['day', 'night', 'fight'], LOOK_AHEAD_MS = 4000;
+// Fetched ahead: the fight, which cannot wait for a download. The rest as the hour or the player comes near what they are for (musicAhead).
+const AHEAD: readonly Track[] = ['fight'], LOOK_AHEAD_MS = 4000;
 /** So long after the world stands: on a first visit the line is busy with its houses and people until then. */
 const AHEAD_MS = 15_000;
 /** Eight milliseconds of silence: what a track plays to be allowed to play. */

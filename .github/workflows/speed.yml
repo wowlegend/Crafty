@@ -37,10 +37,14 @@ on:
 permissions:
   contents: read
 
-# A landing that waits must not be replaced by the day's session, nor an `accept` by the next landing.
+# A landing that waits must not be replaced by the day's session, nor an `accept` by the next landing. On a branch the newest commit that asks takes
+# the place of its older ones, and one that asks for nothing stops nothing.
 concurrency:
-  group: speed-${{ (github.event_name == 'schedule' || inputs.what == 'session') && 'session' || inputs.accept && 'accept' || github.ref }}
-  cancel-in-progress: false
+  group: >-
+    speed-${{ github.ref != 'refs/heads/main' && format('{0}-{1}', github.ref, (github.event_name != 'push' || contains(github.event.head_commit.message, '[speed')
+    || contains(github.event.head_commit.message, '[find ') || contains(github.event.head_commit.message, '[session]')) && 'asked' || github.run_id)
+    || (github.event_name == 'schedule' || inputs.what == 'session') && 'session' || inputs.accept && 'accept' || 'main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
   run:
@@ -52,8 +56,8 @@ jobs:
     if: >-
       (github.event_name == 'push' && (github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[speed') || contains(github.event.head_commit.message, '[find ')))
       || (github.event_name == 'workflow_dispatch' && inputs.what == 'speed')
-    # One Mac at a time for everything that measures (perf.yml too).
-    concurrency: { group: mac-measure, queue: max }
+    # One Mac at a time for everything that measures for a branch (perf.yml too). Main's landings stand in no branch's line (scripts/dev/lanes.mjs).
+    concurrency: { group: "${{ github.ref == 'refs/heads/main' && 'mac-main' || 'mac-measure' }}", queue: max }
     runs-on: macos-26
     timeout-minutes: 25
     permissions: { contents: write, statuses: write } # refs/speed, and the status

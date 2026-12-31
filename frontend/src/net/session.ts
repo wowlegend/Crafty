@@ -12,7 +12,9 @@ import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
 import type { GameState } from '../store/gameState.ts';
-import { openWorldOf } from './invited.ts';
+import { openWorldOf, toVillage } from './invited.ts';
+import { inVillage, isVillage } from './village.ts';
+import { count } from '../utils/counts.ts';
 import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
@@ -226,6 +228,7 @@ function holdOpen(r: Room) {
     went(f) { const who = inside.get(f.id); if (who) expected.set(who, Date.now() + EXPECTS_MS); }, // nobody is asked twice about a friend whose phone was in another app
   });
   set({ role: 'host', status: 'open', problem: null, code: r.code, link: inviteLink(r.code) });
+  count('link');
   keepGoing(play);
   window.addEventListener('pagehide', pageGoes);
   unanswer = answerForDoor(() => room?.code ?? null);
@@ -590,6 +593,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   set({ lessBuilt: w.less === true });
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
   set({ status: 'loading', role: 'guest', open, link: name ? `${location.origin}/?open=${name}` : null });
+  if (isVillage(name)) inVillage(name);
   const enter = () => {
     const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n) } : undefined, card: get().card, changed, said: say, ended: end, moved: open ? undefined : doorMoved });
     p.enter(link, { id, players, state });
@@ -605,7 +609,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
 /** What somebody is told who comes in: which world it is when it is not the one they wanted, and the first time what the game is about. */
 function welcomeAmong(name: string, elsewhere: boolean) {
   const say = (...line: Parameters<NonNullable<GameState['addNotification']>>) => useGameStore.getState().addNotification?.(...line);
-  if (openWorldOf && openWorldOf !== name) say('coop.world.other', 'info'); else if (elsewhere && !openWorldOf) say('coop.homeFull', 'info');
+  if (openWorldOf && openWorldOf !== name && !toVillage) say('coop.world.other', 'info'); else if (elsewhere && !openWorldOf) say('coop.homeFull', 'info');
   try { if (localStorage.getItem(TOLD) || localStorage.getItem('crafty_onboarded')) return; localStorage.setItem(TOLD, '1'); } catch { return; }
   setTimeout(() => say('notice.tip.loop', 'info'), 4000);
   setTimeout(() => say('notice.tip.dodge', 'info'), 12_000);

@@ -5,7 +5,7 @@ import { me } from '../../net/players.ts';
 import { riding } from '../../pets/ride.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { worldNow } from '../../game/worldClock.ts';
-import { film } from '../shot.ts';
+import { busy, film } from '../shot.ts';
 import { eyeAt, fromStatue, OPEN, type Kind, type Shared } from './kind.ts';
 import { LEFT, LOFT } from './loftAir.ts';
 import type { Statue } from './statues.ts';
@@ -21,10 +21,11 @@ export function makeLoft({ found, ask, last, say, sound, once, away, sees, board
     prize: { rune: 'secret.loft.rune', coins: 'secret.loft.coins' },
     tick(s, d) {
       const p = me(), up = p.y - s.y;
-      if (d < HEAR_M && up < 12 && found(s.key) < OPEN && once(`${s.key} loft`)) {
-        say('secret.loft.hint');
+      const fresh = d < HEAR_M && up < 12 && found(s.key) < OPEN;
+      if (fresh && once(`${s.key} loft`)) say('secret.loft.hint');
+      if (fresh && !busy(useGameStore.getState()) && once('loft seen')) {
         const from = eyeAt(s, 9, 2, 46);
-        if (once('loft seen')) film([{ from, to: { ...from, y: from.y + 3 }, look: { x: s.x, y: s.y + 8, z: s.z }, lookTo: { x: s.x, y: s.y + LOFT.top, z: s.z }, ms: 3400 }]);
+        film([{ from, to: { ...from, y: from.y + 3 }, look: { x: s.x, y: s.y + 8, z: s.z }, lookTo: { x: s.x, y: s.y + LOFT.top, z: s.z }, ms: 3400 }]);
       }
       if (riding() && d < LOFT.well - 1 && up > -2 && up < LOFT.top) boards(); // it carries whoever stands in it, and no beast with a rider
       const now = d < LOFT.well && up > 1.5 && up < LOFT.top;

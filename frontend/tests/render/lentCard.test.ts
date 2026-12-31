@@ -3,6 +3,7 @@
 // note that says so: that Safari has WebGPU, and answers that there is no card.
 import { afterEach, expect, it } from 'vitest';
 import { fakeDevice, lendFakeCard } from '../_support/fakeCard.js';
+import { handOut } from '../../src/render/askAhead.ts';
 import { findCard } from '../../src/render/rendererBackend.ts';
 import { createWebGPURenderer } from '../../src/render/webgpuRenderer.ts';
 
@@ -16,4 +17,11 @@ it.each([['no WebGPU', undefined], ['WebGPU and no card', { requestAdapter: asyn
   expect(await findCard(navigator.gpu)).toBe(true);
   const canvas = document.createElement('canvas'), gl = await createWebGPURenderer({ canvas }, {});
   expect((gl.backend as unknown as { device: GPUDevice }).device).toBe(await (await navigator.gpu.requestAdapter())!.requestDevice());
+});
+
+it('the lent card makes things still when what was asked for ahead has been handed out', async () => {
+  lendFakeCard(fakeDevice);
+  const device = await (await navigator.gpu.requestAdapter())!.requestDevice();
+  handOut(device, 'bgra8unorm').over();
+  expect(['createShaderModule', 'createBindGroupLayout', 'createPipelineLayout', 'createRenderPipelineAsync', 'createRenderPipeline'].filter((how) => typeof device[how as 'createShaderModule'] !== 'function')).toEqual([]);
 });

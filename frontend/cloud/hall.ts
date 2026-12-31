@@ -1,8 +1,9 @@
 // hall.ts: which open world a newcomer goes to, what the whole server has spent today and this month, and how much room kept heroes take
 // (budget.ts). One object for all.
 import { DurableObject } from 'cloudflare:workers';
-import { A_HOUSE, AWAKE_MS, BLOCKS, cost, count, dayOf, fullAgain, HOUSE_USD, pick, PRICE, seemsFull, spent, takesAgent, tooMany, today, type Known, type Purse, type Use, type Used } from './budget.ts';
+import { A_HOUSE, AWAKE_MS, BLOCKS, cost, count, dayOf, fullAgain, HOUSE_USD, isOwn, MOST_OWN, OWN_A_DAY, OWN_A_HOUSE, pick, PRICE, seemsFull, spent, takesAgent, tooMany, today, type Known, type Purse, type Use, type Used } from './budget.ts';
 import type { Env } from './env.ts';
+import { drawCode } from '../api/_coop/rooms.js';
 
 /** What a question here costs: itself and the row it writes; and what a household's line in the book does, to write and to take out again. */
 const ASKED = PRICE.asks + PRICE.rows, A_LINE = 2 * PRICE.rows;
@@ -20,6 +21,7 @@ export class Hall extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS houses (house TEXT, purse TEXT, usd REAL, PRIMARY KEY (house, purse)) WITHOUT ROWID');
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS villages (name TEXT PRIMARY KEY, made INTEGER) WITHOUT ROWID');
   }
 
   #worlds() { return new Map(this.ctx.storage.kv.get<[string, Known][]>('worlds') ?? []); }
@@ -69,6 +71,25 @@ export class Hall extends DurableObject<Env> {
     return name ? { world: name } : { none: 'full', until: 0, all: agent && tooMany(worlds, now) };
   }
 
+  #up(now: number) { return (this.ctx.storage.kv.get<[string, number][]>('up') ?? []).filter(([, at]) => now - at < AWAKE_MS * 2.5); }
+  /** The way into the village `name`, or with none into a new one; or why there is none. A name that nobody was given wakes nothing. */
+  async own(payer: string, name?: string): Promise<{ world: string } | { none: 'spent' | 'full' | 'gone'; until: number; all: boolean }> {
+    const { sql, kv } = this.ctx.storage, now = Date.now(), was = this.#used(now), all = spent(was, 'villages', now), no = (none: 'full' | 'gone') => ({ none, until: 0, all: false });
+    if (all || this.#over('villages', payer)) return { none: 'spent', until: fullAgain(was, now, 'villages'), all };
+    this.#count('villages', PRICE.rows, now, { [payer]: A_KNOCK });
+    if (name && !sql.exec('SELECT 1 FROM villages WHERE name = ?', name).toArray().length) return no('gone');
+    const up = this.#up(now);
+    if (up.length >= MOST_OWN && !up.some(([n]) => n === name)) return no('full');
+    if (name) return { world: name };
+    const made = sql.exec<{ all: number | null; its: number | null }>("SELECT sum(usd) AS 'all', sum(CASE WHEN house = ? THEN usd END) AS its FROM houses WHERE purse = 'made'", payer).one();
+    if ((made.all ?? 0) >= OWN_A_DAY || (made.its ?? 0) >= OWN_A_HOUSE) return no('full');
+    sql.exec("INSERT INTO houses VALUES (?, 'made', 1) ON CONFLICT DO UPDATE SET usd = usd + 1", payer);
+    const world = `own-${drawCode()}${drawCode()}`;
+    sql.exec('INSERT INTO villages VALUES (?, ?)', world, now);
+    kv.put('up', [...up, [world, now]]);
+    return { world };
+  }
+
   /** Whether a household may ask for this world by name: so many of them in a day, or one address could knock at all of them, one after the other. */
   #mayName(payer: string, name: string) {
     const { sql } = this.ctx.storage, named = sql.exec<{ purse: string }>("SELECT purse FROM houses WHERE house = ? AND purse LIKE '@%'", payer).toArray();
@@ -79,9 +100,10 @@ export class Hall extends DurableObject<Env> {
   }
 
   /** Why somebody was not let in just now, or null when nothing stands against it. */
-  async why(payer: string): Promise<{ until: number; part: boolean } | null> {
-    const now = Date.now(), used = this.#used(now), all = spent(used, 'worlds', now);
-    return all || this.#over('worlds', payer) ? { until: fullAgain(used, now), part: !all } : null;
+  async why(payer: string, village = ''): Promise<{ until: number; part: boolean } | 'gone' | null> {
+    const now = Date.now(), used = this.#used(now), purse = village ? 'villages' : 'worlds', all = spent(used, purse, now);
+    if (all || this.#over(purse, payer)) return { until: fullAgain(used, now, purse), part: !all };
+    return isOwn(village) && !this.ctx.storage.sql.exec('SELECT 1 FROM villages WHERE name = ?', village).toArray().length ? 'gone' : null;
   }
 
   /** Whether an agent may come back into world `name`, where it was before. */
@@ -100,7 +122,14 @@ export class Hall extends DurableObject<Env> {
   /** A world says who is in it and what it used. Whether it may stay awake ('people': only for them), and which payers had their part. */
   async heard(name: string, { people, agents, crowded, alone, use, byAgents, seats, paid }: Told): Promise<{ on: boolean | 'people'; over: string[]; /** Homes whose agents are to go. */ out: string[] }> {
     // To write this down costs too, which is the agents' where they alone were there.
-    const now = Date.now(), worlds = this.#worlds(), lines = (1 + 2 * Object.keys(paid).length) * PRICE.rows;
+    const now = Date.now(), lines = (1 + 2 * Object.keys(paid).length) * PRICE.rows;
+    if (isOwn(name)) {
+      const used = this.#count('villages', cost(use) + lines, now), up = this.#up(now).filter(([n]) => n !== name);
+      this.#lines('villages', paid);
+      this.ctx.storage.kv.put('up', people ? [...up, [name, now]] : up);
+      return { on: !spent(used, 'villages', now), over: Object.keys(paid).filter((p) => this.#over('villages', p)), out: [] };
+    }
+    const worlds = this.#worlds();
     let used = this.#count(alone ? 'agents' : 'worlds', Math.max(0, cost(use) - byAgents) + lines, now);
     if (byAgents) this.ctx.storage.kv.put('used', used = count(used, 'agents', byAgents + PRICE.rows, now));
     this.#lines(null, paid);
@@ -111,7 +140,7 @@ export class Hall extends DurableObject<Env> {
 
   /** The open worlds are shut: whoever is still in one goes home. How many were awake. */
   async shut(): Promise<number> {
-    const now = Date.now(), worlds = this.#worlds(), up = [...worlds].filter(([, w]) => w.people + (w.agents ?? 0) > 0 && now - w.at < AWAKE_MS * 2.5);
+    const now = Date.now(), worlds = this.#worlds(), up = [...[...worlds].filter(([, w]) => w.people + (w.agents ?? 0) > 0 && now - w.at < AWAKE_MS * 2.5), ...this.#up(now)];
     this.#count('worlds', up.length * PRICE.asks, now);
     await Promise.allSettled(up.map(([name]) => this.env.WORLDS.get(this.env.WORLDS.idFromName(name)).close()));
     return up.length;

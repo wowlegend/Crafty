@@ -1,5 +1,5 @@
 // The nearest sunken ship: dived to from over her, swum into by the hole in her side, her chest opened, and her air ridden back up into the light.
-import { seedClimate, surfaceBlockUnderfoot } from '../../../src/world/climate.js';
+import { climateNoise, seedClimate } from '../../../src/world/climate.js';
 import { SEA_LEVEL } from '../../../src/world/oceanProfile.ts';
 import { fromStood, MOUTH_AT, wreckIn } from '../../../src/world/wrecks.ts';
 import { chestOf } from '../../../src/world/wreckHere.ts';
@@ -9,7 +9,7 @@ export const wreck = {
   async play(p, { S, body }) {
     seedClimate(S().worldSeed);
     const all = [], b = body();
-    for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) { const w = wreckIn(i, j, surfaceBlockUnderfoot); if (w) all.push({ ...w, d: Math.hypot(w.x - b.x, w.z - b.z) }); }
+    for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) { const w = wreckIn(i, j, climateNoise()); if (w) all.push({ ...w, d: Math.hypot(w.x - b.x, w.z - b.z) }); }
     const w = all.sort((q, r) => q.d - r.d)[0];
     if (!w) p.fail('no ship went down in this world');
     // It is the dive that is tried here, not the way to it: the robot is set down in the water before the hole in her side.

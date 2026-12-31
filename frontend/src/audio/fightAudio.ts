@@ -1,12 +1,16 @@
 /**
  * The fight's sounds for the rest of the game, reached through fightLine.ts so that boot carries none of this: call each where
  * the thing happens. What they are made of is fightSound.ts, how they are played is fightMixer.ts, and the recordings are
- * fight.bin beside this (scripts/audio/bake-fight.py).
+ * fight.bin beside this, and fightLater.bin with what a first fight can do without (scripts/audio/bake-fight.py, banks.py).
  */
 import bankUrl from './fight.bin?url'; // named by its content: the offline worker answers a plain name with the last build's file
+import laterUrl from './fightLater.bin?url';
 import manifest from './fightManifest.json';
+import later from './fightManifestLater.json';
 import { materialOf, sizeOf } from './bodies.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
+import { firstBlow } from '../store/firstBlow.ts';
+import { askAgain } from '../utils/askAgain.ts';
 import { fightLine } from './fightLine.ts';
 import { trimLead } from './recordedVoices.js';
 import { packedTakes } from './takes.ts';
@@ -74,13 +78,13 @@ export function createHearFight(mixer: FightMixer, clock: { readonly currentTime
 }
 export type HearFight = ReturnType<typeof createHearFight>;
 
-/** Fetches the bank, and unpacks the first take of each grain. A take that does not decode is left out, and a grain with none is silent in its blow. */
-export async function loadGrains(ctx: Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>, get: typeof fetch = fetch): Promise<Grains | null> {
-  const res = await get(bankUrl);
+/** Fetches one half of the bank, and unpacks the first take of each grain. A take that does not decode is left out, and a grain with none is silent in its blow. */
+export async function loadGrains(ctx: Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>, get: typeof fetch = fetch, rest = false): Promise<Grains | null> {
+  const [url, { bytes: whole, voices }] = rest ? [laterUrl, later] : [bankUrl, manifest], res = await get(url);
   const bytes = res.ok ? await res.arrayBuffer() : null;
-  if (bytes?.byteLength !== manifest.bytes) return null; // a host's fallback page, or another build's bank
+  if (bytes?.byteLength !== whole) return null; // a host's fallback page, or another build's bank
   const grains: Grains = {};
-  await Promise.all((Object.entries(manifest.voices) as [Grain, [number, number][]][]).map(async ([name, takes]) => {
+  await Promise.all((Object.entries(voices) as [Grain, [number, number][]][]).map(async ([name, takes]) => {
     const made = await packedTakes(takes.length, (i) => ctx.decodeAudioData(bytes.slice(takes[i]![0], takes[i]![0] + takes[i]![1])).then((b) => trimLead(ctx, b), () => null), true);
     if (made) grains[name] = made;
   }));
@@ -91,6 +95,8 @@ export async function loadGrains(ctx: Pick<BaseAudioContext, 'decodeAudioData' |
 export async function openFightAudio(desk: Omit<Desk, 'grains'>, { ear, health }: { ear: () => Triple | null; health: () => number }) {
   const grains = await loadGrains(desk.ctx);
   if (!grains) throw new Error('fight.bin did not come');
+  // What a first fight can do without, each a layer of a blow, joins the same grains.
+  void firstBlow().then(() => askAgain(async () => { const more = await loadGrains(desk.ctx, fetch, true); if (!more) throw new Error('fightLater.bin did not come'); Object.assign(grains, more); })).catch((e) => console.warn(e));
   const hear = createHearFight(createFightMixer({ ...desk, grains }, { ear }), desk.ctx);
   if (!fightLine.hear) on(EVENTS.playerHurt, (_from, amount) => fightLine.hear?.hurt(hurtForce(amount / (health() || 100))));
   fightLine.hear = hear;
