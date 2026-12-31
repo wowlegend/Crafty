@@ -22,8 +22,11 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
-import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
+import { makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
+import { lightHero } from '../render/heroLight.ts';
 import { drawAs } from '../render/characterInstance.ts';
+import { ArmourWorn, useArmour } from '../render/ArmourWorn.tsx';
+import { armourLook } from '../game/armour.ts';
 import { HeldBlock } from '../render/HeldBlock.tsx';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { axeAway } from '../arms/armsWorld.ts';
@@ -106,7 +109,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
   const fx = fightEffects(), ghosts = useMemo(() => new Ghosts(hero.skeleton, hero.geometry), [hero]);
   useEffect(() => () => { ghosts.dispose(); hero.skeleton.dispose(); }, [ghosts, hero]);
-  const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
+  const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), plates = useRef<THREE.Group>(null), arms = useRef<THREE.SkinnedMesh>(null);
+  const worn = useArmour(hero, useGameStore((s) => armourLook(s.equipment)));
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
@@ -226,7 +230,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     handsAt(g.visible);
     grip.R = g.visible ? hero.fistR : null; grip.bare = thrown();
     if (!g.visible) { fx.update(real, camera); ghosts.step(real, fx.bright, false); return; }
-    whole.current!.visible = outside;
+    whole.current!.visible = plates.current!.visible = outside;
     arms.current!.visible = !outside;
 
     // How it goes over the ground.
@@ -289,6 +293,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
     handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
     hero.intent = speed > 0.5; hero.watch = foe ? _eye.set(foe.x, foe.y + foe.shape[1].b[1], foe.z) : sees && _eye.set(sees.at.x, sees.at.y + 0.5, sees.at.z); hero.shut = alive ? 0 : 0.85;
+    hero.handsFull = style !== 'sword' || HANDS.test(doing) || travelPose.mode === 'glide' || fishPose.rod > 0;
+    hero.guards = me.guard.up;
     stepLoose(hero, own_dt);
     for (const r of [whole, arms]) lightHero(r.current!.material);
 
@@ -322,7 +328,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     <>
       <group ref={group} visible={false} name="fight-hero">
         <primitive object={hero.root} />
-        <Skin of={hero} geometry={hero.geometry} at={whole} shadow />
+        <Skin of={hero} geometry={worn?.geometry ?? hero.geometry} at={whole} shadow />
+        <group ref={plates}>{worn && <ArmourWorn worn={worn} hero={hero} own />}</group>
         <Skin of={hero} geometry={armGeometry} at={arms} />
         <FriendKite m={kite} over={EYE_M} />
         <HeldOutside weapon={weaponNow} away={thrown} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />

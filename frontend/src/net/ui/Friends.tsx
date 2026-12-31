@@ -474,6 +474,7 @@ function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);
   const parts = sharedParts();
   const [who, setWho] = useState(f.hero ?? 0);
+  const [armour, setArmour] = useState(f.armour);
   const gltf = useHero(who);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
@@ -548,6 +549,7 @@ function Friend({ f }: { f: Known }) {
     if (alive && !busy && !f.gliding && f.beast !== 'giant' && f.beast !== 'dragon') tread.step(x, feet, z, m.speed, m.vy, { ground: f.grounded !== false, deck: ship ? (f.deck?.on ? 'stone' : 'wood') : null, heavy: el === 'ice' || el === 'arcane', dist }, now);
     else tread.rest();
     if (f.hero !== undefined && f.hero !== who) setWho(f.hero);
+    if (f.armour !== armour) setArmour(f.armour);
     if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
     // Grown as tall as the trees, or a dragon (powers/form.ts).
     const giant = alive && f.beast === 'giant', dragon = alive && f.beast === 'dragon';
@@ -607,7 +609,10 @@ function Friend({ f }: { f: Known }) {
         if (c.on && top) { root.current.updateMatrixWorld(true); root.current.position.y += y + c.lift - 0.1 - top.getWorldPosition(_p).y; }
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       hero.intent = m.speed > 0.5; hero.shut = alive ? 0 : 0.85; hero.watch = dist < 7 ? _cam : null; // near, they look back at you
+      hero.handsFull = styleOf(f.weapon) !== 'sword' || l.swims || !!f.gliding || busy || f.rod > 0;
+      hero.guards = fight.f.guard.up;
       if (dist < LOOSE_M) stepLoose(hero, delta);
+      else if (hero.worn?.shield) { hero.root.updateWorldMatrix(true, true); hero.worn.shield.step(dt, hero.handsFull, hero.guards); }
     }
     fight.rest();
     if (hero && dist < DETAIL_M * 3 && alive && root.current.visible && body.current.visible) {
@@ -712,7 +717,7 @@ function Friend({ f }: { f: Known }) {
     <group ref={world} name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body}>
-          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} away={angles} />}
+          {hero && <HeroBody key={hero.root.uuid} hero={hero} armour={armour} weapon={weapon} away={angles} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
