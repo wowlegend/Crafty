@@ -84,3 +84,17 @@ describe('a block set against a cliff', () => {
     expect(steep, 'SETUP: no block was set').toBeGreaterThan(1);
   });
 });
+
+it('a tree on the edge of a cliff has ground under its whole foot', () => {
+  io.post({ type: 'init', payload: { seed: 12345, ground: 'smooth' } });
+  const { trees, cliffs: c } = chunk(-31, 25), x = -482.5 + 31 * 16, z = 409.5 - 25 * 16;
+  expect([...trees!], 'SETUP: no tree at (-482.5, 409.5)').toEqual(expect.arrayContaining([-482.5, 409.5]));
+  let near = 0;
+  for (let i = 0; i < c!.positions.length / 3; i++) {
+    const u = c!.uvs[i * 2]!, w = c!.uvs[i * 2 + 1]!;
+    if (Math.hypot(c!.positions[i * 3]! + u - x, c!.positions[i * 3 + 2]! + w - z) > 1.2) continue;
+    near += 1;
+    expect(Math.hypot(u, w)).toBeLessThan(0.35);
+  }
+  expect(near + c!.plain, 'SETUP: nothing is steep there').toBeGreaterThan(0);
+});

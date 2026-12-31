@@ -30,12 +30,13 @@ import { coverProps } from './coverProps.ts';
 import type { Cover } from './loadedCover.ts';
 import type { Breaker, BrokenBlock, ChunkNews, FromLand, ToLand } from './landMessages.ts';
 import { carveCliffs, EASY } from './relief.ts';
-import { reliefRests } from './reliefRests.ts';
+import { reliefRests, type Trunk } from './reliefRests.ts';
+import { trunkRadius } from './treeCut.ts';
 import { digest, forgetAllSent, forgetSent, forgetTrees, heldOf, holdsTrees, leaveOut } from './sentChunks.ts';
 import { withSolids } from './coverSolids.ts';
 import { cactusRecord, plantCacti, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
 import { generateMesh } from './mesher.ts';
-import { TREE_KIND } from './treeKinds.ts';
+import { TREE_KIND, TREE_KINDS } from './treeKinds.ts';
 import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withTrunks, type TreeRecord } from './treeSpots.ts';
 import { arrayBuffers, packMesh, packIndices } from './chunkPayload.ts';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
@@ -542,8 +543,11 @@ function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array
   const was = lightChunks.get(key);
   if (was) for (let slot = 0; slot < 9; slot++) if (was[slot] !== sides[slot]) relit.set(`${cx + (slot % 3) - 1}_${cz + Math.floor(slot / 3) - 1}`, [cx + (slot % 3) - 1, cz + Math.floor(slot / 3) - 1]);
   lightChunks.set(key, sides);
+  // A felled tree's stay with its stump, and after it: the ground there does not move with the axe.
+  const trunks: Trunk[] = [];
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const { x, z, kind: k, seed } of treeChunks.get(`${cx + dx}_${cz + dz}`) ?? []) trunks.push({ x: dx * CHUNK_SIZE + x + 0.5, z: dz * CHUNK_SIZE + z + 0.5, r: trunkRadius(TREE_KINDS[k], seed) });
   const placed = (x: number, y: number, z: number) => { const ax = chunkOf(x), az = chunkOf(z); return !!chunkModifications.get(`${cx + ax}_${cz + az}`)?.has(getIndex(x - ax * CHUNK_SIZE, y, z - az * CHUNK_SIZE)); };
-  return { ...mesh, ores, cliffs: carveCliffs(mesh, cx, cz, reliefRests({ kind, type, height }, placed)) };
+  return { ...mesh, ores, cliffs: carveCliffs(mesh, cx, cz, reliefRests({ kind, type, height }, placed, trunks)) };
 }
 
 /** The chunk's apron columns (world/smoothChunk.ts chunkColumns), kept while the chunk is. */
