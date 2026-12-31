@@ -264,7 +264,8 @@ export function createSkyDomeNodeMaterial() {
 
     // THE CLOUDS, lit by the hour: the sun on them, the sky in their shade, a bright rim where it stands behind them.
     const cloud = cloudMap.node(dir).toVar();
-    If(cloud.w.greaterThan(0.01).and(h.greaterThan(0.2)), () => { cloud.mulAssign(cloudMap.threads(dir, cloud.w)); });
+    const threaded = uniform(1).onRenderUpdate(() => (window as unknown as { __craftyThreads?: number }).__craftyThreads ?? 1);
+    If(threaded.greaterThan(0.5).and(cloud.w.greaterThan(0.01)).and(h.greaterThan(0.2)), () => { cloud.mulAssign(cloudMap.threads(dir, cloud.w)); });
     const cover = cloud.w;
     const p = max(dot(dir, normalize(u.lightDir)), 0);
     const thin = cover.mul(float(1).sub(cover)).mul(4);

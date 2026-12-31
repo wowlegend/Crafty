@@ -45,6 +45,7 @@ const POSES = {
   pods: { position: [-296, 30.4, 40], lookAt: [-276, 28, 100] }, 'storm-field': { weather: 'storm', position: [0, 53.2, -22], lookAt: [0, 51.6, -60] }, 'storm-jungle': { weather: 'storm', position: [60, 55.4, 0], lookAt: [80, 56, 10] },
   // Under the great end of a feast's fireworks (`--search '&grass=thick&feast'`).
   feast: { hour: 0.725, position: [-9, 53, -10], lookAt: [-14, 100, -90] },
+  above: { hour: 0.2, position: [0, 53, -22], lookAt: [6, 110, 8] },
   // Before the pools of the nearest warm spring.
   spring: { by: 'hotspring', position: [1096.6, 70.4, 484.5], lookAt: [1112, 67, 488] },
   torrent: { position: [122, 39, 1205], lookAt: [133, 62, 1306] },
@@ -105,6 +106,7 @@ async function intoCave(p, { position, lookAt, awake }) {
 /** What is set against the game as it is, or against another (`from`): `share` of the points shaded (without it, as the game has it), whose grass, and a part of it done over (`times`). */
 const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
 const CASES = {
+  'without threads': { threads: 0 },
   'all points': { share: 1 }, 'half the points': { share: 0.5 }, 'no grass': { grass: 'none' }, 'painted grass': { grass: 'plain' },
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
@@ -134,7 +136,8 @@ function leavePasses() {
 }
 
 /** IN THE PAGE: sets the case, lets the picture settle, and answers with the quickest of `rounds`, ms a frame. */
-async function cardFrame({ share, grass = 'thick', times = {}, less = [], hide = null, leave = [], pinch = [], frames = 3, rounds = 6 }) {
+async function cardFrame({ share, grass = 'thick', times = {}, less = [], hide = null, leave = [], pinch = [], frames = 3, rounds = 6, threads = 1 }) {
+  window.__craftyThreads = threads;
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
