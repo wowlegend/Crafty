@@ -7,6 +7,7 @@ import { mayLight } from '../game/flashes.ts';
 import { tonight } from '../game/bloodMoon.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { isWorldPaused, realDelta } from '../game/worldClock.ts';
+import { PACE } from '../game/vigil.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { BURNS_S, GOES_OUT_S, intoNight, KINDS, noFeast, SHOW, shellsOf, stepFeast, type Feast as Kind, type Shell } from '../world/feast.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
@@ -40,7 +41,7 @@ export function Feast() {
   useFrame(({ camera }, frameDelta) => {
     const st = useGameStore.getState(), delta = realDelta(frameDelta);
     const game = intoNight(followSkyClock(clock, st.gameTime, delta, st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND));
-    const { kind: now, night: which, at: into, over } = stepFeast(time, { night: tonight({ nightCount: st.nightCount, isDay: game < 0 }), into: game, dark: !st.isDay && !st.dawnRush, today }, isWorldPaused() ? 0 : delta);
+    const { kind: now, night: which, at: into, over } = stepFeast(time, { night: tonight({ nightCount: st.nightCount, isDay: game < 0 }), into: st.vigil && game > 0 ? game / PACE.night : game, dark: !st.isDay && !st.dawnRush, today }, isWorldPaused() ? 0 : delta);
     if (now !== kind) setKind(now);
     feastLight.much *= Math.exp(-delta * 2.2);
     if (!kit || !now) return;

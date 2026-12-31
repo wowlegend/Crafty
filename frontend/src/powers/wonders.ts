@@ -10,7 +10,6 @@ import { WONDER_MOST, type Wonder } from '../game/wonders.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { act, onAct, worldHears } from '../net/role.ts';
 import { isInt } from '../net/messages.ts';
-import { players } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
@@ -376,12 +375,12 @@ const piggybank: Deed = {
 };
 
 const KEEPS_M = 30, FIRE = { ...HEARTH_BRAZIER, y: HEARTH_Y + 1.1 };
-/** The fire is the leader's: a friend's page asks. As often as anybody could beat a monster there, and no oftener. */
-const fed = new Map<number, number>();
+/** The fire is the leader's: a friend's page asks. One blow may fell several there, but nobody fells more than so many in a second. */
+const A_SECOND = 8, fed = new Map<number, number[]>();
 onAct('wonders.feeds', (a, by) => {
-  const { hearthFlame, isDay } = S(), n = a?.n, now = worldNow();
-  if (!isInt(n) || n < 1 || n > WONDER_MOST || isDay || !(hearthFlame > 0) || now - (fed.get(by.id) ?? -Infinity) < 100 && by.id !== players().find((q) => q.self)?.id || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) > 2 * KEEPS_M) return;
-  fed.set(by.id, now);
+  const { hearthFlame, isDay } = S(), n = a?.n, now = worldNow(), lately = (fed.get(by.id) ?? []).filter((t) => Math.abs(now - t) < 1000);
+  if (!isInt(n) || n < 1 || n > WONDER_MOST || isDay || !(hearthFlame > 0) || lately.length >= A_SECOND || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) > 2 * KEEPS_M) return;
+  fed.set(by.id, [...lately, now]);
   useGameStore.setState({ hearthFlame: Math.min(1, hearthFlame + 0.015 + 0.01 * n) });
 });
 const keeper: Deed = {

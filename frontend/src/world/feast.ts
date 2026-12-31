@@ -63,7 +63,7 @@ export const GOES_OUT_S = 9;
  */
 export interface FeastTime { night: number; kind: Feast | null; at: number; over: number | null; into: number }
 export const noFeast = (): FeastTime => ({ night: -1, kind: null, at: 0, over: null, into: 0 });
-/** Moves `f` on by `dt` seconds of the world. `into`: the game clock's seconds into the night; `dark`: it is night, and nobody has won or lost it yet. */
+/** Moves `f` on by `dt` seconds of the world. `into`: how many seconds the night has lasted by the game's clock, at the pace that clock goes; `dark`: it is night, and nobody has won or lost it yet. */
 export function stepFeast(f: FeastTime, { night, into, dark, today }: { night: number; into: number; dark: boolean; today: () => Date }, dt: number): FeastTime {
   if (dark && into > 0 && f.night !== night) return Object.assign(f, { night, kind: feastOn(night, today()), at: into, over: null, into });
   f.at += dt;
