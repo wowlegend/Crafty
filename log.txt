@@ -1,0 +1,1 @@
+a scene, or something it imports of the game, brings React or the store with it: take the plain module under that one
