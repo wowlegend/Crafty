@@ -1,0 +1,12 @@
+ok   title (6 s played in 13 s) {} {"steps":173,"films":1}
+ok   first fight (32 s played in 28 s) {"weapon":"Tidepiercer","dug":0} {"steps":968,"swings":19,"casts":8,"dodges":5,"roars":1,"metres":187}
+ok   first errand (67 s played in 4 s) {"level":3,"coins":62,"at":"7","left":17} {"steps":210,"metres":47}
+       113s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":214,"metres":37}
+ok   works (21 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":646,"metres":28}
+ok   watchtower (12 s played in 7 s) {"metres":116,"seconds":4.7,"health":245} {"steps":361,"metres":161}
+  ... powers, 45 s: 7084 steps, {"at":[0.5,52.9,3.6],"health":"245/245","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1350 s played in 68 s) {"casts":5,"lit":5,"blows":1,"grown":2,"greats":0,"burst":2,"felled":3} {"steps":4537,"casts":5,"jumps":6,"metres":204}
+       1521s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 2.2 min
