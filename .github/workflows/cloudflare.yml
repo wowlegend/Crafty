@@ -117,6 +117,23 @@ jobs:
       - if: always()
         run: node tests/robot/run.mjs --site "$SITE" --browser firefox --pictures stops --legs 'title,first fight,save and reload'
 
+  there-too:
+    if: github.event.action == 'labeled' && github.event.label.name == 'there'
+    name: there, from another place
+    runs-on: ubuntu-24.04 # another machine, elsewhere, with no Mac to wait for: its page meets whoever is in the open worlds then
+    timeout-minutes: 15
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: node scripts/cloud/see-open.mjs --at https://crafty.neondrop.gg --out "$RUNNER_TEMP/open"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: open-there, path: '${{ runner.temp }}/open', retention-days: 7 }
+
   there-safari:
     if: github.event.action == 'labeled' && github.event.label.name == 'there'
     name: there, in Safari
