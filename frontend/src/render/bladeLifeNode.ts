@@ -70,7 +70,7 @@ export function makeBladeLife() {
     const bolt = float(0.045).div(abs(p.y.sub(crook)).add(0.03)).mul(max(float(1).sub(abs(p.x)), 0)).mul(float(1).sub(smoothstep(0.5, 0.95, abs(p.y)))).mul(step(0.55, vOwn.w)).mul(float(1).sub(life));
     const lit = flame.mul(vKind.x).add(spark.mul(vKind.y)).add(bolt.mul(vKind.z)).add(mist.mul(vKind.w)).mul(vOwn.z).mul(swing.mul(0.35).add(1)).toVar();
     const colour = mix(vCool, vHot, smoothstep(0.1, 0.85, heat.mul(vKind.x.add(vKind.w)).add(spark.mul(vKind.y).mul(0.6)).add(bolt.mul(vKind.z).mul(0.7))));
-    return vec4(colour.mul(lit), lit.min(1).mul(vKind.x.mul(0.45).add(vKind.w.mul(0.3))));
+    return vec4(colour.mul(lit), lit.min(1).mul(vKind.x.mul(0.75).add(vKind.w.mul(0.3))));
   })();
   m.colorNode = vec4(drawn.rgb, 1);
   m.opacityNode = drawn.a;

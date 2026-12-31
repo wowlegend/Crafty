@@ -12,7 +12,7 @@ type Rgb = readonly [number, number, number];
  *  edge's. `swung`: how many more a swing throws off, which stay in the air where the blade went. */
 interface Some { n: number; kind: keyof typeof KIND; life: number; rise: number; wide: number; size: number; bright: number; hot: Rgb; cool: Rgb; swung?: number }
 
-const FIRE = { hot: [3.4, 2.1, 0.75], cool: [1.9, 0.34, 0.03] } as const, COLD = { hot: [1.5, 2.2, 2.6], cool: [0.35, 0.8, 1.25] } as const, GOLD = { hot: [3.2, 2.5, 1.2], cool: [1.9, 0.95, 0.15] } as const;
+const FIRE = { hot: [2.3, 1.15, 0.28], cool: [1.35, 0.17, 0.012] } as const, COLD = { hot: [1.5, 2.2, 2.6], cool: [0.35, 0.8, 1.25] } as const, GOLD = { hot: [3.2, 2.5, 1.2], cool: [1.9, 0.95, 0.15] } as const;
 /** By the weapon's slug (game/weapons.ts). */
 export const LIVES: Readonly<Record<string, readonly Some[]>> = {
   emberbrand: [
@@ -44,8 +44,8 @@ export const LIVES: Readonly<Record<string, readonly Some[]>> = {
     { n: 11, kind: 'spark', life: 0.55, rise: -1.3, wide: 0.05, size: 0.032, bright: 1.1, hot: [1.1, 2.2, 2.5], cool: [0.1, 0.7, 1.05] },
   ],
   gravecleaver: [
-    { n: 22, kind: 'flame', life: 0.85, rise: 0.28, wide: 0.05, size: 0.15, swung: 36, bright: 0.5, hot: [2.3, 1.5, 3.3], cool: [0.5, 0.12, 1.25] },
-    { n: 6, kind: 'spark', life: 0.9, rise: 0.35, wide: 0.12, size: 0.035, bright: 1.1, hot: [2.3, 1.5, 3.3], cool: [0.5, 0.12, 1.25] },
+    { n: 22, kind: 'flame', life: 0.85, rise: 0.28, wide: 0.05, size: 0.15, swung: 36, bright: 0.5, hot: [1.5, 0.75, 2.5], cool: [0.38, 0.06, 1.05] },
+    { n: 6, kind: 'spark', life: 0.9, rise: 0.35, wide: 0.12, size: 0.035, bright: 1.1, hot: [1.5, 0.75, 2.5], cool: [0.38, 0.06, 1.05] },
   ],
 };
 
