@@ -4,7 +4,7 @@
  * whether everybody sees the same. Every player is a whole copy of the game's own friend, walking and fighting.
  *   node scripts/cloud/crowd.mjs --players 16 --seconds 30              all in this process: the server's own work, and nothing else's
  *   node scripts/cloud/crowd.mjs --players 16 --at ws://127.0.0.1:8788  against a server that runs (npx wrangler dev --var OPEN_WORLDS:yes --var CROWD:yes)
- * With --check it fails unless everybody sees everybody and all hold the same cells (cloudflare.yml).
+ * With --check it fails unless everybody sees everybody, all hold the same cells and all make their ground from the server's seed (cloudflare.yml).
  */
 import { bundleGame } from './bundle.mjs';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ async function dial(url) {
 }
 
 let world = null, host = null;
-if (!AT) { host = newWorld(); world = host.openWorld(null, 4242); }
+if (!AT) { host = newWorld(); world = host.openWorld(null, 20260); }
 const ticks = [];
 let slowest = 0;
 const timer = world && setInterval(() => { const t = performance.now(); world.tick(); const ms = performance.now() - t; ticks.push(ms); slowest = Math.max(slowest, ms); }, 50);
@@ -79,7 +79,7 @@ while (performance.now() - began < SECONDS * 1000) {
       if (d > 2) p.stand(p.at.x + ((e.position.x - p.at.x) / d) * 0.25, p.at.z + ((e.position.z - p.at.z) / d) * 0.25);
       if (d < 3 && n % 10 === i % 10) { p.swing(); p.strike(e.id, 25); }
     } else p.stand(p.home.x + Math.cos(t * 0.3 + p.a) * 14, p.home.z + Math.sin(t * 0.3 + p.a) * 14);
-    if (n % 40 === (i * 3) % 40) { const x = Math.floor(p.at.x) + 2, z = Math.floor(p.at.z) + (p.built % 5), y = Math.floor(p.land.top(x, z)) + 1; p.set(`${x}_${y}_${z}`, 3); p.built += 1; }
+    if (n % 40 === (i * 3) % 40) { const x = Math.floor(p.at.x) + 2, z = Math.floor(p.at.z) + (p.built % 5), y = Math.round(p.land.top(x + 0.5, z + 0.5)); p.set(`${x}_${y}_${z}`, 3); p.built += 1; }
     p.tick();
   }
   await sleep(50);
@@ -93,6 +93,8 @@ const seen = guests.map((p) => p.friends().filter((f) => f.seen).length), blocks
 const off = guests.flatMap((p) => p.friends().map((f) => { const q = guests.find((g) => g.id === f.id); return q && f.seen ? Math.hypot(f.x - q.at.x, f.z - q.at.z) : NaN; })).filter(Number.isFinite).sort((a, b) => a - b);
 console.log(`each sees ${Math.min(...seen)} to ${Math.max(...seen)} others, ${off[Math.floor(off.length / 2)]?.toFixed(2)} m from where they are; monsters in sight ${Math.min(...guests.map((p) => p.mobs().length))} to ${Math.max(...guests.map((p) => p.mobs().length))}; cells ${Math.min(...blocks)} to ${Math.max(...blocks)}`);
 console.log(`this process: ${((process.cpuUsage(cpu).user) / 1e6 / s * 100).toFixed(0)} % of a core, ${Math.round(process.memoryUsage().rss / 1e6)} MB`);
-const same = Math.min(...seen) === N - 1 && Math.min(...blocks) === Math.max(...blocks) && (off[Math.floor(off.length / 2)] ?? 9) < 3;
+const apart = guests[0].apart();
+console.log(`the ground: ${apart ?? 'the server\'s, wherever one looks'}`);
+const same = !apart && Math.min(...seen) === N - 1 && Math.min(...blocks) === Math.max(...blocks) && (off[Math.floor(off.length / 2)] ?? 9) < 3;
 if (process.argv.includes('--check') && !same) { console.error('the world is not the same for everybody'); process.exit(1); }
 process.exit(0);

@@ -418,7 +418,7 @@ export class World extends DurableObject<Env> {
     const now = Date.now();
     this.#savedAt = this.#placedAt = now;
     const kept = this.#sql<{ seed: number; state: string }>('SELECT seed, state FROM world')[0];
-    const seed = kept?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0] >>> 1;
+    const game = this.#game ??= newGame(), seed = kept?.seed ?? game.mintWorldSeed(); // as a page draws one: carved mountains, and the whole story in reach
     if (!kept) this.#sql('INSERT INTO world (id, seed, state) VALUES (1, ?, ?)', seed, '');
     let cells: Placed[] = [], chests: KeptChest[] = [];
     if (kept) {
@@ -437,7 +437,6 @@ export class World extends DurableObject<Env> {
       }
       chests = rows.map((c) => [c.cell, JSON.parse(c.body) as object, String(c.who)]);
     }
-    const game = this.#game ??= newGame();
     const world = this.#world = game.openWorld(kept?.state ? { seed, cells, chests, ...JSON.parse(kept.state) as State } : null, seed);
     this.#clock = setInterval(() => this.#beat(), TICK_MS);
     return { world, game };
