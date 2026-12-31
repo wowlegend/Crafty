@@ -15,6 +15,7 @@ import type { Node, UniformNode } from 'three/webgpu';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import type { Rgb } from './biomeTable.ts';
 import type { TreeKind } from './treeKinds.ts';
+import { woodInBlossom } from '../render/lawLook.ts';
 import { skyFrameRef } from '../render/mood.js';
 import { waterKind } from '../render/waterNodes.ts';
 import { climateNoise, lawHere } from './climate.ts';
@@ -197,7 +198,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // A drier or a wetter land's trees follow its ground's hue.
   const broadleaf = crowns.oak.mul(mix(vec3(1), g.div(FOREST_GROUND), 0.6)).mul(mix(vec3(0.86, 0.97, 1), vec3(1.16, 1.06, 0.8), warm));
   const needles = mix(crowns.pine, crowns.snowpine, snow);
-  const leaves = mix(broadleaf, needles, conifer).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top))).mul(wine);
+  const leaves = woodInBlossom(mix(broadleaf, needles, conifer), smoothstep(0.35, 0.65, mid.a)).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top))).mul(wine);
   const floorShade = mix(1, 0.42, wood);
   return {
     albedo, normal, white, stony, glow: sward.glow,
