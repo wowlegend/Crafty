@@ -1,0 +1,12 @@
+ok   title (7 s played in 14 s) {} {"steps":219,"films":1}
+ok   first fight (35 s played in 39 s) {"weapon":"Wood Axe","dug":0} {"steps":1050,"swings":31,"casts":8,"dodges":6,"roars":1,"jumps":3,"metres":162}
+ok   first errand (66 s played in 5 s) {"level":4,"coins":65,"at":"9","left":17} {"steps":191,"jumps":1,"metres":33}
+       118s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":208,"metres":40}
+ok   works (22 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":669,"metres":32}
+ok   watchtower (15 s played in 8 s) {"metres":172,"seconds":6.6,"health":235} {"steps":461,"jumps":3,"metres":221}
+  ... powers, 45 s: 7171 steps, {"at":[0.8,53,1],"health":"235/235","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1321 s played in 58 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":3664,"casts":1,"jumps":1,"metres":203}
+       1522s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 2.3 min
