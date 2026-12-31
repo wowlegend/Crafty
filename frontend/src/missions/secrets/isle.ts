@@ -1,18 +1,22 @@
 // isle.ts: what is up there. The Isleback (world/isleback.ts) carries a piece of the broken land with a wood, a pond, a gold tree and somebody's house. From its back
 // whoever rides it sees a thread of light stand over every place that still keeps its secret, and jumps where they like: whoever has been up there comes down softly.
+import { BODY_OVER_FEET_M, EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
+import { playerFight } from '../../fight/playerFight.ts';
 import { me } from '../../net/players.ts';
 import { deeds } from '../../game/playerDeeds.ts';
+import { eyeOf } from '../../render/playerEye.ts';
 import { owe } from '../../powers/book.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { worldNow } from '../../game/worldClock.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { Flat } from '../../types/place.ts';
 import { Vector3 } from 'three';
-import { isle, onIsle, toIsle } from '../../world/islebackHere.ts';
+import { fromIsle, isle, onIsle, toIsle } from '../../world/islebackHere.ts';
 import { HOME } from '../../world/islebackShape.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import { nearestShrine } from '../../world/shrines.ts';
 import { falls } from '../../world/torrents.ts';
+import type { Deck } from '../types.ts';
 import { OPEN, type Shared } from './kind.ts';
 import { statuesNear } from './statues.ts';
 
@@ -49,7 +53,23 @@ export function makeIsle({ say, sound, once, away, found, later }: Shared, kinds
     say('secret.isle.threads');
     if (n === 1) later(9000, () => { say('secret.isle.rune'); say('notice.rune', { key: 'K' }); });
   }
+  const yaw = () => Math.atan2(-isle.pose.heads.x, -isle.pose.heads.y);
+  /** It swims as fast as a horse runs: friends draw whoever is up there by their place on it, or they would slide and run where they stand. */
+  const deck: Deck = {
+    deckPlace() {
+      const p = me();
+      if (!on || !onIsle(p)) return null;
+      toIsle({ x: p.x, y: p.y - EYE_HEIGHT_M - BODY_OVER_FEET_M, z: p.z }, _v);
+      const cam = useGameStore.getState().gameCamera;
+      return { x: _v.x, y: _v.y, z: _v.z, yaw: playerFight.facing(cam ? eyeOf(cam).rotation.y : 0) - yaw(), on: 'isle' };
+    },
+    onShip: fromIsle,
+    hull: () => ({ yaw: yaw(), rudder: 0 }),
+    turn: isle.lies,
+  };
   return {
+    /** Itself, as what carries players; null while it is not in the sky. */
+    deck: () => (isle.way ? deck : null),
     /** Whether this player is up there. */
     on: () => on,
     /** Where the threads of light stand: a new list when it changes. */

@@ -17,6 +17,7 @@ const POS = 32; // a mob's place is held to 1/32 m, relative to the packet's ori
 const DECK = 512; // a place on a deck, to 1/512 m
 const ACT = 16; // how far into a move, to 16 ms
 const ANGLE = 65536 / (Math.PI * 2);
+const BACKS = [undefined, 'giant', 'isle'] as const satisfies readonly DeckPlace['on'][]; // what a place on a deck is told by, from 1
 const LURED = 255; // a mob's prey is a byte: 0 not said, else the player's id and one, or this
 /** Mobs a packet can carry beside `n` players. */
 export const mobRoom = (n: number) => Math.floor((MAX_BYTES - HEAD - BOSS - n * PLAYER) / MOB);
@@ -36,7 +37,7 @@ export interface PlayerState {
   /** The move of a fight they are in, which one it is since they came, and how far into it, ms (fight/friendFight.ts). */
   act?: number; acts?: number; actMs?: number;
 }
-export interface DeckPlace extends Point { yaw: number; /** Whose back it is: the ship's decks (ship/ship.ts) for none. */ on?: 'giant' }
+export interface DeckPlace extends Point { yaw: number; /** Whose back it is, the giant's or the Isleback's (world/islebackHere.ts): the ship's decks (ship/ship.ts) for none. */ on?: 'giant' | 'isle' }
 /** A mob in a packet; the last three in ms: left of a windup, left of a stagger, since its last strike. */
 export interface MobState {
   id: number; x: number; y: number; z: number; rotation: number; health: number;
@@ -94,7 +95,7 @@ export function encodeState({ seq, time, world = 0, origin, players, mobs, boss 
     v.setUint8(o + 25, (p.acts ?? 0) & 255);
     v.setUint8(o + 26, byte((p.actMs ?? 0) / ACT));
     if (p.deck) {
-      v.setUint8(o + 28, p.deck.on ? 2 : 1);
+      v.setUint8(o + 28, 1 + BACKS.indexOf(p.deck.on));
       v.setInt16(o + 29, clamp(p.deck.x, -60, 60) * DECK);
       v.setInt16(o + 31, clamp(p.deck.y, -60, 60) * DECK);
       v.setInt16(o + 33, clamp(p.deck.z, -60, 60) * DECK);
@@ -145,9 +146,10 @@ export function hold(p: Point) {
 
 function deckAt(v: DataView, o: number): DeckPlace | null {
   const kind = v.getUint8(o);
-  if (kind !== 1 && kind !== 2) return null;
+  if (kind < 1 || kind > BACKS.length) return null;
   const at: DeckPlace = { x: v.getInt16(o + 1) / DECK, y: v.getInt16(o + 3) / DECK, z: v.getInt16(o + 5) / DECK, yaw: v.getInt16(o + 7) / ANGLE };
-  if (kind === 2) at.on = 'giant';
+  const on = BACKS[kind - 1];
+  if (on) at.on = on;
   return at;
 }
 
