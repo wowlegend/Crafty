@@ -317,11 +317,21 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     }
     await settle();
     let t = 0;
-    for (; t < time; t += 1 / 60) { step(t); if (Math.round(t * 60) % 15 === 0) await wait(0); }
     // What comes asks for more once a frame has seen it (the land, piece by piece): until thirty frames bring nothing new, for the far trees are
-    // looked after only every twelfth.
-    for (let k = 0, was = -1, same = 0; k < 160 && same < 30; k++) { await settle(); step(t); let n = 0; scene.traverse((o) => { n += 1 + (o.visible ? 1 + (Number.isFinite(o.geometry?.instanceCount) ? o.geometry.instanceCount : 0) : 0); }); same = n === was ? same + 1 : 0; was = n; }
-    await settle();
+    // looked after only every twelfth. Answers how many things there are.
+    const allHere = async () => {
+      let things = 0;
+      for (let k = 0, was = -1, same = 0; k < 160 && same < 30; k++) { await settle(); step(t); let n = things = 0; scene.traverse((o) => { things++; n += 1 + (o.visible ? 1 + (Number.isFinite(o.geometry?.instanceCount) ? o.geometry.instanceCount : 0) : 0); }); same = n === was ? same + 1 : 0; was = n; }
+      await settle();
+      return things;
+    };
+    // The seconds asked for run once all is here, and anew for what comes in them: a monster whose body comes after them never rises out of the
+    // ground (render/MobModel.tsx), and on a slow disk the picture of the cast was without its zombie and its skeleton.
+    for (let things = await allHere(), had = -1, runs = 0; time && things > had && runs < 3; runs++) {
+      for (const end = t + time; t < end; t += 1 / 60) { step(t); if (Math.round(t * 60) % 15 === 0) await wait(0); }
+      had = things;
+      things = await allHere();
+    }
     if (drawn) {
       renderer.render = onScreen;
       for (let k = 0; k < drawn; k++) { t += 1 / 30; shoot(t); await wait(0); }
@@ -377,7 +387,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
         for (const o of bodies) o.visible = true;
         const by = apart(before, without);
         const share = its.length ? Math.max(0, by.share - itself) : 0;
-        if (!(seen[part]?.share >= share)) seen[part] = { share, light: by.light, dark: by.dark };
+        if (!(seen[part]?.share >= share)) seen[part] = { share, light: by.light, dark: by.dark, there: its.length > 0 };
       }
     }
     performance.now = () => held;

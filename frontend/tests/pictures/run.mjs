@@ -76,8 +76,8 @@ function judge({ px, seen, broken, scene }, { holds, night, plain, packed }) {
   if (!plain && !packed) found.push(...inNoPart(scene).map((name) => `${name}: in no part of the speed test (PARTS in src/speedTest/card.ts)`));
   const percent = (x) => `${(x * 100).toFixed(x < 0.01 ? 2 : 0)}%`;
   for (const [part, least] of Object.entries(holds)) {
-    const { share, light, dark } = seen[part];
-    if (share < least) found.push(`${part}: ${percent(share)} of the picture, and it should be at least ${percent(least)}`);
+    const { share, light, dark, there } = seen[part];
+    if (share < least) found.push(`${part}: ${percent(share)} of the picture, and it should be at least ${percent(least)}${there ? '' : '; nothing in the scene bears that name'}`);
     else if (dark > (/style-/.test(part) ? 0.75 : 0.45) && !night) // black hair, with no face under it, is black
       found.push(`${part}: ${percent(dark)} of it is black`);
     else if (light > 0.96) found.push(`${part} is burnt white`);
@@ -119,7 +119,7 @@ if (args[0] === '--one') {
         const one = spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', '--out', out], { env: { ...process.env, PICTURE: name }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
         for (const s of [one.stdout, one.stderr]) s.on('data', (d) => { told += d; });
         one.on('message', (m) => { said = m; });
-        one.on('close', () => done(said ?? { found: [`it could not be drawn: ${told.trim().split('\n').slice(-12).join('\n')}`] }));
+        one.on('close', () => { const last = told.trim().split('\n').slice(-12).join('\n'); if (said?.found.length) said.found.push(`the last it said: ${last}`); done(said ?? { found: [`it could not be drawn: ${last}`] }); });
       });
       if (found.length) bad += 1;
       console.log(`${found.length ? 'BROKEN' : 'ok    '} ${name} (${((Date.now() - began) / 1000).toFixed(0)} s)${found.map((f) => `\n       ${f}`).join('')}${measure && measured ? `\n       ${Object.entries(measured).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''}`);
