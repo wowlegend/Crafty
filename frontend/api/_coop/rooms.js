@@ -14,7 +14,7 @@ const WHYS = ['full'];
 export const CODE_ALPHABET = 'CDFHJKMNPQRTVWXY2346789';
 export const CODE_LENGTH = 6;
 export const CODE_SHAPE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
-export const MAX_FRIENDS = 3;
+export const MAX_FRIENDS = 4;
 export const STUN_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
 
 const ROOM_TTL = 600;

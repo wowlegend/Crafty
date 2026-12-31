@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CODE_SHAPE, SHARES_A_DAY, SHARES_EACH, SHARE_BYTES, SHARE_MS, STUN_SERVERS, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
+import { CODE_SHAPE, MAX_FRIENDS, SHARES_A_DAY, SHARES_EACH, SHARE_BYTES, SHARE_MS, STUN_SERVERS, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
 
 const OFFER = 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\n';
 const ANSWER = 'v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\ns=-\r\n';
@@ -104,7 +104,8 @@ describe('the door', () => {
 
   it('tells a friend they were turned away, and frees the place', async () => {
     const { send, code, secret, knock } = await opened();
-    const tickets = [(await knock()).ticket, (await knock()).ticket, (await knock()).ticket];
+    const tickets = [];
+    for (let i = 0; i < MAX_FRIENDS; i++) tickets.push((await knock()).ticket);
     expect(await knock()).toMatchObject({ status: 409, error: 'full' });
     await send({ op: 'answer', code, secret, slot: tickets[1].slot, id: tickets[1].id, sdp: null });
     expect((await send({ op: 'wait', ...tickets[1] })).state).toBe('refused');
