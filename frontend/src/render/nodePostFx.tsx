@@ -32,6 +32,7 @@ import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { AmbientLightNode } from './ambientLight.ts';
 import { AirLightNode, airThick, roofed } from './airLight.ts';
+import { treesOver } from '../world/roofOver.ts';
 import { crowns } from './sward/crowns.ts';
 import { isHouse, villageToCome } from './firstVillage.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
@@ -719,7 +720,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     const hidden = st.submerged && state.camera.position.y < SEA_LEVEL ? 1 : inTheDark(); // under water its own light hangs in it, and the shore's trees throw none down there
-    driveAir(chain.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, hidden), state.camera, roofed(skyFrameRef.current, crowns.count, hidden), realDelta(delta));
+    driveAir(chain.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, hidden), state.camera, roofed(skyFrameRef.current, treesOver(state.camera.position.x, state.camera.position.y, state.camera.position.z), hidden), realDelta(delta));
     if (chain.shafts) {
       const { shafts } = chain;
       if (!chain.stage) shafts.shown = 1;
