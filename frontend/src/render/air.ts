@@ -66,7 +66,7 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
   out.low = thin * out.clear;
   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
   const damp = country.mist * (1 - left);
-  out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5) * (lawHere() === 'mirror' ? 0.12 : 1); // nothing hides the half of the sky that lies below
+  out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5) * (lawHere() === 'mirror' || lawHere() === 'wind' ? 0.12 : 1); // nothing hides the half of the sky that lies below, and no mist lies in a great wind
   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
   out.floor = valley + slope * Math.min(1, damp / (damp + hour + 0.001));
   // Under a sea of cloud one stands in the thick of it, and it thins toward the light.

@@ -11,6 +11,7 @@ import { skyFrameRef } from '../mood.ts';
 import type { Sward } from './sward.ts';
 import { FASTEST, PETAL } from './swardShaders.ts';
 import { PETAL_LIGHT, grassByNight, petalHue, petalNight } from '../petalLight.ts';
+import { lawLook } from '../lawLook.ts';
 import { breathes, crownHue, landHue, living, wakes } from '../livingLight.ts';
 
 export class SwardMaterial extends CoverNodeMaterial {
@@ -33,7 +34,9 @@ export class SwardMaterial extends CoverNodeMaterial {
     const plain = mix(day, select(petals.greaterThan(0), petalHue(day), vec3(0.62, 1, 0.66).mul(dot(day, vec3(0.3, 0.6, 0.1)))), nightShare.mul(max(petals, 0.4))).mul(select(leaf, float(1), mix(grassByNight, float(1), petals))); // a leaf's own shader has seen to it
     // in the night without end every blade shines at its tip, and every leaf (livingLight.ts)
     const up = select(leaf, breathes(world.xz).mul(clamp(lie.z, 0, 1).pow(2).mul(0.7).add(clamp(lie.z, 0, 1).pow(8).mul(0.9)).add(0.12)), breathes(world.xz).add(wakes(world.xz)).mul(high.pow(3).mul(0.5).add(high.pow(9).mul(1.5)))).mul(living);
-    const albedo = mix(plain, select(leaf, crownHue(world.xz), landHue(world.xz)).mul(0.2), living.mul(select(leaf, float(0.8), high.mul(high).mul(0.9))));
+    // and under the great wind it is ripe
+    const ripe = mix(plain, mix(vec3(0.86, 0.5, 0.13), vec3(1, 0.7, 0.27), high.pow(3)).mul(dot(plain, vec3(0.3, 0.6, 0.1)).mul(2.6).add(0.03)), lawLook.gold.mul(select(leaf, float(0), float(0.9).sub(petals))));
+    const albedo = mix(ripe, select(leaf, crownHue(world.xz), landHue(world.xz)).mul(0.2), living.mul(select(leaf, float(0.8), high.mul(high).mul(0.9))));
     const shine = up.mul(7.5).add(petals.mul(paint.a.div(PETAL)).mul(petalNight).mul(PETAL_LIGHT).mul(high.mul(high).mul(1.1).add(0.3)));
     // over it stand the others: the sun comes down through them, and the sky, and in short turf there is little over anything
     // Afar it is one lawn with the ground it stands on, which has no such shade.

@@ -17,7 +17,7 @@ import { emptyPlaceholder, listWorlds, mintWorldId, readWorld, writeWorld } from
 import { sessionStore } from '../game/worldSwitch.ts';
 
 /** How much of the day has gone as one comes: a near moon wants the evening before it. */
-const HOUR: Partial<Record<Law, number>> = { winter: 0.14, moon: 0.84 };
+const HOUR: Partial<Record<Law, number>> = { winter: 0.14, moon: 0.84, mirror: 0.42, wind: 0.36 };
 
 const landIn = (id: string) => readWorld(id)?.game_state as { worldSeed?: number; landKept?: boolean } | undefined;
 
