@@ -6,7 +6,7 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { bootBroke, bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.ts';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
-import { invitedTo, nightSent, toOpenWorld } from './net/invited.ts';
+import { invitedTo, lawAsked, nightSent, toOpenWorld } from './net/invited.ts';
 
 /**
  * The page's start: load the world this tab plays into the store, then render (game/worldBoot.ts says why the load comes
@@ -27,6 +27,11 @@ export function startGame(root: { render(el: ReactElement): void }) {
   if (nightSent !== null) {
     history.replaceState(null, '', location.pathname); // a refresh goes on with it, and does not begin it anew
     import('./night/openNight.ts').then(({ openNight }) => openNight(nightSent!), () => false).then((made) => { own(); if (!made) useGameStore.setState({ titleNotice: 'boot.nightLost' }); });
+    return;
+  }
+  if (lawAsked !== null) {
+    history.replaceState(null, '', location.pathname);
+    import('./night/openLaw.ts').then(({ openLaw }) => openLaw(lawAsked!), () => false).then(own);
     return;
   }
   const code = invitedTo;
