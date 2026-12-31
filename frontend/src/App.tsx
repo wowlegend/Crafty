@@ -6,7 +6,7 @@ import { useGameStore } from './store/useGameStore.tsx';
 import type { GameState } from './store/gameState.ts';
 import { QuestKeeper } from './quests/useQuestSystem.ts';
 import { useTreasureChests } from './drops/useTreasureChests.ts';
-import { useBossSystem } from './dragon/encounter.ts';
+import { useDragonFight } from './dragon/watch.ts';
 import { useSurvivalMode } from './world/survivalSystem.ts';
 import { useEmberAccrual } from './world/accrualHooks.ts';
 
@@ -22,7 +22,7 @@ import { Recorded } from './night/recorded/RecordedView.tsx';
 import { Waking } from './ui/title/Waking.tsx';
 import { MotionProvider } from './ui/MotionProvider.tsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.ts';
-import { lazySlot } from './utils/late.ts';
+import { Later, lazySlot } from './utils/late.ts';
 import { initSettingsPersistence } from './game/settingsPersist.ts';
 import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
 import { readPrologueEligible } from './game/prologueFlags.ts';
@@ -40,6 +40,7 @@ import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
 import { leadsWorld } from './net/role.ts';
 
+const DragonKeeper = lazySlot(() => import('./dragon/Keeper.tsx'));
 const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
@@ -118,7 +119,7 @@ function GameApp() {
   const treasureChests = useTreasureChests();
   useSurvivalMode(isDay);
   useEmberAccrual();
-  const bossSystem = useBossSystem(useGameStore((s) => s.level));
+  const bossSystem = useDragonFight();
 
   const { showStats, setShowStats } = useInputManager();
   const isPointerLocked = useActiveInput();
@@ -238,6 +239,7 @@ function GameApp() {
 
       {/* After the menus: they say whether the title is up, and a notice waits behind it. */}
       <QuestKeeper />
+      <Later soon><DragonKeeper /></Later>
 
       {withFriends && <CoopLayer />}
 
