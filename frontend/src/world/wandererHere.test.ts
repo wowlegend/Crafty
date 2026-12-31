@@ -8,11 +8,12 @@ import { sculpt } from '../render/wanderer/sculpt.ts';
 import { solidOf } from '../render/wanderer/solid.ts';
 import { makeLadder, stepLadder } from '../travel/ladder.ts';
 import { seedClimate } from './climate.ts';
-import { REST, WALKS } from './wanderer.ts';
+import { printOf, REST, ROUND, WALKS } from './wanderer.ts';
 import { attachWanderer, LANDING, onWanderer, rungs, seat, setLanding, stepWanderer, wanderer, wandererLive } from './wandererHere.ts';
 
-vi.mock('../store/useGameStore.tsx', () => ({ useGameStore: { getState: () => ({ gameTime: 0 }) } }));
-const shape = sculpt(1.3), solid = solidOf(shape, sculpt(2.4));
+const blocks = vi.hoisted(() => ({ now: new Map<string, number>() }));
+vi.mock('../store/useGameStore.tsx', () => ({ useGameStore: { getState: () => ({ gameTime: 0, worldBlocks: blocks.now }) } }));
+const shape = sculpt(1.3), solid = solidOf(shape);
 beforeAll(async () => { await RAPIER.init(); seedClimate(12345); });
 
 it('is climbed while it lies, and carries whoever is up there over the land when it gets up', () => {
@@ -63,4 +64,23 @@ it('is climbed while it lies, and carries whoever is up there over the land when
   expect(inBreast().distanceTo(start), 'metres it let them slide').toBeLessThan(3);
   expect(stood / (SECONDS / dt)).toBeGreaterThan(0.9);
   mine.remove();
+});
+
+it('steps over what players made, and does not lie down on it', () => {
+  seedClimate(777); blocks.now = new Map(); wandererLive.clock = 5; stepWanderer(9001, 0.03);
+  const walk = wanderer.walk!, foot = new Vector3(), was = new Vector3(), pace = walk.long / WALKS, bed = walk.rests[0]!, asleep = bed.at / pace + 100;
+  printOf(walk, 1, 4, was);
+  wandererLive.clock = asleep; stepWanderer(9002, 0.03);
+  expect(wanderer.gait.doing.lies).toBe(1);
+  // A house where that hand comes down, and another on its bed; and the round after.
+  const house = (x: number, z: number) => { for (let i = -2; i <= 2; i++) for (let y = 40; y < 44; y++) blocks.now.set(`${Math.floor(x) + i}_${y}_${Math.floor(z)}`, 3); };
+  blocks.now = new Map(); house(was.x, was.z); house(wanderer.gait.x + 9, wanderer.gait.z);
+  wandererLive.clock = asleep + 1; stepWanderer(9003, 0.03);
+  expect(wanderer.gait.doing.lies, 'it stays down where it lay before they built').toBe(1);
+  wandererLive.clock = asleep + ROUND; stepWanderer(9004, 0.03);
+  expect(wanderer.gait.doing).toMatchObject({ lies: 0, wakes: -1 });
+  const fresh = { ...walk };
+  printOf(fresh, 1, 4, foot);
+  expect(foot.distanceTo(was)).toBeGreaterThan(5);
+  expect(foot.distanceTo(was)).toBeLessThan(25);
 });

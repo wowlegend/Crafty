@@ -1,5 +1,5 @@
-// solid.ts: what of the Wanderer bears a foot (world/wandererHere.ts), out of its own picture: the tops of its body, as finely as it is drawn, and every side of it, coarsely, for
-// while it lies in the land as a hill. PURE: a helper runs it.
+// solid.ts: what of the Wanderer bears a foot (world/wandererHere.ts), out of its own picture: the tops of its body, and every side of it, for
+// while it lies in the land as a hill. As finely as it is drawn: its stones are strewn anew for every grid, and beside coarser ones whoever stood at it was in the rock to the hips. PURE: a helper runs it.
 import { SIZE } from '../../world/wandererSize.ts';
 import { BONES, type Bone, type Sculpted } from './sculpt.ts';
 
@@ -25,4 +25,4 @@ function part({ place, told }: Sculpted, bone: Bone, up: boolean): Ground {
 }
 
 export interface Solid { tops: Ground[]; walls: Ground[] }
-export const solidOf = (drawn: Sculpted, coarse: Sculpted): Solid => ({ tops: CARRIES.map((bone) => part(drawn, bone, true)), walls: BONES.map((bone) => part(coarse, bone, false)) });
+export const solidOf = (drawn: Sculpted): Solid => ({ tops: CARRIES.map((bone) => part(drawn, bone, true)), walls: BONES.map((bone) => part(drawn, bone, false)) });

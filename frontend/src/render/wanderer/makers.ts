@@ -5,8 +5,8 @@ import { solidOf } from './solid.ts';
 import { turf } from './turf.ts';
 
 const grows = (level: number) => ({ chest: garden('chest', level), pelvis: garden('pelvis', level), head: garden('head', level) });
-const FINE = 0.95, SMALL = 1.3, COARSE = 2.4;
+const FINE = 0.95, SMALL = 1.3;
 export const WORKS = {
-  stones: () => sculpt(FINE), 'small stones': () => sculpt(SMALL), solid: () => solidOf(sculpt(FINE), sculpt(COARSE)), 'small solid': () => solidOf(sculpt(SMALL), sculpt(COARSE)),
+  stones: () => sculpt(FINE), 'small stones': () => sculpt(SMALL), solid: () => solidOf(sculpt(FINE)), 'small solid': () => solidOf(sculpt(SMALL)),
   garden: () => grows(1), 'small garden': () => grows(2), turf: () => { const drawn = sculpt(FINE); return { chest: turf('chest', drawn), pelvis: turf('pelvis', drawn) }; },
 };

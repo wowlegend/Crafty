@@ -21,7 +21,9 @@ const NEAR = 200, LANES = 13, LANE = 12, KEEPS = (a: number) => 272 - 40 * Math.
 /** No deeper than this under the land's usual height does it care to wade. */
 const DEEP = 9;
 
-export interface Walk { /** Once round, metres. */ long: number; /** x, z, the way it goes and the land's height there, smoothed, for each metre. */ path: Float32Array; /** Where it lies down: metres from where its round begins, and how high the land is there. */ rests: readonly { at: number; y: number }[]; groundAt: GroundAt }
+export interface Walk { /** Once round, metres. */ long: number; /** x, z, the way it goes and the land's height there, smoothed, for each metre. */ path: Float32Array; /** Where it lies down: metres from where its round begins, and how high the land is there. */ rests: readonly { at: number; y: number }[]; groundAt: GroundAt; /** What players built and dug in it: nothing of theirs is stepped on or lain on. */ made?: Made }
+/** How much of the land within `reach` metres of a place players changed, in cells they dug; one they built counts for ten. */
+type Made = (x: number, z: number, reach: number) => number;
 
 /** Lays its way: round the Hearth, by the gentlest ground there is. */
 export function layWalk(groundAt: GroundAt): Walk {
@@ -82,6 +84,17 @@ function bedOf(path: Float32Array, long: number, groundAt: GroundAt, from: numbe
 export interface Doing { gone: number; lies: number; bed: number; wakes: number }
 /** Metres made while a pace rises from 0 to 1 as smoothstep does, over one. */
 const gathers = (u: number) => (u <= 0 ? 0 : u >= 1 ? u - 0.5 : u * u * u - 0.5 * u * u * u * u);
+/** What it settled on, for as long as it goes there: whether it lies down at a rest, and how far aside of its usual print a foot is set. */
+const settled = new WeakMap<Walk, { beds: Map<number, boolean>; prints: Map<number, readonly [number, number]> }>();
+const settledOf = (walk: Walk) => { let s = settled.get(walk); if (!s) settled.set(walk, s = { beds: new Map(), prints: new Map() }); return s; };
+function keep<K, V>(m: Map<K, V>, key: K, v: V) { if (m.size > 48) m.delete(m.keys().next().value!); m.set(key, v); return v; }
+/** How far from its middle it covers the land as it lies, metres, and how much players may have changed of that. Where they did more it only stands still, over what they made. */
+const COVERS = 36 * SIZE, MINDS = 40;
+function hasBed(walk: Walk, rest: number, at: number) {
+  if (!walk.made) return true;
+  const { beds } = settledOf(walk);
+  return beds.get(rest) ?? keep(beds, rest, walk.made(on(walk, at, 0), on(walk, at, 1), COVERS) < MINDS);
+}
 export function doingAt(clock: number, walk: Walk, out: Doing): Doing {
   const n = Math.floor(clock / ROUND), t = clock - n * ROUND, pace = walk.long / WALKS;
   let walked = t; out.lies = 0; out.bed = 0; out.wakes = -1;
@@ -89,7 +102,8 @@ export function doingAt(clock: number, walk: Walk, out: Doing): Doing {
     const from = at / pace + i * REST;
     walked -= STOPS * (gathers((t - from) / STOPS + 0.5) - gathers((t - from - REST) / STOPS + 0.5));
     const down = t - from - STOPS / 2, up = t - (from + REST - STOPS / 2 - UP);
-    if (down > 0 && up < UP) { out.lies = smooth(down / DOWN) * (1 - smooth(up / UP)); out.bed = y; }
+    if (down <= -STOPS || up >= UP || !hasBed(walk, n * RESTS + i, at)) return;
+    if (down > 0) { out.lies = smooth(down / DOWN) * (1 - smooth(up / UP)); out.bed = y; }
     if (up >= 0 && up < UP * 2) out.wakes = up;
   });
   out.gone = n * walk.long + walked * pace;
@@ -131,7 +145,21 @@ function hang(out: THREE.Matrix4, a: THREE.Vector3, b: THREE.Vector3) { _y.subVe
 /** Where a foot of limb `i` stands for the `k`th time. */
 export function printOf(walk: Walk, i: number, k: number, out: THREE.Vector3) {
   const { when, ahead, side } = LIMBS[i]!, s = (k + when + SWINGS + (1 - SWINGS) / 2) * STRIDE + ahead * SIZE, a = on(walk, s, 2), x = on(walk, s, 0) + Math.cos(a) * side * SIZE, z = on(walk, s, 1) - Math.sin(a) * side * SIZE;
-  return out.set(x, walk.groundAt(x, z), z);
+  const [dx, dz] = walk.made ? asideOf(walk, walk.made, k * LIMBS.length + i, x, z, a) : NO;
+  return out.set(x + dx, walk.groundAt(x + dx, z + dz), z + dz);
+}
+const NO = [0, 0] as const, FOOT = 5.5 * SIZE;
+/** How far from where it would stand a foot is put, not to stand on what players made: the nearest place that is free of it, along its way before it is to a side. */
+function asideOf(walk: Walk, made: Made, print: number, x: number, z: number, way: number) {
+  const { prints } = settledOf(walk), known = prints.get(print);
+  if (known) return known;
+  let best = made(x, z, FOOT), to: readonly [number, number] = NO;
+  for (const off of [6, 11]) for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) {
+    if (!best) break;
+    const dx = Math.sin(way + turn) * off, dz = Math.cos(way + turn) * off, much = made(x + dx, z + dz, FOOT);
+    if (much < best) { best = much; to = [dx, dz]; }
+  }
+  return keep(prints, print, to);
 }
 
 /** How it stands at `clock`: every bone in the world. `looks`: how far its head is turned, to its left and up. */

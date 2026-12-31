@@ -80,7 +80,7 @@ export function makeWandererBody(shape: Sculpted) {
   const side = abs(stands), uvOf = (p: Vec3): Vec2 => select(side.y.greaterThan(max(side.x, side.z)), p.xz, select(side.x.greaterThan(side.z), p.zy, p.xy)) as unknown as Vec2;
   const wx = vec3(dFdx(own.x), dFdx(own.y), dFdx(own.z)), wy = vec3(dFdy(own.x), dFdy(own.y), dFdy(own.z));
   const rough = layerAt(uvOf(own).mul(0.42), uvOf(wx).mul(0.42), uvOf(wy).mul(0.42), float(LAYER.crag)), rock = { rel: rough.rel.toVar(), lean: rough.lean.toVar() };
-  const sod = layerAt(own.xz.mul(0.5), wx.xz.mul(0.5), wy.xz.mul(0.5), float(LAYER.turf)), grass = { rel: sod.rel.toVar(), lean: sod.lean.toVar() };
+  const sod = layerAt(uvOf(own).mul(0.5), uvOf(wx).mul(0.5), uvOf(wy).mul(0.5), float(LAYER.turf)), grass = { rel: sod.rel.toVar(), lean: sod.lean.toVar() };
   const patch = sin(own.x.mul(0.7).add(sin(own.z.mul(0.9)))).mul(sin(own.y.mul(0.8).add(own.z.mul(0.4)))).mul(0.5).add(0.5);
   const up = varying(normalLocal.y, 'vUp') as unknown as Float;
   // Moss lies on what looks up, and in the shade of the seams.

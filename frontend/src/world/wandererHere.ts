@@ -29,10 +29,24 @@ const LOOKS = 150, TURNS = 0.95;
 const sky = makeSkyClock(), looks: [number, number] = [0, 0], _to = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), rigid = BONES.map(() => ({ at: new THREE.Vector3(), lies: new THREE.Quaternion() }));
 let land: unknown, asked: unknown;
 
+/** What players built and dug, by squares of the land SQUARE metres wide. */
+const SQUARE = 8, squares = { of: null as unknown, much: new Map<string, number>() };
+function made(x: number, z: number, reach: number) {
+  const { worldBlocks } = useGameStore.getState(), { much } = squares;
+  if (squares.of !== worldBlocks) {
+    squares.of = worldBlocks; much.clear();
+    for (const [k, block] of worldBlocks) { const i = k.indexOf('_'), at = `${Math.floor(Number(k.slice(0, i)) / SQUARE)}_${Math.floor(Number(k.slice(k.lastIndexOf('_') + 1)) / SQUARE)}`; much.set(at, (much.get(at) ?? 0) + (block > 0 ? 10 : 1)); }
+  }
+  let sum = 0;
+  if (much.size) for (let i = Math.floor((x - reach) / SQUARE); i <= Math.floor((x + reach) / SQUARE); i++) for (let j = Math.floor((z - reach) / SQUARE); j <= Math.floor((z + reach) / SQUARE); j++)
+    if (Math.hypot(Math.max(i * SQUARE - x, 0, x - (i + 1) * SQUARE), Math.max(j * SQUARE - z, 0, z - (j + 1) * SQUARE)) < reach) sum += much.get(`${i}_${j}`) ?? 0;
+  return sum;
+}
+
 function laysWalk(seed: number) {
   if (asked === seed) return;
   asked = seed; wanderer.walk = null;
-  const comes = (walk: Omit<Walk, 'groundAt'>) => { if (asked === seed) { wanderer.walk = { ...walk, groundAt: groundUnder }; land = seed; } };
+  const comes = (walk: Omit<Walk, 'groundAt'>) => { if (asked === seed) { wanderer.walk = { ...walk, groundAt: groundUnder, made }; land = seed; } };
   if (typeof Worker === 'undefined') { comes(layWalk(groundUnder)); return; }
   const h = helper('walk');
   h.onmessage = ({ data }: MessageEvent<Walk>) => { comes(data); h.terminate(); };
@@ -88,14 +102,15 @@ export function setLanding({ place, told }: Pick<Sculpted, 'place' | 'told'>) {
 export const rungs: Readonly<Ladder> = ladder;
 
 // WHAT IS SOLID.
-interface Held { bodies: RigidBody[]; /** Its tops are there. */ up: boolean; /** All of it is. */ rock: boolean; tops: number }
+interface Held { bodies: RigidBody[]; /** Its tops are there. */ up: boolean; /** All of it is. */ rock: boolean; tops: number; /** What of it is still to be made, a bone to a frame. */ owed: (() => void)[] }
 let solid: Held | null = null;
 /** How near to a bone's joint one is inside of its stone, metres. */
 const WITHIN = BONES.map((b) => SIZE * ({ chest: 21, pelvis: 15, head: 12 } as Record<string, number>)[b]! || SIZE * 9);
 const inside = (p: Readonly<Point>) => rigid.some(({ at }, i) => (at.x - p.x) ** 2 + (at.y - p.y) ** 2 + (at.z - p.z) ** 2 < WITHIN[i]! ** 2);
 function moves(held: Held, p: Readonly<Point> | null | undefined) {
   held.bodies.forEach((body, i) => { if (body.isValid()) { body.setTranslation(rigid[i]!.at, true); body.setRotation(rigid[i]!.lies, true); } });
-  const up = !wanderer.out && held.tops > 0, rock = up && wanderer.gait.doing.lies >= 1 && (held.rock || !p || onWanderer(p) || !inside(p));
+  held.owed.shift()?.();
+  const up = !wanderer.out && held.tops > 0, rock = up && !held.owed.length && wanderer.gait.doing.lies >= 1 && (held.rock || !p || onWanderer(p) || !inside(p));
   if (up !== held.up || rock !== held.rock) {
     held.up = up; held.rock = rock;
     held.bodies.forEach((body, i) => { for (let k = 0; k < body.numColliders(); k++) body.collider(k).setEnabled(k === 0 && i < held.tops ? up : rock); });
@@ -103,7 +118,7 @@ function moves(held: Held, p: Readonly<Point> | null | undefined) {
 }
 /** Its bodies in this physics world; answers the way to give them their shape and to take them out. */
 export function attachWanderer(physics: World, rapier: typeof import('@dimforge/rapier3d-compat')) {
-  const { ColliderDesc, RigidBodyDesc } = rapier, bodies = BONES.map(() => physics.createRigidBody(RigidBodyDesc.fixed())), offs = bodies.map((b, i) => addCarrier(b, i ? null : step)), mine: Held = { bodies, up: false, rock: false, tops: 0 };
+  const { ColliderDesc, RigidBodyDesc } = rapier, bodies = BONES.map(() => physics.createRigidBody(RigidBodyDesc.fixed())), offs = bodies.map((b, i) => addCarrier(b, i ? null : step)), mine: Held = { bodies, up: false, rock: false, tops: 0, owed: [] };
   solid = mine;
   return {
     /** What bears a foot (solid.ts), and the landing. */
@@ -118,7 +133,7 @@ export function attachWanderer(physics: World, rapier: typeof import('@dimforge/
         for (const y of [LANDING.y, LANDING.y - 0.3]) for (const a of [-1, 1]) for (const b of [-1, 1]) box.push(x + a * wide, y, z + b * long);
         add(0, ColliderDesc.trimesh(Float32Array.from([...points, ...box]), Uint32Array.from([...corners, ...faces.map((k) => k + n)])));
       });
-      walls.forEach(({ points, corners }, i) => { add(i, ColliderDesc.trimesh(points, corners)); });
+      mine.owed = walls.map(({ points, corners }, i) => () => { add(i, ColliderDesc.trimesh(points, corners)); });
       mine.tops = tops.length;
     },
     remove() {
