@@ -1,27 +1,107 @@
-// squadChoices.ts: what the player decides about their squad, on its page (ui/squad/SquadPage.tsx): one of them let go, or two made one.
-// Both are for good, so the page asks once more before it calls these.
+// squadChoices.ts: what the player decides about their squad, on its page (ui/SquadPage.tsx): who comes along and who stays at home, one of them let
+// go, or two made one. The last two are for good, so the page asks once more before it calls these.
 import type { StoreApi } from 'zustand';
 import type { Ally } from '../ecs/entity.ts';
-import type { GameState } from '../store/gameState.ts';
+import type { Point } from '../types/place.ts';
+import type { Ally as Member, GameState } from '../store/gameState.ts';
 import { alliesQuery, ecs } from '../ecs/world.ts';
 import { bound } from '../game/allegiance.ts';
 import { applyFusion, lookupHybrid, type Hybrid } from '../game/hybrids.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { clearSnareState, fireBindCeremony, writeSnareState } from '../game/snareChannel.ts';
+import { HOME_MOST, whoStays } from '../game/homeRoster.ts';
+import { squadCap } from '../game/soulbind.ts';
 import { rosterOf } from '../game/squadRoster.ts';
+import { adoptCreature } from './squadPersistence.ts';
 import type { Line } from '../i18n/i18n.ts';
 
-type Store = Pick<StoreApi<GameState>, 'getState'>;
+type Store = Pick<StoreApi<GameState>, 'getState' | 'setState'>;
 /** The name of a type as a notice says it, in the player's language. */
 export const named = (type: string) => ({ key: `mob.${type}.one` as Line });
 
 /** The squad as its page counts it: the bodies of the store's roster, in its order. */
 const members = (): Ally[] => bound(alliesQuery.entities).filter((a) => rosterOf([a]).length > 0);
 
+/** The body of the one in place `at` of the roster. Not by its place among the bodies: when one leaves, the last body takes its place there. */
+function bodyOf(store: Store, at: number, type: string): Ally | undefined {
+  const wins = store.getState().squad?.[at]?.wins || 0, all = members();
+  return all.find((a) => a.type === type && (a.creatureWins || 0) === wins) ?? all.find((a) => a.type === type);
+}
+
+/** Whether one more can live in the village. */
+export const roomAtHome = (s: Pick<GameState, 'home'>): boolean => s.home.length < HOME_MOST;
+
+/** Who went home last and from where, for whoever shows them there (pets/homeCreatures.ts). */
+export const wentHome: { type: string; at: Point | null } = { type: '', at: null };
+/** The last few that went, by the body they had: a friend can still turn out to have bound the same one first (net/mobSync.ts). */
+const lately: { id: Ally['id']; entry: Member }[] = [];
+/** `one` leaves the player's side for the village. False when there is no room. */
+export function goesHome(store: Store, one: Ally): boolean {
+  const s = store.getState(), [entry] = rosterOf([one]);
+  if (!entry || !roomAtHome(s)) return false;
+  ecs.remove(one);
+  const { x, y, z } = one.position;
+  Object.assign(wentHome, { type: entry.type, at: { x, y, z } });
+  store.setState({ home: [...s.home, entry] });
+  lately.push({ id: one.id, entry });
+  if (lately.length > 8) lately.shift();
+  fireBindCeremony(one.position);
+  return true;
+}
+/** The body `id` was a friend's catch after all: whoever it became at home goes. False where none is there. */
+export function leavesHome(store: Store, id: Ally['id']): boolean {
+  const at = lately.findIndex((l) => l.id === id), { home } = store.getState();
+  if (at < 0) return false;
+  const [{ entry }] = lately.splice(at, 1);
+  if (!home.includes(entry)) return false;
+  store.setState({ home: home.filter((m) => m !== entry) });
+  return true;
+}
+
+/** The one in place `at` of the roster stays at home. */
+export function stayHome(store: Store, at: number, type: string): boolean {
+  const one = bodyOf(store, at, type);
+  if (!one) return false;
+  if (!goesHome(store, one)) { store.getState().addNotification?.('notice.squad.full', 'info'); return false; }
+  store.getState().playSpatialSound?.('bind', [one.position.x, one.position.y, one.position.z], 0.8, 25);
+  return true;
+}
+
+/** The one in place `at` of those at home comes along, from where it stands in the village (`from`) or straight to the player's side; with no room at their
+ *  side somebody else stays instead. Who that is, or null where nobody has to; undefined when it cannot come. */
+export function comesAlong(store: Store, at: number, from?: Point | null): Member | null | undefined {
+  const s = store.getState(), entry = s.home[at];
+  if (!entry) return undefined;
+  const all = members(), left = s.home.filter((_, i) => i !== at);
+  let stays: Member | null = null;
+  if (all.length >= squadCap(s.binds)) {
+    // Whom the page and the card name: they go by the roster, and the bodies stand in another order.
+    const place = whoStays(s.squad), one = s.squad[place] && bodyOf(store, place, s.squad[place].type) || all[whoStays(rosterOf(all))];
+    if (!one) return undefined;
+    [stays] = rosterOf([one]);
+    if (!adoptCreature(store, entry, from)) return undefined;
+    ecs.remove(one);
+    const { x, y, z } = one.position;
+    Object.assign(wentHome, { type: stays.type, at: { x, y, z } });
+    left.push(stays);
+  } else if (!adoptCreature(store, entry, from)) return undefined;
+  store.setState({ home: left });
+  s.playSpatialSound?.('bind', from ? [from.x, from.y, from.z] : [s.playerPosition?.x ?? 0, s.playerPosition?.y ?? 0, s.playerPosition?.z ?? 0], 1.15, 25);
+  return stays;
+}
+
+/** The one in place `at` of those at home goes back to the wild. */
+export function letGoFromHome(store: Store, at: number): boolean {
+  const s = store.getState(), entry = s.home[at];
+  if (!entry) return false;
+  store.setState({ home: s.home.filter((_, i) => i !== at) });
+  s.addNotification?.('notice.squad.gone', 'info', { vars: { name: named(entry.type) }, each: true });
+  return true;
+}
+
 /** The one in place `at` of the roster goes back to the wild. False when nobody of that `type` stands there any more. */
 export function letGo(store: Store, at: number, type: string): boolean {
-  const s = store.getState(), wins = s.squad?.[at]?.wins || 0;
-  // Not by its place among the bodies: when one leaves, the last body takes its place there.
-  const one = members().find((a) => a.type === type && (a.creatureWins || 0) === wins) ?? members().find((a) => a.type === type);
+  const s = store.getState(), one = bodyOf(store, at, type);
   if (!one) return false;
   ecs.remove(one);
   fireBindCeremony(one.position);
@@ -63,6 +143,6 @@ export function stepFusion(store: Store, now: number): boolean {
   s.playSpatialSound?.('bind', at, 0.7, 25);
   s.playSpatialSound?.('motifSoulbind', at, 1, 40);
   fireBindCeremony(one.position);
-  s.addNotification?.('notice.squad.fused', 'reward', { vars: { a: named(def.of[0]), b: named(def.of[1]), name: named(def.id) }, each: true });
+  emit(EVENTS.friendNews, { kind: 'fused', type: def.id, first: true });
   return true;
 }

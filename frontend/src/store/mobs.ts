@@ -8,6 +8,8 @@ import type { Ally, Element, GroupOptions, Published, SetState, Slice, SpawnOpti
 
 export interface MobsFields {
   squad: Ally[];
+  /** Those bound and left at home, in the village (game/homeRoster.ts). */
+  home: Ally[];
   /** The storm pup, or null before its mission gave it. */
   pup: Pup | null;
   /** Stands a group from the encounter table at (x, z): how many stood, or null when none did (night/groupPlacement.js). */
@@ -44,6 +46,8 @@ export const mobs = (set: SetState) => ({
   // The bound squad as the save keeps it, one { type } a creature (game/squadRoster.ts). world/squadPersistence.ts writes it at every bind,
   // fusion and release, and makes the bodies from it as a world loads.
   squad: [],
+  // Those who live in the village meanwhile (world/squadChoices.ts).
+  home: [],
   // What this world has seen and bound (game/fieldGuide.ts).
   fieldGuide: EMPTY_GUIDE,
   noteCreatures: (seen, bound) => set((s) => {

@@ -44,6 +44,8 @@ interface Body extends Marks {
   isMob?: boolean;
   isAlly?: boolean;
   isCompanion?: boolean;
+  /** The player's own, at home in the village (pets/homeCreatures.ts). */
+  isResident?: boolean;
 
   // How it looks
   /** The rank of an elite, or none. */
@@ -217,6 +219,8 @@ interface Body extends Marks {
   speaksUntil?: number;
 
   // The player's squad
+  /** It is on its way to its place at the player's side (game/squadAI.ts). */
+  comes?: boolean;
   hybridId?: string;
   creatureWins?: number;
   lastAllyAttack?: number;

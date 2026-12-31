@@ -1,9 +1,10 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { Vector3 } from 'three';
 import { ecs, alliesQuery } from '../ecs/world';
 import { emitMobKill } from '../game/mobKillBus.js';
 import { mobEntity } from '../game/mobTypes.js';
 import { CREATURES, registerCreatureTypes } from '../game/creatures.js';
+import { EVENTS, on } from '../game/eventBus.ts';
 import { installCreatureEvolution } from './creatureEvolution.js';
 
 registerCreatureTypes();
@@ -14,17 +15,19 @@ const ally = (type, id, extra = {}) => {
   return ecs.add({ ...e, isAlly: true, baseType: type, ...extra });
 };
 
-let off = null;
+let off = null, calm = true, told = [];
+beforeEach(() => { vi.useFakeTimers(); calm = true; told = []; const deaf = on(EVENTS.friendNews, (n) => told.push(n)); return deaf; });
 afterEach(() => {
+  vi.useRealTimers();
   off?.();
   off = null;
   for (const a of [...alliesQuery.entities]) ecs.remove(a);
 });
 
 function install() {
-  const state = { squad: [], addNotification: vi.fn(), triggerGPUSparks: vi.fn(), noteCreatures: vi.fn() };
+  const state = { squad: [], gameStarted: true, isAlive: true, triggerGPUSparks: vi.fn(), noteCreatures: vi.fn() };
   const store = { getState: () => state, setState: (p) => Object.assign(state, p) };
-  off = installCreatureEvolution(store);
+  off = installCreatureEvolution(store, () => calm);
   return state;
 }
 
@@ -37,14 +40,22 @@ describe('a squad creature evolving', () => {
     wins(9);
     expect(alliesQuery.entities.map((a) => a.type)).toEqual(['scorchnewt']);
     expect(s.squad).toEqual([{ type: 'scorchnewt', wins: 9 }]);
+    calm = false;
     wins(1, 'ally');
+    vi.advanceTimersByTime(5000);
+    expect(alliesQuery.entities.map((a) => a.type), 'nobody would see it in a fight').toEqual(['scorchnewt']);
+    calm = true;
+    vi.advanceTimersByTime(500);
     const [e] = alliesQuery.entities;
     expect(e.type).toBe('slagrunner');
+    expect(e.missionSize).toBeLessThan(1);
+    vi.advanceTimersByTime(1000);
+    expect(e.missionSize, 'and grows into its size').toBe(undefined);
     expect([e.id, e.position.x, e.position.z, e.rotation]).toEqual(['ally_1', 3, -2, 1.2]);
     expect(e.health).toBe(CREATURES.slagrunner.health);
     expect([e.isAlly, e.isMob, e.baseType]).toEqual([true, undefined, 'slagrunner']);
     expect(s.squad).toEqual([{ type: 'slagrunner' }]);
-    expect(s.addNotification).toHaveBeenCalledWith('notice.creatureEvolved', 'reward', expect.objectContaining({ vars: expect.any(Object) }));
+    expect(told).toEqual([{ kind: 'grown', type: 'slagrunner', from: 'scorchnewt', first: true }]);
     expect(s.noteCreatures.mock.calls).toEqual([[[], ['scorchnewt']], [[], ['slagrunner']]]);
   });
 
@@ -59,11 +70,12 @@ describe('a squad creature evolving', () => {
   });
 
   it('takes a second stage on to its final stage at 25 more, and a final stage nowhere', () => {
-    const s = install();
+    install();
     ally('slagrunner', 'ally_1', { creatureWins: 24 });
     ally('calderox', 'ally_2');
     wins(1);
+    vi.advanceTimersByTime(5000);
     expect(alliesQuery.entities.map((a) => a.type).sort()).toEqual(['calderox', 'calderox']);
-    expect(s.addNotification).toHaveBeenCalledTimes(1);
+    expect(told).toHaveLength(1);
   });
 });

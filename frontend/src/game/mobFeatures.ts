@@ -72,8 +72,8 @@ function _hexScale(hex: string, k: number) {
 }
 
 /** Whether it stares with the hostile's red eyes: never a companion or anything that has joined the player. */
-export const hasHostileEyes = (entity: { type?: string; isAlly?: boolean; isCompanion?: boolean }, { passive }: { passive?: boolean }): boolean =>
-  !passive && entity.type !== 'villager' && !entity.isAlly && !entity.isCompanion;
+export const hasHostileEyes = (entity: { type?: string; isAlly?: boolean; isCompanion?: boolean; isResident?: boolean }, { passive }: { passive?: boolean }): boolean =>
+  !passive && entity.type !== 'villager' && !entity.isAlly && !entity.isCompanion && !entity.isResident;
 
 /** The authored colour for a feature of `tone` on a body of `baseColor`. */
 export function featureColor(tone: FeatureBox['tone'], baseColor: string): string {

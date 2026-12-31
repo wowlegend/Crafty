@@ -23,6 +23,7 @@ import { relicEffectText } from '../relicText.ts';
 import { inTrouble } from '../../store/words.ts';
 import { useShownNotices } from '../useNotices.ts';
 import { useWonGear } from '../wonGear.ts';
+import { useFriendNews } from '../friendNews.ts';
 
 /** So long the place of one that has gone stays empty: the second press of a double tap on Wear put on the next, which nobody had read. */
 const REST_MS = 600;
@@ -60,7 +61,7 @@ export function wearPrize(): boolean {
 }
 
 /** Whether there is room for it now: nobody to fight, no words up, nothing else in the middle of the screen, no news but what was picked up. */
-const calm = (s: GameState) => !inTrouble() && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
+const calm = (s: GameState) => !inTrouble() && !useFriendNews.getState().up && !useFriendNews.getState().waiting.length && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
 
 export function PrizeCard() {
   const t = useT(), keys = useHudMode() === 'keys';

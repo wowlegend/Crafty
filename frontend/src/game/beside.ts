@@ -35,3 +35,9 @@ export function besidePlayer(floorAt: GameState['getMobFloor'], feet: Point, ang
   }
   return null;
 }
+
+/** Whether somebody `at` a place is on the player's floor, with no wall between them and the player's `feet`. */
+export function standsClear(floorAt: GameState['getMobFloor'], feet: Point, at: { x: number; z: number }): boolean {
+  const y = floorAt ? floorAt(at.x, at.z, feet.y + 0.5) : feet.y;
+  return y !== null && Math.abs(y - feet.y) <= 2.5 && blowLands(floorAt, feet, feet.y, at, y);
+}
