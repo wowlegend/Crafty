@@ -357,7 +357,7 @@ const EN = {
     'controls.dodge': 'Dodge-roll (at a lunge: perfect)', 'controls.guard': 'Guard, held; raised just in time: parry', 'controls.watch': 'Keep your eyes on the great one you fight, or let go', 'controls.view': 'Look from behind the hero, or through their eyes',
     'controls.attack': 'Attack (hold: heavy) / mine', 'controls.use': 'Cast; with a block in hand, place it; open what is before you', 'controls.cast': 'Throw the last element again',
     'controls.forcePlace': 'Take a block in hand, or put it back',
-    'controls.wear': 'Put on what you have just won', 'prize.wear': 'Put it on', 'prize.later': 'Later', 'prize.over': 'against your {worn}', 'prize.instead': 'in place of {worn}',
+    'controls.wear': 'Put on what you have just won, or take a new creature along', 'prize.wear': 'Put it on', 'prize.later': 'Later', 'prize.over': 'against your {worn}', 'prize.instead': 'in place of {worn}',
     'notice.prize.lesser': '{item}: your {worn} is better. It is in the bag',
     'belt.place': 'Place', 'belt.stow': 'Put it back',
     'controls.melee': 'Melee (hold: heavy)', 'controls.elements': 'Fire, frost, storm, void (hold: the great one)', 'controls.powers': 'Powers',

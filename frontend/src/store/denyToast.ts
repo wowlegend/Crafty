@@ -6,11 +6,13 @@ import { toFree } from '../world/common.ts';
 import { useGameStore } from './useGameStore.jsx';
 
 let _lastDeniedAt = -Infinity;
+/** These ask for the same press once more, which then does it: held back, they would turn a second press into one nobody was told of. */
+const ASKS: ReadonlySet<DenyKind> = new Set(['beast-back', 'bind-full']);
 
 /** `ctx`: what the line names (game/deniedReason.ts). */
 export function notifyDenied(kind: DenyKind, ctx?: string | number) {
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  if (now - _lastDeniedAt < 1000) return;
+  if (now - _lastDeniedAt < 1000 && !ASKS.has(kind)) return;
   _lastDeniedAt = now;
   const add = useGameStore.getState().addNotification;
   if (add) add(deniedReason(kind, ctx), 'warn');

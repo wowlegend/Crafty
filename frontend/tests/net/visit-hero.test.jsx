@@ -66,9 +66,21 @@ describe('whose hero visits', () => {
     saves.renameWorld(home, 'Skyhold Keep');
     expect(S().saveActiveWorld(AT)).toBe(true);
     expect(saves.listWorlds()[0]).toMatchObject({ id: home, name: 'Skyhold Keep' });
-    saves.deleteWorld(home);
+    saves.deleteWorldByHand(home);
     expect(goToWorld({ world: other }), 'kept in the friend\'s world by a save with nowhere to go').toBeNull();
     expect(saves.listWorlds().map((w) => w.id), 'the deleted world came back').toEqual([other]);
+  });
+
+  it('one whose own world only dropped out of the list, by no wish of theirs, has it saved again; one who deleted it in another tab is told', async () => {
+    save('local_a', 'First Vale', 3);
+    titleOf();
+    await visit();
+    saves.deleteWorld('local_a'); // as clearing the site's data does, or a tab short of room
+    S().addCoins(5);
+    expect([S().saveActiveWorld(AT), S().slotConflict]).toEqual([true, null]);
+    expect(saves.readWorld('local_a').progression).toMatchObject({ level: 3, coins: 10 });
+    saves.deleteWorldByHand('local_a');
+    expect([S().saveActiveWorld(AT), S().slotConflict]).toEqual([false, { id: 'local_a', deleted: true }]);
   });
 
   it('a visit that does not come about leaves the tab on the world it had', async () => {

@@ -273,8 +273,8 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   const s = useGameStore.getState();
   const own = !s.beastFormActive && !s.beastCharging && !riding() && !reshaped();
   // What carries them (missions/secrets/) lets go of whoever jumps, throws the hook, hangs on something else or is no more on their own feet: else the
-  // ride goes on without them, to its end and its prize.
-  if (press || thrown || tr.mode || !own) GameMethods.mission?.leave?.();
+  // ride goes on without them, to its end and its prize. A hook they have not got is no throw, and a key pressed in a panel no jump.
+  if ((now.live && (press || (hook && thrown))) || tr.mode || !own) GameMethods.mission?.leave?.();
   if (own && !(hook && thrown)) {
     const rungs = climb(tr, now, press);
     if (rungs) { hookCue.on = false; tr.pressed = false; return rungs; }

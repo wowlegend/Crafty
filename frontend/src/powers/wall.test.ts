@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { blowLands } from '../combat/blowPath.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { ecs } from '../ecs/world.ts';
@@ -12,6 +12,8 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { createGroundIndex } from '../world/groundIndex.ts';
 import { createEditSeq, createPlacedCellColliders } from '../world/placedCellColliders.ts';
 import { eye } from './eye.ts';
+import { makeStructureProbe, modelCollider } from '../world/structureColliders.ts';
+import { dropBodies, fling, stepBodies } from './bodies.ts';
 import { startCataclysm, stepCataclysms, resetCataclysms } from '../arms/cataclysm.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { spreadsTo } from '../world/onTheGround.ts';
@@ -19,7 +21,7 @@ import { woundDragon, world as deeds } from './deeds.ts';
 import { clearFields, open as openHole, raise, stepFields, whirl } from './fields.ts';
 import { clearSpells, press, release, spikes, stepHeld, stepPatches } from './spells.ts';
 import { ahead, wave } from './runes/kit.ts';
-import { burning } from './states.ts';
+import { burning, burst, touch } from './states.ts';
 import { clearStage, lay, runDue } from './stage.ts';
 import { dropWalls, stepWalls } from './wall.ts';
 
@@ -160,4 +162,37 @@ it('the dragon is wounded by what goes off before it, and not by what goes off b
     expect([woundDragon({ x: -1, y: 0, z: 0 }, 6, 10, 'fire'), woundDragon({ x: 6, y: 0, z: 0 }, 6, 10, 'fire')]).toEqual([false, true]);
     expect(hurt.length).toBe(1);
   } finally { Object.assign(bossCombat, kept); }
+});
+
+// A monster stands in the steps of a shrine or an old place up to its waist: its floor is the land under them.
+describe('on the steps of an old place', () => {
+  beforeEach(() => {
+    modelCollider(physics.world, RAPIER, new THREE.BoxGeometry(10, 0.7, 10), [0, 0.35, 0], 0);
+    physics.world.step();
+    GameMethods.wallBetween = makeStructureProbe(physics.world, RAPIER);
+  });
+  afterEach(() => { dropBodies(); delete GameMethods.wallBetween; });
+  const pack = () => [0, 1.6, -1.6].map((x, i) => { const e = ecs.add({ ...mobEntity('zombie', i + 1, new THREE.Vector3(x, 0.5, 1)), health: 5000, maxHealth: 5000 } as Mob) as Mob; mobs.push(e); return e; });
+
+  it('what goes off in one of a pack is felt by those beside it', () => {
+    const sets: [string, (all: Mob[]) => void][] = [
+      ['fire and storm', ([e]) => { touch(e!, 'fire', deeds); touch(e!, 'storm', deeds); }],
+      ['storm through the wet', (all) => { for (const e of all) touch(e, 'water', deeds); touch(all[0]!, 'storm', deeds); }],
+      ['ice that breaks', ([e]) => { e!.frozenUntil = deeds.now() + 1e5; burst(e!, deeds, { x: 0, z: 1 }); }],
+    ];
+    for (const [what, set] of sets) {
+      const hurt = new Set<number>();
+      GameMethods.damageMob = ((id: number) => { hurt.add(id); return mobs.find((e) => e.id === id); }) as never;
+      set(pack()); pass(600);
+      expect([...hurt].sort(), what).toEqual([1, 2, 3]);
+      for (const e of mobs.splice(0)) ecs.remove(e);
+    }
+  });
+  it('one that is flung flies over their edge', () => {
+    GameMethods.damageMob = (() => null) as never;
+    const [e] = pack();
+    fling(e!, { x: 1, z: 0 }, 'player', 1);
+    for (let i = 0; i < 90; i++) { vi.advanceTimersByTime(1000 / 60); stepBodies(1 / 60, deeds); }
+    expect(e!.position.x).toBeGreaterThan(8);
+  });
 });

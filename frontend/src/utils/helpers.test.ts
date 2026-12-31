@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Asked { n: number; name: string; ask: unknown }
 /** The workers there are, and what each was told; a test answers for them. */
@@ -11,6 +11,9 @@ vi.mock('./helper.worker.ts?worker', () => ({ default: class {
 } }));
 beforeEach(() => { all.length = 0; vi.resetModules(); vi.stubGlobal('navigator', { hardwareConcurrency: 6 }); });
 const done = (hand: number, at: number, answer: unknown = null) => { const { n } = all[hand]!.heard[at]!; all[hand]!.onmessage!({ data: { n, answer } }); all[hand]!.onmessage!({ data: { n, over: true } }); };
+const says = (hand: number, at: number, what: object) => { all[hand]!.onmessage!({ data: { n: all[hand]!.heard[at]!.n, over: true, ...what } }); };
+const LOST = { lost: 'TypeError: Importing a module script failed.' };
+const asks = (hand: number) => all[hand]!.heard.map((a) => a.ask);
 const names = (hand: number) => all[hand]!.heard.map((a) => a.name);
 
 it('two of them do all that is asked for, what the first picture waits for before the rest, and none is put away', async () => {
@@ -51,16 +54,51 @@ it('the village is laid by the hand that has read its models, though the other h
   expect(names(0)).toEqual(['place', 'place', 'place']);
 });
 
-it('says so where a job fails, and where a helper is lost, and goes on with another', async () => {
+it('says so where a job fails', async () => {
   const { helper } = await import('./helpers.ts'), seek = helper('seek'), wrong = vi.fn();
   seek.onerror = wrong;
   seek.postMessage(1);
-  all[0]!.onmessage!({ data: { n: all[0]!.heard[0]!.n, over: true, failed: 'no such land' } });
-  expect(wrong).toHaveBeenLastCalledWith({ message: 'no such land' });
-  seek.postMessage(2);
-  all[0]!.onerror!({ preventDefault() {} });
-  expect(wrong).toHaveBeenCalledTimes(2);
-  seek.postMessage(3);
-  expect(all).toHaveLength(2);
-  expect(names(1)).toEqual(['seek']);
+  says(0, 0, { failed: 'no such land' });
+  expect(wrong).toHaveBeenCalledExactlyOnceWith({ message: 'no such land' });
+});
+
+describe('what is lost on the way', () => {
+  beforeEach(() => { vi.useFakeTimers(); return () => { vi.useRealTimers(); }; });
+
+  it('a job whose script did not come is asked for again, in its order, and the hands do other work meanwhile', async () => {
+    const { helper } = await import('./helpers.ts'), place = helper('place'), seek = helper('seek'), came: unknown[] = [];
+    place.onmessage = ({ data }) => { came.push(data); };
+    for (const ask of ['the models', 'lay them', 'one more']) place.postMessage(ask);
+    says(0, 0, LOST); says(0, 1, LOST);
+    seek.postMessage('home');
+    expect(asks(0), 'the third waits for the script too').toEqual(['the models', 'lay them', 'home']);
+    done(0, 2);
+    await vi.advanceTimersByTimeAsync(1000);
+    for (let at = 3; at < 6; at++) done(0, at, asks(0)[at]);
+    expect(came).toEqual(['the models', 'lay them', 'one more']);
+  });
+
+  it('who listens for a failure is told after half a minute, and who does not is served once the line is back', async () => {
+    const { helper } = await import('./helpers.ts'), clay = helper('clay'), falls = helper('torrents'), told = vi.fn(), came = vi.fn(), met = [0, 0];
+    clay.onerror = told; falls.onmessage = came;
+    clay.postMessage('tortoise'); falls.postMessage('here');
+    for (let s = 0; s < 200; s++) {
+      if (s === 30) expect(told).not.toHaveBeenCalled();
+      for (const hand of [0, 1]) while (met[hand]! < all[hand]!.heard.length) { const at = met[hand]!++; if (s > 150) done(hand, at, 'a fall'); else says(hand, at, LOST); }
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect([told.mock.calls.length, came.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('what a lost helper held is done by another, but not what has cost two of them', async () => {
+    const { helper } = await import('./helpers.ts'), seek = helper('seek'), wrong = vi.fn(), err = (hand: number) => all[hand]!.onerror!({ preventDefault() {} });
+    seek.onerror = wrong;
+    for (const k of [1, 2, 3]) seek.postMessage(k);
+    done(0, 0); done(1, 0);
+    err(0);
+    expect([wrong.mock.calls.length, asks(1)]).toEqual([0, [2, 3]]);
+    seek.postMessage(4); seek.postMessage(5); done(2, 0);
+    err(1);
+    expect([wrong.mock.calls, asks(2)]).toEqual([[[{ message: 'no helper' }]], [4, 5]]);
+  });
 });

@@ -12,6 +12,7 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { TIMBER } from '../../world/structureColliders.ts';
 import { Burst } from '../Burst.tsx';
 import { GOLD, light, shaded } from '../glows.ts';
+import { useOwn } from '../ownStuff.ts';
 import { Block, GILT, type Look } from '../pieces.tsx';
 import { Chest } from '../props.tsx';
 import { burrowOf, EYES, HOME, PERCH, RISE_MS } from './owl.ts';
@@ -78,7 +79,7 @@ export function OwlSecret({ at: owl, secrets }: { at: Statue; secrets: Secrets }
   const burrow = useMemo(() => burrowOf(owl), [owl]);
   const n = useGameStore((s) => { void s.missions; return secrets.found(owl.key); }), camera = useThree((s) => s.camera);
   const k = useMemo(() => { if (!kept) { kept = make(); shaped(kept.beam); } return kept; }, []);
-  const own = useMemo(() => ({ pool: pool(), beam: light(), glow: light(), spot: light() }), []);
+  const own = useOwn(() => ({ pool: pool(), beam: light(), glow: light(), spot: light() }));
   const eyes = useRef<THREE.Group>(null), pupils = useRef<THREE.Mesh>(null), beam = useRef<THREE.Mesh>(null), spot = useRef<THREE.Mesh>(null), small = useRef<THREE.Group>(null), lamp = useRef<THREE.Group>(null), chest = useRef<THREE.Group>(null);
   const m = useRef({ open: 0, x: Infinity, z: Infinity, y: 0, laidX: Infinity, laidZ: Infinity, turn: 0 });
   const [lamps, setLamps] = useState(false), [up, setUp] = useState(false);

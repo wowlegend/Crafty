@@ -1,7 +1,7 @@
 // placeModels.ts: the painted models of places, asked of the worker that reads them (render/place.job.ts).
 import type * as THREE from 'three';
 import { helper, type Helper } from '../utils/helpers.ts';
-import { askAgain } from '../utils/askAgain.ts';
+import { askAgain, untilItComes } from '../utils/askAgain.ts';
 import { turn } from '../utils/turns.ts';
 import { takeAhead } from './fetchAhead.ts';
 import { receive, type Place, type Sent } from './placeFile.ts';
@@ -19,7 +19,7 @@ let worker: Helper | null | undefined, last = 0;
 /** Where there is no worker, or it broke, the page does what was asked of it, in the order it was asked. */
 function doHere(id: number) {
   const one = asked.get(id);
-  if (one) void import('./placeWork.ts').then(({ work }) => work(one.ask)).then(one.go, one.no).finally(() => asked.delete(id));
+  if (one) void untilItComes(() => import('./placeWork.ts')).then(({ work }) => work(one.ask)).then(one.go, one.no).finally(() => asked.delete(id));
 }
 function theWorker() {
   if (worker !== undefined) return worker;

@@ -32,13 +32,16 @@ function seeded(s = 12345) {
   return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
 }
 
+/** Which solid triangle `t` of a chunk's `part` is of, a bit: a tree, a block in the ground, or the ground. */
+const kindOf = (part, t) => (part.sphere === undefined ? 2 : part.indices[t * 3] < part.blockCorners ? 4 : 1);
+
 /** The worker's chunks in a ground index and in a Rapier world, kept in step as Terrain.tsx keeps them. */
 function twoGrounds(ground) {
   send('init', { ground });
   posted.length = 0;
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const index = createGroundIndex();
-  const bodies = new Map(), meshes = new Map(), trees = new WeakSet();
+  const bodies = new Map(), meshes = new Map(), solids = new WeakMap();
   const drop = (cx, cz) => {
     const key = `${cx}_${cz}`;
     if (bodies.has(key)) world.removeRigidBody(bodies.get(key));
@@ -53,7 +56,7 @@ function twoGrounds(ground) {
       drop(p.cx, p.cz);
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.cx * CHUNK_SIZE, 0, p.cz * CHUNK_SIZE));
       const parts = [p, p.treeShape].filter((m) => m?.indices.length);
-      for (const m of parts) { const c = world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, m.indices), body); if (m !== p) trees.add(c); }
+      for (const m of parts) { solids.set(world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, m.indices), body), m); }
       bodies.set(`${p.cx}_${p.cz}`, body);
       meshes.set(`${p.cx}_${p.cz}`, { cx: p.cx, cz: p.cz, parts, whole: p });
       index.setChunk(p.cx, p.cz, p);
@@ -62,7 +65,7 @@ function twoGrounds(ground) {
     return landed.length;
   };
   return {
-    index, world, meshes, land, whose: (c) => (trees.has(c) ? 2 : 1),
+    index, world, meshes, land, whose: (c, triangle) => { const m = solids.get(c); return kindOf(m, triangle % (m.indices.length / 3)); },
     generate(cx0, cx1, cz0, cz1) {
       for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) send('generate', { cx, cz });
       return land();
@@ -86,7 +89,8 @@ function everyCrossing(meshes, px, pz) {
   for (const { cx, cz, parts } of meshes.values()) {
     const x = px - cx * CHUNK_SIZE, z = pz - cz * CHUNK_SIZE;
     if (x < -1 || z < -1 || x > CHUNK_SIZE + 1 || z > CHUNK_SIZE + 1) continue;
-    for (const { positions: p, indices: ix, treeShape } of parts) {
+    for (const part of parts) {
+      const { positions: p, indices: ix } = part;
       for (let t = 0; t < ix.length; t += 3) {
         const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3];
         const up = (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]);
@@ -95,7 +99,7 @@ function everyCrossing(meshes, px, pz) {
         const l2 = ((p[a + 2] - p[c + 2]) * (x - p[c]) - (p[a] - p[c]) * (z - p[c + 2])) / -up;
         const w = [-l1, -l2, 1 + l1 + l2];
         if (w.some((v) => v < -1e-5)) continue;
-        out.push({ y: w[0] * p[a + 1] + w[1] * p[b + 1] + w[2] * p[c + 1], enters: up > 0, of: treeShape === undefined ? 2 : 1 });
+        out.push({ y: w[0] * p[a + 1] + w[1] * p[b + 1] + w[2] * p[c + 1], enters: up > 0, of: kindOf(part, t / 3) });
       }
     }
   }
@@ -171,7 +175,7 @@ it('land that is still arriving answers as it will when all of it has come, or n
   const g = twoGrounds('smooth'), alone = createGroundIndex(), rnd = seeded(7), wrong = [], seen = { same: 0, none: 0 };
   g.generate(-1, 1, -1, 1);
   const { cx, cz, parts: [land, trees] } = g.meshes.get('0_0');
-  alone.setChunk(cx, cz, { positions: land.positions, indices: land.indices, treeShape: trees });
+  alone.setChunk(cx, cz, { ...land, treeShape: trees });
   for (let i = 0; i < 20000; i++) {
     const x = rnd() * (CHUNK_SIZE + 2) - 1, z = rnd() * (CHUNK_SIZE + 2) - 1, feet = rnd() * 60, a = alone.floorAt(x, z, feet), t = alone.topAt(x, z);
     if (a === null && t === null) seen.none++;
@@ -188,7 +192,7 @@ it('what grows on the land opens no way through it: the rock under a tree is roc
   // wall and drop to the bottom of the world: the guard of the first cave went that way, and the cave could not be won.
   const g = twoGrounds('smooth'), bare = createGroundIndex(), rnd = seeded(42);
   g.generate(-2, 2, -2, 2);
-  for (const { cx, cz, parts } of g.meshes.values()) bare.setChunk(cx, cz, { positions: parts[0].positions, indices: parts[0].indices });
+  for (const { cx, cz, parts } of g.meshes.values()) bare.setChunk(cx, cz, { ...parts[0], treeShape: null });
   const seen = { trees: 0, air: 0 }, wrong = [];
   const posts = [...g.meshes.values()].flatMap(({ cx, cz, parts }) => Array.from({ length: (parts[1]?.positions.length ?? 0) / 3 }, (_, i) => [cx * CHUNK_SIZE + parts[1].positions[i * 3], cz * CHUNK_SIZE + parts[1].positions[i * 3 + 2]]));
   for (let i = 0; i < 6000; i++) {
@@ -202,6 +206,25 @@ it('what grows on the land opens no way through it: the rock under a tree is roc
   expect(wrong.slice(0, 5), `${wrong.length} of ${seen.trees}`).toEqual([]);
   expect(seen.trees, 'SETUP: columns under trees').toBeGreaterThan(500);
   expect(seen.air, 'SETUP: caves under trees').toBeGreaterThan(20);
+  g.world.free();
+});
+
+it('nor does what is built on it: under a wall at the edge of a moat the rock is rock, down to every cave', () => {
+  // A block's foot stands a cell deep in the land. Read as the end of all rock, it let a monster in the moat walk under the wall and drop into a cave.
+  const g = twoGrounds('smooth'), wrong = [], cells = [];
+  g.generate(-2, 2, -2, 2);
+  for (let x = -30; x < 46 && cells.length < 12; x += 3) for (let z = -30; z < 46 && cells.length < 12; z += 3) {
+    const top = g.index.topAt(x + 0.4, z + 0.4), under = (d) => g.index.floorAt(x + 0.4, z + 0.4, top - d);
+    if (top > 36 && [5, 6, 7].every((d) => under(d) === Infinity)) cells.push({ x, z, top, was: Array.from({ length: top - 6 }, (_, i) => under(5 + i)) });
+  }
+  expect(cells.length, 'SETUP: whole rock right under the land').toBe(12);
+  expect(cells.filter(({ was }) => was.some(Number.isFinite)).length, 'SETUP: with a cave further down').toBeGreaterThan(5);
+  for (const { x, z, top } of cells) for (const h of [0, 1]) g.edit(x, Math.floor(top + 0.5) + h, z, 3);
+  for (const { x, z, top, was } of cells) {
+    expect(g.index.topAt(x + 0.4, z + 0.4), 'SETUP: the wall stands').toBeGreaterThan(top + 1);
+    was.forEach((a, i) => { const b = g.index.floorAt(x + 0.4, z + 0.4, top - 5 - i); if (!same(a, b)) wrong.push(`(${x}, ${z}) from ${5 + i} under: ${b} with the wall, ${a} without`); });
+  }
+  expect(wrong.slice(0, 5), `${wrong.length} in all`).toEqual([]);
   g.world.free();
 });
 

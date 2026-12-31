@@ -320,7 +320,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'controls.dodge': '翻滚闪避（在敌人扑来时：完美闪避）', 'controls.guard': '按住格挡；在挨打前一刻举起：弹反', 'controls.watch': '让视线一直跟着正在对付的强敌，再按一次放开', 'controls.view': '从身后看，或用主角的眼睛看',
   'controls.attack': '攻击（按住：重击）/ 挖掘', 'controls.use': '施法；手里拿着方块时放置；打开面前的东西', 'controls.cast': '再放一次上一种元素',
   'controls.forcePlace': '把方块拿在手里，或收回去',
-  'controls.wear': '穿戴刚得到的东西', 'prize.wear': '穿上', 'prize.later': '以后再说', 'prize.over': '与你的{worn}相比', 'prize.instead': '代替{worn}',
+  'controls.wear': '穿戴刚得到的东西，或带上新来的伙伴', 'prize.wear': '穿上', 'prize.later': '以后再说', 'prize.over': '与你的{worn}相比', 'prize.instead': '代替{worn}',
   'notice.prize.lesser': '{item}：你的{worn}更好。已放进背包',
   'belt.place': '放置', 'belt.stow': '收回',
   'controls.melee': '近战（按住：重击）', 'controls.elements': '火、霜、雷、虚空（按住：大法术）', 'controls.powers': '力量',

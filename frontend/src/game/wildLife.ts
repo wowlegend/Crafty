@@ -3,7 +3,7 @@
 // Whoever comes near wakes it. The dark's own creatures have it the other way round: by day most of those the wild set down lie where they fell, and whoever
 // goes softly gets to them before they are up. One bound to a player lies down beside them where they stand a while.
 import type { EntityId, Mob } from '../ecs/entity.ts';
-import { isCreatureType } from './creatureIds.ts';
+import { isCreatureType, isLegend } from './creatureIds.ts';
 
 export type Pastime = 'sleep' | 'graze';
 
@@ -29,8 +29,8 @@ const draw = (id: EntityId, k: number, salt: number): number => {
 /** Which of its stretches of `long` seconds it is in at `t`: every beast's begin at another moment. */
 const stretch = (id: EntityId, t: number, long: number) => Math.floor(t / long + draw(id, 0, 1));
 
-/** Beasts, and no people. */
-export const liesDown = (type: string | undefined): boolean => type === 'cow' || type === 'pig' || isCreatureType(type);
+/** Beasts, and no people. The four legends come by night to walk their lands (creatures/legendWalk.ts), and lie down only where they are `atHome`. */
+export const liesDown = (type: string | undefined, atHome = false): boolean => type === 'cow' || type === 'pig' || isCreatureType(type) && (atHome || !isLegend(type));
 
 /** Whether it would lie at `t`, seconds on the leader's clock. */
 export const restsAt = (id: EntityId, t: number, night: boolean): boolean => draw(id, stretch(id, t, REST_S), 2) < (night ? BY_NIGHT : BY_DAY);
@@ -41,8 +41,11 @@ type Dozer = Pick<Mob, 'id' | 'type'> & Partial<Pick<Mob, 'natural' | 'isAggro' 
 /** Whether one of them lies asleep at `t`, seconds on the leader's clock, and `wnow` on this browser's own. */
 export const dozes = (m: Dozer, t: number, wnow: number, night: boolean): boolean => !night && !!m.natural && !m.isAggro && !((m.rousedUntil ?? 0) > wnow) && !Number.isFinite(m.marchX) && !m.passive && !m.isAlly && !m.isCompanion && !m.mission && !m.siegeRole && !m.hunts
   && DARK.has(m.type) && draw(m.id, stretch(m.id, t, REST_S), 2) < DOZES;
+/** Faster than this is running feet, metres a second. Keys have one pace, the run, and what every hand can slow it with is a heavy blow held ready or the
+ *  guard: both are soft, and so is a stick pushed two thirds of its way. The giants of the caves hear by it too (missions/caves/caves.ts). */
+export const RUNS_MPS = 9;
 /** How near somebody gets who goes `mps` metres a second before it hears them, metres: softly almost to its side, and at a run nobody. */
-export const hearsAt = (mps: number): number => 2.4 + 0.95 * mps;
+export const hearsAt = (mps: number): number => 2.4 + (mps > RUNS_MPS ? 0.95 : 0.2) * mps;
 /** On its feet and fit to strike, ms after it woke; and among what it is `tired` of (ecs/entity.ts), until when it is not. */
 export const WAKING_MS = 1350, WAKES = 'wakes';
 export const isWaking = (m: Pick<Mob, 'tired'>, wnow: number): boolean => (m.tired?.[WAKES] ?? 0) > wnow;
@@ -58,9 +61,10 @@ export function startle(m: Dozer & Pick<Mob, 'tired' | 'staggerUntil'>, t: numbe
   return asleep ? 2.5 : 1.6;
 }
 
-/** What one body remembers of it: seconds it has stood, and whether somebody is about. */
+/** What one body remembers of it: seconds it has stood, and whether somebody is about. One first seen has stood long enough to be lying. */
 export interface Calm { stood: number; about: boolean }
-export const makeCalm = (): Calm => ({ stood: 0, about: false });
+const STOOD_S = 0.6;
+export const makeCalm = (): Calm => ({ stood: STOOD_S, about: false });
 
 export interface Around {
   id: EntityId; t: number; dt: number; night: boolean;
@@ -73,7 +77,7 @@ export interface Around {
 export function stepCalm(me: Calm, a: Around): Pastime | null {
   me.stood = a.mps < 0.15 ? me.stood + a.dt : 0;
   me.about = a.near < (me.about ? SETTLES_M : WAKES_M);
-  if (a.sore < SORE_S || me.stood < 0.6) return null;
+  if (a.sore < SORE_S || me.stood < STOOD_S) return null;
   if (a.follows) return me.stood > ALLY_S ? 'sleep' : null;
   if (me.about) return null;
   if (restsAt(a.id, a.t, a.night)) return 'sleep';
