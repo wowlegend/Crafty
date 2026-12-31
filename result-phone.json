@@ -1,0 +1,178 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1840,
+ "land": 6290868947,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 10.659,
+   "real": 21.518799999999988,
+   "did": {
+    "steps": 323,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 33.396,
+   "real": 19.767,
+   "did": {
+    "steps": 1012,
+    "swings": 21,
+    "casts": 10,
+    "dodges": 6,
+    "heavies": 1,
+    "roars": 2,
+    "metres": 206
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 75,
+    "at": "12",
+    "left": 16
+   },
+   "game": 79.932,
+   "real": 21.105700000000013,
+   "did": {
+    "steps": 604,
+    "jumps": 1,
+    "metres": 59
+   },
+   "said": [
+    "74s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "first": "no act-prompt on the screen\nError: no act-prompt on the screen\n    at reach (<anonymous>:3102:18)\n    at tap (<anonymous>:3366:26)\n    at Object.talk (<anonymous>:3463:5)\n    at async talk (<anonymous>:5397:4)\n    at async Object.talkTo (<anonymous>:5433:5)\n    at async Object.play (<anonymous>:5832:4)\n    at async Object.play (<anonymous>:10935:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Twin Knives"
+   },
+   "game": 10.23,
+   "real": 6.697099999999977,
+   "did": {
+    "steps": 310,
+    "metres": 30
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 1,
+    "lit": 1,
+    "blows": 1,
+    "grown": 2,
+    "greats": 1,
+    "burst": 3,
+    "felled": 0
+   },
+   "game": 1368.927,
+   "real": 79.07880000000004,
+   "did": {
+    "steps": 5119,
+    "casts": 1,
+    "metres": 36
+   },
+   "said": [
+    "1478s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
