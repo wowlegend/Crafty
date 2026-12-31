@@ -167,6 +167,7 @@ const live = (key: keyof typeof cloudLive) => uniform(0).onRenderUpdate(() => cl
 const cloudCover = live('cover');
 const cloudDeck = live('deck');
 const cloudShadeOn = live('shade');
+const cloudGap = live('gap');
 const drift = uniform(new THREE.Vector2()).onRenderUpdate((_, self) => { self.value.set(cloudLive.x, cloudLive.z); });
 
 /** The billows at `p` (in repeats): x the big heaps, y the fine cauliflower. One texture read. */
@@ -198,9 +199,11 @@ export const cloudShadowNode = Fn(([worldPos, sunDir, strength]: [Vec3, Vec3, Fl
   const sun = normalize(sunDir);
   const up = max(sun.y, 0.08);
   const at = worldPos.xz.add(sun.xz.mul(float(CLOUD_BASE + 180).sub(worldPos.y).div(up))).sub(drift);
-  const s = fieldNode(at).x.add(cloudCover).sub(thinShade(distance(at.add(drift), cameraPosition.xz)).mul(float(1).sub(cloudDeck)));
+  const f = fieldNode(at).toVar();
+  const s = f.x.add(cloudCover).sub(thinShade(distance(at.add(drift), cameraPosition.xz)).mul(float(1).sub(cloudDeck)));
   const b = billowNode(vec3(at.div(2048), 0.3)).x;
   const heap = smoothstep(0.06, 0.34, s.add(b.sub(0.62).mul(0.7)));
-  const veil = max(heap, cloudDeck.mul(0.8));
-  return float(1).sub(veil.mul(strength).mul(cloudShadeOn).mul(smoothstep(0.1, 0.36, sun.y)));
+  // Where a storm's deck is thin a patch of sun goes over the land.
+  const veil = max(heap, cloudDeck.mul(0.8)).mul(float(1).sub(cloudGap.mul(smoothstep(0.42, 0.3, f.z))));
+  return float(1).sub(veil.mul(min(strength.add(cloudGap.mul(0.3)), 1)).mul(cloudShadeOn).mul(smoothstep(0.1, 0.36, sun.y)));
 });

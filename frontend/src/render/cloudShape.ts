@@ -18,6 +18,7 @@ export const cloudLive = {
   boil: 0, // how far the billows have risen, metres
   cover: 0, // grows (+) or shrinks (-) every cloud
   deck: 0, // 0 separate clouds .. 1 a closed grey layer
+  gap: 0, // how far a storm's deck lets the sun through in places (stormBreak.ts)
   shade: 1, // how much of the shadow they cast (0 where the sky draws no cloud)
 };
 

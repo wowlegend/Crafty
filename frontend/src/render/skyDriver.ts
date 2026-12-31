@@ -10,6 +10,7 @@ import { solarPhase } from './colourScript.ts';
 import { countryNow, hazed, litBy, shownAt } from './countryAir.ts';
 import { skyWeather, strikeNow } from './skyWeather.ts';
 import { noSky } from './country.ts';
+import { makeBreak, MOON_TAKES, stormBreak } from './stormBreak.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { LAIR_SITE } from '../world/heightAt.ts';
 
@@ -25,14 +26,13 @@ interface Frame {
 
 const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
 const LAIR = new THREE.Vector2(LAIR_SITE.x, LAIR_SITE.z);
-/** The clouds are lit by the sun until it is well under the horizon (its light still climbs the sky), then by the moon. */
-const MOON_TAKES = -0.13;
 
 export class SkyDriver {
   palette: SkyPalette | undefined = undefined;
   state: CloudState = {
-    eye: new THREE.Vector3(), sun: new THREE.Vector3(0, 1, 0), lair: LAIR, cover: 0, deck: 0, anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0,
+    eye: new THREE.Vector3(), sun: new THREE.Vector3(0, 1, 0), lair: LAIR, cover: 0, deck: 0, anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0, gap: 0, way: new THREE.Vector2(1, 0),
   };
+  gap = makeBreak();
   lastCycle: number | null = null;
   lastEye = new THREE.Vector3(Infinity, 0, 0);
   lastLeap = -1;
@@ -54,6 +54,10 @@ export class SkyDriver {
     st.cirrus = w.cirrus; st.boss = boss;
     st.spin = (st.spin + delta * 0.05) % (Math.PI * 2);
     cloudLive.cover = st.cover; cloudLive.deck = st.deck; cloudLive.shade = (1 - boss) * cloudMap.rise.value;
+    const gap = stormBreak(sky, w, boss, this.gap);
+    st.gap = cloudLive.gap = gap.much; st.way.set(gap.x, gap.z);
+    u.gap.value.set(gap.x, gap.z, gap.much, w.deck); u.gapColor.value.copy(gap.color);
+    // The clouds are lit by the sun until it is well under the horizon (its light still climbs the sky), then by the moon.
     const moonlit = s < MOON_TAKES;
     st.sun.fromArray(moonlit ? sky.moonDir : sky.sunDir);
 
@@ -86,6 +90,9 @@ export class SkyDriver {
     const dark = Math.max(w.storm - 0.1, 0) * (1 - boss);
     u.sunlit.value.multiplyScalar(1 - dark * 0.55);
     u.shade.value.multiplyScalar(1 - dark * 0.52);
+    u.sunlit.value.lerp(gap.color, gap.much * 0.85).multiplyScalar(1 - gap.much * 0.22);
+    // What of it lies in the shade is slate, over against the gold.
+    u.shade.value.multiply(_c.setRGB(1 - 0.3 * gap.much, 1 - 0.1 * gap.much, 1 + 0.08 * gap.much));
     if (w.dust > 0.01) for (const k of ['near0', 'near1', 'near2', 'far1', 'far2', 'sunlit', 'shade'] as const) u[k].value.lerp(sky.skyHorizon, w.dust * 0.85);
     if (w.fog > 0.01) for (const k of ['near0', 'near1', 'far1'] as const) u[k].value.lerp(sky.skyHorizon, w.fog * 0.6);
     u.halo.value.multiplyScalar(1 - 0.8 * grey);
@@ -128,7 +135,7 @@ export class SkyDriver {
   }
 }
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _c = new THREE.Color();
 const WHITE = new THREE.Color(1, 1, 1);
 /** The moon's age by the day, as the angle its light comes round from: the first nights near full, then a crescent. */
 const MOON_AGE = [0.35, 0.1, -0.35, -0.8, -1.35, -1.9, 1.95, 1.4, 0.85] as const;
