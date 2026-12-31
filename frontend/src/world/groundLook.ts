@@ -167,15 +167,15 @@ export interface GroundIn {
  */
 function windCarves(p: N, n: N, broad: N, small: N, size: N, snowy: N) {
   const [wx, wz] = WIND_DIR, along: N = p.x.mul(wx).add(p.z.mul(wz)), across: N = p.x.mul(-wz).add(p.z.mul(wx));
-  const lee = smoothstep(0.08, 0.26, n.x.mul(wx).add(n.z.mul(wz))), open = lee.oneMinus();
+  const lee = smoothstep(0.08, 0.26, n.x.mul(wx).add(n.z.mul(wz))), lies = smoothstep(0.72, 0.9, n.y), open = lee.oneMinus().mul(lies); // on what is steep it slides, and keeps no wave
   const wave = (long: N, bend: N, tall: N) => {
     const at = along.mul(float(6.2832).div(long)).add(bend).toVar(), skew = at.add(sin(at).mul(0.55)).toVar();
     return { turn: (cos(skew) as N).mul((cos(at) as N).mul(0.55).add(1)).mul(tall), high: (sin(skew) as N).mul(0.5).add(0.5) };
   };
   const fineBend = broad.a.mul(34).add(small.r.mul(7)).add((sin(across.mul(1.7).add(small.a.mul(5))) as N).mul(0.8)), greatBend = broad.a.mul(9).add(broad.r.mul(7)).add((sin(across.mul(0.23)) as N).mul(0.9));
   // Snow is carved longer and softer.
-  const near = smoothstep(mix(float(0.05), float(0.2), snowy), mix(float(0.014), float(0.05), snowy), size).mul(open), wide = smoothstep(1, 0.2, size).mul(open.mul(0.8).add(0.2)).mul(smoothstep(0.32, 0.6, broad.r.mul(0.6).add(small.a.mul(0.4))).mul(0.8).add(0.2));
-  const a = wave(mix(float(0.17), float(0.8), snowy), fineBend.mul(mix(float(1), float(0.45), snowy)), near.mul(mix(float(0.34), float(0.15), snowy))), b = wave(mix(float(2.7), float(5.2), snowy), greatBend, wide.mul(0.2)), turn = a.turn.add(b.turn).negate();
+  const near = smoothstep(mix(float(0.05), float(0.2), snowy), mix(float(0.014), float(0.05), snowy), size).mul(open), wide = smoothstep(1, 0.2, size).mul(open.mul(0.8).add(lies.mul(0.2))).mul(smoothstep(0.32, 0.6, broad.r.mul(0.6).add(small.a.mul(0.4))).mul(0.8).add(0.2));
+  const a = wave(mix(float(0.17), float(1.15), snowy), fineBend.mul(mix(float(1), float(0.2), snowy)), near.mul(mix(float(0.34), float(0.1), snowy))), b = wave(mix(float(2.7), float(5.2), snowy), greatBend, wide.mul(0.2)), turn = a.turn.add(b.turn).negate();
   return { lean: vec3(turn.mul(wx), 0, turn.mul(wz)), crest: mix(float(0.5), a.high, near.mul(0.45)).add(b.high.sub(0.5).mul(wide).mul(0.8)), lee };
 }
 
@@ -189,7 +189,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const slope = float(1).sub(n.y).toVar();
   // Feet wear a trail through snow and sand too, less.
   const trail = wild.w.mul(smoothstep(0.3, 0.6, wild.w.add(wander.mul(0.4)))).toVar();
-  const snow = ragged(mat.x).mul(float(1).sub(trail.mul(0.75))).toVar(), sand = ragged(mat.y).mul(float(1).sub(trail.mul(0.45))).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
+  // Snow that gives out lies in patches with an edge, thick or not at all: half snow, half turf over ten steps, each blade of the one stood through the other like brushed fur.
+  const snow = smoothstep(0.3, 0.7, ragged(mat.x)).mul(float(1).sub(trail.mul(0.75))).toVar(), sand = ragged(mat.y).mul(float(1).sub(trail.mul(0.45))).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
   const arid = wild.y, red = wild.z;
   const strata = vec3(0).toVar();
   // A country of dunes: sand lies on all but its cliffs, and those are cut in beds as a mesa is, paler.

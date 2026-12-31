@@ -172,7 +172,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   return {
     stage: () => stage,
     tick() {
-      if (stage === 'done' || !playing()) return;
+      if (stage === 'done' || (!playing() && lightsAt === null)) return; // a light on its way comes home whatever page is open
       at ??= now();
       steps[stage](now() - at);
       const line = advice();

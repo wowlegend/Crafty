@@ -184,7 +184,7 @@ export class AirLightNode extends Node {
           If(deep.greaterThan(0).and(t.greaterThan(0)).and(t.lessThan(far)), () => {
             const p: N = eye.add(way.mul(t)).toConst(), metres: N = pow(deep, 1.5).div(h.wide.mul(h.wide)).mul(1.33).div(long);
             // Leaves stand in the hole too: a shaft is a sheaf of thinner ones.
-            const aside: N = past.x.mul(d.y).sub(past.y.mul(d.x)).div(long).toConst(), sheaf: N = sin(aside.mul(23).add(h.bright.mul(40))).mul(0.24).add(sin(aside.mul(9.7).add(h.bright.mul(90))).mul(0.26)).add(0.8);
+            const aside: N = past.x.mul(d.y).sub(past.y.mul(d.x)).div(long).toConst(), sheaf: N = sin(aside.mul(17).add(h.bright.mul(40))).mul(0.1).add(sin(aside.mul(7.3).add(h.bright.mul(90))).mul(0.2)).add(0.8);
             beams.addAssign(min(metres, 3).mul(h.bright).mul(sheaf).mul(low(p.y)).mul(shaded(p)).mul(smoothstep(1.5, 6, t)).mul(smoothstep(REACH * 0.6, REACH * 0.3, t)).mul(smoothstep(0, 0.6, far.sub(t))));
           });
           If(next.x.lessThan(next.y), () => { gone.assign(next.x); next.x.addAssign(pace.x); cell.x.addAssign(turn.x); }).Else(() => { gone.assign(next.y); next.y.addAssign(pace.y); cell.y.addAssign(turn.y); });
@@ -216,6 +216,7 @@ export function airThick({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 
   return (0.36 * woods + 0.08 * low * MathUtils.smoothstep(trees, 0, 4) * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
 }
 
-/** How much of a wood's roof is over the eye: how many trees stand near, by a light high enough to come through it. */
-export const roofed = ({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 'storm' | 'daylight'>, trees: number, under: number): number =>
-  MathUtils.smoothstep(trees, 8, 20) * MathUtils.smoothstep(keyDir[1]!, 0.18, 0.4) * MathUtils.lerp(0.5, 1, daylight) * (1 - storm) * (1 - under);
+/** How much of a wood's roof is over the eye: how many trees spread their crowns there (world/roofOver.ts), by a light high enough to come through it. In a clearing, or before a cliff, there is none:
+ *  the shade there is not one with holes in it. */
+export const roofed = ({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 'storm' | 'daylight'>, over: number, under: number): number =>
+  MathUtils.smoothstep(over, 2.5, 5) * MathUtils.smoothstep(keyDir[1]!, 0.18, 0.4) * MathUtils.lerp(0.5, 1, daylight) * (1 - storm) * (1 - under);

@@ -32,6 +32,13 @@ export function press(x: number, z: number, how: number, flutters = 1) {
   b.at[3] = (0.5 + 1.5 * how) * (1 + 0.22 * flutters * Math.sin(wind.time * 31 + 1));
 }
 
+/** A front that somebody else drives (render/goldWave.ts) goes by, `front` metres out from (x, z) now, `push` hard. */
+export function sweep(x: number, z: number, front: number, push: number) {
+  const b = going.find((g) => g.held && g.at[0] === x && g.at[1] === z) ?? (going[0].age > going[1].age ? going[0] : going[1]);
+  b.held = 2; b.age = BLAST_S;
+  b.at[0] = x; b.at[1] = z; b.at[2] = front; b.at[3] = push;
+}
+
 /** One frame of wind: `storm` 0 fair to 1 full storm; `least`, what it never falls under (a land under the great wind, world/law.ts). */
 export function advanceWind(delta: number, storm = 0, least = 0) {
   windBefore.time = wind.time; windBefore.strength = wind.strength;
