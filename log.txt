@@ -1,0 +1,14 @@
+ok   title (6 s played in 16 s) {} {"steps":191,"films":1}
+ok   first fight (34 s played in 28 s) {"weapon":"Emberbrand","dug":1} {"steps":1019,"swings":22,"casts":13,"dodges":4,"roars":2,"metres":196}
+       18s a blow dug the ground, at a zombie 3.8 m off, -1.0 m up, with 80 left
+  turned upright on open ground: crossed: "S" (hud-compass) and "Changes your spells" (stone-say); crossed: "7m" (hud-compass) and "Changes your spells" (stone-say)
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 19 s) {"level":4,"coins":65,"at":"12","left":16} {"steps":589,"metres":56}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":306,"metres":32}
+ok   works (22 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":4,"broken":4} {"steps":654,"metres":29}
+ok   watchtower (16 s played in 11 s) {"metres":176,"seconds":7.4,"health":265} {"steps":472,"jumps":4,"metres":225}
