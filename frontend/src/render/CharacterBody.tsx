@@ -11,7 +11,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from './modelLoader.ts';
 import { WHOLE_M, wantPictures } from './nearPictures.ts';
 import { leaderNow, realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
-import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type FolkClip, type Skinned } from './characterInstance.ts';
+import { combatPose, drawAs, foldFar, foundAsleep, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type FolkClip, type Skinned } from './characterInstance.ts';
 import { speak } from './gaze.ts';
 import { FlatBones } from './flatBones.ts';
 import { isFrozen } from '../game/frost.ts';
@@ -49,7 +49,7 @@ import type { Rank } from '../utils/turns.ts';
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
 type Owner = Fighter & HoundMind & { readonly id?: EntityId };
 /** What a body remembers between frames. */
-interface Memory { x: number; z: number; mps: number; vx: number; vz: number; skipped: number; frame: number; crusted: boolean }
+interface Memory { x: number; z: number; mps: number; vx: number; vz: number; skipped: number; frame: number; crusted: boolean; fresh: boolean }
 
 const _at = new THREE.Vector3();
 const _to = new THREE.Vector3();
@@ -152,7 +152,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     });
     return () => { for (const l of leave) l?.(); for (const { mesh } of inst.meshes) mesh.skeleton.dispose(); }; // the card holds its bones as a picture
   }, [inst]);
-  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false }).current, mind = useRef(makeFolkMind()).current, calm = useRef(makeCalm()).current;
+  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false, fresh: true }).current, mind = useRef(makeFolkMind()).current, calm = useRef(makeCalm()).current;
 
   useFrame((state, frameDelta) => {
     const root = rootRef.current;
@@ -200,18 +200,21 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
       me.crusted = on;
       crustRef.current.visible = on;
     }
+    if (entity && lies) entity.does = !entity.isAggro ? stepCalm(calm, { id: entity.id ?? 0, t: leaderNow() / 1000, dt, night: useGameStore.getState().isDay === false, near: nearest(_at), mps: me.mps, sore: Math.min(performance.now() - (entity.lastHit || -Infinity), wnow - Math.max(entity.lastAttackTime || -Infinity, entity.happyUntil || -Infinity, entity.howlUntil || -Infinity)) / 1000, follows }) : null;
+    else if (entity?.natural) entity.does = me.mps < 0.15 && dozes(entity as Mob, leaderNow() / 1000, wnow, useGameStore.getState().isDay === false) ? 'sleep' : null;
+    const { fresh } = me;
+    me.fresh = false;
+    if (fresh && entity?.does === 'sleep') foundAsleep(inst);
     if (entity && !entity.isNPC) {
       // A heart of ore, or what burns in a monster's eyes, is an ember, or out, while it sleeps, flares as it wakes and as it is about to strike, and goes out with it.
       const want = entity.missionSleeps ? ASLEEP : entity.isAlly || entity.passive ? 1 : entity.does === 'sleep' ? SHUT : entity.dyingUntil ? 0 : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1, was = lit.current;
-      lit.current += (want - was) * (1 - Math.exp(-dt * 3.5));
+      lit.current += (want - was) * (fresh ? 1 : 1 - Math.exp(-dt * 3.5));
       if (Math.abs(lit.current - was) > 1e-4) {
         if (glowRef.current && inst.shine && !entity.isAlly) glowRef.current.color.copy(inst.shine).multiplyScalar(lit.current);
         realRef.current.forEach((mesh, k) => { const m = mesh?.material as THREE.MeshStandardMaterial | undefined; if (m?.emissiveMap) m.emissiveIntensity = (blood ? BLOOD_LIFT : inst.meshes[k].lift ?? 1) * lit.current; });
       }
     }
     let pose = null, dying = false;
-    if (entity && lies) entity.does = far < FAR_M && !entity.isAggro ? stepCalm(calm, { id: entity.id ?? 0, t: leaderNow() / 1000, dt, night: useGameStore.getState().isDay === false, near: nearest(_at), mps: me.mps, sore: Math.min(performance.now() - (entity.lastHit || -Infinity), wnow - Math.max(entity.lastAttackTime || -Infinity, entity.happyUntil || -Infinity, entity.howlUntil || -Infinity)) / 1000, follows }) : null;
-    else if (entity?.natural) entity.does = far < FAR_M && me.mps < 0.15 && dozes(entity as Mob, leaderNow() / 1000, wnow, useGameStore.getState().isDay === false) ? 'sleep' : null;
     const bend = bendIf(entity);
     if (entity && inst.felled?.step(entity, dt, bend, inst.bones)) {
       inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, 0.25);

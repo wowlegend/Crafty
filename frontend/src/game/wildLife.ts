@@ -58,9 +58,10 @@ export function startle(m: Dozer & Pick<Mob, 'tired' | 'staggerUntil'>, t: numbe
   return asleep ? 2.5 : 1.6;
 }
 
-/** What one body remembers of it: seconds it has stood, and whether somebody is about. */
+/** What one body remembers of it: seconds it has stood, and whether somebody is about. One first seen has stood long enough to be lying. */
 export interface Calm { stood: number; about: boolean }
-export const makeCalm = (): Calm => ({ stood: 0, about: false });
+const STOOD_S = 0.6;
+export const makeCalm = (): Calm => ({ stood: STOOD_S, about: false });
 
 export interface Around {
   id: EntityId; t: number; dt: number; night: boolean;
@@ -73,7 +74,7 @@ export interface Around {
 export function stepCalm(me: Calm, a: Around): Pastime | null {
   me.stood = a.mps < 0.15 ? me.stood + a.dt : 0;
   me.about = a.near < (me.about ? SETTLES_M : WAKES_M);
-  if (a.sore < SORE_S || me.stood < 0.6) return null;
+  if (a.sore < SORE_S || me.stood < STOOD_S) return null;
   if (a.follows) return me.stood > ALLY_S ? 'sleep' : null;
   if (me.about) return null;
   if (restsAt(a.id, a.t, a.night)) return 'sleep';
