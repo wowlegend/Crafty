@@ -4,7 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
+import { surfaceBlockAt } from '../../world/climate.ts';
 import { LandMapPage } from './LandMapPage.tsx';
+import { LandKeeper } from './LandKeeper.tsx';
 import { heldBack } from './places.ts';
 
 const go = vi.fn((_to: string) => true);
@@ -48,4 +50,15 @@ it('from the far end of the land home is two presses away', () => {
   expect(homeAt()).toEqual([215, 433]);
   fireEvent.click(screen.getByTestId('land-go'));
   expect(go).toHaveBeenCalledWith('home');
+});
+
+it('a mark on the deep sea goes when they swim or sail over it', () => {
+  let deep = { x: 0, z: 0 };
+  for (let x = -1500; x <= 1500; x += 50) for (let z = -1500; z <= 1500; z += 50) if (surfaceBlockAt(x, z).groundY < 12) deep = { x, z };
+  render(<LandKeeper />);
+  for (const [y, left] of [[60, deep], [32, null]] as const) { // over it by the kite, and on a deck
+    useGameStore.setState({ gameStarted: true, atTitle: false, isAlive: true, resumeSpawn: null, missionShot: null, landMark: deep, playerPosition: { x: deep.x + 1, y, z: deep.z } } as never);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect([surfaceBlockAt(deep.x, deep.z).isWater, useGameStore.getState().landMark]).toEqual([true, left]);
+  }
 });
