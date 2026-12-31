@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1986,
+ "land": 14584907285,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.303,
+   "real": 16.5565,
+   "did": {
+    "steps": 191,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 0
+   },
+   "game": 35.937,
+   "real": 25.26780000000002,
+   "did": {
+    "steps": 1089,
+    "swings": 20,
+    "casts": 13,
+    "dodges": 6,
+    "roars": 2,
+    "metres": 204
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 397,
+    "buttons": 85,
+    "panels": "Settings FieldGuide Powers LandMap Inventory Achievements BuildingTools WorldManager Credits QuestLog Controls",
+    "falls": 0
+   },
+   "game": 241.164,
+   "real": 125.99279999999999,
+   "did": {
+    "steps": 7308,
+    "metres": 1513
+   },
+   "said": [
+    "61s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.476,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,9 @@
+ok   title (6 s played in 17 s) {} {"steps":191,"films":1}
+ok   first fight (36 s played in 25 s) {"weapon":"Wood Axe","dug":0} {"steps":1089,"swings":20,"casts":13,"dodges":6,"roars":2,"metres":204}
+  ... anything goes, 45 s: 4007 steps, {"at":[94.7,51.7,42.6],"health":"230/230","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["emberhusk 12.9 m"],"panel":[]}
+  ... anything goes, 90 s: 6267 steps, {"at":[93.3,55.7,120.6],"health":"230/230","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-36.3,24.8,18.4],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (241 s played in 126 s) {"where":"home","acts":397,"buttons":85,"panels":"Settings FieldGuide Powers LandMap Inventory Achievements BuildingTools WorldManager Credits QuestLog Controls","falls":0} {"steps":7308,"metres":1513}
+       61s presses anything at home
+ok   save and reload (20 s played in 11 s) {"moved":0} {}
+
+robot (touch, dice 1986, land 14584907285): 4 of 4 legs, 5 min of play in 3.0 min
