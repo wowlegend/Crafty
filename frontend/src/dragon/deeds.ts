@@ -2,7 +2,8 @@
 import { Vector3 } from 'three';
 import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.ts';
 import { fightHurts } from '../fight/hurts.ts';
-import { bossCombat, DRAGON_GROWN } from '../game/bossCombat.ts';
+import { bossCombat } from '../game/bossCombat.ts';
+import { DRAGON_GROWN } from '../game/dragonMoves.ts';
 import type { DragonEvent, DragonMove } from '../game/dragonMoves.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';

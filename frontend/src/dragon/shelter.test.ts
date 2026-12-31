@@ -1,7 +1,7 @@
 // Old stone between the dragon and the player (dragon/step.ts): what its body does stops at it, for as long as no part of it is past the stone.
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { bossCombat, den, DRAGON_GROWN, resetBossCombat } from '../game/bossCombat.ts';
-import { windUp, type DragonEvent, type DragonMove } from '../game/dragonMoves.ts';
+import { bossCombat, den, resetBossCombat } from '../game/bossCombat.ts';
+import { DRAGON_GROWN, windUp, type DragonEvent, type DragonMove } from '../game/dragonMoves.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';

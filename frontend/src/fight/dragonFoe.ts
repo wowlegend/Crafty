@@ -1,7 +1,8 @@
 // dragonFoe.ts: the Shadow Dragon as one who can be fought blade to body: its limbs as rods, where its bones have them now, and the give a
 // blow puts on it. A hero reaches its legs, its belly and, when it bites, its jaws; the limb nearest to them is the one they face.
 import type { Object3D } from 'three';
-import { BOSS_TARGET_ID, bossCombat, DRAGON_GROWN } from '../game/bossCombat.ts';
+import { BOSS_TARGET_ID, bossCombat } from '../game/bossCombat.ts';
+import { DRAGON_GROWN } from '../game/dragonMoves.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { Bend } from './bend.ts';
 import type { Capsule } from './contact.ts';

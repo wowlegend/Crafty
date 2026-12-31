@@ -3,8 +3,8 @@
 // (idle, walk, glide, flap, hover) and, over it on the bones it keys, a held clip scrubbed from the fight's timers. The
 // record is read, never written; what it does not keep (that a windup ran out rather than being dodged, that a hit
 // landed, how fast the body moves) this module remembers in its own `mem`. Pure: no three, no React.
-import { DRAGON_GROWN, type BossCombat } from '../game/bossCombat.ts';
-import { tellMs, type DragonMove } from '../game/dragonMoves.ts';
+import type { BossCombat } from '../game/bossCombat.ts';
+import { DRAGON_GROWN, tellMs, type DragonMove } from '../game/dragonMoves.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_DEATH_S } from '../game/slowMo.ts';
 import type { DragonHeld, DragonLoop } from './instance.ts';

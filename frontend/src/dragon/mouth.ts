@@ -1,9 +1,9 @@
 // mouth.ts: the fire in it. What Body.tsx is told to burn like, and what comes out of its jaws.
 import { Color } from 'three';
-import { bossCombat, DRAGON_GROWN } from '../game/bossCombat.ts';
+import { bossCombat } from '../game/bossCombat.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { BOSS_CONFIG } from '../game/bossConfig.ts';
-import { DRAGON_MOVES, tellMs } from '../game/dragonMoves.ts';
+import { DRAGON_GROWN, DRAGON_MOVES, tellMs } from '../game/dragonMoves.ts';
 import { UI } from '../theme/tokens.ts';
 import type { Frame, Self } from './self.ts';
 

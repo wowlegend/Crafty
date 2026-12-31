@@ -1,6 +1,7 @@
 // The dragon as one who is fought blade to body (src/fight/dragonFoe.ts): which limb a hero has before them, and what a turned bite does.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bossCombat, DRAGON_GROWN as G, resetBossCombat } from '../../src/game/bossCombat.ts';
+import { bossCombat, resetBossCombat } from '../../src/game/bossCombat.ts';
+import { DRAGON_GROWN as G } from '../../src/game/dragonMoves.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { Vector3 } from 'three';
 import { CutMarks } from '../../src/fight/cutMarks.ts';

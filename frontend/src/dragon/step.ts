@@ -12,9 +12,9 @@ import type { Point, Triple } from '../types/place.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
 import { destroyVoxelsInRadius } from './smash.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
-import { bossCombat, den, DRAGON_GROWN, dragonPrey, FIGHT_M } from '../game/bossCombat.ts';
+import { bossCombat, den, dragonPrey, FIGHT_M } from '../game/bossCombat.ts';
 import { flyDragon, LANDED_Y, type Flier } from './flight.ts';
-import { CRASH_MS, DRAGON_MOVES, dragonCtx, stepDragon, windUp, windupMsFor, type DragonCtx, type DragonEvent, type DragonMove } from '../game/dragonMoves.ts';
+import { DRAGON_GROWN, CRASH_MS, DRAGON_MOVES, dragonCtx, stepDragon, windUp, windupMsFor, type DragonCtx, type DragonEvent, type DragonMove } from '../game/dragonMoves.ts';
 import { STAGGER_MS } from '../game/perfectDodge.ts';
 import { simStream } from '../game/simRandom.ts';
 

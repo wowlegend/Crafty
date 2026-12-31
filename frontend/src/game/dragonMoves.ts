@@ -14,6 +14,8 @@ import type { BossCombat } from './bossCombat.ts';
 import { bossTierStats, type Trick } from './bossTier.ts';
 import { shrineWard } from './frontier.ts';
 
+/** The Shadow Dragon stands this many times as large as its model was carved: seventeen metres from horns to tail. */
+export const DRAGON_GROWN = 1.5;
 const DEG = Math.PI / 180;
 
 /** A move's measures: metres, radians, ms. Each has the ones it needs. */

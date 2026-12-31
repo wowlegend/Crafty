@@ -1,8 +1,7 @@
 // foes.js: monsters, creatures bound and wild, the pup, the dragon and the night, where a story does not lead.
 import { blightHeartSite } from '../../../src/world/blightHeart.ts';
 import { LANDED_Y } from '../../../src/dragon/flight.ts';
-import { DRAGON_GROWN } from '../../../src/game/bossCombat.ts';
-import { windUp } from '../../../src/game/dragonMoves.ts';
+import { DRAGON_GROWN, windUp } from '../../../src/game/dragonMoves.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../../src/world/homeAnchor.ts';
 import { S, body, eyes, far, mobs } from '../page/see.js';
 import { fair } from './tools.js';
