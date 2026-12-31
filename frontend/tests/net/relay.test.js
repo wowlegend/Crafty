@@ -383,7 +383,8 @@ describe('what the relay will not do', () => {
     const said = 'x'.repeat(50_000), size = 50_000;
     let heard = 0;
     friend.link.onMessage = () => { heard += size; };
-    for (let i = 0; i < 400 && !host.closed; i++) { host.link.send({ t: 'n', said }); if (i % 10 === 0) await sleep(5); }
+    // Never far ahead of the friend: on a machine that is busy with other tests the line would end with much of it still on the way, which is counted and not heard.
+    for (let i = 0; i < 400 && !host.closed; i++) { host.link.send({ t: 'n', said }); if (i % 10 === 0) await sleep(5); if ((i + 1) * size - heard > 10 * size) await until(() => host.closed || (i + 1) * size - heard <= 5 * size); }
     await until(() => host.closed && friend.closed);
     expect([host.link.spent, friend.link.spent]).toEqual([true, true]);
     // In and out are both counted, so half of it is what the friend heard.
