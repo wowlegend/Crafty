@@ -91,8 +91,8 @@ export class PlayerFight extends Hero {
     this.going = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : null;
     // With nobody near, to whose shot comes.
     const near = this.guardHeld && foes.comer() || foes.target, t = near && Math.hypot(near.x - at.x, near.z - at.z) < 5 ? near : this.behind && this.guardHeld ? foes.shooter(true)?.position : null;
-    // A crate that waits to be broken open is struck like one who stands there: the body turns to it, and no step goes through it.
-    const crate = near ? null : GameMethods.crateNear?.()?.position, struck = crate && Math.abs(wrap(Math.atan2(crate.x - at.x, crate.z - at.z) - yaw)) < 1.2 ? crate : null, aim = t ?? struck;
+    // A crate that waits to be broken open, and a lantern that a blow turns, is struck like one who stands there: the body turns to it, and no step goes through it.
+    const crate = near ? null : GameMethods.crateNear?.()?.position ?? GameMethods.mission?.pale.struck(), struck = crate && Math.abs(wrap(Math.atan2(crate.x - at.x, crate.z - at.z) - yaw)) < 1.2 ? crate : null, aim = t ?? struck;
     const faced = this.behind && aim ? Math.atan2(aim.x - at.x, aim.z - at.z) : yaw;
     if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
     const m = me.move, x0 = me.x, z0 = me.z, dodge = this.dodging > 0;
