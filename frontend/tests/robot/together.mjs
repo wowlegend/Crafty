@@ -5,6 +5,7 @@
  * than a quarter of a second of the game.
  *
  *   npm run build && node tests/robot/together.mjs --players 3 --nights 4
+ *   node tests/robot/together.mjs --players 2 --at https://crafty.neondrop.gg --hands keys,phone     the game where players are
  *   options: --leg "hold the night"   --skill steady|skilled   --pictures every|last|none   --out robot-out/together   --build-dir build
  *
  * Exit 0 all of them got to the end and tell of the same nights, 1 not, 2 it could not start.
@@ -21,14 +22,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const many = Number(arg('players', 3)), nights = Number(arg('nights', 3)), leg = arg('leg', 'hold the night'), skill = arg('skill', 'steady'), pictures = arg('pictures', 'last');
 const out = resolve(ROOT, arg('out', 'robot-out/together')), CARD = process.env.ROBOT_CARD === '1';
-const HANDS = ['keys', 'touch', 'keys', 'phone', 'pad'], NAMES = ['host', 'second', 'third', 'fourth', 'fifth'];
+const HANDS = arg('hands')?.split(',') ?? ['keys', 'touch', 'keys', 'phone', 'pad'], NAMES = ['host', 'second', 'third', 'fourth', 'fifth'];
 /** So many steps are gone between two looks at the others, and nobody is further ahead of the last than this. */
 const LOOK = 4, AHEAD = 8;
 
 mkdirSync(out, { recursive: true });
 const code = await bundleRobot(), soft = CARD ? { args: ['--mute-audio'] } : softCard(eyes());
-const server = await preview({ root: ROOT, logLevel: 'error', preview: { port: 0, strictPort: false, host: '127.0.0.1' }, build: { outDir: arg('build-dir', 'build') } });
-const url = server.resolvedUrls.local[0].replace(/\/$/, '');
+const server = arg('at') ? null : await preview({ root: ROOT, logLevel: 'error', preview: { port: 0, strictPort: false, host: '127.0.0.1' }, build: { outDir: arg('build-dir', 'build') } });
+const url = (arg('at') ?? server.resolvedUrls.local[0]).replace(/\/$/, '');
 const t0 = Date.now(), say = (who, text) => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)}s ${who.padEnd(6)} ${text}`);
 const robots = [], went = [], waits = [];
 /** Whoever waits goes on once the last has come near enough. */
@@ -117,6 +118,6 @@ try {
   for (const r of robots) await shoot(r, 'stopped');
 } finally {
   await browser?.close().catch(() => {});
-  await server.close().catch(() => {});
+  await server?.close().catch(() => {});
 }
 process.exit(bad ? 1 : 0);
