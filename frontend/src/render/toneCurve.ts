@@ -52,6 +52,8 @@ const byNight = (pale: readonly number[], red: readonly number[]): N => uniform(
 const nightShade: N = byNight([0.42, 0.86, 2.3], [1.75, 0.72, 1.45]), nightLit: N = byNight([0.94, 1, 1.06], [1.9, 0.75, 0.62]);
 /** Under this much light a night's shade goes a little deeper than it was lit; no further, since one fights in it. */
 const NIGHT_KNEE = 0.3;
+/** What a night leaves of green, no brighter or darker for it; a red moon's night nothing. */
+const nightGreen: N = byNight([0.64, 1.1, 1.01], [1, 1, 1]);
 /** By moonlight the eye loses colour, but not a flame's: greens and browns go most of the way to the moon's own silver,
  *  what is blue or violet hardly, and what burns not at all. A flame is redder than it is green (in `seen`, the light before the
  *  saturation): a leaf with the moon behind it has as little blue, and was let through as a burning green. */
@@ -61,7 +63,9 @@ const moonlit = (c: N, seen: N): N => {
   // Silver where the moon falls and blue where it does not: greens left as they were made a night look like a day under frost.
   const lit = smoothstep(0.02, 0.34, light), silver = mix(nightShade, moon.xyz.mul(nightLit), lit).mul(light);
   const deep = pow(clamp(light.div(NIGHT_KNEE), 0.02, 1), 0.1).mul(0.97);
-  return mix(c, silver, cold.mul(mix(float(0.8), 0.62, lit)).mul(float(1).sub(blue.mul(0.75)))).mul(mix(float(1), deep, cold.mul(float(1).sub(blue.mul(0.5)))));
+  // What is green keeps a breath of it: by the moon alone a meadow looked frosted.
+  const green = smoothstep(1.25, 1.7, c.g.div(max(c.r, 1e-4))).mul(smoothstep(1.15, 0.8, c.b.div(max(c.g, 1e-4)))); // and no stone in blue shade
+  return mix(c, silver, cold.mul(mix(float(0.8), 0.62, lit)).mul(float(1).sub(blue.mul(0.75)))).mul(mix(float(1), deep, cold.mul(float(1).sub(blue.mul(0.5))))).mul(mix(vec3(1), nightGreen, green.mul(cold)));
 };
 
 /**

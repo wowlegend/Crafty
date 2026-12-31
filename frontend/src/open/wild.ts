@@ -144,7 +144,7 @@ export function runWild(land: Land) {
         way: e.isAggro && !ashore ? ways.step(e.prey ?? 0, x, z, y - FEET_M) : null, walled: walledOff(e, prey),
       });
     });
-    const { updates, attacks } = think({ type: 'TICK', playerPos: [prey[0].x, prey[0].y, prey[0].z], players: prey, now, delta: dt, mobs, turns: !s.isDay && s.nightCount >= 3 ? 3 : 2, wanderSeed: `sim:${simSeed()}` });
+    const { updates, attacks } = think({ type: 'TICK', playerPos: [prey[0].x, prey[0].y, prey[0].z], players: prey, now, delta: dt, mobs, night: s.isDay === false, turns: !s.isDay && s.nightCount >= 3 ? 3 : 2, wanderSeed: `sim:${simSeed()}` });
     const byId = new Map(all.map((e) => [e.id, e]));
     for (const a of strikesToApply(attacks, (id) => byId.get(id as number), now)) strike(a, prey);
     for (const u of updates) {

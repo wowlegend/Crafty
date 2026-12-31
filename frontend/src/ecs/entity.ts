@@ -181,6 +181,8 @@ interface Body extends Marks {
   // The night: where the siege sends it, and what the Hearth's light does to it
   /** Placed by the wild, not by a wave or a mission. */
   natural?: boolean;
+  /** Struck in its sleep: it does not lie down again before this; world. */
+  rousedUntil?: number;
   /** A night has let it go, and whoever runs it has not yet given it back what its kind is by day (night/encounters.ts asByDay). */
   letGo?: boolean;
   siegeRole?: string;

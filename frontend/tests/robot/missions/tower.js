@@ -86,6 +86,7 @@ export const tower = missionLeg('tower', {
       await p.fight({ m: 20, limit: 12, done: () => !inHall() || !keeper() || keeper().crusted || s.record().keeper });
     }
     await p.until(() => s.record().keeper, 2, 'the tortoise to fall');
+    await p.seconds(3); // it may have fallen with the tower on its way over
     if (feet().copy === 'up') { await go(5.4, 1.2); await turn('h3'); }
     await p.seconds(1);
     await go(0, -7, { limit: 15 }); await go(0, -11.2);

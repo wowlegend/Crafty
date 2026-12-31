@@ -10,7 +10,7 @@ function chunk(n, surface = n) {
   for (let q = 0; q < n; q++) indices.set([0, 1, 2, 0, 2, 3].map((k) => q * 4 + k), q * 6);
   return {
     positions, normals: new Float32Array(v * 3), uvs: new Float32Array(v * 2), colors: new Float32Array(v * 3).fill(n), ao: new Float32Array(v).fill(3),
-    indices, surfaceIndexCount: surface * 6, drawnIndexCount: indices.length, sphere: [8, 50, 8, 14],
+    indices, surfaceIndexCount: surface * 6, drawnIndexCount: indices.length, glassFrom: indices.length, sphere: [8, 50, 8, 14],
   };
 }
 const eye = (x, y, z, tx, ty, tz) => {
@@ -86,6 +86,20 @@ describe('the land as one object', () => {
     expect([counts(0), counts(0, 60), counts(9)]).toEqual([[10], [6], [4]]);
     clothes.on = true;
     try { expect(counts(0)).toEqual([6]); } finally { clothes.on = false; }
+  });
+
+  it('draws a chunk\'s glass apart, see-through and where it stands, and takes it away with the last pane', () => {
+    const land = new LandMesh(new THREE.MeshBasicMaterial(), 5000, 5000), look = () => { land.look(0, 0, false); land._updateDrawParameters(eye(24, 95, 40, 24, 50, 0)); return drawn(land).map(([, count]) => count / 6); };
+    land.setChunk(1, 0, { ...chunk(10), surfaceIndexCount: 7 * 6, drawnIndexCount: 7 * 6, glassFrom: 7 * 6 });
+    expect(look()).toEqual([7]);
+    const [pane] = land.children, { attributes: { position }, index } = pane.geometry;
+    expect([land.children.length, pane.position.x, position.count, index.count, Math.max(...index.array)]).toEqual([1, 16, 12, 18, 11]);
+    expect(pane.material.transparent).toBe(true);
+    land.setChunk(1, 0, chunk(9));
+    expect([look(), land.children.length]).toEqual([[9], 0]);
+    land.setChunk(1, 0, { ...chunk(10), glassFrom: 7 * 6 });
+    land.dropChunk('1_0');
+    expect(land.children.length).toBe(0);
   });
 
   it('keeps every chunk whole while chunks come, change and go, and as the buffers grow', () => {
