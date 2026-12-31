@@ -89,7 +89,7 @@ export interface Now {
 
 /** What each player does, by where they were: how fast they go, and how long they have stood. */
 function watch(people: readonly Person[], dt: number) {
-  if (seen.size > 24) seen.clear();
+  if (seen.size > 96) seen.clear(); // who has gone home
   for (const p of people) {
     const s = seen.get(p.id);
     if (!s) { seen.set(p.id, { x: p.x, z: p.z, mps: 0, still: 0 }); continue; }
