@@ -7,7 +7,7 @@ import { nearMoon, setNearMoon } from './nearMoon.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
 import { water } from './waterNodes.ts';
 
-const PEARL = new Color('#FFE9DC'), PALE = new Color('#FFF3E2'), ICE = new Color('#CFE6FF'), SILVER = new Color('#D6E4FF'), ROSE = new Color('#FFD2E2'), SMOKE = new Color('#5A3230'), RUST = new Color('#B0523A'), FLAME = new Color('#FF8A3C'), COAL = new Color('#FF4A1E'), HAZED = new Color('#C8714E'), _c = new Color();
+const PEARL = new Color('#FFE9DC'), PALE = new Color('#FFF3E2'), ICE = new Color('#CFE6FF'), SILVER = new Color('#D6E4FF'), ROSE = new Color('#FFD2E2'), LILAC = new Color('#A9B4FF'), SMOKE = new Color('#5A3230'), RUST = new Color('#B0523A'), FLAME = new Color('#FF8A3C'), COAL = new Color('#FF4A1E'), HAZED = new Color('#C8714E'), _c = new Color();
 const toward = (c: Color, to: Color, k: number) => { const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, t = 0.2126 * to.r + 0.7152 * to.g + 0.0722 * to.b; c.r += ((to.r * y) / t - c.r) * k; c.g += ((to.g * y) / t - c.g) * k; c.b += ((to.b * y) / t - c.b) * k; };
 
 export function lawSky(m: SkyFrame): SkyFrame {
@@ -57,6 +57,9 @@ export function lawSky(m: SkyFrame): SkyFrame {
   // THE GREAT WIND: a washed sky, deep over one's head and bright along the land.
   lawLook.gold.value = lawHere() === 'wind' ? 1 : 0;
   if (lawLook.gold.value) { const d = m.daylight; m.skyTop.multiplyScalar(1 - 0.18 * d); toward(m.skyHorizon, PALE, 0.35 * d); m.grade.saturation += 0.05; }
+  // THE GREAT CAPS: a sky out of a picture book, rose along the land and violet over that.
+  lawLook.caps.value = lawHere() === 'caps' ? 1 : 0;
+  if (lawLook.caps.value) { const d = m.daylight; toward(m.skyHorizon, ROSE, 0.4 * d); toward(m.fog, ROSE, 0.35 * d); toward(m.skyMid, LILAC, 0.3 * d); m.grade.saturation += 0.04; }
   return m;
 }
 

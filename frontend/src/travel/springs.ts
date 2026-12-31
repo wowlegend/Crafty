@@ -4,10 +4,13 @@ import { BODY_OVER_FEET_M } from '../combat/swingOrigin.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Point } from '../types/place.ts';
+import { lawHere } from '../world/climate.ts';
 import { capsNear, type StandingCap } from '../world/capsNear.ts';
 
 /** m/s off a low one and off a tall one, the most of all, and how much of a fall comes back. */
 const LOW = 20, TALL = 24, MOST = 30, BACK = 0.95;
+/** Under the law of the great caps (world/law.ts) each throws so much harder, and one goes from crown to crown to the tops of the towers. */
+const HARDER = 1.35;
 /** So far under a tall one's skin the soles may have come, metres. A runner's foot meets the rim of a low one at any height. */
 const INTO_M = 0.7;
 
@@ -32,9 +35,10 @@ const feet = { x: 0, y: 0, z: 0 };
 export function sprung(pos: Readonly<Point>, vy: number, dt: number): number {
   const caps = capsNear(pos.x, pos.z);
   if (!caps.length) return 0;
+  const k = lawHere() === 'caps' ? HARDER : 1;
   if (caps !== from) { from = caps; near = caps.map(springOf); }
   feet.x = pos.x; feet.y = pos.y - BODY_OVER_FEET_M; feet.z = pos.z;
-  const up = thrownBy(near, feet, vy, dt);
+  const up = thrownBy(near, feet, vy / k, dt * k) * k; // no fall counts for more than it was
   if (up) {
     useGameStore.getState().playSpatialSound?.('capSpring', [feet.x, feet.y, feet.z], 1.25 - (up - LOW) * 0.025, 30);
     GameMethods.spawnLootPop?.({ x: feet.x, y: feet.y, z: feet.z }, '#FFE7B0');

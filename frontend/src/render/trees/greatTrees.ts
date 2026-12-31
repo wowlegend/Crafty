@@ -1,10 +1,11 @@
 // The great trees in sight, loaded or not. Here and not in world/climate.ts, which is boot code: planting is the lazy
 // tree chunk's and the terrain worker's.
-import { greatTreesNear, treeSeed } from '../../world/treePlanting.js';
+import { greatTreesNear, titansNear, titanStands, treeSeed } from '../../world/treePlanting.js';
 import { columnSurface } from '../../world/columnSurface.js';
 import { treeFelled } from '../../world/farEdits.ts';
 import { pupSiteKnown, seekPupSite } from '../../missions/pup/seek.ts';
 import { cavesKnown } from '../../world/caves/where.ts';
+import { lawAt } from '../../world/law.ts';
 import { climateNoise, getClimateSeed } from '../../world/climate.ts';
 import { treelessAt } from '../../world/treeless.js';
 import { makeWorldNoise, vegRandom } from '../../world/worldNoise.js';
@@ -29,6 +30,19 @@ export function greatTreesKnown(seed: number, x: number, z: number, reach: numbe
 /** Those within `reach` metres of (x, z) in the world seeded `seed`, as the forest takes them. */
 export function greatTreesAround(seed: number, x: number, z: number, reach: number, edits: ReadonlyMap<string, number> | null = null) {
   const { noise2D, hash, greats } = worldOf(seed), out: Great[] = [];
+  if (lawAt(noise2D) === 'caps') {
+    // Under the great caps they are the tallest of the mushrooms (TREE_KIND.bigcap).
+    for (const t of titansNear(hash, x, z, reach)) {
+      const key = `${t.x}_${t.z}`;
+      let titan = greats.get(key);
+      if (titan === undefined) {
+        const { groundY, surfaceY, surfaceBlock } = columnSurface(noise2D, t.x, t.z);
+        greats.set(key, titan = titanStands(noise2D, t, surfaceBlock) && !treelessAt(noise2D, t.x, t.z) ? { x: t.x + 0.5, y: groundY + 0.35, z: t.z + 0.5, seed: 1 + treeSeed(hash, t.x, t.z), surfaceY } : null);
+      }
+      if (titan && !(edits?.size && treeFelled((ex, ey, ez) => edits.get(`${ex}_${ey}_${ez}`), 'bigcap', hash(t.x, t.z, 2), t.x, titan.surfaceY, t.z))) out.push(titan);
+    }
+    return out;
+  }
   for (const t of greatTreesNear(noise2D, hash, x, z, reach)) {
     const key = `${t.x}_${t.z}`;
     let great = greats.get(key);

@@ -35,7 +35,7 @@ export function chunkTrees(noise2D: Noise, seed: number, cx: number, cz: number,
     return top;
   };
   for (const t of plantChunk({ noise2D, hash: (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), cx, cz, surfaceAt })) {
-    if (t.kind === 'great') continue;
+    if (t.kind === 'great' || t.seed >= 1) continue;
     const top = surfaceAt(t.x, t.z);
     rooted += 1;
     if (edits && touched && treeFelled(edits.at, t.kind, vegRandom(seed, t.x, t.z, 2), t.x, top.y, t.z)) { felled += 1; continue; }

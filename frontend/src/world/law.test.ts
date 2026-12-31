@@ -4,6 +4,8 @@ import { climateNoise, lawHere, seedClimate, surfaceBlockUnderfoot } from './cli
 import { columnSurface } from './columnSurface.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { plantChunk } from './treePlanting.ts';
+import { capOf } from './caps.ts';
+import { greatTreesAround } from '../render/trees/greatTrees.ts';
 import { makeWorldNoise, vegRandom } from './worldNoise.ts';
 import { BIOMES } from './biomeTable.ts';
 import { FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed } from './worldSeed.ts';
@@ -77,6 +79,21 @@ describe('a land under a law', () => {
     expect(at(215)).toBeLessThan(sinks - 1);
     seedClimate(FIRST_WORLD_SEED);
     expect(at(40)).toBe(0);
+  });
+
+  it('has mushrooms for trees under the great caps, some as tall as towers, and as far off as near', () => {
+    const seed = underLaw(FIRST_WORLD_SEED, 'caps'), { noise2D } = makeWorldNoise(seed), hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), tops: number[] = [], towers: string[] = [];
+    for (let cx = -12; cx < 12; cx++) for (let cz = -12; cz < 12; cz++) for (const t of plantChunk({ noise2D, hash, cx, cz, surfaceAt: (x, z) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; } })) {
+      expect(['bigcap', 'stool']).toContain(t.kind);
+      const { top } = capOf(t.kind as 'bigcap', t.seed);
+      tops.push(top); if (t.seed >= 1) towers.push(`${t.x + 0.5}_${t.z + 0.5}`);
+    }
+    expect(tops.length).toBeGreaterThan(300);
+    expect(towers.length).toBeGreaterThan(5);
+    expect(Math.max(...tops)).toBeGreaterThan(30);
+    seedClimate(seed);
+    const seen = new Set(greatTreesAround(seed, 0, 0, 290).map((g) => `${g.x}_${g.z}`));
+    expect(towers.filter((k) => !seen.has(k))).toEqual([]);
   });
 
   it('leaves the weather of every other land alone', () => {
