@@ -158,6 +158,8 @@ try {
       await page.setViewportSize({ width, height });
       await sleep(1000);
       await page.getByTestId('coop-builds').scrollIntoViewIfNeeded();
+      const out = await page.getByTestId('coop-panel').evaluate((panel) => { const body = panel.querySelector('.counter-body').getBoundingClientRect(); return [...panel.querySelectorAll('.counter-body button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < body.left - 1 || r.right > body.right + 1; }).map((b) => b.textContent); });
+      if (out.length) throw new Error(`cut off at the side of the page of who is here, ${width} by ${height}: ${out.join(', ')}`);
       await shot(name);
     }
     await page.getByTestId('coop-builds').click();

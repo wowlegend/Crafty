@@ -15,7 +15,7 @@ export function smallGame() {
       const said = [], bodies = new Set(), here = new Map(), blocks = new Map(kept?.cells.map(([k, v]) => [k, v]) ?? []), rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , w]) => [k, w]) ?? [], undefined, { book: kept?.book });
       const others = (key) => [...here.values()].filter((h) => h.key !== key);
       return seen.last = {
-        blocks, rules, here,
+        blocks, rules, here, began: kept,
         people: () => here.size + bodies.size, agents: () => bodies.size, monsters: () => 0, size: () => blocks.size,
         refuses(hello, key) { return !hello.card ? 'version' : this.room(key) ? null : 'full'; },
         body: ({ key }) => { bodies.add(key); return { take: () => ({}), look: () => ({}), idle: () => true, deeds: () => ({ nights: 0, felled: 0, fallen: 0, built: 0, places: 0, found: [] }) }; },
@@ -23,7 +23,7 @@ export function smallGame() {
         join(link, who) { rules.came(who.key, who.played, who.home); const h = { ...who, link }; here.set(link, h); const leave = link.onClose; link.onClose = () => { here.delete(link); rules.left(who.key); leave?.(); }; link.send({ t: 'welcome', name: who.world }); link.onMessage = () => {}; },
         tick() { seen.ticks += 1; }, places: () => [...here.values()].map((h) => ({ key: h.key, x: 1, y: 2, z: 3 })),
         changes: () => ({ cells: rules.changed().map((k) => [k, blocks.get(k) ?? null, rules.whose(k)]), chests: [], state: { gameTime: 1, nightCount: 0, hearthFlame: 1, book: rules.book() } }),
-        kept: () => rules.kept(), reported: () => said.splice(0), report: (by, of) => said.push({ by, of }),
+        kept: () => rules.kept(), stowed: () => false, reported: () => said.splice(0), report: (by, of) => said.push({ by, of }),
         remove(key, why = 'removed') { bodies.delete(key); for (const h of [...here.values()]) if (h.key === key) { h.link.onMessage = null; h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
         raze(key, among) { const gone = rules.of(key).filter((k) => !among || among.has(k)); rules.dug(key, gone.map((k) => [k, null])); for (const k of gone) blocks.delete(k); },
         stop(why) { for (const h of [...here.values()]) h.link.send({ t: 'bye', r: why }); },
