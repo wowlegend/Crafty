@@ -226,6 +226,7 @@ const EN = {
     'menu.tagline': 'Keep the last fire. Mend the great ring.',
     // The title's world choice (MenuSystem): Start on a first visit; Continue, its world, and New World once one is saved.
     'menu.start': 'Start adventure',
+    'menu.little': 'For little ones: be Tansy',
     'menu.hold': 'Hold the night',
     'menu.hold.friends': 'Hold the night with friends',
     'menu.hold.meta': 'Nights held: {n} · Most: {best}',
@@ -306,6 +307,10 @@ const EN = {
     'act.pat': 'Pat the pup',
     'act.stroke': 'Stroke the cat',
     'act.along': 'Take it along',
+    'act.little.scorchnewt': 'Stroke the little fire newt', 'act.little.rimelet': 'Stroke the little ice tortoise', 'act.little.coilet': 'Stroke the little storm snail', 'act.little.runekit': 'Stroke the little rune hare',
+    'little.come': 'Three little ones have come to your fire. Stroke one, and it stays with you',
+    'friend.rides': 'It can carry you: walk up to it and climb on',
+    'friend.name.title': 'What will you call your {name}?',
     'act.tansy': 'Talk to Tansy',
     'act.hide': 'Play hide and seek',
     'tansy.hide': "Tansy: do you want to play hide and seek? You're on it!",

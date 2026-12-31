@@ -35,7 +35,7 @@ export function watchDeep(store: Pick<StoreApi<GameState>, 'getState' | 'setStat
     if (step < 1) return; // the first night held opens the page and no more
     const prize = prizeOf(step), at = fellAt();
     // After the lord's own fall has been seen.
-    GameMethods.dropCrate?.([at.x, s.getMobFloor?.(at.x, at.z, HEARTH_Y + 20) ?? HEARTH_Y, at.z], 2.4);
+    GameMethods.dropCrate?.([at.x, s.getMobFloor?.(at.x, at.z, HEARTH_Y + 20) ?? HEARTH_Y, at.z], 2.4, 'lord');
     if (prize !== 'crate') store.setState({ crates: owePrize(s.crates, prize) });
     setTimeout(() => {
       store.getState().addNotification?.(prize === 'crate' ? 'dark.opened' : 'dark.opened.mark', 'reward', { vars: { n: step } });

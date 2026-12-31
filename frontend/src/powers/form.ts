@@ -1,5 +1,6 @@
 // form.ts: the body two Hearts give the player: the giant's, which is the hero grown as tall as the trees, and the dragon's. What draws the
 // hero, stands the eye and moves the feet asks here (fight/FightHero.tsx, fight/fightView.ts, player/view.ts); titan.ts wakes them.
+import { ownHero } from '../game/heroes.ts';
 import type { Flat, Point } from '../types/place.ts';
 
 /** How tall the giant stands where nothing is over them: the hero is 1.8 m. */
@@ -10,8 +11,8 @@ export const THIMBLE = 0.58;
 export const WINGS = 0.68;
 
 export const form = {
-  /** How many times their own height the hero stands, eased; 1 with no giant. */
-  tall: 1,
+  /** How many times a grown hero's height they stand, eased: their own (game/heroes.ts), with no giant. */
+  tall: ownHero().tall as number,
   /** How much of the dragon has come, 0 to 1. */
   dragon: 0,
   /** The dragon's own flight, m/s, for its body and its wings. */
@@ -24,6 +25,9 @@ export const form = {
 /** Whether the player is in either, however little of it is left. */
 export const reshaped = () => form.tall > 1.02 || form.dragon > 0.02;
 
+/** Whether the Thimble has them. */
+const shrunk = () => form.tall < 0.8 * ownHero().tall;
+
 /** What of the walk a giant changes, as a beast form does (game/beasts.ts). */
 export interface Strides { moveMult: number; gravityMult: number; jumpMult: number }
 const GIANTS: Strides = { moveMult: 1.45, gravityMult: 1.15, jumpMult: 1.9 };
@@ -31,10 +35,10 @@ const GIANTS: Strides = { moveMult: 1.45, gravityMult: 1.15, jumpMult: 1.9 };
 const SMALLS: Strides = { moveMult: 1.35, gravityMult: 0.9, jumpMult: 1.25 };
 /** Whether the steps are a giant's, which strike the ground and are heard by themselves (titan.ts). */
 export const isGiant = () => form.tall > 1.5;
-export const strides = (): Strides | null => (isGiant() ? GIANTS : form.tall < 0.8 ? SMALLS : null);
+export const strides = (): Strides | null => (isGiant() ? GIANTS : shrunk() ? SMALLS : null);
 
 /** The share of a blow either still feels. */
-export const hide = () => (isGiant() ? 0.35 : form.dragon > 0.5 ? 0.45 : form.tall < 0.8 ? 1.6 : 1);
+export const hide = () => (isGiant() ? 0.35 : form.dragon > 0.5 ? 0.45 : shrunk() ? 1.6 : 1);
 
 export interface Wings { ahead: number; side: number; up: boolean }
 const FLY = { mps: 17, climb: 10, hover: 3.2, top: 42, eases: 3.4, sinks: 9 };

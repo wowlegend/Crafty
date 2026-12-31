@@ -3,10 +3,10 @@
 // to white, and the ground takes it up. So nobody knows until the blow after, and to be told "not yet" is the best of news.
 //
 // What it holds is rolled, and in the bag, at the first blow, as the page of crates does it (ui/crates/CratePanel.tsx): nobody loses it by walking off.
-import type { LootDrop } from '../ecs/entity.ts';
+import type { CrateMade, LootDrop } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { cratesQuery, ecs, mobsQuery } from '../ecs/world.ts';
-import { BREAKING, BREAKS_AT, CRATE, goesAfter, shownAfter } from '../game/crates.ts';
+import { BREAKING, BREAKS_AT, CRATE, CRATES_MADE, goesAfter, shownAfter } from '../game/crates.ts';
 import { opening } from '../game/crateNews.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { playerPoint } from '../game/playerPoint.ts';
@@ -51,7 +51,7 @@ function hit(c: LootDrop) {
   it.n += 1;
   it.at = c.age;
   if (it.n >= BREAKS_AT[it.won.weapon.rarity]) it.burstAt = c.age;
-  aside(() => [NOTE.crate, p.x, p.y, p.z, c.spin ?? 0, it.n, CRATE_WEAPONS.findIndex((w) => w === it.won.weapon)]);
+  aside(() => [NOTE.crate, p.x, p.y, p.z, c.spin ?? 0, it.n, CRATE_WEAPONS.findIndex((w) => w === it.won.weapon), CRATES_MADE.indexOf(c.made ?? 'oak')]);
   shows(c, true);
 }
 /** What that blow looks and sounds like. A friend's shakes nothing here, its rings and its flash come with their other powers (powers/mirror.ts), and its light and
@@ -89,13 +89,13 @@ function shows(c: LootDrop, own: boolean) {
 /** So many of friends' crates are shown at once, and one they left half broken for so long, seconds. */
 const THEIRS_MOST = 12, EACH_MOST = 3, THEIRS_S = 30;
 /** Friend `of` has struck the crate at `at` for the `n`th time, and that is in it. */
-export function friendCrate(of: PlayerId, at: Point, spin: number, n: number, weapon: Weapon) {
+export function friendCrate(of: PlayerId, at: Point, spin: number, n: number, weapon: Weapon, made?: CrateMade) {
   const all = cratesQuery.entities.filter((c) => c.of !== undefined);
   let c = all.find((o) => o.of === of && Math.hypot(o.position.x - at.x, o.position.z - at.z) < 0.5 && !o.strike?.burstAt);
   if (!c) {
     if (all.length >= THEIRS_MOST || all.filter((o) => o.of === of).length >= EACH_MOST) return;
     c = ecs.add({
-      id: nextSpawnId(), isLootDrop: true, crate: true, item: CRATE, xp: 0, of, spin, age: 1, landedAt: 0, position: new Vector3(at.x, at.y, at.z), velocity: new Vector3(), landed() {}, taken() {},
+      id: nextSpawnId(), isLootDrop: true, crate: true, item: CRATE, xp: 0, of, made, spin, age: 1, landedAt: 0, position: new Vector3(at.x, at.y, at.z), velocity: new Vector3(), landed() {}, taken() {},
       step(it, dt) { it.age += dt; const s = it.strike; return { collected: s?.burstAt === undefined ? it.age - (s?.at ?? 0) > THEIRS_S : it.age - s.burstAt > goesAfter(s.won.weapon.rarity) + BREAKING.goneS, expired: true }; },
     } as LootDrop) as LootDrop;
     c.strike = { n: 0, at: 1, won: { weapon, isNew: false, copies: 0, wonder: null }, told: true };

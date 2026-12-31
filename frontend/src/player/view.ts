@@ -9,7 +9,8 @@ import { decayShake, shakeDir, shakeTrauma } from '../game/cameraShakeChannel.ts
 import { rideTurn } from '../game/movingGround.ts';
 import { BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M, TRANSFORM_CAM_SEC, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, transformCamEnvelope, transformCamPose } from '../game/transformCam.ts';
 import { SHAKE_WEIGHT_MAX, shakeOffset } from '../game/trauma.ts';
-import { MOUNTS, rideEye, riding } from '../pets/ride.ts';
+import { MOUNTS } from '../pets/mounts.ts';
+import { rideEye, riding } from '../pets/ride.ts';
 import { isGiant } from '../powers/form.ts';
 import { markFollowView } from '../render/followView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -39,8 +40,8 @@ function widen({ camera, velocityY }: Self, { trip }: Frame, pace: number, motio
   camera.updateProjectionMatrix();
 }
 
-/** How low a heavy body's feet fall, as a share of the hero's own pitch: the two great beasts', and the mounts'. */
-const BEAST_FALLS: Readonly<Partial<Record<string, number>>> = { ice: 0.68, arcane: 0.6 }, MOUNT_FALLS = { mother: 0.72, pup: 0.9 };
+/** How low a heavy body's feet fall, as a share of the hero's own pitch: the two great beasts'; a mount's own is with it (pets/mounts.ts). */
+const BEAST_FALLS: Readonly<Partial<Record<string, number>>> = { ice: 0.68, arcane: 0.6 };
 /** A gallop is heard in pairs, the second foot this soon behind the first, seconds. */
 const GALLOP_MPS = 9, GATHERED_S = 0.1;
 /** With this much water over the feet a step is heard in that, metres. A jump comes down slower than JUMPS_MPS; faster lands heavier, and hardest at HARDEST_MPS. */
@@ -49,7 +50,8 @@ const ANKLE_M = 0.15, JUMPS_MPS = 14, HARDEST_MPS = 38;
 /** Footsteps in stride, by what is underfoot and whose feet they are, and the thud and the dip of a landing. A giant's are its own (powers/titan.ts). */
 function tread(p: Self, f: Frame, walks: boolean, pace: number) {
   const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, play = isGiant() ? null : useGameStore.getState().playSpatialSound;
-  const mount = riding(), low = mount ? MOUNT_FALLS[mount] : (f.asBeast && BEAST_FALLS[useGameStore.getState().activeBeastForm ?? '']) || 1, gallops = !!mount && pace > GALLOP_MPS;
+  const mount = riding(), low = mount ? MOUNTS[mount].falls : (f.asBeast && BEAST_FALLS[useGameStore.getState().activeBeastForm ?? '']) || 1, gallops = !!mount && pace > GALLOP_MPS;
+  if (!low) return; // it floats
   const wades = walks && f.waterFace !== null && f.waterFace > f.feetY + ANKLE_M;
   const dust = (on: string, speed?: number) => { if (!wades) kickUp(f.at.x, f.feetY, f.at.z, on, speed); };
   const splash = (rate: number, reach: number) => play?.('splash', [f.at.x, f.waterFace!, f.at.z], rate, reach);

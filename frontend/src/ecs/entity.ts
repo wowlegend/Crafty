@@ -4,8 +4,8 @@
  * with the game.
  */
 import type { PlayerId } from '../net/messages.ts';
-import type { CrateHeld } from '../game/crates.ts';
-import type { Vector3 } from 'three';
+import type { CRATES_MADE, CrateHeld } from '../game/crates.ts';
+import type { Camera, Vector3 } from 'three';
 import type { ItemName } from '../data/items.ts';
 import type { Affix, Trait } from '../game/traits.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
@@ -217,6 +217,8 @@ interface Body extends Marks {
   toward?: number;
   /** What a beast does with itself while nobody is after it (game/wildLife.ts): its picture's own, written each frame. */
   does?: 'sleep' | 'graze' | null;
+  /** Until when it is glad, on the world's clock: it plays its joy, where it has one. */
+  happyUntil?: number;
   /** A move they are given, done once, and since when, world (render/folk.ts). */
   plays?: string | null;
   playsFrom?: number;
@@ -292,7 +294,7 @@ export interface Mob extends Body {
 }
 
 /** One of a player's squad: bound from a mob, whose fields it keeps, or born of two (game/hybrids.js). */
-export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
+export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> { /** What its player calls it. */ givenName?: string | undefined; /** Its player sits on it: puts it under them, each frame it is drawn (pets/creatureRide.ts). */ carries?: ((camera: Camera) => void) | null }
 
 /** What one step of a pickup came to: `expired` is banked from out of reach, `landed` the one step it came down in. */
 export interface Stepped { collected: boolean; expired?: boolean; landed?: boolean }
@@ -318,12 +320,16 @@ type Pickup = {
   askedAt?: number;
 };
 
+/** The crate of the forge, or one of the place it came from. */
+export type CrateMade = (typeof CRATES_MADE)[number];
 export type LootDrop = Pickup & {
   isLootDrop: true;
   item: ItemName;
   xp: number;
   // A drop with a fall and a welcome of its own: a blood lord's crate (night/spoils.ts, drawn by night/spoilsViews.tsx)
   crate?: boolean;
+  /** Where a crate came from, which is how it is made (render/CrateModel.tsx). */
+  made?: CrateMade;
   step?: DropStep;
   /** The player's blows on it: how many, its age at the last, what it holds, its age as it broke, whether that was told, and whether a friend's goes without its light (night/crateBreak.ts). */
   strike?: { n: number; at: number; readonly won: CrateHeld; burstAt?: number; told?: boolean; dim?: boolean };

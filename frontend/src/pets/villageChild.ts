@@ -2,6 +2,7 @@
 // Drawn by VillageChildView.tsx, and there only while somebody of this page is near enough to see her.
 import { emit, EVENTS } from '../game/eventBus.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
+import { ownChild } from '../game/heroes.ts';
 import { treasureTaken } from '../game/story.ts';
 import { leaderNow, worldNow } from '../game/worldClock.ts';
 import type { Line } from '../i18n/i18n.ts';
@@ -57,7 +58,7 @@ export function stand(s: GameState, who: Flat & { y: number }, dt: number): void
 /** One frame of her, `dt` world seconds on; `animals` are those she runs after, and `called` is whether her father has called her in. */
 export function stepTansy(dt: number, animals: readonly Animal[], called = false): void {
   const p = me(), far = Math.hypot(p.x, p.z), s = useGameStore.getState();
-  here = far < (here ? GONE_M : NEAR_M);
+  here = !ownChild() && far < (here ? GONE_M : NEAR_M);
   if (!here) { tansy.out = false; high = NaN; return; }
   const indoors = called || s.isDay === false || !!s.siege || !!s.coach, feet = playerFeet().y;
   if (dt > 0) {

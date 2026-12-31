@@ -22,6 +22,7 @@ import type { IconName } from '../primitives/Icon.tsx';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { HeroPicker } from './HeroPicker.tsx';
 import { HeroWindow } from './HeroWindow.tsx';
+import { LookPicker } from './LookPicker.tsx';
 import { ItemLook } from './ItemLook.tsx';
 import { itemName } from './names.ts';
 
@@ -70,7 +71,7 @@ function Fighter({ equipment }: { equipment: GameState['equipment'] }) {
 export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const t = useT();
   const { blocks, equipment, coins } = useGameStore(useShallow((s) => ({ blocks: s.inventory.blocks, equipment: s.equipment ?? {}, coins: s.coins })));
-  const [look, setLook] = React.useState<BagKey | null>(null);
+  const [look, setLook] = React.useState<BagKey | null>(null), [dyes, setDyes] = React.useState(false);
   const touch = isTouchDevice();
   // Chrome gives a tapped button the focus before its click: the first tap would look and act at once. Safari gives none.
   const noFocus = (e: React.MouseEvent) => { if (touch) e.preventDefault(); };
@@ -123,11 +124,11 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
               </React.Fragment>
             ))}
           </div>
-          <HeroPicker />
+          <HeroPicker dyes={dyes} onDyes={() => setDyes(!dyes)} />
         </div>
 
         <div className="menu-col">
-          <div className="menu-scroll menu-col" style={{ gap: 20 }}>
+          {dyes ? <LookPicker /> : <div className="menu-scroll menu-col" style={{ gap: 20 }}>
             {shelves.length === 0 && <p className="menu-key">{t('gear.bagEmpty')}</p>}
             {shelves.map(([id, items]) => (
               <section key={id} className="menu-col" style={{ minHeight: 'auto' }}>
@@ -145,7 +146,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
                 </div>
               </section>
             ))}
-          </div>
+          </div>}
         </div>
 
         <div className="menu-col">

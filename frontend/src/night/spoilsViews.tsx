@@ -72,7 +72,7 @@ export const CrateDropRender = memo(({ entity }: { entity: LootDrop }) => {
   });
   return (
     <group ref={root}>
-      <group rotation={[0, (entity.spin ?? 0) + Math.PI, 0]}><group ref={body} scale={CRATE_SCALE}><CrateModel pose={pose} /></group></group>
+      <group rotation={[0, (entity.spin ?? 0) + Math.PI, 0]}><group ref={body} scale={CRATE_SCALE}><CrateModel made={entity.made} pose={pose} /></group></group>
       {weapon && <Rising name={weapon} entity={entity} />}
     </group>
   );

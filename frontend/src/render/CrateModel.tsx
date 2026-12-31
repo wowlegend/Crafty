@@ -3,22 +3,29 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import crateUrl from './models/crate.glb?url';
+import type { CrateMade } from '../ecs/entity.ts';
+import lord from './models/crate-lord.glb?url';
+import sea from './models/crate-sea.glb?url';
+import storm from './models/crate-storm.glb?url';
+import oak from './models/crate.glb?url';
 import { heldParts, heldSky } from './heldLook.js';
 import { useHeldModel } from './playerRender.jsx';
+
+/** A chest is of the place it came from (night/spoils.ts): the sea's, the storm's, a lord's, or plain oak. */
+const CRATES: Readonly<Record<CrateMade, string>> = { oak, sea, storm, lord };
 
 /** The light in it, until it is known what is. */
 export const CRATE_LIGHT = new THREE.Color('#FF8A2E').multiplyScalar(2.2);
 const LIGHT = CRATE_LIGHT;
 
 /** Fetch it before one is due, so it is there when it falls. */
-export const fetchCrate = () => import('./handModel.jsx').then((kit) => kit.loadHeldModel(crateUrl)).catch(() => {});
+export const fetchCrate = (made: CrateMade = 'oak') => import('./handModel.jsx').then((kit) => kit.loadHeldModel(CRATES[made])).catch(() => {});
 
 /** How it stands this frame: its lid, radians up from shut, or how long ago it was torn off (below zero: it was not) and how hard; and the light in it. */
 export interface CratePose { lid: number; torn: number; force: number; light: THREE.Color }
 
-export function CrateModel({ pose }: { pose?: CratePose }) {
-  const model = useHeldModel(crateUrl);
+export function CrateModel({ made = 'oak', pose }: { made?: CrateMade; pose?: CratePose }) {
+  const model = useHeldModel(CRATES[made]);
   return model && <Shut gltf={model.gltf} pose={pose} />;
 }
 

@@ -12,6 +12,7 @@ import type { GameState } from '../../store/gameState.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { lastPlayedText } from '../lastPlayed.ts';
 import { worldName } from '../worldName.ts';
+import { childAt, chooseHero, HEROES, useOwnHero } from '../../game/heroes.ts';
 import { goToWorld } from '../../game/worldSwitch.ts';
 import { net } from '../../net/role.ts';
 import { recoverFromContextLoss } from '../../game/contextRecovery.ts';
@@ -42,6 +43,8 @@ const go = (note: Parameters<typeof goToWorld>[0]) => { const refused = goToWorl
 
 const HELD = { stopped: 'menu.heldStopped', unreadable: 'menu.heldUnreadable', newer: 'menu.heldNewer' } as const;
 
+const LITTLE = HEROES.findIndex((h) => h.child);
+
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
 
@@ -56,7 +59,7 @@ const recover = () => recoverFromContextLoss({ getState: useGameStore.getState, 
 
 export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (panel: 'friends' | 'worlds' | 'settings' | 'homeScreen') => void }) {
   const t = useT();
-  const locale = useGameStore((s) => s.locale);
+  const locale = useGameStore((s) => s.locale), little = useOwnHero((s) => childAt(s.hero));
   const world = useGameStore((s) => s.continueWorld);
   const held = useGameStore((s) => s.bootHeld), vigil = useGameStore((s) => s.vigil);
   const notice = useGameStore((s) => s.titleNotice), way = useGameStore((s) => s.titleWay);
@@ -81,7 +84,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   // An icon keeps the address it was made at: from another of the game's, the way to its own comes first.
   const [inside] = useState(insideApp);
   const [offers] = useState(() => !inside && !!world && !window.__home && homeWord() !== null);
-  const play = () => { if (offers) homeSaid(); onPlay(); };
+  const play = () => { if (lost) { recover(); return; } if (offers) homeSaid(); onPlay(); };
 
   const list = useRef<HTMLElement>(null!);
   const onKeyDown = useCallback((e: KeyboardEvent) => {
@@ -115,7 +118,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
         </div>
         <nav ref={list} aria-label={t('a11y.titleMenu')} className="title-list">
           <div>
-            <Button variant="primary" size={null} onClick={lost ? recover : play} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
+            <Button variant="primary" size={null} onClick={play} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
               {vigil ? t('menu.hold') : world ? t('menu.continue') : t('menu.start')}
             </Button>
             {world && <p data-testid="title-continue-meta" className="title-note">{vigil ? t('menu.hold.meta', { n: vigil.held, best: vigil.best }) : continueCaption(world, t, locale)}</p>}
@@ -126,6 +129,8 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           </div>
           {!world && held && held.reason !== 'unreadable' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t(held.reason === 'newer' ? 'noCard.again' : 'menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
+          {/* Who hands the game to a child of four never opens the bag to find the hero whom nothing can hurt. */}
+          {!world && !vigil && !visiting() && !little && <Line icon="paw" onClick={() => { chooseHero(LITTLE); play(); }} data-testid="title-little">{t('menu.little')}</Line>}
           {!vigil && !visiting() && <Line icon="moon" onClick={() => { location.search = 'hold=friends'; }} data-testid="title-hold">{t('menu.hold.friends')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           {hasOpenWorlds && !visiting() && <Line icon="fire" onClick={() => { location.search = 'open'; }} data-testid="title-everyone">{t('menu.everyone')}</Line>}

@@ -61,10 +61,10 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
   const textRef = useRef<CanvasText>(null);
   // [rank, body, height]: the tag's height over the mob (eliteLook.ts nametagY), worked out again only if one of them changes.
   const lift = useRef<[rank: Bearer['elite'], body: number | undefined, up: number]>(null);
-  // [locale, rank, name]: worked out again only if one of them changes.
-  const said = useRef<[locale: string, rank: Bearer['elite'], name: string, trait: Bearer['trait']]>(null);
+  // [locale, rank, name, trait, given name]: worked out again only if one of them changes.
+  const said = useRef<[locale: string, rank: Bearer['elite'], name: string, trait: Bearer['trait'], given: string | undefined]>(null);
   useFrame(({ camera }) => {
-    const g = groupRef.current;
+    const g = groupRef.current, given = 'givenName' in entity ? entity.givenName : undefined;
     if (!g) return;
     const st = useGameStore.getState();
     if (titleViewOn() || st.missionShot || pictureAsked()) { g.visible = false; return; } // the title, a filmed moment and a picture name no one
@@ -73,7 +73,7 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;
     const dist = Math.hypot(dx, dz);
     const locale = st.locale || 'en';
-    if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite || said.current[3] !== entity.trait) said.current = [locale, entity.elite, entityName(t, entity), entity.trait];
+    if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite || said.current[3] !== entity.trait || said.current[4] !== given) said.current = [locale, entity.elite, entityName(t, entity), entity.trait, given];
     const { visible, text = '', color = '', showBar = false, hpFrac = 1 } = nametagFor(entity, dist, said.current[2], st.binds > 0);
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
     g.visible = visible && entity.health > 0 && st.targetEntity?.id !== entity.id && !entity.great; // one with a name has the bar at the top

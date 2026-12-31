@@ -2,12 +2,18 @@
 // player it chases: otherwise two who circle a brute would have it spin on the spot.
 
 import type { Point } from '../types/place.ts';
+import { CHILD } from './heroes.ts';
 
 /** Another player takes a chasing mob over at this share of the distance to the one it chases. */
 const TURN_AT = 0.6;
 
 /** `vx`, `vz`: how it moves, metres a second. `low`: nearly down, so one fewer dares attack at a time. */
-export interface Prey extends Point { id: number; vx?: number; vz?: number; low?: boolean; /** They stand holding a great blow back. */ holds?: boolean }
+export interface Prey extends Point { id: number; vx?: number; vz?: number; low?: boolean; /** They stand holding a great blow back. */ holds?: boolean; /** A child: nobody hunts her. */ spared?: boolean }
+/** What is left of a monster's pace in the light a child carries by night (game/heroes.ts CHILD): the dark goes slowly there. */
+export const inHerLight = (at: Point, children: readonly Point[]): number =>
+  children.some((p) => Math.hypot(p.x - at.x, p.z - at.z) < CHILD.lightM && Math.abs(p.y - at.y) < 4) ? CHILD.slows : 1;
+/** Who of them is hunted: a child is not, though somebody is always given. */
+export const hunted = <P extends Prey>(prey: P[]): P[] => { const all = prey.filter((p) => !p.spared); return all.length ? all : prey; };
 /** The share of its health a player is nearly down at. */
 export const LOW = 0.3;
 

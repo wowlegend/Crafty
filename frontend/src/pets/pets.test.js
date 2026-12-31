@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkName, NAME_IDEAS } from './names.ts';
 import { GROW_WINS, livePup, newPup, stageOf } from './pup.ts';
-import { MOUNTS, dismount, mount, rideEye, rideNow, rideSight, riding, stepRide } from './ride.ts';
+import { MOUNTS } from './mounts.ts';
+import { dismount, mount, rideEye, rideNow, rideSight, riding, stepRide } from './ride.ts';
 import { pet, petOffer, resetPet, stepPet, touchPet } from './petBrain.ts';
 import { form } from '../powers/form.ts';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';

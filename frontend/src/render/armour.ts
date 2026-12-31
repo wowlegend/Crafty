@@ -1,20 +1,29 @@
-// armour.ts: the armour a hero wears (scripts/art/sculpt/cast/armour_*.py, one file a suit). The three heroes stand on the same joints, so a suit
+// armour.ts: the armour a hero wears (scripts/art/sculpt/cast/armour_*.py and hat_*.py, one file a suit). The three heroes stand on the same joints, so a suit
 // hangs on the bones of whoever wears it and moves as they do. A part is told by the joint it hangs on, and what lies under it is left out of the
 // hero (scripts/art/armour-hides.mjs): nothing pokes through, and a hero in a helm costs less to draw than one with their hair loose.
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { SUITS, suitsOf, type ArmourSlot, type SuitLetter } from '../game/armour.ts';
-import type { HeroId } from '../game/heroes.ts';
+import { armourLook, SUITS, suitsOf, type ArmourSlot, type SuitLetter } from '../game/armour.ts';
+import { CHILD, HEROES, type HeroId } from '../game/heroes.ts';
 import { plainNumbers } from '../utils/plainNumbers.ts';
 import { loadCharacterModel } from './characterModels.ts';
 import { widenJoints } from './cloneSkinned.ts';
+import cinder from './models/armour-cinder.glb?url';
 import crown from './models/armour-crown.glb?url';
 import crystal from './models/armour-crystal.glb?url';
 import dragonCrown from './models/armour-dragon-crown.glb?url';
+import dusk from './models/armour-dusk.glb?url';
 import iron from './models/armour-iron.glb?url';
 import leather from './models/armour-leather.glb?url';
+import pale from './models/armour-pale.glb?url';
+import antlers from './models/hat-antlers.glb?url';
+import captain from './models/hat-captain.glb?url';
+import frog from './models/hat-frog.glb?url';
+import star from './models/hat-star.glb?url';
+import straw from './models/hat-straw.glb?url';
+import wreath from './models/hat-wreath.glb?url';
 
-const MODELS: Readonly<Record<(typeof SUITS)[SuitLetter], string>> = { leather, iron, crystal, crown, 'dragon-crown': dragonCrown };
+const MODELS: Readonly<Record<(typeof SUITS)[SuitLetter], string>> = { leather, iron, crystal, crown, 'dragon-crown': dragonCrown, cinder, dusk, pale, antlers, captain, frog, star, straw, wreath };
 type Ranges = Record<'near' | 'far', [start: number, count: number]>;
 type Hides = Partial<Record<HeroId, Partial<Record<ArmourSlot, number[]>>>>;
 
@@ -44,6 +53,8 @@ function drop(of: THREE.BufferGeometry) {
   of.dispose();
 }
 
+/** Its glow map is even; this is what it is worth. */
+const glowOf = (gltf: GLTF) => 0.8 / Math.max(0.05, Number(gltf.scene.userData.glow) || 1);
 const skinOf = (gltf: GLTF) => { let s: THREE.SkinnedMesh | null = null; gltf.scene.traverse((o) => { if (!s && (o as THREE.SkinnedMesh).isSkinnedMesh) s = o as THREE.SkinnedMesh; }); return s! as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; };
 
 /** Those plates of a suit that are worn at `slots`. */
@@ -106,7 +117,7 @@ export interface Dressed {
   look: string;
   /** The hero without what the armour covers. */
   geometry: THREE.BufferGeometry;
-  plates: { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; like: THREE.MeshStandardMaterial; /** Whose pictures these are (nearPictures.ts). */ of: GLTF; /** It is the shield, which one's own eyes see as well. */ held: boolean }[];
+  plates: { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; like: THREE.MeshStandardMaterial; /** How bright what glows on it is (its glow map is even). */ glow: number; /** Whose pictures these are (nearPictures.ts). */ of: GLTF; /** It is the shield, which one's own eyes see as well. */ held: boolean }[];
   shield: Shield | null;
   dispose(): void;
 }
@@ -116,7 +127,8 @@ export interface Wearer { id: HeroId; root: THREE.Object3D; geometry: THREE.Buff
 
 /** `hero` in what `look` says (game/armour.ts), once its suits are here. One that would not come is left off. `own`: the player's, whose shield is drawn by itself. */
 export async function dress(hero: Pick<Wearer, 'root' | 'geometry' | 'id'>, look: string, own = false): Promise<Dressed> {
-  const suits = await Promise.all([...suitsOf(look)].map(async ([letter, slots]) => ({ slots, model: await loadCharacterModel(MODELS[SUITS[letter]]) })));
+  const child = HEROES.some((h) => h.id === hero.id && h.child);
+  const suits = await Promise.all([...suitsOf(child ? `${look[0]}--${look[3]}` : look)].map(async ([letter, slots]) => ({ slots, model: await loadCharacterModel(MODELS[SUITS[letter]]) })));
   const out: Dressed['plates'] = [], covered: number[][] = [];
   let shield: Shield | null = null;
   for (const { slots, model } of suits) {
@@ -124,12 +136,36 @@ export async function dress(hero: Pick<Wearer, 'root' | 'geometry' | 'id'>, look
     const skin = skinOf(model.gltf), hides = (model.gltf.scene.userData.hides as Hides | undefined)?.[hero.id];
     if (slots.includes('offhand')) shield = new Shield(hero.root);
     const bones = skin.skeleton.bones.map((b) => (b.name === 'shield' ? shield?.bone : hero.root.getObjectByName(b.name)) as THREE.Bone ?? hero.root as THREE.Bone);
+    const rest = child ? skin.skeleton.boneInverses.map((m, i) => (skin.skeleton.bones[i].name === 'head' ? m.clone().premultiply(_m.makeScale(CHILD.head, CHILD.head, CHILD.head)) : m)) : skin.skeleton.boneInverses;
     const parts: readonly (readonly ArmourSlot[])[] = own ? [slots.filter((s) => s !== 'offhand'), slots.filter((s) => s === 'offhand')].filter((p) => p.length) : [slots];
-    for (const part of parts) out.push({ geometry: plates(skin, part), skeleton: new THREE.Skeleton(bones, skin.skeleton.boneInverses), like: skin.material, of: model.gltf, held: own && part[0] === 'offhand' });
+    for (const part of parts) out.push({ geometry: plates(skin, part), skeleton: new THREE.Skeleton(bones, rest), like: skin.material, glow: glowOf(model.gltf), of: model.gltf, held: own && part[0] === 'offhand' });
     for (const s of slots) if (hides?.[s]) covered.push(hides[s]);
   }
   const all = hero.geometry.index!.count / 3, hid = new Uint8Array(all), sure = covered.filter((runs) => runs.reduce((a, n) => a + n, 0) === all);
   for (const runs of sure) { let at = 0; runs.forEach((n, i) => { if (i % 2) hid.fill(1, at, at + n); at += n; }); }
   const geometry = sure.length ? some(hero.geometry, (t) => !hid[t]) : hero.geometry;
   return { look, geometry, plates: out, shield, dispose() { for (const p of out) { p.skeleton.dispose(); drop(p.geometry); } if (geometry !== hero.geometry) drop(geometry); shield?.bone.removeFromParent(); } };
+}
+
+/** One piece with nobody in it, as it lies on the ground: at rest, about its own middle, in the far copy's few triangles. Null where it would not come. */
+export async function pieceAlone(item: string, slot: ArmourSlot): Promise<{ geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial; glow: number } | null> {
+  const [letter] = suitsOf(armourLook({ [slot]: item })).keys(), model = letter && await loadCharacterModel(MODELS[SUITS[letter]]);
+  if (!model) return null;
+  const skin = skinOf(model.gltf), of = plates(skin, [slot]), index = of.index!.array, [from, count] = (of.userData.ranges as Ranges).far, at = new Map<number, number>(), list: number[] = [], v = new THREE.Vector3();
+  model.gltf.scene.updateMatrixWorld(true);
+  for (let i = from; i < from + count; i++) { const n = index[i]; if (!at.has(n)) at.set(n, at.size); list.push(at.get(n)!); }
+  const p = new Float32Array(at.size * 3), n = new Float32Array(at.size * 3), uv = new Float32Array(at.size * 2), N = of.getAttribute('normal'), U = of.getAttribute('uv'), C = of.getAttribute('color') as THREE.BufferAttribute | undefined, c = C && new Float32Array(at.size * 3);
+  for (const [was, now] of at) {
+    skin.getVertexPosition(was, v).toArray(p, now * 3);
+    for (let k = 0; k < 3; k++) n[now * 3 + k] = N.getComponent(was, k);
+    uv[now * 2] = U.getX(was); uv[now * 2 + 1] = U.getY(was);
+    if (c && C) for (let k = 0; k < 3; k++) c[now * 3 + k] = C.getComponent(was, k);
+  }
+  drop(of);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(p, 3)); geometry.setAttribute('normal', new THREE.BufferAttribute(n, 3)); geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (c) geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  geometry.setIndex(list);
+  geometry.center();
+  return { geometry, material: skin.material, glow: glowOf(model.gltf) };
 }

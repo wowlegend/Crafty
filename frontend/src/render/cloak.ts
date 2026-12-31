@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 
 /** What the model says: the joints of each column from the top, and from the last of each to its hem. */
-export interface CloakSpec { columns: string[][]; hems: [number, number, number][] }
+export interface CloakSpec { columns: string[][]; hems: [number, number, number][]; /** How much thicker its wearer is than BODY says. */ stout?: number }
 
 /** A step is no longer than this, and a frame takes as many of one length as fill it: what is left over for the next frame would have the shoulders go on without the cloth. */
 const STEP_S = 1 / 90, MOST = 4;
@@ -33,7 +33,7 @@ export class Cloak {
   private h = 0;
   private clock = 0;
 
-  constructor(root: THREE.Object3D, { columns, hems }: CloakSpec) {
+  constructor(root: THREE.Object3D, { columns, hems, stout = 1 }: CloakSpec) {
     this.root = root;
     const at = (n: string) => root.getObjectByName(n)!;
     this.columns = columns.map((names, c) => names.map((n, i) => {
@@ -44,7 +44,7 @@ export class Cloak {
     // As it was cut: every joint without a turn of its own.
     const cut = columns.map((names, c) => { const p = at(names[0]).position.clone(); return this.columns[c].map((k) => p.add(k.arm).clone()); });
     for (let c = 0; c + 1 < columns.length; c++) for (let i = 0; i < columns[c].length; i++) this.across.push({ a: this.columns[c][i], b: this.columns[c + 1][i], long: cut[c][i].distanceTo(cut[c + 1][i]) });
-    for (const [a, b, r] of BODY) if (at(a) && at(b)) this.body.push({ a: at(a), b: at(b), r, p: new THREE.Vector3(), q: new THREE.Vector3() });
+    for (const [a, b, r] of BODY) if (at(a) && at(b)) this.body.push({ a: at(a), b: at(b), r: r * stout, p: new THREE.Vector3(), q: new THREE.Vector3() });
   }
 
   /** `dt` seconds of its wearer's own time. The world matrices under the root must be current, with every joint of the cloak at rest. */

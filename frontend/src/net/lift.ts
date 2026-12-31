@@ -3,9 +3,10 @@
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { nameText } from './names.ts';
-import { LIFT_M, mates, me } from './players.ts';
+import { ownChild } from '../game/heroes.ts';
+import { fallenBy, LIFT_M, mates, me } from './players.ts';
 import { maySound } from './gentle.ts';
-import { isNumber, onAct, worldHears } from './role.ts';
+import { act, isNumber, onAct, worldHears } from './role.ts';
 import type { PlayerId } from './messages.ts';
 
 /** Both are seen where they were a moment ago. */
@@ -17,6 +18,7 @@ const HELPED_MS = 1500;
 
 /** A visit's part of it: `tick` tells this player of a friend who fell, once a fall. */
 export function createLift() {
+  let askedAt = -Infinity;
   const lying = new Set<PlayerId>(), helped = new Map<PlayerId, number>();
   const offs = [
     onAct('coop.lift', (a, by) => {
@@ -40,6 +42,9 @@ export function createLift() {
   return {
     tick() {
       if (!worldHears('coop.lift')) return;
+      // A child lifts whoever she comes to, with no press.
+      const self = me(), near = self.alive && ownChild() ? fallenBy(self) : null, t = performance.now();
+      if (near && t - askedAt > HELPED_MS) { askedAt = t; act('coop.lift', { id: near.id }); }
       for (const f of mates()) {
         if (f.alive) { lying.delete(f.id); continue; }
         if (lying.has(f.id)) continue;

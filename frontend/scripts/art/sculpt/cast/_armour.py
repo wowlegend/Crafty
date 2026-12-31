@@ -29,6 +29,17 @@ def gridded(form, lo, hi, step=0.008):
     return f
 
 
+class Boot(Worn):  # noqa: F405
+    def attributes(self, p, bones):
+        colour, W = super().attributes(p, bones)
+        for sd in ('_L', '_R'):
+            hip, shin = bones.index('thigh' + sd), bones.index('shin' + sd)
+            over = np.maximum(0, (W[:, hip] - 0.9 * W[:, shin]) / 1.9)
+            W[:, hip] -= over
+            W[:, shin] += over
+        return colour, W
+
+
 class Suit:
     def __init__(self, shield=True):
         self.m = m = body()
@@ -38,8 +49,9 @@ class Suit:
         self.trunk = gridded(m.short(0.1).plain(60), (-0.30, w - 0.06, -0.26), (0.30, n + 0.07, 0.28))
         self.arm = gridded(m.plain(14), (-0.44, self.A['fore_L'][1] - 0.04, -0.20), (0.44, n + 0.12, 0.20))
 
-    def shell(self, name, voxel=0.0036, tris=2500, follow=24, edge=0.0012, **k):
-        s = Worn(self.m, name, voxel, tris, follow=follow, edge=edge, **k)  # noqa: F405
+    def shell(self, name, voxel=0.0036, tris=2500, follow=24, edge=0.0012, boot=False, **k):
+        """boot: it is off with the boots, so no part of it may hang on a thigh more than on the shin below (the game tells pieces apart by that)."""
+        s = (Boot if boot else Worn)(self.m, name, voxel, tris, follow=follow, edge=edge, **k)  # noqa: F405
         self.sh.append(s)
         return s
 

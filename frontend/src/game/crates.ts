@@ -29,6 +29,8 @@ export type Prize = 'legendary' | 'mythic';
 type Kept = 'rare' | 'legendary' | 'mythic';
 
 /** The crate's name in the bag. */
+/** What a crate can be made like, by the place it came from (night/spoils.ts), in the order friends tell each other: add at the end. */
+export const CRATES_MADE = ['oak', 'sea', 'storm', 'lord'] as const;
 export const CRATE = 'Weapon Crate';
 export const CRATE_PRICE = 45;
 

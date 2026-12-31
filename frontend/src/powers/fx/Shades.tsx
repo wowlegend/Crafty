@@ -36,7 +36,7 @@ function poseOf(s: Shade, now: number) {
 export function Shades() {
   const gltf = useHero(useOwnHero((o) => o.hero));
   const bodies = useMemo(() => (gltf ? Array.from({ length: MOST }, () => {
-    const hero = makeHero(gltf, '#ffffff'), material = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: true });
+    const hero = makeHero(gltf, null), material = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: true });
     const skin = new THREE.SkinnedMesh(hero.geometry, material);
     skin.bind(hero.skeleton, new THREE.Matrix4());
     skin.frustumCulled = false;
@@ -50,7 +50,7 @@ export function Shades() {
     return { hero, group, material, blade };
   }) : []), [gltf]);
   const root = useRef<THREE.Group>(null);
-  useEffect(() => () => { for (const b of bodies) { b.material.dispose(); b.blade.geometry.dispose(); } }, [bodies]);
+  useEffect(() => () => { for (const b of bodies) { b.hero.dispose(); b.material.dispose(); b.blade.geometry.dispose(); } }, [bodies]);
   useFrame(() => {
     const now = worldNow();
     // The player's own before their friends', of whom there may be more than there are bodies.

@@ -338,12 +338,14 @@ it('a friend sees the wave, the blades and the small ones that a wonder of this 
 it('a crate that breaks is told with its place, its blows and what is in it', () => {
   company();
   const seen = vi.fn(); GameMethods.friendCrate = seen;
-  aside(() => [NOTE.crate, 1.5, 0, -2.2, 0.5, 3, 12]);
+  aside(() => [NOTE.crate, 1.5, 0, -2.2, 0.5, 3, 12, 1]);
   shows(FRIEND, tells()!);
-  const [of, at, spin, n, weapon] = seen.mock.calls[0]!;
-  expect([of, spin, n, weapon]).toEqual([FRIEND, 0.5, 3, CRATE_WEAPONS[12]]);
+  const [of, at, spin, n, weapon, made] = seen.mock.calls[0]!;
+  expect([of, spin, n, weapon, made]).toEqual([FRIEND, 0.5, 3, CRATE_WEAPONS[12], 'sea']);
   expect([at.x, at.y, at.z].map((v) => Math.round(v * 10))).toEqual([15, 0, -22]);
   shows(FRIEND, { o: [0, 0, 0], a: [[NOTE.crate, 0, 0, 0, 0, 3, 99]] });
   expect(seen, 'a weapon there is none of').toHaveBeenCalledTimes(1);
+  shows(FRIEND, { o: [0, 0, 0], a: [[NOTE.crate, 0, 0, 0, 0, 3, 9]] });
+  expect(seen.mock.calls[1]![5], 'a page of the week before').toBe('oak');
   delete GameMethods.friendCrate;
 });

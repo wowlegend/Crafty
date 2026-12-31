@@ -245,6 +245,76 @@ export const world = [
     },
   },
   {
+    id: 'world-little-ones', proves: ['world-first-creature'], from: { at: 'home', time: 'morning' }, reload: true, limit: 120,
+    does: 'by day three young ones come to the fire of a hero who has no creature; the one stroked stays, is filmed and is given a name, and both are there after a reload',
+    async play(player, _s, t) {
+      const young = () => eyes().mobs.world.entities.filter((e) => String(e.id).startsWith('home_little_')), sits = () => { const y = young(); return y.length === 3 && y.every((e) => Math.hypot(e.position.x - 0.5, e.position.z + 3.9) < 4) && y; };
+      if (!t.ok(await t.soon(sits, 30), `not three of them at the fire: ${young().map((e) => e.type)}`)) return null;
+      const one = sits()[1];
+      await player.walk(one.position, { within: 1.8, limit: 20, fight: false, what: 'the little one' });
+      t.lookAt(one.position);
+      if (!t.ok(await t.soon(() => /little|小/i.test(t.prompt() ?? ''), 4), `beside it the button says "${t.prompt()}"`)) return null;
+      await t.talk();
+      t.ok(await t.soon(() => S().missionShot, 2), 'no film of it');
+      t.is(S().squad.map((a) => a.type), [one.type], 'the squad');
+      if (!t.ok(await t.soon(() => S().showPupName, 9), 'its name was never asked for')) return null;
+      const idea = document.querySelector('[data-testid="pup-name-ideas"] button:nth-of-type(2)')?.textContent;
+      await t.tap('[data-testid="pup-name-ideas"] button:nth-of-type(2)', 'the second idea');
+      await t.tap('[data-testid="pup-name-keep"]', 'the button that keeps it');
+      t.ok(await t.soon(() => !S().showPupName, 3), 'the page stays open');
+      t.is(S().squad[0]?.name, idea, 'its name');
+      t.ok(await t.soon(() => !young().length, 20), 'the others never went home');
+      return { type: one.type, name: idea };
+    },
+    async after(_p, _s, t, was) { t.ok(await t.soon(() => S().squad[0]?.name === was.name && S().squad[0]?.type === was.type, 8), `after the reload the squad is ${JSON.stringify(S().squad)}`); },
+  },
+  {
+    id: 'world-ride-a-creature', proves: ['world-creature-mount'], from: { squad: ['glacimane'] }, limit: 90,
+    does: 'the last shape of a creature carries its player at a gallop, faster than any legs, and the same key sets them down beside it',
+    async play(player, _s, t) {
+      const lynx = () => [...eyes().mobs.world.entities].find((e) => e.isAlly && e.type === 'glacimane');
+      if (!t.ok(await t.soon(lynx, 12), 'it never came')) return null;
+      for (let i = 0; i < 4 && !lynx().carries; i++) { t.lookAt(lynx().position); await t.talk(); await t.seconds(0.6); }
+      if (!t.ok(lynx().carries, `beside it the button says "${t.prompt()}"`)) return null;
+      const a = body();
+      t.hands.move({ f: 1 }); await t.seconds(2.5);
+      const gone = far(a, body()), under = far(lynx().position, body());
+      player.still();
+      t.ok(gone > 14, `${gone.toFixed(1)} m in two and a half seconds`);
+      t.ok(under < 1.5, `it runs ${under.toFixed(1)} m from its rider`);
+      await t.seconds(1.5);
+      await t.talk();
+      t.ok(await t.soon(() => !lynx().carries, 2), 'they are not let down');
+      return { gone, under };
+    },
+  },
+  {
+    id: 'world-tansy', proves: ['world-play-child'], from: { time: 'night', night: 2, hearth: 'lit' }, limit: 90,
+    does: 'a child is hurt by nothing and hunted by nobody, and strikes all the same',
+    async play(player, _s, t) {
+      const eye = () => S().gameCamera.position.y - body().feet, grown = eye();
+      await t.page('bag');
+      const her = t.byId('hero-tansy');
+      if (!t.ok(her, 'she is not among the heroes')) return null;
+      if (t.hands.kind === 'pad') her.click(); else t.hands.tap(her, 'Tansy');
+      await t.seconds(0.4);
+      await player.close();
+      const e = t.foe('zombie', { d: 4, hp: 400 }), had = S().playerHealth;
+      await t.seconds(5);
+      t.ok(!e.isAggro, 'the husk hunts her');
+      t.is(S().playerHealth, had, 'her health');
+      t.ok(eye() < grown - 0.2, `her eye is ${eye().toFixed(2)} m over the ground, a grown one's ${grown.toFixed(2)}`);
+      const stands = post(t, { d: 1.9 });
+      for (let i = 0; i < 4 && !(lost(stands) > 0); i++) { t.lookAt(t.chest(stands)); await t.strike(); await t.seconds(0.6); }
+      t.ok(lost(stands) > 0, 'her blows do nothing');
+      await t.page('bag');
+      const first = t.byId('hero-warden');
+      if (t.hands.kind === 'pad') first.click(); else t.hands.tap(first, 'the Warden');
+      await player.close();
+      return { eye: eye(), grown };
+    },
+  },
+  {
     id: 'world-tree-falls', proves: ['world-tree-jungle'], from: {}, limit: 90,
     does: 'a tree falls to a few blows and pays its wood',
     async play(player, _s, t) {

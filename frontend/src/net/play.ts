@@ -41,7 +41,8 @@ import { movesTold, ownActing, rodNow, type Acting } from '../fight/friendFight.
 import { eyeOf } from '../render/playerEye.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { heroIndex, useOwnHero } from '../game/heroes.ts';
-import { armourLook, armourTold, BARE } from '../game/armour.ts';
+import { lookCode, lookTold, useOwnLook } from '../game/looks.ts';
+import { armourLook, armourTold, BARE, inHat } from '../game/armour.ts';
 
 export const MAX_PLAYERS = 5;
 /** The most a world that leads itself has seats for (src/open/leader.ts; cloud/budget.ts SEATS sends no more there). */
@@ -109,6 +110,8 @@ export interface Friend extends Player, Acting {
   hero: number;
   /** The armour they are seen in (game/armour.ts). */
   armour: string;
+  /** The colours of their cloth, skin and hair (game/looks.ts lookCode). */
+  dyes: string;
   yaw: number;
   pitch: number;
   grounded: boolean;
@@ -208,7 +211,7 @@ function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colo
   return {
     id, agent: a === true, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, rod: 0, away: false,
-    beast: null, hero: 0, armour: BARE, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, litAt: 0, whiteAt: 0, fireAt: 0, act: 0, acts: 0, actMs: 0,
+    beast: null, hero: 0, armour: BARE, dyes: '', weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, litAt: 0, whiteAt: 0, fireAt: 0, act: 0, acts: 0, actMs: 0,
     emote: null, deck: null, seen: false, ways: {},
     track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity, grewAt: -Infinity, turned: {}, goes: false,
   };
@@ -308,15 +311,16 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   /** What changes seldom goes over the sure channel, when it does. */
   function look() {
     const s = useGameStore.getState();
-    const l: Messages['look'] = { w: s.equipment?.weapon ?? null, l: s.level, b: s.beastFormActive ? s.activeBeastForm : GameMethods.powers?.body() ?? null, h: useOwnHero.getState().hero, a: armourLook(s.equipment) };
+    const l: Messages['look'] = { w: s.equipment?.weapon ?? null, l: s.level, b: s.beastFormActive ? s.activeBeastForm : GameMethods.powers?.body() ?? null, h: useOwnHero.getState().hero, a: inHat(armourLook(s.equipment), useOwnLook.getState().look.hat), c: lookCode(useOwnLook.getState().look) };
     const text = JSON.stringify(l);
     if (text === lastLook) return;
     lastLook = text;
     if (host) for (const f of friends) send(f.id, { t: 'look', ...l, i: 0 }); else send(0, { t: 'look', ...l });
   }
-  function wear(f: Friend, { w, l, b, h, a }: Heard<'look'>) {
+  function wear(f: Friend, { w, l, b, h, a, c }: Heard<'look'>) {
     f.hero = heroIndex(h);
     f.armour = armourTold(a);
+    f.dyes = lookCode(lookTold(c));
     f.weapon = typeof w === 'string' && getItemSlot(w) === 'weapon' ? w : null;
     f.beast = typeof b === 'string' && (Object.hasOwn(BEAST_FORMS, b) || b === 'giant' || b === 'dragon') ? b : null;
     const level = levelOf(l), now = performance.now();
@@ -334,7 +338,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     if (now - f.dressedAt < DRESS_MS) return;
     const was = JSON.stringify(f.look), moved = wear(f, l);
     f.asked = levelOf(l.l) > f.level ? l : null;
-    f.look = { w: f.weapon, l: f.level, b: f.beast, h: f.hero, a: f.armour };
+    f.look = { w: f.weapon, l: f.level, b: f.beast, h: f.hero, a: f.armour, c: f.dyes };
     if (JSON.stringify(f.look) === was) return;
     f.dressedAt = now;
     if (moved) publish();

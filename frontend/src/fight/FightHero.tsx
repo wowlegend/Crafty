@@ -1,6 +1,6 @@
 // FightHero.tsx: the player's own body: seen whole from behind the shoulder, whatever it does, and through its own eyes as the two arms that hold
 // the weapon in a fight. It poses the body, draws what a blow leaves in the air, and sounds it.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import type { RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -22,17 +22,19 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
+import { useOwnLook } from '../game/looks.ts';
 import { makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
 import { lightHero } from '../render/heroLight.ts';
 import { drawAs } from '../render/characterInstance.ts';
 import { ArmourWorn, HELD, useArmour } from '../render/ArmourWorn.tsx';
-import { armourLook } from '../game/armour.ts';
+import { armourLook, inHat } from '../game/armour.ts';
 import { faceAwake, faceView } from '../game/faceView.ts';
 import { HeldBlock } from '../render/HeldBlock.tsx';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { axeAway } from '../arms/armsWorld.ts';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
+import { lanternLit, ownLantern } from '../render/lantern.ts';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { bladeBurns } from '../powers/caster.ts';
@@ -111,10 +113,13 @@ function BlockInHand({ fist }: { fist: THREE.Object3D }) {
 
 function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; colour: string }) {
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
+  const { tall } = HEROES[useOwnHero((s) => s.hero)];
   const fx = fightEffects(), ghosts = useMemo(() => new Ghosts(hero.skeleton, hero.geometry), [hero]);
-  useEffect(() => () => { ghosts.dispose(); hero.skeleton.dispose(); }, [ghosts, hero]);
+  useEffect(() => () => { ghosts.dispose(); hero.dispose(); }, [ghosts, hero]);
+  const dyes = useOwnLook((s) => s.look);
+  useLayoutEffect(() => hero.paint(dyes, colour), [hero, dyes, colour]);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), plates = useRef<THREE.Group>(null), arms = useRef<THREE.SkinnedMesh>(null);
-  const dressed = useGameStore((s) => armourLook(s.equipment)), worn = useArmour(hero, dressed, true);
+  const hat = useOwnLook((s) => s.look.hat), dressed = useGameStore((s) => inHat(armourLook(s.equipment), hat)), worn = useArmour(hero, dressed, true);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), crowd: new Crowd(), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
@@ -147,7 +152,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     return () => { fx.reached = null; };
   }, [fx]);
   const [lamp] = useState(() => ({ ...makeLightRequest(), anchor: new THREE.Object3D(), color: new THREE.Color('#fff1e0'), distance: 7, decay: 1.6 }));
-  useEffect(() => { const off = [registerPooledLight(fx.lamp), registerPooledLight(lamp)]; return () => { for (const f of off) f(); }; }, [fx, lamp]);
+  useEffect(() => { const off = [registerPooledLight(fx.lamp), registerPooledLight(lamp)]; return () => { ownLantern.carried = false; for (const f of off) f(); }; }, [fx, lamp]);
 
   // What lands is seen and heard.
   useEffect(() => { const seen = (l: Landed, whose: Whose | null = 'blow', heard = true) => {
@@ -229,7 +234,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     // The roar's camera sees them from outside once it has left the head; on its way, seen from behind before and after, there are no arms to see.
     const { staged } = fightLook, eye = rb.nextTranslation(), away = !!st.missionShot || staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
     const outside = fightLook.out > 0.35 || away || faces, alive = st.isAlive !== false;
-    const size = outside ? form.tall : 1; // the arms hang from the eye, which is as low as somebody small stands
+    ownLantern.carried = shows;
+    const size = outside ? form.tall / tall : 1; // the arms hang from the eye, which is as low as somebody small stands
     g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
     fx.group.visible = !st.missionShot && !titleViewOn();
     fx.without = form.tall < 1.1 && form.dragon < 0.5 ? null : playerFight.me; // a giant's blows are drawn by the powers (powers/titan.ts), a friend's beside it here
@@ -237,11 +243,13 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     fx.lit.level = Math.max(0.16, skyLevel.value); fx.bright = st.juiceIntensity ?? 1;
     handsAt(g.visible);
     grip.R = g.visible ? hero.fistR : null; grip.bare = thrown();
-    // By night and under a roof a lamp is held up beside the lens: what they put on is to be seen.
-    lamp.intensity = faces && g.visible ? LAMP * (1 - Math.min(1, skyLevel.value)) : 0;
+    // A lamp is held up beside the lens: what they put on is to be seen.
+    lamp.intensity = faces && g.visible ? LAMP * Math.max(FILL, 1 - skyLevel.value) : 0;
     if (lamp.intensity) { const { lens } = faceView, x = lens.x - eye.x, z = lens.z - eye.z, far = Math.hypot(x, z) || 1; lamp.anchor.position.set(eye.x + (x * 2 + z * 1.1) / far, eye.y + 1.5, eye.z + (z * 2 - x * 1.1) / far); }
     if (!g.visible) { fx.update(real, camera); ghosts.step(real, fx.bright, false); return; }
     whole.current!.visible = outside;
+    hero.lantern!.shown = outside;
+    hero.lantern!.glow(real, lanternLit());
     for (const m of plates.current!.children[0]?.children ?? []) m.visible = outside || m.name === HELD;
     arms.current!.visible = !outside;
 
@@ -281,6 +289,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     rec.step(own_dt, real, wnow, faces ? AT_EASE : me, say, faces ? null : playerFight.wears, faces ? null : deed, alive, faces ? null : gathers && GATHERS[gathers]);
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
     hero.root.position.y = own.lift;
+    hero.root.scale.setScalar(outside ? tall : 1);
     g.rotation.order = 'YXZ';
     if (outside) own.arms.back();
     if (outside && own.rod.lay(g, dt, fishPose)) hero.clasp(own.rod.second);
@@ -317,7 +326,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     g.updateMatrixWorld(true);
     hero.fistR.getWorldPosition(handsNow.R); hero.palm.getWorldPosition(handsNow.L); // the hand itself: what it held may be on the back
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
-    handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
+    handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size * tall);
     hero.intent = speed > 0.5; hero.watch = faces ? _eye.copy(camera.position) : foe ? _eye.set(foe.x, foe.y + foe.shape[1].b[1], foe.z) : sees && _eye.set(sees.at.x, sees.at.y + 0.5, sees.at.z); hero.shut = alive ? 0 : 0.85;
     hero.handsFull = style !== 'sword' || HANDS.test(doing) || travelPose.mode === 'glide' || fishPose.rod > 0;
     hero.guards = me.guard.up && !faces;
@@ -375,6 +384,8 @@ const inPool = () => playerFight.pool ?? 0;
 const TRIES = ['easeNeck', 'easeShoulder', 'easeLook', 'easeShoulder'], ARMED_S = 2.4;
 /** How bright the lamp beside the lens is in the dark. */
 const LAMP = 13;
+/** And by day, a share of that: a tree or an eave has them in the shade as often as not. */
+const FILL = 0.4;
 /** Nothing of a fight in it: they stand for their picture. */
 const AT_EASE = { move: null, ms: 0 } as unknown as typeof playerFight.me;
 const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _w = new THREE.Vector3(), _shift = new THREE.Matrix4();

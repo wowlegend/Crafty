@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SETS } from '../../src/game/sets.ts';
 import { describe, it, expect } from 'vitest';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';
 import { findIn } from '../../src/drops/chestFind.ts';
@@ -34,6 +35,7 @@ function sources() {
   for (const g of GOODS) add(g.give, 'forge:goods');
   for (const potion of ['Health Potion', 'Mana Potion']) add(potion, 'merchant');
   add(CRATE, 'merchant');
+  for (const items of Object.values(SETS)) for (const piece of items) add(piece, 'a lord of the night'); // night/lords/run.ts
   for (const r of Object.keys(ALL_RELICS)) add(r, 'any hostile'); // arms/relicPowers.js pickRelic
   for (const w of ALL_WEAPONS) add(w.name, w.giant ? 'forge:giant' : 'crate');
   return out;

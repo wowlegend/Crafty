@@ -42,10 +42,10 @@ export function ArmourWorn({ worn, hero, own = false, near }: { worn: Dressed; h
   });
   return (
     <group ref={all}>
-      {worn.plates.map(({ geometry, skeleton, like, held }) => (
+      {worn.plates.map(({ geometry, skeleton, like, held, glow }) => (
         <skinnedMesh key={geometry.uuid} name={held ? HELD : undefined} geometry={geometry} skeleton={skeleton} castShadow receiveShadow frustumCulled={!own}
           onUpdate={(m) => m.bind(skeleton, IDENTITY)} onBeforeRender={() => drawAs(geometry, hero.far ? 'far' : 'near')} onBeforeShadow={() => drawAs(geometry, 'far')}>
-          <MobRealMaterial own={own} like={like} />
+          <MobRealMaterial own={own} like={like} vertexColors={!!geometry.getAttribute('color')} emissiveIntensity={glow} />
         </skinnedMesh>
       ))}
     </group>
