@@ -96,7 +96,10 @@ export const anything = {
         // Walled in by what they built themselves: anyone would break out.
         if (i === 12) for (const a of round) { await p.face({ x: from.x + Math.cos(a) * 2, y: from.y, z: from.z + Math.sin(a) * 2 }); for (let n = 0; n < 6; n++) { hands.primary(true); await p.step(2); hands.primary(false); await p.seconds(0.4); } }
         hands.move(d.of([{ f: 1 }, { f: -1 }, { s: 1 }, { s: -1 }]));
-        for (let t = 0; t < 24 && S().isAlive; t++) { hands.jump(t % 8 < 4); await p.step(); }
+        for (let t = 0; t < 24 && S().isAlive; t++) {
+          if (openPanel().length) { hands.rest(); await p.close(); } // a picture they took comes up when it is ready
+          hands.jump(t % 8 < 4); await p.step();
+        }
         if (!S().isAlive) { falls += 1; await p.rise(); return; } // the buttons go with whoever falls
         hands.jump(false); hands.move();
         const at = body();
