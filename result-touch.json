@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2111,
+ "land": 32561075178,
+ "reached": 3,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.085,
+   "real": 18.906599999999976,
+   "did": {
+    "steps": 245,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 26.598,
+   "real": 26.611199999999954,
+   "did": {
+    "steps": 806,
+    "swings": 26,
+    "casts": 8,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 137
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": false,
+   "error": "the page threw: Failed to execute 'setPointerCapture' on 'Element': No active pointer with the given id is found.",
+   "out": {
+    "where": "home",
+    "acts": 387,
+    "buttons": 89,
+    "panels": "Settings LandMap Powers BuildingTools Achievements Credits QuestLog Inventory FieldGuide WorldManager Controls",
+    "falls": 0
+   },
+   "game": 239.217,
+   "real": 153.57690000000002,
+   "did": {
+    "steps": 7249,
+    "metres": 1382
+   },
+   "said": [
+    "57s presses anything at home"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mash/anything-goes-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 16.393,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

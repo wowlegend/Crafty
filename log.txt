@@ -1,0 +1,16 @@
+ok   title (8 s played in 19 s) {} {"steps":245,"films":1}
+ok   first fight (27 s played in 27 s) {"weapon":"Gravecleaver","dug":0} {"steps":806,"swings":26,"casts":8,"dodges":3,"roars":1,"metres":137}
+  ... anything goes, 45 s: 3166 steps, {"at":[75.2,44.9,-1.5],"health":"222/240","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skitterling 2 m","skitterling 2.7 m"],"panel":[]}
+  ... anything goes, 90 s: 4961 steps, {"at":[107.3,53.1,-40.6],"health":"240/240","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[1.3,22.2,65.4],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 7032 steps, {"at":[159.8,50,-48.7],"health":"230/230","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[53.8,19.1,57.3],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  page error: Failed to execute 'setPointerCapture' on 'Element': No active pointer with the given id is found.
+    at onPointerDown (http://127.0.0.1:37507/assets/panelBundle-BH1kTCVR.js:1:52887)
+    at Vf (http://127.0.0.1:37507/assets/react-CbKvcYuG.js:8:138209)
+    at http://127.0.0.1:37507/assets/react-CbKvcYuG.js:8:142941
+    at Ln (http://127.0.0.1:37507/assets/react-CbKvcYuG.js:8:15015)
+STOP anything goes (239 s played in 154 s) {"where":"home","acts":387,"buttons":89,"panels":"Settings LandMap Powers BuildingTools Achievements Credits QuestLog Inventory FieldGuide WorldManager Controls","falls":0} {"steps":7249,"metres":1382}
+       57s presses anything at home
+::error title=The robot stopped at "anything goes" (touch)::the page threw: Failed to execute 'setPointerCapture' on 'Element': No active pointer with the given id is found.
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+
+robot (touch, dice 2111, land 32561075178): 3 of 4 legs, 5 min of play in 3.6 min; stopped at "anything goes"
