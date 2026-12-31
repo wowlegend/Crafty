@@ -32,6 +32,14 @@ export const law = {
       if (S().submerged) p.fail('one swims where one should wade');
       hour(0.75); await p.seconds(6); await p.picture('mirror-by-night');
     }
+    if (it === 'wind') { // whoever has the kite opens it where they stand, and the wind takes them up over the land
+      window.useGameStore.setState({ travelGear: { ...S().travelGear, glider: true } });
+      const low = body().y; let top = low;
+      p.aim({ x: body().x + 60, y: body().y + 2, z: body().z + 40 });
+      p.hands.move({ f: 1 }); p.hands.jump(true); await p.step(4); p.hands.jump(false); await p.step(6); p.hands.jump(true); await p.step(3); p.hands.jump(false);
+      await p.until(() => { top = Math.max(top, body().y); return top - low > 35; }, 40, 'the wind to lift the kite');
+      await p.picture('wind-aloft'); p.still();
+    }
     if (it !== 'winter') return { law: it, leap: +high.toFixed(2), foot: +foot().toFixed(1) };
     seedClimate(S().worldSeed);
     const deep = (x, z) => surfaceBlockUnderfoot(x, z).groundY < 24, me = body();

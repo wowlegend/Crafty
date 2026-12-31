@@ -54,6 +54,9 @@ export function lawSky(m: SkyFrame): SkyFrame {
   }
   // THE NIGHT WITHOUT END: the sun's hour is never reached (mood.ts); the stars are near, and what grows gives the light (livingLight.ts).
   if (lawHere() === 'night') { m.stars *= 1.7; m.keyIntensity *= 0.62; m.grade.saturation += 0.08; }
+  // THE GREAT WIND: a washed sky, deep over one's head and bright along the land.
+  lawLook.gold.value = lawHere() === 'wind' ? 1 : 0;
+  if (lawLook.gold.value) { const d = m.daylight; m.skyTop.multiplyScalar(1 - 0.18 * d); toward(m.skyHorizon, PALE, 0.35 * d); m.grade.saturation += 0.05; }
   return m;
 }
 
