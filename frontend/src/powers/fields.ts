@@ -40,10 +40,10 @@ export function open(at: Point, r: number, ms: number, power = 1, end = 0) {
 export interface Orb { el: Cast; rock?: boolean; since: number; touched: Map<Mob, number>; x: number; y: number; z: number }
 export const orbs: Orb[] = [];
 const ORB_M = 2.3;
-/** Where the `i`th of `n` that circle a body is. */
-export function orbit(body: Point, i: number, n: number, since: number, now: number): Point {
+/** Where the `i`th of `n` that circle a body is. A stone goes round at the knee: at the chest it stood before whoever looks from behind them, each time round. */
+export function orbit(body: Point, i: number, n: number, since: number, now: number, rock = false): Point {
   const a = now * 0.0032 + (i / n) * Math.PI * 2, out = ORB_M * Math.min(1, (now - since) / 260);
-  return { x: body.x + Math.cos(a) * out, y: body.y + 0.35 + Math.sin(now * 0.004 + i * 2) * 0.18, z: body.z + Math.sin(a) * out };
+  return { x: body.x + Math.cos(a) * out, y: body.y + (rock ? -0.4 : 0.35) + Math.sin(now * 0.004 + i * 2) * (rock ? 0.1 : 0.18), z: body.z + Math.sin(a) * out };
 }
 
 export const mantle: { el: Cast | null; until: number; next: number; n: number; /** When it may ring a bell again. */ rings: number } = { el: null, until: 0, next: 0, n: 1, rings: 0 };
@@ -153,8 +153,8 @@ export function stepFields(dt: number) {
   if (twisters.length) stepTwisters(dt, now);
   if (me) {
     orbs.forEach((o, i) => {
-      Object.assign(o, orbit(me, i, orbs.length, o.since, now));
-      for (const e of nearest(o, 0.9, undefined, 2)) {
+      Object.assign(o, orbit(me, i, orbs.length, o.since, now, o.rock));
+      for (const e of nearest(o, o.rock ? 1 : 0.9, undefined, 2)) {
         if (now - (o.touched.get(e) ?? -Infinity) < 700 || !opens(me, e)) continue; // it goes round through a wall, and is of the one it circles
         o.touched.set(e, now);
         world.hurt(e, world.blow('player') * (o.rock ? 0.3 : 0.22), { el: o.rock ? null : o.el, by: 'player', force: 1 });

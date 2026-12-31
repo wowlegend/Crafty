@@ -41,7 +41,7 @@ const FLIES_MS = 350;
 const USE_M = 3.2;
 const DRY = -5;
 /** How long after the first night the bell is first heard: the words about the ring are read first. */
-const FIRST_TOLL_MS = 9000;
+const FIRST_TOLL_MS = 5000;
 /** The hall's floor guard, once the water is out: where they stand. */
 const GUARD = Object.freeze([['zombie', 4.5, -25.5], ['zombie', -3.5, -14.5], ['skeleton', 6.5, -14.5]] as const);
 /** Where the Warden breaks out of the silt: in sight of whoever stands at the great bell. */
