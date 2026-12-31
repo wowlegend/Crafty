@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2342,
+ "land": 30463772978,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.963,
+   "real": 14.2805,
+   "did": {
+    "steps": 211,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 53.328,
+   "real": 31.245900000000024,
+   "did": {
+    "steps": 1616,
+    "swings": 13,
+    "casts": 12,
+    "dodges": 2,
+    "roars": 2,
+    "metres": 192
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 391,
+    "buttons": 87,
+    "panels": "Settings LandMap Credits Achievements BuildingTools Powers WorldManager FieldGuide Inventory QuestLog Picture Controls",
+    "falls": 0
+   },
+   "game": 232.947,
+   "real": 99.34679999999993,
+   "did": {
+    "steps": 7059,
+    "metres": 1225
+   },
+   "said": [
+    "78s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 6.958,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
