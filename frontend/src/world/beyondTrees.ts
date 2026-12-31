@@ -6,6 +6,8 @@ import { vegRandom } from './worldNoise.ts';
 
 /** `list` holds the trees as a chunk's own come (world/loadedTrees.ts); `reach` metres from the eye the far trees ask real ones for, and `drawn` how far the near forest has them. */
 export const beyondTrees = { list: new Float32Array(0), version: 0, reach: 0, drawn: 0 };
+/** Whether the far woods round the eye are there and drawn: what shows the whole land waits for them (missions/lanterns/lawLantern.ts). */
+export const farWoods = { stand: false };
 
 /** How far that is, by how far a tier's single trees stand: the finest tier's own chunks reach far enough. */
 export const beyondReach = (trees: number) => (trees >= 600 ? 0 : trees >= 380 ? 84 : 64);
