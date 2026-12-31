@@ -1,7 +1,7 @@
 // countPlay.ts: which moments of play are counted (utils/counts.ts), and nothing of whose they are.
 import { EVENTS, on } from '../game/eventBus.ts';
 import { listWorlds } from '../game/worldSaves.ts';
-import { invitedTo, toOpenWorld } from '../net/invited.ts';
+import { invitedTo, nightSent, toOpenWorld } from '../net/invited.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { count, startCounts } from '../utils/counts.ts';
 
@@ -9,7 +9,7 @@ const LOOKS_MS = 5000, TEN_MIN_MS = 600_000;
 
 export function countPlay() {
   startCounts(() => listWorlds().length > 0);
-  if (invitedTo !== null) count('came');
+  if (invitedTo !== null || nightSent !== null) count('came');
   if (toOpenWorld) count('open');
   on(EVENTS.mobKill, () => count('blow'));
   on(EVENTS.dawn, () => { if (useGameStore.getState().gameStarted) count('dawn'); });

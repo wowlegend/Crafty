@@ -249,7 +249,8 @@ const EN = {
     'save.otherTab': 'This world was saved in another tab, so this tab no longer saves it. Reload to play on from that save.',
     'save.switchRefused': 'This browser blocked the switch to another world, so nothing changed.',
     'picture.failed': 'The picture did not come out. Try once more.',
-    'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world, under Worlds in Settings, makes room.',
+    'boot.nightLost': 'That link says no night this game knows, so here is your own world.',
+  'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world, under Worlds in Settings, makes room.',
     // Chest prompt, world-gen splash (App), objective banner (HUD).
     'world.generating': 'Waking the world',
     // ErrorBoundary fallback (index.jsx — a CLASS component, so it uses the non-hook t()).
