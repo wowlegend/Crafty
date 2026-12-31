@@ -23,6 +23,7 @@ import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { TitleScreen } from './title/TitleScreen.tsx';
 import { playRecorded } from '../night/recorded/recorded.ts';
+import { story } from '../game/road.ts';
 import { audioGain } from '../game/audioSettings.ts';
 import { TitleBackdrop } from './title/TitleBackdrop.tsx';
 
@@ -96,6 +97,8 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
   const [played, setPlayed] = useState(playing || useGameStore.getState().cameBack);
   if (playing && !played) setPlayed(true);
 
+  const comes = useGameStore((s) => s.cameBack) && story.flown, land = story.away; // whoever comes down under a lantern reads where
+
   useEffect(() => watchFullScreen({
     playing: () => isInputLive(useGameStore.getState(), getInput().active),
     left: () => { useGameStore.getState().addNotification?.(t('notice.fullLeft'), 'info'); },
@@ -139,8 +142,8 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
 
       {/* Not lazy and not animated: whoever sees it has lost control. The whole screen is the button, since only a fresh press gives the mouse
           back. Before play was ever live nothing was lost: it comes in late, since App asks for the mouse itself as the world is built. */}
-      {stopped && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? (goesOn ? 'ui.goes_on' : 'ui.paused') : 'ui.awake')}
-        text={t(played ? (goesOn ? 'ui.goes_on_hint' : 'ui.resume_hint') : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
+      {stopped && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(comes && land ? `law.${land}` : played && !comes ? (goesOn ? 'ui.goes_on' : 'ui.paused') : 'ui.awake')}
+        text={t(played && !comes ? (goesOn ? 'ui.goes_on_hint' : 'ui.resume_hint') : 'ui.awake_hint')} action={t(played && !comes ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
       {stopped && played && <FullScreenButton className="pause-fill" />}
       {stopped && played && Send && <Send />}
     </>

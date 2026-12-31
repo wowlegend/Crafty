@@ -1,13 +1,13 @@
 // openLaw.ts: a page opened with a law in its address (`?law=winter`): the valley that this browser's player knows, or everybody's first one, under that law, in the light
 // of day. It is a world of its own beside the others, and the same address comes back to it.
-import { LAWS, lawOf, underLaw, type Law } from '../world/law.ts';
+import { LAWS, lawOf, underLaw } from '../world/law.ts';
 import { CARVED, FIRST_WORLD_SEED } from '../world/worldSeed.ts';
 import { t } from '../i18n/i18n.ts';
 import { LAW_STRINGS } from '../i18n/lawStrings.ts';
 import { mergeStrings } from './nightStrings.ts';
+import { hourOf } from './landVisit.ts';
 import { spineAt } from './questSpine.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { HALF_CYCLE_UNITS } from '../game/dayNight.ts';
 import { nextName } from '../game/newWorld.ts';
 import { BEATS } from '../game/road.ts';
 import { buildSaveData } from '../game/saveSchema.ts';
@@ -15,9 +15,6 @@ import { STARTING_BAG } from '../game/startingBag.ts';
 import { latestOwnedWorld, writeBootNote } from '../game/worldBoot.ts';
 import { emptyPlaceholder, listWorlds, mintWorldId, readWorld, writeWorld } from '../game/worldSaves.ts';
 import { sessionStore } from '../game/worldSwitch.ts';
-
-/** How much of the day has gone as one comes: a near moon wants the evening before it. */
-const HOUR: Partial<Record<Law, number>> = { winter: 0.14, moon: 0.84, mirror: 0.42, wind: 0.36 };
 
 const landIn = (id: string) => readWorld(id)?.game_state as { worldSeed?: number; landKept?: boolean } | undefined;
 
@@ -35,7 +32,7 @@ export function openLaw(said: string): boolean {
   const save = buildSaveData({
     ...fresh, travelGear: law === 'wind' ? { ...fresh.travelGear, glider: true } : fresh.travelGear, // a wind that bears a kite, and a kite
     worldSeed: seed, landKept: mine?.landKept === true, inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG } },
-    isDay: true, gameTime: HALF_CYCLE_UNITS * (HOUR[law] ?? 0.3), hearthLit: true, hearthFlame: 1, questSpine: spineAt(BEATS.length),
+    isDay: true, gameTime: hourOf(law), hearthLit: true, hearthFlame: 1, questSpine: spineAt(BEATS.length),
   }, { position: { x: 0, y: 18, z: 0 } });
   return writeWorld(id, { name, created_at: new Date().toISOString(), is_owner: true }, save) && writeBootNote(tab, { world: id });
 }
