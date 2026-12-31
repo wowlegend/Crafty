@@ -26,9 +26,9 @@ interface Found { torrent: Torrent; group: THREE.Group; spray: THREE.Mesh; foot:
 
 export function TorrentsView() {
   const group = useRef<THREE.Group>(null);
-  const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), seed: NaN, cells: new Map<string, Found | null>(), worker: null as Worker | null, looking: false }), []);
+  const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), seed: NaN, cells: new Map<string, Found | null>(), worker: null as Worker | null, looking: false, /** The square all of whose neighbours are known. */ cx: NaN, cz: NaN }), []);
   const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); } };
-  const rest = () => { kit.worker?.terminate(); kit.worker = null; kit.looking = false; };
+  const rest = () => { kit.worker?.terminate(); kit.worker = null; kit.looking = false; kit.cx = NaN; };
   useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
 
   const look = (all: THREE.Group, square: AskedSquare) => {
@@ -66,13 +66,13 @@ export function TorrentsView() {
       kit.bed.hear(near, right);
     }
     const { x, z } = camera.position, cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-    if (!kit.looking) {
+    if (!kit.looking && (cx !== kit.cx || cz !== kit.cz)) {
       let best = Infinity, key = '', bx = 0, bz = 0;
       for (let i = -REACH; i <= REACH; i++) for (let j = -REACH; j <= REACH; j++) {
         const d = Math.hypot((cx + i + 0.5) * CELL - x, (cz + j + 0.5) * CELL - z), k = `${cx + i}_${cz + j}`;
         if (d < best && !kit.cells.has(k)) { best = d; key = k; bx = cx + i; bz = cz + j; }
       }
-      if (key && typeof Worker !== 'undefined') look(all, { seed: kit.seed, cx: bx, cz: bz }); else if (kit.worker) rest();
+      if (key && typeof Worker !== 'undefined') look(all, { seed: kit.seed, cx: bx, cz: bz }); else { rest(); kit.cx = cx; kit.cz = cz; }
       for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); falls.delete(k); } }
     }
     for (const f of kit.cells.values()) if (f) f.spray.visible = f.torrent.spray.length > 0 && f.foot.distanceTo(camera.position) < SPRAY;

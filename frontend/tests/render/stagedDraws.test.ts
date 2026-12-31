@@ -150,6 +150,19 @@ describe('things seen for the first time', () => {
     expect(stage.waiting().size).toBe(0);
   });
 
+  it('have nothing built for the world\'s picture if they are there for their shadow alone, and no first picture waits for it', () => {
+    const world = {}, three = fake(1), stage = stageDraws(three.renderer, [world], three.now), into = three.renderer as { _currentSourceMaterial: object | null };
+    const crown = thing('crown'), shade = Object.assign(thing('its shadow'), { castsOnly: true });
+    into._currentSourceMaterial = null;
+    stage.warm(100, new Set());
+    three.frame(world, [crown, shade]);
+    expect([...stage.waiting()]).toEqual([crown]);
+    into._currentSourceMaterial = {}; // three draws the sun's maps so, in the thing's own material's place
+    stage.warm(100, new Set());
+    three.frame(world, [shade]);
+    expect(stage.waiting().has(shade)).toBe(true);
+  });
+
   it('ask only for what comes first while they are told to, and wait for nothing else', async () => {
     const world = {}, three = fake(1), stage = stageDraws(three.renderer, [world], three.now), built = untilBuilt(stage.waiting);
     const all = ['grass', 'land', 'sky'].map(thing), first = (o: object) => o !== all[0], none = { has: () => false };

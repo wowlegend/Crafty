@@ -795,7 +795,7 @@ function generateChunkData(cx: number, cz: number) {
       const nx = x + dx, ny = surfaceY + dy, nz = z + dz;
       if (nx < 0 || nx >= CHUNK_SIZE || nz < 0 || nz >= CHUNK_SIZE || ny >= CHUNK_HEIGHT) return;
       const i = voxelIndex(nx, ny, nz);
-      if (blocks[i] !== 0) return; // never through rock, nor another tree
+      if (blocks[i] !== 0 && (blocks[i] !== 9 || block !== 6)) return; // never through rock, nor another tree; a trunk of the shallows stands in the water
       blocks[i] = block;
       cells.push(i);
       vals.push(block);

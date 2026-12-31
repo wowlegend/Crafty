@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE, chunkOf, voxelIndex } from '../../src/world/chunkLayout.js';
+import { columnSurface } from '../../src/world/columnSurface.ts';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
+import { CARVED } from '../../src/world/worldSeed.ts';
 import { STUMP } from '../../src/world/treeCut.ts';
 import { TREE_STRIDE, TREE_KINDS } from '../../src/world/treeKinds.js';
 import { loadTerrainWorker, workerVerbIo, readVoxel } from '../_support/terrainWorker.js';
@@ -106,5 +110,28 @@ describe('trees on cube ground', () => {
     expect(spotsOf(meshOf(far).trees).length).toBe(spots.length);
     const [px, py, pz] = [spots[2][0], spots[2][1] - 1, spots[2][2]].map(Math.floor);
     expect(answer('edit_cells', { id: 3, blockType: 0, cells: [{ x: px + 2, y: py, z: pz }] }).some((m) => m.type === 'tree_felled'), 'a dig elsewhere fells nothing').toBe(false);
+  });
+});
+
+describe('trees in a swamp\'s shallows', () => {
+  it('each can be felled, and its stump cleared, though the trunk stands a metre deep', () => {
+    const seed = 12345 + CARVED, { noise2D } = makeWorldNoise(seed), wet = (x, z) => { const s = columnSurface(noise2D, Math.floor(x), Math.floor(z)); return s.biome.name === 'swamp' && s.surfaceY < SEA_LEVEL; };
+    io.post({ type: 'init', payload: { seed, ground: 'smooth' } });
+    io.post({ type: 'load_modifications', payload: { seed, modifications: [] } });
+    let met = 0;
+    for (let r = 300; r < 4000 && met < 4; r += 40) for (let a = 0; a < 6.28 && met < 4; a += 40 / r) {
+      const px = Math.cos(a) * r, pz = Math.sin(a) * r;
+      if (!wet(px, pz)) continue;
+      const cx = chunkOf(px), cz = chunkOf(pz);
+      for (const [x, , z, kind] of spotsOf(meshOf(answer('generate', { cx, cz })).trees)) {
+        if (!wet(x, z)) continue;
+        met += 1;
+        const at = { cx, cz, x: Math.floor(x) - cx * CHUNK_SIZE, z: Math.floor(z) - cz * CHUNK_SIZE, source: 'player' };
+        const left = [false, true].map((stump) => answer('fell', { ...at, stump }).find((m) => m.type === 'tree_felled')?.payload.left);
+        expect(left, `a ${TREE_KINDS[kind]} at ${x}, ${z}`).toEqual(['stump', 'gone']);
+      }
+      answer('unload', { cx, cz });
+    }
+    expect(met, 'SETUP: trees whose foot is under water').toBeGreaterThan(3);
   });
 });
