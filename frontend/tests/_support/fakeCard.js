@@ -34,7 +34,8 @@ export function lendFakeCard(make) {
     device.adapterInfo = info;
     device.features.delete('texture-compression-bc'); // nothing would come back of a picture sent to be packed
     HTMLCanvasElement.prototype.getContext = function getContext(kind, ...a) { return kind === 'webgpu' ? canvas.getContext() : real.call(this, kind, ...a); };
-    return (lent = { features: device.features, limits: device.limits, info, requestDevice: async () => device });
+    const lentOut = Object.create(device); // its makers are its prototype's, as a browser's are: src/render/askAhead.ts lays its own over them, and takes those off again
+    return (lent = { features: device.features, limits: device.limits, info, requestDevice: async () => lentOut });
   };
   if (!own) lend();
   const gpu = { requestAdapter: async (...a) => (!lent && await ask(...a).catch(() => null)) || lend(), getPreferredCanvasFormat: () => own?.getPreferredCanvasFormat() ?? 'bgra8unorm' };
