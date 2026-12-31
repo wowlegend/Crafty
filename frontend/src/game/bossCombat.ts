@@ -15,7 +15,9 @@ import { players, type Player } from '../net/players.ts';
 export const BOSS_TARGET_ID = 'shadow-dragon';
 /** How far the dragon's body reaches from its centre, for the hit tests that treat a mob as a point (its torso is
  *  3 x 2 x 4 m, dragon/Dragon.tsx). */
-export const BOSS_BODY_RADIUS = 1.6;
+export const BOSS_BODY_RADIUS = 2.4;
+/** The Shadow Dragon stands this many times as large as its model was carved: seventeen metres from horns to tail. */
+export const DRAGON_GROWN = 1.5;
 /** Heavies that must land inside one chained stagger to knock it down, how long it stays down, and how long it then
  *  cannot be staggered (no stunlock). */
 export const KNOCKDOWN_HEAVIES = 3;

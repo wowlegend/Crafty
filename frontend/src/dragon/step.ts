@@ -12,7 +12,7 @@ import type { Point, Triple } from '../types/place.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
 import { destroyVoxelsInRadius } from './smash.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
-import { bossCombat, den, dragonPrey, FIGHT_M } from '../game/bossCombat.ts';
+import { bossCombat, den, DRAGON_GROWN, dragonPrey, FIGHT_M } from '../game/bossCombat.ts';
 import { flyDragon, LANDED_Y, type Flier } from './flight.ts';
 import { CRASH_MS, DRAGON_MOVES, dragonCtx, stepDragon, windUp, windupMsFor, type DragonCtx, type DragonEvent, type DragonMove } from '../game/dragonMoves.ts';
 import { STAGGER_MS } from '../game/perfectDodge.ts';
@@ -20,11 +20,11 @@ import { simStream } from '../game/simRandom.ts';
 
 const SMASH = simStream('boss-smash');
 /** How far above its ground it counts as airborne: zones and allies then cannot reach it (game/bossCombat.js bossTargets). */
-const AIRBORNE_GAP_M = 3;
+const AIRBORNE_GAP_M = 4;
 /** What a charge is stunned by: ground this much higher, this far ahead of it; and the lair's monolith, which is no ground. */
-const WALL_UP_M = 2.4, WALL_AHEAD_M = 3.4, MONOLITH_M = 7;
+const WALL_UP_M = 2.4, WALL_AHEAD_M = 5, MONOLITH_M = 7;
 // Where its three melee hit points sit on the model: the head ahead of the chest, the hips behind.
-const HEAD_AHEAD_M = 2.6, HEAD_UP_M = 1.4, HIPS_BEHIND_M = 2;
+const HEAD_AHEAD_M = 2.6 * DRAGON_GROWN, HEAD_UP_M = 1.4 * DRAGON_GROWN, HIPS_BEHIND_M = 2 * DRAGON_GROWN;
 /** The eye stands this far over the player's feet (the Player rig's eye height). */
 const PLAYER_EYE_M = 1.62;
 /** It calls no more skeletons while this many stand in its lair. */
@@ -136,7 +136,7 @@ export function dragonStep(at: Flier, { tier, phase, speed, damage, eye, away = 
   out.ground = ground; out.events = events; out.hunts = !!near;
   if (lead) {
     for (const ev of events) wreaks(ev, at, now);
-    if (out.met) smash(at.x, ground, at.z, 4, 8);
+    if (out.met) smash(at.x, ground, at.z, 5, 10);
   }
   return out;
 }

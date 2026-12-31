@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.ts';
 import { fightHurts } from '../fight/hurts.ts';
-import { bossCombat } from '../game/bossCombat.ts';
+import { bossCombat, DRAGON_GROWN } from '../game/bossCombat.ts';
 import type { DragonEvent, DragonMove } from '../game/dragonMoves.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
@@ -32,7 +32,7 @@ export function tellDeeds(d: Self, f: Frame) {
     else if (ev.type === 'strike') strike(d, ev, at);
     else if (ev.type === 'launch') {
       // From the mouth (where the dragon's own turn puts it) to the mark its windup showed, not to wherever the player has moved since.
-      throwFireball(d, new Vector3(0, 1.2, 1.5).applyEuler(f.group.rotation).add(new Vector3(x, y, z)), ev.at);
+      throwFireball(d, new Vector3(0, 1.2, 1.5).multiplyScalar(DRAGON_GROWN).applyEuler(f.group.rotation).add(new Vector3(x, y, z)), ev.at);
     } else if (ev.type === 'lava') {
       const [lx, ly, lz] = lavaAt(ev.at);
       pourLava(d, new Vector3(lx, ly + 0.05, lz));
@@ -41,7 +41,7 @@ export function tellDeeds(d: Self, f: Frame) {
     } else if (ev.type === 'fall') shake(0.8);
     else if (ev.type === 'crash') {
       shake(1.8);
-      d.fire.burst(x + Math.sin(yaw) * 2.5, y + 0.5, z + Math.cos(yaw) * 2.5, 30, 8, 2.4, 0.9, 'dust', -4);
+      d.fire.burst(x + Math.sin(yaw) * 4, y + 0.5, z + Math.cos(yaw) * 4, 36, 9, 3.2, 0.9, 'dust', -4);
       slam(0.7);
     }
     // A dive-bomb lands and a roar happens whether or not either caught the player: the camera shakes (it dies away by itself), and the
@@ -54,7 +54,7 @@ export function tellDeeds(d: Self, f: Frame) {
   if (f.did.met === 'landed') {
     // Shot or dodged out of the sky: the ground it falls on knows it.
     shake(2);
-    d.fire.burst(x, f.did.ground + 0.3, z, 44, 11, 2.8, 1.1, 'dust', -5);
+    d.fire.burst(x, f.did.ground + 0.3, z, 56, 14, 3.6, 1.1, 'dust', -5);
     slam(0.6);
   }
 }

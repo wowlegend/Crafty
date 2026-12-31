@@ -1,5 +1,7 @@
 // foes.js: monsters, creatures bound and wild, the pup, the dragon and the night, where a story does not lead.
 import { blightHeartSite } from '../../../src/world/blightHeart.ts';
+import { LANDED_Y } from '../../../src/dragon/flight.ts';
+import { DRAGON_GROWN } from '../../../src/game/bossCombat.ts';
 import { windUp } from '../../../src/game/dragonMoves.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../../src/world/homeAnchor.ts';
 import { S, body, eyes, far, mobs } from '../page/see.js';
@@ -28,12 +30,12 @@ async function bind(t, s = 1.5) { t.hands.bind(true); await t.seconds(s); t.hand
 const lair = () => { const l = blightHeartSite(), x = l.x - 14, z = l.z - 14; return { x, z, y: landAt(x, z).y + 1, yaw: Math.PI * 1.25 }; };
 
 /** Close to one of the stones that stand round the lair, broad enough to hide a dragon; it goes behind that, or as far off the other way with nothing between. */
-const BY_STONE = () => { const l = blightHeartSite(); return { x: l.x - 34.5, z: l.z - 6.5 }; }, BEHIND = { x: -2.6, z: -3.9 };
+const BY_STONE = () => { const l = blightHeartSite(); return { x: l.x - 34.5, z: l.z - 6.5 }; }, BEHIND = { x: -2.6 * DRAGON_GROWN, z: -3.9 * DRAGON_GROWN };
 /** The dragon stays where it is put, down on the ground, and begins nothing. */
 async function dragonStays(t, x, z) {
   const { boss } = eyes(), at = S().getBossPosition();
   Object.assign(boss, { pinned: true, stance: 'ground', stanceUntil: 1e15, nextAt: 1e15, move: null, strike: null, windupUntil: 0, castUntil: 0, staggerUntil: 0, knockdownUntil: 0, strain: 0, heavyChain: 0 });
-  Object.assign(at, [x, S().getMobGroundLevel(x, z) + 0.8, z]);
+  Object.assign(at, [x, S().getMobGroundLevel(x, z) + LANDED_Y, z]);
   await t.step(3);
   return boss;
 }

@@ -576,8 +576,8 @@ def moves(b):
         return held(-34 * k, 16 * k, 30 * k, y=10 * k, hy=-8 * k)
 
     def bite(t):
-        n = keys(t, (0, -34), (.30, 78, ease_in), (.55, 70), (1, 40))
-        h = keys(t, (0, 16), (.30, -34, ease_in), (.55, -30), (1, -20))
+        n = keys(t, (0, -34), (.30, 118, ease_in), (.55, 108), (1, 40))
+        h = keys(t, (0, 16), (.30, -62, ease_in), (.55, -54), (1, -20))
         return held(n, h, keys(t, (0, 34), (.20, 46), (.34, 0, ease_in), (1, 5)), y=keys(t, (0, 10), (.3, -4), (1, 0)), hy=keys(t, (0, -8), (.4, 10), (.6, -10), (1, 0)))
 
     def windup_breath(t):

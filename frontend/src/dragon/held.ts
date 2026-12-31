@@ -12,7 +12,7 @@ import { STAGGER_PITCH, type Self } from './self.ts';
 /** How far through its windup a tell is held. */
 export const HOLD_RAMP = 0.7;
 /** Drawn this far from the dragon toward the camera, when the tell marks the ground where the player stands. */
-const HOLD_TARGET_M = 4;
+const HOLD_TARGET_M = 6;
 // The tells that mark the ground with a decal from the pool (the lava has its own ring).
 const HELD_TELLS = ['bite', 'roar', 'summon', 'fireball'] as const;
 type HeldTell = typeof HELD_TELLS[number];
