@@ -28,7 +28,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
 import { shade, wayGone } from './shadowCasters.ts';
 import { CASCADE_COUNT, cascadeTexelsPerMetre, disposeCascades } from './sunCascades.ts';
 import { noSky } from './country.ts';
-import { makeSunCascades } from './sunCascadesNode.ts';
+import { makeSunCascades, sunMaps } from './sunCascadesNode.ts';
 import { aimShadow, makeShadowAim } from './shadowAim.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
@@ -93,7 +93,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     sun.shadow.shadowNode = node;
     const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
     cascadesRef.current = { node, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
-    return () => { cascadesRef.current = null; sun.shadow.shadowNode = null; disposeCascades(node); };
+    return () => { cascadesRef.current = null; sun.shadow.shadowNode = null; if (sunMaps.node === node) sunMaps.node = null; disposeCascades(node); };
   }, [cascaded]); // built with its sun
   // What moves asks for the map again once it has gone a third of a texel (render/shadowCasters.ts); each cascade reaches as far to the sides as the view is wide there.
   const maps = useMemo(() => (tierSplits
