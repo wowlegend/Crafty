@@ -6,7 +6,7 @@ build.py's models carry colour in their vertices. Here every texel is put back o
 surface's own normal, its paint, and the relief of what it is made of (matter.py), so nothing is lost between a high mesh and a
 low one. The character's file says what its paint is made of, `MATTER = {'#9EBEB2': 'stone', ...}` with '*' for the rest, and
 `grain(p)` which way its fur, hair or grain runs, and
-`FINE = {'head': 0.5}` which shells wear their detail smaller. `DEPTH = 0.4`: how much darker the hairs of a coat are than its skin (1, less on a pale one). `APART = True`: what glows stays a mesh of its own, in vertex
+`FINE = {'head': 0.5}` which shells wear their detail smaller. `DEPTH = 0.4`: how much darker the hairs of a coat are than its skin (1, less on a pale one). `COAT_EVEN = True`: on the whole as light as its skin. `APART = True`: what glows stays a mesh of its own, in vertex
 colour, for the game to light (the hands' stones, a blade's fire). `DYED = ('tunic',)`: the shells whose cloth the game dyes; their
 vertices carry a colour with no alpha. `PARTS = {'hair': ('hair', 'scalp')}`: what else of a hero the player gives a colour, each part with
 an alpha of its own (PART below; src/render/heroBody.tsx reads them).
@@ -418,6 +418,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
         st = np.einsum('ij,ijk->ik', ba, (square[vm][:, :2] / side)[ti[tr]])
         a, light, slope = fur.sheet(1024, **getattr(cast, 'STRANDS', {}))
         light = 1 - getattr(cast, 'DEPTH', 1.0) * (1 - light)
+        even = light[a > 0.5].mean() if getattr(cast, 'COAT_EVEN', False) else 1  # a hair is darker than what it is painted, and beside bare skin it would be a grey speck
         r, q = np.clip((st[:, 1] * 1024).astype(int), 0, 1023), np.clip((st[:, 0] * 1024).astype(int), 0, 1023)
         img['alpha'][px, 0], img['albedo'][px] = a[r, q], light[r, q, None]
         img['orm'][px], full[px] = [getattr(cast, 'COAT_OPEN', 1.0), getattr(cast, 'COAT_ROUGH', 0.82), 0], True
@@ -478,13 +479,15 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
                     continue
                 b = len(m['v'])
                 uv = corner[0] + g[6][:, :1] * (corner[1] - corner[0]) + g[6][:, 1:] * (corner[2] - corner[0])
-                for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('m', g[10]), ('c', np.hstack([g[4], np.full((len(uv), 1), dyed.get(ch.shells[g[0]].name, 1.0))]))):
+                for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('m', g[10]), ('c', np.hstack([np.minimum(g[4] / even, 1), np.full((len(uv), 1), dyed.get(ch.shells[g[0]].name, 1.0))]))):
                     m[a] = np.concatenate([m[a], x])
                 # Both faces, drawn one at a time: a double-sided material would light a lock's back as if it faced the skull.
                 f = g[3]
                 if ch.shells[g[0]].kind == 'fur' and getattr(ch.shells[g[0]], 'closed', False):  # a rope of hair has no inside to see
                     a, b_, c_ = (g[1][f[:, i]] for i in range(3))
                     both = np.where(((np.cross(b_ - a, c_ - a) * g[2][f].sum(1)).sum(1) < 0)[:, None], f[:, ::-1], f)
+                elif getattr(ch.shells[g[0]], 'outer', False):  # it lies so close that nobody looks under it
+                    both = f
                 else:
                     both = np.vstack([f, f[:, ::-1]])
                 m['t'] = np.concatenate([m['t'], both + b])
