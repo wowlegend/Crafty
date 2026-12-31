@@ -68,7 +68,8 @@ const moonlit = (c: N, seen: N): N => {
   // What is green keeps a breath of it: by the moon alone a meadow looked frosted.
   const green = smoothstep(1.25, 1.7, c.g.div(max(c.r, 1e-4))).mul(smoothstep(1.15, 0.8, c.b.div(max(c.g, 1e-4)))); // and no stone in blue shade
   // And an autumn tree its gold, dusky and no brighter than the green ones about it: without it a yellow crown was a heap of white paper.
-  const rg = c.r.div(max(c.g, 1e-4)), gold = smoothstep(0.7, 0.86, rg).mul(smoothstep(1.45, 1.2, rg)).mul(smoothstep(1.05, 1.6, c.r.div(max(c.b, 1e-4))));
+  // Only where the moon falls: in the shade its leaves go blue with all the others, or a maple is half brown and half blue, like a soldier's coat.
+  const rg = c.r.div(max(c.g, 1e-4)), gold = smoothstep(0.64, 0.94, rg).mul(smoothstep(1.45, 1.2, rg)).mul(smoothstep(1.05, 1.6, c.r.div(max(c.b, 1e-4)))).mul(smoothstep(0.015, 0.16, light));
   return mix(c, silver, cold.mul(mix(float(0.8), 0.62, lit)).mul(float(1).sub(blue.max(gold).mul(0.75)))).mul(mix(float(1), deep, cold.mul(float(1).sub(blue.mul(0.5))))).mul(mix(vec3(1), nightGreen, green.mul(cold))).mul(mix(vec3(1), NIGHT_GOLD, gold.mul(cold)));
 };
 

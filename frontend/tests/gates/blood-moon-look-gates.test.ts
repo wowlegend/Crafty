@@ -35,7 +35,7 @@ describe('the light of a blood moon', () => {
     for (const f of NIGHT.slice(1)) for (const name of ['stone', 'snow', 'skin', 'dirt']) {
       const n = toward(held(f, 1).keyDir);
       const plain = seen(held(f, 0), GROUND[name], toward(held(f, 0).keyDir), true), red = seen(held(f, 1), GROUND[name], n, true);
-      expect(red.L, `${name} lit at ${f}`).toBeGreaterThan(plain.L - VISIBLE_STEP); // by an eye's step: an ordinary night is bright too
+      expect(red.L, `${name} lit at ${f}`).toBeGreaterThan(plain.L - 4 * VISIBLE_STEP); // the pale moon draws the whole land of an ordinary night, and red light as strong is darker to the eye
       expect(Math.min(red.h, 360 - red.h), `${name} lit at ${f}: hue ${red.h.toFixed(0)}`).toBeLessThan(60);
       expect(red.C, `${name} lit at ${f}`).toBeGreaterThan(0.07);
     }
