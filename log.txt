@@ -1,0 +1,11 @@
+ok   title (7 s played in 17 s) {} {"steps":220,"films":1}
+ok   first fight (63 s played in 37 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1921,"swings":32,"casts":12,"dodges":2,"heavies":1,"roars":1,"jumps":2,"metres":245}
+  ... anything goes, 45 s: 4381 steps, {"at":[-366.8,53,223.4],"health":"240/240","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[-47.4,-5.9,58.2],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6387 steps, {"at":[-327.3,45.8,256.9],"health":"240/240","alive":true,"level":4,"coins":83,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 9415 steps, {"at":[-349.1,49.8,290],"health":"220/260","alive":true,"level":5,"coins":147,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 2.5 m","emberhusk 3.1 m","zombie 3.5 m","emberhusk 14.7 m"],"panel":[]}
+ok   anything goes (252 s played in 143 s) {"where":"tower","acts":381,"buttons":118,"panels":"Settings Achievements QuestLog FieldGuide Credits Inventory WorldManager BuildingTools Powers LandMap Controls Picture","falls":0} {"steps":7634,"swings":2,"casts":1,"dodges":1,"roars":1,"metres":1504}
+       125s presses anything at tower
+       241s taken out of rock at -354.5, 48.3, 225.8
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 2050, land 14273252791): 4 of 4 legs, 6 min of play in 3.4 min

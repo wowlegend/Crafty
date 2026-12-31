@@ -1,0 +1,83 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2050,
+ "land": 14273252791,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.26,
+   "real": 16.568100000000005,
+   "did": {
+    "steps": 220,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 63.393,
+   "real": 37.24630000000002,
+   "did": {
+    "steps": 1921,
+    "swings": 32,
+    "casts": 12,
+    "dodges": 2,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 245
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 381,
+    "buttons": 118,
+    "panels": "Settings Achievements QuestLog FieldGuide Credits Inventory WorldManager BuildingTools Powers LandMap Controls Picture",
+    "falls": 0
+   },
+   "game": 251.922,
+   "real": 142.9112,
+   "did": {
+    "steps": 7634,
+    "swings": 2,
+    "casts": 1,
+    "dodges": 1,
+    "roars": 1,
+    "metres": 1504
+   },
+   "said": [
+    "125s presses anything at tower",
+    "241s taken out of rock at -354.5, 48.3, 225.8"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 10.155,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
