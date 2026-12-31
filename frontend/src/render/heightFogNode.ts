@@ -24,6 +24,8 @@ const u = {
   low: each(1, () => air.low),
   /** What a weather or a boss's sky takes of the view, a metre. */
   shut: each(0, () => air.shut),
+  /** And what a wet country's breath takes. */
+  breath: each(0, () => air.breath),
   mist: each(0, () => air.mist),
   floor: each(MIST_FLOOR, () => air.floor),
   color: each(air.color, () => air.color),
@@ -92,16 +94,19 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   return throughDark(seen, eye, to.div(max(d, 0.001)), d);
 });
 
+/** How far a wet country's breath reaches round the eye, metres. */
+const BREATH_M = 90;
 /** What stands kilometres off, past the farthest land, by the same air. `clean` is what a fair noon lets through of it, and
  *  `low` how deep it stands in the haze that lies along the ground, 0..1. Its alpha is how much of it there is to see:
  *  behind a storm, a fog or a boss's sky it is gone. */
 export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Float]) => {
   // Where a storm ends they stand beyond it, dark before the light.
   const gap = throughGap(dir).toVar();
-  const thick = pow(float(FAIR).div(u.clear), 1.5).mul(gap.mul(0.72).oneMinus()).toVar();
+  // A wood's own breath hangs round whoever stands in it, and at the mountain's foot. The peak stands out of it, and does not turn to glass.
+  const thick = pow(float(FAIR).mul(float(1).div(u.clear).sub(u.breath)), 1.5).mul(gap.mul(0.72).oneMinus()).toVar();
   // A fair dawn or night veils it by half as much as it does the land, or the great mountain is gone at the hour a new world opens in.
   const veiled = thick.sub(max(thick.sub(1), 0).mul(0.55).mul(u.open));
-  const through = pow(vec3(clean), vec3(...AIR_BETA).mul(veiled.add(0.7).add(low.mul(3)))).toVar();
+  const through = pow(vec3(clean), vec3(...AIR_BETA).mul(veiled.add(0.7).add(low.mul(3)))).mul(exp(vec3(...AIR_BETA).mul(u.breath.mul(low.mul(2200).add(BREATH_M)).negate()))).toVar();
   const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open)).mul(mix(vec3(1), vec3(0.42, 0.5, 0.62), gap.mul(low.mul(0.6).oneMinus())));
   // A rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper. The haze of an hour or of a
   // wet wood only fills it, or the clouds and the stars shine through it.
