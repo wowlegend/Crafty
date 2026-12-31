@@ -59,6 +59,36 @@ it('stands still on both feet while it breathes, and when its eyes turn a little
   FEET.forEach((f, i) => expect(h.where(f).distanceTo(was[i]), f).toBeLessThan(0.02));
 });
 
+it('left alone it looks about and stretches, a while apart, on feet that stay, and lets go of it to walk or to fight', () => {
+  const h = hero(), did = [], feet = { L: [], R: [] };
+  let was = null;
+  h.go(100, () => {
+    const now = h.body.clip?.name ?? null;
+    if (now && now !== was) did.push(now);
+    was = now;
+    if (now) for (const s of ['L', 'R']) feet[s].push(h.where(`foot_${s}`).y);
+  });
+  expect(new Set(did.slice(0, 4)).size).toBe(4);
+  expect(did.length).toBeGreaterThan(3);
+  expect(did.length).toBeLessThan(9);
+  expect(did.every((c) => c.startsWith('ease'))).toBe(true);
+  for (const s of ['L', 'R']) { expect(Math.min(...feet[s])).toBeGreaterThan(0.03); expect(Math.max(...feet[s]), 'a heel, no more').toBeLessThan(0.2); }
+  expect(Math.max(...feet.L.map((y, i) => Math.min(y, feet.R[i]))), 'one foot is always down').toBeLessThan(0.14);
+  const upTo = () => { for (let i = 0; i < 60 && !h.body.clip; i++) h.go(0.5); expect(h.body.clip?.name).toMatch(/^ease/); };
+  upTo();
+  h.at.vz = 3;
+  h.go(0.05);
+  expect(h.body.clip).toBe(null);
+  h.at.vz = 0;
+  h.go(1);
+  upTo();
+  h.at.fight = true;
+  h.go(0.05);
+  expect(h.body.clip).toBe(null);
+  h.go(40);
+  expect(h.body.clip).toBe(null);
+});
+
 it('turns round with steps of its own, whichever way, and ends where it looks', () => {
   for (const yaw of [1.6, -1.6, 3]) {
     const h = hero();

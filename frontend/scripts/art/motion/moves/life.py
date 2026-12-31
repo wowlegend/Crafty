@@ -11,6 +11,11 @@ def gait(name, src, n, ms, **more):
 
 CUTS = [
     Cut('idle', 'Unarmed_Idle_01', [(0, 0), (5100, 153)], loop=True, fps=15),
+    # Left to stand: a hand over the eyes to see how far it is, the sword arm's shoulder rubbed, the neck eased, a look about. The weapon stays where it is.
+    Cut('easeAhead', 'Looking_3', [(0, 0), (4300, 129)], fps=15, mirror=True, then=(3700, 'idle')),
+    Cut('easeShoulder', 'Shoulder_Rubbing', [(0, 10), (3700, 121)], fps=15, then=(3200, 'idle')),
+    Cut('easeNeck', 'Neck_Stretching', [(0, 0), (3200, 96)], fps=15, then=(2700, 'idle')),
+    Cut('easeLook', 'Unarmed_Idle_Looking_Ver._2', [(0, 20), (5200, 180)], fps=15, then=(4600, 'idle')),
     gait('stroll', 'Standard_Walk', 36, 1167),
     gait('walkF', 'Sword_And_Shield_Walk', 34, 1100),
     gait('walkB', 'Sword_And_Shield_Walk_2', 39, 1267),

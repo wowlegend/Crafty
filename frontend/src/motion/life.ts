@@ -28,6 +28,8 @@ export interface Told {
   face?: (x: number, z: number) => number;
 }
 
+/** Left to stand, with no fight about, a body does some small thing of its own: the first after so long, and the next so long after it, s. */
+const EASES = ['easeLook', 'easeShoulder', 'easeNeck', 'easeAhead'], EASE_FIRST_S = 9, EASE_NEXT_S = 13, EASE_MORE_S = 9;
 const LEGS = ['L', 'R'] as const;
 const SOLE_M = 0.05;      // a foot this near its standing height is down
 const SLIP_M = 0.24;      // and lets go of its place once the body has left it this far behind
@@ -93,6 +95,8 @@ export class LivingBody extends BodyMotion {
   private rise = 0;
   private fell = 0;
   private stood = 0;
+  private eases = EASE_FIRST_S;
+  private eased = Math.floor(Math.random() * EASES.length);
   private twist = 0;
   private up = 0;
   private leanX = 0;
@@ -208,6 +212,7 @@ export class LivingBody extends BodyMotion {
     const stopping = this.quick - v > 1.2;
     this.quick = v > this.quick ? v : Math.max(v, this.quick - dt * 22);
     this.stood = v < 0.5 ? this.stood + dt : 0;
+    if (!this.stood || t.fight || t.doing || this.deed) this.eases = this.stood + EASE_FIRST_S;
     if (t.doing) {
       if (this.deed && t.doing !== 'ride' && t.doing !== 'swim') this.act(null); // its hands are taken
       const under = t.doing === 'swim' && !!t.face && t.face(t.x, t.z) - t.y > (name === 'dive' ? UNDER_M - 0.4 : UNDER_M);
@@ -236,6 +241,17 @@ export class LivingBody extends BodyMotion {
       return;
     }
     if (!own || (this.deed && v < 0.6)) return;
+    if (name?.startsWith('ease')) {
+      // It lets go of it the moment there is anything to do, or its player looks somewhere else.
+      if (v > 0.2 || t.fight || Math.abs(wrap(t.yaw - this.yaw)) > 0.35) this.take(null, { blend: 240 });
+      return;
+    }
+    if (!name && this.stood > this.eases) {
+      const all = EASES.filter((e) => this.has(e));
+      this.eases = this.stood + EASE_NEXT_S + Math.random() * EASE_MORE_S;
+      if (all.length) this.take(all[this.eased++ % all.length], { blend: 520 });
+      return;
+    }
     if (name === 'stop' || name === 'land' || name === 'landHard' || this.clip?.yaw) {
       if (v > 1.5 && this.gaining && name !== 'pivot') this.take(null, { blend: 130 });
       return;
