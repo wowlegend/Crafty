@@ -4,7 +4,7 @@
 import { expect, it } from 'vitest';
 import { measureIn } from '../_support/fontWidths.ts';
 import { ACT_AT, FANS, FIGHT_PAD, MENDING_AT, petalAt } from '../../src/ui/touch/fightPad.ts';
-import { hudMode } from '../../src/ui/hudLayout.ts';
+import { hudMode } from '../../src/ui/hudMode.ts';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';
 import { nameText } from '../../src/net/names.ts';
 import { ELEMENTS } from '../../src/ui/powers/roster.ts';

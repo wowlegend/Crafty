@@ -7,7 +7,7 @@ import { render, screen, cleanup, act, fireEvent } from '@testing-library/react'
 vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: vi.fn(() => false) }));
 import { isTouchDevice } from '../../src/input/touchDevice';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { hudMode } from '../../src/ui/hudLayout.js';
+import { hudMode } from '../../src/ui/hudMode.ts';
 import { Vitals } from '../../src/ui/hud/Vitals.jsx';
 import { Belt } from '../../src/ui/hud/Belt.jsx';
 import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
