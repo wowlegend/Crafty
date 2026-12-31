@@ -1,0 +1,342 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-the-card-skips-what-a-bough-hides.md b/docs/superpowers/decisions.d/2027-01-01-the-card-skips-what-a-bough-hides.md
+new file mode 100644
+index 000000000..6ff6713d0
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-the-card-skips-what-a-bough-hides.md
+@@ -0,0 +1,10 @@
++# The card skips what a bough hides (2027-01-01)
++
++A tree throws points away: a leaf's cut-out, the opening before the hero, one level melting into the next. An Apple card (an iPhone, an iPad, a Mac) works out which surface lies in front before it
++colours any, but not for a program that may throw a point away: there it coloured every bough and trunk that stands behind another, and both faces of each. A fir with snow on it was coloured four times
++over.
++
++- Where leaves are leaves of their own, what is left of a tree is wood and snow, closed, and seen from outside (`growTree.ts` `whole`, worked out as it grows). Such a tree is drawn by a second program
++  that throws nothing away and draws no backs (`treeNodeMaterial.ts` `solid`), in a mesh of its own from the same buffers (`treePainter.ts`, `tree-bodies`).
++- One that crosses from level to level, one near the lens and one between the lens and the hero stay with the first program (`TreeField.tsx` `clear`).
++- The great trees, the great mushrooms and dead trees with their rags keep it too: one sees their backs.
+diff --git a/frontend/scripts/perf/card-parts.mjs b/frontend/scripts/perf/card-parts.mjs
+index 680d07935..8b53f2a2e 100644
+--- a/frontend/scripts/perf/card-parts.mjs
++++ b/frontend/scripts/perf/card-parts.mjs
+@@ -118,7 +118,7 @@ const CASES = {
+   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no glow': { less: ['glow'] }, 'no sky in the shine': { less: ['shine'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
+   'no lamps': { less: ['lamps'] }, 'the sky behind all': { less: ['sky last'] },
+   // what stands in the view, by name
+-  ...Object.fromEntries(Object.entries({ trees: '^trees', wreck: '^sunken-ship$', grotto: '^blue-grotto$', bay: '^frozen-bay$', wyrm: '^pale-wyrm$', fireworks: '^(fireworks|paper-lanterns)$', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', ghost: '^ghost-whale', 'the crowd': '^crowd', 'what is seen through': SEEN_THROUGH, shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
++  ...Object.fromEntries(Object.entries({ trees: '^tree(s|-bodies)$', wreck: '^sunken-ship$', grotto: '^blue-grotto$', bay: '^frozen-bay$', wyrm: '^pale-wyrm$', fireworks: '^(fireworks|paper-lanterns)$', cover: '^cover$', water: '^(water|depths)', 'what drifts': '^in-the-air$', 'far land': '^far-', land: '^land$', sky: '^sky$', 'far builds': '^far-builds$', ghost: '^ghost-whale', 'the crowd': '^crowd', 'what is seen through': SEEN_THROUGH, shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
+ };
+ 
+diff --git a/frontend/src/render/TreeField.tsx b/frontend/src/render/TreeField.tsx
+index ce8e01fe3..12c1719c4 100644
+--- a/frontend/src/render/TreeField.tsx
++++ b/frontend/src/render/TreeField.tsx
+@@ -2,10 +2,11 @@
+ // this mounts a mesh for each draw as its shape first comes into the world. A worker grows the shapes and unpacks
+ // their textures. This module is one lazy chunk, mounted once the world streams.
+ import { useEffect, useRef } from 'react';
+-import type { Camera, Group } from 'three';
++import { Vector3, type Camera, type Group } from 'three';
+ import { useFrame, useThree } from '@react-three/fiber';
+ import { helper } from '../utils/helpers.ts';
+-import { createForest, LEVEL_AT, type Draw, type TreeKind } from './trees/forest.ts';
++import { createForest, LEVEL_AT, type Draw, type Tree, type TreeKind } from './trees/forest.ts';
++import { sightline } from './seeThrough.ts';
+ import { treePainter, type TreePainter } from './trees/treePainter.ts';
+ import { LEAFLESS, type Grown } from './trees/treeGeometry.ts';
+ import type { TreePart } from './trees/cutTree.ts';
+@@ -127,6 +128,12 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
+     add: (mesh) => group.add(mesh), remove: (mesh) => group.remove(mesh),
+   });
+   let clock = 0;
++  const lens = new Vector3(), hero = new Vector3();
++  /** Farther than its boughs reach from the way between the lens and the hero, where a tree opens (treeNodeMaterial.ts `maskNode`). */
++  const clear = ({ x, z, wide }: Tree) => {
++    const dx = hero.x - lens.x, dz = hero.z - lens.z, t = Math.min(1, Math.max(0, ((x - lens.x) * dx + (z - lens.z) * dz) / (dx * dx + dz * dz || 1)));
++    return Math.hypot(x - lens.x - dx * t, z - lens.z - dz * t) > wide * 0.6 + 3;
++  };
+ 
+   return {
+     forest, felling,
+@@ -178,7 +185,8 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
+       if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
+       if (painter) {
+         crowns.begin(camera.position, crowns.on ? dealt : [], forest.planes);
+-        grew = painter.all(dealt, take, levelOf);
++        lens.copy(camera.position); hero.set(sightline.value.x, sightline.value.y, sightline.value.z).multiplyScalar(sightline.value.w > 0 ? 1 : 0).applyMatrix4(camera.matrixWorld);
++        grew = painter.all(dealt, take, levelOf, clear);
+         for (const { shape } of ruinsHere.list) if (here.has(shape)) ruinsHere.drawn.add(shape); else want(shape, 2);
+         painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
+       } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
+diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
+index f77771a1b..92475d8ae 100644
+--- a/frontend/src/render/trees/growTree.ts
++++ b/frontend/src/render/trees/growTree.ts
+@@ -871,6 +871,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
+   sitting = sits;
+   try { return grown(() => grow(level, variant), apart); } finally { sitting = false; }
+ }
++/** Whether it is wood and snow alone, and all its wood faces outward: then its back is never seen (treeNodeMaterial.ts `solid`). */
++function isWhole({ place, look, index }: ReturnType<Mesh['arrays']>) {
++  const at = (k: number, c: number) => place[k * 5 + c]!, faces = (k: number, c: number) => look[k * 16 + c]! / 127.5 - 1;
++  let out = 0, inward = 0;
++  for (let i = 0; i < index.length; i += 3) {
++    const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!], leaf = look[a * 16 + 13]!;
++    if (leaf > 127) return false;
++    if (leaf > 40) continue; // snow
++    const [ux, uy, uz, vx, vy, vz] = [at(b, 0) - at(a, 0), at(b, 1) - at(a, 1), at(b, 2) - at(a, 2), at(c, 0) - at(a, 0), at(c, 1) - at(a, 1), at(c, 2) - at(a, 2)];
++    const by = (uy * vz - uz * vy) * faces(a, 0) + (uz * vx - ux * vz) * faces(a, 1) + (ux * vy - uy * vx) * faces(a, 2);
++    if (by < 0) inward -= by; else out += by;
++  }
++  return inward < out * 0.005;
++}
+ /** What `grow` grows, as growTree gives it. */
+ export function grown(grow: () => Tree, apart = false) {
+   wantsTwigs = apart;
+@@ -878,5 +892,5 @@ export function grown(grow: () => Tree, apart = false) {
+   wantsTwigs = false;
+   let height = 0, reach = 0;
+   for (let i = 0; i < a.place.length; i += 5) { height = Math.max(height, a.place[i + 1]); reach = Math.max(reach, Math.hypot(a.place[i], a.place[i + 2])); }
+-  return { ...a, height, reach, twigs: t.twigs && new Uint32Array(t.twigs) };
++  return { ...a, height, reach, twigs: t.twigs && new Uint32Array(t.twigs), whole: apart && isWhole(a) };
+ }
+diff --git a/frontend/src/render/trees/treeGeometry.ts b/frontend/src/render/trees/treeGeometry.ts
+index 035869131..b2388b802 100644
+--- a/frontend/src/render/trees/treeGeometry.ts
++++ b/frontend/src/render/trees/treeGeometry.ts
+@@ -3,7 +3,7 @@ import type { growTree } from './growTree.js';
+ import { LAYERS, type LeafLevel } from './leafLayers.ts';
+ 
+ /** The arrays of one grown tree. */
+-export type Grown = Pick<ReturnType<typeof growTree>, 'place' | 'look' | 'index'>;
++export type Grown = Pick<ReturnType<typeof growTree>, 'place' | 'look' | 'index'> & { /** Wood and snow alone, all of it facing outward. */ whole?: boolean };
+ 
+ /** A shape has three levels, near to far, and from this one on its near two again without their leaves: those come together, with the twigs they grow on (render/sward). */
+ export const LEAFLESS = 3;
+diff --git a/frontend/src/render/trees/treeModels.job.ts b/frontend/src/render/trees/treeModels.job.ts
+index 51cac4a9a..d9d2f62fc 100644
+--- a/frontend/src/render/trees/treeModels.job.ts
++++ b/frontend/src/render/trees/treeModels.job.ts
+@@ -24,6 +24,6 @@ export const job = (data: Ask, tell: Tell): unknown => {
+   }
+   const grow = (level: number, leafless = false) => (isRuin(kind) ? growRuin(kind, variant, level, leafless) : growTree(kind, variant, level, leafless, data.sits));
+   if (data.level < LEAFLESS) return send(`${kind}-${variant}`, data.level, [grow(data.level)]);
+-  const [near, mid] = [grow(0, true), grow(1, true)].map(({ place, look, index, twigs }) => ({ grown: { place, look, index }, twigs }));
++  const [near, mid] = [grow(0, true), grow(1, true)].map(({ place, look, index, twigs, whole }) => ({ grown: { place, look, index, whole }, twigs }));
+   return send(`${kind}-${variant}`, LEAFLESS, [near.grown, mid.grown], near.twigs ?? undefined);
+ };
+diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
+index 91e1de865..79b1bb3e8 100644
+--- a/frontend/src/render/trees/treeNodeMaterial.ts
++++ b/frontend/src/render/trees/treeNodeMaterial.ts
+@@ -99,6 +99,7 @@ const SHADED = vec3(0.62, 0.35, 0.7);
+ /** `layers`: { detail, relief }, treeGeometry.js leafTexture's. */
+ export class TreeNodeMaterial extends NodeMaterial {
+   declare surface: TreeSurface;
++  readonly solid: boolean;
+   declare emissiveNode: Node | null; // three's own (NodeMaterial.setupLighting), missing from its types
+   uniforms = {
+     keyDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.fromArray(skyFrameRef.current.keyDir).normalize()),
+@@ -109,14 +110,17 @@ export class TreeNodeMaterial extends NodeMaterial {
+     tick: uniform(0), // the frames drawn (render/TreeField.tsx)
+   };
+ 
+-  constructor(layers: FoliageTextures) {
++  /** `solid`: for shapes that are wood and snow alone, whole, and seen from outside. It throws no point away and draws no back, so that the card works out only
++   *  the nearest of the boughs that stand one behind another, and not all of them. */
++  constructor(layers: FoliageTextures, solid = false) {
+     super();
+-    this.name = 'trees';
++    this.solid = solid;
++    this.name = solid ? 'trees, whole' : 'trees';
+     this.userData.leafy = true; // render/sunShadowFilter.ts
+     this.userData.openSky = true; // render/skyLightNode.ts
+     this.lights = true;
+     this.fog = true;
+-    this.side = THREE.DoubleSide;
++    this.side = solid ? THREE.FrontSide : THREE.DoubleSide;
+     this.shadowSide = THREE.DoubleSide;
+     this.compose(layers);
+   }
+@@ -153,7 +157,7 @@ export class TreeNodeMaterial extends NodeMaterial {
+       return p;
+     })();
+ 
+-    const leaf = varying(step(0.5, skin.y), 'vLeaf').setInterpolation('flat');
++    const leaf = this.solid ? float(0) : varying(step(0.5, skin.y), 'vLeaf').setInterpolation('flat');
+     const layer = varying(skin.x.mul(255), 'vLayer').setInterpolation('flat');
+     const given = varying(vec3(skin.zw, smoothstep(0.02, 0.1, sway.y)), 'vThrough'), through = given.x, limbs = given.z; // and whether it is a limb that swings, not the trunk
+     const paint = varying(tint, 'vPaint');
+@@ -165,7 +169,7 @@ export class TreeNodeMaterial extends NodeMaterial {
+ 
+     // A cut-out leaf, seen edge on, is a line: it gives way as it turns, before it can be one. Close to the eye it opens,
+     // so a face in the leaves still sees.
+-    this.maskNode = Fn(() => {
++    if (!this.solid) this.maskNode = Fn(() => {
+       const side = cross(dFdx(positionView), dFdy(positionView)).toVar();
+       const face = abs(dot(side, positionView)).div(max(length(side).mul(eye), 1e-9));
+       // And the leaves between a lens that stands off and its hero wither from their rims, all the way there and well round them.
+diff --git a/frontend/src/render/trees/treePainter.ts b/frontend/src/render/trees/treePainter.ts
+index b1c702898..d4fd36221 100644
+--- a/frontend/src/render/trees/treePainter.ts
++++ b/frontend/src/render/trees/treePainter.ts
+@@ -7,48 +7,50 @@ import { INSTANCE_FLOATS, type Grown } from './treeGeometry.ts';
+ import { TreeNodeMaterial, TreeShadowNodeMaterial } from './treeNodeMaterial.ts';
+ 
+ type Clocks = Record<'tick', { value: number }>;
+-type MakeMaterials = (layers: FoliageTextures) => { body: THREE.Material & { uniforms: Clocks }; shadow: THREE.Material };
+-const makeMaterials: MakeMaterials = (layers) => ({ body: new TreeNodeMaterial(layers), shadow: new TreeShadowNodeMaterial(layers) });
++type MakeMaterials = (layers: FoliageTextures) => { body: THREE.Material & { uniforms: Clocks }; solid: THREE.Material; shadow: THREE.Material };
++const makeMaterials: MakeMaterials = (layers) => ({ body: new TreeNodeMaterial(layers), solid: new TreeNodeMaterial(layers, true), shadow: new TreeShadowNodeMaterial(layers) });
+ 
+-/** The forest as two meshes, each every shape at every level: what stands in view, and what casts a shadow. */
++/** The forest as three meshes, each every shape at every level: what stands in view, what of that is whole and has nothing cut out of it, and what casts a shadow. */
+ export interface TreePainter {
+   uniforms: Clocks;
+-  meshes: [stand: PiecedMesh, cast: PiecedMesh];
++  meshes: [stand: PiecedMesh, whole: PiecedMesh, cast: PiecedMesh];
+   /** One tree by itself, in a mesh of its own that may be turned. */
+   one(grown: Grown, tree: Pick<Tree, 'data'>): THREE.Mesh;
+   /** The forest's draws for this frame, each from the level `levelOf` says; until that has grown another of its shape stands for it. True when a new shape casts. */
+-  all(draws: readonly Draw[], take: Take, levelOf?: (d: Draw) => number): boolean;
++  all(draws: readonly Draw[], take: Take, levelOf?: (d: Draw) => number, clear?: Clear): boolean;
+   dispose(): void;
+ }
++/** Whether nothing is to be cut out of a tree that stands whole: it isn't by the lens, nor between the lens and the hero. */
++export type Clear = (tree: Tree) => boolean;
+ /** Hands over a level of a shape for good, once: the pool keeps it. Null while there is none, and then it is asked for if `ask` says so. */
+ export type Take = (shape: string, level: number, ask: boolean) => Grown | null | undefined;
+ /** What stands for each level while it grows, the likest first. */
+ const OTHERS = [[1, 2], [2, 0], [1, 0]] as const;
+ export function treePainter(layers: FoliageTextures, make: MakeMaterials = makeMaterials): TreePainter {
+-  const { body, shadow } = make(layers);
++  const { body, solid, shadow } = make(layers);
+   const pool = new PiecePool(
+     [{ of: Float32Array, stride: 5, parts: [['position', 3, 0], ['uv', 2, 3]] }, { of: Uint8Array, stride: 16, parts: ['facing', 'tint', 'sway', 'skin'].map((name, i) => [name, 4, i * 4] as [string, number, number]) }],
+     { stride: INSTANCE_FLOATS, parts: ['treeAt', 'treeTurn', 'treeLook'].map((name, i) => [name, 4, i * 4] as [string, number, number]) },
+     // What stands round the Hearth, with the great trees and the ruins in sight of it. A walk of a kilometre brings it to 200,000 and 540,000.
+     { vertices: 120_000, indices: 320_000, placed: 512 },
+   );
+-  const stand = pool.mesh(body), cast = pool.mesh(shadow);
+-  stand.name = 'trees'; cast.name = 'tree-shadows';
+-  stand.receiveShadow = true; cast.castShadow = true;
++  const stand = pool.mesh(body), whole = pool.mesh(solid), cast = pool.mesh(shadow);
++  stand.name = 'trees'; whole.name = 'tree-bodies'; cast.name = 'tree-shadows';
++  stand.receiveShadow = whole.receiveShadow = true; cast.castShadow = true;
+   cast.castsOnly = true;
+-  const shapes = new Map<string, Shape>(); // `${shape}-${level}` -> where it lies in the pool
++  const shapes = new Map<string, Shape & { whole?: boolean }>(); // `${shape}-${level}` -> where it lies in the pool
+   let fresh = false;
+   function lies(name: string, level: number, take: Take, ask: boolean) {
+     const key = `${name}-${level}`, known = shapes.get(key), grown = known ? null : take(name, level, ask);
+     if (!grown) return known;
+-    const shape = pool.add([grown.place, grown.look], grown.index);
++    const shape = { ...pool.add([grown.place, grown.look], grown.index), whole: !!grown.whole };
+     shapes.set(key, shape);
+     fresh = true;
+     return shape;
+   }
+   return {
+     uniforms: body.uniforms,
+-    meshes: [stand, cast],
++    meshes: [stand, whole, cast],
+     one(grown, tree) {
+       const g = new THREE.InstancedBufferGeometry(), place = new THREE.InterleavedBuffer(grown.place, 5), look = new THREE.InterleavedBuffer(grown.look, 16), own = new THREE.InstancedInterleavedBuffer(Float32Array.from(tree.data), INSTANCE_FLOATS);
+       g.setAttribute('position', new THREE.InterleavedBufferAttribute(place, 3, 0)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(place, 2, 3));
+@@ -63,10 +65,10 @@ export function treePainter(layers: FoliageTextures, make: MakeMaterials = makeM
+       mesh.receiveShadow = true;
+       return mesh.add(its);
+     },
+-    all(draws, take, levelOf = (d) => d.level) {
++    all(draws, take, levelOf = (d) => d.level, clear = () => false) {
+       let n = 0;
+       fresh = false;
+-      stand.pieces.count = cast.pieces.count = 0;
++      stand.pieces.count = whole.pieces.count = cast.pieces.count = 0;
+       for (const d of draws) n += d.count;
+       pool.roomFor(n);
+       const a = pool.placed;
+@@ -76,17 +78,22 @@ export function treePainter(layers: FoliageTextures, make: MakeMaterials = makeM
+         if (d.level !== level || d.count === 0) continue;
+         const shape = lies(d.shape, levelOf(d), take, true) ?? lies(d.shape, OTHERS[level]![0], take, false) ?? lies(d.shape, OTHERS[level]![1], take, false);
+         if (!shape) continue;
++        // First those that are whole, then those that cross over or are cut into.
++        const uncut = (i: number) => !!shape.whole && !d.shadow && d.shares[i] === 1 && clear(d.trees[i]);
++        let first = at, last = at;
++        for (let i = 0; i < d.count; i++) if (uncut(i)) last++;
+         for (let i = 0; i < d.count; i++) {
+-          const o = (at + i) * INSTANCE_FLOATS, from = d.trees[i].data;
++          const from = d.trees[i].data, o = (uncut(i) ? first++ : last++) * INSTANCE_FLOATS;
+           for (let k = 0; k < INSTANCE_FLOATS - 1; k++) a[o + k] = from[k];
+           a[o + INSTANCE_FLOATS - 1] = d.shares[i];
+         }
+-        drawPiece(d.shadow ? cast.pieces : stand.pieces, shape, at, d.count);
++        if (first > at) drawPiece(whole.pieces, shape, at, first - at);
++        if (first < at + d.count) drawPiece(d.shadow ? cast.pieces : stand.pieces, shape, first, at + d.count - first);
+         at += d.count;
+       }
+       pool.sent(at);
+       return fresh;
+     },
+-    dispose() { body.dispose(); shadow.dispose(); pool.geometry.dispose(); },
++    dispose() { body.dispose(); solid.dispose(); shadow.dispose(); pool.geometry.dispose(); },
+   };
+ }
+diff --git a/frontend/tests/render/pieces.test.ts b/frontend/tests/render/pieces.test.ts
+index 044c21de8..f8acc4526 100644
+--- a/frontend/tests/render/pieces.test.ts
++++ b/frontend/tests/render/pieces.test.ts
+@@ -34,11 +34,11 @@ describe('many shapes drawn as one thing', () => {
+     const grown = (at: number) => ({ place: new Float32Array(15).fill(at), look: new Uint8Array(48), index: new Uint16Array([0, 1, 2]) });
+     const here = new Map([['oak-0-0', grown(10)], ['oak-0-1', grown(11)], ['oak-0-2', grown(12)]]), asked = new Set<string>();
+     const take = (shape: string, level: number, ask: boolean) => { const key = `${shape}-${level}`, g = here.get(key); here.delete(key); if (!g && ask) asked.add(key); return g; };
+-    const painter = treePainter(new THREE.Texture() as never, () => ({ body: Object.assign(new THREE.MeshBasicMaterial(), { uniforms: {} }), shadow: new THREE.MeshBasicMaterial() }) as never);
++    const painter = treePainter(new THREE.Texture() as never, () => ({ body: Object.assign(new THREE.MeshBasicMaterial(), { uniforms: {} }), solid: new THREE.MeshBasicMaterial(), shadow: new THREE.MeshBasicMaterial() }) as never);
+     const tree = (x: number) => ({ data: [x, ...Array(11).fill(0)] });
+     const draw = (shape: string, level: number, shadow: boolean, ...x: number[]) => ({ shape, level, shadow, trees: x.map(tree), shares: x.map(() => 1), count: x.length });
+     const fresh = painter.all([draw('oak-0', 2, false, 5), draw('oak-0', 0, false, 1, 2), draw('oak-0', 1, true, 1), draw('pine-1', 0, false, 3)], take);
+-    const [stand, cast] = painter.meshes as PiecedMesh[];
++    const [stand, whole, cast] = painter.meshes as PiecedMesh[];
+     const first = (m: PiecedMesh) => Array.from({ length: m.pieces.count }, (_, i) => { const [, n, at, base, from] = m.pieces.list.subarray(i * 5, i * 5 + 5) as unknown as number[]; const g = m.geometry; return [g.getAttribute('position').getX(g.index!.array[at!]! + base!), Array.from({ length: n! }, (_, k) => g.getAttribute('treeAt').getX(from! + k))]; });
+     expect(fresh).toBe(true);
+     expect(first(stand!)).toEqual([[10, [1, 2]], [12, [5]]]);
+@@ -53,5 +53,11 @@ describe('many shapes drawn as one thing', () => {
+     here.set('pine-1-0', grown(20));
+     expect(painter.all([draw('pine-1', 0, false, 3)], take)).toBe(true);
+     expect(first(stand!)).toEqual([[20, [3]]]);
++    // What is wood alone and has nothing cut out of it is drawn apart: the card skips what it hides.
++    here.set('fir-0-0', { ...grown(30), whole: true });
++    const some = { ...draw('fir-0', 0, false, 6, 7, 8, 9), shares: [1, 0.4, 1, 1] };
++    painter.all([some], take, undefined, (t) => t.data[0] !== 8);
++    expect(first(whole!)).toEqual([[30, [6, 9]]]);
++    expect(first(stand!), 'one that crosses over, and one between the lens and the hero').toEqual([[30, [7, 8]]]);
+   });
+ });
+diff --git a/frontend/tests/render/trees.test.js b/frontend/tests/render/trees.test.js
+index 4eb7c9f71..b65bec7be 100644
+--- a/frontend/tests/render/trees.test.js
++++ b/frontend/tests/render/trees.test.js
+@@ -221,6 +221,14 @@ it('the great trees in sight are looked for once: whoever flies over the land as
+ });
+ 
+ const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: new Uint8Array(4 * 4 * 4), width: 4, height: 4 }]]));
++describe('a tree without its leaves', () => {
++  it('is whole where all its wood faces outward, and then its back is never drawn', () => {
++    const whole = Object.keys(VARIANTS).filter((kind) => [0, 1].every((level) => growTree(kind, 0, level, true).whole));
++    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'coral', 'coralbare']);
++    expect(growTree('oak', 0, 0).whole, 'with its leaves on cards').toBe(false);
++  });
++});
++
+ describe('the stage', () => {
+   /** The worker's answer to an ask for a shape. */
+   const grows = ({ kind, variant, level }) => (level === LEAFLESS
+@@ -240,7 +248,7 @@ describe('the stage', () => {
+     stage.told({ type: 'layers', layers: LEAVES });
+     shapes.forEach((m) => stage.told(grows(m)));
+     frame(3);
+-    expect(group.children.map((c) => c.name)).toEqual(['trees', 'tree-shadows']);
++    expect(group.children.map((c) => c.name)).toEqual(['trees', 'tree-bodies', 'tree-shadows']);
+     for (const c of group.children) expect(c.name).toMatch(LEAN_PART);
+     const { list, count } = group.children[0].pieces;
+     expect([count, list[1]], 'one shape, placed twice').toEqual([1, 2]);

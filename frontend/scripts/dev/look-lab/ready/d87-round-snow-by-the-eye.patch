@@ -12,7 +12,7 @@ index d9f5e8df1..ed954afe0 100644
 +- A trunk on a slope goes on into the ground: on its low side it stood on the air. (A drift against every foot was tried: on a slope it was a white cone in the grass.)
 +- What a tree's corners are packed into is a file of its own (`treeMesh.ts`).
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index f77771a1b..10823733e 100644
+index 92475d8ae..d49569dd0 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -11,6 +11,8 @@
@@ -242,7 +242,7 @@ index 000000000..a5d403762
 +  }
 +}
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index 91e1de865..b826e7184 100644
+index 79b1bb3e8..91be91e5e 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
 @@ -1,6 +1,6 @@
@@ -261,9 +261,9 @@ index 91e1de865..b826e7184 100644
  
  // The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
  // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
-@@ -155,7 +156,8 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -159,7 +160,8 @@ export class TreeNodeMaterial extends NodeMaterial {
  
-     const leaf = varying(step(0.5, skin.y), 'vLeaf').setInterpolation('flat');
+     const leaf = this.solid ? float(0) : varying(step(0.5, skin.y), 'vLeaf').setInterpolation('flat');
      const layer = varying(skin.x.mul(255), 'vLayer').setInterpolation('flat');
 -    const given = varying(vec3(skin.zw, smoothstep(0.02, 0.1, sway.y)), 'vThrough'), through = given.x, limbs = given.z; // and whether it is a limb that swings, not the trunk
 +    const given = varying(vec4(skin.zw, smoothstep(0.02, 0.1, sway.y), step(0.2, skin.y).sub(step(0.5, skin.y))), 'vThrough'), through = given.x, limbs = given.z; // and whether it is a limb that swings, not the trunk, and whether snow
@@ -271,7 +271,7 @@ index 91e1de865..b826e7184 100644
      const paint = varying(tint, 'vPaint');
      const share = varying(look.w, 'vShare').setInterpolation('flat');
      // The field's own meshes stand unturned; a tree on its way down is a mesh of its own, turned about its cut (felling.ts).
-@@ -175,11 +177,18 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -179,11 +181,18 @@ export class TreeNodeMaterial extends NodeMaterial {
        const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
        // A trunk opens round the hero as a wall does: the lens goes through it (player/probe.ts lensStops).
        // Its limbs go where their leaves have gone: left there, they were bare rods across the picture. They melt away: cut clean, the snow a bough carries
@@ -293,7 +293,7 @@ index 91e1de865..b826e7184 100644
      })();
      this.maskShadowNode = texel.a.greaterThan(0.5).or(leaf.lessThan(0.5));
  
-@@ -199,7 +208,10 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -203,7 +212,10 @@ export class TreeNodeMaterial extends NodeMaterial {
        const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), sunkOwn(look2.x, look2.y)), texel).mul(look2.y).mul(u.wine).mul(redByNight(c));
        const wood = barkPaint(c, texel).mul(mix(1, look2.y, 0.6));
        const green = mix(MOSS_DEEP, MOSS_TIP, texel.b).mul(lightOf(texel).mul(0.7).add(0.4));
@@ -305,7 +305,7 @@ index 91e1de865..b826e7184 100644
      })();
  
      // A great mushroom gives its own light by night (growTree.ts `mushroom`), and slowly, each in its own time, a brighter one climbs its stem and runs out
-@@ -222,6 +234,12 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -226,6 +238,12 @@ export class TreeNodeMaterial extends NodeMaterial {
        const flat = normalize(cross(dFdx(positionView), dFdy(positionView))).toVar();
        flat.assign(select(dot(flat, positionView).greaterThan(0), flat.negate(), flat));
        const own = sloped(mix(crown, flat, leaf), slopes, uv()).toVar();
@@ -318,3 +318,16 @@ index 91e1de865..b826e7184 100644
        // Near, each leaf has a facing of its own; afar they are one soft mass.
        return normalize(mix(own, mix(crown, own, mix(0.75, 0.3, smoothstep(8, 55, eye))), leaf));
      })();
+diff --git a/frontend/tests/render/trees.test.js b/frontend/tests/render/trees.test.js
+index b65bec7be..99ff5ae62 100644
+--- a/frontend/tests/render/trees.test.js
++++ b/frontend/tests/render/trees.test.js
+@@ -224,7 +224,7 @@ const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: n
+ describe('a tree without its leaves', () => {
+   it('is whole where all its wood faces outward, and then its back is never drawn', () => {
+     const whole = Object.keys(VARIANTS).filter((kind) => [0, 1].every((level) => growTree(kind, 0, level, true).whole));
+-    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'coral', 'coralbare']);
++    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'snowpine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'coral', 'coralbare']);
+     expect(growTree('oak', 0, 0).whole, 'with its leaves on cards').toBe(false);
+   });
+ });

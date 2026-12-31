@@ -44,7 +44,7 @@ const POSES = {
   // Before the frozen waterfall of the first world's south bay (world/icefalls.ts), with the sun through it.
   icefall: { far: true, cycle: 0.4, position: [404, 30.3, 495], lookAt: [432, 36, 491] },
   // Up to the warm springs over their shallow pools (world/hotspring.ts), before the knight that kneels near home, and the lanterns of the village gate from close by.
-  springs: { far: true, cycle: 0.2, position: [1099, 65.6, 473.5], lookAt: [1111, 66.2, 486.6] }, knight: { far: true, cycle: 0.25, position: [-613, 69, -75.5], lookAt: [-648, 83, -56] }, gate: { position: [2.75, 52.4, 12.9], lookAt: [0.5, 52.2, 0] },
+  springs: { far: true, cycle: 0.2, position: [1099, 65.6, 473.5], lookAt: [1111, 66.2, 486.6] }, knight: { far: true, cycle: 0.25, position: [-613, 69, -75.5], lookAt: [-648, 83, -56] }, gate: { position: [2.75, 52.4, 12.9], lookAt: [0.5, 52.2, 0] }, doves: { position: [3.4, 52.6, 7.4], lookAt: [0.7, 51.5, 2.5] },
   stag: { asks: 'stag', cycle: 0.72, position: [190, 54, -50], lookAt: [214, 54, -21] },
   // New Year's night at its height: every shell of the great end, and the river of lanterns behind them (render/Feast.tsx).
   feast: { asks: 'feast', cycle: 0.733, position: [3, 53.6, 24], lookAt: [-5, 66, -20] },
@@ -128,7 +128,7 @@ const CASES = {
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'no light on the air': { less: ['air'] }, 'no glow': { less: ['glow'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
-  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', 'the range': '^far-range$', 'the crown': '^far-crown$', 'the far plain': '^far-plain$', 'the beast': '^isleback$', 'the waterfalls': '^torrent', 'the birds': '^(sky-)?birds$', 'the crowd': '^crowd', 'the village': '^(village|place)', 'the fire': '^(hearth|embers|smoke)', 'the rift': '^rift|mission-rift', 'what is seen through': 'CLEAR', 'the great veils': '^far-falls$', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
+  ...Object.fromEntries(Object.entries({ trees: '^tree(s|-bodies)$', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', 'the range': '^far-range$', 'the crown': '^far-crown$', 'the far plain': '^far-plain$', 'the beast': '^isleback$', 'the waterfalls': '^torrent', 'the birds': '^(sky-)?birds$', 'the crowd': '^crowd', 'the village': '^(village|place)', 'the fire': '^(hearth|embers|smoke)', 'the rift': '^rift|mission-rift', 'what is seen through': 'CLEAR', 'the great veils': '^far-falls$', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
