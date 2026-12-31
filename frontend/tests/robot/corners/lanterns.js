@@ -42,6 +42,43 @@ export const lanterns = [
       return null;
     },
   },
+  {
+    id: 'lanterns-pale', proves: ['lanterns-pale'], from: () => ({ ...START, at: { x: -5, z: 26, yaw: 0 }, coins: 30 }), limit: 400, reload: 'leaves title',
+    does: 'the pale lantern flies the hero to a land under a law and home again, and the world at home is as it was',
+    async play(_p, _s, t) {
+      const pale = eyes().pale(), post = pale.post();
+      await t.put({ x: post.x + 1, z: post.z + 6 }); t.lookAt({ x: post.x - 1, y: post.y + 2.4, z: post.z }); await t.seconds(1.5); await t.picture?.('pale-a-post');
+      const first = pale.next();
+      await t.put({ x: post.x, z: post.z + 2 }); t.lookAt({ x: post.x, y: post.y + 2, z: post.z }); await t.seconds(0.4);
+      await t.strike(); await t.seconds(0.6);
+      t.ok(pale.next() !== first, 'a blow did not turn it to another land');
+      const law = pale.next(), coins = S().coins;
+      await t.leaves({ law, coins, built: S().worldBlocks.size }, async () => { await t.talk(); await t.seconds(2.4); await t.picture?.('pale-b-ride'); await t.seconds(3); });
+    },
+    async after(player, _s, t, was) {
+      await t.soon(() => eyes().pale(), 20); await t.picture?.('pale-c-comes');
+      const pale = eyes().pale();
+      t.ok(!t.byId('title-screen'), 'a title stands between them and the land');
+      await player.play();
+      t.is(pale.home(), true, 'whether they are in a land that they flew to');
+      t.ok(body().y - pale.post().y > 18, `they came down from ${(body().y - pale.post().y).toFixed(0)} m only`);
+      if (!t.ok(await t.soon(() => !pale.ride() && t.hero()?.grounded, 25), 'they never came down')) return null;
+      await t.seconds(1); await t.picture?.('pale-d-landed');
+      t.is(S().coins, was.coins + 150, 'coins for the first time in a land');
+      t.is(S().playerHealth >= S().maxHealth * 0.99, true, 'whether they came down unhurt');
+      const post = pale.post();
+      await t.put({ x: post.x, z: post.z + 2 }); t.lookAt({ x: post.x, y: post.y + 2, z: post.z }); await t.seconds(0.6);
+      await t.leaves({ ...was, coins: S().coins }, async () => { await t.talk(); await t.seconds(6); });
+      return null;
+    },
+    async last(player, _s, t, was) {
+      await t.soon(() => eyes().pale(), 20);
+      t.ok(!t.byId('title-screen'), 'a title stands between them and home');
+      await player.play(); await t.seconds(1);
+      t.is([S().coins, S().worldBlocks.size, eyes().pale().home(), S().isAlive], [was.coins, was.built, false, true], 'their coins, what is built at home, whether they are away, and alive');
+      await t.picture?.('pale-e-home');
+    },
+  },
   // One island each, the way there asked for and not played: what waits on it is.
   ...[['thief', 1], ['light', 1], ['song', 2], ['duel', 2], ['lord', 4]].map(([trial, to]) => ({
     id: `lanterns-${trial}`, proves: [`lanterns-${trial}`], from: () => START, limit: 900,

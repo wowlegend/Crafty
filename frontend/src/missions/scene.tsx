@@ -14,6 +14,7 @@ import { Shot } from './ShotView.tsx';
 import { Seals } from './mend/Seal.tsx';
 import { HomeRingScene } from './mend/RingView.tsx';
 import { CavePosts, CavesScene } from './caves/CavesView.tsx';
+import { LawLanternView } from './lanterns/LawLanternView.tsx';
 import { SecretsScene } from './secrets/SecretsView.tsx';
 import { opening } from '../night/opening.ts';
 import { OpeningView } from '../night/OpeningView.tsx';
@@ -57,6 +58,7 @@ export function MissionScene() {
         {GameMethods.mission?.ring && <Later soon={opens && 'first'}><HomeRingScene ring={GameMethods.mission.ring} /></Later>}
         {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       </group>
+      {GameMethods.mission?.pale && <group name="pale-lantern"><LawLanternView run={GameMethods.mission.pale} /></group>}
       {GameMethods.mission?.secrets && <group name="wonders"><Later><SecretsScene secrets={GameMethods.mission.secrets} /></Later></group>}
       {GameMethods.mission?.caves && <Later><CavesScene caves={GameMethods.mission.caves} /><CavePosts caves={GameMethods.mission.caves} /></Later>}
       <group name="flashes">

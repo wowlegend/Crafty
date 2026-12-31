@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { buildSaveData, savePosition } from '../game/saveSchema.js';
+import { story } from '../game/road.ts';
 import { deeds } from '../game/playerDeeds.js';
 import { tickWorldClock } from '../game/worldClock.js';
 import type { Point, SavedSpot, Triple } from '../types/place.ts';
@@ -88,7 +89,7 @@ async function readWho(code: string): Promise<string> {
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
  *  'noanswer': nobody came to the door; 'back': the host's page went, and may be here again in a moment; 'noline': this browser's own line is down, and it waits for it;
  *  'elsewhere': they came in again in another tab; 'ended': this player ended their village. */
-export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'idle' | 'left' | 'back' | 'noline' | 'elsewhere' | 'ended';
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'idle' | 'left' | 'back' | 'noline' | 'elsewhere' | 'away' | 'ended';
 export type NewsKind = 'join' | 'left' | 'page' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
@@ -215,6 +216,7 @@ function keepGoing(p: Play) {
 /** Open this world to friends. */
 export async function openWorld() {
   if (get().role !== 'solo' || get().status === 'opening') return;
+  if (story.away) { set({ problem: 'away' }); return; } // a land they flew to is nobody's to join: their world is at home
   set({ status: 'opening', problem: null });
   let r: Room;
   try {

@@ -179,9 +179,9 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 .title-rests * { animation-play-state: paused !important; }
 .title-stage { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(20px, 5vh, 52px);
   padding: 4vh 4vw 6vh max(6vw, env(safe-area-inset-left)); }
-.title-mark { width: min(44vw, 96vh, 660px); margin-left: -1.6%; }
+.title-mark { width: min(32vw, 69vh, 475px); margin-left: -2%; }
 .title-tagline { position: relative; margin: -2% 0 0 5%; font-size: clamp(16px, 1.55vw, 22px); color: rgb(var(--ui-text) / 0.92); text-shadow: 0 1px 8px rgb(5 14 20 / 0.9); }
-.title-list { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-left: calc(min(44vw, 96vh, 660px) * 0.034); }
+.title-list { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-left: calc(min(32vw, 69vh, 475px) * 0.047); }
 .title-play { min-width: 236px; padding: 13px 30px 14px; margin-bottom: 6px; font-size: 27px; line-height: 1.1; }
 .title-note { margin: 2px 0 10px; font-size: 16px; color: rgb(var(--ui-text) / 0.86); text-shadow: 0 1px 6px rgb(5 14 20 / 0.95); max-width: 25em; }
 .title-line { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 5px 22px 5px 10px; margin-left: -10px; font: 600 23px/1.1 theme('fontFamily.display');
@@ -196,7 +196,7 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
   .meadow img { object-position: 50% 34%; }
   .title-shade { background: linear-gradient(0deg, rgb(5 14 20 / 0.84), rgb(5 14 20 / 0.58) 20%, rgb(5 14 20 / 0.18) 34%, transparent 42%), linear-gradient(180deg, rgb(5 14 20 / 0.34), transparent 30%); }
   .title-stage { justify-content: space-between; align-items: center; padding: max(7vh, env(safe-area-inset-top)) 5vw max(11vh, calc(env(safe-area-inset-bottom) + 80px)); }
-  .title-mark { width: min(92vw, 620px); margin: 0; text-align: center; }
+  .title-mark { width: min(68vw, 450px); margin: 0; text-align: center; }
   .title-tagline { margin-left: 0; font-size: clamp(16px, 2.5vw, 21px); }
   .title-list { align-items: center; padding: 0; text-align: center; }
   .title-line { margin: 0; padding: 5px 20px; }
@@ -206,8 +206,8 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 }
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .title-stage { gap: 10px; padding-top: 0; padding-bottom: 0; }
-  .title-mark { width: min(38vw, 340px); }
-  .title-tagline { font-size: 15px; }
+  .title-mark { width: min(19vw, 170px); }
+  .title-tagline { font-size: 15px; white-space: nowrap; }
   .title-list { padding: 0; gap: 0; }
   .title-play { font-size: 22px; padding: 8px 24px; margin-bottom: 2px; }
   .title-note { margin: 0 0 4px; }
@@ -216,7 +216,7 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 }
 /* A phone held sideways in its browser, whose bars take a third of what is left: the lines stand two and two. */
 @media (max-height: 400px) and (min-aspect-ratio: 1/1) {
-  .title-mark { width: min(30vw, 270px); }
+  .title-mark { width: min(22vw, 195px); }
   .title-list { display: grid; grid-template-columns: auto auto; justify-content: start; justify-items: start; column-gap: 14px; }
   .title-list > :first-child, .title-list > [role='alert'] { grid-column: 1 / -1; }
 }

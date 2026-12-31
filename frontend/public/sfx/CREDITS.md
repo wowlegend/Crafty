@@ -1,10 +1,10 @@
-# Crafty's recorded sounds
+# The Last Fire's recorded sounds
 
 `src/audio/bank.bin` and `bankLater.bin` are mixed by `frontend/scripts/audio/bake-sfx.py` from the sounds of earshot 1.0.0 by Leon Lin
 (<https://github.com/Leonxlnx/earshot>, MIT, below), taken from the npm package `@storytype/sounds-earshot` 1.6.1.
 
 The monsters' voices, the weather, the magic and the metal (the list is `scripts/audio/made/made.json`) were generated with
-Woosh by Sony AI (<https://github.com/SonyResearch/Woosh>), whose weights are for non-commercial use: Crafty is free.
+Woosh by Sony AI (<https://github.com/SonyResearch/Woosh>), whose weights are for non-commercial use: The Last Fire is free.
 
 Some of those sounds were made from recordings in the public domain, which ask for no credit. It is given anyway:
 

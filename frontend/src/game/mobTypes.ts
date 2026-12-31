@@ -40,7 +40,7 @@ const FIRST = {
   // minTier: none comes up by itself near home.
   moss_brute: { bank: 16, color: '#3D5A3A', health: 220, speed: 1.2, damage: 25, xp: 60, passive: false, bodySize: [1.6, 2.0, 1.0], headSize: [0.9, 0.8, 0.9], weight: 0.25, minTier: 1, displayName: 'Moss Brute' },
   emberhusk: { bank: 16, color: '#9A3B2A', health: 95, speed: 2.3, damage: 13, xp: 32, passive: false, bodySize: [0.85, 1.55, 0.55], headSize: [0.7, 0.65, 0.7], weight: 0.8, displayName: 'Ember Husk' },
-  // Crafty's own creatures join these when their chunk comes (game/creatures.ts registerCreatureTypes).
+  // The game's own creatures join these when their chunk comes (game/creatures.ts registerCreatureTypes).
 } satisfies Record<string, MobType>;
 /** A mob the game starts with: each has its two nouns in every language (i18n/strings.ts). */
 export type MobName = keyof typeof FIRST;
