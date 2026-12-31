@@ -52,6 +52,8 @@ export function followed(state: State, pp: Flat, cache: ShrineCache): Followed |
   if (tale || goal !== 'free') return tale;
   const untold = GameMethods.mission?.untold();
   if (untold) return villager(untold);
+  const up = GameMethods.mission?.lantern?.(); // five islands more, every day
+  if (up?.fresh) return { kind: 'mission', x: up.x, z: up.z };
   const s = darkShrine(state, pp, cache);
   return s ? { kind: 'shrine', x: s.worldX, z: s.worldZ } : null;
 }

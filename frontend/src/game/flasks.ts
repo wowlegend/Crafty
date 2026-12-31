@@ -20,9 +20,10 @@ export const POTION = 'Health Potion';
 export const liveFlasks = (v: unknown): number => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(FLASK.most, v as number) : FLASK.most);
 
 /** What a drink would be now, or why there is none. */
-export type Drink = { from: 'flask' | 'potion'; heals: number } | { from: null; why: 'full' | 'none' };
-export function drinkNow(s: Pick<GameState, 'playerHealth' | 'maxHealth' | 'flasks' | 'inventory'> & Partial<Pick<GameState, 'dark' | 'isDay'>>): Drink {
+export type Drink = { from: 'flask' | 'potion'; heals: number } | { from: null; why: 'full' | 'none' | 'dry' };
+export function drinkNow(s: Pick<GameState, 'playerHealth' | 'maxHealth' | 'flasks' | 'inventory'> & Partial<Pick<GameState, 'dark' | 'isDay' | 'riftPowers'>>): Drink {
   if (s.playerHealth >= s.maxHealth - 0.5) return { from: null, why: 'full' };
+  if (s.riftPowers?.dry) return { from: null, why: 'dry' }; // a law of the Lantern Road
   if (s.flasks > 0) return { from: 'flask', heals: Math.round(s.maxHealth * FLASK.heals * (s.isDay === false ? depthOf(s.dark).flasks : 1)) };
   if ((s.inventory?.blocks?.[POTION] ?? 0) > 0) return { from: 'potion', heals: Math.round(s.maxHealth * FLASK.potion) };
   return { from: null, why: 'none' };

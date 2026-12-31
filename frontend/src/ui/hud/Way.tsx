@@ -27,7 +27,10 @@ export const ObjectiveLine = React.memo(() => {
   const held = useGameStore((s) => s.nightsHeld);
   const coach = useGameStore((s) => s.coach);
   const pad = usePad(); // keyName's answer changes with it
+  // By the lantern of the Lantern Road: what holds up there today (missions/lanterns/hud.tsx).
+  const Gate = useGameStore((s) => (s.missionHere === 'lanterns' && !s.coach ? s.missionViews?.Gate : null));
   if (Rift) return <Rift />;
+  if (Gate) return <Gate />;
   if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo">{BUTTON[coach] && (pad || !isTouchDevice()) && <Key>{BUTTON[coach]}</Key>}<span>{t(coach, { key: keyName('R') })}</span></div>;
   const idle = !Step && !road && !wish;
   if (idle && (story.told || !told)) return null;

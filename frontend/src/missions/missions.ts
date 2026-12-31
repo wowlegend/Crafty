@@ -48,6 +48,7 @@ import { registerSworn } from './secrets/knight.ts';
 import { WORDS as secretWords } from './secrets/words.ts';
 import { STAR_VOICES, VOICES as secretVoices } from './secrets/voices.ts';
 import { hasPower } from './powers.ts';
+import { RoadGate } from './lanterns/hud.tsx';
 import { Journey, MissionCard, MissionObjective, SeaMapButton, ToldLine } from './hud.tsx';
 import { overdue } from './shot.ts';
 import { goalOf, story } from '../game/road.ts';
@@ -160,7 +161,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
     air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave, slings: () => missionRuns().lanterns?.slings?.() ?? false,
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
-    tale: () => secrets.tales.leads() ?? secrets.rumours.leads(), untold: secrets.tales.untold,
+    tale: () => secrets.tales.leads() ?? secrets.rumours.leads(), untold: secrets.tales.untold, lantern: () => missionRuns().lanterns?.waits?.() ?? null,
     mend, ring, secrets, caves,
     deck: (on) => (on === 'isle' ? secrets.isle.deck() : missionRuns().giant?.deck) ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? missionRuns().lanterns?.stepsAt?.(x, z, feet) ?? null,
@@ -293,7 +294,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Told: ToldLine, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.leaving?.()) } });
+  store.setState({ missionViews: { Card: MissionCard, Told: ToldLine, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, Gate: RoadGate, Giant: GiantBar, open: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()), leaving: (s) => worldHears('missions') && !!(s.missionHere && missionRuns()[s.missionHere]?.leaving?.()) } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

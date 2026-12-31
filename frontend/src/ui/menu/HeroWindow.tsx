@@ -35,7 +35,7 @@ export function HeroWindow() {
   return (
     <div ref={box} className="hero-window" data-testid="hero-window" data-seen={seen} role="img" aria-label={t(`hero.${id}` as Line)} data-pad-turn tabIndex={0}
       onKeyDown={(e) => { const way = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (way) { e.preventDefault(); spinFace(way * KEY_TURN); } }}
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); wakeFace(); }} onPointerMove={drag}>
+      onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* an ended pointer cannot be captured: its lift ends the turning */ } wakeFace(); }} onPointerMove={drag}>
       {!seen && <img src={FACES[`../heroes/${id}.webp`]} alt="" draggable={false} />}
     </div>
   );

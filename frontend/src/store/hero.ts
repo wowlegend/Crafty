@@ -97,6 +97,7 @@ export const hero = (set: SetState, get: GetState) => ({
   },
   useMana: (cost) => {
     const state = get();
+    if (state.riftPowers?.free) return true; // a law of the Lantern Road
     if (state.mana >= cost) {
       set({ mana: Math.max(0, state.mana - cost) });
       return true;
